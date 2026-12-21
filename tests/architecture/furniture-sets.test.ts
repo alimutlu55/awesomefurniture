@@ -92,7 +92,10 @@ test('a set against a wall fills it, and a set at a place stands there', () => {
   assert.equal(Math.round(run.reduce((n, w) => n + w.width, 0) + panels), 400);
   const refused = build({ room: { width: 200, depth: 300 }, sets: [{ set: 'kitchen-straight', against: 1, from: 0 }] });
   assert.ok(!refused.ok);
-  assert.match(refused.problems[0]!.path, /^sets\[0\]\.legs\[0\]/);
+  // One problem, at the wall it was stood against, saying how long the row is and how much the wall has: not one per
+  // piece that found no room (agent-mcp-clarity.test.ts).
+  assert.deepEqual(refused.problems.map(p => p.path), ['sets[0].against']);
+  assert.match(refused.problems[0]!.message, /cm long and wall 1 has 200 cm/);
 });
 
 test('a set stands on the open floor where no wall is given', () => {

@@ -2,7 +2,7 @@ import type { DesignSpec, SpecKitchenUnit, SpecSet, SpecStorage, SpecWardrobe } 
 import { cornerStripWidth } from '../../domain/kitchen/corner-widths';
 import { setPieceItem, type FurnitureSet, type SetPiece } from '../../domain/sets/furniture-set';
 import { setRefusals } from '../../domain/sets/set-requirements';
-import { layoutSet, mirroredLayout, type LaidPiece, type SetRow, type SetSizes } from '../../domain/sets/set-layout';
+import { layoutSet, legRange, mirroredLayout, setFootprint, type LaidPiece, type SetRow, type SetSizes } from '../../domain/sets/set-layout';
 import { flushAgainst } from '../../domain/studio/studio-placement';
 import { wallFace } from '../../domain/studio/studio';
 import { unitAxes } from '../../domain/kitchen/kitchen-runs';
@@ -134,6 +134,32 @@ export function setFootprints(scene: EditorScene, placement: SpecSet, offer: Spe
   return handed(layout, placement).map(laid => ({ ...placeOf(laid, frame), w: laid.w, d: laid.d, row: laid.row, ...(laid.ends ? { ends: laid.ends } : {}) }));
 }
 
+/** What a set takes before it stands anywhere, for the catalog: the floor at the lengths its rows start at (`width` along
+ * the wall its first row stands against, `depth` out from it) and how long each row is and may be (`lengths`); null where
+ * it does not lay out under the business. */
+export function setExtent(set: FurnitureSet, offer: SpecOffer): { readonly floor: { readonly width: number; readonly depth: number };
+  readonly rows: readonly { readonly usual: number; readonly least: number; readonly most: number }[] } | null {
+  const sizes = setSizes(offer), layout = layoutSet(set, sizes);
+  if ('problems' in layout) return null;
+  const floor = setFootprint(layout.pieces), round = (v: number) => Math.round(v * 10) / 10;
+  return { floor: { width: round(Math.max(floor.width, layout.lengths[0] ?? 0)), depth: round(floor.depth) },
+    rows: set.legs.map((leg, l) => {
+      const range = legRange(leg, sizes) as [number, number];
+      return { usual: layout.lengths[l]!, least: range[0], most: range[1] };
+    }) };
+}
+
+/** Why a set's first row does not go on the wall it is stood against: longer than the wall's free stretch from `from`,
+ * said with the length that fits where the row can be made that long. */
+function tooLongFor(scene: EditorScene, placement: SpecSet, set: FurnitureSet, sizes: SetSizes, length: number): string | null {
+  const free = placement.against === undefined || placement.fill ? undefined : fillLength(scene, placement);
+  if (free === undefined || length <= free + .05) return null;
+  const range = legRange(set.legs[0]!, sizes) as [number, number], from = placement.from ?? 0;
+  const fits = free >= range[0] - .05 ? `"lengths": [${free}] or "fill": true makes it fit (it can be ${range[0]}–${range[1]} cm)`
+    : `it is at least ${range[0]} cm: stand it on a longer wall${from > 0 ? ' or nearer the wall\'s left end' : ''}`;
+  return `Its first row is ${length} cm long and wall ${placement.against} has ${free} cm from ${from}: ${fits}.`;
+}
+
 /** A laid piece as the spec's own entry, standing where the frame puts it. */
 function entryOf(laid: LaidPiece, frame: Frame) {
   const place = placeOf(laid, frame);
@@ -170,6 +196,8 @@ export function setEntries(scene: EditorScene, spec: Pick<DesignSpec, 'sets'>, o
     if (placement.fill) lengths[0] = fillLength(scene, placement);
     const layout = layoutSet(set, sizes, lengths);
     if ('problems' in layout) return problems.push(...layout.problems.map(p => ({ path: `${path}.${p.path}`, message: p.message })));
+    const long = tooLongFor(scene, placement, set, sizes, layout.lengths[0]!);
+    if (long) return problems.push({ path: path + '.against', message: long });
     for (const laid of handed(layout, placement)) {
       const entry = entryOf(laid, frame), at = `${path}.${laid.path}`;
       if ('kitchen' in entry) out.kitchen.push({ u: entry.kitchen, path: at });

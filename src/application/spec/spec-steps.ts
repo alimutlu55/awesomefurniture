@@ -3,7 +3,7 @@ import type { EditorState } from '../projects/editor-scene';
 import type { SpecProblem, SpecStep } from '../../domain/spec/design-spec';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { boardFinishZones } from '../../domain/materials/configured-materials';
-import { doorLayouts } from '../../domain/wardrobe/door-plans';
+import { doorLayoutRefusals, doorLayouts } from '../../domain/wardrobe/door-plans';
 import { DOOR_SIDES } from '../../domain/wardrobe/door-groups';
 import { FITTINGS, type FittingKind } from '../../domain/wardrobe/fittings';
 import { fittingFit } from '../../domain/furniture/fitting-fit';
@@ -110,7 +110,8 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     }, tools: ['piece:fronts', 'installation:fronts'],
     run: ({ commands, value }) => { commands.setOwnDecor(value.part as never, String(value.decor)); } },
   { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Doors & handles offers.',
-    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id) } }, tools: ['piece:handles'],
+    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id),
+      refused: (design, offer) => doorLayoutRefusals(offer.studioCtx, design, widths(offer, design)) } }, tools: ['piece:handles'],
     run: ({ commands, value }) => { commands.layOutDoors(value.layout as never); } },
   { key: 'door-hang', sets: true, does: 'Sets the side every door of the piece hangs on: \'left\' (its handle on the right), \'right\', or \'auto\' (each on the side nearer the piece\'s end), as Doors & handles offers.',
     fields: { side: { is: 'choice', what: 'The side its doors hang on', of: () => DOOR_HANGS, names: DOOR_HANGS } }, tools: ['piece:handles'],
@@ -189,7 +190,10 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
     } else {
       const allowed = field.of(design, offer, bay, { ...step, ...value });
       if (typeof given === 'string' && allowed.includes(given)) value[name] = given;
-      else problems.push({ path: at, message: createStepValues({ studioCtx: offer.studioCtx }).choiceProblem(name, field, step, allowed, design, offer, bay) });
+      else {
+        const why = typeof given === 'string' ? field.refused?.(design, offer)[given] : undefined;
+        problems.push({ path: at, message: createStepValues({ studioCtx: offer.studioCtx }).choiceProblem(name, field, step, allowed, design, offer, bay) + (why ? ` "${given}": ${why}` : '') });
+      }
     }
   }
   return { problems, at: { bay, fitting: item, board, door, leaf, leafGiven }, value };

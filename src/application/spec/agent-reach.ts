@@ -99,6 +99,9 @@ export const NOT_REACHED: Readonly<Record<string, keyof typeof MISSING>> = {
   'feature:ai-images': 'images',
 };
 
+/** Why each thing in `NOT_REACHED` is not reached, once each: what the agents' guide says these tools do not do. */
+export const notReached = (): readonly string[] => [...new Set(Object.values(NOT_REACHED).map(key => MISSING[key]))];
+
 /** Every way an agent does what a person does with `can` (a step and a spec field may both reach it); empty when the
  * map does not know it. */
 export function agentReach(can: string): readonly AgentReach[] {

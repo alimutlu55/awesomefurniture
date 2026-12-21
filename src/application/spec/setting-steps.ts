@@ -4,7 +4,7 @@ import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/f
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { PIECE_STANDS, type PieceStand } from '../../domain/furniture/piece-stand';
 import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
-import { DEFAULT_FRONT, MAX_SLIDING_LEAVES, SLIDING_TRACKS, styleOverlays, type FrontOverlay, type FrontStyle, type SlidingFronts } from '../../domain/wardrobe/front-styles';
+import { DEFAULT_FRONT, MAX_SLIDING_LEAVES, SLIDING_TRACKS, madeStyle, styleOverlays, type FrontOverlay, type FrontStyle, type SlidingFronts } from '../../domain/wardrobe/front-styles';
 import { resolveHandle, type HandleFinish, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import { resolveMaterials, type AccessoryFinish } from '../../domain/materials/configured-materials';
 import { PARAMETERS, applies, param } from '../../domain/construction/parameters';
@@ -36,6 +36,14 @@ const doorKinds = (design: EditorState, offer: StepOffer) =>
 const slides = (design: EditorState) => !!design.fronts?.sliding;
 const leafKeyOf = (at: { door: string; leaf: string; leafGiven: boolean }) => at.leafGiven ? at.leaf : at.door;
 const kebab = (key: string) => key.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+/** The door styles the piece's fronts are not made in as they are finished now (madeStyle), each with what they would be made as. */
+const stylesNotMade = (design: EditorState, offer: StepOffer) => {
+  const styled = { ...design, materials: resolveMaterials(design) };
+  return Object.fromEntries(ids(offer, 'front-styles').flatMap(style => {
+    const made = madeStyle(offer.studioCtx, styled, undefined, style).key;
+    return made === style ? [] : [[style, `Not made in its fronts' finish (${styled.materials.frontDecorId}): made as "${made}" until the fronts take a finish it is made in (catalog topic door-styles, finishTypes).`]];
+  }));
+};
 const methodFamilies = METHODS.families.filter(family => family.inMake);
 
 const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
@@ -61,7 +69,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       commands.setDoors(value.kind as EditorState['doors']);
     } },
   { key: 'door-style', sets: true, does: 'Sets how the piece\'s doors and drawer fronts are made (Slab, Shaker…), as Doors & handles does.',
-    fields: { style: { is: 'choice', what: 'The door style', of: (_d, offer) => ids(offer, 'front-styles'), topic: 'door-styles' } }, tools: ['piece:handles'], applies: hasFronts,
+    fields: { style: { is: 'choice', what: 'The door style', of: (_d, offer) => ids(offer, 'front-styles'), topic: 'door-styles', notes: stylesNotMade } }, tools: ['piece:handles'], applies: hasFronts,
     run: ({ commands, value }) => { commands.setFrontStyle(value.style as FrontStyle); } },
   { key: 'door-overlay', sets: true, does: 'Sets how the doors sit on the carcass: over its edges (full or half overlay) or set in between them (inset), where the door style hangs so.',
     fields: { overlay: { is: 'choice', what: 'How they sit', topic: 'door-styles',
@@ -142,7 +150,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
 const KITCHEN_SETTING_STEPS: readonly SpecStepDef[] = PARAMETERS.filter(p => p.field && p.measure === 'length').map(parameter => {
   const key = parameter.key as KitchenConstructionKey;
   return {
-    key: kebab(key), sets: true, does: `Sets a kitchen unit's ${parameter.label.toLowerCase()} (${parameter.unit}), as its Size panel does.`,
+    key: kebab(key), sets: true, does: `Sets this unit's ${parameter.label.toLowerCase()} (${parameter.unit}), as a kitchen unit's Size panel does: this unit only, not the run it stands in.`,
     fields: { value: { is: 'number', what: `${parameter.label} in ${parameter.unit}`, min: parameter.platform.min, max: parameter.platform.max,
       range: (design, offer) => fieldChoices(offer.limits.limitFor(offer.studioCtx, key, design), param(offer.studioCtx, design, key)) } },
     tools: ['piece:resize'], room: true, offeredOn: design => standsInRuns(design) && !isFixture(design),

@@ -124,6 +124,21 @@ export function kitchenSpans(studioCtx: StudioContext, units: readonly UnitPose[
   return spans;
 }
 
+/** Where a run's worktop steps: each base unit whose top stands at another height than the base unit it touches, with
+ * that neighbour and how much higher it stands (cm; negative: lower). One worktop has one height (kitchenSpans splits it
+ * there), so a unit raised or lowered alone leaves a step. */
+export function worktopSteps(studioCtx: StudioContext, units: readonly UnitPose[]): { readonly unit: UnitPose['id']; readonly beside: UnitPose['id']; readonly by: number }[] {
+  const base = units.filter(c => isKitchenUnit(c) && kitchenUnit(c.state.unit).worktop && onFloor(c) && !installationKind(c.state));
+  const steps: { unit: UnitPose['id']; beside: UnitPose['id']; by: number }[] = [];
+  for (const run of kitchenRuns(studioCtx, base)) {
+    for (let k = 1; k < run.length; k++) {
+      const a = run[k - 1]!, b = run[k]!, by = Math.round((b.state.h - a.state.h) * 10) / 10;
+      if (Math.abs(by) >= .5) steps.push({ unit: b.id, beside: a.id, by }, { unit: a.id, beside: b.id, by: -by });
+    }
+  }
+  return steps;
+}
+
 /** Where a unit `w` wide and `d` deep stands right beside `anchor` (side 1: on its right, -1: on its left),
  * backs in line, at `y`. */
 export function besidePose(anchor: UnitPose, w: number, d: number, side: 1 | -1, y = anchor.y || 0): Pose {

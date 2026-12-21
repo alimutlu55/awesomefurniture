@@ -42,7 +42,7 @@ const place = z.strictObject({
 
 const opening = z.strictObject({
   wall,
-  kind: z.enum(['door', 'window', 'archway']),
+  kind: z.enum(['door', 'window', 'archway']).describe('What it is: a door, a window, or an archway (an opening with no door in it)'),
   width: cm('Width').positive().optional(),
   height: cm('Height').positive().optional(),
   sill: cm("A window's sill height above the floor").min(0).optional(),

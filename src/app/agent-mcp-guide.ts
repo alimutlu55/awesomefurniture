@@ -1,48 +1,116 @@
+import { notReached } from '../application/spec/agent-reach';
+import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
+import { everyAction } from './agent-actions';
 import { CATALOG_TOPICS } from './agent-catalog-topics';
 
 /**
  * The MCP server's guide: one page on how to work here, with no lists of names (the catalog and actions tools give those,
- * from the request's business). The design spec in full, for an agent that writes a whole design at once, is
- * `guide {topic: "spec"}` (agentGuide, the same text as /llms.txt).
+ * from the request's business). It says what an agent would otherwise find out by trying: the units, that changes go one
+ * at a time, what undo takes back, that an answer's warnings say what was built where it is not what was asked, how a
+ * finding is fixed, and what these tools do not do. `guide {topic: "actions"}` lists every action there is, read from the
+ * step registries; `guide {topic: "spec"}` is the design spec in full (agentGuide, the same text as /llms.txt).
  */
 export interface ToolGuideOptions {
   /** How share links: short (the design saved), long (the link carries it), or no share tool. */
   readonly share: 'short' | 'long' | null;
   readonly check: boolean;
+  /** Whether the business's ready-made rooms can be started from. */
+  readonly readyRooms: boolean;
 }
 
-export function agentToolGuide(studio: string, { share, check }: ToolGuideOptions): string {
-  const checking = check ? '\n6. **check**: whether it is ready to build, each finding with its fix. **make**: each piece\'s parts, hardware and assembly order.'
+const SHAPES = STUDIO_TEMPLATES.map(shape => `"${shape.id}"`).join(', ');
+
+export function agentToolGuide(studio: string, { share, check, readyRooms }: ToolGuideOptions): string {
+  const checking = check ? '\n6. **check**: whether it is ready to build. **make**: each piece\'s parts, hardware and assembly order.'
     : '\n6. **make**: each piece\'s parts, hardware and assembly order.';
   const sharing = share === 'short' ? '\n7. **share**: the link to give the person (short; it opens the design in the editor as their own copy). Give it once the design is as they want it.'
     : share === 'long' ? '\n7. **share**: the link to give the person; it carries the whole design, so give it whole. Give it once the design is as they want it.' : '';
+  const template = readyRooms ? `a ready-made room with its furniture in it (\`{"template": id}\`, an id of catalog topic \`rooms\`), an empty room by its shape (\`{"template": shape}\`: ${SHAPES})`
+    : `an empty room by its shape (\`{"template": shape}\`: ${SHAPES})`;
+  const fixing = check ? `
+## Fixing what check finds
+- A finding names its \`piece\`, what was \`measured\` against which \`limit\` (millimetres), and under \`apply\` the actions that fix
+  it, where there are any: send those to apply as they are.
+- With none, \`why\` says what a workshop would do. A door that meets a wall or the piece beside it: \`move\` the piece \`limit\`
+  clear of it (millimetres there, centimetres in \`move\`), or hang its doors on the other side (\`door-hang\`).
+- \`warnings\` gives each piece's warnings, the same ones view_design gives. \`ready\` is about blocking findings only: read the
+  warnings too.
+` : '';
   return `# Designing furniture with ${studio}
 
 You design a room and its furniture (wardrobes, storage pieces, kitchen units, fixtures, loose furniture) for a person,
-in the editor's own rules. Every size is in centimetres. Walls are numbered from 1 round the room; a place along a wall,
-\`from\`, is measured inside the room from the wall's left end as you face it.
+in the editor's own rules: what these tools build is what the person's editor opens.
+
+## Units and names
+- Every size you give or read in a design is in centimetres. check and make measure in millimetres (a finding's \`measured\`
+  and \`limit\`, a part's sizes): divide by 10 before you give one to an action.
+- Walls are numbered from 1 round the room. A place along a wall is measured inside the room from the wall's left end as
+  you face it: \`from\` to a piece's left side, \`at\` to a fixture's or furnishing's middle.
+- Pieces are numbered from 1 as view_design lists them. Inside a piece, bays, fittings (within their bay) and loose boards
+  are numbered from 1; a door is named by the space it is on, "bay.row" counted from 0 ("0.0" is the left bay's lowest), or
+  one leaf, "bay.row.leaf". An action that adds or removes something renumbers what comes after it: read the answer.
 
 ## How to work
 1. **catalog**: what this studio offers, by topic (${CATALOG_TOPICS.map(t => t.key).join(', ')}). Each item has the id the
    other tools take, its name, picture or colour, and what it fits. Ask for a part (\`"part": "fronts"\`), a type, words,
    or the colour nearest a hex (\`"colour": "#1f3a5f"\`).
-2. **start_design**: from a room (\`{"room": {"width": 400, "depth": 350, "height": 250}}\`), a ready-made room
-   (\`{"template": id}\`, catalog topic \`rooms\`), a whole design spec (\`{"spec": ...}\`) or the person's link (\`{"from": url}\`).
-   Keep the \`design\` id and its \`revision\`.
+2. **start_design**: from an empty room (\`{"room": {"width": 400, "depth": 350, "height": 250}}\`), ${template},
+   a whole design spec (\`{"spec": ...}\`) or the person's link (\`{"from": url}\`). Keep the \`design\` id and its \`revision\`.
 3. **actions**: what can be done now to a part, each action with its fields and every value it may take there, and what
    cannot be done now with the reason. \`{"design"}\` is the room (adding pieces, walls, paint); \`{"design", "piece": 1}\` a
-   piece; add \`"bay"\`, \`"fitting"\`, \`"board"\` or \`"door"\` to go inside it.
-4. **apply** \`{"design", "revision", "actions": [{"do": ..., ...}]}\`: all the actions or none. A refusal names the action
-   (\`actions[2].decor\`), says why and what is allowed: fix that one and apply again. \`[{"do": "undo"}]\` takes the last
-   change back. A change made from an older revision is refused: view the design again first.
+   piece; add \`"bay"\`, \`"fitting"\`, \`"board"\` or \`"door"\` to go inside it. \`guide {"topic": "actions"}\` lists every action there is.
+4. **apply** \`{"design", "revision", "actions": [{"do": ..., ...}]}\`: all the actions or none, in the order given.
+   One apply at a time: each answer gives the new \`revision\`, which the next apply names, so a second apply sent before the
+   first is answered is refused. \`[{"do": "undo"}]\`, alone, takes back the whole last apply (every action in it); sent
+   again, it puts that apply back.
 5. **view_design**: the design as it is: a summary, or \`"piece": n\` / \`"part": "room"\` in full.${checking}${sharing}
 
-## Naming parts
-Pieces are numbered from 1 as view_design lists them. Inside a piece, bays, fittings (within their bay) and loose boards
-are numbered from 1; a door is named by its opening, "bay.row" counted from 0 ("0.0" is the left bay's lowest), or one
-leaf, "bay.row.leaf". An action that adds or removes something renumbers what comes after it: read the answer.
+## Reading the answers
+- Every apply answers with the design's summary. Read each piece's \`warnings\`: an action can be done and still not give
+  what was asked. A door style its fronts' finish is not made in is made plain (\`fronts.madeAs\` in view_design); a kitchen
+  unit raised alone leaves a step in the worktop; a wardrobe may hold less than it was planned for. The warning says what to change.
+- In actions, a choice's \`notes\` say which values would not come out as named on this piece; \`notNow\`, on a choice or
+  on the part, says what cannot be taken now with the reason, which names what to do first (a door wider than a door can
+  be: give the piece more bays with \`bays\`). A number's \`min\` and \`max\` are the most it can be; what stands round the piece can
+  stop it sooner, and the refusal then says what.
+- A refusal names the action and its field (\`actions[2].decor\`), why, and what is allowed. Nothing was changed: correct it
+  and send every action again.
+- In view_design, \`doors\` lists every space a door can go on: \`leaves\` 0 is an open space, not a door.
+${fixing}
+## What these tools do not do
+${notReached().map(reason => `- ${reason}`).join('\n')}
+- A door or window already in a wall cannot be moved or taken out (taking the wall out takes it too), and a fixture or
+  furnishing keeps its place: take it out and add it again where it should be.
+- A kitchen unit's settings (plinth height, worktop thickness) are its own: set them on each unit of a run. A run turns a
+  corner only as a ready-made set does (catalog topic \`sets\`).
+- The person's own saved designs are not reached from here: \`{"from": link}\` starts a copy of one they share.
 
 ## Writing a whole design at once
-\`guide {"topic": "spec"}\` gives the design spec in full; start_design takes one as \`spec\`.
+\`guide {"topic": "spec"}\` gives the design spec in full; start_design takes one as \`spec\`, and the room's \`add\` action takes
+one piece of it.
+`;
+}
+
+const PARTS = [
+  ['room', 'The room: `{"do": ...}` with no "piece"'],
+  ['piece', 'A piece: with "piece"'],
+  ['bay', 'A bay: with "piece" and "bay"'],
+  ['fitting', 'A fitting: with "piece", "bay" and "fitting"'],
+  ['board', 'A loose board: with "piece" and "board"'],
+  ['door', 'A door: with "piece" and "door"'],
+] as const;
+
+/** Every action there is, by the part it is done to: what an agent can do here, in one list. */
+export function agentActionsGuide(): string {
+  const all = everyAction();
+  return `# Every action there is
+
+apply takes these as \`{"do": key, ...its fields}\`. The actions tool says which a part takes now, each field, and every
+value it may take there: ask it before applying.
+
+${PARTS.map(([part, title]) => `## ${title}\n${all.filter(a => a.part === part).map(a => `- \`${a.do}\`: ${a.does}`).join('\n')}`).join('\n\n')}
+
+## Taking a change back
+- \`undo\`: alone in its apply, takes back the whole last apply; sent again, it puts that apply back.
 `;
 }

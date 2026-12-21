@@ -3,6 +3,9 @@ import { studioContext, type StudioContext } from '../domain/catalog/studio-cont
 import type { CollectionEntry } from '../domain/catalog/collection-registry';
 import { HARDWARE_COLLECTIONS } from '../domain/hardware/hardware-collections';
 import { createEditorState } from '../application/projects/editor-state';
+import { createSpecOffer } from '../application/spec/build-from-spec';
+import { setExtent } from '../application/spec/build-spec-sets';
+import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import { furnitureModule } from '../domain/furniture/furniture';
 import { frontGeometry } from '../domain/wardrobe/front-geometries';
 import { madeIn, styleOverlays, type FrontStyleDef } from '../domain/wardrobe/front-styles';
@@ -51,7 +54,9 @@ function pieceSizes(catalog: Catalog, preset: string) {
 
 const doorStyle = (studioCtx: StudioContext) => (entry: CollectionEntry<FrontStyleDef>) => {
   const style = entry.item, geometry = frontGeometry(style.geometry);
-  return { ...base(entry), description: geometry?.description ?? '', made: geometry?.name ?? style.geometry,
+  // What this style is, from its own numbers (a profiled edge is a slab with a moulded edge, not a plain slab).
+  const said = geometry?.describe(style.numbers) ?? '';
+  return { ...base(entry), description: said ? said[0]!.toUpperCase() + said.slice(1) + '.' : '', made: geometry?.name ?? style.geometry,
     overlays: styleOverlays(style, offered(studioCtx, 'front-overlays').map(o => o.item)).map(o => o.key), finishTypes: style.decors };
 };
 
@@ -103,9 +108,13 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
   { key: 'categories', title: 'Furniture categories and rooms, as Add furniture files them', collections: ['furniture-categories', 'rooms'],
     items: studioCtx => [...offered(studioCtx, 'furniture-categories').map(e => ({ ...base(e), type: 'category', parent: e.item.parent ?? null, rooms: e.item.rooms ?? [] })),
       ...offered(studioCtx, 'rooms').map(e => ({ ...base(e), type: 'room' }))] },
-  { key: 'sets', title: 'Ready-made furniture sets (an L kitchen, a laundry wall): `sets[].set`', collections: ['furniture-sets'], filters: ['type'],
-    items: studioCtx => offered(studioCtx, 'furniture-sets').map(e => ({ ...base(e), type: e.item.category, description: e.item.description, rooms: e.item.rooms, shape: e.item.shape })) },
-  { key: 'rooms', title: 'Ready-made rooms with sets in them: `room.template`', collections: ['room-templates'], filters: ['type'],
+  { key: 'sets', title: 'Ready-made furniture sets (an L kitchen, a laundry wall): `sets[].set`, or the room\'s `add` action with `set`. '
+      + '`floor`: the floor it takes as it starts (`width` along the wall it stands against, `depth` out from it); `rows`: how long each row is and may be (`lengths`)',
+    collections: ['furniture-sets'], filters: ['type'],
+    items: studioCtx => offered(studioCtx, 'furniture-sets').map(e => ({ ...base(e), type: e.item.category, description: e.item.description, rooms: e.item.rooms, shape: e.item.shape,
+      ...setExtent(e.item, createSpecOffer(studioCtx)) })) },
+  { key: 'rooms', title: 'Ready-made rooms, each a room with its furniture in it: start_design `{"template": id}`. '
+      + `An empty room by its shape (${STUDIO_TEMPLATES.map(t => t.id).join(', ')}) is \`template\` too`, collections: ['room-templates'], filters: ['type'],
     items: studioCtx => offered(studioCtx, 'room-templates').map(e => ({ ...base(e), type: e.item.room, layout: e.item.layout, description: e.item.description })) },
   { key: 'shapes', title: 'Wardrobe shapes (a sloped top, under stairs…): `wardrobes[].shape`', collections: ['wardrobe-shapes'],
     items: studioCtx => offered(studioCtx, 'wardrobe-shapes').map(e => ({ ...base(e), description: e.item.description })) },

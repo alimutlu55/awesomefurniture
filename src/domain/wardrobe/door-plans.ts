@@ -167,6 +167,26 @@ export function doorLayouts(studioCtx: StudioContext, design: Design, widths: re
     });
 }
 
+/** Why each layout `doorLayouts` does not offer is not offered: what stops its doors (the first space's own reason where
+ * no space takes one), or the layout that gives the same doors here. */
+export function doorLayoutRefusals(studioCtx: StudioContext, design: Design, widths: readonly number[]): Partial<Record<DoorLayoutId, string>> {
+    const seen = new Map<string, DoorLayoutId>(), out: Partial<Record<DoorLayoutId, string>> = {};
+    const spaces = doorSpaces(studioCtx, design, widths);
+    for (const layout of LAYOUTS) {
+        const blocks = planned(studioCtx, design, widths, layout), sig = signature(blocks), same = seen.get(sig);
+        if (layout.id !== 'none' && !blocks.length) {
+            out[layout.id] = spaces.map(o => noDoorProblem(studioCtx, design, widths, [o])).find(Boolean)
+                ?? (spaces.length ? 'No space fits this door layout.' : 'Its fittings\' own fronts close it: there is no space a door goes on.');
+        } else if (same) out[layout.id] = `It gives the same doors as "${same}" on this piece.`;
+        else {
+            const result = trial(studioCtx, design, widths, blocks);
+            if ('reason' in result) out[layout.id] = result.reason;
+            else seen.set(sig, layout.id);
+        }
+    }
+    return out;
+}
+
 /** The cabinet's doors laid out as `id` says, every other space open. */
 export function layDoors(studioCtx: StudioContext, design: Design, widths: readonly number[], id: DoorLayoutId): DoorShapeResult {
     const layout = LAYOUTS.find(l => l.id === id);

@@ -1,6 +1,7 @@
 import { ROOM_STEPS } from '../application/spec/build-spec-room';
 import { SPEC_STEPS } from '../application/spec/spec-steps';
 import type { SpecProblem } from '../domain/spec/design-spec';
+import { ADD_LISTS, ROOM_ADD_LISTS } from './agent-add-fields';
 
 /**
  * The `apply` tool's actions turned into the design spec's change (`edit` for pieces already there, `room` for the room's
@@ -15,8 +16,7 @@ export interface ChangeSpec {
   readonly origins: readonly (readonly [string, number])[];
 }
 
-const ADDS: Readonly<Record<string, string>> = { wardrobe: 'wardrobes', storage: 'storage', kitchen: 'kitchen', set: 'sets' };
-const ROOM_ADDS: Readonly<Record<string, string>> = { fixture: 'fixtures', furnishing: 'furnishings', opening: 'openings' };
+const ADDS = ADD_LISTS, ROOM_ADDS = ROOM_ADD_LISTS;
 
 export function changeSpec(actions: readonly AgentAction[]): ChangeSpec | { readonly problems: SpecProblem[] } {
   const spec: Record<string, any> = { specVersion: 1 }, origins: [string, number][] = [], edits = new Map<number, Record<string, any>>();

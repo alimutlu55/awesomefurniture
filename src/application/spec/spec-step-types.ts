@@ -39,7 +39,13 @@ export type StepField =
     /** The names it takes on every piece, for the guide; left out where they depend on the piece (answered when wrong). */
     readonly names?: readonly string[]; readonly optional?: true;
     /** The catalog topic that describes its names (a finish, a handle), for an agent to read what each is. */
-    readonly topic?: string };
+    readonly topic?: string;
+    /** What choosing a name leads to on this piece where it is not what the name says (a door style its fronts' finish
+     * is not made in): by name, for the actions tool to say before it is chosen. */
+    readonly notes?: (design: EditorState, offer: StepOffer) => Readonly<Record<string, string>>;
+    /** The names it does not offer on this piece now, each with why (a door layout no space takes): said by the
+     * actions tool beside the values, and in the refusal of one. */
+    readonly refused?: (design: EditorState, offer: StepOffer) => Readonly<Record<string, string>> };
 
 /** The piece a step runs on, standing in its room: the steps that are room commands (how it stands, a kitchen setting) need it. */
 export interface PieceContext {

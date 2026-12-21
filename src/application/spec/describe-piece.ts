@@ -1,7 +1,7 @@
 import type { EditorState } from '../projects/editor-scene';
 import { boardFinishZones, materialZoneFields, resolveMaterials } from '../../domain/materials/configured-materials';
 import { resolveHandle } from '../../domain/wardrobe/handles';
-import { DEFAULT_FRONT } from '../../domain/wardrobe/front-styles';
+import { DEFAULT_FRONT, madeStyle } from '../../domain/wardrobe/front-styles';
 import { furnitureModule, standsInRuns } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { standOf, type PieceStand } from '../../domain/furniture/piece-stand';
@@ -27,9 +27,12 @@ export interface PieceDress {
   readonly metal: string;
   readonly fronts: null | {
     readonly kind: 'none' | 'hinged' | 'glass' | 'sliding'; readonly style: string; readonly overlay: string | null; readonly reveal: number | null;
+    /** The style the fronts are made in where it is not the one set: a style its fronts' finish is not made in falls
+     * back to the plain one (madeStyle), as the editor shows it. Left out where they are made as set. */
+    readonly madeAs?: string;
     readonly sliding?: { readonly leaves: number | null; readonly tracks: number | null; readonly carriage: string | null; readonly build: string | null; readonly softClose: boolean };
     /** The doors that are not as the piece is: their own style, handle or finish, by the door's key. */
-    readonly own: Readonly<Record<string, { style?: string; handle?: string; finish?: string }>>;
+    readonly own: Readonly<Record<string, { style?: string; handle?: string; finish?: string; madeAs?: string }>>;
   };
   readonly stand: PieceStand;
   readonly drawerFronts: 'inner' | 'overlay' | null;
@@ -61,9 +64,16 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
     const follows = (zone: string) => zone === 'backing' || zone === 'drawers' ? materials.carcassDecorId : null;
     const finishes = Object.fromEntries(zones.map(zone => [zone, materials[materialZoneFields[zone as keyof typeof materialZoneFields]] ?? follows(zone)]));
     const doors = pieceCapabilities(studioCtx, state).doors === true, handle = resolveHandle(studioCtx, materials), fronts = state.fronts, sliding = fronts?.sliding;
-    const own: Record<string, { style?: string; handle?: string; finish?: string }> = {};
+    // What a front is made as, read as the 3D view and Make read it: the style set, or the plain one its finish falls back to.
+    const set = fronts?.style ?? DEFAULT_FRONT.style, styled = { ...state, materials };
+    const madeAs = (style: string, decor?: string) => {
+      const made = madeStyle(studioCtx, styled, decor, style).key;
+      return made === style ? {} : { madeAs: made };
+    };
+    const own: Record<string, { style?: string; handle?: string; finish?: string; madeAs?: string }> = {};
     for (const [key, leaf] of Object.entries(fronts?.leaves ?? {})) {
-      const entry = { ...(leaf.style ? { style: leaf.style } : {}), ...(leaf.handle?.kind || leaf.handle?.finish ? { handle: [leaf.handle.kind, leaf.handle.size, leaf.handle.finish].filter(v => v !== undefined).join(' ') } : {}),
+      const handle = leaf.handle?.kind || leaf.handle?.finish ? { handle: [leaf.handle.kind, leaf.handle.size, leaf.handle.finish].filter(v => v !== undefined).join(' ') } : {};
+      const entry = { ...(leaf.style ? { style: leaf.style } : {}), ...(leaf.style || leaf.decor ? madeAs(leaf.style ?? set, leaf.decor) : {}), ...handle,
         ...(leaf.decor ? { finish: leaf.decor } : {}) };
       if (Object.keys(entry).length) own[key] = entry;
     }
@@ -74,7 +84,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       metal: materials.internalAccessoryFinish,
       fronts: doors ? {
         kind: sliding ? 'sliding' : !hung ? 'none' : state.doors === 'glass' ? 'glass' : 'hinged',
-        style: fronts?.style ?? DEFAULT_FRONT.style, overlay: fronts?.overlay ?? null, reveal: fronts?.reveal ?? null,
+        style: set, ...(sliding ? {} : madeAs(set)), overlay: fronts?.overlay ?? null, reveal: fronts?.reveal ?? null,
         ...(sliding ? { sliding: { leaves: sliding.leaves ?? null, tracks: sliding.tracks ?? null, carriage: sliding.carriage ?? null, build: sliding.build ?? null, softClose: !!sliding.softClose } } : {}),
         own,
       } : null,

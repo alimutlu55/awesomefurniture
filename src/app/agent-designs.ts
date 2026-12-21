@@ -13,6 +13,7 @@ import { partActions, type PartRef } from './agent-actions';
 import { createProjectCodec } from '../infrastructure/serialization/project-codec';
 import { hasDesign, projectFromLink, projectLink } from './design-link';
 import { actionProblem, changeSpec, type AgentAction } from './agent-apply';
+import { STUDIO_TEMPLATES, studioTemplate } from '../domain/studio/studio-templates';
 
 /**
  * The agents' kept designs (the MCP server's design tools): a design is started from a room, a ready-made room, a whole
@@ -28,6 +29,8 @@ export interface DesignContext {
   readonly sketch: boolean;
   /** Whether a design is shared by a short link (`?session=`); else the link carries the design. */
   readonly shareable: boolean;
+  /** Whether the business's ready-made rooms can be started from (its sets and rooms features on). */
+  readonly readyRooms: boolean;
 }
 type Answer = { readonly value: unknown; readonly failed?: true };
 const refused = (problems: readonly SpecProblem[]): Answer => ({ value: { ok: false, problems }, failed: true });
@@ -63,6 +66,7 @@ async function load(ctx: DesignContext, id: unknown): Promise<KeptDesign | Answe
   return kept ?? problem('design', `There is no design "${id}" here: start one with start_design.`);
 }
 const isAnswer = (value: KeptDesign | Answer): value is Answer => 'value' in value;
+const isRefusal = (value: unknown): value is Answer => !!value && typeof value === 'object' && (value as Answer).failed === true;
 
 /** Builds `spec` as a new design and keeps it. */
 async function keep(ctx: DesignContext, spec: unknown): Promise<Answer> {
@@ -72,9 +76,22 @@ async function keep(ctx: DesignContext, spec: unknown): Promise<Answer> {
   return { value: { ok: true, ...summary(kept, result.report), next: `actions {"design":"${kept.id}"} lists what can be done to the room; {"design":"${kept.id}","piece":1} to a piece.` } };
 }
 
+/** The spec a `template` starts from: a ready-made room the business offers (the room with its furniture, as its spec
+ * builds it), else an empty room of that shape; or why it is neither. */
+function templateSpec(ctx: DesignContext, id: string): unknown | Answer {
+  const ready = ctx.readyRooms ? ctx.studioCtx.offered('room-templates').find(entry => entry.id === id) : undefined;
+  if (ready) return { ...ready.item.spec, name: ready.label };
+  if (studioTemplate(id)) return { specVersion: 1, room: { template: id } };
+  const shapes = STUDIO_TEMPLATES.map(shape => `"${shape.id}"`).join(', ');
+  return problem('template', `There is no room "${id}". ${ctx.readyRooms ? 'A ready-made room: an id from catalog {"topic": "rooms"}. ' : ''}An empty room by its shape: ${shapes}; or give "room": {"width", "depth", "height"}.`);
+}
+
 export async function startDesign(ctx: DesignContext, args: Readonly<Record<string, unknown>>): Promise<Answer> {
   if (args.spec !== undefined) return keep(ctx, args.spec);
-  if (typeof args.template === 'string') return keep(ctx, { specVersion: 1, room: { template: args.template } });
+  if (typeof args.template === 'string') {
+    const spec = templateSpec(ctx, args.template);
+    return isRefusal(spec) ? spec : keep(ctx, spec);
+  }
   if (typeof args.from === 'string') {
     let url: URL;
     try { url = new URL(args.from, ctx.origin); } catch { return problem('from', 'Give "from" as the link the person has.'); }
@@ -155,9 +172,11 @@ export async function checkKept(ctx: DesignContext, args: Readonly<Record<string
   const kept = await load(ctx, args.design);
   if (isAnswer(kept)) return kept;
   const scene = sceneOf(ctx.studioCtx, kept.document);
-  const report = scene?.wardrobes.length ? createEngineReport({ studioCtx: ctx.studioCtx }).engineReport(designInput(scene), currency, { includePrices }) : null;
-  if (!report) return problem('design', 'The design has no piece of furniture to check.');
-  return { value: { design: kept.id, revision: kept.revision, ...report } };
+  const report = scene?.wardrobes.length ? createEngineReport({ studioCtx: ctx.studioCtx }).engineReport(designInput(scene), currency, { includePrices, asActions: true }) : null;
+  if (!scene || !report) return problem('design', 'The design has no piece of furniture to check.');
+  // What view_design warns of piece by piece (room to open, what it holds, a style not made, a step in the worktop): here too.
+  const warnings = createSceneDescriber({ studioCtx: ctx.studioCtx }).describeScene(scene).wardrobes.filter(w => w.warnings.length).map(w => ({ piece: w.wardrobe, warnings: w.warnings }));
+  return { value: { design: kept.id, revision: kept.revision, ...report, warnings } };
 }
 
 export async function makeKept(ctx: DesignContext, args: Readonly<Record<string, unknown>>): Promise<Answer> {

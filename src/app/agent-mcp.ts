@@ -8,7 +8,8 @@ import { handleMcp, type McpCall, type McpServer, type McpTool } from '../infras
 import { agentDesignsFor } from '../infrastructure/supabase/agent-designs';
 import { memoryDesignStores, type AgentDesignStores } from '../application/spec/agent-design-store';
 import { agentGuide, type InspectCurrency } from './agent-design';
-import { agentToolGuide } from './agent-mcp-guide';
+import { agentActionsGuide, agentToolGuide } from './agent-mcp-guide';
+import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import { agentCatalog, type CatalogQuery } from './agent-catalog';
 import { CATALOG_TOPICS } from './agent-catalog-topics';
 import { applyActions, checkKept, designActions, makeKept, shareKept, startDesign, viewDesign, type DesignContext } from './agent-designs';
@@ -35,7 +36,8 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
   // design is kept in memory and shared as a link that carries it.
   const shares = saved && entry.agreement.includes('account') ? saved : null, store = (shares ?? inMemory())({ studioCtx, business: entry.id });
 
-  const ctx: DesignContext = { studioCtx, business: entry.id, store, origin, sketch, shareable: !!shares };
+  const readyRooms = features.on('furniture-sets') && features.on('room-templates');
+  const ctx: DesignContext = { studioCtx, business: entry.id, store, origin, sketch, shareable: !!shares, readyRooms };
   const design = { type: 'string', description: 'The design id start_design gave.' };
   const partFields = {
     piece: { type: 'integer', minimum: 1, description: 'A piece by its number in view_design.' },
@@ -53,11 +55,14 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     const all: readonly McpTool[] = [
     {
       name: 'guide', title: 'How to design here', reads: true,
-      description: 'How to work with these tools, in one page: read it first. With {"topic": "spec"}, the design spec in full, for writing a whole design at once.',
-      inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['spec'], description: 'The design spec in full.' } } },
+      description: 'How to work with these tools, in one page: read it first. It says the units, how changes are made and taken back, how to read warnings and '
+        + 'fix findings, and what these tools do not do. With {"topic": "actions"}, every action there is, by the part it is done to. '
+        + 'With {"topic": "spec"}, the design spec in full, for writing a whole design at once.',
+      inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['actions', 'spec'], description: '"actions": every action there is. "spec": the design spec in full.' } } },
       run: args => ({ value: args.topic === 'spec'
         ? agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), studioCtx })
-        : agentToolGuide(entry.studio.name, { share: !features.agentTool('share') ? null : shares ? 'short' : 'long', check: features.agentTool('check') }) }),
+        : args.topic === 'actions' ? agentActionsGuide()
+        : agentToolGuide(entry.studio.name, { share: !features.agentTool('share') ? null : shares ? 'short' : 'long', check: features.agentTool('check'), readyRooms }) }),
     },
     {
       name: 'catalog', title: 'What this studio offers', reads: true,
@@ -80,11 +85,11 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     },
     {
       name: 'start_design', title: 'Start a design',
-      description: 'Starts a design and keeps it, private, for the other tools: from a room\'s size, a ready-made room (catalog topic rooms), a whole design spec, '
-        + 'or a link the person has. Answers with its id, revision and summary.',
+      description: 'Starts a design and keeps it, private, for the other tools: from a room\'s size, a template, a whole design spec, or a link the person has. '
+        + 'Give one of them; with none, an empty 400 × 350 cm room. Answers with its id, revision and summary.',
       inputSchema: { type: 'object', properties: {
         room: { type: 'object', description: 'An empty room: {"width", "depth", "height"} in cm.', properties: { width: { type: 'number' }, depth: { type: 'number' }, height: { type: 'number' } } },
-        template: { type: 'string', description: 'A ready-made room\'s id.' },
+        template: { type: 'string', description: `${readyRooms ? 'A ready-made room with its furniture in it, by its id in catalog topic rooms; or an' : 'An'} empty room by its shape: ${STUDIO_TEMPLATES.map(t => t.id).join(', ')}.` },
         spec: { type: 'object', description: 'A whole design spec (guide {"topic": "spec"}).' },
         from: { type: 'string', description: 'A link to a design the person has.' },
       } },
@@ -93,21 +98,24 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     {
       name: 'view_design', title: 'View a design', reads: true,
       description: 'A design as it is now: a summary of the room and every piece, or one piece ("piece") or the room ("part": "room") in full, '
-        + 'with every bay, fitting, board and door numbered, finishes, handles, doors, how it stands and its warnings.',
+        + 'with every bay, fitting, board and door space numbered, finishes, handles, doors, how it stands and its warnings; '
+        + 'the room with its walls, openings, and each fixture and furnishing numbered with where it stands. Sizes in cm.',
       inputSchema: { type: 'object', required: ['design'], properties: { design, piece: partFields.piece, part: { type: 'string', enum: ['room'] } } },
       run: run(args => viewDesign(ctx, args)),
     },
     {
       name: 'actions', title: 'What can be done to a part', reads: true,
       description: 'Every action possible now on the room, a piece, or a bay, fitting, board or door of a piece: its fields, what each number may be and every value '
-        + 'each choice takes there (or the catalog query for a long list), with an example; and the actions not possible now with the reason.',
+        + 'each choice takes there (or the catalog query for a long list), with an example; a choice\'s notes where a value would not come out as named; '
+        + 'and the actions not possible now with the reason. With "piece": what is inside it to name next (bays, fittings per bay, boards, door spaces).',
       inputSchema: { type: 'object', required: ['design'], properties: { design, ...partFields } },
       run: run(args => designActions(ctx, args)),
     },
     {
       name: 'apply', title: 'Change a design',
       description: 'Applies actions to a design, all or none, as the actions tool lists them: [{"do": ..., "piece": 1, ...its fields}]. '
-        + 'A refusal names the action, the reason and what is allowed. [{"do": "undo"}] takes the last change back. Give the revision you last saw.',
+        + 'One apply at a time: give the revision the last answer gave. A refusal names the action, the reason and what is allowed, and changes nothing. '
+        + 'The answer is the design\'s summary: read each piece\'s warnings. [{"do": "undo"}] alone takes the whole last apply back.',
       inputSchema: { type: 'object', required: ['design', 'revision', 'actions'], properties: {
         design, revision: { type: 'integer', minimum: 1, description: 'The revision the design was at when you last looked.' },
         actions: { type: 'array', minItems: 1, maxItems: 60, items: { type: 'object', required: ['do'], properties: { do: { type: 'string' } } } },
@@ -117,16 +125,18 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     {
       name: 'check', title: 'Is it ready to build', reads: true,
       description: prices
-        ? 'The design check: ready to build or not, every finding with its fix, parts, sheets, weight and assembly time, and indicative prices.'
-        : 'The design check: ready to build or not, every finding with its fix, parts, sheets, weight and assembly time.',
+        ? 'The design check: ready to build or not; every finding with its piece, what was measured against which limit (mm) and the actions that fix it where there are any; '
+          + 'each piece\'s warnings; parts, sheets, weight and assembly time; and indicative prices.'
+        : 'The design check: ready to build or not; every finding with its piece, what was measured against which limit (mm) and the actions that fix it where there are any; '
+          + 'each piece\'s warnings; parts, sheets, weight and assembly time.',
       inputSchema: { type: 'object', required: ['design'], properties: { design,
         ...(prices ? { currency: { type: 'string', enum: CURRENCIES, description: 'The currency of the prices; eur when left out.' } } : {}) } },
       run: run(args => checkKept(ctx, args, CURRENCIES.find(code => code === args.currency) ?? 'eur', prices)),
     },
     {
       name: 'make', title: 'Parts and assembly', reads: true,
-      description: 'Each piece taken down to its parts, as Make does: finished sizes in mm and materials, the hardware to buy, whether it can be built, '
-        + 'and the order it goes together. One piece with "piece".',
+      description: 'Each piece taken down to its parts, as Make does: finished sizes in mm and materials, each door with its hinges and handle, the hardware to buy, '
+        + 'whether it can be built, and the order it goes together. One piece with "piece".',
       inputSchema: { type: 'object', required: ['design'], properties: { design, piece: partFields.piece } },
       run: run(args => makeKept(ctx, args)),
     },
@@ -143,8 +153,9 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
   return {
     info: { name: 'design-studio', title: `${entry.studio.name}: furniture design`, version: '2', websiteUrl: origin },
     instructions: 'Design a room and its furniture (wardrobes, storage pieces, kitchen units) for a person. Read guide first. catalog says what this studio offers; '
-      + 'start_design starts a design; actions says what can be done to each part, with every allowed value; apply changes it (all or none); '
-      + 'view_design reads it; check and make say whether and how it is built; share gives the person the link.',
+      + 'start_design starts a design; actions says what can be done to each part, with every allowed value; apply changes it (all or none, one apply at a time); '
+      + 'view_design reads it; check and make say whether and how it is built; share gives the person the link. '
+      + 'Sizes are in cm (check and make: mm). After each apply read the pieces\' warnings: they say where what was built is not what was asked.',
     tools,
   };
 }

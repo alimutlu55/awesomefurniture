@@ -1,5 +1,6 @@
 import type { SpecEdit } from '../../domain/spec/design-spec';
 import { pieceOf } from '../../domain/pieces/pieces';
+import { roomHeight } from '../../domain/studio/studio';
 import type { RoomBuild } from './build-spec-room';
 import { standOnWall } from './build-spec-kitchen';
 import { runSpecSteps, type StepOffer } from './spec-steps';
@@ -28,7 +29,9 @@ export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefi
       commands.setCabinetSize(key, value, false, cabinet);
       if (cabinet.state[key] !== value) {
         const range = pieceOf(offer.studioCtx, cabinet).limits()[name], outside = range && (value < range[0]! || value > range[1]!);
-        return problems.push({ path: `${path}.${name}`, message: outside ? `Its ${name} is ${range[0]}–${range[1]} cm.` : build.heard() ?? `It cannot be ${value} cm in ${name} there.` });
+        // The size command stops under a ceiling without a word (a dragged edge just stops): the room's height is the reason.
+        const ceiling = name === 'height' && scene.studio && value > cabinet.state.h ? ` The ceiling is in the way: the room is ${roomHeight(scene.studio)} cm high.` : '';
+        return problems.push({ path: `${path}.${name}`, message: outside ? `Its ${name} is ${range[0]}–${range[1]} cm.` : build.heard() ?? `It cannot be ${value} cm in ${name} there.${ceiling}` });
       }
     }
     if (e.against !== undefined || e.from !== undefined) {

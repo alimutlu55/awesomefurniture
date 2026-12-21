@@ -114,7 +114,9 @@ test('the stateless revision: discover, the version in every request, headers th
 
 test('guide is one page on how to work; with "spec" it is the design spec in full, the guide the site gives', async () => {
   const short = (await call('guide', {})).body!.result!.content[0].text as string;
-  assert.ok(short.length < 4000, `${short.length} characters`);
+  // One page still, now with what an agent had to find out by trying: the units, one apply at a time, what undo takes
+  // back, how to read warnings and fix findings, and what the tools do not do (agent-mcp-clarity.test.ts).
+  assert.ok(short.length < 6500, `${short.length} characters`);
   for (const tool of ['catalog', 'start_design', 'actions', 'apply', 'view_design', 'share']) assert.match(short, new RegExp(`\\*\\*${tool}\\*\\*`));
   const spec = (await call('guide', { topic: 'spec' })).body!.result!.content[0].text as string;
   assert.match(spec, /^# FurniDraw: guide for AI agents/);
