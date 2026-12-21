@@ -15,7 +15,7 @@ const sites: Record<string, Creation> = {
   'application/commands/scene-commands.ts:export function createSceneCommands(getScene: () => EditorScene, { studioCtx, initialDesign = (preset, empty) => createEditorState(studioCtx, preset, empty), checkpoint = () => { },': 'stamps',
   'application/commands/cabinet-piece-commands.ts:const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty);': 'stamps',
   'application/commands/kitchen-commands.ts:const design = endPanelDesign(studioCtx, anchor.state, side, width);': 'copy',
-  'application/commands/kitchen-commands.ts:: stampNewPiece(createKitchenDesign(studioCtx, preset.unit, preset.key), studioCtx.stamp, studioCtx, start.own).design.w;': 'stamps',
+  'application/commands/kitchen-commands.ts:: stampNewPiece(studioCtx, createKitchenDesign(studioCtx, preset.unit, preset.key), start.own).design.w;': 'stamps',
   'application/commands/kitchen-commands.ts:const raw = createKitchenDesign(studioCtx, preset.unit, preset.key, placement.empty);': 'stamps',
   'application/commands/kitchen-commands.ts:const state = { ...createKitchenFiller(studioCtx, neighbour.state), ...typed, ...selection };': 'copy',
   'application/commands/kitchen-commands.ts:? createKitchenFiller(studioCtx, end.state, coverW)': 'copy',
@@ -29,14 +29,14 @@ const sites: Record<string, Creation> = {
   'application/spec/build-from-spec.ts:const fresh = preset ? createEditorState(offer.studioCtx, preset.id) : undefined, own = fresh && furnitureModule(fresh).sizes(offer.studioCtx, fresh);': 'check only',
   // A furniture set's pieces measured as each would start (stamped as the add command stamps it), to lay the set out
   // before anything is built; the pieces themselves are made by addCabinet and addKitchenUnit.
-  'application/spec/build-spec-sets.ts:return stampNewPiece(createKitchenDesign(port, preset.unit, preset.key), port.stamp, offer.studioCtx, kitchenUnitStart(preset, port.stamp, port).own).design;': 'check only',
-  'application/spec/build-spec-sets.ts:return offer.offersPreset(piece.storage.piece) ? sized(createEditorState(port, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;': 'check only',
-  "application/spec/build-spec-sets.ts:return offer.offersKind('wardrobe') ? sized(createEditorState(port)) : 'Wardrobes are not offered here.';": 'check only',
+  'application/spec/build-spec-sets.ts:return stampNewPiece(studioCtx, createKitchenDesign(studioCtx, preset.unit, preset.key), kitchenUnitStart(studioCtx, preset).own).design;': 'check only',
+  'application/spec/build-spec-sets.ts:return offer.offersPreset(piece.storage.piece) ? sized(createEditorState(studioCtx, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;': 'check only',
+  "application/spec/build-spec-sets.ts:return offer.offersKind('wardrobe') ? sized(createEditorState(studioCtx)) : 'Wardrobes are not offered here.';": 'check only',
   // The catalog's storage pieces, each with the size limits of the piece its preset starts as; nothing is added.
   'app/agent-catalog-topics.ts:const design = createEditorState(studioContext(catalog), preset), known = studioContext(catalog), range = furnitureModule(design).sizes(known, design);': 'check only',
-  "app/agent-design.ts:const reveals = limitValues(limits.limitFor(studioCtx, 'frontReveal', FURNITURE[0]!.newDesign(studioCtx)));": 'check only',
+  "app/agent-design.ts:const reveals = limitValues(studioCtx.limits.limitFor(studioCtx, 'frontReveal', FURNITURE[0]!.newDesign(studioCtx)));": 'check only',
   'application/commands/sketch-commands.ts:if (preset !== undefined) return createEditorState(studioCtx, preset);': 'check only',
-  'application/commands/sketch-commands.ts:return stampNewPiece(createInitialDesign(), studioCtx.stamp, studioCtx).design;': 'check only',
+  'application/commands/sketch-commands.ts:return stampNewPiece(studioCtx, createInitialDesign()).design;': 'check only',
 };
 
 const primitives = ['createEditorState', 'createKitchenDesign', 'createKitchenFiller', 'createKitchenCover', 'createInitialDesign', 'createPresetDesign', 'newDesign',

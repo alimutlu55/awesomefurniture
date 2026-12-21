@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -63,7 +63,7 @@ test('the platform offers a Dressings tile in the Dressing room; its cards are t
   assert.ok(offer.rooms.some(room => room.id === 'dressing'));
   assert.ok(offer.tilesIn('dressing').some(tile => tile.id === 'dressings'));
   assert.equal(offer.categoryLabel('dressings'), 'Dressings');
-  const markup = piecePresetButtons(offer.storagePresets, id => storagePieceSize(withStamp(PLATFORM_STUDIO, port.stamp), id));
+  const markup = piecePresetButtons(offer.storagePresets, id => storagePieceSize(port, id));
   const cards = [...markup.matchAll(/data-add-piece="([^"]+)" data-product-category="dressings"/g)].map(m => m[1]);
   assert.deepEqual(cards, DRESSINGS.map(preset => preset.id));
 });

@@ -159,7 +159,7 @@ test('the public app · the base family: each kind reads its default, nothing is
   assert.deepEqual(METHODS.families.map(family => family.key), ['base', 'corner', 'carcass', 'joints', 'back']);
   const port = studioContext(platformCatalog());
   for (const [fresh, base] of [[createInitialDesign(), 'plinth'], [createKitchenDesign(PLATFORM_STUDIO, 'base'), 'legs']] as const) {
-    const { design } = stampNewPiece(withStamp(PLATFORM_STUDIO, port.stamp), fresh);
+    const { design } = stampNewPiece(port, fresh);
     assert.equal(design.construction?.methods, undefined, 'nothing stamped');
     // The corner family applies to wardrobes and storage pieces only; its default is read, never stamped.
     // The carcass, joints and back families apply to every kind; their defaults are read, never stamped.

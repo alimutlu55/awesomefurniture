@@ -1,4 +1,4 @@
-const { PLATFORM_STUDIO, withStamp } = require('./helpers/platform-catalog.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -74,7 +74,7 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
         addCabinet: () => {},
         roomProducts: () => '',
         offer: furnitureOffer(platform),
-        startOf: preset => storagePieceSize(withStamp(PLATFORM_STUDIO, platform.stamp), preset)
+        startOf: preset => storagePieceSize(platform, preset)
     });
 
     presenter.renderAddChoices();
