@@ -12,11 +12,14 @@ type Envelope = { state: { w: number; h: number; d: number } };
  * A kitchen unit's boards at its front face (its fronts and what stands out with them), by its design and its corner
  * widths. Placing a new piece tries many poses and asks for every unit's solids at each (pieces/cabinet-placement.ts):
  * the boards of a unit that did not change are the same each time, so they are worked out once and kept, by the design's
- * content (a design may be changed in place). The catalog they depend on is installed once per runtime.
+ * content (a design may be changed in place) under the studio context they were read with: one runtime (the MCP
+ * server) answers several businesses.
  */
 const FACE_CACHE_SIZE = 400;
-const faceCache = new Map<string, ReturnType<typeof cabinetBoards>>();
+const faceCaches = new WeakMap<StudioContext, Map<string, ReturnType<typeof cabinetBoards>>>();
 function frontFaces(studioCtx: StudioContext, unit: InstallationPose, widths: ReturnType<typeof cornerCabinetWidths>) {
+  const faceCache = faceCaches.get(studioCtx) ?? new Map<string, ReturnType<typeof cabinetBoards>>();
+  faceCaches.set(studioCtx, faceCache);
   const key = JSON.stringify([unit.state, widths]), kept = faceCache.get(key);
   if (kept) return kept;
   const faces = cabinetBoards(studioCtx, unit.state, widths).filter(b => b.z0 >= unit.state.d - 1e-7);
