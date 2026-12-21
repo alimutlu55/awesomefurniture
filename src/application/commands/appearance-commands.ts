@@ -200,9 +200,10 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
     }
     /** The handle's kind and size: a size the kind does not come in becomes 128 mm where it comes in that, else its first;
      * the 128 mm bar every design starts with is not written down. One undo step. */
-    function setHandle(kind: string, size?: HandleSize) {
-        if (!offers('handles', kind)) return false;
-        const next = withHandle(studioCtx, getDesign(), kind, size);
+    function setHandle(kind: string, size?: HandleSize, finish?: HandleFinish) {
+        if (!offers('handles', kind) || (finish !== undefined && !offers('handle-finishes', finish))) return false;
+        const base = finish === undefined ? getDesign() : withHandleFinish(studioCtx, getDesign(), finish);
+        const next = base && withHandle(studioCtx, base, kind, size);
         if (!next) return false;
         run(() => { getDesign().materials = next.materials; });
         return true;

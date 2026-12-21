@@ -1,7 +1,9 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
+import { Box3, MeshStandardMaterial, Vector3 } from 'three';
+import { handleMesh } from '../../src/presentation/viewport/hardware';
 import assert from 'node:assert/strict';
-import { DEFAULT_HANDLE, HANDLES, HANDLE_FINISH_DEFS, HANDLE_KINDS, HANDLE_SOURCE, handleCentres, handleKind, handleLabel, handleSizeFits,
+import { DEFAULT_HANDLE, HANDLES, HANDLE_FINISH_DEFS, HANDLE_KINDS, HANDLE_SOURCE, handleCentres, handleExtent, handleKind, handleLabel, handleSizeFits,
   resolveHandle, type HandleDef, type HandleSize } from '../../src/domain/wardrobe/handles';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
@@ -39,7 +41,7 @@ test('handles · kinds, sizes and finishes are complete', () => {
   }
   // B87: an unknown id throws, never the first handle instead.
   assert.throws(() => handleKind(PLATFORM_STUDIO, 'b:joinery:oak-bar'), { message: 'Unknown handle: b:joinery:oak-bar' });
-  assert.deepEqual(HANDLE_FINISH_DEFS.map(f => f.key), ['matte_black', 'brushed_brass', 'anodized_champagne', 'handleless_tip_on'], 'saved finish keys stay');
+  assert.deepEqual(HANDLE_FINISH_DEFS.map(f => f.key), ['matte_black', 'brushed_brass', 'anodized_champagne', 'handleless_tip_on', 'satin_nickel', 'dark_bronze'], 'saved finish keys stay');
   for (const f of HANDLE_FINISH_DEFS) assert.match(f.colour, /^#[0-9a-f]{6}$/, `${f.key}: colour`);
   assert.match(HANDLE_SOURCE, /common practice; check the maker's template/);
 });
@@ -114,4 +116,25 @@ test('handles · the hardware list names the kind, size and finish', () => {
   const rows = hardwareList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input)).flatMap(t => t.rows).filter(r => r[0] === 'Handle');
   assert.deepEqual(rows.map(r => r[1]), [handleLabel(PLATFORM_STUDIO, resolveHandle(PLATFORM_STUDIO, state.materials))]);
   assert.match(rows[0]![1]!, /^Bar handle 320 mm · /);
+});
+
+test('modern pulls meet the face, rotate for drawers and use the drilling centres shown in Make', () => {
+  const material = new MeshStandardMaterial();
+  for (const kind of ['bridge', 'bow', 'tbar']) {
+    const h = resolveHandle(PLATFORM_STUDIO, { handleKind: kind, handleSize: 192, handleFinish: 'satin_nickel' });
+    const { at } = holes(kind, h.size);
+    assert.equal(at.length, kind === 'tbar' ? 1 : 2);
+    if (at.length === 2) assert.ok(Math.abs(Math.abs(at[1]![1] - at[0]![1]) - 19.2) < .001);
+    for (const vertical of [true, false]) {
+      const pull = handleMesh(h, 60, material, vertical)!;
+      const bounds = new Box3().setFromObject(pull), extent = bounds.getSize(new Vector3());
+      assert.equal(pull.children.length, 1, 'one metal mesh');
+      assert.ok(Math.abs(bounds.min.z) < .01 && Math.abs(bounds.max.z * 10 - h.kind.projectionMm) < .1, kind);
+      assert.equal(extent.y > extent.x, vertical);
+      const fit = handleExtent(h, 60);
+      assert.ok(Math.abs((vertical ? extent.x : extent.y) - fit.across) < .01, kind + ' width');
+      const length = vertical ? extent.y : extent.x;
+      assert.ok(length <= fit.along + .001 && length >= fit.along - .2, kind + ' length');
+    }
+  }
 });

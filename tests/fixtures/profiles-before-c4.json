@@ -381,6 +381,62 @@
         "kitchen": "base"
        }
       }
+     },
+     "handles": {
+      "allow": [
+       "bar",
+       "knob",
+       "edge",
+       "recessed",
+       "profile",
+       "full"
+      ],
+      "declined": [],
+      "own": [
+       {
+        "id": "oak-bar",
+        "name": "Atelier Oak Bar",
+        "code": "ADB-HB01",
+        "supplier": "Atelier du Bois",
+        "picture": "asset:hardware/oak-bar.webp",
+        "role": "bar",
+        "sizes": [
+         "128",
+         "160"
+        ],
+        "projectionMm": 25
+       }
+      ],
+      "defaults": {
+       "fronts": {
+        "wardrobe": "b:joinery:oak-bar",
+        "kitchen": "b:joinery:oak-bar"
+       }
+      }
+     },
+     "handle-finishes": {
+      "allow": [
+       "matte_black",
+       "brushed_brass",
+       "anodized_champagne",
+       "handleless_tip_on"
+      ],
+      "declined": [],
+      "own": [
+       {
+        "id": "smoked-bronze",
+        "name": "Smoked bronze",
+        "code": "ADB-SB",
+        "colour": "#5b4a3a",
+        "sheen": "satin"
+       }
+      ],
+      "defaults": {
+       "handles": {
+        "wardrobe": "b:joinery:smoked-bronze",
+        "kitchen": "brushed_brass"
+       }
+      }
      }
     },
     "parameters": {
@@ -860,6 +916,39 @@
         "kitchen": "base"
        }
       }
+     },
+     "handles": {
+      "allow": [
+       "edge"
+      ],
+      "declined": [
+       "bar",
+       "knob",
+       "recessed",
+       "profile",
+       "full"
+      ],
+      "defaults": {
+       "fronts": {
+        "wardrobe": "edge",
+        "kitchen": "edge"
+       }
+      }
+     },
+     "handle-finishes": {
+      "allow": [
+       "matte_black",
+       "brushed_brass",
+       "anodized_champagne",
+       "handleless_tip_on"
+      ],
+      "declined": [],
+      "defaults": {
+       "handles": {
+        "wardrobe": "brushed_brass",
+        "kitchen": "brushed_brass"
+       }
+      }
      }
     },
     "parameters": {
@@ -1337,6 +1426,40 @@
         "kitchen": "base"
        }
       }
+     },
+     "handles": {
+      "allow": [
+       "knob"
+      ],
+      "declined": [
+       "bar",
+       "edge",
+       "recessed",
+       "profile",
+       "full"
+      ],
+      "defaults": {
+       "fronts": {
+        "wardrobe": "knob",
+        "kitchen": "knob"
+       }
+      }
+     },
+     "handle-finishes": {
+      "allow": [
+       "matte_black"
+      ],
+      "declined": [
+       "brushed_brass",
+       "anodized_champagne",
+       "handleless_tip_on"
+      ],
+      "defaults": {
+       "handles": {
+        "wardrobe": "matte_black",
+        "kitchen": "matte_black"
+       }
+      }
      }
     },
     "parameters": {
@@ -1805,6 +1928,38 @@
       "defaults": {
        "starting": {
         "kitchen": "base"
+       }
+      }
+     },
+     "handles": {
+      "allow": [
+       "bar",
+       "knob",
+       "edge",
+       "recessed",
+       "profile",
+       "full"
+      ],
+      "declined": [],
+      "defaults": {
+       "fronts": {
+        "wardrobe": "bar",
+        "kitchen": "bar"
+       }
+      }
+     },
+     "handle-finishes": {
+      "allow": [
+       "matte_black",
+       "brushed_brass",
+       "anodized_champagne",
+       "handleless_tip_on"
+      ],
+      "declined": [],
+      "defaults": {
+       "handles": {
+        "wardrobe": "brushed_brass",
+        "kitchen": "brushed_brass"
        }
       }
      }

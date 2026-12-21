@@ -29,6 +29,8 @@ const BEFORE_HANDLES: Record<string, { colour: string; metalness: number; roughn
   brushed_brass: { colour: '#b99a57', metalness: .8, roughness: .4, frame: '#242426' },
   anodized_champagne: { colour: '#c2b69c', metalness: .8, roughness: .4, frame: '#c2b69c' },
   handleless_tip_on: { colour: '#242426', metalness: .8, roughness: .4, frame: '#242426' },
+  satin_nickel: { colour: '#b7b6af', metalness: .8, roughness: .4, frame: '#b7b6af' },
+  dark_bronze: { colour: '#66483a', metalness: .8, roughness: .4, frame: '#66483a' },
 };
 const BEFORE_ACCESSORIES: Record<string, string> = { matte_black: '#242426', brushed_steel: '#b9bdc2', anodized_champagne: '#c2b69c' };
 
@@ -90,11 +92,11 @@ const values = (html: string, attr: string) => [...html.matchAll(new RegExp(`${a
 
 test('Doors & handles shows the offered colours and fittings; push to open only where it is offered', () => {
   const platform = panelHtml({});
-  assert.deepEqual(values(platform, 'data-handle-finish'), ['matte_black', 'brushed_brass', 'anodized_champagne']);
+  assert.deepEqual(values(platform, 'data-handle-finish'), ['matte_black', 'brushed_brass', 'anodized_champagne', 'satin_nickel', 'dark_bronze']);
   assert.match(platform, /<button type="button" class="mp-card mp-handle" data-handle-none>/);
   const narrowed = panelHtml({ 'handle-finishes': { retired: [PUSH_TO_OPEN, 'brushed_brass'], defaults: { handles: { wardrobe: 'matte_black', kitchen: 'matte_black' } } },
     'accessory-finishes': { allow: ['brushed_steel'], defaults: { accessories: { wardrobe: 'brushed_steel', kitchen: 'brushed_steel' } } } });
-  assert.deepEqual(values(narrowed, 'data-handle-finish'), ['matte_black', 'anodized_champagne']);
+  assert.deepEqual(values(narrowed, 'data-handle-finish'), ['matte_black', 'anodized_champagne', 'satin_nickel', 'dark_bronze']);
   assert.deepEqual(values(narrowed, 'data-accessory-finish'), ['brushed_steel']);
   assert.match(narrowed, /data-handle-none hidden>/, 'no Push to open card');
 });
@@ -116,7 +118,7 @@ test('Doors & handles keeps a piece\'s finish it no longer offers: its dot first
     { studioCtx: studioContext(result.catalog), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
   made.sync({ ...defaultDesignForPanel(), materials: { ...defaultMaterials(), handleFinish: 'brushed_brass', internalAccessoryFinish: 'brushed_steel' } } as never);
   const colour = elements.get('[data-row="colour"] .hp-dots')!.innerHTML, fittings = elements.get('[data-row="fittings"] .hp-dots')!.innerHTML;
-  assert.deepEqual(values(colour, 'data-handle-finish'), ['brushed_brass', 'matte_black', 'anodized_champagne']);
+  assert.deepEqual(values(colour, 'data-handle-finish'), ['brushed_brass', 'matte_black', 'anodized_champagne', 'satin_nickel', 'dark_bronze']);
   assert.match(colour, /^<button type="button" class="hp-dot on" aria-pressed="true" data-handle-finish="brushed_brass" aria-label="Brushed brass"><i style="background:#b99a57"/);
   assert.deepEqual(values(fittings, 'data-accessory-finish'), ['brushed_steel', 'matte_black', 'anodized_champagne']);
   assert.match(fittings, /^<button type="button" class="hp-dot on" aria-pressed="true" data-accessory-finish="brushed_steel" aria-label="Steel"><i style="background:#b9bdc2"/);

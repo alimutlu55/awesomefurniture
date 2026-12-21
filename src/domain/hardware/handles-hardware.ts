@@ -10,6 +10,9 @@ const HANDLE_VARIANTS: readonly HardwareVariantSpec[] = [
   { key: 'recessed', name: 'Recessed pull', sizeLabel: '128 mm', sizesMm: [96, 128, 160, 192], fixing: 'none', projectionMm: 0 },
   { key: 'profile', name: 'Profile pull', sizeLabel: 'full', sizesMm: [], fullSpan: true, fixing: 'none', projectionMm: 0 },
   { key: 'full', name: 'Full-height bar', sizeLabel: 'full', sizesMm: [], fullSpan: true, fixing: 'through', projectionMm: 30 },
+  { key: 'bridge', name: 'Bridge pull', sizeLabel: '128 mm', sizesMm: CENTRES, fixing: 'through', projectionMm: 32 },
+  { key: 'bow', name: 'Bow pull', sizeLabel: '128 mm', sizesMm: [96, 128, 160, 192], fixing: 'through', projectionMm: 30 },
+  { key: 'tbar', name: 'T-bar knob', sizeLabel: 'single', sizesMm: [], fixing: 'single', projectionMm: 32 },
 ];
 
 /** How a metal takes light: its look in 3D (roughness and metalness). A rendering property, fixed by the platform (B82). */
@@ -42,6 +45,8 @@ export const HANDLE_FINISH_CATALOG: readonly HandleFinishDef[] = [
   { key: 'brushed_brass', name: 'Brushed brass', colour: '#b99a57', sheen: 'satin' },
   { key: 'anodized_champagne', name: 'Anodized champagne', colour: '#c2b69c', sheen: 'satin', frameColour: '#c2b69c' },
   { key: 'handleless_tip_on', name: 'Handleless · push-to-open', colour: '#242426', sheen: 'satin' },
+  { key: 'satin_nickel', name: 'Satin nickel', colour: '#b7b6af', sheen: 'satin', frameColour: '#b7b6af' },
+  { key: 'dark_bronze', name: 'Dark bronze', colour: '#66483a', sheen: 'satin', frameColour: '#66483a' },
 ];
 
 /** The door handle's height from the floor when the piece saves none (the handleHeight parameter's fallback), and a
@@ -49,7 +54,7 @@ export const HANDLE_FINISH_CATALOG: readonly HandleFinishDef[] = [
 export const HANDLE_HEIGHT_MM = 1000;
 
 /**
- * Cabinet handles (bar handle, knob, edge pull, recessed pull, profile pull, full-height bar).
+ * Cabinet handles, including full-span pulls and single-screw knobs.
  * All dimensions in millimetres (mm).
  */
 export const HANDLE_ENTRY: HardwareEntry = {

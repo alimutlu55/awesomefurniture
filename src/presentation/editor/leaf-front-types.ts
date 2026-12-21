@@ -1,3 +1,4 @@
+import { panelPhoto } from './front-style-cards';
 import { frontCapabilities } from '../../domain/furniture/part-capabilities';
 import { hungFrontAt } from '../../domain/drawings/fronts';
 import { FRONT_TYPES, frontHangsOn, type FrontTypeKey } from '../../domain/wardrobe/front-types';
@@ -48,7 +49,7 @@ export function leafFrontTypeSection(types: readonly LeafFrontType[]): string {
   if (types.length < 2) return '';
   const cards = types.map(t => `<button type="button" class="${t.on ? 'on' : ''}" data-front-type="${t.key}" aria-pressed="${t.on}"`
     + `${t.blocked ? ` disabled title="${esc(t.blocked)}"` : ''}><span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke-width="1">`
-    + `${ART[t.key] ?? ''}</svg></span><span>${esc(t.name)}</span></button>`).join('');
+    + `${ART[t.key] ?? ''}</svg>${panelPhoto(t.key)}</span><span>${esc(t.name)}</span></button>`).join('');
   const why = types.filter(t => t.blocked).map(t => `<p class="door-style-note" data-front-type-why="${t.key}">${esc(t.blocked!)}</p>`).join('');
   return `<div class="door-hang"><span>Opens</span></div><div class="door-grid door-opens" role="group" aria-label="Opens">${cards}</div>${why}`;
 }

@@ -1,9 +1,10 @@
-import { frontStyle, madeIn, madeStyle, resolveFronts, type FrontStyle, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
-import { frontStyleArt } from './front-style-art';
-import { PUSH_TO_OPEN, handleFinishDef, handleOnEdge, resolveLeafHandle, type HandleDef, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
+import { frontStyle, leafKey as makeLeafKey, madeIn, madeStyle, resolveFronts, type FrontStyle, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
+import { panelPhoto, styleCard } from './front-style-cards';
+import { hungFrontAt } from '../../domain/drawings/fronts';
+import { frontGrips, madeFrontLeaf, pieceFront } from '../../domain/wardrobe/made-fronts';
+import { PUSH_TO_OPEN, handleFinishDef, handleOnEdge, handleSizeFits, DEFAULT_HANDLE, resolveLeafHandle, type HandleDef, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
-import { leafKey as makeLeafKey } from '../../domain/wardrobe/front-styles';
 import type { FrontTypeKey } from '../../domain/wardrobe/front-types';
 import { leafFrontTypeSection, createLeafFrontTypes } from './leaf-front-types';
 import { resolveMaterials, type HandleFinish } from '../../domain/materials/configured-materials';
@@ -11,12 +12,9 @@ import { getDecor } from '../../domain/materials/decor-catalog';
 import { browseMaterials, type MaterialFilter } from '../../domain/materials/material-browser';
 import { isMirror, type BoardDecorSKU } from '../../domain/materials/decor-types';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
-import { ROW_PREVIEW, ROW_TITLES, SOLID_ROW_ORDER, createLeafPopoverCards, decorCardHtml, esc, scopeBar } from './leaf-popover-cards';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
-
-const HANDLE_ART: Partial<Record<HandleKind, readonly [number, number, boolean?]>> = {
-  bar: [40, 6], knob: [12, 12, true], edge: [54, 4], recessed: [30, 10], profile: [60, 3], full: [6, 52],
-};
+import { ROW_PREVIEW, ROW_TITLES, SOLID_ROW_ORDER, createLeafPopoverCards, decorCardHtml, esc, scopeBar } from './leaf-popover-cards';
+import { handleArt, pushArt, showHandleFinish } from './handle-art';
 
 const TYPE_ART = {
   solid: '<rect x="11" y="3" width="24" height="38" fill="#c7b9a4" stroke="#77736c"/><path d="M30 19v6" stroke="#5d5850" stroke-width="1.4"/>',
@@ -40,13 +38,13 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
   }
 
   /** Native `#left` drawer panel for one door leaf: how it opens (hinged, lift-up, fixed panel: leaf-front-types.ts, where
-   * `setFrontType` is given), its Panel (Solid / Glass / Mirror) and Style (Slab / Shaker / Profiled / Handle rail). A door
+   * `setFrontType` is given), its Panel (Solid / Glass / Mirror) and style. A door
    * made another type is one leaf over its opening: the panel goes on under that leaf's key. */
   function leafStylePopover(
     doc: Pick<Document, 'createElement'>,
     design: EditorDesign,
     leafKey: string,
-    setLeafStyle: (key: string, style: FrontStyle | null) => boolean,
+    setLeafStyle: (key: string, style: FrontStyle | null, decorId?: string | null) => boolean,
     setLeafDecor: (key: string, decorId: string | null) => boolean,
     setFrontType?: (key: string, type: FrontTypeKey) => string | null,
   ): HTMLElement {
@@ -63,10 +61,11 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
 
     const render = () => {
       const entry = design.fronts?.leaves?.[leafKey];
+      const front = hungFrontAt(studioCtx, design, leafKey);
       const ownStyle = entry?.style;
       const ownDecor = entry?.decor;
-      const activeStyle = ownStyle ?? resolveFronts(studioCtx, design).style;
-      const decorId = ownDecor ?? resolveMaterials(design).frontDecorId;
+      const activeStyle = ownStyle ?? front?.style ?? resolveFronts(studioCtx, design).style;
+      const decorId = ownDecor ?? front?.decorId ?? resolveMaterials(design).frontDecorId;
       const decor = (() => { try { return getDecor(studioCtx, decorId); } catch { return undefined; } })();
       const activeType = leafDoorType(design, leafKey);
       const isSolid = activeType === 'solid';
@@ -79,18 +78,18 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
         ['mirror', 'Mirror'],
       ] as const).map(([key, label]) => {
         const on = activeType === key;
-        return `<button type="button" class="${on ? 'on' : ''}" data-leaf-type="${key}" aria-pressed="${on}">`
-          + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke-width="1">${TYPE_ART[key]}</svg></span><span>${label}</span></button>`;
+        const disabled = key === 'solid' ? design.doors === 'glass' : key === 'glass' ? !defaultGlassId : !defaultMirrorId;
+        return `<button type="button" class="${on ? 'on' : ''}" data-leaf-type="${key}" aria-pressed="${on}"${disabled && !on ? ' disabled' : ''}>`
+          + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke-width="1">${TYPE_ART[key]}</svg>${panelPhoto(key)}</span><span>${label}</span></button>`;
       }).join('');
 
+      const shapes = front ? [madeFrontLeaf(pieceFront(studioCtx, design, front))] : [];
+      const context = decor && { current: decor, boards: offeredDecors(), shapes };
       const styleSection = isSolid
         ? '<div class="door-hang"><span>Door style</span></div>'
-          + `<div class="door-grid door-styles" role="group" aria-label="Door style">${(offeredStyles.some(s => s.key === activeStyle) ? offeredStyles : [styleDef, ...offeredStyles]).map(s => {
-          const on = activeStyle === s.key;
-          return `<button type="button" class="${on ? 'on' : ''}" data-style-key="${s.key}" aria-pressed="${on}">`
-            + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke="#77736c" stroke-width="1">${frontStyleArt(s)}</svg></span><span>${esc(s.name)}</span></button>`;
-        }).join('')}</div>`
-          + `<p class="door-style-note"${incompatible ? '' : ' hidden'}>Choose another finish for this style. Showing a flat door.</p>`
+          + `<div class="door-grid door-styles" role="group" aria-label="Door style">${(offeredStyles.some(s => s.key === activeStyle) ? offeredStyles : [styleDef, ...offeredStyles]).map(s =>
+            styleCard(s, s.name, 'style-key', activeStyle, context)).join('')}</div>`
+          + `<p class="door-style-note"${incompatible ? '' : ' hidden'}>Showing a flat door. Choose a style with a compatible finish.</p>`
         : '';
 
       const typeSkus = activeType === 'glass' ? withCurrent(glassSkus, decorId, s => s.category === 'glass_mirror' && !isMirror(s))
@@ -98,23 +97,23 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
       const finishTitle = activeType === 'mirror' ? 'Mirror finish' : 'Glass finish';
       const finishStrip = typeSkus.length > 0
         ? `<div class="door-hang"><span>${finishTitle}</span></div><div class="mp-cards">${typeSkus.map(sku => {
-          const on = decorId === sku.id;
-          const media = sku.pbr.swatchUrl ? `<img src="${esc(sku.pbr.swatchUrl)}" alt="" loading="lazy">` : '';
-          return `<button type="button" class="mp-card${on ? ' on' : ''}" data-leaf-glass-id="${esc(sku.id)}" aria-pressed="${on}">`
-            + `<i style="background:${sku.pbr.baseHex}">${media}</i><small>${esc(sku.manufacturer ?? '')}</small><b>${esc(sku.name)}</b></button>`;
-        }).join('')}</div>`
+            const on = decorId === sku.id;
+            const media = sku.pbr.swatchUrl ? `<img src="${esc(sku.pbr.swatchUrl)}" alt="" loading="lazy">` : '';
+            return `<button type="button" class="mp-card${on ? ' on' : ''}" data-leaf-glass-id="${esc(sku.id)}" aria-pressed="${on}">`
+              + `<i style="background:${sku.pbr.baseHex}">${media}</i><small>${esc(sku.manufacturer ?? '')}</small><b>${esc(sku.name)}</b></button>`;
+          }).join('')}</div>`
         : '';
 
-      wrap.innerHTML = scopeBar(!!ownStyle || !isSolid)
-        + (setFrontType ? leafFrontTypeSection(leafFrontTypes(design, leafKey)) : '')
+      wrap.innerHTML = scopeBar(!!ownStyle || !!ownDecor || !isSolid)
+        + styleSection
         + '<div class="door-hang"><span>Panel</span></div>'
         + `<div class="door-grid" role="group" aria-label="Panel">${typeCards}</div>`
-        + styleSection
-        + finishStrip;
+        + (design.doors === 'glass' ? '<p class="door-style-note">Switch the cabinet to hinged doors to use solid panels.</p>' : '')
+        + finishStrip
+        + (setFrontType ? leafFrontTypeSection(leafFrontTypes(design, leafKey)) : '');
 
       wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => {
-        setLeafStyle(leafKey, null);
-        if (!isSolid) setLeafDecor(leafKey, null);
+        setLeafStyle(leafKey, null, null);
         render();
       });
       for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-type]')) {
@@ -136,7 +135,7 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
         };
       }
       for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-style-key]')) {
-        b.onclick = () => { setLeafStyle(leafKey, b.dataset.styleKey as FrontStyle); render(); };
+        b.onclick = () => { setLeafStyle(leafKey, b.dataset.styleKey as FrontStyle, b.dataset.styleFinish); render(); };
       }
       for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-glass-id]')) {
         b.onclick = () => { setLeafDecor(leafKey, b.dataset.leafGlassId!); render(); };
@@ -169,35 +168,38 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
       const own = design.fronts?.leaves?.[leafKey]?.handle;
       const h = resolveLeafHandle(studioCtx, resolveMaterials(design), own);
       const doorType = leafDoorType(design, leafKey);
+      const front = hungFrontAt(studioCtx, design, leafKey);
+      if (front && frontGrips(studioCtx, design, pieceFront(studioCtx, design, front))) {
+        wrap.innerHTML = '<p class="door-style-note">Doors with a built-in grip don’t use a separate handle.</p>';
+        return;
+      }
       // The handle on this door stays shown and chosen when the business no longer offers it (D3).
       const shown = !h.none && !offeredHandles.some(k => k.key === h.kind.key) ? [h.kind, ...offeredHandles] : offeredHandles;
       const allowedHandles = doorType === 'solid' ? shown : shown.filter(k => k.role !== 'recessed');
-      const colour = h.none ? '#77736c' : colourOf(h.finish);
+      const colour = h.none ? colours[0]?.colour : colourOf(h.finish);
+      showHandleFinish(wrap, h.none ? colours[0]?.key : h.finish);
       const cards = allowedHandles.map(k => {
-        const [w, ht, round] = HANDLE_ART[k.role] ?? [40, 6];
         const on = !h.none && h.kind.key === k.key;
-        const pic = k.picture
-          ? `<i class="mp-hpic" aria-hidden="true"><img src="${esc(k.picture)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain"></i>`
-          : `<i class="mp-hpic" aria-hidden="true"><span style="background:${colour};width:${w}px;height:${ht}px;border-radius:${round ? '50%' : '3px'}"></span></i>`;
+        const pic = handleArt(k, colour);
         return `<button type="button" class="mp-card mp-handle${on ? ' on' : ''}" data-leaf-handle-kind="${esc(k.key)}" aria-pressed="${on}">`
           + `${pic}<b>${esc(k.name)}</b></button>`;
       }).join('')
         + (pushOffered || h.none ? `<button type="button" class="mp-card mp-handle${h.none ? ' on' : ''}" data-leaf-handle-none aria-pressed="${h.none}">`
-        + '<i class="mp-hpic" aria-hidden="true"><em>push</em></i><b>Push to open</b></button>' : '');
+        + pushArt + '<b>Push to open</b></button>' : '');
 
       const dotFinishes = !h.none && !colours.some(f => f.key === h.finish) ? [knownFinish(h.finish), ...colours] : colours;
       const dots = h.none ? '' : `<section class="mp-row" data-row="colour"><h4>Colour</h4><div class="hp-dots">${
-      dotFinishes.map(f => {
-        const on = h.finish === f.key;
-        return `<button type="button" class="hp-dot${on ? ' on' : ''}" data-leaf-handle-finish="${esc(f.key)}" aria-pressed="${on}">`
-          + `<i style="background:${f.colour}" aria-hidden="true"></i><span>${esc(f.name)}</span></button>`;
-      }).join('')}</div></section>`;
+        dotFinishes.map(f => {
+          const on = h.finish === f.key;
+          return `<button type="button" class="hp-dot${on ? ' on' : ''}" data-leaf-handle-finish="${esc(f.key)}" aria-pressed="${on}">`
+            + `<i style="background:${f.colour}" aria-hidden="true"></i><span>${esc(f.name)}</span></button>`;
+        }).join('')}</div></section>`;
 
       const sizes = h.none || h.kind.sizes.length <= 1 ? '' : `<section class="mp-row" data-row="size"><h4>Size</h4><div class="lp-chips">${
-      h.kind.sizes.map(sz => {
-        const on = h.size === sz;
-        return `<button type="button" class="lp-chip${on ? ' on' : ''}" data-leaf-handle-size="${sz}" aria-pressed="${on}">${sz === 'full' ? 'Full height' : `${sz} mm`}</button>`;
-      }).join('')}</div></section>`;
+        h.kind.sizes.map(sz => {
+          const on = h.size === sz;
+          return `<button type="button" class="lp-chip${on ? ' on' : ''}" data-leaf-handle-size="${sz}" aria-pressed="${on}">${sz === 'full' ? 'Full height' : `${sz} mm`}</button>`;
+        }).join('')}</div></section>`;
 
       const edgeClashNote = !h.none && handleOnEdge(h.kind) && (() => {
         const leaves = cabinetDoorLeaves(studioCtx, design, createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths());
@@ -218,7 +220,7 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
           setLeafHandle(leafKey, {
             kind,
             ...(h.none && colours[0] ? { finish: colours[0].key } : {}),
-            ...(def.sizes.length ? { size: def.sizes[0] as HandleSize } : { size: undefined }),
+            size: handleSizeFits(studioCtx, def, h.size) ? h.size : def.sizes.includes(DEFAULT_HANDLE.size) ? DEFAULT_HANDLE.size : def.sizes[0],
           });
           render();
         };
@@ -260,6 +262,11 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
       const own = design.fronts?.leaves?.[leafKey]?.decor;
       const currentId = own ?? resolveMaterials(design).frontDecorId;
       const doorType = leafDoorType(design, leafKey);
+      const front = hungFrontAt(studioCtx, design, leafKey);
+      if (front && frontGrips(studioCtx, design, pieceFront(studioCtx, design, front))) {
+        wrap.innerHTML = '<p class="door-style-note">Doors with a built-in grip don’t use a separate handle.</p>';
+        return;
+      }
       const isSolid = doorType === 'solid';
       wrap.innerHTML = scopeBar(!!own)
         + (isSolid ? `<input type="search" class="lp-search" placeholder="Search wood, matte, stone, colour…" value="${esc(query)}">` : '')
@@ -382,5 +389,6 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
     render();
     return wrap;
   }
+
   return { leafStylePopover, leafHandlePopover, leafMaterialPopover, drawerMaterialPopover };
 }

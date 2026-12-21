@@ -80,7 +80,7 @@ export function createSlidingDoorRenderer({ studioCtx }: { readonly studioCtx: S
                   face.castShadow = face.receiveShadow = true;
               }
               decorateFront(outline, leaf.depth, 0, m, pivot);
-              const grip = styleGrips(made) ? null : handleMesh(pull, leafTop - leafBottom, hardware, true);
+              const grip = styleGrips(made) ? null : handleMesh(pull, leafTop - leafBottom, hardware, true, leaf.grip === 'left');
               const place = handlePlacement({ x0: leaf.x0, x1: leaf.x1, y0: leafBottom, y1: leafTop, door: true, hinge: leaf.grip === 'left' ? 'right' : 'left' }, pull, doorHandleHeight(design));
               if (grip) { grip.position.set(at(place.x), place.y, leaf.depth / 2); pivot.add(grip); }
           }

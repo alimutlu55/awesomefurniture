@@ -2816,7 +2816,9 @@
         "matte_black",
         "brushed_brass",
         "anodized_champagne",
-        "handleless_tip_on"
+        "handleless_tip_on",
+        "satin_nickel",
+        "dark_bronze"
       ],
       "declined": [],
       "defaults": {
@@ -2846,7 +2848,11 @@
         "shaker",
         "profiled",
         "rail",
-        "rounded"
+        "rounded",
+        "slim",
+        "fluted",
+        "slatted",
+        "arched"
       ],
       "declined": [],
       "defaults": {
@@ -2877,7 +2883,10 @@
         "edge",
         "recessed",
         "profile",
-        "full"
+        "full",
+        "bridge",
+        "bow",
+        "tbar"
       ],
       "declined": [],
       "defaults": {

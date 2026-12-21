@@ -4,7 +4,7 @@ import { boardFinishZones, materialZoneFields, resolveMaterials } from '../../do
 import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
 import { offeredPalettes } from '../../domain/materials/designer-palettes';
 import { createMaterialPanel } from './material-panel';
-import { createHandlesPanel } from './handles-panel';
+import { bindHandleSections, createHandlesPanel } from './handles-panel';
 import { appendDecorBrowser } from './decor-browser';
 import { appendDoorStyle, createDoorStylePicker } from './door-style-picker';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
@@ -72,7 +72,7 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
     const doors = createHandlesPanel(document, {
       studioCtx,
       handleFinish: finish => commands.setHandleFinish(finish),
-      handle: (kind, size) => commands.setHandle(kind, size),
+      handle: (kind, size, finish) => commands.setHandle(kind, size, finish),
       accessory: finish => commands.setAccessoryFinish(finish),
       pieces: () => all?.pieces() ?? 1,
       ...(all ? { pick: h => all.pick({ change: { kind: 'handles', ...h },
@@ -81,6 +81,7 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
     handles.replaceChildren(doors.element);
     appendDoorStyle(doors.doors, commands, studioCtx);
     appendSlidingDoors(doors.doors, commands);
+    bindHandleSections(doors.element);
     handlePanels.set(root, { panel: doors, root: handles, limits: studioCtx.limits });
   }
 

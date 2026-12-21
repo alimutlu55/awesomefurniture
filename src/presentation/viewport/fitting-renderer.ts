@@ -206,7 +206,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
             if (!(made && styledPanel(outline, frontStock, front!.centre, made, { ...styleMaterials, face: override ? P : mf }, slide, { offsetCm: rect.x0 + rd.w / 2 })))
                 slab(frontW, front!.y1 - front!.y0, frontStock, frontCx, (front!.y0 + front!.y1) / 2, front!.centre, override ? P : mf, slide);
-            const handle = resolveHandle(studioCtx, resolveMaterials(design)), pull = behind || (made && styleGrips(made)) ? null : handleMesh(handle, frontW, mh, false);
+            const handle = resolveHandle(studioCtx, resolveMaterials(design)), pull = behind || (made && styleGrips(made)) ? null : handleMesh(handle, frontW, mh, false, false, made);
             if (pull) {
                 // Across its middle, as Make drills it: the same place on every drawer (handles.ts `centred`).
                 const at = handlePlacement({ x0: frontCx - frontW / 2, x1: frontCx + frontW / 2, y0: front!.y0, y1: front!.y1, door: false, centred: !!overlay }, handle, handleHeightOf(design));

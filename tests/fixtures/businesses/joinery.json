@@ -2904,7 +2904,10 @@
         "anodized_champagne",
         "handleless_tip_on"
       ],
-      "declined": [],
+      "declined": [
+        "satin_nickel",
+        "dark_bronze"
+      ],
       "own": [
         {
           "id": "smoked-bronze",
@@ -2943,7 +2946,12 @@
         "rail",
         "rounded"
       ],
-      "declined": [],
+      "declined": [
+        "slim",
+        "fluted",
+        "slatted",
+        "arched"
+      ],
       "own": [
         {
           "id": "shaker-80",
@@ -3022,7 +3030,11 @@
         "profile",
         "full"
       ],
-      "declined": [],
+      "declined": [
+        "bridge",
+        "bow",
+        "tbar"
+      ],
       "own": [
         {
           "id": "oak-bar",

@@ -63,7 +63,7 @@ export function createFrontParts({ studioCtx, box, group, face, depth, rearFace,
    * panel it is on, `onPanel`, as `panel` returned it) made in a style that is its own grip (a handle rail). */
   const pull = (run: number, x: number, y: number, vertical = false, on: THREE.Object3D = group, onPanel?: THREE.Object3D) => {
     if (onPanel?.userData.grips) return;
-    const mesh = handleless ? null : handleMesh(handle, run, metal, vertical);
+    const mesh = handleless ? null : handleMesh(handle, run, metal, vertical, false, onPanel?.userData.frontStyle);
     if (!mesh) return;
     mesh.position.set(x, y, face + (front.userData.panelThickness ?? frontThickness) / 2);
     on.add(mesh);
@@ -79,6 +79,7 @@ export function createFrontParts({ studioCtx, box, group, face, depth, rearFace,
       ?? box(Math.max(1, x1 - x0 - gap), Math.max(1, y1 - y0 - gap), thickness, (x0 + x1) / 2, (y0 + y1) / 2, face, material, on);
     // Its made style decides its own pull (`pull`'s `onPanel`): none when the front is its own grip.
     mesh.userData.grips = !!style && styleGrips(style);
+    mesh.userData.frontStyle = style;
     decorateFront(outline, thickness, face, material, on);
     return mesh;
   };

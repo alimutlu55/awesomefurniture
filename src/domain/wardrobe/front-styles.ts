@@ -1,15 +1,5 @@
-/**
- * Front styles: how a cabinet's door and drawer fronts are made (slab, Shaker, profiled edge, handle rail), how they sit
- * on the carcass (overlay) and the gap left round each leaf (reveal).
- *
- * THIS IS THE ONLY PLACE THAT DEFINES A FRONT STYLE, AN OVERLAY OR A REVEAL. The saved design, the spec, door geometry,
- * 3D, drawings and Make ask this registry; never copy its keys or sizes into another file.
- *
- * TO ADD A STYLE: append one entry to FRONT_STYLES and run `npm test`. tests/architecture/front-styles.test.ts walks
- * every entry through every field and names what is missing.
- *
- * Sizes on fronts are small, so they are whole millimetres here (`…Mm`); door geometry works in centimetres.
- */
+/** The registry for front styles, overlays and reveals. 3D, drawings and Make share these choices.
+ * Style fields are in millimetres. Door geometry works in centimetres. */
 import type { DecorCategory } from '../materials/decor-types';
 import type { FrontTypeKey } from './front-types';
 import type { CollectionItem, CollectionKey } from '../catalog/collections-section';
@@ -87,6 +77,17 @@ export const FRONT_STYLES = [
     decors: ['wood_melamine', 'unicolor_matte', 'high_gloss', 'natural_veneer'] },
   { key: 'rounded', name: 'Rounded corners', geometry: 'rounded', numbers: { curve: 'arc', cornerMm: 40, which: 'all' },
     decors: ['wood_melamine', 'unicolor_matte', 'high_gloss', 'natural_veneer'] },
+  { key: 'slim', name: 'Slim Shaker', geometry: 'shaker',
+    numbers: { build: 'five-piece', stileMm: 28, railMm: 28, recessMm: 4, innerProfile: 'square' },
+    decors: ['wood_melamine', 'unicolor_matte', 'natural_veneer'] },
+  { key: 'fluted', name: 'Fluted', geometry: 'grooved',
+    numbers: { grooveShape: 'round', grooveWidthMm: 18, grooveDepthMm: 5, pitchMm: 26, direction: 'vertical', remainder: 'ends', rhythm: 'leaf' },
+    decors: ['unicolor_matte', 'natural_veneer'] },
+  { key: 'slatted', name: 'Slatted', geometry: 'slatted',
+    numbers: { slatWidthMm: 34, gapMm: 10, slatDepthMm: 8, direction: 'vertical', backing: 'board', remainder: 'ends', rhythm: 'leaf' },
+    decors: ['wood_melamine', 'unicolor_matte', 'natural_veneer'] },
+  { key: 'arched', name: 'Arched', geometry: 'arched', numbers: { frameMm: 56, recessMm: 7, archMm: 110 },
+    decors: ['unicolor_matte', 'natural_veneer'] },
 ] as const satisfies readonly FrontStyleDef[];
 /** A front style's id: a platform style's key or a business's own (`b:<business>:<id>`), as the catalog knows it. */
 export type FrontStyle = string;

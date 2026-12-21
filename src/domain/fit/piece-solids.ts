@@ -3,7 +3,7 @@ import type { Motion } from '../make/front-motions';
 import type { MakePiece } from '../make/make-parts';
 import { RUNNER_CLEARANCE } from '../wardrobe/drawer-runners';
 import { hingeFixedBox } from '../wardrobe/hinge-kinematics';
-import { handleExtent, handleOfFitting } from '../wardrobe/handles';
+import { EDGE_LIP_CM, handleExtent, handleOfFitting, handleOnEdge } from '../wardrobe/handles';
 import { isTrayFront } from '../wardrobe/shoe-tray';
 import { fittingSolids } from './fitting-solids';
 import type { Solid } from './solid';
@@ -45,7 +45,11 @@ function handles(studioCtx: StudioContext, mp: MakePiece): PieceSolid[] {
     if (host === undefined || !b) return [];
     const screws = mp.holes.filter(h => h.of === n).map(h => h.at[1]), motion = mp.opens[host] ?? null;
     const upright = screws.length > 1 ? Math.max(...screws) - Math.min(...screws) > 1 : motion?.kind === 'swing' || b.stock === 'door' && motion?.kind !== 'tilt';
-    const { along, across, proud } = handleExtent(handleOfFitting(studioCtx, f), upright ? b.y1 - b.y0 : b.x1 - b.x0), [x, y, z] = f.at;
+    const handle = handleOfFitting(studioCtx, f), { along, across, proud } = handleExtent(handle, upright ? b.y1 - b.y0 : b.x1 - b.x0);
+    // Edge pulls mount by their lip. The grip extends inward over the board, away from the adjacent front.
+    const inset = handleOnEdge(handle.kind) ? (across - EDGE_LIP_CM) / 2 : 0;
+    const x = f.at[0] + (upright ? Math.sign(b.x0 + b.x1 - 2 * f.at[0]) * inset : 0);
+    const y = f.at[1] + (upright ? 0 : Math.sign(b.y0 + b.y1 - 2 * f.at[1]) * inset), z = f.at[2];
     const w = (upright ? across : along) / 2, h = (upright ? along : across) / 2;
     return [{ name: 'Handle', motion, item: 'handle of ' + host, on: host, x0: x - w, x1: x + w, y0: y - h, y1: y + h, z0: z, z1: z + proud }];
   });

@@ -4,6 +4,7 @@ import { frontChoice, frontNumber, type FrontGeometryKey } from '../../domain/wa
 import type { FrontStyleDef } from '../../domain/wardrobe/front-styles';
 import type { Point2 } from './frame-geometry';
 import { inset, NO_LINES, shape, slab, type FrontAt, type FrontBuilder, type FrontParts, type Lines } from './front-parts-3d';
+import { frontRelief, recessedField, shadeFrontPart } from './front-relief-3d';
 import { boardSeed, boardUVs } from './board-geometry';
 import { addMirror, isMirror } from './mirror-surface';
 import { GROOVE_BUILDERS } from './front-grooves-3d';
@@ -40,8 +41,10 @@ export const FRONT_BUILDERS: Record<FrontGeometryKey, FrontBuilder> = {
     parts: (outline, t, n) => {
       const stile = frontNumber(n, 'stileMm') / 10, rail = frontNumber(n, 'railMm') / 10, recess = Math.min(frontNumber(n, 'recessMm') / 10, t / 2);
       const outer = outline.map(p => new THREE.Vector2(p.x, p.y)), ring = shape(outer);
-      ring.holes.push(new THREE.Path(inset(outline, stile, rail).reverse()));
-      return { face: [slab(shape(outer), t - recess, -t / 2), slab(ring, recess, t / 2 - recess)] };
+      const opening = inset(outline, stile, rail);
+      ring.holes.push(new THREE.Path(opening.slice().reverse()));
+      const field = recessedField(slab(shape(outer), t - recess, -t / 2), opening, recess, t);
+      return { face: [...field, slab(ring, recess, t / 2 - recess)] };
     },
     lines: (outline, n) => {
       const stile = frontNumber(n, 'stileMm') / 10, rail = frontNumber(n, 'railMm') / 10, inner = inset(outline, stile, rail);
@@ -67,7 +70,8 @@ export const FRONT_BUILDERS: Record<FrontGeometryKey, FrontBuilder> = {
       const bottom = frontChoice(n, 'side') === 'bottom', y0 = Math.min(...ys), top = Math.max(...ys);
       const face = new THREE.BoxGeometry(w, h - grip, t).translate(x0 + w / 2, bottom ? top - (h - grip) / 2 : y0 + (h - grip) / 2, 0);
       const cut = new THREE.BoxGeometry(w, grip, t - back).translate(x0 + w / 2, bottom ? y0 + grip / 2 : top - grip / 2, -back / 2);
-      return { face: [face.toNonIndexed(), cut.toNonIndexed()] };
+      cut.userData.channel = true;
+      return { face: [face, cut] };
     },
     lines: (outline, n) => {
       const xs = outline.map(p => p.x), ys = outline.map(p => p.y), grip = frontNumber(n, 'heightMm') / 10;
@@ -101,6 +105,7 @@ function merged(parts: readonly THREE.BufferGeometry[] | undefined): THREE.Buffe
 export function styledFront(outline: readonly Point2[], t: number, style: FrontStyleDef, at: FrontAt = AT_LEAF):
   { face: THREE.BufferGeometry | null; metal: THREE.BufferGeometry | null; infill: THREE.BufferGeometry | null; pane: FrontParts['pane'] } | null {
   const parts: FrontParts | null | undefined = builderOf(style)?.parts(outline, t, style.numbers, at);
+  parts?.face?.forEach(part => shadeFrontPart(part, t));
   return parts ? { face: merged(parts.face), metal: merged(parts.metal), infill: merged(parts.infill), pane: parts.pane } : null;
 }
 
@@ -133,6 +138,7 @@ export function styledPanel(outline: readonly Point2[], t: number, z: number, st
   const xs = outline.map(p => p.x), ys = outline.map(p => p.y), seed = at.seed ?? boardSeed(Math.min(...xs), Math.min(...ys), z);
   const meshes = ([[shaped.face, m.face], [shaped.metal, m.metal?.() ?? m.face], [shaped.infill, style.infill ? m.infill?.(style.infill) ?? m.face : m.face]] as const)
     .filter((pair): pair is readonly [THREE.BufferGeometry, THREE.Material] => pair[0] !== null).map(([geometry, material]) => {
+      if (geometry === shaped.face) frontRelief(material);
       if (material.userData.board) boardUVs(geometry, seed, material.userData.grainDirection, material.userData.boardMapping);
       const mesh = new THREE.Mesh(geometry, material);
       mesh.position.z = z;

@@ -462,7 +462,9 @@
         "matte_black | Matte black | platform",
         "brushed_brass | Brushed brass | platform",
         "anodized_champagne | Anodized champagne | platform",
-        "handleless_tip_on | Handleless · push-to-open | platform"
+        "handleless_tip_on | Handleless · push-to-open | platform",
+        "satin_nickel | Satin nickel | platform",
+        "dark_bronze | Dark bronze | platform"
       ],
       "offered": [
         "matte_black",
@@ -503,7 +505,11 @@
         "shaker | Shaker | platform",
         "profiled | Profiled edge | platform",
         "rail | Handle rail | platform",
-        "rounded | Rounded corners | platform"
+        "rounded | Rounded corners | platform",
+        "slim | Slim Shaker | platform",
+        "fluted | Fluted | platform",
+        "slatted | Slatted | platform",
+        "arched | Arched | platform"
       ],
       "offered": [
         "slab",
@@ -545,7 +551,10 @@
         "edge | Edge pull | platform",
         "recessed | Recessed pull | platform",
         "profile | Profile pull | platform",
-        "full | Full-height bar | platform"
+        "full | Full-height bar | platform",
+        "bridge | Bridge pull | platform",
+        "bow | Bow pull | platform",
+        "tbar | T-bar knob | platform"
       ],
       "offered": [
         "edge"

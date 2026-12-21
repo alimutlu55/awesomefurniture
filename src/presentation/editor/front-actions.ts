@@ -85,9 +85,10 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
                 if (was && next) { ports.selectionState.leaf = { ...was, key: next }; ports.redraw?.(); }
                 return next;
             };
-            const panel = key === 'leaf-style' ? createLeafPopovers({ studioCtx: ports.studioCtx }).leafStylePopover(doc, design, key0, ports.commands.setLeafStyle, ports.commands.setLeafDecor, setType)
+            const chooseFinish = (key: string, id: string | null) => ports.commands.setLeafDecor(key, id, true);
+            const panel = key === 'leaf-style' ? createLeafPopovers({ studioCtx: ports.studioCtx }).leafStylePopover(doc, design, key0, ports.commands.setLeafStyle, chooseFinish, setType)
                 : key === 'leaf-handle' ? createLeafPopovers({ studioCtx: ports.studioCtx }).leafHandlePopover(doc, design, key0, ports.commands.setLeafHandle)
-                : createLeafPopovers({ studioCtx: ports.studioCtx }).leafMaterialPopover(doc, design, key0, ports.commands.setLeafDecor);
+                : createLeafPopovers({ studioCtx: ports.studioCtx }).leafMaterialPopover(doc, design, key0, chooseFinish);
             host.appendChild(panel);
         }
         ports.openControls(key);

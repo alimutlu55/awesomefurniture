@@ -3,6 +3,9 @@ import type { EditorScene } from '../../application/projects/editor-scene';
 import type { PickLoad } from './piece-picker.ports';
 import { createSeveralCommands, type SeveralResult } from '../../application/commands/several-commands';
 import { TOOL_ACTIONS } from '../../domain/wardrobe/contextual-actions.js';
+import { frontStyle } from '../../domain/wardrobe/front-styles';
+import { slides } from '../../domain/wardrobe/sliding-doors';
+import { finishForStyle } from './front-style-cards';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { createMeasureTool, type MeasureToolPorts } from './measure-tool';
@@ -24,7 +27,7 @@ export interface EditorToolsPorts {
   /** The panels' Select: the pieces that take a finish (piece-picker.ts). */
   readonly finishPicker: { start(load: PickLoad): void; active(): boolean; tap(event: PointerEvent): boolean };
   /** One appearance command on each of some pieces, in one undo step (paint-commands.ts). */
-  paintWith(ids: readonly number[], paint: (piece: Record<string, (...args: unknown[]) => unknown>) => unknown): number;
+  paintWith(ids: readonly number[], paint: (piece: Record<string, (...args: unknown[]) => unknown>, design: EditorScene['wardrobes'][number]['state']) => unknown): number;
   /** Opens a section of the settings panel (Finish is `fronts`, Doors & handles `handles`, Size `resize`) under `title`. */
   openPanel(section: 'fronts' | 'handles' | 'resize', title: string): void;
   /** Opens the furniture to add. */
@@ -99,7 +102,15 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
           const state = (id: number) => pieces().find(p => p.id === id)?.state;
           const takers = name === 'setDoors' ? ids.filter(id => { const s = state(id); return !!s && takesDoorKind(s, args[0]); })
             : FRONT_CHOICES.has(name) ? ids.filter(id => { const s = state(id); return !!s && hasFronts(s); }) : ids;
-          const changed = takers.length ? paintWith(takers, piece => piece[name]!(...args)) : 0;
+          // The preview is based on one cabinet. Keep the others' compatible finishes and match each remaining board separately.
+          const style = name === 'setFrontStyle' ? frontStyle(studioCtx, String(args[0])) : undefined;
+          const changed = takers.length ? paintWith(takers, (piece, design) => {
+            if (!style) return piece[name]!(...args);
+            const board = getDecor(studioCtx, resolveMaterials(design).frontDecorId);
+            if (slides(design) || design.doors === 'glass' || board.category === 'glass_mirror') return false;
+            const match = finishForStyle(style, board, studioCtx.offered('materials').map(entry => entry.item));
+            return !!match && piece[name]!(style.key, match.id === board.id ? undefined : match.id);
+          }) : 0;
           inspector.update(true); inspector.histUI();
           return changed > 0;
         };

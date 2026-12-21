@@ -44,7 +44,7 @@ export interface HandleDef {
   readonly projectionMm: number;
 }
 
-export type HandleKind = 'bar' | 'knob' | 'edge' | 'recessed' | 'profile' | 'full';
+export type HandleKind = 'bar' | 'knob' | 'edge' | 'recessed' | 'profile' | 'full' | 'bridge' | 'bow' | 'tbar';
 
 export function handleFromVariant(v: HardwareVariantSpec): HandleDef {
   return {
@@ -174,10 +174,17 @@ const [BAR, POST] = HANDLE_ENTRY.display.model3d.primitives;
  */
 export function handleExtent(handle: { readonly kind: HandleDef; readonly size: HandleSize | undefined }, run: number): { readonly along: number; readonly across: number; readonly proud: number } {
   const { kind, size } = handle, span = size === 'full' ? Math.max(4, run - FULL_END_SHORT_CM) : size === undefined ? 0 : size / 10;
-  if (kind.role === 'bar' || kind.role === 'full') return { along: span + 3.2, across: Math.max(BAR!.sizeMm[0], POST!.sizeMm[0]) / 10, proud: ((BAR!.offsetMm?.[2] ?? 24) + BAR!.sizeMm[0] / 2) / 10 };
-  if (kind.role === 'knob') return { along: 2.8, across: 2.8, proud: 3.38 };
-  if (kind.role === 'recessed') return { along: span + 2, across: 2.4, proud: .1 };
-  return { along: kind.role === 'profile' ? run : span + 2, across: EDGE_LIP_CM, proud: Math.max(.2, kind.projectionMm / 10) };
+  const proud = kind.projectionMm / 10;
+  switch (kind.role) {
+    case 'bar': case 'full': return { along: span + 3.2, across: Math.max(BAR!.sizeMm[0], POST!.sizeMm[0]) / 10, proud };
+    case 'bridge': return { along: span + 1.05, across: 1.05, proud };
+    case 'bow': return { along: span + 1, across: 1.44, proud };
+    case 'tbar': return { along: 5.6, across: 1.56, proud };
+    case 'knob': return { along: 3.04, across: 3.04, proud };
+    case 'recessed': return { along: span + 1.6, across: 2.85, proud: .08 };
+    case 'profile': return { along: run, across: 1.65, proud: .08 };
+    case 'edge': return { along: span + 2, across: 1.52, proud };
+  }
 }
 /** The handle a Make fitting is, read back from its kind and how it is listed (handleFittingSize). */
 export function handleOfFitting(studioCtx: StudioContext, f: { readonly item?: string | undefined; readonly size?: string | undefined }): { readonly kind: HandleDef; readonly size: HandleSize | undefined } {
@@ -216,9 +223,11 @@ export function handlePlacement(front: { readonly x0: number; readonly x1: numbe
   if (door) {
     const right = front.hinge === 'right', inset = onEdge ? EDGE_LIP_INSET : FROM_EDGE, x = right ? x0 + inset : x1 - inset;
     const preferred = handle.size === 'full' ? (y0 + y1) / 2 : y0 >= heightCm + 20 ? y0 + 8 : y1 <= heightCm ? y1 - 8 : Math.min(y1 - 10, Math.max(y0 + 10, heightCm));
-    // Keep the whole handle on this leaf, and both mounting points 10 mm in from its ends: one past the edge would stand in
+    // Bridge and bow pulls leave knuckle room by the worktop. Existing pulls keep their original drilling positions.
+    const setback = handle.kind.role === 'bridge' || handle.kind.role === 'bow' ? 3 : 1;
+    // Keep the whole handle on this leaf, and both mounting points at least 10 mm in from its ends: one past the edge would stand in
     // front of the door above or below and hold it shut. The usual grip line holds wherever the handle's length allows it.
-    const insetY = Math.min((y1 - y0) / 2, Math.max(1 + Math.max(0, ...along.map(Math.abs)), handleExtent(handle, y1 - y0).along / 2));
+    const insetY = Math.min((y1 - y0) / 2, Math.max(setback + Math.max(0, ...along.map(Math.abs)), handleExtent(handle, y1 - y0).along / 2));
     const y = Math.max(y0 + insetY, Math.min(preferred, y1 - insetY));
     const sx = back ? (right ? x0 + 1 : x1 - 1) : x;
     return { x, y, vertical: true, back, screws: along.map(t => [sx, y + t] as const) };

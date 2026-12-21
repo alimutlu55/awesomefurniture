@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import {
-  HANDLE_ENTRY,
   HINGE_ENTRY,
   PLATE_ENTRY,
   RAIL_SUPPORT_ENTRY,
@@ -8,7 +7,9 @@ import {
 } from '../../domain/hardware/hardware-registry';
 import type { HardwareEntry } from '../../domain/hardware/hardware-types';
 import { railRadius } from '../../domain/wardrobe/interior-values';
-import { handleExtent, handleOfFitting, type resolveHandle } from '../../domain/wardrobe/handles';
+import { pullModel as handleMesh } from './handle-models';
+export { handleMesh };
+import { HANDLES, DEFAULT_HANDLE, handleOfFitting } from '../../domain/wardrobe/handles';
 import type { Fitting } from '../../domain/make/make-joints';
 import type { MakePiece } from '../../domain/make/make-parts';
 import {
@@ -125,22 +126,7 @@ export function shelfPinMesh(rod: THREE.BufferGeometry, material: THREE.Material
  * Centred on the origin with the posts' feet at z = 0, so it is placed on the front's face. Horizontal for
  * drawers, vertical for doors. Centimetres. */
 export function barPull(length: number, material: THREE.Material, vertical = false) {
-  const barPrim = HANDLE_ENTRY.display.model3d.primitives[0]!;
-  const postPrim = HANDLE_ENTRY.display.model3d.primitives[1]!;
-  const group = new THREE.Group(), stand = (barPrim.offsetMm?.[2] ?? 24) / 10, inset = Math.min(1.6, length / 4);
-  const barR = barPrim.sizeMm[0] / 20, postR = postPrim.sizeMm[0] / 20;
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(barR, barR, length, 14), material);
-  if (!vertical) bar.rotation.z = Math.PI / 2;
-  bar.position.z = stand;
-  group.add(bar);
-  for (const side of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(postR, postR, stand, 8), material), along = side * (length / 2 - inset);
-    post.rotation.x = Math.PI / 2;
-    post.position.set(vertical ? 0 : along, vertical ? along : 0, stand / 2);
-    group.add(post);
-  }
-  group.traverse(o => { o.castShadow = true; });
-  return group;
+  return handleMesh({ kind: HANDLES.find(h => h.key === DEFAULT_HANDLE.kind)!, size: Math.max(0, length - 3.2) * 10, finish: 'brushed_brass', none: false }, length, material, vertical)!;
 }
 
 /** Hardware meshes, under the studio's items. */
@@ -156,35 +142,12 @@ export function createHardware({ studioCtx }: { readonly studioCtx: StudioContex
     const door = board ? board.stock === 'door' : piece.holes.some(h => h.kind === 'handle' && Math.abs(h.at[0] - f.at[0]) < .01 && Math.abs(h.at[1] - f.at[1]) > 1);
     const run = board ? (door ? board.y1 - board.y0 : board.x1 - board.x0) : 60;
     const { kind, size } = handleOfFitting(studioCtx, f);
-    const mesh = handleMesh({ kind, size, finish: 'brushed_brass', none: false }, run, material, door) ?? new THREE.Group();
+    const reverse = !!board && (door ? f.at[0] < (board.x0 + board.x1) / 2 : f.at[1] < (board.y0 + board.y1) / 2);
+    const mesh = handleMesh({ kind, size, finish: 'brushed_brass', none: false }, run, material, door, reverse) ?? new THREE.Group();
     mesh.position.copy(at);
     return mesh;
   }
   return { makeFittingHandleMesh };
-}
-
-/** The design's handle as the 3D view draws it, centred on the origin on a front's face (z = 0 is the face), upright for
- * a door and level for a drawer: a bar on posts its centre-to-centre apart, a knob, an edge pull or profile standing
- * on the front's edge (placed on the edge, not in from it), or a recessed pull's metal pocket. `run` is the length of
- * the front along the handle. Null when the front takes no handle (push-to-open). Centimetres. */
-export function handleMesh(handle: ReturnType<typeof resolveHandle>, run: number, material: THREE.Material, vertical: boolean): THREE.Group | null {
-  if (handle.none) return null;
-  const { kind } = handle, { along, across, proud } = handleExtent(handle, run);
-  const box = (w: number, h: number, d: number, z: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); m.position.z = z; return m; };
-  let group: THREE.Group;
-  if (kind.role === 'bar' || kind.role === 'full') group = barPull(along, material, true);
-  else {
-    group = new THREE.Group();
-    if (kind.role === 'knob') {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 2, 10), material), head = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 10), material);
-      post.rotation.x = Math.PI / 2; post.position.z = 1; head.position.z = 2.4; head.scale.z = .7;
-      group.add(post, head);
-    } else group.add(box(across, along, proud, proud / 2));
-  }
-  if (!vertical) group.rotation.z = Math.PI / 2;
-  group.traverse(o => { o.castShadow = true; });
-  group.userData.handle = true;
-  return group;
 }
 
 /**

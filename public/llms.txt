@@ -423,7 +423,7 @@ with a `kind` is added; `ceilings` adds one. Then `save()` keeps it in the perso
 
 ## Doors, fronts and handles (on a wardrobe)
 - `doors`: `"none"` (open, the default), `"hinged"` or `"glass"`; with a `layout`, each space's `front` decides and `"glass"` glazes them.
-- `fronts.style`: `slab` (Slab; hung full or half or inset), `shaker` (Shaker; hung full or inset), `profiled` (Profiled edge; hung full or half), `rail` (Handle rail; hung full or half), `rounded` (Rounded corners; hung full or half or inset).
+- `fronts.style`: `slab` (Slab; hung full or half or inset), `shaker` (Shaker; hung full or inset), `profiled` (Profiled edge; hung full or half), `rail` (Handle rail; hung full or half), `rounded` (Rounded corners; hung full or half or inset), `slim` (Slim Shaker; hung full or inset), `fluted` (Fluted; hung full or half or inset), `slatted` (Slatted; hung full or half or inset), `arched` (Arched; hung full or inset).
 - `fronts.overlay`: `full` (Full overlay), `half` (Half overlay), `inset` (Inset). `fronts.reveal`: the gap round each leaf, 2, 3, 4 mm.
 - `fronts.leaves`: settings per door opening, keyed `"bay.row"` (`"0.0"` is the bottom opening of the left bay), or per
   leaf `"bay.row.leaf"`: `leaves` (up to 2; an opening wider than 60 cm gets 2 on its own), `hinge`
@@ -436,8 +436,8 @@ with a `kind` is added; `ceilings` adds one. Then `save()` keeps it in the perso
   - `thick`: Thick-door hinge, 95°. Doors thicker than 25 mm.
   - `glass`: Glass/mirror door hinge. Glass and mirror doors, clamped.
   - `corner`: Blind-corner hinge, 95°. A door beside a blind corner.
-- `handle`: `kind` (`bar` Bar handle: 96, 128, 160, 192, 320; `knob` Knob; `edge` Edge pull: 96, 128, 160, 192, 320; `recessed` Recessed pull: 96, 128, 160, 192; `profile` Profile pull: full; `full` Full-height bar: full), `size` (centre-to-centre mm, or
-  `"full"`) and `finish` (`matte_black`, `brushed_brass`, `anodized_champagne`, `handleless_tip_on`). Left out: a 128 mm bar.
+- `handle`: `kind` (`bar` Bar handle: 96, 128, 160, 192, 320; `knob` Knob; `edge` Edge pull: 96, 128, 160, 192, 320; `recessed` Recessed pull: 96, 128, 160, 192; `profile` Profile pull: full; `full` Full-height bar: full; `bridge` Bridge pull: 96, 128, 160, 192, 320; `bow` Bow pull: 96, 128, 160, 192; `tbar` T-bar knob), `size` (centre-to-centre mm, or
+  `"full"`) and `finish` (`matte_black`, `brushed_brass`, `anodized_champagne`, `handleless_tip_on`, `satin_nickel`, `dark_bronze`). Left out: a 128 mm bar.
 - Hardware values follow common practice; check the maker's template.
 
 ## How a piece is built (`methods` on a wardrobe, a storage piece or a kitchen unit)

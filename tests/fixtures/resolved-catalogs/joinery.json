@@ -477,6 +477,8 @@
         "brushed_brass | Brushed brass | platform",
         "anodized_champagne | Anodized champagne | platform",
         "handleless_tip_on | Handleless · push-to-open | platform",
+        "satin_nickel | Satin nickel | platform",
+        "dark_bronze | Dark bronze | platform",
         "b:joinery:smoked-bronze | Smoked bronze | own"
       ],
       "offered": [
@@ -520,6 +522,10 @@
         "profiled | Profiled edge | platform",
         "rail | Handle rail | platform",
         "rounded | Rounded corners | platform",
+        "slim | Slim Shaker | platform",
+        "fluted | Fluted | platform",
+        "slatted | Slatted | platform",
+        "arched | Arched | platform",
         "b:joinery:shaker-80 | Shaker 80/8 | own",
         "b:joinery:slatted-oak | Slatted oak | own",
         "b:joinery:glazed-frame | Glazed frame | own"
@@ -569,6 +575,9 @@
         "recessed | Recessed pull | platform",
         "profile | Profile pull | platform",
         "full | Full-height bar | platform",
+        "bridge | Bridge pull | platform",
+        "bow | Bow pull | platform",
+        "tbar | T-bar knob | platform",
         "b:joinery:oak-bar | Atelier Oak Bar | own"
       ],
       "offered": [

@@ -68,6 +68,13 @@ export function createDecorMaterial(resources: Resources, sku: BoardDecorSKU) {
   return material;
 }
 
+/** Keep an individual pull's sheen and contact shadows identical to a whole cabinet in the same metal. */
+export function createHandleMaterial(resources: Resources, handleFinish: ReturnType<typeof handleFinishDef>) {
+  const hardware = resources.M(handleFinish.colour, { ...SHEEN_LOOK[handleFinish.sheen] });
+  hardware.userData.noAmbientShade = true;
+  return hardware;
+}
+
 export function createCabinetMaterials(studioCtx: StudioContext, resources: Resources, design: Pick<EditorDesign, 'fin' | 'materials' | 'frontThickness'> & Partial<Pick<EditorDesign, 'fronts'>> | LegacyFinish) {
   requireStudioCtx(studioCtx, 'createCabinetMaterials');
   const materials = resolveMaterials(typeof design === 'string' ? { fin: design } : design);
@@ -84,9 +91,8 @@ export function createCabinetMaterials(studioCtx: StudioContext, resources: Reso
   door.userData.finishZone = front.userData.finishZone = 'fronts';
   back.userData.finishZone = materials.backingDecorId ? 'backing' : 'carcass';
   drawer.userData.finishZone = materials.drawerDecorId ? 'drawers' : 'carcass';
-  const hardware = resources.M(handleFinish.colour, { ...SHEEN_LOOK[handleFinish.sheen] });
+  const hardware = createHandleMaterial(resources, handleFinish);
   const accessory = resources.M(accessoryFinish.colour, { ...SHEEN_LOOK[accessoryFinish.sheen] });
-  // Slim handles and rails cast crisp directional shadows; excluding them from screen-space GTAO prevents wide fuzzy halos on fronts.
-  hardware.userData.noAmbientShade = accessory.userData.noAmbientShade = true;
+  accessory.userData.noAmbientShade = true;
   return { panel, front, door, back, drawer, plinth, hardware, accessory, owned: [...new Set([panel, front, door, back, drawer, plinth, hardware, accessory])] };
 }

@@ -13,7 +13,7 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 
-// Door styles in 3D: each draws a leaf as one mesh with one line, as a slab does (no draw call more per door), in a decor
+// Door styles in 3D: each draws a leaf as one mesh without an outline, as a slab does (no draw call more per door), in a decor
 // the style is made in; a handle-rail door has no handle; a style in a decor it is not made in is drawn as a slab.
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, parent?: THREE.Object3D) => {
@@ -214,5 +214,18 @@ test('a mirror infill is drawn as a mirror leaf\'s mirror; a glass one as its pa
     const style = { ...await sampleStyle(geometry), infill }, parent = new THREE.Group();
     styledPanel(outline, 1.8, 0, style, { face: M('#ccc'), metal: () => M('#333'), infill: id => createDecorMaterial({ M }, getDecor(PLATFORM_STUDIO, id)) }, parent);
     assert.equal(parent.children.some(c => c.userData.planarMirror), mirror, `${geometry} with ${infill}`);
+  }
+});
+
+test('light and dark fronts shade the actual relief, leaving the raised face at its original finish', () => {
+  for (const id of ['egger-w1100-st9', 'egger-u963-st9', 'alpi-10-87-open-pore']) {
+    for (const style of ['shaker', 'slim', 'arched', 'fluted', 'slatted', 'rail']) {
+      const panel = doors(style, id)[0]!.children.find(c => c instanceof THREE.Mesh) as THREE.Mesh;
+      const shade = panel.geometry.getAttribute('frontCavity');
+      assert.ok(shade, id + ' ' + style);
+      assert.equal(Math.min(...shade.array), 0);
+      assert.ok(Math.max(...shade.array) > .3);
+      assert.ok(!Array.isArray(panel.material) && panel.material.userData.frontRelief);
+    }
   }
 });

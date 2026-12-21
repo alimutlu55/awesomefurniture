@@ -2827,7 +2827,10 @@
         "anodized_champagne",
         "handleless_tip_on"
       ],
-      "declined": [],
+      "declined": [
+        "satin_nickel",
+        "dark_bronze"
+      ],
       "defaults": {
         "handles": {
           "wardrobe": "brushed_brass",
@@ -2857,7 +2860,11 @@
         "rail"
       ],
       "declined": [
-        "rounded"
+        "rounded",
+        "slim",
+        "fluted",
+        "slatted",
+        "arched"
       ],
       "defaults": {
         "fronts": {
@@ -2889,7 +2896,10 @@
         "knob",
         "recessed",
         "profile",
-        "full"
+        "full",
+        "bridge",
+        "bow",
+        "tbar"
       ],
       "defaults": {
         "fronts": {

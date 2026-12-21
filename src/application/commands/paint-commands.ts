@@ -11,6 +11,7 @@ import type { CollectionKey } from '../../domain/catalog/collections-section';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
 type PieceCommands = ReturnType<typeof createDesignCommands>;
+type PaintPiece = (piece: PieceCommands, design: EditorScene['wardrobes'][number]['state']) => unknown;
 interface PaintOptions {
   checkpoint(): void; discardCheckpoint(): void; report(message: string): void;
   /** What the studio offers: each piece's appearance commands keep to it (B68). */
@@ -83,20 +84,20 @@ export function createPaintCommands(studioCtx: StudioContext, getScene: () => Ed
       case 'match': return false;
     }
   };
-  function paintPieces(pieces: readonly EditorScene['wardrobes'][number][], paint: (piece: PieceCommands) => unknown): number {
+  function paintPieces(pieces: readonly EditorScene['wardrobes'][number][], paint: PaintPiece): number {
     if (!pieces.length) return 0;
     // The whole piece: a door style or the gap round a door is a change too, kept outside its materials.
     const look = (p: EditorScene['wardrobes'][number]) => JSON.stringify(p.state);
     const before = pieces.map(look);
     checkpoint();
     for (const cabinet of pieces) {
-      try { paint(createDesignCommands(studioCtx, () => cabinet.state, {}, { fittings, items, limits })); } catch { /* This piece cannot take this decor: it stays as it was. */ }
+      try { paint(createDesignCommands(studioCtx, () => cabinet.state, {}, { fittings, items, limits }), cabinet.state); } catch { /* This piece cannot take this decor: it stays as it was. */ }
     }
     const changed = pieces.filter((p, i) => look(p) !== before[i]).length;
     if (!changed) discardCheckpoint();
     return changed;
   }
-  const everyPiece = (paint: (piece: PieceCommands) => unknown) => paintPieces(getScene().wardrobes, paint);
+  const everyPiece = (paint: PaintPiece) => paintPieces(getScene().wardrobes, paint);
   /** Puts the whole look of piece `id` on another: its boards, handles and fittings' finish. Undefined: no such piece. */
   function lookOf(id: number) {
     const source = getScene().wardrobes.find(w => w.id === id)?.state.materials;
@@ -137,7 +138,7 @@ export function createPaintCommands(studioCtx: StudioContext, getScene: () => Ed
     /** One appearance command on each of the picked pieces, in one undo step: what the Finish and Doors panels choose
      * while several pieces are theirs (nothing selected, or Select several). Each piece keeps its own rules, and one
      * that cannot take the change stays as it was. Returns how many changed. */
-    paintWith: (ids: readonly number[], paint: (piece: PieceCommands) => unknown): number => paintPieces(getScene().wardrobes.filter(w => ids.includes(w.id)), paint),
+    paintWith: (ids: readonly number[], paint: PaintPiece): number => paintPieces(getScene().wardrobes.filter(w => ids.includes(w.id)), paint),
     /** The finish on every piece. */
     paintEveryPiece: (change: PaintChange) => refusedChange(change, getScene().wardrobes) ? 0 : painted(everyPiece(p => put(p, change)), 'Painted'),
     /** One board decor on one part (carcass, fronts, drawers, back panels, worktop, backsplash) of every piece. */

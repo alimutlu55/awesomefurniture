@@ -50,7 +50,8 @@ function render(d: EditorDesign, neighbours: Neighbours, handleless = false) {
   group.updateMatrixWorld(true);
   const handles: number[] = [];
   group.traverse(o => {
-    if (o instanceof THREE.Group && o.children.length === 3 && o.children.every(c => c instanceof THREE.Mesh && c.geometry.type === 'CylinderGeometry'))
+    // Posts and rail are one draw now. Count the mounted handle, independent of how its metal is shaped.
+    if (o instanceof THREE.Group && o.userData.handle && o.children.some(c => c instanceof THREE.Mesh && c.geometry.getAttribute('position').count > 0))
       handles.push(o.getWorldPosition(new THREE.Vector3()).x + d.w / 2);
   });
   const result = { handles, fixed: group.children.filter(o => o.userData.fixedCornerReturn).length };

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { frontChoice, frontNumber } from '../../domain/wardrobe/front-geometries';
 import type { Point2 } from './frame-geometry';
+import { recessedField } from './front-relief-3d';
 import { inset, shape, slab, type FrontBuilder } from './front-parts-3d';
 
 /** A raised field's border: a straight bevel, an ogee or a cove, as the bevel's segments. */
@@ -11,7 +12,7 @@ const EDGE_SEGMENTS: Readonly<Record<string, number>> = { bevel: 1, ogee: 4, cov
 function framedPanel(outline: readonly Point2[], t: number, recess: number, hole: readonly THREE.Vector2[]): THREE.BufferGeometry[] {
   const outer = outline.map(p => new THREE.Vector2(p.x, p.y)), ring = shape(outer);
   ring.holes.push(new THREE.Path([...hole].reverse()));
-  return [slab(shape(outer), t - recess, -t / 2), slab(ring, recess, t / 2 - recess)];
+  return [...recessedField(slab(shape(outer), t - recess, -t / 2), hole, recess, t), slab(ring, recess, t / 2 - recess)];
 }
 
 /** The opening inside an arched frame: straight sides, the top rail's inner edge an arc `arch` high at its middle. */
