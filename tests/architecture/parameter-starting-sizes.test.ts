@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -221,20 +221,20 @@ const catalogOf = (parameters: Record<string, unknown>, presets?: readonly strin
 /** A new unit as the kitchen command makes it: the preset's design, stamped with the preset's own starting values. */
 const newUnit = (key: string, catalog: Catalog) => {
   const preset = kitchenPreset(key)!;
-  return stampNewPiece(createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key), catalog, PLATFORM_STUDIO, presetStartingValues(preset, catalog.parameters, PLATFORM_STUDIO));
+  return stampNewPiece(withStamp(PLATFORM_STUDIO, catalog), createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key), presetStartingValues(preset, catalog.parameters, PLATFORM_STUDIO));
 };
 const size = (design: EditorDesign) => [design.w, design.h, design.d];
 
 test('starting sizes · the stamp takes a piece\'s own values instead of the business defaults, checked the same way', () => {
   const catalog = catalogOf({ baseUnitDefaultWidth: { defaults: { kitchen: 900 } } });
   const base = createKitchenDesign(PLATFORM_STUDIO, 'base', 'base');
-  assert.equal(stampNewPiece(base, catalog, PLATFORM_STUDIO).design.w, 90);
-  assert.equal(stampNewPiece(base, catalog, PLATFORM_STUDIO, { baseUnitDefaultWidth: 450 }).design.w, 45);
+  assert.equal(stampNewPiece(withStamp(PLATFORM_STUDIO, catalog), base).design.w, 90);
+  assert.equal(stampNewPiece(withStamp(PLATFORM_STUDIO, catalog), base, { baseUnitDefaultWidth: 450 }).design.w, 45);
   // Without a business default, an own value is still applied.
-  assert.equal(stampNewPiece(base, catalogOf({}), PLATFORM_STUDIO, { baseUnitDefaultWidth: 450 }).design.w, 45);
+  assert.equal(stampNewPiece(withStamp(PLATFORM_STUDIO, catalogOf({})), base, { baseUnitDefaultWidth: 450 }).design.w, 45);
   // Checked against the business's range like its own default.
   const narrow = catalogOf({ baseUnitDefaultWidth: { min: 400, max: 900, defaults: { kitchen: 600 } } });
-  assert.deepEqual(stampNewPiece(base, narrow, PLATFORM_STUDIO, { baseUnitDefaultWidth: 300 }).skipped,
+  assert.deepEqual(stampNewPiece(withStamp(PLATFORM_STUDIO, narrow), base, { baseUnitDefaultWidth: 300 }).skipped,
     [{ key: 'baseUnitDefaultWidth', value: 300, reason: 'outside-range' }]);
 });
 
@@ -331,7 +331,7 @@ test('starting sizes · the public app makes every preset as before', () => {
   // A preset's own values change nothing on the platform: each preset stamps exactly as it did with none.
   for (const preset of KITCHEN_PRESETS) {
     const raw = createKitchenDesign(PLATFORM_STUDIO, preset.unit, preset.key);
-    assert.deepEqual(newUnit(preset.key, platform), stampNewPiece(raw, platform, PLATFORM_STUDIO), preset.key);
+    assert.deepEqual(newUnit(preset.key, platform), stampNewPiece(withStamp(PLATFORM_STUDIO, platform), raw), preset.key);
     assert.deepEqual(presetStartingSize(preset, platform.parameters, PLATFORM_STUDIO), { w: raw.w, h: raw.h, d: raw.d }, preset.key);
   }
   assert.deepEqual(size(createInitialDesign()), [200, 230, 60]);

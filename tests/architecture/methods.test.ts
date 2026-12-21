@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -115,7 +115,7 @@ test('a test-only family · offered by a profile, stamped with its parameter, sa
   const result = resolveCatalog(profile, { business: 'raised', registries });
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
   assert.deepEqual(studioContext(result.catalog).offeredMethods('test-base').map(method => method.label), ['Raised']);
-  const { design } = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog, PLATFORM_STUDIO);
+  const { design } = stampNewPiece(withStamp(PLATFORM_STUDIO, result.catalog as unknown as Catalog), createInitialDesign());
   assert.deepEqual(pieceMethods(design, methods), { 'test-base': 'raised' });
   assert.equal((design as Raised).raiseHeightMm, 50);
 
@@ -159,7 +159,7 @@ test('the public app · the base family: each kind reads its default, nothing is
   assert.deepEqual(METHODS.families.map(family => family.key), ['base', 'corner', 'carcass', 'joints', 'back']);
   const port = studioContext(platformCatalog());
   for (const [fresh, base] of [[createInitialDesign(), 'plinth'], [createKitchenDesign(PLATFORM_STUDIO, 'base'), 'legs']] as const) {
-    const { design } = stampNewPiece(fresh, port.stamp, PLATFORM_STUDIO);
+    const { design } = stampNewPiece(withStamp(PLATFORM_STUDIO, port.stamp), fresh);
     assert.equal(design.construction?.methods, undefined, 'nothing stamped');
     // The corner family applies to wardrobes and storage pieces only; its default is read, never stamped.
     // The carcass, joints and back families apply to every kind; their defaults are read, never stamped.

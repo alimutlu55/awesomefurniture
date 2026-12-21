@@ -2,7 +2,6 @@ import type { RequestBusiness } from '../application/business/business-directory
 import type { AnalyticsProperties } from '../domain/analytics/analytics-events';
 import { agentVisitor } from '../domain/analytics/agent-visitors';
 import { studioContext } from '../domain/catalog/studio-context';
-import { parameterLimits } from '../domain/catalog/parameter-limits-port';
 import { featureOn, featuresPort } from '../domain/features/feature-on';
 import { requestCountry, serverAnalyticsFor, type AnalyticsEnvironment } from '../infrastructure/analytics/analytics-store';
 import { handleMcp, type McpCall, type McpServer, type McpTool } from '../infrastructure/mcp/mcp-http';
@@ -29,14 +28,14 @@ let memory: AgentDesignStores | null = null;
 const inMemory = () => (memory ??= memoryDesignStores());
 
 export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: string, saved: AgentDesignStores | null = null): McpServer {
-  const known = studioContext(catalog), features = featuresPort(catalog, API_AUDIENCE);
+  const studioCtx = studioContext(catalog), features = featuresPort(catalog, API_AUDIENCE);
   const prices = features.on('price-estimates'), sketch = features.on('sketch');
   // Every tool builds, reads and writes with the request's own catalog and items, passed down (B06, B90).
   // A shared design opens by `?session=`, which only an entry with saved designs (`account` agreed) reads; elsewhere the
   // design is kept in memory and shared as a link that carries it.
-  const shares = saved && entry.agreement.includes('account') ? saved : null, store = (shares ?? inMemory())({ studioCtx: known, business: entry.id });
+  const shares = saved && entry.agreement.includes('account') ? saved : null, store = (shares ?? inMemory())({ studioCtx, business: entry.id });
 
-  const ctx: DesignContext = { catalog, studioCtx: known, business: entry.id, store, origin, sketch, shareable: !!shares };
+  const ctx: DesignContext = { studioCtx, business: entry.id, store, origin, sketch, shareable: !!shares };
   const design = { type: 'string', description: 'The design id start_design gave.' };
   const partFields = {
     piece: { type: 'integer', minimum: 1, description: 'A piece by its number in view_design.' },
@@ -57,7 +56,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       description: 'How to work with these tools, in one page: read it first. With {"topic": "spec"}, the design spec in full, for writing a whole design at once.',
       inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['spec'], description: 'The design spec in full.' } } },
       run: args => ({ value: args.topic === 'spec'
-        ? agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), studioCtx: known, limits: parameterLimits(catalog) })
+        ? agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), studioCtx })
         : agentToolGuide(entry.studio.name, { share: !features.agentTool('share') ? null : shares ? 'short' : 'long', check: features.agentTool('check') }) }),
     },
     {

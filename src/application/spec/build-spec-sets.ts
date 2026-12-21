@@ -46,18 +46,18 @@ export function setSizes(offer: SpecOffer): SetSizes {
 }
 
 function readSetSizes(offer: SpecOffer): SetSizes {
-  const port = offer.studioCtx;
+  const { studioCtx } = offer;
   const kitchenStart = (key: string) => {
     const preset = offer.kitchenPresets.find(entry => entry.id === key)?.item;
     if (!preset || !offer.offersKitchenPreset(key)) return undefined;
-    return stampNewPiece(createKitchenDesign(port, preset.unit, preset.key), port.stamp, offer.studioCtx, kitchenUnitStart(preset, port.stamp, port).own).design;
+    return stampNewPiece(studioCtx, createKitchenDesign(studioCtx, preset.unit, preset.key), kitchenUnitStart(studioCtx, preset).own).design;
   };
   // The business's corner allowance for kitchens, as a new unit is stamped with it (CORNER_STRIP): every profile states it.
   // Where its fronts and handles need more to pass (cornerStripWidth), a corner is laid out with that.
-  const allowance = port.stamp.parameters.get('cornerStrip').defaultFor('kitchen'), unit = offer.kitchenPresets.map(entry => kitchenStart(entry.id)).find(design => design !== undefined);
-  const cornerGap = allowance === undefined || !unit ? allowance : cornerStripWidth(port, { ...unit, cornerStrip: allowance });
+  const allowance = studioCtx.stamp.parameters.get('cornerStrip').defaultFor('kitchen'), unit = offer.kitchenPresets.map(entry => kitchenStart(entry.id)).find(design => design !== undefined);
+  const cornerGap = allowance === undefined || !unit ? allowance : cornerStripWidth(studioCtx, { ...unit, cornerStrip: allowance });
   const sized = (design: FurnitureDesign & { readonly d: number }) => {
-    const { w } = furnitureModule(design).sizes(port, design);
+    const { w } = furnitureModule(design).sizes(studioCtx, design);
     return { w: design.w, d: design.d, wRange: [w[0]!, w[1]!] as const };
   };
   return {
@@ -65,12 +65,12 @@ function readSetSizes(offer: SpecOffer): SetSizes {
     size(piece: SetPiece) {
       if ('kitchen' in piece) {
         const design = kitchenStart(piece.kitchen.unit);
-        return design ? { ...sized(design), panel: endPanelWidthOf(port, design) } : `There is no kitchen unit "${piece.kitchen.unit}" here.`;
+        return design ? { ...sized(design), panel: endPanelWidthOf(studioCtx, design) } : `There is no kitchen unit "${piece.kitchen.unit}" here.`;
       }
       if ('storage' in piece) {
-        return offer.offersPreset(piece.storage.piece) ? sized(createEditorState(port, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;
+        return offer.offersPreset(piece.storage.piece) ? sized(createEditorState(studioCtx, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;
       }
-      return offer.offersKind('wardrobe') ? sized(createEditorState(port)) : 'Wardrobes are not offered here.';
+      return offer.offersKind('wardrobe') ? sized(createEditorState(studioCtx)) : 'Wardrobes are not offered here.';
     },
   };
 }

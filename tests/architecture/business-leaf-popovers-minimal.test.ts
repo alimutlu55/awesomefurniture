@@ -15,15 +15,14 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createLeafPopovers } from '../../src/presentation/editor/leaf-popovers';
 import { alone } from './rule-fixtures';
-const installedPort = () => studioContext(testCatalog);
 
 /** B68 with minimal installed: the per-door popovers list what it offers (1 style, 1 handle, 1 handle finish, 1 front
  * material), and a saved door holding a material it does not offer still opens, draws and shows it chosen (D3). Its own
  * file: it installs a catalog for the whole process. */
 const fixture = (name: string) => deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${name}.json`, import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'minimal', profile: fixture('minimal') });
-const testKnown = studioContext(testCatalog);
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testKnown });
+const testStudio = studioContext(testCatalog);
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testStudio });
 const catalog = studioContext(testCatalog);
 const { leafMaterialPopover, drawerMaterialPopover, leafHandlePopover, leafStylePopover } = createLeafPopovers({ studioCtx: catalog });
 const FRONT = 'kronospan-k7166-bs', NOT_OFFERED = 'egger-h3170-st12';
@@ -52,7 +51,7 @@ const chosen = (html: string, attr: string) => [...html.matchAll(new RegExp(`cla
 
 /** A hinged wardrobe dressed as minimal dresses one: its front material, shaker doors, a matte black knob. */
 function door(): EditorState {
-  const state = createEditorState(installedPort());
+  const state = createEditorState(testStudio);
   Object.assign(state, { doors: 'hinged', n: 2 });
   state.materials = { ...resolveMaterials(state), carcassDecorId: FRONT, frontDecorId: FRONT, handleKind: 'knob', handleFinish: 'matte_black', linkedDecors: true };
   state.fronts = { style: 'shaker' };
@@ -89,12 +88,12 @@ test('minimal · a saved door holding a material it does not offer opens, draws,
   const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('saved', 'Saved'), scene as never));
   const opened = projectToScene(createProjectCodec({ studioCtx: studioContext(testCatalog) }).deserializeProject(json))!, state = opened.wardrobes[0]!.state as EditorState;
   assert.equal(state.fronts?.leaves?.['0.0.0']?.decor, NOT_OFFERED, 'it opens with its own material');
-  assert.ok(JSON.stringify(placePieces(testKnown, alone(state))).includes(NOT_OFFERED), 'and draws in it');
+  assert.ok(JSON.stringify(placePieces(testStudio, alone(state))).includes(NOT_OFFERED), 'and draws in it');
   const html = drawn(leafMaterialPopover(fakeDocument(), state, '0.0.0', no));
   assert.deepEqual(ids(html, 'data-leaf-decor-id').sort(), [FRONT, NOT_OFFERED].sort());
   assert.deepEqual(chosen(html, 'data-leaf-decor-id'), [NOT_OFFERED]);
   // Setting it again is refused; clearing it is not.
-  const said: string[] = [], commands = createDesignCommands(testKnown, () => state, { report: m => { said.push(m); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
+  const said: string[] = [], commands = createDesignCommands(testStudio, () => state, { report: m => { said.push(m); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
   assert.equal(commands.setLeafDecor('0.0.1', NOT_OFFERED), false);
   assert.match(said.at(-1) ?? '', / is not offered here\.$/);
   assert.ok(commands.setLeafDecor('0.0.0', null));
@@ -103,7 +102,7 @@ test('minimal · a saved door holding a material it does not offer opens, draws,
 test('joinery · the Handle popover shows its own handle', () => {
   const resolved = resolveCatalog(fixture('joinery'), { business: 'joinery', assets: '/businesses/joinery/' });
   assert.ok(resolved.ok);
-  const joinery = studioContext(resolved.catalog), state = createEditorState(installedPort());
+  const joinery = studioContext(resolved.catalog), state = createEditorState(testStudio);
   const { leafHandlePopover } = createLeafPopovers({ studioCtx: joinery });
   state.doors = 'hinged';
   const html = drawn(leafHandlePopover(fakeDocument(), state, '0.0.0', no));

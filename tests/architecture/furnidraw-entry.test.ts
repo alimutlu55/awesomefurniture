@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { appStudio } from '../../src/app/audience';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { pageCatalogOf } from '../helpers/platform-catalog';
+import { pageCatalogOf, withStamp } from '../helpers/platform-catalog';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { parameterLimits } from '../../src/domain/catalog/parameter-limits-port';
@@ -89,7 +89,7 @@ test("D3: on furnidraw's page, a new public wardrobe and kitchen unit are the pl
   const port = studioContext(entry), platform = studioContext(platformCatalog());
   assert.deepEqual(createEditorState(port), createEditorState(platform));
   for (const { key } of KITCHEN_UNITS) {
-    assert.deepEqual(stampNewPiece(createKitchenDesign(known, key), port.stamp, known), stampNewPiece(createKitchenDesign(known, key), platform.stamp, known), key);
+    assert.deepEqual(stampNewPiece(withStamp(known, port.stamp), createKitchenDesign(known, key)), stampNewPiece(withStamp(known, platform.stamp), createKitchenDesign(known, key)), key);
   }
 });
 
@@ -122,7 +122,7 @@ test('D3: on furnidraw\'s entry page, a new public wardrobe and kitchen unit sav
   const entryPort = studioContext(entry), basePort = studioContext(base.catalog);
   const entryKnown = studioContext(entry), baseKnown = studioContext(base.catalog);
   assert.equal(save(createEditorState(entryPort), entryKnown), save(createEditorState(basePort), baseKnown), 'wardrobe');
-  const kitchen = (stamp: typeof entryPort.stamp) => stampNewPiece(createKitchenDesign(known, 'base'), stamp, known);
+  const kitchen = (stamp: typeof entryPort.stamp) => stampNewPiece(withStamp(known, stamp), createKitchenDesign(known, 'base'));
   assert.equal(save({ ...createEditorState(entryPort), ...kitchen(entryPort.stamp) }, entryKnown),
     save({ ...createEditorState(basePort), ...kitchen(basePort.stamp) }, baseKnown), 'kitchen unit');
 });

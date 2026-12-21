@@ -23,8 +23,8 @@ import { type CollectionChoice } from '../../src/domain/catalog/resolve-collecti
  * Profiles narrowed from it, not installed, exercise the gear (`sliding-systems`). Its own file: it installs a catalog. */
 const text = readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8');
 const testCatalog = catalogFromSource({ business: 'minimal', profile: deserializeBusinessProfile(text) });
-const testKnown = studioContext(testCatalog);
-const { slidingChoices } = createSlidingDoorsChoices({ studioCtx: testKnown });
+const testStudio = studioContext(testCatalog);
+const { slidingChoices } = createSlidingDoorsChoices({ studioCtx: testStudio });
 const port = studioContext(testCatalog);
 const OFFERED_DECOR = 'kronospan-k7166-bs';
 
@@ -46,14 +46,14 @@ function piece(items: StudioContext, sliding?: SlidingFronts) {
   const model = createEditorModel(items), said: string[] = [], state = model.activeCabinet().state;
   Object.assign(state, { w: 200, h: 224, d: 64, doors: 'hinged' });
   if (sliding) state.fronts = { ...state.fronts, sliding };
-  const design = createDesignCommands(testKnown, () => model.activeCabinet().state, { report: (m: string) => { said.push(m); } }, { fittings: undefined, items, limits: items.limits });
+  const design = createDesignCommands(testStudio, () => model.activeCabinet().state, { report: (m: string) => { said.push(m); } }, { fittings: undefined, items, limits: items.limits });
   return { model, state: () => model.activeCabinet().state, design, said };
 }
 
 test('minimal · the panel shows one build card, Plain, no layout row and the Front swatch alone', () => {
   const p = piece(port);
   assert.ok(p.design.setSlidingDoors({}), p.said.join(' | '));
-  assert.equal(slidingSetup(testKnown, p.state()).build, 'board', 'board leaves: the panels row is hidden');
+  assert.equal(slidingSetup(testStudio, p.state()).build, 'board', 'board leaves: the panels row is hidden');
   const choices = slidingChoices(p.state());
   assert.deepEqual(choices.builds.map(c => c.name), ['Plain']);
   assert.deepEqual(choices.glasses, [], 'minimal offers no glass: the swatches are Front alone');
@@ -94,7 +94,7 @@ test('gear · a business offering top-hung-double alone starts pieces top-hung a
   const top = narrowed({ 'sliding-systems': { allow: ['top-hung-double'] } }), p = piece(top);
   assert.ok(p.design.setSlidingDoors({}), p.said.join(' | '));
   assert.equal(p.state().fronts?.sliding?.carriage, 'top');
-  assert.equal(slidingSetup(testKnown, p.state()).system.key, 'top-hung-double');
+  assert.equal(slidingSetup(testStudio, p.state()).system.key, 'top-hung-double');
   const choices = createSlidingDoorsChoices({ studioCtx: top }).slidingChoices(p.state());
   assert.deepEqual(choices.carriages.map(c => c.name), ['Top-hung']);
   assert.equal(choices.threeTracks, false, 'the three-track button is disabled');

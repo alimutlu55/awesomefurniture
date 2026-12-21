@@ -8,7 +8,6 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { ownMaterialStock } from './own-material-stock';
-const installedPort = () => studioContext(testCatalog);
 
 /**
  * B77 under joinery (own file: it installs a catalog for the whole process): its carcass is 19–22 mm. With an offered
@@ -24,16 +23,16 @@ const profile = deserializeBusinessProfile(JSON.stringify({
   ...joinery, collections: { ...joinery.collections, materials: { ...joinery.collections.materials, own: [...own, oak30, beech30] } },
 }));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 const catalog = studioContext(testCatalog);
 
 const chooseCarcass = (id: string) => {
-  const state = createEditorState(installedPort()), said: string[] = [];
-  const commands = createDesignCommands(testKnown, () => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
+  const state = createEditorState(testStudio), said: string[] = [];
+  const commands = createDesignCommands(testStudio, () => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
   assert.ok(state.construction?.stockBacked?.includes('carcass'), 'joinery stamps a stock-backed carcass');
-  const before = wardrobePanelThickness(testKnown, state);
+  const before = wardrobePanelThickness(testStudio, state);
   const taken = commands.setDecor('carcass', id);
-  return { state, said, before, taken, after: wardrobePanelThickness(testKnown, state) };
+  return { state, said, before, taken, after: wardrobePanelThickness(testStudio, state) };
 };
 
 test('material limits · joinery: a 30 mm stock of the oak keeps the carcass at the oak\'s 19 mm', () => {

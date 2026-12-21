@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import { fittingOffered } from '../../src/domain/wardrobe/fitting-offer';
@@ -188,7 +188,7 @@ function addSheet(offer: ReturnType<typeof furnitureOffer>) {
   const state = createEditorState(platformPort);
   createAddMenuPresenter({ studioCtx: PLATFORM_STUDIO, $: (id: string) => elements[id], model: { activeCabinet: () => ({ state }) } as never, selectionState: { addKey: null },
     geometry: createWardrobeGeometry(PLATFORM_STUDIO, () => state) as never, addCabinet: () => {}, kitchenProducts: () => '<button data-product-category="kitchen" data-kitchen-card></button>',
-    offer, startOf: preset => storagePieceSize(preset, platformPort.stamp, PLATFORM_STUDIO) }).renderAddChoices();
+    offer, startOf: preset => storagePieceSize(withStamp(PLATFORM_STUDIO, platformPort.stamp), preset) }).renderAddChoices();
   const attrs = (html: string, name: string) => [...html.matchAll(new RegExp(`${name}="([^"]*)"`, 'g'))].map(match => match[1]);
   return { wardrobe: products.innerHTML.includes('data-add-wardrobe'), kitchen: products.innerHTML.includes('data-kitchen-card'),
     shapes: attrs(products.innerHTML, 'data-add-shape'), shapeNames: [...shapes.innerHTML.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]),

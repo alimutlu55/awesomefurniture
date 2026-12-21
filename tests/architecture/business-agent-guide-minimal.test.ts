@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { agentGuide, checkSpec } from '../../src/app/agent-api';
 import { studioContext } from '../../src/domain/catalog/studio-context';
-import { parameterLimits } from '../../src/domain/catalog/parameter-limits-port';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 
@@ -13,9 +12,10 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
  * it installs a catalog for the whole process). */
 const text = readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8');
 const testCatalog = catalogFromSource({ business: 'minimal', profile: deserializeBusinessProfile(text) });
+const testStudio = studioContext(testCatalog);
 const known = studioContext(testCatalog);
 const { parseDesignSpec } = createDesignSpecCodec({ studioCtx: known });
-const guide = agentGuide({ studioCtx: known, limits: parameterLimits(testCatalog) });
+const guide = agentGuide({ studioCtx: known });
 const line = (start: string) => {
   const found = guide.split('\n').find(l => l.startsWith(start));
   assert.ok(found, `no line starting ${start}`);
@@ -38,7 +38,7 @@ test('the guide\'s decor sentence names minimal\'s one front decor', () => {
 
 test('a known style minimal does not offer is still accepted by the codec; an unknown one names shaker only', () => {
   assert.doesNotThrow(() => parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 120, doors: 'hinged', fronts: { style: 'slab' } }] }));
-  const { result } = checkSpec(testCatalog, { specVersion: 1, wardrobes: [{ width: 120, height: 220, depth: 60, doors: 'hinged', fronts: { style: 'nope' } }] });
+  const { result } = checkSpec(testStudio, { specVersion: 1, wardrobes: [{ width: 120, height: 220, depth: 60, doors: 'hinged', fronts: { style: 'nope' } }] });
   assert.equal(result.ok, false);
   if (result.ok) return;
   assert.ok(result.problems.length > 0);
@@ -47,7 +47,7 @@ test('a known style minimal does not offer is still accepted by the codec; an un
 
 test('B68 · the build refuses a known style, handle, finish and leaf decor minimal does not offer, at their paths', () => {
   const problems = (wardrobe: Record<string, unknown>) => {
-    const { result } = checkSpec(testCatalog, { specVersion: 1, wardrobes: [{ width: 120, doors: 'hinged', ...wardrobe }] });
+    const { result } = checkSpec(testStudio, { specVersion: 1, wardrobes: [{ width: 120, doors: 'hinged', ...wardrobe }] });
     return result.ok ? [] : result.problems;
   };
   assert.deepEqual(problems({ fronts: { style: 'slab' } }), [{ path: 'wardrobes[0].fronts.style', message: 'Slab is not offered here: use shaker.' }]);

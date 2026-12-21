@@ -8,23 +8,23 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { studioContext } from '../../src/domain/catalog/studio-context';
-const installedPort = () => studioContext(testCatalog);
 
 /** B51 with joinery installed: wardrobes start 240 × 240, base units 92 cm high with their contents laid out for it, a
  * corner unit 90 wide and wall units hang at 150 cm; presets keep their own sizes, a wall shelf its own 142 cm (own file:
  * it installs a catalog for the whole process). */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
+const testStudio = studioContext(testCatalog);
 
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  return { scene, commands: createSceneCommands(() => scene, { studioCtx: installedPort() }) };
+  return { scene, commands: createSceneCommands(() => scene, { studioCtx: testStudio }) };
 };
 const size = (design: EditorDesign) => [design.w, design.h, design.d];
 const contents = (design: EditorDesign) => (design.secs[0] ?? []).map(item => `${item.k} ${item.h}`);
 
 test('joinery · a new wardrobe starts 240 × 240 × 60 on its 12 cm plinth, with its limits stamped after', () => {
-  const state = createEditorState(installedPort());
+  const state = createEditorState(testStudio);
   assert.deepEqual(size(state), [240, 240, 60]);
   assert.equal(state.plinthHeight, 12);
   assert.deepEqual(state.construction?.sizeLimitsMm, { kind: 'wardrobe', w: { max: 3000 }, h: { max: 2600 } });

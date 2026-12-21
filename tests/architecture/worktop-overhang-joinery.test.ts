@@ -7,25 +7,24 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-const installedPort = () => studioContext(testCatalog);
 
 /** B52 with joinery installed: base units 92 cm high on a 12 cm plinth (worktop top 96) and a 30 mm overhang. A sink or hob
  * added with a drawer unit selected stands on its worktop, moving along the run keeps it there, and moving it off keeps its
  * last height (own file: it installs a catalog for the whole process). */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  return { scene, commands: createSceneCommands(() => scene, { studioCtx: installedPort() }) };
+  return { scene, commands: createSceneCommands(() => scene, { studioCtx: testStudio }) };
 };
 
 test('joinery · a drawer unit\'s worktop top is 96, 61 deep', () => {
   const { scene, commands } = room();
   const drawers = commands.addKitchenUnit('drawers')!;
   assert.equal(drawers.state.construction?.worktopOverhangMm, 30);
-  const worktop = kitchenSpans(testKnown, scene.wardrobes).find(s => s.kind === 'worktop')!;
+  const worktop = kitchenSpans(testStudio, scene.wardrobes).find(s => s.kind === 'worktop')!;
   assert.deepEqual([worktop.y + worktop.height, worktop.depth], [96, 61]);
 });
 

@@ -29,16 +29,16 @@ const platformPort = studioContext(platformCatalog());
  * catalog for the whole process). */
 const text = readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8');
 const testCatalog = catalogFromSource({ business: 'kitchen-studio', profile: deserializeBusinessProfile(text) });
-const testKnown = studioContext(testCatalog);
-const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx: testKnown });
-const { offersItemType } = createItemTypeChoices({ studioCtx: testKnown });
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testKnown });
+const testStudio = studioContext(testCatalog);
+const { kitchenSuggestions } = createKitchenSuggestions({ studioCtx: testStudio });
+const { offersItemType } = createItemTypeChoices({ studioCtx: testStudio });
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testStudio });
 const catalog = studioContext(testCatalog), offer = furnitureOffer(catalog);
 
 /** The panel as drawn: each section heading followed by its cards' names. */
 const panel = (panelOffer: typeof offer) => {
   const element = { innerHTML: '' };
-  createKitchenPanel({ studioCtx: testKnown, dom: { $: () => element } as never, add: () => true, offer: panelOffer }).render();
+  createKitchenPanel({ studioCtx: testStudio, dom: { $: () => element } as never, add: () => true, offer: panelOffer }).render();
   return [...element.innerHTML.matchAll(/<p class="kitchen-group">([^<]*)<\/p>|<span>([^<]*)<\/span>/g)].map(m => m[1] ? `# ${m[1]}` : m[2]!);
 };
 const kitchen = () => {
@@ -83,16 +83,16 @@ test('kitchen-studio · a saved kitchen with an oven tower opens and edits', () 
 });
 
 test('kitchen-studio · the agent API refuses any wardrobe', () => {
-  const { result } = checkSpec(testCatalog, { specVersion: 1, wardrobes: [{ width: 200 }] });
+  const { result } = checkSpec(testStudio, { specVersion: 1, wardrobes: [{ width: 200 }] });
   assert.deepEqual(result.ok ? [] : result.problems, [{ path: 'wardrobes[0]', message: 'Wardrobes are not offered here.' }]);
 });
 
 /** B47: kitchen-studio retires the microwave and the dishwasher. */
 const RETIRED = ['microwave', 'dishwasher'];
 const options = { fittings: offer.fittingLimit, items: catalog, limits: catalog.limits };
-const addItemKinds = (state: EditorState) => kitchenSuggestions(state as never, createWardrobeGeometry(testKnown, () => state), offer.offersFitting).list.map(card => card.k);
+const addItemKinds = (state: EditorState) => kitchenSuggestions(state as never, createWardrobeGeometry(testStudio, () => state), offer.offersFitting).list.map(card => card.k);
 const typeMenu = (state: EditorState) => Object.keys(MODS).filter(k => k !== 'void' && offersItemType(state, k, offer.offersFitting));
-const unitOf = (unit: KitchenUnitKey): EditorState => ({ ...createEditorState(catalog), ...createKitchenDesign(testKnown, unit), sel: 0, item: -1, space: null } as EditorState);
+const unitOf = (unit: KitchenUnitKey): EditorState => ({ ...createEditorState(catalog), ...createKitchenDesign(testStudio, unit), sel: 0, item: -1, space: null } as EditorState);
 
 test('kitchen-studio · a saved kitchen with a microwave wall unit and a dishwasher opens with both, and edits', () => {
   const platform: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
@@ -110,7 +110,7 @@ test('kitchen-studio · a saved kitchen with a microwave wall unit and a dishwas
     state.sel = 0;
     state.item = state.secs[0]!.findIndex(it => it.k === kind);
     assert.ok(typeMenu(state).includes(kind), `${kind} keeps its own type`);
-    assert.notEqual(createDesignCommands(testKnown, () => state, {}, options).editItem(0, state.item, { kind }), false, `${kind} keeps its kind on an edit`);
+    assert.notEqual(createDesignCommands(testStudio, () => state, {}, options).editItem(0, state.item, { kind }), false, `${kind} keeps its kind on an edit`);
   }
   // It duplicates: the copy keeps them (duplicating is an edit, B23).
   scene.activeWardrobe = scene.wardrobes[0]!.id;
@@ -121,11 +121,11 @@ test('kitchen-studio · a saved kitchen with a microwave wall unit and a dishwas
 test('kitchen-studio · Add item and the type menu leave out the microwave and the dishwasher; adding one is refused', () => {
   const wall = unitOf('upper'), base = unitOf('base');
   // Add fitting offers no appliance in any unit, here or on the platform (an appliance is the unit, chosen as its preset).
-  const platformKinds = (state: EditorState) => kitchenSuggestions(state as never, createWardrobeGeometry(testKnown, () => state), furnitureOffer(platformPort).offersFitting).list.map(card => card.k);
+  const platformKinds = (state: EditorState) => kitchenSuggestions(state as never, createWardrobeGeometry(testStudio, () => state), furnitureOffer(platformPort).offersFitting).list.map(card => card.k);
   for (const kinds of [addItemKinds(wall), addItemKinds(base), platformKinds(wall), platformKinds(base)])
     assert.ok(!kinds.some(k => RETIRED.includes(k)) && kinds.includes('shelf'), kinds.join(', '));
   for (const [state, kind] of [[wall, 'microwave'], [base, 'dishwasher']] as const) {
-    const said: string[] = [], commands = createDesignCommands(testKnown, () => state, { report: message => said.push(message) }, options);
+    const said: string[] = [], commands = createDesignCommands(testStudio, () => state, { report: message => said.push(message) }, options);
     commands.addMod('drawer');
     assert.equal(state.secs[0]!.length, 1, 'a drawer is added');
     state.item = 0;

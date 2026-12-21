@@ -9,7 +9,6 @@ import { parameterLimits, type ParameterLimits } from '../../src/domain/catalog/
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { getDecor } from '../../src/domain/materials/decor-catalog';
 import { completeProfile } from '../helpers/complete-profile';
-const installedPort = () => studioContext(testCatalog);
 
 /**
  * B77 with a business whose fronts are 2.0–2.2 cm (own file: it installs a catalog for the whole process), cut from its
@@ -31,15 +30,15 @@ const profile = completeProfile({
   } },
 });
 const testCatalog = catalogFromSource({ business: 'narrow', profile: profile as never });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 const catalog = studioContext(testCatalog);
 
 const palette = (limits: ParameterLimits) => {
-  const state = { ...createEditorState(installedPort()), doors: 'hinged' } as EditorState, said: string[] = [];
+  const state = { ...createEditorState(testStudio), doors: 'hinged' } as EditorState, said: string[] = [];
   assert.ok(state.construction?.stockBacked?.includes('front'), 'the fronts are cut from the 22 mm oak');
   assert.equal(state.frontThickness, 2.2);
   const before = JSON.stringify(state);
-  const taken = createDesignCommands(testKnown, () => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits })
+  const taken = createDesignCommands(testStudio, () => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits })
     .applyDesignerPalette('warm-japandi');
   return { state, said, taken, before };
 };
@@ -48,7 +47,7 @@ test('material limits · palette: on 22 mm stock-backed fronts the palette\'s 18
   const { state, said, taken } = palette(parameterLimits(platformCatalog()));
   assert.equal(taken, true, said.at(-1));
   assert.equal(state.materials?.frontDecorId, 'egger-h3157-st12');
-  assert.equal(getDecor(testKnown, state.materials!.frontDecorId).thicknessMm, 18);
+  assert.equal(getDecor(testStudio, state.materials!.frontDecorId).thicknessMm, 18);
   assert.equal(state.frontThickness, 1.8, 'the thickness follows the stock');
   assert.ok(state.construction?.stockBacked?.includes('front'));
 });

@@ -20,28 +20,27 @@ import { createHardware } from '../../src/presentation/viewport/hardware';
 import { alone } from './rule-fixtures';
 import { handleKind } from '../../src/domain/wardrobe/handles';
 import { hinge } from '../../src/domain/wardrobe/hinges';
-const installedPort = () => studioContext(testCatalog);
 
 const ASSETS = 'https://assets.example/joinery/';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: ASSETS });
-const testKnown = studioContext(testCatalog);
-const { makeFittingHandleMesh } = createHardware({ studioCtx: testKnown });
-const { hardwareDisplay } = createMakePanelTabs({ studioCtx: testKnown });
+const testStudio = studioContext(testCatalog);
+const { makeFittingHandleMesh } = createHardware({ studioCtx: testStudio });
+const { hardwareDisplay } = createMakePanelTabs({ studioCtx: testStudio });
 
 function newJoineryWardrobe() {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const wardrobe = createSceneCommands(() => scene, { studioCtx: installedPort() }).addCabinet();
+  const wardrobe = createSceneCommands(() => scene, { studioCtx: testStudio }).addCabinet();
   assert.ok(wardrobe);
   wardrobe.state.doors = 'hinged';
   return wardrobe.state;
 }
 
 test('with joinery installed its own hinge and handle are found by id; an id nothing knows throws (B87)', () => {
-  assert.equal(hinge(testKnown, 'b:joinery:blum-110').key, 'b:joinery:blum-110');
-  assert.equal(handleKind(testKnown, 'b:joinery:oak-bar').key, 'b:joinery:oak-bar');
-  assert.throws(() => hinge(testKnown, 'b:other:blum-110'), { message: 'Unknown hinge: b:other:blum-110' });
-  assert.throws(() => handleKind(testKnown, 'b:other:oak-bar'), { message: 'Unknown handle: b:other:oak-bar' });
+  assert.equal(hinge(testStudio, 'b:joinery:blum-110').key, 'b:joinery:blum-110');
+  assert.equal(handleKind(testStudio, 'b:joinery:oak-bar').key, 'b:joinery:oak-bar');
+  assert.throws(() => hinge(testStudio, 'b:other:blum-110'), { message: 'Unknown hinge: b:other:blum-110' });
+  assert.throws(() => handleKind(testStudio, 'b:other:oak-bar'), { message: 'Unknown handle: b:other:oak-bar' });
 });
 
 test('joinery wardrobe hangs on blum-110 (40 × 13 mm cup at 25 mm) and uses oak-bar in Make, drawings and hardware list', () => {
@@ -50,7 +49,7 @@ test('joinery wardrobe hangs on blum-110 (40 × 13 mm cup at 25 mm) and uses oak
   assert.equal(design.materials?.handleKind, 'b:joinery:oak-bar');
 
   const input = alone(design);
-  const made = makePiece(testKnown, input, 1)!;
+  const made = makePiece(testStudio, input, 1)!;
   assert.ok(made);
 
   // Cup holes: Ø40 × 13 mm, centred 25 mm (2.5 cm) from the hinge edge.
@@ -74,11 +73,11 @@ test('joinery wardrobe hangs on blum-110 (40 × 13 mm cup at 25 mm) and uses oak
   assert.equal(hardwareDisplay(handleBuy!).name, 'Atelier Oak Bar · ADB-HB01');
 
   // Hardware list and drawings show both own products by name and code.
-  const hwRows = hardwareList(testKnown, placePieces(testKnown, input)).flatMap(t => t.rows);
+  const hwRows = hardwareList(testStudio, placePieces(testStudio, input)).flatMap(t => t.rows);
   assert.ok(hwRows.some(r => r[0] === 'Atelier 110° · ADB-H110' && r[1] === '40 mm cup'), `hardware list missing blum-110: ${JSON.stringify(hwRows)}`);
   assert.ok(hwRows.some(r => r[0] === 'Handle' && r[1]!.includes('Atelier Oak Bar · ADB-HB01')), `hardware list missing oak-bar: ${JSON.stringify(hwRows)}`);
 
-  const sheets = technicalDrawings(testKnown, input);
+  const sheets = technicalDrawings(testStudio, input);
   const hwSheetRows = sheets.filter(s => s.title.startsWith('Hardware list')).flatMap(s => s.table?.rows ?? []);
   assert.ok(hwSheetRows.some(r => r[0] === 'Atelier 110° · ADB-H110'), 'drawings hardware sheet names blum-110');
   assert.ok(hwSheetRows.some(r => r[1]?.includes('Atelier Oak Bar · ADB-HB01')), 'drawings hardware sheet names oak-bar');
@@ -92,7 +91,7 @@ test('joinery wardrobe hangs on blum-110 (40 × 13 mm cup at 25 mm) and uses oak
 
 test('joinery wardrobe front thickness limits are 16–22 mm limited by blum-110, and a saved 25 mm front triggers the finding naming it', () => {
   const design = newJoineryWardrobe();
-  const limits = hardwareThicknessLimits(pieceHardwareLimits(testKnown, design), ['door', 'front']);
+  const limits = hardwareThicknessLimits(pieceHardwareLimits(testStudio, design), ['door', 'front']);
   assert.equal(limits.min, 16);
   assert.equal(limits.max, 22);
   assert.equal(limits.lower?.key, 'Atelier 110°');
@@ -101,7 +100,7 @@ test('joinery wardrobe front thickness limits are 16–22 mm limited by blum-110
   // A saved 25 mm front gets the hinged-leaf finding naming blum-110.
   design.construction = { ...design.construction!, panelThicknessMm: 25 };
   const input = alone(design);
-  const findings = hardwareThickness(testKnown, input, placePieces(testKnown, input));
+  const findings = hardwareThickness(testStudio, input, placePieces(testStudio, input));
   const leafFinding = findings.find(f => f.id.startsWith('leaf-thickness:'));
   assert.ok(leafFinding, `expected leaf-thickness finding, got ${JSON.stringify(findings)}`);
   assert.equal(leafFinding.limit, 22);

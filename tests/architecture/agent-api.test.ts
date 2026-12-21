@@ -1,8 +1,7 @@
-import { PLATFORM_STUDIO, PLATFORM_CATALOG } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
-import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { EXAMPLE_SPEC, LINK_EXAMPLE, LINK_EXAMPLE_PATH, agentGuide, checkSpec, createAgentApi, fromBase64Url, registerWebMcpTools, specFromLink } from '../../src/app/agent-api';
@@ -27,17 +26,17 @@ function editor() {
 }
 
 test('public/llms.txt is the guide the page gives: regenerate with npm run agents:guide', () => {
-  assert.equal(readFileSync('public/llms.txt', 'utf8'), agentGuide({ studioCtx: platformStudio(), limits: PLATFORM_OFFER.limits }));
+  assert.equal(readFileSync('public/llms.txt', 'utf8'), agentGuide({ studioCtx: platformStudio() }));
 });
 
 test('the guide names every built-in room, ceiling shape and possession, and its example builds', () => {
-  const guide = agentGuide({ studioCtx: platformStudio(), limits: PLATFORM_OFFER.limits });
+  const guide = agentGuide({ studioCtx: platformStudio() });
   for (const name of [...STUDIO_TEMPLATES.map(t => t.id), ...CEILING_SHAPES.map(c => c.id), ...POSSESSION_KEYS]) assert.ok(guide.includes('`' + name + '`'), name);
-  assert.equal(checkSpec(PLATFORM_CATALOG, EXAMPLE_SPEC).result.ok, true);
+  assert.equal(checkSpec(PLATFORM_STUDIO, EXAMPLE_SPEC).result.ok, true);
 });
 
 test('check builds without changing the editor; build shows it as one undo step and says so', () => {
-  const e = editor(), api = createAgentApi(PLATFORM_CATALOG, () => e, { href: 'https://example.test/editor' }, () => {}, () => platformFeatures);
+  const e = editor(), api = createAgentApi(PLATFORM_STUDIO, () => e, { href: 'https://example.test/editor' }, () => {}, () => platformFeatures);
   assert.equal(api.check(api.example()).ok, true);
   assert.equal(e.loaded.length, 0, 'check leaves the editor alone');
   const built = api.build(api.example());
@@ -52,7 +51,7 @@ test('check builds without changing the editor; build shows it as one undo step 
 });
 
 test('a design link carries the spec and opens the same design', () => {
-  const api = createAgentApi(PLATFORM_CATALOG, () => editor(), { href: 'https://example.test/editor?x=1#old' }, () => {}, () => platformFeatures);
+  const api = createAgentApi(PLATFORM_STUDIO, () => editor(), { href: 'https://example.test/editor?x=1#old' }, () => {}, () => platformFeatures);
   const href = api.link(EXAMPLE_SPEC);
   assert.equal(typeof href, 'string');
   const url = new URL(href as string);
@@ -63,7 +62,7 @@ test('a design link carries the spec and opens the same design', () => {
 
 test('where the browser offers WebMCP, the functions are tools; elsewhere nothing is assumed', async () => {
   const tools: { name: string; execute(input: unknown): Promise<any> }[] = [];
-  const api = createAgentApi(PLATFORM_CATALOG, () => editor(), { href: 'https://example.test/' }, () => {}, () => platformFeatures);
+  const api = createAgentApi(PLATFORM_STUDIO, () => editor(), { href: 'https://example.test/' }, () => {}, () => platformFeatures);
   assert.equal(registerWebMcpTools(api, { modelContext: { registerTool: (t: never) => tools.push(t) } }, {}, platformFeatures), true);
   assert.deepEqual(tools.map(t => t.name), ['design_guide', 'check_design', 'build_design', 'change_design', 'save_design', 'share_design', 'describe_design', 'design_link', 'inspect_design', 'make_design']);
   const reply = await tools.find(t => t.name === 'check_design')!.execute(EXAMPLE_SPEC);
@@ -77,13 +76,13 @@ test('assistants that only read pages find the link recipe and a working example
     assert.ok(html.includes('For AI assistants'), page);
     assert.ok(html.includes(LINK_EXAMPLE_PATH), page + ' carries the example link');
   }
-  assert.ok(agentGuide({ studioCtx: platformStudio(), limits: PLATFORM_OFFER.limits }).includes(LINK_EXAMPLE_PATH));
+  assert.ok(agentGuide({ studioCtx: platformStudio() }).includes(LINK_EXAMPLE_PATH));
   assert.deepEqual(specFromLink(LINK_EXAMPLE_PATH.slice(1)), LINK_EXAMPLE);
-  assert.equal(checkSpec(PLATFORM_CATALOG, LINK_EXAMPLE).result.ok, true, 'the example builds');
+  assert.equal(checkSpec(PLATFORM_STUDIO, LINK_EXAMPLE).result.ok, true, 'the example builds');
 });
 
 test('a design link takes the JSON as written, URL-encoded, or as base64url', () => {
-  const json = JSON.stringify(LINK_EXAMPLE), api = createAgentApi(PLATFORM_CATALOG, () => editor(), { href: 'https://example.test/' }, () => {}, () => platformFeatures);
+  const json = JSON.stringify(LINK_EXAMPLE), api = createAgentApi(PLATFORM_STUDIO, () => editor(), { href: 'https://example.test/' }, () => {}, () => platformFeatures);
   assert.deepEqual(specFromLink('#spec=' + json), LINK_EXAMPLE, 'as written');
   assert.deepEqual(specFromLink('#spec=' + encodeURIComponent(json)), LINK_EXAMPLE, 'URL-encoded');
   const linkHref = api.link(LINK_EXAMPLE);
@@ -93,7 +92,7 @@ test('a design link takes the JSON as written, URL-encoded, or as base64url', ()
 });
 
 test('in a browser that cannot start the editor (no WebGL), the functions still work and build answers with a link', () => {
-  const api = createAgentApi(PLATFORM_CATALOG, () => null, { href: 'https://example.test/' }, () => {}, () => platformFeatures);
+  const api = createAgentApi(PLATFORM_STUDIO, () => null, { href: 'https://example.test/' }, () => {}, () => platformFeatures);
   assert.equal(api.describe(), null, 'nothing built yet');
   const built = api.build(LINK_EXAMPLE);
   assert.ok(built.ok && built.shown === false && built.note);
@@ -103,7 +102,7 @@ test('in a browser that cannot start the editor (no WebGL), the functions still 
 });
 
 test('inspect · an agent gets the design check, passport and three prices of a spec before giving it to the person', () => {
-  const api = createAgentApi(PLATFORM_CATALOG, () => null, { href: 'https://furnidraw.com/editor.html' }, () => {}, () => platformFeatures);
+  const api = createAgentApi(PLATFORM_STUDIO, () => null, { href: 'https://furnidraw.com/editor.html' }, () => {}, () => platformFeatures);
   const report = api.inspect(EXAMPLE_SPEC, 'pln');
   assert.ok(report && 'reportVersion' in report);
   assert.equal(report.reportVersion, 1);
@@ -120,7 +119,7 @@ test('change adds to and edits the design shown as one undo step; save keeps it 
   let scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, saves = 0;
   const said: string[] = [], shown: ProjectDocument[] = [];
   const e = { scene: () => scene, notify: (m: string) => { said.push(m); }, replaceDesign: (p: ProjectDocument) => { shown.push(p); scene = projectToScene(p)!; } };
-  const api = createAgentApi(PLATFORM_CATALOG, () => e, { href: 'https://example.test/editor' }, () => {}, () => platformFeatures, async () => { saves += 1; return true; });
+  const api = createAgentApi(PLATFORM_STUDIO, () => e, { href: 'https://example.test/editor' }, () => {}, () => platformFeatures, async () => { saves += 1; return true; });
   assert.equal(api.build({ specVersion: 1, room: { width: 400, depth: 350 }, wardrobes: [{ against: 1, width: 200 }] }).ok, true);
 
   const changed = api.change({ specVersion: 1, edit: [{ piece: 1, steps: [{ do: 'bays', count: 2 }] }], storage: [{ piece: 'chest', against: 3, from: 10 }], room: { furnishings: [{ kind: 'rug' }] } });
@@ -134,7 +133,7 @@ test('change adds to and edits the design shown as one undo step; save keeps it 
 
   assert.deepEqual(await api.save(), { ok: true, saved: true });
   assert.equal(saves, 1);
-  const none = createAgentApi(PLATFORM_CATALOG, () => null, { href: 'https://example.test/editor' }, () => {}, () => platformFeatures);
+  const none = createAgentApi(PLATFORM_STUDIO, () => null, { href: 'https://example.test/editor' }, () => {}, () => platformFeatures);
   assert.equal(none.change({ specVersion: 1 }).ok, false, 'nothing is shown to change');
   assert.equal((await none.save()).ok, false);
 });
@@ -145,31 +144,31 @@ test('share gives the Share menu\'s short link for the design shown; where it ca
   const calls: unknown[] = [];
   const track = (name: string, properties: unknown) => { if (name === 'agent_api_invoked') calls.push(properties); };
   const at = { href: 'https://example.test/editor/' };
-  const api = createAgentApi(PLATFORM_CATALOG, () => e, at, track as never, () => platformFeatures, undefined, async () => { shares += 1; return 'https://example.test/editor/?session=abc'; });
+  const api = createAgentApi(PLATFORM_STUDIO, () => e, at, track as never, () => platformFeatures, undefined, async () => { shares += 1; return 'https://example.test/editor/?session=abc'; });
   assert.equal(api.build({ specVersion: 1, room: { width: 400, depth: 350 }, wardrobes: [{ against: 1, width: 200 }] }).ok, true);
   assert.deepEqual(await api.share(), { ok: true, link: 'https://example.test/editor/?session=abc' });
   assert.equal(shares, 1);
   assert.deepEqual(calls.at(-1), { method: 'share', ok: true });
 
   // No cloud here (offline, or a browser that could not sign in as a guest): the link carries the design shown.
-  const offline = createAgentApi(PLATFORM_CATALOG, () => e, at, () => {}, () => platformFeatures, undefined, async () => { throw new Error('The cloud session could not be created.'); });
+  const offline = createAgentApi(PLATFORM_STUDIO, () => e, at, () => {}, () => platformFeatures, undefined, async () => { throw new Error('The cloud session could not be created.'); });
   const carried = await offline.share();
   assert.ok(carried.ok && /carries the whole design/.test(carried.note!));
   const opened = await designFromLink(platformStudio(), new URL((carried as { link: string }).link).hash);
   assert.equal(opened.wardrobes.length, 1);
 
   // Nothing shown, or a business without sharing: no link, and why.
-  const none = await createAgentApi(PLATFORM_CATALOG, () => null, at, () => {}, () => platformFeatures).share();
+  const none = await createAgentApi(PLATFORM_STUDIO, () => null, at, () => {}, () => platformFeatures).share();
   assert.ok(!none.ok && /No design is shown/.test(none.problems[0]!.message));
   const off = { ...platformFeatures, agentTool: (name: string) => name !== 'share_design' && platformFeatures.agentTool(name) };
-  const refused = await createAgentApi(PLATFORM_CATALOG, () => e, at, () => {}, () => off, undefined, async () => 'never').share();
+  const refused = await createAgentApi(PLATFORM_STUDIO, () => e, at, () => {}, () => off, undefined, async () => 'never').share();
   assert.ok(!refused.ok && /not available here/.test(refused.problems[0]!.message));
 });
 
 test('a link a chat app changed on the way still opens: its dashes are put back', async () => {
   assert.equal(mendedCode('ab\u2013cd\u2014ef-g_h'), 'ab--cd---ef-g_h');
   // A design link whose code holds "--", pasted through an app that made it a dash.
-  const scene: EditorScene = projectToScene(checkSpec(PLATFORM_CATALOG, { specVersion: 1, wardrobes: [{ width: 200 }] }).project!)!;
+  const scene: EditorScene = projectToScene(checkSpec(PLATFORM_STUDIO, { specVersion: 1, wardrobes: [{ width: 200 }] }).project!)!;
   let link = '';
   for (let n = 0; n < 400 && !link.includes('--'); n++) link = await designLink(platformStudio(), scene, 'https://example.test/editor/', 'Design ' + n);
   assert.ok(link.includes('--'), 'a code with two hyphens in a row');

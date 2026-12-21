@@ -15,7 +15,7 @@ import { withPageEntry } from '../src/infrastructure/business/business-page.ts';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 // The fixture page carries the site's entry, stamped by the writer the build and the dev server use (B86), so the page
 // installs what it serves (platform-mount.mjs).
 const fixturePage = withPageEntry('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -27,7 +27,7 @@ const scene = sourceBytes ? projectToScene(JSON.parse(sourceBytes)) : installati
 const selected = scene.wardrobes.find(p => p.state.secs.flat().some(i => i.k === 'corner'));
 assert.ok(selected, 'The test design needs a corner cabinet.'); scene.activeWardrobe = selected.id;
 const originalStrip = selected.state.cornerStrip ?? 0;
-const labels = boxes => cornerCabinetWidths(testKnown, boxes.find(p => p.id === selected.id), boxes)
+const labels = boxes => cornerCabinetWidths(testStudio, boxes.find(p => p.id === selected.id), boxes)
   .map(s => (s.strip ? 'Strip ' : s.covered ? 'To edge ' : 'W ') + Math.round((s.to - s.from) * 10) + ' mm');
 const expected = labels(scene.wardrobes);
 await mkdir(output, { recursive: true });
@@ -76,7 +76,7 @@ try {
     const dialog = page.getByRole('dialog', { name: 'Technical drawings', exact: true });
     await dialog.locator('img').first().evaluate(i => i.decode());
     const plan = decodeURIComponent(await dialog.locator('img[alt="1 Plan"]').getAttribute('src'));
-    for (const s of cornerCabinetWidths(testKnown, selected, scene.wardrobes)) assert.ok(plan.includes('>' + Math.round((s.to - s.from) * 10) + '<'));
+    for (const s of cornerCabinetWidths(testStudio, selected, scene.wardrobes)) assert.ok(plan.includes('>' + Math.round((s.to - s.from) * 10) + '<'));
     assert.ok(await dialog.locator('img[alt$=" Service & lighting schedule"]').count());
     const cornerDetail = dialog.locator('img[alt*=" Corner K"]');
     assert.ok(await cornerDetail.count(), 'installed corner has an enlarged detail');

@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -142,7 +142,7 @@ test('kitchen-studio offers only its allowed materials in every zone and stamps 
   assert.equal(glassDecor('glass', offered), undefined);
   assert.equal(glassDecor('mirror', offered), undefined);
 
-  const stamped = stampNewPiece(createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers'), resolved.catalog, PLATFORM_STUDIO).design;
+  const stamped = stampNewPiece(withStamp(PLATFORM_STUDIO, resolved.catalog), createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers')).design;
   assert.equal(stamped.materials?.carcassDecorId, 'egger-u708-st9');
   assert.equal(stamped.materials?.frontDecorId, 'egger-u708-st9');
   assert.equal(stamped.materials?.worktopDecorId, 'egger-f237-st76-worktop-38');

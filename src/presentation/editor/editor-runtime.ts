@@ -107,7 +107,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         // Auto design keeps to the fittings the business offers (B23); the platform's configuration is unchanged.
         const fittings = { fittings: offer.fittingLimit };
         // The size a new storage piece starts at under this business (B53), for the Add sheet's cards and Sketch.
-        const startOf = (preset: string) => storagePieceSize(preset, catalog.stamp, catalog);
+        const startOf = (preset: string) => storagePieceSize(catalog, preset);
         const geometry = createWardrobeGeometry(specOffered.studioCtx, () => model.activeCabinet().state, () => settings.budget, fittings);
         const cabinetGeometry = createCabinetGeometry(specOffered.studioCtx, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
         const plannerService = createPlannerService(specOffered.studioCtx);

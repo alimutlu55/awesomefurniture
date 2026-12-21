@@ -22,10 +22,10 @@ import { alone } from './rule-fixtures';
  * own Sockel 120 legs at its 12 cm plinth, with a plinth board set back 6 cm; its kitchen units stand on them too. */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = studioContext(testCatalog);
-const { hardwareDisplay } = createMakePanelTabs({ studioCtx: testKnown });
+const testStudio = studioContext(testCatalog);
+const { hardwareDisplay } = createMakePanelTabs({ studioCtx: testStudio });
 const catalog = studioContext(testCatalog);
-const blocking = (input: DrawingInput) => inspect(testKnown, input, { profiles: [] }).evaluation.findings.filter(f => f.severity === 'blocking');
+const blocking = (input: DrawingInput) => inspect(testStudio, input, { profiles: [] }).evaluation.findings.filter(f => f.severity === 'blocking');
 
 function newWardrobe(over: Partial<EditorDesign> = {}) {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
@@ -41,7 +41,7 @@ test('joinery · a wardrobe on 120 mm Sockel 120 legs with its own plinth board'
   assert.deepEqual([stamped.w, stamped.h, stamped.d, stamped.n, stamped.plinthHeight], [240, 240, 60, 1, 12]);
   const design = newWardrobe({ w: 200, h: 230 });
   assert.deepEqual(pieceMethods(design), { base: 'legs', corner: 'butt', carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed' });
-  const mp = makePiece(testKnown, alone(design), 1)!;
+  const mp = makePiece(testStudio, alone(design), 1)!;
   // The front row stands behind the plinth board: 60 − 6 (setback) − 1.9 (joinery's 19 mm carcass stock) − 2.2 (half the
   // leg's 44 mm foot) = 49.9 cm.
   const legs = mp.fittings.filter(f => f.kind === 'leg'), clips = mp.fittings.filter(f => f.kind === 'plinthClip');
@@ -57,18 +57,18 @@ test('joinery · a wardrobe on 120 mm Sockel 120 legs with its own plinth board'
   assert.ok(clips.every(f => mp.boards[f.boards[0]!] === board));
   assert.ok(mp.boards.filter(b => b.name === 'Side').every(b => b.y0 === 12), 'the sides stand from 12 cm');
   assert.equal(mp.boards.some(b => b.name === 'Plinth rail' || b.name === 'Plinth bearer'), false);
-  assert.deepEqual(verifyPiece(testKnown, mp), []);
+  assert.deepEqual(verifyPiece(testStudio, mp), []);
   assert.deepEqual(blocking(alone(design)), []);
-  const pieces = placePieces(testKnown, alone(design));
-  const rows = hardwareList(testKnown, pieces).flatMap(table => table.rows);
+  const pieces = placePieces(testStudio, alone(design));
+  const rows = hardwareList(testStudio, pieces).flatMap(table => table.rows);
   assert.ok(rows.some(row => row[0] === 'Sockel 120 · SK120'), JSON.stringify(rows));
   assert.ok(rows.some(row => /Plinth clip/.test(row[0] ?? '')), JSON.stringify(rows));
-  assert.ok(cuttingList(testKnown, pieces).flatMap(table => table.rows).some(row => row[1] === 'Plinth board' && row[3] === '2000' && row[4] === '120'));
+  assert.ok(cuttingList(testStudio, pieces).flatMap(table => table.rows).some(row => row[1] === 'Plinth board' && row[3] === '2000' && row[4] === '120'));
 
-  const two = makePiece(testKnown, alone(newWardrobe({ w: 200, h: 230, n: 3, wt: [1, 1, 1] })), 1)!;
+  const two = makePiece(testStudio, alone(newWardrobe({ w: 200, h: 230, n: 3, wt: [1, 1, 1] })), 1)!;
   assert.equal(two.fittings.filter(f => f.kind === 'leg').length, 8);
   assert.equal(two.fittings.filter(f => f.kind === 'plinthClip').length, 4);
-  assert.deepEqual(verifyPiece(testKnown, two), []);
+  assert.deepEqual(verifyPiece(testStudio, two), []);
 });
 
 test('joinery · a kitchen run of three base units on 120 mm legs', () => {
@@ -82,12 +82,12 @@ test('joinery · a kitchen run of three base units on 120 mm legs', () => {
   const input: DrawingInput = { pieces: units };
   for (const { id, design } of units) {
     assert.equal(design.plinthHeight, 12);
-    const mp = makePiece(testKnown, input, id)!;
+    const mp = makePiece(testStudio, input, id)!;
     assert.deepEqual(mp.fittings.filter(f => f.kind === 'leg').map(f => f.size), ['120', '120', '120', '120']);
     assert.equal(mp.boards.some(b => b.stock === 'plinth'), false, 'no plinth board of its own');
-    assert.deepEqual(verifyPiece(testKnown, mp), []);
+    assert.deepEqual(verifyPiece(testStudio, mp), []);
   }
-  const plinths = kitchenSpans(testKnown, units.map(u => ({ id: u.id, x: u.x, y: u.y, z: u.z, angle: u.angle, state: u.design }))).filter(s => s.kind === 'plinth');
+  const plinths = kitchenSpans(testStudio, units.map(u => ({ id: u.id, x: u.x, y: u.y, z: u.z, angle: u.angle, state: u.design }))).filter(s => s.kind === 'plinth');
   assert.deepEqual(plinths.map(s => [s.units, s.height]), [[[1, 2, 3], 12]]);
   assert.deepEqual(blocking(input), []);
 });

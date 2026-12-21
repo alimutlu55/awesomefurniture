@@ -75,7 +75,7 @@ test('a way names something that exists: a step, a field of the spec, a tool of 
 });
 
 test('the guide lists every step with its fields, and what agents cannot do yet', () => {
-  const guide = agentGuide({ priceEstimates: true, studioCtx: known, limits: PLATFORM_OFFER.limits });
+  const guide = agentGuide({ priceEstimates: true, studioCtx: known });
   for (const step of SPEC_STEPS) {
     const line = `- \`"do": "${step.key}"\`:`;
     assert.ok(guide.includes(line), step.key);

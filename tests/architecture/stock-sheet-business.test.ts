@@ -24,7 +24,7 @@ import { createProjectCodec } from '../../src/infrastructure/serialization/proje
 import { cuttingTab } from '../../src/presentation/make/make-panel-tabs';
 import { editorState } from '../fixtures/parameter-designs';
 import { completeProfile } from '../helpers/complete-profile';
-const installedPort = () => studioContext(testCatalog);
+import { withStamp } from '../helpers/platform-catalog';
 
 /**
  * B16 with a workshop that buys 3050 × 1300 sheets and cuts with a 3.2 mm blade: new wardrobes are stamped with its sheet,
@@ -35,21 +35,21 @@ const PROFILE = completeProfile({
   parameters: { stockLength: { defaults: { wardrobe: 3050 } }, stockWidth: { defaults: { wardrobe: 1300 } }, sawKerf: { defaults: { wardrobe: 3.2 } } },
 });
 const testCatalog = catalogFromSource({ business: 'sheet-shop', profile: PROFILE });
-const testKnown = studioContext(testCatalog);
-const { sceneToProject } = createEditorMapper({ studioCtx: testKnown });
+const testStudio = studioContext(testCatalog);
+const { sceneToProject } = createEditorMapper({ studioCtx: testStudio });
 
 const BUSINESS_SHEET = { length: 3050, width: 1300, kerf: 3.2, trim: 10 };
 const stamped = (): EditorDesign => {
-  const { design, skipped } = stampNewPiece(createInitialDesign(), installedPort().stamp, testKnown);
+  const { design, skipped } = stampNewPiece(testStudio, createInitialDesign());
   assert.deepEqual(skipped, []);
   return design;
 };
 const sized = (design: EditorDesign, over: Partial<EditorDesign>): EditorDesign => ({ ...design, ...over });
 const publicWardrobe = (over: Partial<EditorDesign>) => sized(createInitialDesign(), over);
 const alone = (design: EditorDesign): DrawingInput => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
-const make = (design: EditorDesign) => makePiece(testKnown, alone(design), 1)!;
+const make = (design: EditorDesign) => makePiece(testStudio, alone(design), 1)!;
 const percent = (layout: ReturnType<typeof cutLayout>) => layout.sheets.map(s => Math.round(s.used * 100));
-const oversize = (design: EditorDesign) => pieceCutLayout(testKnown, make(design)).oversize;
+const oversize = (design: EditorDesign) => pieceCutLayout(testStudio, make(design)).oversize;
 const documentOf = (design: EditorDesign) => sceneToProject(createProject('p', 'Sheets'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(design) }] });
 const stepMessage = /Use a multiple of 0\.1 mm from 1 mm\./;
 
@@ -70,32 +70,32 @@ test('stock sheet · at 120 × 200 × 60 the parts are the public ones, laid on 
   const mine = make(business), theirs = make(plain);
   assert.equal(theirs.parts.length, 8);
   assert.deepEqual(mine.parts, theirs.parts, 'numbers, sizes, holes and boards');
-  const layout = pieceCutLayout(testKnown, mine), today = pieceCutLayout(testKnown, theirs);
+  const layout = pieceCutLayout(testStudio, mine), today = pieceCutLayout(testStudio, theirs);
   assert.deepEqual(percent(today), [70, 38]);
   assert.deepEqual(percent(layout), [62, 40, 56]);
   assert.deepEqual(layout.oversize, []);
   assert.ok(layout.sheets.every(s => JSON.stringify(s.stock) === JSON.stringify(BUSINESS_SHEET)));
   assert.ok(today.sheets.every(s => s.stock === PLATFORM_SHEET || JSON.stringify(s.stock) === JSON.stringify(PLATFORM_SHEET)));
-  assert.deepEqual(validateForManufacture(testKnown, alone(business)).findings, validateForManufacture(testKnown, alone(plain)).findings);
-  const p = passport(testKnown, buildModel(testKnown, alone(business))), partArea = mine.parts.reduce((s, q) => s + q.boards.length * q.cut.length * q.cut.width * 100, 0);
+  assert.deepEqual(validateForManufacture(testStudio, alone(business)).findings, validateForManufacture(testStudio, alone(plain)).findings);
+  const p = passport(testStudio, buildModel(testStudio, alone(business))), partArea = mine.parts.reduce((s, q) => s + q.boards.length * q.cut.length * q.cut.width * 100, 0);
   assert.equal(p.sheets, 3);
   assert.equal(p.yield, partArea / (3 * 3050 * 1300));
-  assert.equal(passport(testKnown, buildModel(testKnown, alone(plain))).sheets, 2);
+  assert.equal(passport(testStudio, buildModel(testStudio, alone(plain))).sheets, 2);
 });
 
 test('stock sheet · at 200 × 230 × 60 one bay\'s back is larger than the trimmed business sheet; two bays split it', () => {
   const one = sized(stamped(), { w: 200, h: 230, d: 60, n: 1, wt: [1] });
   assert.equal(oversize(one).length, 1, 'the cut layout lists the back as longer than a sheet');
-  assert.deepEqual(validateForManufacture(testKnown, alone(one)).findings.filter(f => f.message.includes('sheet')), [], 'and nothing is refused for it');
-  assert.equal(cabinetBoards(testKnown, one).length, 9);
-  assert.equal(cabinetBoards(testKnown, one).filter(b => b.stock === 'back').length, 1);
+  assert.deepEqual(validateForManufacture(testStudio, alone(one)).findings.filter(f => f.message.includes('sheet')), [], 'and nothing is refused for it');
+  assert.equal(cabinetBoards(testStudio, one).length, 9);
+  assert.equal(cabinetBoards(testStudio, one).filter(b => b.stock === 'back').length, 1);
   assert.deepEqual(oversize(publicWardrobe({ w: 200, h: 230, d: 60, n: 1, wt: [1] })), [], 'the public sheet takes it');
 
   const two = sized(stamped(), { w: 200, h: 230, d: 60, n: 2, wt: [1, 1] });
-  const backs = cabinetBoards(testKnown, two).filter(b => b.stock === 'back');
+  const backs = cabinetBoards(testStudio, two).filter(b => b.stock === 'back');
   assert.equal(backs.length, 2, 'the back is split over the partition');
-  assert.equal(cabinetBoards(testKnown, two).length, 11);
-  assert.equal(cabinetBoards(testKnown, publicWardrobe({ w: 200, h: 230, d: 60, n: 2, wt: [1, 1] })).length, 10, 'the public sheet keeps one back');
+  assert.equal(cabinetBoards(testStudio, two).length, 11);
+  assert.equal(cabinetBoards(testStudio, publicWardrobe({ w: 200, h: 230, d: 60, n: 2, wt: [1, 1] })).length, 10, 'the public sheet keeps one back');
   assert.deepEqual(oversize(two), []);
 });
 
@@ -103,10 +103,10 @@ test('stock sheet · a kitchen profile stamps every unit with boards, never a si
   const result = resolveCatalog(completeProfile({ parameters: { stockWidth: { defaults: { kitchen: 1300 } } } }), { business: 'kitchen-sheets' });
   assert.ok(result.ok);
   for (const unit of ['base', 'filler', 'end-panel', 'shelf'] as const) {
-    assert.equal(stampNewPiece(createKitchenDesign(testKnown, unit), result.catalog, testKnown).design.construction?.stockWidthMm, 1300, unit);
+    assert.equal(stampNewPiece(withStamp(testStudio, result.catalog), createKitchenDesign(testStudio, unit)).design.construction?.stockWidthMm, 1300, unit);
   }
   for (const unit of ['sink-top', 'hob-top'] as const) {
-    assert.equal(stampNewPiece(createKitchenDesign(testKnown, unit), result.catalog, testKnown).design.construction?.stockWidthMm, undefined, unit);
+    assert.equal(stampNewPiece(withStamp(testStudio, result.catalog), createKitchenDesign(testStudio, unit)).design.construction?.stockWidthMm, undefined, unit);
   }
 });
 
@@ -117,7 +117,7 @@ test('stock sheet · a scene of a public and a stamped piece joins each group\'s
     { id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, design: plain },
     { id: 2, name: 'B', x: 200, y: 0, z: 0, angle: 0, design: business },
   ] };
-  const model = buildModel(testKnown, input), p = passport(testKnown, model);
+  const model = buildModel(testStudio, input), p = passport(testStudio, model);
   assert.equal(p.sheets, 5);
   assert.deepEqual(p.layout.sheets.map(s => [s.stock.length, s.stock.width, s.stock.kerf]),
     [[2800, 2070, 4], [2800, 2070, 4], [3050, 1300, 3.2], [3050, 1300, 3.2], [3050, 1300, 3.2]]);
@@ -137,8 +137,8 @@ test('stock sheet · a 3.2 mm kerf is accepted by the profile, the stamp and the
   assert.deepEqual(refused.ok ? [] : refused.problems, [{ path: 'parameters.sawKerf.defaults.wardrobe', message: 'must be a multiple of 0.1 from 1' }]);
 
   const kerf = parameter('sawKerf');
-  assert.equal(kerf.assign!(testKnown, createInitialDesign(), 3.2)?.construction?.sawKerfMm, 3.2);
-  assert.equal(kerf.assign!(testKnown, createInitialDesign(), 3.25)?.construction?.sawKerfMm, undefined, 'the saved format keeps no value off the step');
+  assert.equal(kerf.assign!(testStudio, createInitialDesign(), 3.2)?.construction?.sawKerfMm, 3.2);
+  assert.equal(kerf.assign!(testStudio, createInitialDesign(), 3.25)?.construction?.sawKerfMm, undefined, 'the saved format keeps no value off the step');
   assert.equal(constructionOf({ construction: { sawKerfMm: 3.25 } }).sawKerfMm, undefined);
 
   const doc = JSON.parse(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(documentOf(stamped()))) as Record<string, any>;
@@ -172,16 +172,16 @@ test('stock sheet · a wardrobe with all four saves, opens and saves again byte 
   const opened = createProjectCodec({ studioCtx: platformStudio() }).parseProject(JSON.parse(plainText)).wardrobes[0]!;
   assert.deepEqual(stockSheetOf(opened), PLATFORM_SHEET);
   const parts = make(none).parts;
-  assert.deepEqual(pieceCutLayout(testKnown, make(none)), cutLayout(testKnown, parts, PLATFORM_SHEET));
+  assert.deepEqual(pieceCutLayout(testStudio, make(none)), cutLayout(testStudio, parts, PLATFORM_SHEET));
 });
 
 test('stock sheet · the public Cutting tab captions the platform sheet and draws 2 sheets; the business tab its own', () => {
   const plain = make(publicWardrobe({ w: 120, h: 200, d: 60 })), business = make(sized(stamped(), { w: 120, h: 200, d: 60 }));
-  const tab = cuttingTab(pieceCutLayout(testKnown, plain), stockSheetOf(plain.piece.design), () => 'Oak');
+  const tab = cuttingTab(pieceCutLayout(testStudio, plain), stockSheetOf(plain.piece.design), () => 'Oak');
   assert.match(tab, /^<p class="make-sub" translate="no">2800 × 2070 mm · ✂ 4 mm<\/p>/);
   assert.equal(tab.match(/<svg class="make-stock"/g)?.length, 2);
   assert.match(tab, /viewBox="0 0 360 266\.1"/, 'drawn by the platform sheet: 360 × 2070 / 2800');
-  const mine = cuttingTab(pieceCutLayout(testKnown, business), stockSheetOf(business.piece.design), () => 'Oak');
+  const mine = cuttingTab(pieceCutLayout(testStudio, business), stockSheetOf(business.piece.design), () => 'Oak');
   assert.match(mine, /^<p class="make-sub" translate="no">3050 × 1300 mm · ✂ 3\.2 mm<\/p>/);
   assert.equal(mine.match(/<svg class="make-stock"/g)?.length, 3);
   assert.match(mine, /viewBox="0 0 360 153\.4"/, 'drawn by its own sheet: 360 × 1300 / 3050');
@@ -191,7 +191,7 @@ test('stock sheet · a whole-millimetre step stays exact: a value off the whole 
   const off = 800.0000005;
   assert.ok(!resolveCatalog(completeProfile({ parameters: { handleHeight: { defaults: { wardrobe: off } } } }), { business: 'exact' }).ok);
   assert.equal(constructionOf({ construction: { handleHeightMm: off } }).handleHeightMm, undefined);
-  assert.equal(parameter('handleHeight').assign!(testKnown, createInitialDesign(), off)?.construction?.handleHeightMm, undefined);
+  assert.equal(parameter('handleHeight').assign!(testStudio, createInitialDesign(), off)?.construction?.handleHeightMm, undefined);
   assert.ok(!parameterSchema(parameter('handleHeight')).safeParse(off).success);
   assert.ok(parameterSchema(parameter('sawKerf')).safeParse(3.2).success);
   assert.ok(!parameterSchema(parameter('sawKerf')).safeParse(3.25).success);

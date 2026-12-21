@@ -23,8 +23,8 @@ import { alone } from './rule-fixtures';
  * offered. */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = studioContext(testCatalog);
-const { hardwareDisplay } = createMakePanelTabs({ studioCtx: testKnown });
+const testStudio = studioContext(testCatalog);
+const { hardwareDisplay } = createMakePanelTabs({ studioCtx: testStudio });
 const catalog = studioContext(testCatalog);
 
 function newBaseUnit() {
@@ -37,30 +37,30 @@ function newBaseUnit() {
 test('joinery · a new kitchen base unit stands on Sockel 120, saved as the piece\'s choice', () => {
   const { design } = newBaseUnit();
   assert.equal(design.construction?.hardware?.leg, 'b:joinery:sockel-120');
-  assert.equal(pieceVariant(testKnown, design, LEG_ENTRY).name, 'Sockel 120');
+  assert.equal(pieceVariant(testStudio, design, LEG_ENTRY).name, 'Sockel 120');
   assert.deepEqual(catalog.offered('legs').map(entry => entry.id), ['adjustable-leg', 'b:joinery:sockel-120']);
   // Choosing the platform leg again removes the saved choice; choosing Sockel 120 again saves it.
-  const platform = withHardwareVariant(testKnown, design, 'leg', 'adjustable-leg');
+  const platform = withHardwareVariant(testStudio, design, 'leg', 'adjustable-leg');
   assert.equal(platform.construction?.hardware, undefined);
-  assert.equal(withHardwareVariant(testKnown, platform, 'leg', 'b:joinery:sockel-120').construction?.hardware?.leg, 'b:joinery:sockel-120');
-  assert.equal(withHardwareVariant(testKnown, design, 'leg', 'b:joinery:sockel-120'), design);
+  assert.equal(withHardwareVariant(testStudio, platform, 'leg', 'b:joinery:sockel-120').construction?.hardware?.leg, 'b:joinery:sockel-120');
+  assert.equal(withHardwareVariant(testStudio, design, 'leg', 'b:joinery:sockel-120'), design);
 });
 
 test('joinery · Sockel 120 limits the carcass to 22 mm and names itself', () => {
   const { design } = newBaseUnit();
-  const range = parameterRange(testKnown, design, 'carcassThickness');
+  const range = parameterRange(testStudio, design, 'carcassThickness');
   assert.equal(range.max, 22);
   assert.equal(range.limitedBy?.max, 'Sockel 120');
 });
 
 test('joinery · Make\'s buy list and the hardware list name Sockel 120 (SK120)', () => {
   const { design } = newBaseUnit();
-  const input = alone(design), made = makePiece(testKnown, input, 1)!;
+  const input = alone(design), made = makePiece(testStudio, input, 1)!;
   const legs = made.buy.filter(line => line.kind === 'leg');
   assert.equal(legs.length, 1);
   assert.equal(legs[0]!.item, 'b:joinery:sockel-120');
   assert.equal(hardwareDisplay(legs[0]!).name, 'Sockel 120 · SK120');
-  const rows = hardwareList(testKnown, placePieces(testKnown, input)).flatMap(table => table.rows);
+  const rows = hardwareList(testStudio, placePieces(testStudio, input)).flatMap(table => table.rows);
   assert.ok(rows.some(row => row[0] === 'Sockel 120 · SK120'), JSON.stringify(rows));
   assert.ok(!rows.some(row => row[0] === LEG_ENTRY.display.listLine.label), 'no platform leg line');
 });
@@ -82,5 +82,5 @@ test('joinery · a wardrobe stands on Sockel 120 legs (B28: joinery puts its war
   assert.ok(wardrobe);
   assert.deepEqual(wardrobe.state.construction?.hardware, { leg: 'b:joinery:sockel-120' });
   assert.deepEqual(wardrobe.state.construction?.methods, { base: 'legs' });
-  assert.equal(pieceVariant(testKnown, wardrobe.state, LEG_ENTRY).name, 'Sockel 120');
+  assert.equal(pieceVariant(testStudio, wardrobe.state, LEG_ENTRY).name, 'Sockel 120');
 });

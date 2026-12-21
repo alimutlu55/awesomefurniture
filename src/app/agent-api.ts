@@ -2,12 +2,10 @@ import { createSceneDescriber, type SceneReport } from '../application/spec/desc
 import type { EditorScene } from '../application/projects/editor-scene';
 import { designInput } from '../application/engine/engine-service';
 import { type EngineReport, createEngineReport } from '../application/engine/engine-report';
-import type { Catalog } from '../domain/catalog/resolve-catalog';
-import { studioContext } from '../domain/catalog/studio-context';
+import type { StudioContext } from '../domain/catalog/studio-context';
 import type { ProjectDocument } from '../domain/project/project';
 import type { SpecProblem } from '../domain/spec/design-spec';
 import { createDesignSpecJsonSchema } from '../infrastructure/serialization/design-spec-codec';
-import { parameterLimits } from '../domain/catalog/parameter-limits-port';
 import type { TrackEvent } from '../application/analytics/analytics-port';
 import type { FeaturesPort } from '../domain/features/feature-on';
 import { designLink } from './design-link';
@@ -21,7 +19,7 @@ export { EXAMPLE_SPEC, LINK_EXAMPLE, LINK_EXAMPLE_PATH, agentGuide, fromBase64Ur
  * functions on `window.furnidraw`, use the same functions as WebMCP tools where the browser offers them,
  * or open a design from a link (`#spec=`). Every design goes through the spec codec and the interpreter, so
  * an agent gets exactly what the editor's own commands build, and the person can undo it in one step. What is built
- * for a catalog is `agent-design.ts`; this module gives it the page's catalog, which the page resolved from its entry.
+ * for a studio context is `agent-design.ts`; this module gives it the page's context, made from the page's entry.
  */
 export interface MountedEditor {
   replaceDesign(project: ProjectDocument): void;
@@ -31,8 +29,8 @@ export interface MountedEditor {
 
 /** Checks and builds a spec without touching the editor. `opening`: a design someone was given a link to, which opens with
  * what it has (the editor says what does not work in it) where a new one would be refused. */
-export function checkSpec(catalog: Catalog, value: unknown, options: { readonly sketch?: boolean; readonly opening?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
-  return checkSpecFor(catalog, value, options);
+export function checkSpec(studioCtx: StudioContext, value: unknown, options: { readonly sketch?: boolean; readonly opening?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
+  return checkSpecFor(studioCtx, value, options);
 }
 
 /** Why a browser without 3D shows no design, and what an agent does instead. */
@@ -49,8 +47,8 @@ const unavailable = (features: FeaturesPort, toolName: string): { ok: false; pro
  * then `build` shows nothing and answers with a link for the person, and `describe` reports the last build.
  */
 export function createAgentApi(
-  /** The page's catalog: what every design is built under, and what the guide and the schema name. */
-  catalog: Catalog,
+  /** The page's studio context: what every design is built under, and what the guide and the schema name. */
+  studioCtx: StudioContext,
   current: () => MountedEditor | null,
   location: { href: string },
   track: TrackEvent = () => {},
@@ -61,28 +59,27 @@ export function createAgentApi(
   shareDesign: () => Promise<string> = () => Promise.reject(new Error('Sharing is not ready.')),
 ) {
   let last: SceneReport | null = null;
-  const known = studioContext(catalog);
-  const { makeReport } = createMakeReport({ studioCtx: known });
-  const { describeScene } = createSceneDescriber({ studioCtx: known });
-  const { engineReport } = createEngineReport({ studioCtx: known });
+  const { makeReport } = createMakeReport({ studioCtx });
+  const { describeScene } = createSceneDescriber({ studioCtx });
+  const { engineReport } = createEngineReport({ studioCtx });
   // Each kind of call is counted once per page: agents call check() in loops while they adjust a spec.
   const counted = new Set<string>();
   const once = (method: 'help' | 'check' | 'build' | 'change' | 'save' | 'share' | 'link' | 'describe' | 'inspect' | 'make', ok = true) => {
     if (!counted.has(method + ok)) { counted.add(method + ok); track('agent_api_invoked', { method, ok }); }
   };
-  const specCheck = (spec: unknown) => checkSpec(catalog, spec, { sketch: getFeatures().on('sketch') });
+  const specCheck = (spec: unknown) => checkSpec(studioCtx, spec, { sketch: getFeatures().on('sketch') });
   const refused = (toolName: string) => {
     const features = getFeatures();
     return features.agentTool(toolName) ? null : unavailable(features, toolName);
   };
   // The guide and the schema name the items of the page's catalog: a business's own on its host.
   const guide = () => {
-    return agentGuide({ priceEstimates: getFeatures().on('price-estimates'), readySets: getFeatures().on('furniture-sets'), readyRooms: getFeatures().on('room-templates'), studioCtx: known, limits: parameterLimits(catalog) });
+    return agentGuide({ priceEstimates: getFeatures().on('price-estimates'), readySets: getFeatures().on('furniture-sets'), readyRooms: getFeatures().on('room-templates'), studioCtx });
   };
   const api = {
     version: 1,
     help: () => refused('design_guide') ?? (once('help'), guide()),
-    schema: () => createDesignSpecJsonSchema(known),
+    schema: () => createDesignSpecJsonSchema(studioCtx),
     example: () => structuredClone(EXAMPLE_SPEC),
     check: (spec: unknown) => {
       const blocked = refused('check_design');
@@ -111,7 +108,7 @@ export function createAgentApi(
       if (blocked) { once('change', false); return blocked; }
       const editor = current();
       if (!editor) { once('change', false); return { ok: false, problems: [{ path: '', message: 'No design is shown here to change: build one with build(spec), or give the person a link.' }] }; }
-      const { result, project } = checkSpecFor(catalog, spec, { sketch: getFeatures().on('sketch'), onto: editor.scene() });
+      const { result, project } = checkSpecFor(studioCtx, spec, { sketch: getFeatures().on('sketch'), onto: editor.scene() });
       once('change', result.ok);
       if (!project || !result.ok) return result;
       last = result.report;
@@ -142,7 +139,7 @@ export function createAgentApi(
         return { ok: true, link };
       } catch {
         once('share', false);
-        const link = await designLink(known, editor.scene(), location.href);
+        const link = await designLink(studioCtx, editor.scene(), location.href);
         return { ok: true, link, note: 'The design could not be saved here, so this link carries the whole design. Give it whole: a link cut short does not open.' };
       }
     },
@@ -160,7 +157,7 @@ export function createAgentApi(
       once('inspect');
       const includePrices = getFeatures().on('price-estimates');
       if (spec !== undefined && spec !== null) {
-        return inspectSpecFor(catalog, spec, currency, { sketch: getFeatures().on('sketch'), includePrices });
+        return inspectSpecFor(studioCtx, spec, currency, { sketch: getFeatures().on('sketch'), includePrices });
       }
       const editor = current();
       return editor && editor.scene().wardrobes.length ? engineReport(designInput(editor.scene()), currency, { includePrices }) : null;
@@ -171,7 +168,7 @@ export function createAgentApi(
       const blocked = refused('make_design');
       if (blocked) { once('make', false); return blocked; }
       once('make');
-      if (spec !== undefined && spec !== null) return makeSpecFor(catalog, spec, { sketch: getFeatures().on('sketch') });
+      if (spec !== undefined && spec !== null) return makeSpecFor(studioCtx, spec, { sketch: getFeatures().on('sketch') });
       const editor = current();
       return editor && editor.scene().wardrobes.length ? makeReport(editor.scene()) : null;
     },

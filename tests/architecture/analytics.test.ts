@@ -1,4 +1,4 @@
-import { PLATFORM_CATALOG } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -219,7 +219,7 @@ test('the site a visit came from is kept by host alone, never its path or query'
 
 test('agent calls are counted once per kind and outcome, so a checking loop is one event', () => {
   const events: unknown[] = [];
-  const api = createAgentApi(PLATFORM_CATALOG, () => null, { href: 'https://furnidraw.test/editor/' }, (event, properties) => events.push({ event, properties }), () => platformFeatures);
+  const api = createAgentApi(PLATFORM_STUDIO, () => null, { href: 'https://furnidraw.test/editor/' }, (event, properties) => events.push({ event, properties }), () => platformFeatures);
   api.help(); api.help(); api.check({}); api.check({});
   assert.deepEqual(events, [{ event: 'agent_api_invoked', properties: { method: 'help', ok: true } },
     { event: 'agent_api_invoked', properties: { method: 'check', ok: false } }]);

@@ -11,7 +11,7 @@ import { siteEntry } from './lib/site-entry.ts';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 
 const [source, output = 'output/corner-representation'] = process.argv.slice(2);
 const scene = source ? projectToScene(JSON.parse(await readFile(source, 'utf8'))) : installationDrawingFixture();

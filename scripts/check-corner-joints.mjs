@@ -19,20 +19,20 @@ import { validateForManufacture } from '../src/domain/drawings/manufacturing-val
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 
 const [source, output = 'output/corner-conventions'] = process.argv.slice(2);
 await mkdir(output, { recursive: true });
 const scene = source ? projectToScene(JSON.parse(await readFile(source, 'utf8'))) : installationDrawingFixture();
-const input = drawingInputOf(scene), joint = installedCorners(testKnown, placePieces(testKnown, input)).find(j => j.blind);
+const input = drawingInputOf(scene), joint = installedCorners(testStudio, placePieces(testStudio, input)).find(j => j.blind);
 assert.ok(joint, 'reference needs a blind corner');
 const wallIndex = scene.studio.walls.findIndex(w => w.id === joint.owner.wall);
-const all = technicalDrawings(testKnown, input, { preset: 'installation' });
+const all = technicalDrawings(testStudio, input, { preset: 'installation' });
 const samples = all.filter(s => s.title === 'Plan' || s.title === 'Elevation ' + String.fromCharCode(65 + wallIndex) || s.title.startsWith('Corner '));
 assert.equal(samples.length, 3);
 const pages = samples.map((s, i) => ({ ...s, number: i + 1 }));
 const info = { project: source ? 'Saved kitchen - corner representation' : 'Corner construction - reference example', date: '2026-10-28', total: pages.length };
-const validation = validateForManufacture(testKnown, input);
+const validation = validateForManufacture(testStudio, input);
 const stamp = releaseStamp({ ready: validation.ready, revision: validation.revision,
   blocking: validation.findings.filter(f => f.severity === 'critical').length });
 for (const sheet of pages) {

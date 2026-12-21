@@ -8,7 +8,7 @@ import { drawingFixture } from './professional-drawing-fixtures.mjs';
 import { siteEntry } from './lib/site-entry.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 const output = process.env.DRAWING_OUTPUT ?? 'docs/verification/simple-drawing-viewer'; await mkdir(output, { recursive: true });
 const fixture = '.professional-drawings-review.html';
 await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">

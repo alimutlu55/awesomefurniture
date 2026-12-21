@@ -23,12 +23,12 @@ import { createFittingOptionsPresenter } from './fitting-options-presenter';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./inspector-presenter.ports').CreateInspectorPresenterPorts} ports */
-export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, shapeInspector, studioPanel, kitchenPanel, roomFields, offer, startOf, studioCtx: catalog, allowAutoDesign, allowSketch, allowStudio, readyMade, studioCtx }) {
+export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, shapeInspector, studioPanel, kitchenPanel, roomFields, offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, studioCtx }) {
     requireStudioCtx(studioCtx, 'createInspectorPresenter');
-    const { updateFittingOptions } = createFittingOptionsPresenter({ studioCtx: catalog });
-    const { syncDecorPicker } = createDecorPicker({ studioCtx: catalog });
+    const { updateFittingOptions } = createFittingOptionsPresenter({ studioCtx });
+    const { syncDecorPicker } = createDecorPicker({ studioCtx });
     const { $, document } = dom;
-    const syncCabinetSize = createCabinetSizeSync(catalog, dom, model);
+    const syncCabinetSize = createCabinetSizeSync(studioCtx, dom, model);
     const { renderAddChoices } = createAddMenuPresenter({ studioCtx, $, model, selectionState, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
     const { editableItemClearance, editableDividerClearance, dividerUI } = createMeasurementInspector({ studioCtx, dom, geometry, shell, commands, rendering, model, history, callbacks: { get histUI() {
                 return histUI;
@@ -109,7 +109,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         r.querySelector('small').textContent = String(history.redoCount || '');
     }
     function selectSpaceAt(i, point) {
-        const s = model.activeCabinet().state, t = wardrobePanelThickness(catalog, s);
+        const s = model.activeCabinet().state, t = wardrobePanelThickness(studioCtx, s);
         s.space = { i, x: point.x - (-s.w / 2 + t + geometry.widths().slice(0, i).reduce((a, b) => a + b + t, 0)), y: point.y };
     }
     function measurementUI() {
@@ -176,7 +176,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
                 b.setAttribute('aria-pressed', String(on));
             });
         }
-        $('#open').disabled = !opensAFront(catalog, cabState);
+        $('#open').disabled = !opensAFront(studioCtx, cabState);
         const effF = model.activeCabinet().state.item < 0 ? geometry.sectionSpaceMeasurements(model.activeCabinet().state.sel).h : (model.activeCabinet().state.secs[model.activeCabinet().state.sel][model.activeCabinet().state.item]?.w ? geometry.itemFreeAbove(model.activeCabinet().state.sel, model.activeCabinet().state.item) : f);
         /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#toolbar [data-m],#pop2 [data-m],#pill-menu [data-m]')).forEach(b => {
             const m = b.dataset.m, bad = (geometry.effectiveMin(m) > effF && !geometry.edgeGap(m)) || !geometry.itemFeasible(m, ws[model.activeCabinet().state.sel]);
@@ -420,7 +420,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         }
         const ihinge = /** @type {HTMLElement | null} */ (p.querySelector?.('#ihinge'));
         if (ihinge) {
-            const at = model.activeCabinet().state, side = fittingHingeSide(catalog, at, at.sel, at.item);
+            const at = model.activeCabinet().state, side = fittingHingeSide(studioCtx, at, at.sel, at.item);
             ihinge.hidden = !hasTrait(it.k, 'sideHandle');
             ihinge.querySelectorAll('[data-hinge]').forEach(b => {
                 const on = b.getAttribute('data-hinge') === side;

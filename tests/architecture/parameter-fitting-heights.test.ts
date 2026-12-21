@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
@@ -185,7 +185,7 @@ test('fitting heights · stamping takes the lowest before the highest and report
   // against 290, which also passes; a pair above the entry's default always stamps both when the lowest goes first.
   for (const [min, max] of [[280, 290], [150, 160], [180, 250], [200, 200]] as const) {
     const catalog = resolve({ drawerMinHeight: { defaults: { wardrobe: min } }, drawerMaxHeight: { defaults: { wardrobe: max } } });
-    const { design, skipped } = stampNewPiece(createInitialDesign(), catalog, PLATFORM_STUDIO);
+    const { design, skipped } = stampNewPiece(withStamp(PLATFORM_STUDIO, catalog), createInitialDesign());
     assert.deepEqual(skipped, [], `${min}–${max}`);
     // D3: each is written only where the new piece would not already read it (150 is the entry's own lowest).
     assert.deepEqual([param(PLATFORM_STUDIO, design, 'drawerMinHeight'), param(PLATFORM_STUDIO, design, 'drawerMaxHeight')], [min, max], `${min}–${max}`);
@@ -194,7 +194,7 @@ test('fitting heights · stamping takes the lowest before the highest and report
   for (const kind of HEIGHT_SET_KINDS) assert.ok(index(`${kind}MinHeight`) < index(`${kind}MaxHeight`), kind);
   // A cargo pull-out fills its 74.4 cm base unit: a business highest of 60 cm is not stamped on it.
   const cargo = resolve({ cargoMaxHeight: { defaults: { kitchen: 600 } } });
-  const stamped = stampNewPiece(createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo'), cargo, PLATFORM_STUDIO);
+  const stamped = stampNewPiece(withStamp(PLATFORM_STUDIO, cargo), createKitchenDesign(PLATFORM_STUDIO, 'base', 'cargo'));
   assert.deepEqual(stamped.skipped, [{ key: 'cargoMaxHeight', value: 600, reason: 'does-not-fit' }]);
   assert.equal(stamped.design.construction?.fittingHeightsMm, undefined);
 });

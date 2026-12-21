@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO, PLATFORM_CATALOG } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -19,7 +19,7 @@ const platformFeatures = featuresPort(platformCatalog(), 'clients');
 /** Fronts in the agent guide (P1-18): `window.furnidraw.check()` accepts and explains styles, leaves, hinges and
  * handles, and the guide (and /llms.txt) names them from the registries. */
 
-const api = createAgentApi(PLATFORM_CATALOG, () => null, { href: 'https://furnidraw.test/editor.html' }, () => {}, () => platformFeatures);
+const api = createAgentApi(PLATFORM_STUDIO, () => null, { href: 'https://furnidraw.test/editor.html' }, () => {}, () => platformFeatures);
 const spec = (wardrobe: object) => ({ specVersion: 1, room: { width: 300, depth: 300 }, wardrobes: [{ against: 1, width: 200, ...wardrobe }] });
 
 test('check accepts doors, a style, leaves, hinges and handles, and builds them', () => {
@@ -47,7 +47,7 @@ test('check explains what is wrong with fronts and handles, with the path and wh
 });
 
 test('the guide and /llms.txt name every style, overlay, hinge, handle and finish', () => {
-  const guide = agentGuide({ studioCtx: platformStudio(), limits: PLATFORM_OFFER.limits });
+  const guide = agentGuide({ studioCtx: platformStudio() });
   for (const key of [...FRONT_STYLES.map(s => s.key), ...FRONT_OVERLAYS.map(o => o.key), ...HINGES.map(h => h.key), ...HANDLES.map(h => h.key), ...HANDLE_FINISH_DEFS.map(f => f.key)])
     assert.ok(guide.includes('`' + key + '`'), `the guide names ${key}`);
   assert.match(guide, /common practice; check the maker's template/);

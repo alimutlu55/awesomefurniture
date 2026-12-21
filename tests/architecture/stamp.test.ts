@@ -1,4 +1,4 @@
-import { PLATFORM_SOURCE } from '../helpers/platform-catalog';
+import { PLATFORM_SOURCE, withStamp } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -71,13 +71,13 @@ test('defaults that do not fit are skipped without changing the piece', () => {
   const known = studioContext(result.catalog);
   const kitchen = createKitchenDesign(known, 'base');
   kitchen.h = 103;
-  assert.deepEqual(stampNewPiece(kitchen, result.catalog, known), {
+  assert.deepEqual(stampNewPiece(withStamp(known, result.catalog), kitchen), {
     design: kitchen, skipped: [{ key: 'plinthHeight', value: 30, reason: 'outside-range' }],
   });
 
   const wardrobe = { ...createInitialDesign(), w: 70, h: 220,
     secs: [[{ k: 'sdrawer' as const, h: 12, y: 30 }], [], [], [], [], []] };
-  assert.deepEqual(stampNewPiece(wardrobe, result.catalog, known), {
+  assert.deepEqual(stampNewPiece(withStamp(known, result.catalog), wardrobe), {
     design: wardrobe, skipped: [{ key: 'carcassThickness', value: 25, reason: 'does-not-fit' }],
   });
 });

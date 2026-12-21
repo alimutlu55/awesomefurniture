@@ -11,7 +11,7 @@ import { drawingFixture } from './professional-drawing-fixtures.mjs';
 import { siteEntry } from './lib/site-entry.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 
 const output = process.env.AI_IMAGE_OUTPUT ?? '/tmp/wardrobe-ai-verification';
 const baseUrl = process.env.AI_IMAGE_BASE_URL ?? 'http://127.0.0.1:5177';

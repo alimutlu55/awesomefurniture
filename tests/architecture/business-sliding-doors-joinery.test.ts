@@ -15,15 +15,15 @@ import { createSlidingDoorsChoices } from '../../src/presentation/editor/sliding
  * splits every leaf at its height and is told apart from Two by that height. Its own file: it installs a catalog. */
 const text = readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8');
 const testCatalog = catalogFromSource({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: 'https://assets.example/joinery/' });
-const testKnown = studioContext(testCatalog);
-const { slidingChoices } = createSlidingDoorsChoices({ studioCtx: testKnown });
+const testStudio = studioContext(testCatalog);
+const { slidingChoices } = createSlidingDoorsChoices({ studioCtx: testStudio });
 const port = studioContext(testCatalog);
 const LOW_RAIL = 'b:joinery:low-rail';
 
 function framedPiece() {
   const model = createEditorModel(port), said: string[] = [], state = model.activeCabinet().state;
   Object.assign(state, { w: 200, h: 224, d: 64, doors: 'hinged' });
-  const design = createDesignCommands(testKnown, () => model.activeCabinet().state, { report: (m: string) => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits });
+  const design = createDesignCommands(testStudio, () => model.activeCabinet().state, { report: (m: string) => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits });
   assert.ok(design.setSlidingDoors({ build: 'aluminium' }), said.join(' | '));
   return { state: () => model.activeCabinet().state, design, said };
 }
@@ -37,7 +37,7 @@ test('joinery · five layout cards, the last its own Low rail', () => {
 test('joinery · Low rail splits every leaf at 30 % of its height, and the panel marks it, not Two', () => {
   const p = framedPiece();
   assert.ok(p.design.setSlidingPanels(0, LOW_RAIL, true), p.said.join(' | '));
-  const at = [panelHeights(testKnown, p.state(), [.3])[0]!], panels = p.state().fronts?.sliding?.panels ?? {};
+  const at = [panelHeights(testStudio, p.state(), [.3])[0]!], panels = p.state().fronts?.sliding?.panels ?? {};
   const leaves = Object.keys(panels).length;
   assert.ok(leaves >= 2);
   for (const split of Object.values(panels)) assert.deepEqual(split.at, at);

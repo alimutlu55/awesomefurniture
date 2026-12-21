@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
@@ -153,7 +153,7 @@ test('stamping swaps 18 mm slot material to 19 mm stock and keeps fronts and bac
     drawerDefault: { wardrobe: 19, kitchen: 19 },
   });
 
-  const wStamped = stampNewPiece({ ...createInitialDesign(), w: 60, n: 1 }, catalog, PLATFORM_STUDIO);
+  const wStamped = stampNewPiece(withStamp(PLATFORM_STUDIO, catalog), { ...createInitialDesign(), w: 60, n: 1 });
   assert.deepEqual(wStamped.skipped, []);
   assert.equal(wStamped.design.construction?.panelThicknessMm, 19);
   assert.equal(wStamped.design.construction?.shelfThicknessMm, 18);
@@ -165,7 +165,7 @@ test('stamping swaps 18 mm slot material to 19 mm stock and keeps fronts and bac
   assert.equal(wStamped.design.materials?.backingDecorId, 'egger-h3170-st12-backing-6');
   assert.equal(wStamped.design.materials?.linkedDecors, false);
 
-  const kStamped = stampNewPiece(createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers'), catalog, PLATFORM_STUDIO);
+  const kStamped = stampNewPiece(withStamp(PLATFORM_STUDIO, catalog), createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers'));
   assert.deepEqual(kStamped.skipped, []);
   assert.equal(kStamped.design.construction?.panelThicknessMm, 19);
   assert.equal(kStamped.design.construction?.shelfThicknessMm, 18);
@@ -184,7 +184,7 @@ test('missing, retired-only and hardware-incompatible stock choices leave the pi
     carcassSlot: { wardrobe: 'egger-h3170-st12' },
     carcassDefault: { wardrobe: 19 },
   });
-  const missingResult = stampNewPiece(createInitialDesign(), missingCatalog, PLATFORM_STUDIO);
+  const missingResult = stampNewPiece(withStamp(PLATFORM_STUDIO, missingCatalog), createInitialDesign());
   assert.equal(missingResult.design.materials?.carcassDecorId, 'egger-h3170-st12');
   assert.equal(missingResult.design.construction?.panelThicknessMm, undefined);
   assert.deepEqual(missingResult.skipped, [{ key: 'carcassThickness', value: 19, reason: 'missing-stock' }]);
@@ -192,7 +192,7 @@ test('missing, retired-only and hardware-incompatible stock choices leave the pi
   // Retired-only 19 mm stock is rejected for new choices.
   const retiredCatalog = studioCatalog({ retire19: true });
   const retiredOffered = retiredCatalog.collections.get('materials').offered.map(e => e.item);
-  const start = stampNewPiece(createInitialDesign(), studioCatalog(), PLATFORM_STUDIO).design;
+  const start = stampNewPiece(withStamp(PLATFORM_STUDIO, studioCatalog()), createInitialDesign()).design;
   const before = structuredClone(start);
   let rejectReason: string | undefined;
   assert.equal(
@@ -213,10 +213,10 @@ test('missing, retired-only and hardware-incompatible stock choices leave the pi
   assert.deepEqual(start, before);
 
   // Changing material on a piece with 19 mm carcass + 18 mm shelf validates both roles together.
-  const split = stampNewPiece(createInitialDesign(), studioCatalog({
+  const split = stampNewPiece(withStamp(PLATFORM_STUDIO, studioCatalog({
     carcassDefault: { wardrobe: 19 },
     shelfDefault: { wardrobe: 18 },
-  }), PLATFORM_STUDIO).design;
+  })), createInitialDesign()).design;
   const splitBefore = structuredClone(split);
   const failed = applyBoardMaterial(PLATFORM_STUDIO, split, 'carcass', 'b:studio:walnut-18', offered);
   assert.equal(failed.ok, false);
@@ -305,10 +305,10 @@ test('reapplying carcass thickness preserves independent shelf stock and per-par
     shelfDefault: { wardrobe: 18 },
   });
   const offered = catalog.collections.get('materials').offered.map(e => e.item);
-  const stamped = stampNewPiece({
+  const stamped = stampNewPiece(withStamp(PLATFORM_STUDIO, catalog), {
     ...createInitialDesign(), w: 80, n: 1,
     secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
-  }, catalog, PLATFORM_STUDIO).design;
+  }).design;
   // A per-part override set before (no saved stock): the studio makes its oak in 27 mm (B72 saves that stock below).
   stamped.secs[0]![1]!.thicknessMm = 27;
 

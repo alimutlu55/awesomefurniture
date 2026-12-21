@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -191,8 +191,8 @@ test('size limits · a default for any new piece of the kind: a wall unit\'s lim
   const resolved = resolveCatalog(completeProfile({ parameters: { upperUnitMaxWidth: { defaults: { kitchen: 1200 } } } }) as never, { business: 'probe' });
   assert.ok(resolved.ok, JSON.stringify(!resolved.ok && resolved.problems));
   // The stamp writes it on a new wall unit only.
-  assert.deepEqual(stampNewPiece(createKitchenDesign(PLATFORM_STUDIO, 'upper'), resolved.catalog, PLATFORM_STUDIO).design.construction?.sizeLimitsMm, { kind: 'upperUnit', w: { max: 1200 } });
-  assert.equal(stampNewPiece(createKitchenDesign(PLATFORM_STUDIO, 'base'), resolved.catalog, PLATFORM_STUDIO).design.construction?.sizeLimitsMm, undefined);
+  assert.deepEqual(stampNewPiece(withStamp(PLATFORM_STUDIO, resolved.catalog), createKitchenDesign(PLATFORM_STUDIO, 'upper')).design.construction?.sizeLimitsMm, { kind: 'upperUnit', w: { max: 1200 } });
+  assert.equal(stampNewPiece(withStamp(PLATFORM_STUDIO, resolved.catalog), createKitchenDesign(PLATFORM_STUDIO, 'base')).design.construction?.sizeLimitsMm, undefined);
 });
 
 test('size limits · stamping skips a limit the new piece does not fit, and always stamps a pair inside the range', () => {
@@ -213,12 +213,12 @@ test('size limits · stamping skips a limit the new piece does not fit, and alwa
   }]);
   // ...but it still skips a limit a piece does not fit: a 50 cm unit under a 60 cm minimum.
   const narrow = furnitureModule(createKitchenDesign(PLATFORM_STUDIO, 'base')).startAt(PLATFORM_STUDIO, createKitchenDesign(PLATFORM_STUDIO, 'base'), { w: 50 })!;
-  const skippedMin = stampNewPiece(narrow, resolve({ baseUnitMinWidth: { defaults: { kitchen: 600 } } }, ['base', 'corner']), PLATFORM_STUDIO);
+  const skippedMin = stampNewPiece(withStamp(PLATFORM_STUDIO, resolve({ baseUnitMinWidth: { defaults: { kitchen: 600 } } }, ['base', 'corner'])), narrow);
   assert.deepEqual(skippedMin.skipped, [{ key: 'baseUnitMinWidth', value: 600, reason: 'does-not-fit' }]);
   assert.equal(skippedMin.design.construction?.sizeLimitsMm, undefined);
   for (const [min, max] of [[300, 900], [600, 600], [150, 1500], [500, 700]] as const) {
     const catalog = resolve({ baseUnitMinWidth: { defaults: { kitchen: min } }, baseUnitMaxWidth: { defaults: { kitchen: max } } }, ['base']);
-    const { design, skipped } = stampNewPiece(createKitchenDesign(PLATFORM_STUDIO, 'base'), catalog, PLATFORM_STUDIO);
+    const { design, skipped } = stampNewPiece(withStamp(PLATFORM_STUDIO, catalog), createKitchenDesign(PLATFORM_STUDIO, 'base'));
     assert.deepEqual(skipped, [], `${min}–${max}`);
     // D3: each is written only where the new piece would not already read it (150–1500 is the platform's own).
     assert.deepEqual([param(PLATFORM_STUDIO, design, 'baseUnitMinWidth'), param(PLATFORM_STUDIO, design, 'baseUnitMaxWidth')], [min, max], `${min}–${max}`);
@@ -336,7 +336,7 @@ test('size limits · a storage piece is placed as itself, never held to the ward
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
   const commands = createSceneCommands(() => scene, { studioCtx: platformPort, 
-    report: message => said.push(message), initialDesign: preset => ({ ...createEditorState(platformPort, preset), ...stampNewPiece(createEditorState(platformPort, preset), resolved.catalog, PLATFORM_STUDIO).design }),
+    report: message => said.push(message), initialDesign: preset => ({ ...createEditorState(platformPort, preset), ...stampNewPiece(withStamp(PLATFORM_STUDIO, resolved.catalog), createEditorState(platformPort, preset)).design }),
   });
   // Before B15, an 80 cm chest was checked against the stamped wardrobe's 100 cm narrowest width and refused. Since B53
   // it is a chest before it is stamped, so the wardrobe's limits are never stamped on it.

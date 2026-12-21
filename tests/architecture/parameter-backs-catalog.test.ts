@@ -20,7 +20,6 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { alone } from './rule-fixtures';
 import { ownMaterialStock } from './own-material-stock';
 import { changeParameters } from '../helpers/complete-profile';
-const installedPort = () => studioContext(testCatalog);
 
 /** B12 with a business profile installed: joinery's oak, with an 8 mm back, 10 mm partition setback and 20 mm fitting
  * setback for its new pieces (own file: it installs a catalog for the whole process). */
@@ -40,7 +39,7 @@ const profile = deserializeBusinessProfile(JSON.stringify(changeParameters({
   fittingSetback: { defaults: { wardrobe: 20 } },
 })));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: 'https://assets.example/joinery/' });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 
 const BACKING_8 = 'b:joinery:oak-backing', BACKING_10 = 'b:joinery:oak-backing-10';
 /** Two bays, drawers in the first. */
@@ -48,22 +47,22 @@ const withDrawers = (design: EditorDesign): EditorDesign =>
   ({ ...design, w: 160, h: 220, n: 2, secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }], [{ k: 'shelf', h: 40 }], [], [], [], []] } as EditorDesign);
 
 test('backs catalog · a new wardrobe takes joinery’s 8 mm oak back and its setbacks', () => {
-  const { design, skipped } = stampNewPiece(withDrawers(createInitialDesign()), installedPort().stamp, testKnown);
+  const { design, skipped } = stampNewPiece(testStudio, withDrawers(createInitialDesign()));
   assert.deepEqual(skipped, []);
   assert.equal(design.materials?.backingDecorId, BACKING_8);
   assert.equal(design.construction?.backThicknessMm, 8);
   assert.ok(design.construction?.stockBacked?.includes('back'), 'the back is cut from the backing stock');
   assert.deepEqual([design.construction?.partitionSetbackMm, design.construction?.fittingSetbackMm], [10, 20]);
-  const built = pieceConstruction(testKnown, design);
+  const built = pieceConstruction(testStudio, design);
   assert.deepEqual([built.backThickness, built.partitionSetback, built.fittingSetback], [8, 10, 20]);
 
-  const mp = makePiece(testKnown, alone(design), 1);
+  const mp = makePiece(testStudio, alone(design), 1);
   assert.ok(mp);
-  assert.deepEqual(verifyPiece(testKnown, mp).map(f => f.what), [], 'Make proves it');
+  assert.deepEqual(verifyPiece(testStudio, mp).map(f => f.what), [], 'Make proves it');
   assert.ok(mp.boards.find(b => b.name === 'Back')!.cut.thickness > .79, 'an 8 mm back');
-  assert.deepEqual(assemblyGate(inspect(testKnown, alone(design), { profiles: [] }).evaluation, 1).blockers, [], 'the live check passes');
+  assert.deepEqual(assemblyGate(inspect(testStudio, alone(design), { profiles: [] }).evaluation, 1).blockers, [], 'the live check passes');
 
-  const rows = cuttingList(testKnown, placePieces(testKnown, alone(design))).flatMap(t => t.rows);
+  const rows = cuttingList(testStudio, placePieces(testStudio, alone(design))).flatMap(t => t.rows);
   const back = rows.find(r => r[1] === 'Back')!, bottoms = rows.filter(r => r[1] === 'Box bottom');
   assert.ok(back.some(cell => /^Back panel 8 · .*ADB-OAK/.test(String(cell))), `the back is labelled with the 8 mm SKU: ${back.join(' | ')}`);
   assert.ok(bottoms.length > 0, 'the drawers have bottoms');
@@ -74,22 +73,22 @@ test('backs catalog · a new wardrobe takes joinery’s 8 mm oak back and its se
 });
 
 test('backs catalog · a kitchen unit keeps its own setback for shelves', () => {
-  const { design, skipped } = stampNewPiece(createKitchenDesign(testKnown, 'base'), installedPort().stamp, testKnown);
+  const { design, skipped } = stampNewPiece(testStudio, createKitchenDesign(testStudio, 'base'));
   // Joinery's kitchen carcass (egger-u708-st9) has no 8 mm backing: the unit keeps its 6 mm back.
   assert.deepEqual(skipped.filter(s => s.key === 'backThickness').map(s => s.reason), ['missing-stock']);
-  assert.equal(pieceConstruction(testKnown, design).backThickness, 6);
+  assert.equal(pieceConstruction(testStudio, design).backThickness, 6);
   assert.equal(design.construction?.partitionSetbackMm, 10);
   assert.equal(design.construction?.fittingSetbackMm, undefined);
-  assert.equal(pieceConstruction(testKnown, design).fittingSetback, undefined);
+  assert.equal(pieceConstruction(testStudio, design).fittingSetback, undefined);
 });
 
 test('backs catalog · choosing an 8 mm backing on a 6 mm stock-backed piece makes the back 8 mm, in one undo step', () => {
-  const stamped = stampNewPiece(createInitialDesign(), installedPort().stamp, testKnown).design;
-  const state = { ...createEditorState(installedPort()), ...stamped,
+  const stamped = stampNewPiece(testStudio, createInitialDesign()).design;
+  const state = { ...createEditorState(testStudio), ...stamped,
     materials: { ...stamped.materials!, backingDecorId: 'egger-h3170-st12-backing-6' },
     construction: { ...stamped.construction!, backThicknessMm: 6 } };
   let steps = 0, reported = '';
-  const commands = createDesignCommands(testKnown, () => state, { checkpoint: () => { steps++; }, report: message => { reported = message; } }, { fittings: undefined, items: studioContext(testCatalog), limits: studioContext(testCatalog).limits });
+  const commands = createDesignCommands(testStudio, () => state, { checkpoint: () => { steps++; }, report: message => { reported = message; } }, { fittings: undefined, items: studioContext(testCatalog), limits: studioContext(testCatalog).limits });
   assert.equal(commands.setOwnDecor('backing', BACKING_8), true, reported);
   assert.equal(steps, 1, 'one undo step');
   assert.equal(state.materials?.backingDecorId, BACKING_8);

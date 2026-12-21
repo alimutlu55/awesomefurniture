@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO, PLATFORM_CATALOG } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -119,8 +119,8 @@ test('an agent\'s design with a piece that cannot work is refused with the reaso
 
 test('a link someone was given opens with a piece that does not work, and the editor says so; an agent\'s new design does not', () => {
   const spec = { specVersion: 1, storage: [{ piece: 'sideboard', width: 50, height: 60 }] };
-  assert.equal(checkSpec(PLATFORM_CATALOG, spec).result.ok, false);
-  const opened = checkSpec(PLATFORM_CATALOG, spec, { opening: true });
+  assert.equal(checkSpec(PLATFORM_STUDIO, spec).result.ok, false);
+  const opened = checkSpec(PLATFORM_STUDIO, spec, { opening: true });
   assert.ok(opened.result.ok && opened.project);
   assert.match(openedNotice(projectToScene(opened.project)!)!, /does not work as it is built: door opens only/);
 });

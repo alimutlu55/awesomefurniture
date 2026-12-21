@@ -9,7 +9,6 @@ import { param } from '../../src/domain/construction/parameters';
 import { ventilationGrille } from '../../src/domain/kitchen/ventilation';
 import { wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-const installedPort = () => studioContext(testCatalog);
 
 /** B54 with joinery installed: 22 mm end panels and 600 × 80 mm grilles. Joinery asks for 19 mm carcasses, but its kitchen
  * carcass material has no 19 mm stock, so a kitchen unit's carcass stays 18 mm (the stamp skips it as missing-stock). A pane added beside a unit or on
@@ -17,19 +16,19 @@ const installedPort = () => studioContext(testCatalog);
  * it installs a catalog for the whole process). */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  return { scene, commands: createSceneCommands(() => scene, { studioCtx: installedPort() }) };
+  return { scene, commands: createSceneCommands(() => scene, { studioCtx: testStudio }) };
 };
 
 test('joinery · a new base unit saves 22 mm end panels and a 600 × 80 mm grille; its carcass stays 18 mm', () => {
   const base = room().commands.addKitchenUnit('base')!;
   const { endPanelThicknessMm, ventGrilleWidthMm, ventGrilleHeightMm } = base.state.construction ?? {};
   assert.deepEqual([endPanelThicknessMm, ventGrilleWidthMm, ventGrilleHeightMm], [22, 600, 80]);
-  assert.equal(wardrobePanelThickness(testKnown, base.state), 1.8, 'the end panel is not the carcass board');
-  assert.equal(param(testKnown, base.state, 'endPanelDefaultThickness'), 22);
+  assert.equal(wardrobePanelThickness(testStudio, base.state), 1.8, 'the end panel is not the carcass board');
+  assert.equal(param(testStudio, base.state, 'endPanelDefaultThickness'), 22);
 });
 
 test('joinery · a pane added beside the selected base unit is 2.2 at x 31.1; a standalone pane is 2.2', () => {
@@ -63,7 +62,7 @@ test('joinery · a unit typed to a right panel of 1.8 keeps 1.8', () => {
   assert.ok(commands.setKitchenConstruction('rightPanelThickness', 1.8));
   const state = scene.wardrobes[0]!.state;
   assert.equal(state.rightPanelThickness, 1.8);
-  assert.equal(param(testKnown, state, 'rightPanelThickness'), 1.8);
+  assert.equal(param(testStudio, state, 'rightPanelThickness'), 1.8);
 });
 
 test('joinery · a fridge unit: the width typed gives height 8; the height typed first gives width 60 at most', () => {

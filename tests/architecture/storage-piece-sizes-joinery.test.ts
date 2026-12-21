@@ -9,26 +9,25 @@ import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-const installedPort = () => studioContext(testCatalog);
 
 /** B53 with joinery installed: chests start 100 cm wide and are held to 120, TV units start 55 cm high; the other storage
  * pieces and wardrobes are as before (own file: it installs a catalog for the whole process). */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 
 const size = (design: EditorDesign) => [design.w, design.h, design.d];
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene, { studioCtx: installedPort() });
-  return { commands, add: (id: PiecePresetId) => commands.addCabinet(false, 'regular', undefined, presetChoice(testKnown, id))! };
+  const commands = createSceneCommands(() => scene, { studioCtx: testStudio });
+  return { commands, add: (id: PiecePresetId) => commands.addCabinet(false, 'regular', undefined, presetChoice(testStudio, id))! };
 };
 
 test('joinery storage · a new chest starts 100 cm wide with its own record and is held to 120', () => {
   const { commands, add } = room(), chest = add('chest');
   assert.deepEqual(size(chest.state), [100, 90, 45]);
   assert.deepEqual(chest.state.construction?.sizeLimitsMm, { kind: 'chestPiece', w: { max: 1200 } });
-  assert.deepEqual(furnitureModule(chest.state).sizes(testKnown, chest.state).w, [20, 120]);
+  assert.deepEqual(furnitureModule(chest.state).sizes(testStudio, chest.state).w, [20, 120]);
   commands.setCabinetSize('w', 130);
   assert.equal(chest.state.w, 120);
 });

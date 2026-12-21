@@ -18,32 +18,32 @@ const testCatalog = catalogFromSource({ business: 'acme', profile: completeProfi
   own: [{ id: 'shaker-80', name: 'Shaker 80/8', code: 'SH-80', supplier: 'Acme', geometry: 'shaker', build: 'routed', stileMm: 80, railMm: 80, recessMm: 8,
     innerProfile: 'square', decors: ['unicolor_matte'] }],
 } } }) as never });
-const testKnown = studioContext(testCatalog);
-const { renderCabinetDoors } = createDoorRenderer({ studioCtx: testKnown });
+const testStudio = studioContext(testCatalog);
+const { renderCabinetDoors } = createDoorRenderer({ studioCtx: testStudio });
 const OWN = 'b:acme:shaker-80';
 
 test('installed · an own style resolves by its id; a platform style the business does not offer is still known', () => {
-  assert.equal(frontStyle(testKnown, OWN)?.name, 'Shaker 80/8');
-  assert.equal(frontStyle(testKnown, 'slab')?.key, 'slab', 'saved designs still find the slab');
-  assert.equal(frontStyle(testKnown, 'b:other:x'), undefined);
+  assert.equal(frontStyle(testStudio, OWN)?.name, 'Shaker 80/8');
+  assert.equal(frontStyle(testStudio, 'slab')?.key, 'slab', 'saved designs still find the slab');
+  assert.equal(frontStyle(testStudio, 'b:other:x'), undefined);
 });
 
 test('installed · the design takes its own style, is made in it, and its leaves are drawn from its numbers', () => {
-  const design = withFrontStyle(testKnown, { ...createEditorState(studioContext(testCatalog)), doors: 'hinged' as const }, OWN);
+  const design = withFrontStyle(testStudio, { ...createEditorState(studioContext(testCatalog)), doors: 'hinged' as const }, OWN);
   design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
-  assert.equal(resolveFronts(testKnown, design).style, OWN);
-  assert.equal(madeStyle(testKnown, design).key, OWN);
+  assert.equal(resolveFronts(testStudio, design).style, OWN);
+  assert.equal(madeStyle(testStudio, design).key, OWN);
   const M = (color: string) => new THREE.MeshStandardMaterial({ color });
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent?: THREE.Object3D) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent?.add(mesh); return mesh;
   };
-  const materials = createCabinetMaterials(testKnown, { M }, design);
-  const pivots = renderCabinetDoors(design, createWardrobeGeometry(testKnown, () => design).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
+  const materials = createCabinetMaterials(testStudio, { M }, design);
+  const pivots = renderCabinetDoors(design, createWardrobeGeometry(testStudio, () => design).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
   for (const pivot of pivots) {
     const mesh = pivot.children.find(c => c instanceof THREE.Mesh) as THREE.Mesh;
     const xs = Array.from(mesh.geometry.getAttribute('position').array as ArrayLike<number>).filter((_, i) => i % 3 === 0), w = Math.max(...xs) - Math.min(...xs);
     // The frame's inner edge, 8 cm in from each side.
     assert.ok(xs.some(x => Math.abs(Math.abs(x - Math.min(...xs)) - 8) < 1e-4) && w > 16, 'its 80 mm stiles');
   }
-  assert.equal(madeStyle(testKnown, { ...design, fronts: { style: 'b:other:x' } }).key, 'slab', 'a style this catalog does not know is made as a slab');
+  assert.equal(madeStyle(testStudio, { ...design, fronts: { style: 'b:other:x' } }).key, 'slab', 'a style this catalog does not know is made as a slab');
 });

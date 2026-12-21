@@ -26,7 +26,7 @@ export function createCabinetStates({ studioCtx }: { readonly studioCtx: StudioC
   function resetCabinetState(current: EditorState, initialDesign: (preset?: string) => EditorState): EditorState | { readonly refused: string } {
     const fresh = furnitureModule(current).reset?.(studioCtx, current);
     const inherits = installationKind(current) || isCoverUnit(current);
-    const design = fresh && (inherits ? { ...fresh, fin: current.fin, materials: current.materials } : stampNewPiece(fresh, studioCtx.stamp, studioCtx).design);
+    const design = fresh && (inherits ? { ...fresh, fin: current.fin, materials: current.materials } : stampNewPiece(studioCtx, fresh).design);
     const preset = piecePreset(studioCtx, current.piecePreset) ? current.piecePreset : undefined;
     const defaults = design ? { ...design, ...initialSelection } : initialDesign(preset);
     const { w, h, d, shape } = current;
@@ -56,7 +56,7 @@ export function createEditorState(studioCtx: StudioContext, preset?: string, emp
   const { offeredMaterials } = createCabinetStates({ studioCtx });
   const piece = preset === undefined ? undefined : createPresetDesign(studioCtx, preset);
   const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };
-  const stamped = stampNewPiece(fresh, studioCtx.stamp, studioCtx, piece ? storagePieceStart(preset!, studioCtx.stamp, studioCtx) : {}).design;
+  const stamped = stampNewPiece(studioCtx, fresh, piece ? storagePieceStart(studioCtx, preset!) : {}).design;
   const own = piece && piecePreset(studioCtx, preset);
   // Every preset opens built as the one preset builder makes it (its layout, stand and drawer fronts), then its own front
   // style and handle (preset-layout.ts withPresetLayout).

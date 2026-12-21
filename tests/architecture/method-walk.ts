@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import type { Parameter } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS } from '../../src/domain/construction/parameters';
@@ -72,7 +72,7 @@ export function walkMethodFamily(
 
       // 2. The stamp gives it: written where the new piece would not already read it (D3), so a family's default is not.
       const stamped = own.map(module => {
-        const { design } = stampNewPiece(module.newDesign(known), port.stamp, known);
+        const { design } = stampNewPiece(withStamp(known, port.stamp), module.newDesign(known));
         assert.equal(pieceMethods(design, registry)[family], method.key, `${where}: 2. the stamp writes it (${module.key})`);
         const read = familyDefault(registry.family(family), module.key) === method.key ? undefined : method.key;
         // A family saved in a field of its own (`savedAs`) keeps every piece's method there; any other writes it only where it differs.

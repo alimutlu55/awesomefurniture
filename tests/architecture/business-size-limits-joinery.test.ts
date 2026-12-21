@@ -13,23 +13,22 @@ import { presetChoice } from '../../src/domain/furniture/piece-presets';
 import { newSketch } from '../../src/domain/sketch/sketch';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-const installedPort = () => studioContext(testCatalog);
 
 /** B15 with joinery installed: its wardrobes are at most 300 cm wide and 260 cm tall, stamped on each new one and held
  * by typing, the design spec and Sketch; a chest (a storage piece) has its own limits (B53) (own file: it installs a
  * catalog for the whole process). */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 
 const sizes = (design: EditorDesign) => {
-  const { w, h, d } = furnitureModule(design).sizes(testKnown, design);
+  const { w, h, d } = furnitureModule(design).sizes(testStudio, design);
   return { w, h, d };
 };
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
-  return { scene, said, commands: createSceneCommands(() => scene, { studioCtx: installedPort(), report: message => said.push(message) }) };
+  return { scene, said, commands: createSceneCommands(() => scene, { studioCtx: testStudio, report: message => said.push(message) }) };
 };
 
 test('joinery · a new wardrobe is at most 300 cm wide and 260 cm tall; typing 350 gives 300', () => {
@@ -57,7 +56,7 @@ test('joinery · a sketch 320 cm wide has the problem with the business numbers'
   const { commands } = room();
   const wardrobe = commands.addCabinet();
   assert.ok(wardrobe);
-  const sketches = createSketchCommands({ studioCtx: installedPort(), active: () => wardrobe, checkpoint: () => {} });
+  const sketches = createSketchCommands({ studioCtx: testStudio, active: () => wardrobe, checkpoint: () => {} });
   const wide = sketches.check(newSketch(320, 230, 60));
   assert.ok(wide.problems.some(problem => problem.path === 'frame' && problem.message === 'The width must be 20–300 cm.'),
     JSON.stringify(wide.problems));
@@ -66,7 +65,7 @@ test('joinery · a sketch 320 cm wide has the problem with the business numbers'
 
 test('joinery · a new chest is held to its own limits, never the wardrobe\'s', () => {
   const { commands } = room();
-  const chest = commands.addCabinet(false, 'regular', undefined, presetChoice(testKnown, 'chest'));
+  const chest = commands.addCabinet(false, 'regular', undefined, presetChoice(testStudio, 'chest'));
   assert.ok(chest);
   assert.equal(chest.state.piecePreset, 'chest');
   // A chest starts at its own size kind's starting size (B53), which joinery's plinth does not raise, and takes the

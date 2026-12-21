@@ -21,7 +21,7 @@ const testCatalog = catalogFromSource({ business: 'glaserei', profile: completeP
   retired: decorCatalog.filter(d => d.category === 'glass_mirror').map(d => d.id),
   own: [glazing('spiegel', 'Spiegel bronze', 'mirror'), glazing('rauch', 'Rauchglas', 'glass')],
 } } }) } as never);
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 const port = studioContext(testCatalog), offer = furnitureOffer(port);
 const { leafStylePopover } = createLeafPopovers({ studioCtx: port });
 const offered = port.offered('materials').map(entry => entry.item);
@@ -37,13 +37,13 @@ test('isMirror reads how a decor is made: the platform mirrors and the own mirro
 test('a sketch\'s mirrored door takes the own mirror and reads back as a mirror; a glazed door the own glass', () => {
   assert.equal(glassDecor('mirror', offered), MIRROR);
   assert.equal(glassDecor('glass', offered), GLASS);
-  assert.equal(glassKind(testKnown, MIRROR), 'mirror');
-  assert.equal(glassKind(testKnown, GLASS), 'glass');
+  assert.equal(glassKind(testStudio, MIRROR), 'mirror');
+  assert.equal(glassKind(testStudio, GLASS), 'glass');
   const s: Sketch = { ...newSketch(100, 220, 60), root: { axis: 'v', at: 50,
     a: { fill: 'shelves', count: 3, front: 'door', hinge: 'left', glass: 'mirror' }, b: { fill: 'shelves', count: 3, front: 'door', hinge: 'right', glass: 'glass' } } };
-  const { design } = sketchToDesign(testKnown, s, offer.offersFitting, undefined, offered);
+  const { design } = sketchToDesign(testStudio, s, offer.offersFitting, undefined, offered);
   assert.deepEqual(Object.values(design.fronts?.leaves ?? {}).map(l => l.decor).sort(), [GLASS, MIRROR].sort());
-  const read = designToSketch(testKnown, design, offer.offersFitting);
+  const read = designToSketch(testStudio, design, offer.offersFitting);
   assert.ok(read.ok, read.ok ? '' : read.message);
   if (!read.ok || !('axis' in read.sketch.root)) return;
   assert.deepEqual([read.sketch.root.a, read.sketch.root.b].map(c => 'glass' in c ? c.glass : undefined), ['mirror', 'glass']);
@@ -56,7 +56,7 @@ test('the leaf popover shows a door in the own mirror as a mirror door', () => {
       querySelector: (s: string) => s.includes('reset') ? null : (children.get(s) ?? children.set(s, element()).get(s)) };
   };
   const s: Sketch = { ...newSketch(60, 220, 60), root: { fill: 'shelves', count: 3, front: 'door', hinge: 'left', glass: 'mirror' } };
-  const { design } = sketchToDesign(testKnown, s, offer.offersFitting, undefined, offered);
+  const { design } = sketchToDesign(testStudio, s, offer.offersFitting, undefined, offered);
   const key = Object.keys(design.fronts?.leaves ?? {})[0]!;
   const panel = leafStylePopover({ createElement: element } as unknown as Document, design, key, () => true, () => true) as unknown as { innerHTML: string };
   assert.match(panel.innerHTML, /<button type="button" class="on" data-leaf-type="mirror" aria-pressed="true">/);

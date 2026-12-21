@@ -104,7 +104,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       const preset = presetOf(presetKey);
       if (!preset) return null;
       // How high it hangs and its preset's own size (an own unit type's, B73), under the business's catalog (catalog/starting-values.ts).
-      const scene = getScene(), id = scene.nextWardrobeId, start = kitchenUnitStart(preset, studioCtx.stamp, studioCtx);
+      const scene = getScene(), id = scene.nextWardrobeId, start = kitchenUnitStart(studioCtx, preset);
       // A business's own unit type is its base unit with the type saved beside it, and is named by it.
       const typed = isOwnUnitPreset(preset) ? { unitType: preset.unitType } : {};
       const name = isOwnUnitPreset(preset) ? named({ unit: preset.unit, ...typed }, id) : preset.name + ' ' + id;
@@ -115,7 +115,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
         // A kitchen carcass sizes its own panels (its saved endPanelDefaultThickness, else its board). Beside a unit that
         // has no such value (a filler, sink, hob or shelf) the pane is as thick as a standalone one: stamped.
         const width = parameter('endPanelDefaultThickness').appliesTo(studioCtx, anchor.state) ? undefined
-          : stampNewPiece(createKitchenDesign(studioCtx, preset.unit, preset.key), studioCtx.stamp, studioCtx, start.own).design.w;
+          : stampNewPiece(studioCtx, createKitchenDesign(studioCtx, preset.unit, preset.key), start.own).design.w;
         for (const side of [1, -1] as const) {
           const design = endPanelDesign(studioCtx, anchor.state, side, width);
           const state = { ...design, ...typed, sel: 0, item: -1, divider: -1, space: null, open: false };
@@ -127,7 +127,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       const raw = createKitchenDesign(studioCtx, preset.unit, preset.key, placement.empty);
       const installation = installationKind(raw);
       // A preset's own size wins over its unit's starting size.
-      const stamped = stampNewPiece(raw, studioCtx.stamp, studioCtx, start.own).design;
+      const stamped = stampNewPiece(studioCtx, raw, start.own).design;
       // A standalone board (such as a wall shelf) added to an existing kitchen inherits its materials so it matches the fronts right away.
       const design = isSingleBoardUnit(stamped) && !installation && anchor && isKitchenUnit(anchor) && anchor.state.materials
         ? { ...stamped, fin: anchor.state.fin, materials: structuredClone(anchor.state.materials) } : stamped;

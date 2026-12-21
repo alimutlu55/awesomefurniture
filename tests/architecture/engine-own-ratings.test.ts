@@ -25,7 +25,7 @@ raw.collections['pull-down-rails'].defaults.pieces.wardrobe = 'b:joinery:heavy-2
 raw.collections['wall-unit-hangers'].own = [{ id: 'light-30', name: 'Atelier light hanger', code: 'ADB-H30', supplier: 'Atelier du Bois', loadKg: 30 }];
 raw.collections['wall-unit-hangers'].defaults.pieces.kitchen = 'b:joinery:light-30';
 const testCatalog = catalogFromSource({ business: 'joinery', profile: deserializeBusinessProfile(JSON.stringify(raw)), assets: 'https://assets.example/joinery/' });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 const port = studioContext(testCatalog);
 
 const at = (design: EditorDesign, y = 0) => ({ pieces: [{ id: 1, name: 'W', x: 0, y, z: 0, angle: 0, design }] });
@@ -37,29 +37,29 @@ function newWardrobe(change: Partial<EditorDesign>): EditorDesign {
 
 test('own ratings · a pull-down rail lifts what the studio\'s own product lifts', () => {
   const design = newWardrobe({ w: 104, h: 240, n: 1, wt: [1], secs: [[{ k: 'lift', h: 120, purpose: 'long' }]] } as Partial<EditorDesign>);
-  assert.equal(pieceVariant(testKnown, design, PULL_DOWN_RAIL_ENTRY).loadKg, 20);
+  assert.equal(pieceVariant(testStudio, design, PULL_DOWN_RAIL_ENTRY).loadKg, 20);
   assert.notEqual(PULL_DOWN_RAIL_ENTRY.rules.ratedLoadKg, 20);
-  const lift = buildModel(testKnown, at(design)).pieces[0]!.loads.find(l => l.kind === 'lift-load')!;
+  const lift = buildModel(testStudio, at(design)).pieces[0]!.loads.find(l => l.kind === 'lift-load')!;
   assert.equal(lift.limit, 20);
 });
 
 test('own ratings · a wall unit hangs on what the studio\'s own hangers carry', () => {
-  const design = { ...createKitchenDesign(testKnown, 'upper', 'lift'), construction: newWardrobe({}).construction } as EditorDesign;
-  const used = pieceVariant(testKnown, { construction: { hardware: { [CABINET_HANGER_ENTRY.key]: 'b:joinery:light-30' } } }, CABINET_HANGER_ENTRY);
+  const design = { ...createKitchenDesign(testStudio, 'upper', 'lift'), construction: newWardrobe({}).construction } as EditorDesign;
+  const used = pieceVariant(testStudio, { construction: { hardware: { [CABINET_HANGER_ENTRY.key]: 'b:joinery:light-30' } } }, CABINET_HANGER_ENTRY);
   assert.equal(used.loadKg, 30);
   const hung = { ...design, construction: { ...design.construction, hardware: { ...design.construction?.hardware, [CABINET_HANGER_ENTRY.key]: 'b:joinery:light-30' } } } as EditorDesign;
-  const load = buildModel(testKnown, at(hung, 140)).pieces[0]!.loads.find(l => l.kind === 'hanger-load')!;
+  const load = buildModel(testStudio, at(hung, 140)).pieces[0]!.loads.find(l => l.kind === 'hanger-load')!;
   assert.equal(load.limit, 30);
   assert.ok(load.utilisation > 1, 'a full wall unit is too much for a 30 kg pair');
 });
 
 test('own ratings · a door is held to the hinge it hangs on', () => {
   const design = newWardrobe({ w: 104, h: 240, n: 2, wt: [1, 1], doors: 'hinged' } as Partial<EditorDesign>);
-  const piece = buildModel(testKnown, at(design)).pieces[0]!, hinges = piece.make.fittings.filter(f => f.kind === 'hinge');
+  const piece = buildModel(testStudio, at(design)).pieces[0]!, hinges = piece.make.fittings.filter(f => f.kind === 'hinge');
   assert.ok(hinges.length > 0);
   for (const l of piece.loads.filter(q => q.kind === 'hinge-load')) {
     const own = hinges.filter(f => f.boards[0] === l.board);
-    assert.equal(l.limit, own.reduce((s, f) => s + findHinge(testKnown, f.item)!.loadKg, 0));
+    assert.equal(l.limit, own.reduce((s, f) => s + findHinge(testStudio, f.item)!.loadKg, 0));
   }
   assert.ok(hardware('hinge'));
 });

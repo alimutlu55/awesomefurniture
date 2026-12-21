@@ -5,7 +5,7 @@ import { WardrobePlanner } from '../src/domain/planner/wardrobe-planner.js';
 import { siteEntry } from './lib/site-entry.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 const data=JSON.parse(fs.readFileSync(process.argv[2]??'docs/verification/planner-archetype-results.json','utf8'));
 const cases=Array.isArray(data)?data:data.rows;
 const review=!Array.isArray(data);

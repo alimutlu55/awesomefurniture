@@ -1,5 +1,5 @@
 import { mendedCode } from './link-code';
-import { buildFromSpec, specOffer } from '../application/spec/build-from-spec';
+import { buildFromSpec, createSpecOffer } from '../application/spec/build-from-spec';
 import { ROOM_STEPS } from '../application/spec/build-spec-room';
 import { WALL_FINISHES } from '../domain/studio/studio-paint';
 import { FINISHES, FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
@@ -12,8 +12,7 @@ import type { SceneReport } from '../application/spec/describe-scene';
 import { createEditorMapper } from '../application/projects/editor-mapper';
 import { designInput } from '../application/engine/engine-service';
 import { type EngineReport, createEngineReport } from '../application/engine/engine-report';
-import { studioContext, type StudioContext } from '../domain/catalog/studio-context';
-import type { Catalog } from '../domain/catalog/resolve-catalog';
+import type { StudioContext } from '../domain/catalog/studio-context';
 import type { ProjectDocument } from '../domain/project/project';
 import type { DesignSpec, SpecProblem } from '../domain/spec/design-spec';
 import type { RoomTemplate } from '../domain/rooms/room-template';
@@ -24,16 +23,15 @@ import { SHAPE_TEMPLATES } from '../domain/wardrobe/shape/shape-templates';
 import { POSSESSIONS } from '../domain/wardrobe/possessions';
 import { MAX_LEAVES, styleOverlays } from '../domain/wardrobe/front-styles';
 import { limitValues } from '../domain/construction/parameter-limit';
-import type { ParameterLimits } from '../domain/catalog/parameter-limits-port';
 import { FURNITURE } from '../domain/furniture/furniture';
 import { HINGE_SOURCE } from '../domain/wardrobe/hinges';
 import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
 import { METHODS } from '../domain/construction/methods';
 
 /**
- * What an agent designs with, for a catalog it is given: the guide, a spec checked and built, its design check and its
- * link. Nothing here reads the installed catalog, so the page (`agent-api.ts`, with the catalog it installed) and the
- * server (`agent-mcp.ts`, with the request's business) answer from the same code.
+ * What an agent designs with, for the studio context it is given: the guide, a spec checked and built, its design check
+ * and its link. Nothing here reads an installed catalog, so the page (`agent-api.ts`, with the page's context) and the
+ * server (`agent-mcp.ts`, with the request's) answer from the same code.
  */
 export type AgentProblems = { ok: false; problems: readonly SpecProblem[] };
 export type AgentResult = { ok: true; report: SceneReport; shown?: false; link?: string; note?: string } | AgentProblems;
@@ -158,14 +156,13 @@ function frontNames(studioCtx: StudioContext) {
   return { styles, overlays: overlays.map(o => `\`${o.id}\` (${o.label})`).join(', '), hinges, handles, finishes, decorList };
 }
 
-/** The guide, with every allowed name read from the registries, every front item from what `known` (the business's
- * catalog) offers, and the reveals from what `limits` (the same catalog) allows a new wardrobe (B69). */
-export function agentGuide({ priceEstimates = true, readySets = true, readyRooms = true, studioCtx, limits }: {
-  readonly priceEstimates?: boolean; readonly readySets?: boolean; readonly readyRooms?: boolean;
-  readonly studioCtx: StudioContext; readonly limits: Pick<ParameterLimits, 'limitFor'>;
+/** The guide, with every allowed name read from the registries, every front item from what the studio context offers,
+ * and the reveals from what its limits allow a new wardrobe (B69). */
+export function agentGuide({ priceEstimates = true, readySets = true, readyRooms = true, studioCtx }: {
+  readonly priceEstimates?: boolean; readonly readySets?: boolean; readonly readyRooms?: boolean; readonly studioCtx: StudioContext;
 }): string {
   const fronts = frontNames(studioCtx);
-  const reveals = limitValues(limits.limitFor(studioCtx, 'frontReveal', FURNITURE[0]!.newDesign(studioCtx)));
+  const reveals = limitValues(studioCtx.limits.limitFor(studioCtx, 'frontReveal', FURNITURE[0]!.newDesign(studioCtx)));
   const inspectLine = priceEstimates
     ? '- `inspect(spec?, currency?)`: the design check of a spec (or, without one, of the design shown now): `ready` to build or not,\n'
       + '  every finding (manufacturing, drilling, loads) with why and its fixes, the passport (parts, sheets, holes, hardware, weight,\n'
@@ -306,12 +303,12 @@ ${JSON.stringify(EXAMPLE_SPEC, null, 2)}
 `;
 }
 
-/** Checks and builds a spec under `catalog` without touching any editor. */
-export function checkSpecFor(catalog: Catalog, value: unknown,
+/** Checks and builds a spec under the studio context without touching any editor. */
+export function checkSpecFor(studioCtx: StudioContext, value: unknown,
   { id, ...options }: { readonly sketch?: boolean; readonly onto?: EditorScene | undefined; readonly id?: string; readonly opening?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
   // The business's offer and the items it knows, from one catalog: the codec and the build read the same items, a kind,
   // shape or drawn fitting it does not offer is refused by path, and Auto design keeps to it.
-  const offer = specOffer(catalog);
+  const offer = createSpecOffer(studioCtx);
   let spec: DesignSpec;
   try { spec = createDesignSpecCodec({ studioCtx: offer.studioCtx }).parseDesignSpec(value); } catch (e) {
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
@@ -322,20 +319,20 @@ export function checkSpecFor(catalog: Catalog, value: unknown,
 
 export type InspectCurrency = 'pln' | 'eur' | 'usd';
 
-/** The engine's design check, passport and prices of a spec under `catalog`; the problems when it does not build. */
-export function inspectSpecFor(catalog: Catalog, value: unknown, currency: InspectCurrency,
+/** The engine's design check, passport and prices of a spec under the studio context; the problems when it does not build. */
+export function inspectSpecFor(studioCtx: StudioContext, value: unknown, currency: InspectCurrency,
   options: { readonly sketch?: boolean; readonly includePrices: boolean }): EngineReport | AgentProblems | null {
-  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? createEditorMapper({ studioCtx: studioContext(catalog) }).projectToScene(project) : null;
+  const { result, project } = checkSpecFor(studioCtx, value, { sketch: options.sketch ?? false }), scene = project ? createEditorMapper({ studioCtx }).projectToScene(project) : null;
   if (!result.ok) return result;
-  return scene ? createEngineReport({ studioCtx: studioContext(catalog) }).engineReport(designInput(scene), currency, { includePrices: options.includePrices }) : null;
+  return scene ? createEngineReport({ studioCtx }).engineReport(designInput(scene), currency, { includePrices: options.includePrices }) : null;
 }
 
 /** Make's report of a spec (make-report.ts): each piece's parts, whether it can be built and how it goes together, and
  * the hardware to buy; the spec's problems when it does not build; null when it has no piece. */
-export function makeSpecFor(catalog: Catalog, value: unknown, options: { readonly sketch?: boolean }): MakeReport | AgentProblems | null {
-  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? createEditorMapper({ studioCtx: studioContext(catalog) }).projectToScene(project) : null;
+export function makeSpecFor(studioCtx: StudioContext, value: unknown, options: { readonly sketch?: boolean }): MakeReport | AgentProblems | null {
+  const { result, project } = checkSpecFor(studioCtx, value, { sketch: options.sketch ?? false }), scene = project ? createEditorMapper({ studioCtx }).projectToScene(project) : null;
   if (!result.ok) return result;
-  return scene?.wardrobes.length ? createMakeReport({ studioCtx: studioContext(catalog) }).makeReport(scene) : null;
+  return scene?.wardrobes.length ? createMakeReport({ studioCtx }).makeReport(scene) : null;
 }
 
 export const toBase64Url = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

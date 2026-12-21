@@ -12,7 +12,7 @@ import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';
 const OWN_ID = 'b:kitchen-studio:b45';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'kitchen-studio', profile });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 
 /** The unit B45, at `w`, with `shelves` shelf boards on pins put in as Add fitting › Shelf puts them. */
 const b45 = (w?: number, shelves = 0) => sceneWith(commands => {
@@ -21,7 +21,7 @@ const b45 = (w?: number, shelves = 0) => sceneWith(commands => {
   assert.equal(added.state.w, 45);
   if (w !== undefined) added.state.w = w;
   const port = studioContext(testCatalog), said: string[] = [];
-  const design = createDesignCommands(testKnown, () => added.state, { report: (message: string) => said.push(message) }, { fittings: undefined, items: port, limits: port.limits });
+  const design = createDesignCommands(testStudio, () => added.state, { report: (message: string) => said.push(message) }, { fittings: undefined, items: port, limits: port.limits });
   for (let i = 0; i < shelves; i++) { design.addMod('shelf'); assert.ok(design.setDividerHold(i, 'pins'), said.join('; ')); }
   assert.equal(added.state.dividers.length, shelves, said.join('; '));
 }, testCatalog).input();

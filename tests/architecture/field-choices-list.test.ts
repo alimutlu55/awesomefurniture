@@ -22,11 +22,11 @@ const profile = completeProfile({
   } },
 });
 const testCatalog = catalogFromSource({ business: 'listed', profile: profile as never });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 const { limits } = studioContext(testCatalog);
 
 test('list · a kitchen unit\'s front thickness field is two buttons, and a saved 2.0 cm shows as a third', () => {
-  const base = createKitchenDesign(testKnown, 'base');
-  assert.deepEqual(fieldChoices(limits.limitFor(testKnown, 'frontThickness', base), 1.8), { kind: 'list', values: [1.8, 2.5], title: '', disabled: false });
-  assert.deepEqual(fieldChoices(limits.limitFor(testKnown, 'frontThickness', base), 2.0), { kind: 'list', values: [1.8, 2.0, 2.5], title: '', disabled: false });
+  const base = createKitchenDesign(testStudio, 'base');
+  assert.deepEqual(fieldChoices(limits.limitFor(testStudio, 'frontThickness', base), 1.8), { kind: 'list', values: [1.8, 2.5], title: '', disabled: false });
+  assert.deepEqual(fieldChoices(limits.limitFor(testStudio, 'frontThickness', base), 2.0), { kind: 'list', values: [1.8, 2.0, 2.5], title: '', disabled: false });
 });

@@ -29,8 +29,8 @@ const OWN_ID = 'b:kitchen-studio:b45';
 const text = readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8');
 const profile = deserializeBusinessProfile(text);
 const testCatalog = catalogFromSource({ business: 'kitchen-studio', profile });
-const testKnown = studioContext(testCatalog);
-const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testKnown });
+const testStudio = studioContext(testCatalog);
+const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: testStudio });
 const catalog = studioContext(testCatalog), offer = furnitureOffer(catalog);
 
 const kitchen = () => {
@@ -53,7 +53,7 @@ test('kitchen-studio · offer.kitchenPresets holds a Base 45 card: a plain prese
   assert.ok(isOwnUnitPreset(card.item));
   assert.deepEqual({ ...card.item }, { key: OWN_ID, unit: 'base', name: 'Base 45', parts: [], unitType: OWN_ID, ownSize: { w: 45 } });
   const element = { innerHTML: '' };
-  createKitchenPanel({ studioCtx: testKnown, dom: { $: () => element } as never, add: () => true, offer }).render();
+  createKitchenPanel({ studioCtx: testStudio, dom: { $: () => element } as never, add: () => true, offer }).render();
   assert.match(element.innerHTML, new RegExp(`data-add-kitchen="${OWN_ID}" title="Base 45 · ${kitchenUnit('base').description}"`));
 });
 
@@ -101,7 +101,7 @@ test('kitchen-studio · adding Base 45 makes a base unit 45 cm wide with unitTyp
 
 test('kitchen-studio · its schedule row on the technical drawings reads "B45 Base 45"', () => {
   const { scene } = addB45();
-  const rows = technicalDrawings(testKnown, { pieces: scene.wardrobes.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y, z: c.z, angle: c.angle, design: c.state })) })
+  const rows = technicalDrawings(testStudio, { pieces: scene.wardrobes.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y, z: c.z, angle: c.angle, design: c.state })) })
     .flatMap(sheet => sheet.pieces);
   assert.ok(rows.length > 0);
   for (const row of rows) assert.equal(row.name, 'B45 Base 45');
@@ -109,9 +109,9 @@ test('kitchen-studio · its schedule row on the technical drawings reads "B45 Ba
 
 test('kitchen-studio · Base 45 takes exactly the fittings a platform base unit takes', () => {
   const { state } = addB45(), base = { ...state, unitType: undefined };
-  for (const def of FITTINGS) assert.deepEqual(fittingFit(testKnown, state, def.key), fittingFit(testKnown, base, def.key), def.key);
-  assert.deepEqual(addKinds(testKnown, state), addKinds(testKnown, base));
-  assert.ok(FITTINGS.some(def => fittingFit(testKnown, state, def.key).ok), 'a base unit takes some fittings');
+  for (const def of FITTINGS) assert.deepEqual(fittingFit(testStudio, state, def.key), fittingFit(testStudio, base, def.key), def.key);
+  assert.deepEqual(addKinds(testStudio, state), addKinds(testStudio, base));
+  assert.ok(FITTINGS.some(def => fittingFit(testStudio, state, def.key).ok), 'a base unit takes some fittings');
 });
 
 test('kitchen-studio · a saved Base 45 reopens, and still opens with its name after the business retires it', () => {

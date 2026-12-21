@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -91,8 +91,8 @@ test('joinery: the chest template is 100 cm wide and the TV unit 55 cm high, as 
   // A walk-in dressing unit (B81) is no template; every other storage preset is, drawn with its own layout (C5).
   for (const preset of PIECE_PRESETS.filter(p => !('sketched' in p))) {
     const t = templates.find(t => t.preset === preset.id)!;
-    const stamped = stampNewPiece(createPresetDesign(PLATFORM_STUDIO, preset.id)!, catalog, PLATFORM_STUDIO, storagePieceStart(preset.id, catalog, PLATFORM_STUDIO)).design;
+    const stamped = stampNewPiece(withStamp(PLATFORM_STUDIO, catalog), createPresetDesign(PLATFORM_STUDIO, preset.id)!, storagePieceStart(withStamp(PLATFORM_STUDIO, catalog), preset.id)).design;
     assert.deepEqual({ w: t.sketch.w, h: t.sketch.h, d: t.sketch.d }, { w: stamped.w, h: stamped.h, d: stamped.d }, preset.id);
-    assert.deepEqual(storagePieceSize(preset.id, catalog, PLATFORM_STUDIO), { w: stamped.w, h: stamped.h, d: stamped.d });
+    assert.deepEqual(storagePieceSize(withStamp(PLATFORM_STUDIO, catalog), preset.id), { w: stamped.w, h: stamped.h, d: stamped.d });
   }
 });

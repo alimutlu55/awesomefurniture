@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO, PLATFORM_CATALOG } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkSpec, specFromLink } from '../../src/app/agent-api';
@@ -22,7 +22,7 @@ const pieces = [
 // Each is opened as the editor opens it: the link read back, checked by the spec codec, then built.
 test('a piece opened from the site stands in a room, against its wall', () => {
   for (const [name, sketch] of pieces) {
-    const href = wardrobePlannerHref('en', wardrobeSketchSpec(sketch)), opened = checkSpec(PLATFORM_CATALOG, specFromLink(new URL(href, 'https://furnidraw.com').hash));
+    const href = wardrobePlannerHref('en', wardrobeSketchSpec(sketch)), opened = checkSpec(PLATFORM_STUDIO, specFromLink(new URL(href, 'https://furnidraw.com').hash));
     assert.ok(opened.result.ok && opened.project, `${name}: ${opened.result.ok ? '' : JSON.stringify(opened.result.problems)}`);
     const scene = projectToScene(opened.project);
     assert.ok(scene, name);

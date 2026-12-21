@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PARAMETERS, parameter } from '../../src/domain/construction/parameters';
@@ -88,7 +88,7 @@ test('a test-only parameter · the profile codec, the parameters section, the st
   if (!result.ok) return;
   assert.deepEqual(result.catalog.parameters.get('wallGap').limit, { kind: 'range', min: 3, max: 10, step: 1 });
   assert.equal(result.catalog.parameters.list.at(-1)?.key, 'wallGap', 'the catalog lists it, in registry order');
-  const stamped = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog, PLATFORM_STUDIO);
+  const stamped = stampNewPiece(withStamp(PLATFORM_STUDIO, result.catalog as unknown as Catalog), createInitialDesign());
   assert.deepEqual(stamped.skipped, []);
   assert.equal((stamped.design as WithGap).wallGapMm, 6, 'a new wardrobe is stamped with the business default');
 

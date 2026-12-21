@@ -11,7 +11,6 @@ import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-const installedPort = () => studioContext(testCatalog);
 
 /** B15 with kitchen-studio installed: its base units are 30–90 cm wide, stamped on each new one and held by typing,
  * the size fields and sliders, Fill the gap and placement; wall and tall units keep the platform's (own file: it installs
@@ -19,16 +18,16 @@ const installedPort = () => studioContext(testCatalog);
 const text = readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8');
 const profile = deserializeBusinessProfile(text);
 const testCatalog = catalogFromSource({ business: 'kitchen-studio', profile });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 
 const sizes = (design: EditorDesign) => {
-  const { w, h, d } = furnitureModule(design).sizes(testKnown, design);
+  const { w, h, d } = furnitureModule(design).sizes(testStudio, design);
   return { w, h, d };
 };
 const kitchen = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
-  return { scene, said, commands: createSceneCommands(() => scene, { studioCtx: installedPort(), report: message => said.push(message) }) };
+  return { scene, said, commands: createSceneCommands(() => scene, { studioCtx: testStudio, report: message => said.push(message) }) };
 };
 
 test('kitchen-studio · a new base unit is stamped with its 30–90 cm widths', () => {
@@ -60,7 +59,7 @@ test('kitchen-studio · typing a width past the limits stops at 90 and 30 cm, wi
   assert.equal(base.state.w, 30);
   assert.deepEqual(said, []);
   // The size fields and sliders offer the same range.
-  assert.deepEqual(createCabinetSizeRange(installedPort(), () => scene)()!.w, [30, 90]);
+  assert.deepEqual(createCabinetSizeRange(testStudio, () => scene)()!.w, [30, 90]);
 });
 
 test('kitchen-studio · Fill the gap widens an 80 cm base unit to 90 cm between walls 110 cm apart', () => {

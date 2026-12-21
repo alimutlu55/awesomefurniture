@@ -22,23 +22,22 @@ import { createAddSuggestions } from '../../src/presentation/editor/add-suggesti
 import { createItemTypeChoices } from '../../src/presentation/editor/item-type-choices';
 import { MODS } from '../../src/domain/wardrobe/catalog.js';
 import { fitting } from '../../src/domain/wardrobe/fittings';
-const installedPort = () => studioContext(testCatalog);
 
 /** B23 with minimal installed: it offers nine wardrobe fittings, so Add item, a fitting's type menu, the add command and
  * Auto design keep to them, and a saved design holding another still opens and edits (own file: it installs a catalog
  * for the whole process). */
 const text = readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8');
 const testCatalog = catalogFromSource({ business: 'minimal', profile: deserializeBusinessProfile(text) });
-const testKnown = studioContext(testCatalog);
-const { offersItemType } = createItemTypeChoices({ studioCtx: testKnown });
+const testStudio = studioContext(testCatalog);
+const { offersItemType } = createItemTypeChoices({ studioCtx: testStudio });
 const offer = furnitureOffer(studioContext(testCatalog));
 const options = { fittings: offer.fittingLimit, items: studioContext(testCatalog), limits: studioContext(testCatalog).limits };
 const LEFT_OUT = ['pants', 'basket', 'lift'];
 
 const wardrobe = (w: number): EditorState => {
-  const state = createEditorState(installedPort());
+  const state = createEditorState(testStudio);
   state.w = w;
-  state.n = Math.max(1, Math.min(state.n, createWardrobeGeometry(testKnown, () => state).maxN()));
+  state.n = Math.max(1, Math.min(state.n, createWardrobeGeometry(testStudio, () => state).maxN()));
   return state;
 };
 const kindsIn = (proposals: readonly { sections: readonly { items: readonly { k: string }[] }[] }[]) =>
@@ -47,12 +46,12 @@ const kindsIn = (proposals: readonly { sections: readonly { items: readonly { k:
 test('minimal · Auto design plans a wardrobe and a storage piece with none of the fittings it leaves out', () => {
   const pieces = [
     ...[200].map(w => ({ what: `${w} cm wardrobe`, state: wardrobe(w) })),
-    ...PIECE_PRESETS.slice(0, 1).map(preset => ({ what: preset.id, state: { ...createEditorState(installedPort()), ...createPresetDesign(testKnown, preset.id) } as EditorState })),
+    ...PIECE_PRESETS.slice(0, 1).map(preset => ({ what: preset.id, state: { ...createEditorState(testStudio), ...createPresetDesign(testStudio, preset.id) } as EditorState })),
   ];
   for (const { what, state } of pieces) {
-    const cfg = createWardrobeGeometry(testKnown, () => state, undefined, options).plannerConfig();
+    const cfg = createWardrobeGeometry(testStudio, () => state, undefined, options).plannerConfig();
     assert.deepEqual(cfg.fittings, offer.fittingLimit, what);
-    const proposals = generateDesignedLayouts(testKnown, cfg), kinds = kindsIn(proposals);
+    const proposals = generateDesignedLayouts(testStudio, cfg), kinds = kindsIn(proposals);
     // A piece shallower than Auto design's rules allow (wall shelves, a mirror cabinet) gets none, as on the platform.
     if (state.d * 10 < SELECTION_RULES.minDepth) { assert.equal(proposals.length, 0, what); continue; }
     assert.ok(proposals.length >= 1, `${what}: no proposal`);
@@ -64,7 +63,7 @@ test('minimal · bay autofill on a 200 cm wardrobe places none of them either', 
   const state = wardrobe(200);
   state.n = 2;
   state.profile.needs = { ...state.profile.needs, pants: 12 } as never;
-  const commands = createDesignCommands(testKnown, () => state, {}, options);
+  const commands = createDesignCommands(testStudio, () => state, {}, options);
   for (let i = 0; i < state.n; i++) commands.autofill(i);
   const kinds = new Set<string>(state.secs.flat().map(it => it.k));
   assert.ok(kinds.size > 0, 'autofill placed something');
@@ -80,18 +79,18 @@ test('minimal · Add item for the first bay of a new 200 cm wardrobe: its nine f
   const state = wardrobe(200);
   state.sel = 0;
   state.space = null;
-  const { list } = createAddSuggestions(testKnown, () => state, createWardrobeGeometry(testKnown, () => state, undefined, options), offer.offersFitting).addSuggestions();
+  const { list } = createAddSuggestions(testStudio, () => state, createWardrobeGeometry(testStudio, () => state, undefined, options), offer.offersFitting).addSuggestions();
   const cards = list.filter(card => !('possession' in card)).map(card => nameOf(card.k));
   assert.deepEqual([...cards].sort(), [...NINE, 'Divider'].sort());
   for (const name of ['Trouser pull-out', 'Pull-out basket', 'Pull-down rail']) assert.ok(!cards.includes(name), name);
   // On the platform the same space offers them.
-  const platform = createAddSuggestions(testKnown, () => state, createWardrobeGeometry(testKnown, () => state), PLATFORM_OFFER.offersFitting).addSuggestions().list.map(card => card.k);
+  const platform = createAddSuggestions(testStudio, () => state, createWardrobeGeometry(testStudio, () => state), PLATFORM_OFFER.offersFitting).addSuggestions().list.map(card => card.k);
   for (const kind of LEFT_OUT) assert.ok(platform.includes(kind), kind);
 });
 
 test('minimal · changing a fitting\'s type offers the same nine; pants cannot be added', () => {
   const state = wardrobe(200);
-  const commands = createDesignCommands(testKnown, () => state, { report: message => said.push(message) }, options), said: string[] = [];
+  const commands = createDesignCommands(testStudio, () => state, { report: message => said.push(message) }, options), said: string[] = [];
   state.sel = 0;
   state.secs[0] = [];
   commands.addMod('drawer');
@@ -112,7 +111,7 @@ test('minimal · a saved design holding a trouser rack opens, edits, saves and r
   saved.secs[0] = [{ k: 'pants', h: 75, purpose: 'pants' } as never];
   saved.secs[1] = [];
   const scene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: saved }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(createEditorMapper({ studioCtx: testKnown }).sceneToProject(createProject('saved', 'Saved'), scene as never));
+  const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(createEditorMapper({ studioCtx: testStudio }).sceneToProject(createProject('saved', 'Saved'), scene as never));
   const known = studioContext(testCatalog);
   const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: known });
   const { deserializeProject } = createProjectCodec({ studioCtx: known });
@@ -136,7 +135,7 @@ test('minimal · a saved design holding a trouser rack opens, edits, saves and r
 });
 
 test('minimal · the agent API refuses an attic wardrobe at its shape', () => {
-  const { result } = checkSpec(testCatalog, { specVersion: 1, wardrobes: [{ width: 200, shape: 'attic' }] });
+  const { result } = checkSpec(testStudio, { specVersion: 1, wardrobes: [{ width: 200, shape: 'attic' }] });
   assert.deepEqual(result.ok ? [] : result.problems.map(p => p.path), ['wardrobes[0].shape']);
-  assert.equal(checkSpec(testCatalog, { specVersion: 1, wardrobes: [{ width: 200 }] }).result.ok, true);
+  assert.equal(checkSpec(testStudio, { specVersion: 1, wardrobes: [{ width: 200 }] }).result.ok, true);
 });

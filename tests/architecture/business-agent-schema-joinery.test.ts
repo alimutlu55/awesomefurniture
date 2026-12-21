@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { z } from 'zod';
 import { createAgentApi, registerWebMcpTools } from '../../src/app/agent-api';
-import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { platformStudio, studioContext } from '../../src/domain/catalog/studio-context';
 import { featuresPort } from '../../src/domain/features/feature-on';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createDesignSpecSchema } from '../../src/infrastructure/serialization/design-spec-codec';
@@ -16,7 +16,7 @@ const platformFeatures = featuresPort(platformCatalog(), 'clients');
 const OWN_HINGE = 'b:joinery:blum-110';
 const text = readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8');
 const testCatalog = catalogFromSource({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: '/businesses/joinery/' });
-const api = createAgentApi(testCatalog, () => null, { href: 'https://joinery.test/editor.html' }, () => {}, () => platformFeatures);
+const api = createAgentApi(studioContext(testCatalog), () => null, { href: 'https://joinery.test/editor.html' }, () => {}, () => platformFeatures);
 const toolSchemas = () => {
   const tools: { name: string; inputSchema: object }[] = [];
   registerWebMcpTools(api, { modelContext: { registerTool: (tool: { name: string; inputSchema: object }) => tools.push(tool) } }, {}, platformFeatures);

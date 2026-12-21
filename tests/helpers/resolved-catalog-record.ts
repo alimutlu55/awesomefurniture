@@ -33,6 +33,7 @@ import { BUSINESS_ASSETS_PREFIX } from '../../src/infrastructure/business/file-b
 import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { loadValidatedBusiness, type SourceDirectoryFile } from '../../scripts/business-directory';
 import { siteEntry } from '../../scripts/lib/site-entry';
+import { withStamp } from './platform-catalog';
 
 export const GATE_SOURCES = ['platform', 'furnidraw', 'joinery', 'kitchen-studio', 'minimal'] as const;
 export type GateSource = typeof GATE_SOURCES[number];
@@ -119,13 +120,13 @@ export async function recordSource(name: GateSource) {
   const pieces: Record<string, unknown> = {};
   for (const module of FURNITURE) {
     module.newDesigns(known).forEach((design, i) => {
-      const { design: stamped, skipped } = stampNewPiece(design, port.stamp, known);
+      const { design: stamped, skipped } = stampNewPiece(withStamp(known, port.stamp), design);
       pieces[`new:${module.key}:${i}`] = leaves({ design: stamped, skipped });
     });
   }
   for (const preset of KITCHEN_PRESETS) {
-    const start = kitchenUnitStart(preset, port.stamp, known);
-    const { design, skipped } = stampNewPiece(createKitchenDesign(known, preset.unit, preset.key), port.stamp, known, start.own);
+    const start = kitchenUnitStart(withStamp(known, port.stamp), preset);
+    const { design, skipped } = stampNewPiece(withStamp(known, port.stamp), createKitchenDesign(known, preset.unit, preset.key), start.own);
     pieces[`kitchen:${preset.key}`] = leaves({ elevation: start.elevation, design, skipped });
   }
   for (const id of PIECE_PRESET_IDS) pieces[`piece:${id}`] = leaves(createEditorState(port, id));

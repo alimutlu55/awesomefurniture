@@ -20,19 +20,19 @@ const OFFERED_HINGES = 'standard, wide, widest, zero, thick, glass, corner, b:jo
 const spec = (fronts?: DesignFronts, extra: object = {}) =>
   ({ specVersion: 1, wardrobes: [{ width: 120, height: 220, depth: 60, doors: 'hinged', ...(fronts ? { fronts } : {}), ...extra }] });
 const problems = (value: unknown) => {
-  const { result } = checkSpec(testCatalog, value);
+  const { result } = checkSpec(testPage.studioCtx, value);
   assert.equal(result.ok, false, 'expected the spec to be refused');
   return result.ok ? [] : result.problems;
 };
 
 test('a leaf on the business\'s own hinge builds, and the built leaf keeps it', () => {
-  const { result, project } = checkSpec(testCatalog, spec({ leaves: { '0.0': { hingeKind: 'b:joinery:blum-110' } } }));
+  const { result, project } = checkSpec(testPage.studioCtx, spec({ leaves: { '0.0': { hingeKind: 'b:joinery:blum-110' } } }));
   assert.ok(result.ok, JSON.stringify(result));
   assert.equal(project?.wardrobes[0]?.fronts?.leaves?.['0.0']?.hingeKind, 'b:joinery:blum-110');
 });
 
 test('the business\'s own hinge for a role builds', () => {
-  const { result } = checkSpec(testCatalog, spec({ hinges: { standard: 'b:joinery:blum-110' } }));
+  const { result } = checkSpec(testPage.studioCtx, spec({ hinges: { standard: 'b:joinery:blum-110' } }));
   assert.ok(result.ok, JSON.stringify(result));
 });
 
@@ -56,8 +56,8 @@ test('an unknown hinge for a role names only the offered hinges of that role', (
 });
 
 test('the business\'s own handle and front decor build', () => {
-  assert.ok(checkSpec(testCatalog, spec(undefined, { handle: { kind: 'b:joinery:oak-bar' } })).result.ok);
-  assert.ok(checkSpec(testCatalog, spec({ leaves: { '0.0': { decor: 'b:joinery:oak' } } })).result.ok);
+  assert.ok(checkSpec(testPage.studioCtx, spec(undefined, { handle: { kind: 'b:joinery:oak-bar' } })).result.ok);
+  assert.ok(checkSpec(testPage.studioCtx, spec({ leaves: { '0.0': { decor: 'b:joinery:oak' } } })).result.ok);
 });
 
 test('the editor and the workspace take their spec offer, features and studio, and no catalog beside it (types, B79)', () => {

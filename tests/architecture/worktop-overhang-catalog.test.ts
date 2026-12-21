@@ -14,15 +14,14 @@ import { worktopOverhangOf } from '../../src/domain/kitchen/worktop-values';
 import type { Studio } from '../../src/domain/studio/studio';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { completeProfile } from '../helpers/complete-profile';
-const installedPort = () => studioContext(testCatalog);
 
 /** B52 with a business overhang of 30 mm installed: new units are stamped with it, and the run's worktop, the unit section,
  * D3, the plan and the 3D sink read it (own file: it installs a catalog for the whole process). */
 const testCatalog = catalogFromSource({ business: 'stone-studio', profile: completeProfile({ parameters: { worktopOverhang: { defaults: { kitchen: 30 } } } }) });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 
 const unit = (preset: string): EditorDesign => {
-  const { design, skipped } = stampNewPiece(createKitchenDesign(testKnown, kitchenPreset(preset)!.unit, preset), installedPort().stamp, testKnown);
+  const { design, skipped } = stampNewPiece(testStudio, createKitchenDesign(testStudio, kitchenPreset(preset)!.unit, preset));
   assert.deepEqual(skipped, [], preset);
   return design;
 };
@@ -41,33 +40,33 @@ const studio = {
   walls: [{ id: 'back', a: 'b', b: 'c', thickness: 12, height: 260 }, { id: 'left', a: 'a', b: 'b', thickness: 12, height: 260 }],
   openings: [],
 } as unknown as Studio;
-const placed = (units: ReturnType<typeof run>) => placePieces(testKnown, { studio, pieces: units.map(({ state, ...u }) => ({ ...u, design: state })) });
+const placed = (units: ReturnType<typeof run>) => placePieces(testStudio, { studio, pieces: units.map(({ state, ...u }) => ({ ...u, design: state })) });
 
 test('worktop overhang catalog · a new unit with a worktop is stamped with 30 mm; a sink or hob has none', () => {
   const drawers = unit('drawers');
   assert.equal(drawers.construction?.worktopOverhangMm, 30);
-  assert.equal(param(testKnown, drawers, 'worktopOverhang'), 30);
+  assert.equal(param(testStudio, drawers, 'worktopOverhang'), 30);
   assert.equal(worktopOverhangOf(drawers), 3);
   for (const fixture of ['sink-top', 'hob-top']) assert.equal(unit(fixture).construction?.worktopOverhangMm, undefined, fixture);
   assert.equal(unit('upper').construction?.worktopOverhangMm, undefined, 'a wall unit carries no worktop');
 });
 
 test('worktop overhang catalog · a drawer and a base unit give one worktop 120 long and 61 deep', () => {
-  const spans = kitchenSpans(testKnown, run(unit('drawers'), unit('base')));
+  const spans = kitchenSpans(testStudio, run(unit('drawers'), unit('base')));
   const worktop = spans.filter(s => s.kind === 'worktop');
   assert.deepEqual(worktop.map(s => [s.units, s.length, s.depth, s.y, s.height]), [[[1, 2], 120, 61, 86, 4]]);
 });
 
 test('worktop overhang catalog · the unit section, D3 and the plan stop at the 30 mm overhang', () => {
   const pieces = placed(run(unit('drawers'), unit('base')));
-  const section = unitDetailViews(testKnown, pieces[0]!, pieces).find(v => v.title === 'Section A–A')!.items;
+  const section = unitDetailViews(testStudio, pieces[0]!, pieces).find(v => v.title === 'Section A–A')!.items;
   const depthStops = section.flatMap(i => i.kind === 'dims' ? [i.stops] : []).find(s => s.includes(580))!;
   assert.equal(depthStops.at(-1), 610, 'the worktop depth stop is at 58 + 3 cm');
-  const d3 = constructionDetails(testKnown, pieces).flat().filter(v => v.title.startsWith('D3'));
+  const d3 = constructionDetails(testStudio, pieces).flat().filter(v => v.title.startsWith('D3'));
   assert.equal(d3.length, 1);
   assert.equal(d3[0]!.title, 'D3 Worktop 40 · front 18', 'one overhang in the kitchen: the title does not name it');
   assert.ok(d3[0]!.items.some(i => i.kind === 'dims' && i.stops.join() === '0,18,30'), 'D3 draws a 30 mm overhang');
-  const dims = planDimensions(testKnown, studio, pieces, pieces, false, false).flatMap(i => i.kind === 'dims' ? [i] : []);
+  const dims = planDimensions(testStudio, studio, pieces, pieces, false, false).flatMap(i => i.kind === 'dims' ? [i] : []);
   const front = dims.find(i => i.side === -1 && i.row === 0 && i.dir.x === 1)!;
   assert.equal(front.origin.y, -610, 'the front chain stands at the deepest front plus 3 cm');
   assert.ok(dims.some(i => i.stops.join() === '0,580,610'), 'the end depth stops at the front plus 3 cm');
@@ -76,7 +75,7 @@ test('worktop overhang catalog · the unit section, D3 and the plan stop at the 
 test('worktop overhang catalog · D3 names each overhang when the worktops use more than one', () => {
   const plain = { ...unit('base'), construction: { joints: 'confirmat', back: 'nailed' } as const };
   const pieces = placed(run(unit('drawers'), unit('base'), plain));
-  assert.deepEqual(constructionDetails(testKnown, pieces).flat().map(v => v.title).filter(t => t.startsWith('D3')),
+  assert.deepEqual(constructionDetails(testStudio, pieces).flat().map(v => v.title).filter(t => t.startsWith('D3')),
     ['D3 Worktop 40 · front 18 · 30 mm overhang', 'D3 Worktop 40 · front 18 · 20 mm overhang']);
 });
 

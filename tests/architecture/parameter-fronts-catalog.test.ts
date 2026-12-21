@@ -22,26 +22,25 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { hingeFor, resolveHinge } from '../../src/domain/wardrobe/hinges';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { alone } from './rule-fixtures';
-const installedPort = () => studioContext(testCatalog);
 
 /** B13 with the joinery sample studio installed (one catalog per process): front stock, finish choice, own thick hinge. */
 
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = studioContext(testCatalog);
-const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx: testKnown });
+const testStudio = studioContext(testCatalog);
+const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx: testStudio });
 
 const OAK = 'b:joinery:oak', OAK_22 = 'b:joinery:oak-22', GLASS = 'agc-glass-planibel-grey-float';
 const offered = () => testCatalog.collections.get('materials').offered.map(entry => entry.item);
 const near = (a: number | undefined, b: number, what: string) => assert.ok(a !== undefined && Math.abs(a - b) < 1e-6, `${what}: ${a} is not ${b}`);
 const stampedKitchen = () => {
-  const { design, skipped } = stampNewPiece(closedKitchen('base', testKnown), installedPort().stamp, testKnown);
+  const { design, skipped } = stampNewPiece(testStudio, closedKitchen('base', testStudio));
   assert.ok(!skipped.some(s => s.key === 'frontThickness'), JSON.stringify(skipped));
   return design;
 };
 const joineryWardrobe = (): EditorState => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const wardrobe = createSceneCommands(() => scene, { studioCtx: installedPort() }).addCabinet();
+  const wardrobe = createSceneCommands(() => scene, { studioCtx: testStudio }).addCabinet();
   assert.ok(wardrobe);
   wardrobe.state.doors = 'hinged';
   return wardrobe.state;
@@ -53,26 +52,26 @@ test('fronts · joinery stamps a kitchen with its 22 mm oak fronts and a wardrob
   near(kitchen.frontThickness, 2.2, 'kitchen fronts');
   assert.ok(kitchen.construction?.stockBacked?.includes('front'), 'cut from the front stock');
   assert.equal(kitchen.construction?.panelThicknessMm, undefined, 'the carcass keeps its own construction');
-  near(doorThickness(testKnown, kitchen), 2.2, 'its doors');
+  near(doorThickness(testStudio, kitchen), 2.2, 'its doors');
 
   const wardrobe = joineryWardrobe();
   assert.equal(wardrobe.materials?.frontDecorId, 'egger-h3170-st12');
   near(wardrobe.frontThickness, 1.8, 'wardrobe fronts');
   assert.ok(wardrobe.construction?.stockBacked?.includes('front'));
-  assert.deepEqual(verifyPiece(testKnown, makePiece(testKnown, alone(wardrobe), 1)!).map(f => f.what), []);
+  assert.deepEqual(verifyPiece(testStudio, makePiece(testStudio, alone(wardrobe), 1)!).map(f => f.what), []);
 });
 
 test('fronts · the joinery profile needs its wardrobe default: a new wardrobe starts at 1.6 cm', () => {
   const choice = profile.parameters?.['frontThickness'];
   assert.ok(choice);
-  assert.deepEqual(checkParameterChoice(parameter('frontThickness'), choice, testKnown), []);
+  assert.deepEqual(checkParameterChoice(parameter('frontThickness'), choice, testStudio), []);
   const { wardrobe: _wardrobe, ...kitchenOnly } = choice.defaults ?? {};
-  assert.ok(checkParameterChoice(parameter('frontThickness'), { ...choice, defaults: kitchenOnly }, testKnown)
+  assert.ok(checkParameterChoice(parameter('frontThickness'), { ...choice, defaults: kitchenOnly }, testStudio)
     .some(problem => problem.path === 'defaults.wardrobe' && /starts at 1\.6/.test(problem.message)));
 });
 
 test('fronts · choosing an 18 mm front for stock-backed 22 mm kitchen fronts sets them to 18 mm', () => {
-  const kitchen = { ...createEditorState(installedPort()), ...stampedKitchen() } as EditorState;
+  const kitchen = { ...createEditorState(testStudio), ...stampedKitchen() } as EditorState;
   const chosen = resolveCabinetBoardDecor(kitchen, 'fronts', OAK, studioContext(testCatalog), studioContext(testCatalog).limits);
   assert.ok(chosen.ok, chosen.ok ? '' : chosen.message);
   assert.equal(chosen.state.materials?.frontDecorId, OAK);
@@ -82,15 +81,15 @@ test('fronts · choosing an 18 mm front for stock-backed 22 mm kitchen fronts se
 
 test('fronts · glass drops the front role and keeps its own thickness', () => {
   const kitchen = stampedKitchen();
-  const glass = applyBoardMaterial(testKnown, kitchen, 'fronts', GLASS, [...offered(), getDecor(testKnown, GLASS)]);
+  const glass = applyBoardMaterial(testStudio, kitchen, 'fronts', GLASS, [...offered(), getDecor(testStudio, GLASS)]);
   assert.ok(glass.ok);
   assert.ok(!glass.value.construction?.stockBacked?.includes('front'), 'the role goes');
-  near(doorThickness(testKnown, glass.value), getDecor(testKnown, GLASS).thicknessMm / 10, 'the leaves are the glass');
+  near(doorThickness(testStudio, glass.value), getDecor(testStudio, GLASS).thicknessMm / 10, 'the leaves are the glass');
 });
 
 test('fronts · a front stock outside the hinges’ range is refused with the limit', () => {
-  const kitchen = stampedKitchen(), thick = { ...getDecor(testKnown, OAK), id: 'b:joinery:oak-30', thicknessMm: 30 };
-  const refused = applyBoardMaterial(testKnown, kitchen, 'fronts', thick.id, [...offered(), thick]);
+  const kitchen = stampedKitchen(), thick = { ...getDecor(testStudio, OAK), id: 'b:joinery:oak-30', thicknessMm: 30 };
+  const refused = applyBoardMaterial(testStudio, kitchen, 'fronts', thick.id, [...offered(), thick]);
   assert.equal(refused.ok, false);
   assert.match(refused.ok ? '' : refused.message, /frontThickness 30 mm is outside 16–28 mm/);
 });
@@ -98,39 +97,39 @@ test('fronts · a front stock outside the hinges’ range is refused with the li
 test('fronts · an own thick-door hinge sets its own threshold, and its range joins the hinge below it', () => {
   const wardrobe = joineryWardrobe();
   const own = { ...wardrobe, fronts: { ...wardrobe.fronts, hinges: { ...wardrobe.fronts?.hinges, thick: 'b:joinery:thick-23' } } } as EditorDesign;
-  const at = (cm: number) => parameter('frontThickness').assign!(testKnown, own, cm) as EditorDesign;
-  const leaves = (design: EditorDesign) => piecefronts(testKnown, design).fronts.filter(f => f.opens === 'side' && !f.label);
-  assert.ok(leaves(at(2.3)).every(f => hingeFor(testKnown, f, at(2.3), false) === 'thick' && resolveHinge(testKnown, f, at(2.3), false).key === 'b:joinery:thick-23'),
+  const at = (cm: number) => parameter('frontThickness').assign!(testStudio, own, cm) as EditorDesign;
+  const leaves = (design: EditorDesign) => piecefronts(testStudio, design).fronts.filter(f => f.opens === 'side' && !f.label);
+  assert.ok(leaves(at(2.3)).every(f => hingeFor(testStudio, f, at(2.3), false) === 'thick' && resolveHinge(testStudio, f, at(2.3), false).key === 'b:joinery:thick-23'),
     '23 mm doors hang on the studio’s thick-door hinge');
-  assert.ok(leaves(at(2.2)).every(f => resolveHinge(testKnown, f, at(2.2), false).key === 'b:joinery:blum-110'), '22 mm doors on its 110°');
-  const range = parameterRange(testKnown, own, 'frontThickness');
+  assert.ok(leaves(at(2.2)).every(f => resolveHinge(testStudio, f, at(2.2), false).key === 'b:joinery:blum-110'), '22 mm doors on its 110°');
+  const range = parameterRange(testStudio, own, 'frontThickness');
   assert.deepEqual([range.min, range.max], [1.6, 2.8], 'blum-110 from 16 mm joined to the thick hinge’s 28');
   assert.equal(range.limitedBy?.max, 'Atelier thick door 95°');
-  assert.deepEqual(verifyPiece(testKnown, makePiece(testKnown, alone(at(2.4)), 1)!).map(f => f.what), []);
+  assert.deepEqual(verifyPiece(testStudio, makePiece(testStudio, alone(at(2.4)), 1)!).map(f => f.what), []);
 
-  const platform = parameterRange(testKnown, wardrobe, 'frontThickness');
+  const platform = parameterRange(testStudio, wardrobe, 'frontThickness');
   assert.deepEqual([platform.min, platform.max], [1.6, 2.2], 'with the platform’s 26 mm thick hinge the two do not meet: blum-110’s 22 mm');
 });
 
 test('fronts · an own thick-door hinge follows the same order: pull-outs and walls first', () => {
   const wardrobe = joineryWardrobe();
   const own = { ...wardrobe, fronts: { ...wardrobe.fronts, hinges: { ...wardrobe.fronts?.hinges, thick: 'b:joinery:thick-23' } } } as EditorDesign;
-  const at = (design: EditorDesign, cm: number) => parameter('frontThickness').assign!(testKnown, design, cm) as EditorDesign;
-  const leaves = (design: EditorDesign) => piecefronts(testKnown, design).fronts.filter(f => f.opens === 'side' && !f.label);
+  const at = (design: EditorDesign, cm: number) => parameter('frontThickness').assign!(testStudio, design, cm) as EditorDesign;
+  const leaves = (design: EditorDesign) => piecefronts(testStudio, design).fronts.filter(f => f.opens === 'side' && !f.label);
   const withBasket = at({ ...own, secs: own.secs.map((items, bay) => bay === 0 ? [{ k: 'basket', y: 32, h: 20 }] : items) as never }, 2.4);
   assert.ok(leaves(withBasket).length);
-  assert.ok(leaves(withBasket).every(f => hingeFor(testKnown, f, withBasket, false) === 'zero'), 'over the basket: zero protrusion, not thick-23');
+  assert.ok(leaves(withBasket).every(f => hingeFor(testStudio, f, withBasket, false) === 'zero'), 'over the basket: zero protrusion, not thick-23');
 
   const plain = at(own, 2.4), [first] = leaves(plain);
   assert.ok(first);
-  assert.equal(resolveHinge(testKnown, first, plain, false).key, 'b:joinery:thick-23', 'in open floor: the studio’s thick hinge');
-  assert.equal(hingeFor(testKnown, { ...first, hinge: 'left', x0: 0 }, plain, false, { left: 2, right: 2 }), 'wide', 'at a wall: wide');
-  assert.deepEqual(verifyPiece(testKnown, makePiece(testKnown, alone(withBasket), 1)!).map(f => f.what), []);
+  assert.equal(resolveHinge(testStudio, first, plain, false).key, 'b:joinery:thick-23', 'in open floor: the studio’s thick hinge');
+  assert.equal(hingeFor(testStudio, { ...first, hinge: 'left', x0: 0 }, plain, false, { left: 2, right: 2 }), 'wide', 'at a wall: wide');
+  assert.deepEqual(verifyPiece(testStudio, makePiece(testStudio, alone(withBasket), 1)!).map(f => f.what), []);
 });
 
 test('fronts · stock-backed kitchen fronts keep their stock when the kitchen field changes them', () => {
-  const model = createEditorModel(installedPort(), { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(installedPort()), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
+  const model = createEditorModel(testStudio, { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
+    state: { ...createEditorState(testStudio), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const messages: string[] = [];
   const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m), studioCtx: studioContext(testCatalog) });
   assert.equal(commands.setKitchenConstruction('frontThickness', 1.9), true);
@@ -140,8 +139,8 @@ test('fronts · stock-backed kitchen fronts keep their stock when the kitchen fi
 });
 
 test('fronts · the kitchen field reads the materials its catalog port offers', () => {
-  const model = createEditorModel(installedPort(), { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(installedPort()), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
+  const model = createEditorModel(testStudio, { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
+    state: { ...createEditorState(testStudio), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const state = () => model.scene.wardrobes[0]!.state;
   const studio = createSceneCommands(() => model.scene, { studioCtx: studioContext(testCatalog) });
   assert.equal(studio.setKitchenConstruction('frontThickness', 1.9), true);

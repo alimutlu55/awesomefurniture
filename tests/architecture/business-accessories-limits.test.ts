@@ -8,7 +8,6 @@ import type { BusinessProfile } from '../../src/domain/catalog/business-profile'
 import { hardwareThicknessLimits } from '../../src/domain/construction/parameter-limits';
 import { pieceHardwareLimits } from '../../src/domain/hardware/piece-hardware';
 import { completeProfile } from '../helpers/complete-profile';
-const installedPort = () => studioContext(testCatalog);
 
 /**
  * Verifies two limit edge cases under an installed business catalog:
@@ -59,15 +58,15 @@ const profile: BusinessProfile = completeProfile({
 });
 
 const testCatalog = catalogFromSource({ business: 'limits-biz', profile });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 
 test('pieceHardwareLimits includes by-a-wall hinge for end leaves and keeps distinct same-name own hinges separate', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const wardrobe = createSceneCommands(() => scene, { studioCtx: installedPort() }).addCabinet();
+  const wardrobe = createSceneCommands(() => scene, { studioCtx: testStudio }).addCabinet();
   assert.ok(wardrobe);
   wardrobe.state.doors = 'hinged';
 
-  const records = pieceHardwareLimits(testKnown, wardrobe.state);
+  const records = pieceHardwareLimits(testStudio, wardrobe.state);
   const hingeRecords = records.filter(r => r.key === 'Studio Hinge');
   assert.equal(hingeRecords.length, 2, 'two own hinges sharing a name must not merge into one record');
 

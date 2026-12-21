@@ -17,7 +17,7 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
  * 100 to 150 mm, so a unit or a wardrobe standing on it takes a plinth of 10–15 cm (or none), inside joinery's 10–16. */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 const { limits } = studioContext(testCatalog);
 
 function added(add: (commands: ReturnType<typeof createSceneCommands>) => { state: unknown } | null | undefined): EditorDesign {
@@ -33,18 +33,18 @@ for (const [name, piece] of [
 ] as const) {
   test(`joinery · a ${name} on Sockel 120 takes 10–15 cm, or none`, () => {
     assert.equal(pieceMethods(piece).base, 'legs');
-    assert.equal(pieceVariant(testKnown, piece, LEG_ENTRY).name, 'Sockel 120');
-    const nine = limits.refusal(testKnown, 'plinthHeight', piece, 9);
+    assert.equal(pieceVariant(testStudio, piece, LEG_ENTRY).name, 'Sockel 120');
+    const nine = limits.refusal(testStudio, 'plinthHeight', piece, 9);
     assert.equal(nine?.reason, 'cannot-be-built');
     assert.equal(nine?.limitedBy, 'Sockel 120');
     assert.equal(nine?.message, 'Choose 10–15 cm here: anything else cannot be built with Sockel 120.');
-    for (const value of [10, 12, 15]) assert.equal(limits.refusal(testKnown, 'plinthHeight', piece, value), undefined, `${value} is allowed`);
+    for (const value of [10, 12, 15]) assert.equal(limits.refusal(testStudio, 'plinthHeight', piece, value), undefined, `${value} is allowed`);
     // 0 (no plinth) is never refused by the leg (B28's off): only joinery's own 10–16 cm, which leaves 0 out, decides it.
-    assert.deepEqual(limits.refusal(testKnown, 'plinthHeight', piece, 0), { reason: 'not-offered', message: 'Atelier du Bois: Plinth height is 10–16 cm here.' });
-    const sixteen = limits.refusal(testKnown, 'plinthHeight', piece, 16);
+    assert.deepEqual(limits.refusal(testStudio, 'plinthHeight', piece, 0), { reason: 'not-offered', message: 'Atelier du Bois: Plinth height is 10–16 cm here.' });
+    const sixteen = limits.refusal(testStudio, 'plinthHeight', piece, 16);
     assert.equal(sixteen?.reason, 'cannot-be-built', 'joinery allows 16; the leg does not');
     assert.equal(sixteen?.limitedBy, 'Sockel 120');
-    const limit = limits.limitFor(testKnown, 'plinthHeight', piece);
+    const limit = limits.limitFor(testStudio, 'plinthHeight', piece);
     assert.deepEqual(limit.kind === 'range' && [limit.min, limit.max, limit.limitedBy], [10, 15, { min: 'Sockel 120', max: 'Sockel 120' }]);
     // The plinth field (kitchen-construction-fields.ts) offers what fieldChoices makes of limitFor.
     const choices = fieldChoices(limit, piece.plinthHeight ?? 0);
@@ -54,10 +54,10 @@ for (const [name, piece] of [
 
 test('joinery · a wardrobe on Sockel 120 set to a 0 cm plinth still cannot be raised past its leg', () => {
   const piece = { ...added(commands => commands.addCabinet()), plinthHeight: 0 } as EditorDesign;
-  const sixteen = limits.refusal(testKnown, 'plinthHeight', piece, 16);
+  const sixteen = limits.refusal(testStudio, 'plinthHeight', piece, 16);
   assert.equal(sixteen?.reason, 'cannot-be-built');
   assert.equal(sixteen?.limitedBy, 'Sockel 120');
-  assert.equal(limits.refusal(testKnown, 'plinthHeight', piece, 12), undefined, '0 → 12 is taken');
+  assert.equal(limits.refusal(testStudio, 'plinthHeight', piece, 12), undefined, '0 → 12 is taken');
 });
 
 test('joinery · the profile check refuses a 16 cm wardrobe default on Sockel 120, as with the platform installed', () => {

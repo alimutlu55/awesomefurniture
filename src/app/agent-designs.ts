@@ -1,9 +1,8 @@
-import type { Catalog } from '../domain/catalog/resolve-catalog';
 import type { StudioContext } from '../domain/catalog/studio-context';
 import type { ProjectDocument } from '../domain/project/project';
 import type { SpecProblem } from '../domain/spec/design-spec';
 import { createEditorMapper } from '../application/projects/editor-mapper';
-import { specOffer } from '../application/spec/build-from-spec';
+import { createSpecOffer } from '../application/spec/build-from-spec';
 import { createSceneDescriber, type SceneReport, type WardrobeReport } from '../application/spec/describe-scene';
 import { createMakeReport } from '../application/spec/make-report';
 import { designInput } from '../application/engine/engine-service';
@@ -22,7 +21,6 @@ import { actionProblem, changeSpec, type AgentAction } from './agent-apply';
  * names the revision it was made from, so two agents never write over each other's work.
  */
 export interface DesignContext {
-  readonly catalog: Catalog;
   readonly studioCtx: StudioContext;
   readonly business: string;
   readonly store: AgentDesignStore;
@@ -68,7 +66,7 @@ const isAnswer = (value: KeptDesign | Answer): value is Answer => 'value' in val
 
 /** Builds `spec` as a new design and keeps it. */
 async function keep(ctx: DesignContext, spec: unknown): Promise<Answer> {
-  const id = keptDesignId(), { result, project } = checkSpecFor(ctx.catalog, spec, { sketch: ctx.sketch, id });
+  const id = keptDesignId(), { result, project } = checkSpecFor(ctx.studioCtx, spec, { sketch: ctx.sketch, id });
   if (!result.ok || !project) return refused(result.ok ? [{ path: '', message: 'The design did not build.' }] : result.problems);
   const kept = await ctx.store.create(project);
   return { value: { ok: true, ...summary(kept, result.report), next: `actions {"design":"${kept.id}"} lists what can be done to the room; {"design":"${kept.id}","piece":1} to a piece.` } };
@@ -119,7 +117,7 @@ export async function designActions(ctx: DesignContext, args: Readonly<Record<st
   const kept = await load(ctx, args.design);
   if (isAnswer(kept)) return kept;
   const ref = Object.fromEntries((['wall', 'piece', 'bay', 'fitting', 'board', 'door'] as const).filter(k => args[k] !== undefined).map(k => [k, args[k]])) as PartRef;
-  const scene = sceneOf(ctx.studioCtx, kept.document), offered = scene ? partActions(scene, ref, specOffer(ctx.catalog)) : null;
+  const scene = sceneOf(ctx.studioCtx, kept.document), offered = scene ? partActions(scene, ref, createSpecOffer(ctx.studioCtx)) : null;
   if (!offered) return problem('design', 'The design could not be read.');
   return { value: { design: kept.id, revision: kept.revision, ...offered,
     apply: 'apply {"design", "revision", "actions": [ {"do": ..., ...its fields} ]}: all or none.' } };
@@ -140,7 +138,7 @@ export async function applyActions(ctx: DesignContext, args: Readonly<Record<str
   } else {
     const change = changeSpec(actions as AgentAction[]);
     if ('problems' in change) return refused(change.problems);
-    const { result, project } = checkSpecFor(ctx.catalog, change.spec, { sketch: ctx.sketch, onto: sceneOf(ctx.studioCtx, kept.document) ?? undefined, id: kept.id });
+    const { result, project } = checkSpecFor(ctx.studioCtx, change.spec, { sketch: ctx.sketch, onto: sceneOf(ctx.studioCtx, kept.document) ?? undefined, id: kept.id });
     if (!result.ok || !project) return refused(result.ok ? [] : result.problems.map(p => actionProblem(p, change.origins)));
     document = project;
   }

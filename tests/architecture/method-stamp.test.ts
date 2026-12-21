@@ -1,4 +1,4 @@
-import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { PLATFORM_STUDIO, withStamp } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
@@ -60,11 +60,11 @@ test('method stamp · the business default method is stamped, then its own param
   }, registries);
   const result = resolveCatalog(profile, { business: 'raised', registries });
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
-  const { design, skipped } = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog, PLATFORM_STUDIO);
+  const { design, skipped } = stampNewPiece(withStamp(PLATFORM_STUDIO, result.catalog as unknown as Catalog), createInitialDesign());
   assert.deepEqual(skipped, []);
   assert.deepEqual(design.construction?.methods, { 'test-base': 'raised' });
   assert.equal((design as Raised).raiseHeightMm, 60, 'stamped after its method');
-  const kitchen = stampNewPiece(createKitchenDesign(PLATFORM_STUDIO, 'base'), result.catalog as unknown as Catalog, PLATFORM_STUDIO).design;
+  const kitchen = stampNewPiece(withStamp(PLATFORM_STUDIO, result.catalog as unknown as Catalog), createKitchenDesign(PLATFORM_STUDIO, 'base')).design;
   assert.equal(kitchen.construction?.methods, undefined, 'no method for a kind the family does not apply to');
 });
 
@@ -72,7 +72,7 @@ test('method stamp · a method the piece already reads is never written, nor a p
   const profile = completeProfile({ parameters: { raiseHeight: { defaults: { wardrobe: 60 } } } }, registries);
   const result = resolveCatalog(profile, { business: 'flat', registries });
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
-  const { design } = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog, PLATFORM_STUDIO);
+  const { design } = stampNewPiece(withStamp(PLATFORM_STUDIO, result.catalog as unknown as Catalog), createInitialDesign());
   assert.equal(design.construction?.methods, undefined);
   assert.equal((design as Raised).raiseHeightMm, undefined);
   assert.deepEqual(resolveCatalog(completeProfile({ parameters: { raiseHeight: { defaults: { kitchen: 60 } } } }, registries), { business: 'flat', registries }),

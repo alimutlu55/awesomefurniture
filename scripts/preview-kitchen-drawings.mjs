@@ -14,7 +14,7 @@ const { releaseDrawings } = createDrawingRelease({ studioCtx: PLATFORM_STUDIO })
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
-const testKnown = studioContext(testCatalog);
+const testStudio = studioContext(testCatalog);
 
 const [source, output = 'output/drawing-preview'] = process.argv.slice(2);
 if (!source) throw new Error('Supply a local project JSON path. The source is never modified.');
