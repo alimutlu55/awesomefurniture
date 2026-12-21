@@ -15,7 +15,7 @@ test('the Doors & handles accessory swatches draw exactly as before', () => {
     className: '', innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [],
   };
   createHandlesPanel({ createElement: () => panel } as unknown as Document, { studioCtx: studioContext(platformCatalog()), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
-  const row = panel.innerHTML.slice(panel.innerHTML.indexOf('<section class="mp-row" data-row="fittings">'));
+  const row = panel.innerHTML.match(/<section class="mp-row" data-row="fittings">.*?<\/section>/)?.[0];
   const dot = (key: string, colour: string, name: string) =>
     `<button type="button" class="hp-dot" data-accessory-finish="${key}" aria-label="${name}"><i style="background:${colour}" aria-hidden="true"></i><span>${name}</span></button>`;
   assert.equal(row, `<section class="mp-row" data-row="fittings"><h4>Fittings inside</h4><div class="hp-dots">${

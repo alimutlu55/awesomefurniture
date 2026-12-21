@@ -216,6 +216,7 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
                         await select();
                 }
                 await action('handles').click();
+                await p.locator('.hp-tabs').getByRole('tab', { name: 'Handles' }).click();
                 const knob = p.locator('[data-handle-kind="knob"]:visible').first();
                 await shot('hinged', knob);
                 await knob.click();

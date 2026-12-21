@@ -55,7 +55,6 @@
 .mp-pick { display:flex; align-items:center; height:36px; min-height:36px; padding:0 14px; border:0; border-radius:22px; background:#fff; color:#2a2722;
   box-shadow:inset 0 0 0 1px #0002; font-weight:400; font-size:13px; }
 .mp-pick[hidden] { display:none; }
-.hp-head { gap:6px; }
 /* On touch screens a text field under 16 px makes iOS Safari zoom the whole page when it is focused. */
 @media (pointer:coarse), (max-width:900px) { .decor-search { font-size:16px; } }
 /* Hundreds of swatch cards: the panel's layout stays its own, and cards out of sight are not laid out or painted. */
@@ -216,9 +215,9 @@
    one piece's own business (its layout, drawing doors, opening it, the handle's side, no doors at all, sliding) gives way,
    and so does Select: the choices go to every piece in scope already. */
 .hp-mixed { margin-left:6px; padding:1px 7px; border-radius:8px; background:rgba(0,0,0,.07); font-size:11px; font-weight:600; color:var(--mute,#7d725f); }
-.hp[data-scope] :is(.dm-panel, .hp-open, .hp-hang, .hp-note, [data-d="none"], [data-d-sliding], [data-doors-title], [data-hp-pick]) { display:none; }
-/* Selection is implicit in this scope. Keep the section shortcuts available. */
-.hp[data-scope]:has([data-door-type][hidden]) [data-hp-jump="doors"] { display:none; }
+.hp[data-scope] :is(.dm-panel, .hp-open, .hp-hang, .hp-corner, .hp-note, [data-d="none"], [data-d-sliding], [data-doors-title], [data-hp-pick]) { display:none; }
+.hp-empty { display:none; }
+.hp[data-scope] .hp-doors:has([data-door-type][hidden]):has([data-door-style][hidden]) .hp-empty { display:block; }
 .sd { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:12px; min-width:0; }
 .sd[hidden], .sd [hidden] { display:none; }
 .sd h5 { display:flex; align-items:baseline; gap:6px; margin:6px 0 -2px; font:700 12px -apple-system,system-ui,sans-serif; color:#2a2722; }
@@ -321,16 +320,15 @@
 /* On a phone the tool's badge gives its place to Undo, so the bar's line of help keeps its room. */
 @media (max-width:480px) { .piece-picker.tool-mode:has(.tm-undo:not([hidden])) { gap:8px; padding-left:16px; } .piece-picker.tool-mode:has(.tm-undo:not([hidden])) .tm-icon { display:none; } }
 
-/* The same three destinations remain accessible as the material and handle lists scroll. */
-.hp-jump { display:flex; flex:1; padding:3px; border-radius:16px; background:#28230f0c; }
-.hp-jump button { flex:1; min-height:34px; min-width:0; border:0; border-radius:12px; background:transparent; padding:4px; font-size:12px; font-weight:550; color:#544f47; overflow-wrap:anywhere; }
-#app .hp-jump button[aria-current] { background:var(--acc); color:var(--panel,#fff); box-shadow:0 1px 4px #302c231c; }
-.hp:has(.door-style[hidden],.door-styles[hidden]) [data-hp-jump="style"] { display:none; }
-.hp-doors,.hp-doors .door-style,.hp > [data-row="style"] { scroll-margin-block-start:125px; }
+/* The active tab stays visible while its cards scroll. */
+.hp-tabs { display:flex; flex:1; padding:3px; border-radius:16px; background:#28230f0c; }
+.hp-tabs button { flex:1; min-height:34px; min-width:0; border:0; border-radius:12px; background:transparent; padding:4px; font-size:12px; font-weight:550; color:#544f47; overflow-wrap:anywhere; }
+#app .hp-tabs button[aria-selected="true"] { background:var(--acc); color:var(--panel,#fff); box-shadow:0 1px 4px #302c231c; }
+.hp-handle-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; }
+.hp-handle-heading h4 { margin:0; }
 @media (max-width:900px) {
   .hp-head { z-index:3; }
-  .hp-jump button { min-height:40px; }
-  .hp-doors,.hp-doors .door-style,.hp > [data-row="style"] { scroll-margin-block-start:calc(var(--mobile-sheet-handle-height) + 56px); }
+  .hp-tabs button { min-height:40px; }
 }
 
 /* Product cards share a finish across the whole piece and individual-door pickers. */

@@ -1,4 +1,5 @@
 import { bindFinishFocus } from './finish-focus';
+import { enterDoors } from './decor-picker';
 import { optionalControl } from './editor-dom.js';
 import { takeMobilePanel } from './mobile-panel-owner.js';
 import { bindTactileCanvas } from './tactile-canvas';
@@ -282,7 +283,7 @@ export function mountEditorBindings(ports) {
         $('#left').scrollTop = 0;
         // A panel never moves the view: it stays as the user left it. One piece's Doors & handles among several moves in on it (panel-close-up.ts).
         camera.camRelease();
-        if (key === 'handles') closeUp.enter();
+        if (key === 'handles') { enterDoors($('#fins')); closeUp.enter(); }
         if (key === 'resize') inspector.update(true);
     };
     const resize = createResizePresenter({

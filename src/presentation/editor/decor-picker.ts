@@ -4,7 +4,7 @@ import { boardFinishZones, materialZoneFields, resolveMaterials } from '../../do
 import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
 import { offeredPalettes } from '../../domain/materials/designer-palettes';
 import { createMaterialPanel } from './material-panel';
-import { bindHandleSections, createHandlesPanel } from './handles-panel';
+import { createHandlesPanel } from './handles-panel';
 import { appendDecorBrowser } from './decor-browser';
 import { appendDoorStyle, createDoorStylePicker } from './door-style-picker';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
@@ -81,7 +81,6 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
     handles.replaceChildren(doors.element);
     appendDoorStyle(doors.doors, commands, studioCtx);
     appendSlidingDoors(doors.doors, commands);
-    bindHandleSections(doors.element);
     handlePanels.set(root, { panel: doors, root: handles, limits: studioCtx.limits });
   }
 
@@ -114,3 +113,4 @@ const panels = new WeakMap<HTMLElement, ReturnType<typeof createMaterialPanel>>(
 const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createHandlesPanel>; root: HTMLElement; limits: StudioContext['limits'] }>();
 
 export function enterFinish(root: HTMLElement) { panels.get(root)?.enter(); }
+export function enterDoors(root: HTMLElement) { handlePanels.get(root)?.panel.enter(); }

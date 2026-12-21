@@ -155,6 +155,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       // Check Doors & handles panel: Atelier Oak Bar with picture loaded
       await openAction('handles');
       await page.waitForTimeout(400);
+      await page.locator('.hp-tabs').getByRole('tab', { name: 'Handles' }).click(T);
       const oakBarCard = page.locator('[data-handle="b:joinery:oak-bar"], [data-hnd="b:joinery:oak-bar"], [data-handle-kind="b:joinery:oak-bar"]').first();
       await oakBarCard.waitFor(T);
       const oakBarImg = oakBarCard.locator('img').first();
