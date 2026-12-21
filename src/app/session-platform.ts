@@ -4,20 +4,18 @@ import type { SessionDraft } from '../application/projects/session-autosave';
 import { ProjectConflictError } from '../application/ports/project-repository';
 import { sceneToProject } from '../application/projects/editor-mapper';
 import { designLink } from './design-link';
-import { activeCatalog } from '../domain/catalog/active-catalog';
-import { knownItems } from '../domain/catalog/known-items';
 import type { SessionPlatform } from './session-bootstrap';
 import { DesignUnavailableError } from '../application/projects/design-collection';
 
 /** Background persistence only. The existing editor and Share menu own all UI. */
 export function connectSessions(platform: SessionPlatform, editor: ReturnType<typeof mountEditor>, recovered?: (id: string) => void, started?: (id: string) => void) {
-  const { repository, drafts } = platform;
+  const { repository, drafts } = platform, known = platform.page.port.items;
   let disposed = false;
   const capture = () => { editor.snapshot(); return structuredClone(editor.scene()); };
   const createSaver = (draft: SessionDraft, saved = false) => createSessionAutosave({
-    ...draft, document: sceneToProject(draft.document, capture()),
+    ...draft, document: sceneToProject(draft.document, capture(), known),
   }, {
-    repository, capture: base => sceneToProject(base, capture()),
+    repository, capture: base => sceneToProject(base, capture(), known),
     recover: draft => drafts.write(draft, false), status: () => undefined,
   }, saved);
   let saver = createSaver(platform.draft, platform.saved);
@@ -25,7 +23,7 @@ export function connectSessions(platform: SessionPlatform, editor: ReturnType<ty
   let persisted = !platform.deferCreation;
   if (persisted) drafts.activate?.(saver.document.id);
   function begin(force = false) {
-    if (!persisted && (force || JSON.stringify(sceneToProject(saver.document, capture())) !== initialKey)) {
+    if (!persisted && (force || JSON.stringify(sceneToProject(saver.document, capture(), known)) !== initialKey)) {
       drafts.activate?.(saver.document.id);
       persisted = true;
       started?.(saver.document.id);
@@ -45,11 +43,11 @@ export function connectSessions(platform: SessionPlatform, editor: ReturnType<ty
     if (saver.blocked) {
       if (repository && !await repository.load(saver.document.id)) throw new DesignUnavailableError();
       // Keep both versions automatically; never overwrite another tab's newer design.
-      const document = sceneToProject(saver.document, capture());
+      const document = sceneToProject(saver.document, capture(), known);
       await saver.dispose();
       const name = document.name.slice(0, 102) + ' · Recovered copy';
       saver = createSaver({ document: { ...document, name, id: crypto.randomUUID() }, expectedRevision: null });
-      await drafts.write({ document: sceneToProject(saver.document, capture()), expectedRevision: null }, false);
+      await drafts.write({ document: sceneToProject(saver.document, capture(), known), expectedRevision: null }, false);
       drafts.activate?.(saver.document.id);
       recovered?.(saver.document.id);
       await saver.flush();
@@ -65,7 +63,7 @@ export function connectSessions(platform: SessionPlatform, editor: ReturnType<ty
   const beforeUnload = (event: BeforeUnloadEvent) => {
     // Another tab signed out (its browser copies are erased) or switched account: this page must not write them back.
     if (platform.switched?.() || !begin()) return;
-    try { void drafts.write({ document: sceneToProject(saver.document, capture()), expectedRevision: saver.revision }, false); }
+    try { void drafts.write({ document: sceneToProject(saver.document, capture(), known), expectedRevision: saver.revision }, false); }
     catch { event.preventDefault(); }
   };
   window.addEventListener('beforeunload', beforeUnload);
@@ -90,12 +88,12 @@ export function connectSessions(platform: SessionPlatform, editor: ReturnType<ty
         stop(); await saver.dispose();
         return { draft: platform.draft, saved: false, deferCreation: true };
       }
-      const document = sceneToProject(saver.document, capture());
+      const document = sceneToProject(saver.document, capture(), known);
       await drafts.write({ document, expectedRevision: saver.revision }, false);
       let saved = false;
       try { await flush(); saved = !!repository; }
       catch (error) { if (error instanceof DesignUnavailableError) throw error; }
-      const draft = { document: sceneToProject(saver.document, capture()), expectedRevision: saver.revision };
+      const draft = { document: sceneToProject(saver.document, capture(), known), expectedRevision: saver.revision };
       // This also surfaces local recovery failure instead of leaving a blank editor.
       await drafts.write(draft, false);
       stop(); await saver.dispose();
@@ -105,12 +103,12 @@ export function connectSessions(platform: SessionPlatform, editor: ReturnType<ty
       begin(true);
       if (!repository) {
         if (platform.client) throw new Error('The cloud session could not be created.');
-        return designLink(capture(), location.href, knownItems(activeCatalog()));
+        return designLink(capture(), location.href, known);
       }
       await flush();
       const saved = await repository.visibility(saver.document.id, saver.revision!, 'public');
       saver.accept(saved);
-      await drafts.write({ document: sceneToProject(saved.document, capture()), expectedRevision: saved.revision }, false);
+      await drafts.write({ document: sceneToProject(saved.document, capture(), known), expectedRevision: saved.revision }, false);
       const url = new URL(location.href); url.search = ''; url.hash = '';
       url.searchParams.set('session', saved.document.id);
       return url.href;

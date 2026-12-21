@@ -8,6 +8,7 @@ import type { LayoutDNA } from './layout-dna';
 import { heroMetrics } from './design-hero-metrics';
 import { CATEGORIES,buildDemand,selectionContext,SELECTION_RULES as R } from './selection-config';
 import { MODS } from '../wardrobe/catalog.js';
+import type { KnownItems } from '../catalog/known-items';
 export { rankStoragePlans,structureKey } from './selection-search';
 export { scoreLayout } from './layout-score';
 export type { SelectionProposal } from './selection-search';
@@ -69,7 +70,7 @@ export function selectSpecialists(pool:readonly SpecialistPlan[],strategies:read
    selectionNote:i===0&&shown.length<R.proposalCount?`Found ${shown.length} useful layouts within this search. The target is eight; remaining candidates repeated these arrangements or did not preserve requested storage categories.`:''};
  });
 }
-export function designAll(cfg:PlannerConfig):{plans:SpecialistPlan[];pool:SpecialistPlan[];skipped:string[]} {
+export function designAll(cfg:PlannerConfig, known: KnownItems):{plans:SpecialistPlan[];pool:SpecialistPlan[];skipped:string[]} {
  const cache:CandidateCache=new Map();let pool:SpecialistPlan[]=[];const skipped:string[]=[];
  // Keep a demand-only concept beam as a source for the balanced reference. It is
  // not a spare-space recommendation and has no reserved-space hero.
@@ -78,7 +79,7 @@ export function designAll(cfg:PlannerConfig):{plans:SpecialistPlan[];pool:Specia
  // Merging at the end avoids candidate expansion crowding a previously useful path out.
  for(const strategy of [...ARCHETYPES,inventory]){
   if(!strategy.applicable(cfg)){skipped.push(strategy.id==='spare'?'Room to Grow: spare-space recommendations are disabled; saved growth is included in the clothing demand.':strategy.title+': inventory or envelope does not suit this approach.');continue;}
-  for(const compact of [false,true])for(const p of searchStorageLayouts(cfg,strategy,cache,R.candidateCount,compact)){
+  for(const compact of [false,true])for(const p of searchStorageLayouts(cfg,known, strategy,cache,R.candidateCount,compact)){
    if(!meetsFloors(p,strategy))continue;
    const dna=layoutDNA(p.sections,cfg);pool.push({...p,id:strategy.id+'-'+(compact?'tight-':'preset-')+p.id,archetype:strategy.id==='inventory'?'balanced':strategy.id,dna,heroes:heroMetrics(p,cfg),variations:[]});
   }
@@ -87,7 +88,7 @@ export function designAll(cfg:PlannerConfig):{plans:SpecialistPlan[];pool:Specia
  // asked for, return useful, validated storage with the trade-offs made explicit.
  if(!pool.length||!pool.some(p=>p.inventory?.complete)){
   const strategy={...ARCHETYPES[0]!,floor:0};
-  for(const compact of [false,true])for(const p of searchStorageLayouts(cfg,strategy,cache,R.candidateCount,compact)){
+  for(const compact of [false,true])for(const p of searchStorageLayouts(cfg,known, strategy,cache,R.candidateCount,compact)){
    if(!CATEGORIES.some(k=>buildDemand(cfg)[k]>0&&(p.metrics.capacities?.[k]??0)>0))continue;
    const missed=Object.entries(p.breakdown.criteria).filter(([,value])=>value<ARCHETYPES[0]!.floor).map(([key])=>key);
    pool.push({...p,id:'fallback-'+(compact?'tight-':'preset-')+p.id,archetype:'balanced',dna:layoutDNA(p.sections,cfg),heroes:heroMetrics(p,cfg),variations:[],
@@ -104,7 +105,7 @@ export function designAll(cfg:PlannerConfig):{plans:SpecialistPlan[];pool:Specia
  if(selectSpecialists(inclusivePool()).length<R.proposalCount&&!cfg.fixedSections&&!cfg.bayWidths){
   for(const count of [2,3,4,1,5,6]){
    const strategy:DesignArchetype={...ARCHETYPES[0]!,columns:[count,count]};
-   for(const compact of [true,false])for(const p of searchStorageLayouts(cfg,strategy,cache,R.candidateCount,compact)){
+   for(const compact of [true,false])for(const p of searchStorageLayouts(cfg,known, strategy,cache,R.candidateCount,compact)){
     if(!meetsFloors(p,strategy))continue;
     pool.push({...p,id:`expanded-${count}-${compact}-${p.id}`,archetype:'balanced',dna:layoutDNA(p.sections,cfg),heroes:heroMetrics(p,cfg),variations:[]});
    }
@@ -118,7 +119,7 @@ export function designAll(cfg:PlannerConfig):{plans:SpecialistPlan[];pool:Specia
   // With nothing else to show, the quality targets give way as they do above.
   const floor=pool.length?undefined:0;
   for(const base of [ARCHETYPES[0]!,inventory]){const strategy={...base,floor:floor??base.floor};
-   for(const compact of [false,true])for(const p of searchStorageLayouts(cfg,strategy,cache,R.candidateCount,compact,true)){
+   for(const compact of [false,true])for(const p of searchStorageLayouts(cfg,known, strategy,cache,R.candidateCount,compact,true)){
    if(!requested.some(k=>(p.metrics.capacities[k]??0)>0))continue;
    pool.push({...p,id:strategy.id+'-open-'+(compact?'tight-':'preset-')+p.id,archetype:'balanced',dna:layoutDNA(p.sections,cfg),heroes:heroMetrics(p,cfg),variations:[]});
   }}
@@ -130,7 +131,7 @@ export function designAll(cfg:PlannerConfig):{plans:SpecialistPlan[];pool:Specia
  if(plans[0]?.selectionNote&&skipped.length)plans[0].selectionNote+=' '+skipped.join(' ');
  return {plans,pool,skipped};
 }
-export function selectStorageLayouts(cfg:PlannerConfig):SpecialistPlan[] {return designAll(cfg).plans;}
+export function selectStorageLayouts(cfg:PlannerConfig, known: KnownItems):SpecialistPlan[] {return designAll(cfg, known).plans;}
 export function noPlanExplanation(cfg:PlannerConfig):string {
  const c=selectionContext(cfg);
  if(CATEGORIES.every(k=>c.demand[k]===0))return 'Add clothing quantities to generate storage ideas.';

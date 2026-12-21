@@ -1,8 +1,9 @@
 import type {PlannerConfig,PlannerProposal} from '../../domain/planner/wardrobe-planner';
 import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
+import type { KnownItems } from '../../domain/catalog/known-items';
 /** Per-editor bounded proposal cache; replay configuration on hits. */
-export function createPlannerService() {
+export function createPlannerService(known: KnownItems) {
     const GEN_CACHE = new Map<string,PlannerProposal[]>();
     const genKey = (cfg:PlannerConfig) => JSON.stringify(cfg, (k, v) => k === 'engaged' || k === 'reachStd' ? undefined : v); // fields the planner never reads
     function generateCached(cfg:PlannerConfig) {
@@ -13,7 +14,7 @@ export function createPlannerService() {
             WardrobePlanner.configure(cfg);
             return hit;
         }
-        const out = generateDesignedLayouts(cfg);
+        const out = generateDesignedLayouts(cfg, known);
         GEN_CACHE.set(key, out);
         if (GEN_CACHE.size > 8) {
             GEN_CACHE.delete(GEN_CACHE.keys().next().value!);

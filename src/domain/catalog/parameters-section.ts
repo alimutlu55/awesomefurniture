@@ -6,6 +6,7 @@ import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from '
 import type { ProfileSectionContext } from './profile-sections';
 import { newDesignOf } from './new-designs';
 
+import type { KnownItems } from './known-items';
 export type ParameterChoices = Readonly<Record<string, ParameterChoice>>;
 
 export interface ResolvedParameter<Key extends string = string> {
@@ -14,9 +15,9 @@ export interface ResolvedParameter<Key extends string = string> {
   /** The business's choice within the platform, before a piece is chosen: a range or a list (B69). */
   readonly limit: ParameterLimit;
   /** On this piece: the business's choice within `rangeForParameter` (the entry's rule, the methods, the hardware). */
-  limitFor(design: ParameterDesign): ParameterLimit;
+  limitFor(design: ParameterDesign, known: KnownItems): ParameterLimit;
   /** What this piece can be built with (`rangeForParameter`, with the catalog's method registry). */
-  pieceRange(design: ParameterDesign): ReturnType<typeof rangeForParameter>;
+  pieceRange(design: ParameterDesign, known: KnownItems): ReturnType<typeof rangeForParameter>;
   /** The number a new piece of `kind` is stamped with; undefined for `"unsaved"` (the piece follows its own rule) and where
    * the parameter does not apply. */
   defaultFor(kind: string): number | undefined;
@@ -69,13 +70,13 @@ function pairsOf(parameters: readonly Parameter[]): readonly Parameter[] {
 const lowest = (choice: Record<string, unknown>) => Array.isArray(choice.values) ? choice.values[0] : choice.min;
 const highest = (choice: Record<string, unknown>) => Array.isArray(choice.values) ? choice.values.at(-1) : choice.max;
 
-export function checkParameters(choices: ParameterChoices, { registries }: ProfileSectionContext) {
+export function checkParameters(choices: ParameterChoices, { registries, known }: ProfileSectionContext) {
   if (!isProfileRecord(choices)) return [objectProblem()];
   const parameters = businessParameters(registries.parameters);
-  return [...checkEach(choices, parameters, registries), ...checkParameterPairs(choices, parameters)];
+  return [...checkEach(choices, parameters, registries, known), ...checkParameterPairs(choices, parameters)];
 }
 
-function checkEach(choices: ParameterChoices, parameters: readonly Parameter[], registries: ProfileSectionContext['registries']) {
+function checkEach(choices: ParameterChoices, parameters: readonly Parameter[], registries: ProfileSectionContext['registries'], known: KnownItems) {
   return Object.entries(choices).flatMap(([key, choice]) => {
     const parameter = parameters.find(parameter => parameter.key === key);
     if (!parameter) return [{ path: key, message: 'unknown key' }];
@@ -84,14 +85,14 @@ function checkEach(choices: ParameterChoices, parameters: readonly Parameter[], 
     const { defaults } = choice;
     if (defaults !== undefined && !isProfileRecord(defaults)) problems.push(objectProblem('defaults'));
     else {
-      problems.push(...checkParameterChoice(parameter, choice, registries.kinds, registries.methods));
+      problems.push(...checkParameterChoice(parameter, choice, known, registries.kinds, registries.methods));
       if (!problems.length && parameter.boards?.length) {
         for (const [kind, value] of Object.entries(defaults ?? {})) {
           if (typeof value !== 'number') continue;
-          const design = newDesignOf(registries.kinds.find(module => module.key === kind)!);
-          const range = rangeForParameter(parameter, design);
+          const design = newDesignOf(registries.kinds.find(module => module.key === kind)!, known);
+          const range = rangeForParameter(parameter, design, known);
           if (value >= range.min && value <= range.max) continue;
-          const { lower, upper } = parameterHardwareLimits(parameter, design);
+          const { lower, upper } = parameterHardwareLimits(parameter, design, known);
           const limiting = [value < range.min && range.limitedBy?.min ? lower : undefined,
             value > range.max && range.limitedBy?.max ? upper : undefined];
           const detail = [...new Set(limiting)].flatMap(limit => limit
@@ -138,10 +139,10 @@ export function resolveParameters(choices: ParameterChoices | undefined, { regis
       : choice!.values ? { kind: 'list' as const, values: Object.freeze([...choice!.values]) }
       : { kind: 'range' as const, min: choice!.min!, max: choice!.max!, step: platform.step });
     const defaults = Object.freeze({ ...choice?.defaults });
-    const pieceRange = (design: ParameterDesign) => rangeForParameter(parameter, design, undefined, registries.methods);
+    const pieceRange = (design: ParameterDesign, known: KnownItems) => rangeForParameter(parameter, design, known, undefined, registries.methods);
     const value: ResolvedParameter = Object.freeze({
       key, parameter, limit, pieceRange,
-      limitFor: (design: ParameterDesign) => narrowLimit(limit, pieceRange(design)),
+      limitFor: (design: ParameterDesign, known: KnownItems) => narrowLimit(limit, pieceRange(design, known)),
       defaultFor: (kind: string) => Object.hasOwn(defaults, kind) && typeof defaults[kind] === 'number' ? defaults[kind] : undefined,
       stated: (kind: string) => Object.hasOwn(defaults, kind) ? defaults[kind] : undefined,
     });

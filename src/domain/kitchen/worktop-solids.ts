@@ -1,10 +1,11 @@
 import { kitchenSpans, unitAxes, type UnitPose } from './kitchen-runs';
 
+import type { KnownItems } from '../catalog/known-items';
 /** The worktop over each run of base units, as a solid: the slab the renderer draws, its thickness above the carcasses
  * and its overhang in front. Nothing else may stand inside it (a wall unit lowered onto the carcasses stops on the
  * worktop's top, not inside it). Worktops of two runs meet at a corner joint, so they never block each other. */
-export function worktopSolids(poses: readonly UnitPose[]) {
-  return kitchenSpans(poses).filter(s => s.kind === 'worktop').map(s => ({
+export function worktopSolids(poses: readonly UnitPose[], known: KnownItems) {
+  return kitchenSpans(poses, known).filter(s => s.kind === 'worktop').map(s => ({
     id: 'worktop:' + s.units.join('+'), units: s.units, x: s.x, y: s.y, z: s.z, angle: s.angle, worktop: true as const,
     state: { w: s.length, h: s.height, d: s.depth },
   }));
@@ -12,8 +13,8 @@ export function worktopSolids(poses: readonly UnitPose[]) {
 
 /** Where a sink or hob centred at `point` stands: the top of the highest worktop whose footprint (its length along the
  * run, its depth across it, overhang included) holds the point, or undefined when no worktop is under it. */
-export function worktopTopAt(poses: readonly UnitPose[], point: { readonly x: number; readonly z: number }): number | undefined {
-  const tops = kitchenSpans(poses).filter(s => s.kind === 'worktop').flatMap(s => {
+export function worktopTopAt(poses: readonly UnitPose[], point: { readonly x: number; readonly z: number }, known: KnownItems): number | undefined {
+  const tops = kitchenSpans(poses, known).filter(s => s.kind === 'worktop').flatMap(s => {
     const { u, v } = unitAxes(s.angle), dx = point.x - s.x, dz = point.z - s.z;
     const along = dx * u.x + dz * u.z, across = dx * v.x + dz * v.z;
     return Math.abs(along) <= s.length / 2 + EPS && Math.abs(across) <= s.depth / 2 + EPS ? [s.y + s.height] : [];

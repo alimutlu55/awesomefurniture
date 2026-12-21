@@ -30,7 +30,7 @@ export async function designLink(
   known: KnownItems,
   name = 'Shared design',
 ): Promise<string> {
-  return projectLink(serializeProject(sceneToProject(createProject('shared', name), scene), known), href);
+  return projectLink(serializeProject(sceneToProject(createProject('shared', name), scene, known), known), href);
 }
 
 /** A link that opens a saved project (its text, as `serializeProject` writes it): the page's address with it in its `#`. */

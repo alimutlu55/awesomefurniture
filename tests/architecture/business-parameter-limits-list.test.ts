@@ -1,3 +1,4 @@
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { agentGuide } from '../../src/app/agent-api';
@@ -5,7 +6,6 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
-import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
@@ -36,8 +36,9 @@ const profile = completeProfile({
     defaults: { fronts: { wardrobe: 'b:listed:oak', kitchen: 'b:listed:oak' } },
   } },
 });
-installCatalog({ business: 'listed', profile: profile as never });
-const catalog = catalogPort(activeCatalog());
+const testCatalog = catalogFromSource({ business: 'listed', profile: profile as never });
+const testKnown = knownItems(testCatalog);
+const catalog = catalogPort(testCatalog);
 
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, said: string[] = [];
@@ -45,7 +46,7 @@ const room = () => {
 };
 
 test('list · the base unit\'s fronts are 1.8 or 2.5 cm: 2.2 is refused with the studio\'s name, 2.5 taken', () => {
-  assert.deepEqual(catalog.limits.limitFor('frontThickness', createKitchenDesign('base')), { kind: 'list', values: [1.8, 2.5] });
+  assert.deepEqual(catalog.limits.limitFor('frontThickness', createKitchenDesign('base', testKnown), testKnown), { kind: 'list', values: [1.8, 2.5] });
   const { commands, said } = room();
   const base = commands.addKitchenUnit('base')!;
   assert.equal(commands.setKitchenConstruction('frontThickness', 2.2), false);
@@ -56,12 +57,12 @@ test('list · the base unit\'s fronts are 1.8 or 2.5 cm: 2.2 is refused with the
 
 test('list · a saved kitchen unit at 2.0 cm opens with 2.0 and keeps it through save and reload', () => {
   // Saved before the limit: a unit with its own 2.0 cm fronts, not cut from a stock.
-  const state = { ...createKitchenDesign('base'), frontThickness: 2.0 } as EditorState;
+  const state = { ...createKitchenDesign('base', testKnown), frontThickness: 2.0 } as EditorState;
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'Base unit', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const known = knownItems(activeCatalog()), save = (s: EditorScene) => serializeProject(sceneToProject(createProject('saved', 'Saved'), s), known);
-  const opened = projectToScene(deserializeProject(save(scene), known))!;
+  const known = knownItems(testCatalog), save = (s: EditorScene) => serializeProject(sceneToProject(createProject('saved', 'Saved'), s, known), known);
+  const opened = projectToScene(deserializeProject(save(scene), known), known)!;
   assert.equal(opened.wardrobes[0]!.state.frontThickness, 2.0);
-  const again = projectToScene(deserializeProject(save(opened), known))!;
+  const again = projectToScene(deserializeProject(save(opened), known), known)!;
   assert.equal(again.wardrobes[0]!.state.frontThickness, 2.0);
   // Only an edit must land inside the list.
   const said: string[] = [], commands = createSceneCommands(() => again, { report: message => { said.push(message); }, catalog });
@@ -73,21 +74,21 @@ test('list · a saved kitchen unit at 2.0 cm opens with 2.0 and keeps it through
 test('list · the door-style picker offers 2 and 4 mm, and still shows a saved 3 mm, in order', () => {
   const wardrobe = createInitialDesign();
   wardrobe.doors = 'hinged';
-  assert.deepEqual(gapChoices(wardrobe, catalog.limits), [2, 4]);
+  assert.deepEqual(gapChoices(wardrobe, catalog.limits, testKnown), [2, 4]);
   wardrobe.fronts = { ...wardrobe.fronts, reveal: 3 };
-  assert.deepEqual(gapChoices(wardrobe, catalog.limits), [2, 3, 4]);
-  assert.equal(resolveFronts(wardrobe).reveal, 3, 'the saved gap is the chosen one');
+  assert.deepEqual(gapChoices(wardrobe, catalog.limits, testKnown), [2, 3, 4]);
+  assert.equal(resolveFronts(wardrobe, testKnown).reveal, 3, 'the saved gap is the chosen one');
 });
 
 test('list · a spec\'s reveal keeps to 2 or 4 mm; the agent guide lists them', () => {
-  const offer = specOffer(activeCatalog());
+  const offer = specOffer(testCatalog);
   const spec = (reveal: number) => parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 120, doors: 'hinged', fronts: { reveal } }] }, platformKnownItems());
   const three = buildFromSpec(spec(3), 'three', { offer });
   assert.equal(three.ok, false);
   assert.deepEqual(three.ok ? [] : three.problems, [{ path: 'wardrobes[0].fronts.reveal', message: 'Listed Joinery: Front reveal is 2 or 4 mm here.' }]);
   const four = buildFromSpec(spec(4), 'four', { offer });
   assert.ok(four.ok, JSON.stringify(four.ok ? '' : four.problems));
-  assert.equal(projectToScene(four.project)!.wardrobes[0]!.state.fronts?.reveal, 4);
-  const guide = agentGuide({ known: knownItems(activeCatalog()), limits: catalog.limits });
+  assert.equal(projectToScene(four.project, testKnown)!.wardrobes[0]!.state.fronts?.reveal, 4);
+  const guide = agentGuide({ known: knownItems(testCatalog), limits: catalog.limits });
   assert.match(guide, /`fronts\.reveal`: the gap round each leaf, 2, 4 mm\./);
 });

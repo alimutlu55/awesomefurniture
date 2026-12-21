@@ -1,8 +1,7 @@
-import '../helpers/install-platform';
+import { PLATFORM_CATALOG, PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { resolveCabinetBoardDecor } from '../../src/application/commands/board-finish-command';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { param } from '../../src/domain/construction/parameters';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
@@ -15,11 +14,11 @@ import type { TargetZone } from '../../src/domain/materials/decor-types';
  * result with the business's check as with none. The public app's limit is the piece's own range, which only the stock
  * selection refuses.
  */
-const catalog = catalogPort(activeCatalog());
+const catalog = catalogPort(PLATFORM_CATALOG);
 const NONE = { refusal: () => undefined };
 const ZONES = Object.keys(materialZoneFields) as TargetZone[];
 const withDrawers = (design: EditorState) => ({ ...design, doors: 'hinged', n: 2, secs: [[{ k: 'drawer', h: 20 }], [], [], [], [], []] }) as EditorState;
-const designs = FURNITURE.flatMap(module => (module.newDesigns() as EditorState[]).slice(0, 1)).flatMap(design => [design, withDrawers(design)]);
+const designs = FURNITURE.flatMap(module => (module.newDesigns(PLATFORM_KNOWN) as EditorState[]).slice(0, 1)).flatMap(design => [design, withDrawers(design)]);
 
 /** The walk over one part in `of` of the new designs: each part runs in a file of its own, side by side. */
 export function walkMaterialLimits(part: number, of: number) {
@@ -27,8 +26,8 @@ export function walkMaterialLimits(part: number, of: number) {
   for (const design of designs.filter((_, i) => i % of === part)) for (const zone of ZONES) for (const { item } of catalog.offered('materials')) {
     if (!item.allowedZones.includes(zone)) continue;
     const label = `${design.unit ?? design.piecePreset ?? design.product ?? 'wardrobe'} ${zone} ${item.id}`;
-    const checked = resolveCabinetBoardDecor(design, zone, item.id, catalog, catalog.limits);
-    assert.deepEqual(checked, resolveCabinetBoardDecor(design, zone, item.id, catalog, NONE), label);
+    const checked = resolveCabinetBoardDecor(design, zone, item.id, catalog, catalog.limits, PLATFORM_KNOWN);
+    assert.deepEqual(checked, resolveCabinetBoardDecor(design, zone, item.id, catalog, NONE, PLATFORM_KNOWN), label);
     // A zone the piece has no board for (a filler's drawers), or glass on a single board, is never offered for it.
     if (!boardFinishZones(design).includes(zone) || !decorAllowedOnPiece(design, zone, item)) { assert.ok(!checked.ok, label); continue; }
     walked++;
@@ -36,7 +35,7 @@ export function walkMaterialLimits(part: number, of: number) {
     taken++;
     // A glass front over drawers is thinner than the runner holds: taken today, and still taken (B69's piece check
     // would refuse it, so only the business's own refusal counts).
-    if (zone === 'fronts' && catalog.limits.refusal('frontThickness', checked.state, param(checked.state, 'frontThickness'))) beyondPiece++;
+    if (zone === 'fronts' && catalog.limits.refusal('frontThickness', checked.state, param(checked.state, 'frontThickness', PLATFORM_KNOWN), PLATFORM_KNOWN)) beyondPiece++;
   }
   assert.ok(walked > 500 / of, String(walked));
   assert.ok(taken > 0.9 * walked, `${taken} of ${walked}`);

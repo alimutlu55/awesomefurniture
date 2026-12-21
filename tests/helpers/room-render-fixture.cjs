@@ -1,3 +1,4 @@
+const { PLATFORM_KNOWN } = require('./platform-catalog.cjs');
 const THREE = require('three');
 const { createEditorState } = require('../../src/application/projects/editor-state.ts');
 const { createEditorModel } = require('../../src/application/projects/editor-model.ts');
@@ -93,13 +94,13 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
         screenPoint: p => ({ x: p.x + p.z * .4, y: -p.y + p.z * .3 }) };
     const disposers = [], lifetime = { cleanup: fn => disposers.push(fn) };
     let renderer;
-    const editor = createStudioEditor({ model, sceneCommands: commands, picking, selectionState,
+    const editor = createStudioEditor({ known: PLATFORM_KNOWN, model, sceneCommands: commands, picking, selectionState,
         history: { checkpoint }, callbacks: { selectionChanged() {}, openFields() {}, histUI() {}, report: m => messages.push(m),
             redraw: () => renderer.redrawStudio(), rebuild: () => renderer.build(), refresh: () => renderer.build() } });
     const inspector = { inside: () => false, updateItemBar() {}, crumbUI() {}, measurementUI() {} };
     const shapeInspector = createShapeInspector({ dom, model, sceneCommands: commands, picking, selectionState, offer: furnitureOffer(platformPort),
         callbacks: { rebuild: () => renderer.build(), refresh: () => renderer.build(), histUI() {} } });
-    renderer = createCabinetRenderer({ dom, model, resources, renderState, interactionState, selectionState, cameraState,
+    renderer = createCabinetRenderer({ known: PLATFORM_KNOWN, dom, model, resources, renderState, interactionState, selectionState, cameraState,
         inspector, shapeInspector, picking, studioEditor: editor, settings: { budget: 900 }, lifetime, shellState: {}, commands: {} });
     renderer.build();
     t.after(() => { disposers.forEach(fn => fn()); });

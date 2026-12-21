@@ -5,6 +5,7 @@ import { setWallSize } from './studio-edit';
 import { STUDIO_LIMITS as L, nextId, roomHeight, wall, wallFace, wallLine } from './studio';
 import type { Studio, StudioCeiling, StudioOpening } from './studio';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * What a room part's own tools do beyond sizing it: which built-in a ceiling shape is (it is saved as a profile, never
  * as a kind), a copy of a door, window or built-in beside its original, a sloped ceiling moved to another wall, and
@@ -88,9 +89,9 @@ export function rectangleRoom(studio: Studio): { length: number; width: number; 
 }
 
 /** Every wall at one height: the room's ceiling height. A shaped wall keeps its shape in proportion. */
-export function setRoomHeight(studio: Studio, height: number): Studio | null {
+export function setRoomHeight(studio: Studio, height: number, known: KnownItems): Studio | null {
   if (!Number.isFinite(height)) return null;
-  return studio.walls.reduce<Studio | null>((room, w) => room && setWallSize(room, w.id, { height: round(height) }), studio);
+  return studio.walls.reduce<Studio | null>((room, w) => room && setWallSize(room, w.id, { height: round(height) }, known), studio);
 }
 
 /** The bar a chosen part of the room has (contextual-actions.js): the room with nothing chosen, a door among the

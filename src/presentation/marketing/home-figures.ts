@@ -24,11 +24,11 @@ export const FIGURE_SPEC: DesignSpec = {
 const placed = new WeakMap<SpecOffer, PlacedPiece | null>();
 /** The figure's wardrobe as the drawings place it, under `offer` (the site's: B23); built once per offer. */
 function figurePiece(offer: SpecOffer): PlacedPiece | null {
-  const known = placed.get(offer);
-  if (known !== undefined) return known;
+  const kept = placed.get(offer);
+  if (kept !== undefined) return kept;
   const built = buildFromSpec(FIGURE_SPEC, 'marketing-figure', { offer });
-  const scene = built.ok ? projectToScene(built.project) : undefined;
-  const piece = scene ? placePieces(drawingInputOf(scene))[0] ?? null : null;
+  const scene = built.ok ? projectToScene(built.project, offer.known) : undefined;
+  const piece = scene ? placePieces(drawingInputOf(scene), offer.port.items)[0] ?? null : null;
   placed.set(offer, piece);
   return piece;
 }
@@ -78,8 +78,8 @@ function marker(at: P, to: P, code: string): string {
 export function elevationSvg(label: string, offer: SpecOffer): string {
   const piece = figurePiece(offer);
   if (!piece) return '';
-  const items = pieceFront(piece, 0).filter((item): item is Line => item.kind === 'line');
-  const W = mmOf(piece.design.w), H = mmOf(piece.design.h), plinth = mmOf(plinthOf(piece.design)), board = mmOf(wardrobePanelThickness(piece.design));
+  const items = pieceFront(piece, 0, offer.port.items).filter((item): item is Line => item.kind === 'line');
+  const W = mmOf(piece.design.w), H = mmOf(piece.design.h), plinth = mmOf(plinthOf(piece.design)), board = mmOf(wardrobePanelThickness(piece.design, offer.port.items));
   const boxes = items.filter(item => item.stroke === 'thin' && item.closed && item.points.length === 4);
   const bays = [...new Map(boxes.map(b => [b.points[0]!.x, b.points[1]!.x - b.points[0]!.x])).entries()]
     .filter(([, w]) => w > 100).sort((a, b) => a[0] - b[0]);

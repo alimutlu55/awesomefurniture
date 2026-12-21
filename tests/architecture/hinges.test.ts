@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
@@ -32,17 +32,17 @@ test('hinges · keys, names and sizes are unique and every field is sensible', (
     assert.ok(h.plate.pitch === 32 && h.plate.line === 37, `${h.key}: plate on the System 32 line (D5)`);
     if (h.cup) assert.ok(h.cup.d === 35 && h.cup.fromEdge === 22.5 && h.cup.depth > 0 && h.cup.depth < 18, `${h.key}: 35 mm cup 22.5 mm from the edge (D5)`);
     else assert.equal(h.key, 'glass', `${h.key}: only the glass clamp has no cup`);
-    assert.equal(hinge(h.key), h);
+    assert.equal(hinge(h.key, PLATFORM_KNOWN), h);
   }
   // B87: an unknown id throws, never the first hinge instead.
-  assert.throws(() => hinge(undefined), { message: 'Unknown hinge: undefined' });
-  assert.throws(() => hinge('b:joinery:blum-110'), { message: 'Unknown hinge: b:joinery:blum-110' });
-  assert.equal(hinge(DEFAULT_HINGE).key, DEFAULT_HINGE);
+  assert.throws(() => hinge(undefined, PLATFORM_KNOWN), { message: 'Unknown hinge: undefined' });
+  assert.throws(() => hinge('b:joinery:blum-110', PLATFORM_KNOWN), { message: 'Unknown hinge: b:joinery:blum-110' });
+  assert.equal(hinge(DEFAULT_HINGE, PLATFORM_KNOWN).key, DEFAULT_HINGE);
   assert.match(HINGE_SOURCE, /common practice; check the maker's template/);
 });
 
 test('hinges · the default is today\'s 110° hinge', () => {
-  const h = hinge(DEFAULT_HINGE);
+  const h = hinge(DEFAULT_HINGE, PLATFORM_KNOWN);
   assert.deepEqual([h.name, h.size, h.angle, h.cup?.d, h.cup?.depth], ['Concealed hinge, 110°', '110°', 110, 35, 13]);
 });
 
@@ -62,10 +62,10 @@ function wardrobe(kind?: string): EditorState {
 
 test('hinges · for every kind, the hardware list and Make agree on how many and which', () => {
   for (const kind of HINGE_KINDS) {
-    const s = wardrobe(kind), input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] }, h = hinge(kind);
-    const listed = hardwareList(placePieces(input)).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!));
+    const s = wardrobe(kind), input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] }, h = hinge(kind, PLATFORM_KNOWN);
+    const listed = hardwareList(placePieces(input, PLATFORM_KNOWN), PLATFORM_KNOWN).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!));
     assert.deepEqual(listed.map(r => r[0]), [h.name], `${kind}: the hardware list names it`);
-    const made = makePiece(input, 1)!;
+    const made = makePiece(input, 1, PLATFORM_KNOWN)!;
     const bought = made.buy.filter(b => b.kind === 'hinge');
     assert.deepEqual(bought.map(b => [b.size, b.qty]), [[h.size, Number(listed[0]![2])]], `${kind}: Make buys as many, of the same kind`);
     const cups = made.holes.filter(x => x.kind === 'cup');
@@ -90,15 +90,15 @@ test('hinges · a door takes as many as its height asks for and as many as carry
   const cases: [string, EditorState][] = [['chipboard', wardrobe()], ['a mirror leaf', Object.assign(wardrobe(), { fronts: { leaves: { '0.0.0': { decor: MIRROR } } } })],
     ['26 mm fronts', Object.assign(wardrobe(), { frontThickness: 2.6 })], ['low and wide', Object.assign(wardrobe(), { h: 90, frontThickness: 2.6 })]];
   for (const [name, s] of cases) {
-    const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] }, made = makePiece(input, 1)!;
+    const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] }, made = makePiece(input, 1, PLATFORM_KNOWN)!;
     const doors = made.boards.map((b, i) => ({ b, i })).filter(({ b }) => b.stock === 'door').sort((a, b) => a.b.x0 - b.b.x0);
-    const leaves = cabinetDoorLeaves(s, createWardrobeGeometry(() => s).widths()).sort((a, b) => a.x0 - b.x0);
+    const leaves = cabinetDoorLeaves(s, createWardrobeGeometry(() => s, PLATFORM_KNOWN).widths(), PLATFORM_KNOWN).sort((a, b) => a.x0 - b.x0);
     assert.equal(doors.length, leaves.length, name);
-    const loads = buildModel(input).pieces[0]!.loads.filter(l => l.kind === 'hinge-load');
+    const loads = buildModel(input, PLATFORM_KNOWN).pieces[0]!.loads.filter(l => l.kind === 'hinge-load');
     assert.equal(loads.length, doors.length, `${name}: every door is weighed`);
     leaves.forEach((leaf, k) => {
-      const { b, i } = doors[k]!, kind = resolveHinge(leaf, s, leafClamped(s, leaf)), length = b.y1 - b.y0;
-      const count = leafHingeCount(s, leaf, kind, length), kg = leafKg(s, leaf, length);
+      const { b, i } = doors[k]!, kind = resolveHinge(leaf, s, leafClamped(s, leaf, PLATFORM_KNOWN), PLATFORM_KNOWN), length = b.y1 - b.y0;
+      const count = leafHingeCount(s, leaf, kind, length, PLATFORM_KNOWN), kg = leafKg(s, leaf, length, PLATFORM_KNOWN);
       assert.ok(Number.isFinite(kg) && kg > 0, `${name}: leaf ${k} weighs ${kg} kg`);
       assert.equal(count, hingesCarrying(Math.round(length * 10), kg, kind.loadKg), `${name}: leaf ${k}`);
       assert.equal(made.holes.filter(h => h.board === i && h.kind === 'cup').length, count, `${name}: leaf ${k} takes ${count} cups`);
@@ -115,7 +115,7 @@ test('hinges · a glass door takes the clamp hinge unless one is set; an unknown
   glass.doors = 'glass';
   glass.materials = { ...glass.materials!, frontDecorId: 'agc-glass-planibel-grey-float' };
   const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: glass }] };
-  assert.ok(hardwareList(placePieces(input)).flatMap(t => t.rows).some(r => r[0] === hinge('glass').name));
+  assert.ok(hardwareList(placePieces(input, PLATFORM_KNOWN), PLATFORM_KNOWN).flatMap(t => t.rows).some(r => r[0] === hinge('glass', PLATFORM_KNOWN).name));
   assert.match(frontsProblems({ leaves: { '0.0': { hingeKind: 'piano' as never } } }, undefined, platformKnownItems()).join(), /unknown hinge "piano": use standard, wide/);
 });
 

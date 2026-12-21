@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -9,10 +9,10 @@ import { createMake3d } from '../../src/presentation/make/make-3d';
 
 function fixture() {
   const piece = makePiece({ pieces: [{ id: 1, name: 'Screenshot cabinet', x: 0, y: 0, z: 0, angle: 0,
-    design: createKitchenDesign('base', 'drawers') }] }, 1)!;
+    design: createKitchenDesign('base', PLATFORM_KNOWN, 'drawers') }] }, 1, PLATFORM_KNOWN)!;
   const player = createMakePlayer(); player.load(piece);
   const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());
-  const renderer = createMake3d({ contact } as unknown as Parameters<typeof createMake3d>[0], new THREE.Scene());
+  const renderer = createMake3d({ contact } as unknown as Parameters<typeof createMake3d>[0], new THREE.Scene(), PLATFORM_KNOWN);
   renderer.show(piece, { x: 0, y: 0, z: 0, angle: 0 });
   const camera = new THREE.PerspectiveCamera(); camera.position.set(-130, 120, 160); camera.updateMatrixWorld();
   const faded = () => {

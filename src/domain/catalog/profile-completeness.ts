@@ -34,18 +34,18 @@ const recordOf = (value: unknown): Record_ | undefined => isProfileRecord(value)
 const stringsOf = (value: unknown): readonly unknown[] => Array.isArray(value) ? value : [];
 
 /** Whether `parameter` applies to some new piece of `module`, with any of its methods. */
-export function appliesToKind(parameter: Parameter, module: FurnitureModule, methods: MethodRegistry): boolean {
-  return firstNewDesignFor(parameter, module, methods) !== undefined;
+export function appliesToKind(parameter: Parameter, module: FurnitureModule, methods: MethodRegistry, known: KnownItems): boolean {
+  return firstNewDesignFor(parameter, module, methods, known) !== undefined;
 }
 
-export function parameterGaps(choices: unknown, registries: Registries): FieldProblem[] {
-  const all = recordOf(choices) ?? {};
+export function parameterGaps(choices: unknown, registries: Registries, business = 'platform'): FieldProblem[] {
+  const all = recordOf(choices) ?? {}, known = registryItems(business, registries.collections);
   return businessParameters(registries.parameters).flatMap(parameter => {
     const choice = recordOf(all[parameter.key]);
     if (!choice) return Object.hasOwn(all, parameter.key) ? [] : [{ path: parameter.key, message: NOT_STATED }];
     const limit = Object.hasOwn(choice, 'values') ? [] : (['min', 'max'] as const).filter(end => choice[end] === undefined);
     const defaults = recordOf(choice['defaults']) ?? {};
-    const kinds = registries.kinds.filter(module => !Object.hasOwn(defaults, module.key) && appliesToKind(parameter, module, registries.methods));
+    const kinds = registries.kinds.filter(module => !Object.hasOwn(defaults, module.key) && appliesToKind(parameter, module, registries.methods, known));
     return [
       ...limit.map(end => ({ path: `${parameter.key}.${end}`, message: NOT_STATED })),
       ...kinds.map(module => ({ path: `${parameter.key}.defaults.${module.key}`, message: NOT_STATED })),
@@ -77,7 +77,7 @@ export function collectionGaps(collection: AnyCollection, value: unknown, kinds:
       || platform.some(entry => allowed.has(entry.id) && !retired.has(entry.id) && (slot.accepts?.(entry.item) ?? true));
     for (const module of needed ? kinds : []) {
       if (!slot.kinds(module.key) || Object.hasOwn(perKind, module.key)) continue;
-      if (slot.platformDefault(newDesignOf(module), known) === undefined) continue;
+      if (slot.platformDefault(newDesignOf(module, known), known) === undefined) continue;
       problems.push({ path: `defaults.${slot.key}.${module.key}`, message: NOT_STATED });
     }
   }

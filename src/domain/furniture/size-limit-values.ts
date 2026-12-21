@@ -1,6 +1,7 @@
 import { validSizeLimitsMm, type Construction } from '../make/make-construction';
 import { SIZE_AXES, sizeKindOf, type SizeAxis, type SizeKindDesign, type SizeSide } from './size-kinds';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * A piece's saved size limits (B15): the narrowest and widest width, height and depth a workshop allows for its size
  * kind, saved as one `sizeLimitsMm` record on its `Construction` and read here. `narrowSizes` is the one reader: the
@@ -14,8 +15,8 @@ export interface SizeLimitDesign extends SizeKindDesign {
 }
 
 /** The piece's saved limit in mm, if its record is for its own kind and the value lies inside the kind's platform. */
-export function savedSizeLimitMm(design: SizeLimitDesign, axis: SizeAxis, side: SizeSide): number | undefined {
-  const kind = sizeKindOf(design);
+export function savedSizeLimitMm(design: SizeLimitDesign, axis: SizeAxis, side: SizeSide, known: KnownItems): number | undefined {
+  const kind = sizeKindOf(design, known);
   const record = kind && validSizeLimitsMm(design.construction?.sizeLimitsMm);
   if (!kind || !record || record.kind !== kind.key) return undefined;
   const mm = record[axis]?.[side];
@@ -25,10 +26,10 @@ export function savedSizeLimitMm(design: SizeLimitDesign, axis: SizeAxis, side: 
 
 /** `range` narrowed by the piece's saved limits, axis by axis (cm). Never wider than `range`; an axis whose narrowed min
  * would pass its max keeps `range`'s own. */
-export function narrowSizes<R extends { readonly [A in SizeAxis]: readonly [number, number] }>(design: SizeLimitDesign, range: R): R {
+export function narrowSizes<R extends { readonly [A in SizeAxis]: readonly [number, number] }>(design: SizeLimitDesign, range: R, known: KnownItems): R {
   const axes = SIZE_AXES.map(axis => {
     const [lo, hi] = range[axis];
-    const min = savedSizeLimitMm(design, axis, 'min'), max = savedSizeLimitMm(design, axis, 'max');
+    const min = savedSizeLimitMm(design, axis, 'min', known), max = savedSizeLimitMm(design, axis, 'max', known);
     if (min === undefined && max === undefined) return [axis, range[axis]] as const;
     const low = Math.max(lo, min === undefined ? lo : min / 10), high = Math.min(hi, max === undefined ? hi : max / 10);
     return [axis, low <= high ? [low, high] as const : range[axis]] as const;

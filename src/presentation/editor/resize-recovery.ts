@@ -12,19 +12,20 @@ import type { SurfaceShapeEditorPorts } from './surface-shape-editor.ports';
 import { fitSummary } from '../experience/reveal';
 import { lengthWithUnit } from './length-unit-state';
 import { planInBackground } from './planner-worker-client';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 interface RecoveryPorts extends Pick<WardrobeSizeBackendPorts,'model'|'history'>, Pick<SurfaceShapeEditorPorts,'listen'|'callbacks'> {
   offer: SpecOffer;
   allowed(state: EditorState): boolean;
 }
 
-function capacity(scene: EditorScene) {
+function capacity(scene: EditorScene, known: KnownItems) {
   const index = scene.wardrobes.findIndex(w => w.id === scene.activeWardrobe);
-  return fitSummary({ wardrobes: [describeScene(scene).wardrobes[index]!] });
+  return fitSummary({ wardrobes: [describeScene(scene, known).wardrobes[index]!] });
 }
 
-function diagram(state: EditorState) {
-  const geometry = createWardrobeGeometry(() => state);
+function diagram(state: EditorState, known: KnownItems) {
+  const geometry = createWardrobeGeometry(() => state, known);
   const height = geometry.ih();
   return geometry.widths().map((width,i) => {
     const zones = geometry.computeLayout(i).map((box,j) => {
@@ -73,7 +74,7 @@ export function resizeRecovery(root: HTMLElement, { model, history, callbacks, l
     action.disabled = true;
     action.textContent = 'Planning…';
     const candidate = await previewRefit(model.scene, requested, offer,
-      async cfg => (await planInBackground(cfg)) ?? generateDesignedLayouts(cfg)).catch(() => null);
+      async cfg => (await planInBackground(cfg, offer.port.source)) ?? generateDesignedLayouts(cfg, offer.port.items)).catch(() => null);
     check();
     if (!source || token !== version) return;
     action.disabled = false;
@@ -83,7 +84,7 @@ export function resizeRecovery(root: HTMLElement, { model, history, callbacks, l
       return;
     }
     proposal = candidate;
-    const before = capacity(model.scene), after = capacity(candidate);
+    const before = capacity(model.scene, offer.port.items), after = capacity(candidate, offer.port.items);
     const piece = candidate.wardrobes.find(c => c.id === candidate.activeWardrobe)!;
     const line = (value: string) => {
       const row = root.ownerDocument.createElement('span');
@@ -93,7 +94,7 @@ export function resizeRecovery(root: HTMLElement, { model, history, callbacks, l
     text.replaceChildren(line(lengthWithUnit(model.activeCabinet().state.w) + ' → ' + lengthWithUnit(requested)),
       line(`${after.placed} of ${after.asked} items fit`), line('Previously ' + before.placed),
       ...after.short.map(r => line(`${r.possession.label} −${r.asked - r.holds}`)));
-    plan.innerHTML = diagram(piece.state);
+    plan.innerHTML = diagram(piece.state, offer.port.items);
     action.textContent = 'Apply new layout';
     panel.scrollIntoView({block:'center'});
   });

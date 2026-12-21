@@ -1,7 +1,6 @@
 // Business profiles written before C4 merged the cutlery and pan drawers into the drawer and the open shelf into the
 // shelf: each profile as it was on develop reads, through the profile migration (catalog/profile-merges.ts), as the
 // profile file is now, and resolves to the same catalog. A clash is a problem, never a silent choice.
-import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

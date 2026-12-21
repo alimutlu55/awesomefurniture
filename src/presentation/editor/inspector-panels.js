@@ -6,8 +6,8 @@ import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { measureNumber, esc, unitSuffix } from './editor-format.js';
 /** Add sheets that add to the scene (the room's parts, fixtures, new furniture) rather than into the selected space. */
 const SCENE_ADD = ['ceilings', 'fixtures', 'furnishings', 'room', 'studio', 'wall', 'wardrobe', 'kitchen', 'furniture'];
-/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'dom' | 'geometry' | 'model' | 'resources' | 'cameraState' | 'camera' | 'selectionState'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop' | 'renderAddChoices' | 'itemUI' | 'dividerUI'> & { openDoors: (still: () => boolean) => void } }} ports */
-export function createInspectorPanels({ dom, geometry, model, resources, cameraState, camera, selectionState, callbacks }) {
+/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'known' | 'dom' | 'geometry' | 'model' | 'resources' | 'cameraState' | 'camera' | 'selectionState'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'hidePop' | 'renderAddChoices' | 'itemUI' | 'dividerUI'> & { openDoors: (still: () => boolean) => void } }} ports */
+export function createInspectorPanels({ known, dom, geometry, model, resources, cameraState, camera, selectionState, callbacks }) {
     const { $ } = dom;
     function sideFor() {
         const ws = geometry.widths(), i = model.activeCabinet().state.sel;
@@ -18,7 +18,7 @@ export function createInspectorPanels({ dom, geometry, model, resources, cameraS
             y = (g.y0 + g.y1) / 2;
         }
         else {
-            const stock = wardrobePanelThickness(model.activeCabinet().state);
+            const stock = wardrobePanelThickness(model.activeCabinet().state, known);
             x = stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0) + ws[i] / 2;
             y = model.activeCabinet().state.h / 2;
         }

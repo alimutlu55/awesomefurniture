@@ -6,6 +6,7 @@ import { bandingFromCode, cutSizeFromBanding, edgeMapTag, pieceBanding, resolveB
 import { edgePreMillOf } from '../make/stock-sheet';
 import type { FactoryPart, ProductTreeOptions, WorktopCutout } from './product-tree';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * Kitchen run slab compilation (worktops split to max stock length with sink/hob CNC cutouts,
  * backsplashes, continuous plinths) and adjacent inter-cabinet connecting joints.
@@ -59,7 +60,7 @@ function seamsClearOf(totalMm: number, maxMm: number, keepClear: readonly (reado
 }
 
 /** Compile shared kitchen run parts (worktops, backsplashes, plinths) into buildable slabs with cutouts and seams. */
-export function buildRunTree(model: BuildModel, options: ProductTreeOptions): FactoryRun[] {
+export function buildRunTree(model: BuildModel, options: ProductTreeOptions, known: KnownItems): FactoryRun[] {
   const maxSlabMm = options.maxWorktopSlabMm ?? 4100;
   return model.runs.map((run, idx) => {
     const code = `R${idx + 1}`;
@@ -69,7 +70,7 @@ export function buildRunTree(model: BuildModel, options: ProductTreeOptions): Fa
     const decorId = run.decorId ?? '';
     const banding = resolveBanding(
       { edges: edgeCode, banding: bandingFromCode(edgeCode), decorId, stock: run.kind === 'plinth' ? 'plinth' : 'carcass' },
-      decorId,
+      known, decorId,
       run.decorId ? pieceBanding(edgePreMillOf(run.design), options) : undefined,
     );
     const { u, v } = unitAxes(run.span.angle);

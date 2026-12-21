@@ -7,6 +7,7 @@ import type { DrawerPose } from './drawer-film';
 import { leafBoards, slidingTravelLimits } from './make-sliding';
 import type { Vec3 } from './make-measures';
 
+import type { KnownItems } from '../catalog/known-items';
 const STAGE_TIME = {
   'sliding-tracks': 7, 'sliding-leaves': 5, 'sliding-hang': 6, 'sliding-adjust': 3, 'sliding-test': 6,
 } as const;
@@ -28,10 +29,10 @@ export interface SlidingAssembly {
   readonly depth: number;
 }
 
-export function slidingAssembly(design: EditorDesign, boards: readonly Board[]): SlidingAssembly | undefined {
+export function slidingAssembly(design: EditorDesign, boards: readonly Board[], known: KnownItems): SlidingAssembly | undefined {
   if (!slides(design)) return;
-  const setup = slidingSetup(design), leaves = slidingLeaves(design), span = slidingSpan(design);
-  return { setup, cuts: trackGrooves(design), opening: slidingHeights(design, setup), width: design.w, depth: design.d,
+  const setup = slidingSetup(design, known), leaves = slidingLeaves(design, known), span = slidingSpan(design, known);
+  return { setup, cuts: trackGrooves(design, known), opening: slidingHeights(design, known, setup), width: design.w, depth: design.d,
     leaves: leaves.map((leaf, i) => ({ ...leaf, boards: leafBoards(boards, leaf), limits: slidingTravelLimits(leaves, i, span.x0, span.x1) })),
   };
 }

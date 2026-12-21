@@ -7,43 +7,40 @@ import { withPageEntry } from '../../src/infrastructure/business/business-page';
 import { marketingSitePageEntry } from '../../scripts/business-directory';
 
 /**
- * B86: the page is the only source in the browser. The editor's and the marketing client's install step,
- * `installCatalog(readBusinessCatalogSource(document))`, fails closed on a page without an entry: it throws "This page has
- * no studio entry." (the editor's start-up error page shows the message) and installs nothing. A runtime installs one
- * catalog for good, so each case runs in its own process.
+ * B86: the page is the only source in the browser. The editor's and the marketing client's first step,
+ * `readPageCatalog(document)`, fails closed on a page without an entry: it throws "This page has no studio entry." (the
+ * editor's start-up error page shows the message) and the page has no catalog. Each case runs in its own process.
  */
-function installStep(page: string): { error: string | null; installed: boolean; agrees: boolean; studio: string | null } {
+function readStep(page: string): { error: string | null; resolved: boolean; agrees: boolean; studio: string | null } {
   const code = `
     import { readFileSync } from 'node:fs';
-    import { installCatalog, installedCatalogSource } from './src/domain/catalog/active-catalog.ts';
-    import { readBusinessCatalogSource } from './src/app/business-entry.ts';
+    import { readPageCatalog } from './src/app/page-catalog.ts';
     import { appAgrees } from './src/app/audience.ts';
     const html = ${page};
     const match = html.match(/<script type="application\\/json" id="fd-business">([\\s\\S]*?)<\\/script>/);
     const doc = { getElementById: id => id === 'fd-business' && match ? { textContent: match[1] } : null };
-    let error = null;
-    try { installCatalog(readBusinessCatalogSource(doc)); } catch (e) { error = e.message; }
-    const source = installedCatalogSource();
-    process.stdout.write(JSON.stringify({ error, installed: source !== undefined, agrees: appAgrees('analytics'), studio: source?.profile.studio?.name ?? null }));
+    let error = null, page = null;
+    try { page = readPageCatalog(doc); } catch (e) { error = e.message; }
+    process.stdout.write(JSON.stringify({ error, resolved: page !== null, agrees: appAgrees(page, 'analytics'), studio: page?.source.profile.studio?.name ?? null }));
   `;
   const run = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', code], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   return JSON.parse(run.stdout);
 }
 
-test('a page without an entry fails closed: "This page has no studio entry." and nothing installed', () => {
-  assert.deepEqual(installStep(`readFileSync('editor.html', 'utf8')`), {
-    error: 'This page has no studio entry.', installed: false, agrees: false, studio: null,
+test('a page without an entry fails closed: "This page has no studio entry." and no catalog', () => {
+  assert.deepEqual(readStep(`readFileSync('editor.html', 'utf8')`), {
+    error: 'This page has no studio entry.', resolved: false, agrees: false, studio: null,
   });
 });
 
-test('the page the build writes installs furnidraw\'s entry from the page alone', () => {
+test('the page the build writes resolves furnidraw\'s entry from the page alone', () => {
   const page = `(await import('./src/infrastructure/business/business-page.ts')).withPageEntry(readFileSync('editor.html', 'utf8'),
     await (await import('./scripts/business-directory.ts')).marketingSitePageEntry(['businesses']))`;
-  assert.deepEqual(installStep(page), { error: null, installed: true, agrees: true, studio: 'FurniDraw' });
+  assert.deepEqual(readStep(page), { error: null, resolved: true, agrees: true, studio: 'FurniDraw' });
 });
 
-test('readPageEntryAgreement reads the page agreement without installing the full catalog and fails closed when absent', async () => {
+test('readPageEntryAgreement reads the page agreement without resolving the full catalog and fails closed when absent', async () => {
   const docFrom = (html: string) => {
     const match = html.match(/<script type="application\/json" id="fd-business">([\s\S]*?)<\/script>/);
     return { getElementById: (id: string) => id === 'fd-business' && match ? { textContent: match[1]! } : null };

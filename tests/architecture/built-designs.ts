@@ -1,4 +1,3 @@
-import '../helpers/install-platform';
 import { builtOnce } from '../helpers/built-once';
 import { constructionCases } from './construction-cases';
 import { goldenWardrobes, welcomeSpaces } from './rule-fixtures';

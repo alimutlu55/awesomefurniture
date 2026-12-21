@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createEditorModel}=require('../src/application/projects/editor-model.ts');
@@ -18,7 +18,7 @@ function fixture(){
  const checkpoints=[],messages=[];
  const history={checkpoint:s=>checkpoints.push(s)};
  const commands=createSceneCommands(()=>model.scene,{ catalog: platformPort, checkpoint:()=>history.checkpoint(model.snapshot()),report:m=>messages.push(m)});
- const backend=createWardrobeSizeBackend({model,sceneCommands:commands,history,rebuild(){},report:m=>messages.push(m)});
+ const backend=createWardrobeSizeBackend({known:PLATFORM_KNOWN,model,sceneCommands:commands,history,rebuild(){},report:m=>messages.push(m)});
  const callbacks={redraw(){},rebuild(){},refresh(){}};
  const session=createShapeSession({model,sceneCommands:commands,history,callbacks,backend});
  const ref={kind:'wall',id:'wardrobe:1'};

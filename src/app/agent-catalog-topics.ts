@@ -1,6 +1,6 @@
 import type { Catalog } from '../domain/catalog/resolve-catalog';
 import { catalogPort } from '../domain/catalog/catalog-port';
-import type { KnownItems } from '../domain/catalog/known-items';
+import { knownItems, type KnownItems } from '../domain/catalog/known-items';
 import type { CollectionEntry } from '../domain/catalog/collection-registry';
 import { HARDWARE_COLLECTIONS } from '../domain/hardware/hardware-collections';
 import { createEditorState } from '../application/projects/editor-state';
@@ -45,9 +45,9 @@ const plain = (key: string) => (known: KnownItems) => offered(known, key).map(ba
 
 /** A piece's sizes as the editor allows them: what it starts at and the least and most of each, in cm. */
 function pieceSizes(catalog: Catalog, preset: string) {
-  const design = createEditorState(catalogPort(catalog), preset), range = furnitureModule(design).sizes(design);
+  const design = createEditorState(catalogPort(catalog), preset), known = knownItems(catalog), range = furnitureModule(design).sizes(design, known);
   const axis = (a: 'w' | 'h' | 'd') => ({ usual: design[a], least: range[a][0], most: range[a][1] });
-  return { width: axis('w'), height: axis('h'), depth: axis('d'), stands: furnitureModule(design).stands(design) };
+  return { width: axis('w'), height: axis('h'), depth: axis('d'), stands: furnitureModule(design).stands(design, known) };
 }
 
 const doorStyle = (known: KnownItems) => (entry: CollectionEntry<FrontStyleDef>) => {

@@ -4,8 +4,11 @@ import { hob, sinkWithTap } from './furniture-parts';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { boardBox, boardSeed, boardUVs } from './board-geometry';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 interface Ports {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
   /** The cabinet's group: the fixture is drawn in it, cabinet-centred, its underside at y = 0. */
   group: THREE.Group;
   interactive?: boolean;
@@ -26,8 +29,8 @@ interface Ports {
 /** A standalone board piece (filler, end panel, wall shelf) or worktop appliance (sink, hob): drawn from its single
  * domain board spec (using boardBox + boardUVs for eased edges and true-scale grain) or appliance model, with a hit
  * box so it is picked, moved and sized like any cabinet. Returns true when it drew one. */
-export function drawKitchenFixture({ group, design, hitMaterial, panel, front, M, owned, hits, measure, interactive = true }: Ports): boolean {
-  const kind = kitchenUnit(design.unit).fixture, slab = singleBoardSpec(design);
+export function drawKitchenFixture({ group, design, hitMaterial, panel, front, M, owned, hits, measure, interactive = true, known }: Ports): boolean {
+  const kind = kitchenUnit(design.unit).fixture, slab = singleBoardSpec(design, known);
   if (!kind && !slab) return false;
   const { w, d } = design;
   if (slab) {

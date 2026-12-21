@@ -9,6 +9,7 @@ import { resolveAssetRef } from './resolve-asset';
 import { offerLists } from './offer-lists';
 import { collectionGaps } from './profile-completeness';
 
+import type { KnownItems } from './known-items';
 /**
  * The operations a business has on one collection: **allow** some of the platform's items, **add own** items,
  * choose a **default** per slot and furniture kind, **retire** items and, where the collection is renamable,
@@ -160,7 +161,7 @@ export function requestedOwnIds(collection: Collection<unknown>, values: unknown
 export function checkOwnItem<T>(
   collection: Collection<T>,
   values: unknown,
-  options: CheckOwnItemOptions,
+  options: CheckOwnItemOptions, known: KnownItems,
 ): OwnItemCheckResult<T> {
   const definition = collection.ownItem;
   const at = options.path;
@@ -186,7 +187,7 @@ export function checkOwnItem<T>(
     if (earlier !== undefined) found.push({ path: `${partAt}.id`, message: `is already used by ${earlier}` });
     else seen.set(part.id, partAt);
     if (found.length > 0) { problems.push(...found); continue; }
-    const built = buildPart(collection, definition, part.values, ownItemId(options.business, part.id as string), partAt, options.assets, options.item);
+    const built = buildPart(collection, definition, part.values, ownItemId(options.business, part.id as string), partAt, options.assets, options.item, known);
     if (built.ok === false) problems.push(...built.problems);
     else items.push({ id: built.id, item: built.item, values: part.values, path: partAt });
   }
@@ -207,7 +208,7 @@ type BuiltPart<T> = { readonly ok: true; readonly id: string; readonly item: T }
 
 function buildPart<T>(
   collection: Collection<T>, definition: OwnItemDefinition<T>, record: Readonly<Record<string, unknown>>,
-  full: string, at: string, assets: CheckOwnItemOptions['assets'], item: ItemLookup | undefined,
+  full: string, at: string, assets: CheckOwnItemOptions['assets'], item: ItemLookup | undefined, known: KnownItems,
 ): BuiltPart<T> {
   const missingAssets: FieldProblem[] = [];
   const context: OwnItemBuildContext = {
@@ -234,7 +235,7 @@ function buildPart<T>(
     if (collection.idOf(item) !== full) {
       return { ok: false, problems: [{ path: at, message: 'the item was not built with the id it was given' }] };
     }
-    const found = definition.check?.(item) ?? [];
+    const found = definition.check?.(item, known) ?? [];
     if (found.length > 0) return { ok: false, problems: prefixed(at, found) };
     return { ok: true, id: full, item };
   } catch (error) {
@@ -242,7 +243,7 @@ function buildPart<T>(
   }
 }
 
-export function resolveCollection<T>(collection: Collection<T>, choice: CollectionChoice, options: ResolveOptions): ResolveResult<T> {
+export function resolveCollection<T>(collection: Collection<T>, choice: CollectionChoice, options: ResolveOptions, known: KnownItems): ResolveResult<T> {
   const problems: FieldProblem[] = [];
   const add = (path: string, message: string) => { problems.push({ path, message }); };
   const lookup = options.lookup ?? (() => false);
@@ -259,7 +260,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
     const seen = new Map<string, string>();
     ownRequested.forEach((values, index) => {
       const at = `own[${index}]`;
-      const checked = checkOwnItem(collection, values, { business: options.business, lookup, path: at, assets: options.assets, item: options.item });
+      const checked = checkOwnItem(collection, values, { business: options.business, lookup, path: at, assets: options.assets, item: options.item }, known);
       // An entry that fails still claims the ids it asks for, so a later entry repeating one is told.
       const ids = checked.ok ? checked.items.map(item => ({ id: item.id, at: item.path }))
         : requestedOwnIds(collection, values)
@@ -299,12 +300,12 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
     const label = renamed.get(entry.id);
     return label === undefined ? entry : freezeEntry({ ...entry, label });
   };
-  const known = [...platform, ...own].map(relabel);
-  const byId = new Map(known.map(entry => [entry.id, entry] as const));
+  const entries = [...platform, ...own].map(relabel);
+  const byId = new Map(entries.map(entry => [entry.id, entry] as const));
 
   // Allow and declined: exact ids of the platform's items, each once across both (offer-lists.ts); what neither lists is a
   // gap (profile-completeness.ts), never offered.
-  const knownPlatform = known.slice(0, platform.length);
+  const knownPlatform = entries.slice(0, platform.length);
   const { allow: allowIds, problems: listProblems } = offerLists(choice, knownPlatform.map(entry => entry.id));
   problems.push(...listProblems);
   // A collection with no offer (its items are only pointed at by id from other items) states none and holds them all.
@@ -316,13 +317,13 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
     if (!byId.has(id)) add(`retired[${index}]`, `"${id}" is not an item of this collection`);
     else retired.add(id);
   });
-  const offered = [...allowed, ...known.slice(platform.length)].filter(entry => !retired.has(entry.id));
+  const offered = [...allowed, ...entries.slice(platform.length)].filter(entry => !retired.has(entry.id));
   const offeredIds = new Set(offered.map(entry => entry.id));
 
   // Defaults per slot and furniture kind: the business's, each offered. One it leaves out is a gap, never the platform's.
   const modules = options.kinds ?? FURNITURE;
   const kinds = modules.map(module => module.key);
-  const items = resolvingItems(options.business, collection.key, { known, offered, get: id => byId.get(id), isKnown: id => byId.has(id) }, options.resolved);
+  const items = resolvingItems(options.business, collection.key, { known: entries, offered, get: id => byId.get(id), isKnown: id => byId.has(id) }, options.resolved);
   // A direct caller's choice is checked here; resolveCatalog has already checked it (`complete`).
   if (!options.complete) problems.push(...collectionGaps(collection, choice, modules, items));
   const chosen = choice.defaults ?? {};
@@ -349,13 +350,13 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   }
 
   if (problems.length > 0) return { ok: false, problems };
-  const retiredEntries = known.filter(entry => retired.has(entry.id));
+  const retiredEntries = entries.filter(entry => retired.has(entry.id));
   const frozenDefaults = deepFreeze(defaults);
   return {
     ok: true,
     collection: Object.freeze({
       key: collection.key,
-      known: Object.freeze(known),
+      known: Object.freeze(entries),
       offered: Object.freeze(offered),
       retired: Object.freeze(retiredEntries),
       get: (id: string) => byId.get(id),

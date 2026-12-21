@@ -6,6 +6,7 @@ import { thinAxis } from './make-measures';
 import { findDecor } from '../materials/decor-catalog';
 import { bandedFaceSides } from '../factory/part-edges';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * A board with rounded corners as a workshop makes it: routed on a CNC, its blank
  * its bounding rectangle, its tape run along its outline, its radius held to what the client's contour edgebander can
@@ -65,7 +66,7 @@ export const CONTOUR_LEAST_RADIUS_MM = 10;
 export const leastTapedRadiusMm = (tapeMm: number, perMm = CONTOUR_LEAST_RADIUS_MM): number => tapeMm > 0 ? perMm * Math.max(1, tapeMm) : 0;
 
 /** The tape a decor is edged with, millimetres (its catalog entry); 0 for one that is not taped or not known. */
-export const tapeMmOf = (decorId: string): number => findDecor(decorId)?.edgeBand.thicknessMm ?? 0;
+export const tapeMmOf = (decorId: string, known: KnownItems): number => findDecor(decorId, known)?.edgeBand.thicknessMm ?? 0;
 
 /** Drop the corners a straight-line edgebander rounds on its own: no wider than the tape is thick, they are not a contour
  * (D3) and change nothing about the part. */

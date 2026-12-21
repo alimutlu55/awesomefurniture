@@ -10,6 +10,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { narrowSizes } from '../furniture/size-limit-values';
 import { SKETCH_BOARD, fillRoom, keptReach, sketchGeometry, layoutSketch, sketchBays, type Sketch, type SketchCell, type SketchFill, type SketchPath, type SketchRect } from './sketch';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * What a sketch may be, from the rules the editor already keeps: the frame's sizes, the fittings' own heights and
  * widths (fittings.ts), the door leaf limit. A sketch with problems can still be drawn; it cannot be built until each
@@ -56,8 +57,8 @@ export function defaultCount(fill: SketchFill, h: number, shelfThickness = SKETC
 /** The hanging rail a space takes: the fixed-rail kind needing the most height to hold what it is for (`holdsMin`: a long
  * hang where long garments fit) that the space has, wide and deep enough, of those the business offers (`offersFitting`,
  * B23): a Hanging space is built with that rail, and is a problem when none fits. */
-export function railKind(design: EditorDesign, rect: SketchRect, offersFitting: OffersFitting): FittingKind | undefined {
-  const rules = sketchGeometry(design), h = rect.y1 - rect.y0, w = rect.x1 - rect.x0;
+export function railKind(design: EditorDesign, rect: SketchRect, offersFitting: OffersFitting, known: KnownItems): FittingKind | undefined {
+  const rules = sketchGeometry(design, known), h = rect.y1 - rect.y0, w = rect.x1 - rect.x0;
   return (FITTINGS as readonly FittingDef[])
     .filter(f => hasTrait(f.key, 'fixedRail') && offersFitting(f.key) && rules.holdsMin(f.key) <= h + 1e-9 && rules.itemFeasible(f.key, w))
     .sort((a, b) => rules.holdsMin(b.key) - rules.holdsMin(a.key))[0]?.key as FittingKind | undefined;
@@ -69,30 +70,30 @@ const range = (r: [number, number]) => r[0] === r[1] ? String(r[0]) : `${r[0]}â€
 
 /** Every problem of a sketch, each with the space (or the frame) it is in and what to do. `design` is the sketch as
  * built (sketch-design.ts), for the rules that read a whole design. */
-export function sketchProblems(s: Sketch, design: EditorDesign, offersFitting: OffersFitting, leaves: readonly SketchLeaf[] = []): SketchProblem[] {
+export function sketchProblems(s: Sketch, design: EditorDesign, offersFitting: OffersFitting, known: KnownItems, leaves: readonly SketchLeaf[] = []): SketchProblem[] {
   const out: SketchProblem[] = [];
   // The frame's sizes, narrowed by the piece's saved size limits (B15).
-  const frame = narrowSizes(design, SKETCH_FRAME);
+  const frame = narrowSizes(design, SKETCH_FRAME, known);
   for (const key of ['w', 'h', 'd'] as const) {
     const [lo, hi] = frame[key], name = { w: 'width', h: 'height', d: 'depth' }[key];
     if (s[key] < lo || s[key] > hi) out.push({ path: 'frame', message: `The ${name} must be ${lo}â€“${hi} cm.` });
   }
-  const panel = wardrobePanelThickness(design), shelf = wardrobeShelfThickness(design);
+  const panel = wardrobePanelThickness(design, known), shelf = wardrobeShelfThickness(design, known);
   const bays = sketchBays(s, panel).length;
   if (bays > SKETCH_MAX_BAYS) out.push({ path: 'frame', message: `At most ${SKETCH_MAX_BAYS} bays side by side: take out ${bays - SKETCH_MAX_BAYS} full-height upright${bays - SKETCH_MAX_BAYS > 1 ? 's' : ''}.` });
-  const rules = sketchGeometry(design), plinth = plinthOf(design);
+  const rules = sketchGeometry(design, known), plinth = plinthOf(design);
   for (const { path, cell, rect } of layoutSketch(s, panel, shelf, plinth).cells) {
     const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;
     if (w < SKETCH_MIN_GAP - 1e-6 || h < SKETCH_MIN_GAP - 1e-6) {
       out.push({ path, message: 'Two boards overlap here: move one of them.' });
       continue;
     }
-    checkCellFill(s, design, rules, offersFitting, path, cell, rect, panel, shelf, plinth, out);
+    checkCellFill(s, design, rules, offersFitting, path, cell, rect, panel, shelf, plinth, out, known);
     if (cell.rooms?.length) {
       cell.rooms.forEach((sub, k) => {
         const subRect: SketchRect = { x0: rect.x0 + sub.rect.x0, x1: rect.x0 + sub.rect.x1, y0: rect.y0 + sub.rect.y0, y1: rect.y0 + sub.rect.y1 };
         const subCell: SketchCell = { fill: sub.fill, front: 'open', ...(sub.count !== undefined ? { count: sub.count } : {}), ...(sub.items ? { items: sub.items } : {}) };
-        checkCellFill(s, design, rules, offersFitting, `${path}#${sub.index ?? k}`, subCell, subRect, panel, shelf, plinth, out);
+        checkCellFill(s, design, rules, offersFitting, `${path}#${sub.index ?? k}`, subCell, subRect, panel, shelf, plinth, out, known);
       });
     }
   }
@@ -101,9 +102,9 @@ export function sketchProblems(s: Sketch, design: EditorDesign, offersFitting: O
     if (wide || tall) out.push({ path: leaf.path, message: `A door leaf is at most ${DOOR_LIMITS.width} cm wide and ${DOOR_LIMITS.height} cm tall: ${wide ? 'use a pair or add an upright' : 'add a board across'}.` });
   }
   // A door on a space that takes none (door-shaping.ts noDoorProblem): one drawer its own front closes, or too low to hinge.
-  const widths = rules.widths() as number[], built = leaves.length ? interiorOf(design) : [];
-  for (const door of leaves.length ? cabinetDoors(design, widths).filter(d => d.of > 0) : []) {
-    const leaf = leaves.find(l => l.bay === door.bay && l.row === door.row), problem = leaf && noDoorProblem(design, widths, door.openings, built);
+  const widths = rules.widths() as number[], built = leaves.length ? interiorOf(design, known) : [];
+  for (const door of leaves.length ? cabinetDoors(design, widths, known).filter(d => d.of > 0) : []) {
+    const leaf = leaves.find(l => l.bay === door.bay && l.row === door.row), problem = leaf && noDoorProblem(design, widths, door.openings, known, built);
     if (leaf && problem) out.push({ path: leaf.path, message: problem + ' Leave this space open.' });
   }
   return out.filter((p, k) => out.findIndex(q => q.path === p.path && q.message === p.message) === k);
@@ -111,7 +112,7 @@ export function sketchProblems(s: Sketch, design: EditorDesign, offersFitting: O
 
 /** Check what one space (or sub-room) holds against its clear room and fitting rules. */
 function checkCellFill(s: Sketch, design: EditorDesign, rules: ReturnType<typeof sketchGeometry>, offersFitting: OffersFitting,
-  path: SketchPath, cell: SketchCell, rect: SketchRect, panel: number, shelf: number, plinth: number, out: SketchProblem[]) {
+  path: SketchPath, cell: SketchCell, rect: SketchRect, panel: number, shelf: number, plinth: number, out: SketchProblem[], known: KnownItems) {
   const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;
   const room = fillRoom(s, rect, panel, plinth);
   if (cell.fill === 'shelves' || cell.fill === 'drawers') {
@@ -121,7 +122,7 @@ function checkCellFill(s: Sketch, design: EditorDesign, rules: ReturnType<typeof
     else if (!cell.count || cell.count < fits[0] || cell.count > fits[1]) out.push({ path, message: `${range(fits)} ${noun} fit this space, not ${cell.count ?? 0}.` });
   }
   if (cell.fill === 'fittings') out.push(...fittingProblems(rules, cell, w, h, panel, shelf).map(message => ({ path, message })));
-  if (cell.fill === 'rail' && !railKind(design, room, offersFitting)) {
+  if (cell.fill === 'rail' && !railKind(design, room, offersFitting, known)) {
     const rails = (FITTINGS as readonly FittingDef[]).filter(f => hasTrait(f.key, 'fixedRail') && offersFitting(f.key));
     const least = Math.min(...rails.map(f => rules.holdsMin(f.key)));
     out.push({ path, message: !rails.length ? 'No hanging rail is offered here.'

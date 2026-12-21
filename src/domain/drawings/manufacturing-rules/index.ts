@@ -14,13 +14,14 @@ import { boardSlot } from './board-slot';
 import { doorCover } from './door-cover';
 import { roundedParts } from './rounded-parts';
 
+import type { KnownItems } from '../../catalog/known-items';
 /**
  * Engineering rules: what a piece must meet to be built, beyond the model being sound. Each rule reads the placed
  * pieces and reports a finding per breach with its `limit`, what the design `measured`, the part it is `at` and the
  * `fix` that clears it, so the editor can badge the part and the export can say what to change. A rule is one module
  * in this folder and one line in RULES; `validateForManufacture` runs them all after its own checks.
  */
-export type Rule = (input: DrawingInput, pieces: readonly PlacedPiece[]) => ManufacturingFinding[];
+export type Rule = (input: DrawingInput, pieces: readonly PlacedPiece[], known: KnownItems) => ManufacturingFinding[];
 
 export const RULES: readonly Rule[] = [
   leafSize,

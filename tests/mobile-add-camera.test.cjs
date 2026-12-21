@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createInspectorPresenter}=require('../src/presentation/editor/inspector-presenter.js');
@@ -31,16 +31,16 @@ function fixture(width=375,context) {
  $('#pop2').classList.add('show');if(context)$('#pop2').dataset.addContext=context;
  const state=createEditorState(platform),wardrobes=[{id:1,x:0,y:0,z:0,angle:0,state}];
  const model={scene:{wardrobes,activeWardrobe:1},activeCabinet:()=>wardrobes[0]};
- const geometry=createWardrobeGeometry(()=>state),cameraState=createCameraState({reducedMotion:{matches:true}});
+ const geometry=createWardrobeGeometry(()=>state, PLATFORM_KNOWN),cameraState=createCameraState({reducedMotion:{matches:true}});
  const camera=createCameraController({dom,model,geometry,cameraState,inspector:{},resources:{},renderState:{},interactionState:{},
-  cabinetGeometry:createCabinetGeometry(()=>wardrobes),viewport:{resize(){}},clock:{now:()=>0}});
+  cabinetGeometry:createCabinetGeometry(()=>wardrobes, PLATFORM_KNOWN),viewport:{resize(){}},clock:{now:()=>0}});
  const inspector=createInspectorPresenter({ catalog: platformPort, offer: furnitureOffer(platformPort), dom,model,geometry,cameraState,camera,studioPanel:{},elements:{},commands:{}});
  cameraState.dist=700;camera.resize();
  return {state,camera,cameraState,inspector,model,close(){inspector.hidePop();height=900;camera.resize();camera.cameraTick(2000,1/60);}};
 }
 
 for(const kind of ['drawer','short','shelf'])test(`mobile: adding ${kind} and closing the catalogue retains the camera pose`,()=>{
- const f=fixture(),commands=createDesignCommands(()=>f.state, {}, { fittings: undefined, items: platform, limits: platform.limits }),before=f.camera.camNow();
+ const f=fixture(),commands=createDesignCommands(()=>f.state, {}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN),before=f.camera.camNow();
  commands.addMod(kind);
  assert.ok(f.state.secs.flat().length||f.state.dividers.length,'The fitting was placed');
  f.close();

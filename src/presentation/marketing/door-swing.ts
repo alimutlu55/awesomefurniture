@@ -1,5 +1,5 @@
 import { HINGE_ENTRY } from '../../domain/hardware/hinges-hardware';
-import { frontThicknessOf } from '../../domain/wardrobe/front-values';
+import { unstockedFrontThickness } from '../../domain/wardrobe/front-values';
 import { doorSwingAt, swingArcAt, type DoorSwing } from './door-swing-math';
 
 export type { DoorSwing };
@@ -13,7 +13,7 @@ export const DOOR_STUDY = {
   /** The leaf's width. */
   leaf: 600,
   /** Its thickness, a new piece's door (front-values.ts). */
-  thickness: Math.round(frontThicknessOf({}) * 10),
+  thickness: Math.round(unstockedFrontThickness() * 10),
   /** How far the standard hinge opens. */
   maxAngle: HINGE_ENTRY.motion?.kind === 'swing' ? HINGE_ENTRY.motion.maxAngleDeg : 110,
   /** The carcass behind it: two leaves wide, a wardrobe's depth. */

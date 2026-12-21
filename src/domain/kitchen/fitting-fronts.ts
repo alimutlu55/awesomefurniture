@@ -7,6 +7,7 @@ import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import { cornerDoorSide, fridgeSplit, itemHingeSide } from './kitchen-fronts';
 import { kitchenItemFrontRects } from './owned-fronts';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * The fronts a kitchen fitting hangs on the carcass (C2, D1, D2): a fridge's door (two where it splits), a lift-up flap,
  * a blind corner's door and its fixed blind panel, a cover's fixed panel. Each is in the fronts model, in
@@ -36,10 +37,10 @@ export interface FittingFrontSpace extends DoorOpening {
   readonly part: number;
 }
 
-export function fittingFrontSpaces(design: EditorDesign, widths: readonly number[] = sectionWidths(design)): FittingFrontSpace[] {
-  const rects = kitchenItemFrontRects(design).filter(r => hangsItsFront(design.secs[r.bay]?.[r.index]?.k));
+export function fittingFrontSpaces(design: EditorDesign, known: KnownItems, widths: readonly number[] = sectionWidths(design, known)): FittingFrontSpace[] {
+  const rects = kitchenItemFrontRects(design, known).filter(r => hangsItsFront(design.secs[r.bay]?.[r.index]?.k));
   if (!rects.length) return [];
-  const doors = doorSpaces(design, widths), out: FittingFrontSpace[] = [];
+  const doors = doorSpaces(design, widths, known), out: FittingFrontSpace[] = [];
   for (const bay of [...new Set(rects.map(r => r.bay))].sort((a, b) => a - b)) {
     let row = doors.filter(d => d.bay === bay).length;
     for (const r of rects.filter(q => q.bay === bay).sort((p, q) => p.y0 - q.y0 || p.x0 - q.x0)) {
@@ -52,47 +53,47 @@ export function fittingFrontSpaces(design: EditorDesign, widths: readonly number
 }
 
 /** The spaces a fitting's hung front closes, lowest first; none for any other fitting. */
-export const spacesOf = (design: EditorDesign, bay: number, index: number, spaces: readonly FittingFrontSpace[] = fittingFrontSpaces(design)) =>
+export const spacesOf = (design: EditorDesign, bay: number, index: number, known: KnownItems, spaces: readonly FittingFrontSpace[] = fittingFrontSpaces(design, known)) =>
   spaces.filter(s => s.item[0] === bay && s.item[1] === index);
 
 /** A fitting front's settings: its opening's (fronts.leaves). */
-export const spaceSettings = (design: EditorDesign, space: Pick<DoorOpening, 'bay' | 'row'>): LeafSettings =>
-  resolveFronts(design).leaves[leafKey(space.bay, space.row)] ?? {};
+export const spaceSettings = (design: EditorDesign, space: Pick<DoorOpening, 'bay' | 'row'>, known: KnownItems): LeafSettings =>
+  resolveFronts(design, known).leaves[leafKey(space.bay, space.row)] ?? {};
 
 /** The type of the front over a fitting's opening: as set there, else its fitting's own (fittingFrontType). */
-export function spaceFrontType(design: EditorDesign, space: FittingFrontSpace): FrontTypeKey {
-  return spaceSettings(design, space).type ?? fittingFrontType(design.secs[space.item[0]]![space.item[1]]!.k) ?? 'hinged';
+export function spaceFrontType(design: EditorDesign, space: FittingFrontSpace, known: KnownItems): FrontTypeKey {
+  return spaceSettings(design, space, known).type ?? fittingFrontType(design.secs[space.item[0]]![space.item[1]]!.k) ?? 'hinged';
 }
 
 /** A blind corner's front is two leaves over its opening: its hinged door and its fixed blind panel, the leaf that
  * tucks into the corner (`fronts.leaves["bay.row.leaf"].type: 'fixed'`). Which leaf is blind: as set there, else on the
  * side its mechanism stands (kitchen-fronts.ts cornerDoorSide, from its alignment). */
 const blindLeaf = (side: 'left' | 'right') => side === 'left' ? 1 : 0;
-export function cornerDoorSideAt(design: EditorDesign, space: FittingFrontSpace): 'left' | 'right' {
-  const leaves = resolveFronts(design).leaves;
+export function cornerDoorSideAt(design: EditorDesign, space: FittingFrontSpace, known: KnownItems): 'left' | 'right' {
+  const leaves = resolveFronts(design, known).leaves;
   for (const leaf of [0, 1]) if (leaves[leafKey(space.bay, space.row, leaf)]?.type === 'fixed') return leaf === 0 ? 'right' : 'left';
   return cornerDoorSide(design.secs[space.item[0]]![space.item[1]]);
 }
 
 /** The hinge side set for a fitting's hung front (its first opening's), undefined when none is set. */
-export function fittingHinge(design: EditorDesign, bay: number, index: number, spaces?: readonly FittingFrontSpace[]): 'left' | 'right' | undefined {
-  const first = spacesOf(design, bay, index, spaces ?? fittingFrontSpaces(design))[0];
-  return first ? spaceSettings(design, first).hinge : undefined;
+export function fittingHinge(design: EditorDesign, bay: number, index: number, known: KnownItems, spaces?: readonly FittingFrontSpace[]): 'left' | 'right' | undefined {
+  const first = spacesOf(design, bay, index, known, spaces ?? fittingFrontSpaces(design, known))[0];
+  return first ? spaceSettings(design, first, known).hinge : undefined;
 }
 
 /** The side a fitting's door or upright handle hinges on, as the editor shows it: a hung front's from its opening, any
  * other fitting's (a pantry's handle) its own (kitchen-fronts.ts itemHingeSide). */
-export function fittingHingeSide(design: EditorDesign, bay: number, index: number): 'left' | 'right' {
+export function fittingHingeSide(design: EditorDesign, bay: number, index: number, known: KnownItems): 'left' | 'right' {
   const it = design.secs[bay]?.[index];
   if (!it || !hangsItsFront(it.k)) return itemHingeSide(it, design);
-  const { hinge: _own, ...inside } = it, set = fittingHinge(design, bay, index);
+  const { hinge: _own, ...inside } = it, set = fittingHinge(design, bay, index, known);
   return itemHingeSide(set ? { ...inside, hinge: set } : inside, design);
 }
 
 /** Sets the hinge side of a fitting's hung front on its openings (null: as the unit hangs its doors). Mutates `design`. */
-export function setFittingHinge(design: EditorDesign, bay: number, index: number, hinge: 'left' | 'right' | null): void {
-  const fronts = resolveFronts(design), leaves: Record<string, LeafSettings> = { ...fronts.leaves };
-  for (const s of spacesOf(design, bay, index)) {
+export function setFittingHinge(design: EditorDesign, bay: number, index: number, hinge: 'left' | 'right' | null, known: KnownItems): void {
+  const fronts = resolveFronts(design, known), leaves: Record<string, LeafSettings> = { ...fronts.leaves };
+  for (const s of spacesOf(design, bay, index, known)) {
     const key = leafKey(s.bay, s.row), { hinge: _was, ...rest } = leaves[key] ?? {};
     leaves[key] = hinge ? { ...rest, hinge } : rest;
   }
@@ -100,8 +101,8 @@ export function setFittingHinge(design: EditorDesign, bay: number, index: number
 }
 
 /** Clears every hung fitting front's own hinge side (the unit's door hang chosen for all). Mutates `design`. */
-export function clearFittingHinges(design: EditorDesign): void {
-  const spaces = fittingFrontSpaces(design);
+export function clearFittingHinges(design: EditorDesign, known: KnownItems): void {
+  const spaces = fittingFrontSpaces(design, known);
   if (!spaces.length || !design.fronts?.leaves) return;
   const leaves: Record<string, LeafSettings> = { ...design.fronts.leaves };
   for (const s of spaces) {
@@ -115,44 +116,44 @@ export function clearFittingHinges(design: EditorDesign): void {
 
 /** The piece without its hung fitting fronts' settings (their openings' and leaves' keys): what is left when its fittings
  * go (Reset). */
-export function withoutFittingFrontSettings<T extends EditorDesign>(design: T): T {
-  const spaces = fittingFrontSpaces(design), leaves = design.fronts?.leaves;
+export function withoutFittingFrontSettings<T extends EditorDesign>(design: T, known: KnownItems): T {
+  const spaces = fittingFrontSpaces(design, known), leaves = design.fronts?.leaves;
   if (!spaces.length || !leaves) return design;
   const mine = (key: string) => spaces.some(s => key === leafKey(s.bay, s.row) || key.startsWith(leafKey(s.bay, s.row) + '.'));
   return { ...design, fronts: { ...design.fronts, leaves: Object.fromEntries(Object.entries(leaves).filter(([key]) => !mine(key))) } };
 }
 
 /** The side each blind corner's door is on, as its opening has it (cornerDoorSideAt): where its swing-out mechanism stands. */
-export function cornerDoorSides(design: EditorDesign): Map<EditorItem, 'left' | 'right'> {
+export function cornerDoorSides(design: EditorDesign, known: KnownItems): Map<EditorItem, 'left' | 'right'> {
   const out = new Map<EditorItem, 'left' | 'right'>();
-  for (const s of fittingFrontSpaces(design)) {
+  for (const s of fittingFrontSpaces(design, known)) {
     const it = design.secs[s.item[0]]![s.item[1]]!;
-    if (!s.part && hasTrait(it.k, 'blindCorner')) out.set(it, cornerDoorSideAt(design, s));
+    if (!s.part && hasTrait(it.k, 'blindCorner')) out.set(it, cornerDoorSideAt(design, s, known));
   }
   return out;
 }
 
-const withLeaves = <T extends EditorDesign>(design: T, change: (leaves: Record<string, LeafSettings>, spaces: FittingFrontSpace[]) => boolean): T => {
-  const spaces = fittingFrontSpaces(design);
+const withLeaves = <T extends EditorDesign>(design: T, change: (leaves: Record<string, LeafSettings>, spaces: FittingFrontSpace[]) => boolean, known: KnownItems): T => {
+  const spaces = fittingFrontSpaces(design, known);
   if (!spaces.length) return design;
   const leaves: Record<string, LeafSettings> = { ...design.fronts?.leaves };
   return change(leaves, spaces) ? { ...design, fronts: { ...design.fronts, leaves } } : design;
 };
 
 /** The piece as it is saved: each hung fitting front's opening with its type written, a blind corner's blind leaf too. */
-export const withFrontTypesPlaced = <T extends EditorDesign>(design: T): T => withLeaves(design, (leaves, spaces) => {
+export const withFrontTypesPlaced = <T extends EditorDesign>(design: T, known: KnownItems): T => withLeaves(design, (leaves, spaces) => {
   for (const s of spaces) {
     const key = leafKey(s.bay, s.row);
-    leaves[key] = { ...leaves[key], type: spaceFrontType(design, s) };
+    leaves[key] = { ...leaves[key], type: spaceFrontType(design, s, known) };
     if (!hasTrait(design.secs[s.item[0]]![s.item[1]]!.k, 'blindCorner')) continue;
-    const blind = leafKey(s.bay, s.row, blindLeaf(cornerDoorSideAt(design, s)));
+    const blind = leafKey(s.bay, s.row, blindLeaf(cornerDoorSideAt(design, s, known)));
     leaves[blind] = { ...leaves[blind], type: 'fixed' };
   }
   return true;
-});
+}, known);
 
 /** The piece as it is opened: a type that is its fitting's own is not kept, so the opening follows its fitting. */
-export const withPlacedFrontTypesUnset = <T extends EditorDesign>(design: T): T => withLeaves(design, (leaves, spaces) => {
+export const withPlacedFrontTypesUnset = <T extends EditorDesign>(design: T, known: KnownItems): T => withLeaves(design, (leaves, spaces) => {
   let changed = false;
   for (const s of spaces) {
     const it = design.secs[s.item[0]]![s.item[1]]!, key = leafKey(s.bay, s.row);
@@ -167,13 +168,13 @@ export const withPlacedFrontTypesUnset = <T extends EditorDesign>(design: T): T 
     if (hasTrait(it.k, 'blindCorner') && leaves[blind]?.type === 'fixed') unset(blind);
   }
   return changed;
-});
+}, known);
 
 /** A kitchen saved before its fittings' hung fronts were in the fronts model: a fridge's or a corner's own hinge side
  * moves to its opening (a split fridge's to both), its fitting keeping only what is inside. Running it again changes
  * nothing. */
-export function migrateFittingFronts<T extends EditorDesign>(design: T): T {
-  const spaces = fittingFrontSpaces(design);
+export function migrateFittingFronts<T extends EditorDesign>(design: T, known: KnownItems): T {
+  const spaces = fittingFrontSpaces(design, known);
   if (!spaces.some(s => design.secs[s.item[0]]![s.item[1]]!.hinge !== undefined)) return design;
   const leaves: Record<string, LeafSettings> = { ...design.fronts?.leaves }, secs = design.secs.map(items => items.map(it => ({ ...it })));
   for (const s of spaces) {

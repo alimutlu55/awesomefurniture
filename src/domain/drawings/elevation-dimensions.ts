@@ -7,6 +7,7 @@ import { isKitchen } from '../furniture/furniture';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { plinthOf } from '../wardrobe/carcass';
 
+import type { KnownItems } from '../catalog/known-items';
 /** One real vertical stack, rather than a union of unrelated cabinet tops and internal board faces.
  * Prefer a worktop with upper units; every other cabinet retains its exact heights on its shop sheet. */
 function referenceStack(pieces: readonly PlacedPiece[]): PlacedPiece[] {
@@ -23,15 +24,15 @@ function referenceStack(pieces: readonly PlacedPiece[]): PlacedPiece[] {
 
 /** Room overview: one unit stack, key installation levels, then the uninterrupted room total.
  * Internal boards, drawer zones and small differences between separate units belong to shop sheets. */
-export function elevationDimensions(pieces: readonly PlacedPiece[], worktops: readonly number[], height: number, clear = 0): Item[] {
+export function elevationDimensions(pieces: readonly PlacedPiece[], worktops: readonly number[], height: number, known: KnownItems, clear = 0): Item[] {
   const stack = referenceStack(pieces), floor = stack.filter(p => !p.raised);
   const tops = floor.flatMap(p => {
-    const top = Math.max(...pieceHeights(p));
-    return worktops.filter(y => Math.abs(y - top - worktopThickness(p.design)) < .05);
+    const top = Math.max(...pieceHeights(p, known));
+    return worktops.filter(y => Math.abs(y - top - worktopThickness(p.design, known)) < .05);
   });
   const plinths = floor.flatMap(p => plinthOf(p.design) > 0 ? [p.y + plinthOf(p.design)] : []);
   const undersides = stack.filter(p => p.raised).map(p => p.y);
-  const units = [0, height, ...stack.flatMap(pieceHeights), ...tops];
+  const units = [0, height, ...stack.flatMap(p => pieceHeights(p, known)), ...tops];
   const levels = [0, height, ...plinths, ...tops, ...undersides];
   const out: Item[] = [stops(units.map(mm)), stops(levels.map(mm)), [0, mm(height)]].map((values, row) => ({
     kind: 'dims', origin: { x: 0, y: 0 }, dir: { x: 0, y: 1 }, side: 1, clear: mm(clear), row, stops: values,

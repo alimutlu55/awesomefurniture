@@ -6,6 +6,7 @@ import { detectRooms, door2DPlan, wall2DPlan } from '../../domain/studio/studio-
 import type { RoomSelection } from '../viewport/studio-renderer';
 import { wallExtensionHandles, createTransform, type Point2D, type ViewportTransform } from './studio-2d-canvas';
 import { lengthWithUnit } from './length-unit-state';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 export interface LabelRect { x: number; y: number; width: number; height: number }
 export interface PlanLabel {
@@ -15,6 +16,8 @@ export interface PlanLabel {
 }
 type Guide = { a: Point2D; b: Point2D; label: string };
 interface Options {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
   studio: Studio | null; wardrobes: readonly EditorCabinet[]; transform: ViewportTransform;
   selection: RoomSelection; activeCabinet?: number | null; exclusions?: readonly LabelRect[]; guides?: readonly Guide[];
   drawing?: { start: Point2D; current: Point2D } | null;
@@ -44,7 +47,7 @@ export function polygonOverlapsRect(polygon: readonly Point2D[], rect: LabelRect
 }
 
 /** Visible text has its own screen-space layer and never occupies geometry or another label's space. */
-export function layoutPlanLabels({ studio, wardrobes, transform, selection, activeCabinet = null, exclusions = [], guides = [], drawing, measureText = text => text.length * 7.5 }: Options): PlanLabel[] {
+export function layoutPlanLabels({ studio, wardrobes, transform, selection, activeCabinet = null, exclusions = [], guides = [], drawing, measureText = text => text.length * 7.5, known }: Options): PlanLabel[] {
   const { toScreen } = createTransform(transform);
   const scale = Math.min(1, transform.zoom / .6);
   const gap = 5 * scale;
@@ -133,7 +136,7 @@ export function layoutPlanLabels({ studio, wardrobes, transform, selection, acti
     place({ id: 'drawing', kind: 'drawing', text, width, height: 26, angle: 0, anchor }, around(anchor, width));
   }
   function placeSelectedDimensions() {
-    for (const d of selectedDimensions(studio, wardrobes, selection, activeCabinet).sort((a, b) => (a.priority ?? 2) - (b.priority ?? 2))) {
+    for (const d of selectedDimensions(studio, wardrobes, selection, activeCabinet, known).sort((a, b) => (a.priority ?? 2) - (b.priority ?? 2))) {
       const a = toScreen(d.a), b = toScreen(d.b), dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
       if (len < 1) continue;
       let angle = Math.atan2(dz, dx) * 180 / Math.PI;

@@ -36,7 +36,7 @@ export interface CollectionSlot<T> {
    * installed catalog (B87). */
   platformDefault(design: EditorDesign, known: KnownItems): string | undefined;
   /** Apply a default using the piece's finish or front rules. Absent until the piece can store the choice. */
-  assign?(design: EditorDesign, id: string, item?: T): EditorDesign;
+  assign?(design: EditorDesign, id: string, known: KnownItems, item?: T): EditorDesign;
   /** A business may offer no item for this slot: then it needs no default, and what needs the item is not offered (B48). */
   readonly optional?: boolean;
   /** Read by a piece's creator when it makes one (the preset a kitchen starts from, B91), never stamped on a piece: a
@@ -85,7 +85,7 @@ export interface OwnItemDefinition<T> {
   /** The item made from them: the same type as the platform's, so every reader handles it like any other. */
   build(values: Readonly<Record<string, unknown>>, id: string, context: OwnItemBuildContext): T;
   /** Problems the domain's own rules find in the built item (for hardware, the entry's rules). */
-  check?(item: T): readonly FieldProblem[];
+  check?(item: T, known: KnownItems): readonly FieldProblem[];
 }
 
 export interface CollectionDefinition<T, Key extends string = string> {

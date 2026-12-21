@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -45,7 +45,7 @@ test('existing fittings keep their minimum clear width when the carcass minimum 
 test('20 cm specifications import and survive save/reload; undersized specifications are rejected', () => {
     const spec = (width: number) => parseDesignSpec({ specVersion: 1, wardrobes: [{ width }] }, platformKnownItems());
     const built = buildFromSpec(spec(20), 'narrow', { offer: PLATFORM_OFFER }); assert.ok(built.ok);
-    const reopened = projectToScene(deserializeProject(serializeProject(built.project, platformKnownItems()), platformKnownItems()));
+    const reopened = projectToScene(deserializeProject(serializeProject(built.project, platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN);
     assert.ok(reopened); assert.equal(reopened.wardrobes[0]!.state.w, 20); assert.equal(reopened.wardrobes[0]!.state.n, 1);
     assert.equal(buildFromSpec(spec(19.9), 'too-narrow', { offer: PLATFORM_OFFER }).ok, false);
 });

@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -23,25 +23,25 @@ const catalog = catalogPort(platformCatalog());
 
 test('every kitchen unit derives capabilities, finish zones, and single-board specs from its physical form', () => {
   for (const unit of KITCHEN_UNITS) {
-    const design = createKitchenDesign(unit.key);
+    const design = createKitchenDesign(unit.key, PLATFORM_KNOWN);
     const form = pieceForm(design);
-    const can = pieceCapabilities(design);
+    const can = pieceCapabilities(design, PLATFORM_KNOWN);
     const zones = boardFinishZones(design);
     if (isWorktopFixture(design)) {
       assert.equal(form, 'appliance', `${unit.key} is a worktop appliance`);
       assert.equal(hasSheetParts(design), false);
       assert.equal(can.finish, undefined, `${unit.key} has no board finish`);
       assert.deepEqual(zones, [], `${unit.key} has no board finish zones`);
-      assert.equal(singleBoardSpec(design), undefined);
+      assert.equal(singleBoardSpec(design, PLATFORM_KNOWN), undefined);
     } else if (isSingleBoardUnit(design)) {
       assert.equal(form, 'board', `${unit.key} is a single-board piece`);
       assert.equal(hasSheetParts(design), true);
       assert.equal(can.finish, true, `${unit.key} must expose Finish`);
       assert.equal(can.addInside, undefined, `${unit.key} has no interior fittings`);
       assert.equal(can.doors, undefined, `${unit.key} has no doors`);
-      const spec = singleBoardSpec(design);
+      const spec = singleBoardSpec(design, PLATFORM_KNOWN);
       assert.ok(spec, `${unit.key} must have a unified singleBoardSpec`);
-      assert.deepEqual(cabinetBoards(design), [spec], `${unit.key} cabinetBoards reads singleBoardSpec`);
+      assert.deepEqual(cabinetBoards(design, PLATFORM_KNOWN), [spec], `${unit.key} cabinetBoards reads singleBoardSpec`);
       const primary = singleBoardStock(design) === 'front' ? 'fronts' : 'carcass';
       assert.equal(zones[0], primary, `${unit.key} primary finish zone matches its stock`);
       assert.ok(!zones.includes('drawers') && !zones.includes('backing'), `${unit.key} never lists drawer/backing zones`);
@@ -56,37 +56,37 @@ test('every kitchen unit derives capabilities, finish zones, and single-board sp
 });
 
 test('wall shelf uses visible fronts stock, accepts veneers/stones/woods, refuses glass, and renders eased UV-mapped geometry', () => {
-  const shelf = createKitchenDesign('shelf', 'shelf');
+  const shelf = createKitchenDesign('shelf', PLATFORM_KNOWN, 'shelf');
   assert.deepEqual(boardFinishZones(shelf), ['fronts']);
   // Accepts wood melamine, matte unicolor, natural veneer, and stone (all front-allowed solid decors).
-  const walnut = withBoardFinish(shelf, 'fronts', 'egger-h3734-st9');
+  const walnut = withBoardFinish(shelf, 'fronts', 'egger-h3734-st9', PLATFORM_KNOWN);
   assert.equal(walnut?.materials?.frontDecorId, 'egger-h3734-st9');
   assert.equal(walnut?.doors, 'none', 'finishing a wall shelf never hangs doors on it');
-  const veneer = withBoardFinish(shelf, 'fronts', 'alpi-10-87-open-pore');
+  const veneer = withBoardFinish(shelf, 'fronts', 'alpi-10-87-open-pore', PLATFORM_KNOWN);
   assert.equal(veneer?.materials?.frontDecorId, 'alpi-10-87-open-pore');
-  const marble = withBoardFinish(shelf, 'fronts', 'egger-f812-st9');
+  const marble = withBoardFinish(shelf, 'fronts', 'egger-f812-st9', PLATFORM_KNOWN);
   assert.equal(marble?.materials?.frontDecorId, 'egger-f812-st9');
   // Refuses glass/mirror and non-existent shelf zones like drawers/worktop.
-  assert.equal(decorAllowedOnPiece(shelf, 'fronts', getDecor('agc-glass-planibel-grey-float')), false);
-  assert.equal(withBoardFinish(shelf, 'fronts', 'agc-glass-planibel-grey-float'), null);
-  assert.equal(withBoardFinish(shelf, 'worktop', 'egger-h1318-st10-worktop-38'), null);
+  assert.equal(decorAllowedOnPiece(shelf, 'fronts', getDecor('agc-glass-planibel-grey-float', PLATFORM_KNOWN)), false);
+  assert.equal(withBoardFinish(shelf, 'fronts', 'agc-glass-planibel-grey-float', PLATFORM_KNOWN), null);
+  assert.equal(withBoardFinish(shelf, 'worktop', 'egger-h1318-st10-worktop-38', PLATFORM_KNOWN), null);
   const groups = boardFinishGroups(shelf, decorCatalog);
   assert.equal(groups.length, 1);
   assert.equal(groups[0]!.id, 'fronts');
   assert.ok(groups[0]!.choices.every(d => d.category !== 'glass_mirror'));
 
   // Cut list, material schedule, and 3D mesh all agree on front stock + walnut decor.
-  const placed = placePieces({ pieces: [{ id: 1, name: 'Wall shelf', x: 0, y: 142, z: 0, angle: 0, design: walnut! }] })[0]!;
-  assert.equal(pieceBoards(placed)[0]!.stock, 'front');
-  const schedule = materialSchedule([placed]).flatMap(t => t.rows);
+  const placed = placePieces({ pieces: [{ id: 1, name: 'Wall shelf', x: 0, y: 142, z: 0, angle: 0, design: walnut! }] }, PLATFORM_KNOWN)[0]!;
+  assert.equal(pieceBoards(placed, PLATFORM_KNOWN)[0]!.stock, 'front');
+  const schedule = materialSchedule([placed], PLATFORM_KNOWN).flatMap(t => t.rows);
   assert.equal(schedule.length, 1);
   assert.match(schedule[0]![2]!, /H3734/);
 
   // 3D renderer draws eased boardBox + true-scale horizontal UVs using front material.
   const group = new THREE.Group();
   const res = { M: (c: string, o?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: c, ...o }) };
-  const mats = createCabinetMaterials(res, walnut!);
-  const drawn = drawKitchenFixture({ group, design: { ...walnut!, w: 289.3, h: 3, d: 25 }, hitMaterial: new THREE.MeshBasicMaterial(),
+  const mats = createCabinetMaterials(res, walnut!, PLATFORM_KNOWN);
+  const drawn = drawKitchenFixture({ known: PLATFORM_KNOWN, group, design: { ...walnut!, w: 289.3, h: 3, d: 25 }, hitMaterial: new THREE.MeshBasicMaterial(),
     panel: mats.panel, front: mats.front, M: res.M, owned: [], hits: [], measure: null });
   assert.equal(drawn, true);
   const boardMesh = group.children.find(o => o instanceof THREE.Mesh && o.material === mats.front) as THREE.Mesh;
@@ -96,8 +96,8 @@ test('wall shelf uses visible fronts stock, accepts veneers/stones/woods, refuse
 });
 
 test('adding a wall shelf to an existing walnut kitchen inherits the kitchen materials automatically', () => {
-  const base = createKitchenDesign('base', 'base');
-  const walnutBase = withBoardFinish(base, 'fronts', 'egger-h3734-st9')!;
+  const base = createKitchenDesign('base', PLATFORM_KNOWN, 'base');
+  const walnutBase = withBoardFinish(base, 'fronts', 'egger-h3734-st9', PLATFORM_KNOWN)!;
   const scene: EditorScene = {
     wardrobes: [{ id: 1, name: 'Base 1', x: 0, y: 0, z: 0, angle: 0,
       state: { ...walnutBase, sel: 0, item: -1, divider: -1, space: null, open: false } }],

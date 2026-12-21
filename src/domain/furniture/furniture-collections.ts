@@ -9,6 +9,7 @@ import { SIZE_AXES, STORAGE_PLATFORM, storageKindOf, type SizeAxis } from './siz
 import type { SketchNode } from '../sketch/sketch';
 import { presetLayoutProblems } from './preset-layout';
 
+import type { KnownItems } from '../catalog/known-items';
 const SIZE_FIELDS = { w: ['widthCm', 'Width'], h: ['heightCm', 'Height'], d: ['depthCm', 'Depth'] } as const satisfies Record<SizeAxis, readonly [string, string]>;
 
 /** A business's own storage preset (B63): a platform preset under its own name, place and starting size. */
@@ -52,7 +53,7 @@ const optional = <K extends string, V>(key: K, value: V | undefined) => (value =
 
 /** An own size inside its base's kind's platform range (a TV unit may be 50 cm high, a chest no lower than 60), and a
  * layout that fits the piece it would make, with the fittings its base takes (B74, preset-layout.ts). */
-function checkOwnPreset(preset: PiecePreset): FieldProblem[] {
+function checkOwnPreset(preset: PiecePreset, known: KnownItems): FieldProblem[] {
   const kind = preset.basedOn && storageKindOf(preset.basedOn);
   if (!kind) return [];
   const sizes = SIZE_AXES.flatMap(axis => {
@@ -60,7 +61,7 @@ function checkOwnPreset(preset: PiecePreset): FieldProblem[] {
     return cm === undefined || (cm >= min && cm <= max) ? []
       : [{ path: SIZE_FIELDS[axis][0], message: `must be between ${min} and ${max} for a ${kind.name}` }];
   });
-  return sizes.length ? sizes : presetLayoutProblems(preset, registryOffersAll, decorCatalog);
+  return sizes.length ? sizes : presetLayoutProblems(preset, registryOffersAll, decorCatalog, known);
 }
 
 /** The registry's own check of an own preset, before any business: every fitting is offered, so its layout is held only

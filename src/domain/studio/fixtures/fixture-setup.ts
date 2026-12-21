@@ -12,6 +12,7 @@ import type { Boxing, FixtureSetup } from './fixture-kinds';
 import { boxingBehind } from './fixture-place';
 import { moveFixture, setFixtureType } from './fixture-edit';
 
+import type { KnownItems } from '../../catalog/known-items';
 const round = (n: number) => Math.round(n * 10) / 10;
 type Part = Pick<StudioCeiling, 'outline' | 'profile'>;
 /** A shape that stands on the floor (a boxing, a pillar), not one hung from the ceiling. */
@@ -95,9 +96,9 @@ export function withBoxing(studio: Studio, id: string, want: Boxing): { studio: 
 }
 
 /** Fits a fixture the way a setup says: its type, then the boxing behind it. Null when the setup is not its kind's. */
-export function applySetup(studio: Studio, id: string, setupId: string): { studio: Studio; note?: string } | null {
+export function applySetup(studio: Studio, id: string, setupId: string, known: KnownItems): { studio: Studio; note?: string } | null {
   const f = studio.fixtures?.find(x => x.id === id), setup = f && fixtureKind(f.kind)?.setups?.find(s => s.id === setupId);
-  const typed = setup && setFixtureType(studio, id, setup.type);
+  const typed = setup && setFixtureType(studio, id, setup.type, known);
   return typed && setup ? withBoxing(typed, id, setup.boxing) : null;
 }
 

@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -21,8 +21,8 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number, m
 function doors(style: FrontStyle, frontDecorId = 'egger-u702-st9') {
   const design = { ...createEditorState(platform), doors: 'hinged' as const, fronts: { style } };
   design.materials = { ...defaultMaterials(), frontDecorId, linkedDecors: false };
-  const materials = createCabinetMaterials({ M }, design), geometry = createWardrobeGeometry(() => design);
-  return renderCabinetDoors(design, geometry.widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware) as THREE.Object3D[];
+  const materials = createCabinetMaterials({ M }, design, PLATFORM_KNOWN), geometry = createWardrobeGeometry(() => design, PLATFORM_KNOWN);
+  return renderCabinetDoors(design, geometry.widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware, PLATFORM_KNOWN) as THREE.Object3D[];
 }
 const kinds = (pivot: THREE.Object3D) => pivot.children.map(c => c instanceof THREE.LineSegments ? 'line' : c instanceof THREE.Mesh ? 'mesh' : 'group');
 
@@ -62,16 +62,16 @@ test('a handle-rail door has no handle on the hardware list, in Make or in its d
   const { doorFacts } = await import('../../src/domain/drawings/door-facts');
   const design = { ...createEditorState(platform), w: 100, doors: 'hinged' as const, fronts: { style: 'rail' as const } };
   design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
-  const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, rows = hardwareList(placePieces(input)).flatMap(t => t.rows);
+  const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, rows = hardwareList(placePieces(input, PLATFORM_KNOWN), PLATFORM_KNOWN).flatMap(t => t.rows);
   assert.ok(!rows.some(r => r[0] === 'Handle'), 'no handle');
   const profile = rows.find(r => r[0] === 'Handle rail profile')!;
   assert.ok(profile && Number(profile[2]) === 2 && /mm long$/.test(profile[1]!), 'a profile for each of the two doors');
-  assert.ok(!makePiece(input, 1)!.fittings.some(f => f.kind === 'handle'), 'none drilled');
-  const facts = doorFacts(input, 1, '0.0.0')!;
+  assert.ok(!makePiece(input, 1, PLATFORM_KNOWN)!.fittings.some(f => f.kind === 'handle'), 'none drilled');
+  const facts = doorFacts(input, 1, '0.0.0', PLATFORM_KNOWN)!;
   assert.equal(facts.handle, null); assert.equal(facts.grip, 'Handle rail');
   // The same doors as slabs keep their handles.
   const slab = { ...design, fronts: undefined };
-  assert.ok(hardwareList(placePieces({ pieces: [{ ...input.pieces[0]!, design: slab }] })).flatMap(t => t.rows).some(r => r[0] === 'Handle'));
+  assert.ok(hardwareList(placePieces({ pieces: [{ ...input.pieces[0]!, design: slab }] }, PLATFORM_KNOWN), PLATFORM_KNOWN).flatMap(t => t.rows).some(r => r[0] === 'Handle'));
 });
 
 test('a leaf\'s own handle-rail style reaches the hardware list and the piece\'s hardware, as it reaches 3D and Make', async () => {
@@ -81,12 +81,12 @@ test('a leaf\'s own handle-rail style reaches the hardware list and the piece\'s
   const { pieceHardware } = await import('../../src/domain/hardware/piece-hardware');
   const design = { ...createEditorState(platform), w: 100, doors: 'hinged' as const, fronts: { leaves: { '0.0.0': { style: 'rail' as const }, '0.0.1': { style: 'rail' as const } } } };
   design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
-  const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, rows = hardwareList(placePieces(input)).flatMap(t => t.rows);
+  const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, rows = hardwareList(placePieces(input, PLATFORM_KNOWN), PLATFORM_KNOWN).flatMap(t => t.rows);
   assert.equal(Number(rows.find(r => r[0] === 'Handle rail profile')?.[2]), 2, 'both leaves are handle rails');
-  assert.ok(!makePiece(input, 1)!.fittings.some(f => f.kind === 'handle'), 'none drilled');
+  assert.ok(!makePiece(input, 1, PLATFORM_KNOWN)!.fittings.some(f => f.kind === 'handle'), 'none drilled');
   const { HANDLE_ENTRY } = await import('../../src/domain/hardware/hardware-registry');
-  assert.ok(!pieceHardware(design).includes(HANDLE_ENTRY), 'no handle among the piece\'s hardware');
-  assert.ok(pieceHardware({ ...design, fronts: undefined }).includes(HANDLE_ENTRY), 'as slabs, it takes handles');
+  assert.ok(!pieceHardware(design, PLATFORM_KNOWN).includes(HANDLE_ENTRY), 'no handle among the piece\'s hardware');
+  assert.ok(pieceHardware({ ...design, fronts: undefined }, PLATFORM_KNOWN).includes(HANDLE_ENTRY), 'as slabs, it takes handles');
 });
 
 test('a handle-rail leaf its grip does not fit (a sloped top) is made as a slab everywhere: a handle in 3D, Make, the lists and its details', async () => {
@@ -99,17 +99,17 @@ test('a handle-rail leaf its grip does not fit (a sloped top) is made as a slab 
   const design = { ...createEditorState(platform), w: 100, h: 220, n: 1, wt: [1], secs: [[]], doors: 'hinged' as const, fronts: { style: 'rail' as const },
     shape: { template: 'sloped' as const, top: [{ x: 0, y: 220 }, { x: 100, y: 160 }] } };
   design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
-  const materials = createCabinetMaterials({ M }, design), geometry = createWardrobeGeometry(() => design);
-  const pivots = renderCabinetDoors(design, geometry.widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware) as THREE.Object3D[];
+  const materials = createCabinetMaterials({ M }, design, PLATFORM_KNOWN), geometry = createWardrobeGeometry(() => design, PLATFORM_KNOWN);
+  const pivots = renderCabinetDoors(design, geometry.widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware, PLATFORM_KNOWN) as THREE.Object3D[];
   const drawn = pivots.filter(p => p.children.some(c => c.userData.handle)).length;
   const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] };
-  const drilled = makePiece(input, 1)!.fittings.filter(f => f.kind === 'handle').length;
-  const rows = hardwareList(placePieces(input)).flatMap(t => t.rows);
+  const drilled = makePiece(input, 1, PLATFORM_KNOWN)!.fittings.filter(f => f.kind === 'handle').length;
+  const rows = hardwareList(placePieces(input, PLATFORM_KNOWN), PLATFORM_KNOWN).flatMap(t => t.rows);
   assert.ok(pivots.length > 0 && drawn === pivots.length, `every sloped leaf has its handle in 3D (${drawn} of ${pivots.length})`);
   assert.equal(drilled, drawn, 'Make drills each');
   assert.ok(!rows.some(r => r[0] === 'Handle rail profile'), 'no rail profile listed');
-  assert.ok(pieceHardware(design).includes(HANDLE_ENTRY));
-  assert.equal(doorFacts(input, 1, '0.0.0')?.grip, undefined);
+  assert.ok(pieceHardware(design, PLATFORM_KNOWN).includes(HANDLE_ENTRY));
+  assert.equal(doorFacts(input, 1, '0.0.0', PLATFORM_KNOWN)?.grip, undefined);
 });
 
 /** A style of each geometry, its numbers as a business might set them (test-only). */
@@ -211,7 +211,7 @@ test('a mirror infill is drawn as a mirror leaf\'s mirror; a glass one as its pa
   for (const [geometry, infill, mirror] of [['framed-infill', 'agc-glass-mirox-silver-mnge', true], ['aluminium-frame', 'agc-glass-mirox-bronze-mnge', true],
     ['framed-infill', 'agc-glass-planibel-grey-float', false]] as const) {
     const style = { ...await sampleStyle(geometry), infill }, parent = new THREE.Group();
-    styledPanel(outline, 1.8, 0, style, { face: M('#ccc'), metal: () => M('#333'), infill: id => createDecorMaterial({ M }, getDecor(id)) }, parent);
+    styledPanel(outline, 1.8, 0, style, { face: M('#ccc'), metal: () => M('#333'), infill: id => createDecorMaterial({ M }, getDecor(id, PLATFORM_KNOWN)) }, parent);
     assert.equal(parent.children.some(c => c.userData.planarMirror), mirror, `${geometry} with ${infill}`);
   }
 });

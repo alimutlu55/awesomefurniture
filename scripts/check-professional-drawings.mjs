@@ -1,12 +1,14 @@
 // Vite on port 5177. Fixtures are local and never load saved user projects.
+import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
+import { knownItems } from '../src/domain/catalog/known-items.ts';
 import assert from 'node:assert/strict';
 import { writeFile, mkdir, unlink } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { drawingFixture } from './professional-drawing-fixtures.mjs';
-import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
 import { siteEntry } from './lib/site-entry.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
-installCatalog((await siteEntry()).source);
+const testCatalog = catalogFromSource((await siteEntry()).source);
+const testKnown = knownItems(testCatalog);
 const output = process.env.DRAWING_OUTPUT ?? 'docs/verification/simple-drawing-viewer'; await mkdir(output, { recursive: true });
 const fixture = '.professional-drawings-review.html';
 await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">

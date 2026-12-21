@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
@@ -10,13 +10,11 @@ import { resolveMaterials } from '../../src/domain/materials/configured-material
 import { PLATFORM_OFFER } from './platform-offer';
 
 /**
- * B87: the server never installs a catalog (B06) and needs none. Each request is read with its own business's items
- * (B90), so with nothing installed, in its own process, the server answers an image request on furnidraw's entry and
- * resolves a pilot business's `/api/*`, and an id the request's catalog does not know is a 400, never a 500 from a lookup
- * that found nothing installed.
+ * B87: the server keeps no catalog (B06). Each request is read with its own business's catalog, resolved from the
+ * request's entry (B90), so in its own process, with nothing resolved before, the server answers an image request on furnidraw's entry and
+ * resolves a pilot business's `/api/*`, and an id the request's catalog does not know is a 400, never a 500.
  *
- * The parent builds the request (building a design reads the installed catalog: the helper installs the platform's); the
- * child answers it. The image goes through `handleApi`, the router the Worker calls with the entry's `requestBusiness`, in
+ * The parent builds the request with the platform's catalog; the child answers it. The image goes through `handleApi`, the router the Worker calls with the entry's `requestBusiness`, in
  * the dev server's test mode (the mock image and the in-memory ledger; a deployed Worker never allows them). The Worker
  * itself (`worker.fetch`) resolves furnidraw's and joinery's entries for `/api/*`.
  */
@@ -24,7 +22,7 @@ function imageRequest(): DesignImageRequest {
   const built = buildFromSpec({ specVersion: 1, room: { width: 360, depth: 220, height: 260 },
     wardrobes: [{ against: 1, width: 180, height: 220, depth: 60 }] }, 'project', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  return { specification: imageDesignSpecification(projectToScene(built.project)!), references: IMAGE_VIEWS.map(view => ({
+  return { specification: imageDesignSpecification(projectToScene(built.project, PLATFORM_KNOWN)!, PLATFORM_KNOWN), references: IMAGE_VIEWS.map(view => ({
     view, mimeType: 'image/jpeg', data: '/9j/2Q==', width: 1024, height: 768, camera: { position: [0, 180, 600], target: [0, 110, 0], fov: 35 },
   })) };
 }
@@ -33,7 +31,6 @@ const CHILD = `
   import { readFileSync } from 'node:fs';
   import { handleApi } from './src/app/api-router.ts';
   import worker from './src/app/worker.ts';
-  import { activeCatalog, installedCatalogSource } from './src/domain/catalog/active-catalog.ts';
   import { requestBusiness } from './src/infrastructure/business/entry-catalog.ts';
   import { createCreditRuntime } from './src/infrastructure/credits/credit-environment.ts';
   import { siteEntry } from './scripts/lib/site-entry.ts';
@@ -65,17 +62,14 @@ const CHILD = `
     headers: { 'content-type': 'application/json', origin: 'https://joinery.studio.test' }, body: '{}' }),
     { ...env, BUSINESS_BASE_DOMAIN: 'studio.test', ASSETS: pilotAssets });
 
-  let after = null;
-  try { activeCatalog(); } catch (error) { after = error.message; }
   process.stdout.write(JSON.stringify({
     image: answered.status, mock: answer.image?.data === good.references.find(r => r.view === 'front').data,
     unknownHandle: refused.status, refusedCode: (await refused.json()).error?.code,
     furnidraw: furnidraw.status, pilot: pilot.status, pilotBody: await pilot.json(),
-    installed: installedCatalogSource() !== undefined, activeCatalog: after,
   }));
 `;
 
-test('with nothing installed the server answers an image request and resolves a business\'s /api/*', () => {
+test('with nothing resolved before, the server answers an image request and resolves a business\'s /api/*', () => {
   const good = imageRequest();
   const unknownHandle = structuredClone(good);
   const piece = unknownHandle.specification.design.furniture[0]!;
@@ -85,12 +79,11 @@ test('with nothing installed the server answers an image request and resolves a 
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual(JSON.parse(run.stdout), {
     image: 200, mock: true,
-    // The handle is refused by the request's catalog (400), not by a lookup that found nothing installed (500).
+    // The handle is refused by the request's catalog (400), not by a lookup that found nothing (500).
     unknownHandle: 400, refusedCode: 'INVALID_DESIGN',
     // furnidraw.com's entry resolves: the image endpoint is reached, and takes POST only.
     furnidraw: 405,
     // joinery's entry resolves (no 500): it has ai-images off, so its endpoint is refused by its own catalog's features.
     pilot: 403, pilotBody: { error: 'feature-off', feature: 'ai-images' },
-    installed: false, activeCatalog: 'No studio catalog is installed.',
   });
 });

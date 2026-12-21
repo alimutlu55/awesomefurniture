@@ -1,16 +1,19 @@
 // Read-only viewer check. Optional project JSON is copied into an isolated editor, never saved remotely.
+import { PLATFORM_KNOWN } from '../tests/helpers/platform-catalog.ts';
+import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
+import { knownItems } from '../src/domain/catalog/known-items.ts';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { installationDrawingFixture } from './installation-drawing-fixture.mjs';
 import { projectToScene } from '../src/application/projects/editor-mapper.ts';
-import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
 import { siteEntry } from './lib/site-entry.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
-installCatalog((await siteEntry()).source);
+const testCatalog = catalogFromSource((await siteEntry()).source);
+const testKnown = knownItems(testCatalog);
 
 const [source, output = 'output/corner-representation'] = process.argv.slice(2);
-const scene = source ? projectToScene(JSON.parse(await readFile(source, 'utf8'))) : installationDrawingFixture();
+const scene = source ? projectToScene(JSON.parse(await readFile(source, 'utf8')), PLATFORM_KNOWN) : installationDrawingFixture();
 if (!source) {
   scene.wardrobes = scene.wardrobes.filter(p => p.id !== 6);
   for (const id of [7, 8, 9]) scene.wardrobes.find(p => p.id === id).x -= 1.8;

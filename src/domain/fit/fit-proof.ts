@@ -7,6 +7,7 @@ import { frontSolids, type MovingFront, solveFrontTravel } from '../wardrobe/fro
 import { pieceSolids, type PieceSolid } from './piece-solids';
 import { boxDepth } from './solid';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * The fit proof: whether a piece, as Make sets it out, can stand shut, be opened and be shut again. One check for every
  * piece and every fitting, from their solids alone (piece-solids.ts), so a fitting nobody has drawn before is checked like
@@ -141,7 +142,7 @@ function unheld(solids: readonly PieceSolid[]): FitDefect[] {
 }
 
 /** Everything that stops the piece standing shut, opening or shutting again; empty when it does all three. */
-export function fitDefects(mp: MakePiece): FitDefect[] {
-  const solids = pieceSolids(mp), still = shut(mp, solids);
+export function fitDefects(mp: MakePiece, known: KnownItems): FitDefect[] {
+  const solids = pieceSolids(mp, known), still = shut(mp, solids);
   return [...still.defects, ...unheld(solids), ...travels(mp, solids, still.pairs)];
 }

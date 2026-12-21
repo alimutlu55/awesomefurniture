@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hardware } from '../../src/domain/hardware/hardware-registry';
@@ -12,8 +12,8 @@ test('piece hardware includes the registered entries on Make’s buy list', () =
   for (const [name, design] of [...constructionCases, ...goldenWardrobes()]) {
     for (const joints of JOINT_SYSTEMS) {
       const configured = { ...design, construction: { ...constructionOf(design), joints } };
-      const buy = makePiece(alone(configured), 1)?.buy ?? [];
-      const entries = new Set(pieceHardware(configured).map(entry => entry.key));
+      const buy = makePiece(alone(configured), 1, PLATFORM_KNOWN)?.buy ?? [];
+      const entries = new Set(pieceHardware(configured, PLATFORM_KNOWN).map(entry => entry.key));
       for (const line of buy) {
         if (!hardware(line.kind)?.rules.boardThicknessMm) continue;
         // A pane of glass or mirror hangs on the clamp hinge, which bores and binds no board: pieceHardware leaves it out
@@ -28,7 +28,7 @@ test('piece hardware includes the registered entries on Make’s buy list', () =
 });
 
 test('piece hardware follows the connector, fittings and door material', () => {
-  const keys = (design: Parameters<typeof pieceHardware>[0]) => pieceHardware(design).map(entry => entry.key);
+  const keys = (design: Parameters<typeof pieceHardware>[0]) => pieceHardware(design, PLATFORM_KNOWN).map(entry => entry.key);
   assert.ok(keys(wardrobe({})).includes('confirmat'));
   assert.ok(keys(wardrobe({ construction: { joints: 'dowel', back: 'nailed' } })).includes('dowel'));
   assert.ok(keys(wardrobe({ secs: [[{ k: 'drawer', h: 20 }]] })).includes('runner'));

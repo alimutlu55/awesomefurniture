@@ -9,6 +9,7 @@ import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import type { RetiredCupboard } from './retired-cupboards';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * Kitchen units saved before they hung doors (a cupboard and a sink then showed their own door; every unit was saved
  * `doors: 'none'`), opened as they looked. A legacy unit is a kitchen unit with no doors that has never been given
@@ -25,20 +26,20 @@ export function isLegacyKitchenUnit(design: Pick<EditorDesign, 'product' | 'door
     && !Object.values(design.fronts?.leaves ?? {}).some(set => set.leaves !== undefined);
 }
 
-export function migrateKitchenDoors<T extends EditorDesign>(design: T, cupboards: readonly RetiredCupboard[] = []): T {
+export function migrateKitchenDoors<T extends EditorDesign>(design: T, known: KnownItems, cupboards: readonly RetiredCupboard[] = []): T {
   if (!isLegacyKitchenUnit(design)) return design;
-  const widths = sectionWidths(design), spaces = doorSpaces(design, widths);
+  const widths = sectionWidths(design, known), spaces = doorSpaces(design, widths, known);
   if (!spaces.length) return design;
   const secs = design.secs.map(items => items.map(it => ({ ...it })));
   // The rectangles the items' own fronts had: a cupboard's or a sink's door was there; and the rooms of the cupboards
   // taken out as the file was read.
   type Held = { bay: number; x0: number; x1: number; y0: number; y1: number; hinge: 'left' | 'right' | undefined; clear?: () => void };
-  const items: Held[] = kitchenItemFrontRects(design).filter(r => !ownsFront(design.secs[r.bay]?.[r.index]?.k))
+  const items: Held[] = kitchenItemFrontRects(design, known).filter(r => !ownsFront(design.secs[r.bay]?.[r.index]?.k))
     .map(r => ({ ...r, hinge: secs[r.bay]![r.index]!.hinge, clear: () => { delete secs[r.bay]![r.index]!.hinge; } }));
-  const stock = wardrobePanelThickness(design), floor = interiorFloorOf(design);
+  const stock = wardrobePanelThickness(design, known), floor = interiorFloorOf(design, known);
   const bayLeft = (bay: number) => widths.slice(0, bay).reduce((x, w) => x + w + stock, stock);
   const rooms: Held[] = cupboards.filter(c => c.bay < widths.length).map(c => ({ bay: c.bay, hinge: c.hinge,
-    ...kitchenItemFrontRect(design, bayLeft(c.bay), { off: c.x ?? 0, w: c.w ?? widths[c.bay]!, y0: floor + c.y }, c.h) }));
+    ...kitchenItemFrontRect(design, bayLeft(c.bay), { off: c.x ?? 0, w: c.w ?? widths[c.bay]!, y0: floor + c.y }, c.h, known) }));
   const held = [...items, ...rooms];
   const leaves: Record<string, LeafSettings> = { ...design.fronts?.leaves };
   let any = false;
@@ -53,5 +54,5 @@ export function migrateKitchenDoors<T extends EditorDesign>(design: T, cupboards
     if (hinge) leaves[key] = { ...leaves[key], hinge };
   }
   if (!any) return design;
-  return { ...design, secs, doors: doorsHung(design), fronts: { ...design.fronts, leaves } };
+  return { ...design, secs, doors: doorsHung(design, known), fronts: { ...design.fronts, leaves } };
 }

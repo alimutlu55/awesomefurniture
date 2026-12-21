@@ -1,4 +1,5 @@
 // Fixtures execute imported production modules. VM scripts below only describe inputs.
+const { PLATFORM_KNOWN } = require('./platform-catalog.cjs');
 const {createWardrobeGeometry}=require('../../src/domain/geometry/wardrobe-geometry.js');
 const {createDesignCommands}=require('../../src/application/commands/design-commands.js');
 const {createEditorGestures}=require('../../src/presentation/editor/editor-gestures.js');
@@ -6,7 +7,7 @@ const { catalogPort } = require('../../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../../src/domain/catalog/platform-catalog.ts');
 const platform = catalogPort(platformCatalog());
 function designFixture(c){
- Object.assign(c,createWardrobeGeometry(()=>c.S),createDesignCommands(()=>c.S,{changed:()=>c.update?.(),report:()=>{},selectionChanged:v=>Object.assign(c,v)}, { fittings: undefined, items: platform, limits: platform.limits }));
+ Object.assign(c,createWardrobeGeometry(()=>c.S, PLATFORM_KNOWN),createDesignCommands(()=>c.S,{changed:()=>c.update?.(),report:()=>{},selectionChanged:v=>Object.assign(c,v)}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN));
  return c;
 }
 function dependencies(c){return {

@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registryDefault } from '../../src/domain/catalog/registry-profile';
@@ -25,7 +25,7 @@ import { registryProfile } from '../../src/domain/catalog/registry-profile';
 const thirdKind: FurnitureModule = {
   ...FURNITURE[0]!,
   key: 'test-kind' as FurnitureModule['key'],
-  newDesign: () => ({ ...FURNITURE[0]!.newDesign(), w: 97 }),
+  newDesign: () => ({ ...FURNITURE[0]!.newDesign(PLATFORM_KNOWN), w: 97 }),
 };
 
 const thirdKindCollection = defineCollection({
@@ -41,7 +41,7 @@ const thirdKindCollection = defineCollection({
 
 test('resolveCollection reads the defaults of a supplied furniture kind', () => {
   const kinds = [...FURNITURE, thirdKind];
-  const resolved = resolveCollection(thirdKindCollection, completeCollection(thirdKindCollection, {}, { kinds }), { business: 'biz', kinds });
+  const resolved = resolveCollection(thirdKindCollection, completeCollection(thirdKindCollection, {}, { kinds }), { business: 'biz', kinds }, PLATFORM_KNOWN);
   assert.ok(resolved.ok);
   assert.equal(resolved.collection.defaultFor('piece', thirdKind.key), '97');
 });
@@ -70,7 +70,7 @@ test('the public profile uses all platform entries and defaults and is cached on
       assert.deepEqual(resolved.known.map(item => item.id), expected.map(item => item.id), entry.key);
       assert.deepEqual(resolved.offered.map(item => item.id), expected.filter(item => item.layer === 'platform').map(item => item.id), entry.key);
       for (const module of FURNITURE) for (const slot of entry.slots) {
-        const expectedDefault = slot.kinds(module.key) ? slot.platformDefault(module.newDesign(), platformKnownItems()) : undefined;
+        const expectedDefault = slot.kinds(module.key) ? slot.platformDefault(module.newDesign(PLATFORM_KNOWN), platformKnownItems()) : undefined;
         assert.equal(resolved.defaultFor(slot.key, module.key), expectedDefault, `${entry.key}.${slot.key}.${module.key}`);
       }
     }
@@ -86,7 +86,7 @@ test('the public profile uses all platform entries and defaults and is cached on
     // B91: the public profile is the registries' own and states what each kind's new piece starts at.
     const business_ = parameter.levels.includes('business');
     const states = (module: typeof FURNITURE[number]) =>
-      business_ ? withRegistryItems('biz', [], () => registryDefault(parameter, module, profileRegistries())) : undefined;
+      business_ ? withRegistryItems('biz', [], () => registryDefault(parameter, module, profileRegistries(), PLATFORM_KNOWN)) : undefined;
     for (const module of FURNITURE) {
       assert.equal(catalog.parameters.get(parameter.key).stated(module.key), states(module), `${parameter.key}.${module.key}`);
       assert.equal(business.parameters.get(parameter.key).stated(module.key), states(module), `${parameter.key}.${module.key}`);
@@ -282,14 +282,14 @@ test('the business front range narrows separately for each kitchen design', () =
   assert.deepEqual(fronts.limit, { kind: 'range', min: 1.8, max: 2.6, step: 0.1 });
   const designs = parameterDesigns();
   for (const [name, design] of Object.entries(designs)) {
-    if ((!name.startsWith('unit:') && !name.startsWith('kitchen-preset:')) || !fronts.parameter.appliesTo(design)) continue;
-    const effective = fronts.limitFor(design), publicRange = parameterRange(design, 'frontThickness');
+    if ((!name.startsWith('unit:') && !name.startsWith('kitchen-preset:')) || !fronts.parameter.appliesTo(design, PLATFORM_KNOWN)) continue;
+    const effective = fronts.limitFor(design, PLATFORM_KNOWN), publicRange = parameterRange(design, 'frontThickness', PLATFORM_KNOWN);
     assert.ok(effective.kind === 'range', name);
     assert.equal(effective.min, 1.8, name);
     assert.equal(effective.max, Math.min(2.6, publicRange.max), name);
     assert.ok(2.2 >= effective.min && 2.2 <= effective.max, name);
   }
-  assert.deepEqual(fronts.limitFor(designs['kitchen-preset:fridge']!),
+  assert.deepEqual(fronts.limitFor(designs['kitchen-preset:fridge']!, PLATFORM_KNOWN),
     { kind: 'range', min: 1.8, max: 2.2, step: 0.1, limitedBy: { max: 'applianceKit' } });
 });
 

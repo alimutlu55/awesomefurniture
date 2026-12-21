@@ -25,7 +25,8 @@ export type SceneMeasurement =
  * its caller owns preview rollback and the single gesture checkpoint. */
 export function createSceneMeasurements(scene: () => EditorScene, catalog: CatalogPort) {
     const state = () => scene().wardrobes.find(c => c.id === scene().activeWardrobe)!.state;
-    const geometry = createWardrobeGeometry(state), design = createDesignCommands(state, {}, { fittings: furnitureOffer(catalog).fittingLimit, items: catalog, limits: catalog.limits }), commands = createSceneCommands(scene, { catalog });
+    const options = { fittings: furnitureOffer(catalog).fittingLimit, items: catalog, limits: catalog.limits };
+    const geometry = createWardrobeGeometry(state, catalog.items), design = createDesignCommands(state, {}, options, catalog.items), commands = createSceneCommands(scene, { catalog });
     function read(ref: SceneMeasurement): number | null {
         if (ref.kind === 'studio') {
             const room = scene().studio;
@@ -75,10 +76,10 @@ export function createSceneMeasurements(scene: () => EditorScene, catalog: Catal
         if (ref.kind === 'studio') return commands.editStudio(room => {
             if (ref.field.startsWith('b') && (ref.selection === 'wall' || ref.selection === 'ceiling'))
                 return setBoundaryControlHeight(room, ref.selection, ref.id, Number(ref.field.slice(1)), value);
-            if (ref.selection === 'wall') return ref.field === 'length' ? setInsideLength(room, ref.id, value)
-                : setWallSize(room, ref.id, { [ref.field]: value });
+            if (ref.selection === 'wall') return ref.field === 'length' ? setInsideLength(room, ref.id, value, catalog.items)
+                : setWallSize(room, ref.id, { [ref.field]: value }, catalog.items);
             if (ref.selection === 'fixture') return ref.field === 'left' || ref.field === 'right' ? placeFromEnd(room, ref.id, ref.field, value)
-                : setFixtureSize(room, ref.id, { [ref.field]: value });
+                : setFixtureSize(room, ref.id, { [ref.field]: value }, catalog.items);
             if (ref.selection === 'ceiling') {
                 if (ref.field === 'outer') return setOuterEdgeHeight(room, ref.id, value);
                 if (ref.field === 'depth') return setCeilingDepth(room, ref.id, value);
@@ -89,13 +90,13 @@ export function createSceneMeasurements(scene: () => EditorScene, catalog: Catal
             if (!o || !wall) return null;
             if (ref.field === 'sill' || ref.field === 'top') {
                 const sill = ref.field === 'sill' ? value : wall.height - o.height - value;
-                return moveOpening2D(room, ref.id, o.offset, sill);
+                return moveOpening2D(room, ref.id, o.offset, catalog.items, sill);
             }
-            if (ref.field !== 'left' && ref.field !== 'right') return setOpeningSize(room, ref.id, { [ref.field]: value });
+            if (ref.field !== 'left' && ref.field !== 'right') return setOpeningSize(room, ref.id, { [ref.field]: value }, catalog.items);
             const face = wallFace(room, wall);
             if (!face) return null;
             const offset = ref.field === 'left' ? face.start + value + o.width / 2 : face.end - value - o.width / 2;
-            return moveOpening(room, ref.id, Math.min(face.end - o.width / 2, Math.max(face.start + o.width / 2, offset)));
+            return moveOpening(room, ref.id, Math.min(face.end - o.width / 2, Math.max(face.start + o.width / 2, offset)), catalog.items);
         }, false, true);
         const before = read(ref);
         if (ref.kind === 'reach') commands.setMaxReach(value, false);
@@ -105,7 +106,7 @@ export function createSceneMeasurements(scene: () => EditorScene, catalog: Catal
             design.setItemClearance(ref.section, ref.index, ref.side, m[ref.side] - net + value);
         }
         else if (ref.kind === 'board-gap') design.setDividerClearance(ref.index, ref.side, value);
-        else if (ref.axis === 'd') commands.setCabinetSize('d', depthForFitting(value, state()), false);
+        else if (ref.axis === 'd') commands.setCabinetSize('d', depthForFitting(value, state(), catalog.items), false);
         else if (ref.kind === 'item-size') {
             state().sel = ref.section; state().item = ref.index;
             if (ref.axis === 'w') design.setItemW(value); else design.setItemH(value);

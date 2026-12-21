@@ -1,15 +1,16 @@
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { knownItems } from '../../src/domain/catalog/known-items';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { parameterLimits, type ParameterLimits } from '../../src/domain/catalog/parameter-limits-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { getDecor } from '../../src/domain/materials/decor-catalog';
 import { completeProfile } from '../helpers/complete-profile';
-const installedPort = () => catalogPort(activeCatalog());
+const installedPort = () => catalogPort(testCatalog);
 
 /**
  * B77 with a business whose fronts are 2.0–2.2 cm (own file: it installs a catalog for the whole process), cut from its
@@ -30,15 +31,16 @@ const profile = completeProfile({
     defaults: { fronts: { wardrobe: 'b:narrow:oak-22', kitchen: 'b:narrow:oak-22' }, carcass: { wardrobe: 'egger-f416-st10', kitchen: 'egger-f416-st10' } },
   } },
 });
-installCatalog({ business: 'narrow', profile: profile as never });
-const catalog = catalogPort(activeCatalog());
+const testCatalog = catalogFromSource({ business: 'narrow', profile: profile as never });
+const testKnown = knownItems(testCatalog);
+const catalog = catalogPort(testCatalog);
 
 const palette = (limits: ParameterLimits) => {
   const state = { ...createEditorState(installedPort()), doors: 'hinged' } as EditorState, said: string[] = [];
   assert.ok(state.construction?.stockBacked?.includes('front'), 'the fronts are cut from the 22 mm oak');
   assert.equal(state.frontThickness, 2.2);
   const before = JSON.stringify(state);
-  const taken = createDesignCommands(() => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits })
+  const taken = createDesignCommands(() => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits }, testKnown)
     .applyDesignerPalette('warm-japandi');
   return { state, said, taken, before };
 };
@@ -47,7 +49,7 @@ test('material limits · palette: on 22 mm stock-backed fronts the palette\'s 18
   const { state, said, taken } = palette(parameterLimits(platformCatalog()));
   assert.equal(taken, true, said.at(-1));
   assert.equal(state.materials?.frontDecorId, 'egger-h3157-st12');
-  assert.equal(getDecor(state.materials!.frontDecorId).thicknessMm, 18);
+  assert.equal(getDecor(state.materials!.frontDecorId, testKnown).thicknessMm, 18);
   assert.equal(state.frontThickness, 1.8, 'the thickness follows the stock');
   assert.ok(state.construction?.stockBacked?.includes('front'));
 });

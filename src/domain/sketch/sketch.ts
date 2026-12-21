@@ -1,3 +1,4 @@
+import type { KnownItems } from '../catalog/known-items';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { DEFAULT_PLINTH_CM, horizontalDividerUnderside } from '../wardrobe/carcass';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
@@ -114,7 +115,7 @@ export const EMPTY_CELL: SketchCell = { fill: 'empty', front: 'open' };
 export const SKETCH_BOARD = DEFAULT_BOARD_MM / 10;
 
 /** The editor's own geometry rules for a design (read afresh on every call, so it follows the design as it is filled). */
-export const sketchGeometry = (design: EditorDesign) => createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
+export const sketchGeometry = (design: EditorDesign, known: KnownItems) => createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null }), known);
 
 /** Rounded to whole millimetres. */
 export const mm = (cm: number) => Math.round(cm * 10) / 10 || 0;

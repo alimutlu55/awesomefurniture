@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addPanel, markSpace, movePanel, readDrag, removePanel, setPanelGap, stretchPanel, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
@@ -77,7 +77,7 @@ function sketchRoom() {
   const sketches = createSketchCommands({ catalog: platformPort, active, checkpoint: () => {} });
   const build = (sketch: Sketch) => {
     assert.deepEqual(sketches.check(sketch).problems, []);
-    const piece = commands.addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(sketch.preset) });
+    const piece = commands.addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(sketch.preset, PLATFORM_KNOWN) });
     assert.ok(piece, 'it fits the room');
     assert.deepEqual(sketches.apply(piece, sketch).problems, []);
     return piece;
@@ -102,7 +102,7 @@ test('every storage template builds a piece of its own preset, named after it; a
     const piece = build(dropped(template));
     assert.equal(piece.state.piecePreset, template.preset, template.id);
     if (!template.preset) { assert.match(piece.name, /^Wardrobe /, template.id); continue; }
-    const preset = piecePreset(template.preset)!;
+    const preset = piecePreset(template.preset, PLATFORM_KNOWN)!;
     assert.equal(piece.name, `${preset.name} ${piece.id}`, template.id);
     assert.deepEqual({ w: piece.state.w, h: piece.state.h, d: piece.state.d }, preset.size, template.id);
   }
@@ -120,8 +120,8 @@ test('a chest widened to 90 cm on the sheet builds a chest 90 cm wide: the asked
 });
 
 test('a piece added from a preset with no asked size still starts at the preset\'s size', () => {
-  const { commands } = sketchRoom(), piece = commands.addCabinet(false, 'regular', undefined, presetChoice('sideboard'))!;
-  assert.deepEqual({ w: piece.state.w, h: piece.state.h, d: piece.state.d }, piecePreset('sideboard')!.size);
+  const { commands } = sketchRoom(), piece = commands.addCabinet(false, 'regular', undefined, presetChoice('sideboard', PLATFORM_KNOWN))!;
+  assert.deepEqual({ w: piece.state.w, h: piece.state.h, d: piece.state.d }, piecePreset('sideboard', PLATFORM_KNOWN)!.size);
 });
 
 test('redraw keeps the piece it redraws: a wardrobe with the chest template dropped on its sheet stays a wardrobe', () => {

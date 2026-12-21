@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { studioBounds } from '../../src/domain/studio/studio';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,7 +20,7 @@ const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const unit = (id: number, unitKey: KitchenUnitKey, x: number, z = 0, angle = 0, w = 60, preset?: string): EditorCabinet => {
-  const design = createKitchenDesign(unitKey, preset === 'sink' ? undefined : preset);
+  const design = createKitchenDesign(unitKey, PLATFORM_KNOWN, preset === 'sink' ? undefined : preset);
   // A base cabinet that holds a sink fitting (a sink on its own is a fixture unit: see kitchen.test.ts).
   if (preset === 'sink') design.secs[0] = [{ k: 'sink', h: 74.4 }];
   return { id, name: 'U' + id, x, y: unitKey === 'upper' ? 142 : 0, z, angle, state: { ...design, w, sel: 0, item: -1, divider: -1, space: null, open: false } };
@@ -30,22 +30,22 @@ const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <
 
 test('runs · touching base units share one worktop and plinth; a gap splits them', () => {
   const units = [unit(1, 'base', 0), unit(2, 'base', 60), unit(3, 'base', 120), unit(4, 'base', 300)];
-  const runs = kitchenRuns(units);
+  const runs = kitchenRuns(units, PLATFORM_KNOWN);
   assert.deepEqual(runs.map(r => r.map(c => c.id)), [[1, 2, 3], [4]]);
-  const tops = kitchenSpans(units).filter(s => s.kind === 'worktop');
+  const tops = kitchenSpans(units, PLATFORM_KNOWN).filter(s => s.kind === 'worktop');
   assert.equal(tops.length, 2);
   near(tops[0]!.length, 180, 'one worktop over three 60 cm units');
   near(tops[0]!.x, 60, 'centred over the run');
   near(tops[0]!.y, 86, 'on top of the units');
   near(tops[0]!.depth, 58 + WORKTOP.overhang, 'overhangs the fronts');
   near(tops[0]!.z, -29 + (58 + WORKTOP.overhang) / 2, 'flush with the backs');
-  const plinths = kitchenSpans(units).filter(s => s.kind === 'plinth');
+  const plinths = kitchenSpans(units, PLATFORM_KNOWN).filter(s => s.kind === 'plinth');
   assert.deepEqual(plinths.map(p => p.units), [[1, 2, 3], [4]]);
 });
 
 test('runs · tall units interrupt the worktop but share the plinth; wall units have neither', () => {
   const units = [unit(1, 'base', 0), unit(2, 'tall', 60), unit(3, 'base', 120), unit(4, 'upper', 0, -11.5)];
-  const spans = kitchenSpans(units);
+  const spans = kitchenSpans(units, PLATFORM_KNOWN);
   assert.deepEqual(spans.filter(s => s.kind === 'worktop').map(s => s.units), [[1], [3]]);
   assert.deepEqual(spans.filter(s => s.kind === 'plinth').map(s => s.units), [[1, 2, 3]]);
 });
@@ -53,15 +53,15 @@ test('runs · tall units interrupt the worktop but share the plinth; wall units 
 test('runs · work at any angle, and units at different heights do not share a worktop', () => {
   const pose = besidePose(unit(1, 'base', 100, 50, 90), 60, 58, 1);
   const turned = [unit(1, 'base', 100, 50, 90), { ...unit(2, 'base', 0), ...pose }];
-  assert.deepEqual(kitchenRuns(turned).map(r => r.map(c => c.id)), [[1, 2]]);
-  near(kitchenSpans(turned).find(s => s.kind === 'worktop')!.length, 120, 'turned run');
+  assert.deepEqual(kitchenRuns(turned, PLATFORM_KNOWN).map(r => r.map(c => c.id)), [[1, 2]]);
+  near(kitchenSpans(turned, PLATFORM_KNOWN).find(s => s.kind === 'worktop')!.length, 120, 'turned run');
   const tall = { ...unit(2, 'base', 60), state: { ...unit(2, 'base', 60).state, h: 90 } };
-  assert.equal(kitchenSpans([unit(1, 'base', 0), tall]).filter(s => s.kind === 'worktop').length, 2);
+  assert.equal(kitchenSpans([unit(1, 'base', 0), tall], PLATFORM_KNOWN).filter(s => s.kind === 'worktop').length, 2);
 });
 
 test('array poses line copies up end to end, and the pull distance sets how many', () => {
   const anchor = unit(1, 'base', 0, 0, 30, 80) as UnitPose;
-  const poses = arrayPoses(anchor, 3, 1), runs = kitchenRuns([anchor, ...poses.map((p, n) => ({ ...anchor, ...p, id: n + 2 }))]);
+  const poses = arrayPoses(anchor, 3, 1, PLATFORM_KNOWN), runs = kitchenRuns([anchor, ...poses.map((p, n) => ({ ...anchor, ...p, id: n + 2 }))], PLATFORM_KNOWN);
   assert.deepEqual(runs.map(r => r.length), [4]);
   assert.equal(arrayCount(0, 60), 0);
   assert.equal(arrayCount(20, 60), 0);
@@ -84,7 +84,7 @@ test('adding units: beside the selected one, wall units above it, one undo step 
   const another = commands.addKitchenUnit('upper')!;
   near(Math.abs(another.x - wall.x), 60, 'next wall unit lines up with the first');
   assert.equal(checkpoints, 3);
-  assert.equal(kitchenSpans(s.wardrobes).filter(x => x.kind === 'worktop').length, 1, 'the base units share one worktop');
+  assert.equal(kitchenSpans(s.wardrobes, PLATFORM_KNOWN).filter(x => x.kind === 'worktop').length, 1, 'the base units share one worktop');
 });
 
 test('duplicate and pull-to-array preserve the selected cabinet including its appliance', () => {
@@ -100,7 +100,7 @@ test('duplicate and pull-to-array preserve the selected cabinet including its ap
     assert.deepEqual(copy.state.secs, s.wardrobes[0]!.state.secs, 'the oven and its fittings are copied');
   }
   assert.ok(s.wardrobes[0]!.state.secs[0]!.some(it => it.k === 'oven'), 'the original keeps its oven');
-  assert.deepEqual(kitchenSpans(s.wardrobes).filter(x => x.kind === 'worktop').map(x => x.length), [320], 'the worktop runs over all four');
+  assert.deepEqual(kitchenSpans(s.wardrobes, PLATFORM_KNOWN).filter(x => x.kind === 'worktop').map(x => x.length), [320], 'the worktop runs over all four');
   assert.equal(commands.arrayKitchenUnit(1, 1), 1, 'pulling the same side again continues after the copies');
   assert.equal(commands.arrayKitchenUnit(1, -1), 1, 'and the other side starts before the run');
   assert.deepEqual(s.wardrobes.map(c => c.x).sort((a, b) => a - b), [-80, 0, 80, 160, 240, 320]);
@@ -131,7 +131,7 @@ test('the Storage panel counts the whole kitchen along the wall and says what it
   const units = [unit(1, 'base', 0, 0, 0, 60, 'sink'), unit(2, 'base', 60, 0, 0, 60, 'drawers'), unit(3, 'tall', 120, 0, 0, 60, 'fridge'), unit(4, 'upper', 0, -11.5, 0, 60, 'upper'), unit(9, 'base', 0, 400)];
   // Doors & handles has hung doors on the sink unit and the empty wall cabinet (a unit starts open).
   units[0]!.state.doors = 'hinged'; units[3]!.state.doors = 'hinged';
-  const s = kitchenStorage(units, units[1]!);
+  const s = kitchenStorage(units, units[1]!, PLATFORM_KNOWN);
   assert.equal(s.drawers, 3);
   assert.equal(s.doors, 2, "the doors hung: the sink unit's and the wall cabinet's; the fridge housing's front is the appliance's");
   assert.deepEqual(s.appliances, ['Sink and tap', 'Integrated fridge']);
@@ -154,7 +154,7 @@ test('Reset empties a kitchen cabinet while keeping its kind and current dimensi
 
 test('Reset keeps a narrow kitchen cover and its installed dimensions', () => {
   const cover = unit(1, 'base', 0);
-  Object.assign(cover.state, createKitchenCover(cover.state, 8));
+  Object.assign(cover.state, createKitchenCover(cover.state, 8, PLATFORM_KNOWN));
   const s = scene(cover);
   assert.equal(createSceneCommands(() => s, { catalog: platformPort }).resetCabinet(), true);
   assert.equal(cover.state.w, 8);
@@ -195,7 +195,7 @@ test('Add furniture puts a unit inside an L-shaped room, as near its middle as t
   for (const unitKey of ['base', 'upper', 'tall', 'laundry-dryer']) {
     const added = commands.addKitchenUnit(unitKey, { beside: false })!;
     assert.ok(containsPoint(floor, { x: added.x, y: added.z }), `${unitKey}: its middle is in the room`);
-    assert.equal(pieceOf(added).obstruction(roomOf(room))?.what === 'wall', false, `${unitKey}: it runs into no wall`);
+    assert.equal(pieceOf(added, PLATFORM_KNOWN).obstruction(roomOf(room, PLATFORM_KNOWN))?.what === 'wall', false, `${unitKey}: it runs into no wall`);
   }
 });
 
@@ -222,7 +222,7 @@ test('a gap between two kitchen units is filled by widening the unit between the
   near(middle.state.w, 65, 'as wide as the room');
   near(middle.x, 62.5, 'between its neighbours');
   assert.equal(checkpoints, 1, 'one undo step');
-  assert.equal(kitchenRuns(s.wardrobes).length, 1, 'the three units are one run again');
+  assert.equal(kitchenRuns(s.wardrobes, PLATFORM_KNOWN).length, 1, 'the three units are one run again');
   assert.equal(commands.fillSpace(), false, 'nothing left to fill');
   assert.equal(createSceneCommands(() => scene(unit(1, 'base', 0)), { catalog: platformPort }).fillableSpace(), 0, 'a lone unit has no gap beside it');
 });
@@ -266,7 +266,7 @@ test('extending a run with + fits a narrower cabinet (>= 30 cm), a filler cover 
   near(fitted.state.w, 45, '45 cm wide');
   assert.equal(isCoverUnit(fitted.state), false, 'a 45 cm unit is a working cabinet, not a cover');
   assert.ok(fitted.state.secs[0]!.every(it => !hasTrait(it.k, 'appliance')), 'the fitted storage cabinet keeps its contents');
-  assert.deepEqual(kitchenSpans(s1.wardrobes).filter(x => x.kind === 'worktop').map(x => x.length), [165], 'one continuous worktop over all three');
+  assert.deepEqual(kitchenSpans(s1.wardrobes, PLATFORM_KNOWN).filter(x => x.kind === 'worktop').map(x => x.length), [165], 'one continuous worktop over all three');
 
   // 2. An 18 cm gap where a proper cabinet (< 30 cm) cannot fit: places an 18 cm filler cover.
   const s2 = scene(unit(1, 'base', 0, 0, 0, 60), unit(2, 'base', 78, 0, 0, 60));
@@ -275,7 +275,7 @@ test('extending a run with + fits a narrower cabinet (>= 30 cm), a filler cover 
   assert.ok(filler, 'fits a cover into the 18 cm gap');
   near(filler.state.w, 18, '18 cm wide');
   assert.equal(isCoverUnit(filler.state), true, 'uses a flush cover unit when < 30 cm is left');
-  assert.deepEqual(kitchenSpans(s2.wardrobes).filter(x => x.kind === 'worktop').map(x => x.length), [138], 'continuous worktop bridges across the cover');
+  assert.deepEqual(kitchenSpans(s2.wardrobes, PLATFORM_KNOWN).filter(x => x.kind === 'worktop').map(x => x.length), [138], 'continuous worktop bridges across the cover');
 
   // 3. A 58 x 58 cm dead corner pocket blocked in front by a perpendicular kitchen cabinet (d = 58 cm): places a 58 cm corner cover.
   // The return reserves its required 50 mm corner strip before the 60 cm module: room for the bar handles (cornerLeast).
@@ -288,7 +288,7 @@ test('extending a run with + fits a narrower cabinet (>= 30 cm), a filler cover 
   assert.ok(cornerCover, 'places a unit into the corner pocket');
   near(cornerCover.state.w, 58, 'fills the 58 cm corner pocket behind the perpendicular run');
   assert.equal(isCoverUnit(cornerCover.state), true, 'places an empty corner cover because the perpendicular run stands in front of it');
-  assert.deepEqual(kitchenSpans(s3.wardrobes).filter(x => x.kind === 'worktop' && x.units.includes(1)).map(x => x.length), [118], 'worktop continues into the corner');
+  assert.deepEqual(kitchenSpans(s3.wardrobes, PLATFORM_KNOWN).filter(x => x.kind === 'worktop' && x.units.includes(1)).map(x => x.length), [118], 'worktop continues into the corner');
 
   // 4. Ceiling-height wall cabinets (h = 117.4 cm at y = 143 cm in a 260 cm room, or with a slight height offset from a neighbour) still extend on the free side.
   const u1 = { ...unit(1, 'upper', 0, -100, 0, 60), y: 143 }; u1.state.h = 117.4;

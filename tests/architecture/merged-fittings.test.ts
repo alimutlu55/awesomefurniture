@@ -2,7 +2,6 @@
 // shelf (`niche`) is the shelf. A design saved before opens with the same boards, holes, fittings, steps, hardware list
 // and fronts as develop built it (tests/fixtures/c4-merged-kinds.json), only the merged kinds' part names now its kind's
 // ("Drawer front"), and saves in the new form, which opens the same again.
-import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,12 +25,12 @@ test('the merged kinds name the kinds merged into them, which are gone from the 
 });
 
 for (const [name, saved] of cases) test(`${name}: saved before the merge, opens with what develop built; saves in the new form`, () => {
-  const scene = projectToScene(parseProject(structuredClone(saved.project), known))!;
+  const scene = projectToScene(parseProject(structuredClone(saved.project), known), known)!;
   assert.doesNotMatch(JSON.stringify(scene.wardrobes.map(w => w.state.secs)), /"(cutlery|pan|niche)"/, 'opened as the kinds they are now');
   assert.equal(mergedKindsHash(scene), saved.built, 'boards, holes, fittings, steps, hardware list and fronts as develop built them');
   const again = parseProject(JSON.parse(serializeProject(parseProject(structuredClone(saved.project), known), known)), known);
   assert.equal(withMergedFittings(again), again, 'saved in the new form: nothing left to read');
-  assert.equal(mergedKindsHash(projectToScene(again)!), saved.built, 'saved and opened again: the same');
+  assert.equal(mergedKindsHash(projectToScene(again, known)!), saved.built, 'saved and opened again: the same');
 });
 
 test('a piece\'s own heights for merged kinds join its kind\'s: the lowest least, the highest most', () => {

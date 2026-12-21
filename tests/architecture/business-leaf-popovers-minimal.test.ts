@@ -1,3 +1,4 @@
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -5,7 +6,6 @@ import { createDesignCommands } from '../../src/application/commands/design-comm
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
@@ -16,14 +16,15 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { drawerMaterialPopover, leafHandlePopover, leafMaterialPopover, leafStylePopover } from '../../src/presentation/editor/leaf-popovers';
 import { alone } from './rule-fixtures';
-const installedPort = () => catalogPort(activeCatalog());
+const installedPort = () => catalogPort(testCatalog);
 
 /** B68 with minimal installed: the per-door popovers list what it offers (1 style, 1 handle, 1 handle finish, 1 front
  * material), and a saved door holding a material it does not offer still opens, draws and shows it chosen (D3). Its own
  * file: it installs a catalog for the whole process. */
 const fixture = (name: string) => deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${name}.json`, import.meta.url), 'utf8'));
-installCatalog({ business: 'minimal', profile: fixture('minimal') });
-const catalog = catalogPort(activeCatalog());
+const testCatalog = catalogFromSource({ business: 'minimal', profile: fixture('minimal') });
+const testKnown = knownItems(testCatalog);
+const catalog = catalogPort(testCatalog);
 const FRONT = 'kronospan-k7166-bs', NOT_OFFERED = 'egger-h3170-st12';
 
 /** Just enough of a document for the popovers: they write `innerHTML` and look up a body to write into. */
@@ -84,15 +85,15 @@ test('minimal · a saved door holding a material it does not offer opens, draws,
   // Saved before the studio narrowed its fronts: slab doors (a shaker front is not made in this oak).
   saved.fronts = { leaves: { '0.0.0': { decor: NOT_OFFERED } } };
   const scene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: saved }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), scene as never), platformKnownItems());
-  const opened = projectToScene(deserializeProject(json, knownItems(activeCatalog())))!, state = opened.wardrobes[0]!.state as EditorState;
+  const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), scene as never, testKnown), platformKnownItems());
+  const opened = projectToScene(deserializeProject(json, knownItems(testCatalog)), testKnown)!, state = opened.wardrobes[0]!.state as EditorState;
   assert.equal(state.fronts?.leaves?.['0.0.0']?.decor, NOT_OFFERED, 'it opens with its own material');
-  assert.ok(JSON.stringify(placePieces(alone(state))).includes(NOT_OFFERED), 'and draws in it');
+  assert.ok(JSON.stringify(placePieces(alone(state), testKnown)).includes(NOT_OFFERED), 'and draws in it');
   const html = drawn(leafMaterialPopover(fakeDocument(), state, '0.0.0', no, catalog));
   assert.deepEqual(ids(html, 'data-leaf-decor-id').sort(), [FRONT, NOT_OFFERED].sort());
   assert.deepEqual(chosen(html, 'data-leaf-decor-id'), [NOT_OFFERED]);
   // Setting it again is refused; clearing it is not.
-  const said: string[] = [], commands = createDesignCommands(() => state, { report: m => { said.push(m); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
+  const said: string[] = [], commands = createDesignCommands(() => state, { report: m => { said.push(m); } }, { fittings: undefined, items: catalog, limits: catalog.limits }, testKnown);
   assert.equal(commands.setLeafDecor('0.0.1', NOT_OFFERED), false);
   assert.match(said.at(-1) ?? '', / is not offered here\.$/);
   assert.ok(commands.setLeafDecor('0.0.0', null));

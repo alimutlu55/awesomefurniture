@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import { fittingOffered } from '../../src/domain/wardrobe/fitting-offer';
@@ -57,7 +57,7 @@ const labels = (entries: readonly { label: string }[]) => entries.map(entry => e
 type Card = { what: string; kind: string; category: string; offered?: (offer: ReturnType<typeof furnitureOffer>) => boolean };
 const cards: Card[] = [
   ...FURNITURE.map(module => ({ what: `module ${module.key}`, kind: module.key as string, category: module.category as string })),
-  ...PIECE_PRESETS.map(preset => ({ what: `preset ${preset.id}`, kind: furnitureKind(createPresetDesign(preset.id)!) as string, category: preset.category as string })),
+  ...PIECE_PRESETS.map(preset => ({ what: `preset ${preset.id}`, kind: furnitureKind(createPresetDesign(preset.id, PLATFORM_KNOWN)!) as string, category: preset.category as string })),
   ...KITCHEN_PRESETS.map(preset => ({ what: `kitchen preset ${preset.key}`, kind: KITCHEN_MODULE.key, category: kitchenPresetCategory(preset),
     offered: (offer: ReturnType<typeof furnitureOffer>) => offer.offersKitchenPreset(preset.key) })),
 ];
@@ -186,9 +186,9 @@ function addSheet(offer: ReturnType<typeof furnitureOffer>) {
     '#pop2': { dataset: { addContext: 'kitchen' }, querySelector: (selector: string) => selector === '.mobile-add-browser' ? browser : null, querySelectorAll: () => [] },
   };
   const state = createEditorState(platformPort);
-  createAddMenuPresenter({ $: (id: string) => elements[id], model: { activeCabinet: () => ({ state }) } as never, selectionState: { addKey: null },
-    geometry: createWardrobeGeometry(() => state) as never, addCabinet: () => {}, kitchenProducts: () => '<button data-product-category="kitchen" data-kitchen-card></button>',
-    offer, startOf: preset => storagePieceSize(preset, platformPort.stamp) }).renderAddChoices();
+  createAddMenuPresenter({ known: PLATFORM_KNOWN, $: (id: string) => elements[id], model: { activeCabinet: () => ({ state }) } as never, selectionState: { addKey: null },
+    geometry: createWardrobeGeometry(() => state, PLATFORM_KNOWN) as never, addCabinet: () => {}, kitchenProducts: () => '<button data-product-category="kitchen" data-kitchen-card></button>',
+    offer, startOf: preset => storagePieceSize(preset, platformPort.stamp, PLATFORM_KNOWN) }).renderAddChoices();
   const attrs = (html: string, name: string) => [...html.matchAll(new RegExp(`${name}="([^"]*)"`, 'g'))].map(match => match[1]);
   return { wardrobe: products.innerHTML.includes('data-add-wardrobe'), kitchen: products.innerHTML.includes('data-kitchen-card'),
     shapes: attrs(products.innerHTML, 'data-add-shape'), shapeNames: [...shapes.innerHTML.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]),
@@ -251,7 +251,7 @@ test('the first piece of an empty session: today\'s wardrobe on the platform, a 
   assert.equal(kitchen.wardrobes[0]!.state.unit, 'base');
   assert.deepEqual(kitchen, createEditorModel(platformPort, kitchenStartingScene(platformPort)!).scene, 'the base unit a kitchen starter link makes');
   const link = buildStarterDesign({ kind: 'kitchen' }, 'first', PLATFORM_OFFER);
-  assert.deepEqual(projectToScene(link!)!.wardrobes, projectToScene(sceneToProject(link!, kitchen))!.wardrobes,
+  assert.deepEqual(projectToScene(link!, PLATFORM_KNOWN)!.wardrobes, projectToScene(sceneToProject(link!, kitchen, PLATFORM_KNOWN), PLATFORM_KNOWN)!.wardrobes,
     'the same unit as buildStarterDesign({ kind: \'kitchen\' })');
 });
 
@@ -263,7 +263,7 @@ test('saved designs open whatever the business offers: a wardrobe under kitchen-
     const profile = deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${business}.json`, import.meta.url), 'utf8'));
     const result = resolveCatalog(profile, { business, assets: `/businesses/${business}/` });
     assert.ok(result.ok);
-    const scene = projectToScene(deserializeProject(json, knownItems(result.catalog)))!, model = createEditorModel(platformPort, scene);
+    const scene = projectToScene(deserializeProject(json, knownItems(result.catalog)), PLATFORM_KNOWN)!, model = createEditorModel(platformPort, scene);
     assert.equal(model.activeCabinet().state.shape?.template, 'sloped', `${business}: it keeps its sloped top`);
     assert.equal(furnitureKind(model.activeCabinet().state), 'wardrobe');
     // It edits and duplicates as before: the toolbar and the duplicate are its module's, not the offer's.
@@ -281,7 +281,7 @@ test('the Shape tool: minimal shows Regular, and a saved sloped wardrobe keeps i
     const model = createEditorModel(platformPort);
     const nodes = new Map<string, { innerHTML: string; textContent: string; open: boolean }>();
     const $ = (selector: string) => nodes.get(selector) ?? nodes.set(selector, { innerHTML: '', textContent: '', open: false }).get(selector)!;
-    const inspector = createShapeInspector({ dom: { $ } as never, model, sceneCommands: createSceneCommands(() => model.scene, { catalog: platformPort }), picking: {} as never,
+    const inspector = createShapeInspector({ known: PLATFORM_KNOWN, dom: { $ } as never, model, sceneCommands: createSceneCommands(() => model.scene, { catalog: platformPort }), picking: {} as never,
       selectionState: { shapeEditing: false, focusOn: false }, callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: offer ?? furnitureOffer(platformPort) });
     if (template) inspector.chooseTemplate(template);
     inspector.render();
@@ -311,7 +311,7 @@ test('the platform offers every fitting, kitchen preset and storage piece, and n
   for (const preset of KITCHEN_PRESETS) assert.ok(offer.offersKitchenPreset(preset.key), preset.key);
   assert.ok(!offer.offersKitchenPreset('no-such-preset'));
   assert.ok(!offer.offersFitting('no-such-fitting'), 'a kind the registry does not know is never offered');
-  assert.ok(!plannerTakes({}, 'no-such-fitting') && !fittingOffered(undefined, 'no-such-fitting'));
+  assert.ok(!plannerTakes({}, 'no-such-fitting', PLATFORM_KNOWN) && !fittingOffered(undefined, 'no-such-fitting'));
 });
 
 test('kitchen-studio: its four kitchen presets and its own unit type\'s card, every fitting but two appliances and the flap', () => {
@@ -360,30 +360,30 @@ test('a kitchen starts from the starting preset, a plain unit of the first unit 
 
 test('Auto design on the platform: the planner configuration has no fittings key, the same with or without the offer', () => {
   const offer = furnitureOffer(platformPort);
-  const states = [createEditorState(platformPort), Object.assign(createEditorState(platformPort), { w: 100 }), { ...createEditorState(platformPort), ...createPresetDesign('chest') }];
+  const states = [createEditorState(platformPort), Object.assign(createEditorState(platformPort), { w: 100 }), { ...createEditorState(platformPort), ...createPresetDesign('chest', PLATFORM_KNOWN) }];
   for (const state of states) {
-    const before = createWardrobeGeometry(() => state as never).plannerConfig();
-    const after = createWardrobeGeometry(() => state as never, undefined, { fittings: offer.fittingLimit }).plannerConfig();
+    const before = createWardrobeGeometry(() => state as never, PLATFORM_KNOWN).plannerConfig();
+    const after = createWardrobeGeometry(() => state as never, PLATFORM_KNOWN, undefined, { fittings: offer.fittingLimit }).plannerConfig();
     assert.ok(!('fittings' in after));
     assert.deepEqual(after, before);
   }
 });
 
 test('plannerTakes: the storage preset\'s fittings and the offered ones; free space always', () => {
-  assert.ok(plannerTakes({}, 'pants') && plannerTakes({}, 'void'));
-  assert.ok(!plannerTakes({ piecePreset: 'chest' }, 'short'), 'a chest takes no rail');
-  assert.ok(plannerTakes({ piecePreset: 'chest' }, 'drawer'));
-  assert.ok(!plannerTakes({ fittings: ['shelf'] }, 'pants') && plannerTakes({ fittings: ['shelf'] }, 'shelf'));
-  assert.ok(plannerTakes({ fittings: ['shelf'] }, 'void'));
-  assert.ok(!plannerTakes({ piecePreset: 'chest', fittings: ['shelf', 'short'] }, 'short'), 'both rules hold');
+  assert.ok(plannerTakes({}, 'pants', PLATFORM_KNOWN) && plannerTakes({}, 'void', PLATFORM_KNOWN));
+  assert.ok(!plannerTakes({ piecePreset: 'chest' }, 'short', PLATFORM_KNOWN), 'a chest takes no rail');
+  assert.ok(plannerTakes({ piecePreset: 'chest' }, 'drawer', PLATFORM_KNOWN));
+  assert.ok(!plannerTakes({ fittings: ['shelf'] }, 'pants', PLATFORM_KNOWN) && plannerTakes({ fittings: ['shelf'] }, 'shelf', PLATFORM_KNOWN));
+  assert.ok(plannerTakes({ fittings: ['shelf'] }, 'void', PLATFORM_KNOWN));
+  assert.ok(!plannerTakes({ piecePreset: 'chest', fittings: ['shelf', 'short'] }, 'short', PLATFORM_KNOWN), 'both rules hold');
 });
 
 test('Add item in a kitchen unit keeps to the offered fittings; the Divider stays', () => {
   const offer = offerOf({ collections: { fittings: { retired: ['drawer'] } } });
-  const state = { ...createEditorState(platformPort), ...createKitchenDesign('base'), sel: 0, item: -1, space: null } as never;
-  const geometry = createWardrobeGeometry(() => state);
-  const all = createAddSuggestions(() => state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list.map(card => card.k);
-  const offered = createAddSuggestions(() => state, geometry, offer.offersFitting).addSuggestions().list.map(card => card.k);
+  const state = { ...createEditorState(platformPort), ...createKitchenDesign('base', PLATFORM_KNOWN), sel: 0, item: -1, space: null } as never;
+  const geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN);
+  const all = createAddSuggestions(() => state, geometry, PLATFORM_OFFER.offersFitting, PLATFORM_KNOWN).addSuggestions().list.map(card => card.k);
+  const offered = createAddSuggestions(() => state, geometry, offer.offersFitting, PLATFORM_KNOWN).addSuggestions().list.map(card => card.k);
   assert.ok(all.includes('drawer'));
   assert.deepEqual(offered, all.filter(k => k !== 'drawer'));
   assert.ok(offered.includes('divider'));
@@ -392,8 +392,8 @@ test('Add item in a kitchen unit keeps to the offered fittings; the Divider stay
 test('one rule for an offered fitting: the offer, Auto design and the add command answer alike', () => {
   const limit = ['shelf', 'drawer'] as const;
   for (const kind of [...FITTINGS.map(f => f.key), 'no-such-fitting']) {
-    assert.equal(plannerTakes({ fittings: limit }, kind), fittingOffered(limit, kind), kind);
-    assert.equal(plannerTakes({}, kind), fittingOffered(undefined, kind), kind);
+    assert.equal(plannerTakes({ fittings: limit }, kind, PLATFORM_KNOWN), fittingOffered(limit, kind), kind);
+    assert.equal(plannerTakes({}, kind, PLATFORM_KNOWN), fittingOffered(undefined, kind), kind);
   }
   const offer = offerOf({ collections: { fittings: { allow: [...limit] } } });
   for (const f of FITTINGS) assert.equal(offer.offersFitting(f.key), fittingOffered(offer.fittingLimit, f.key), f.key);

@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -31,8 +31,8 @@ const models = { 'test-flat': model('flat'), 'test-raised': model('raised') };
 test('method models · each of the piece\'s methods is drawn through its model key', () => {
   drawn.length = 0;
   const group = new THREE.Group();
-  renderPieceMethods(createInitialDesign(), group, builders, models, registry);
-  renderPieceMethods(withMethod(createInitialDesign(), 'test-base', 'raised'), group, builders, models, registry);
+  renderPieceMethods(createInitialDesign(), group, builders, PLATFORM_KNOWN, models, registry);
+  renderPieceMethods(withMethod(createInitialDesign(), 'test-base', 'raised'), group, builders, PLATFORM_KNOWN, models, registry);
   assert.deepEqual(drawn, ['flat:test-base/flat:wardrobe', 'raised:test-base/raised:wardrobe']);
   assert.deepEqual(group.children.map(child => child.name), ['flat', 'raised']);
 });
@@ -40,8 +40,8 @@ test('method models · each of the piece\'s methods is drawn through its model k
 test('method models · nothing is drawn for a piece with no method, nor for a key with no builder', () => {
   drawn.length = 0;
   const group = new THREE.Group();
-  renderPieceMethods(createKitchenDesign('base'), group, builders, models, registry);
-  renderPieceMethods(createInitialDesign(), group, builders, {}, registry);
+  renderPieceMethods(createKitchenDesign('base', PLATFORM_KNOWN), group, builders, PLATFORM_KNOWN, models, registry);
+  renderPieceMethods(createInitialDesign(), group, builders, PLATFORM_KNOWN, {}, registry);
   assert.deepEqual(drawn, []);
   assert.equal(group.children.length, 0);
 });
@@ -59,7 +59,7 @@ const real = {
 };
 const drawnBase = (design: EditorDesign) => {
   const group = new THREE.Group();
-  renderPieceMethods(design, group, real);
+  renderPieceMethods(design, group, real, PLATFORM_KNOWN);
   const meshes = group.children.flatMap(child => child.children) as THREE.Mesh[];
   return { boards: meshes.filter(m => m.name === 'board'), legs: meshes.filter(m => m.geometry instanceof THREE.CylinderGeometry) };
 };
@@ -68,14 +68,14 @@ test('method models · the base: a frame through plinth-frame, legs and their bo
   assert.deepEqual(Object.keys(METHOD_MODELS), ['plinth-frame', 'legs', 'square-corner', 'formed-corner', 'carcass-boards', 'joint-connectors', 'back-board']);
   const frame = drawnBase(createInitialDesign());
   assert.equal(frame.legs.length, 0);
-  assert.equal(frame.boards.length, cabinetBoards(createInitialDesign()).filter(b => b.stock === 'plinth').length, 'the frame\'s rails and bearers');
-  const onLegs = parameter('plinthHeight').assign!(withMethod(createInitialDesign(), 'base', 'legs'), 12)!;
+  assert.equal(frame.boards.length, cabinetBoards(createInitialDesign(), PLATFORM_KNOWN).filter(b => b.stock === 'plinth').length, 'the frame\'s rails and bearers');
+  const onLegs = parameter('plinthHeight').assign!(withMethod(createInitialDesign(), 'base', 'legs'), 12, PLATFORM_KNOWN)!;
   const legs = drawnBase(onLegs);
   assert.equal(legs.legs.length, 4);
   assert.equal(legs.boards.length, 1, 'its own plinth board');
   assert.ok(Math.abs(legs.boards[0]!.position.y - 6) < 1e-9);
-  const kitchen = drawnBase(createKitchenDesign('base'));
+  const kitchen = drawnBase(createKitchenDesign('base', PLATFORM_KNOWN));
   assert.equal(kitchen.legs.length, 4, 'a kitchen unit draws its four legs');
   assert.equal(kitchen.boards.length, 0, 'its plinth is its run\'s');
-  assert.deepEqual(drawnBase(createKitchenDesign('upper')), { boards: [], legs: [] }, 'a wall unit builds no base');
+  assert.deepEqual(drawnBase(createKitchenDesign('upper', PLATFORM_KNOWN)), { boards: [], legs: [] }, 'a wall unit builds no base');
 });

@@ -5,6 +5,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { mm } from './drawing';
 import type { PlacedPiece } from './room-pieces';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * The parts a kitchen run shares, which belong to no one piece: the worktop over a row of base units, the backsplash
  * behind it and the plinth under a row of floor units (kitchen-runs.ts). One list for everything that counts them:
@@ -37,10 +38,10 @@ export const runPartEdges = (kind: KitchenSpan['kind']) => (kind === 'worktop' ?
 /** What a worktop with no decor chosen is cut from, wherever it is listed: its thickness, no board decor. */
 export const plainWorktop = (thicknessCm: number) => 'Worktop ' + mm(thicknessCm);
 
-export function runParts(pieces: readonly PlacedPiece[]): RunPart[] {
+export function runParts(pieces: readonly PlacedPiece[], known: KnownItems): RunPart[] {
   const markOf = new Map(pieces.map(p => [p.id, p.mark]));
   const poses = pieces.map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, angle: p.angle, state: p.design }));
-  return kitchenSpans(poses).map(s => {
+  return kitchenSpans(poses, known).map(s => {
     const marks = s.units.map(id => markOf.get(id as number)!).filter(Boolean), run = marks.length > 1 ? marks[0] + '–' + marks[marks.length - 1] : marks[0] ?? '';
     const design = pieces.find(p => p.id === s.units[0])!.design, materials = resolveMaterials(design);
     const part = { kind: s.kind, run, units: s.units, design, span: s, cutouts: [] as string[] };
@@ -52,6 +53,6 @@ export function runParts(pieces: readonly PlacedPiece[]): RunPart[] {
       return { ...part, length: s.length, width: s.depth, thickness: s.height, decorId: materials.worktopDecorId, cutouts };
     }
     if (s.kind === 'backsplash') return { ...part, length: s.length, width: s.height, thickness: s.depth, decorId: materials.backsplashDecorId };
-    return { ...part, length: s.length, width: s.height, thickness: plinthBoardThickness(design), decorId: materials.carcassDecorId };
+    return { ...part, length: s.length, width: s.height, thickness: plinthBoardThickness(design, known), decorId: materials.carcassDecorId };
   });
 }

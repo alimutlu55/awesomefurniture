@@ -1,3 +1,4 @@
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
@@ -26,7 +27,7 @@ test('piece methods · the saved one, else the family default, for families that
   assert.deepEqual(pieceMethods(wardrobe, registry), { 'test-base': 'flat' });
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'raised'), registry), { 'test-base': 'raised' });
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'gone'), registry), { 'test-base': 'flat' }, 'an unknown key reads as the default');
-  assert.deepEqual(pieceMethods(createKitchenDesign('base'), registry), {}, 'the family does not apply to a kitchen unit');
+  assert.deepEqual(pieceMethods(createKitchenDesign('base', PLATFORM_KNOWN), registry), {}, 'the family does not apply to a kitchen unit');
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'raised')), { base: 'plinth', corner: 'butt', carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed' },
     'the platform knows no test-base family');
   assert.deepEqual(methodHardware(withMethod(wardrobe, 'test-base', 'raised'), registry), ['leg']);
@@ -47,7 +48,7 @@ function savedWith(construction: object | undefined) {
   const scene = startingScene();
   const state = { ...createInitialDesign(), ...(construction ? { construction: constructionOf({ construction }) } : {}) } as EditorState;
   scene.wardrobes.push({ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state });
-  return sceneToProject(createProject('one', 'Bedroom'), scene);
+  return sceneToProject(createProject('one', 'Bedroom'), scene, PLATFORM_KNOWN);
 }
 
 test('piece methods · the codec saves and reads them; an unknown pair is dropped and the piece kept', () => {
@@ -55,9 +56,9 @@ test('piece methods · the codec saves and reads them; an unknown pair is droppe
   const project = savedWith({ methods: { 'test-base': 'raised' } });
   const read = deserializeProject(serializeProject(project, known, registry), known, registry);
   assert.deepEqual(read.wardrobes[0]!.construction?.methods, { 'test-base': 'raised' });
-  const scene = projectToScene(read)!;
+  const scene = projectToScene(read, known)!;
   assert.deepEqual(pieceMethods(scene.wardrobes[0]!.state, registry), { 'test-base': 'raised' });
-  const copied = sceneToProject(read, scene);
+  const copied = sceneToProject(read, scene, known);
   assert.notEqual(copied.wardrobes[0]!.construction!.methods, scene.wardrobes[0]!.state.construction!.methods, 'the mapper copies the record');
 
   const mixed = savedWith({ methods: { 'test-base': 'raised', 'gone-family': 'x' } });

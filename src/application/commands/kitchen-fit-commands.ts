@@ -3,6 +3,7 @@ import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { smallestFront, takesWholeFront, wholeFrontProblem, widestKitchenWidth } from '../../domain/kitchen/kitchen-fit';
 import { fullHeightFridgeHousing } from '../../domain/kitchen/kitchen-fronts';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 type Rules = Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
   'chosenSpace' | 'computeLayout' | 'effectiveMax' | 'effectiveMin' | 'free' | 'ih' | 'interiorFloor' | 'itemFreeAbove' | 'sectionDividers' | 'sectionLayoutValid' | 'sectionSpaceMeasurements' | 'widths'>;
@@ -12,7 +13,7 @@ type Rules = Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geome
  * resize grows the fronts that filled the unit with it, and a unit holding an appliance or mechanism made in set widths
  * grows no wider than that. Wardrobes are left as they are.
  */
-export function createKitchenFitCommands({ getDesign, rules, report }: { getDesign(): EditorState; rules: Rules; report(message: string): void }) {
+export function createKitchenFitCommands({ known, getDesign, rules, report }: { getDesign(): EditorState; rules: Rules; report(message: string): void } & { readonly known: KnownItems }) {
   const kitchen = () => getDesign().product === 'kitchen';
   const unit = () => getDesign().unit ?? 'base';
 
@@ -35,7 +36,7 @@ export function createKitchenFitCommands({ getDesign, rules, report }: { getDesi
    */
   function closeGaps(i: number, grownBy = 0) {
     // This housing's outer fronts already fill its height independently of the appliance fitting.
-    if (!kitchen() || fullHeightFridgeHousing(getDesign())) return;
+    if (!kitchen() || fullHeightFridgeHousing(getDesign(), known)) return;
     const sec = getDesign().secs[i] ?? [], small = smallestFront(getDesign()), top = rules.ih(i);
     sec.forEach((it, j) => {
       const free = rules.itemFreeAbove(i, j), q = rules.computeLayout(i)[j];
@@ -50,7 +51,7 @@ export function createKitchenFitCommands({ getDesign, rules, report }: { getDesi
   }
 
   /** The widest the kitchen unit can be for what it holds (domain/kitchen/kitchen-fit.ts). Infinity when nothing limits it. */
-  const widestWidth = () => kitchen() ? widestKitchenWidth(getDesign(), rules.widths()) : Infinity;
+  const widestWidth = () => kitchen() ? widestKitchenWidth(getDesign(), rules.widths(), known) : Infinity;
 
   /** `requested` width, or the widest the unit can be for what it holds (never narrower than it is now). */
   function limitWidth(requested: number) {

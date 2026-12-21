@@ -14,11 +14,11 @@ import { createLightShell } from './room-light-shell';
 import { wallFaceShape, type FacePoint } from '../../domain/studio/wall-face';
 import { CASING_WIDTH } from '../../domain/studio/opening-fit';
 import { viewCutaway } from '../../domain/studio/view-cutaway';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /** Colours of the room (sRGB). Plain, light finishes so the wardrobe stays the subject. */
 const LOOK = Object.freeze({
-  cut: '#857a6b', skirting: '#f6f3ee', frame: '#eee9e1', door: '#f3efe7', handle: '#9d978e', glass: '#bcd5df',
-  select: '#2f2a22',
+  cut: '#857a6b', skirting: '#f6f3ee', frame: '#eee9e1', door: '#f3efe7', handle: '#9d978e', glass: '#bcd5df', select: '#2f2a22',
 });
 /** Height of a wall lowered because it stands between the camera and the room: low enough to see over,
  * tall enough to still read as the room's outline. A camera near eye level would see a stub as a band
@@ -40,7 +40,7 @@ interface WallView { id: string; group: THREE.Group; body: THREE.Group; details:
  * stub, so nothing ghosts over the wardrobes; the ceiling shows only from inside the room. `sync`
  * rebuilds when the room changes (keeping how far each wall is lowered); `frame` runs every frame.
  * Centimetres, scene axes. */
-export function createStudioRenderer(scene: THREE.Scene) {
+export function createStudioRenderer(scene: THREE.Scene, known: KnownItems) {
   const root = new THREE.Group();
   root.name = 'studio';
   scene.add(root);
@@ -136,7 +136,7 @@ export function createStudioRenderer(scene: THREE.Scene) {
   };
   /** The wall that stands whatever the view: the selected wall, or the wall of the selected opening or wall piece. */
   const keptWall = () => selection?.kind === 'wall' ? selection.id : selection?.kind === 'opening' ? room?.openings.find(o => o.id === selection!.id)?.wall
-    : pieceWall(selectedPiece(room, selection), room) ?? undefined;
+    : pieceWall(selectedPiece(room, selection, known), room) ?? undefined;
   /** Lowers the walls the view cuts away (domain/studio/view-cutaway.ts: by itself, those the camera stands behind),
    * smoothly so orbiting never flickers. */
   function frame(camera: THREE.Camera, dt: number, lowered: readonly string[] = viewCutaway(room, [], { eye: camera.position, keep: keptWall() }).walls) {

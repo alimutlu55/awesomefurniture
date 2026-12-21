@@ -1,8 +1,9 @@
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { knownItems } from '../../src/domain/catalog/known-items';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { getDecor } from '../../src/domain/materials/decor-catalog';
@@ -19,17 +20,18 @@ import { boardEurM2 } from '../../src/domain/engine/catalog/price-list';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createDecorMaterial } from '../../src/presentation/viewport/cabinet-materials';
 import { alone } from './rule-fixtures';
-const installedPort = () => catalogPort(activeCatalog());
+const installedPort = () => catalogPort(testCatalog);
 
 const ASSETS = 'https://assets.example/joinery/';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
-installCatalog({ business: 'joinery', profile, assets: ASSETS });
+const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: ASSETS });
+const testKnown = knownItems(testCatalog);
 
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) =>
   new THREE.MeshStandardMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), ...options });
 
 test('joinery own oak is offered, loads its texture from assets, keeps grain in cutLayout, prints its code, groups stocks, and is plywood', () => {
-  const offered = catalogPort(activeCatalog()).offered('materials').map(entry => entry.item);
+  const offered = catalogPort(testCatalog).offered('materials').map(entry => entry.item);
   const oakId = 'b:joinery:oak';
   const backingId = 'b:joinery:oak-backing';
 
@@ -40,8 +42,8 @@ test('joinery own oak is offered, loads its texture from assets, keeps grain in 
   assert.ok(browseMaterials(offered, 'backing').some(item => item.id === backingId), 'backing offered in backing');
   assert.ok(!browseMaterials(offered, 'backing').some(item => item.id === oakId), '18mm oak not offered in backing');
 
-  // Lookup resolves through installed-items.
-  const oak = getDecor(oakId);
+  // Lookup resolves through the business's items.
+  const oak = getDecor(oakId, testKnown);
   assert.equal(oak.manufacturer, 'Atelier du Bois');
   assert.equal(oak.code, 'ADB-OAK');
   assert.equal(oak.surfaceStructure, 'Oiled');
@@ -75,14 +77,14 @@ test('joinery own oak is offered, loads its texture from assets, keeps grain in 
   // technical drawings print its code, and the engine gives it the plywood substrate.
   let state = createEditorState(installedPort());
   state.doors = 'hinged';
-  state = withOwnBoardFinish(state, 'carcass', oakId)!;
-  state = withOwnBoardFinish(state, 'fronts', oakId)!;
-  state = withOwnBoardFinish(state, 'backing', backingId)!;
+  state = withOwnBoardFinish(state, 'carcass', oakId, testKnown)!;
+  state = withOwnBoardFinish(state, 'fronts', oakId, testKnown)!;
+  state = withOwnBoardFinish(state, 'backing', backingId, testKnown)!;
   assert.ok(state);
 
-  const piece = makePiece(alone(state), 1);
+  const piece = makePiece(alone(state), 1, testKnown);
   assert.ok(piece);
-  const layout = cutLayout(piece.parts, PLATFORM_SHEET);
+  const layout = cutLayout(piece.parts, PLATFORM_SHEET, testKnown);
   const oakSheets = layout.sheets.filter(sheet => sheet.decorId === oakId);
   assert.ok(oakSheets.length > 0, 'oak parts placed on stock sheets');
   for (const sheet of oakSheets) {
@@ -91,22 +93,22 @@ test('joinery own oak is offered, loads its texture from assets, keeps grain in 
     }
   }
 
-  const sheets = technicalDrawings({ pieces: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, design: state }] });
+  const sheets = technicalDrawings({ pieces: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, design: state }] }, testKnown);
   const schedule = sheets.find(s => s.title === 'Material & Hardware Schedule')!;
   assert.ok(schedule.table!.rows.some(r => r[1] === 'Carcass Board' && r[2]!.includes('Atelier du Bois ADB-OAK Oiled')));
   const cuts = sheets.filter(s => s.title.startsWith('Cutting list')).flatMap(s => s.table!.rows);
   assert.ok(cuts.some(r => r[6]?.includes('Atelier du Bois ADB-OAK Oiled')));
 
   // Engine substrate is plywood for both 18mm carcass and 8mm plywood backing; pricing falls back cleanly without throwing.
-  assert.equal(substrateOf(oakId, 1.8).key, 'plywood');
-  assert.equal(substrateOf(backingId, 0.8).key, 'plywood');
-  const model = buildModel(alone(state));
+  assert.equal(substrateOf(oakId, 1.8, testKnown).key, 'plywood');
+  assert.equal(substrateOf(backingId, 0.8, testKnown).key, 'plywood');
+  const model = buildModel(alone(state), testKnown);
   const oakPart = model.pieces[0]!.make.parts.find(p => p.decorId === oakId);
   assert.ok(oakPart);
-  const sub = substrateOf(oakPart.decorId, oakPart.cut.thickness);
+  const sub = substrateOf(oakPart.decorId, oakPart.cut.thickness, testKnown);
   assert.equal(sub.key, 'plywood');
   assert.equal(sub.densityKgM3, 680);
   assert.equal(sub.bendingModulusMpa, 7450);
   assert.ok(model.pieces[0]!.kg > 0);
-  assert.equal(boardEurM2(oakId, 1.8), 14);
+  assert.equal(boardEurM2(oakId, 1.8, testKnown), 14);
 });

@@ -49,7 +49,7 @@ export function materialsSchemaFor(known: KnownItems): z.ZodType<ConfiguredMater
         if (m.handleKind === undefined) return m.handleSize === undefined;
         // A kind `known` does not know is refused by its own field (`collectionId`): no size to check here.
         const kind = known.get('handles', m.handleKind)?.item;
-        return !kind || handleSizeFits(kind, m.handleSize);
+        return !kind || handleSizeFits(kind, m.handleSize, known);
       },
       'The handle does not come in that size',
     ) as unknown as z.ZodType<ConfiguredMaterialsState>;

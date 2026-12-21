@@ -4,6 +4,7 @@ import { roomHeight } from '../../studio/studio';
 import type { BuildModel, BuiltPiece } from '../build-model';
 import { type EngineFinding, type RulePack, showPiece } from './engine-rules';
 
+import type { KnownItems } from '../../catalog/known-items';
 /**
  * Buildability: whether each piece can be put together exactly as Make sets it out (make/make-verify.ts). Every
  * defect blocks: a board nothing holds, a screw that comes out the far face, a joint that cannot be made in the build
@@ -43,9 +44,9 @@ function standUp(model: BuildModel, p: BuiltPiece): EngineFinding[] {
 export const buildabilityPack: RulePack = {
   key: 'buildability',
   label: 'Buildability',
-  evaluate: (model: BuildModel) => model.pieces.flatMap(p => [
+  evaluate: (model: BuildModel, known: KnownItems) => model.pieces.flatMap(p => [
     // Drilling defects are reported by the drilling pack, from the same findings.
-    ...verifyPiece(p.make).filter(d => d.kind !== 'bore').map((d, k) => fromDefect(p, d, k)),
+    ...verifyPiece(p.make, known).filter(d => d.kind !== 'bore').map((d, k) => fromDefect(p, d, k)),
     ...standUp(model, p),
   ]),
 };

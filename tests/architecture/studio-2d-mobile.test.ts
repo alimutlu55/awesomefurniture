@@ -1,3 +1,4 @@
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudio, rectangleStudio } from '../../src/domain/studio/studio-templates';
@@ -15,7 +16,7 @@ import { layoutPlanLabels, renderPlanLabels } from '../../src/presentation/edito
 for (const zoom of [.2, .6, 2.5]) {
   test(`wall assets have a finger-sized target at zoom ${zoom}`, () => {
     for (const kind of OPENING_KINDS) {
-      const studio = addOpening(rectangleStudio(600, 500), 'w1', kind)!;
+      const studio = addOpening(rectangleStudio(600, 500), 'w1', kind, PLATFORM_KNOWN)!;
       assert.ok(studio, kind);
       const o = studio.openings[0]!, line = wallLine(studio, studio.walls[0]!)!;
       const at = { x: line.a.x + line.ux * o.offset, z: line.a.z + line.uz * o.offset + 6 };
@@ -55,10 +56,10 @@ test('the door swing area is selectable without hitting its thin leaf or arc', (
 
 test('edge grabs slide openings and fixtures by pointer travel without jumping their centres', () => {
   const studio = createStudio('bedroom'), o = studio.openings[0]!;
-  const next = slideWallAsset(studio, studio, { kind: 'opening', id: o.id }, { x: 220, z: 260 }, { x: 240, z: 240 })!;
+  const next = slideWallAsset(studio, studio, { kind: 'opening', id: o.id }, { x: 220, z: 260 }, { x: 240, z: 240 }, PLATFORM_KNOWN)!;
   assert.equal(next.openings[0]!.offset, o.offset - 20);
   const room = addFixture(rectangleStudio(600, 500), 'w1', FIXTURES[0]!.key, 200)!;
-  const moved = slideWallAsset(room, room, { kind: 'fixture', id: room.fixtures![0]!.id }, { x: 0, z: 20 }, { x: 25, z: 50 })!;
+  const moved = slideWallAsset(room, room, { kind: 'fixture', id: room.fixtures![0]!.id }, { x: 0, z: 20 }, { x: 25, z: 50 }, PLATFORM_KNOWN)!;
   assert.equal(moved.fixtures![0]!.offset, 225);
 });
 
@@ -77,7 +78,7 @@ test('the scale stays readable, geometrically correct and bounded across zoom le
 
 test('dimension halos paint separately behind clean foreground digits, including rotated labels', () => {
   const studio = createStudio('bedroom');
-  const labels = layoutPlanLabels({ studio, wardrobes: [], selection: { kind: 'opening', id: 'o1' },
+  const labels = layoutPlanLabels({ known: PLATFORM_KNOWN, studio, wardrobes: [], selection: { kind: 'opening', id: 'o1' },
     transform: { width: 1440, height: 900, panX: 0, panZ: 175, zoom: 1.5 } });
   assert.ok(labels.some(l => Math.abs(l.angle) === 90));
   const markup = renderPlanLabels(labels);

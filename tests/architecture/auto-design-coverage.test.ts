@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
@@ -13,7 +13,7 @@ const reported = { w: 132.4, h: 259.8, d: 60, reach: 185, longDrop: 160, upper: 
 
 test('dresses and coats get a rail in every idea for the reported wardrobe', () => {
   for (const coats of [0, 3, 5, 10]) {
-    const plans = generateDesignedLayouts({ ...reported, coats });
+    const plans = generateDesignedLayouts({ ...reported, coats }, PLATFORM_KNOWN);
     assert.ok(plans.length >= 2, `${coats} heavy coats: ${plans.length} ideas`);
     for (const plan of plans) assert.ok((plan.metrics.capacities.long ?? 0) > 0, `${coats} heavy coats: ${plan.title} holds no dresses or coats`);
   }
@@ -21,7 +21,7 @@ test('dresses and coats get a rail in every idea for the reported wardrobe', () 
 
 test('the best idea for the reported wardrobe sizes a bay for the coats and keeps the shoes', () => {
   // An 80 cm bay holds nine coats at a heavy coat's spacing; the rest of the width takes the shoes.
-  const best = generateDesignedLayouts(reported)[0]!;
+  const best = generateDesignedLayouts(reported, PLATFORM_KNOWN)[0]!;
   assert.ok((best.metrics.capacities.long ?? 0) >= 8, `holds ${best.metrics.capacities.long} dresses and coats`);
   assert.ok((best.metrics.capacities.shoes ?? 0) >= 8, `holds ${best.metrics.capacities.shoes} pairs of shoes`);
 });
@@ -29,7 +29,7 @@ test('the best idea for the reported wardrobe sizes a bay for the coats and keep
 test('a wardrobe that takes the coats or the shoes, not both, offers each', () => {
   // 60 and 80 cm wide: a rail at reach leaves no room for shoe tiers under the dresses, and no second bay takes them.
   for (const w of [60, 80]) {
-    const plans = generateDesignedLayouts({ ...reported, w, h: 230 });
+    const plans = generateDesignedLayouts({ ...reported, w, h: 230 }, PLATFORM_KNOWN);
     assert.ok(plans.some(p => (p.metrics.capacities.long ?? 0) > 0), `${w} cm: no idea holds the dresses and coats`);
     assert.ok(plans.some(p => (p.metrics.capacities.shoes ?? 0) > 0), `${w} cm: no idea holds the shoes`);
   }
@@ -63,7 +63,7 @@ const CASES: [keyof typeof LISTS, number, number, number, number][] = [
   ['overfull', 132.4, 230, 60, 5],
 ];
 for (const [list, w, h, d, coats] of CASES) test(`ideas for ${list} in ${w} × ${h} × ${d} keep every category that fits`, () => {
-  const needs = LISTS[list], plans = generateDesignedLayouts({ ...reported, w, h, d, coats, jackets: 0, needs });
+  const needs = LISTS[list], plans = generateDesignedLayouts({ ...reported, w, h, d, coats, jackets: 0, needs }, PLATFORM_KNOWN);
   assert.ok(plans.length > 0, 'no idea');
   const inner = w - 3.6, front = d < 55, hangs = inner >= (front ? 55 : 45);
   for (const [key, count] of Object.entries(needs)) {

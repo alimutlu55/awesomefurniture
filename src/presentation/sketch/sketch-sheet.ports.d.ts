@@ -1,9 +1,12 @@
 import type { Sketch } from '../../domain/sketch/sketch';
 import type { SketchProblem } from '../../domain/sketch/sketch-rules';
 import type { SketchCheck } from '../../application/commands/sketch-commands';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /** Explicit dependencies of the sketch sheet: a piece drawn from the front, over the editor. */
 export interface SketchSheetPorts {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
   readonly dom: Pick<ReturnType<typeof import('../editor/editor-dom').createEditorDom>, '$' | 'document'>;
   readonly lifetime: Pick<ReturnType<typeof import('../viewport/editor-lifetime.js').createEditorLifetime>, 'listen' | 'frame' | 'observe' | 'timeout' | 'cleanup'>;
   /** The design a sketch makes and its problems, kept as the piece being redrawn has it (materials, front style). */

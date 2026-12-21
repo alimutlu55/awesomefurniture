@@ -7,8 +7,11 @@ import { setFixtureLook } from '../../domain/studio/fixtures/fixture-edit';
 import type { RoomSelection } from '../viewport/studio-renderer';
 import { basinArt, fixtureTypeArt, setupArt } from './fixture-art';
 import { esc } from './editor-format.js';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 interface FixturePanelPorts {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
   document: Pick<Document, 'createElement'>;
   getStudio(): Studio | undefined;
   getSelection(): RoomSelection;
@@ -21,7 +24,7 @@ export type FixturePanelView = 'fixture-type' | 'fixture-finish';
 /** A selected fixture's Type (how it is fitted: a toilet's setups with their boxing, a basin's type and its tap) and
  * Finish (ceramic, metal, cabinet fronts). Choices are pictures, as the wall paint is; a choice applies at once, as one
  * undo step, and the panel always shows what the room is now. */
-export function createFixturePanel({ document, getStudio, getSelection, sceneCommands, refresh, listen }: FixturePanelPorts) {
+export function createFixturePanel({ document, getStudio, getSelection, sceneCommands, refresh, listen, known }: FixturePanelPorts) {
   const root = document.createElement('div');
   root.className = 'fixture-panel';
   let view: FixturePanelView = 'fixture-type';
@@ -42,12 +45,12 @@ export function createFixturePanel({ document, getStudio, getSelection, sceneCom
     }
     const tap = f.tap ?? 'deck';
     return '<div class="fixture-choices" role="group" aria-label="Type">'
-      + fixturePiece(f).types().map(t => card(`data-fixture-type="${t.id}"`, t.id === f.type, fixtureTypeArt(f.kind, t.id, tap, t.name), t.name, t.note)).join('') + '</div>'
+      + fixturePiece(f, known).types().map(t => card(`data-fixture-type="${t.id}"`, t.id === f.type, fixtureTypeArt(f.kind, t.id, tap, t.name), t.name, t.note)).join('') + '</div>'
       + (k.tap ? '<b class="fixture-label">Tap</b><div class="fixture-choices two" role="group" aria-label="Tap">'
         + TAPS.map(t => card(`data-fixture-tap="${t.id}"`, t.id === tap, basinArt(f.type, t.id, t.name), t.name, t.note)).join('') + '</div>' : '');
   }
   function finishMarkup(f: StudioFixture) {
-    return fixturePiece(f).finishGroups().map(({ id: group, choices }) => {
+    return fixturePiece(f, known).finishGroups().map(({ id: group, choices }) => {
       const chosen = f[group] ?? choices[0]!.id;
       return `<b class="fixture-label">${FINISH_NAMES[group]}</b><div class="wall-paint-swatches fixture-swatches" role="group" aria-label="${FINISH_NAMES[group]}">`
         + choices.map(x => `<button type="button" data-fixture-finish="${group}:${x.id}" aria-pressed="${x.id === chosen}" title="${esc(x.name)}">`

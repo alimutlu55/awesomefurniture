@@ -28,6 +28,7 @@ import { isRegularShape } from './shape/wardrobe-shape';
 import { type CorneredDesign, hasRoundedCorner } from './shape/piece-corners';
 import type { EditorDesign } from './editor-design';
 
+import type { KnownItems } from '../catalog/known-items';
 type SlidingDesign = Pick<EditorDesign, 'w' | 'h' | 'd' | 'doors' | 'fronts' | 'materials' | 'product' | 'shape' | 'construction'> & CorneredDesign;
 
 const RULES = SLIDING_TRACK_ENTRY.rules;
@@ -80,8 +81,8 @@ export function profileCuts(leaf: SlidingLeaf): { name: string; length: number; 
  * or profile pull), else the registry's recessed pull in the design's finish — a handle standing proud would catch the
  * leaf passing in front of it. Push-to-open does not work on a sliding leaf, so it gets the recessed pull too.
  */
-export function slidingPull(design: Pick<EditorDesign, 'materials' | 'doors'>): ReturnType<typeof resolveHandle> {
-  const chosen = resolveHandle(resolveMaterials(design));
+export function slidingPull(design: Pick<EditorDesign, 'materials' | 'doors'>, known: KnownItems): ReturnType<typeof resolveHandle> {
+  const chosen = resolveHandle(resolveMaterials(design), known);
   if (!chosen.none && chosen.kind.projectionMm === 0) return chosen;
   const kind = HANDLES.find(h => h.projectionMm === 0 && h.fixing === 'none' && h.sizes.length > 1) ?? chosen.kind;
   const sizes = kind.sizes as readonly HandleSize[], size = chosen.size !== undefined && sizes.includes(chosen.size) ? chosen.size : sizes[Math.min(1, sizes.length - 1)];
@@ -160,15 +161,15 @@ export const slides = (design: Pick<EditorDesign, 'doors' | 'fronts' | 'product'
   design.doors !== 'none' && !!design.fronts?.sliding && takesSlidingDoors(design);
 
 /** The run the leaves share between the sides, a reveal clear of each. */
-export function slidingSpan(design: Pick<EditorDesign, 'w'> & PanelStockDesign): { x0: number; x1: number } {
-  return { x0: wardrobePanelThickness(design) + SLIDING_LIMITS.side, x1: design.w - wardrobePanelThickness(design) - SLIDING_LIMITS.side };
+export function slidingSpan(design: Pick<EditorDesign, 'w'> & PanelStockDesign, known: KnownItems): { x0: number; x1: number } {
+  return { x0: wardrobePanelThickness(design, known) + SLIDING_LIMITS.side, x1: design.w - wardrobePanelThickness(design, known) - SLIDING_LIMITS.side };
 }
 /** How wide each of `leaves` leaves is over a run `span` long, neighbours overlapping. */
 export const slidingLeafWidth = (span: number, leaves: number) => (span + (leaves - 1) * SLIDING_LIMITS.overlap) / leaves;
 
 /** The leaf counts a design's front can be split into: each leaf within the gear's widths. Empty when none fits. */
-export function slidingLeafCounts(design: Pick<EditorDesign, 'w'> & PanelStockDesign): number[] {
-  const { x0, x1 } = slidingSpan(design), out: number[] = [];
+export function slidingLeafCounts(design: Pick<EditorDesign, 'w'> & PanelStockDesign, known: KnownItems): number[] {
+  const { x0, x1 } = slidingSpan(design, known), out: number[] = [];
   for (let n = 2; n <= MAX_SLIDING_LEAVES; n++) {
     const each = slidingLeafWidth(x1 - x0, n);
     if (each <= SLIDING_LIMITS.leafWidth.max + 1e-9 && each >= SLIDING_LIMITS.leafWidth.min - 1e-9) out.push(n);
@@ -176,8 +177,8 @@ export function slidingLeafCounts(design: Pick<EditorDesign, 'w'> & PanelStockDe
   return out;
 }
 /** The leaf count when none is set: the fewest no wider than PREFERRED_LEAF_WIDTH, else the most that fit. */
-export function autoSlidingLeaves(design: Pick<EditorDesign, 'w'> & PanelStockDesign): number {
-  const counts = slidingLeafCounts(design), { x0, x1 } = slidingSpan(design);
+export function autoSlidingLeaves(design: Pick<EditorDesign, 'w'> & PanelStockDesign, known: KnownItems): number {
+  const counts = slidingLeafCounts(design, known), { x0, x1 } = slidingSpan(design, known);
   return counts.find(n => slidingLeafWidth(x1 - x0, n) <= PREFERRED_LEAF_WIDTH + 1e-9) ?? counts.at(-1) ?? 2;
 }
 
@@ -188,24 +189,24 @@ export interface SlidingSetup {
   readonly build: SlidingLeafBuild;
   readonly softClose: boolean;
 }
-export function slidingSetup(design: Pick<EditorDesign, 'w' | 'fronts'> & PanelStockDesign, change: SlidingFronts = {}): SlidingSetup {
-  const set = { ...design.fronts?.sliding, ...change }, leaves = set.leaves ?? autoSlidingLeaves(design);
+export function slidingSetup(design: Pick<EditorDesign, 'w' | 'fronts'> & PanelStockDesign, known: KnownItems, change: SlidingFronts = {}): SlidingSetup {
+  const set = { ...design.fronts?.sliding, ...change }, leaves = set.leaves ?? autoSlidingLeaves(design, known);
   const tracks: SlidingTracks = set.tracks === 3 && leaves === 3 ? 3 : 2;
   return { system: slidingSystem(set.carriage ?? SLIDING_START_CARRIAGE, tracks), leaves, build: set.build ?? SLIDING_START_BUILD, softClose: set.softClose ?? true };
 }
 
 /** How deep a leaf is front to back: an aluminium frame's profile, or the board. */
-function leafDepthOf(design: Pick<EditorDesign, 'materials' | 'doors'> & PanelStockDesign, setup: SlidingSetup): number {
+function leafDepthOf(design: Pick<EditorDesign, 'materials' | 'doors'> & PanelStockDesign, setup: SlidingSetup, known: KnownItems): number {
   if (setup.build === 'aluminium') return FRAME.depth;
-  if (hasLegacyWholePieceStock(design)) return wardrobePanelThickness(design);
-  return design.materials ? getDecor(resolveMaterials(design).frontDecorId).thicknessMm / 10 : 1.8;
+  if (hasLegacyWholePieceStock(design, known)) return wardrobePanelThickness(design, known);
+  return design.materials ? getDecor(resolveMaterials(design).frontDecorId, known).thicknessMm / 10 : 1.8;
 }
 /** Depth the tracks take from inside the carcass, from its front edge: one lane per track, and the back leaf's own depth
  * where it is deeper than its lane. Partitions, shelves and fittings stop behind it. 0 when the doors do not slide. */
-export function slidingDepth(design: Pick<EditorDesign, 'w' | 'doors' | 'fronts' | 'product' | 'materials' | 'construction'>): number {
+export function slidingDepth(design: Pick<EditorDesign, 'w' | 'doors' | 'fronts' | 'product' | 'materials' | 'construction'>, known: KnownItems): number {
   if (!slides(design)) return 0;
-  const setup = slidingSetup(design), { lane, tracks } = setup.system;
-  return (tracks - 1) * lane + Math.max(lane, leafDepthOf(design, setup) + .3);
+  const setup = slidingSetup(design, known), { lane, tracks } = setup.system;
+  return (tracks - 1) * lane + Math.max(lane, leafDepthOf(design, setup, known) + .3);
 }
 
 /** One panel of a leaf, from its bottom up: its decor, and its face's height range. */
@@ -229,8 +230,8 @@ export const trackOf = (index: number, tracks: number) => tracks === 3 ? 2 - ind
 
 /** Where the leaves' faces start and end up the front: their running gaps above the base and under the top, the tracks
  * being let into both. */
-export function slidingHeights(design: Pick<EditorDesign, 'h' | 'w' | 'fronts' | 'product' | 'construction'>, setup = slidingSetup(design)) {
-  const floor = interiorFloorOf(design), top = design.h - wardrobePanelThickness(design);
+export function slidingHeights(design: Pick<EditorDesign, 'h' | 'w' | 'fronts' | 'product' | 'construction'>, known: KnownItems, setup = slidingSetup(design, known)) {
+  const floor = interiorFloorOf(design, known), top = design.h - wardrobePanelThickness(design, known);
   return { y0: floor + setup.system.leafBottom, y1: top - setup.system.leafTop, floor, top };
 }
 
@@ -240,24 +241,24 @@ export interface TrackGrooveCut { readonly at: 'head' | 'floor'; readonly track:
 /** The grooves routed for a sliding front's tracks: one under the top and one in the base for each track, centred on its
  * leaves' plane and running the width between the sides (the track is cut to the run and pressed in). None when the
  * doors do not slide. */
-export function trackGrooves(design: Pick<EditorDesign, 'w' | 'd' | 'doors' | 'fronts' | 'product' | 'construction'>): TrackGrooveCut[] {
+export function trackGrooves(design: Pick<EditorDesign, 'w' | 'd' | 'doors' | 'fronts' | 'product' | 'construction'>, known: KnownItems): TrackGrooveCut[] {
   if (!slides(design)) return [];
-  const { system } = slidingSetup(design), out: TrackGrooveCut[] = [];
+  const { system } = slidingSetup(design, known), out: TrackGrooveCut[] = [];
   for (let track = 0; track < system.tracks; track++) {
     const z = design.d - (track + .5) * system.lane;
     for (const at of ['head', 'floor'] as const) {
       const g = system.grooves[at];
-      out.push({ at, track, x0: wardrobePanelThickness(design), x1: design.w - wardrobePanelThickness(design), z0: z - g.w / 2, z1: z + g.w / 2, depth: g.depth });
+      out.push({ at, track, x0: wardrobePanelThickness(design, known), x1: design.w - wardrobePanelThickness(design, known), z0: z - g.w / 2, z1: z + g.w / 2, depth: g.depth });
     }
   }
   return out;
 }
 
 /** The leaves of a design with sliding doors (none otherwise), from the left. */
-export function slidingLeaves(design: SlidingDesign): SlidingLeaf[] {
+export function slidingLeaves(design: SlidingDesign, known: KnownItems): SlidingLeaf[] {
   if (!slides(design)) return [];
-  const setup = slidingSetup(design), { x0, x1 } = slidingSpan(design), n = setup.leaves, each = slidingLeafWidth(x1 - x0, n);
-  const { y0, y1 } = slidingHeights(design, setup), depth = leafDepthOf(design, setup), set = design.fronts?.sliding ?? {};
+  const setup = slidingSetup(design, known), { x0, x1 } = slidingSpan(design, known), n = setup.leaves, each = slidingLeafWidth(x1 - x0, n);
+  const { y0, y1 } = slidingHeights(design, known, setup), depth = leafDepthOf(design, setup, known), set = design.fronts?.sliding ?? {};
   const front = resolveMaterials(design).frontDecorId;
   return Array.from({ length: n }, (_, index): SlidingLeaf => {
     const track = trackOf(index, setup.system.tracks), a = x0 + index * (each - SLIDING_LIMITS.overlap), b = index === n - 1 ? x1 : a + each;
@@ -292,16 +293,16 @@ export const PANEL_LAYOUTS: readonly PanelLayoutDef[] = [
 /** The most transoms a layout splits a leaf with, the band its transoms stay in and the least share between neighbours. */
 export const PANEL_LAYOUT_LIMITS = { transoms: 9, lowest: .1, highest: .9, apart: .1 } as const;
 /** The transom heights a layout's `shares` give a design's leaves: centimetres from a leaf's bottom edge, to a millimetre. */
-export function panelHeights(design: Parameters<typeof slidingHeights>[0], shares: readonly number[]): number[] {
-  const { y0, y1 } = slidingHeights(design);
+export function panelHeights(design: Parameters<typeof slidingHeights>[0], shares: readonly number[], known: KnownItems): number[] {
+  const { y0, y1 } = slidingHeights(design, known);
   return shares.map(s => Math.round((y1 - y0) * s * 10) / 10);
 }
 /** The layout leaf `index` is split as: the first of `layouts` whose heights are the leaf's saved ones (within half a
  * millimetre), or one with no transoms for a leaf with no split; undefined when none is. */
-export function panelLayoutOf(design: Parameters<typeof slidingHeights>[0], index: number, layouts: readonly Pick<PanelLayoutDef, 'key' | 'shares'>[]): string | undefined {
+export function panelLayoutOf(design: Parameters<typeof slidingHeights>[0], index: number, layouts: readonly Pick<PanelLayoutDef, 'key' | 'shares'>[], known: KnownItems): string | undefined {
   const at = design.fronts?.sliding?.panels?.[String(index)]?.at ?? [];
   return layouts.find(l => {
-    const heights = panelHeights(design, l.shares);
+    const heights = panelHeights(design, l.shares, known);
     return heights.length === at.length && heights.every((h, k) => Math.abs(h - at[k]!) < .05 + 1e-9);
   })?.key;
 }
@@ -320,36 +321,36 @@ export function panelLayoutProblems(layout: Pick<PanelLayoutDef, 'shares'>): { p
 
 /** A leaf's mass, kilograms: its board or its infill panels weighed as every board is (`boardKgM2`: a mirror thicker
  * than a pane is the mirror on its carrier board), and an aluminium frame at 0.5 kg a metre. */
-export function leafKg(leaf: SlidingLeaf): number {
+export function leafKg(leaf: SlidingLeaf, known: KnownItems): number {
   const area = (leaf.x1 - leaf.x0) * (leaf.y1 - leaf.y0) / 1e4;
-  if (leaf.build === 'board') return area * boardKgM2(leaf.panels[0]!.decorId, thicknessCm(leaf.panels[0]!.decorId));
-  const infill = leaf.panels.reduce((s, p) => s + (leaf.x1 - leaf.x0) * (p.y1 - p.y0) / 1e4 * boardKgM2(p.decorId, infillCm(p.decorId)), 0);
+  if (leaf.build === 'board') return area * boardKgM2(leaf.panels[0]!.decorId, thicknessCm(leaf.panels[0]!.decorId, known), known);
+  const infill = leaf.panels.reduce((s, p) => s + (leaf.x1 - leaf.x0) * (p.y1 - p.y0) / 1e4 * boardKgM2(p.decorId, infillCm(p.decorId, known), known), 0);
   const metres = (2 * (leaf.y1 - leaf.y0) + 2 * (leaf.x1 - leaf.x0) + (leaf.panels.length - 1) * (leaf.x1 - leaf.x0)) / 100;
   return infill + metres * .5;
 }
-const isGlass = (id: string) => { try { return getDecor(id).category === 'glass_mirror'; } catch { return false; } };
-const thicknessCm = (id: string) => { try { return getDecor(id).thicknessMm / 10; } catch { return 1.8; } };
+const isGlass = (id: string, known: KnownItems) => { try { return getDecor(id, known).category === 'glass_mirror'; } catch { return false; } };
+const thicknessCm = (id: string, known: KnownItems) => { try { return getDecor(id, known).thicknessMm / 10; } catch { return 1.8; } };
 /** Infill thickness in an aluminium frame: glass or mirror, else the frame's board. Centimetres. */
-export const infillCm = (decorId: string) => isGlass(decorId) ? FRAME.infill.glass : FRAME.infill.board;
+export const infillCm = (decorId: string, known: KnownItems) => isGlass(decorId, known) ? FRAME.infill.glass : FRAME.infill.board;
 
 /** Why a design cannot have sliding doors as `change` would set them, in a sentence; undefined when it can. */
-export function slidingProblem(design: SlidingDesign, change: SlidingFronts = {}): string | undefined {
+export function slidingProblem(design: SlidingDesign, known: KnownItems, change: SlidingFronts = {}): string | undefined {
   if (!takesSlidingDoors(design)) return 'Kitchen units take hinged or lift-up fronts, not sliding doors.';
   if (!isRegularShape(design.shape)) return 'Sliding doors run on a straight track: they need a flat top, and this piece\'s top is shaped.';
   if (hasRoundedCorner(design)) return 'Sliding doors run on a straight track past square corners: make the piece\'s corners square first.';
   if (design.d < SLIDING_LIMITS.depth - 1e-9) return `A sliding track needs a piece at least ${SLIDING_LIMITS.depth} cm deep; this one is ${round(design.d)} cm.`;
-  const { x0, x1 } = slidingSpan(design);
+  const { x0, x1 } = slidingSpan(design, known);
   if (x1 - x0 > SLIDING_LIMITS.span + 1e-9) return `A sliding track runs ${SLIDING_LIMITS.span} cm at most; this front is ${round(x1 - x0)} cm. Split it into two pieces.`;
-  const counts = slidingLeafCounts(design);
-  if (!counts.length) return `Two sliding leaves need a front at least ${round(2 * SLIDING_LIMITS.leafWidth.min - SLIDING_LIMITS.overlap + 2 * (wardrobePanelThickness(design) + SLIDING_LIMITS.side))} cm wide.`;
-  const setup = slidingSetup(design, change), { y0, y1 } = slidingHeights(design, setup);
-  if (leafDepthOf(design, setup) + .3 > setup.system.lane + 1e-9 && design.construction?.panelThicknessMm !== undefined) {
+  const counts = slidingLeafCounts(design, known);
+  if (!counts.length) return `Two sliding leaves need a front at least ${round(2 * SLIDING_LIMITS.leafWidth.min - SLIDING_LIMITS.overlap + 2 * (wardrobePanelThickness(design, known) + SLIDING_LIMITS.side))} cm wide.`;
+  const setup = slidingSetup(design, known, change), { y0, y1 } = slidingHeights(design, known, setup);
+  if (leafDepthOf(design, setup, known) + .3 > setup.system.lane + 1e-9 && design.construction?.panelThicknessMm !== undefined) {
     return 'The sliding tracks need clearance between the leaves. Choose a thinner board or aluminium frames.';
   }
   if (y1 - y0 > SLIDING_LIMITS.leafHeight + 1e-9) return `A sliding leaf is ${SLIDING_LIMITS.leafHeight} cm tall at most; these would be ${round(y1 - y0)} cm. Make the piece lower.`;
   if (y1 - y0 < 30) return 'This piece is too low for sliding doors.';
   const g = setup.system.grooves, deepest = Math.max(g.head.depth, g.floor.depth);
-  if (wardrobePanelThickness(design) - deepest < g.minBoard - 1e-9) return `The tracks are let into ${round(deepest * 10)} mm grooves in the top and base: they need boards at least ${round((deepest + g.minBoard) * 10)} mm thick.`;
+  if (wardrobePanelThickness(design, known) - deepest < g.minBoard - 1e-9) return `The tracks are let into ${round(deepest * 10)} mm grooves in the top and base: they need boards at least ${round((deepest + g.minBoard) * 10)} mm thick.`;
   const leaves = change.leaves ?? design.fronts?.sliding?.leaves;
   if (leaves !== undefined && !counts.includes(leaves)) {
     const each = slidingLeafWidth(x1 - x0, leaves);

@@ -19,6 +19,7 @@ import { plinthBoardThickness } from '../make/board-values';
 import { type Item, type View, line, note, rect } from './drawing';
 import type { PlacedPiece } from './room-pieces';
 
+import type { KnownItems } from '../catalog/known-items';
 /** Centimetres to millimetres, to the half millimetre a detail is drawn to. */
 const h = (cm: number) => Math.round(cm * 20) / 2;
 const DEFAULT_T = DEFAULT_BOARD_MM / 10;
@@ -91,7 +92,7 @@ function backPanel(boardThickness = DEFAULT_T, backThickness = DEFAULT_BACK_MM /
 
 /** The construction details that apply to the pieces: how the fronts, plinth and worktop of kitchen units are built, and
  * the shelves and doors of wardrobes; the back panel of any cabinet. Drawn from the same rules the model is built with. */
-export function constructionDetails(pieces: readonly PlacedPiece[]): View[][] {
+export function constructionDetails(pieces: readonly PlacedPiece[], known: KnownItems): View[][] {
   const cabinets = pieces.filter(p => !p.fixture && !installationKind(p.design)), kitchen = cabinets.some(p => isKitchen(p.design)), wardrobe = cabinets.some(p => !isKitchen(p.design));
   const corners = cabinets.filter(p => p.design.secs.flat().some(it => hasTrait(it.k, 'blindCorner')));
   // At most three to a sheet, so each is drawn at 1:2.
@@ -99,16 +100,16 @@ export function constructionDetails(pieces: readonly PlacedPiece[]): View[][] {
   if (kitchen) {
     const kitchens = cabinets.filter(p => isKitchen(p.design));
     const stocks = [...new Map(kitchens.map(p => {
-      const s = [kitchenFrontThickness(p.design), wardrobePanelThickness(p.design), frontRevealOf(p.design)] as const;
+      const s = [kitchenFrontThickness(p.design, known), wardrobePanelThickness(p.design, known), frontRevealOf(p.design)] as const;
       return [JSON.stringify(s), s] as const;
     })).values()];
     const plinths = [...new Map(kitchens.filter(p => p.y < .5 && kitchenUnit(p.design.unit).plinth && plinthOf(p.design) > 0).map(p => {
-      const s = [plinthBoardThickness(p.design), plinthOf(p.design), kitchenFrontThickness(p.design), wardrobePanelThickness(p.design),
+      const s = [plinthBoardThickness(p.design, known), plinthOf(p.design), kitchenFrontThickness(p.design, known), wardrobePanelThickness(p.design, known),
         plinthSetbackOf(p.design), partitionSetbackOf(p.design), frontRevealOf(p.design)] as const;
       return [JSON.stringify(s), s] as const;
     })).values()];
     const tops = [...new Map(kitchens.filter(p => p.y < .5 && kitchenUnit(p.design.unit).worktop).map(p => {
-      const s = [worktopThickness(p.design), kitchenFrontThickness(p.design), wardrobePanelThickness(p.design), frontRevealOf(p.design),
+      const s = [worktopThickness(p.design, known), kitchenFrontThickness(p.design, known), wardrobePanelThickness(p.design, known), frontRevealOf(p.design),
         worktopOverhangOf(p.design)] as const;
       return [JSON.stringify(s), s] as const;
     })).values()];
@@ -126,18 +127,18 @@ export function constructionDetails(pieces: readonly PlacedPiece[]): View[][] {
   const cabinet: View[] = [];
   // One D4 for each door thickness, overlay, reveal and board stock the wardrobes use.
   const hung = new Map(cabinets.filter(p => !isKitchen(p.design)).map(p => {
-    const thickness = doorThickness(p.design), fronts = resolveFronts(p.design);
-    const board = wardrobePanelThickness(p.design), shelf = wardrobeShelfThickness(p.design);
+    const thickness = doorThickness(p.design, known), fronts = resolveFronts(p.design, known);
+    const board = wardrobePanelThickness(p.design, known), shelf = wardrobeShelfThickness(p.design, known);
     // Partitions behind hinged and glass doors run flush to the front (partitionSetbackFor).
     const setback = fittingSetbackOf(p.design), partition = partitionSetbackFor(p.design);
     return [[thickness, fronts.overlay, fronts.reveal, board, shelf, setback, partition].join(),
-      { thickness, fit: doorFit(p.design), overlay: frontOverlay(fronts.overlay)!.name, reveal: fronts.reveal, board, shelf, setback, partition }] as const;
+      { thickness, fit: doorFit(p.design, known), overlay: frontOverlay(fronts.overlay)!.name, reveal: fronts.reveal, board, shelf, setback, partition }] as const;
   }));
   if (wardrobe) for (const { thickness, fit, overlay, reveal, board, shelf, setback, partition } of hung.values())
     cabinet.push({ title: 'D4 Shelf and door · ' + h(thickness) + 'mm · ' + overlay + ', ' + reveal + ' mm reveal', items: shelfAndDoor(thickness, fit, board, shelf, setback, partition) });
   // One D5 for each board stock and back the pieces use: the back's own thickness, and its lip when grooved.
   const backs = [...new Map(cabinets.map(p => {
-    const s = [wardrobePanelThickness(p.design), wardrobeBackThickness(p.design), isGroovedBack(p.design) ? backLipOf(p.design) : 0] as const;
+    const s = [wardrobePanelThickness(p.design, known), wardrobeBackThickness(p.design, known), isGroovedBack(p.design) ? backLipOf(p.design) : 0] as const;
     return [JSON.stringify(s), s] as const;
   })).values()];
   const boards = new Set(backs.map(([board]) => board)).size;
@@ -146,7 +147,7 @@ export function constructionDetails(pieces: readonly PlacedPiece[]): View[][] {
     cabinet.push({ title: 'D5 Back panel' + title, items: backPanel(board, back, lip) });
   }
   for (const p of corners) cabinet.push({ title: 'D6 Corner mechanism ' + p.mark,
-    items: unitDetailViews(p, pieces).find(v => v.title === 'Section A–A')!.items });
+    items: unitDetailViews(p, known, pieces).find(v => v.title === 'Section A–A')!.items });
   if (cabinet.length) sheets.push(cabinet);
   return sheets.flatMap(views => Array.from({ length: Math.ceil(views.length / 3) }, (_, i) => views.slice(i * 3, i * 3 + 3)));
 }

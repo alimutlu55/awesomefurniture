@@ -7,6 +7,7 @@ import { ceilingTop } from '../../domain/studio/studio-fit';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { maxHeight, regularShape, resolveShape, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 type Top = readonly { x: number; y: number }[];
 /** Height of a top at x: at a step, the higher side (`high`) or the lower. */
@@ -36,17 +37,17 @@ export function risesAbove(top: Top, ceiling: Top, w: number) {
  * takes its shape (studio-fit.ts), and one leaving it stands regular again at its tallest point. A shape
  * someone chose themselves stays as long as it keeps under the ceiling. */
 export function createCeilingCommands(getScene: () => EditorScene, report: (message: string) => void,
-  { items, limits, fittings }: { readonly items: ItemOffer; readonly limits: ParameterLimits; readonly fittings: readonly import('../../domain/wardrobe/fittings').FittingKind[] | undefined }) {
-  const current = (c: EditorCabinet): WardrobeShape => c.state.shape ? resolveShape(c.state) : regularShape(c.state.w, c.state.h);
+  { items, limits, fittings }: { readonly items: ItemOffer; readonly limits: ParameterLimits; readonly fittings: readonly import('../../domain/wardrobe/fittings').FittingKind[] | undefined }, known: KnownItems) {
+  const current = (c: EditorCabinet): WardrobeShape => c.state.shape ? resolveShape(c.state, known) : regularShape(c.state.w, c.state.h);
 
   /** Brings one wardrobe in line with the ceiling over it. `refit` false is a live preview: fittings are
    * left alone until the change is committed. Returns why it cannot stand there, or null. */
   function follow(cabinet: EditorCabinet, refit = true): string | null {
-    const fit = ceilingTop(getScene().studio, cabinetBox(cabinet), wardrobePanelThickness(cabinet.state), plinthOf(cabinet.state)), state = cabinet.state;
+    const fit = ceilingTop(getScene().studio, cabinetBox(cabinet, known), wardrobePanelThickness(cabinet.state, known), plinthOf(cabinet.state)), state = cabinet.state;
     if (fit && 'problem' in fit) return fit.problem;
     const under = fit && 'shape' in fit ? fit.shape : null;
     let next: WardrobeShape | null | undefined;
-    if (under) next = state.shape?.template === 'room' || ceilingClearance(getScene().studio, cabinetBox(cabinet))(current(cabinet)) ? under : undefined;
+    if (under) next = state.shape?.template === 'room' || ceilingClearance(getScene().studio, cabinetBox(cabinet, known))(current(cabinet)) ? under : undefined;
     // Out from under it: a fitted wardrobe stands regular at its tallest point.
     else if (state.shape?.template === 'room') next = null;
     const changed = next !== undefined && JSON.stringify(next) !== JSON.stringify(state.shape ?? null);
@@ -55,7 +56,7 @@ export function createCeilingCommands(getScene: () => EditorScene, report: (mess
       state.proposal = null;
     }
     // A commit after live previews refits what the previews reshaped (a no-op when everything fits).
-    if (refit && (changed || state.shape?.template === 'room')) createDesignCommands(() => cabinet.state, { report }, { fittings, items, limits }).fitToShape();
+    if (refit && (changed || state.shape?.template === 'room')) createDesignCommands(() => cabinet.state, { report }, { fittings, items, limits }, known).fitToShape();
     return null;
   }
   /** Every wardrobe in the room, after the room or its ceilings changed. */
@@ -71,7 +72,7 @@ export function createCeilingCommands(getScene: () => EditorScene, report: (mess
   /** Why a shape someone picks does not fit under the ceiling over the wardrobe, or null. */
   let clearanceKey: string | undefined, clearance: ReturnType<typeof ceilingClearance> = () => false;
   function shapeBlocked(cabinet: EditorCabinet, shape: WardrobeShape): string | null {
-    const room = getScene().studio, pose = cabinetBox(cabinet), key = JSON.stringify([room, pose]);
+    const room = getScene().studio, pose = cabinetBox(cabinet, known), key = JSON.stringify([room, pose]);
     // A handle's boundary search checks many shapes in the same space. Prepare
     // its ceiling planes once; any room, pose or footprint change invalidates them.
     if (key !== clearanceKey) {

@@ -4,19 +4,20 @@ import { type Item, type P, type Sheet, mm, rect, line, note, stops } from './dr
 import { type PlacedPiece, pieceName } from './room-pieces';
 import { applianceAllocations, fixturePosition, fixtureRun, runOffsets, worktopFixture } from './appliance-setout';
 
+import type { KnownItems } from '../catalog/known-items';
 const at = (x: number, y: number): P => ({ x: mm(x), y: mm(y) });
 const dimension = (origin: P, dir: P, values: number[], side: 1 | -1, row = 0): Item =>
   ({ kind: 'dims', origin, dir, stops: stops(values.map(mm)), side, row, clear: 0 });
 
 /** Overall footprint and actual setting-out from the worktop edges; never a fabricated cutting template. */
-function fixtureSheet(studio: Studio | undefined, p: PlacedPiece, pieces: readonly PlacedPiece[]): Sheet {
-  const { w, d, h } = p.design, reference = fixturePosition(studio, p, pieces);
+function fixtureSheet(studio: Studio | undefined, p: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems): Sheet {
+  const { w, d, h } = p.design, reference = fixturePosition(studio, p, pieces, known);
   const overall: Item[] = [rect(0, -mm(d), mm(w), 0, 'outline'),
     line(at(w / 2, 8), at(w / 2, -d), 'centre'), line(at(-8, -d / 2), at(w, -d / 2), 'centre'),
     dimension(at(0, -d), { x: 1, y: 0 }, [0, w], -1), dimension(at(w, 0), { x: 0, y: -1 }, [0, d], 1),
     { kind: 'tag', at: at(w / 2, -d / 2), text: p.mark },
-    note(at(w / 2, 34), [pieceName(p) + ' · overall footprint', 'Model H ' + mm(h) + '; mounting datum FFL ' + mm(p.y)])];
-  const views = [{ title: 'Overall model size', items: overall }], run = fixtureRun(p, pieces);
+    note(at(w / 2, 34), [pieceName(p, known) + ' · overall footprint', 'Model H ' + mm(h) + '; mounting datum FFL ' + mm(p.y)])];
+  const views = [{ title: 'Overall model size', items: overall }], run = fixtureRun(p, pieces, known);
   if (run) {
     const { u, v } = unitAxes(run.angle), axes = unitAxes(p.angle), gap = runOffsets(p, run);
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => {
@@ -38,14 +39,14 @@ function fixtureSheet(studio: Studio | undefined, p: PlacedPiece, pieces: readon
         'Back ' + mm(gap.back) + '; front ' + mm(gap.front) + ' · worktop ' + mm(run.height) + ' thick'])];
     views.push({ title: 'Centre-line setting out on worktop', items: position });
   } else overall.push(note(at(w / 2, -d - 45), [...reference, 'Supporting worktop is unconfirmed']));
-  return { number: 0, title: p.mark + ' ' + pieceName(p) + ' setting out', views, pieces: [],
+  return { number: 0, title: p.mark + ' ' + pieceName(p, known) + ' setting out', views, pieces: [],
     legend: ['Dimensions in mm · CL = centre line · FFL = finished floor · wall left is defined by its elevation',
       'Overall footprint and edge gaps are modeled geometry; cut-out, radii and fixing requirements remain UNCONFIRMED'],
     checks: [p.mark + ': confirm manufacturer cutting template before making the worktop'] };
 }
 /** Each allocated appliance bay shown separately from the appliance's own front or body dimensions. */
-function allocationSheet(p: PlacedPiece): Sheet | undefined {
-  const allocations = applianceAllocations(p);
+function allocationSheet(p: PlacedPiece, known: KnownItems): Sheet | undefined {
+  const allocations = applianceAllocations(p, known);
   if (!allocations.length) return undefined;
   const { w, h } = p.design, out: Item[] = [rect(0, mm(p.y), mm(w), mm(p.y + h), 'outline'),
     dimension(at(0, p.y), { x: 1, y: 0 }, [0, w], -1),
@@ -65,10 +66,10 @@ function allocationSheet(p: PlacedPiece): Sheet | undefined {
       'Actual appliance body/front, installation niche, ventilation and service requirements remain UNCONFIRMED'],
     checks: [p.mark + ': confirm manufacturer installation dimensions before manufacture'] };
 }
-export function applianceDetailSheets(studio: Studio | undefined, pieces: readonly PlacedPiece[]): Sheet[] {
+export function applianceDetailSheets(studio: Studio | undefined, pieces: readonly PlacedPiece[], known: KnownItems): Sheet[] {
   return pieces.flatMap(p => {
-    if (worktopFixture(p)) return [fixtureSheet(studio, p, pieces)];
-    const sheet = allocationSheet(p);
+    if (worktopFixture(p)) return [fixtureSheet(studio, p, pieces, known)];
+    const sheet = allocationSheet(p, known);
     return sheet ? [sheet] : [];
   });
 }

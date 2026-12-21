@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { CatalogSource } from '../../src/domain/catalog/active-catalog';
+import type { CatalogSource } from '../../src/domain/catalog/catalog-source';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { FURNITURE } from '../../src/domain/furniture/furniture';

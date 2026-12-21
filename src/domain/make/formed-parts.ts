@@ -7,6 +7,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { wardrobeBackThickness } from '../wardrobe/carcass';
 import { cornerCurve, cornerLength, cornerLine } from '../wardrobe/shape/corners';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * A formed corner as the workshop makes it: what each rounded method cuts, slots,
  * glues and presses, from the piece's own numbers. Centimetres unless named.
@@ -60,22 +61,22 @@ export function kerfSlots(corner: { r: number; curve: string }, thickness: numbe
 }
 
 /** What a formed board's method gives a workshop to make it, from the piece's own numbers. */
-export function formedProduction(board: Board, design: EditorDesign): FormedProduction | undefined {
+export function formedProduction(board: Board, design: EditorDesign, known: KnownItems): FormedProduction | undefined {
   const form = board.form, method = formedMethod(design);
   if (!form || !method) return undefined;
   const t = board.cut.thickness, depth = board.cut.width, corner = { r: form.r, curve: form.curve };
   const template = inner(board), gaps: string[] = [];
-  const leastBend = param(design, method.making.leastBend as never) / 10;
+  const leastBend = param(design, method.making.leastBend as never, known) / 10;
   if (form.innerBend < leastBend - 1e-6) gaps.push(`its inner face turns at ${Math.round(form.innerBend * 10)} mm, tighter than the ${Math.round(leastBend * 10)} mm ${method.label.toLowerCase()} allows`);
   if (method.making.curves && !method.making.curves.includes(form.curve)) gaps.push(`${method.label} makes no ${cornerCurve(form.curve).label.toLowerCase()} corner`);
   if (method.parts === 'kerfed') {
-    const slots = kerfSlots(corner, t, param(design, 'kerfWidth'), param(design, 'kerfSkin'));
-    const backing = wardrobeBackThickness(design);
+    const slots = kerfSlots(corner, t, param(design, 'kerfWidth', known), param(design, 'kerfSkin', known));
+    const backing = wardrobeBackThickness(design, known);
     return { method: method.key, label: method.label, slots, template, gaps,
       blanks: [{ name: 'Corner blank', length: cornerLength(corner), width: depth, thickness: t, qty: 1 },
         { name: 'Corner backing', length: cornerLength(corner, t), width: depth, thickness: backing, qty: 1 }] };
   }
-  const layer = param(design, 'laminateLayer') / 10, count = Math.max(1, Math.round(t / layer));
+  const layer = param(design, 'laminateLayer', known) / 10, count = Math.max(1, Math.round(t / layer));
   if (Math.abs(count * layer - t) > .05) gaps.push(`${count} layers of ${layer * 10} mm make ${Math.round(count * layer * 10)} mm, not the ${Math.round(t * 10)} mm board`);
   const blanks = Array.from({ length: count }, (_, i) => ({ name: `Corner layer ${i + 1}`, length: cornerLength(corner, (i + .5) * layer), width: depth + 1, thickness: layer, qty: 1 }));
   return { method: method.key, label: method.label, slots: [], template, gaps, blanks };

@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { fixedPanelThroughMm, hardwareThicknessLimits } from '../../src/domain/construction/parameter-limits';
 import { fromMillimetres } from '../../src/domain/construction/parameter-units';
 import { parameterRange } from '../../src/domain/construction/parameters';
@@ -30,50 +30,50 @@ const critical = (v: ReturnType<typeof validateForManufacture>) => v.findings.fi
 
 test('a sound design is ready for manufacture, against a stable revision', () => {
   const input = { studio: room(), pieces: [wardrobe(1, 120), wardrobe(2, 320)] };
-  const v = validateForManufacture(input);
+  const v = validateForManufacture(input, PLATFORM_KNOWN);
   assert.deepEqual(critical(v), [], JSON.stringify(v.findings));
   assert.equal(v.ready, true);
   assert.match(v.revision, /^[0-9a-f]{8}$/);
-  assert.equal(validateForManufacture(input).revision, v.revision, 'the same model has the same revision');
+  assert.equal(validateForManufacture(input, PLATFORM_KNOWN).revision, v.revision, 'the same model has the same revision');
   const moved = { ...input, pieces: [wardrobe(1, 121), input.pieces[1]!] };
   assert.notEqual(modelRevision(moved), v.revision, 'any change to the model is a new revision');
   assert.equal(modelRevision({ ...input, pieces: [...input.pieces].reverse() }), v.revision, 'the order pieces are listed in is not a change');
 });
 
 test('two pieces in the same place block the export and are named', () => {
-  const v = validateForManufacture({ studio: room(), pieces: [wardrobe(1, 120), wardrobe(2, 200)] });
+  const v = validateForManufacture({ studio: room(), pieces: [wardrobe(1, 120), wardrobe(2, 200)] }, PLATFORM_KNOWN);
   assert.equal(v.ready, false);
   const clash = critical(v).find(f => f.id.startsWith('clash:'))!;
   assert.deepEqual(clash.marks, ['W1', 'W2']);
   assert.match(clash.message, /W1 and W2/);
   // Touching side by side is a joint, not a clash.
   const d = createInitialDesign();
-  assert.equal(validateForManufacture({ studio: room(), pieces: [wardrobe(1, 120), wardrobe(2, 120 + d.w)] }).ready, true);
+  assert.equal(validateForManufacture({ studio: room(), pieces: [wardrobe(1, 120), wardrobe(2, 120 + d.w)] }, PLATFORM_KNOWN).ready, true);
 });
 
 test('a piece taller than its room, or with no real size, blocks the export', () => {
   const tall = { ...createInitialDesign(), h: 280 };
-  assert.ok(critical(validateForManufacture({ studio: room(), pieces: [wardrobe(1, 120, tall)] })).some(f => f.id === 'tall:W1'));
+  assert.ok(critical(validateForManufacture({ studio: room(), pieces: [wardrobe(1, 120, tall)] }, PLATFORM_KNOWN)).some(f => f.id === 'tall:W1'));
   const broken = { ...createInitialDesign(), w: Number.NaN };
-  assert.ok(critical(validateForManufacture({ pieces: [wardrobe(1, 120, broken)] })).some(f => f.id === 'size:W1'));
+  assert.ok(critical(validateForManufacture({ pieces: [wardrobe(1, 120, broken)] }, PLATFORM_KNOWN)).some(f => f.id === 'size:W1'));
 });
 
 test('assembly: fittings that overlap or bays that do not add up to the width block the export', () => {
   const state = createEditorState(platform);
-  createDesignCommands(() => state, {}, { fittings: undefined, items: platform, limits: platform.limits });
+  createDesignCommands(() => state, {}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN);
   state.secs[0] = [{ k: 'drawer', h: 40, y: 0 }, { k: 'drawer', h: 40, y: 20 }] as typeof state.secs[0];
-  const overlap = critical(validateForManufacture({ pieces: [wardrobe(1, 0, state)] }));
+  const overlap = critical(validateForManufacture({ pieces: [wardrobe(1, 0, state)] }, PLATFORM_KNOWN));
   assert.ok(overlap.some(f => f.id === 'fit:W1:0'), JSON.stringify(overlap));
   // Bays are shared out in whole millimetres that add back up exactly, at any width.
   for (const w of [80, 100.3, 199.9, 240, 317.7]) {
-    const v = critical(validateForManufacture({ pieces: [wardrobe(1, 0, { ...createInitialDesign(), w })] }));
+    const v = critical(validateForManufacture({ pieces: [wardrobe(1, 0, { ...createInitialDesign(), w })] }, PLATFORM_KNOWN));
     assert.deepEqual(v.filter(f => f.id.startsWith('bays:')), [], w + ' cm adds up exactly');
   }
 });
 
 test('no false findings on the professional drawing fixtures: L, U, island, rotated, appliance and shelf kitchens', () => {
   for (const kind of ['l', 'u', 'island', 'rotated', 'appliances', 'shelf']) {
-    const v = validateForManufacture(drawingInput(drawingFixture(kind)));
+    const v = validateForManufacture(drawingInput(drawingFixture(kind)), PLATFORM_KNOWN);
     assert.deepEqual(critical(v), [], kind + ': ' + JSON.stringify(critical(v)));
   }
 });
@@ -81,11 +81,11 @@ test('no false findings on the professional drawing fixtures: L, U, island, rota
 test('every kitchen unit and wardrobe template reconciles with its cutting list', () => {
   const pieces: DrawingPiece[] = [
     wardrobe(1, 0),
-    { id: 2, name: 'Base', x: 0, y: 0, z: 400, angle: 0, design: createKitchenDesign('base', 'drawers') },
-    { id: 3, name: 'Tall', x: 300, y: 0, z: 400, angle: 0, design: createKitchenDesign('tall', 'fridge') },
-    { id: 4, name: 'Upper', x: 600, y: 142, z: 400, angle: 0, design: createKitchenDesign('upper', 'upper') },
+    { id: 2, name: 'Base', x: 0, y: 0, z: 400, angle: 0, design: createKitchenDesign('base', PLATFORM_KNOWN, 'drawers') },
+    { id: 3, name: 'Tall', x: 300, y: 0, z: 400, angle: 0, design: createKitchenDesign('tall', PLATFORM_KNOWN, 'fridge') },
+    { id: 4, name: 'Upper', x: 600, y: 142, z: 400, angle: 0, design: createKitchenDesign('upper', PLATFORM_KNOWN, 'upper') },
   ];
-  const v = validateForManufacture({ pieces });
+  const v = validateForManufacture({ pieces }, PLATFORM_KNOWN);
   assert.deepEqual(critical(v), [], JSON.stringify(critical(v)));
 });
 
@@ -93,7 +93,7 @@ test('saved stock outside its hardware has one critical carcass finding', () => 
   const design = createInitialDesign();
   const findings = (panelThicknessMm: number) => validateForManufacture({ pieces: [wardrobe(1, 120, {
     ...design, construction: { joints: 'confirmat', back: 'grooved', panelThicknessMm },
-  })] }).findings.filter(f => f.severity === 'critical');
+  })] }, PLATFORM_KNOWN).findings.filter(f => f.severity === 'critical');
   assert.deepEqual(findings(18), []);
   const thick = findings(28);
   assert.equal(thick.length, 1);
@@ -103,9 +103,9 @@ test('saved stock outside its hardware has one critical carcass finding', () => 
 });
 
 test('a glass front is exempt and a thick hinged leaf keeps its finding ID and wording', () => {
-  const kitchen = createKitchenDesign('base');
+  const kitchen = createKitchenDesign('base', PLATFORM_KNOWN);
   const glass = { ...kitchen, materials: { ...kitchen.materials!, frontDecorId: 'agc-glass-planibel-grey-float' } };
-  const findings = (design: typeof kitchen) => validateForManufacture({ pieces: [wardrobe(1, 120, design)] }).findings;
+  const findings = (design: typeof kitchen) => validateForManufacture({ pieces: [wardrobe(1, 120, design)] }, PLATFORM_KNOWN).findings;
   assert.ok(!findings(glass).some(f => /^(hardware|leaf)-thickness:/.test(f.id)));
   const thick = { ...createInitialDesign(), doors: 'hinged' as const,
     construction: { joints: 'confirmat' as const, back: 'grooved' as const, panelThicknessMm: 30 } };
@@ -117,35 +117,35 @@ test('a glass front is exempt and a thick hinged leaf keeps its finding ID and w
 });
 
 test('renaming cut boards does not change their hardware limits', () => {
-  const design = createKitchenDesign('base', 'drawers');
-  const pieces = placePieces({ pieces: [wardrobe(1, 120, design)] });
+  const design = createKitchenDesign('base', PLATFORM_KNOWN, 'drawers');
+  const pieces = placePieces({ pieces: [wardrobe(1, 120, design)] }, PLATFORM_KNOWN);
   const piece = pieces[0]!;
-  const cut = pieceBoards(piece, pieces);
-  const boards = [...cut, ...drawerBoxes(piece, cut)].map(board => board.role === 'drawer-bottom'
+  const cut = pieceBoards(piece, PLATFORM_KNOWN, pieces);
+  const boards = [...cut, ...drawerBoxes(piece, cut, PLATFORM_KNOWN)].map(board => board.role === 'drawer-bottom'
     ? { ...board, cut: { ...board.cut, thickness: .9 } } : board);
-  const original = hardwareThicknessFindings(piece, pieces, boards);
+  const original = hardwareThicknessFindings(piece, pieces, boards, PLATFORM_KNOWN);
   assert.ok(original.some(finding => finding.id.endsWith(':drawerLock')));
   const renamed = boards.map((board, index) => ({ ...board, name: `Part ${index}` }));
   const withoutMessage = (findings: typeof original) => findings.map(({ message: _message, ...finding }) => finding);
-  assert.deepEqual(withoutMessage(hardwareThicknessFindings(piece, pieces, renamed)), withoutMessage(original));
+  assert.deepEqual(withoutMessage(hardwareThicknessFindings(piece, pieces, renamed, PLATFORM_KNOWN)), withoutMessage(original));
 });
 
 test('fixed panels check for screw breakthrough while hinged boards use the hinge range', () => {
   const thicknessFindings = (design: ReturnType<typeof createKitchenDesign>) =>
-    validateForManufacture({ pieces: [wardrobe(1, 120, design)] }).findings.filter(finding => finding.id.startsWith('hardware-thickness:'));
-  const filler = createKitchenDesign('filler');
+    validateForManufacture({ pieces: [wardrobe(1, 120, design)] }, PLATFORM_KNOWN).findings.filter(finding => finding.id.startsWith('hardware-thickness:'));
+  const filler = createKitchenDesign('filler', PLATFORM_KNOWN);
   assert.match(thicknessFindings({ ...filler, frontThickness: 1.3 })[0]!.rule, /4 × 30.*at least 14 mm/);
   assert.deepEqual(thicknessFindings({ ...filler, frontThickness: 1.4 }), []);
   assert.deepEqual(thicknessFindings({ ...filler, frontThickness: 3 }), []);
-  assert.deepEqual(thicknessFindings({ ...createKitchenDesign('base'), frontThickness: 2.7 }), []);
+  assert.deepEqual(thicknessFindings({ ...createKitchenDesign('base', PLATFORM_KNOWN), frontThickness: 2.7 }), []);
 });
 
 test('the fixed-panel minimum follows the carcass board the screw passes through', () => {
-  const filler = createKitchenDesign('filler');
-  const through = fixedPanelThroughMm(filler);
+  const filler = createKitchenDesign('filler', PLATFORM_KNOWN);
+  const through = fixedPanelThroughMm(filler, PLATFORM_KNOWN);
   const screw = SCREW_ENTRY.variants!.find(variant => variant.sizeLabel === FIXED_PANEL_SCREW_SIZE)!.sizesMm![0]!;
   assert.equal(fixedPanelScrew(through).min, screw - through + MIN_WALL);
   assert.equal(fixedPanelScrew(25).min, screw - 25 + MIN_WALL, 'a thicker carcass leaves less screw in the panel');
   assert.equal(hardwareThicknessLimits([SCREW_ENTRY], [], 25).min, screw - 25 + MIN_WALL);
-  assert.equal(parameterRange(filler, 'frontThickness').min, fromMillimetres(screw - through + MIN_WALL, 'cm'));
+  assert.equal(parameterRange(filler, 'frontThickness', PLATFORM_KNOWN).min, fromMillimetres(screw - through + MIN_WALL, 'cm'));
 });

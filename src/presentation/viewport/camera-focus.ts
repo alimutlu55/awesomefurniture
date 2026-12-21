@@ -1,4 +1,5 @@
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 export interface FocusBox {
   x: number;
@@ -20,19 +21,19 @@ export function selectionFocusBox(ports: {
     interiorFloor(): number;
     sectionSpaceMeasurements(sel: any): any;
   };
-}): { w: any; angle: number; box: FocusBox } {
+}, known: KnownItems): { w: any; angle: number; box: FocusBox } {
   const w = ports.model.activeCabinet(), angle = (w.angle || 0) * Math.PI / 180;
   let box: FocusBox = { x: 0, y: w.state.h / 2, w: w.state.w, h: w.state.h, d: w.state.d };
   const g = w.state.item >= 0 ? ports.geometry.itemGeom(w.state.sel, w.state.item) : null;
   if (g) {
     box = { x: (g.x0 + g.x1) / 2 - w.state.w / 2, y: (g.y0 + g.y1) / 2, w: g.w + 18, h: g.h + 18, d: w.state.d };
   } else if (w.state.divider >= 0) {
-    const d = w.state.dividers[w.state.divider], stock = wardrobePanelThickness(w.state);
+    const d = w.state.dividers[w.state.divider], stock = wardrobePanelThickness(w.state, known);
     const r = ports.geometry.dividerRect(d);
     const base = -w.state.w / 2 + stock + ports.geometry.widths().slice(0, d.i).reduce((a: number, b: number) => a + b + stock, 0);
     box = { x: base + (r.x0 + r.x1) / 2, y: ports.geometry.interiorFloor() + (r.y0 + r.y1) / 2, w: Math.max(50, r.x1 - r.x0 + 24), h: Math.max(50, r.y1 - r.y0 + 24), d: w.state.d };
   } else if (ports.inspector.inside()) {
-    const r = ports.geometry.sectionSpaceMeasurements(w.state.sel), stock = wardrobePanelThickness(w.state);
+    const r = ports.geometry.sectionSpaceMeasurements(w.state.sel), stock = wardrobePanelThickness(w.state, known);
     const base = -w.state.w / 2 + stock + ports.geometry.widths().slice(0, w.state.sel).reduce((a: number, b: number) => a + b + stock, 0);
     box = { x: base + (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, w: r.w + 18, h: r.h + 18, d: w.state.d };
   }

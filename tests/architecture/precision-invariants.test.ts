@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -27,16 +27,16 @@ const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 test('an 800 mm cabinet with two 18 mm sides is 764 mm inside, and every derived size follows the boards', () => {
   const design = { ...createEditorState(platformPort), w: 80, n: 1 };
   assert.equal(PANEL, 1.8);
-  assert.equal(Math.round(createWardrobeGeometry(() => design).widths()[0]! * 10), 764);
-  const base = cabinetBoards(design).find(b => b.name === 'Base')!;
+  assert.equal(Math.round(createWardrobeGeometry(() => design, PLATFORM_KNOWN).widths()[0]! * 10), 764);
+  const base = cabinetBoards(design, PLATFORM_KNOWN).find(b => b.name === 'Base')!;
   assert.equal(Math.round(base.cut.length * 10), 764, 'the base board between the sides is cut to the inside width');
   // Property: at any width and bay count, the inside widths and the boards close exactly on the outer width.
   for (let k = 0; k < 300; k++) {
     const n = 1 + Math.floor(rand() * 4), w = Math.round((40 * n + rand() * 200) * 10) / 10, d = { ...createEditorState(platformPort), w, n };
-    const widths = createWardrobeGeometry(() => d).widths();
+    const widths = createWardrobeGeometry(() => d, PLATFORM_KNOWN).widths();
     assert.ok(widths.every(x => Math.abs(x * 10 - Math.round(x * 10)) < 1e-9), 'whole millimetres: ' + widths);
     assert.ok(Math.abs(widths.reduce((s, x) => s + x, 0) + (n + 1) * PANEL - w) < 1e-9, w + ' cm, ' + n + ' bays');
-    if (n === 1) assert.ok(Math.abs(cabinetBoards(d).find(b => b.name === 'Base')!.cut.length - (w - 2 * PANEL)) < 1e-9);
+    if (n === 1) assert.ok(Math.abs(cabinetBoards(d, PLATFORM_KNOWN).find(b => b.name === 'Base')!.cut.length - (w - 2 * PANEL)) < 1e-9);
   }
 });
 
@@ -45,7 +45,7 @@ test('saving and reopening keeps every size and pose to the last digit', () => {
     const state = { ...createEditorState(platformPort), w: Math.round((120 + rand() * 200) * 10) / 10, h: Math.round((200 + rand() * 60) * 10) / 10, d: Math.round((40 + rand() * 30) * 10) / 10 };
     const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'W1',
       x: Math.round((rand() * 400 - 200) * 100) / 100, y: 0, z: Math.round((rand() * 300) * 100) / 100, angle: Math.round(rand() * 3600) / 10, state }] };
-    const back = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p' + k, 'P'), scene), platformKnownItems()), platformKnownItems()))!.wardrobes[0]!;
+    const back = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p' + k, 'P'), scene, PLATFORM_KNOWN), platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN)!.wardrobes[0]!;
     const before = scene.wardrobes[0]!;
     assert.deepEqual([back.x, back.z, back.angle, back.state.w, back.state.h, back.state.d], [before.x, before.z, before.angle, state.w, state.h, state.d]);
   }

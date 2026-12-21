@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -16,12 +16,12 @@ const EMPTY: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1
 const roomScene = (room: string) => {
   const project = buildStarterDesign({ kind: 'room', room }, 'r', PLATFORM_OFFER);
   assert.ok(project, room);
-  const scene = projectToScene(project);
+  const scene = projectToScene(project, PLATFORM_KNOWN);
   assert.ok(scene, room);
   return scene;
 };
 const sceneOf = (project: Parameters<typeof projectToScene>[0]) => {
-  const scene = projectToScene(project);
+  const scene = projectToScene(project, PLATFORM_KNOWN);
   assert.ok(scene);
   return scene;
 };
@@ -62,7 +62,7 @@ test('only the walls a set\'s layout fits on are built, and a room with none is 
   assert.ok(added.ok);
   for (const wall of tried) assert.ok(fits.some(p => p.against === wall), `wall ${wall} was built though the layout does not fit it`);
   // A room too small for an L kitchen on any wall: nothing is built.
-  const small = buildRoom({ specVersion: DESIGN_SPEC_VERSION, room: { width: 120, depth: 100 } }, []);
+  const small = buildRoom({ specVersion: DESIGN_SPEC_VERSION, room: { width: 120, depth: 100 } }, [], PLATFORM_KNOWN);
   assert.ok(small);
   const cramped: EditorScene = { ...EMPTY, studio: small };
   assert.deepEqual(setCandidates(cramped, 'kitchen-l', PLATFORM_OFFER), []);

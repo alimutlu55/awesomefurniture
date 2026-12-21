@@ -27,6 +27,7 @@ import { pieceVariant } from './piece-variants';
 import { frontGrips, pieceFront } from '../wardrobe/made-fronts';
 import { drawerFronts } from '../drawings/drawer-fronts';
 
+import type { KnownItems } from '../catalog/known-items';
 /** A hardware board-thickness limit for one entry or resolved variant. */
 export interface HardwareThicknessRecord {
   readonly key: string;
@@ -35,14 +36,14 @@ export interface HardwareThicknessRecord {
 }
 
 /** The piece's fronts are panes of glass or mirror, clamped at their edge: no cup hinge goes in them (substrate.ts isPane). */
-const clampedFronts = (design: EditorDesign): boolean => isPane(resolveMaterials(design).frontDecorId);
+const clampedFronts = (design: EditorDesign, known: KnownItems): boolean => isPane(resolveMaterials(design).frontDecorId, known);
 
-export function hasGlassFronts(design: EditorDesign): boolean {
-  return getDecor(resolveMaterials(design).frontDecorId).category === 'glass_mirror';
+export function hasGlassFronts(design: EditorDesign, known: KnownItems): boolean {
+  return getDecor(resolveMaterials(design).frontDecorId, known).category === 'glass_mirror';
 }
 
 /** The entries Make can use on the piece, without setting out joints, drilling or fixings. */
-export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult): readonly HardwareEntry[] {
+export function pieceHardware(design: EditorDesign, known: KnownItems, layout?: PiecefrontsResult): readonly HardwareEntry[] {
   const unit = design.product === 'kitchen' ? kitchenUnit(design.unit) : undefined;
   if (unit?.fixture) return unit.fixture === 'shelf' ? [SHELF_BRACKET_ENTRY, SCREW_ENTRY] : [];
   if (installationKind(design)) return [SCREW_ENTRY];
@@ -62,27 +63,27 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
     entries.add(DRAWER_LOCK_ENTRY).add(DOWEL_ENTRY).add(BOLT_ENTRY).add(CAM_ENTRY).add(SCREW_ENTRY);
   }
 
-  const { fronts, inside } = layout ?? piecefronts(design);
+  const { fronts, inside } = layout ?? piecefronts(design, known);
   const made = fronts.filter(front => !front.own && front.opens !== 'open');
   const hinged = made.filter(front => front.opens === 'side' && !front.label);
   if (hinged.length) entries.add(PLATE_ENTRY);
-  if (hinged.some(front => !(front.glass ?? clampedFronts(design)))) entries.add(HINGE_ENTRY);
+  if (hinged.some(front => !(front.glass ?? clampedFronts(design, known)))) entries.add(HINGE_ENTRY);
   if (made.some(front => front.label && (front.opens === 'side' || front.opens === 'down'))) entries.add(APPLIANCE_KIT_ENTRY);
   if (made.some(front => front.opens === 'fixed')) entries.add(SCREW_ENTRY);
   if (inside.some(part => part.kind === 'shelf')) entries.add(SHELF_PIN_ENTRY);
 
   const materials = resolveMaterials(design);
   const handled = made.some(front => front.opens !== 'fixed' && front.opens !== 'slide'
-    && !frontGrips(design, pieceFront(design, front)));
+    && !frontGrips(design, pieceFront(design, front, known), known));
   // A drawer's own front on show (no door covers it), unless its style is its own grip: decided on the front as Make cuts it.
   const openDrawer = !unit && items.some(item => fitting(item.k)?.innerFront)
-    && drawerFronts(design).some(b => !b.behindDoor && !frontGrips(design, b));
-  if (!resolveHandle(materials).none && (handled || openDrawer)) entries.add(HANDLE_ENTRY);
+    && drawerFronts(design, known).some(b => !b.behindDoor && !frontGrips(design, b, known));
+  if (!resolveHandle(materials, known).none && (handled || openDrawer)) entries.add(HANDLE_ENTRY);
   const slides = made.flatMap(front => front.sliding ? [front.sliding] : []);
   if (slides.length) {
     entries.add(SLIDING_TRACK_ENTRY);
-    if (slidingSetup(design).softClose) entries.add(SLIDING_DAMPER_ENTRY);
-    if (slides.some(leaf => leaf.build === 'board' && !frontGrips(design, { ...leaf, decorId: leaf.decorId }))) entries.add(HANDLE_ENTRY);
+    if (slidingSetup(design, known).softClose) entries.add(SLIDING_DAMPER_ENTRY);
+    if (slides.some(leaf => leaf.build === 'board' && !frontGrips(design, { ...leaf, decorId: leaf.decorId }, known))) entries.add(HANDLE_ENTRY);
     if (slides.some(leaf => leaf.build !== 'board')) entries.add(SLIDING_PROFILE_ENTRY);
   }
 
@@ -105,9 +106,9 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
  * leaf the thick-door rule may reach takes its thinner hinge's range joined to the thick-door hinge's, when the two meet:
  * two records, one bounding it below and one above. Where they do not meet, the range is the side the leaf stands on now.
  */
-function hingeRecords(design: EditorDesign, layout?: PiecefrontsResult): readonly HardwareThicknessRecord[] {
-  const { fronts } = layout ?? piecefronts(design);
-  const glassFronts = clampedFronts(design);
+function hingeRecords(design: EditorDesign, known: KnownItems, layout?: PiecefrontsResult): readonly HardwareThicknessRecord[] {
+  const { fronts } = layout ?? piecefronts(design, known);
+  const glassFronts = clampedFronts(design, known);
   const hinged = fronts.filter(front => !front.own && front.opens === 'side' && !front.label && !(front.glass ?? glassFronts));
   const out: HardwareThicknessRecord[] = [];
   const seen = new Set<string>();
@@ -119,8 +120,8 @@ function hingeRecords(design: EditorDesign, layout?: PiecefrontsResult): readonl
     out.push({ key, mountsOn: HINGE_ENTRY.mountsOn, boardThicknessMm: { min, max } });
   };
   const addHinge = (def: HingeDef) => add(def.boardThicknessMm ? def.key : HINGE_ENTRY.key, keyOf(def), rangeOf(def).min, rangeOf(def).max);
-  const addLeaf = (front: HingeLeaf, room?: SideRoom) => {
-    const { thin, thick } = hingesByThickness(front, design, false, room);
+  const addLeaf = (front: HingeLeaf, known: KnownItems, room?: SideRoom) => {
+    const { thin, thick } = hingesByThickness(front, design, false, known, room);
     if (!thick) return addHinge(thin);
     const below = rangeOf(thin), above = rangeOf(thick);
     if (below.max >= above.min - 1 && below.min < above.min) {
@@ -128,30 +129,30 @@ function hingeRecords(design: EditorDesign, layout?: PiecefrontsResult): readonl
       add(`${thick.key}:to`, keyOf(thick), -Infinity, above.max);
       return;
     }
-    const mm = Math.round(front.decorId ? getDecor(front.decorId).thicknessMm : frontThicknessOf(design) * 10);
+    const mm = Math.round(front.decorId ? getDecor(front.decorId, known).thicknessMm : frontThicknessOf(design, known) * 10);
     return addHinge(mm >= above.min ? thick : thin);
   };
   const tightRoom = { left: 0, right: 0 };
   for (const front of hinged) {
-    addLeaf(front);
+    addLeaf(front, known);
     // Piece-level limits do not know what stands beside the cabinet; an end-hinged leaf may need the by-a-wall hinge.
     const side = front.hinge ?? 'left';
     const atEnd = side === 'left' ? front.x0 < 2 : front.x1 > design.w - 2;
-    if (atEnd) addLeaf(front, tightRoom);
+    if (atEnd) addLeaf(front, known, tightRoom);
   }
   return out;
 }
 
 /** The variants of an entry a piece uses, as thickness records. Hinges have their rule table (a piece hangs several);
  *  every other entry uses its one variant, `pieceVariant`. */
-const VARIANTS_IN_USE: Partial<Record<string, (design: EditorDesign, layout?: PiecefrontsResult) => readonly HardwareThicknessRecord[]>> = {
+const VARIANTS_IN_USE: Partial<Record<string, (design: EditorDesign, known: KnownItems, layout?: PiecefrontsResult) => readonly HardwareThicknessRecord[]>> = {
   [HINGE_ENTRY.key]: hingeRecords,
 };
 
 /** The one variant of an entry a piece uses (B48): named by its `name` where it has its own board range (an own product's),
  * else the entry's key and range, so a platform piece's records are the entries' own. */
-function variantRecord(design: EditorDesign, entry: HardwareEntry): HardwareThicknessRecord {
-  const variant = pieceVariant(design, entry);
+function variantRecord(design: EditorDesign, entry: HardwareEntry, known: KnownItems): HardwareThicknessRecord {
+  const variant = pieceVariant(design, entry, known);
   return {
     key: variant.boardThicknessMm ? variant.name : entry.key,
     mountsOn: entry.mountsOn,
@@ -163,6 +164,6 @@ function variantRecord(design: EditorDesign, entry: HardwareEntry): HardwareThic
  * Hardware thickness limits for a piece: for every entry in `pieceHardware`, the records of the variants the piece uses
  * (`VARIANTS_IN_USE`: the hinges by their rule table; any other entry its one variant). One general step (B48).
  */
-export function pieceHardwareLimits(design: EditorDesign, layout?: PiecefrontsResult): readonly HardwareThicknessRecord[] {
-  return pieceHardware(design, layout).flatMap(entry => VARIANTS_IN_USE[entry.key]?.(design, layout) ?? [variantRecord(design, entry)]);
+export function pieceHardwareLimits(design: EditorDesign, known: KnownItems, layout?: PiecefrontsResult): readonly HardwareThicknessRecord[] {
+  return pieceHardware(design, known, layout).flatMap(entry => VARIANTS_IN_USE[entry.key]?.(design, known, layout) ?? [variantRecord(design, entry, known)]);
 }

@@ -5,6 +5,7 @@ import { type Passport, passport } from '../passport';
 import type { BuilderProfile } from './builder-profiles';
 import { EDGE_BAND_EUR_M, OFFCUT, PRICES_AS_OF, SERVICES_EUR, WHOLE_SHEET, WORKSHOP, boardEurM2, hardwareEur, perEuro, runPartEurM2 } from './price-list';
 
+import type { KnownItems } from '../../catalog/known-items';
 /**
  * A quote: what a design costs to have built under one builder profile, line by line, from the build model lowered with
  * that profile. Boards are charged by the stock sheets the cut layout uses (WHOLE_SHEET, OFFCUT in price-list.ts), so a
@@ -38,15 +39,15 @@ export interface Quote {
 
 const money = (v: number) => Math.round(v * 100) / 100;
 /** A decor by its maker's name and code, or its id when the catalogue does not know it. */
-const decorName = (id: string) => { try { const d = getDecor(id); return d.name + ' (' + d.manufacturer + ' ' + d.code + ')'; } catch { return id; } };
+const decorName = (id: string, known: KnownItems) => { try { const d = getDecor(id, known); return d.name + ' (' + d.manufacturer + ' ' + d.code + ')'; } catch { return id; } };
 
-function boardLines(p: Passport, fx: number): QuoteLine[] {
+function boardLines(p: Passport, fx: number, known: KnownItems): QuoteLine[] {
   const decors = new Map<string, { label: string; m2: number; sheets: number; unitPrice: number }>();
   for (const s of p.layout.sheets) {
     const key = s.decorId + '|' + s.thickness, line = decors.get(key);
     const m2 = (s.used >= WHOLE_SHEET ? 1 : s.used * (1 + OFFCUT)) * s.stock.length * s.stock.width / 1e6;
-    decors.set(key, { label: decorName(s.decorId) + ', ' + s.thickness + ' mm', m2: (line?.m2 ?? 0) + m2, sheets: (line?.sheets ?? 0) + 1,
-      unitPrice: money(boardEurM2(s.decorId, s.thickness / 10) * fx) });
+    decors.set(key, { label: decorName(s.decorId, known) + ', ' + s.thickness + ' mm', m2: (line?.m2 ?? 0) + m2, sheets: (line?.sheets ?? 0) + 1,
+      unitPrice: money(boardEurM2(s.decorId, s.thickness / 10, known) * fx) });
   }
   return [...decors.values()].map(l => ({ group: 'boards', label: l.label + ' (' + l.sheets + (l.sheets === 1 ? ' sheet)' : ' sheets)'),
     qty: Math.round(l.m2 * 100) / 100, unit: 'm²', unitPrice: l.unitPrice, total: money(l.m2 * l.unitPrice) }));
@@ -54,10 +55,10 @@ function boardLines(p: Passport, fx: number): QuoteLine[] {
 
 /** A kitchen run's shared parts, each by its own area: they are bought to length, not cut from the pieces' sheets. */
 const RUN_PART: Readonly<Record<BuildModel['runs'][number]['kind'], string>> = { worktop: 'Worktop', backsplash: 'Backsplash', plinth: 'Plinth' };
-function runLines(model: BuildModel, fx: number): QuoteLine[] {
+function runLines(model: BuildModel, fx: number, known: KnownItems): QuoteLine[] {
   return model.runs.map(r => {
-    const m2 = Math.round(r.length * r.width / 100) / 100, unitPrice = money(runPartEurM2(r.kind, r.decorId, r.thickness) * fx);
-    const label = RUN_PART[r.kind] + ' ' + r.run + ', ' + (r.decorId ? decorName(r.decorId) + ', ' : '') + Math.round(r.thickness * 10) + ' mm';
+    const m2 = Math.round(r.length * r.width / 100) / 100, unitPrice = money(runPartEurM2(r.kind, r.decorId, r.thickness, known) * fx);
+    const label = RUN_PART[r.kind] + ' ' + r.run + ', ' + (r.decorId ? decorName(r.decorId, known) + ', ' : '') + Math.round(r.thickness * 10) + ' mm';
     return { group: 'boards', label, qty: m2, unit: 'm²', unitPrice, total: money(m2 * unitPrice) };
   });
 }
@@ -92,9 +93,9 @@ function labourLines(p: Passport, profile: BuilderProfile, fx: number): QuoteLin
 }
 
 /** The quote for `model` built under `profile`. The model should be lowered with the profile's construction. */
-export function quote(model: BuildModel, profile: BuilderProfile, currency: CreditCurrency): Quote {
-  const p = passport(model), fx = perEuro(currency);
-  const lines = [...boardLines(p, fx), ...runLines(model, fx),
+export function quote(model: BuildModel, profile: BuilderProfile, currency: CreditCurrency, known: KnownItems): Quote {
+  const p = passport(model, known), fx = perEuro(currency);
+  const lines = [...boardLines(p, fx, known), ...runLines(model, fx, known),
     { group: 'edging' as const, label: 'Edge banding 1 mm', qty: p.edgeBandingM, unit: 'm', unitPrice: money(EDGE_BAND_EUR_M * fx), total: money(p.edgeBandingM * EDGE_BAND_EUR_M * fx) },
     ...hardwareLinesOf(p, fx), ...serviceLines(model, p, profile, fx), ...labourLines(p, profile, fx)];
   if (profile.labour.margin) {

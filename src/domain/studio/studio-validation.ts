@@ -10,8 +10,9 @@ import { fixtureClashes, fixtureProblems } from './fixtures/fixture-validation';
 import { groundedShapes, wallObstacles } from './studio-obstacles';
 import { furnishingClashes, furnishingProblems } from './furnishings/furnishing-validation';
 
+import type { KnownItems } from '../catalog/known-items';
 /** Why a studio is not buildable, worded as what to do about it. Empty when it is fine. */
-export function studioProblems(studio: Studio): string[] {
+export function studioProblems(studio: Studio, known: KnownItems): string[] {
   const problems: string[] = [];
   const ids = new Set<string>();
   for (const item of [...studio.corners, ...studio.walls, ...studio.openings, ...studio.ceilings ?? [], ...studio.fixtures ?? [], ...studio.furnishings ?? []]) {
@@ -39,7 +40,7 @@ export function studioProblems(studio: Studio): string[] {
   for (const f of studio.fixtures ?? []) problems.push(...fixtureProblems(studio, f));
   if (studio.fixtures?.length) problems.push(...fixtureClashes(studio, wallObstacles(studio), groundedShapes(studio)));
   for (const f of studio.furnishings ?? []) problems.push(...furnishingProblems(f));
-  if (studio.furnishings?.length) problems.push(...furnishingClashes(studio));
+  if (studio.furnishings?.length) problems.push(...furnishingClashes(studio, known));
   return [...new Set(problems)];
 }
 

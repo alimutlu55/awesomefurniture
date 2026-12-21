@@ -1,7 +1,7 @@
 /**
- * The equality gate's recorder (B91): installs one source (`platform`, `furnidraw`, or a fixture business) in this
- * process and prints what it resolves to and what it creates, as JSON. `resolved-catalogs.test.ts` runs it once per
- * source in its own child process, since a process installs one catalog:
+ * The equality gate's recorder (B91): resolves one source (`platform`, `furnidraw`, or a fixture business) and prints
+ * what it resolves to and what it creates, as JSON. `resolved-catalogs.test.ts` runs it once per source in its own
+ * child process, so no source's resolving reaches another's:
  *
  *   node --import tsx tests/helpers/resolved-catalog-record.ts <source>
  *
@@ -13,7 +13,8 @@
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { installCatalog, type CatalogSource } from '../../src/domain/catalog/active-catalog';
+import { catalogFromSource, type CatalogSource } from '../../src/domain/catalog/catalog-source';
+import { knownItems, type KnownItems } from '../../src/domain/catalog/known-items';
 import { registryProfile } from '../../src/domain/catalog/registry-profile';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
@@ -65,14 +66,14 @@ export function leaves(value: unknown, at = '', into: Record<string, unknown> = 
 
 /** The value a new piece of `module` reads for `parameter` when its business states nothing: the first of its new pieces
  * (with any of its methods) the parameter applies to. */
-function registryStart(parameter: Parameter, module: FurnitureModule): number | undefined {
-  const piece = module.newDesigns().flatMap(design => withEachMethod(design, METHODS)).find(design => parameter.appliesTo(design));
-  return piece === undefined ? undefined : parameter.saved(piece) ?? parameter.fallback(piece);
+function registryStart(parameter: Parameter, module: FurnitureModule, known: KnownItems): number | undefined {
+  const piece = module.newDesigns(known).flatMap(design => withEachMethod(design, METHODS)).find(design => parameter.appliesTo(design, known));
+  return piece === undefined ? undefined : parameter.saved(piece, known) ?? parameter.fallback(piece, known);
 }
 
 export async function recordSource(name: GateSource) {
-  const catalog = installCatalog(await gateSource(name));
-  const port = catalogPort(catalog);
+  const catalog = catalogFromSource(await gateSource(name));
+  const port = catalogPort(catalog), known = knownItems(catalog);
   const kinds = FURNITURE.map(module => module.key);
 
   const collections = Object.fromEntries(COLLECTIONS.map(({ key, slots }) => {
@@ -94,7 +95,7 @@ export async function recordSource(name: GateSource) {
   const parameters = Object.fromEntries(catalog.parameters.list.map(({ key, parameter, limit, defaultFor }) => [key, {
     limit,
     starts: Object.fromEntries(FURNITURE.flatMap(module => {
-      const value = defaultFor(module.key) ?? registryStart(parameter, module);
+      const value = defaultFor(module.key) ?? registryStart(parameter, module, known);
       return value === undefined ? [] : [[module.key, value]];
     })),
   }]));
@@ -118,14 +119,14 @@ export async function recordSource(name: GateSource) {
 
   const pieces: Record<string, unknown> = {};
   for (const module of FURNITURE) {
-    module.newDesigns().forEach((design, i) => {
-      const { design: stamped, skipped } = stampNewPiece(design, port.stamp);
+    module.newDesigns(known).forEach((design, i) => {
+      const { design: stamped, skipped } = stampNewPiece(design, port.stamp, known);
       pieces[`new:${module.key}:${i}`] = leaves({ design: stamped, skipped });
     });
   }
   for (const preset of KITCHEN_PRESETS) {
-    const start = kitchenUnitStart(preset, port.stamp);
-    const { design, skipped } = stampNewPiece(createKitchenDesign(preset.unit, preset.key), port.stamp, start.own);
+    const start = kitchenUnitStart(preset, port.stamp, known);
+    const { design, skipped } = stampNewPiece(createKitchenDesign(preset.unit, known, preset.key), port.stamp, known, start.own);
     pieces[`kitchen:${preset.key}`] = leaves({ elevation: start.elevation, design, skipped });
   }
   for (const id of PIECE_PRESET_IDS) pieces[`piece:${id}`] = leaves(createEditorState(port, id));

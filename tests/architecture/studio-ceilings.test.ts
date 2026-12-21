@@ -1,3 +1,4 @@
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STUDIO_TEMPLATES, createStudio } from '../../src/domain/studio/studio-templates';
@@ -26,7 +27,7 @@ for (const shape of CEILING_SHAPES) {
         const next = addCeiling(room, w.id, shape.id);
         if (wallFace(room, room.walls.find(x => x.id === w.id)!)!.length < 60) continue;
         assert.ok(next, `${t.id}/${w.id}: added`);
-        assert.deepEqual(studioProblems(next), [], `${t.id}/${w.id}: buildable`);
+        assert.deepEqual(studioProblems(next, PLATFORM_KNOWN), [], `${t.id}/${w.id}: buildable`);
         assert.equal(next.template, 'custom');
         assert.ok(Math.min(...ceiling(next).profile.map(p => p.y)) < roomHeight(next), `${t.id}/${w.id}: comes down`);
       }
@@ -36,7 +37,7 @@ for (const shape of CEILING_SHAPES) {
 
 test('the under-stairs room is the photographed space: full height at the door, a landing, a flight down to 105 cm', () => {
   const room = createStudio('under-stairs');
-  assert.deepEqual(studioProblems(room), []);
+  assert.deepEqual(studioProblems(room, PLATFORM_KNOWN), []);
   assert.equal(ceilingAt(room, { x: -150, z: 50 }), 260, 'by the door');
   assert.equal(ceilingAt(room, { x: -50, z: 50 }), 205, 'under the landing');
   assert.equal(ceilingAt(room, { x: 180, z: 50 }), 105, 'at the far end');
@@ -55,9 +56,9 @@ test('points move in order, a meeting point makes a step, and every edit keeps t
   const room = addCeiling(createStudio('bedroom'), 'w1', 'landing')!, id = ceiling(room).id, ps = ceiling(room).profile;
   const past = moveCeilingPoint(room, id, 1, ps[3]!.t + 50, ps[1]!.y)!;
   assert.equal(ceiling(past).profile[1]!.t, ps[2]!.t, 'stops at its neighbour');
-  assert.deepEqual(studioProblems(past), [], 'meeting the neighbour is a step');
-  assert.match(studioProblems(moveCeilingPoint(room, id, 0, ps[0]!.t, 20)!)[0]!, /at least 40 cm/);
-  assert.match(studioProblems(moveCeilingPoint(room, id, 0, ps[0]!.t, 300)!)[0]!, /higher than the room/);
+  assert.deepEqual(studioProblems(past, PLATFORM_KNOWN), [], 'meeting the neighbour is a step');
+  assert.match(studioProblems(moveCeilingPoint(room, id, 0, ps[0]!.t, 20)!, PLATFORM_KNOWN)[0]!, /at least 40 cm/);
+  assert.match(studioProblems(moveCeilingPoint(room, id, 0, ps[0]!.t, 300)!, PLATFORM_KNOWN)[0]!, /higher than the room/);
   assert.equal(ceiling(setCeilingDepth(room, id, 80)!).depth, 80);
   const flipped = ceiling(flipCeiling(room, id)!).profile;
   assert.deepEqual(flipped.map(p => p.y), [...ps].reverse().map(p => p.y), 'the stair rises the other way');
@@ -71,14 +72,14 @@ test('points move in order, a meeting point makes a step, and every edit keeps t
 test('ceilings stay where they are in the room while walls move, split or go', () => {
   const room = addCeiling(createStudio('bedroom'), 'w1', 'box')!, box = ceiling(room);
   // Moving the side wall in shortens the box's wall; the box keeps its place in the room.
-  const moved = moveWall(room, 'w2', 30)!;
+  const moved = moveWall(room, 'w2', 30, PLATFORM_KNOWN)!;
   assert.deepEqual(ceiling(moved).profile, box.profile, 'still over the same stretch');
-  assert.deepEqual(studioProblems(moved), []);
-  const split = splitWall(room, 'w1', 100)!;
+  assert.deepEqual(studioProblems(moved, PLATFORM_KNOWN), []);
+  const split = splitWall(room, 'w1', PLATFORM_KNOWN, 100)!;
   assert.notEqual(ceiling(split).wall, 'w1', 'goes with the part it is over: the second, past 100 cm');
-  assert.deepEqual(studioProblems(split), []);
-  assert.equal(removeWall(room, 'w1')!.ceilings!.length, 0, 'goes with its wall');
-  assert.equal('ceilings' in moveWall(createStudio('bedroom'), 'w2', 30)!, false, 'a room without ceilings gets no list');
+  assert.deepEqual(studioProblems(split, PLATFORM_KNOWN), []);
+  assert.equal(removeWall(room, 'w1', PLATFORM_KNOWN)!.ceilings!.length, 0, 'goes with its wall');
+  assert.equal('ceilings' in moveWall(createStudio('bedroom'), 'w2', 30, PLATFORM_KNOWN)!, false, 'a room without ceilings gets no list');
 });
 
 test('how far the room reaches in front of a wall, for depths that span the room', () => {

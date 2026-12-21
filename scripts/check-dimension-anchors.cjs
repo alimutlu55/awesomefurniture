@@ -12,7 +12,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
    await fixtureRoute(page, base, base + '/dimension-anchor-fixture', '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
    await page.goto(base + '/dimension-anchor-fixture');
    await page.evaluate(async () => {
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.known;
     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
     const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
@@ -90,14 +90,14 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
       };
       let ends;
       if (f.kind === 'item') {
-       const g = f.createWardrobeGeometry(() => s).itemMeasurements(0, 0);
+       const g = f.createWardrobeGeometry(() => s, (/** @type {any} */ (window)).platformKnown).itemMeasurements(0, 0);
        ends = [[g.x0 - s.w / 2, g.y0, g.z1 - s.d / 2], [g.x1 - s.w / 2, g.y0, g.z1 - s.d / 2]];
       } else if (f.kind === 'divider') {
-       const g = f.createWardrobeGeometry(() => s), vr = g.visibleRect(s.dividers[0]);
+       const g = f.createWardrobeGeometry(() => s, (/** @type {any} */ (window)).platformKnown), vr = g.visibleRect(s.dividers[0]);
        ends = [[-s.w / 2 + 1.8 + vr.x0, g.interiorFloor() + vr.y0, s.d / 2 - 1.4],
         [-s.w / 2 + 1.8 + vr.x1, g.interiorFloor() + vr.y0, s.d / 2 - 1.4]];
       } else if (f.kind === 'space') {
-       const g = f.createWardrobeGeometry(() => s), space = g.sectionSpaceMeasurements(0);
+       const g = f.createWardrobeGeometry(() => s, (/** @type {any} */ (window)).platformKnown), space = g.sectionSpaceMeasurements(0);
        ends = [[-s.w / 2 + 1.8 + space.x0, space.y0, s.d / 2], [-s.w / 2 + 1.8 + space.x1, space.y0, s.d / 2]];
       } else ends = [[-s.w / 2, 0, s.d / 2], [s.w / 2, 0, s.d / 2]];
       const [a, b] = ends.map(project);

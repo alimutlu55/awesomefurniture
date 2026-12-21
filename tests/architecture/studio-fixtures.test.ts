@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -52,7 +52,7 @@ test('a toilet is added wall-hung, in front of a new half-height boxing, as one 
   assert.equal(fixturePlace(e.studio(), f)!.back, BOXING.depth, 'its back stands against the boxing, not the wall');
   assert.equal(currentSetup(e.studio(), f)!.id, 'wall-hung');
   assert.deepEqual(e.history, [before], 'toilet and boxing are one step');
-  assert.deepEqual(studioProblems(e.studio()), []);
+  assert.deepEqual(studioProblems(e.studio(), PLATFORM_KNOWN), []);
 });
 
 test('a deeper boxing brings the toilet forward; the total projection is boxing plus bowl', () => {
@@ -65,7 +65,7 @@ test('a deeper boxing brings the toilet forward; the total projection is boxing 
 
 test('each toilet setup builds, raises, lowers or removes the boxing, and is read back from the room', () => {
   let { studio, id } = toiletOn(room());
-  const setup = (s: string) => { studio = applySetup(studio, id, s)!.studio; return studio.fixtures!.find(f => f.id === id)!; };
+  const setup = (s: string) => { studio = applySetup(studio, id, s, PLATFORM_KNOWN)!.studio; return studio.fixtures!.find(f => f.id === id)!; };
   let f = setup('wall-hung');
   assert.equal(topOf(studio), BOXING.half);
   f = setup('wall-hung-full');
@@ -83,63 +83,63 @@ test('each toilet setup builds, raises, lowers or removes the boxing, and is rea
   assert.equal(f.type, 'close-coupled');
   assert.equal(f.depth, 66, 'a visible cistern stands further out');
   for (const s of FIXTURES[0].setups) {
-    const next = applySetup(studio, id, s.id)!.studio;
+    const next = applySetup(studio, id, s.id, PLATFORM_KNOWN)!.studio;
     assert.equal(currentSetup(next, next.fixtures!.find(x => x.id === id)!)!.id, s.id, s.id);
   }
-  assert.deepEqual(studioProblems(studio), []);
+  assert.deepEqual(studioProblems(studio, PLATFORM_KNOWN), []);
 });
 
 test('a boxing shared with a basin stays when the toilet no longer needs it', () => {
   let { studio, id } = toiletOn(room(), 80);
-  studio = applySetup(studio, id, 'wall-hung')!.studio;
+  studio = applySetup(studio, id, 'wall-hung', PLATFORM_KNOWN)!.studio;
   // Widen the boxing along the wall and put a basin in front of it too.
   const box = studio.ceilings![0]!, wide = { ...box, outline: [{ t: 6, y: 0 }, { t: 240, y: 0 }, { t: 240, y: 120 }, { t: 6, y: 120 }], profile: [{ t: 6, y: 0 }, { t: 240, y: 0 }] };
   studio = addFixture({ ...studio, ceilings: [wide] }, 'w1', 'basin', 180)!;
   const basin = studio.fixtures!.at(-1)!;
   assert.equal(boxingBehind(studio, basin)?.id, box.id);
-  const out = applySetup(studio, id, 'wall-hung-in-wall')!;
+  const out = applySetup(studio, id, 'wall-hung-in-wall', PLATFORM_KNOWN)!;
   assert.equal(out.studio.ceilings!.length, 1, 'the shared boxing is kept');
   assert.match(out.note!, /basin stands against it too/);
 });
 
 test('a new boxing stops at a door and closes a sliver to the corner', () => {
-  const withDoor = addOpening(room(), 'w1', 'door')!;
+  const withDoor = addOpening(room(), 'w1', 'door', PLATFORM_KNOWN)!;
   const door = withDoor.openings[0]!;
   // Near the left corner: the boxing reaches the corner instead of leaving 10 cm.
   let { studio, id } = toiletOn(withDoor, 60);
-  studio = applySetup(studio, id, 'wall-hung')!.studio;
+  studio = applySetup(studio, id, 'wall-hung', PLATFORM_KNOWN)!.studio;
   const ts = studio.ceilings![0]!.outline!.map(p => p.t);
   assert.equal(Math.min(...ts), wallFace(studio, studio.walls[0]!)!.start);
   assert.ok(Math.max(...ts) <= door.offset - door.width / 2, 'stops short of the door');
-  assert.deepEqual(studioProblems(studio), []);
+  assert.deepEqual(studioProblems(studio, PLATFORM_KNOWN), []);
 });
 
 test('fixtures are refused in a doorway, under a low window, off the wall and on each other, with the reason', () => {
-  const withDoor = addOpening(room(), 'w1', 'door')!, door = withDoor.openings[0]!;
-  assert.match(studioProblems(toiletOn(withDoor, door.offset).studio)[0]!, /cannot stand in a doorway/);
-  assert.match(studioProblems(toiletOn(room(), 10).studio)[0]!, /Keep the toilet on its wall/);
+  const withDoor = addOpening(room(), 'w1', 'door', PLATFORM_KNOWN)!, door = withDoor.openings[0]!;
+  assert.match(studioProblems(toiletOn(withDoor, door.offset).studio, PLATFORM_KNOWN)[0]!, /cannot stand in a doorway/);
+  assert.match(studioProblems(toiletOn(room(), 10).studio, PLATFORM_KNOWN)[0]!, /Keep the toilet on its wall/);
   const two = addFixture(toiletOn(room(), 150).studio, 'w1', 'basin', 170)!;
-  assert.ok(studioProblems(two).some(p => /overlap/.test(p)));
-  const sized = setFixtureSize(toiletOn(room()).studio, 'f1', { width: 80 })!;
-  assert.match(studioProblems(sized)[0]!, /width must be 33–45 cm/);
+  assert.ok(studioProblems(two, PLATFORM_KNOWN).some(p => /overlap/.test(p)));
+  const sized = setFixtureSize(toiletOn(room()).studio, 'f1', { width: 80 }, PLATFORM_KNOWN)!;
+  assert.match(studioProblems(sized, PLATFORM_KNOWN)[0]!, /width must be 33–45 cm/);
   const window: Studio = { ...room(), openings: [{ id: 'o1', wall: 'w1', kind: 'window', offset: MID, width: 100, height: 100, sill: 60 }] };
-  const visible = applySetup(toiletOn(window).studio, 'f1', 'visible')!.studio;
-  assert.match(studioProblems(visible)[0]!, /would cover the window/);
-  assert.match(studioProblems(addFixture(window, 'w1', 'basin', MID)!)[0]!, /would cover the window/, 'a basin rim above the sill');
+  const visible = applySetup(toiletOn(window).studio, 'f1', 'visible', PLATFORM_KNOWN)!.studio;
+  assert.match(studioProblems(visible, PLATFORM_KNOWN)[0]!, /would cover the window/);
+  assert.match(studioProblems(addFixture(window, 'w1', 'basin', MID)!, PLATFORM_KNOWN)[0]!, /would cover the window/, 'a basin rim above the sill');
   const high: Studio = { ...room(), openings: [{ ...window.openings[0]!, sill: 95 }] };
-  assert.deepEqual(studioProblems(addFixture(high, 'w1', 'basin', MID)!), [], 'a basin fits under a window sill above its rim');
+  assert.deepEqual(studioProblems(addFixture(high, 'w1', 'basin', MID)!, PLATFORM_KNOWN), [], 'a basin fits under a window sill above its rim');
 });
 
 test('a fixture across the room runs into the opposite wall', () => {
-  const narrow = rectangleStudio(200, 60), deep = setFixtureSize(addFixture(narrow, 'w1', 'basin', 106)!, 'f1', { depth: 60 })!;
-  assert.deepEqual(studioProblems(deep), []);
-  const pushed = moveWall(deep, 'w3', 10)!;
-  assert.ok(studioProblems(pushed).some(p => /runs into a wall/.test(p)));
+  const narrow = rectangleStudio(200, 60), deep = setFixtureSize(addFixture(narrow, 'w1', 'basin', 106)!, 'f1', { depth: 60 }, PLATFORM_KNOWN)!;
+  assert.deepEqual(studioProblems(deep, PLATFORM_KNOWN), []);
+  const pushed = moveWall(deep, 'w3', 10, PLATFORM_KNOWN)!;
+  assert.ok(studioProblems(pushed, PLATFORM_KNOWN).some(p => /runs into a wall/.test(p)));
 });
 
 test('wardrobes stop at fixtures, and a fixture is not added where a wardrobe stands', () => {
   const e = editor(), id = e.commands.addStudioFixture('toilet', 'w1')!;
-  const solids = createCabinetGeometry(() => [], () => studioObstacles(e.studio()));
+  const solids = createCabinetGeometry(() => [], PLATFORM_KNOWN, () => studioObstacles(e.studio()));
   const place = fixturePlace(e.studio(), e.fixture(id))!;
   const wardrobe = { id: 1, x: place.solid.x, z: place.solid.z, angle: 0, state: { w: 60, d: 60, h: 200 } };
   assert.equal(solids.cabinetCollides(wardrobe), true);
@@ -153,14 +153,14 @@ test('wardrobes stop at fixtures, and a fixture is not added where a wardrobe st
 
 test('wall edits keep fixtures in place, split them with their wall and remove them with it', () => {
   const { studio } = toiletOn(room(), 60), corner = studio.walls[0]!.b;
-  const stretched = moveCorner(studio, corner, studio.corners.find(c => c.id === corner)!.x + 40, -6)!;
+  const stretched = moveCorner(studio, corner, studio.corners.find(c => c.id === corner)!.x + 40, -6, PLATFORM_KNOWN)!;
   assert.equal(stretched.fixtures![0]!.offset, 60, 'stays where it was in the room');
-  const split = splitWall(studio, 'w1', 150)!;
+  const split = splitWall(studio, 'w1', PLATFORM_KNOWN, 150)!;
   assert.equal(split.fixtures![0]!.wall, 'w1');
-  const right = splitWall(toiletOn(room(), 200).studio, 'w1', 150)!;
+  const right = splitWall(toiletOn(room(), 200).studio, 'w1', PLATFORM_KNOWN, 150)!;
   assert.equal(right.fixtures![0]!.wall, 'w5', 'the new part of the wall');
   assert.equal(right.fixtures![0]!.offset, 50);
-  assert.deepEqual(removeWall(studio, 'w1')!.fixtures, []);
+  assert.deepEqual(removeWall(studio, 'w1', PLATFORM_KNOWN)!.fixtures, []);
 });
 
 test('dragging a fixture past what the room allows is refused by the same rules', () => {
@@ -175,7 +175,7 @@ test('duplicating puts the copy beside it; removing takes one undo step', () => 
   const copy = e.commands.duplicateStudioFixture(id)!;
   assert.ok(copy && copy !== id);
   assert.ok(Math.abs(e.fixture(copy).offset - e.fixture(id).offset) >= e.fixture(id).width);
-  assert.deepEqual(studioProblems(e.studio()), []);
+  assert.deepEqual(studioProblems(e.studio(), PLATFORM_KNOWN), []);
   const steps = e.history.length;
   assert.equal(e.commands.removeStudioFixture(copy), true);
   assert.equal(e.history.length, steps + 1);
@@ -183,7 +183,7 @@ test('duplicating puts the copy beside it; removing takes one undo step', () => 
 
 test('fixtures are saved and read back exactly; unknown kinds and finishes are refused', () => {
   let { studio } = toiletOn(room());
-  studio = applySetup(studio, 'f1', 'wall-hung')!.studio;
+  studio = applySetup(studio, 'f1', 'wall-hung', PLATFORM_KNOWN)!.studio;
   studio = setFixtureLook(addFixture(studio, 'w1', 'basin', 260)!, 'f2', { tap: 'wall', ceramic: 'matt-black', metal: 'brushed-brass', front: 'oak' })!;
   const document = { ...createProject('bath', 'Bathroom'), studio };
   const read = deserializeProject(serializeProject(document, platformKnownItems()), platformKnownItems());
@@ -204,13 +204,13 @@ test('every fixture kind, type, setup, finish and tap is buildable in an ordinar
       const { bottom, top } = type.extent(f);
       assert.ok(bottom >= 0 && top > bottom, `${kind.key}/${type.id} extent`);
       for (const k of ['width', 'depth', 'height'] as const) assert.ok(type.limits[k][0] <= type.size[k] && type.size[k] <= type.limits[k][1], `${kind.key}/${type.id} ${k}`);
-      assert.deepEqual(studioProblems(studio), [], `${kind.key}/${type.id}`);
-      for (const group of kind.finishes) for (const x of FINISHES[group]) assert.deepEqual(studioProblems(setFixtureLook(studio, f.id, { [group]: x.id })!), [], `${group} ${x.id}`);
-      if ((kind as FixtureKind).tap) for (const t of TAPS) assert.deepEqual(studioProblems(setFixtureLook(studio, f.id, { tap: t.id })!), []);
+      assert.deepEqual(studioProblems(studio, PLATFORM_KNOWN), [], `${kind.key}/${type.id}`);
+      for (const group of kind.finishes) for (const x of FINISHES[group]) assert.deepEqual(studioProblems(setFixtureLook(studio, f.id, { [group]: x.id })!, PLATFORM_KNOWN), [], `${group} ${x.id}`);
+      if ((kind as FixtureKind).tap) for (const t of TAPS) assert.deepEqual(studioProblems(setFixtureLook(studio, f.id, { tap: t.id })!, PLATFORM_KNOWN), []);
     }
     for (const s of ('setups' in kind ? kind.setups : [])) {
-      const studio = applySetup(addFixture(rectangleStudio(400, 300), 'w1', kind.key, 206)!, 'f1', s.id)!.studio;
-      assert.deepEqual(studioProblems(studio), [], `${kind.key} setup ${s.id}`);
+      const studio = applySetup(addFixture(rectangleStudio(400, 300), 'w1', kind.key, 206)!, 'f1', s.id, PLATFORM_KNOWN)!.studio;
+      assert.deepEqual(studioProblems(studio, PLATFORM_KNOWN), [], `${kind.key} setup ${s.id}`);
       assert.equal(currentSetup(studio, studio.fixtures![0]!)!.id, s.id);
     }
   }
@@ -218,12 +218,12 @@ test('every fixture kind, type, setup, finish and tap is buildable in an ordinar
 
 test('sliding a toilet takes its own boxing with it, but slides along a boxing it shares', () => {
   let { studio, id } = toiletOn(room(), MID);
-  studio = applySetup(studio, id, 'wall-hung')!.studio;
+  studio = applySetup(studio, id, 'wall-hung', PLATFORM_KNOWN)!.studio;
   const span = (r: Studio) => r.ceilings![0]!.outline!.map(p => p.t);
   const moved = slideFixture(studio, id, MID + 40)!;
   assert.deepEqual(span(moved), span(studio).map(t => t + 40), 'its boxing went with it');
   assert.equal(currentSetup(moved, moved.fixtures![0]!)!.id, 'wall-hung', 'still in its boxing');
-  assert.deepEqual(studioProblems(moved), []);
+  assert.deepEqual(studioProblems(moved, PLATFORM_KNOWN), []);
   const typed = placeFromEnd(studio, id, 'left', 100)!;
   assert.equal(Math.min(...span(typed)) + (MID - Math.min(...span(studio))) - 18, 6 + 100, 'typing a gap slides it the same way');
   // Shared with a basin: the boxing stays and the toilet slides along its face.
@@ -241,7 +241,7 @@ test('a new basin goes fully in front of a boxing or clear of it, never half on 
   // Asked for right at the boxing's edge, it moves to where it is clear of the edge.
   const id = e.commands.addStudioFixture('basin', 'w1', to)!, f = e.fixture(id), l = f.offset - f.width / 2, r = f.offset + f.width / 2;
   assert.ok(!(l < from && from < r) && !(l < to && to < r), `basin ${l}–${r}, boxing ${from}–${to}`);
-  assert.deepEqual(studioProblems(e.studio()), []);
+  assert.deepEqual(studioProblems(e.studio(), PLATFORM_KNOWN), []);
 });
 
 test('a fixture measures to a bed and a wardrobe, keeping its wall projection and its remaining editable wall gap', () => {
@@ -251,7 +251,7 @@ test('a fixture measures to a bed and a wardrobe, keeping its wall projection an
   const studio = addFurnishing(base, 'bed', { ...place.at(toilet.offset, front), angle: place.solid.angle }, 'single')!;
   const wardrobe = { id: 1, ...place.at(toilet.offset + toilet.width / 2 + 25 + 30, 30), angle: place.solid.angle,
     state: { ...createEditorState(platform), w: 60, d: 60, h: 200 } };
-  const labels = fixtureMeasures(roomOf(studio, [wardrobe]), toilet, false);
+  const labels = fixtureMeasures(roomOf(studio, PLATFORM_KNOWN, [wardrobe]), toilet, false, PLATFORM_KNOWN);
   assert.ok(labels.some(m => m.text === fixtureMeasureText(25) && !m.edit));
   assert.ok(labels.some(m => m.text === fixtureMeasureText(30) && m.tone === 'warn'));
   assert.ok(labels.some(m => m.text === fixtureMeasureText(toilet.depth)));
@@ -260,6 +260,6 @@ test('a fixture measures to a bed and a wardrobe, keeping its wall projection an
 
   const bed = studio.furnishings![0]!;
   const overlapped = moveFurnishing(studio, bed.id, { ...place.at(toilet.offset, front - 40), angle: bed.angle })!;
-  assert.ok(fixturePiece(toilet).clashes(roomOf(overlapped)).some(message => /toilet runs into the bed/.test(message)));
-  assert.ok(studioProblems(overlapped).some(message => /toilet runs into the bed/.test(message)));
+  assert.ok(fixturePiece(toilet, PLATFORM_KNOWN).clashes(roomOf(overlapped, PLATFORM_KNOWN)).some(message => /toilet runs into the bed/.test(message)));
+  assert.ok(studioProblems(overlapped, PLATFORM_KNOWN).some(message => /toilet runs into the bed/.test(message)));
 });

@@ -8,6 +8,7 @@ import { profileRegistries, type ProfileRegistries } from './profile-sections';
 import { firstNewDesignFor, newDesignOf } from './new-designs';
 import { registryItems, withRegistryItems } from './registry-items';
 
+import type { KnownItems } from './known-items';
 /**
  * The registries' own complete profile (B91): every setting a profile states, as the registries describe what the app can
  * build. Every platform item allowed and none declined, each slot's `platformDefault`, each parameter's platform range
@@ -23,21 +24,21 @@ export const hasOffer = (collection: Pick<AnyCollection, 'offer'>) => collection
 
 /** The value a new piece of `module` reads for `parameter` when nothing is stated: the first of its new pieces (with any of
  * its methods) the parameter applies to; undefined when it applies to none. */
-export function registryStart(parameter: Parameter, module: FurnitureModule, registries: Required<ProfileRegistries>): number | undefined {
-  const piece = firstNewDesignFor(parameter, module, registries.methods);
-  return piece === undefined ? undefined : parameter.saved(piece) ?? parameter.fallback(piece);
+export function registryStart(parameter: Parameter, module: FurnitureModule, registries: Required<ProfileRegistries>, known: KnownItems): number | undefined {
+  const piece = firstNewDesignFor(parameter, module, registries.methods, known);
+  return piece === undefined ? undefined : parameter.saved(piece, known) ?? parameter.fallback(piece, known);
 }
 
 /** What a new piece of `module` starts with for `parameter` when nothing is stated: its start, or `"unsaved"`. */
-export function registryDefault(parameter: Parameter, module: FurnitureModule, registries: Required<ProfileRegistries>): ParameterDefault | undefined {
-  const start = registryStart(parameter, module, registries);
+export function registryDefault(parameter: Parameter, module: FurnitureModule, registries: Required<ProfileRegistries>, known: KnownItems): ParameterDefault | undefined {
+  const start = registryStart(parameter, module, registries, known);
   return start === undefined ? undefined : parameter.unsaved ? UNSAVED : start;
 }
 
 /** The registries' choice for one parameter: its platform range and a default for every kind it applies to. */
-export function registryParameter(parameter: Parameter, registries: Required<ProfileRegistries>): ParameterChoice {
+export function registryParameter(parameter: Parameter, registries: Required<ProfileRegistries>, known: KnownItems): ParameterChoice {
   const defaults = Object.fromEntries(registries.kinds.flatMap(module => {
-    const value = registryDefault(parameter, module, registries);
+    const value = registryDefault(parameter, module, registries, known);
     return value === undefined ? [] : [[module.key, value]];
   }));
   return { min: parameter.platform.min, max: parameter.platform.max, defaults };
@@ -48,7 +49,7 @@ export function registrySlotDefaults(collection: AnyCollection, registries: Requ
   const known = registryItems(business, registries.collections);
   return Object.fromEntries(collection.slots.filter(slot => slot.assign || slot.readAtCreation).flatMap(slot => {
     const perKind = Object.fromEntries(registries.kinds.flatMap(module => {
-      const id = slot.kinds(module.key) ? slot.platformDefault(newDesignOf(module), known) : undefined;
+      const id = slot.kinds(module.key) ? slot.platformDefault(newDesignOf(module, known), known) : undefined;
       return id === undefined ? [] : [[module.key, id]];
     }));
     return Object.keys(perKind).length ? [[slot.key, perKind]] : [];
@@ -66,8 +67,8 @@ export function registryCollection(collection: AnyCollection, registries: Requir
 
 export function registryProfile(registries?: ProfileRegistries): BusinessProfile {
   const all = profileRegistries(registries);
-  return withRegistryItems('platform', all.collections, () => {
-    const parameters = Object.fromEntries(businessParameters(all.parameters).map(parameter => [parameter.key, registryParameter(parameter, all)]));
+  return withRegistryItems('platform', all.collections, known => {
+    const parameters = Object.fromEntries(businessParameters(all.parameters).map(parameter => [parameter.key, registryParameter(parameter, all, known)]));
     const collections = Object.fromEntries(all.collections.flatMap(collection => {
       const choice = registryCollection(collection, all);
       return Object.keys(choice).length ? [[collection.key, choice]] : [];

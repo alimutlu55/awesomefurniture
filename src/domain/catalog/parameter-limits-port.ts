@@ -4,6 +4,7 @@ import type { ParameterDesign } from '../construction/parameter-registry';
 import type { StudioSettings } from './business-profile';
 import type { ResolvedParameters } from './parameters-section';
 
+import type { KnownItems } from './known-items';
 /** Why a value may not be set on a piece: the piece cannot be built with any value, or with this one (the hardware's
  * limits, today's messages), or the business does not allow it (its range or list, named with the studio). */
 export type LimitRefusal = {
@@ -19,9 +20,9 @@ export type LimitRefusal = {
  * Built from one catalog by `parameterLimits`, and carried on its `CatalogPort` as `limits`.
  */
 export interface ParameterLimits {
-  limitFor(key: string, design: ParameterDesign): ParameterLimit;
+  limitFor(key: string, design: ParameterDesign, known: KnownItems): ParameterLimit;
   /** Why `value` may not be set on this piece, or undefined when it may. */
-  refusal(key: string, design: ParameterDesign, value: number): LimitRefusal | undefined;
+  refusal(key: string, design: ParameterDesign, value: number, known: KnownItems): LimitRefusal | undefined;
 }
 
 const TOLERANCE = 1e-9;
@@ -48,19 +49,19 @@ export function parameterLimits(catalog: { readonly parameters: ResolvedParamete
   // A refusal by the business starts with the catalog's studio ("FurniDraw: …", "Atelier du Bois: …"); a catalog with no
   // studio (the registries' own, in a test or a script) gives the message alone (B66).
   const named = (message: string) => catalog.studio ? `${catalog.studio.name}: ${message}` : message;
-  const limitFor = (key: string, design: ParameterDesign) => catalog.parameters.get(key).limitFor(design);
+  const limitFor = (key: string, design: ParameterDesign, known: KnownItems) => catalog.parameters.get(key).limitFor(design, known);
   return Object.freeze({
     limitFor,
-    refusal(key: string, design: ParameterDesign, value: number): LimitRefusal | undefined {
+    refusal(key: string, design: ParameterDesign, value: number, known: KnownItems): LimitRefusal | undefined {
       const resolved = catalog.parameters.get(key), { parameter, limit: chosen } = resolved, { unit, label } = parameter;
       // The value that leaves the part out (no plinth) is buildable on every piece: only the business's own limit decides.
-      if (isOff(parameter, value) && parameter.appliesTo(design)) {
+      if (isOff(parameter, value) && parameter.appliesTo(design, known)) {
         return allows(chosen, value) ? undefined : { reason: 'not-offered', message: named(`${label} is ${limitText(chosen, unit)} here.`) };
       }
       // First the piece: a value it cannot be built with keeps today's message, whatever the business allows.
-      const piece = resolved.pieceRange(design);
+      const piece = resolved.pieceRange(design, known);
       if (piece.min > piece.max) return nothingBuildable(piece.limitedBy);
-      const limit = limitFor(key, design), ends = limitEnds(limit);
+      const limit = limitFor(key, design, known), ends = limitEnds(limit);
       if (ends.min > ends.max) {
         // The piece takes other values: it is the business's own limit that leaves none of them.
         const names = hardwareNames(limit.limitedBy);

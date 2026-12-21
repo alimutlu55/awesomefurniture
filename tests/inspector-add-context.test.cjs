@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createInspectorPanels } = require('../src/presentation/editor/inspector-panels.js');
@@ -23,7 +23,7 @@ function fixture(width=375) {
  };
  const state = createEditorState(platform), selectionState = {popMin:true,addKey:null};
  const model = {activeCabinet:()=>({state})};
- const geometry = createWardrobeGeometry(()=>state);
+ const geometry = createWardrobeGeometry(()=>state, PLATFORM_KNOWN);
  const renders=[],frames=[],releases=[],opened=[];
  const cameraState={vz:1.4,vzT:1.4};
  const panels=createInspectorPanels({dom:{width,$,document:{querySelector:$}},geometry,model,resources:{},cameraState,

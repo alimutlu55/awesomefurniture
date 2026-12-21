@@ -13,10 +13,9 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { personaBelongings, SPACES, spaceSpec } from '../../src/presentation/experience/spaces';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+import { PLATFORM_KNOWN, PLATFORM_PORT } from '../helpers/platform-catalog';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
-const installedPort = () => catalogPort(activeCatalog());
 
 /** Designs the engineering rule tests share: one wardrobe on its own, the six golden wardrobes as Auto design applies
  * them (golden.test.ts), and every welcome space as the welcome builds it for an everyday person. */
@@ -37,10 +36,10 @@ export const GOLDEN: Record<string, GoldenCase> = {
 
 /** A golden case's wardrobe before Auto design: the editor state golden.test.ts plans. */
 export function goldenBlank(c: GoldenCase) {
-  const state = createEditorState(installedPort());
+  const state = createEditorState(PLATFORM_PORT);
   if (c.w) state.w = c.w;
   if (c.template) {
-    const start = createFromTemplate(c.template, { w: state.w, h: state.h, maxN: 6 });
+    const start = createFromTemplate(c.template, { known: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   }
   if (c.accessible) Object.assign(state.profile, { accessible: true, reach: 122 });
@@ -53,7 +52,7 @@ export const goldenWardrobes = (): [string, EditorDesign][] => builtOnce('golden
 function planGoldenWardrobes(): [string, EditorDesign][] {
   return Object.entries(GOLDEN).map(([name, c]) => {
     const state = goldenBlank(c);
-    const commands = createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), best = generateDesignedLayouts(createWardrobeGeometry(() => state).plannerConfig())[0];
+    const commands = createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }, PLATFORM_KNOWN), best = generateDesignedLayouts(createWardrobeGeometry(() => state, PLATFORM_KNOWN).plannerConfig(), PLATFORM_KNOWN)[0];
     if (best) commands.applyProposal(best as never);
     return [name, state];
   });
@@ -65,7 +64,7 @@ function buildWelcomeSpaces(): [string, DrawingInput][] {
   return SPACES.map(s => {
     const built = buildFromSpec(spaceSpec(s, personaBelongings('everyday')), 'welcome-' + s.id, { offer: PLATFORM_OFFER });
     if (!built.ok) throw new Error(s.id + ': ' + JSON.stringify(built.problems));
-    const scene = projectToScene(built.project)!;
+    const scene = projectToScene(built.project, PLATFORM_KNOWN)!;
     return [s.name, { studio: scene.studio, pieces: scene.wardrobes.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y || 0, z: c.z, angle: c.angle, design: c.state })) }];
   });
 }

@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { releaseCurrent, releaseDrawings } from '../../src/presentation/drawings/drawing-release';
@@ -22,7 +22,7 @@ const scene = (x2: number): EditorScene => ({ activeWardrobe: 1, nextWardrobeId:
 const texts = (marks: readonly Mark[]) => marks.flatMap(m => m.kind === 'text' ? [m.text] : []);
 
 test('a set with a clash is NOT FOR MANUFACTURE on every sheet, ends with the Manufacturing check, and its PDF says so', () => {
-  const r = releaseDrawings(scene(80), 'Wardrobe design', '24/10/2026');
+  const r = releaseDrawings(scene(80), 'Wardrobe design', '24/10/2026', PLATFORM_KNOWN);
   assert.equal(r.validation.ready, false);
   assert.equal(r.pages.length, r.marks.length);
   assert.equal(r.info.total, r.pages.length, 'every sheet is numbered n of the real total');
@@ -37,7 +37,7 @@ test('a set with a clash is NOT FOR MANUFACTURE on every sheet, ends with the Ma
 });
 
 test('a sound set is released for manufacture against its revision, and goes stale when the model changes', () => {
-  const s = scene(260), r = releaseDrawings(s, 'Wardrobe design', '24/10/2026');
+  const s = scene(260), r = releaseDrawings(s, 'Wardrobe design', '24/10/2026', PLATFORM_KNOWN);
   assert.equal(r.validation.ready, true, JSON.stringify(r.validation.findings.filter(f => f.severity === 'critical')));
   assert.ok(r.marks.every(m => !texts(m).includes('NOT FOR MANUFACTURE')));
   assert.ok(texts(r.marks[0]!).includes('For manufacture · revision ' + r.validation.revision));
@@ -48,12 +48,12 @@ test('a sound set is released for manufacture against its revision, and goes sta
 });
 
 test('a cutting list that misses or doubles a board is caught, part by part', () => {
-  const pieces = placePieces({ pieces: [{ id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, design: createEditorState(platform) }] });
-  const list = cuttingList(pieces);
-  assert.deepEqual(listFindings(pieces, list), []);
+  const pieces = placePieces({ pieces: [{ id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, design: createEditorState(platform) }] }, PLATFORM_KNOWN);
+  const list = cuttingList(pieces, PLATFORM_KNOWN);
+  assert.deepEqual(listFindings(pieces, list, PLATFORM_KNOWN), []);
   const side = list[0]!.rows.findIndex(r => r[1] === 'Side');
   const missing = [{ ...list[0]!, rows: list[0]!.rows.filter((_, i) => i !== side) }, ...list.slice(1)];
-  assert.deepEqual(listFindings(pieces, missing).map(f => f.id), ['list:W1:Side']);
+  assert.deepEqual(listFindings(pieces, missing, PLATFORM_KNOWN).map(f => f.id), ['list:W1:Side']);
   const doubled = [{ ...list[0]!, rows: list[0]!.rows.map((r, i) => i === side ? [r[0]!, r[1]!, String(Number(r[2]) * 2), ...r.slice(3)] : r) }, ...list.slice(1)];
-  assert.match(listFindings(pieces, doubled)[0]!.message, /Side/);
+  assert.match(listFindings(pieces, doubled, PLATFORM_KNOWN)[0]!.message, /Side/);
 });

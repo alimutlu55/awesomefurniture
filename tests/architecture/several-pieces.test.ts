@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -16,14 +16,14 @@ function room(): EditorScene {
     storage: [{ piece: 'chest', against: 2, from: 40 }] } as unknown as DesignSpec;
   const built = buildFromSpec(spec, 'ready-made', { offer: PLATFORM_OFFER });
   assert.ok(built && built.ok, built && !built.ok ? JSON.stringify(built.problems) : 'it builds');
-  return projectToScene(built.project)!;
+  return projectToScene(built.project, PLATFORM_KNOWN)!;
 }
 const frontOf = (piece: EditorScene['wardrobes'][number]) => { const a = piece.angle * Math.PI / 180; return piece.x * Math.sin(a) + piece.z * Math.cos(a) + piece.state.d / 2; };
 
 test('Line up puts the fronts of the picked pieces in line with the one that stands furthest out, and leaves the source as it was', () => {
   const scene = room(), [a, b] = scene.wardrobes, before = JSON.stringify(scene);
   assert.ok(Math.abs(frontOf(a!) - frontOf(b!)) > 10, 'they start with fronts apart');
-  const lined = lineUpPieces(scene, [a!.id, b!.id]);
+  const lined = lineUpPieces(scene, [a!.id, b!.id], PLATFORM_KNOWN);
   assert.ok(lined.ok, lined.ok ? '' : lined.message);
   assert.equal(lined.changed, 1);
   const [a2, b2] = lined.scene.wardrobes;
@@ -34,11 +34,11 @@ test('Line up puts the fronts of the picked pieces in line with the one that sta
 
 test('Line up says why it does nothing: one piece, pieces facing different ways, pieces already in line', () => {
   const scene = room(), [a, b, chest] = scene.wardrobes;
-  assert.deepEqual(lineUpPieces(scene, [a!.id]), { ok: false, message: 'Select two or more pieces to line up.' });
-  assert.deepEqual(lineUpPieces(scene, [a!.id, chest!.id]), { ok: false, message: 'These pieces face different ways.' });
-  const lined = lineUpPieces(scene, [a!.id, b!.id]);
+  assert.deepEqual(lineUpPieces(scene, [a!.id], PLATFORM_KNOWN), { ok: false, message: 'Select two or more pieces to line up.' });
+  assert.deepEqual(lineUpPieces(scene, [a!.id, chest!.id], PLATFORM_KNOWN), { ok: false, message: 'These pieces face different ways.' });
+  const lined = lineUpPieces(scene, [a!.id, b!.id], PLATFORM_KNOWN);
   assert.ok(lined.ok);
-  assert.deepEqual(lineUpPieces(lined.scene, [a!.id, b!.id]), { ok: false, message: 'They are already in line, or there is no room to move them.' });
+  assert.deepEqual(lineUpPieces(lined.scene, [a!.id, b!.id], PLATFORM_KNOWN), { ok: false, message: 'They are already in line, or there is no room to move them.' });
 });
 
 test('Duplicate copies each picked piece, as Duplicate copies one', () => {

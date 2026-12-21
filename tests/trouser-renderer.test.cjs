@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const THREE=require('three');
@@ -22,7 +22,7 @@ test('folded trousers have separate tapered legs, real thickness, hems, and a ro
 });
 
 test('rack pairs share woven materials and geometry across rebuilds and release removed assets',()=>{
- const r=createTrouserRenderer(),parent=new THREE.Group();r.beginBuild();
+ const r=createTrouserRenderer(PLATFORM_KNOWN),parent=new THREE.Group();r.beginBuild();
  const rack=r.trouserPullOut(parent,0,80,0,60,44,60,9);r.endBuild();
  const pants=rack.children.filter(p=>p.name==='folded-trousers');
  assert.equal(pants.length,9);
@@ -44,7 +44,7 @@ test('rack pairs share woven materials and geometry across rebuilds and release 
 test('a short trouser fitting rests above its support and uses the dedicated renderer',()=>{
  const {createFittingRenderer}=require('../src/presentation/viewport/fitting-renderer.ts');
  const calls=[],material=new THREE.MeshStandardMaterial();
- const r=createFittingRenderer({resources:{M:()=>material,wood:()=>material,shade:c=>c},mp:material,md:material,mh:material,
+ const r=createFittingRenderer({known:PLATFORM_KNOWN,resources:{M:()=>material,wood:()=>material,shade:c=>c},mp:material,md:material,mh:material,
  h:230,d:60,box(){},group:new THREE.Group(),getRenderDesign:()=>({profile:{}}),garment(){},trouserPullOut:(...args)=>calls.push(args)});
  r.mod({k:'pants',h:55},0,20,60,true,false,[],[],[{x0:0,x1:60,rise:1.8}]);
  assert.equal(calls.length,1);

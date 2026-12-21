@@ -1,3 +1,4 @@
+import { PLATFORM_KNOWN } from '../tests/helpers/platform-catalog.ts';
 import * as THREE from 'three';
 import { captureDesignReferences } from '../src/presentation/viewport/capture-design-references.ts';
 
@@ -19,7 +20,7 @@ export async function verifyNeutralReferenceCapture() {
   const restored = () => renderer.getRenderTarget() === null && renderer.toneMapping === THREE.ACESFilmicToneMapping
     && renderer.toneMappingExposure === 1.7 && renderer.shadowMap.enabled && mesh.material === material && mesh.castShadow && mesh.receiveShadow;
   try {
-    const references = captureDesignReferences(ports);
+    const references = captureDesignReferences(ports, PLATFORM_KNOWN);
     check(restored(), 'Capture changed the live renderer or source furniture');
     for (const reference of references) {
       const image = new Image(); image.src = `data:image/jpeg;base64,${reference.data}`; await image.decode();
@@ -38,7 +39,7 @@ export async function verifyNeutralReferenceCapture() {
     const render = renderer.render;
     renderer.render = () => { throw new Error('intentional capture failure'); };
     let failed = false;
-    try { captureDesignReferences(ports); } catch { failed = true; }
+    try { captureDesignReferences(ports, PLATFORM_KNOWN); } catch { failed = true; }
     renderer.render = render;
     check(failed && restored(), 'Failed capture did not restore renderer settings');
     return true;

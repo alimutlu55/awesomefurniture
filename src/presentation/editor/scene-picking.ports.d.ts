@@ -1,5 +1,8 @@
+import type { KnownItems } from '../../domain/catalog/known-items';
 /** Explicit dependencies consumed by this module. */
 export interface CreateScenePickingPorts {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
 readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
 readonly interactionState: Pick<ReturnType<typeof import('./interaction-state.js').createInteractionState>, 'ray'>;
 readonly renderState: Pick<ReturnType<typeof import('../viewport/render-state.js').createRenderState>, 'Gr' | 'buildStamp' | 'hits' | 'wardrobeGroups' | 'sharedGroups' | 'pivots' | 'frontMotion'>;

@@ -6,6 +6,7 @@ import { furnitureModule } from '../../domain/furniture/furniture';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { allows } from '../../domain/construction/parameter-limit';
 import type { ParameterKey } from '../../domain/construction/parameters';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /** A piece with one method chosen, or why it is not: the editor's Make switches and an agent's spec both ask here. */
 export type MethodChange = { readonly design: EditorDesign } | { readonly refusal: string };
@@ -18,19 +19,19 @@ export type MethodChange = { readonly design: EditorDesign } | { readonly refusa
 /** The piece with the business's default for each of the method's own parameters (`Method.parameters`) it has not saved
  * one for, within its limits: what the stamp gives a new piece built with the method. `skip`: parameters the caller sets. */
 export function withMethodDefaults(design: EditorDesign, family: string, method: string, catalog: Pick<CatalogPort, 'stamp'>,
-  skip: readonly string[] = []): EditorDesign {
+  known: KnownItems, skip: readonly string[] = []): EditorDesign {
   const kind = furnitureModule(design).key;
   let next = design;
   for (const key of METHODS.method(family, method).parameters) {
     const setting = catalog.stamp.parameters.get(key as ParameterKey), entry = setting.parameter, value = setting.defaultFor(kind);
-    if (skip.includes(key) || value === undefined || !entry.assign || entry.saved(next) !== undefined) continue;
-    if (value === entry.fallback(next) || !allows(setting.limitFor(next), value)) continue;
-    next = entry.assign(next, value) ?? next;
+    if (skip.includes(key) || value === undefined || !entry.assign || entry.saved(next, known) !== undefined) continue;
+    if (value === entry.fallback(next, known) || !allows(setting.limitFor(next, known), value)) continue;
+    next = entry.assign(next, value, known) ?? next;
   }
   return next;
 }
 
-export function chooseMethod(design: EditorDesign, family: string, method: string, catalog: Pick<CatalogPort, 'offeredMethods' | 'stamp'>): MethodChange {
+export function chooseMethod(design: EditorDesign, family: string, method: string, catalog: Pick<CatalogPort, 'offeredMethods' | 'stamp'>, known: KnownItems): MethodChange {
   if (!METHODS.isFamily(family) || !METHODS.family(family).inMake) return { refusal: `${family} is not a way of building a person chooses` };
   const entry = METHODS.family(family);
   if (!METHODS.isMethod(family, method)) return { refusal: `${entry.label}: no method ${method}` };
@@ -38,6 +39,6 @@ export function chooseMethod(design: EditorDesign, family: string, method: strin
   if (!catalog.offeredMethods(family).some(offered => offered.key === method)) return { refusal: `${chosen.label} is not offered here` };
   if (!METHODS.applies(chosen, furnitureModule(design))) return { refusal: `${chosen.label} does not apply to this piece` };
   if (pieceMethods(design)[family] === method) return { design };
-  const refusal = choiceRefusal(design, family, method);
-  return refusal ? { refusal: `${chosen.label}: ${refusal}` } : { design: withMethodDefaults(withMethod(design, family, method), family, method, catalog) };
+  const refusal = choiceRefusal(design, family, method, known);
+  return refusal ? { refusal: `${chosen.label}: ${refusal}` } : { design: withMethodDefaults(withMethod(design, family, method), family, method, catalog, known) };
 }

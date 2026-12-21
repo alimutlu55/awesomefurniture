@@ -13,7 +13,7 @@ export function observeViewportSize({ dom, camera, lifetime }) {
     lifetime.observe(new ResizeObserver(camera.resize), $('#view'));
 }
 /** @param {import('./canvas.ports').BindCanvasPointerdownPorts} ports */
-export function bindCanvasPointerdown({ dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room, kitchenArray,
+export function bindCanvasPointerdown({ known, dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room, kitchenArray,
     make, picker, doors, measure }) {
     // The right button pans; it opens no menu on the model.
     lifetime.listen(resources.cv, 'contextmenu', e => e.preventDefault());
@@ -102,8 +102,8 @@ export function bindCanvasPointerdown({ dom, camera, touch, interactions, inspec
             const p = point, g = geometry.itemGeom(u.i, u.j);
             if (!g) return;
             // A chosen shelf board is dragged as the edge it lies on (board-focus.ts); the room under it is not moved.
-            const board = chosenBoard(selectionState, model.scene.activeWardrobe, state, renderState.buildStamp);
-            const grip = board && p && boardUnder(state, u.i, p)?.edge === board.edge ? renderState.itemEdgeHandles.find(h => h.dataset.edge === board.edge) : null;
+            const board = chosenBoard(selectionState, model.scene.activeWardrobe, state, renderState.buildStamp, known);
+            const grip = board && p && boardUnder(state, u.i, p, known)?.edge === board.edge ? renderState.itemEdgeHandles.find(h => h.dataset.edge === board.edge) : null;
             if (grip) {
                 // The handle owns the press from here, as when it is pressed itself: the canvas lets the pointer go.
                 releaseCanvasPointer(interactionState, resources.cv, e.pointerId);

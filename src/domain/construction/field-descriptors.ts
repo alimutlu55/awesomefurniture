@@ -4,6 +4,7 @@ import { onStep } from './step-grid';
 import { sketchNodeShapeProblems } from '../sketch/sketch-shape';
 import { SET_PIECE_COLLECTIONS, setLegsShapeProblems } from '../sets/set-shape';
 
+import type { KnownItems } from '../catalog/known-items';
 /** Units a number field can carry: parameter lengths (`cm` | `mm`) plus hardware datasheet units (`deg` | `kg`). */
 export type FieldUnit = ParameterUnit | 'deg' | 'kg' | '%';
 
@@ -37,8 +38,8 @@ export function numberField(parameter: Parameter, range?: LimitedParameterRange)
   return { kind: 'number', key, label, unit, min, max, step: parameter.platform.step, help, measure, ...(range?.limitedBy ? { limitedBy: range.limitedBy } : {}) };
 }
 
-export const pieceNumberField = (parameter: Parameter, design: ParameterDesign): NumberFieldDescriptor =>
-  numberField(parameter, rangeForParameter(parameter, design));
+export const pieceNumberField = (parameter: Parameter, design: ParameterDesign, known: KnownItems): NumberFieldDescriptor =>
+  numberField(parameter, rangeForParameter(parameter, design, known));
 
 /**
  * The other kinds of field a business enters: text, a code, a choice, a colour, a picture, a layout, a list of rows. Each is checked by

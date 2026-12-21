@@ -5,6 +5,7 @@
  * installation. So a cabinet answers the shared rules' hooks (`obstruction`, `sweep`, `swing`, `fitSize`, `meetsFabric`)
  * from those solid parts (cabinet-geometry.js); moving, turning, resizing and the wording stay the base classes'. One
  * mixin gives them to the floor cabinets and the wall units alike. */
+import type { KnownItems } from '../catalog/known-items';
 import type { Studio } from '../studio/studio';
 import { furnitureModule, standsInRuns } from '../furniture/furniture';
 import { knownDecors } from '../materials/decor-catalog';
@@ -41,9 +42,9 @@ export { hangsOnWall } from '../furniture/piece-stand';
 const dimension = { width: 'w', depth: 'd', height: 'h' } as const;
 
 /** The room's solids and every cabinet in it, as the cabinet collision rules see them. */
-function solidsOf(room: Room) {
+function solidsOf(room: Room, known: KnownItems) {
   const obstacles = studioObstacles(room.studio);
-  return createCabinetGeometry(() => room.cabinets ?? [], () => obstacles);
+  return createCabinetGeometry(() => room.cabinets ?? [], known, () => obstacles);
 }
 
 /** The cabinet's solid parts against the room: what they hit, how far they slide and turn, where they fit a new size. */
@@ -53,7 +54,7 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
   abstract class CabinetPiece extends Base {
     get key(): PieceKey { return { family: 'cabinet', id: String(this.data.id) }; }
     get noun() { return furnitureModule(this.data.state).noun; }
-    get needs() { return cabinetPieceKind(this.data.state).needs; }
+    get needs() { return cabinetPieceKind(this.data.state, this.known).needs; }
     /** Its guides are the editor's (scene-smart-guides), which know its kitchen run. */
     protected override get linesUp() { return false; }
     body(_studio: Studio | undefined): Body {
@@ -61,7 +62,7 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
       return { key: this.key, noun: this.noun, blocks: true, x: c.x, y: c.y || 0, z: c.z, angle: c.angle, width: c.state.w, depth: c.state.d, height: c.state.h };
     }
     limits(): SizeLimits {
-      const s = furnitureModule(this.data.state).sizes(this.data.state as never);
+      const s = furnitureModule(this.data.state).sizes(this.data.state as never, this.known);
       return { width: [s.w[0], s.w[1]], depth: [s.d[0], s.d[1]], height: [s.h[0], s.h[1]] };
     }
     withPose(pose: Pose, size?: Size): CabinetData {
@@ -71,19 +72,19 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
     /** Its board zones, each with the decors `withFinish` takes: the installed items (B19), as `withBoardFinish` finds
      * them. No caller offers these as a business's choices (the Finish panel reads the business's offer); the room asks
      * only whether there are any (B78). */
-    override finishGroups() { return boardFinishGroups(this.data.state, knownDecors()); }
+    override finishGroups() { return boardFinishGroups(this.data.state, knownDecors(this.known)); }
     override withFinish(group: string, id: string) {
-      const state = withBoardFinish(this.data.state, group, id);
+      const state = withBoardFinish(this.data.state, group, id, this.known);
       return state ? { ...this.data, state } : null;
     }
     /** Where its kind goes: against a wall, as wide and deep as fits, else on the room's floor. */
-    override place(room: Room, hint: CabinetPlaceHint = {}) { return placeCabinet(room, this.data, this.limits(), hint); }
+    override place(room: Room, hint: CabinetPlaceHint = {}) { return placeCabinet(room, this.data, this.limits(), hint, this.known); }
     placeNear<T extends CabinetData>(room: Room, candidate: T, anchor: CabinetData, fits: (piece: T) => boolean) {
-      return placeNearKitchenRun(room, candidate, anchor, fits);
+      return placeNearKitchenRun(room, candidate, anchor, fits, this.known);
     }
 
     override obstruction(room: Room): Obstruction | null {
-      const hit = solidsOf(room).cabinetHit(this.data);
+      const hit = solidsOf(room, this.known).cabinetHit(this.data);
       if (!hit) return null;
       const id = String(hit.id);
       if (id.startsWith('wall:')) return { what: 'wall' };
@@ -96,16 +97,16 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
       return { what: 'piece', other, ...(other || key.family !== 'cabinet' ? {} : { part: 'installation parts' }) };
     }
     protected override meetsFabric(room: Room, piece: this) {
-      return createCabinetGeometry(() => [], () => studioObstacles(room.studio)).cabinetCollides(piece.data);
+      return createCabinetGeometry(() => [], this.known, () => studioObstacles(room.studio)).cabinetCollides(piece.data);
     }
     /** The exact sweep of its parts: it stops where the first one touches. */
     protected override sweep(room: Room, from: Pose, to: Pose): Pose {
-      return { ...solidsOf(room).safeCabinetTranslation(this.at(from).data, to), angle: this.data.angle };
+      return { ...solidsOf(room, this.known).safeCabinetTranslation(this.at(from).data, to), angle: this.data.angle };
     }
-    protected override swing(room: Room, angle: number) { return solidsOf(room).safeCabinetRotation(this.data, angle); }
+    protected override swing(room: Room, angle: number) { return solidsOf(room, this.known).safeCabinetRotation(this.data, angle); }
     /** Each changed size in turn: grown about its middle, or along the wall it stands against; deeper from its back. */
     protected override fitSize(room: Room, change: Partial<Size>, keep: ResizeAnchor): SizedPose | null {
-      const solids = solidsOf(room);
+      const solids = solidsOf(room, this.known);
       let next = this.data;
       for (const axis of sizeAxes) {
         const value = change[axis];
@@ -136,7 +137,7 @@ export class KitchenUnit extends Cabinet {}
 export class WorktopPiece extends KitchenUnit {
   override readonly mobility: Mobility = 'on-worktop';
   override aim(room: Room, raw: Pose, lock: PieceTarget | null, free: boolean, tolerance?: number): Aim {
-    const aimed = super.aim(room, raw, lock, free, tolerance), y = worktopTopAt(room.cabinets ?? [], aimed.pose);
+    const aimed = super.aim(room, raw, lock, free, tolerance), y = worktopTopAt(room.cabinets ?? [], aimed.pose, this.known);
     return y === undefined ? aimed : { ...aimed, pose: { ...aimed.pose, y } };
   }
   /** Onto a worktop at another height it goes over the edge, not through it: up first where the goal is higher, across

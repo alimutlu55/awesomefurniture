@@ -1,3 +1,4 @@
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -5,8 +6,7 @@ import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { PIECE_PRESETS_COLLECTION } from '../../src/domain/furniture/furniture-collections';
 import { basePresetOf, piecePreset, PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { ZodError } from 'zod';
-import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
-import { useInstalledItems } from '../../src/domain/catalog/installed-items';
+import { knownItems } from '../../src/domain/catalog/known-items';
 import { presetStorageStartingSize, presetStorageStartingValues, storageStartingSize } from '../../src/domain/catalog/starting-values';
 import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -49,7 +49,7 @@ test('own storage presets · an own preset resolves to its base under its own id
   assert.equal(entry.layer, 'own');
   assert.equal(entry.label, 'Oak chest');
   // Its base's layout is drawn at the base's size: an own preset opens with its own layout or none (B74).
-  const { layout: _chestLayout, ...chest } = piecePreset('chest')!, oak = entry.item;
+  const { layout: _chestLayout, ...chest } = piecePreset('chest', PLATFORM_KNOWN)!, oak = entry.item;
   assert.deepEqual(oak, {
     ...chest, id: 'b:joinery:oak-chest', name: 'Oak chest', description: chest.description, category: 'chests',
     basedOn: 'chest', size: { w: 100, h: chest.size.h, d: chest.size.d }, ownSize: { w: 100 },
@@ -103,16 +103,11 @@ test('own storage presets · sized through the base\'s kind: its own size wins o
   assert.ok(wide.ok);
   assert.equal(presetStorageStartingSize(wide.catalog.collections.get('piece-presets').get('b:joinery:oak-chest')!.item, wide.catalog.parameters).w, 110);
   // Through the installed catalog's known items: the lookups, the size kind and the stamp's starting values.
-  useInstalledItems(knownItems(catalog));
-  try {
-    assert.equal(piecePreset('b:joinery:tall-chest'), tall);
-    assert.equal(sizeKindOf({ piecePreset: 'b:joinery:tall-chest' })?.key, 'chestPiece');
-    assert.deepEqual(storageStartingSize('b:joinery:tall-chest', catalog.parameters), { w: 100, h: 110, d: 45 });
-    assert.equal(sizeKindOf({ piecePreset: 'b:joinery:no-such-piece' }), undefined);
-  } finally {
-    useInstalledItems(platformKnownItems());
-  }
-  assert.equal(piecePreset('b:joinery:tall-chest'), undefined, 'the platform knows no own preset');
+  assert.equal(piecePreset('b:joinery:tall-chest', knownItems(catalog)), tall);
+  assert.equal(sizeKindOf({ piecePreset: 'b:joinery:tall-chest' }, knownItems(catalog))?.key, 'chestPiece');
+  assert.deepEqual(storageStartingSize('b:joinery:tall-chest', catalog.parameters, knownItems(catalog)), { w: 100, h: 110, d: 45 });
+  assert.equal(sizeKindOf({ piecePreset: 'b:joinery:no-such-piece' }, knownItems(catalog)), undefined);
+  assert.equal(piecePreset('b:joinery:tall-chest', PLATFORM_KNOWN), undefined, 'the platform knows no own preset');
   assert.equal(SIZE_KINDS.filter(kind => kind.preset).length, PIECE_PRESETS.length, 'an own preset has no kind of its own');
 });
 

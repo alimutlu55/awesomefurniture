@@ -22,14 +22,14 @@ const initialSelection = { sel: 0, item: -1, divider: -1, space: null, open: fal
  * (B74), applied once to the stamped piece at its stamped size, with the fittings the business offers. `catalog`: the
  * business's, which stamps the piece and offers the fittings (B78). */
 export function createEditorState(catalog: CatalogPort, preset?: string, empty = false): EditorState {
-  const piece = preset === undefined ? undefined : createPresetDesign(preset);
+  const piece = preset === undefined ? undefined : createPresetDesign(preset, catalog.items);
   const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };
-  const stamped = stampNewPiece(fresh, catalog.stamp, piece ? storagePieceStart(preset!, catalog.stamp) : {}).design;
-  const own = piece && piecePreset(preset);
+  const stamped = stampNewPiece(fresh, catalog.stamp, catalog.items, piece ? storagePieceStart(preset!, catalog.stamp, catalog.items) : {}).design;
+  const own = piece && piecePreset(preset, catalog.items);
   // Every preset opens built as the one preset builder makes it (its layout, stand and drawer fronts), then its own front
   // style and handle (preset-layout.ts withPresetLayout).
   // `empty`: its empty carcass, which every category offers, standing as its preset does, with nothing in it.
-  const opened = own ? withPresetLayout(stamped, empty ? emptyCarcass(own) : own, furnitureOffer(catalog).offersFitting, offeredMaterials(catalog)) : stamped;
+  const opened = own ? withPresetLayout(stamped, empty ? emptyCarcass(own) : own, furnitureOffer(catalog).offersFitting, offeredMaterials(catalog), catalog.items) : stamped;
   return { ...opened, ...initialSelection };
 }
 
@@ -40,21 +40,21 @@ export const emptyCabinet = (catalog: CatalogPort): EditorCabinet => ({ id: 0, n
  * nothing knows is reset as a plain design and keeps its preset, size and kind. An own preset's layout (B74) is laid out
  * again at the size the piece keeps; where it does not fit that size, the reset is refused with the reason. */
 export function resetCabinetState(current: EditorState, initialDesign: (preset?: string) => EditorState, catalog: CatalogPort): EditorState | { readonly refused: string } {
-  const fresh = furnitureModule(current).reset?.(current);
+  const fresh = furnitureModule(current).reset?.(current, catalog.items);
   const inherits = installationKind(current) || isCoverUnit(current);
-  const design = fresh && (inherits ? { ...fresh, fin: current.fin, materials: current.materials } : stampNewPiece(fresh, catalog.stamp).design);
-  const preset = piecePreset(current.piecePreset) ? current.piecePreset : undefined;
+  const design = fresh && (inherits ? { ...fresh, fin: current.fin, materials: current.materials } : stampNewPiece(fresh, catalog.stamp, catalog.items).design);
+  const preset = piecePreset(current.piecePreset, catalog.items) ? current.piecePreset : undefined;
   const defaults = design ? { ...design, ...initialSelection } : initialDesign(preset);
   const { w, h, d, shape } = current;
   // Steps in a fitted top can follow the partitions between sections.
   const fittedSections = shape ? { n: current.n, wt: current.wt } : {};
   // The fronts the old fittings hung go with them (kitchen/fitting-fronts.ts).
-  const state = { ...withoutFittingFrontSettings(current), ...defaults, w, h, d, shape, ...fittedSections, open: false };
+  const state = { ...withoutFittingFrontSettings(current, catalog.items), ...defaults, w, h, d, shape, ...fittedSections, open: false };
   // The reset finish and its stock-backed construction are one choice, including an unset construction.
   if (!inherits && isStockBacked(current)) state.construction = defaults.construction;
-  const own = design ? undefined : piecePreset(preset);
+  const own = design ? undefined : piecePreset(preset, catalog.items);
   if (!own?.layout || shape || (w === defaults.w && h === defaults.h && d === defaults.d)) return state;
-  const laid = presetLayoutDesign(own, own.layout, state, furnitureOffer(catalog).offersFitting, offeredMaterials(catalog));
+  const laid = presetLayoutDesign(own, own.layout, state, furnitureOffer(catalog).offersFitting, offeredMaterials(catalog), catalog.items);
   return laid.problems.length
     ? { refused: `The ${own.name.toLowerCase()} opens with a layout that does not fit ${w} × ${h} × ${d} cm (${laid.problems[0]!.message}). Give it the size it starts at to reset it.` }
     : { ...state, ...laid.design };

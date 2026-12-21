@@ -15,6 +15,7 @@ import type { DxfDrawing } from '../../domain/make/part-dxf';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { drawingInputOf } from '../engine/scene-input';
 import type { EditorScene } from '../projects/editor-scene';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /**
  * Application-layer Factory Service: compiles, caches, gates, and releases verified production packages
@@ -42,16 +43,16 @@ export interface FactoryService {
   release(scene: EditorScene, options?: FactoryCompileOptions, materialName?: (decorId: string) => string): FactoryReleaseResult;
 }
 
-const defaultMaterialName = (decorId: string) => {
+const defaultMaterialName = (decorId: string, known: KnownItems) => {
   try {
-    const d = getDecor(decorId);
+    const d = getDecor(decorId, known);
     return `${d.manufacturer} ${d.code} · ${d.name}`;
   } catch {
     return decorId;
   }
 };
 
-export function createFactoryService(): FactoryService {
+export function createFactoryService(known: KnownItems): FactoryService {
   let cachedKey = '';
   let cachedJob: FactoryJob | null = null;
 
@@ -60,21 +61,21 @@ export function createFactoryService(): FactoryService {
     const key = modelRevision(input) + '|' + JSON.stringify(options);
     if (cachedJob && cachedKey === key) return cachedJob;
     cachedKey = key;
-    cachedJob = compileFactoryJob(input, options);
+    cachedJob = compileFactoryJob(input, known, options);
     return cachedJob;
   }
 
   function release(
     scene: EditorScene,
     options: FactoryCompileOptions = {},
-    materialName: (decorId: string) => string = defaultMaterialName,
+    materialName: (decorId: string) => string = decorId => defaultMaterialName(decorId, known),
   ): FactoryReleaseResult {
     const job = compile(scene, options);
     if (!job.ready) return { ok: false, job, blockers: job.blockers };
     return {
       ok: true,
       job,
-      cutListCsv: exportJobCutListCsv(job, materialName),
+      cutListCsv: exportJobCutListCsv(job, materialName, known),
       dxf: exportJobDxf(job),
       mpr: exportJobCam(job, 'mpr'),
       cix: exportJobCam(job, 'cix'),

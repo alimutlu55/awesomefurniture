@@ -13,6 +13,7 @@ import type { EditorDesign } from './editor-design';
 import type { BoardContour } from '../drawings/board-shape';
 import { DEFAULT_FRONT, madeStyle, styleGrips, type DesignFronts, type FrontStyle, type FrontStyleDef } from './front-styles';
 
+import type { KnownItems } from '../catalog/known-items';
 /** A front as its readers have it: its box, and its outline where its top is not square (a sloped door). */
 export interface MadeFront {
   readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number;
@@ -29,19 +30,19 @@ export const madeFrontLeaf = (front: MadeFront): FrontLeaf => frontLeafOf(front.
   { x: front.x0, y: front.y0 }, { x: front.x1, y: front.y0 }, { x: front.x1, y: front.y1 }, { x: front.x0, y: front.y1 }]);
 
 /** The style this front is made in. */
-export function frontMadeStyle(design: StyledDesign & { fronts?: DesignFronts | undefined }, front: MadeFront): FrontStyleDef {
-  return madeStyle({ ...design, materials: resolveMaterials(design as never) }, front.decorId, front.style, madeFrontLeaf(front));
+export function frontMadeStyle(design: StyledDesign & { fronts?: DesignFronts | undefined }, front: MadeFront, known: KnownItems): FrontStyleDef {
+  return madeStyle({ ...design, materials: resolveMaterials(design as never) }, known, front.decorId, front.style, madeFrontLeaf(front));
 }
 
 /** A front of a piece as made-fronts reads it: a hinged leaf has its outline under the piece's top (a slope). A kitchen
  * fitting's own side-hung front (a fridge's) is its rectangle; a kitchen door reaching the top is a leaf like any other. */
-export function pieceFront<F extends MadeFront & { readonly opens?: string | undefined }>(design: EditorDesign, front: F): F {
+export function pieceFront<F extends MadeFront & { readonly opens?: string | undefined }>(design: EditorDesign, front: F, known: KnownItems): F {
   const leaf = front.opens === 'side' && !front.outline && (!fittingsShowFronts(design) || !Number.isFinite(front.y1));
-  return leaf ? { ...front, outline: doorLeafOutline(design, front) } : front;
+  return leaf ? { ...front, outline: doorLeafOutline(design, front, known) } : front;
 }
 
 /** The front is its own grip in the style it is made in (a handle rail): no handle on it in 3D, Make or the lists. */
-export const frontGrips = (design: Parameters<typeof frontMadeStyle>[0], front: MadeFront): boolean => styleGrips(frontMadeStyle(design, front));
+export const frontGrips = (design: Parameters<typeof frontMadeStyle>[0], front: MadeFront, known: KnownItems): boolean => styleGrips(frontMadeStyle(design, front, known));
 
 /** A style as Make and the cut list name it: its name and its geometry's short numbers (Shaker 65/6, Slatted 30/10; a plain
  * slab has none), once: a name that already ends in them (a business's Shaker 80/8) is not given them again. */
@@ -56,9 +57,9 @@ export function frontManufacturingSpec(
   design: Parameters<typeof frontMadeStyle>[0],
   front: MadeFront,
   thicknessCm: number,
-  offsetMm = 0,
+  known: KnownItems, offsetMm = 0,
 ): { readonly style: FrontStyleDef; readonly spec: FrontManufacturingSpec } {
-  const style = frontMadeStyle(design, front);
+  const style = frontMadeStyle(design, front, known);
   const leaf = madeFrontLeaf(front);
   const thicknessMm = Math.round(thicknessCm * 10);
   const spec = frontGeometry(style.geometry)?.manufacture?.(leaf, style.numbers, thicknessMm, offsetMm)
@@ -68,9 +69,9 @@ export function frontManufacturingSpec(
 
 /** What a front board carries of the style it is made in, for Make, the cut list and the material schedule: the style's id
  * and label; nothing for the platform's plain slab, every piece's default front. */
-export function frontStyleMark(design: Parameters<typeof frontMadeStyle>[0], front: MadeFront):
+export function frontStyleMark(design: Parameters<typeof frontMadeStyle>[0], front: MadeFront, known: KnownItems):
   { styleKey: string; styleLabel: string; contour?: BoardContour } | Record<string, never> {
-  const style = frontMadeStyle(design, front);
+  const style = frontMadeStyle(design, front, known);
   if (style.key === DEFAULT_FRONT.style) return {};
   // A style whose geometry rounds the leaf's corners cuts its board to them (cabinetBoards gives it its outline).
   const corners = frontGeometry(style.geometry)?.contour?.(style.numbers) ?? [];

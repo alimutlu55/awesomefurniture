@@ -14,10 +14,13 @@ import { createLoadingState } from '../components/loading-state';
 import { bindLoadingImage } from '../components/loading-image';
 import { imageFunnel, type DesignImageAnalytics } from './design-image-analytics';
 import { bindEmptyDesign, isEmptyDesign } from './design-image-empty';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 export { IMAGE_STYLES, type ImageStyle } from './generate-image-dialog';
 
 interface Ports {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
   dom: ReturnType<typeof createEditorDom>;
   lifetime: ReturnType<typeof createEditorLifetime>;
   capture(): DesignImageRequest;
@@ -33,7 +36,7 @@ type Phase = 'select' | 'closed' | 'generating' | 'result';
 const TOOLBAR_SPARKLE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'
   + '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5ZM20 2v4m-2-2h4"/></svg>';
 
-export function bindDesignImageViewer({ dom, lifetime, capture, credits = null, analytics = null, addFurniture }: Ports) {
+export function bindDesignImageViewer({ known, dom, lifetime, capture, credits = null, analytics = null, addFurniture }: Ports) {
   const page = dom.host.ownerDocument, funnel = imageFunnel(analytics);
   const button = page.createElement('button');
   button.type = 'button';
@@ -110,7 +113,7 @@ export function bindDesignImageViewer({ dom, lifetime, capture, credits = null, 
   });
   dialog.append(loading.element);
 
-  const references = createDesignImageReferences(page, debugPreviewEnabled);
+  const references = createDesignImageReferences(page, debugPreviewEnabled, known);
   radioGroup.after(references.element);
 
   const pay = bindImageCredits({ credits, dialog, lifetime, reopen: () => { if (phase === 'closed') openModal('select'); } });
@@ -224,7 +227,7 @@ export function bindDesignImageViewer({ dom, lifetime, capture, credits = null, 
     if (disposed || phase === 'closed' || current !== preparation) return;
     try {
       const captured = capture();
-      const swatches = await loadDecorSwatches(captured.specification, AbortSignal.timeout(5000));
+      const swatches = await loadDecorSwatches(captured.specification, AbortSignal.timeout(5000), known);
       if (current !== preparation || disposed || (phase as Phase) === 'closed') return;
       prepared = { ...captured, ...(swatches.length ? { decorSwatches: swatches } : {}) };
       references.update(prepared);

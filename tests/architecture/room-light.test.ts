@@ -1,3 +1,4 @@
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { kelvinToHex, kelvinToLinearRgb, planckianXy } from '../../src/domain/lighting/colour-temperature';
@@ -35,7 +36,7 @@ test('daylight comes in through the room\'s largest window, from outside it, low
   }
   assert.ok(sunThroughWindow(w, 'golden')[1] < sunThroughWindow(w, 'morning')[1]);
   assert.ok(sunThroughWindow(w, 'morning')[1] < sunThroughWindow(w, 'midday')[1]);
-  const bigger = addOpening(room, room.walls[0]!.id, 'window')!;
+  const bigger = addOpening(room, room.walls[0]!.id, 'window', PLATFORM_KNOWN)!;
   assert.equal(roomWindows(bigger).length, 2);
   assert.equal(roomDaylight(rectangleStudio(400, 300), 'midday'), null, 'no window, no daylight through one');
   assert.equal(roomDaylight(undefined, 'midday'), null);

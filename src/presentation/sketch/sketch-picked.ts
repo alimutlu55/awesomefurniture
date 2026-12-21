@@ -11,6 +11,7 @@ import type { OffersFitting } from '../../domain/wardrobe/fitting-offer';
 import { measureNumber } from '../editor/editor-format.js';
 import { boardMenuMarkup, fittingMenuMarkup, spaceChoice, spaceMenuMarkup } from './sketch-front-menu';
 import { isLeafProblem, newProblem, type SketchDesk } from './sketch-desk';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /**
  * What is picked, and everything done to it other than by hand: its panel (sketch-front-menu.ts), the sizes typed there,
@@ -20,13 +21,13 @@ import { isLeafProblem, newProblem, type SketchDesk } from './sketch-desk';
 const NO_FILLS: QuickFills = { shelves: false, drawers: false, rail: false };
 const cm = (v: number) => measureNumber(Math.round(v * 10) / 10);
 
-export function createSketchPicked({ desk, offers }: { desk: SketchDesk; offers: OffersFitting }) {
+export function createSketchPicked({ known, desk, offers }: { desk: SketchDesk; offers: OffersFitting } & { readonly known: KnownItems }) {
   const cell = () => desk.read().seen.cells.find(c => c.path === desk.picked().cell);
-  const thing = () => { const { piece } = desk.read(); return piece ? findObject(piece, desk.picked().item) : undefined; };
+  const thing = () => { const { piece } = desk.read(); return piece ? findObject(piece, desk.picked().item, known) : undefined; };
   /** The picked board, as a board of a drawing: the one drawn, or a shelf of an even set as one. */
   function board(): { piece: SketchPiece; id: string } | null {
     const { piece } = desk.read(), { panel, item } = desk.picked();
-    return !piece ? null : panel ? { piece, id: panel } : item && thing()?.board ? asBoard(piece, item) : null;
+    return !piece ? null : panel ? { piece, id: panel } : item && thing()?.board ? asBoard(piece, item, known) : null;
   }
   const refused = (next: ReturnType<SketchDesk['drawing']>) => newProblem(desk, next);
 
@@ -39,7 +40,7 @@ export function createSketchPicked({ desk, offers }: { desk: SketchDesk; offers:
     if (!cache) { cache = new Map(); trials.set(current, cache); }
     if (!cache.has(key)) {
       const after = desk.read(setDoor(desk.drawing(), current.seen, path, patch, apart));
-      cache.set(key, !!after.design && !after.problems.length && !doorBuildProblem(after.design));
+      cache.set(key, !!after.design && !after.problems.length && !doorBuildProblem(after.design, known));
     }
     return cache.get(key)!;
   }
@@ -47,8 +48,8 @@ export function createSketchPicked({ desk, offers }: { desk: SketchDesk; offers:
   function markup(): string | null {
     const { seen, problems, design, piece } = desk.read(), space = cell(), o = thing();
     if (space) return spaceMenuMarkup(space.cell, space.rect, problems.find(p => p.path === space.path || space.parent !== undefined && p.path === space.parent)?.message,
-      design ? quickFills(design, space.room, offers) : NO_FILLS, behindDoor(seen, space.path).length, (patch, apart) => fitsDoor(space.path, patch, apart));
-    if (o?.item && piece) return fittingMenuMarkup(itemName(o.item), o.item.h, clearAround(piece, cellOfPath(piece, o.cell)!, o.rect));
+      design ? quickFills(design, space.room, offers, known) : NO_FILLS, behindDoor(seen, space.path).length, (patch, apart) => fitsDoor(space.path, patch, apart));
+    if (o?.item && piece) return fittingMenuMarkup(itemName(o.item), o.item.h, clearAround(piece, cellOfPath(piece, o.cell)!, o.rect, known));
     const b = board(), id = b?.id ?? desk.picked().panel, drawing = b?.piece.drawing ?? desk.drawing(), panel = drawing.panels.find(p => p.id === id);
     return panel ? boardMenuMarkup(panel.axis, (b?.piece.seen ?? seen).roles.get(panel.id), panelGaps(drawing, panel.id)) : null;
   }
@@ -82,24 +83,24 @@ export function createSketchPicked({ desk, offers }: { desk: SketchDesk; offers:
 
   function remove() {
     const { piece } = desk.read(), { panel } = desk.picked(), o = thing();
-    if (o?.item && piece) { desk.commit(withoutFitting(piece, o).drawing, {}); return; }
+    if (o?.item && piece) { desk.commit(withoutFitting(piece, o, known).drawing, {}); return; }
     const b = board();
     if (!b) { if (panel) desk.commit(removePanel(desk.drawing(), panel), {}); return; }
-    const kept = editBoards(b.piece, d => removePanel(d, b.id));
+    const kept = editBoards(b.piece, d => removePanel(d, b.id), known);
     if (kept.ok === true) desk.commit(kept.drawing, {}); else desk.say(kept.message);
   }
   function duplicate() {
     const { piece } = desk.read(), o = thing();
     if (!piece) return;
     if (o?.item) {
-      const held = takeHold(piece, o), landing = copyFitting(held.piece, held.ref);
+      const held = takeHold(piece, o, known), landing = copyFitting(held.piece, held.ref, known);
       if (landing.ok === false) { desk.say(landing.message); return; }
-      const { drawing, ref } = putFitting(landing);
+      const { drawing, ref } = putFitting(landing, known);
       if (landing.cell.cell.front !== 'open') desk.showInside();
       desk.commit(drawing, { item: ref });
       return;
     }
-    const b = board(), copy = b && copyBoard(b.piece, b.id);
+    const b = board(), copy = b && copyBoard(b.piece, b.id, known);
     if (!copy) return;
     if (!('kept' in copy)) desk.say(copy.message);
     else if (copy.kept.ok === false) desk.say(copy.kept.message);
@@ -110,7 +111,7 @@ export function createSketchPicked({ desk, offers }: { desk: SketchDesk; offers:
     const b = board();
     if (!b) return;
     const p = b.piece.drawing.panels.find(x => x.id === b.id)!, edit: CarryEdit = (d, v) => desk.fit(movePanel(d, b.id, v, 0).drawing);
-    const { drawing, stopped } = carryBoard(b.piece, b.id, edit, p.at, p.at + by, refused);
+    const { drawing, stopped } = carryBoard(b.piece, b.id, edit, p.at, p.at + by, refused, known);
     desk.commit(drawing, { panel: b.id });
     if (stopped) desk.say(stopped, false);
   }
@@ -118,10 +119,10 @@ export function createSketchPicked({ desk, offers }: { desk: SketchDesk; offers:
   function shiftBy(by: number) {
     const { piece } = desk.read(), o = thing();
     if (!piece || !o?.item) return;
-    const held = takeHold(piece, o), mid = { x: (o.rect.x0 + o.rect.x1) / 2, y: (o.rect.y0 + o.rect.y1) / 2 };
-    const landing = landFitting(withoutFitting(held.piece, held.ref), o.item, { x: o.rect.x0, y: o.rect.y0 + by }, mid, { tolerance: 0, least: o.item.h });
+    const held = takeHold(piece, o, known), mid = { x: (o.rect.x0 + o.rect.x1) / 2, y: (o.rect.y0 + o.rect.y1) / 2 };
+    const landing = landFitting(withoutFitting(held.piece, held.ref, known), o.item, { x: o.rect.x0, y: o.rect.y0 + by }, mid, { tolerance: 0, least: o.item.h }, known);
     if (landing.ok === false) { desk.say(landing.message); return; }
-    const { drawing, ref } = putFitting(landing);
+    const { drawing, ref } = putFitting(landing, known);
     if (Math.abs(landing.rect.y0 - o.rect.y0) > .04) desk.commit(drawing, { item: ref });
     if (Math.abs(landing.rect.y0 - o.rect.y0 - by) > .06) desk.say('It goes no further here.', false);
   }
@@ -150,11 +151,11 @@ export function createSketchPicked({ desk, offers }: { desk: SketchDesk; offers:
         if (b && now !== null) carryBy(gap === 'before' ? value - now : now - value);
       } else if (piece && o?.item) {
         if (fit === 'height') {
-          const held = takeHold(piece, o), next = sizeFitting(piece, o, 'top', o.rect.y0 + value, 0);
+          const held = takeHold(piece, o, known), next = sizeFitting(piece, o, 'top', o.rect.y0 + value, 0, known);
           desk.commit(next, { item: held.ref });
           const made = thing()?.item?.h;
           if (made !== undefined && Math.abs(made - value) > .06) desk.say(`Made ${cm(made)} cm, the ${made < value ? 'most' : 'least'} it can be here.`, false);
-        } else { const { below, above } = clearAround(piece, cellOfPath(piece, o.cell)!, o.rect); shiftBy(fit === 'below' ? value - below : above - value); }
+        } else { const { below, above } = clearAround(piece, cellOfPath(piece, o.cell)!, o.rect, known); shiftBy(fit === 'below' ? value - below : above - value); }
       }
       return true;
     },

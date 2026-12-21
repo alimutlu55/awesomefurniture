@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
@@ -38,14 +38,14 @@ test('business defaults belong to workshop standards that apply to a new piece',
     ...SIZE_LIMIT_PARAMETERS.map(parameter => parameter.key),
   ]);
   // Every piece a new one of each kind can start as (B15: each kitchen unit, so a wall unit's limit takes defaults.kitchen).
-  const newPieces = FURNITURE.flatMap(module => module.newDesigns());
+  const newPieces = FURNITURE.flatMap(module => module.newDesigns(PLATFORM_KNOWN));
   // Or a method owns it (a rounded corner's blade and bends): it applies to a new piece built with that method, and the
   // command that sets the method takes the business's default (corner-commands.ts).
   const withOwner = (piece: (typeof newPieces)[number]) => METHODS.families.flatMap(family => METHODS.methodsOf(family.key)
     .filter(method => method.parameters?.length && METHODS.applies(method, furnitureModule(piece)))
     .map(method => withMethod(piece, family.key, method.key)));
   for (const parameter of parameters) {
-    assert.ok(newPieces.some(piece => parameter.appliesTo(piece) || withOwner(piece).some(built => parameter.appliesTo(built))), parameter.key);
+    assert.ok(newPieces.some(piece => parameter.appliesTo(piece, PLATFORM_KNOWN) || withOwner(piece).some(built => parameter.appliesTo(built, PLATFORM_KNOWN))), parameter.key);
   }
 });
 
@@ -59,40 +59,40 @@ test('the domain keeps the original presentation language list and order', () =>
 
 test('parameter choices are checked against the workshop range and the new piece', () => {
   const carcass = parameter('carcassThickness');
-  assert.deepEqual(checkParameterChoice(carcass, { min: 18, max: 22, defaults: { wardrobe: 19, kitchen: 19 } }), []);
-  assert.deepEqual(checkParameterChoice(carcass, { min: 19, max: 22, defaults: { wardrobe: 18, kitchen: 19, other: 19 } })
+  assert.deepEqual(checkParameterChoice(carcass, { min: 18, max: 22, defaults: { wardrobe: 19, kitchen: 19 } }, PLATFORM_KNOWN), []);
+  assert.deepEqual(checkParameterChoice(carcass, { min: 19, max: 22, defaults: { wardrobe: 18, kitchen: 19, other: 19 } }, PLATFORM_KNOWN)
     .map(problem => problem.path), ['defaults.wardrobe', 'defaults.other']);
   const plinth = parameter('plinthHeight');
-  assert.deepEqual(checkParameterChoice(plinth, { min: 10, max: 16, defaults: { wardrobe: 12, kitchen: 12 } }), []);
-  assert.deepEqual(checkParameterChoice(plinth, { min: 10, max: 16, defaults: { wardrobe: 8, kitchen: 12 } })
+  assert.deepEqual(checkParameterChoice(plinth, { min: 10, max: 16, defaults: { wardrobe: 12, kitchen: 12 } }, PLATFORM_KNOWN), []);
+  assert.deepEqual(checkParameterChoice(plinth, { min: 10, max: 16, defaults: { wardrobe: 8, kitchen: 12 } }, PLATFORM_KNOWN)
     .map(problem => problem.path), ['defaults.wardrobe']);
   const worktop = parameter('worktopThickness');
-  assert.deepEqual(checkParameterChoice(worktop, { defaults: { wardrobe: 4 } })
+  assert.deepEqual(checkParameterChoice(worktop, { defaults: { wardrobe: 4 } }, PLATFORM_KNOWN)
     .map(problem => problem.path), ['defaults.wardrobe']);
 });
 
 test('a range that leaves out the platform default needs a default for each kind it applies to', () => {
   const plinth = parameter('plinthHeight'), carcass = parameter('carcassThickness'), worktop = parameter('worktopThickness');
   // A new wardrobe and a new kitchen unit both start at 8 cm, below this range.
-  assert.deepEqual(checkParameterChoice(plinth, { min: 10, max: 16 }).map(problem => problem.path), ['defaults.wardrobe', 'defaults.kitchen']);
-  assert.deepEqual(checkParameterChoice(plinth, { min: 10, defaults: { kitchen: 12 } }).map(problem => problem.path), ['defaults.wardrobe']);
-  assert.deepEqual(checkParameterChoice(plinth, { max: 6, defaults: { wardrobe: 5 } }).map(problem => problem.path), ['defaults.kitchen']);
+  assert.deepEqual(checkParameterChoice(plinth, { min: 10, max: 16 }, PLATFORM_KNOWN).map(problem => problem.path), ['defaults.wardrobe', 'defaults.kitchen']);
+  assert.deepEqual(checkParameterChoice(plinth, { min: 10, defaults: { kitchen: 12 } }, PLATFORM_KNOWN).map(problem => problem.path), ['defaults.wardrobe']);
+  assert.deepEqual(checkParameterChoice(plinth, { max: 6, defaults: { wardrobe: 5 } }, PLATFORM_KNOWN).map(problem => problem.path), ['defaults.kitchen']);
   // Board thickness: both kinds start at 18 mm, so a range from 19 mm needs both.
-  assert.deepEqual(checkParameterChoice(carcass, { min: 19, max: 22, defaults: { wardrobe: 19 } }).map(problem => problem.path), ['defaults.kitchen']);
+  assert.deepEqual(checkParameterChoice(carcass, { min: 19, max: 22, defaults: { wardrobe: 19 } }, PLATFORM_KNOWN).map(problem => problem.path), ['defaults.kitchen']);
   // A range that keeps the platform default, or a kind the parameter does not apply to, needs nothing.
-  assert.deepEqual(checkParameterChoice(plinth, { min: 6, max: 16 }), []);
-  assert.deepEqual(checkParameterChoice(carcass, { min: 18, max: 22 }), []);
-  assert.deepEqual(checkParameterChoice(worktop, { min: 5, max: 6, defaults: { kitchen: 5 } }), []);
+  assert.deepEqual(checkParameterChoice(plinth, { min: 6, max: 16 }, PLATFORM_KNOWN), []);
+  assert.deepEqual(checkParameterChoice(carcass, { min: 18, max: 22 }, PLATFORM_KNOWN), []);
+  assert.deepEqual(checkParameterChoice(worktop, { min: 5, max: 6, defaults: { kitchen: 5 } }, PLATFORM_KNOWN), []);
   // An invalid range reports itself, not also a missing default.
-  assert.deepEqual(checkParameterChoice(plinth, { min: 16, max: 10 }).map(problem => problem.path), ['max']);
+  assert.deepEqual(checkParameterChoice(plinth, { min: 16, max: 10 }, PLATFORM_KNOWN).map(problem => problem.path), ['max']);
 });
 
 test('collection shape validates slots and kind applicability independently of item availability', () => {
   const materials = collection('materials');
-  assert.deepEqual(checkCollectionShape(materials, { allow: ['no-such-item'], defaults: { fronts: { kitchen: 'unknown' } } }), []);
-  assert.deepEqual(checkCollectionShape(materials, { defaults: { unknown: {}, worktop: { wardrobe: 'unknown' } } })
+  assert.deepEqual(checkCollectionShape(materials, { allow: ['no-such-item'], defaults: { fronts: { kitchen: 'unknown' } } }, PLATFORM_KNOWN), []);
+  assert.deepEqual(checkCollectionShape(materials, { defaults: { unknown: {}, worktop: { wardrobe: 'unknown' } } }, PLATFORM_KNOWN)
     .map(problem => problem.path), ['defaults.unknown', 'defaults.worktop.wardrobe']);
-  assert.deepEqual(checkCollectionShape(collection('front-overlays'), { own: [] })
+  assert.deepEqual(checkCollectionShape(collection('front-overlays'), { own: [] }, PLATFORM_KNOWN)
     .map(problem => problem.path), ['own']);
 });
 
@@ -102,7 +102,7 @@ for (const fixture of ['joinery', 'kitchen-studio', 'minimal']) {
     const profile = deserializeBusinessProfile(json);
     for (const parameter of businessParameters()) {
       const choice = profile.parameters?.[parameter.key];
-      if (choice) assert.deepEqual(checkParameterChoice(parameter, choice), [], parameter.key);
+      if (choice) assert.deepEqual(checkParameterChoice(parameter, choice, PLATFORM_KNOWN), [], parameter.key);
     }
     for (const entry of COLLECTIONS) {
       const choice = profile.collections?.[entry.key] ?? {};
@@ -111,7 +111,7 @@ for (const fixture of ['joinery', 'kitchen-studio', 'minimal']) {
       // profile's own items of that collection (an own material's own family, B82).
       const own = (key: string) => (profile.collections?.[key as never] as { own?: { id: unknown }[] } | undefined)?.own ?? [];
       const result = resolveCollection<unknown>(entry, choice, { business: fixture, assets: `/businesses/${fixture}/`,
-        lookup: (key, id) => platformKnownItems().has(key, id) || own(key).some(item => `b:${fixture}:${String(item.id)}` === id) });
+        lookup: (key, id) => platformKnownItems().has(key, id) || own(key).some(item => `b:${fixture}:${String(item.id)}` === id) }, PLATFORM_KNOWN);
       if (!result.ok) assert.fail(`${entry.key}: ${JSON.stringify(result.problems)}`);
     }
     assert.equal(serializeBusinessProfile(profile), json);
@@ -226,7 +226,7 @@ test('collection selections can parse before the resolver checks their meaning',
   const profile = parseBusinessProfile(completeProfile({ collections: { materials: choice } }));
   const parsed = profile.collections!.materials!;
   assert.deepEqual([parsed.allow, parsed.defaults?.['fronts']?.['kitchen'], parsed.retired], [choice.allow, 'unknown', choice.retired]);
-  const result = resolveCollection<unknown>(collection('materials'), choice, { business: 'fixture' });
+  const result = resolveCollection<unknown>(collection('materials'), choice, { business: 'fixture' }, PLATFORM_KNOWN);
   assert.ok(!result.ok);
   for (const path of ['allow[0]', 'defaults.fronts.kitchen', 'retired[0]']) {
     assert.ok(result.problems.some(problem => problem.path === path), path);

@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
@@ -115,8 +115,8 @@ function studioCatalog(overrides: {
 }
 
 function clearOpeningMm(design: EditorDesign): number {
-  const [piece] = placePieces(alone(design));
-  const sides = pieceBoards(piece!, [piece!])
+  const [piece] = placePieces(alone(design), PLATFORM_KNOWN);
+  const sides = pieceBoards(piece!, PLATFORM_KNOWN, [piece!])
     .filter(b => b.role === 'side')
     .sort((a, b) => a.x0 - b.x0);
   assert.equal(sides.length, 2, 'two side boards');
@@ -125,24 +125,24 @@ function clearOpeningMm(design: EditorDesign): number {
 
 test('600 mm single-bay kitchen and wardrobe leave 564 mm at 18 mm and 562 mm at 19 mm', () => {
   const wardrobe60: EditorDesign = { ...createInitialDesign(), w: 60, n: 1 };
-  const kitchen60 = createKitchenDesign('base');
+  const kitchen60 = createKitchenDesign('base', PLATFORM_KNOWN);
   assert.equal(kitchen60.w, 60);
 
   assert.equal(clearOpeningMm(wardrobe60), 564);
   assert.equal(clearOpeningMm(kitchen60), 564);
 
-  const wardrobe19 = parameter('carcassThickness').assign!(wardrobe60, 19)!;
-  const kitchen19 = parameter('carcassThickness').assign!(kitchen60, 19)!;
+  const wardrobe19 = parameter('carcassThickness').assign!(wardrobe60, 19, PLATFORM_KNOWN)!;
+  const kitchen19 = parameter('carcassThickness').assign!(kitchen60, 19, PLATFORM_KNOWN)!;
   assert.ok(wardrobe19 && kitchen19);
 
   assert.equal(clearOpeningMm(wardrobe19), 562);
   assert.equal(clearOpeningMm(kitchen19), 562);
 
   // Registry/save values stay whole millimetres while physical board cuts use centimetres.
-  assert.equal(param(wardrobe19, 'carcassThickness'), 19);
-  assert.equal(pieceConstruction(kitchen19).carcassThickness, 19);
-  const [kitchenPiece] = placePieces(alone(kitchen19));
-  const kitchenSide = pieceBoards(kitchenPiece!, [kitchenPiece!]).find(b => b.role === 'side')!;
+  assert.equal(param(wardrobe19, 'carcassThickness', PLATFORM_KNOWN), 19);
+  assert.equal(pieceConstruction(kitchen19, PLATFORM_KNOWN).carcassThickness, 19);
+  const [kitchenPiece] = placePieces(alone(kitchen19), PLATFORM_KNOWN);
+  const kitchenSide = pieceBoards(kitchenPiece!, PLATFORM_KNOWN, [kitchenPiece!]).find(b => b.role === 'side')!;
   near(kitchenSide.cut.thickness, 1.9, 'kitchen side thickness cm');
 });
 
@@ -153,7 +153,7 @@ test('stamping swaps 18 mm slot material to 19 mm stock and keeps fronts and bac
     drawerDefault: { wardrobe: 19, kitchen: 19 },
   });
 
-  const wStamped = stampNewPiece({ ...createInitialDesign(), w: 60, n: 1 }, catalog);
+  const wStamped = stampNewPiece({ ...createInitialDesign(), w: 60, n: 1 }, catalog, PLATFORM_KNOWN);
   assert.deepEqual(wStamped.skipped, []);
   assert.equal(wStamped.design.construction?.panelThicknessMm, 19);
   assert.equal(wStamped.design.construction?.shelfThicknessMm, 18);
@@ -165,7 +165,7 @@ test('stamping swaps 18 mm slot material to 19 mm stock and keeps fronts and bac
   assert.equal(wStamped.design.materials?.backingDecorId, 'egger-h3170-st12-backing-6');
   assert.equal(wStamped.design.materials?.linkedDecors, false);
 
-  const kStamped = stampNewPiece(createKitchenDesign('base', 'drawers'), catalog);
+  const kStamped = stampNewPiece(createKitchenDesign('base', PLATFORM_KNOWN, 'drawers'), catalog, PLATFORM_KNOWN);
   assert.deepEqual(kStamped.skipped, []);
   assert.equal(kStamped.design.construction?.panelThicknessMm, 19);
   assert.equal(kStamped.design.construction?.shelfThicknessMm, 18);
@@ -184,7 +184,7 @@ test('missing, retired-only and hardware-incompatible stock choices leave the pi
     carcassSlot: { wardrobe: 'egger-h3170-st12' },
     carcassDefault: { wardrobe: 19 },
   });
-  const missingResult = stampNewPiece(createInitialDesign(), missingCatalog);
+  const missingResult = stampNewPiece(createInitialDesign(), missingCatalog, PLATFORM_KNOWN);
   assert.equal(missingResult.design.materials?.carcassDecorId, 'egger-h3170-st12');
   assert.equal(missingResult.design.construction?.panelThicknessMm, undefined);
   assert.deepEqual(missingResult.skipped, [{ key: 'carcassThickness', value: 19, reason: 'missing-stock' }]);
@@ -192,11 +192,11 @@ test('missing, retired-only and hardware-incompatible stock choices leave the pi
   // Retired-only 19 mm stock is rejected for new choices.
   const retiredCatalog = studioCatalog({ retire19: true });
   const retiredOffered = retiredCatalog.collections.get('materials').offered.map(e => e.item);
-  const start = stampNewPiece(createInitialDesign(), studioCatalog()).design;
+  const start = stampNewPiece(createInitialDesign(), studioCatalog(), PLATFORM_KNOWN).design;
   const before = structuredClone(start);
   let rejectReason: string | undefined;
   assert.equal(
-    parameter('carcassThickness').assign!(start, 19, { materials: retiredOffered, onReject: r => { rejectReason = r; } }),
+    parameter('carcassThickness').assign!(start, 19, PLATFORM_KNOWN, { materials: retiredOffered, onReject: r => { rejectReason = r; } }),
     null,
   );
   assert.equal(rejectReason, 'missing-stock');
@@ -206,7 +206,7 @@ test('missing, retired-only and hardware-incompatible stock choices leave the pi
   const offered = studioCatalog().collections.get('materials').offered.map(e => e.item);
   rejectReason = undefined;
   assert.equal(
-    parameter('carcassThickness').assign!(start, 27, { materials: offered, onReject: r => { rejectReason = r; } }),
+    parameter('carcassThickness').assign!(start, 27, PLATFORM_KNOWN, { materials: offered, onReject: r => { rejectReason = r; } }),
     null,
   );
   assert.equal(rejectReason, 'outside-range');
@@ -216,9 +216,9 @@ test('missing, retired-only and hardware-incompatible stock choices leave the pi
   const split = stampNewPiece(createInitialDesign(), studioCatalog({
     carcassDefault: { wardrobe: 19 },
     shelfDefault: { wardrobe: 18 },
-  })).design;
+  }), PLATFORM_KNOWN).design;
   const splitBefore = structuredClone(split);
-  const failed = applyBoardMaterial(split, 'carcass', 'b:studio:walnut-18', offered);
+  const failed = applyBoardMaterial(split, 'carcass', 'b:studio:walnut-18', offered, PLATFORM_KNOWN);
   assert.equal(failed.ok, false);
   if (!failed.ok) assert.equal(failed.reason, 'missing-stock');
   assert.deepEqual(split, splitBefore);
@@ -228,7 +228,7 @@ test('drawer-only construction survives constructionOf and save/load, and shelfD
   const catalog = studioCatalog();
   const known = knownItems(catalog);
 
-  const drawerOnly = parameter('drawerThickness').assign!(createKitchenDesign('base', 'drawers'), 19)!;
+  const drawerOnly = parameter('drawerThickness').assign!(createKitchenDesign('base', known, 'drawers'), 19, known)!;
   assert.equal(constructionOf(drawerOnly).drawerThicknessMm, 19);
   assert.equal(constructionOf(drawerOnly).panelThicknessMm, undefined);
   assert.equal(constructionOf(drawerOnly).shelfThicknessMm, undefined);
@@ -236,8 +236,8 @@ test('drawer-only construction survives constructionOf and save/load, and shelfD
   const doc = sceneToProject(createProject('drawer', 'Drawer'), {
     activeWardrobe: 1, nextWardrobeId: 2,
     wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...drawerOnly } }],
-  });
-  const roundTripped = projectToScene(deserializeProject(serializeProject(doc, platformKnownItems()), known))!.wardrobes[0]!.state;
+  }, known);
+  const roundTripped = projectToScene(deserializeProject(serializeProject(doc, platformKnownItems()), known), known)!.wardrobes[0]!.state;
   assert.equal(constructionOf(roundTripped).drawerThicknessMm, 19);
 
   // A shelfDecorId from a different material family is rejected by the codec.
@@ -254,15 +254,15 @@ test('drawer-only construction survives constructionOf and save/load, and shelfD
 
 /** A kitchen unit with one loose shelf board across its bay, as Add item's Shelf puts it. */
 const withShelfBoard = (design: EditorDesign): EditorDesign =>
-  ({ ...design, dividers: [{ i: 0, orientation: 'horizontal', x0: 0, x1: sectionWidths(design)[0]!, y: 40 }] }) as EditorDesign;
+  ({ ...design, dividers: [{ i: 0, orientation: 'horizontal', x0: 0, x1: sectionWidths(design, PLATFORM_KNOWN)[0]!, y: 40 }] }) as EditorDesign;
 
 test('old projects preserve 16 mm kitchen shelf fallback and B07 fixed filler front minimum', () => {
   // Old kitchen without saved materials keeps 16 mm shelves in both pieceConstruction and physical boards.
-  const legacyKitchen: EditorDesign = withShelfBoard({ ...createKitchenDesign('base'), materials: undefined });
-  assert.equal(param(legacyKitchen, 'shelfThickness'), 16);
-  assert.equal(pieceConstruction(legacyKitchen).shelfThickness, 16);
-  const [legacyPiece] = placePieces(alone(legacyKitchen));
-  const legacyShelves = pieceBoards(legacyPiece!, [legacyPiece!]).filter(b => b.role === 'shelf');
+  const legacyKitchen: EditorDesign = withShelfBoard({ ...createKitchenDesign('base', PLATFORM_KNOWN), materials: undefined });
+  assert.equal(param(legacyKitchen, 'shelfThickness', PLATFORM_KNOWN), 16);
+  assert.equal(pieceConstruction(legacyKitchen, PLATFORM_KNOWN).shelfThickness, 16);
+  const [legacyPiece] = placePieces(alone(legacyKitchen), PLATFORM_KNOWN);
+  const legacyShelves = pieceBoards(legacyPiece!, PLATFORM_KNOWN, [legacyPiece!]).filter(b => b.role === 'shelf');
   assert.ok(legacyShelves.length > 0);
   for (const shelf of legacyShelves) near(shelf.cut.thickness, 1.6, 'legacy 16 mm kitchen shelf');
 
@@ -271,28 +271,28 @@ test('old projects preserve 16 mm kitchen shelf fallback and B07 fixed filler fr
     ...createInitialDesign(),
     construction: { joints: 'confirmat', back: 'grooved', panelThicknessMm: 18 },
   };
-  const [legacyWPiece] = placePieces(alone(legacyWardrobe18));
-  const legacyBack = pieceBoards(legacyWPiece!, [legacyWPiece!]).find(b => b.role === 'back')!;
+  const [legacyWPiece] = placePieces(alone(legacyWardrobe18), PLATFORM_KNOWN);
+  const legacyBack = pieceBoards(legacyWPiece!, PLATFORM_KNOWN, [legacyWPiece!]).find(b => b.role === 'back')!;
   near(legacyBack.cut.thickness, 1.8, 'legacy wardrobe with panelThicknessMm=18 keeps 18 mm back');
 
   // Kitchen with saved materials (no construction override) keeps 18 mm shelves in both paths.
-  const modernKitchen = withShelfBoard(createKitchenDesign('base'));
-  assert.equal(pieceConstruction(modernKitchen).shelfThickness, 18);
-  const [modernPiece] = placePieces(alone(modernKitchen));
-  const modernShelves = pieceBoards(modernPiece!, [modernPiece!]).filter(b => b.role === 'shelf');
+  const modernKitchen = withShelfBoard(createKitchenDesign('base', PLATFORM_KNOWN));
+  assert.equal(pieceConstruction(modernKitchen, PLATFORM_KNOWN).shelfThickness, 18);
+  const [modernPiece] = placePieces(alone(modernKitchen), PLATFORM_KNOWN);
+  const modernShelves = pieceBoards(modernPiece!, PLATFORM_KNOWN, [modernPiece!]).filter(b => b.role === 'shelf');
   assert.ok(modernShelves.length > 0);
   for (const shelf of modernShelves) near(shelf.cut.thickness, 1.8, '18 mm kitchen shelf with materials');
 
   // Fixed filler front minimum with B07 screw: 14 mm on 18 mm carcass, 7 mm on 25 mm carcass.
-  const base18 = createKitchenDesign('base');
-  const filler18 = createKitchenCover(base18, 10);
-  const range18 = parameterRange(filler18, 'frontThickness');
+  const base18 = createKitchenDesign('base', PLATFORM_KNOWN);
+  const filler18 = createKitchenCover(base18, 10, PLATFORM_KNOWN);
+  const range18 = parameterRange(filler18, 'frontThickness', PLATFORM_KNOWN);
   near(range18.min, 1.4, '18 mm carcass fixed filler min');
   assert.equal(range18.limitedBy?.min, 'screw');
 
-  const base25 = parameter('carcassThickness').assign!(base18, 25)!;
-  const filler25 = createKitchenCover(base25, 10);
-  const range25 = parameterRange(filler25, 'frontThickness');
+  const base25 = parameter('carcassThickness').assign!(base18, 25, PLATFORM_KNOWN)!;
+  const filler25 = createKitchenCover(base25, 10, PLATFORM_KNOWN);
+  const range25 = parameterRange(filler25, 'frontThickness', PLATFORM_KNOWN);
   near(range25.min, 0.7, '25 mm carcass fixed filler min');
   assert.equal(range25.limitedBy?.min, 'screw');
 });
@@ -306,12 +306,12 @@ test('reapplying carcass thickness preserves independent shelf stock and per-par
   const stamped = stampNewPiece({
     ...createInitialDesign(), w: 80, n: 1,
     secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
-  }, catalog).design;
+  }, catalog, PLATFORM_KNOWN).design;
   // A per-part override set before (no saved stock): the studio makes its oak in 27 mm (B72 saves that stock below).
   stamped.secs[0]![1]!.thicknessMm = 27;
 
   // Reapplying 19 mm keeps 18 mm shelf SKU/thickness and the 27 mm per-part override.
-  const reapplied = parameter('carcassThickness').assign!(stamped, 19, { materials: offered });
+  const reapplied = parameter('carcassThickness').assign!(stamped, 19, PLATFORM_KNOWN, { materials: offered });
   assert.ok(reapplied);
   assert.equal(reapplied.construction?.panelThicknessMm, 19);
   assert.equal(reapplied.construction?.shelfThicknessMm, 18);
@@ -324,14 +324,14 @@ test('reapplying carcass thickness preserves independent shelf stock and per-par
   const no25 = structuredClone(stamped);
   no25.secs[0]![1]!.thicknessMm = 25;
   let partReason: string | undefined;
-  assert.equal(parameter('carcassThickness').assign!(no25, 19, { materials: offered, onReject: r => { partReason = r; } }), null);
+  assert.equal(parameter('carcassThickness').assign!(no25, 19, PLATFORM_KNOWN, { materials: offered, onReject: r => { partReason = r; } }), null);
   assert.equal(partReason, 'missing-stock');
 
   // If the 18 mm shelf stock is no longer offered, reapplying carcass thickness is rejected atomically.
   const no18Offered = offered.filter(item => item.id !== 'b:studio:oak-18');
   let reason: string | undefined;
   assert.equal(
-    parameter('carcassThickness').assign!(stamped, 19, { materials: no18Offered, onReject: r => { reason = r; } }),
+    parameter('carcassThickness').assign!(stamped, 19, PLATFORM_KNOWN, { materials: no18Offered, onReject: r => { reason = r; } }),
     null,
   );
   assert.equal(reason, 'missing-stock');
@@ -345,10 +345,10 @@ test('reapplying carcass thickness preserves independent shelf stock and per-par
     },
     construction: { joints: 'confirmat', back: 'grooved', panelThicknessMm: 18 },
   };
-  const shelfOnly = parameter('shelfThickness').assign!(legacy18, 18, { materials: offered })!;
+  const shelfOnly = parameter('shelfThickness').assign!(legacy18, 18, PLATFORM_KNOWN, { materials: offered })!;
   assert.deepEqual(shelfOnly.construction?.stockBacked, ['shelf']);
-  const [shelfOnlyPiece] = placePieces(alone(shelfOnly));
-  const shelfOnlyBack = pieceBoards(shelfOnlyPiece!, [shelfOnlyPiece!]).find(b => b.role === 'back')!;
+  const [shelfOnlyPiece] = placePieces(alone(shelfOnly), PLATFORM_KNOWN);
+  const shelfOnlyBack = pieceBoards(shelfOnlyPiece!, PLATFORM_KNOWN, [shelfOnlyPiece!]).find(b => b.role === 'back')!;
   near(shelfOnlyBack.cut.thickness, 1.8, 'shelf-only stockBacked leaves legacy 18 mm back unchanged');
 });
 
@@ -366,12 +366,12 @@ test('linked front edits validate carcass and independent shelf families togethe
   };
 
   // A 19 mm front whose family has no 18 mm shelf is rejected so carcass and shelf never split across families.
-  const rejected = applyBoardMaterial(linked19, 'fronts', 'b:studio:walnut-19', offered);
+  const rejected = applyBoardMaterial(linked19, 'fronts', 'b:studio:walnut-19', offered, known);
   assert.equal(rejected.ok, false);
   if (rejected.ok === false) assert.equal(rejected.reason, 'missing-stock');
 
   // A 19 mm front whose family also offers 18 mm shelves updates carcass, front and shelf together and saves cleanly.
-  const swapped = applyBoardMaterial(linked19, 'fronts', 'b:studio:ash-19', offered);
+  const swapped = applyBoardMaterial(linked19, 'fronts', 'b:studio:ash-19', offered, known);
   assert.equal(swapped.ok, true);
   if (swapped.ok === true) {
     assert.equal(swapped.value.materials?.carcassDecorId, 'b:studio:ash-19');
@@ -381,7 +381,7 @@ test('linked front edits validate carcass and independent shelf families togethe
     const doc = sceneToProject(createProject('linked', 'Linked'), {
       activeWardrobe: 1, nextWardrobeId: 2,
       wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...swapped.value } }],
-    });
+    }, known);
     assert.doesNotThrow(() => deserializeProject(serializeProject(doc, known), known));
   }
 });
@@ -390,9 +390,9 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   // Legacy numeric-only 25 mm wardrobe (not stockBacked) still accepts Alpine White as before.
   const legacy25 = {
     ...createEditorState(platform),
-    ...parameter('carcassThickness').assign!(createInitialDesign(), 25)!,
+    ...parameter('carcassThickness').assign!(createInitialDesign(), 25, PLATFORM_KNOWN)!,
   };
-  const legacyCommands = createDesignCommands(() => legacy25, {}, { fittings: undefined, items: platform, limits: platform.limits });
+  const legacyCommands = createDesignCommands(() => legacy25, {}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN);
   assert.equal(legacyCommands.setOwnDecor('carcass', 'egger-w1100-st9'), true);
   assert.equal(legacy25.materials?.carcassDecorId, 'egger-w1100-st9');
   assert.equal(legacy25.construction?.panelThicknessMm, 25);
@@ -404,7 +404,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   };
   const before = structuredClone(stockBacked19);
   const reports: string[] = [];
-  const commands = createDesignCommands(() => stockBacked19, { report: msg => reports.push(msg) }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(() => stockBacked19, { report: msg => reports.push(msg) }, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN);
   assert.equal(commands.setOwnDecor('carcass', 'egger-w1100-st9'), false);
   assert.equal(commands.setDecor('carcass', 'egger-w1100-st9'), false);
   assert.equal(commands.applyDesignerPalette('warm-japandi'), false);
@@ -423,7 +423,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
       frontProfile: 'micro_shaker', integratedLed: true, linkedDecors: true,
     },
   };
-  const paletteCommands = createDesignCommands(() => stockBacked18, {}, { fittings: undefined, items: platform, limits: platform.limits });
+  const paletteCommands = createDesignCommands(() => stockBacked18, {}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN);
   assert.equal(paletteCommands.applyDesignerPalette('warm-japandi'), true);
   assert.equal(stockBacked18.materials?.carcassDecorId, 'egger-f416-st10');
   assert.equal(stockBacked18.materials?.frontDecorId, 'egger-h3157-st12');
@@ -437,7 +437,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   const paletteDoc = sceneToProject(createProject('pal', 'Palette'), {
     activeWardrobe: 1, nextWardrobeId: 2,
     wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: stockBacked18 }],
-  });
+  }, PLATFORM_KNOWN);
   assert.doesNotThrow(() => deserializeProject(serializeProject(paletteDoc, platformKnownItems()), platformKnownItems()));
 
   // Project codec refuses a per-part shelf SKU whose thickness disagrees with or omits thicknessMm.
@@ -450,26 +450,26 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
 });
 
 test('19 mm drawer box reaches Make and engine on kitchen applied fronts and wardrobe inner fronts', () => {
-  const kitchen = parameter('drawerThickness').assign!(createKitchenDesign('base', 'drawers'), 19)!;
-  const kBuilt = makePiece(alone(kitchen), 1)!;
+  const kitchen = parameter('drawerThickness').assign!(createKitchenDesign('base', PLATFORM_KNOWN, 'drawers'), 19, PLATFORM_KNOWN)!;
+  const kBuilt = makePiece(alone(kitchen), 1, PLATFORM_KNOWN)!;
   assert.ok(kBuilt);
-  assert.deepEqual(verifyPiece(kBuilt), []);
+  assert.deepEqual(verifyPiece(kBuilt, PLATFORM_KNOWN), []);
   const kBoxWalls = kBuilt.boards.filter(b => b.name === 'Box side' || b.name === 'Box back' || b.name === 'Box front');
   assert.ok(kBoxWalls.length > 0);
   for (const b of kBoxWalls) near(b.cut.thickness, 1.9, `kitchen ${b.name}`);
   for (const b of kBuilt.boards.filter(b => b.name === 'Box bottom')) near(b.cut.thickness, 0.6, 'kitchen Box bottom');
   for (const b of kBuilt.boards.filter(b => b.stock === 'front')) near(b.cut.thickness, 1.8, 'kitchen applied front');
-  const kModel = buildModel(alone(kitchen));
+  const kModel = buildModel(alone(kitchen), PLATFORM_KNOWN);
   assert.ok(kModel.pieces[0]!.make.boards.some(b => b.name === 'Box side' && Math.abs(b.cut.thickness - 1.9) < 1e-6));
 
   const wardrobe: EditorDesign = {
     ...createInitialDesign(), w: 80, n: 1,
     secs: [[{ k: 'drawer', h: 20 }], [], [], [], [], []],
   };
-  const w19 = parameter('drawerThickness').assign!(wardrobe, 19)!;
-  const wBuilt = makePiece(alone(w19), 1)!;
+  const w19 = parameter('drawerThickness').assign!(wardrobe, 19, PLATFORM_KNOWN)!;
+  const wBuilt = makePiece(alone(w19), 1, PLATFORM_KNOWN)!;
   assert.ok(wBuilt);
-  assert.deepEqual(verifyPiece(wBuilt), []);
+  assert.deepEqual(verifyPiece(wBuilt, PLATFORM_KNOWN), []);
   const wBoxWalls = wBuilt.boards.filter(b => b.name === 'Box side' || b.name === 'Box back');
   assert.equal(wBoxWalls.length, 3);
   for (const b of wBoxWalls) near(b.cut.thickness, 1.9, `wardrobe ${b.name}`);
@@ -477,7 +477,7 @@ test('19 mm drawer box reaches Make and engine on kitchen applied fronts and war
   assert.ok(innerFront);
   near(innerFront.cut.thickness, 1.8, 'wardrobe inner front stays 18 mm');
   for (const b of wBuilt.boards.filter(b => b.name === 'Box bottom')) near(b.cut.thickness, 0.6, 'wardrobe Box bottom');
-  const wModel = buildModel(alone(w19));
+  const wModel = buildModel(alone(w19), PLATFORM_KNOWN);
   assert.ok(wModel.pieces[0]!.make.boards.some(b => b.name === 'Box back' && Math.abs(b.cut.thickness - 1.9) < 1e-6));
 
   // Legacy 25 mm wardrobe: pieceConstruction, effectiveDrawerBoxThicknessMm and Make all agree on 25 mm drawer walls.
@@ -486,11 +486,11 @@ test('19 mm drawer box reaches Make and engine on kitchen applied fronts and war
     secs: [[{ k: 'drawer', h: 28 }], [], [], [], [], []],
     construction: { joints: 'confirmat', back: 'grooved', panelThicknessMm: 25 },
   };
-  assert.equal(param(legacy25, 'drawerThickness'), 25);
-  assert.equal(pieceConstruction(legacy25).drawerThickness, 25);
-  assert.equal(effectiveDrawerBoxThicknessMm(legacy25, 2.5), 25);
-  assert.equal(effectiveDrawerBoxThicknessMm(legacy25, 1.9), 19);
-  const legacy25Built = makePiece(alone(legacy25), 1)!;
+  assert.equal(param(legacy25, 'drawerThickness', PLATFORM_KNOWN), 25);
+  assert.equal(pieceConstruction(legacy25, PLATFORM_KNOWN).drawerThickness, 25);
+  assert.equal(effectiveDrawerBoxThicknessMm(legacy25, PLATFORM_KNOWN, 2.5), 25);
+  assert.equal(effectiveDrawerBoxThicknessMm(legacy25, PLATFORM_KNOWN, 1.9), 19);
+  const legacy25Built = makePiece(alone(legacy25), 1, PLATFORM_KNOWN)!;
   const legacy25Walls = legacy25Built.boards.filter(b => b.name === 'Box side' || b.name === 'Box back');
   assert.equal(legacy25Walls.length, 3);
   for (const b of legacy25Walls) near(b.cut.thickness, 2.5, `legacy 25 mm ${b.name}`);

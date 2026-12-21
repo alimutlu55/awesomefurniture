@@ -5,16 +5,17 @@ import { mm } from '../drawing';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
+import type { KnownItems } from '../../catalog/known-items';
 /**
  * Hinges against drawers behind the door: a hinge's plate and arm stand in the cabinet's front corner, so a drawer
  * sliding past them on that side must be HINGE_PULLOUT_CLEAR above or below. Make moves the hinges clear
  * (hingeStationsClear); this reports a door where there was no room to, since the drawer would hit the hinge.
  */
-export const hingeDrawer: Rule = (_input, pieces) => {
+export const hingeDrawer: Rule = (_input, pieces, known: KnownItems) => {
   const out: ManufacturingFinding[] = [];
   for (const p of pieces) {
     if (p.fixture || p.design.doors === 'none') continue;
-    const made = makePlacedPiece(p, pieces);
+    const made = makePlacedPiece(p, known, pieces);
     if (!made) continue;
     made.fittings.forEach(f => {
       if (f.kind !== 'hinge' || f.boards.length < 2) return;

@@ -5,6 +5,7 @@ import { bayAt } from '../physics/contents';
 import { type LoadCheck, type LoadCheckKind, SAG_LIMIT } from '../physics/structure';
 import { type EngineFinding, type Fix, type RulePack, type Severity, showPiece } from './engine-rules';
 
+import type { KnownItems } from '../../catalog/known-items';
 /**
  * Engineering: whether the piece carries what is planned for it (physics/structure.ts). A part over its limit is a
  * warning; one at more than NEAR of its limit is advice. What is kept in a piece is a design estimate (storage-load.ts),
@@ -52,15 +53,15 @@ function subject(p: BuiltPiece, l: LoadCheck): string {
 const loadOf = (p: BuiltPiece, l: LoadCheck) => l.board === undefined && l.bay === undefined ? [] : p.contents.filter(c => l.board === undefined
   ? c.bay === l.bay && c.item === l.item : c.carried.kind === 'boards' && c.carried.shares.some(s => s.board === l.board));
 
-function fixesFor(p: BuiltPiece, l: LoadCheck): Fix[] {
+function fixesFor(p: BuiltPiece, l: LoadCheck, known: KnownItems): Fix[] {
   const fix = KIND[l.kind].fix, b = l.board !== undefined ? p.make.boards[l.board] : undefined;
-  const bay = l.bay ?? (b ? bayAt(p.piece.design, (b.x0 + b.x1) / 2) : -1);
+  const bay = l.bay ?? (b ? bayAt(p.piece.design, (b.x0 + b.x1) / 2, known) : -1);
   // A bay an appliance stands in is as wide as the appliance: it is not split.
   const split: Fix[] = fix && bay >= 0 && !loadOf(p, l).some(c => c.fixed) ? [{ label: fix, action: { kind: 'split-bay', piece: p.piece.id, bay } }] : [];
   return [...split, showPiece(p.piece.id)];
 }
 
-function finding(p: BuiltPiece, l: LoadCheck): EngineFinding | null {
+function finding(p: BuiltPiece, l: LoadCheck, known: KnownItems): EngineFinding | null {
   // A piece fixed to the wall that would tip standing free is told so (its fixing is what holds it), never warned of.
   // Over its limit by what is certain alone, it blocks. A door's hinges are counted to carry it (hinges.ts
   // hingesCarrying), so a door near their rating is as designed, not advice.
@@ -76,12 +77,12 @@ function finding(p: BuiltPiece, l: LoadCheck): EngineFinding | null {
       : p.piece.mark + what + ' ' + k.what + ' ' + round(l.measured, unit) + ' ' + unit + held + (of ? ' (' + of + ')' : '')
         + ', ' + percentOf(l.utilisation) + '% of its limit',
     why: k.why, piece: p.piece.id, mark: p.piece.mark, board: l.board,
-    measured: { value: round(l.measured, unit), unit }, limit: { value: round(l.limit, unit), unit }, fixes: fixesFor(p, l),
+    measured: { value: round(l.measured, unit), unit }, limit: { value: round(l.limit, unit), unit }, fixes: fixesFor(p, l, known),
   };
 }
 
 export const engineeringPack: RulePack = {
   key: 'engineering',
   label: 'Engineering',
-  evaluate: (model: BuildModel) => model.pieces.flatMap(p => p.loads.flatMap(l => finding(p, l) ?? [])),
+  evaluate: (model: BuildModel, known: KnownItems) => model.pieces.flatMap(p => p.loads.flatMap(l => finding(p, l, known) ?? [])),
 };

@@ -6,12 +6,19 @@ import type { ResolvedParameters } from './parameters-section';
 import type { StampCatalog } from './stamp-defaults';
 import type { Method } from '../construction/method-registry';
 import type { ResolvedMethods } from '../construction/methods-section';
+import { knownItems, type KnownItems } from './known-items';
+import type { CatalogSource } from './catalog-source';
 
 /**
- * Read-only view of a resolved catalog's offered items, built in `src/app` from `activeCatalog()` and passed into
- * presentation pickers and lists so presentation never reads `activeCatalog()` directly.
+ * Read-only view of the studio's resolved catalog, built where a runtime starts (the editor's page, a worker, a server
+ * request) from that runtime's profile and passed down: nothing reads a catalog from a shared place.
  */
 export interface CatalogPort {
+  /** Every item of the studio's collections, by id: what each lookup (a decor, a front style, a hinge) is handed. */
+  readonly items: KnownItems;
+  /** What the catalog was resolved from, to hand to a worker, which resolves its own from it. Absent where the port was
+   * built without one (a test): no worker is started then, and the work is done in place. */
+  readonly source?: CatalogSource | undefined;
   offered<K extends CollectionKey>(collection: K): readonly CollectionEntry<CollectionItem<K>>[];
   offered(collection: string): readonly CollectionEntry<unknown>[];
   /** Every known item, offered or not, with the business's names: for naming what is no longer offered. */
@@ -28,17 +35,20 @@ export interface CatalogPort {
 }
 
 export interface CatalogForPort {
+  readonly business: string;
   readonly collections: ResolvedCollections<CollectionKey>;
   readonly parameters: ResolvedParameters;
   readonly studio?: StudioSettings | undefined;
   readonly methods: ResolvedMethods;
 }
 
-export function catalogPort(catalog: CatalogForPort): CatalogPort {
+export function catalogPort(catalog: CatalogForPort, source?: CatalogSource): CatalogPort {
   const collections = catalog.collections as ResolvedCollections<string>;
   // The catalog's own sections, typed by string keys here (as catalog-checks.ts gives them to the stamp).
   const stamp = Object.freeze({ parameters: catalog.parameters, collections: catalog.collections, methods: catalog.methods }) as StampCatalog;
   return Object.freeze({
+    items: knownItems(catalog),
+    ...(source ? { source } : {}),
     limits: parameterLimits(catalog),
     stamp,
     offeredMethods: (family: string) => catalog.methods.offered(family),

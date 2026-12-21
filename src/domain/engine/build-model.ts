@@ -9,6 +9,7 @@ import { type Content, piecesContents } from './physics/contents';
 import { type LoadCheck, loadChecks, weightOf } from './physics/structure';
 import { SUBSTRATES, boardMass, substrateOf } from '../materials/substrate';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * The build model: every piece in a scene as it is built, in one place. It is the engine's single source of truth:
  * passports, prices, load checks, rules and exports all read it, so they agree with one another and with the drawings
@@ -54,28 +55,28 @@ export interface BuildOptions {
 }
 
 /** The scene as a builder would build it with `construction` (or each piece's own). */
-function lowered(input: DrawingInput, construction: Construction | undefined): DrawingInput {
+function lowered(input: DrawingInput, construction: Construction | undefined, known: KnownItems): DrawingInput {
   if (!construction) return input;
-  const { joints, back } = construction, backOf = (design: DrawingInput['pieces'][number]['design']) => supportsNailedBack(design) ? back : 'grooved';
+  const { joints, back } = construction, backOf = (design: DrawingInput['pieces'][number]['design'], known: KnownItems) => supportsNailedBack(design, known) ? back : 'grooved';
   // Every piece already built that way: the scene as it stands, so a pass that built it does not build it again.
-  if (input.pieces.every(p => p.design.construction?.joints === joints && p.design.construction?.back === backOf(p.design))) return input;
+  if (input.pieces.every(p => p.design.construction?.joints === joints && p.design.construction?.back === backOf(p.design, known))) return input;
   return { ...input, pieces: input.pieces.map(p => ({ ...p, design: {
-    ...p.design, construction: { ...p.design.construction, joints, back: backOf(p.design) },
+    ...p.design, construction: { ...p.design.construction, joints, back: backOf(p.design, known) },
   } })) };
 }
 
 /** One placed piece taken down to its parts, its contents and its loads; null for a fixture (a sink, a hob). */
-export function buildPiece(piece: PlacedPiece, placed: readonly PlacedPiece[], onTopKg = 0): BuiltPiece | null {
-  const make = makePlacedPiece(piece, placed);
+export function buildPiece(piece: PlacedPiece, placed: readonly PlacedPiece[], known: KnownItems, onTopKg = 0): BuiltPiece | null {
+  const make = makePlacedPiece(piece, known, placed);
   if (!make) return null;
-  const contents = piecesContents(piece.design, make.boards, make);
-  const kg = make.boards.reduce((s, b) => s + weightOf(b, decorOf(b, piece.design)), 0);
-  return { piece, make, contents, loads: loadChecks(make, contents, { kg, onTopKg }), kg };
+  const contents = piecesContents(piece.design, make.boards, known, make);
+  const kg = make.boards.reduce((s, b) => s + weightOf(b, decorOf(b, piece.design), known), 0);
+  return { piece, make, contents, loads: loadChecks(make, contents, known, { kg, onTopKg }), kg };
 }
 
 /** A run part with its weight: in its decor's substrate, or chipboard where none is chosen (a laminate worktop's core). */
-function builtRun(part: RunPart): BuiltRunPart {
-  const substrate = part.decorId ? substrateOf(part.decorId, part.thickness) : SUBSTRATES.chipboard;
+function builtRun(part: RunPart, known: KnownItems): BuiltRunPart {
+  const substrate = part.decorId ? substrateOf(part.decorId, part.thickness, known) : SUBSTRATES.chipboard;
   return { ...part, kg: boardMass(substrate, part.length * part.width * part.thickness) };
 }
 
@@ -90,11 +91,11 @@ function worktopShares(runs: readonly BuiltRunPart[], placed: readonly PlacedPie
   return shares;
 }
 
-export function buildModel(input: DrawingInput, options: BuildOptions = {}): BuildModel {
+export function buildModel(input: DrawingInput, known: KnownItems, options: BuildOptions = {}): BuildModel {
   return derivingOnce(() => {
-    const source = lowered(input, options.construction), placed = placedOnce(source);
-    const runs = runParts(placed).map(builtRun), onTop = worktopShares(runs, placed);
-    const pieces = placed.flatMap(p => buildPiece(p, placed, onTop.get(p.id)) ?? []);
+    const source = lowered(input, options.construction, known), placed = placedOnce(source, known);
+    const runs = runParts(placed, known).map(part => builtRun(part, known)), onTop = worktopShares(runs, placed);
+    const pieces = placed.flatMap(p => buildPiece(p, placed, known, onTop.get(p.id)) ?? []);
     const revision = modelRevision(input) + (options.construction ? ':' + options.construction.joints + '-' + options.construction.back : '');
     return { input: source, revision, placed, pieces, runs, construction: options.construction };
   });

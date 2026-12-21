@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -48,8 +48,8 @@ test('the photographed space under the stairs is built from its description', ()
 test('a design built from a spec saves and reopens as the same design: a backend stores ordinary projects', () => {
   const built = buildFromSpec(underStairs, 'p1', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const reopened = projectToScene(deserializeProject(serializeProject(built.project, platformKnownItems()), platformKnownItems()))!;
-  assert.deepEqual(describeScene(reopened), built.report, 'the same report after saving and loading');
+  const reopened = projectToScene(deserializeProject(serializeProject(built.project, platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN)!;
+  assert.deepEqual(describeScene(reopened, PLATFORM_KNOWN), built.report, 'the same report after saving and loading');
   const again = buildFromSpec(underStairs, 'p1', { offer: PLATFORM_OFFER });
   assert.ok(again.ok);
   assert.deepEqual(again.report, built.report, 'the same spec builds the same design');
@@ -128,7 +128,7 @@ test('spec · under minimal, Auto design for a spec with `for` places no trouser
   const spec = { specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200, for: { short: 10, long: 4, pants: 10, folded: 20, shoes: 8, small: 20 } }] } as never;
   const built = buildFromSpec(spec, 's', { offer: specOffer('minimal') });
   assert.ok(built.ok, built.ok ? '' : JSON.stringify(built.problems));
-  const kinds = new Set(projectToScene(built.project)!.wardrobes.flatMap(c => c.state.secs.flat().map(it => it.k as string)));
+  const kinds = new Set(projectToScene(built.project, PLATFORM_KNOWN)!.wardrobes.flatMap(c => c.state.secs.flat().map(it => it.k as string)));
   assert.ok(kinds.size > 0);
   for (const kind of ['pants', 'basket', 'lift']) assert.ok(!kinds.has(kind), kind);
   // The planner was told the eight offered kinds.
@@ -148,10 +148,10 @@ test('spec · a drawn Hanging space takes the rail the business offers: no long 
   const spec = { specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 100, height: 240, depth: 60, layout: { fill: 'rail', front: 'open' } }] } as never;
   const built = buildFromSpec(spec, 's', { offer: noLong });
   assert.ok(built.ok, built.ok ? '' : JSON.stringify(built.problems));
-  assert.deepEqual(projectToScene(built.project)!.wardrobes[0]!.state.secs[0]!.map(it => it.k), ['short']);
+  assert.deepEqual(projectToScene(built.project, PLATFORM_KNOWN)!.wardrobes[0]!.state.secs[0]!.map(it => it.k), ['short']);
   const platform = buildFromSpec(spec, 's', { offer: PLATFORM_OFFER });
   assert.ok(platform.ok);
-  assert.deepEqual(projectToScene(platform.project)!.wardrobes[0]!.state.secs[0]!.map(it => it.k), ['long'], 'the platform hangs a long rail there');
+  assert.deepEqual(projectToScene(platform.project, PLATFORM_KNOWN)!.wardrobes[0]!.state.secs[0]!.map(it => it.k), ['long'], 'the platform hangs a long rail there');
   // No rail offered at all: the Hanging space is a problem, at its layout.
   const noRails = buildFromSpec(spec, 's', { offer: specOffer(null, { fittings: { retired: ['long', 'short'] } }) });
   assert.deepEqual(noRails.ok ? [] : noRails.problems, [{ path: 'wardrobes[0].layout', message: 'No hanging rail is offered here.' }]);

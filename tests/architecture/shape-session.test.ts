@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createShapeInspector } from '../../src/presentation/editor/shape-inspector';
@@ -12,7 +12,7 @@ const platform = catalogPort(platformCatalog());
 
 test('switching back to Regular keeps the active reshape session and its handles available', () => {
   const model = createEditorModel(platform), selectionState = { shapeEditing: true, focusOn: true };
-  const inspector = createShapeInspector({ dom: {} as never, model,
+  const inspector = createShapeInspector({ known: PLATFORM_KNOWN, dom: {} as never, model,
     sceneCommands: createSceneCommands(() => model.scene, { catalog: platformPort }), picking: {} as never, selectionState,
     callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort),
   });

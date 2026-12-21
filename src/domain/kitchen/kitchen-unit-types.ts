@@ -1,4 +1,3 @@
-import { installedItems } from '../catalog/installed-items';
 import type { KnownItems } from '../catalog/known-items';
 import type { SizeAxis } from '../furniture/size-kinds';
 import type { KitchenPreset } from './kitchen-design';
@@ -35,10 +34,10 @@ export interface UnitTypeDesign {
 /** A kitchen piece's unit type: its own unit type (`unitType`), found among `known` or the installed catalog's known
  * items so a retired one is found too, else its platform unit's. An own type the catalog does not know, or one not based
  * on the piece's unit, shows as the platform unit. */
-export function unitTypeOf(design: UnitTypeDesign, known?: KnownItems): KitchenUnitType {
+export function unitTypeOf(design: UnitTypeDesign, known: KnownItems): KitchenUnitType {
   const platform = KITCHEN_UNIT_TYPES.find(type => type.id === kitchenUnit(design.unit).key)!;
   if (design.unitType === undefined) return platform;
-  const own = (known ?? installedItems()).get('kitchen-units', design.unitType)?.item;
+  const own = known.get('kitchen-units', design.unitType)?.item;
   return own && own.unit === platform.unit ? own : platform;
 }
 

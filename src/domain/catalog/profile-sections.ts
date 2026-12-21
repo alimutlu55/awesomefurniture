@@ -17,6 +17,7 @@ import { mergeParameterKeys } from './profile-merges';
 import { withoutRetiredItems, withoutRetiredParameters } from './retired-profile-items';
 import { isProfileRecord, NOT_STATED, objectProblem, unexpectedKeys } from './profile-shape';
 import { resolveAssetRef } from './resolve-asset';
+import type { KnownItems } from './known-items';
 
 export interface ProfileRegistries {
   readonly parameters?: readonly Parameter[];
@@ -39,6 +40,8 @@ export interface ProfileSectionContext {
   readonly assets?: string | undefined;
   /** True during `resolveCatalog`, which runs `section.resolve` right after `section.check`. */
   readonly resolving?: boolean | undefined;
+  /** The items a check or resolve reads: the registries' own (`withRegistryItems`), for the new pieces it stamps (B87). */
+  readonly known: KnownItems;
 }
 
 export type SectionResult<Value> =

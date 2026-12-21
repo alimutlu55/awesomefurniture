@@ -2,7 +2,7 @@
 // rectangle from its opening, the piece's overlay and reveal (front-rect.ts frontRect, leafRect). A kitchen fitting's front
 // equals the old kitchen rule (kitchen-fronts.ts kitchenFrontRect) to 0.1 mm in every kitchen case; a wardrobe's leaves
 // equal the openings the code gave before C2 (copied below as `legacyOpenings`) for the golden wardrobes.
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
@@ -25,14 +25,14 @@ const near = (a: DoorArea, b: DoorArea, what: string) => {
 
 const designs = kitchenCases().flatMap(([name, placed]) => placed.map((p, i) => [`${name} (${i + 1})`, p.design] as const));
 for (const [name, design] of designs) test(`${name}: every fitting's front equals kitchenFrontRect to 0.1 mm`, () => {
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing);
-  const stock = wardrobePanelThickness(design), rects = kitchenItemFrontRects(design);
+  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing, PLATFORM_KNOWN);
+  const stock = wardrobePanelThickness(design, PLATFORM_KNOWN), rects = kitchenItemFrontRects(design, PLATFORM_KNOWN);
   let bayL = stock, n = 0;
   (geometry.widths() as number[]).forEach((sw, bay) => {
     (geometry.computeLayout(bay) as { off: number; w: number; y0: number }[]).forEach((pos, index) => {
       const it = design.secs[bay]![index]!, cx = bayL + pos.off + pos.w / 2;
-      const old = kitchenFrontRect(design.unit, cx, pos.y0, pos.w, it.h, { bottom: interiorFloorOf(design), top: design.h - stock },
-        { left: stock, right: design.w - stock }, fullHeightFridgeHousing(design), stock);
+      const old = kitchenFrontRect(design.unit, cx, pos.y0, pos.w, it.h, { bottom: interiorFloorOf(design, PLATFORM_KNOWN), top: design.h - stock },
+        { left: stock, right: design.w - stock }, fullHeightFridgeHousing(design, PLATFORM_KNOWN), stock);
       const now = rects.find(r => r.bay === bay && r.index === index)!;
       near(now, old, `${name} ${it.k} ${bay}.${index}`);
       // Not only to 0.1 mm: the same numbers, so no cut size rounds differently.
@@ -45,8 +45,8 @@ for (const [name, design] of designs) test(`${name}: every fitting's front equal
 });
 
 function legacyOpenings(design: EditorDesign, widths: readonly number[]): DoorOpening[] {
-    const stock = wardrobePanelThickness(design), floor = interiorFloorOf(design);
-    const pieces = ceilingPieces(resolveShape(design), stock), result: DoorOpening[] = [], fit = doorFit(design);
+    const stock = wardrobePanelThickness(design, PLATFORM_KNOWN), floor = interiorFloorOf(design, PLATFORM_KNOWN);
+    const pieces = ceilingPieces(resolveShape(design, PLATFORM_KNOWN), stock), result: DoorOpening[] = [], fit = doorFit(design, PLATFORM_KNOWN);
     // Where a leaf edge stands from a board: inside an outer face by what the overlay leaves showing and half a reveal
     // (a whole reveal from an inset leaf to the board); either side of a board between two leaves by half a reveal from
     // its centre line (a whole reveal from its face when inset).
@@ -57,7 +57,7 @@ function legacyOpenings(design: EditorDesign, widths: readonly number[]): DoorOp
         type Clear = { x0: number; x1: number; y0: number; y1: number };
         const visit = (clear: Clear, front: DoorArea, remaining: typeof boards): void => {
             const index = remaining.findIndex(d => {
-                const r = dividerBoardRect(design, d);
+                const r = dividerBoardRect(design, d, PLATFORM_KNOWN);
                 if (d.orientation === 'horizontal') {
                     const roof = ceilingMin(pieces, origin + clear.x0, origin + clear.x1) - floor;
                     return r.x0 <= clear.x0 + .02 && r.x1 >= clear.x1 - .02
@@ -68,7 +68,7 @@ function legacyOpenings(design: EditorDesign, widths: readonly number[]): DoorOp
                     && r.y0 <= clear.y0 + .02 && (d.want ?? d.y1!) >= Math.min(clear.y1, roof) - .02;
             });
             if (index < 0) { bay.push(front); return; }
-            const board = remaining[index]!, rest = remaining.filter((_, i) => i !== index), r = dividerBoardRect(design, board);
+            const board = remaining[index]!, rest = remaining.filter((_, i) => i !== index), r = dividerBoardRect(design, board, PLATFORM_KNOWN);
             if (board.orientation === 'vertical') {
                 const at = origin + board.x!, offset = fit.inset ? (r.x1 - r.x0) / 2 + fit.reveal : seam;
                 visit({ ...clear, x1: r.x0 }, { ...front, x1: at - offset }, rest);
@@ -95,7 +95,7 @@ const wardrobes: [string, EditorDesign][] = [
   ['a half-overlay wardrobe', wardrobe({ w: 120, n: 2, doors: 'hinged', fronts: { overlay: 'half' } } as Partial<EditorDesign>)],
 ];
 for (const [name, design] of wardrobes) test(`${name}: its openings are the leaves it had`, () => {
-  const widths = sectionWidths(design), now = cabinetOpenings(design, widths), before = legacyOpenings(design, widths);
+  const widths = sectionWidths(design, PLATFORM_KNOWN), now = cabinetOpenings(design, widths, PLATFORM_KNOWN), before = legacyOpenings(design, widths);
   assert.equal(now.length, before.length);
   now.forEach((o: DoorOpening, i) => { assert.equal(o.bay, before[i]!.bay); assert.equal(o.row, before[i]!.row); near(o, before[i]!, `${name} ${o.bay}.${o.row}`); });
   assert.deepEqual(now, before, `${name}: exactly`);

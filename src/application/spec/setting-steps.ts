@@ -15,6 +15,7 @@ import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
 import type { GivenFields, SpecStepDef, StepOffer } from './spec-step-types';
 
+import type { KnownItems } from '../../domain/catalog/known-items';
 /**
  * The steps that set how a whole piece is dressed and built, as Doors & handles, Size and Make set it: its handles and
  * their colour, its door style, overlay, reveal and kind of doors, sliding doors, one door's own style, handle and finish,
@@ -24,13 +25,13 @@ import type { GivenFields, SpecStepDef, StepOffer } from './spec-step-types';
  */
 const ids = (offer: StepOffer, collection: Parameters<StepOffer['known']['offered']>[0]) => offer.known.offered(collection).map(entry => entry.id);
 const currentStyle = (design: EditorState) => design.fronts?.style ?? DEFAULT_FRONT.style;
-const handleKind = (design: EditorState, given: GivenFields) => typeof given.kind === 'string' ? given.kind : resolveHandle(resolveMaterials(design)).kind.key;
+const handleKind = (design: EditorState, given: GivenFields, known: KnownItems) => typeof given.kind === 'string' ? given.kind : resolveHandle(resolveMaterials(design), known).kind.key;
 /** A handle's sizes as names: centre-to-centre millimetres, or "full". */
 const handleSizes = (design: EditorState, offer: StepOffer, _bay: number, given: GivenFields) =>
-  ((offer.known.get('handles', handleKind(design, given))?.item.sizes ?? []) as readonly HandleSize[]).map(String);
+  ((offer.known.get('handles', handleKind(design, given, offer.known))?.item.sizes ?? []) as readonly HandleSize[]).map(String);
 const sizeOf = (value: string | number | undefined): HandleSize | undefined => value === undefined ? undefined : value === 'full' ? 'full' : Number(value);
 /** A piece whose doors hang on it: a door style, overlay and reveal mean something only there. */
-const hasFronts = (design: EditorState): true | string => pieceCapabilities(design).doors === true ? true : 'It has no doors of its own.';
+const hasFronts = (design: EditorState, offer: StepOffer): true | string => pieceCapabilities(design, offer.known).doors === true ? true : 'It has no doors of its own.';
 const doorKinds = (design: EditorState, offer: StepOffer) =>
   ['none', 'hinged', 'glass', ...(takesSlidingDoors(design) && ids(offer, 'sliding-leaf-builds').length ? ['sliding'] : [])];
 const slides = (design: EditorState) => !!design.fronts?.sliding;
@@ -45,9 +46,9 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       size: { is: 'choice', what: 'Its size: centre-to-centre mm, or "full"', of: handleSizes, optional: true },
       finish: { is: 'choice', what: 'Its colour', of: (_d, offer) => ids(offer, 'handle-finishes'), optional: true, topic: 'handle-colours' },
     }, tools: ['piece:handles'],
-    run: ({ design, commands, value }) => {
+    run: ({ design, commands, value, offer }) => {
       if (value.kind === undefined && value.size === undefined && value.finish === undefined) throw new Error('Give the handle\'s "kind", "size" or "finish".');
-      if (value.kind !== undefined || value.size !== undefined) commands.setHandle(handleKind(design, value), sizeOf(value.size));
+      if (value.kind !== undefined || value.size !== undefined) commands.setHandle(handleKind(design, value, offer.known), sizeOf(value.size));
       if (value.finish !== undefined) commands.setHandleFinish(value.finish as HandleFinish);
     } },
   { key: 'fittings-metal', sets: true, does: 'Sets the colour of the metal fittings inside the piece (rails, hinges, runners), as Doors & handles does.',
@@ -72,7 +73,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     run: ({ commands, value }) => { commands.setFrontOverlay(value.overlay as FrontOverlay); } },
   { key: 'door-reveal', sets: true, does: 'Sets the gap round each door and drawer front, in millimetres.',
     fields: { reveal: { is: 'number', what: 'The gap in mm', min: 0, max: 10,
-      range: (design, offer) => ({ kind: 'list', values: frontRevealChoices(design, offer.limits), title: '', disabled: false }) } }, tools: ['piece:handles'], applies: hasFronts,
+      range: (design, offer) => ({ kind: 'list', values: frontRevealChoices(design, offer.limits, offer.known), title: '', disabled: false }) } }, tools: ['piece:handles'], applies: hasFronts,
     run: ({ commands, value }) => { commands.setFrontReveal(Number(value.reveal)); } },
   { key: 'sliding', does: 'Changes the sliding doors (turning them on first): how many leaves, the tracks, what carries them, how a leaf is made, soft close.',
     fields: {
@@ -115,8 +116,8 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     tools: ['front:leaf-material'], applies: hasFronts,
     run: ({ commands, at, value }) => { commands.setLeafDecor(leafKeyOf(at), value.decor === 'piece' ? null : String(value.decor)); } },
   { key: 'stand', sets: true, does: 'Sets how the piece stands: on a plinth, on the floor (on legs or its own base), or hung on the wall, as Size offers for its kind.',
-    fields: { stand: { is: 'choice', what: 'How it stands', of: design => furnitureModule(design).stands(design), names: PIECE_STANDS } }, tools: ['piece:resize'], room: true,
-    applies: design => furnitureModule(design).stands(design).length > 1 ? true : `A ${furnitureModule(design).noun} stands one way only.`,
+    fields: { stand: { is: 'choice', what: 'How it stands', of: (design, offer) => furnitureModule(design).stands(design, offer.known), names: PIECE_STANDS } }, tools: ['piece:resize'], room: true,
+    applies: (design, offer) => furnitureModule(design).stands(design, offer.known).length > 1 ? true : `A ${furnitureModule(design).noun} stands one way only.`,
     run: ({ piece, value }) => { piece!.commands.setPieceStand(value.stand as PieceStand); } },
   { key: 'drawer-fronts', sets: true, does: 'Sets how the drawers show their fronts where no door covers them: set inside the carcass (inner) or over its edges (overlay).',
     fields: { form: { is: 'choice', what: 'How they show', of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:resize'], room: true,
@@ -131,7 +132,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     }, tools: ['piece:make'],
     run: ({ design, offer, value }) => {
       if (!offer.port) throw new Error('How a piece is built cannot be set here.');
-      const change = chooseMethod(design, String(value.family), String(value.method), offer.port);
+      const change = chooseMethod(design, String(value.family), String(value.method), offer.port, offer.known);
       if ('refusal' in change) throw new Error(change.refusal);
       if (change.design.construction) design.construction = change.design.construction;
     } },
@@ -144,9 +145,9 @@ const KITCHEN_SETTING_STEPS: readonly SpecStepDef[] = PARAMETERS.filter(p => p.f
   return {
     key: kebab(key), sets: true, does: `Sets a kitchen unit's ${parameter.label.toLowerCase()} (${parameter.unit}), as its Size panel does.`,
     fields: { value: { is: 'number', what: `${parameter.label} in ${parameter.unit}`, min: parameter.platform.min, max: parameter.platform.max,
-      range: (design, offer) => fieldChoices(offer.limits.limitFor(key, design), param(design, key)) } },
+      range: (design, offer) => fieldChoices(offer.limits.limitFor(key, design, offer.known), param(design, key, offer.known)) } },
     tools: ['piece:resize'], room: true, offeredOn: design => standsInRuns(design) && !isFixture(design),
-    applies: design => standsInRuns(design) && !isFixture(design) && applies(design, key) ? true : `It has no ${parameter.label.toLowerCase()} to set.`,
+    applies: (design, offer) => standsInRuns(design) && !isFixture(design) && applies(design, key, offer.known) ? true : `It has no ${parameter.label.toLowerCase()} to set.`,
     run: ({ piece, value }) => { piece!.commands.setKitchenConstruction(key, Number(value.value)); },
   } satisfies SpecStepDef;
 });

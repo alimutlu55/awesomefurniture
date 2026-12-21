@@ -1,3 +1,4 @@
+import { pageCatalogOf } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,11 +11,10 @@ import { createProject } from '../../src/domain/project/project';
 import { ANALYTICS_EVENTS } from '../../src/domain/analytics/analytics-events';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import { siteEntry } from '../../scripts/lib/site-entry';
 
-// The app installs the page's entry at start (B66, B86: furnidraw's): the start-up paths read its studio (appStudio fails closed).
-installCatalog((await siteEntry()).source);
+// The page resolves its entry at start (B66, B86: furnidraw's): the start-up paths read its studio (appStudio fails closed).
+const page = pageCatalogOf((await siteEntry()).source);
 const platformPort = catalogPort(platformCatalog());
 
 /** Coming back: visits, the next step, the return card's decision, and the visit summary. */
@@ -96,7 +96,7 @@ test('start-up asks for the card only for the person\'s own design with work in 
   openVisitHistory(storage, Date.now() - 2 * DAY);
   const visits = openVisitHistory(storage);
   const work = { ...createProject('d1', 'Hall wardrobe'), wardrobes: [{} as never] };
-  const session = { draft: { document: work, expectedRevision: 3 }, user: { is_anonymous: true } as never,
+  const session = { page, draft: { document: work, expectedRevision: 3 }, user: { is_anonymous: true } as never,
     handover: { status: 'none' } as never, sharedSession: null };
   const url = (path: string) => new URL('https://furnidraw.test/editor.html' + path);
   const own = returnVisitFor(url(''), session, visits, false, false);

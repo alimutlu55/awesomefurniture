@@ -8,6 +8,7 @@ import { pieceOperations, quarterArc, type Operation } from './plan-operations';
 import { clearanceRule, type ClearanceProfile } from './view-policy';
 import { wallGeometry, type PlacedPiece } from './room-pieces';
 
+import type { KnownItems } from '../catalog/known-items';
 /** A design-review reference, in mm; this is not a building-code certification. */
 export const AISLE_REFERENCE = 900;
 export interface Obstacle { key: string; group: string; points: readonly P[]; owners: readonly number[]; bottom: number; top: number; facing?: { x: number; z: number }; circulation?: boolean }
@@ -21,10 +22,10 @@ const group = (p: PlacedPiece) => {
 
 /** Solid floor obstructions: furniture, actual worktop overhangs, wall solids and radiator projections.
  * Floor-level doors/archways are gaps. Window walls still obstruct walking underneath their sills. */
-export function obstacles(studio: Studio | undefined, pieces: readonly PlacedPiece[]): Obstacle[] {
+export function obstacles(studio: Studio | undefined, pieces: readonly PlacedPiece[], known: KnownItems): Obstacle[] {
   const out: Obstacle[] = pieces.filter(p => !p.fixture).map(p => ({ key: 'piece:' + p.id, group: group(p), owners: [p.id],
     points: footprint(p, p.design.w, p.design.d), bottom: p.y, top: p.y + p.design.h, facing: unitAxes(p.angle).v, circulation: p.y < .5 }));
-  for (const span of kitchenSpans(pieces.map(p => ({ ...p, state: p.design })))) {
+  for (const span of kitchenSpans(pieces.map(p => ({ ...p, state: p.design })), known)) {
     if (span.kind !== 'worktop') continue;
     const owners = span.units.map(Number), owner = pieces.find(p => p.id === owners[0])!;
     out.push({ key: 'worktop:' + owners.join(','), group: group(owner), owners,
@@ -120,10 +121,10 @@ export function roomDoorOperation(at: (s: number, t: number) => P, left: number,
     { kind: 'line', stroke: 'swing', points: [pivot, arc.at(-1)!] }] };
 }
 
-export function planClearances(studio: Studio | undefined, pieces: readonly PlacedPiece[], profile: ClearanceProfile = 'project'): { items: Item[]; checks: string[]; issues: DrawingIssue[] } {
+export function planClearances(studio: Studio | undefined, pieces: readonly PlacedPiece[], known: KnownItems, profile: ClearanceProfile = 'project'): { items: Item[]; checks: string[]; issues: DrawingIssue[] } {
   const rule = clearanceRule(profile), issues: DrawingIssue[] = [];
-  const operations = new Map(pieces.map(p => [p.id, pieceOperations(p, pieces)]));
-  const solids = obstacles(studio, pieces), items: Item[] = [], checks: string[] = [], runs = new Map<string, Clearance>();
+  const operations = new Map(pieces.map(p => [p.id, pieceOperations(p, known, pieces)]));
+  const solids = obstacles(studio, pieces, known), items: Item[] = [], checks: string[] = [], runs = new Map<string, Clearance>();
   for (const p of pieces.filter(p => !p.raised && !p.fixture)) {
     const gap = clearance(p, solids);
     if (!gap) continue;

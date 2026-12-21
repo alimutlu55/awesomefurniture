@@ -4,6 +4,7 @@ import { MIN_FITTED_HEIGHT, resizeHeightMinimum } from '../wardrobe/cabinet-size
 import { MAX_OUTER_HEIGHT, type ShapedDesign } from '../wardrobe/shape/wardrobe-shape';
 import { basePresetOf, PIECE_PRESETS, piecePreset, type PiecePresetId } from './piece-presets';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * The kinds of piece whose outer sizes a workshop chooses (B15, B53): a wardrobe, each kitchen cabinet unit (a
  * `KITCHEN_UNITS` entry that is neither a fixture nor an installation) and each storage piece (`PIECE_PRESETS`). Asked
@@ -87,11 +88,11 @@ export interface SizeKindDesign {
 
 /** A piece's size kind: a kitchen design's cabinet unit, a storage piece's preset (a business's own preset: the one it
  * is based on, B63), a wardrobe; else none (an unknown preset). */
-export function sizeKindOf(design: SizeKindDesign): SizeKind | undefined {
+export function sizeKindOf(design: SizeKindDesign, known: KnownItems): SizeKind | undefined {
   if (design.product === 'kitchen') return BY_UNIT.get(kitchenUnit(design.unit).key);
   if (design.product !== undefined && design.product !== 'wardrobe') return undefined;
   if (!design.piecePreset) return WARDROBE_KIND;
-  const preset = piecePreset(design.piecePreset);
+  const preset = piecePreset(design.piecePreset, known);
   return preset && storageKindOf(basePresetOf(preset));
 }
 

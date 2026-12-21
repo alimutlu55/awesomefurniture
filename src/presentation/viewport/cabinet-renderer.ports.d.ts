@@ -1,5 +1,8 @@
+import type { KnownItems } from '../../domain/catalog/known-items';
 /** Explicit dependencies consumed by this module. */
 export interface CreateCabinetRendererPorts {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
 readonly dom: ReturnType<typeof import('../editor/editor-dom.js').createEditorDom>;
 readonly camera: Readonly<Pick<ReturnType<typeof import('./camera-controller.js').createCameraController>, 'applyView' | 'cameraNearDistance' | 'cameraTick'>>;
 readonly interactions: Readonly<Pick<ReturnType<typeof import('../editor/editor-gestures.js').createEditorGestures>, 'beginDividerDrag' | 'beginRotation' | 'beginWardrobeDrag' | 'finishRotation' | 'finishWardrobeDrag' | 'moveWardrobeFromPointer' | 'previewAt' | 'rotateFromPointer'>>;

@@ -27,6 +27,7 @@ import { cuttingList } from './cutting-list';
 import { cornerJointFindings } from './corner-joints';
 import { RULES, type Rule } from './manufacturing-rules/index';
 
+import type { KnownItems } from '../catalog/known-items';
 export type FindingArea = 'geometry' | 'assembly' | 'drawing' | 'export';
 export interface ManufacturingFinding {
   readonly id: string;
@@ -74,11 +75,11 @@ export function modelRevision(input: DrawingInput): string {
 const finite = (...values: number[]) => values.every(v => Number.isFinite(v));
 
 /** Pieces in the same place, taller than their room, or with a size that is not a real length. */
-function geometryFindings(studio: Studio | undefined, pieces: readonly PlacedPiece[]): ManufacturingFinding[] {
+function geometryFindings(studio: Studio | undefined, pieces: readonly PlacedPiece[], known: KnownItems): ManufacturingFinding[] {
   const out: ManufacturingFinding[] = [];
-  const walls = createCabinetGeometry(() => [], () => studioObstacles(studio));
+  const walls = createCabinetGeometry(() => [], known, () => studioObstacles(studio));
   for (const p of pieces) {
-    if (p.id < 0 && walls.cabinetCollides(installationSolid({ ...p, state: p.design }))) out.push({
+    if (p.id < 0 && walls.cabinetCollides(installationSolid({ ...p, state: p.design }, known))) out.push({
       id: 'panel-room:' + p.mark, severity: 'critical', area: 'geometry', marks: [p.mark],
       message: p.mark + ': the attached end pane intersects the room', rule: 'Reserve the finish panel thickness in the installed run' });
     const { w, h, d } = p.design;
@@ -86,8 +87,8 @@ function geometryFindings(studio: Studio | undefined, pieces: readonly PlacedPie
       out.push({ id: 'size:' + p.mark, severity: 'critical', area: 'geometry', marks: [p.mark], message: p.mark + ' has no valid size or position', rule: 'Every size is a positive length' });
   }
   const poses = new Map(pieces.map(p => [p.id, { ...p, state: p.design }]));
-  const solids = new Map(pieces.map(p => [p.id, installationSolid(poses.get(p.id)!)]));
-  const fronts = new Map(pieces.map(p => [p.id, pieceBoards(p, pieces).filter(b => b.z0 >= p.design.d - 1e-7)
+  const solids = new Map(pieces.map(p => [p.id, installationSolid(poses.get(p.id)!, known)]));
+  const fronts = new Map(pieces.map(p => [p.id, pieceBoards(p, known, pieces).filter(b => b.z0 >= p.design.d - 1e-7)
     .map(b => localSolid(poses.get(p.id)!, b))]));
   pieces.forEach((a, k) => pieces.slice(k + 1).forEach(b => {
     const sa = solids.get(a.id)!, sb = solids.get(b.id)!;
@@ -98,7 +99,7 @@ function geometryFindings(studio: Studio | undefined, pieces: readonly PlacedPie
   }));
   for (const p of pieces) {
     const w = p.wall ? studio?.walls.find(x => x.id === p.wall) : undefined, limit = w?.height ?? (studio ? roomHeight(studio) : Infinity);
-    const over = pieceTop(p) - limit;
+    const over = pieceTop(p, known) - limit;
     if (over > TOUCH) out.push({ id: 'tall:' + p.mark, severity: 'critical', area: 'geometry', marks: [p.mark],
       message: p.mark + ' is ' + mm(over) + ' mm taller than the room', rule: 'A piece fits under the ceiling' });
     const g = w && studio && wallGeometry(studio, w);
@@ -112,13 +113,13 @@ function geometryFindings(studio: Studio | undefined, pieces: readonly PlacedPie
 }
 
 /** Every board a real board inside its piece; a wardrobe's bays and boards adding up to its width; fittings that fit. */
-function assemblyFindings(pieces: readonly PlacedPiece[]): ManufacturingFinding[] {
+function assemblyFindings(pieces: readonly PlacedPiece[], known: KnownItems): ManufacturingFinding[] {
   const out: ManufacturingFinding[] = [];
   for (const p of pieces) {
     if (p.fixture) continue;
-    const boards = pieceBoards(p, pieces), { w, h } = p.design;
+    const boards = pieceBoards(p, known, pieces), { w, h } = p.design;
     const shape = p.design.shape;
-    const depthSlope = depthSlopeOf(shape, p.design.d, wardrobePanelThickness(p.design));
+    const depthSlope = depthSlopeOf(shape, p.design.d, wardrobePanelThickness(p.design, known));
     if (depthSlope.kind === 'compound') out.push({ id: 'compound-roof:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],
       message: p.mark + ': compound two-axis roof variation has no complete stock and machining model',
       rule: 'Every roof surface must be represented by the construction before manufacture', limit: 0, measured: Math.round(depthSlope.maxDiffCm * 10) });
@@ -131,20 +132,20 @@ function assemblyFindings(pieces: readonly PlacedPiece[]): ManufacturingFinding[
         out.push({ id: 'outside:' + p.mark + ':' + i, severity: 'critical', area: 'assembly', marks: [p.mark],
           message: p.mark + ' ' + b.name + ' reaches outside the piece (' + mm(w) + ' × ' + mm(h) + ' mm)', rule: 'Boards stay inside their assembly' });
     });
-    if (piecefronts(p.design).invalidFridgeSplit) out.push({ id: 'fridge-split:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],
+    if (piecefronts(p.design, known).invalidFridgeSplit) out.push({ id: 'fridge-split:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],
       message: p.mark + ': the specified fridge door split is outside its front', rule: 'Door subdivisions stay inside their actual opening' });
     if ((p.design.ventilationWidth || p.design.ventilationHeight) && !ventilationGrille(p.design))
       out.push({ id: 'vent:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],
         message: p.mark + ': ventilation grille needs a valid width and height inside its plinth', rule: 'Grille outer envelope fits the modeled plinth' });
     if (!installationKind(p.design)) {
-      const strips = cornerFaceStrips(p, pieces);
-      if (cornerFaceWidths(p, pieces).some(s => s.covered) && (!strips.length || strips.some(s => Math.abs(s.width - s.needed) > EXACT)))
+      const strips = cornerFaceStrips(p, pieces, known);
+      if (cornerFaceWidths(p, pieces, known).some(s => s.covered) && (!strips.length || strips.some(s => Math.abs(s.width - s.needed) > EXACT)))
         out.push({ id: 'strip:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],
           message: p.mark + ': the specified corner strip cannot be reserved beside a perpendicular return', rule: 'Installation allowances fit their actual geometry' });
     }
     if (installationKind(p.design)) continue;
-    const rules = createWardrobeGeometry(() => ({ sel: 0, item: -1, divider: -1, space: null, ...p.design })), widths = rules.widths();
-    const total = widths.reduce((s, x) => s + x, 0) + (widths.length + 1) * wardrobePanelThickness(p.design);
+    const rules = createWardrobeGeometry(() => ({ sel: 0, item: -1, divider: -1, space: null, ...p.design }), known), widths = rules.widths();
+    const total = widths.reduce((s, x) => s + x, 0) + (widths.length + 1) * wardrobePanelThickness(p.design, known);
     if (Math.abs(total - w) > EXACT)
       out.push({ id: 'bays:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],
         message: p.mark + ': bays and boards add up to ' + mm(total) + ' mm, not its ' + mm(w) + ' mm width', rule: 'Inside widths plus board thicknesses equal the outer width' });
@@ -159,14 +160,14 @@ function assemblyFindings(pieces: readonly PlacedPiece[]): ManufacturingFinding[
 
 /** The cutting list counts every board of every piece, once, under its mark: part by part (Make's parts), so a kitchen run's own
  * worktop and plinth (listed under the mark of a run of one unit) are not taken for the unit's boards. */
-export function listFindings(pieces: readonly PlacedPiece[], list: readonly Table[]): ManufacturingFinding[] {
+export function listFindings(pieces: readonly PlacedPiece[], list: readonly Table[], known: KnownItems): ManufacturingFinding[] {
   const out: ManufacturingFinding[] = [], listed = new Map<string, number>(), key = (mark: string, part: string) => mark + '\u0000' + part;
   for (const row of list.flatMap(t => t.rows)) listed.set(key(row[0]!, row[1]!), (listed.get(key(row[0]!, row[1]!)) ?? 0) + Number(row[2]));
   for (const p of pieces) {
     if (p.fixture === 'sink' || p.fixture === 'hob') continue;
     const model = new Map<string, number>();
     // Make's parts, named as the cutting list names them (a styled front is `Door, Shaker 65/6`): one rule read the same way on both sides.
-    for (const part of makePlacedPiece(p, pieces)?.parts ?? []) model.set(part.name, (model.get(part.name) ?? 0) + part.boards.length);
+    for (const part of makePlacedPiece(p, known, pieces)?.parts ?? []) model.set(part.name, (model.get(part.name) ?? 0) + part.boards.length);
     for (const [part, boards] of model) {
       const count = listed.get(key(p.mark, part)) ?? 0;
       if (count !== boards) out.push({ id: 'list:' + p.mark + ':' + part, severity: 'critical', area: 'export', marks: [p.mark],
@@ -185,12 +186,12 @@ export function listFindings(pieces: readonly PlacedPiece[], list: readonly Tabl
  * findings only the paper can show (annotations that could not be placed). The engineering `rules` run after them.
  * Deterministic: the same model gives the same findings in the same order.
  */
-export function validateForManufacture(input: DrawingInput, drawing: readonly ManufacturingFinding[] = [], rules: readonly Rule[] = RULES): ManufacturingValidation {
+export function validateForManufacture(input: DrawingInput, known: KnownItems, drawing: readonly ManufacturingFinding[] = [], rules: readonly Rule[] = RULES): ManufacturingValidation {
   // One pass: the cutting list and every rule read each piece's boards and Make, derived once (derive-once.ts).
   return derivingOnce(() => {
-    const pieces = placedOnce(input);
-    const findings = [...geometryFindings(input.studio, pieces), ...assemblyFindings(pieces), ...cornerJointFindings(pieces),
-      ...listFindings(pieces, cuttingList(pieces)), ...drawing, ...rules.flatMap(rule => rule(input, pieces))];
+    const pieces = placedOnce(input, known);
+    const findings = [...geometryFindings(input.studio, pieces, known), ...assemblyFindings(pieces, known), ...cornerJointFindings(pieces, known),
+      ...listFindings(pieces, cuttingList(pieces, known), known), ...drawing, ...rules.flatMap(rule => rule(input, pieces, known))];
     return { ready: !findings.some(f => f.severity === 'critical'), revision: modelRevision(input), findings };
   });
 }

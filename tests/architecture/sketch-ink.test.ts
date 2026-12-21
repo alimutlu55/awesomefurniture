@@ -1,4 +1,3 @@
-import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readInk, type InkCornerOffer, type InkMeaning, type InkOptions } from '../../src/domain/sketch/ink/ink-read';

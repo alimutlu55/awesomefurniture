@@ -4,7 +4,7 @@ import { platformCatalog } from './platform-catalog';
 
 /**
  * The read-only lookup a saved-design codec checks collection IDs against. Built once per resolved catalog in the
- * domain and passed into infrastructure codecs (which may not call `activeCatalog()`).
+ * domain and passed into infrastructure codecs.
  */
 export interface KnownItems {
   readonly business: string;

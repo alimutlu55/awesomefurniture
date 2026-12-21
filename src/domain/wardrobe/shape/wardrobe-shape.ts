@@ -10,6 +10,7 @@ import { cornerCeiling, withCornerBoards, withCornerOutline } from './corner-boa
 import { shapeCornersOf, type CornerSide, type PieceCorners, type ShapeCorners } from './piece-corners';
 import type { ShapeCorner } from './corners';
 
+import type { KnownItems } from '../../catalog/known-items';
 const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
 /** Built-in wardrobe skeletons share one model: an x-monotone outer top profile
@@ -84,16 +85,16 @@ export function isRegularShape(shape: WardrobeShape | undefined): boolean {
  * plus every side panel and partition add up to the outer width exactly, with nothing lost to rounding.
  * A width off the millimetre grid (older saves) keeps its fraction in the last bay. */
 type SectionDesign = Pick<ShapedDesign, 'w' | 'n' | 'wt'> & PanelStockDesign & { unit?: string | undefined };
-export function sectionWidths(design: SectionDesign): number[] {
+export function sectionWidths(design: SectionDesign, known: KnownItems): number[] {
   if (installationKind(design)) return [design.w];
-  const iw = design.w - (design.n + 1) * wardrobePanelThickness(design), mm = toMm(iw);
+  const iw = design.w - (design.n + 1) * wardrobePanelThickness(design, known), mm = toMm(iw);
   const ws = shareMillimetres(mm, design.wt.slice(0, design.n)).map(v => v / 10), residual = iw - mm / 10;
   if (ws.length && Math.abs(residual) > 1e-9) ws[ws.length - 1]! += residual;
   return ws;
 }
 /** Left face of each partition between section k and k+1. */
-export function partitionPositions(design: SectionDesign): number[] {
-  const ws = sectionWidths(design), out: number[] = [], stock = wardrobePanelThickness(design);
+export function partitionPositions(design: SectionDesign, known: KnownItems): number[] {
+  const ws = sectionWidths(design, known), out: number[] = [], stock = wardrobePanelThickness(design, known);
   let x = stock;
   for (let k = 0; k < ws.length - 1; k++) {
     x += ws[k]!;
@@ -103,8 +104,8 @@ export function partitionPositions(design: SectionDesign): number[] {
   return out;
 }
 /** Absolute left inner face of each section. */
-export function sectionOrigins(design: SectionDesign): number[] {
-  const ws = sectionWidths(design), stock = wardrobePanelThickness(design);
+export function sectionOrigins(design: SectionDesign, known: KnownItems): number[] {
+  const ws = sectionWidths(design, known), stock = wardrobePanelThickness(design, known);
   let x = stock;
   return ws.map(w => { const o = x; x += w + stock; return o; });
 }
@@ -112,10 +113,10 @@ export function sectionOrigins(design: SectionDesign): number[] {
 /** Stored shape with partition-anchored steps placed on their partition and the
  * width scaled to the cabinet. A step's riser always sits on its higher side, so
  * an anchored riser lines up with the partition board below it. */
-export function resolveShape(design: ShapedDesign): WardrobeShape {
+export function resolveShape(design: ShapedDesign, known: KnownItems): WardrobeShape {
   const stored = design.shape ?? regularShape(design.w, design.h);
   const last = stored.top[stored.top.length - 1]!.x, scale = last > EPS ? design.w / last : 1;
-  const parts = partitionPositions(design);
+  const parts = partitionPositions(design, known);
   const top = stored.top.map(p => ({ ...p, x: Math.abs(scale - 1) < 1e-9 ? p.x : round(p.x * scale) }));
   top[0]!.x = 0;
   top[top.length - 1]!.x = design.w;
@@ -124,7 +125,7 @@ export function resolveShape(design: ShapedDesign): WardrobeShape {
     if (a.partition === undefined || a.partition !== b.partition) continue;
     const p = parts[a.partition];
     if (p === undefined) continue;
-    a.x = b.x = b.y > a.y ? p : p + wardrobePanelThickness(design);
+    a.x = b.x = b.y > a.y ? p : p + wardrobePanelThickness(design, known);
   }
   const corners = shapeCornersOf(design);
   return { ...stored, top, ...(corners ? { corners } : {}) };

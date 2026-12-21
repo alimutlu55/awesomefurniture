@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
@@ -22,36 +22,36 @@ const platform = catalogPort(platformCatalog());
 test('all wall utility kinds can be added, stacked vertically at the same horizontal offset, and persisted', () => {
     let room = createStudio('bedroom');
     for (const kind of WALL_UTILITY_KINDS) {
-        const next = addOpening(room, 'w1', kind);
+        const next = addOpening(room, 'w1', kind, PLATFORM_KNOWN);
         assert.ok(next, `adds ${kind} to w1`);
-        assert.deepEqual(studioProblems(next), [], `${kind} is valid on w1`);
+        assert.deepEqual(studioProblems(next, PLATFORM_KNOWN), [], `${kind} is valid on w1`);
         room = next;
     }
     // Place water pipes (sill 50), electrical socket (sill 110) and extractor vent (sill 215) at the same horizontal offset (120 cm).
     const water = room.openings.find(o => o.kind === 'water');
     const socket = room.openings.find(o => o.kind === 'socket');
     const duct = room.openings.find(o => o.kind === 'duct');
-    room = moveOpening2D(room, water.id, 120, 50);
-    room = moveOpening2D(room, socket.id, 120, 110);
-    room = moveOpening2D(room, duct.id, 120, 215);
-    assert.deepEqual(studioProblems(room), [], 'utilities at different heights do not collide at the same horizontal offset');
+    room = moveOpening2D(room, water.id, 120, PLATFORM_KNOWN, 50);
+    room = moveOpening2D(room, socket.id, 120, PLATFORM_KNOWN, 110);
+    room = moveOpening2D(room, duct.id, 120, PLATFORM_KNOWN, 215);
+    assert.deepEqual(studioProblems(room, PLATFORM_KNOWN), [], 'utilities at different heights do not collide at the same horizontal offset');
 
     // Moving socket onto the same height as water pipes (sill 55) triggers an overlap problem.
-    const overlapping = moveOpening2D(room, socket.id, 120, 55);
-    assert.match(studioProblems(overlapping).join(' '), /overlap/);
+    const overlapping = moveOpening2D(room, socket.id, 120, PLATFORM_KNOWN, 55);
+    assert.match(studioProblems(overlapping, PLATFORM_KNOWN).join(' '), /overlap/);
 
     // Round-trip through project serialization.
     const model = createEditorModel(platform);
     model.scene.studio = room;
-    const project = sceneToProject(createProject('util', 'Utilities'), model.scene);
-    const reopened = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()));
+    const project = sceneToProject(createProject('util', 'Utilities'), model.scene, PLATFORM_KNOWN);
+    const reopened = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN);
     assert.deepEqual(reopened.studio.openings, room.openings);
 });
 
 test('selecting or dragging a wall utility shows all four distances (left, right, floor, ceiling) plus width and height, and each distance is editable', () => {
     const model = createEditorModel(platform);
     model.activeCabinet().z = 36;
-    model.scene.studio = addOpening(createStudio('wall'), 'w1', 'water');
+    model.scene.studio = addOpening(createStudio('wall'), 'w1', 'water', PLATFORM_KNOWN);
     const opening = model.scene.studio.openings[0];
     const wall = model.scene.studio.walls[0];
     const rulers = openingMeasures(model.scene.studio, wall, opening.id, false);
@@ -81,10 +81,10 @@ test('3D studio renderer builds pickable meshes for wall utilities without cutti
     const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
     roomRenderFixture(t, { wardrobes: 0 });
     const scene = new THREE.Scene();
-    const renderer = createStudioRenderer(scene);
+    const renderer = createStudioRenderer(scene, PLATFORM_KNOWN);
     t.after(() => renderer.dispose());
     let room = createStudio('wall');
-    for (const kind of WALL_UTILITY_KINDS) room = addOpening(room, 'w1', kind);
+    for (const kind of WALL_UTILITY_KINDS) room = addOpening(room, 'w1', kind, PLATFORM_KNOWN);
     renderer.sync(room);
     const pickables = renderer.pickables();
     for (const o of room.openings) {

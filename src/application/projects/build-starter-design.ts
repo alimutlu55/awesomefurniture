@@ -30,18 +30,18 @@ export function buildStarterDesign(starter: StarterDesign, id: string, offer: Sp
       wardrobes: [{ width: starter.width, shape: starter.shape }],
     }, id, { offer });
     if (!result.ok) return null;
-    const built = startingRoom && projectToScene(result.project);
+    const built = startingRoom && projectToScene(result.project, offer.known);
     // In the business's starting room (B81), placed as a person places one; a room it does not fit leaves it as built.
     return built && createSceneCommands(() => built, { catalog: offer.port }).placeStudio(startingRoom)
-      ? sceneToProject(result.project, built) : result.project;
+      ? sceneToProject(result.project, built, offer.known) : result.project;
   }
   const scene = startingScene(startingRoom);
   if (starter.kind === 'piece') {
-    const piece = createSceneCommands(() => scene, { catalog: offer.port }).addCabinet(false, 'regular', undefined, presetChoice(starter.preset));
-    return piece ? sceneToProject(createProject(id, 'My ' + (piecePreset(starter.preset)?.name ?? 'piece').toLowerCase()), scene) : null;
+    const piece = createSceneCommands(() => scene, { catalog: offer.port }).addCabinet(false, 'regular', undefined, presetChoice(starter.preset, offer.port.items));
+    return piece ? sceneToProject(createProject(id, 'My ' + (piecePreset(starter.preset, offer.port.items)?.name ?? 'piece').toLowerCase()), scene, offer.known) : null;
   }
   const kitchen = kitchenStartingScene(offer.port, startingRoom);
-  return kitchen ? sceneToProject(createProject(id, 'My kitchen'), kitchen) : null;
+  return kitchen ? sceneToProject(createProject(id, 'My kitchen'), kitchen, offer.known) : null;
 }
 
 /** How a kitchen starts: the starting room (the business's, B81, else the bedroom) with one unit of the starting preset (a

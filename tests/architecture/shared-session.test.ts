@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_CATALOG } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,7 +7,6 @@ import type { Database } from '../../src/infrastructure/supabase/database.types'
 import {
   loadPublicSession, SHARED_ELSEWHERE_MESSAGE, SHARED_UNAVAILABLE_MESSAGE, unopenedShareMessage,
 } from '../../src/infrastructure/supabase/project-repository';
-import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
 import { createProject } from '../../src/domain/project/project';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
@@ -51,7 +50,7 @@ test('a failed read keeps the server\'s message', async () => {
 });
 
 test('the public app asks as its own business, so its shared links open as before', () => {
-  assert.equal(activeCatalog().business, PUBLIC_BUSINESS);
+  assert.equal(PLATFORM_CATALOG.business, PUBLIC_BUSINESS);
 });
 
 test('a link that does not open says whether it is another studio\'s design or private, removed or unavailable', async () => {
@@ -72,6 +71,6 @@ test('the bootstrap warns with that message and still opens the person\'s own wo
   const source = readFileSync(new URL('../../src/app/session-bootstrap.ts', import.meta.url), 'utf8');
   const fallback = source.slice(source.indexOf('loadPublicSession(client'), source.indexOf("} else if (requestedId)"));
   assert.match(fallback, /sharedSession = 'invalid';/);
-  assert.match(fallback, /unopenedShareMessage\(client, requestedId, activeCatalog\(\)\.business\)/);
+  assert.match(fallback, /unopenedShareMessage\(client, requestedId, business\)/);
   assert.match(fallback, /await restore\(\);\s+warning \?\?= unopened;/);
 });

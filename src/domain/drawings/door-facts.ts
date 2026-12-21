@@ -16,6 +16,7 @@ import { analyzeFrontClearance } from '../wardrobe/front-clearance';
 import { RULES } from './manufacturing-rules/index';
 import { frontMadeStyle, pieceFront } from '../wardrobe/made-fronts';
 
+import type { KnownItems } from '../catalog/known-items';
 /** One door leaf's facts, as the hardware list and the rules have them. Millimetres, except `hinges.at` and the drawing's
  * own centimetres. */
 export interface DoorFacts {
@@ -38,26 +39,26 @@ export interface DoorFacts {
  * panel never says other than the lists: its cut size and decor, its hinges (kind, how many for its height, soft-close,
  * opening angle, where each is), its handle, and what the rules say about it. Null when the piece has no such leaf.
  */
-export function doorFacts(input: DrawingInput, wardrobe: number, key: string): DoorFacts | null {
-  return pieceDoorFacts(input, wardrobe, [key])[0] ?? null;
+export function doorFacts(input: DrawingInput, wardrobe: number, key: string, known: KnownItems): DoorFacts | null {
+  return pieceDoorFacts(input, wardrobe, known, [key])[0] ?? null;
 }
 
 /** The facts of a piece's doors: those under `keys`, or every door it has. What is worked out once for the piece (its
  * boards, what the rules find, the piece as Make builds it) is shared by its doors. */
-export function pieceDoorFacts(input: DrawingInput, wardrobe: number, keys?: readonly string[]): DoorFacts[] {
-  const pieces = placePieces(input), p = pieces.find(x => x.id === wardrobe);
+export function pieceDoorFacts(input: DrawingInput, wardrobe: number, known: KnownItems, keys?: readonly string[]): DoorFacts[] {
+  const pieces = placePieces(input, known), p = pieces.find(x => x.id === wardrobe);
   if (!p) return [];
   const d = p.design, editing = { ...d, sel: 0, item: -1, divider: -1, space: null };
   // The doors under their keys in the fronts model: a unit door's leaf, or a door a fitting hangs (a fridge's).
-  const hung = piecefronts(d, cornerFaceWidths(p, pieces)).fronts.filter(f => f.opens === 'side' && f.leaf !== undefined);
-  const leaves = d.doors === 'none' ? [] : cabinetDoorLeaves(d, createWardrobeGeometry(() => editing).widths());
+  const hung = piecefronts(d, known, cornerFaceWidths(p, pieces, known)).fronts.filter(f => f.opens === 'side' && f.leaf !== undefined);
+  const leaves = d.doors === 'none' ? [] : cabinetDoorLeaves(d, createWardrobeGeometry(() => editing, known).widths(), known);
   const shared = lazy(() => {
-    const made = makePlacedPiece(p, pieces);
-    return { boards: pieceBoards(p, pieces), findings: RULES.flatMap(rule => rule(input, pieces)), made, blocked: made ? analyzeFrontClearance(made).blocked : [] };
+    const made = makePlacedPiece(p, known, pieces);
+    return { boards: pieceBoards(p, known, pieces), findings: RULES.flatMap(rule => rule(input, pieces, known)), made, blocked: made ? analyzeFrontClearance(made).blocked : [] };
   });
   return (keys ?? hung.map(f => f.leaf!)).flatMap(key => {
     const front = hung.find(f => f.leaf === key), leaf = leaves.find(l => leafKey(l.bay, l.row, l.leaf) === key) ?? front;
-    return leaf && front ? [factsOf(p, key, front, leaf, shared())] : [];
+    return leaf && front ? [factsOf(p, key, front, leaf, shared(), known)] : [];
   });
 }
 
@@ -66,22 +67,23 @@ type Hung = ReturnType<typeof piecefronts>['fronts'][number];
 type Shared = { boards: ReturnType<typeof pieceBoards>; findings: ReturnType<(typeof RULES)[number]>; made: ReturnType<typeof makePlacedPiece>;
   blocked: ReturnType<typeof analyzeFrontClearance>['blocked'] };
 
-function factsOf(p: PlacedPiece, key: string, front: Hung, leaf: Hung | ReturnType<typeof cabinetDoorLeaves>[number], { boards, findings: all, made: built, blocked }: Shared): DoorFacts {
+function factsOf(p: PlacedPiece, key: string, front: Hung, leaf: Hung | ReturnType<typeof cabinetDoorLeaves>[number], { boards, findings: all, made: built, blocked }: Shared, known: KnownItems): DoorFacts {
   const d = p.design, index = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(front, b)), board = boards[index];
   const height = (board ? board.y1 : front.y1) - front.y0, materials = resolveMaterials(d);
-  const kind = resolveHinge(front, d, front.glass ?? leafClamped(d, leaf), p.sides), handle = resolveLeafHandle(materials, leaf.handle), made = frontMadeStyle(d, pieceFront(d, { ...front, ...leaf, opens: 'side' }));
+  const kind = resolveHinge(front, d, front.glass ?? leafClamped(d, leaf, known), known, p.sides), handle = resolveLeafHandle(materials, known, leaf.handle);
+  const made = frontMadeStyle(d, pieceFront(d, { ...front, ...leaf, opens: 'side' }, known), known);
   const place = handlePlacement({ x0: front.x0, x1: front.x1, y0: front.y0, y1: front.y0 + height, outline: board?.outline, door: true, hinge: front.hinge }, handle, doorHandleHeight(d));
   // Its hinges as Make sets them out; else as many as its height and its weight take (door-layout.ts leafHingeCount).
-  const centres = hingeCentres(built, index) ?? hingeStations(height, leafHingeCount(d, leaf, kind, height)).map(y => Math.round(y * 10));
+  const centres = hingeCentres(built, index) ?? hingeStations(height, leafHingeCount(d, leaf, kind, height, known)).map(y => Math.round(y * 10));
   const findings = all.filter(f => f.at?.mark === p.mark && f.at.board === index);
   const clearance = index >= 0 ? blocked.find(b => b.blockedByDoor === index) : undefined;
   const worst = findings.find(f => f.severity === 'critical') ?? findings[0]
     ?? (clearance ? { severity: 'warning' as const, rule: clearance.summary, fix: clearance.fix } : undefined);
   return {
     key, width: mm(front.x1 - front.x0), height: mm(height), thickness: board ? Math.round(board.cut.thickness * 10) : 0,
-    decor: decorBadge(getDecor(leaf.decorId ?? materials.frontDecorId)),
+    decor: decorBadge(getDecor(leaf.decorId ?? materials.frontDecorId, known)),
     hinges: { name: hingeDisplayName(kind), count: centres.length, softClose: kind.softClose, angle: kind.angle, side: front.hinge ?? 'left', at: centres },
-    ...(styleGrips(made) ? { handle: null, grip: made.name } : { handle: handle.none ? null : { label: handleLabel(handle), x: mm(place.x - front.x0), y: mm(place.y - front.y0) } }),
+    ...(styleGrips(made) ? { handle: null, grip: made.name } : { handle: handle.none ? null : { label: handleLabel(handle, known), x: mm(place.x - front.x0), y: mm(place.y - front.y0) } }),
     status: worst ? { severity: worst.severity, rule: worst.rule, fix: worst.fix } : { severity: 'ok' },
   };
 }

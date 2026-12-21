@@ -20,7 +20,7 @@ export function leafDecorPlaces(fronts: DesignFronts | undefined): Map<string, s
 
 /** The decors a design selects, with the zones each covers. `known` is a server request's catalog (B90); without it the
  * installed catalog's (the browser). */
-export function selectedDecors(specification: ConfigurationForImage, known?: KnownItems) {
+export function selectedDecors(specification: ConfigurationForImage, known: KnownItems) {
   const selected = new Map<string, { sku: ReturnType<typeof getDecor>; zones: string[] }>();
   const add = (id: string, zone: string) => {
     let entry = selected.get(id);

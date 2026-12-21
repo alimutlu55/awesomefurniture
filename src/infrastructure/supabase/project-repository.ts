@@ -7,9 +7,6 @@ import type { ProjectDocument } from '../../domain/project/project';
 import { parseProject, parseStoredProject } from '../serialization/project-codec';
 
 const fields = 'document,revision,updated_at';
-/** Runs the codec's synchronous work: as it is in the browser, or on the agents' server with the request's items in reach. */
-export type CodecScope = <T>(run: () => T) => T;
-const asIs: CodecScope = run => run();
 function record(row: { document: unknown; revision: number; updated_at: string }, known: KnownItems): StoredProject {
   return parseStoredProject({ document: row.document, revision: row.revision, updatedAt: new Date(row.updated_at).toISOString() }, known);
 }
@@ -22,7 +19,7 @@ function payload(document: ProjectDocument, known: KnownItems): Json {
 export const STUDIO_CLOSED_MESSAGE = 'This studio is not taking new designs right now.';
 
 /**
- * The owner's designs under one business (D13, B38): every read and change names `business` (the installed catalog's,
+ * The owner's designs under one business (D13, B38): every read and change names `business` (the page's or the request's catalog,
  * passed in by `src/app`), and a new design is saved with it. The public app's business is `furnidraw`, the column's
  * default, so its rows and documents are as before.
  */
@@ -32,8 +29,6 @@ export class SupabaseProjectRepository implements ProjectRepository {
     private readonly ownerId: string,
     private readonly business: string,
     private readonly known: KnownItems,
-    /** Where the codec runs: as it is, or (on the agents' server, which installs no catalog) with the request's items. */
-    private readonly scope: CodecScope = asIs,
   ) {}
 
   async list() {
@@ -53,10 +48,10 @@ export class SupabaseProjectRepository implements ProjectRepository {
     const { data, error } = await this.client.from('design_sessions').select(fields)
       .eq('id', id).eq('owner_id', this.ownerId).eq('business_id', this.business).is('deleted_at', null).maybeSingle();
     if (error) throw new Error(error.message);
-    return data ? this.scope(() => record(data, this.known)) : null;
+    return data ? record(data, this.known) : null;
   }
   async save(document: ProjectDocument, expectedRevision: number | null) {
-    const body = this.scope(() => payload(document, this.known));
+    const body = payload(document, this.known);
     const query = expectedRevision === null
       ? this.client.from('design_sessions').insert({
         id: document.id, owner_id: this.ownerId, business_id: this.business, document: body,
@@ -69,7 +64,7 @@ export class SupabaseProjectRepository implements ProjectRepository {
     if (error?.code === '42501' && expectedRevision === null) throw new Error(STUDIO_CLOSED_MESSAGE);
     if (error) throw new Error(error.message);
     if (!data) throw new ProjectConflictError();
-    return this.scope(() => record(data, this.known));
+    return record(data, this.known);
   }
   async delete(id: string, expectedRevision: number) {
     const { data, error } = await this.client.from('design_sessions').update({ deleted_at: new Date().toISOString() })
@@ -84,21 +79,21 @@ export class SupabaseProjectRepository implements ProjectRepository {
       .is('deleted_at', null).select(fields).maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) throw new ProjectConflictError();
-    return this.scope(() => record(data, this.known));
+    return record(data, this.known);
   }
 }
 
 /**
- * A design someone shared, read through `open_shared_session` as `business` (the installed catalog's): another business's
+ * A design someone shared, read through `open_shared_session` as `business` (the page's catalog's): another business's
  * design reads as missing, like a private, removed or unknown one.
  */
 export async function loadPublicSession(
-  client: SupabaseClient<Database>, id: string, business: string, known: KnownItems, scope: CodecScope = asIs,
+  client: SupabaseClient<Database>, id: string, business: string, known: KnownItems,
 ) {
   const { data, error } = await client.rpc('open_shared_session', { p_id: id, p_business: business }).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('This shared session is private, removed, or unavailable.');
-  return { ...scope(() => record(data, known)), ownerId: data.owner_id };
+  return { ...record(data, known), ownerId: data.owner_id };
 }
 
 /** What a person sees when a shared link (`?session=`) does not open here (B38). */

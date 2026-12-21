@@ -63,7 +63,7 @@ export function withRunFitOffer<P extends { render(): void }>(panel: P, { dom, m
   }
   listen(field, 'change', () => setLength(field.valueAsNumber));
   // − and +: a centimetre at a time.
-  for (const step of width.querySelectorAll<HTMLElement>('[data-run-step]')) listen(step, 'click', () => { const run = runLength(model.scene); if (run) setLength(Math.round(run.length + Number(step.dataset.runStep))); });
+  for (const step of width.querySelectorAll<HTMLElement>('[data-run-step]')) listen(step, 'click', () => { const run = runLength(model.scene, catalog.items); if (run) setLength(Math.round(run.length + Number(step.dataset.runStep))); });
   listen(field, 'keydown', event => { if ((event as KeyboardEvent).key === 'Enter') field.blur(); });
 
   function render() {
@@ -71,7 +71,7 @@ export function withRunFitOffer<P extends { render(): void }>(panel: P, { dom, m
     // Beside the sliders, not among them: every field there is one of the selected piece's own sizes.
     if (!width.isConnected) sliders.before(width);
     if (!button.isConnected && fill) { fill.after(button); button.after(note); }
-    const furniture = selectionState.viewMode !== 'studio' && !selectionState.room, run = furniture ? runLength(model.scene) : null;
+    const furniture = selectionState.viewMode !== 'studio' && !selectionState.room, run = furniture ? runLength(model.scene, catalog.items) : null;
     // The panel is the kitchen's while no unit is selected; a unit selected, it is that unit's Size again.
     if (left.dataset.runSize !== undefined && (!run || selectionState.focusOn || left.dataset.contextSection !== 'resize')) delete left.dataset.runSize;
     const gap = furniture ? fittableGap(model.scene, catalog) : null;

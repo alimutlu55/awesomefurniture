@@ -1,3 +1,4 @@
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { STUDIO_TEMPLATES, createStudio, rectangleStudio } = require('../src/domain/studio/studio-templates.ts');
@@ -36,24 +37,24 @@ test('the under-stairs room is too shallow for a free-standing wall 120 cm in: i
 
 test('a corner pushed into another wall is refused with the reason; stopping at its face is fine', () => {
   // Inside faces at z = 0 and z = 300. A wall standing out into the room, its free end then dragged forward.
-  const room = rectangleStudio(400, 300), stub = addWall(room, 0, 100, 0, 200), free = stub.corners.at(-1).id, f = scene(stub);
-  assert.equal(f.commands.studioProblem(moveCorner(stub, free, 0, 305)), 'Walls cannot run into each other. Stop it at the other wall’s face, or join them at a corner.');
-  assert.equal(f.commands.studioProblem(moveCorner(stub, free, 0, 300)), null, 'a free end may stop at the face');
+  const room = rectangleStudio(400, 300), stub = addWall(room, 0, 100, 0, 200, PLATFORM_KNOWN), free = stub.corners.at(-1).id, f = scene(stub);
+  assert.equal(f.commands.studioProblem(moveCorner(stub, free, 0, 305, PLATFORM_KNOWN)), 'Walls cannot run into each other. Stop it at the other wall’s face, or join them at a corner.');
+  assert.equal(f.commands.studioProblem(moveCorner(stub, free, 0, 300, PLATFORM_KNOWN)), null, 'a free end may stop at the face');
 });
 
 test('walls joined at a corner may not fold onto each other', () => {
   const room = rectangleStudio(400, 300), open = { ...room, walls: room.walls.filter(w => w.id !== 'w4') };
   // From the back wall's free left end, nearly back along the back wall (5°).
-  const c1 = open.corners.find(c => c.id === 'c1'), sharp = extendFromCorner(open, 'c1', c1.x + 300, c1.z + 26);
+  const c1 = open.corners.find(c => c.id === 'c1'), sharp = extendFromCorner(open, 'c1', c1.x + 300, c1.z + 26, PLATFORM_KNOWN);
   assert.match(newWallClash(open, sharp) ?? '', /20°/);
-  const square = extendFromCorner(open, 'c1', c1.x, c1.z + 200);
+  const square = extendFromCorner(open, 'c1', c1.x, c1.z + 200, PLATFORM_KNOWN);
   assert.equal(newWallClash(open, square), null);
 });
 
 test('a room saved with walls running into each other can still be edited, just not made worse', () => {
-  const room = rectangleStudio(400, 300), clashing = addWall(room, -100, 297, 100, 297), added = clashing.walls.at(-1);
+  const room = rectangleStudio(400, 300), clashing = addWall(room, -100, 297, 100, 297, PLATFORM_KNOWN), added = clashing.walls.at(-1);
   assert.ok(sharedFloor(clashing, clashing.walls.find(w => w.id === 'w3'), added) > 100);
-  assert.equal(newWallClash(clashing, moveCorner(clashing, 'c1', -216, -6)), null, 'an unrelated edit');
-  assert.ok(newWallClash(clashing, moveCorner(clashing, added.b, 100, 302)), 'running in further is refused');
-  assert.equal(newWallClash(clashing, moveCorner(clashing, added.b, 100, 280)), null, 'pulling it out is fine');
+  assert.equal(newWallClash(clashing, moveCorner(clashing, 'c1', -216, -6, PLATFORM_KNOWN)), null, 'an unrelated edit');
+  assert.ok(newWallClash(clashing, moveCorner(clashing, added.b, 100, 302, PLATFORM_KNOWN)), 'running in further is refused');
+  assert.equal(newWallClash(clashing, moveCorner(clashing, added.b, 100, 280, PLATFORM_KNOWN)), null, 'pulling it out is fine');
 });

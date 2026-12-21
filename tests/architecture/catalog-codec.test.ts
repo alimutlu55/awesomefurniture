@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -156,16 +156,16 @@ test('catalog codec · public loads every golden design and parameterDesigns() b
   for (const file of goldenFiles) {
     const raw = JSON.parse(readFileSync(`tests/fixtures/golden/${file}`, 'utf8')) as Partial<EditorState>;
     const state = { ...createEditorState(platformPort), ...raw } as EditorState;
-    const project = sceneToProject(createProject('g', file), sceneOf(state));
+    const project = sceneToProject(createProject('g', file), sceneOf(state), known);
     const json = serializeProject(project, known);
-    const reopened = projectToScene(deserializeProject(json, known))!;
-    assert.equal(serializeProject(sceneToProject(createProject('g', file), reopened), known), json, `${file}: byte-for-byte round-trip`);
+    const reopened = projectToScene(deserializeProject(json, known), known)!;
+    assert.equal(serializeProject(sceneToProject(createProject('g', file), reopened, known), known), json, `${file}: byte-for-byte round-trip`);
   }
 
   for (const [name, design] of Object.entries(parameterDesigns())) {
     if (name === 'wardrobe:invalid-saved') continue; // intentionally out-of-range thickness for clamping tests
     const state = { ...createEditorState(platformPort), ...design } as EditorState;
-    const project = sceneToProject(createProject('p', name), sceneOf(state));
+    const project = sceneToProject(createProject('p', name), sceneOf(state), known);
     const json = serializeProject(project, known);
     assert.equal(serializeProject(deserializeProject(json, known), known), json, `${name}: byte-for-byte round-trip`);
   }
@@ -188,7 +188,7 @@ test('catalog codec · own material saves and loads under its business and is re
     carcassDecorId: 'b:joinery:oak',
     frontDecorId: 'b:joinery:oak',
   };
-  const project = sceneToProject(createProject('p1', 'Joinery Wardrobe'), sceneOf(state));
+  const project = sceneToProject(createProject('p1', 'Joinery Wardrobe'), sceneOf(state), PLATFORM_KNOWN);
   const json = serializeProject(project, joineryKnown);
   const loaded = deserializeProject(json, joineryKnown);
   assert.equal(loaded.wardrobes[0]!.materials?.carcassDecorId, 'b:joinery:oak');
@@ -229,7 +229,7 @@ test('catalog codec · every bound collection field accepts a test-bound own id 
   const pub = platformKnownItems();
 
   // Wardrobe project with own materials, finishes, handle, hinge, front style, overlay, piecePreset.
-  const base = sceneToProject(createProject('p', 'Own fields'), sceneOf(createEditorState(platformPort)));
+  const base = sceneToProject(createProject('p', 'Own fields'), sceneOf(createEditorState(platformPort)), PLATFORM_KNOWN);
   const ownWardrobe = structuredClone(base);
   Object.assign(ownWardrobe.wardrobes[0]!, {
     piecePreset: 'b:joinery:linen',
@@ -308,13 +308,13 @@ test('catalog codec · retired material loads, renders and appears in pieceBoard
     carcassDecorId: retiredDecor.id,
     frontDecorId: retiredDecor.id,
   };
-  const json = serializeProject(sceneToProject(createProject('r1', 'Retired'), sceneOf(state)), joineryKnown);
+  const json = serializeProject(sceneToProject(createProject('r1', 'Retired'), sceneOf(state), PLATFORM_KNOWN), joineryKnown);
   const loaded = deserializeProject(json, joineryKnown);
-  const reopened = projectToScene(loaded)!;
+  const reopened = projectToScene(loaded, PLATFORM_KNOWN)!;
   const design = reopened.wardrobes[0]!.state;
   assert.equal(resolveMaterials(design).carcassDecorId, retiredDecor.id);
-  const pieces = placePieces({ pieces: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, design }] });
-  const boards = pieceBoards(pieces[0]!, pieces);
+  const pieces = placePieces({ pieces: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, design }] }, PLATFORM_KNOWN);
+  const boards = pieceBoards(pieces[0]!, PLATFORM_KNOWN, pieces);
   assert.ok(boards.length > 0, 'retired material piece still produces boards');
   assert.ok(boards.some(b => b.stock === 'carcass'), 'carcass boards present');
 });

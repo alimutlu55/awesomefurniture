@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/application/projects/editor-model';
@@ -36,7 +36,7 @@ test('scrubbing stops at a studio wall and stays there instead of resetting to t
     f.edits.beginDimension('w'); const value = f.edits.previewDimension(100)!;
     assert.ok(value > 200 && value <= 220);
     assert.equal(f.edits.previewDimension(200), value);
-    const collision = createCabinetGeometry(() => f.model.scene.wardrobes, () => studioObstacles(f.model.scene.studio));
+    const collision = createCabinetGeometry(() => f.model.scene.wardrobes, PLATFORM_KNOWN, () => studioObstacles(f.model.scene.studio));
     assert.equal(collision.cabinetCollides(f.model.activeCabinet()), false); f.edits.finish();
     assert.equal(f.history.undoCount, 1);
 });
@@ -53,7 +53,7 @@ test('accordion adds several valid shelves, reverses, cancels and records the wh
     const f = fixture(), before = f.model.snapshot();
     f.edits.beginShelves(0, 80, 110); assert.equal(f.edits.previewShelves(3), 3);
     assert.equal(f.model.activeCabinet().state.dividers.length, 3); assert.equal(f.history.undoCount, 0);
-    const rules = createWardrobeGeometry(() => f.model.activeCabinet().state);
+    const rules = createWardrobeGeometry(() => f.model.activeCabinet().state, PLATFORM_KNOWN);
     assert.ok(f.model.activeCabinet().state.dividers.every((d, k) => rules.dividerValid(d, k)));
     f.edits.previewShelves(0); assert.equal(f.model.snapshot(), before);
     f.edits.previewShelves(2); f.edits.finish(); assert.equal(f.history.undoCount, 1);
@@ -66,11 +66,11 @@ test('shelf edits preserve other sections, fittings and their positions, and sto
     const f = fixture(), state = f.model.activeCabinet().state;
     state.n = 2; state.wt = [1, 1, 1, 1, 1, 1]; state.secs[0] = [{ k: 'shelf', h: 45 }];
     state.shape = { template: 'sloped', top: [{ x: 0, y: 180 }, { x: 200, y: 80 }] }; state.h = 180;
-    const items = structuredClone(state.secs), rules = createWardrobeGeometry(() => state), layout = JSON.stringify(rules.computeLayout(0));
-    for (let n = 0; n < 10; n++) changeAccordionShelf(state, 0, 30, 100, 1);
+    const items = structuredClone(state.secs), rules = createWardrobeGeometry(() => state, PLATFORM_KNOWN), layout = JSON.stringify(rules.computeLayout(0));
+    for (let n = 0; n < 10; n++) changeAccordionShelf(state, 0, 30, 100, 1, PLATFORM_KNOWN);
     assert.deepEqual(state.secs, items); assert.equal(JSON.stringify(rules.computeLayout(0)), layout);
     assert.ok(state.dividers.every((d, k) => d.i === 0 && rules.dividerValid(d, k)));
-    assert.equal(changeAccordionShelf(state, 1, 500, 100, 1), false);
+    assert.equal(changeAccordionShelf(state, 1, 500, 100, 1, PLATFORM_KNOWN), false);
 });
 test('an accordion in another visible wardrobe edits that wardrobe and undo restores the previous selection', () => {
     const f = fixture(), second = structuredClone(f.model.activeCabinet()); second.id = 2; second.x = 250;

@@ -11,6 +11,7 @@ import { saveField, savedField } from './construction-fields';
 import { CONTOUR_LEAST_RADIUS_MM } from './contour-parts';
 import { CORNER_CONSTRUCTION_MM } from './make-construction';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * Rounded parts as parameters. Every limit is a client's own number: the research
  * (2026-12-13) found no industry standard, so each platform value here is a starting value with its source, and a
@@ -40,14 +41,14 @@ export const CONTOUR_LEAST_RADIUS = defineParameter({
 });
 
 /** The least radius the piece's corner method bends a board's inner face to, cm; 0 where its method names none. */
-export function cornerLeastBendCm(design: ParameterDesign): number {
+export function cornerLeastBendCm(design: ParameterDesign, known: KnownItems): number {
   const key = pieceMethods(design)['corner'], parts = key && METHODS.isMethod('corner', key) ? METHODS.method('corner', key).parts : undefined;
   const making = CORNER_MAKING[parts ?? ''], own = making && CORNER_OWN.find(p => p.key === making.leastBend);
-  return own ? (own.saved(design) ?? own.fallback(design)) / 10 : 0;
+  return own ? (own.saved(design, known) ?? own.fallback(design, known)) / 10 : 0;
 }
 /** The least leg a piece's corners can take: its inner face bent no tighter than its method allows, nor than its board. */
-export function leastCornerLegCm(design: ParameterDesign): number {
-  const t = wardrobePanelThickness(design), bend = Math.max(cornerLeastBendCm(design), t);
+export function leastCornerLegCm(design: ParameterDesign, known: KnownItems): number {
+  const t = wardrobePanelThickness(design, known), bend = Math.max(cornerLeastBendCm(design, known), t);
   return Math.ceil(cornerCurve(cornerCurveOf(design)).legFor(bend + t) * 10 - 1e-9) / 10;
 }
 
@@ -60,7 +61,7 @@ export const CORNER_RADIUS = defineParameter({
   fallback: d => cornerRadiusOf({ ...d, corners: { ...d.corners, r: undefined } }),
   // A piece keeps its leg beside its corners; one that rounds none keeps nothing (D5: no default stamped).
   assign: (design, r) => hasSheetParts(design) ? { ...structuredClone(design), corners: { ...design.corners, r } } : null,
-  range: (d, platform) => ({ min: Math.min(platform.max, Math.max(platform.min, leastCornerLegCm(d))),
+  range: (d, platform, known: KnownItems) => ({ min: Math.min(platform.max, Math.max(platform.min, leastCornerLegCm(d, known))),
     max: Math.max(platform.min, Math.min(platform.max, Math.floor((Math.min(d.w, d.h) / 2 - 5) * 10) / 10)) }),
   appliesTo: hasSheetParts,
 });

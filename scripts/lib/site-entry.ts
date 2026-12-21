@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import type { CatalogSource } from '../../src/domain/catalog/active-catalog';
+import type { CatalogSource } from '../../src/domain/catalog/catalog-source';
 import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
 import type { DirectoryRecord } from '../../src/infrastructure/business/file-business-directory';
 import { BUSINESS_ASSETS_PREFIX } from '../../src/infrastructure/business/file-business-directory';

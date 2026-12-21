@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
-import { activeCatalogIssues, moduleReferences, workerCatalogIssues } from './architecture/catalog-boundary.mjs';
+import { catalogStateIssues, moduleReferences } from './architecture/catalog-boundary.mjs';
 import { parseSource, sourceFiles } from './architecture/source.mjs';
 
 const root = resolve('src');
@@ -26,16 +26,13 @@ function checkImport(file, specifier) {
   if (!allowed[from]?.has(to)) errors.push(`${relative(root, file)}: ${from} cannot import ${specifier}`);
 }
 
-const graph = new Map();
 for (const file of sourceFiles('src')) {
   const source = parseSource(file, readFileSync(file, 'utf8'));
   const references = moduleReferences(source, () => {
     errors.push(`${relative(root, resolve(file))}: computed module imports are not allowed`);
   });
-  graph.set(file, references);
   for (const { specifier } of references) checkImport(resolve(file), specifier);
-  errors.push(...activeCatalogIssues(source));
+  errors.push(...catalogStateIssues(source));
 }
-errors.push(...workerCatalogIssues(graph));
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
 else console.log('Architecture dependency boundaries passed.');

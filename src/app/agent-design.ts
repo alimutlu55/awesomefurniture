@@ -12,7 +12,7 @@ import type { SceneReport } from '../application/spec/describe-scene';
 import { projectToScene } from '../application/projects/editor-mapper';
 import { designInput } from '../application/engine/engine-service';
 import { type EngineReport, engineReport } from '../application/engine/engine-report';
-import type { KnownItems } from '../domain/catalog/known-items';
+import { knownItems, type KnownItems } from '../domain/catalog/known-items';
 import type { Catalog } from '../domain/catalog/resolve-catalog';
 import type { ProjectDocument } from '../domain/project/project';
 import type { DesignSpec, SpecProblem } from '../domain/spec/design-spec';
@@ -165,7 +165,7 @@ export function agentGuide({ priceEstimates = true, readySets = true, readyRooms
   readonly known: KnownItems; readonly limits: Pick<ParameterLimits, 'limitFor'>;
 }): string {
   const fronts = frontNames(known);
-  const reveals = limitValues(limits.limitFor('frontReveal', FURNITURE[0]!.newDesign()));
+  const reveals = limitValues(limits.limitFor('frontReveal', FURNITURE[0]!.newDesign(known), known));
   const inspectLine = priceEstimates
     ? '- `inspect(spec?, currency?)`: the design check of a spec (or, without one, of the design shown now): `ready` to build or not,\n'
       + '  every finding (manufacturing, drilling, loads) with why and its fixes, the passport (parts, sheets, holes, hardware, weight,\n'
@@ -325,17 +325,17 @@ export type InspectCurrency = 'pln' | 'eur' | 'usd';
 /** The engine's design check, passport and prices of a spec under `catalog`; the problems when it does not build. */
 export function inspectSpecFor(catalog: Catalog, value: unknown, currency: InspectCurrency,
   options: { readonly sketch?: boolean; readonly includePrices: boolean }): EngineReport | AgentProblems | null {
-  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? projectToScene(project) : null;
+  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? projectToScene(project, knownItems(catalog)) : null;
   if (!result.ok) return result;
-  return scene ? engineReport(designInput(scene), currency, { includePrices: options.includePrices }) : null;
+  return scene ? engineReport(designInput(scene), knownItems(catalog), currency, { includePrices: options.includePrices }) : null;
 }
 
 /** Make's report of a spec (make-report.ts): each piece's parts, whether it can be built and how it goes together, and
  * the hardware to buy; the spec's problems when it does not build; null when it has no piece. */
 export function makeSpecFor(catalog: Catalog, value: unknown, options: { readonly sketch?: boolean }): MakeReport | AgentProblems | null {
-  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? projectToScene(project) : null;
+  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? projectToScene(project, knownItems(catalog)) : null;
   if (!result.ok) return result;
-  return scene?.wardrobes.length ? makeReport(scene) : null;
+  return scene?.wardrobes.length ? makeReport(scene, knownItems(catalog)) : null;
 }
 
 export const toBase64Url = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

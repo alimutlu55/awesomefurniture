@@ -48,6 +48,7 @@ import { cornerFaceWidths } from './corner-widths';
 import { frontGrips, frontManufacturingSpec, pieceFront } from '../wardrobe/made-fronts';
 import { drawerFronts } from './drawer-fronts';
 
+import type { KnownItems } from '../catalog/known-items';
 interface Line { item: string; size: string; qty: number; marks: string[] }
 
 /**
@@ -56,7 +57,7 @@ interface Line { item: string; size: string; qty: number; marks: string[] }
  * hinges by height, every cut front a handle; kitchen floor units stand on legs, wall units hang on hangers, tall
  * pieces are fixed to the wall.
  */
-export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
+export function hardwareList(pieces: readonly PlacedPiece[], known: KnownItems): Table[] {
   const lines: Line[] = [];
   const add = (p: PlacedPiece, item: string, size: string, qty: number) => {
     if (qty <= 0) return;
@@ -66,36 +67,36 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
   for (const p of pieces) {
     const d = p.design;
     // A wall shelf, a filler strip and an end panel are one board each: their brackets and screws come from Make.
-    if (p.fixture === 'shelf' || installationKind(d)) { made(p); continue; }
+    if (p.fixture === 'shelf' || installationKind(d)) { made(p, known); continue; }
     if (p.fixture) continue;
     const vent = ventilationGrille(d);
     if (vent) add(p, VENT_GRILLE_ENTRY.display.listLine.label, mm(vent.width) + ' × ' + mm(vent.height) + ' overall; ' + VENT_GRILLE_ENTRY.display.listLine.defaultSpec, 1);
     const kitchen = isKitchen(d);
-    for (const f of piecefronts(d, cornerFaceWidths(p, pieces)).fronts) {
+    for (const f of piecefronts(d, known, cornerFaceWidths(p, pieces, known)).fronts) {
       // A sliding leaf's gear, dampers, profiles and routed pull come from Make (below).
       if (f.own || !f.type || FRONT_TYPES[f.type].handle === 'none') continue;
       // Front-style hardware from geometry spec (aluminium frame profiles & corner brackets; handle rail profiles).
-      const frontLeaf = pieceFront(d, f);
-      const { spec } = frontManufacturingSpec(d, frontLeaf, frontThicknessOf(d));
+      const frontLeaf = pieceFront(d, f, known);
+      const { spec } = frontManufacturingSpec(d, frontLeaf, frontThicknessOf(d, known), known);
       for (const hw of spec.hardware) {
         if (hw.kind !== 'grip-profile') add(p, hw.name, hw.sizeMm ? hw.sizeMm + ' mm' : '', hw.qty);
       }
       // A front made in a style that is its own grip (made-fronts.ts), an integrated appliance's too: its profile, as long as
       // the front is wide, in place of a handle.
-      const gripping = frontGrips(d, frontLeaf);
+      const gripping = frontGrips(d, frontLeaf, known);
       if (gripping) { add(p, 'Handle rail profile', mm(f.x1 - f.x0) + ' mm long', 1); continue; }
-      const handle = resolveHandle(resolveMaterials(d));
+      const handle = resolveHandle(resolveMaterials(d), known);
       if (handle.none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
 
     }
     // A drawer's own front on show takes a handle or, made as its own grip, its rail profile (behind doors: a finger grip, D4),
     // decided on the front as Make cuts it (drawer-fronts.ts).
-    if (!kitchen) for (const b of drawerFronts(d).filter(b => !b.behindDoor)) {
-      if (frontGrips(d, b)) add(p, 'Handle rail profile', mm(b.x1 - b.x0) + ' mm long', 1);
-      else if (resolveHandle(resolveMaterials(d)).none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
+    if (!kitchen) for (const b of drawerFronts(d, known).filter(b => !b.behindDoor)) {
+      if (frontGrips(d, b, known)) add(p, 'Handle rail profile', mm(b.x1 - b.x0) + ' mm long', 1);
+      else if (resolveHandle(resolveMaterials(d), known).none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
     }
     // Fittings: what each is built with, sized to its place.
-    const editing = { ...d, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing);
+    const editing = { ...d, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing, known);
     geometry.widths().forEach((_, i) => geometry.computeLayout(i).forEach((pos, j) => {
       const it = d.secs[i]![j]!;
       for (const h of (fitting(it.k)?.hardware ?? []) as readonly FittingHardware[]) {
@@ -104,9 +105,9 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
         add(p, FITTING_HARDWARE[h].replace(/, one .*$/, ''), 'for ' + mm(pos.w) + ' wide', 1);
       }
     }));
-    made(p);
+    made(p, known);
   }
-  function made(p: PlacedPiece) {
+  function made(p: PlacedPiece, known: KnownItems) {
     const d = p.design;
     const names: Record<FittingKind, string> = {
       confirmat: CONFIRMAT_ENTRY.display.listLine.label,
@@ -138,17 +139,17 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
       slidingProfile: SLIDING_PROFILE_ENTRY.display.listLine.label,
     };
     // A door's own handle (front-styles LeafSettings.handle: a unit door's or a fitting's hung door's) is listed as its own.
-    const piece = resolveHandle(resolveMaterials(d)), handleOf = (item: string | undefined) =>
-      item && item !== piece.kind.key ? resolveLeafHandle(resolveMaterials(d), { kind: item }) : piece;
-    for (const line of makePlacedPiece(p,pieces)?.buy ?? []) {
-      const def = line.kind === 'hinge' ? (line.item ? hinge(line.item) : HINGES.find(h => h.size === line.size)) : undefined;
+    const piece = resolveHandle(resolveMaterials(d), known), handleOf = (item: string | undefined) =>
+      item && item !== piece.kind.key ? resolveLeafHandle(resolveMaterials(d), known, { kind: item }) : piece;
+    for (const line of makePlacedPiece(p,known, pieces)?.buy ?? []) {
+      const def = line.kind === 'hinge' ? (line.item ? hinge(line.item, known) : HINGES.find(h => h.size === line.size)) : undefined;
       // A sliding leaf's pull is its own handle when the design's stands proud (sliding-doors.ts slidingPull).
-      const size = line.kind === 'handle' && slides(d) && line.size === handleFittingSize(slidingPull(d)) ? handleLabel(slidingPull(d))
-        : line.kind === 'handle' ? handleLabel(handleOf(line.item))
+      const size = line.kind === 'handle' && slides(d) && line.size === handleFittingSize(slidingPull(d, known)) ? handleLabel(slidingPull(d, known), known)
+        : line.kind === 'handle' ? handleLabel(handleOf(line.item), known)
         : line.kind === 'slidingProfile' ? line.size + ' mm long'
         : def ? def.cup ? def.cup.d+' mm cup' : 'compatible with frame/carrier; no cup drilling in glass' : line.kind==='runner' ? line.size+' mm' : line.size ?? '';
       // An own product of an entry with a collection (an own leg, an own flap stay) is named by its name and code (B48).
-      const own = ownHardwareItem(line.kind, line.item);
+      const own = ownHardwareItem(line.kind, line.item, known);
       let name = def ? hingeDisplayName(def) : own ? hardwareVariantName(own) : names[line.kind];
       let itemSize = size;
       const cargoVariant = (key: string) => CARGO_MECHANISM_ENTRY.variants?.find(v => v.key === key);

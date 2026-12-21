@@ -8,6 +8,7 @@ import { type Passport, passport } from './passport';
 import type { Evaluation } from './rules/engine-rules';
 import { evaluate } from './rules/rule-packs';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * The engine's front door: a scene in, everything the engine knows about it out. The editor, agents and tests all call
  * this, so they see the same model, the same findings and the same prices.
@@ -27,12 +28,12 @@ export interface InspectOptions {
   readonly profiles?: readonly BuilderProfile[] | undefined;
 }
 
-export function inspect(input: DrawingInput, options: InspectOptions = {}): Inspection {
+export function inspect(input: DrawingInput, known: KnownItems, options: InspectOptions = {}): Inspection {
   // One pass (derive-once.ts): the model, the manufacturing check and a quote under the scene's own construction read
   // each piece's boards and Make, derived once.
   return derivingOnce(() => {
-    const model = buildModel(input), currency = options.currency ?? 'eur';
-    const quotes = (options.profiles ?? BUILDER_PROFILES).map(profile => quote(buildModel(input, { construction: profile.construction }), profile, currency));
-    return { model, passport: passport(model), evaluation: evaluate(model), quotes };
+    const model = buildModel(input, known), currency = options.currency ?? 'eur';
+    const quotes = (options.profiles ?? BUILDER_PROFILES).map(profile => quote(buildModel(input, known, { construction: profile.construction }), profile, currency, known));
+    return { model, passport: passport(model, known), evaluation: evaluate(model, known), quotes };
   });
 }

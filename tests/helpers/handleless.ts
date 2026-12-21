@@ -1,5 +1,6 @@
+import { PLATFORM_KNOWN } from './platform-catalog';
 import { withHandleFinish } from '../../src/domain/materials/configured-materials';
 import { PUSH_TO_OPEN } from '../../src/domain/wardrobe/handles';
 
 /** A design whose fronts are pushed open: nothing stands out of them, so a corner needs only its 40 mm (cornerLeast). */
-export const handleless = <D extends Parameters<typeof withHandleFinish>[0]>(design: D): D => withHandleFinish(design, PUSH_TO_OPEN)!;
+export const handleless = <D extends Parameters<typeof withHandleFinish>[0]>(design: D): D => withHandleFinish(design, PUSH_TO_OPEN, PLATFORM_KNOWN)!;

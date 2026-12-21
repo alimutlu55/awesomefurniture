@@ -1,7 +1,6 @@
 import type { RequestBusiness } from '../application/business/business-directory';
 import type { AnalyticsProperties } from '../domain/analytics/analytics-events';
 import { agentVisitor } from '../domain/analytics/agent-visitors';
-import { whileAnswering } from '../domain/catalog/installed-items';
 import { knownItems } from '../domain/catalog/known-items';
 import { parameterLimits } from '../domain/catalog/parameter-limits-port';
 import { featureOn, featuresPort } from '../domain/features/feature-on';
@@ -32,13 +31,12 @@ const inMemory = () => (memory ??= memoryDesignStore());
 export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: string, saved: AgentDesignStore | null = null): McpServer {
   const known = knownItems(catalog), features = featuresPort(catalog, API_AUDIENCE);
   const prices = features.on('price-estimates'), sketch = features.on('sketch');
-  // The request's own items answer every lookup while a tool runs: nothing is installed on the server (B06, B90).
-  const answering = <T>(run: () => T): T => whileAnswering(known, run);
+  // Every tool builds, reads and writes with the request's own catalog and items, passed down (B06, B90).
   // A shared design opens by `?session=`, which only an entry with saved designs (`account` agreed) reads; elsewhere the
   // design is kept in memory and shared as a link that carries it.
   const shares = saved && entry.agreement.includes('account') ? saved : null, store = shares ?? inMemory();
 
-  const ctx: DesignContext = { catalog, known, business: entry.id, store, origin, sketch, shareable: !!shares, answering };
+  const ctx: DesignContext = { catalog, known, business: entry.id, store, origin, sketch, shareable: !!shares };
   const design = { type: 'string', description: 'The design id start_design gave.' };
   const partFields = {
     piece: { type: 'integer', minimum: 1, description: 'A piece by its number in view_design.' },
@@ -52,15 +50,15 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
   const run = (go: (args: Record<string, unknown>) => Promise<{ value: unknown; failed?: true }>) =>
     async (args: Record<string, unknown>) => { const answer = await go(args); return answer.failed ? { value: answer.value, failed: true as const } : { value: answer.value }; };
 
-  const tools = (): readonly McpTool[] => answering(() => {
+  const tools = (): readonly McpTool[] => {
     const all: readonly McpTool[] = [
     {
       name: 'guide', title: 'How to design here', reads: true,
       description: 'How to work with these tools, in one page: read it first. With {"topic": "spec"}, the design spec in full, for writing a whole design at once.',
       inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['spec'], description: 'The design spec in full.' } } },
-      run: args => answering(() => ({ value: args.topic === 'spec'
+      run: args => ({ value: args.topic === 'spec'
         ? agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), known, limits: parameterLimits(catalog) })
-        : agentToolGuide(entry.studio.name, { share: !features.agentTool('share') ? null : shares ? 'short' : 'long', check: features.agentTool('check') }) })),
+        : agentToolGuide(entry.studio.name, { share: !features.agentTool('share') ? null : shares ? 'short' : 'long', check: features.agentTool('check') }) }),
     },
     {
       name: 'catalog', title: 'What this studio offers', reads: true,
@@ -77,7 +75,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
         page: { type: 'integer', minimum: 1 },
       } },
       run: run(async args => {
-        const answer = await agentCatalog(catalog, args as CatalogQuery, origin, answering);
+        const answer = await agentCatalog(catalog, args as CatalogQuery, origin);
         return 'error' in answer ? { value: { ok: false, problems: [{ path: 'topic', message: answer.error }] }, failed: true } : { value: answer };
       }),
     },
@@ -141,7 +139,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     },
     ];
     return all.filter(tool => features.agentTool(tool.name));
-  });
+  };
 
   return {
     info: { name: 'design-studio', title: `${entry.studio.name}: furniture design`, version: '2', websiteUrl: origin },
@@ -182,7 +180,7 @@ export async function handleAgentMcp(request: Request, env: AnalyticsEnvironment
   const analytics = featureOn(business.catalog, 'analytics', API_AUDIENCE) ? serverAnalyticsFor(env, { allowTest }) : null;
   // A development or test run keeps no design in the database, as it writes no analytics there.
   const shared = designs !== undefined ? designs : allowTest && env.CREDITS_MODE === 'test' ? null
-    : agentDesignsFor(env, undefined, known => run => whileAnswering(known, run));
+    : agentDesignsFor(env);
   try {
     return await handleMcp(request, agentMcpServer(business, new URL(request.url).origin, shared), call => {
       const counted = analytics && countedCall(call, request);

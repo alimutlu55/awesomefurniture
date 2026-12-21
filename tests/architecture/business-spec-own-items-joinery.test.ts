@@ -1,11 +1,10 @@
+import { pageCatalogOf } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { checkSpec } from '../../src/app/agent-api';
-import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import type { DesignFronts } from '../../src/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { appStudio } from '../../src/app/audience';
 import { featuresPort } from '../../src/domain/features/feature-on';
 import { specOffer } from '../../src/application/spec/build-from-spec';
@@ -15,25 +14,25 @@ import type { WorkspaceOptions } from '../../src/app/design-workspace';
 /** B67 with joinery installed: a spec (the agent API, #spec links) that names the business's own hinge or handle builds,
  * and a wrong one is refused naming what joinery offers (own file: it installs a catalog for the whole process). */
 const text = readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8');
-installCatalog({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: 'https://assets.example/joinery/' });
+const testPage = pageCatalogOf({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: 'https://assets.example/joinery/' }), testCatalog = testPage.catalog;
 
 const OFFERED_HINGES = 'standard, wide, widest, zero, thick, glass, corner, b:joinery:blum-110, b:joinery:thick-23.';
 const spec = (fronts?: DesignFronts, extra: object = {}) =>
   ({ specVersion: 1, wardrobes: [{ width: 120, height: 220, depth: 60, doors: 'hinged', ...(fronts ? { fronts } : {}), ...extra }] });
 const problems = (value: unknown) => {
-  const { result } = checkSpec(value);
+  const { result } = checkSpec(testCatalog, value);
   assert.equal(result.ok, false, 'expected the spec to be refused');
   return result.ok ? [] : result.problems;
 };
 
 test('a leaf on the business\'s own hinge builds, and the built leaf keeps it', () => {
-  const { result, project } = checkSpec(spec({ leaves: { '0.0': { hingeKind: 'b:joinery:blum-110' } } }));
+  const { result, project } = checkSpec(testCatalog, spec({ leaves: { '0.0': { hingeKind: 'b:joinery:blum-110' } } }));
   assert.ok(result.ok, JSON.stringify(result));
   assert.equal(project?.wardrobes[0]?.fronts?.leaves?.['0.0']?.hingeKind, 'b:joinery:blum-110');
 });
 
 test('the business\'s own hinge for a role builds', () => {
-  const { result } = checkSpec(spec({ hinges: { standard: 'b:joinery:blum-110' } }));
+  const { result } = checkSpec(testCatalog, spec({ hinges: { standard: 'b:joinery:blum-110' } }));
   assert.ok(result.ok, JSON.stringify(result));
 });
 
@@ -57,13 +56,13 @@ test('an unknown hinge for a role names only the offered hinges of that role', (
 });
 
 test('the business\'s own handle and front decor build', () => {
-  assert.ok(checkSpec(spec(undefined, { handle: { kind: 'b:joinery:oak-bar' } })).result.ok);
-  assert.ok(checkSpec(spec({ leaves: { '0.0': { decor: 'b:joinery:oak' } } })).result.ok);
+  assert.ok(checkSpec(testCatalog, spec(undefined, { handle: { kind: 'b:joinery:oak-bar' } })).result.ok);
+  assert.ok(checkSpec(testCatalog, spec({ leaves: { '0.0': { decor: 'b:joinery:oak' } } })).result.ok);
 });
 
 test('the editor and the workspace take their spec offer, features and studio, and no catalog beside it (types, B79)', () => {
-  const root = {} as HTMLElement, offer = specOffer(activeCatalog());
-  const features = featuresPort(activeCatalog(), 'clients'), studio = appStudio();
+  const root = {} as HTMLElement, offer = specOffer(testCatalog);
+  const features = featuresPort(testCatalog, 'clients'), studio = appStudio(testPage);
   const editor: MountEditorOptions = { root, features, studio, specOffer: offer };
   // @ts-expect-error a mount without its spec offer would read no business's catalog
   const forgetful: MountEditorOptions = { root, features, studio };

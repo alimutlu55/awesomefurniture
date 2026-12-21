@@ -15,6 +15,7 @@ import { piecefronts } from '../drawings/fronts';
 import { fittingsShowFronts } from '../furniture/furniture';
 import type { FactoryJobTree } from './product-tree';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * Single authoritative Job Hardware BOM & Cabinet Kitting List.
  *
@@ -57,7 +58,7 @@ function categoryOf(kind: string): JobHardwareLine['category'] {
 }
 
 /** Compile the complete unified purchasing & kitting hardware BOM for a factory job. */
-export function compileJobHardware(model: BuildModel, tree: FactoryJobTree): JobHardwareBom {
+export function compileJobHardware(model: BuildModel, tree: FactoryJobTree, known: KnownItems): JobHardwareBom {
   const purchasingMap = new Map<string, {
     key: string; name: string; size: string; unit: string; qty: number; marks: Set<string>; category: JobHardwareLine['category'];
   }>();
@@ -111,11 +112,11 @@ export function compileJobHardware(model: BuildModel, tree: FactoryJobTree): Job
     }
 
     // Push-to-open latches for handleless fronts & non-J-pull gripping fronts.
-    const handle = resolveHandle(resolveMaterials(d));
-    const fronts = piecefronts(d, cornerFaceWidths(p, model.placed)).fronts;
+    const handle = resolveHandle(resolveMaterials(d), known);
+    const fronts = piecefronts(d, known, cornerFaceWidths(p, model.placed, known)).fronts;
     for (const f of fronts) {
       if (f.own || !f.type || FRONT_TYPES[f.type].handle === 'none') continue;
-      if (frontGrips(d, pieceFront(d, f))) {
+      if (frontGrips(d, pieceFront(d, f, known), known)) {
         add(mark, 'front-grip-profile', 'Handle rail profile', `${mm(f.x1 - f.x0)} mm`, 1, 'pc', 'front');
         continue;
       }
@@ -124,8 +125,8 @@ export function compileJobHardware(model: BuildModel, tree: FactoryJobTree): Job
       }
     }
     if (!fittingsShowFronts(d)) {
-      for (const df of drawerFronts(d).filter(b => !b.behindDoor)) {
-        if (frontGrips(d, df)) {
+      for (const df of drawerFronts(d, known).filter(b => !b.behindDoor)) {
+        if (frontGrips(d, df, known)) {
           add(mark, 'front-grip-profile', 'Handle rail profile', `${mm(df.x1 - df.x0)} mm`, 1, 'pc', 'front');
         } else if (handle.none) {
           add(mark, PUSH_TO_OPEN_ENTRY.key, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1, 'pc', 'front');

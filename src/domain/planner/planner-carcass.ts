@@ -1,5 +1,8 @@
 import { interiorFloorOf, type PanelStockDesign, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 
+import type { KnownItems } from '../catalog/known-items';
+import { DEFAULT_BOARD_MM } from '../make/board-stock';
+import { INTERIOR_FLOOR } from '../wardrobe/carcass';
 /** The carcass Auto design plans on, in centimetres: the board thickness of the sides, partitions, base and top
  * (`panel`), of the horizontal boards it places inside (shelves, fittings' boards, horizontal dividers: `shelf`, which
  * sets the widest shelf span too) and the height of the base board's top face, where the clear interior starts
@@ -10,11 +13,12 @@ export interface PlannerCarcass { readonly panel: number; readonly shelf: number
 type CarcassDesign = PanelStockDesign & { plinthHeight?: number | undefined };
 
 /** The piece's carcass and shelf board thicknesses and interior floor (plinth + base board), read through carcass.ts. */
-export const plannerCarcass = (design: CarcassDesign): PlannerCarcass =>
-  Object.freeze({ panel: wardrobePanelThickness(design), shelf: wardrobeShelfThickness(design), floor: interiorFloorOf(design) });
+export const plannerCarcass = (design: CarcassDesign, known: KnownItems): PlannerCarcass =>
+  Object.freeze({ panel: wardrobePanelThickness(design, known), shelf: wardrobeShelfThickness(design, known), floor: interiorFloorOf(design, known) });
 
-/** The platform's carcass: the one a configuration without a piece plans on. */
-export const PLATFORM_CARCASS: PlannerCarcass = plannerCarcass({});
+/** The platform's carcass: the one a configuration without a piece plans on. A piece with no board stock reads no studio item:
+ * its boards are the default board. */
+export const PLATFORM_CARCASS: PlannerCarcass = Object.freeze({ panel: DEFAULT_BOARD_MM / 10, shelf: DEFAULT_BOARD_MM / 10, floor: INTERIOR_FLOOR });
 
 /** The carcass a planner configuration plans on: the piece's, else the platform's (partial configurations in tests). */
 export const carcassOf = (cfg: { readonly carcass?: PlannerCarcass | undefined }): PlannerCarcass => cfg.carcass ?? PLATFORM_CARCASS;

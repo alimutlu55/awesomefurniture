@@ -14,6 +14,7 @@ import { heightsAt, thinAxis, type Vec3 } from './make-measures';
 import { isTrayFront } from '../wardrobe/shoe-tray';
 import { bandingFromCode } from '../factory/part-edges';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * Knock-down drawer boxes on bottom-mounted runners, built as flat-pack drawers are put together:
  *
@@ -71,8 +72,8 @@ function part(name: string, role: 'drawer-box' | 'drawer-bottom', x0: number, x1
 
 /** Whether `f` is a front a drawer box is built behind: a wardrobe drawer's inner front, or a pull-out front that runs on
  * drawer runners (not a cargo, pantry or basket, which pull out on their own hardware). */
-function drawerFront(f: Board, piece: PlacedPiece): boolean {
-  const front = frontOf(piecefronts(piece.design).fronts, f), opening = front?.opens;
+function drawerFront(f: Board, piece: PlacedPiece, known: KnownItems): boolean {
+  const front = frontOf(piecefronts(piece.design, known).fronts, f), opening = front?.opens;
   return f.name === 'Drawer front' || isTrayFront(f) || (f.stock === 'front' && opening === 'pull' && front?.drawerBox !== false && !f.name.startsWith('Cargo') && !f.name.startsWith('Pantry'));
 }
 
@@ -81,15 +82,15 @@ function drawerFront(f: Board, piece: PlacedPiece): boolean {
  * front, a box front. 12.5 mm clear of each upright for the runner, as long as the runner, standing 15 mm above the
  * board under it on the runner's foot.
  */
-export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): MountedBoard[] {
+export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[], known: KnownItems): MountedBoard[] {
   const { design } = piece, out: MountedBoard[] = [], h = design.h;
   const m = resolveMaterials(design);
   const clearance = RUNNER_ENTRY.rules.clearanceMm, standoff = (clearance.standoff ?? 2) / 10;
   const bottomGap = (clearance.bottomGap ?? 15) / 10, topDrop = (clearance.topDrop ?? 40) / 10;
   const drawers: { f: Board; x0: number; x1: number; applied: boolean; face: number; zb: number; sideFront: number; lift: number; room: number; key: string; stock: number; decor: string }[] = [];
   for (const f of boards) {
-    if (!drawerFront(f, piece)) continue;
-    const wall = drawerBoxWallStock(design, f.cut.thickness);
+    if (!drawerFront(f, piece, known)) continue;
+    const wall = drawerBoxWallStock(design, known, f.cut.thickness);
     if (!wall) continue;
     const stock = wall.thicknessCm;
     const [cx, cy] = centre(f), { left, right } = uprightsAround(boards, cx, cy, h);
@@ -99,7 +100,7 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
     // the deeper upright's: a drawer stack's own side stops behind the fronts, as the boards between drawers do.
     const applied = f.z0 >= Math.max(left.b.z1, right.b.z1) - .01;
     const face = applied ? Math.min(f.z0, left.b.z1, right.b.z1) - standoff : f.z0;
-    const length = runnerForSpace(face - backFaceOf(design) - RUNNER_REAR_GAP);
+    const length = runnerForSpace(face - backFaceOf(design, known) - RUNNER_REAR_GAP);
     if (length === undefined) continue;
     const across = boards.filter(b => b.stock === 'carcass' && thinAxis(b) === 'y' && b.x0 < x1 && b.x1 > x0);
     const floor = Math.max(f.y0, left.b.y0, ...across.filter(b => b.y1 <= cy).map(b => b.y1));
@@ -127,7 +128,7 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
     const { f, x0, x1, applied, face, zb, sideFront, stock: T, decor } = d, ys = f.y0 + lift;
     // The bottom stays 6 mm (B30): cut from the backing board's own 6 mm stock where it is made in one, saved with the
     // backing (`withBacking`, B72); a design saved before has it picked as it is read.
-    const bottomDecor = m.drawerBottomDecorId ?? (m.backingDecorId ? legacyDrawerBottomStock(m.backingDecorId) : decor);
+    const bottomDecor = m.drawerBottomDecorId ?? (m.backingDecorId ? legacyDrawerBottomStock(m.backingDecorId, known) : decor);
     // The groove for the bottom must be in the front: an inner front reaching too little below it gets a box front.
     if (x1 - x0 < 4 * T || sideFront - zb < 10 || tall < MIN_TALL) continue;
     const g = BOTTOM_GROOVE, yb = ys + g.fromEdge, into = g.depth - BOTTOM_PLAY;
@@ -143,8 +144,8 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
 /** Designs saved before B72: their drawer bottom's stock is not saved, so it is picked as the design is read, the backing
  * family's first 6 mm stock among every known item (retired ones included, in catalog order), else the backing itself.
  * A stock a business adds or retires can move it; a design saved since keeps `drawerBottomDecorId`. */
-export function legacyDrawerBottomStock(backing: string): string {
-  return stockAt(backing, Math.round(BOTTOM_THICKNESS * 10), 'backing')?.id ?? backing;
+export function legacyDrawerBottomStock(backing: string, known: KnownItems): string {
+  return stockAt(backing, Math.round(BOTTOM_THICKNESS * 10), 'backing', known)?.id ?? backing;
 }
 
 const overlaps = (a: Board, b: Board, axes: readonly (0 | 1 | 2)[]) => axes.every(k => {

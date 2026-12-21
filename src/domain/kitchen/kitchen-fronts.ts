@@ -6,16 +6,17 @@ import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { autoLeafCount } from '../wardrobe/door-layout';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
+import type { KnownItems } from '../catalog/known-items';
 /* Kitchen fronts read the front registries (front-styles.ts, hinges.ts, handles.ts) as wardrobes do. Their reveal, the
  * gap between fronts, is the piece's own: front-values.ts frontRevealOf (the hinge entry's 3 mm unless the fronts set
  * another). */
 /** A fridge on its own has matching fronts up to the housing's top. Its appliance height stays independent.
  * Extra storage, a divider or a deliberately offset/narrow appliance defines a separate front opening. */
-export function fullHeightFridgeHousing(design: EditorDesign): boolean {
+export function fullHeightFridgeHousing(design: EditorDesign, known: KnownItems): boolean {
   const item = design.secs[0]?.[0];
   return design.product === 'kitchen' && design.unit === 'tall' && design.n === 1 && design.secs[0]?.length === 1
     && item?.k === 'fridge' && !design.dividers.length && Math.abs(item.y ?? 0) < .05 && Math.abs(item.x ?? 0) < .05
-    && (item.w === undefined || item.w >= design.w - 2 * wardrobePanelThickness(design) - .05);
+    && (item.w === undefined || item.w >= design.w - 2 * wardrobePanelThickness(design, known) - .05);
 }
 
 /**

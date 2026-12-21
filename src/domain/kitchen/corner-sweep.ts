@@ -5,6 +5,7 @@ import { installationKind, isFixture } from './kitchen-units';
 import { plinthOf } from '../wardrobe/carcass';
 import type { InstallationPose } from './installation-layout';
 
+import type { KnownItems } from '../catalog/known-items';
 type Envelope = Pick<InstallationPose, 'id' | 'x' | 'y' | 'z' | 'angle'> & { state: { w: number; h: number; d: number } };
 type Guard = ReturnType<typeof localSolid> & { cornerGuardFor?: string | number; cornerFront?: boolean };
 const EPS = 1e-5;
@@ -25,19 +26,19 @@ function blindReturn(owner: InstallationPose, other: InstallationPose) {
  * not physical parts: never render, save, cut or charge for them. Each guard tests only the named
  * neighbour's full module front datum, so door reveals cannot consume the corner allowance.
  * Reserving both sides also catches a large pointer jump whose destination has no corner parts. */
-export function cornerSweepSolids(poses: readonly Envelope[], targets: readonly Envelope[]): Guard[] {
+export function cornerSweepSolids(poses: readonly Envelope[], targets: readonly Envelope[], known: KnownItems): Guard[] {
   return (poses as readonly InstallationPose[]).filter(cabinet).flatMap<Guard>(owner => {
     const axes = unitAxes(owner.angle);
     const guards = (targets as readonly InstallationPose[]).filter(cabinet).flatMap(other => {
       if (owner.id === other.id) return [];
       const oa = unitAxes(other.angle), dir = axes.u.x * oa.v.x + axes.u.z * oa.v.z;
       if (Math.abs(dir) < Math.cos(.5 * Math.PI / 180) - EPS) return [];
-      const blind = blindReturn(owner, other), projection = kitchenFrontThickness(other.state) / Math.abs(dir);
-      const width = cornerStripBeside(owner.state, other.state) + (blind ? -projection : projection);
+      const blind = blindReturn(owner, other), projection = kitchenFrontThickness(other.state, known) / Math.abs(dir);
+      const width = cornerStripBeside(owner.state, other.state, known) + (blind ? -projection : projection);
       if (width <= EPS) return [];
       // An open L reserves the joint square in both directions. Its two guards describe the same
       // empty space; test them against fronts, never against one another.
-      const depth = kitchenFrontThickness(owner.state) + (blind ? 0 : cornerStripBeside(other.state, owner.state));
+      const depth = kitchenFrontThickness(owner.state, known) + (blind ? 0 : cornerStripBeside(other.state, owner.state, known));
       return ([-1, 1] as const).map(side => ({
         ...localSolid(owner, { x0: side < 0 ? -width : owner.state.w, x1: side < 0 ? 0 : owner.state.w + width,
           y0: Math.min(plinthOf(owner.state), owner.state.h - .1), y1: owner.state.h,
@@ -47,6 +48,6 @@ export function cornerSweepSolids(poses: readonly Envelope[], targets: readonly 
     });
     return guards.length ? [...guards, { ...localSolid(owner, { x0: 0, x1: owner.state.w,
       y0: Math.min(plinthOf(owner.state), owner.state.h - .1), y1: owner.state.h,
-      z0: owner.state.d, z1: owner.state.d + kitchenFrontThickness(owner.state) }), cornerFront: true }] : [];
+      z0: owner.state.d, z1: owner.state.d + kitchenFrontThickness(owner.state, known) }), cornerFront: true }] : [];
   });
 }

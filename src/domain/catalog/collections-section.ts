@@ -65,7 +65,7 @@ function checkCollectionTypes(collection: AnyCollection, choice: CollectionChoic
   return problems;
 }
 
-export function checkCollections(choices: CollectionChoices, { registries, resolving }: ProfileSectionContext) {
+export function checkCollections(choices: CollectionChoices, { registries, resolving, known }: ProfileSectionContext) {
   if (!isProfileRecord(choices)) return [objectProblem()];
   return Object.entries(choices).flatMap(([key, choice]) => {
     const collection = registries.collections.find(collection => collection.key === key);
@@ -73,7 +73,7 @@ export function checkCollections(choices: CollectionChoices, { registries, resol
     if (!isProfileRecord(choice)) return [objectProblem(key)];
     const problems = checkCollectionTypes(collection, choice);
     if (problems.length || resolving) return prefixProblems(key, problems);
-    return prefixProblems(key, checkCollectionShape(collection, choice, registries.kinds));
+    return prefixProblems(key, checkCollectionShape(collection, choice, known, registries.kinds));
   });
 }
 
@@ -137,16 +137,16 @@ function knownOnFailure(collection: AnyCollection, choice: CollectionChoice, bus
 }
 
 export function resolveCollections(
-  choices: CollectionChoices | undefined, { business, registries, assets }: ProfileSectionContext,
+  choices: CollectionChoices | undefined, { business, registries, assets, known }: ProfileSectionContext,
 ): SectionResult<ResolvedCollections> {
   const byKey = new Map(registries.collections.map(collection => [collection.key, collection] as const));
   const resolved = new Map<string, ResolvedCollection<unknown>>();
-  const known = new Map<string, FindKnown>();
+  const finders = new Map<string, FindKnown>();
   const problems: FieldProblem[] = [];
   const lookup: CollectionLookup = (key, id, slotKey) => {
     const slot = slotKey === undefined ? undefined : byKey.get(key)?.slots.find(slot => slot.key === slotKey);
     if (slotKey !== undefined && !slot) return false;
-    return known.get(key)?.(id, entry => slot?.accepts?.(entry.item) ?? true) ?? false;
+    return finders.get(key)?.(id, entry => slot?.accepts?.(entry.item) ?? true) ?? false;
   };
 
   for (const collection of resolutionOrder(registries.collections)) {
@@ -155,17 +155,17 @@ export function resolveCollections(
     // A build may read an item of a collection it chooses from: resolved first, by `resolutionOrder`.
     const item = (dependency: string, id: string) => resolved.get(dependency)?.get(id)?.item;
     // resolveCatalog has checked the section's gaps before it resolves (profile-completeness.ts).
-    const result = resolveCollection<unknown>(collection, choice, { business, kinds: registries.kinds, lookup, assets, item, resolved: key => resolved.get(key), complete: true });
+    const result = resolveCollection<unknown>(collection, choice, { business, kinds: registries.kinds, lookup, assets, item, resolved: key => resolved.get(key), complete: true }, known);
     if (result.ok === true) {
       resolved.set(key, result.collection);
-      known.set(key, (id, accepts) => {
+      finders.set(key, (id, accepts) => {
         const entry = result.collection.get(id);
         return entry !== undefined && accepts(entry);
       });
     } else {
       // The catalog reports the business id once, at its own path.
       problems.push(...prefixProblems(key, result.problems.filter(problem => problem.path !== 'business')));
-      known.set(key, knownOnFailure(collection, choice, business));
+      finders.set(key, knownOnFailure(collection, choice, business));
     }
   }
 

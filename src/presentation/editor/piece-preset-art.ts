@@ -2,6 +2,7 @@ import { emptyCarcass, type PiecePreset } from '../../domain/furniture/piece-pre
 import { presetPiece } from '../../domain/furniture/preset-builder';
 import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
 import { esc } from './editor-format.js';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 const f1 = (n: number) => n.toFixed(1);
 
@@ -10,11 +11,11 @@ const f1 = (n: number) => n.toFixed(1);
  * handle (a drawer's across its middle, a door's on the edge nearer the piece's middle), in the Add sheet's product style,
  * at `size` (the size it starts at; default: the preset's own). Pieces up to 130 cm tall share one scale, so a chest reads
  * lower than a cabinet; a taller one (a dressing unit) is drawn to the card's height, never past it. */
-export function piecePresetArt(preset: PiecePreset, size: { readonly w: number; readonly h: number } = preset.size): string {
+export function piecePresetArt(preset: PiecePreset, known: KnownItems, size: { readonly w: number; readonly h: number } = preset.size): string {
   const W = 146, H = 110, pad = 14, { w, h } = size, scale = Math.min((W - 2 * pad - 10) / w, (H - 2 * pad) / Math.max(130, h));
   const fw = w * scale, fh = h * scale, x = (W - fw) / 2 - 5, y = H - pad - fh;
   const X = (cm: number) => x + cm * scale, Y = (cm: number) => y + fh - cm * scale;
-  const boards = cabinetBoards(presetPiece(preset, size)).filter(b => b.stock !== 'back' && b.role !== 'back');
+  const boards = cabinetBoards(presetPiece(preset, known, size), known).filter(b => b.stock !== 'back' && b.role !== 'back');
   const face = (b: typeof boards[number], fill: string, stroke: string) =>
     `<rect x="${f1(X(b.x0))}" y="${f1(Y(b.y1))}" width="${f1((b.x1 - b.x0) * scale)}" height="${f1((b.y1 - b.y0) * scale)}" fill="${fill}" stroke="${stroke}" stroke-width=".6"/>`;
   const fronts = boards.filter(b => b.stock === 'front' || b.stock === 'door').sort((a, b) => a.z1 - b.z1);
@@ -35,14 +36,14 @@ export function piecePresetArt(preset: PiecePreset, size: { readonly w: number; 
 /** The outer size (cm) a new storage piece of a preset starts at (`storagePieceSize`, catalog/stamp.ts). */
 export type PresetStartOf = (id: string) => { readonly w: number; readonly h: number; readonly d: number };
 
-const card = (p: PiecePreset, startOf: PresetStartOf, empty: boolean) =>
+const card = (p: PiecePreset, startOf: PresetStartOf, empty: boolean, known: KnownItems) =>
   `<button type="button" class="shape-product" data-add-piece="${esc(p.id)}"${empty ? ' data-add-empty' : ''} data-product-category="${esc(p.category)}" hidden`
-  + ` title="${esc(empty ? 'An empty carcass, nothing fitted' : p.name + ' · ' + p.description)}">${piecePresetArt(empty ? emptyCarcass(p) : p, startOf(p.id))}`
+  + ` title="${esc(empty ? 'An empty carcass, nothing fitted' : p.name + ' · ' + p.description)}">${piecePresetArt(empty ? emptyCarcass(p) : p, known, startOf(p.id))}`
   + `<span>${esc(empty ? 'Empty carcass' : p.name)}</span></button>`;
 
 /** One Add-sheet card per storage piece the business offers (the offer's `storagePresets`, its own ones included, B63),
  * tagged with its category (furniture-taxonomy.ts) and drawn at the size it starts at as it is built; after each category's
  * pieces, its empty carcass: its first piece with nothing fitted (C5). */
-export const piecePresetButtons = (presets: readonly PiecePreset[], startOf: PresetStartOf) => presets
-  .map((p, i) => card(p, startOf, false) + (presets.slice(i + 1).some(q => q.category === p.category) ? ''
-    : card(presets.find(q => q.category === p.category)!, startOf, true))).join('');
+export const piecePresetButtons = (presets: readonly PiecePreset[], startOf: PresetStartOf, known: KnownItems) => presets
+  .map((p, i) => card(p, startOf, false, known) + (presets.slice(i + 1).some(q => q.category === p.category) ? ''
+    : card(presets.find(q => q.category === p.category)!, startOf, true, known))).join('');

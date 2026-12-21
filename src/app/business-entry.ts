@@ -1,4 +1,4 @@
-import type { CatalogSource } from '../domain/catalog/active-catalog';
+import type { CatalogSource } from '../domain/catalog/catalog-source';
 import type { FeatureKey } from '../domain/features/feature-registry';
 import { parseBusinessProfile } from '../infrastructure/serialization/business-profile-codec';
 

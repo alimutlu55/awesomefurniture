@@ -46,7 +46,7 @@ export function renderCategory(specification: ConfigurationForImage): RenderProm
 }
 
 const cm = (n: number) => Math.round(n * 10) / 10;
-const finishDescription = (finish: Finish, known: KnownItems | undefined) => {
+const finishDescription = (finish: Finish, known: KnownItems) => {
   const sku = getDecor(defaultMaterials(finish).carcassDecorId, known);
   return `${decorCode(sku)} (${sku.name}, Grain: ${sku.grainDirection}; ${sku.aiPromptDescriptor})`;
 };
@@ -58,7 +58,7 @@ const fittingName = (kind: FittingKind) => {
 
 /** Serialize selected values only; palette entries, drawing primitives and editing metadata never enter the prompt.
  * `known` is a server request's catalog (B90); without it the installed catalog's. */
-export function serializeConfigurationSummary(specification: ConfigurationForImage, known?: KnownItems): string {
+export function serializeConfigurationSummary(specification: ConfigurationForImage, known: KnownItems): string {
   const finishes: string[] = [], modules: string[] = [];
   for (const [index, piece] of specification.design.furniture.entries()) {
     // Use the configured name and pose rather than guessing left/right from a supporting camera.

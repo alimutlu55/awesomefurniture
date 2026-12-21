@@ -7,15 +7,15 @@ import { interiorFloorOf } from '../../wardrobe/carcass';
  * @param {import('./context.js').GeometryContext} ctx
  * @param {CeilingRules} deps Rules from the modules created before this one. */
 export function createLayoutRules(ctx, deps) {
-    const { getDesign } = ctx;
+    const { getDesign, known } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
-    const floor = () => interiorFloorOf(getDesign());
+    const floor = () => interiorFloorOf(getDesign(), known);
     const { ceilingIn, ceilingTop } = deps;
 
     /** Net bay widths in whole millimetres; they close exactly on the outer width (sectionWidths). */
     /** Where the clear interior starts: the top of the base board over its plinth (a wall unit has none). */
     const interiorFloor = floor;
-    const widths = () => sectionWidths(getDesign());
+    const widths = () => sectionWidths(getDesign(), known);
     function computeLayout(i, secArg, bwArg) {
         const bw = bwArg !== undefined ? bwArg : widths()[i], sec = secArg !== undefined ? secArg : getDesign().secs[i];
         if (!sec || !sec.length) {

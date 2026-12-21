@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ZodError } from 'zod';
@@ -38,7 +38,7 @@ test('a limit allows, lists and names its values', () => {
 
 test('a listed limit is taken with its defaults among the values', () => {
   const fronts = parameter('frontThickness');
-  assert.deepEqual(checkParameterChoice(fronts, { values: [1.8, 2.5], defaults: { wardrobe: 1.8, kitchen: 1.8 } }), []);
+  assert.deepEqual(checkParameterChoice(fronts, { values: [1.8, 2.5], defaults: { wardrobe: 1.8, kitchen: 1.8 } }, PLATFORM_KNOWN), []);
   // A new kitchen unit's reveal is 3 mm (its hinge's): left out of [2, 4], it needs a default.
   assert.deepEqual(pathsOf({ frontReveal: { values: [2, 4] } }), ['parameters.frontReveal.defaults.kitchen']);
   const reveal = { values: [2, 4], defaults: { kitchen: 2 } };
@@ -74,7 +74,7 @@ test('a new piece that starts outside the listed values needs a default among th
   // profile states the 2 mm, which the list refuses; "unsaved" is no number either, so it needs one among the values.
   assert.deepEqual(pathsOf({ frontReveal: { values: [3, 4] } }), ['parameters.frontReveal.defaults.wardrobe']);
   assert.match(problemsOf({ frontReveal: { values: [3, 4] } })[0]!, /must be one of the listed values/);
-  assert.match(checkParameterChoice(parameter('frontThickness'), { values: [2.2], defaults: { wardrobe: 'unsaved', kitchen: 2.2 } })[0]!.message,
+  assert.match(checkParameterChoice(parameter('frontThickness'), { values: [2.2], defaults: { wardrobe: 'unsaved', kitchen: 2.2 } }, PLATFORM_KNOWN)[0]!.message,
     /starts at 1.6 cm, outside the business values/);
   assert.deepEqual(pathsOf({ frontReveal: { values: [3, 4], defaults: { wardrobe: 3 } } }), []);
 });
@@ -112,7 +112,7 @@ test('a limit that leaves a buildable piece no value is the studio\'s refusal, n
   // The fridge preset's appliance kit holds fronts up to 2.2 cm: none of 2.4–2.6, though the piece takes 1.6–2.2.
   const fridge = parameterDesigns()['kitchen-preset:fridge']!;
   const limits = catalogPort(result.catalog).limits;
-  assert.deepEqual(limits.refusal('frontThickness', fridge, 2), {
+  assert.deepEqual(limits.refusal('frontThickness', fridge, 2, PLATFORM_KNOWN), {
     reason: 'not-offered',
     message: 'Thick Fronts: Front thickness is 2.4–2.6 cm here, and this piece cannot be built with any of it (applianceKit).',
   });

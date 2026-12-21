@@ -1,3 +1,4 @@
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createCameraController } = require('../src/presentation/viewport/camera-controller.js');
@@ -14,7 +15,7 @@ function fixture(width, height, reducedMotion, assembly = false) {
   const scene = { wardrobes: [], studio: createStudio('wall') };
   const cameraState = createCameraState({ reducedMotion: { matches: reducedMotion } });
   const camera = createCameraController({
-    dom, cameraState, model: { scene }, cabinetGeometry: createCabinetGeometry(() => scene.wardrobes),
+    dom, cameraState, model: { scene }, cabinetGeometry: createCabinetGeometry(() => scene.wardrobes, PLATFORM_KNOWN),
     picking: { cast: () => ({ point: cameraState.tgt.clone() }) },
     inspector: {}, resources: {}, renderState: {}, interactionState: {}, geometry: {},
   });

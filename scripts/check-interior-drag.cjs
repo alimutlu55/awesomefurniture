@@ -15,7 +15,7 @@ const attached = process.env.INTERIOR_ATTACHED === '1';
    await fixtureRoute(page, base, base + '/interior-drag-fixture', '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style></head><body><div id="editor"></div></body></html>');
    await page.goto(base + '/interior-drag-fixture');
    await page.evaluate(async ({ furniture, attached }) => {
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.known;
     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
@@ -26,11 +26,11 @@ const attached = process.env.INTERIOR_ATTACHED === '1';
     // The scene as drawn, to find where the fitting is drawn (a tap takes only that: scene-picking.js drawnUnder).
     const update = THREE.Scene.prototype.updateMatrixWorld;
     THREE.Scene.prototype.updateMatrixWorld = function (force) { if (this.children.length > 3 && window.dragFixture) window.dragFixture.scene = this; return update.call(this, force); };
-    const cabinet = furniture === 'cabinet', state = cabinet ? { ...createEditorState(platform), ...createKitchenDesign('base') } : createEditorState(platform);
+    const cabinet = furniture === 'cabinet', state = cabinet ? { ...createEditorState(platform), ...createKitchenDesign('base', platform.items) } : createEditorState(platform);
     state.n = 1; state.w = cabinet ? 60 : 100; state.doors = 'none'; state.open = true;
     // A fitting with something drawn to take hold of: a wardrobe's shelf of folded clothes, a kitchen unit's drawer.
     state.secs = [[cabinet ? { k: 'drawer', h: 15, x: 0, y: 0, w: state.w - 3.6 } : { k: 'shelf', purpose: 'folded', h: 30, x: 0, y: 0, w: state.w - 3.6 }]];
-    const rules = createWardrobeGeometry(() => state), sw = rules.widths()[0];
+    const rules = createWardrobeGeometry(() => state, (/** @type {any} */ (window)).platformKnown), sw = rules.widths()[0];
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: sw, y: cabinet ? 32 : 100 },
      { i: 0, orientation: 'vertical', x: sw / 2, y0: cabinet ? 45 : 130, y1: rules.ih(), roofFit: true }];
     if (attached) {
@@ -44,7 +44,7 @@ const attached = process.env.INTERIOR_ATTACHED === '1';
      wardrobes: [{ id: 1, name: 'Furniture', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2,
     } }); } finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
     editor.snapshot();
-    window.dragFixture = { editor, camera, THREE, rules: createWardrobeGeometry(() => editor.scene().wardrobes[0].state) };
+    window.dragFixture = { editor, camera, THREE, rules: createWardrobeGeometry(() => editor.scene().wardrobes[0].state, (/** @type {any} */ (window)).platformKnown) };
    }, { furniture, attached });
    const canvas = page.locator('#editor').locator('canvas'), bar = page.locator('[data-editor-id="toolbar"]');
    const state = () => page.evaluate(() => window.dragFixture.editor.scene().wardrobes[0].state);

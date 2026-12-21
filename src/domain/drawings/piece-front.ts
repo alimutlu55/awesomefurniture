@@ -9,12 +9,13 @@ import { type Front, piecefronts } from './fronts';
 import { type PlacedPiece, pieceName } from './room-pieces';
 import type { FaceWidth } from '../kitchen/corner-widths';
 
+import type { KnownItems } from '../catalog/known-items';
 /** How far a hidden outline stands in from its true edges. Centimetres. */
 const INSET = 1;
 
 /** The height of a design's top at `x` from its left face: the lower of two points at a step. Centimetres. */
-export function topAt(design: EditorDesign, x: number) {
-  const top = resolveShape(design).top;
+export function topAt(design: EditorDesign, x: number, known: KnownItems) {
+  const top = resolveShape(design, known).top;
   let best = Infinity;
   for (let k = 0; k < top.length - 1; k++) {
     const a = top[k]!, b = top[k + 1]!;
@@ -48,18 +49,18 @@ function swing(f: Front, at: (x: number, y: number) => P, top: (x: number) => nu
  * (following a sloped or stepped top), the plinth, its fronts with how each opens and what appliance it is, what is
  * behind them dashed (a cupboard's shelves, a wardrobe's fittings and rails), and its mark. A sink or hob is its centre
  * line on the worktop; a shelf its board. Millimetres. */
-export function pieceFront(p: PlacedPiece, left: number, { inside: showInside = true, faceWidths = [] }: { inside?: boolean; faceWidths?: readonly FaceWidth[] } = {}): Item[] {
+export function pieceFront(p: PlacedPiece, left: number, known: KnownItems, { inside: showInside = true, faceWidths = [] }: { inside?: boolean; faceWidths?: readonly FaceWidth[] } = {}): Item[] {
   const d = p.design, at = (x: number, y: number): P => ({ x: mm(left + x), y: mm(p.y + y) }), mid = d.w / 2;
   if (p.fixture === 'sink' || p.fixture === 'hob') {
-    return [line(at(mid, -12), at(mid, 16), 'centre'), note(at(mid, 20), pieceName(p))];
+    return [line(at(mid, -12), at(mid, 16), 'centre'), note(at(mid, 20), pieceName(p, known))];
   }
   if (p.fixture === 'shelf') return [rect(mm(left), mm(p.y), mm(left + d.w), mm(p.y + d.h), 'outline'),
-    { kind: 'tag', at: at(mid, d.h + 12), text: p.mark }, note(at(mid, d.h + 28), pieceName(p))];
-  const top = resolveShape(d).top, out: Item[] = [], under = (x: number) => topAt(d, Math.min(d.w, Math.max(0, x)));
+    { kind: 'tag', at: at(mid, d.h + 12), text: p.mark }, note(at(mid, d.h + 28), pieceName(p, known))];
+  const top = resolveShape(d, known).top, out: Item[] = [], under = (x: number) => topAt(d, Math.min(d.w, Math.max(0, x)), known);
   out.push({ kind: 'line', stroke: 'outline', closed: true, points: [at(0, 0), at(d.w, 0), ...top.slice().reverse().map(q => at(q.x, q.y))] });
   const plinth = plinthOf(d);
   if (plinth > 0) out.push(line(at(0, plinth), at(d.w, plinth), 'thin'));
-  const { fronts, inside, covered } = piecefronts(d, faceWidths), behind = covered || fronts.length > 0, stock = wardrobePanelThickness(d);
+  const { fronts, inside, covered } = piecefronts(d, known, faceWidths), behind = covered || fronts.length > 0, stock = wardrobePanelThickness(d, known);
   for (const b of showInside ? inside : []) {
     const y1 = Math.min(b.y1, under((b.x0 + b.x1) / 2) - stock), stroke = behind ? 'hidden' : b.kind === 'rail' ? 'centre' : 'thin';
     // Behind the fronts each outline stands a little in, so two dashed edges never merge into what reads as a solid one.
@@ -69,7 +70,7 @@ export function pieceFront(p: PlacedPiece, left: number, { inside: showInside = 
   for (const f of fronts) {
     const y1 = (x: number) => Math.min(f.y1, under(x));
     out.push({ kind: 'line', stroke: 'thin', closed: true, points: [at(f.x0, f.y0), at(f.x1, f.y0), at(f.x1, y1(f.x1)), at(f.x0, y1(f.x0))],
-      ...(!f.own ? { fill: getDecor(resolveMaterials(d).frontDecorId).construction === 'lacquered_mdf' ? 'painted' as const : 'laminated' as const } : {}) });
+      ...(!f.own ? { fill: getDecor(resolveMaterials(d).frontDecorId, known).construction === 'lacquered_mdf' ? 'painted' as const : 'laminated' as const } : {}) });
     out.push(...swing(f, at, under));
     if (f.label) out.push({ ...note(at((f.x0 + f.x1) / 2, y1((f.x0 + f.x1) / 2) - 7), f.label), small: true });
   }
@@ -84,8 +85,8 @@ export function pieceFront(p: PlacedPiece, left: number, { inside: showInside = 
 }
 
 /** The heights a piece adds to an elevation's height string: its bottom, its plinth, its top (highest point). */
-export function pieceHeights(p: PlacedPiece): number[] {
+export function pieceHeights(p: PlacedPiece, known: KnownItems): number[] {
   if (p.fixture === 'sink' || p.fixture === 'hob') return [];
-  const d = p.design, plinth = plinthOf(d), top = Math.max(...resolveShape(d).top.map(q => q.y));
+  const d = p.design, plinth = plinthOf(d), top = Math.max(...resolveShape(d, known).top.map(q => q.y));
   return [p.y, ...(plinth > 0 ? [p.y + plinth] : []), p.y + (p.fixture ? d.h : top)];
 }

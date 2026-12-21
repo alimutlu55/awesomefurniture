@@ -26,7 +26,7 @@ async function mount(page, add) {
   await page.goto(BASE + '/cabinet-standard-fixture');
   await page.evaluate(async add => {
     const f = window.cabinetFixture = {};
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.known;
     const { createSceneCommands } = await import('/src/application/commands/scene-commands.ts'); const { startingScene } = await import('/src/application/projects/editor-mapper.ts');
     const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
     const { presetChoice } = await import('/src/domain/furniture/piece-presets.ts');
@@ -51,11 +51,11 @@ const at = (page, x, y, z) => page.evaluate(([x, y, z]) => {
 }, [x, y, z]);
 
 /** The piece now: its doors (keys and rectangles), its shelf count, whether Make blocks it. */
-const read = page => page.evaluate(async () => {
+const read = page => page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
   const { piecefronts } = await import('/src/domain/drawings/fronts.ts'), { cabinetBoards } = await import('/src/domain/drawings/cabinet-boards.ts');
   const c = window.cabinetFixture.editor.scene().wardrobes[0], s = c.state;
-  return { doors: piecefronts(s).fronts.filter(f => f.leaf && !f.item && f.type !== 'sliding').map(f => ({ leaf: f.leaf, type: f.type, x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.min(f.y1, s.h) })),
-    shelves: cabinetBoards(s).filter(b => b.name === 'Shelf').length, w: s.w, h: s.h, y: c.y || 0, sel: s.sel, item: s.item, unit: s.unit };
+  return { doors: piecefronts(s, pageKnown).fronts.filter(f => f.leaf && !f.item && f.type !== 'sliding').map(f => ({ leaf: f.leaf, type: f.type, x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.min(f.y1, s.h) })),
+    shelves: cabinetBoards(s, pageKnown).filter(b => b.name === 'Shelf').length, w: s.w, h: s.h, y: c.y || 0, sel: s.sel, item: s.item, unit: s.unit };
 });
 
 /** A sideboard hung on its wall from Size, then dragged along the wall and up by mouse or finger: it stays on its wall, off
@@ -208,7 +208,7 @@ async function hungDrag(browser, width, height, touch) {
             // of racks): its top fitting is chosen with a tap and removed, until Add item › Shelf can put one in.
             const top = await page.evaluate(async x => {
               const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
-              const s = window.cabinetFixture.editor.scene().wardrobes[0].state, g = createWardrobeGeometry(() => ({ ...s, item: -1, divider: -1, space: null }));
+              const s = window.cabinetFixture.editor.scene().wardrobes[0].state, g = createWardrobeGeometry(() => ({ ...s, item: -1, divider: -1, space: null }), (/** @type {any} */ (window)).platformKnown);
               let left = 1.8;
               for (let i = 0; i < s.n; i++) {
                 const w = g.widths()[i];
@@ -275,10 +275,10 @@ async function hungDrag(browser, width, height, touch) {
           await panel.locator('[data-tab="hardware"]').click().catch(() => {});
           assert.equal(await panel.locator('.make-check.bad').count(), 0, `${label}: Make finds nothing to fix`);
         }
-        const blocking = await page.evaluate(async () => {
+        const blocking = await page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
           const { buildModel } = await import('/src/domain/engine/build-model.ts'), { evaluate, RULE_PACKS } = await import('/src/domain/engine/rules/rule-packs.ts');
           const sc = window.cabinetFixture.editor.scene();
-          return evaluate(buildModel({ studio: sc.studio, pieces: sc.wardrobes.map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y || 0, z: p.z, angle: p.angle, design: p.state })) }), RULE_PACKS)
+          return evaluate(buildModel({ studio: sc.studio, pieces: sc.wardrobes.map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y || 0, z: p.z, angle: p.angle, design: p.state })) }, pageKnown), pageKnown, RULE_PACKS)
             .findings.filter(f => f.severity === 'blocking').map(f => f.id);
         });
         assert.deepEqual(blocking, [], `${label}: Design check blocks nothing`);

@@ -9,7 +9,7 @@
  * the search itself, every time, on the same wardrobes, so what is shared is still proved by a test that plans it.
  *
  * What is kept is told apart by everything it could be built from: every source file under `src`, the tests' helpers and
- * fixtures, the businesses, the packages, Node, and the catalog installed in this test. One changed character and it is
+ * fixtures, the businesses, the packages, Node, and the catalog it is built with (the platform's unless one is named). One changed character and it is
  * built again. Every call gets its own copy, so a test that changes a design changes nobody else's.
  *
  * `FRESH_FIXTURES=1 npm test` keeps nothing and builds everything in each file, as before.
@@ -18,7 +18,8 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { deserialize, serialize } from 'node:v8';
-import { installedCatalogSource } from '../../src/domain/catalog/active-catalog';
+import type { CatalogSource } from '../../src/domain/catalog/catalog-source';
+import { PLATFORM_SOURCE } from './platform-catalog';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const STORE = join(ROOT, 'node_modules/.cache/furnidraw-test-fixtures');
@@ -55,12 +56,12 @@ const sleep = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffe
 const held = new Map<string, Buffer>();
 
 /**
- * `build()`'s result, built once for this name, these sources and the catalog installed now. The result must be plain data
+ * `build()`'s result, built once for this name, these sources and the catalog source `from` it is built with. The result must be plain data
  * (what a design is): it is copied for every caller.
  */
-export function builtOnce<T>(name: string, build: () => T): T {
+export function builtOnce<T>(name: string, build: () => T, from: CatalogSource = PLATFORM_SOURCE): T {
   if (process.env.FRESH_FIXTURES) return build();
-  const key = name + '-' + createHash('sha1').update(JSON.stringify(installedCatalogSource() ?? null)).digest('hex').slice(0, 12);
+  const key = name + '-' + createHash('sha1').update(JSON.stringify(from)).digest('hex').slice(0, 12);
   const mine = held.get(key);
   if (mine) return deserialize(mine) as T;
   const folder = join(STORE, sourceStamp()), file = join(folder, key + '.bin'), lock = file + '.building';

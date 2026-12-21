@@ -76,8 +76,7 @@ const reach = finite.min(MIN_REACH).max(MAX_REACH);
 const name = z.string().trim().min(1).max(120);
 const panelThicknessMm = construction('shelfThickness');
 const editorItemFor = (known: KnownItems) => z.strictObject({
-  id:id.optional(),
-  thicknessMm: panelThicknessMm,
+  id:id.optional(), thicknessMm: panelThicknessMm,
   decorId: collectionId(known, 'materials', { zone: 'carcass' }).optional(),
   k: kindEnum,
   f: z.enum(['Oak','White','Walnut','Graphite','Sage']).nullable().optional(),
@@ -277,14 +276,14 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
     if(n<1 || n>6) fail('An editor wardrobe must have between one and six sections.');
     const total=weights.slice(0,n).reduce((a,b)=>a+b,0);
     cabinet.sections.forEach((section,i)=>{
-      const width=installationKind(cabinet)?cabinet.dimensions.width:(cabinet.dimensions.width-(n+1)*wardrobePanelThickness(cabinet))*weights[i]!/total;
+      const width=installationKind(cabinet)?cabinet.dimensions.width:(cabinet.dimensions.width-(n+1)*wardrobePanelThickness(cabinet, known))*weights[i]!/total;
       if(!close(section.width,width)) fail('Section weights disagree with the canonical widths.');
     });
   }
   if (cabinet.shape) {
     // Skeletons are checked against the same rules the editor enforces.
-    const n=cabinet.sections.length, resolved=resolveShape({w:cabinet.dimensions.width,h:cabinet.dimensions.height,n,wt:cabinet.sections.map(s=>s.width),shape:cabinet.shape,construction:cabinet.construction,product:cabinet.product});
-    for (const problem of shapeProblems(resolved,cabinet.dimensions.width,wardrobePanelThickness(cabinet),plinthOf(cabinet))) fail('Invalid wardrobe shape: '+problem);
+    const n=cabinet.sections.length, resolved=resolveShape({w:cabinet.dimensions.width,h:cabinet.dimensions.height,n,wt:cabinet.sections.map(s=>s.width),shape:cabinet.shape,construction:cabinet.construction,product:cabinet.product}, known);
+    for (const problem of shapeProblems(resolved,cabinet.dimensions.width,wardrobePanelThickness(cabinet, known),plinthOf(cabinet))) fail('Invalid wardrobe shape: '+problem);
     if (!close(maxHeight(resolved),cabinet.dimensions.height)) fail('Wardrobe height disagrees with its shape.');
   }
   cabinet.sections.forEach((section,i)=>{
@@ -299,7 +298,7 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
     section.dividers.forEach(d=>{
       const hint=d.editorDivider;
       if(!hint)return;
-      const thickness=wardrobeDividerThickness(cabinet,hint);
+      const thickness=wardrobeDividerThickness(cabinet,hint, known);
       const x=hint.orientation==='horizontal'?hint.x0!:hint.x!-thickness/2;
       const y=hint.orientation==='horizontal'?horizontalDividerUnderside(hint.y!):hint.y0!;
       const length=hint.orientation==='horizontal'?hint.x1!-hint.x0!:hint.y1!-hint.y0!;
@@ -317,7 +316,8 @@ const boundary = {
   section: outlinePoints.optional(),
   boundaryControls: z.array(z.strictObject({ index: z.number().int().nonnegative(), u: finite.min(0).max(1) })).optional(),
 };
-const studio = z.strictObject({
+/** A saved room, checked against the studio's items (a furnishing's size and type). */
+const studioFor = (known: KnownItems) => z.strictObject({
   template: z.enum([...STUDIO_TEMPLATES.map(t => t.id), 'custom'] as unknown as [string, ...string[]]) as unknown as z.ZodEnum<{ [K in StudioTemplateId]: K }>,
   corners: z.array(z.strictObject({ id, x: finite, z: finite })),
   walls: z.array(z.strictObject({ id, a: id, b: id, thickness: positive, height: positive, ...boundary,
@@ -331,7 +331,7 @@ const studio = z.strictObject({
   furnishings: z.array(furnishingSchema).optional(),
 }).transform(room => cleanStudio(room as Studio)).superRefine((room, context) => {
   // Saved rooms may hold points that meet (from rounding in an earlier edit): they are cleaned above, then checked.
-  for (const message of studioProblems(room)) context.addIssue({ code: 'custom', message: `Studio: ${message}` });
+  for (const message of studioProblems(room, known)) context.addIssue({ code: 'custom', message: `Studio: ${message}` });
 });
 type Schemas = { project: z.ZodType<ProjectDocument>; stored: z.ZodType<StoredProject> };
 const schemaCache = new WeakMap<KnownItems, WeakMap<MethodRegistry, Schemas>>();
@@ -341,7 +341,7 @@ function schemasFor(known: KnownItems, methods: MethodRegistry) {
   if (existing) return existing;
   const project = z.strictObject({
     schemaVersion: z.literal(1), id, name, units: z.literal('cm'), wardrobes: z.array(buildWardrobeSchema(known, methods)),
-    studio: studio.optional(), maxReach: z.number().min(100).max(250).optional(),
+    studio: studioFor(known).optional(), maxReach: z.number().min(100).max(250).optional(),
   }).superRefine((doc, context) => {
     const ids = new Set<string>([doc.id]);
     const cabinetIds = new Set<number>();
@@ -377,18 +377,18 @@ function schemasFor(known: KnownItems, methods: MethodRegistry) {
 /** Unknown versions are rejected, never reset or written over; older forms of version 1 are migrated (readSaved before
  * they are checked, migrateProject after, given the cupboards readSaved took out), then checked again. This validates persisted shape; geometry rules belong in the domain layer. */
 export function parseProject(value: unknown, known: KnownItems, methods: MethodRegistry = METHODS): ProjectDocument {
-  const read = readSaved(value), parsed = schemasFor(known, methods).project.parse(read.document), migrated = migrateProject(parsed, read.cupboards);
+  const read = readSaved(value, known), parsed = schemasFor(known, methods).project.parse(read.document), migrated = migrateProject(parsed, known, read.cupboards);
   return migrated === parsed ? parsed : schemasFor(known, methods).project.parse(migrated);
 }
 /** A project checked as it was saved, in whatever form of version 1 it was saved in: not migrated. */
 export function validateProject(value: unknown, known: KnownItems, methods: MethodRegistry = METHODS): ProjectDocument {
   // Designs saved by the reverted fixtures build (version 3) open with what this editor can build of them.
-  return schemasFor(known, methods).project.parse(asRead(value));
+  return schemasFor(known, methods).project.parse(asRead(value, known));
 }
 
 export function parseStoredProject(value: unknown, known: KnownItems, methods: MethodRegistry = METHODS): StoredProject {
-  const read = value !== null && typeof value === 'object' && 'document' in value ? readSaved(value.document) : undefined;
-  const parsed = schemasFor(known, methods).stored.parse(read ? { ...value as object, document: read.document } : value), document = migrateProject(parsed.document, read?.cupboards);
+  const read = value !== null && typeof value === 'object' && 'document' in value ? readSaved(value.document, known) : undefined;
+  const parsed = schemasFor(known, methods).stored.parse(read ? { ...value as object, document: read.document } : value), document = migrateProject(parsed.document, known, read?.cupboards);
   return document === parsed.document ? parsed : { ...parsed, document: schemasFor(known, methods).project.parse(document) };
 }
 export function serializeProject(project: ProjectDocument, known: KnownItems, methods: MethodRegistry = METHODS): string {

@@ -1,7 +1,9 @@
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { drawingInputOf } from '../../src/application/engine/scene-input';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+import { knownItems } from '../../src/domain/catalog/known-items';
+import type { Catalog } from '../../src/domain/catalog/resolve-catalog';
+import { PLATFORM_CATALOG } from '../helpers/platform-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { assemblyGate } from '../../src/domain/engine/assembly-gate';
@@ -29,19 +31,20 @@ export function sceneOf(input: DrawingInput): EditorScene {
     wardrobes: input.pieces.map(p => ({ id: p.id, name: p.name ?? '', x: p.x, y: p.y, z: p.z, angle: p.angle, state: p.design as EditorScene['wardrobes'][number]['state'] })) };
 }
 
-export function liveCheck(input: DrawingInput, piece: number): LiveCheck {
-  const evaluation = inspect(input, { profiles: [] }).evaluation;
+export function liveCheck(input: DrawingInput, piece: number, catalog: Catalog = PLATFORM_CATALOG): LiveCheck {
+  const known = knownItems(catalog);
+  const evaluation = inspect(input, known, { profiles: [] }).evaluation;
   const mine = evaluation.findings.filter(f => f.piece === piece && f.severity === 'blocking');
-  const release = releaseDrawings(sceneOf(input), 'Live check', '11/12/2026');
+  const release = releaseDrawings(sceneOf(input), 'Live check', '11/12/2026', known);
   const blocking = release.pages.filter(page => page.title.startsWith('Manufacturing check'))
     .flatMap(page => page.table?.rows ?? []).filter(row => row[0] === 'BLOCKING').map(row => row[2]!);
   return { blockers: mine.map(f => f.id), titles: mine.map(f => f.title), gate: assemblyGate(evaluation, piece).open, ready: release.validation.ready, release: blocking };
 }
 
-/** A scene built as the editor builds it, under the installed catalog: `add` adds pieces with the scene commands. */
-export function sceneWith(add: (commands: ReturnType<typeof createSceneCommands>) => void): { scene: EditorScene; input: () => DrawingInput } {
+/** A scene built as the editor builds it, under `catalog`: `add` adds pieces with the scene commands. */
+export function sceneWith(add: (commands: ReturnType<typeof createSceneCommands>) => void, catalog: Catalog = PLATFORM_CATALOG): { scene: EditorScene; input: () => DrawingInput } {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  add(createSceneCommands(() => scene, { catalog: catalogPort(activeCatalog()) }));
+  add(createSceneCommands(() => scene, { catalog: catalogPort(catalog) }));
   return { scene, input: () => drawingInputOf(scene) };
 }
 

@@ -3,6 +3,7 @@ import { hasLegacyWholePieceStock, type PanelStockDesign } from '../make/board-v
 import { constructionOf } from '../make/make-construction';
 import { backMaking } from '../construction/back-methods';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * The back of a carcass and how far boards stop behind the front: one source for the carcass, the parameters, drawings,
  * Make and the 3D view. Kept free of the parameter registry and hardware limits (like plinth-values.ts) so every reader
@@ -21,22 +22,22 @@ type DoorsDesign = BackDesign & {
 };
 
 /** The back this piece saved, in whole millimetres; none on an old whole-piece stock, whose carcass sets its back. */
-export const savedBackThicknessMm = (d: BackDesign): number | undefined =>
-  hasLegacyWholePieceStock(d) ? undefined : constructionOf(d).backThicknessMm;
+export const savedBackThicknessMm = (d: BackDesign, known: KnownItems): number | undefined =>
+  hasLegacyWholePieceStock(d, known) ? undefined : constructionOf(d).backThicknessMm;
 /** The back when the piece saves none: an old whole-piece stock's own thickness (unchanged), else 6 mm. Millimetres. */
-export const backFallbackMm = (d: BackDesign): number =>
-  hasLegacyWholePieceStock(d) ? constructionOf(d).panelThicknessMm ?? DEFAULT_BACK_MM : DEFAULT_BACK_MM;
+export const backFallbackMm = (d: BackDesign, known: KnownItems): number =>
+  hasLegacyWholePieceStock(d, known) ? constructionOf(d).panelThicknessMm ?? DEFAULT_BACK_MM : DEFAULT_BACK_MM;
 /** The back's finished thickness. Centimetres. */
-export const wardrobeBackThickness = (d: BackDesign) => (savedBackThicknessMm(d) ?? backFallbackMm(d)) / 10;
+export const wardrobeBackThickness = (d: BackDesign, known: KnownItems) => (savedBackThicknessMm(d, known) ?? backFallbackMm(d, known)) / 10;
 /** How far a grooved back stands in from the rear edge of the boards around it. Centimetres. */
 export const backLipOf = (d: BackDesign) => (constructionOf(d).backLipMm ?? DEFAULT_BACK_LIP_MM) / 10;
 /** Whether the back slides into grooves, standing the lip in from the rear. */
 export const isGroovedBack = (d: BackDesign) => backMaking(constructionOf(d).back).grooved;
 /** Where the back's front face is, measured from the rear (z = 0): the back, plus the lip when grooved. Centimetres. */
-export const backFaceOf = (d: BackDesign) => wardrobeBackThickness(d) + (isGroovedBack(d) ? backLipOf(d) : 0);
+export const backFaceOf = (d: BackDesign, known: KnownItems) => wardrobeBackThickness(d, known) + (isGroovedBack(d) ? backLipOf(d) : 0);
 /** Where the base and partitions start, measured from the rear: 0 when they are grooved for the back (they run on
  * past it), else the back's thickness (a nailed back covers their rear edges). Centimetres. */
-export const carcassRearFaceOf = (d: BackDesign) => isGroovedBack(d) ? 0 : wardrobeBackThickness(d);
+export const carcassRearFaceOf = (d: BackDesign, known: KnownItems) => isGroovedBack(d) ? 0 : wardrobeBackThickness(d, known);
 /** How far the base and free-standing partitions stop behind the front. Centimetres. */
 export const partitionSetbackOf = (d: BackDesign) => (constructionOf(d).partitionSetbackMm ?? DEFAULT_PARTITION_SETBACK_MM) / 10;
 /** Hinged and glass doors clip onto partitions on the 37 mm line, so door-bearing partitions stay flush (unchanged rule).

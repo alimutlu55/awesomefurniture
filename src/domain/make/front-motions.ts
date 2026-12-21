@@ -17,6 +17,7 @@ import { clampedFront } from './front-weight';
 import { frontOf, uprightsAround } from './make-hardware';
 import { slidingGlides } from './make-sliding';
 
+import type { KnownItems } from '../catalog/known-items';
 /** How a cut front moves as it opens, in the piece's own centimetres (x from its left face, y from the floor, z from its
  * back). `swing`: about its vertical hinge edge at `pivot` [x, z]. `tilt`: about a horizontal edge, its top (a lift-up
  * flap) or its bottom (a drop-down door), at `pivot` [y, z] on its outer face. `slide`: straight out by `by`; `glide`:
@@ -27,7 +28,7 @@ export type Motion = { readonly kind: 'swing'; readonly pivot: readonly [number,
 const OPEN_PULL_RATIO = RUNNER_ENTRY.motion?.kind === 'telescope' ? RUNNER_ENTRY.motion.openPullRatio : .7;
 /** How far a pull-out frame (a cargo's, a larder's) comes out on its runners: the share of their length they open to. */
 export const cargoTravel = (cargo: { readonly runners: { readonly length: number } }) => cargo.runners.length * OPEN_PULL_RATIO;
-export const drawerPull = (design: PanelStockDesign & { d: number }) => drawerTravel(drawerExtension(design.d, backFaceOf(design)));
+export const drawerPull = (design: PanelStockDesign & { d: number }, known: KnownItems) => drawerTravel(drawerExtension(design.d, backFaceOf(design, known)));
 
 const DEGREE = Math.PI / 180;
 const openingDeg = (entry: typeof LIFT_FITTING_ENTRY) => entry.motion && 'maxAngleDeg' in entry.motion ? entry.motion.maxAngleDeg : 90;
@@ -50,15 +51,15 @@ export function tiltPoint(motion: Extract<Motion, { kind: 'tilt' }>, travel: num
  * glides. A fixed panel (a blind corner's) and an appliance's own face stay. Door angles are the hinge's (resolveHinge),
  * a tilt's its fitting's (tiltAngle).
  */
-export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], drawers: readonly DrawerBox[] = []): (Motion | null)[] {
-  const { fronts } = piecefronts(piece.design, cornerFaceWidths(piece, pieces)), out: (Motion | null)[] = boards.map(() => null), reveal = doorFit(piece.design).reveal;
+export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], known: KnownItems, drawers: readonly DrawerBox[] = []): (Motion | null)[] {
+  const { fronts } = piecefronts(piece.design, known, cornerFaceWidths(piece, pieces, known)), out: (Motion | null)[] = boards.map(() => null), reveal = doorFit(piece.design, known).reveal;
   boards.forEach((b, i) => {
     if (b.stock !== 'door' && b.stock !== 'front' && !isTrayFront(b)) return;
     // A shoe tray's front slides out with its box, as a drawer's (shoe-tray.ts).
     const f = frontOf(fronts, b), moves = f ? frontMotionKind(f) : b.name === 'Drawer front' || isTrayFront(b) ? FRONT_TYPES.drawer.motion : null;
     if (f && moves === 'swing') {
       const left = (f.hinge ?? 'left') === 'left', dir: 1 | -1 = left ? 1 : -1, edgeX = left ? b.x0 : b.x1;
-      const kind = resolveHinge(f, piece.design, clampedFront(piece.design, f, b), piece.sides), angle = kind.angle * DEGREE;
+      const kind = resolveHinge(f, piece.design, clampedFront(piece.design, f, b, known), known, piece.sides), angle = kind.angle * DEGREE;
       const { left: upL, right: upR } = uprightsAround(boards, left ? edgeX + 3 : edgeX - 3, b.y0 + 10, piece.design.h), post = left ? upL : upR;
       // An appliance's door hangs on the appliance's own hinges, not on a cup hinge in the carcass: it turns about its edge.
       const hinge = post && frontHangsOn(f.type, !!f.label) === HINGE_ENTRY.key ? buildHingeConfig({
@@ -74,13 +75,13 @@ export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[],
     } else if (moves === 'slide') {
       const drawer = drawers.find(d => (d.applied ?? d.front) === i);
       const cargo = onPulloutFrame(b) ? cargoPulloutGeometry((b.x0 + b.x1) / 2, b.y0, b.x1 - b.x0, b.y1 - b.y0, piece.design.d) : undefined;
-      const travel = cargo ? cargoTravel(cargo) : drawer ? drawerTravel(boards[drawer.front]!.z0 - boards[drawer.back]!.z0) : drawerPull(piece.design);
+      const travel = cargo ? cargoTravel(cargo) : drawer ? drawerTravel(boards[drawer.front]!.z0 - boards[drawer.back]!.z0) : drawerPull(piece.design, known);
       const motion: Motion = { kind: 'slide', by: travel };
       out[i] = motion;
       if (drawer) for (const k of [drawer.front, ...drawer.sides, drawer.back, drawer.bottom]) out[k] = motion;
     }
   });
-  for (const [ids, by] of slidingGlides(piece, boards)) {
+  for (const [ids, by] of slidingGlides(piece, boards, known)) {
     const motion: Motion = { kind: 'glide', by };
     for (const i of ids) out[i] = motion;
   }

@@ -1,4 +1,7 @@
 // Local reference only: no saved/cloud design is read or modified.
+import { PLATFORM_KNOWN } from '../tests/helpers/platform-catalog.ts';
+import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
+import { knownItems } from '../src/domain/catalog/known-items.ts';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { installationDrawingFixture } from './installation-drawing-fixture.mjs';
@@ -13,22 +16,22 @@ import { projectToScene } from '../src/application/projects/editor-mapper.ts';
 import { installedCorners } from '../src/domain/drawings/corner-joints.ts';
 import { placePieces } from '../src/domain/drawings/room-pieces.ts';
 import { validateForManufacture } from '../src/domain/drawings/manufacturing-validation.ts';
-import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
-installCatalog((await siteEntry()).source);
+const testCatalog = catalogFromSource((await siteEntry()).source);
+const testKnown = knownItems(testCatalog);
 
 const [source, output = 'output/corner-conventions'] = process.argv.slice(2);
 await mkdir(output, { recursive: true });
-const scene = source ? projectToScene(JSON.parse(await readFile(source, 'utf8'))) : installationDrawingFixture();
-const input = drawingInputOf(scene), joint = installedCorners(placePieces(input)).find(j => j.blind);
+const scene = source ? projectToScene(JSON.parse(await readFile(source, 'utf8')), PLATFORM_KNOWN) : installationDrawingFixture();
+const input = drawingInputOf(scene), joint = installedCorners(placePieces(input, testKnown), testKnown).find(j => j.blind);
 assert.ok(joint, 'reference needs a blind corner');
 const wallIndex = scene.studio.walls.findIndex(w => w.id === joint.owner.wall);
-const all = technicalDrawings(input, { preset: 'installation' });
+const all = technicalDrawings(input, testKnown, { preset: 'installation' });
 const samples = all.filter(s => s.title === 'Plan' || s.title === 'Elevation ' + String.fromCharCode(65 + wallIndex) || s.title.startsWith('Corner '));
 assert.equal(samples.length, 3);
 const pages = samples.map((s, i) => ({ ...s, number: i + 1 }));
 const info = { project: source ? 'Saved kitchen - corner representation' : 'Corner construction - reference example', date: '2026-10-28', total: pages.length };
-const validation = validateForManufacture(input);
+const validation = validateForManufacture(input, testKnown);
 const stamp = releaseStamp({ ready: validation.ready, revision: validation.revision,
   blocking: validation.findings.filter(f => f.severity === 'critical').length });
 for (const sheet of pages) {

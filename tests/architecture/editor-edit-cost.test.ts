@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
@@ -17,7 +17,7 @@ test('a drawer add publishes only its final selection and keeps one undo step', 
   const commands = createDesignCommands(() => state, {
     checkpoint: () => checkpoints++,
     changed: () => seen.push(state.item),
-  }, { fittings: undefined, items: catalog, limits: catalog.limits });
+  }, { fittings: undefined, items: catalog, limits: catalog.limits }, PLATFORM_KNOWN);
   const count = state.secs[state.sel]!.length;
   commands.addMod('drawer');
   assert.equal(state.secs[state.sel]!.length, count + 1);

@@ -1,3 +1,4 @@
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const cfg={w:63.6,h:230,d:60,reach:185,upper:'none',growth:0,needs:{short:0,long:0,pants:0,folded:6,shoes:0,small:0}};
 test('an unrequested accessory shelf cannot improve useful utilisation',()=>{
@@ -10,7 +11,7 @@ test('an unrequested accessory shelf cannot improve useful utilisation',()=>{
 test('recovery does not add duplicate folded shelves after the inventory plus growth is served',()=>{
  const {recoverStorageSpace}=require('../src/domain/planner/selection-recovery.ts');
  const sections=[{width:60,items:[{k:'folded',purpose:'folded',h:22.4,x:0,y:80,w:60}]}];
- const recovered=recoverStorageSpace(sections,[],cfg);
+ const recovered=recoverStorageSpace(sections,[],cfg, PLATFORM_KNOWN);
  assert.equal(recovered.sections[0].items.length,1,'do not disguise a leftover rectangle with redundant shelves');
 });
 test('finishing never invents accessory inventory to satisfy the compartment assignment gate',()=>{
@@ -24,18 +25,18 @@ test('finishing never invents accessory inventory to satisfy the compartment ass
 test('oversized cabinets receive explicit adjustable storage beyond the counted inventory',()=>{
  const {designAll,noPlanExplanation}=require('../src/domain/planner/selection-planner.ts');
  const options={...cfg,w:200,growth:15,upper:'fill',needs:{short:10,long:0,pants:0,folded:12,shoes:2,small:6}};
- const larger=designAll(options).plans;assert.ok(larger.some(p=>p.complete));
+ const larger=designAll(options, PLATFORM_KNOWN).plans;assert.ok(larger.some(p=>p.complete));
  for(const p of larger)assert.ok(p.sections.every(s=>s.items.every(it=>it.purpose!=='accessories')));
  assert.ok(larger.some(p=>p.sections.some(s=>s.items.some(it=>it.purpose==='reserve'))));
  const {createSpaceModel}=require('../src/domain/planner/selection-spaces.ts');
  for(const p of larger)assert.ok(createSpaceModel({...options,fixedSections:p.sections,fixedDividers:p.dividers}).spaces.every(g=>g.w<250||g.h<150));
- const compact=designAll({...options,w:100}).plans;assert.ok(compact.some(p=>p.complete));
+ const compact=designAll({...options,w:100}, PLATFORM_KNOWN).plans;assert.ok(compact.some(p=>p.complete));
  for(const p of compact){assert.notEqual(p.archetype,'spare');assert.ok(p.sections.every(s=>s.items.every(it=>it.purpose!=='accessories')));}
 });
 test('reported fold-only inventory receives complete recommendations without filler shelves',()=>{
  const {designAll}=require('../src/domain/planner/selection-planner.ts');
  const options={...cfg,w:200,growth:15,upper:'fill',reach:185,needs:{short:0,long:0,pants:12,folded:30,shoes:0,small:30}};
- const before=structuredClone(options),plans=designAll(options).plans;
+ const before=structuredClone(options),plans=designAll(options, PLATFORM_KNOWN).plans;
  assert.ok(plans.length,'the inventory is feasible even when it does not occupy every cabinet rectangle');
  for(const p of plans){assert.ok(p.complete);assert.ok(p.sections.every(s=>s.items.every(it=>it.purpose!=='accessories'&&it.k!=='void')));for(const key of ['pants','folded','small'])assert.ok(p.metrics.capacities[key]>=Math.ceil(options.needs[key]*1.15));}
  assert.deepEqual(options,before);

@@ -13,6 +13,7 @@ import type { ProfileChoices } from './profile-sections';
 import { STUDIO_TEMPLATES, type BuiltInStudioId } from '../studio/studio-templates';
 import { firstNewDesignFor, newDesignsOf } from './new-designs';
 
+import type { KnownItems } from './known-items';
 export const CURRENT_PROFILE_VERSION = 1;
 
 export type BusinessProfile = { readonly schemaVersion: typeof CURRENT_PROFILE_VERSION } & ProfileChoices;
@@ -104,7 +105,7 @@ export function businessParameters(list: readonly Parameter[] = PARAMETERS): rea
 }
 
 export function checkParameterChoice(
-  parameter: Parameter, choice: ParameterChoice, kinds: readonly FurnitureModule[] = FURNITURE, methods: MethodRegistry = METHODS,
+  parameter: Parameter, choice: ParameterChoice, known: KnownItems, kinds: readonly FurnitureModule[] = FURNITURE, methods: MethodRegistry = METHODS,
 ): FieldProblem[] {
   const { min, max, values, defaults } = choice;
   const field = numberField(parameter);
@@ -125,7 +126,7 @@ export function checkParameterChoice(
     const module = kinds.find(module => module.key === kind);
     if (!module) problems.push({ path, message: 'is not a kind of furniture' });
     // A method's own parameter applies to a kind when a new piece of it applies with one of the kind's methods (B26).
-    else if (firstNewDesignFor(parameter, module, methods) === undefined) {
+    else if (firstNewDesignFor(parameter, module, methods, known) === undefined) {
       problems.push({ path, message: 'this parameter does not apply to this kind' });
     }
     if (value === UNSAVED) {
@@ -145,8 +146,8 @@ export function checkParameterChoice(
   for (const module of limitProblems ? [] : kinds) {
     // "unsaved" is no number: the piece follows its own rule, which must then fit the limit as an absent default does.
     if (typeof defaults?.[module.key] === 'number') continue;
-    const outside = newDesignsOf(module).filter(piece => parameter.appliesTo(piece))
-      .map(piece => parameter.saved(piece) ?? parameter.fallback(piece))
+    const outside = newDesignsOf(module, known).filter(piece => parameter.appliesTo(piece, known))
+      .map(piece => parameter.saved(piece, known) ?? parameter.fallback(piece, known))
       .find(outsideLimit);
     if (outside !== undefined) {
       problems.push({
@@ -175,7 +176,7 @@ function checkValues(parameter: Parameter, { min, max, values = [] }: ParameterC
 }
 
 export function checkCollectionShape(
-  collection: AnyCollection, choice: CollectionChoice, kinds: readonly FurnitureModule[] = FURNITURE,
+  collection: AnyCollection, choice: CollectionChoice, known: KnownItems, kinds: readonly FurnitureModule[] = FURNITURE,
 ): FieldProblem[] {
   const problems: FieldProblem[] = [];
 
@@ -187,7 +188,7 @@ export function checkCollectionShape(
     choice.own?.forEach((item, index) => {
       const checked = checkOwnItem(collection, item, {
         business: 'platform', lookup: deferCollectionLookup, path: `own[${index}]`, assets: 'defer',
-      });
+      }, known);
       if (checked.ok === false) problems.push(...checked.problems);
     });
   }

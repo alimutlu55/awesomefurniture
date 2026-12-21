@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBrowserDrafts } from '../../src/infrastructure/persistence/browser-drafts';
@@ -54,7 +54,7 @@ test('storage failures surface synchronously so leaving the page can warn instea
 test('saving a scene after removing its room does not resurrect the previous room', () => {
   const scene = createEditorModel(platform).scene;
   const previous = { ...createProject('session', 'Room removal'), studio: rectangleStudio(400, 400) };
-  const document = sceneToProject(previous, scene);
+  const document = sceneToProject(previous, scene, PLATFORM_KNOWN);
   assert.equal(document.studio, undefined); assert.ok(document.wardrobes.length);
 });
 

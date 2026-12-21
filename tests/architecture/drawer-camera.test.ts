@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makePiece } from '../../src/domain/make/make-parts';
@@ -19,7 +19,7 @@ const camera: DirectorCamera = {
   },
 };
 function fixture() {
-  const piece = makePiece({ pieces: [{ id: 1, name: 'Drawers', x: 0, y: 0, z: 0, angle: 0, design: createKitchenDesign('base', 'drawers') }] }, 1)!;
+  const piece = makePiece({ pieces: [{ id: 1, name: 'Drawers', x: 0, y: 0, z: 0, angle: 0, design: createKitchenDesign('base', PLATFORM_KNOWN, 'drawers') }] }, 1, PLATFORM_KNOWN)!;
   const tl = assemblyTimeline(piece), shots = planShots(camera, piece, tl, stagingLayout(piece), p => p, 0);
   return { piece, tl, shots };
 }

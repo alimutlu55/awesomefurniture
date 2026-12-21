@@ -1,4 +1,4 @@
-import { PIECE_PRESETS, piecePreset, type PiecePreset } from '../furniture/piece-presets';
+import { PIECE_PRESETS, platformPreset, type PiecePreset } from '../furniture/piece-presets';
 import { presetLayoutSketch } from '../furniture/preset-layout';
 import { presetLayoutAt } from '../furniture/preset-builder';
 import type { SketchDrawing } from './sketch-panels';
@@ -104,7 +104,7 @@ export const sketchCatalog = (startOf: StartOf, presets: readonly PiecePreset[] 
 ];
 
 /** The platform's catalogue: storage pieces at their presets' own sizes. The collection's items, the marketing page's. */
-export const SKETCH_CATALOG: readonly SketchTemplate[] = sketchCatalog(id => piecePreset(id)!.size);
+export const SKETCH_CATALOG: readonly SketchTemplate[] = sketchCatalog(id => platformPreset(id)!.size);
 
 /** A template dropped on the sheet: drawn out with the drawing's boards, a piece of its preset (none for a wardrobe, which
  * clears the preset a storage template left). */

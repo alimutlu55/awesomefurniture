@@ -17,7 +17,7 @@ export function createCabinetSizeSync(dom, model, catalog) {
         const panel = dom.$('#left'), open = dom.$('#app').classList.contains('props-open')
             && panel.dataset.contextSection === 'resize' && panel.dataset.roomResize === undefined;
         if (!bounds || (open && !editingSize)) bounds = query() ?? undefined;
-        syncCabinetSizeLimits(dom, design, editingSize, bounds);
+        syncCabinetSizeLimits(dom, design, editingSize, catalog.items, bounds);
     };
 }
 
@@ -26,9 +26,9 @@ export function createCabinetSizeSync(dom, model, catalog) {
  * @param {ReturnType<typeof import('./editor-dom.js').createEditorDom>} dom
  * @param {import('../../domain/wardrobe/editor-design').EditorDesign} design
  * @param {false | 'w' | 'h' | 'd'} editingSize */
-export function syncCabinetSizeLimits(dom, design, editingSize, sizes = furnitureModule(design).sizes(design)) {
-    syncKitchenConstruction(dom, design);
-    syncPieceStandFields(dom, design);
+export function syncCabinetSizeLimits(dom, design, editingSize, known, sizes = furnitureModule(design).sizes(design, known)) {
+    syncKitchenConstruction(dom, design, known);
+    syncPieceStandFields(dom, design, known);
     for (const axis of /** @type {const} */ (['w', 'h', 'd'])) {
         const min = String(Math.min(sizes[axis][0], design[axis])), max = String(Math.max(sizes[axis][1], design[axis]));
         const input = /** @type {HTMLInputElement} */ (dom.$('#' + axis));

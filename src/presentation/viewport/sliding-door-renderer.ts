@@ -16,6 +16,7 @@ import { FRAME, infillRects, slidingHeights, slidingLeaves, slidingOpenShift, sl
 import { frontMadeStyle } from '../../domain/wardrobe/made-fronts';
 import { styleGrips } from '../../domain/wardrobe/front-styles';
 import { styledPanel } from './front-style-geometry';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 type Resources = Parameters<typeof createDecorMaterial>[0];
 
@@ -29,9 +30,9 @@ const rect = (x0: number, x1: number, y0: number, y1: number) => [{ x: x0, y: y0
  * (handleMesh, where handlePlacement puts it) and an aluminium leaf's frame in the handles' metal (its upright profiles are its pull).
  * Each leaf runs along x as far as slidingOpenShift says it goes.
  */
-export function renderSlidingDoors(design: EditorState, group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Resources, panel: Material, hardware: Material): Object3D[] {
-    const setup = slidingSetup(design), leaves = slidingLeaves(design), shift = slidingOpenShift(leaves), build = panelBuilder(box, prism);
-    const { y0: leafBottom, y1: leafTop } = slidingHeights(design, setup), pull = slidingPull(design);
+export function renderSlidingDoors(design: EditorState, group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Resources, panel: Material, hardware: Material, known: KnownItems): Object3D[] {
+    const setup = slidingSetup(design, known), leaves = slidingLeaves(design, known), shift = slidingOpenShift(leaves), build = panelBuilder(box, prism);
+    const { y0: leafBottom, y1: leafTop } = slidingHeights(design, known, setup), pull = slidingPull(design, known);
     const owned = ((group.userData.ownedMaterials ??= []) as Material[]);
     const own = new Map<string, Material>();
     // The fronts' own decor is the doors' material, as a hinged door has it; another (a glass, a mirror) its own.
@@ -39,7 +40,7 @@ export function renderSlidingDoors(design: EditorState, group: Object3D, box: Bo
     const decor = (id: string | undefined) => {
         if (!id || id === front) return panel;
         let m = own.get(id);
-        if (!m) { m = createDecorMaterial(resources, getDecor(id)); own.set(id, m); owned.push(m); }
+        if (!m) { m = createDecorMaterial(resources, getDecor(id, known)); own.set(id, m); owned.push(m); }
         return m;
     };
     // The frame is the handle: its upright profiles are what a hand pulls, so they are in the handles' metal.
@@ -59,7 +60,7 @@ export function renderSlidingDoors(design: EditorState, group: Object3D, box: Bo
             // Each panel's infill in the opening it shows (the part in the channels is hidden by the frame); a mirror
             // panel is the hinged doors' mirror, reflecting the room.
             for (const r of infillRects(leaf, false)) {
-                const m = decor(r.decorId), glass = getDecor(r.decorId).category === 'glass_mirror', t = glass ? FRAME.infill.glass : FRAME.infill.board;
+                const m = decor(r.decorId), glass = getDecor(r.decorId, known).category === 'glass_mirror', t = glass ? FRAME.infill.glass : FRAME.infill.board;
                 const outline = rect(at(r.x0), at(r.x1), r.y0, r.y1);
                 const face = build(outline, t, 0, m, pivot);
                 face.castShadow = face.receiveShadow = true;
@@ -69,7 +70,7 @@ export function renderSlidingDoors(design: EditorState, group: Object3D, box: Bo
             // A board leaf in the style it is made in (made-fronts.ts), glass or mirror as decorateFront draws them, and its
             // pull, unless its style is its own grip.
             const m = decor(leaf.decorId), outline = rect(-w / 2, w / 2, leafBottom, leafTop);
-            const made = frontMadeStyle(design, { x0: leaf.x0, x1: leaf.x1, y0: leafBottom, y1: leafTop, decorId: leaf.decorId });
+            const made = frontMadeStyle(design, { x0: leaf.x0, x1: leaf.x1, y0: leafBottom, y1: leafTop, decorId: leaf.decorId }, known);
             if (!styledPanel(outline, leaf.depth, 0, made, { face: m, metal: () => hardware, infill: decor }, pivot, { offsetCm: leaf.x0 })) {
                 const face = build(outline, leaf.depth, 0, m, pivot);
                 face.castShadow = face.receiveShadow = true;

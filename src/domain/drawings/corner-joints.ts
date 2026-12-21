@@ -5,16 +5,17 @@ import { mm } from './drawing';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import { kitchenFrontThickness } from '../kitchen/installation-parts';
 
+import type { KnownItems } from '../catalog/known-items';
 export interface InstalledCorner extends CornerReturnJoint {
   readonly owner: PlacedPiece;
   readonly other: PlacedPiece;
 }
 
 /** One connection per pair of cabinets and returning end; independent of contents and input ordering. */
-export function installedCorners(pieces: readonly PlacedPiece[]): InstalledCorner[] {
+export function installedCorners(pieces: readonly PlacedPiece[], known: KnownItems): InstalledCorner[] {
   const poses = pieces.map(p => ({ ...p, state: p.design }));
   return pieces.filter(p => p.id > 0).flatMap(owner =>
-    cornerReturnJoints({ ...owner, state: owner.design }, poses).flatMap(j => {
+    cornerReturnJoints({ ...owner, state: owner.design }, poses, known).flatMap(j => {
       const other = pieces.find(p => p.id === j.otherId);
       if (!other) return [];
       return [{ ...j, owner, other }];
@@ -36,8 +37,8 @@ function fittedStrip(j: InstalledCorner, pieces: readonly PlacedPiece[]) {
 }
 
 /** Geometry checks, not a hardware approval: a closed corner must contain real stock and close its joint. */
-export function cornerJointFindings(pieces: readonly PlacedPiece[]): ManufacturingFinding[] {
-  return installedCorners(pieces).flatMap(j => {
+export function cornerJointFindings(pieces: readonly PlacedPiece[], known: KnownItems): ManufacturingFinding[] {
+  return installedCorners(pieces, known).flatMap(j => {
     const marks = [j.other.mark, j.owner.mark], id = 'corner:' + marks.join(':') + ':' + j.side;
     const rule = j.blind ? 'Gross corner allowance includes the overlapping front thickness'
       : 'Open corners reserve both full strips and the adjoining front thickness';
@@ -50,7 +51,7 @@ export function cornerJointFindings(pieces: readonly PlacedPiece[]): Manufacturi
       const bottom = Math.max(j.owner.y, j.other.y), top = Math.min(j.owner.y + j.owner.design.h, j.other.y + j.other.design.h);
       if (!strip || Math.abs(strip.design.w - j.stripWidth) > .05 || strip.y > bottom + .05
         || strip.y + strip.design.h < top - .05
-        || Math.abs(kitchenFrontThickness(strip.design) - kitchenFrontThickness(j.owner.design)) > .05)
+        || Math.abs(kitchenFrontThickness(strip.design, known) - kitchenFrontThickness(j.owner.design, known)) > .05)
         return [{ id: id + ':stock', marks, rule, severity: 'critical', area: 'assembly',
           message: marks.join(' / ') + ': fit one ' + mm(j.stripWidth) + ' mm return strip with matching front stock over the joint height.' }];
       return [];

@@ -9,6 +9,7 @@ import type { ParameterLimit } from './parameter-limit';
 import { familyBuilds, familyDefault, type Method, type MethodFamily, type MethodRegistry } from './method-registry';
 import { METHODS } from './methods';
 import { fromMillimetres, type ParameterUnit } from './parameter-units';
+import type { KnownItems } from '../catalog/known-items';
 
 /** What `pieceMethods` reads of a piece: its kind and its saved construction. */
 export type MethodDesign = Pick<FurnitureDesign, 'product'> & { readonly construction?: Partial<Construction> | undefined };
@@ -118,7 +119,7 @@ export interface MethodLimit { readonly limit: ParameterLimit; readonly label: s
 
 /** How a piece's variant of a hardware entry is found: `pieceVariant` (the installed catalog), or a profile's own items
  * while the profile is checked. */
-export type VariantOf = (design: HardwareChoiceDesign, entry: HardwareEntry) => HardwareVariantSpec;
+export type VariantOf = (design: HardwareChoiceDesign, entry: HardwareEntry, known: KnownItems) => HardwareVariantSpec;
 
 /**
  * The limits the piece's methods put on `parameter`, in family order: each method's own `limits[key]`, labelled by the
@@ -128,7 +129,7 @@ export type VariantOf = (design: HardwareChoiceDesign, entry: HardwareEntry) => 
  * it has a plinth. `rangeForParameter` and the profile check narrow by each.
  */
 export function methodLimitsFor(
-  design: EditorDesign, parameter: { readonly key: string; readonly unit: ParameterUnit }, registry: MethodRegistry = METHODS,
+  design: EditorDesign, parameter: { readonly key: string; readonly unit: ParameterUnit }, known: KnownItems, registry: MethodRegistry = METHODS,
   variantOf: VariantOf = pieceVariant,
 ): readonly MethodLimit[] {
   const { key, unit } = parameter;
@@ -136,7 +137,7 @@ export function methodLimitsFor(
     const entry = registry.method(family, method), found: MethodLimit[] = [];
     if (Object.hasOwn(entry.limits, key)) found.push({ limit: entry.limits[key]!, label: entry.label });
     const hardwareKey = Object.hasOwn(entry.hardwareLimits, key) ? entry.hardwareLimits[key]! : undefined;
-    const variant = hardwareKey === undefined ? undefined : variantOf(design, hardwareEntry(hardwareKey));
+    const variant = hardwareKey === undefined ? undefined : variantOf(design, hardwareEntry(hardwareKey), known);
     if (variant?.heightMm) {
       const { min, max } = variant.heightMm;
       found.push({ limit: { kind: 'range', min: fromMillimetres(min, unit), max: fromMillimetres(max, unit), step: fromMillimetres(1, unit) }, label: variant.name });

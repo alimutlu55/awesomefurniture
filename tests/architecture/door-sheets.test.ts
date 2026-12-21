@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { doorSheets, doorHolePoint } from '../../src/domain/drawings/door-sheet';
@@ -19,7 +19,7 @@ const key = (q: P) => Math.round(q.x * 10) / 10 + ',' + Math.round(q.y * 10) / 1
 test('every door of every golden wardrobe with doors has a sheet, its holes where Make drills them', () => {
   for (const [name, design] of goldenWardrobes()) {
     const input: DrawingInput = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: { ...design, doors: 'hinged' } }] };
-    const made = makePiece(input, 1)!, sheets = doorSheets(input, placePieces(input));
+    const made = makePiece(input, 1, PLATFORM_KNOWN)!, sheets = doorSheets(input, placePieces(input, PLATFORM_KNOWN), PLATFORM_KNOWN);
     const doors = made.parts.filter(p => p.stock === 'door');
     assert.ok(doors.length > 0, name);
     assert.equal(sheets.length, doors.length, `${name}: one sheet per kind of door`);
@@ -37,10 +37,10 @@ test('every door of every golden wardrobe with doors has a sheet, its holes wher
 
 test('the door sheets are in the drawing set, labelled as common practice', () => {
   const [, design] = goldenWardrobes()[0]!;
-  const sheets = technicalDrawings({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: { ...design, doors: 'hinged' } }] });
+  const sheets = technicalDrawings({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: { ...design, doors: 'hinged' } }] }, PLATFORM_KNOWN);
   const doors = sheets.filter(s => / Door \d+$/.test(s.title));
   assert.ok(doors.length > 0);
   for (const s of doors) assert.match(s.legend!.join(' '), /common practice; check the maker's template/);
-  const none = technicalDrawings({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: { ...design, doors: 'none' } }] });
+  const none = technicalDrawings({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: { ...design, doors: 'none' } }] }, PLATFORM_KNOWN);
   assert.equal(none.filter(s => / Door \d+$/.test(s.title)).length, 0, 'no doors, no door sheets');
 });

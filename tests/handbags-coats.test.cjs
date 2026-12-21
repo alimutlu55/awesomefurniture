@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const THREE=require('three');
@@ -9,7 +9,7 @@ const {GARMENT_COLOURS}=require('../src/presentation/viewport/fabric.ts');
 const {disposeCabinetGroup}=require('../src/presentation/viewport/render-disposal.ts');
 function fitting(garment=()=>{},handbag){
  const material=new THREE.MeshStandardMaterial(),group=new THREE.Group();
- const ports={resources:{M:c=>new THREE.MeshStandardMaterial({color:c}),wood:()=>material,shade:c=>c},mp:material,md:material,mh:material,
+ const ports={known:PLATFORM_KNOWN,resources:{M:c=>new THREE.MeshStandardMaterial({color:c}),wood:()=>material,shade:c=>c},mp:material,md:material,mh:material,
  h:300,d:60,box(){},geometry:{isBoxed:()=>false},group,getRenderDesign:()=>({profile:{longDrop:150}}),garment,handbag};
  return {renderer:createFittingRenderer(ports),group};
 }

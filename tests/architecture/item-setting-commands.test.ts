@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -72,7 +72,7 @@ function world(items: CatalogPort): World {
   const report = (message: string) => { said.push(message); };
   return {
     state, scene: model.scene, said,
-    design: createDesignCommands(() => model.activeCabinet().state, { report }, { fittings: undefined, items, limits: items.limits }),
+    design: createDesignCommands(() => model.activeCabinet().state, { report }, { fittings: undefined, items, limits: items.limits }, PLATFORM_KNOWN),
     sceneCommands: createSceneCommands(() => model.scene, { report, catalog: items }),
   };
 }

@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
@@ -28,7 +28,7 @@ test('outer-edge lift keeps the wall profile fixed and varies linearly into the 
     assert.equal(before.ceilings[0].edgeRise, undefined);
     assert.deepEqual(next.walls, before.walls);
     for (const d of [0, 25, 50, 100]) assert.equal(ceilingAt(next, fr.at(200, d)), 200 + 30 * d / 100);
-    assert.deepEqual(studioProblems(next), []);
+    assert.deepEqual(studioProblems(next, PLATFORM_KNOWN), []);
     assert.deepEqual(ceilingAt(liftCeilingOuterEdge(next, 'k1', -30), fr.at(200, 50)), 200);
 });
 
@@ -43,7 +43,7 @@ test('an across-room roof pivots about its existing wall attachment', () => {
 for (const rise of [-50, 30, 70]) test(`rendered underside matches physical clearance for a ${rise} cm outer-edge lift`, () => {
     const before = room([{ t: 30, y: 160 }, { t: 160, y: 260 }, { t: 160, y: 200 }, { t: 370, y: 240 }]);
     const next = liftCeilingOuterEdge(before, 'k1', rise), c = next.ceilings[0], fr = ceilingFrame(next, c);
-    assert.deepEqual(studioProblems(next), []);
+    assert.deepEqual(studioProblems(next, PLATFORM_KNOWN), []);
     const geometry = tiltedCeilingGeometry(c, 260), material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geometry, material); mesh.updateMatrixWorld();
     const positions = geometry.getAttribute('position');
@@ -94,7 +94,7 @@ for (const [width, pointerType] of [[1280, 'mouse'], [375, 'touch']]) {
             assert.deepEqual(f.model.scene.studio.ceilings[0].profile, attached);
             assert.equal(f.model.scene.studio.ceilings[0].edgeRise, -y);
             assert.equal(f.checkpoints.length, 0);
-            for (const c of f.model.scene.wardrobes) assert.equal(ceilingClearance(f.model.scene.studio, { ...c, w: c.state.w, d: c.state.d })(resolveShape(c.state)), false);
+            for (const c of f.model.scene.wardrobes) assert.equal(ceilingClearance(f.model.scene.studio, { ...c, w: c.state.w, d: c.state.d })(resolveShape(c.state, PLATFORM_KNOWN)), false);
         }
         button.onpointerup(); const after = f.model.snapshot();
         assert.equal(f.checkpoints.length, 1);

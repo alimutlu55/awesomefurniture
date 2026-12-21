@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -30,22 +30,22 @@ const platformPort = catalogPort(platformCatalog());
 const RAIL_KEYS = ['railDrop', 'minHangingDepth'] as const;
 const SHELF_KEYS = ['kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap'] as const;
 type Key = typeof RAIL_KEYS[number] | typeof SHELF_KEYS[number];
-const kitchen = (unit = 'base') => Object.assign(createEditorState(platformPort), createKitchenDesign(unit as never)) as EditorState;
+const kitchen = (unit = 'base') => Object.assign(createEditorState(platformPort), createKitchenDesign(unit as never, PLATFORM_KNOWN)) as EditorState;
 const scene = (state: EditorState): EditorScene =>
   ({ wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const save = (state: EditorState) => serializeProject(sceneToProject(createProject('p', 'P'), scene(state)), platformKnownItems());
-const reopen = (json: string) => projectToScene(deserializeProject(json, platformKnownItems()))!.wardrobes[0]!.state;
+const save = (state: EditorState) => serializeProject(sceneToProject(createProject('p', 'P'), scene(state), PLATFORM_KNOWN), platformKnownItems());
+const reopen = (json: string) => projectToScene(deserializeProject(json, platformKnownItems()), PLATFORM_KNOWN)!.wardrobes[0]!.state;
 const assign = (design: EditorDesign, key: Key, value: number) => {
-  const next = parameter(key).assign!(design, value);
+  const next = parameter(key).assign!(design, value, PLATFORM_KNOWN);
   assert.ok(next, `${key} ${value}`);
   return next as EditorDesign;
 };
 
 test('interior · the platform ranges, every one a saved setting in mm without a field, at today\'s values', () => {
   const wardrobe = createEditorState(platformPort), unit = kitchen();
-  assert.deepEqual(Object.fromEntries(RAIL_KEYS.map(key => [key, parameterRange(wardrobe, key)])),
+  assert.deepEqual(Object.fromEntries(RAIL_KEYS.map(key => [key, parameterRange(wardrobe, key, PLATFORM_KNOWN)])),
     { railDrop: { min: 40, max: 100 }, minHangingDepth: { min: 450, max: 600 } });
-  assert.deepEqual(Object.fromEntries(SHELF_KEYS.map(key => [key, parameterRange(unit, key)])),
+  assert.deepEqual(Object.fromEntries(SHELF_KEYS.map(key => [key, parameterRange(unit, key, PLATFORM_KNOWN)])),
     { kitchenShelfBackGap: { min: 0, max: 50 }, kitchenShelfFrontInset: { min: 0, max: 80 }, kitchenShelfSideGap: { min: 0, max: 10 } });
   assert.deepEqual([parameter('railDrop').platform.step, parameter('minHangingDepth').platform.step], [5, 10]);
   for (const key of [...RAIL_KEYS, ...SHELF_KEYS]) {
@@ -55,21 +55,21 @@ test('interior · the platform ranges, every one a saved setting in mm without a
     assert.equal(p.group, 'interior', key);
     assert.deepEqual(p.levels, ['business', 'piece'], key);
   }
-  assert.deepEqual(RAIL_KEYS.map(key => pieceConstruction(wardrobe)[key]), [60, 530]);
-  assert.deepEqual(SHELF_KEYS.map(key => pieceConstruction(unit)[key]), [14, 40, 5]);
+  assert.deepEqual(RAIL_KEYS.map(key => pieceConstruction(wardrobe, PLATFORM_KNOWN)[key]), [60, 530]);
+  assert.deepEqual(SHELF_KEYS.map(key => pieceConstruction(unit, PLATFORM_KNOWN)[key]), [14, 40, 5]);
 });
 
 test('interior · rails belong to wardrobes and storage pieces, shelf insets to kitchen units with a carcass', () => {
   const wardrobe = createEditorState(platformPort), unit = kitchen();
   for (const key of RAIL_KEYS) {
-    assert.equal(parameter(key).appliesTo(unit), false, key);
-    assert.equal(parameter(key).assign!(unit, parameter(key).platform.min), null, key);
+    assert.equal(parameter(key).appliesTo(unit, PLATFORM_KNOWN), false, key);
+    assert.equal(parameter(key).assign!(unit, parameter(key).platform.min, PLATFORM_KNOWN), null, key);
   }
   for (const key of SHELF_KEYS) {
-    assert.equal(parameter(key).appliesTo(wardrobe), false, key);
-    assert.equal(parameter(key).assign!(wardrobe, parameter(key).platform.min), null, key);
-    for (const u of ['sink-top', 'hob-top', 'filler', 'end-panel']) assert.equal(parameter(key).appliesTo(kitchen(u)), false, `${key} ${u}`);
-    for (const u of ['base', 'upper', 'tall']) assert.equal(parameter(key).appliesTo(kitchen(u)), true, `${key} ${u}`);
+    assert.equal(parameter(key).appliesTo(wardrobe, PLATFORM_KNOWN), false, key);
+    assert.equal(parameter(key).assign!(wardrobe, parameter(key).platform.min, PLATFORM_KNOWN), null, key);
+    for (const u of ['sink-top', 'hob-top', 'filler', 'end-panel']) assert.equal(parameter(key).appliesTo(kitchen(u), PLATFORM_KNOWN), false, `${key} ${u}`);
+    for (const u of ['base', 'upper', 'tall']) assert.equal(parameter(key).appliesTo(kitchen(u), PLATFORM_KNOWN), true, `${key} ${u}`);
   }
 });
 
@@ -79,7 +79,7 @@ test('interior · assign writes the piece, constructionOf keeps whole millimetre
   design = assign(design, 'minHangingDepth', 500);
   assert.equal(railDropOf(design), 8);
   assert.equal(minHangingDepthOf(design), 50);
-  assert.deepEqual(RAIL_KEYS.map(key => param(design, key)), [80, 500]);
+  assert.deepEqual(RAIL_KEYS.map(key => param(design, key, PLATFORM_KNOWN)), [80, 500]);
   assert.equal(isDefaultConstruction(constructionOf(design)), false);
   let unit: EditorDesign = kitchen();
   unit = assign(unit, 'kitchenShelfBackGap', 0);
@@ -118,9 +118,9 @@ test('interior · the five values save and reopen; the codec refuses values off 
 /** verifyPiece and the assembly gate on a piece with `key` at `value`. */
 function builds(design: EditorDesign, key: Key, value: number) {
   const next = assign(design, key, value);
-  assert.equal(param(next, key), value, `${key} ${value}`);
-  assert.deepEqual(verifyPiece(makePiece(alone(next), 1)!).map(f => f.what), [], `${key} ${value}: verifyPiece`);
-  assert.deepEqual(assemblyGate(inspect(alone(next), { profiles: [] }).evaluation, 1).blockers, [], `${key} ${value}: the gate is open`);
+  assert.equal(param(next, key, PLATFORM_KNOWN), value, `${key} ${value}`);
+  assert.deepEqual(verifyPiece(makePiece(alone(next), 1, PLATFORM_KNOWN)!, PLATFORM_KNOWN).map(f => f.what), [], `${key} ${value}: verifyPiece`);
+  assert.deepEqual(assemblyGate(inspect(alone(next), PLATFORM_KNOWN, { profiles: [] }).evaluation, 1).blockers, [], `${key} ${value}: the gate is open`);
 }
 
 test('interior · both ends of the rail ranges build on a wardrobe with a short and a long hang behind hinged doors', () => {

@@ -3,11 +3,11 @@ import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fittingDepthOf } from '../../domain/wardrobe/door-layout';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
-/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'dom' | 'renderState' | 'resources' | 'interactionState'>
+/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'known' | 'dom' | 'renderState' | 'resources' | 'interactionState'>
  *   & { getRenderDesign(): import('../../domain/wardrobe/editor-design').EditorDesign & { sel: number; item: number; divider: number; open: boolean; space?: any } }
  *   & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'label' | 'dimensionStroke' | 'bindRuler'> }
  *   & { geometry: ReturnType<typeof createWardrobeGeometry> }} ports */
-export function createMovementOverlays({ dom, geometry, callbacks, renderState, resources, interactionState, getRenderDesign }) {
+export function createMovementOverlays({ known, dom, geometry, callbacks, renderState, resources, interactionState, getRenderDesign }) {
     const { $, document } = dom;
     const boxPool = [];
     const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vMid = new THREE.Vector3();
@@ -116,7 +116,7 @@ export function createMovementOverlays({ dom, geometry, callbacks, renderState, 
             m.visible = true;
             boxCount++;
         };
-        const d = getRenderDesign().d, stock = wardrobePanelThickness(getRenderDesign());
+        const d = getRenderDesign().d, stock = wardrobePanelThickness(getRenderDesign(), known);
         if (plan.valid) {
             for (const [iStr, lay] of Object.entries(plan.layouts)) {
                 const i = +iStr, old = geometry.computeLayout(i);
@@ -148,9 +148,9 @@ export function createMovementOverlays({ dom, geometry, callbacks, renderState, 
         if (!q) {
             return;
         }
-        const stock = wardrobePanelThickness(getRenderDesign());
+        const stock = wardrobePanelThickness(getRenderDesign(), known);
         const left = -getRenderDesign().w / 2 + stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0), bw = ws[i];
-        const zf = fittingDepthOf(getRenderDesign()).z1 - getRenderDesign().d / 2, f = measureNumber;
+        const zf = fittingDepthOf(getRenderDesign(), known).z1 - getRenderDesign().d / 2, f = measureNumber;
         const x0 = left + q.x0, x1 = left + q.x1, midY = (q.y0 + q.y1) / 2;
         const lab = (key, x, y, text, cls = 'lbl dim clearance preview') => {
             keep.add(key);
@@ -199,7 +199,7 @@ export function createMovementOverlays({ dom, geometry, callbacks, renderState, 
         ruler('width', vA, vB, 'W ' + f(q.w) + unitSuffix());
         vA.set(x1, q.y0, zf); vB.set(x1, q.y1, zf);
         ruler('height', vA, vB, 'H ' + f(it.h) + unitSuffix());
-        const fd = fittingDepthOf(getRenderDesign()), back = -getRenderDesign().d / 2;
+        const fd = fittingDepthOf(getRenderDesign(), known), back = -getRenderDesign().d / 2;
         vA.set(x0, q.y0, back + fd.z0); vB.set(x0, q.y0, back + fd.z1);
         ruler('depth', vA, vB, 'D ' + f(fd.depth) + unitSuffix());
     }

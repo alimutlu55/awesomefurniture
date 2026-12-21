@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boardAlignTargets, type BayView } from '../../src/domain/geometry/board-alignment';
@@ -50,9 +50,9 @@ test('a divider lines up with a divider across a shelf, a fitting side above or 
 function twoBays() {
   const state = { ...createEditorState(platformPort), w: 200, h: 240, n: 2, sel: 0 };
   state.secs = [[], [], [], [], [], []];
-  const ws = createWardrobeGeometry(() => state).widths();
+  const ws = createWardrobeGeometry(() => state, PLATFORM_KNOWN).widths();
   state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: ws[0]!, y: 100 }, { i: 1, orientation: 'horizontal', x0: 0, x1: ws[1]!, y: 120 }] as typeof state.dividers;
-  return { state, commands: createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), rules: createWardrobeGeometry(() => state), ws };
+  return { state, commands: createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }, PLATFORM_KNOWN), rules: createWardrobeGeometry(() => state, PLATFORM_KNOWN), ws };
 }
 
 test('dragged near the shelf next door, a shelf board lands exactly level with it and shows one guide across both', () => {
@@ -76,7 +76,7 @@ test('a line the board cannot reach exactly is never shown: the next one is trie
   state.dividers.push({ i: 1, orientation: 'horizontal', x0: 0, x1: rules.widths()[1]!, y: 117.5 } as typeof state.dividers[0]);
   // Something stands in the way above 118: the board stops there, as the real move stops against a solid.
   const blocked = (index: number, v: number) => { state.dividers[index]!.y = Math.min(v, 118); return true; };
-  const { alignDividerTo } = createDividerAlign({ getDesign: () => state, rules, moveDividerTo: blocked });
+  const { alignDividerTo } = createDividerAlign({ known: PLATFORM_KNOWN, getDesign: () => state, rules, moveDividerTo: blocked });
   const next = alignDividerTo(0, 119.4, { tolerance: 2 });
   assert.equal(state.dividers[0]!.y, 117.5, 'the nearer line (120) is out of reach; the next one (117.5) is not');
   assert.equal(next.guide?.pos, rules.interiorFloor() + 117.5);

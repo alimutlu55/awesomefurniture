@@ -1,6 +1,6 @@
 // A drawer's front follows its opening (C5): behind a door an inner front with a finger grip; with no door over it, on a
 // piece set to overlay, an overlay front in the piece's overlay and reveal, with its handle. Older designs keep inner fronts.
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startingScene } from '../../src/application/projects/editor-mapper';
@@ -22,22 +22,22 @@ import { alone } from './rule-fixtures';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
 const platform = catalogPort(platformCatalog());
-const widths = (d: EditorDesign) => createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null }) as never).widths() as number[];
+const widths = (d: EditorDesign) => createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null }) as never, PLATFORM_KNOWN).widths() as number[];
 const piece = (id: string) => {
   const scene = startingScene(), said: string[] = [];
   const commands = createSceneCommands(() => scene, { catalog: platform, report: m => said.push(m) });
-  return { state: commands.addCabinet(false, 'regular', undefined, presetChoice(id))!.state as EditorState, said, commands };
+  return { state: commands.addCabinet(false, 'regular', undefined, presetChoice(id, PLATFORM_KNOWN))!.state as EditorState, said, commands };
 };
-const clean = (d: EditorDesign) => assert.deepEqual(JOINT_SYSTEMS.flatMap(joints => verifyPiece(makePiece(alone({ ...d, construction: { back: 'nailed', ...d.construction, joints } }), 1)!).map(x => `${joints} ${x.kind}: ${x.what}`)), []);
+const clean = (d: EditorDesign) => assert.deepEqual(JOINT_SYSTEMS.flatMap(joints => verifyPiece(makePiece(alone({ ...d, construction: { back: 'nailed', ...d.construction, joints } }), 1, PLATFORM_KNOWN)!, PLATFORM_KNOWN).map(x => `${joints} ${x.kind}: ${x.what}`)), []);
 
 test('overlay drawer fronts · a new chest\'s fronts cover the carcass in its overlay and reveal, each with a handle, a box behind each', () => {
-  const { state } = piece('chest'), fit = doorFit(state), fronts = drawerFronts(state);
+  const { state } = piece('chest'), fit = doorFit(state, PLATFORM_KNOWN), fronts = drawerFronts(state, PLATFORM_KNOWN);
   assert.equal(fronts.length, 4);
   // Over the sides as far as the overlay covers them, a reveal's share in from each edge; stacked a reveal apart.
   for (const f of fronts) assert.deepEqual([f.x0, f.x1].map(n => Math.round(n * 100) / 100), [fit.showing + fit.reveal / 2, state.w - fit.showing - fit.reveal / 2]);
   const ys = fronts.map(f => [f.y0, f.y1]).sort((a, b) => a[0]! - b[0]!);
   for (let i = 1; i < ys.length; i++) assert.ok(Math.abs(ys[i]![0]! - ys[i - 1]![1]! - fit.reveal) < 1e-6, 'one reveal between fronts');
-  const made = makePiece(alone(state), 1)!;
+  const made = makePiece(alone(state), 1, PLATFORM_KNOWN)!;
   assert.equal(made.boards.filter(b => b.name === 'Box front').length, 4, 'each drawer box has its own front behind the applied one');
   assert.equal(made.fittings.filter(f => f.kind === 'handle').length, 4, 'a handle on each');
   clean(state);
@@ -48,15 +48,15 @@ test('overlay drawer fronts · a door put over a drawer makes it an inner front 
   // A drawer in the last bay, behind its pair of doors.
   const bay = state.n - 1;
   Object.assign(state, { sel: bay, item: -1, divider: -1, space: { i: bay, x: widths(state)[bay]! / 2, y: 5 } });
-  createDesignCommands(() => state, { report: m => said.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }).addMod('drawer');
-  const inBay = () => drawerFronts(state).filter(f => f.x0 > widths(state).slice(0, bay).reduce((a, b) => a + b, 0));
+  createDesignCommands(() => state, { report: m => said.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN).addMod('drawer');
+  const inBay = () => drawerFronts(state, PLATFORM_KNOWN).filter(f => f.x0 > widths(state).slice(0, bay).reduce((a, b) => a + b, 0));
   assert.equal(inBay().length, 1, said.join('; '));
   const behind = () => inBay()[0]!;
   assert.ok(behind().behindDoor && !behind().overlay && behind().note === 'finger grip', 'behind its door: an inner front with a finger grip');
   assert.ok(behind().z1 <= state.d, 'set inside the carcass');
   clean(state);
-  const doors = createFrontCommands({ getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => fn(), report: (m: string) => said.push(m), items: platform, limits: platform.limits } as never);
-  const leaf = cabinetDoorLeaves(state, widths(state)).find(l => l.bay === bay)!, key = leafKey(leaf.bay, leaf.row, 0);
+  const doors = createFrontCommands({ known: PLATFORM_KNOWN, getDesign: () => state, widths: () => widths(state), run: (fn: () => void) => fn(), report: (m: string) => said.push(m), items: platform, limits: platform.limits } as never);
+  const leaf = cabinetDoorLeaves(state, widths(state), PLATFORM_KNOWN).find(l => l.bay === bay)!, key = leafKey(leaf.bay, leaf.row, 0);
   assert.notEqual(doors.takeDoorOff(key), null, said.join('; '));
   assert.ok(!behind().behindDoor && behind().overlay, 'on show: an overlay front');
   assert.ok(behind().z0 >= state.d - 1e-6, 'standing on the carcass edge');
@@ -68,17 +68,17 @@ test('overlay drawer fronts · a door put over a drawer makes it an inner front 
 test('overlay drawer fronts · a chest saved before C5 (no drawerFronts) keeps its inner fronts', () => {
   const { state } = piece('chest');
   const { drawerFronts: _overlay, ...old } = state;
-  for (const f of drawerFronts(old as EditorDesign)) assert.ok(!f.overlay && f.z1 <= old.d, 'inner');
+  for (const f of drawerFronts(old as EditorDesign, PLATFORM_KNOWN)) assert.ok(!f.overlay && f.z1 <= old.d, 'inner');
   clean(old as EditorDesign);
 });
 
 test('overlay drawer fronts · on every built preset each overlay drawer front\'s handle is across its middle, as Make drills it and the 3D view draws it', () => {
   let overlaid = 0;
   for (const preset of PIECE_PRESETS) {
-    const { state } = piece(preset.id), made = makePiece(alone(state), 1)!;
+    const { state } = piece(preset.id), made = makePiece(alone(state), 1, PLATFORM_KNOWN)!;
     // Inner fronts on show (a wardrobe's drawers with no door) keep their handle near the top, as on develop.
     const fronts = made.boards.map((b, i) => ({ b, i })).filter(({ b }) => b.name === 'Drawer front' && b.overlay);
-    if (state.drawerFronts === 'overlay') assert.ok(fronts.length > 0 || !drawerFronts(state).length, `${preset.id}: overlay fronts`);
+    if (state.drawerFronts === 'overlay') assert.ok(fronts.length > 0 || !drawerFronts(state, PLATFORM_KNOWN).length, `${preset.id}: overlay fronts`);
     overlaid += fronts.length;
     for (const { b, i } of fronts) {
       const handle = made.fittings.find(f => f.kind === 'handle' && f.boards.includes(i));

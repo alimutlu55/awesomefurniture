@@ -1,3 +1,5 @@
+import type { KnownItems } from '../../src/domain/catalog/known-items';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import * as THREE from 'three';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../src/domain/geometry/shared-board-spans';
@@ -24,17 +26,17 @@ function handlesIn(group: THREE.Object3D, w: number): { x: number; y: number }[]
 
 /** The fittings' 3D (a kitchen unit's fronts, a wardrobe's drawers), each placed as the layout renderer places it (its
  * bay's centre, the shared boards' spans): its handles (count and where), and its front meshes drawn from a style. */
-export function renderFittings(design: EditorDesign) {
-  const state = stateOf(design), geometry = createWardrobeGeometry(() => state), group = new THREE.Group(), materials = createCabinetMaterials({ M }, state);
-  const renderer = createFittingRenderer({ resources: { M, wood: () => M('#d9c8b0'), shade: c => c },
+export function renderFittings(design: EditorDesign, known: KnownItems = PLATFORM_KNOWN) {
+  const state = stateOf(design), geometry = createWardrobeGeometry(() => state, known), group = new THREE.Group(), materials = createCabinetMaterials({ M }, state, known);
+  const renderer = createFittingRenderer({ known, resources: { M, wood: () => M('#d9c8b0'), shade: c => c },
     mp: materials.panel, md: materials.drawer, mf: materials.front, door: materials.door, mh: materials.hardware,
     h: state.h, d: state.d, box: boxIn(group), geometry, group, getRenderDesign: () => state, garment: () => {} });
-  const stock = wardrobePanelThickness(state), iy = interiorFloorOf(state);
+  const stock = wardrobePanelThickness(state, known), iy = interiorFloorOf(state, known);
   let x = -state.w / 2 + stock;
   geometry.widths().forEach((sw, i) => {
     const lay = geometry.computeLayout(i), rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation }));
-    const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: state.secs[i]![j]!.k, thickness: wardrobeShelfThickness(state, state.secs[i]![j]) })), iy,
-      (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), sectionDividerBoards(rects, iy), sectionUprights(sw, rects, iy), wardrobeShelfThickness(state));
+    const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: state.secs[i]![j]!.k, thickness: wardrobeShelfThickness(state, known, state.secs[i]![j]) })), iy,
+      (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), sectionDividerBoards(rects, iy), sectionUprights(sw, rects, iy), wardrobeShelfThickness(state, known));
     lay.forEach((pos, j) => {
       const it = state.secs[i]![j]!, ix = x + (pos.off ?? 0) + pos.w / 2;
       renderer.mod(it, ix, pos.y0, pos.w, undefined, undefined, undefined, undefined, undefined, undefined, undefined, [], panels[j]!.front);
@@ -48,8 +50,8 @@ export function renderFittings(design: EditorDesign) {
 }
 
 /** The handles 3D draws on a piece's doors (hinged or sliding; a kitchen unit's too), where each is on the piece. */
-export function renderDoorHandles(design: EditorDesign): { x: number; y: number }[] {
-  const state = stateOf(design), group = new THREE.Group(), materials = createCabinetMaterials({ M }, state);
-  renderCabinetDoors(state, createWardrobeGeometry(() => state).widths(), group, boxIn(group), () => new THREE.Group(), { M }, materials.front, materials.hardware);
+export function renderDoorHandles(design: EditorDesign, known: KnownItems = PLATFORM_KNOWN): { x: number; y: number }[] {
+  const state = stateOf(design), group = new THREE.Group(), materials = createCabinetMaterials({ M }, state, known);
+  renderCabinetDoors(state, createWardrobeGeometry(() => state, known).widths(), group, boxIn(group), () => new THREE.Group(), { M }, materials.front, materials.hardware, known);
   return handlesIn(group, state.w);
 }

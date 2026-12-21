@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
@@ -28,13 +28,13 @@ const inside = (poly, x, y) => {
 function drawnOutsideThePiece(t, change, legs = false) {
     const f = roomRenderFixture(t), state = f.model.activeCabinet().state;
     const plain = { ...state, shape: undefined, h: 200 };
-    const rounded = cornerChange(legs ? withMethod(plain, 'base', 'legs') : plain, change, port);
+    const rounded = cornerChange(legs ? withMethod(plain, 'base', 'legs') : plain, change, port, PLATFORM_KNOWN);
     assert.ok('design' in rounded, rounded.refusal);
     Object.assign(state, rounded.design, { shape: undefined });
     f.renderer.build();
     const design = f.model.activeCabinet().state, half = design.w / 2;
-    const outline = [...outerBottomPolyline(design, pieceSidesFrom(design), 0, design.w),
-        ...outerPolyline(resolveShape(design), 0, design.w, wardrobePanelThickness(design)).reverse()];
+    const outline = [...outerBottomPolyline(design, pieceSidesFrom(design), 0, design.w, PLATFORM_KNOWN),
+        ...outerPolyline(resolveShape(design, PLATFORM_KNOWN), 0, design.w, wardrobePanelThickness(design, PLATFORM_KNOWN)).reverse()];
     const group = f.renderState.Gr, shading = [];
     group.traverse(o => { if (o.isMesh && o.material?.map && o.material.polygonOffset) shading.push(o); });
     assert.ok(shading.length > 0 && f.renderState.hits.length > 0, 'the shading and the hit box are drawn');

@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ import { slidingPart } from '../../src/presentation/viewport/drawer-slide';
 
 for (const preset of ['laundry-baskets', 'laundry-tower', 'laundry-cleaning']) {
   test(preset + ' pulls the wire basket and front together on fixed runners', () => {
-    const design = createKitchenDesign(preset === 'laundry-baskets' ? 'base' : 'tall', preset);
+    const design = createKitchenDesign(preset === 'laundry-baskets' ? 'base' : 'tall', PLATFORM_KNOWN, preset);
     const M = (color: string) => new THREE.MeshStandardMaterial({ color });
     const front = M('#fff'), sw = design.w - 3.6;
     let floor = 10, count = 0;
@@ -21,10 +21,10 @@ for (const preset of ['laundry-baskets', 'laundry-tower', 'laundry-cleaning']) {
       if (item.k !== 'basket') continue;
       count++;
       const group = new THREE.Group();
-      const renderer = createKitchenFittingRenderer({
-        group, d: design.d, rearFace: backFaceOf(design), unit: design.unit,
+      const renderer = createKitchenFittingRenderer({ known: PLATFORM_KNOWN,
+        group, d: design.d, rearFace: backFaceOf(design, PLATFORM_KNOWN), unit: design.unit,
         materials: { front, inside: M('#eee'), M }, reveal: .3,
-        shelfSpan: (x0, x1) => kitchenShelfSpan(design, x0, x1),
+        shelfSpan: (x0, x1) => kitchenShelfSpan(design, x0, x1, PLATFORM_KNOWN),
         box(w,h,d,x,cy,z,material,parent = group) {
           const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
           mesh.position.set(x,cy,z);
@@ -35,7 +35,7 @@ for (const preset of ['laundry-baskets', 'laundry-tower', 'laundry-cleaning']) {
       renderer.kitchenFitting(item, 0, y, sw, { bottom: 10, top: design.h - 2 });
       const { part, travel } = slidingPart(group, 0);
       assert.ok(part !== group, 'cabinet runners must stay behind when the basket opens');
-      assert.equal(travel, drawerPull(design));
+      assert.equal(travel, drawerPull(design, PLATFORM_KNOWN));
       const fixed = group.children.filter(o => o !== part);
       assert.equal(fixed.length, 2);
       const panel = part.children.find(o => o instanceof THREE.Mesh && o.material === front);
@@ -45,7 +45,7 @@ for (const preset of ['laundry-baskets', 'laundry-tower', 'laundry-cleaning']) {
       for (const wire of wires) bounds.expandByObject(wire);
       assert.ok(wires.length > 12 && bounds.max.y - bounds.min.y > item.h / 2, 'deep open basket');
       assert.ok(bounds.min.y >= y - .001 && bounds.max.y < floor, 'clears adjacent fittings');
-      assert.ok(bounds.min.z >= backFaceOf(design) - design.d / 2 && bounds.max.z <= design.d / 2 + .001);
+      assert.ok(bounds.min.z >= backFaceOf(design, PLATFORM_KNOWN) - design.d / 2 && bounds.max.z <= design.d / 2 + .001);
       const positions = [...fixed, panel, ...wires].map(o => o.getWorldPosition(new THREE.Vector3()).z);
       part.position.z = travel;
       [...fixed, panel, ...wires].forEach((o,i) => {

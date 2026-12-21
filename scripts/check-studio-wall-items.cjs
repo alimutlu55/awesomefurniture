@@ -1,3 +1,4 @@
+const { PLATFORM_KNOWN } = require('../tests/helpers/platform-catalog.cjs');
 // All wall attachments measure their neighbours; utility symbols remain visible in front of a wardrobe.
 const { chromium, webkit } = require('playwright');
 const assert = require('node:assert/strict');
@@ -18,14 +19,14 @@ const { FIXTURES } = require('../src/domain/studio/fixtures/fixture-kinds.ts');
 const built = buildFromSpec({ specVersion: 1, room: { width: 600, depth: 400 },
   wardrobes: [{ against: 1, from: 114, width: 100, depth: 60, height: 180, autoDesign: false }] }, 'wall-items', { offer });
 assert.ok(built.ok);
-const scene = projectToScene(built.project);
+const scene = projectToScene(built.project, PLATFORM_KNOWN);
 for (const offset of [300, 170]) {
-  scene.studio = addOpening(scene.studio, 'w1', WALL_UTILITIES[0].kind);
-  scene.studio = moveOpening(scene.studio, scene.studio.openings.at(-1).id, offset);
+  scene.studio = addOpening(scene.studio, 'w1', WALL_UTILITIES[0].kind, PLATFORM_KNOWN);
+  scene.studio = moveOpening(scene.studio, scene.studio.openings.at(-1).id, offset, PLATFORM_KNOWN);
 }
 scene.studio = addFixture(scene.studio, 'w1', FIXTURES[0].key, 400);
 const gap = 400 - scene.studio.fixtures[0].width / 2 - (300 + scene.studio.openings[0].width / 2);
-const packed = deflateRawSync(serializeProject(sceneToProject(built.project, scene), platformKnownItems())).toString('base64url');
+const packed = deflateRawSync(serializeProject(sceneToProject(built.project, scene, PLATFORM_KNOWN), platformKnownItems())).toString('base64url');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
 const shots = path.join(__dirname, '../docs/verification/studio-wall-items');
 (async () => {

@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { INTERIOR_SNAP_CM, resolveAlignment, snapArmed, snapToleranceCm } from '../../domain/geometry/alignment';
 import { edgeStopMessage } from '../../application/commands/item-edge-resize';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'geometry' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'history' | 'shellState' | 'inspector' | 'renderState'> & Partial<Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'shell'>> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> }} ports */
-export function createItemResize({ dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, inspector, renderState, shell, callbacks }) {
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'known' | 'dom' | 'geometry' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'history' | 'shellState' | 'inspector' | 'renderState'> & Partial<Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'shell'>> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> }} ports */
+export function createItemResize({ known, dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, inspector, renderState, shell, callbacks }) {
     /** Say why an edge went no further. A drag keeps the reason and says it on release (feedback is hidden while a handle
      * is held), and only for a limit that cannot be seen (a fitting's own least or most height, or the fitting beside it
      * at its least) once the pointer is a centimetre past it; a typed size or a key (`always`) says any stop at once. */
@@ -101,7 +101,7 @@ export function createItemResize({ dom, geometry, model, picking, camera, camera
         if (!cancel && a.stopped) shell?.toast(a.stopped);
     }
     function buildSnapContext(a) {
-        const state = model.activeCabinet().state, stock = wardrobePanelThickness(state), ws = geometry.widths(), others = [];
+        const state = model.activeCabinet().state, stock = wardrobePanelThickness(state, known), ws = geometry.widths(), others = [];
         for (let i = 0; i < state.n; i++) {
             const bayL = stock + ws.slice(0, i).reduce((x, y) => x + y + stock, 0);
             // Every bay offers its fittings and then its boards, so an edge also lines up with a board in the bay beside it.

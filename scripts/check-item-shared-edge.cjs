@@ -18,7 +18,7 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
    await fixtureRoute(page, base, base + '/shared-edge-fixture', '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
    await page.goto(base + '/shared-edge-fixture');
    await page.evaluate(async kind => {
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.known;
     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
     const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
     const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
@@ -33,7 +33,7 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
     try { f.editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: {
      wardrobes: [{ id: 1, name: kind, x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2,
     } }); } finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
-    f.rules = createWardrobeGeometry(() => f.editor.scene().wardrobes[0].state);
+    f.rules = createWardrobeGeometry(() => f.editor.scene().wardrobes[0].state, (/** @type {any} */ (window)).platformKnown);
    }, kind);
    await page.waitForTimeout(300);
    const read = () => page.evaluate(() => {

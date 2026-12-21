@@ -2,6 +2,7 @@ import { CURRENT_PROFILE_VERSION } from '../../domain/catalog/business-profile';
 import { PROFILE_SECTIONS, profileRegistries, type AnyProfileSection, type ProfileRegistries } from '../../domain/catalog/profile-sections';
 import { prefixProblems } from '../../domain/catalog/profile-shape';
 import type { FieldProblem } from '../../domain/construction/field-descriptors';
+import { registryItems } from '../../domain/catalog/registry-items';
 
 export { CURRENT_PROFILE_VERSION };
 
@@ -47,7 +48,8 @@ export function migrateBusinessProfile(raw: unknown, {
     }
   }
 
-  const context = { business: 'platform', registries: profileRegistries(registries) };
+  const all = profileRegistries(registries);
+  const context = { business: 'platform', registries: all, known: registryItems('platform', all.collections) };
   const problems: FieldProblem[] = [];
   for (const { key, renames } of sections) {
     if (!renames || !Object.hasOwn(value, key)) continue;

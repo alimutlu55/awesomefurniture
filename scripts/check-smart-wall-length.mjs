@@ -1,4 +1,7 @@
 // Vite on port 5177. WALL_PROJECT_FILE optionally replays a local saved-design copy without cloud writes.
+import { PLATFORM_KNOWN } from '../tests/helpers/platform-catalog.ts';
+import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
+import { knownItems } from '../src/domain/catalog/known-items.ts';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -8,12 +11,12 @@ import { platformCatalog } from '../src/domain/catalog/platform-catalog.ts';
 const platform = catalogPort(platformCatalog());
 import { createKitchenDesign } from '../src/domain/kitchen/kitchen-design.ts';
 import { projectToScene, sceneToProject } from '../src/application/projects/editor-mapper.ts';
-import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
 import { siteEntry } from './lib/site-entry.ts';
 import { marketingSitePageEntry } from './business-directory.ts';
 import { withPageEntry } from '../src/infrastructure/business/business-page.ts';
 // The entry the site serves: building the fixture below reads the installed catalog (B87).
-installCatalog((await siteEntry()).source);
+const testCatalog = catalogFromSource((await siteEntry()).source);
+const testKnown = knownItems(testCatalog);
 // The fixture page carries the site's entry, stamped by the writer the build and the dev server use (B86), so the page
 // installs what it serves (platform-mount.mjs).
 const fixturePage = withPageEntry('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -24,10 +27,10 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5177';
 const studio = { template: 'custom', corners: [{ id: 'c1', x: -176, z: 260 }, { id: 'c2', x: -176, z: -74 }, { id: 'c3', x: 241, z: -74 }],
   walls: [{ id: 'w1', a: 'c1', b: 'c2', height: 270, thickness: 12 }, { id: 'w2', a: 'c2', b: 'c3', height: 270, thickness: 12 }], openings: [] };
 const fixture = { studio, wardrobes: [{ id: 1, name: 'Base cabinet', x: -94.5, y: 0, z: -39, angle: 0,
-  state: { ...createEditorState(platform), ...createKitchenDesign('base') } }], activeWardrobe: 1, nextWardrobeId: 2 };
+  state: { ...createEditorState(platform), ...createKitchenDesign('base', testKnown) } }], activeWardrobe: 1, nextWardrobeId: 2 };
 const project = process.env.WALL_PROJECT_FILE ? JSON.parse(await readFile(process.env.WALL_PROJECT_FILE, 'utf8'))
-  : sceneToProject({ schemaVersion: 1, id: 'wall-qa', name: 'Wall resize QA', units: 'mm', wardrobes: [] }, fixture);
-const scene = projectToScene(project);
+  : sceneToProject({ schemaVersion: 1, id: 'wall-qa', name: 'Wall resize QA', units: 'mm', wardrobes: [] }, fixture, PLATFORM_KNOWN);
+const scene = projectToScene(project, PLATFORM_KNOWN);
 await mkdir('output/smart-wall-size', { recursive: true });
 const browser = await chromium.launch();
 try {

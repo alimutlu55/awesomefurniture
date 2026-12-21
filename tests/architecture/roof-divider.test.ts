@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MeshStandardMaterial } from 'three';
@@ -21,13 +21,13 @@ function fixture() {
   const state = { ...createEditorState(platformPort), w: 200, h: 240, d: 80, n: 1, sel: 0,
     shape: { template: 'custom' as const, top: [{ x: 0, y: 240 }, { x: 200, y: 240 }], back: [140, 140] } };
   state.secs = [[], [], [], [], [], []];
-  return { state, commands: createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), rules: createWardrobeGeometry(() => state) };
+  return { state, commands: createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }, PLATFORM_KNOWN), rules: createWardrobeGeometry(() => state, PLATFORM_KNOWN) };
 }
 
 test('a newly added divider fills the roof across its depth, following the exact underside', () => {
   const { state, commands, rules } = fixture(); commands.addSpaceDivider();
   const divider = state.dividers[0]!; assert.equal(divider.roofFit, true);
-  const r = rules.dividerRect(divider), mesh = roofDividerMesh(state, PANEL + r.x0, PANEL + r.x1, PLINTH + PANEL + r.y0, new MeshStandardMaterial());
+  const r = rules.dividerRect(divider), mesh = roofDividerMesh(state, PANEL + r.x0, PANEL + r.x1, PLINTH + PANEL + r.y0, new MeshStandardMaterial(), PLATFORM_KNOWN);
   const positions = mesh.geometry.attributes.position!;
   let high = 0, rearHigh = 0;
   for (let k = 0; k < positions.count; k++) {
@@ -44,8 +44,8 @@ test('a newly added divider fills the roof across its depth, following the exact
 test('shortened dividers retain a flat chosen height and automatic fitting survives saved sessions', () => {
   const { state, commands } = fixture(); commands.addSpaceDivider();
   const scene = { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const project = sceneToProject(createProject('roof-divider', 'Roof divider'), scene);
-  const restored = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()));
+  const project = sceneToProject(createProject('roof-divider', 'Roof divider'), scene, PLATFORM_KNOWN);
+  const restored = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN);
   assert.ok(restored); assert.equal(restored.wardrobes[0]!.state.dividers[0]!.roofFit, true);
   commands.setDividerHeight(0, 80); assert.equal(state.dividers[0]!.roofFit, false);
   commands.moveDividerTo(0, 50); assert.equal(state.dividers[0]!.roofFit, false);

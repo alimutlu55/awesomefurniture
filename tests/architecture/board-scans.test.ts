@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
@@ -33,7 +33,7 @@ test('sharp scans: a board shows the everyday scan first, then the sharp one, an
     return { dispose() { scan.disposed++; } };
   };
   const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color, ...options });
-  const sku = getDecor('egger-h1318-st10'), material = createDecorMaterial({ M, decorTexture } as unknown as Parameters<typeof createDecorMaterial>[0], sku);
+  const sku = getDecor('egger-h1318-st10', PLATFORM_KNOWN), material = createDecorMaterial({ M, decorTexture } as unknown as Parameters<typeof createDecorMaterial>[0], sku);
   assert.deepEqual(asked.map(a => a.url), [sku.pbr.textureUrl], 'the sharp scan waits for the everyday one');
   const small = new THREE.Texture(), large = new THREE.Texture();
   asked[0]!.ready(small);

@@ -25,7 +25,7 @@ export function createTactileEdits({ model, checkpoint, catalog }: Ports) {
     const value = (key: ScrubDimension) => {
         const state = model.activeCabinet().state;
         if (key === 'h-left' || key === 'h-right') {
-            const top = resolveShape(state).top; return top[key === 'h-left' ? 0 : top.length - 1]!.y;
+            const top = resolveShape(state, catalog.items).top; return top[key === 'h-left' ? 0 : top.length - 1]!.y;
         }
         return state[key];
     };
@@ -46,7 +46,7 @@ export function createTactileEdits({ model, checkpoint, catalog }: Ports) {
             model.restore(g.before);
             if (Math.abs(amount) < .01) return true;
             if (g.dimension === 'h-left' || g.dimension === 'h-right') {
-                const shape = resolveShape(model.activeCabinet().state), index = g.dimension === 'h-left' ? 0 : shape.top.length - 1;
+                const shape = resolveShape(model.activeCabinet().state, catalog.items), index = g.dimension === 'h-left' ? 0 : shape.top.length - 1;
                 const next = editProfilePoint(shape, 'front', index, { y: Math.round((g.start + amount) * 10) / 10 });
                 return commands.setShape({ ...commands.growFrontShape(next, shape), template: 'custom' }, false);
             }
@@ -66,7 +66,7 @@ export function createTactileEdits({ model, checkpoint, catalog }: Ports) {
         if (g.dimension === 'w' || g.dimension === 'h' || g.dimension === 'd') {
             const raw = model.snapshot(), before = structuredClone(model.activeCabinet()), key = g.dimension;
             const limit = tolerance ?? (key === 'h' ? AUTO_ALIGN_CM : AUTO_ALIGN_CM * 2);
-            const targets = sizeTargets(model.scene, before, key).filter(t => Math.abs(t.v - before.state[key]) <= limit + 1e-6)
+            const targets = sizeTargets(model.scene, before, key, catalog.items).filter(t => Math.abs(t.v - before.state[key]) <= limit + 1e-6)
                 .sort((a, b) => Math.abs(a.v - before.state[key]) - Math.abs(b.v - before.state[key]));
             for (const target of targets) {
                 if (Math.abs(target.v - before.state[key]) < 1e-6) continue;
@@ -98,7 +98,7 @@ export function createTactileEdits({ model, checkpoint, catalog }: Ports) {
             model.scene.activeWardrobe = g.id;
             let applied = 0;
             for (let n = 0; n < Math.min(8, Math.abs(Math.trunc(count))); n++) {
-                if (!changeAccordionShelf(model.activeCabinet().state, g.section, g.x, g.y, Math.sign(count))) break;
+                if (!changeAccordionShelf(model.activeCabinet().state, g.section, g.x, g.y, Math.sign(count), catalog.items)) break;
                 applied += Math.sign(count);
             }
             g.applied = applied; return applied;

@@ -9,6 +9,7 @@ import { shelfHeights } from './kitchen-fronts';
 import { fittingFrontSpaces } from './fitting-fronts';
 import { migrateKitchenDoors } from './kitchen-migration';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * Kitchen pieces saved with a cupboard: production's "Cupboard door" (a fitting with its own hinged door and shelves
  * inside, every unit saved `doors: 'none'`) and develop's Shelves until 8c05c25e. Neither is a fitting now: the cupboard
@@ -47,8 +48,8 @@ const shelfAt = (s: ShelfEntry) => typeof s === 'number' ? s : s.at;
 const fixed = (s: ShelfEntry) => typeof s !== 'number' && s.held === 'fixed';
 
 /** The piece with each cupboard's shelves as loose shelf boards in its room. */
-export function withCupboardShelves<T extends EditorDesign>(design: T, cupboards: readonly RetiredCupboard[]): T {
-  const widths = sectionWidths(design), thickness = wardrobeShelfThickness(design), dividers: EditorDivider[] = [...design.dividers ?? []];
+export function withCupboardShelves<T extends EditorDesign>(design: T, cupboards: readonly RetiredCupboard[], known: KnownItems): T {
+  const widths = sectionWidths(design, known), thickness = wardrobeShelfThickness(design, known), dividers: EditorDivider[] = [...design.dividers ?? []];
   const pins: number[] = [];
   for (const c of cupboards) {
     if (c.bay >= widths.length) continue;
@@ -63,7 +64,7 @@ export function withCupboardShelves<T extends EditorDesign>(design: T, cupboards
   }
   if (dividers.length === (design.dividers ?? []).length) return design;
   const boarded = { ...design, dividers };
-  return { ...boarded, dividers: dividers.map((d, n) => pins.includes(n) && !pinsRefusal(boarded, n) ? { ...d, held: 'pins' as const } : d) };
+  return { ...boarded, dividers: dividers.map((d, n) => pins.includes(n) && !pinsRefusal(boarded, n, known) ? { ...d, held: 'pins' as const } : d) };
 }
 
 /**
@@ -71,20 +72,20 @@ export function withCupboardShelves<T extends EditorDesign>(design: T, cupboards
  * moves to the lowest space now inside the space it was on (a fitting's hung front with it, numbered after the doors),
  * every door is joined again over the spaces now inside it, and a space left open stays open in each of its parts.
  */
-export function frontsKept<T extends EditorDesign>(before: EditorDesign, after: T): T {
-  const widths = sectionWidths(before), across = doorJoinAcross(after);
-  const spaces = (d: EditorDesign) => [...doorSpaces(d, widths), ...fittingFrontSpaces(d, widths)];
+export function frontsKept<T extends EditorDesign>(before: EditorDesign, after: T, known: KnownItems): T {
+  const widths = sectionWidths(before, known), across = doorJoinAcross(after, known);
+  const spaces = (d: EditorDesign) => [...doorSpaces(d, widths, known), ...fittingFrontSpaces(d, known, widths)];
   const was = spaces(before), now = spaces(after);
   const within = (o: DoorArea & { bay: number }) => now.filter(n => n.bay === o.bay && (n.x0 + n.x1) / 2 > o.x0 && (n.x0 + n.x1) / 2 < o.x1
     && (n.y0 + Math.min(n.y1, after.h)) / 2 > o.y0 && (n.y0 + Math.min(n.y1, after.h)) / 2 < o.y1).sort((a, b) => a.row - b.row);
-  const { leaves: settings, openByDefault } = resolveFronts(before), leaves: Record<string, LeafSettings> = {};
+  const { leaves: settings, openByDefault } = resolveFronts(before, known), leaves: Record<string, LeafSettings> = {};
   for (const [key, set] of Object.entries(settings)) {
     const at = parseLeafKey(key), space = at && was.find(s => s.bay === at.bay && s.row === at.row), lead = space && within(space)[0];
     if (!at || !lead) continue;
     const { join: _join, ...own } = set;
     leaves[leafKey(lead.bay, lead.row, at.leaf)] = own;
   }
-  for (const door of cabinetDoors(before, widths)) {
+  for (const door of cabinetDoors(before, widths, known)) {
     const members = door.openings.flatMap(within);
     for (const o of members) {
       const key = leafKey(o.bay, o.row), join = joinsWithin(members, o, across);
@@ -96,11 +97,11 @@ export function frontsKept<T extends EditorDesign>(before: EditorDesign, after: 
 }
 
 /** A piece read with the cupboards taken out of it: its doors where they were, its shelves as boards (see above). */
-export function withRetiredCupboards<T extends EditorDesign>(design: T, cupboards: readonly RetiredCupboard[]): T {
-  const before = migrateKitchenDoors(design, cupboards);
+export function withRetiredCupboards<T extends EditorDesign>(design: T, cupboards: readonly RetiredCupboard[], known: KnownItems): T {
+  const before = migrateKitchenDoors(design, known, cupboards);
   if (!cupboards.length) return before;
-  const after = withCupboardShelves(before, cupboards);
+  const after = withCupboardShelves(before, cupboards, known);
   // An open piece with nothing set on its fronts has nothing to keep.
   const unset = before.doors === 'none' && !Object.keys(before.fronts?.leaves ?? {}).length;
-  return after === before || unset ? after : frontsKept(before, after);
+  return after === before || unset ? after : frontsKept(before, after, known);
 }

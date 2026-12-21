@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_FRONT, FRONT_OVERLAYS, FRONT_STYLES, frontOverlay, frontStyle, styleOverlays,
@@ -47,9 +47,9 @@ test('front styles · every style names overlays, decors and handles that exist'
     assert.ok(geometry, `${s.key}: unknown geometry ${s.geometry}`);
     assert.deepEqual(Object.keys(s.numbers).sort(), geometry.numbers.map(f => f.key).sort(), `${s.key}: exactly its geometry's numbers`);
     for (const f of geometry.numbers) assert.deepEqual(checkField(f, s.numbers[f.key], () => true), [], `${s.key}: ${f.key}`);
-    assert.equal(frontStyle(s.key), s);
+    assert.equal(frontStyle(s.key, PLATFORM_KNOWN), s);
   }
-  assert.equal(frontStyle('nope'), undefined);
+  assert.equal(frontStyle('nope', PLATFORM_KNOWN), undefined);
 });
 
 test('front styles · every decor category allowed for fronts can be used by some style', () => {
@@ -78,14 +78,14 @@ test('front styles · the materials profile maps to one style each', () => {
 test('front styles · the default is slab, full overlay, 2 mm on a wardrobe: equal to today\'s door geometry', () => {
   assert.deepEqual({ ...DEFAULT_FRONT }, { style: 'slab', overlay: 'full' });
   assert.equal(frontRevealMmOf(createEditorState(platformPort)), 2);
-  const style = frontStyle(DEFAULT_FRONT.style)!, overlay = frontOverlay(DEFAULT_FRONT.overlay)!;
+  const style = frontStyle(DEFAULT_FRONT.style, PLATFORM_KNOWN)!, overlay = frontOverlay(DEFAULT_FRONT.overlay)!;
   assert.equal(styleOverlays(style)[0], overlay, 'the default style takes the default overlay first');
   assert.equal(overlay.cover, 1);
   assert.equal(overlay.inset, false);
   // Today's leaves: half a reveal inside the left outer face, one reveal apart where they meet, one reveal above the plinth.
   const state = createEditorState(platformPort);
   Object.assign(state, { n: 2, wt: [60, 60], dividers: [] });
-  const half = frontRevealMmOf(state) / 20, [a, b] = cabinetOpenings(state as never, [60, 60]);
+  const half = frontRevealMmOf(state) / 20, [a, b] = cabinetOpenings(state as never, [60, 60], PLATFORM_KNOWN);
   assert.ok(Math.abs(a!.x0 - half) < 1e-9, 'left edge sits half a reveal inside the outer face');
   assert.ok(Math.abs(b!.x0 - a!.x1 - 2 * half) < 1e-9, 'leaves meet one reveal apart');
   assert.ok(Math.abs(a!.y0 - (PLINTH + 2 * half)) < 1e-9, 'bottom sits one reveal above the plinth');

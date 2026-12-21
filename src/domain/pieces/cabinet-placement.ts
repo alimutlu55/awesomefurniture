@@ -1,3 +1,4 @@
+import type { KnownItems } from '../catalog/known-items';
 import { MIN_CABINET_DEPTH } from '../wardrobe/cabinet-limits';
 import { studioPlacementObstacles } from '../studio/studio-obstacles';
 import { flushAgainst, placeAgainstWall, placeOnRoomFloor, wallSpot } from '../studio/studio-placement';
@@ -22,12 +23,12 @@ export interface CabinetPlaceHint extends PlaceHint {
 }
 
 /** Searches the cabinet's legal footprints. The probe can fit its construction to the ceiling before accepting a pose. */
-export function placeCabinet(room: Room, original: CabinetData, limits: SizeLimits, hint: CabinetPlaceHint): Placement | null {
+export function placeCabinet(room: Room, original: CabinetData, limits: SizeLimits, hint: CabinetPlaceHint, known: KnownItems): Placement | null {
   const [minW, maxW] = limits.width, [minD, maxD] = limits.depth;
   const studio = room.studio, targetWall = hint.wallId, wall = hint.fillWall, copy = hint.copy;
   const size = { w: hint.specifiedSize?.width, d: hint.specifiedSize?.depth, from: hint.from, placementWall: wall ? undefined : targetWall, placementAlong: hint.near };
   const roomFallback = hint.fallback && !copy && !wall && size.from === undefined;
-  const collision = createCabinetGeometry(() => room.cabinets ?? [], () => studioPlacementObstacles(studio));
+  const collision = createCabinetGeometry(() => room.cabinets ?? [], known, () => studioPlacementObstacles(studio));
   const prepare = (pose: Pose, w: number, d: number): Placement | null => {
     if (!Number.isFinite(w) || w < minW || w > maxW || !Number.isFinite(d) || d < minD || d > maxD) return null;
     const placement = { x: pose.x, y: original.y, z: pose.z, angle: pose.angle, size: { width: w, depth: d, height: original.state.h } };

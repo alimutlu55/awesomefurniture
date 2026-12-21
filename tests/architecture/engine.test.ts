@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -46,23 +46,23 @@ const platform = catalogPort(platformCatalog());
 function planned(template?: 'sloped' | 'stepped'): EditorDesign {
   const state = createEditorState(platform);
   if (template) {
-    const start = createFromTemplate(template, { w: state.w, h: state.h, maxN: 6 });
+    const start = createFromTemplate(template, { known: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   }
-  const best = generateDesignedLayouts(createWardrobeGeometry(() => state).plannerConfig())[0];
-  if (best) createDesignCommands(() => state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(best as never);
+  const best = generateDesignedLayouts(createWardrobeGeometry(() => state, PLATFORM_KNOWN).plannerConfig(), PLATFORM_KNOWN)[0];
+  if (best) createDesignCommands(() => state, {}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN).applyProposal(best as never);
   return state as unknown as EditorDesign;
 }
 const one = (design: EditorDesign): DrawingInput => ({ pieces: [{ id: 4, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
-const kitchens = KITCHEN_PRESETS.map(p => createKitchenDesign(p.unit as KitchenUnitKey, p.key));
+const kitchens = KITCHEN_PRESETS.map(p => createKitchenDesign(p.unit as KitchenUnitKey, PLATFORM_KNOWN, p.key));
 const wardrobes = { regular: planned(), sloped: planned('sloped'), stepped: planned('stepped'), initial: createInitialDesign() };
 const wide = (secs: EditorDesign['secs'], w = 124, h = 220): EditorDesign => ({ ...createInitialDesign(), w, h, d: 60, n: 1, wt: [1], secs });
 
 test('engine · the build model is made of exactly the boards the drawings and the cutting list use', () => {
   for (const design of [...Object.values(wardrobes), ...kitchens]) {
-    const input = one(design), model = buildModel(input), placed = placePieces(input);
+    const input = one(design), model = buildModel(input, PLATFORM_KNOWN), placed = placePieces(input, PLATFORM_KNOWN);
     for (const built of model.pieces) {
-      const cut = pieceBoards(placed.find(p => p.id === built.piece.id)!, placed);
+      const cut = pieceBoards(placed.find(p => p.id === built.piece.id)!, PLATFORM_KNOWN, placed);
       assert.deepEqual(built.make.boards.slice(0, cut.length), cut, 'the model starts with the cutting list\'s boards, in order');
     }
   }
@@ -71,17 +71,17 @@ test('engine · the build model is made of exactly the boards the drawings and t
 test('engine · a builder profile lowers every piece to its joints and back; the outside of the piece stays', () => {
   const input = one(wardrobes.regular);
   for (const profile of BUILDER_PROFILES) {
-    const model = buildModel(input, { construction: profile.construction });
+    const model = buildModel(input, PLATFORM_KNOWN, { construction: profile.construction });
     assert.deepEqual(model.pieces[0]!.make.construction, profile.construction);
     // The outside of the piece is the same; inside, a grooved back sits further in, so shelves and partitions follow it.
     const outside = (m: typeof model) => m.pieces[0]!.make.boards.filter(b => b.name === 'Side' || b.name === 'Top').map(b => b.cut);
-    assert.deepEqual(outside(model), outside(buildModel(input)));
-    assert.notEqual(model.revision, buildModel(input).revision);
+    assert.deepEqual(outside(model), outside(buildModel(input, PLATFORM_KNOWN)));
+    assert.notEqual(model.revision, buildModel(input, PLATFORM_KNOWN).revision);
   }
 });
 
 test('engine · what is kept stands on the board under it, and its weight follows its purpose in the registry', () => {
-  const model = buildModel(one(wide([[{ k: 'shelf', h: 35, purpose: 'folded' }, { k: 'shelf', h: 35, purpose: 'linen' }]], 80)));
+  const model = buildModel(one(wide([[{ k: 'shelf', h: 35, purpose: 'folded' }, { k: 'shelf', h: 35, purpose: 'linen' }]], 80)), PLATFORM_KNOWN);
   const piece = model.pieces[0]!, linen = piece.contents.find(c => c.purpose === 'linen')!;
   assert.equal(linen.carried.kind, 'boards');
   const share = linen.carried.kind === 'boards' ? linen.carried.shares[0]! : null, board = piece.make.boards[share!.board]!;
@@ -105,13 +105,13 @@ test('engine · what is stacked fills the height it is given; what stands in one
   assert.equal(stackShare(shoes, 5), 1);
   assert.equal(storedMass(shoes, 1, 0, 5), storedMass(shoes, 1, 0, 60));
   // A shallow drawer holds less than a deep one, and each drawer weighs what its own boards weigh.
-  const model = buildModel(one(wide([[{ k: 'drawer', h: 15, purpose: 'folded' }, { k: 'drawer', h: 30, purpose: 'folded' }]], 80)));
+  const model = buildModel(one(wide([[{ k: 'drawer', h: 15, purpose: 'folded' }, { k: 'drawer', h: 30, purpose: 'folded' }]], 80)), PLATFORM_KNOWN);
   const piece = model.pieces[0]!, [low, high] = piece.contents;
   assert.ok(low!.carried.kind === 'drawer' && high!.carried.kind === 'drawer' && low!.carried.drawer !== undefined && high!.carried.drawer !== undefined);
   assert.ok(low!.kg < high!.kg * .75, `a 15 cm drawer (${low!.kg.toFixed(1)} kg) holds well under a 30 cm one (${high!.kg.toFixed(1)} kg)`);
-  const self = (c: typeof low) => drawerSelfKg(piece.make, c!.carried.kind === 'drawer' ? c!.carried.drawer : undefined);
+  const self = (c: typeof low) => drawerSelfKg(piece.make, c!.carried.kind === 'drawer' ? c!.carried.drawer : undefined, PLATFORM_KNOWN);
   const d = piece.make.drawers[low!.carried.kind === 'drawer' ? low!.carried.drawer! : 0]!, boards = piece.make.boards;
-  const cut = [d.front, ...d.sides, d.back, d.bottom].reduce((s, k) => s + weightOf(boards[k]!, 'unknown-decor'), 0);
+  const cut = [d.front, ...d.sides, d.back, d.bottom].reduce((s, k) => s + weightOf(boards[k]!, 'unknown-decor', PLATFORM_KNOWN), 0);
   assert.ok(Math.abs(self(low) - cut) < .5 && self(high) > self(low), 'the box and its front, as cut');
   const runners = piece.loads.filter(l => l.kind === 'runner-load');
   assert.equal(runners.length, 2);
@@ -136,7 +136,7 @@ test('engine · what hangs by the metre lies folded off a rail: trousers on a sh
     if (hasTrait(f.key, 'hanging') || hasTrait(f.key, 'pullout') && !hasTrait(f.key, 'drawerBox')) continue;
     for (const key of f.purposes) assert.ok('kgPerM2' in lyingLoad(PURPOSES.find(p => p.key === key)!.load), `${f.key} keeps ${key} on a surface`);
   }
-  const piece = buildModel(one(wide([[{ k: 'shelf', h: 30, purpose: 'pants' }, { k: 'drawer', h: 25, purpose: 'pants' }, { k: 'pants', h: 75 }]], 84))).pieces[0]!;
+  const piece = buildModel(one(wide([[{ k: 'shelf', h: 30, purpose: 'pants' }, { k: 'drawer', h: 25, purpose: 'pants' }, { k: 'pants', h: 75 }]], 84)), PLATFORM_KNOWN).pieces[0]!;
   const [shelf, drawer, rack] = piece.contents;
   // On the shelf: the folded figure over the board it lies on, by the room over it.
   const share = shelf!.carried.kind === 'boards' ? shelf!.carried.shares[0]! : null, board = piece.make.boards[share!.board]!;
@@ -157,14 +157,14 @@ test('engine · what hangs by the metre lies folded off a rail: trousers on a sh
 
 test('engine · shelf sag is a beam on two supports: it grows with the fourth power of the span and falls with the cube of the thickness', () => {
   const b = (t: number) => ({ name: 'Shelf', stock: 'carcass' as const, x0: 0, x1: 80, y0: 0, y1: t, z0: 0, z1: 50, cut: { length: 80, width: 50, thickness: t }, edges: 'L1' });
-  const sag = (span: number, t = 1.8, kg = 0) => shelfSag(b(t), span, kg, 'unknown-decor');
+  const sag = (span: number, t = 1.8, kg = 0) => shelfSag(b(t), span, kg, 'unknown-decor', PLATFORM_KNOWN);
   assert.ok(Math.abs(sag(80) / sag(40) - 16) < 1e-9);
   // Under its own weight alone the load grows with the thickness, so sag falls with its square; what is kept on it adds sag
   // that falls with the cube.
   assert.ok(Math.abs(sag(80, 1.8) / sag(80, 3.6) - 4) < 1e-9);
   assert.ok(Math.abs((sag(80, 1.8, 10) - sag(80, 1.8)) / (sag(80, 3.6, 10) - sag(80, 3.6)) - 8) < 1e-9);
-  assert.equal(substrateOf('unknown-decor', 1.8).key, 'chipboard');
-  assert.equal(substrateOf('unknown-decor', .3).key, 'hdf');
+  assert.equal(substrateOf('unknown-decor', 1.8, PLATFORM_KNOWN).key, 'chipboard');
+  assert.equal(substrateOf('unknown-decor', .3, PLATFORM_KNOWN).key, 'hdf');
   // An 80 cm, 18 mm chipboard shelf under folded clothes stays inside the limit; at 120 cm it does not.
   const folded = (span: number) => sag(span, 1.8, 30 * span / 100 * .5) / (span * 10 * SAG_LIMIT);
   assert.ok(folded(80) < 1 && folded(120) > 1);
@@ -177,18 +177,18 @@ test('engine · shelf sag is a beam on two supports: it grows with the fourth po
 
 test('engine · a mirror door is a mirror on a board, not a slab of glass', () => {
   const mirror = decorCatalog.find(d => d.construction === 'mirror')!, glass = decorCatalog.find(d => d.construction === 'glass')!;
-  assert.equal(substrateOf(mirror.id, .4).key, 'glass', 'a pane in a frame is glass');
-  const on = substrateOf(mirror.id, 1.8);
+  assert.equal(substrateOf(mirror.id, .4, PLATFORM_KNOWN).key, 'glass', 'a pane in a frame is glass');
+  const on = substrateOf(mirror.id, 1.8, PLATFORM_KNOWN);
   assert.equal(on.key, 'mirror');
   const expected = (MIRROR_GLASS * SUBSTRATES.glass.densityKgM3 + (1.8 - MIRROR_GLASS) * SUBSTRATES.chipboard.densityKgM3) / 100;
-  assert.ok(Math.abs(boardKgM2(mirror.id, 1.8) - expected) < 1e-9);
-  assert.ok(boardKgM2(mirror.id, 1.8) < 20 && boardKgM2(mirror.id, 1.8) > boardKgM2('unknown-decor', 1.8), 'between a board and a slab of glass');
-  assert.equal(substrateOf(glass.id, 1.8).key, 'glass', 'thick glass stays glass');
+  assert.ok(Math.abs(boardKgM2(mirror.id, 1.8, PLATFORM_KNOWN) - expected) < 1e-9);
+  assert.ok(boardKgM2(mirror.id, 1.8, PLATFORM_KNOWN) < 20 && boardKgM2(mirror.id, 1.8, PLATFORM_KNOWN) > boardKgM2('unknown-decor', 1.8, PLATFORM_KNOWN), 'between a board and a slab of glass');
+  assert.equal(substrateOf(glass.id, 1.8, PLATFORM_KNOWN).key, 'glass', 'thick glass stays glass');
 });
 
 test('engine · rule packs: the manufacturing check is shown whole, with severities mapped and a fix for the bay', () => {
   const input = one(wide([[{ k: 'shelf', h: 35, purpose: 'linen' }, { k: 'short', h: 106 }]]));
-  const model = buildModel(input), e = evaluate(model), check = validateForManufacture(input);
+  const model = buildModel(input, PLATFORM_KNOWN), e = evaluate(model, PLATFORM_KNOWN), check = validateForManufacture(input, PLATFORM_KNOWN);
   const manufacturing = e.findings.filter(f => f.pack === 'manufacturing');
   assert.equal(manufacturing.length, check.findings.length);
   assert.equal(manufacturing.filter(f => f.severity === 'blocking').length, check.findings.filter(f => f.severity === 'critical').length);
@@ -196,23 +196,23 @@ test('engine · rule packs: the manufacturing check is shown whole, with severit
   const span = manufacturing.find(f => f.id.includes('shelf-span'))!, split = span.fixes.find(f => f.action.kind === 'split-bay')!.action;
   assert.deepEqual(split, { kind: 'split-bay', piece: 4, bay: 0 }, 'the fix splits the bay the shelf spans');
   assert.deepEqual(e.findings.map(f => f.severity), [...e.findings.map(f => f.severity)].sort((a, b) => ['blocking', 'warning', 'advice'].indexOf(a) - ['blocking', 'warning', 'advice'].indexOf(b)));
-  assert.deepEqual(evaluate(buildModel(input)).findings, e.findings, 'deterministic');
+  assert.deepEqual(evaluate(buildModel(input, PLATFORM_KNOWN), PLATFORM_KNOWN).findings, e.findings, 'deterministic');
   assert.deepEqual(RULE_PACKS.map(p => p.key), ['manufacturing', 'drilling', 'buildability', 'engineering', 'clearance']);
 });
 
 test('engineering · a heavy shelf, a long rail and an overloaded pull-down rail are reported with a fix', () => {
-  const sag = evaluate(buildModel(one(wide([[{ k: 'shelf', h: 35, purpose: 'linen' }, { k: 'shelf', h: 35, purpose: 'linen' }, { k: 'short', h: 106 }]]))));
+  const sag = evaluate(buildModel(one(wide([[{ k: 'shelf', h: 35, purpose: 'linen' }, { k: 'shelf', h: 35, purpose: 'linen' }, { k: 'short', h: 106 }]])), PLATFORM_KNOWN), PLATFORM_KNOWN);
   assert.ok(sag.findings.some(f => f.pack === 'engineering' && f.id.startsWith('engineering:shelf-sag') && f.fixes.some(x => x.action.kind === 'split-bay')));
-  const rail = evaluate(buildModel(one(wide([[{ k: 'long', h: 160 }]], 134))));
+  const rail = evaluate(buildModel(one(wide([[{ k: 'long', h: 160 }]], 134)), PLATFORM_KNOWN), PLATFORM_KNOWN);
   assert.ok(rail.findings.some(f => f.id.startsWith('engineering:rail-span') && f.severity === 'warning'));
-  const lift = evaluate(buildModel(one(wide([[{ k: 'lift', h: 100, purpose: 'long' }]], 104, 240))));
+  const lift = evaluate(buildModel(one(wide([[{ k: 'lift', h: 100, purpose: 'long' }]], 104, 240)), PLATFORM_KNOWN), PLATFORM_KNOWN);
   assert.ok(lift.findings.some(f => f.id.startsWith('engineering:lift-load') && f.title.includes('% of its limit')));
 });
 
 test('engineering · a rail of coats spans less than a rail of shirts, whatever the carcass is made of', () => {
   const spans = (k: 'short' | 'long', boardMm: number) => {
     const design = { ...wide([[{ k, h: k === 'long' ? 160 : 106 }]], 104), thickness: boardMm / 10 } as EditorDesign;
-    return buildModel(one(design)).pieces[0]!.loads.find(l => l.kind === 'rail-span')!;
+    return buildModel(one(design), PLATFORM_KNOWN).pieces[0]!.loads.find(l => l.kind === 'rail-span')!;
   };
   assert.equal(spans('short', 18).limit, RAIL_ENTRY.rules.maxSpanMm);
   assert.equal(spans('long', 18).limit, RAIL_ENTRY.rules.heavySpan!.maxSpanMm);
@@ -220,7 +220,7 @@ test('engineering · a rail of coats spans less than a rail of shirts, whatever 
 });
 
 test('engineering · each load is said for what it is: drawers on runners, frames on their own rating, doors on their hinges', () => {
-  const kitchen = (key: string) => buildModel(one(kitchens.find((_d, i) => KITCHEN_PRESETS[i]!.key === key)!)).pieces[0]!;
+  const kitchen = (key: string) => buildModel(one(kitchens.find((_d, i) => KITCHEN_PRESETS[i]!.key === key)!), PLATFORM_KNOWN).pieces[0]!;
   const drawers = kitchen('drawers');
   assert.ok(drawers.contents.every(c => c.carried.kind === 'drawer' && c.carried.drawer !== undefined), 'a pan drawer is a drawer');
   assert.deepEqual([...new Set(drawers.loads.map(l => l.kind))], ['runner-load']);
@@ -228,7 +228,7 @@ test('engineering · each load is said for what it is: drawers on runners, frame
   assert.equal(frame.limit, hardware('cargoMechanism')!.variants![0]!.loadKg, 'a cargo frame is held to its own rating, not the runners\'');
   assert.ok(!cargo.loads.some(l => l.kind === 'lift-load' || l.kind === 'runner-load'));
   // Every hinged front is checked, a kitchen cupboard's too.
-  const hinged = kitchens.map(d => buildModel(one(d)).pieces[0]).filter(p => p?.make.fittings.some(f => f.kind === 'hinge'));
+  const hinged = kitchens.map(d => buildModel(one(d), PLATFORM_KNOWN).pieces[0]).filter(p => p?.make.fittings.some(f => f.kind === 'hinge'));
   assert.ok(hinged.length > 0);
   for (const p of hinged) {
     const doors = new Set(p!.make.fittings.filter(f => f.kind === 'hinge').map(f => f.boards[0]));
@@ -239,7 +239,7 @@ test('engineering · each load is said for what it is: drawers on runners, frame
 test('engineering · a wall unit hangs on its hangers with what is kept in it', () => {
   const upper = kitchens.find((_d, i) => KITCHEN_PRESETS[i]!.key === 'lift')!;
   const at = (y: number): DrawingInput => ({ pieces: [{ id: 4, name: 'W', x: 0, y, z: 0, angle: 0, design: upper }] });
-  const hung = buildModel(at(140)).pieces[0]!, load = hung.loads.find(l => l.kind === 'hanger-load')!;
+  const hung = buildModel(at(140), PLATFORM_KNOWN).pieces[0]!, load = hung.loads.find(l => l.kind === 'hanger-load')!;
   assert.equal(load.limit, CABINET_HANGER_ENTRY.rules.ratedLoadKg);
   assert.ok(Math.abs(load.measured - (hung.kg + hung.contents.reduce((s, c) => s + c.kg, 0))) < 1e-9);
   assert.ok(!hung.loads.some(l => l.kind === 'tip-over'));
@@ -247,7 +247,7 @@ test('engineering · a wall unit hangs on its hangers with what is kept in it', 
 
 test('engineering · an appliance weighs what it weighs and rests on its feet on the shelf under it', () => {
   const preset = (key: string) => kitchens.find((_d, i) => KITCHEN_PRESETS[i]!.key === key)!;
-  const tower = buildModel(one(preset('oven-tower'))).pieces[0]!;
+  const tower = buildModel(one(preset('oven-tower')), PLATFORM_KNOWN).pieces[0]!;
   const oven = tower.contents.find(c => c.fitting === 'oven')!, microwave = tower.contents.find(c => c.fitting === 'microwave')!;
   assert.equal(oven.kg, applianceKg('oven', 60));
   assert.ok(oven.fixed && microwave.fixed && oven.kg > 30 && microwave.kg > 10);
@@ -258,35 +258,35 @@ test('engineering · an appliance weighs what it weighs and rests on its feet on
   const sag = tower.loads.find(l => l.kind === 'shelf-sag' && l.board === share!.board)!;
   assert.equal(sag.kg, oven.kg);
   // On its feet a weight bends the shelf less than the same weight spread over it, and it creeps in full.
-  const decor = decorOf(shelf, tower.piece.design), span = shelf.x1 - shelf.x0, own = shelfSag(shelf, span, 0, decor);
-  const onFeet = shelfSag(shelf, span, 0, decor, 35) - own, spread = shelfSag(shelf, span, 35, decor) - own;
-  const kDef = substrateOf(decor, shelf.cut.thickness).kDef, L = span * 10, a = FEET_INSET * 10;
+  const decor = decorOf(shelf, tower.piece.design), span = shelf.x1 - shelf.x0, own = shelfSag(shelf, span, 0, decor, PLATFORM_KNOWN);
+  const onFeet = shelfSag(shelf, span, 0, decor, PLATFORM_KNOWN, 35) - own, spread = shelfSag(shelf, span, 35, decor, PLATFORM_KNOWN) - own;
+  const kDef = substrateOf(decor, shelf.cut.thickness, PLATFORM_KNOWN).kDef, L = span * 10, a = FEET_INSET * 10;
   // Two equal loads a from the ends against an even load: a(3L² − 4a²) / (5L³/8), each with its own creep.
   const ratio = a * (3 * L * L - 4 * a * a) / (5 * L ** 3 / 8) * (1 + kDef) / (1 + STAYS * kDef);
   assert.ok(Math.abs(onFeet / spread - ratio) < 1e-9, `${onFeet / spread} against ${ratio}`);
   assert.ok(onFeet < spread);
   // A fridge follows its height; a sink is in the worktop and a hood hangs: the piece carries them, no board of its own.
-  const tall = buildModel(one(preset('fridge'))).pieces[0]!.contents.find(c => c.fixed)!, low = buildModel(one(preset('fridge-under'))).pieces[0]!.contents.find(c => c.fixed)!;
+  const tall = buildModel(one(preset('fridge')), PLATFORM_KNOWN).pieces[0]!.contents.find(c => c.fixed)!, low = buildModel(one(preset('fridge-under')), PLATFORM_KNOWN).pieces[0]!.contents.find(c => c.fixed)!;
   assert.ok(tall.kg > 2 * low.kg);
-  const hood = buildModel(one(preset('hood'))).pieces[0]!;
+  const hood = buildModel(one(preset('hood')), PLATFORM_KNOWN).pieces[0]!;
   assert.deepEqual(hood.contents.map(c => [c.fitting, c.kg, c.carried.kind === 'boards' ? c.carried.shares.length : -1]), [['hood', applianceKg('hood', 0), 0]]);
   // A wall unit hangs with its appliance; the passport says appliances apart from what is kept.
-  const hung = buildModel({ pieces: [{ id: 4, name: 'W', x: 0, y: 140, z: 0, angle: 0, design: preset('microwave') }] });
+  const hung = buildModel({ pieces: [{ id: 4, name: 'W', x: 0, y: 140, z: 0, angle: 0, design: preset('microwave') }] }, PLATFORM_KNOWN);
   const load = hung.pieces[0]!.loads.find(l => l.kind === 'hanger-load')!;
   assert.ok(Math.abs(load.measured - (hung.pieces[0]!.kg + applianceKg('microwave', 0))) < 1e-9);
-  assert.equal(passport(hung).appliancesKg, applianceKg('microwave', 0));
-  assert.equal(passport(hung).contentsKg, 0);
+  assert.equal(passport(hung, PLATFORM_KNOWN).appliancesKg, applianceKg('microwave', 0));
+  assert.equal(passport(hung, PLATFORM_KNOWN).contentsKg, 0);
 });
 
 test('engineering · a part overloaded by what is certain blocks the piece; by what may be kept in it, it warns', () => {
   const preset = (key: string) => kitchens.find((_d, i) => KITCHEN_PRESETS[i]!.key === key)!;
-  const hang = (key: string) => buildModel({ pieces: [{ id: 4, name: 'W', x: 0, y: 140, z: 0, angle: 0, design: preset(key) }] });
+  const hang = (key: string) => buildModel({ pieces: [{ id: 4, name: 'W', x: 0, y: 140, z: 0, angle: 0, design: preset(key) }] }, PLATFORM_KNOWN);
   // What is certain is the piece and its appliances, nothing of what is kept: never more than the whole load.
   const microwave = hang('microwave'), p = microwave.pieces[0]!, load = p.loads.find(l => l.kind === 'hanger-load')!;
   assert.ok(Math.abs(load.sure! * load.limit - (p.kg + applianceKg('microwave', 0))) < 1e-9);
   const lift = hang('lift'), q = lift.pieces[0]!, kept = q.loads.find(l => l.kind === 'hanger-load')!;
   assert.ok(Math.abs(kept.sure! * kept.limit - q.kg) < 1e-9, 'an empty cupboard: the unit alone');
-  for (const d of [...kitchens, ...Object.values(wardrobes)]) for (const l of buildModel(one(d)).pieces[0]?.loads ?? []) {
+  for (const d of [...kitchens, ...Object.values(wardrobes)]) for (const l of buildModel(one(d), PLATFORM_KNOWN).pieces[0]?.loads ?? []) {
     assert.ok((l.sure ?? 0) <= l.utilisation + 1e-9, `${d.unit ?? 'wardrobe'} ${l.kind}: certain ${l.sure} of ${l.utilisation}`);
     assert.ok((l.sure ?? 0) <= 1, `${d.unit ?? 'wardrobe'} ${l.kind}: nothing in a default piece is overloaded before it is used`);
   }
@@ -295,7 +295,7 @@ test('engineering · a part overloaded by what is certain blocks the piece; by w
   const on = (model: typeof microwave, limit: number) => {
     const piece = model.pieces[0]!, l = piece.loads.find(x => x.kind === 'hanger-load')!;
     const weaker = { ...l, limit, utilisation: l.measured / limit, sure: l.sure! * l.limit / limit };
-    return evaluate({ ...model, pieces: [{ ...piece, loads: [weaker] }] });
+    return evaluate({ ...model, pieces: [{ ...piece, loads: [weaker] }] }, PLATFORM_KNOWN);
   };
   const held = on(microwave, 25), said = held.findings.filter(f => f.pack === 'engineering');
   assert.deepEqual(said.map(f => f.severity), ['blocking']);
@@ -307,26 +307,26 @@ test('engineering · a part overloaded by what is certain blocks the piece; by w
   assert.deepEqual(about.map(f => f.severity), ['warning'], 'over its hangers only with what is kept in it');
   assert.equal(assemblyGate(warned, 4).open, true);
   // As built, nothing blocks: the release adds no engineering blocker to a default kitchen unit or wardrobe.
-  for (const d of [...kitchens, wardrobes.regular]) assert.deepEqual(engineBlockers(one(d)).filter(f => f.id.startsWith('engineering')), []);
+  for (const d of [...kitchens, wardrobes.regular]) assert.deepEqual(engineBlockers(one(d), PLATFORM_KNOWN).filter(f => f.id.startsWith('engineering')), []);
 });
 
 test('engineering · a chest of drawers that would tip standing free is told to be fixed to the wall; a wardrobe is not', () => {
-  const chest = { ...createEditorState(platform), ...createPresetDesign('chest')! };
-  const best = generateDesignedLayouts(createWardrobeGeometry(() => chest).plannerConfig())[0];
-  createDesignCommands(() => chest, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(best as never);
-  const model = buildModel(one(chest as unknown as EditorDesign)), tip = model.pieces[0]!.loads.find(l => l.kind === 'tip-over')!;
+  const chest = { ...createEditorState(platform), ...createPresetDesign('chest', PLATFORM_KNOWN)! };
+  const best = generateDesignedLayouts(createWardrobeGeometry(() => chest, PLATFORM_KNOWN).plannerConfig(), PLATFORM_KNOWN)[0];
+  createDesignCommands(() => chest, {}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN).applyProposal(best as never);
+  const model = buildModel(one(chest as unknown as EditorDesign), PLATFORM_KNOWN), tip = model.pieces[0]!.loads.find(l => l.kind === 'tip-over')!;
   assert.ok(tip.utilisation > 1 && tip.wallFixed === true && tip.kg > CLIMB_KG);
-  const said = evaluate(model).findings.find(f => f.id.startsWith('engineering:tip-over'))!;
+  const said = evaluate(model, PLATFORM_KNOWN).findings.find(f => f.id.startsWith('engineering:tip-over'))!;
   assert.equal(said.severity, 'advice');
   assert.match(said.title, /must be fixed to the wall/);
-  assert.notEqual(passport(model).hardest?.kind, 'tip-over', 'the hardest part is a part');
-  const wardrobe = buildModel(one(wardrobes.regular)).pieces[0]!.loads.find(l => l.kind === 'tip-over');
+  assert.notEqual(passport(model, PLATFORM_KNOWN).hardest?.kind, 'tip-over', 'the hardest part is a part');
+  const wardrobe = buildModel(one(wardrobes.regular), PLATFORM_KNOWN).pieces[0]!.loads.find(l => l.kind === 'tip-over');
   assert.ok(wardrobe && wardrobe.utilisation < 1, 'a tall wardrobe with low drawers stands');
 });
 
 test('engine · default designs carry what is planned for them: no engineering warning', () => {
   for (const design of [...Object.values(wardrobes), ...kitchens]) {
-    const e = evaluate(buildModel(one(design)));
+    const e = evaluate(buildModel(one(design), PLATFORM_KNOWN), PLATFORM_KNOWN);
     assert.deepEqual(e.findings.filter(f => f.pack === 'engineering' && f.severity !== 'advice').map(f => f.title), []);
   }
 });
@@ -335,31 +335,31 @@ test('engine · a kitchen run\'s worktop, backsplash and plinth are in the model
   const splash = decorCatalog.find(d => d.construction === 'glass' && d.thicknessMm < 10)!.id;
   let x = 0;
   const pieces = ['base', 'drawers', 'cargo'].map((key, i) => {
-    const preset = createKitchenDesign('base', key), design = { ...preset, materials: { ...preset.materials, backsplashDecorId: splash } } as EditorDesign;
+    const preset = createKitchenDesign('base', PLATFORM_KNOWN, key), design = { ...preset, materials: { ...preset.materials, backsplashDecorId: splash } } as EditorDesign;
     const at = { id: i + 1, name: 'K', x: x + design.w / 2, y: 0, z: 0, angle: 0, design };
     x += design.w;
     return at;
   });
-  const input: DrawingInput = { pieces }, model = buildModel(input), rows = cuttingList(placePieces(input)).flatMap(t => t.rows);
+  const input: DrawingInput = { pieces }, model = buildModel(input, PLATFORM_KNOWN), rows = cuttingList(placePieces(input, PLATFORM_KNOWN), PLATFORM_KNOWN).flatMap(t => t.rows);
   assert.deepEqual(model.runs.map(r => r.kind).sort(), ['backsplash', 'plinth', 'worktop']);
   for (const r of model.runs) {
     const row = rows.find(q => q[1]!.toLowerCase() === r.kind)!;
     assert.deepEqual([row[0], Number(row[3]), Number(row[4]), Number(row[5])], [r.run, r.length * 10, r.width * 10, r.thickness * 10].map((v, k) => k ? Math.round(v as number) : v), r.kind);
     assert.ok(r.kg > 0);
   }
-  const worktop = model.runs.find(r => r.kind === 'worktop')!, p = passport(model);
+  const worktop = model.runs.find(r => r.kind === 'worktop')!, p = passport(model, PLATFORM_KNOWN);
   assert.ok(Math.abs(worktop.kg - SUBSTRATES.chipboard.densityKgM3 * worktop.length * worktop.width * worktop.thickness / 1e6) < 1e-9, 'a worktop with no decor chosen weighs as its chipboard core');
   assert.equal(p.runParts, 3);
   assert.ok(Math.abs(p.kg - (model.pieces.reduce((s, q) => s + q.kg, 0) + model.runs.reduce((s, r) => s + r.kg, 0))) < 1e-9);
-  const q = quote(model, BUILDER_PROFILES[0]!, 'eur'), lines = q.lines.filter(l => /^(Worktop|Backsplash|Plinth) /.test(l.label));
+  const q = quote(model, BUILDER_PROFILES[0]!, 'eur', PLATFORM_KNOWN), lines = q.lines.filter(l => /^(Worktop|Backsplash|Plinth) /.test(l.label));
   assert.equal(lines.length, 3);
   assert.ok(lines.every(l => l.group === 'boards' && l.total > 0));
   // Thin glass keeps a glass price: only a thin chipboard or MDF board is priced as HDF.
-  assert.ok(boardEurM2(splash, .6) > boardEurM2('unknown-decor', .6));
+  assert.ok(boardEurM2(splash, .6, PLATFORM_KNOWN) > boardEurM2('unknown-decor', .6, PLATFORM_KNOWN));
 });
 
 test('make · a set mounted whole sits in its own fitting\'s space, in a wardrobe as in a kitchen unit', () => {
-  const piece = buildModel(one(wide([[{ k: 'basket', h: 32 }, { k: 'pants', h: 75 }, { k: 'lift', h: 106 }]], 104))).pieces[0]!;
+  const piece = buildModel(one(wide([[{ k: 'basket', h: 32 }, { k: 'pants', h: 75 }, { k: 'lift', h: 106 }]], 104)), PLATFORM_KNOWN).pieces[0]!;
   const sets = piece.make.fittings.filter(f => ['basket', 'trouserRack', 'pullDownRail'].includes(f.kind));
   assert.equal(sets.length, 3);
   sets.forEach((f, j) => {
@@ -369,11 +369,11 @@ test('make · a set mounted whole sits in its own fitting\'s space, in a wardrob
 });
 
 test('passport · counts what Make builds and lays out', () => {
-  const model = buildModel(one(wardrobes.regular)), p = passport(model), parts = allParts(model);
+  const model = buildModel(one(wardrobes.regular), PLATFORM_KNOWN), p = passport(model, PLATFORM_KNOWN), parts = allParts(model);
   assert.equal(p.parts, model.pieces.reduce((s, q) => s + q.make.parts.length, 0));
   assert.equal(p.boards, model.pieces.reduce((s, q) => s + q.make.boards.length, 0));
   assert.equal(p.holes, model.pieces[0]!.make.holes.length);
-  assert.equal(p.sheets, cutLayout(parts, PLATFORM_SHEET).sheets.length);
+  assert.equal(p.sheets, cutLayout(parts, PLATFORM_SHEET, PLATFORM_KNOWN).sheets.length);
   assert.ok(p.yield > 0 && p.yield <= 1);
   assert.ok(p.kg > 20 && p.assemblyMinutes > 30);
   assert.equal(p.hardwareCount, model.pieces[0]!.make.buy.reduce((s, b) => s + b.qty, 0));
@@ -381,7 +381,7 @@ test('passport · counts what Make builds and lays out', () => {
 
 test('quote · lines add up, services follow the profile, currencies convert at the credits\' rates', () => {
   const input = one(wardrobes.regular);
-  const quotes = BUILDER_PROFILES.map(p => quote(buildModel(input, { construction: p.construction }), p, 'eur'));
+  const quotes = BUILDER_PROFILES.map(p => quote(buildModel(input, PLATFORM_KNOWN, { construction: p.construction }), p, 'eur', PLATFORM_KNOWN));
   for (const q of quotes) {
     assert.ok(Math.abs(q.total - q.lines.reduce((s, l) => s + l.total, 0)) < .05);
     assert.ok(Math.abs(q.total - QUOTE_GROUPS.reduce((s, g) => s + q.groups[g], 0)) < .05);
@@ -392,30 +392,30 @@ test('quote · lines add up, services follow the profile, currencies convert at 
   assert.equal(diy!.groups.labour, 0);
   assert.ok(workshop!.groups.labour > 0 && workshop!.ownMinutes === 0 && diy!.ownMinutes > shop!.ownMinutes);
   assert.ok(diy!.total < workshop!.total);
-  const pln = quote(buildModel(input, { construction: BUILDER_PROFILES[0].construction }), BUILDER_PROFILES[0], 'pln');
+  const pln = quote(buildModel(input, PLATFORM_KNOWN, { construction: BUILDER_PROFILES[0].construction }), BUILDER_PROFILES[0], 'pln', PLATFORM_KNOWN);
   assert.ok(Math.abs(pln.total / diy!.total - perEuro('pln')) < .01);
 });
 
 test('inspect · deriving each piece once in a pass gives what deriving it every time gives, and keeps nothing after', () => {
   const design = wide([[{ k: 'shelf', h: 35, purpose: 'linen' }, { k: 'drawer', h: 22 }, { k: 'short', h: 106 }]]);
-  const input = one(design), whole = inspect(input);
+  const input = one(design), whole = inspect(input, PLATFORM_KNOWN);
   // Outside a pass every call derives afresh: the same findings, numbers and prices.
-  const model = buildModel(input);
-  assert.deepEqual(evaluate(model).findings, whole.evaluation.findings);
-  const { layout: _a, ...numbers } = passport(model), { layout: _b, ...inPass } = whole.passport;
+  const model = buildModel(input, PLATFORM_KNOWN);
+  assert.deepEqual(evaluate(model, PLATFORM_KNOWN).findings, whole.evaluation.findings);
+  const { layout: _a, ...numbers } = passport(model, PLATFORM_KNOWN), { layout: _b, ...inPass } = whole.passport;
   assert.deepEqual(numbers, inPass);
-  assert.deepEqual(BUILDER_PROFILES.map(p => quote(buildModel(input, { construction: p.construction }), p, 'eur').total), whole.quotes.map(q => q.total));
+  assert.deepEqual(BUILDER_PROFILES.map(p => quote(buildModel(input, PLATFORM_KNOWN, { construction: p.construction }), p, 'eur', PLATFORM_KNOWN).total), whole.quotes.map(q => q.total));
   // Nothing is kept once the pass is over: a design changed in place is read as it is now.
   let calls = 0;
   const first = derivingOnce(() => [derivedOf('probe', input, () => ++calls), derivedOf('probe', input, () => ++calls)]);
   assert.deepEqual(first, [1, 1]);
   assert.equal(derivedOf('probe', input, () => ++calls), 2, 'outside a pass nothing is remembered');
   (design.secs[0] as { k: string; h: number }[]).push({ k: 'shelf', h: 30 });
-  assert.equal(inspect(input).model.pieces[0]!.contents.length, whole.model.pieces[0]!.contents.length + 1);
+  assert.equal(inspect(input, PLATFORM_KNOWN).model.pieces[0]!.contents.length, whole.model.pieces[0]!.contents.length + 1);
 });
 
 test('inspect · one call gives the model, passport, findings and a quote per profile', () => {
-  const r = inspect(one(kitchens[3]!), { currency: 'pln' });
+  const r = inspect(one(kitchens[3]!), PLATFORM_KNOWN, { currency: 'pln' });
   assert.equal(r.quotes.length, BUILDER_PROFILES.length);
   assert.equal(r.evaluation.revision, r.model.revision);
   assert.ok(r.quotes.every(q => q.currency === 'pln'));

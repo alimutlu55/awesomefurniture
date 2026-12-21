@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { defineParameter } from '../../src/domain/construction/parameter-registry';
@@ -26,15 +26,15 @@ test('the business level requires an assignment', () => {
 
 test('business parameters round-trip across each applicable new piece without mutating it', () => {
   for (const module of FURNITURE) {
-    const design = module.newDesign(), before = structuredClone(design);
-    for (const entry of entries.filter(entry => entry.appliesTo(design))) {
-      const { min, max } = parameterRange(design, entry.key);
+    const design = module.newDesign(PLATFORM_KNOWN), before = structuredClone(design);
+    for (const entry of entries.filter(entry => entry.appliesTo(design, PLATFORM_KNOWN))) {
+      const { min, max } = parameterRange(design, entry.key, PLATFORM_KNOWN);
       const { step } = entry.platform;
       const middle = Number((Math.round((min + max) / (2 * step)) * step).toFixed(6));
       for (const value of [min, middle, max]) {
         const label = `${module.key} ${entry.key} = ${value}`;
         let reason: string | undefined;
-        const updated = entry.assign!(design, value, { onReject: r => { reason = r; } });
+        const updated = entry.assign!(design, value, PLATFORM_KNOWN, { onReject: r => { reason = r; } });
         // A fitting height (B50) that would leave an item of its kind in the new piece outside it is refused, not ranged
         // (the base unit's 74.4 cm cupboard under a 122.5 cm lowest height), and so is a size limit (B15) that would leave
         // the piece's own size outside it (a 200 cm wardrobe under a 600 cm narrowest width), and so is a starting size
@@ -44,7 +44,7 @@ test('business parameters round-trip across each applicable new piece without mu
         assert.notStrictEqual(updated, design, label);
         const axis = startingAxis.get(entry.key);
         if (axis) assert.equal(Math.round(updated[axis] * 10), value, label);
-        else assert.equal(param(updated, entry.key), value, label);
+        else assert.equal(param(updated, entry.key, PLATFORM_KNOWN), value, label);
         assert.deepEqual(design, before, label);
         for (const other of PARAMETERS) {
           if (other.key === entry.key) continue;
@@ -55,8 +55,8 @@ test('business parameters round-trip across each applicable new piece without mu
             && (other.key === 'shelfThickness' || other.key === 'endPanelDefaultThickness'
               || (module.key === 'wardrobe' && other.key === 'drawerThickness')
               || (design.product !== 'kitchen' && other.key === 'frontThickness'));
-          const expected = followsCarcass ? (other.unit === entry.unit ? value : value / 10) : param(design, other.key);
-          assert.equal(param(updated, other.key), expected, `${label}: ${other.key}`);
+          const expected = followsCarcass ? (other.unit === entry.unit ? value : value / 10) : param(design, other.key, PLATFORM_KNOWN);
+          assert.equal(param(updated, other.key, PLATFORM_KNOWN), expected, `${label}: ${other.key}`);
         }
       }
     }
@@ -64,29 +64,29 @@ test('business parameters round-trip across each applicable new piece without mu
 });
 
 test('a board stock too thick for the shape is refused without mutating the piece', () => {
-  const wardrobe = FURNITURE.find(module => module.key === 'wardrobe')!.newDesign();
+  const wardrobe = FURNITURE.find(module => module.key === 'wardrobe')!.newDesign(PLATFORM_KNOWN);
   const shape = { template: 'custom' as const, top: [{ x: 0, y: 120 }, { x: 54.8, y: 120 }, { x: 54.8, y: 140 }, { x: 60, y: 140 }] };
   const design = { ...wardrobe, w: 60, h: 140, n: 1, shape };
   assert.deepEqual(shapeProblems(shape, design.w, 1.8), []);
   assert.ok(shapeProblems(shape, design.w, 2.8).length);
   const before = structuredClone(design);
   const thicker = { ...structuredClone(design), construction: { joints: 'confirmat' as const, back: 'grooved' as const, panelThicknessMm: 28 } };
-  assert.equal(fitPanelThickness(design, thicker), null);
+  assert.equal(fitPanelThickness(design, thicker, PLATFORM_KNOWN), null);
   assert.deepEqual(design, before);
 });
 
 test('18 mm shelves are an explicit override when the carcass stock is thicker', () => {
-  const wardrobe = FURNITURE.find(module => module.key === 'wardrobe')!.newDesign();
+  const wardrobe = FURNITURE.find(module => module.key === 'wardrobe')!.newDesign(PLATFORM_KNOWN);
   const carcass = entries.find(entry => entry.key === 'carcassThickness')!;
   const shelf = entries.find(entry => entry.key === 'shelfThickness')!;
   for (const stock of [19, 25]) {
-    const design = carcass.assign!(wardrobe, stock);
+    const design = carcass.assign!(wardrobe, stock, PLATFORM_KNOWN);
     assert.ok(design);
     for (const value of [18, stock, 24]) {
-      const updated = shelf.assign!(design, value);
+      const updated = shelf.assign!(design, value, PLATFORM_KNOWN);
       assert.ok(updated);
-      assert.equal(param(updated, 'shelfThickness'), value);
-      assert.equal(param(updated, 'carcassThickness'), stock);
+      assert.equal(param(updated, 'shelfThickness', PLATFORM_KNOWN), value);
+      assert.equal(param(updated, 'carcassThickness', PLATFORM_KNOWN), stock);
       assert.equal(updated.construction?.shelfThicknessMm, value === stock ? undefined : value);
     }
   }

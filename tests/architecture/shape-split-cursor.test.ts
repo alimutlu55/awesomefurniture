@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -16,7 +16,7 @@ const platform = catalogPort(platformCatalog());
 
 test('the inspector converts its centred picking plane to profile coordinates before positioning the cursor', () => {
     const model = createEditorModel(platform); let checkpoints = 0;
-    const inspector = createShapeInspector({ model, dom: {} as never,
+    const inspector = createShapeInspector({ known: PLATFORM_KNOWN, model, dom: {} as never,
         sceneCommands: createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint() { checkpoints++; } }),
         picking: { frontPoint: () => ({ x: 30, y: 230 }) }, selectionState: { shapeEditing: true, focusOn: true },
         callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort) });

@@ -7,6 +7,7 @@ import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import { narrowSizes } from '../furniture/size-limit-values';
 import type { FurnitureCategoryId } from '../furniture/furniture-taxonomy';
 
+import type { KnownItems } from '../catalog/known-items';
 /** The taxonomy leaf a Cabinets card is filed under (B80): its preset's own `category`, else the kitchen module's. */
 // `key` keeps the type from being all optional, which TypeScript refuses for a preset with no category of its own.
 export const kitchenPresetCategory = (preset: { readonly key: string; readonly category?: FurnitureCategoryId }): FurnitureCategoryId =>
@@ -21,25 +22,25 @@ export const KITCHEN_MODULE: FurnitureModule = {
   fittingFronts: 'overlay', shaped: false, sketch: false, sharedPlinth: true, slidingDoors: false,
   // A unit stands as its unit does: a wall unit hangs, a base or tall unit stands on the run's plinth.
   stands: design => [kindStand(design)],
-  sizes: design => {
+  sizes: (design, known: KnownItems) => {
     // A cover unit fills the gap a corner leaves: it keeps its 5 cm and takes the unit's (saved) widest width.
-    const sizes = narrowSizes(design, kitchenUnit(design.unit).sizes);
+    const sizes = narrowSizes(design, kitchenUnit(design.unit).sizes, known);
     return isCoverUnit(design) ? { ...sizes, w: [5, sizes.w[1]] } : sizes;
   },
-  newDesign: () => createKitchenDesign(KITCHEN_UNITS[0].key),
-  newDesigns: () => KITCHEN_UNITS.map(unit => createKitchenDesign(unit.key)),
+  newDesign: (known: KnownItems) => createKitchenDesign(KITCHEN_UNITS[0].key, known),
+  newDesigns: (known: KnownItems) => KITCHEN_UNITS.map(unit => createKitchenDesign(unit.key, known)),
   duplicate: duplicateKitchenDesign,
   // No wider than its appliance or mechanism is made in; a new height re-shares its contents over the new inside, and is
   // refused when they do not fit in it.
-  startAt: (design, size) => {
-    const changes = startingChanges(KITCHEN_MODULE, design, size);
+  startAt: (design, size, known: KnownItems) => {
+    const changes = startingChanges(KITCHEN_MODULE, design, size, known);
     if (!changes) return null;
-    if (changes.w !== undefined && changes.w > widestKitchenWidth(design, sectionWidths(design)) + 1e-9) return null;
-    const resized = changes.h === undefined ? structuredClone(design) : reshareKitchenContents(design, changes.h);
+    if (changes.w !== undefined && changes.w > widestKitchenWidth(design, sectionWidths(design, known), known) + 1e-9) return null;
+    const resized = changes.h === undefined ? structuredClone(design) : reshareKitchenContents(design, changes.h, known);
     return resized && { ...resized, ...changes };
   },
-  reset: design => {
-    const unit = design.unit ?? 'base', empty = createKitchenDesign(unit, unit);
+  reset: (design, known: KnownItems) => {
+    const unit = design.unit ?? 'base', empty = createKitchenDesign(unit, known, unit);
     // The fixed panels make a cover unit fit its gap and define its usable width range.
     return isCoverUnit(design) ? { ...empty, n: design.n, wt: design.wt, secs: design.secs } : empty;
   },

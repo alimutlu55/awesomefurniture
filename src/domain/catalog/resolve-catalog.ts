@@ -16,6 +16,7 @@ import { checkBusinessId } from './resolve-collection';
 import { CATALOG_CHECKS, type CatalogSections } from './catalog-checks';
 import { sectionGaps } from './profile-completeness';
 
+import type { KnownItems } from './known-items';
 type SectionValue<Section extends AnyProfileSection> =
   ReturnType<Section['resolve']> extends SectionResult<infer Value> ? Value : never;
 
@@ -48,9 +49,9 @@ interface ResolveCatalogOptions<Sections extends readonly AnyProfileSection[], R
 
 /**
  * Resolves a complete profile against the registries (B91: a setting it leaves out is a problem, `profileGaps`). Never
- * reads the installed catalog (B87): every lookup the sections and
- * checks reach answers from the registries' own items (`registryItems`), so a catalog resolves with nothing installed,
- * as `installCatalog` and the server's `entryCatalog` do, and resolves alike whatever is installed.
+ * reads another catalog (B87): every lookup the sections and
+ * checks reach is passed the registries' own items (`registryItems`),
+ * as `catalogFromSource` and the server's `entryCatalog` do; nothing it reads is shared between runtimes.
  */
 export function resolveCatalog<
   const Sections extends readonly AnyProfileSection[] = typeof PROFILE_SECTIONS,
@@ -60,7 +61,7 @@ export function resolveCatalog<
   options: ResolveCatalogOptions<Sections, Registries>,
 ): CatalogResult<Sections, Registries> {
   const registries = profileRegistries(options.registries);
-  return withRegistryItems(options.business, registries.collections, () => resolveWith(profile, options, registries));
+  return withRegistryItems(options.business, registries.collections, known => resolveWith(profile, options, registries, known));
 }
 
 function resolveWith<
@@ -69,10 +70,10 @@ function resolveWith<
 >(
   profile: { readonly schemaVersion: number } & NoInfer<ProfileChoices<Sections>>,
   { business, sections, agreement, assets }: ResolveCatalogOptions<Sections, Registries>,
-  registries: Required<ProfileRegistries>,
+  registries: Required<ProfileRegistries>, known: KnownItems,
 ): CatalogResult<Sections, Registries> {
   const list = sections ?? PROFILE_SECTIONS;
-  const context = { business, registries, agreement, assets, resolving: true };
+  const context = { business, registries, agreement, assets, resolving: true, known };
   const problems = checkBusinessId(business);
   const values: unknown = profile;
   if (!isProfileRecord(values)) return { ok: false, problems: [...problems, objectProblem()] };
@@ -104,7 +105,7 @@ function resolveWith<
   if (problems.length) return { ok: false, problems };
   const catalog = Object.freeze(Object.fromEntries(parts));
   // What one section offers must agree with what another sets (catalog-checks.ts), once every section has resolved.
-  const across = CATALOG_CHECKS.flatMap(check => check(catalog as CatalogSections, context.registries));
+  const across = CATALOG_CHECKS.flatMap(check => check(catalog as CatalogSections, context.registries, known));
   if (across.length) return { ok: false, problems: across };
   return { ok: true, catalog: catalog as Catalog<Sections, Registries> };
 }

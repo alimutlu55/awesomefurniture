@@ -1,4 +1,4 @@
-import { PLATFORM_SOURCE } from '../helpers/install-platform';
+import { PLATFORM_SOURCE } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -6,20 +6,19 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import { startingScene } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
-import { installCatalog } from '../../src/domain/catalog/active-catalog';
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { knownItems } from '../../src/domain/catalog/known-items';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { completeProfile } from '../helpers/complete-profile';
-const installedPort = () => catalogPort(activeCatalog());
 
-// B87: there is no fallback to compare with any more: the installed public catalog makes the same pieces as the
-// platform's catalog passed in by hand.
-test('the installed public catalog leaves fresh pieces and neighbour-matched parts the same as the platform\'s', () => {
+// B87: there is no fallback to compare with any more: the public catalog resolved from its source, as a page resolves it,
+// makes the same pieces as the platform's catalog passed in by hand.
+test('the public catalog resolved from its source leaves fresh pieces and neighbour-matched parts the same as the platform\'s', () => {
   function creations(port: () => ReturnType<typeof catalogPort>) {
     const add = () => {
       const scene = startingScene();
@@ -29,7 +28,7 @@ test('the installed public catalog leaves fresh pieces and neighbour-matched par
     const extend = (x: number, z = 0, angle = 0) => {
       const unit = (id: number, x: number, z: number, angle: number): EditorCabinet => ({
         id, name: 'Base ' + id, x, y: 0, z, angle,
-        state: { ...createKitchenDesign('base'), sel: 0, item: -1, divider: -1, space: null, open: false },
+        state: { ...createKitchenDesign('base', port().items), sel: 0, item: -1, divider: -1, space: null, open: false },
       });
       const scene = { wardrobes: [unit(1, 0, 0, 0), unit(2, x, z, angle)], activeWardrobe: 1, nextWardrobeId: 3 };
       return createSceneCommands(() => scene, { catalog: port() }).extendKitchenRun(1);
@@ -51,9 +50,8 @@ test('the installed public catalog leaves fresh pieces and neighbour-matched par
   }
   const platform = creations(() => catalogPort(platformCatalog()));
   assert.ok(platform.fresh.every(Boolean) && platform.inherited.every(Boolean));
-  // The helper installed this very source: a repeat install is a no-op.
-  installCatalog(PLATFORM_SOURCE);
-  assert.deepEqual(creations(installedPort), platform);
+  const resolved = catalogFromSource(PLATFORM_SOURCE);
+  assert.deepEqual(creations(() => catalogPort(resolved)), platform);
 });
 
 test('defaults that do not fit are skipped without changing the piece', () => {
@@ -71,15 +69,16 @@ test('defaults that do not fit are skipped without changing the piece', () => {
     },
   }), { business: 'test-shop' });
   assert.ok(result.ok);
-  const kitchen = createKitchenDesign('base');
+  const known = knownItems(result.catalog);
+  const kitchen = createKitchenDesign('base', known);
   kitchen.h = 103;
-  assert.deepEqual(stampNewPiece(kitchen, result.catalog), {
+  assert.deepEqual(stampNewPiece(kitchen, result.catalog, known), {
     design: kitchen, skipped: [{ key: 'plinthHeight', value: 30, reason: 'outside-range' }],
   });
 
   const wardrobe = { ...createInitialDesign(), w: 70, h: 220,
     secs: [[{ k: 'sdrawer' as const, h: 12, y: 30 }], [], [], [], [], []] };
-  assert.deepEqual(stampNewPiece(wardrobe, result.catalog), {
+  assert.deepEqual(stampNewPiece(wardrobe, result.catalog, known), {
     design: wardrobe, skipped: [{ key: 'carcassThickness', value: 25, reason: 'does-not-fit' }],
   });
 });

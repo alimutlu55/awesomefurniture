@@ -17,7 +17,7 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
  * plain stamped wardrobe. */
 export function newSketchPiece(catalog: CatalogPort, preset?: string): EditorDesign {
   if (preset !== undefined) return createEditorState(catalog, preset);
-  return stampNewPiece(createInitialDesign(), catalog.stamp).design;
+  return stampNewPiece(createInitialDesign(), catalog.stamp, catalog.items).design;
 }
 
 export interface SketchCheck { readonly design: EditorDesign; readonly problems: readonly SketchProblem[] }
@@ -38,12 +38,12 @@ export function createSketchCommands({ active, checkpoint, catalog }: {
   /** The design a sketch makes, from the piece it redraws (or a fresh one of the sketch's preset), and every problem to
    * put right first. */
   function check(sketch: Sketch, base?: EditorDesign): SketchCheck {
-    const { design, leaves } = sketchToDesign(sketch, offersFitting, base ?? newSketchPiece(catalog, sketch.preset), materials);
-    const problems = sketchProblems(sketch, design, offersFitting, leaves);
+    const { design, leaves } = sketchToDesign(sketch, offersFitting, base ?? newSketchPiece(catalog, sketch.preset), materials, catalog.items);
+    const problems = sketchProblems(sketch, design, offersFitting, catalog.items, leaves);
     // The frame's corners through the corner command (D11): its method set, or the reason it cannot round them.
     if (!sketch.corners && !base?.corners) return { design, problems };
     const flags = Object.fromEntries(CARCASS_CORNERS.map(at => [at, sketch.corners?.[at]]));
-    const rounded = cornerChange(design, { ...sketch.corners, ...flags }, catalog);
+    const rounded = cornerChange(design, { ...sketch.corners, ...flags }, catalog, catalog.items);
     return 'refusal' in rounded ? { design, problems: [...problems, { path: 'frame', message: rounded.refusal }] } : { design: rounded.design, problems };
   }
   /** The sketch into a piece, as it stands: no undo step of its own (a new piece's is the one adding it). */
@@ -61,7 +61,7 @@ export function createSketchCommands({ active, checkpoint, catalog }: {
     /** The selected piece as a sketch, or why it cannot be one. */
     read(): SketchRead {
       const state = active().state;
-      return furnitureModule(state).sketch ? designToSketch(state, offersFitting) : { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
+      return furnitureModule(state).sketch ? designToSketch(state, offersFitting, catalog.items) : { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
     },
     /** The selected piece redrawn from a sketch, as one undo step. Returns its problems; none means it was redrawn. */
     redraw(sketch: Sketch): readonly SketchProblem[] {

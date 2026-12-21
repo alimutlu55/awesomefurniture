@@ -1,15 +1,15 @@
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { knownItems } from '../../src/domain/catalog/known-items';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { hardwareThicknessLimits } from '../../src/domain/construction/parameter-limits';
 import { pieceHardwareLimits } from '../../src/domain/hardware/piece-hardware';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { completeProfile } from '../helpers/complete-profile';
-const installedPort = () => catalogPort(activeCatalog());
+const installedPort = () => catalogPort(testCatalog);
 
 /**
  * Verifies two limit edge cases under an installed business catalog:
@@ -59,7 +59,8 @@ const profile: BusinessProfile = completeProfile({
   },
 });
 
-installCatalog({ business: 'limits-biz', profile });
+const testCatalog = catalogFromSource({ business: 'limits-biz', profile });
+const testKnown = knownItems(testCatalog);
 
 test('pieceHardwareLimits includes by-a-wall hinge for end leaves and keeps distinct same-name own hinges separate', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
@@ -67,7 +68,7 @@ test('pieceHardwareLimits includes by-a-wall hinge for end leaves and keeps dist
   assert.ok(wardrobe);
   wardrobe.state.doors = 'hinged';
 
-  const records = pieceHardwareLimits(wardrobe.state);
+  const records = pieceHardwareLimits(wardrobe.state, testKnown);
   const hingeRecords = records.filter(r => r.key === 'Studio Hinge');
   assert.equal(hingeRecords.length, 2, 'two own hinges sharing a name must not merge into one record');
 

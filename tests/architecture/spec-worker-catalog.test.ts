@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { specOffer } from '../../src/application/spec/build-from-spec';
+import { specOfferOf } from '../../src/application/spec/build-from-spec';
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import type { SpecBuild } from '../../src/application/spec/build-from-spec';
-import { activeCatalog, installedCatalogSource } from '../../src/domain/catalog/active-catalog';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/domain/spec/design-spec';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { buildInBackground } from '../../src/presentation/experience/spec-worker-client';
 
-test('the spec worker refuses jobs before install and builds with the page’s catalog', async t => {
+test('the spec worker refuses jobs before it has a source and builds with the catalog it resolves from the page’s', async t => {
   const replies: { id: number; result: SpecBuild | null }[] = [];
   const scope = {
     onmessage: (_event: { data: unknown }) => {},
@@ -24,14 +25,11 @@ test('the spec worker refuses jobs before install and builds with the page’s c
   send({ id: 1, spec });
   assert.equal(replies.length, 1);
   assert.deepEqual(replies[0], { id: 1, result: null });
-  assert.equal(installedCatalogSource(), undefined);
 
   const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8'));
   // A business that offers wardrobes (B23: kitchen-studio's spec builds no wardrobe).
   const catalog = { business: 'minimal', profile };
   send({ catalog });
-  assert.equal(activeCatalog().business, catalog.business);
-  assert.deepEqual(installedCatalogSource(), catalog);
   send({ id: 2, spec });
   const result = replies[1]?.result;
   assert.ok(result?.ok);
@@ -47,6 +45,7 @@ test('the spec worker refuses jobs before install and builds with the page’s c
       messages.push(data);
       if (messages.length === 2) this.onmessage?.({ data: { id: 1, result } });
     }
+    terminate() {}
   }
   const original = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
   Object.defineProperty(globalThis, 'Worker', { configurable: true, value: FakeWorker });
@@ -54,6 +53,8 @@ test('the spec worker refuses jobs before install and builds with the page’s c
     if (original) Object.defineProperty(globalThis, 'Worker', original);
     else Reflect.deleteProperty(globalThis, 'Worker');
   });
-  assert.strictEqual(await buildInBackground(spec, specOffer(activeCatalog())), result);
+  // The page's side: the worker is started with the source of the page's catalog, which the offer's port carries.
+  const page = specOfferOf(catalogPort(catalogFromSource(catalog), catalog));
+  assert.strictEqual(await buildInBackground(spec, page), result);
   assert.deepEqual(messages, [{ catalog }, { id: 1, spec }]);
 });

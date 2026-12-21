@@ -11,6 +11,7 @@ import { frontSolids, type MovingFront, solveFrontTravel } from '../../domain/wa
 import { swingPose } from '../../domain/wardrobe/hinge-kinematics';
 import type { HingeAssembly3D } from './hinge-3d';
 import type { FrontLinkage } from './front-mechanism-3d';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 // A tenth of a degree is about 1 mm at the edge of a 60 cm door.
 const SHUT_SWING_RADIANS = Math.PI / 1800;
@@ -79,7 +80,7 @@ function frontKey(pivot: Object3D, fronts: FrontMotionState) {
 const eased = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 
 /** `advance` in each frame: the share of a whole opening or closing that its time is (1: there at once). */
-export function createFrontAnimation(fronts: FrontMotionState) {
+export function createFrontAnimation(fronts: FrontMotionState, known: KnownItems) {
   let scene: FrontScene | null = null, pivots: readonly Object3D[] = [], keys: string[] = [];
   let active: ReturnType<FrontMotionState['request']> = null;
   let resetVersion = fronts.resetVersion(), elapsed = 1;
@@ -109,7 +110,7 @@ export function createFrontAnimation(fronts: FrontMotionState) {
         fronts.finish(request);
         return;
       }
-      const placed = placePieces(input), byId = new Map(placed.map(p => [p.id, p]));
+      const placed = placePieces(input, known), byId = new Map(placed.map(p => [p.id, p]));
       const parts = pivots.map(pivot => {
         const { frontMotion: f, wardrobe: owner } = pivot.userData;
         return { motion: f.motion, boxes: f.boxes, owner, pose: byId.get(owner)! } satisfies MovingFront;
@@ -117,7 +118,7 @@ export function createFrontAnimation(fronts: FrontMotionState) {
       const movingOwners = new Set(parts.map(p => p.owner));
       const fixed = placed.flatMap(p => {
         if (!movingOwners.has(p.id)) return [];
-        const boards = pieceBoards(p, placed), motions = frontMotions(p, placed, boards), { u, v } = unitAxes(p.angle);
+        const boards = pieceBoards(p, known, placed), motions = frontMotions(p, placed, boards, known), { u, v } = unitAxes(p.angle);
         const { w, d } = p.design;
         // What moves is in the registered moving groups: drawers, door leaves (a kitchen unit's too), a blind corner's door (front-swing.ts).
         const still = boards.filter((_, i) => !motions[i]);
@@ -128,7 +129,7 @@ export function createFrontAnimation(fronts: FrontMotionState) {
         const owner = byId.get(pivot.userData.wardrobe);
         return boxes && owner ? frontSolids(boxes, owner) : [];
       });
-      path = solveFrontTravel(parts, [...fixed, ...hingeSolids], obstacles(input.studio, placed), desired, from);
+      path = solveFrontTravel(parts, [...fixed, ...hingeSolids], obstacles(input.studio, placed, known), desired, from);
     }
     elapsed = Math.min(1, elapsed + advance);
     if (elapsed > .999) elapsed = 1;

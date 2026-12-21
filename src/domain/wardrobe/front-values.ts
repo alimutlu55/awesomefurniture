@@ -10,6 +10,7 @@ import { constructionOf } from '../make/make-construction';
 import { defaultMaterials, resolveMaterials, type LegacyFinish } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * A piece's fronts: how thick they are and how far a closed door stands off the carcass. One source for the parameter,
  * the door layout, kitchen fronts, drawings, Make and the 3D view. Kept free of the parameter registry and hardware
@@ -26,6 +27,9 @@ export type FrontDesign = PanelStockDesign & {
 
 /** A front's thickness when the piece saves none and has no material to say: the hinge's thinnest door. Cm. */
 const NO_MATERIAL_FRONT_CM = (HINGE_ENTRY.rules.boardThicknessMm.min ?? 16) / 10;
+/** The front thickness of a piece with no materials and none saved (a new piece before the studio stamps it): the hinge's
+ * thinnest door. Reads no studio item. Centimetres. */
+export const unstockedFrontThickness = (): number => NO_MATERIAL_FRONT_CM;
 /** How far a closed door's middle stands in front of the carcass at least: the hinge's standoff. Cm. */
 const HINGE_STANDOFF_CM = (HINGE_ENTRY.rules.clearanceMm.standoff ?? 12) / 10;
 /** The bumper gap kept between the carcass's front edges and a closed door's back face, so a thick door clears. Cm. */
@@ -34,24 +38,24 @@ const BUMPER_CM = (HINGE_ENTRY.rules.clearanceMm.bumper ?? 3) / 10;
 /** What the saved format and the domain accept for a front: 4 mm glass to a 5 cm framed or solid-wood door. Cm. */
 export const FRONT_THICKNESS_CM = { min: .4, max: 5, step: .1 } as const;
 
-const frontDecor = (d: FrontDesign) => getDecor(resolveMaterials(d).frontDecorId);
+const frontDecor = (d: FrontDesign, known: KnownItems) => getDecor(resolveMaterials(d).frontDecorId, known);
 
 /** The front thickness this piece saved, in cm; none on an old whole-piece stock, whose carcass sets its doors. */
-export const savedFrontThickness = (d: FrontDesign): number | undefined =>
-  hasLegacyWholePieceStock(d) ? undefined : d.frontThickness;
+export const savedFrontThickness = (d: FrontDesign, known: KnownItems): number | undefined =>
+  hasLegacyWholePieceStock(d, known) ? undefined : d.frontThickness;
 
 /** The front thickness when the piece saves none: a kitchen unit's front material, else 18 mm; an old whole-piece stock's
  * carcass; another piece's front material unless its doors are glass over a wooden front; else the hinge's thinnest door.
  * Centimetres. */
-export function frontThicknessFallback(d: FrontDesign): number {
-  if (isKitchen(d)) return d.materials ? frontDecor(d).thicknessMm / 10 : DEFAULT_BOARD_MM / 10;
-  if (hasLegacyWholePieceStock(d)) return wardrobePanelThickness(d);
-  if (d.materials && (d.doors !== 'glass' || frontDecor(d).category === 'glass_mirror')) return frontDecor(d).thicknessMm / 10;
+export function frontThicknessFallback(d: FrontDesign, known: KnownItems): number {
+  if (isKitchen(d)) return d.materials ? frontDecor(d, known).thicknessMm / 10 : DEFAULT_BOARD_MM / 10;
+  if (hasLegacyWholePieceStock(d, known)) return wardrobePanelThickness(d, known);
+  if (d.materials && (d.doors !== 'glass' || frontDecor(d, known).category === 'glass_mirror')) return frontDecor(d, known).thicknessMm / 10;
   return NO_MATERIAL_FRONT_CM;
 }
 
 /** The piece's front thickness: saved, else the fallback. Centimetres. */
-export const frontThicknessOf = (d: FrontDesign) => savedFrontThickness(d) ?? frontThicknessFallback(d);
+export const frontThicknessOf = (d: FrontDesign, known: KnownItems) => savedFrontThickness(d, known) ?? frontThicknessFallback(d, known);
 
 /** The door's standoff: how far its middle stands in front of the carcass (behind it when inset). The hinge's
  * clearances, never a setting (D5). Centimetres. */
@@ -135,10 +139,10 @@ export interface InnerFrontItem { readonly thicknessMm?: number | undefined; rea
  * with no stock-backed carcass take the item's board thickness; else the front material's (the item's own finish's,
  * else the piece's). A glass or mirror front material is never an inner front: the item's board thickness again. It
  * does not follow `frontThickness`: it sits behind the doors and is not hung on hinges. Centimetres. */
-export function innerFrontThickness(d: PanelStockDesign, item?: InnerFrontItem): number {
-  if (item?.thicknessMm !== undefined || !d.materials || !hasStockBackedRole(d, 'carcass') || hasLegacyWholePieceStock(d)) {
-    return wardrobeItemThickness(d, item);
+export function innerFrontThickness(d: PanelStockDesign, known: KnownItems, item?: InnerFrontItem): number {
+  if (item?.thicknessMm !== undefined || !d.materials || !hasStockBackedRole(d, 'carcass') || hasLegacyWholePieceStock(d, known)) {
+    return wardrobeItemThickness(d, known, item);
   }
-  const decor = getDecor(item?.f ? defaultMaterials(item.f).frontDecorId : d.materials.frontDecorId);
-  return decor.category === 'glass_mirror' ? wardrobeItemThickness(d, item) : decor.thicknessMm / 10;
+  const decor = getDecor(item?.f ? defaultMaterials(item.f).frontDecorId : d.materials.frontDecorId, known);
+  return decor.category === 'glass_mirror' ? wardrobeItemThickness(d, known, item) : decor.thicknessMm / 10;
 }

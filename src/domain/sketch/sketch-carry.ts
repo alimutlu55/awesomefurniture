@@ -6,6 +6,7 @@ import { editBoards, type Kept } from './sketch-keep';
 import { objectsIn, type SketchPiece } from './sketch-objects';
 import { clearBoard } from './sketch-place';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * A board carried by hand, and a door set: what a person holds goes as far as it can and stops there, with the reason,
  * rather than leaving the drawing wrong or jumping back.
@@ -24,23 +25,23 @@ const HALVINGS = 7;
 
 /** A board's place (or its end) taken from `from`, where it can be, towards `to`. `refused`: why the piece a drawing makes
  * cannot be (its sizes, what it holds), beyond what was wrong with it before. */
-export function carryBoard(piece: SketchPiece, id: string, edit: CarryEdit, from: number, to: number, refused: (drawing: SketchDrawing) => string | undefined): Carried {
+export function carryBoard(piece: SketchPiece, id: string, edit: CarryEdit, from: number, to: number, refused: (drawing: SketchDrawing) => string | undefined, known: KnownItems): Carried {
   const role = piece.seen.roles.get(id), wrong = piece.seen.problems.length;
-  const attempt = (value: number, free: boolean): Kept => {
-    const kept = editBoards(piece, d => edit(d, value, free));
+  const attempt = (value: number, free: boolean, known: KnownItems): Kept => {
+    const kept = editBoards(piece, d => edit(d, value, free), known);
     if (!kept.ok) return kept;
     const seen = recognize(kept.drawing);
     if (seen.roles.get(id) !== role || !seen.sketch) return { ok: false, message: 'It goes no further here.' };
     const message = seen.problems.length > wrong ? seen.problems.at(-1)!.message : refused(kept.drawing);
     return message ? { ok: false, message } : kept;
   };
-  const whole = attempt(to, false);
+  const whole = attempt(to, false, known);
   if (whole.ok === true) return { drawing: whole.drawing, at: to };
   let good = from, bad = to, best = piece.drawing;
-  const start = attempt(from, true);
+  const start = attempt(from, true, known);
   if (start.ok) best = start.drawing;
   for (let k = 0; k < HALVINGS && Math.abs(bad - good) > .1; k++) {
-    const mid = mm((good + bad) / 2), tried = attempt(mid, true);
+    const mid = mm((good + bad) / 2), tried = attempt(mid, true, known);
     if (tried.ok) { good = mid; best = tried.drawing; } else bad = mid;
   }
   return { drawing: best, at: good, stopped: whole.message };
@@ -48,31 +49,31 @@ export function carryBoard(piece: SketchPiece, id: string, edit: CarryEdit, from
 
 /** The piece at a typed height, everything in it where it stands: only its top moves. Null where it cannot (what is inside
  * needs the height): the whole is then made lower in proportion (`resizeFrame`). */
-export function topAt(piece: SketchPiece, height: number, refused: (drawing: SketchDrawing) => string | undefined): SketchDrawing | null {
+export function topAt(piece: SketchPiece, height: number, refused: (drawing: SketchDrawing) => string | undefined, known: KnownItems): SketchDrawing | null {
   const top = piece.drawing.panels.find(p => piece.seen.roles.get(p.id) === 'top'), box = piece.seen.box;
   if (!top || !box) return null;
-  const to = mm(top.at + height - (box.y1 - box.y0)), carried = carryBoard(piece, top.id, (d, v) => movePanel(d, top.id, v, 0).drawing, top.at, to, refused);
+  const to = mm(top.at + height - (box.y1 - box.y0)), carried = carryBoard(piece, top.id, (d, v) => movePanel(d, top.id, v, 0).drawing, top.at, to, refused, known);
   return carried.stopped ? null : carried.drawing;
 }
 
 /** What a pen stroke made of the boards (ink-read.ts), with what stands between them kept: a single board drawn through a
  * fitting goes beside it. Null: along a shelf that is there already. */
-export function keepStroke(piece: SketchPiece, next: SketchDrawing): { readonly kept: Kept; readonly added: readonly SketchPanel[] } | null {
+export function keepStroke(piece: SketchPiece, next: SketchDrawing, known: KnownItems): { readonly kept: Kept; readonly added: readonly SketchPanel[] } | null {
   const before = new Map(piece.drawing.panels.map(p => [p.id, p])), ids = new Set(next.panels.map(p => p.id));
   const drawn = next.panels.filter(p => !before.has(p.id)), changed = new Map(next.panels.filter(p => before.has(p.id) && before.get(p.id) !== p).map(p => [p.id, p]));
-  const clear = drawn.length === 1 ? clearBoard(piece, drawn[0]!) : undefined;
+  const clear = drawn.length === 1 ? clearBoard(piece, drawn[0]!, known) : undefined;
   if (clear === null) return null;
   const added = clear ? [clear] : drawn;
   const kept = editBoards(piece, d => {
     const { corners: _corners, ...rest } = d;
     return { ...rest, ...(next.corners ? { corners: next.corners } : {}), panels: [...d.panels.filter(p => !before.has(p.id) || ids.has(p.id)).map(p => changed.get(p.id) ?? p), ...added] };
-  });
+  }, known);
   return { kept, added };
 }
 
 /** The clear height under and over a fitting standing at `rect` in a space: to the next thing, or the space's own ends. */
-export function clearAround(piece: SketchPiece, cell: RecognizedCell, rect: SketchRect): { readonly below: number; readonly above: number } {
-  const beside = objectsIn(piece, cell).map(o => o.rect).filter(r => r.x0 < rect.x1 - .1 && rect.x0 < r.x1 - .1);
+export function clearAround(piece: SketchPiece, cell: RecognizedCell, rect: SketchRect, known: KnownItems): { readonly below: number; readonly above: number } {
+  const beside = objectsIn(piece, cell, known).map(o => o.rect).filter(r => r.x0 < rect.x1 - .1 && rect.x0 < r.x1 - .1);
   return {
     below: mm(Math.max(0, rect.y0 - Math.max(cell.room.y0, ...beside.filter(r => r.y1 <= rect.y0 + .1).map(r => r.y1)))),
     above: mm(Math.max(0, Math.min(cell.room.y1, ...beside.filter(r => r.y0 >= rect.y1 - .1).map(r => r.y0)) - rect.y1)),

@@ -1,20 +1,21 @@
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { knownItems } from '../../src/domain/catalog/known-items';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { activeCatalog } from '../../src/domain/catalog/active-catalog';
-const installedPort = () => catalogPort(activeCatalog());
+const installedPort = () => catalogPort(testCatalog);
 
 /** B52 with joinery installed: base units 92 cm high on a 12 cm plinth (worktop top 96) and a 30 mm overhang. A sink or hob
  * added with a drawer unit selected stands on its worktop, moving along the run keeps it there, and moving it off keeps its
  * last height (own file: it installs a catalog for the whole process). */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
-installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' });
+const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
+const testKnown = knownItems(testCatalog);
 
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
@@ -25,7 +26,7 @@ test('joinery · a drawer unit\'s worktop top is 96, 61 deep', () => {
   const { scene, commands } = room();
   const drawers = commands.addKitchenUnit('drawers')!;
   assert.equal(drawers.state.construction?.worktopOverhangMm, 30);
-  const worktop = kitchenSpans(scene.wardrobes).find(s => s.kind === 'worktop')!;
+  const worktop = kitchenSpans(scene.wardrobes, testKnown).find(s => s.kind === 'worktop')!;
   assert.deepEqual([worktop.y + worktop.height, worktop.depth], [96, 61]);
 });
 

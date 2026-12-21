@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {createEditorState}=require('../src/application/projects/editor-state.ts');
 const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
@@ -10,7 +10,7 @@ const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts')
 const platform = catalogPort(platformCatalog());
 const need={short:0,long:0,pants:0,folded:12,shoes:0,small:0};
 function setup(state){const history=[],reports=[];let changes=0;
- const commands=createDesignCommands(()=>state,{checkpoint:()=>history.push(structuredClone(state)),changed:()=>changes++,report:(message,action)=>reports.push({message,action}),requestUndo:()=>Object.assign(state,history.pop())}, { fittings: undefined, items: platform, limits: platform.limits });
+ const commands=createDesignCommands(()=>state,{checkpoint:()=>history.push(structuredClone(state)),changed:()=>changes++,report:(message,action)=>reports.push({message,action}),requestUndo:()=>Object.assign(state,history.pop())}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN);
  return {commands,history,reports,getChanges:()=>changes};
 }
 test('adding splits the selected designed section immediately and one Undo restores it',()=>{
@@ -31,7 +31,7 @@ test('removing merges the selected bay and preserves fitting identities',()=>{
  state.secs[0]=[{id:'a',k:'folded',purpose:'folded',h:22.8}];state.secs[1]=[{id:'b',k:'folded',purpose:'folded',h:22.8}];
  const {commands,history}=setup(state);commands.changeSections(-1);
  assert.equal(state.n,1);assert.equal(history.length,1);assert.deepEqual(state.secs[0].map(it=>it.id),['a','b']);
- const g=createWardrobeGeometry(()=>state);assert.ok(scoreLayout(g.currentLayout().sections,g.plannerConfig(),state.dividers).metrics.valid);
+ const g=createWardrobeGeometry(()=>state, PLATFORM_KNOWN);assert.ok(scoreLayout(g.currentLayout().sections,g.plannerConfig(),state.dividers).metrics.valid);
 });
 test('a section split that cannot preserve fittings leaves the design and history untouched',()=>{
  const state=createEditorState(platform);state.n=3;state.sel=1;
@@ -54,8 +54,8 @@ test('empty wardrobes change immediately without engaging Auto design',()=>{
 });
 test('section planning never writes live geometry or silently drops custom dividers',()=>{
  const state=createEditorState(platform);state.dividers=[{i:0,orientation:'horizontal',y:80,x0:0,x1:196.4}];
- const before=structuredClone(state),g=createWardrobeGeometry(()=>state);
- const plan=planSectionChange(state,1,g.plannerConfig());assert.ok(plan);assert.equal(plan.proposal,null);assert.deepEqual(state,before);
+ const before=structuredClone(state),g=createWardrobeGeometry(()=>state, PLATFORM_KNOWN);
+ const plan=planSectionChange(state,1,g.plannerConfig(), PLATFORM_KNOWN);assert.ok(plan);assert.equal(plan.proposal,null);assert.deepEqual(state,before);
  const {commands,history}=setup(state);commands.changeSections(1);
  assert.deepEqual(state,before);assert.equal(history.length,0);
 });

@@ -28,16 +28,16 @@ export function serializeDecorPromptManifest(carcass: BoardDecorSKU, fronts: Boa
 type FrontsDesign = { materials?: ConfiguredMaterialsState | undefined; fronts?: DesignFronts | undefined; doors?: 'none' | 'solid' | 'glass' };
 
 /** How the fronts are made, from the front style registry: the style the fronts' decor can be made in, its overlay and reveal. */
-function frontStyleDescription(design: FrontsDesign, known: KnownItems | undefined): string {
-  const style: FrontStyleDef = madeStyle(design, undefined, undefined, undefined, known), { overlay, reveal } = resolveFronts(design, known);
+function frontStyleDescription(design: FrontsDesign, known: KnownItems): string {
+  const style: FrontStyleDef = madeStyle(design, known), { overlay, reveal } = resolveFronts(design, known);
   const make = frontGeometry(style.geometry)?.describe(style.numbers) ?? 'flat, unframed door and drawer fronts';
   return `${style.name} — ${make}; ${frontOverlay(overlay)?.name.toLowerCase() ?? overlay}, ${reveal}mm reveal round each leaf`;
 }
 
 /** The handles: their kind, size and finish from the handle registry, or none where the fronts have a grip rail or a push latch.
  * `known` is a server request's catalog (B90); without it the installed catalog's. */
-export function handlesDescription(design: FrontsDesign, known?: KnownItems): string {
-  if (styleGrips(madeStyle(design, undefined, undefined, undefined, known))) return 'No handles or pulls: every front opens by its routed grip rail; never add handles';
+export function handlesDescription(design: FrontsDesign, known: KnownItems): string {
+  if (styleGrips(madeStyle(design, known))) return 'No handles or pulls: every front opens by its routed grip rail; never add handles';
   const handle = resolveHandle(resolveMaterials({ materials: design.materials }), known);
   if (handle.none) return hardwareDescription(handle.finish, known);
   const size = handle.size === undefined ? '' : handle.size === 'full' ? ', running the full length of each front' : `, ${handle.size}mm hole centres`;
@@ -46,7 +46,7 @@ export function handlesDescription(design: FrontsDesign, known?: KnownItems): st
 }
 
 /** Door openings and leaves with their own decor (a mirror leaf among wood ones). */
-function leafDecorLines(design: FrontsDesign, known: KnownItems | undefined): string {
+function leafDecorLines(design: FrontsDesign, known: KnownItems): string {
   return [...leafDecorPlaces(design.fronts)].map(([id, places]) => {
     const sku = getDecor(id, known);
     return `\n- Door leaves with their own decor (${places.join('; ')}): ${describe(sku)} ${materialSurfaceRule(sku, 'These leaves')}`.trimEnd();
@@ -55,7 +55,7 @@ function leafDecorLines(design: FrontsDesign, known: KnownItems | undefined): st
 
 /** One block per cabinet prevents a finish on one wing leaking into the next. `known` is a server request's catalog (B90),
  * so a business's own materials, front styles, handles and finishes are described; without it the installed catalog's. */
-export function serializeConfiguredDecorManifest(design: FrontsDesign & { finish: LegacyFinish }, moduleSummary: string, known?: KnownItems): string {
+export function serializeConfiguredDecorManifest(design: FrontsDesign & { finish: LegacyFinish }, moduleSummary: string, known: KnownItems): string {
   const materials = resolveMaterials(design), withMaterials = { ...design, materials };
   const decor = (id: string) => getDecor(id, known);
   return serializeDecorPromptManifest(decor(materials.carcassDecorId), decor(materials.frontDecorId), handlesDescription(withMaterials, known), moduleSummary)

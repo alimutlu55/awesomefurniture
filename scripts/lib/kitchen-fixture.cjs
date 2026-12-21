@@ -14,7 +14,8 @@ async function mountKitchen(page, base, { unit, preset, edit = '' }) {
     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts');
     const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const THREE = f.THREE = await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
-    const state = { ...createEditorState(catalogPort(platformCatalog())), ...createKitchenDesign(unit, preset), item: -1 };
+    const platform = catalogPort(platformCatalog());
+    const state = { ...createEditorState(platform), ...createKitchenDesign(unit, platform.items, preset), item: -1 };
     new Function('design', edit)(state);
     f.y = unit === 'upper' ? 142 : 0;
     const original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
@@ -32,10 +33,10 @@ async function mountKitchen(page, base, { unit, preset, edit = '' }) {
     return { x: r.x + (p.x + 1) * r.width / 2, y: r.y + (1 - p.y) * r.height / 2 };
   }, [x, y]);
   /** The unit now: its leaves and door spaces (cm from its left face and its bottom) and its fittings. */
-  const read = () => page.evaluate(async () => {
+  const read = () => page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
     const { cabinetDoorLeaves, doorSpaces } = await import('/src/domain/wardrobe/door-layout.ts'); const { sectionWidths } = await import('/src/domain/wardrobe/shape/wardrobe-shape.ts');
-    const s = window.kitchenFixture.editor.scene().wardrobes[0].state, ws = sectionWidths(s), cap = r => ({ x0: r.x0, x1: r.x1, y0: r.y0, y1: Math.min(r.y1, s.h) });
-    return { leaves: cabinetDoorLeaves(s, ws).map(cap), spaces: doorSpaces(s, ws).map(cap), items: s.secs[0].map(it => it.k), h: s.h, w: s.w };
+    const s = window.kitchenFixture.editor.scene().wardrobes[0].state, ws = sectionWidths(s, pageKnown), cap = r => ({ x0: r.x0, x1: r.x1, y0: r.y0, y1: Math.min(r.y1, s.h) });
+    return { leaves: cabinetDoorLeaves(s, ws, pageKnown).map(cap), spaces: doorSpaces(s, ws, pageKnown).map(cap), items: s.secs[0].map(it => it.k), h: s.h, w: s.w };
   });
   return { at, read };
 }

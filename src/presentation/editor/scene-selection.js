@@ -1,7 +1,7 @@
 import { fittingAtOpening } from './scene-picking.js';
 import { boardUnder } from './board-focus';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'picking' | 'renderState' | 'inspector' | 'selectionState' | 'model' | 'resources' | 'camera' | 'room'>} ports */
-export function createSceneSelection({ dom, picking, renderState, inspector, selectionState, model, resources, camera, room }) {
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'known' | 'dom' | 'picking' | 'renderState' | 'inspector' | 'selectionState' | 'model' | 'resources' | 'camera' | 'room'>} ports */
+export function createSceneSelection({ known, dom, picking, renderState, inspector, selectionState, model, resources, camera, room }) {
     /** The wall or opening under the pointer, when no wardrobe is in front of it. */
     const roomHit = (e, wardrobe) => {
         const hit = room ? picking.cast(e, room.pickables()) : undefined;
@@ -99,7 +99,7 @@ export function createSceneSelection({ dom, picking, renderState, inspector, sel
             model.activeCabinet().state.sel = item.i;
             // On the board an opening brings with it, the board is what is chosen (board-focus.ts), not the room.
             // A Shelves fitting is taken only on a shelf: the one it was met on (scene-picking.js drawnUnder).
-            const at = picking.frontPoint(e), board = m.board ?? (at ? boardUnder(model.activeCabinet().state, item.i, at) : null);
+            const at = picking.frontPoint(e), board = m.board ?? (at ? boardUnder(model.activeCabinet().state, item.i, at, known) : null);
             model.activeCabinet().state.item = board ? board.item : item.j;
             selectionState.board = board ? { ...board, wardrobe: model.scene.activeWardrobe } : null;
             inspector.update();

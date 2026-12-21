@@ -9,6 +9,7 @@ import { drawerFrontChoices } from '../../domain/wardrobe/drawer-fronts';
 import { PARAMETERS, applies, param } from '../../domain/construction/parameters';
 import { KITCHEN_PRESETS } from '../../domain/kitchen/kitchen-design';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /**
  * How a piece is dressed and built, as the report gives it beside its inside: what each part is finished in, its handles,
@@ -49,12 +50,12 @@ export function pieceKind(state: EditorState): string {
 }
 
 /** `hung`: whether a door hangs in any of its door spaces (the report's `doors`). */
-export function describeDress(state: EditorState, hung: boolean): PieceDress {
+export function describeDress(state: EditorState, hung: boolean, known: KnownItems): PieceDress {
   const materials = resolveMaterials(state), zones = boardFinishZones(state);
   // The back and the drawers follow the carcass until they are given their own.
   const follows = (zone: string) => zone === 'backing' || zone === 'drawers' ? materials.carcassDecorId : null;
   const finishes = Object.fromEntries(zones.map(zone => [zone, materials[materialZoneFields[zone as keyof typeof materialZoneFields]] ?? follows(zone)]));
-  const doors = pieceCapabilities(state).doors === true, handle = resolveHandle(materials), fronts = state.fronts, sliding = fronts?.sliding;
+  const doors = pieceCapabilities(state, known).doors === true, handle = resolveHandle(materials, known), fronts = state.fronts, sliding = fronts?.sliding;
   const own: Record<string, { style?: string; handle?: string; finish?: string }> = {};
   for (const [key, leaf] of Object.entries(fronts?.leaves ?? {})) {
     const entry = { ...(leaf.style ? { style: leaf.style } : {}), ...(leaf.handle?.kind || leaf.handle?.finish ? { handle: [leaf.handle.kind, leaf.handle.size, leaf.handle.finish].filter(v => v !== undefined).join(' ') } : {}),
@@ -74,6 +75,6 @@ export function describeDress(state: EditorState, hung: boolean): PieceDress {
     } : null,
     stand: standOf(state),
     drawerFronts: drawerFrontChoices(state).length ? state.drawerFronts ?? 'inner' : null,
-    settings: kitchen ? Object.fromEntries(KITCHEN_FIELDS.filter(p => applies(state, p.key)).map(p => [kebab(p.key), Math.round(param(state, p.key) * 10) / 10])) : {},
+    settings: kitchen ? Object.fromEntries(KITCHEN_FIELDS.filter(p => applies(state, p.key, known)).map(p => [kebab(p.key), Math.round(param(state, p.key, known) * 10) / 10])) : {},
   };
 }

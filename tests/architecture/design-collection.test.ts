@@ -1,3 +1,4 @@
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDesignCollection, DesignUnavailableError } from '../../src/application/projects/design-collection';
@@ -19,7 +20,7 @@ function setup() {
   const drafts = createBrowserDrafts(storage, 'owner', platformKnownItems());
   const repository = new MemoryProjectRepository(platformKnownItems());
   let counter = 0;
-  const create = (remote = true) => createDesignCollection(remote ? repository : null, drafts, () => `new-${++counter}`);
+  const create = (remote = true) => createDesignCollection(remote ? repository : null, drafts, () => `new-${++counter}`, PLATFORM_KNOWN);
   return { drafts, repository, create, storage };
 }
 
@@ -101,7 +102,7 @@ test('a failed cloud delete does not hide the design or remove its browser recov
   const collection = createDesignCollection({
     list: repository.list.bind(repository), load: repository.load.bind(repository), save: repository.save.bind(repository),
     async delete() { throw new Error('Offline'); },
-  }, drafts, () => 'new');
+  }, drafts, () => 'new', PLATFORM_KNOWN);
   await assert.rejects(collection.remove('one', 1), /Offline/);
   assert.ok(drafts.read('one')); assert.equal(drafts.deleted('one'), false);
 });
@@ -118,7 +119,7 @@ test('a business\'s library and restore list only its own designs; furnidraw\'s 
   assert.deepEqual(table.rows.map(row => [row.id, row.business_id]),
     [['older', 'furnidraw'], ['public-app', 'furnidraw'], ['studio', 'joinery']]);
   // Each business is its own origin, so its own browser drafts (decision 3).
-  const library = (repository: SupabaseProjectRepository) => createDesignCollection(repository, setup().drafts, () => 'new');
+  const library = (repository: SupabaseProjectRepository) => createDesignCollection(repository, setup().drafts, () => 'new', platformKnownItems());
   assert.deepEqual((await library(furnidraw).list()).items.map(row => row.id), ['public-app', 'older']);
   assert.deepEqual((await library(joinery).list()).items.map(row => row.id), ['studio']);
   // The restore opens the newest of this business's designs (session-bootstrap.ts), not the newest overall.

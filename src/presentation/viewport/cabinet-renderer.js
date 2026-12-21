@@ -31,29 +31,29 @@ import { chosenLeaf } from '../editor/selection-state.js';
 import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./cabinet-renderer.ports').CreateCabinetRendererPorts} ports */
-export function createCabinetRenderer({ dom, camera, interactions, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, resources, model, commands, settings, lifetime,
+export function createCabinetRenderer({ known, dom, camera, interactions, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, resources, model, commands, settings, lifetime,
     shapeInspector, studioEditor, kitchenArray }) {
     const { $, document } = dom;
     let renderDesign = model.activeCabinet().state;
-    const geometry = createWardrobeGeometry(() => renderDesign, () => settings.budget);
-    const { addRotationIndicator, addWardrobeActions, updateMoveIcons, addWardrobeMoveHandles, updateItemResizeHandles } = createViewportHandles({ dom, geometry, callbacks: { get dimensionStroke() {
+    const geometry = createWardrobeGeometry(() => renderDesign, known, () => settings.budget);
+    const { addRotationIndicator, addWardrobeActions, updateMoveIcons, addWardrobeMoveHandles, updateItemResizeHandles } = createViewportHandles({ known, dom, geometry, callbacks: { get dimensionStroke() {
                 return dimensionStroke;
             }, get drawSnapGuides() {
                 return drawSnapGuides;
             } }, model, renderState, interactionState, interactions, shell, inspector, resources, selectionState, getRenderDesign: () => renderDesign });
     // The room around the wardrobes: rebuilt with them when it changes; its walls fade every frame.
     // Optional: renderer tests build this without a 3D scene.
-    const studio = resources?.scene ? createStudioRenderer(resources.scene) : null;
+    const studio = resources?.scene ? createStudioRenderer(resources.scene, known) : null;
     if (studio) lifetime.cleanup(() => studio.dispose());
     // Kitchen runs: the worktop, plinth, sinks and hobs that neighbouring kitchen units share.
-    const kitchenRuns = resources?.scene ? createKitchenRunRenderer(resources.scene, resources) : null;
+    const kitchenRuns = resources?.scene ? createKitchenRunRenderer(resources.scene, resources, known) : null;
     if (kitchenRuns) lifetime.cleanup(() => kitchenRuns.dispose());
     if (kitchenRuns) renderState.sharedGroups = [kitchenRuns.group];
     // The view cut open towards the camera: walls lower, and what is in the way of the piece or room in view steps aside.
     const cutaway = resources?.scene ? createViewCutaway({ scene: resources.scene, studio, runs: kitchenRuns, groups: () => renderState.wardrobeGroups,
         room: () => ({ studio: model.scene.studio, cabinets: model.scene.wardrobes }), mark: ids => { const view = $('#view'); if (view) view.dataset.hiddenWardrobes = ids; },
         aim: () => ({ focus: cameraState.tgt, subject: roomPieceKey(studioEditor?.valid() ?? selectionState.room)
-            ?? (selectionState.focusOn && model.scene.wardrobes.length ? { family: 'cabinet', id: String(model.scene.activeWardrobe) } : null) }) }) : null;
+            ?? (selectionState.focusOn && model.scene.wardrobes.length ? { family: 'cabinet', id: String(model.scene.activeWardrobe) } : null) }) }, known) : null;
     if (cutaway) lifetime.cleanup(() => cutaway.dispose());
     /** What the sun's shadows depend on; they are redrawn only when it changes, not as the camera moves. */
     const shadowKey = () => {
@@ -77,9 +77,9 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         label: (p, t, c) => label(p, t, c), bindRuler: (e, a, b, x) => bindRuler(e, a, b, x), editor: studioEditor }) : null;
     if (overlay) lifetime.cleanup(() => overlay.dispose());
     // The measuring assistant: gaps to the walls, neighbours and ceiling while a wardrobe moves or is resized.
-    const wardrobeAssist = resources?.scene ? createWardrobeAssist({ document, labels: () => $('#labels'), scene: resources.scene, renderState }) : null;
+    const wardrobeAssist = resources?.scene ? createWardrobeAssist({ document, labels: () => $('#labels'), scene: resources.scene, renderState }, known) : null;
     if (wardrobeAssist) lifetime.cleanup(() => wardrobeAssist.dispose());
-    const smartGuides = resources?.scene ? createSmartGuideOverlay({ dom, model, resources, interactionState, selectionState,
+    const smartGuides = resources?.scene ? createSmartGuideOverlay({ known: known, dom, model, resources, interactionState, selectionState,
         shapeInspector, studioEditor }) : null;
     if (smartGuides) lifetime.cleanup(() => smartGuides.dispose());
     /** @param {import('../../domain/studio/scene-gaps').GapSide[] | null} sides @param {'move' | 'size'} [mode] */
@@ -94,13 +94,13 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         overlay?.draw();
         positionLabels();
     }
-    const { loop } = createFrameRenderer({ dom, lifetime, renderState, camera, resources, cameraState, interactionState, picking, interactions, shellState, studio: sceneFrame, callbacks: { get positionLabels() {
+    const { loop } = createFrameRenderer({ known, dom, lifetime, renderState, camera, resources, cameraState, interactionState, picking, interactions, shellState, studio: sceneFrame, callbacks: { get positionLabels() {
                 return positionLabels;
             } } });
     const {
         holdOverlay, setPreviewLabel, dropPreviewLabels, drawClearances,
         updatePreviewOutlines, clearPreview, clearSettling, drawSnapGuides
-    } = createMovementOverlays({ dom, geometry, callbacks: { get label() {
+    } = createMovementOverlays({ known, dom, geometry, callbacks: { get label() {
                 return label;
             }, get dimensionStroke() {
                 return dimensionStroke;
@@ -180,7 +180,7 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
     }
     /** @returns {[import('three').Vector3,import('three').Vector3,number][]} */
     function dividerClearancePoints(index, baseX) {
-        const m = geometry.dividerMeasurements(index), V = THREE.Vector3, front = fittingDepthOf(renderDesign).z1 - renderDesign.d / 2;
+        const m = geometry.dividerMeasurements(index), V = THREE.Vector3, front = fittingDepthOf(renderDesign, known).z1 - renderDesign.d / 2;
         const midX = baseX + (m.x0 + m.x1) / 2, midY = geometry.interiorFloor() + (m.y0 + m.y1) / 2;
         return m.hor ? [[new V(midX, geometry.interiorFloor() + m.low, front), new V(midX, geometry.interiorFloor() + m.y0, front), m.before],
             [new V(midX, geometry.interiorFloor() + m.y1, front), new V(midX, geometry.interiorFloor() + m.high, front), m.after]]
@@ -223,16 +223,16 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         positionLabels();
         inspector.dividerUI();
     }
-    const widthSegments = () => cornerCabinetWidths(renderState.renderCabinet ?? model.activeCabinet(), model.scene.wardrobes);
+    const widthSegments = () => cornerCabinetWidths(renderState.renderCabinet ?? model.activeCabinet(), model.scene.wardrobes, known);
     // The room beside the piece being built as it stands, which its doors' hinges are chosen with (as Make's are). Laying
     // the room out walks every piece (placePieces), so it is done at most once per rebuild of the scene, not for each
     // piece built: build() clears it.
     let roomSides = null;
     const sideRoom = () => {
-        roomSides ??= new Map(placePieces(drawingInputOf(model.scene)).map(p => [p.id, p.sides]));
+        roomSides ??= new Map(placePieces(drawingInputOf(model.scene), known).map(p => [p.id, p.sides]));
         return roomSides.get((renderState.renderCabinet ?? model.activeCabinet()).id);
     };
-    const { buildCabinet, moveSplitHandles } = createCabinetLayoutRenderer({ maxReach: () => model.scene.maxReach, getWidthSegments: widthSegments, getSideRoom: sideRoom, dom, createDividerClearances, renderState,
+    const { buildCabinet, moveSplitHandles } = createCabinetLayoutRenderer({ known, maxReach: () => model.scene.maxReach, getWidthSegments: widthSegments, getSideRoom: sideRoom, dom, createDividerClearances, renderState,
         geometry, resources, getRenderDesign: () => renderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
         trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState });
 
@@ -243,7 +243,7 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         studio?.sync(model.scene.studio, wardrobeFootprints());
         fitLight();
         studio?.select(studioEditor?.valid() ?? null);
-        const selected = model.activeCabinet(), widths = new Map(model.scene.wardrobes.map(w => [w.id, cornerCabinetWidths(w, model.scene.wardrobes)])),
+        const selected = model.activeCabinet(), widths = new Map(model.scene.wardrobes.map(w => [w.id, cornerCabinetWidths(w, model.scene.wardrobes, known)])),
             widthKey = JSON.stringify([[...widths], !!selectionState.editingSize]),
             currentFingerprint = sceneGeometryFingerprint(model.scene, selectionState, interactionState) + widthKey, activeId = model.scene.activeWardrobe;
         const poseKey = JSON.stringify([model.scene.studio, model.scene.wardrobes.map(w => [w.id, w.x, w.y, w.z, w.angle])]);

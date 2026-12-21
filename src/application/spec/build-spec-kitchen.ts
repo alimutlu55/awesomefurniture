@@ -9,6 +9,7 @@ import { fitOpeningStops, runSpecSteps, type StepOffer } from './spec-steps';
 import { runSpecMethods } from './spec-methods';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { endPanelWidthOf, sidePanelThickness } from '../../domain/kitchen/panel-values';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /**
  * A spec's kitchen units, built by the editor's own commands: each from its preset (Add cabinet), at the size asked
@@ -21,7 +22,7 @@ export type KitchenOffer = StepOffer & Pick<FurnitureOffer, 'offersKind' | 'kitc
 const AXES = [['width', 'w'], ['height', 'h'], ['depth', 'd']] as const;
 const PANELS = [['left', 'leftPanelThickness'], ['right', 'rightPanelThickness']] as const;
 
-export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[] | undefined, offer: KitchenOffer, paths?: readonly string[]): void {
+export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[] | undefined, offer: KitchenOffer, known: KnownItems, paths?: readonly string[]): void {
   const { scene, commands, problems } = build;
   units?.forEach((u, k) => {
     const path = paths?.[k] ?? `kitchen[${k}]`, preset = offer.kitchenPresets.find(entry => entry.id === u.unit);
@@ -50,7 +51,7 @@ export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[]
         commands.setCabinetSize(key, value, false, cabinet);
       }
       if (cabinet.state[key] !== value) {
-        const range = pieceOf(cabinet).limits()[name];
+        const range = pieceOf(cabinet, offer.known).limits()[name];
         const outside = range && (value < range[0]! || value > range[1]!);
         return problems.push({ path: `${path}.${name}`, message: outside ? `A ${preset.label.toLowerCase()}'s ${name} is ${range[0]}–${range[1]} cm.` : build.heard() ?? `It cannot be ${value} cm in ${name} there.` });
       }
@@ -63,16 +64,16 @@ export function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[]
     for (const [side, key] of PANELS) {
       const asked = u.panels?.[side];
       if (asked === undefined) continue;
-      const value = asked === true ? endPanelWidthOf(cabinet.state) : asked;
+      const value = asked === true ? endPanelWidthOf(cabinet.state, known) : asked;
       build.listen();
-      if (!commands.setKitchenConstruction(key, value) && sidePanelThickness(cabinet.state, side === 'left' ? -1 : 1) !== value) {
+      if (!commands.setKitchenConstruction(key, value) && sidePanelThickness(cabinet.state, side === 'left' ? -1 : 1, known) !== value) {
         return problems.push({ path: `${path}.panels.${side}`, message: build.heard() ?? `The ${side} panel cannot be ${value} cm there.` });
       }
     }
     // How it is built (its carcass, joints, back), before what is done to it.
-    problems.push(...runSpecMethods(cabinet.state, u.methods, offer.port, path));
+    problems.push(...runSpecMethods(cabinet.state, u.methods, offer.port, path, known));
     if (u.steps?.length) problems.push(...runSpecSteps(cabinet.state, u.steps, offer, path + '.steps', { scene, cabinet, commands }));
-    if (u.openingStops?.length) problems.push(...fitOpeningStops(cabinet.state, u.openingStops, path));
+    if (u.openingStops?.length) problems.push(...fitOpeningStops(cabinet.state, u.openingStops, path, known));
   });
 }
 

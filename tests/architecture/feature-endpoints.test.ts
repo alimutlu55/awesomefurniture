@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -173,10 +173,10 @@ test('a business\'s own material, front style and handle reach the image on its 
   const built = buildFromSpec({ specVersion: 1, room: { width: 360, depth: 220, height: 260 },
     wardrobes: [{ against: 1, width: 180, height: 220, depth: 60 }] }, 'project', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const platformDesign = imageDesignSpecification(projectToScene(built.project)!);
-  assert.equal(serializeConfigurationSummary(platformDesign, FURNIDRAW_KNOWN), serializeConfigurationSummary(platformDesign),
+  const platformDesign = imageDesignSpecification(projectToScene(built.project, PLATFORM_KNOWN)!, PLATFORM_KNOWN);
+  assert.equal(serializeConfigurationSummary(platformDesign, FURNIDRAW_KNOWN), serializeConfigurationSummary(platformDesign, PLATFORM_KNOWN),
     'a platform design\'s prompt text is the same, byte for byte, read with furnidraw\'s catalog');
-  const specification = imageDesignSpecification(projectToScene(built.project)!);
+  const specification = imageDesignSpecification(projectToScene(built.project, PLATFORM_KNOWN)!, PLATFORM_KNOWN);
   const piece = specification.design.furniture[0]!;
   piece.materials = { ...resolveMaterials(piece), carcassDecorId: 'b:joinery:oak', frontDecorId: 'b:joinery:oak',
     handleKind: 'b:joinery:oak-bar', handleSize: 160, handleFinish: 'b:joinery:smoked-bronze', linkedDecors: true };

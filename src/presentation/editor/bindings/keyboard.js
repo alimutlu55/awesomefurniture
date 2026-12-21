@@ -8,7 +8,7 @@ import { nextStanding } from '../../../domain/interior/chosen-part';
 /** Escape and other global keys.
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 /** @param {import('./keyboard.ports').BindEscapeKeyPorts} ports */
-export function bindEscapeKey({ dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, lifetime }) {
+export function bindEscapeKey({ known, dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, lifetime }) {
     const { $, window } = dom;
     const wizard = () => optionalControl(dom, '#wizard');
     lifetime.listen(window, 'keydown', e => {
@@ -61,7 +61,7 @@ export function bindEscapeKey({ dom, interactions, inspector, planner, shell, in
             if (interactionState.drag || interactionState.moveMode || interactionState.wardrobeGesture || interactionState.rotationGesture) return;
             const cabinet = model.scene.wardrobes.find(c => c.id === model.scene.activeWardrobe);
             if (!cabinet || cabinet.state.item >= 0 || cabinet.state.divider >= 0 || chosenLeaf(selectionState, cabinet.id, cabinet.state)
-                || !cabinetPiece(cabinet).capabilities.turnable) return;
+                || !cabinetPiece(cabinet, known).capabilities.turnable) return;
             e.preventDefault();
             if (e.repeat) return;
             const snapshot = model.snapshot();

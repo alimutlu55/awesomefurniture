@@ -8,6 +8,7 @@ import { type ManufacturingFinding, type ManufacturingValidation, modelRevision,
 import { type Mark } from './paper-marks';
 import { type SheetSetInfo, releaseStamp, sheetPresentation } from './sheet-marks';
 import { paginateDrawingSheets } from './table-marks';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /** A drawing set ready to show or save: its pages, each as paper marks, made from one model revision and checked. */
 export interface DrawingRelease {
@@ -19,9 +20,9 @@ export interface DrawingRelease {
 
 
 /** The installation set with the clearances plan after the plans, as the viewer shows it. */
-function drawingSheets(input: DrawingInput): Sheet[] {
-  const sheets = technicalDrawings(input, { preset: 'installation', clearanceProfile: 'nkba-single' });
-  const clearance = technicalDrawings(input, { preset: 'clearances', clearanceProfile: 'nkba-single' })[0];
+function drawingSheets(input: DrawingInput, known: KnownItems): Sheet[] {
+  const sheets = technicalDrawings(input, known, { preset: 'installation', clearanceProfile: 'nkba-single' });
+  const clearance = technicalDrawings(input, known, { preset: 'clearances', clearanceProfile: 'nkba-single' })[0];
   if (clearance) sheets.splice(sheets[1]?.title === 'Upper furniture plan' ? 2 : 1, 0, { ...clearance, title: 'Clearances plan' });
   return sheets;
 }
@@ -44,19 +45,19 @@ function checkSheet(v: ManufacturingValidation): Sheet {
  * assembly gate holds (`engineBlockers`: drilling, buildability); the set ends with the Manufacturing check; and unless
  * nothing blocks it, every page carries NOT FOR MANUFACTURE.
  */
-export function releaseDrawings(scene: EditorScene, project: string, date: string): DrawingRelease {
-  const input = drawingInputOf(scene), revision = modelRevision(input), pages = paginateDrawingSheets(drawingSheets(input));
+export function releaseDrawings(scene: EditorScene, project: string, date: string, known: KnownItems): DrawingRelease {
+  const input = drawingInputOf(scene), revision = modelRevision(input), pages = paginateDrawingSheets(drawingSheets(input, known));
   // The check sheet's length depends on the findings, and the findings on the layout: lay out again if it grows.
   let checkPages = 1;
   // What the assembly gate blocks beyond the manufacturing check (drilling, buildability): the set fails closed on it too.
-  const blockers = engineBlockers(input);
+  const blockers = engineBlockers(input, known);
   for (;;) {
     const info: SheetSetInfo = { project, date, total: pages.length + checkPages, revision };
     const laid = pages.map(p => sheetPresentation(p, info));
     const drawing: ManufacturingFinding[] = laid.flatMap((l, i) => l.warnings.length ? [{ id: 'annotations:' + pages[i]!.number, severity: 'critical' as const,
       area: 'drawing' as const, marks: [], message: 'Sheet ' + pages[i]!.number + ' (' + pages[i]!.title + '): ' + l.warnings.length + ' labels could not be placed clear of the drawing',
       rule: 'No label overlaps or hides another mark' }] : []);
-    const validation = validateForManufacture(input, [...drawing, ...blockers]);
+    const validation = validateForManufacture(input, known, [...drawing, ...blockers]);
     const check = paginateDrawingSheets([checkSheet(validation)]).map((s, i) => ({ ...s, number: pages.length + i + 1 }));
     if (check.length !== checkPages) { checkPages = check.length; continue; }
     const stamp = releaseStamp({ ready: validation.ready, revision, blocking: validation.findings.filter(f => f.severity === 'critical').length });

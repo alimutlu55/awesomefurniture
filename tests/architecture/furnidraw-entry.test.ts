@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { appStudio } from '../../src/app/audience';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
+import { pageCatalogOf } from '../helpers/platform-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { knownItems } from '../../src/domain/catalog/known-items';
@@ -84,47 +84,46 @@ test('furnidraw resolves with its studio and the registries\' own items, as plat
   }
 });
 
-test('D3: with furnidraw installed, a new public wardrobe and kitchen unit are the platform catalog\'s', () => {
-  const installed = installCatalog(site.source);
-  assert.strictEqual(activeCatalog(), installed);
-  assert.deepEqual(installed.studio, FURNIDRAW_STUDIO);
-  const port = catalogPort(activeCatalog()), platform = catalogPort(platformCatalog());
+test("D3: on furnidraw's page, a new public wardrobe and kitchen unit are the platform catalog's", () => {
+  const page = pageCatalogOf(site.source), entry = page.catalog, known = page.port.items;
+  assert.deepEqual(entry.studio, FURNIDRAW_STUDIO);
+  const port = catalogPort(entry), platform = catalogPort(platformCatalog());
   assert.deepEqual(createEditorState(port), createEditorState(platform));
   for (const { key } of KITCHEN_UNITS) {
-    assert.deepEqual(stampNewPiece(createKitchenDesign(key), port.stamp), stampNewPiece(createKitchenDesign(key), platform.stamp), key);
+    assert.deepEqual(stampNewPiece(createKitchenDesign(key, known), port.stamp, known), stampNewPiece(createKitchenDesign(key, known), platform.stamp, known), key);
   }
 });
 
-test('with furnidraw installed, the app\'s studio is furnidraw\'s profile, and a business\'s refusal is named "FurniDraw: "', () => {
-  installCatalog(site.source);
-  assert.deepEqual(appStudio(), FURNIDRAW_STUDIO);
+test('on furnidraw\'s page, the app\'s studio is furnidraw\'s profile, and a business\'s refusal is named "FurniDraw: "', () => {
+  const page = pageCatalogOf(site.source), entry = page.catalog, known = page.port.items;
+  assert.deepEqual(appStudio(page), FURNIDRAW_STUDIO);
   // furnidraw limits nothing, so no refusal of its own reaches a client; its studio names a limit's refusal as a
   // business's does. Joinery's plinth range (10–16 cm) under furnidraw's studio, and under the registries' catalog.
   const joinery = resolveCatalog(deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8')),
     { business: 'joinery', assets: '/businesses/joinery/' });
   assert.ok(joinery.ok);
-  const onLegs = withHardwareVariant(createKitchenDesign('base'), 'leg', 'adjustable-leg');
-  const named = parameterLimits({ parameters: joinery.catalog.parameters, studio: activeCatalog().studio });
-  assert.equal(named.refusal('plinthHeight', onLegs, 20)?.message, 'FurniDraw: Plinth height is 10–16 cm here.');
+  const onLegs = withHardwareVariant(createKitchenDesign('base', known), 'leg', 'adjustable-leg', known);
+  const named = parameterLimits({ parameters: joinery.catalog.parameters, studio: entry.studio });
+  assert.equal(named.refusal('plinthHeight', onLegs, 20, known)?.message, 'FurniDraw: Plinth height is 10–16 cm here.');
   const plain = parameterLimits({ parameters: joinery.catalog.parameters, studio: platformCatalog().studio });
-  assert.equal(plain.refusal('plinthHeight', onLegs, 20)?.message, 'Plinth height is 10–16 cm here.');
+  assert.equal(plain.refusal('plinthHeight', onLegs, 20, known)?.message, 'Plinth height is 10–16 cm here.');
   // Every refusal furnidraw gives on its own pieces is the piece's, in today's words: none is the business's.
-  const limits = parameterLimits(activeCatalog());
-  assert.equal(limits.refusal('plinthHeight', onLegs, 20), undefined);
+  const limits = parameterLimits(entry);
+  assert.equal(limits.refusal('plinthHeight', onLegs, 20, known), undefined);
 });
 
-test('D3: with furnidraw\'s entry installed, a new public wardrobe and kitchen unit save the same document as on the base', () => {
-  installCatalog(site.source);
+test('D3: on furnidraw\'s entry page, a new public wardrobe and kitchen unit save the same document as on the base', () => {
+  const page = pageCatalogOf(site.source), entry = page.catalog, known = page.port.items;
   // The base installed furnidraw's profile with no agreement and no assets prefix (furnidrawSource(), B66).
   const base = resolveCatalog(site.source.profile, { business: PUBLIC_BUSINESS });
   assert.ok(base.ok);
   const save = (state: object, known: ReturnType<typeof knownItems>) => serializeProject(sceneToProject(createProject('d3', 'D3'), {
     activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state }],
-  } as never), known);
-  const entryPort = catalogPort(activeCatalog()), basePort = catalogPort(base.catalog);
-  const entryKnown = knownItems(activeCatalog()), baseKnown = knownItems(base.catalog);
+  } as never, known), known);
+  const entryPort = catalogPort(entry), basePort = catalogPort(base.catalog);
+  const entryKnown = knownItems(entry), baseKnown = knownItems(base.catalog);
   assert.equal(save(createEditorState(entryPort), entryKnown), save(createEditorState(basePort), baseKnown), 'wardrobe');
-  const kitchen = (stamp: typeof entryPort.stamp) => stampNewPiece(createKitchenDesign('base'), stamp);
+  const kitchen = (stamp: typeof entryPort.stamp) => stampNewPiece(createKitchenDesign('base', known), stamp, known);
   assert.equal(save({ ...createEditorState(entryPort), ...kitchen(entryPort.stamp) }, entryKnown),
     save({ ...createEditorState(basePort), ...kitchen(basePort.stamp) }, baseKnown), 'kitchen unit');
 });

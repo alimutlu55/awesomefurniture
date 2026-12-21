@@ -6,7 +6,7 @@ import type { KnownItems } from '../../domain/catalog/known-items';
 
 /** Geometry images always come first; swatches supply material appearance and never a camera or layout. `known` is the
  * request's catalog (B90), so a business's own material is named by its own code and name. */
-export function decorSwatchInputs(specification: ConfigurationForImage, swatches: readonly DecorSwatchReference[] = [], known?: KnownItems) {
+export function decorSwatchInputs(specification: ConfigurationForImage, swatches: readonly DecorSwatchReference[] = [], known: KnownItems) {
   const selected = selectedDecors(specification, known);
   // Number the swatches actually sent: a skipped swatch must not shift the next one onto the wrong image.
   let image = 3;

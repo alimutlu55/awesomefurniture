@@ -1,3 +1,5 @@
+import type { KnownItems } from '../../src/domain/catalog/known-items';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { createItemCommands } from '../../src/application/commands/item-commands';
 import type { EditorState } from '../../src/application/projects/editor-scene';
@@ -23,14 +25,14 @@ export function narrowed(kind: HeightSetKind): { min: number; max: number } {
 
 /** A piece the kind goes in, emptied: a two-bay wardrobe (pull-down rails allowed), else the tallest kitchen unit it fits
  * in, as wide as the kind allows. Saved heights for `kind` when given. */
-export function pieceFor(kind: HeightSetKind, heights?: Heights): EditorState {
+export function pieceFor(kind: HeightSetKind, heights?: Heights, known: KnownItems = PLATFORM_KNOWN): EditorState {
   const def = fitting(kind) as FittingDef;
   const construction = heights ? { fittingHeightsMm: { [kind]: heights } } : undefined;
   let design: EditorDesign;
   if (def.kitchen && !def.kitchen.inWardrobes) {
     // A kitchen kind in the unit it fits (fitting-fit.ts), a tall one first.
-    const unit = (['tall', 'base', 'upper'] as const).find(u => fittingFit(createKitchenDesign(u), kind).ok) ?? 'tall';
-    const base = createKitchenDesign(unit);
+    const unit = (['tall', 'base', 'upper'] as const).find(u => fittingFit(createKitchenDesign(u, known), kind, known).ok) ?? 'tall';
+    const base = createKitchenDesign(unit, known);
     const w = Math.max(Math.min(base.w, def.fits.maxWidth ?? Infinity), def.fits.minWidth + 4);
     design = { ...base, w, secs: base.secs.map(() => []) };
   } else {
@@ -41,19 +43,19 @@ export function pieceFor(kind: HeightSetKind, heights?: Heights): EditorState {
 }
 
 /** The editor's item commands and wardrobe rules on one piece, with what they reported. */
-export function editorOn(state: EditorState) {
-  const rules = createWardrobeGeometry(() => state as never);
+export function editorOn(state: EditorState, known: KnownItems = PLATFORM_KNOWN) {
+  const rules = createWardrobeGeometry(() => state as never, known);
   const reports: string[] = [];
   const effects = { changed: () => {}, report: (m: string) => { reports.push(m); }, milestone: () => {}, closeInspector: () => {},
     requestUndo: () => {}, checkpoint: () => {} };
-  const commands = createItemCommands({ materials: () => platform.offered('materials').map(entry => entry.item), getDesign: () => state, run: fn => fn(), effects: effects as never, rules: rules as never,
+  const commands = createItemCommands({ known, materials: () => platform.offered('materials').map(entry => entry.item), getDesign: () => state, run: fn => fn(), effects: effects as never, rules: rules as never,
     callbacks: { addShelfBoard: () => {} } as never, limits: platform.limits });
   return { rules, commands, reports };
 }
 
 /** The height Add item gives a new `kind` in the piece's first (empty) space, or undefined when it adds none. */
-export function addedHeight(state: EditorState, kind: HeightSetKind): number | undefined {
-  const { commands } = editorOn(state);
+export function addedHeight(state: EditorState, kind: HeightSetKind, known: KnownItems = PLATFORM_KNOWN): number | undefined {
+  const { commands } = editorOn(state, known);
   Object.assign(state, { sel: 0, item: -1, space: null });
   const before = state.secs[0]!.length;
   commands.addMod(kind);
@@ -63,11 +65,11 @@ export function addedHeight(state: EditorState, kind: HeightSetKind): number | u
 /** What the editor offers for `kind` in the piece's first space, emptied (B50's acceptance table): the height Add item
  * gives it; the top-edge drag's and the height field's lowest and highest for one item standing there; and whether the
  * move check refuses it 1 cm under its lowest height and keeps it at it. */
-export function editorPaths(piece: EditorState, kind: HeightSetKind) {
+export function editorPaths(piece: EditorState, kind: HeightSetKind, known: KnownItems = PLATFORM_KNOWN) {
   const state = structuredClone(piece);
   state.secs[0] = [];
-  const add = addedHeight(state, kind);
-  const { rules, commands } = editorOn(state), mn = rules.effectiveMin(kind), mx = rules.effectiveMax(kind);
+  const add = addedHeight(state, kind, known);
+  const { rules, commands } = editorOn(state, known), mn = rules.effectiveMin(kind), mx = rules.effectiveMax(kind);
   state.secs[0] = [{ k: kind, h: add ?? mn, purpose: fitting(kind)!.purpose }];
   Object.assign(state, { sel: 0, item: 0 });
   // The height field moves the top edge by the edge rule, which replaces the section: read the fitting afresh each time.

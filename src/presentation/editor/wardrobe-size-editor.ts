@@ -6,7 +6,7 @@ import { furnitureModule } from '../../domain/furniture/furniture';
 import type { createSceneCommands } from '../../application/commands/scene-commands';
 import { measureNumber, unitSuffix } from './editor-format.js';
 
-export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, listen, callbacks, offer, allowed }: Omit<WardrobeSizeBackendPorts, 'rebuild' | 'report'> & {
+export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, listen, callbacks, offer, allowed, known }: Omit<WardrobeSizeBackendPorts, 'rebuild' | 'report'> & {
   dom: ReturnType<typeof import('./editor-dom').createEditorDom>;
   sceneCommands: WardrobeSizeBackendPorts['sceneCommands'] & SurfaceShapeEditorPorts['sceneCommands']
     & Pick<ReturnType<typeof createSceneCommands>, 'fillableSpace' | 'fillSpace'>;
@@ -15,9 +15,9 @@ export function createWardrobeSizeEditor({ dom, model, sceneCommands, history, l
   listen: SurfaceShapeEditorPorts['listen'];
   callbacks: SurfaceShapeEditorPorts['callbacks'];
 }) {
-  const backend = createWardrobeSizeBackend({ model, sceneCommands, history, rebuild: callbacks.rebuild, report: callbacks.report,
+  const backend = createWardrobeSizeBackend({ known, model, sceneCommands, history, rebuild: callbacks.rebuild, report: callbacks.report,
     blocked: (width,bay) => recovery.blocked(width,bay) });
-  const drawing = createSurfaceShapeEditor({ document: dom.document as Document, model, sceneCommands, history, listen, callbacks, backend });
+  const drawing = createSurfaceShapeEditor({ known: offer.port.items, document: dom.document as Document, model, sceneCommands, history, listen, callbacks, backend });
   // Put exact dimensions first in the furniture inspector. Room surfaces keep the drawing-first layout.
   const fields = drawing.root.querySelector('.surface-shape-fields')!;
   const hint = drawing.root.querySelector('.surface-shape-hint')!;

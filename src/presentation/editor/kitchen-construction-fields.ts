@@ -12,6 +12,7 @@ import { fieldChoices } from '../../domain/construction/field-choices';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
 
+import type { KnownItems } from '../../domain/catalog/known-items';
 /** The kitchen fields' ports: the Size panel's, and what the business allows each setting to be on the piece (B76). */
 export type BindKitchenConstructionPorts = BindCabinetDimensionsPorts & { readonly limits: Pick<ParameterLimits, 'limitFor'> };
 
@@ -22,7 +23,7 @@ const mounted = new WeakMap<BindCabinetDimensionsPorts['dom'], { root: HTMLEleme
 const FIELDS = PARAMETERS.filter(p => p.field && p.measure === 'length');
 const keyOf = (p: typeof FIELDS[number]) => p.key as KitchenConstructionKey;
 
-export function bindKitchenConstruction({ dom, model, sceneCommands, inspector, history, lifetime, limits }: BindKitchenConstructionPorts) {
+export function bindKitchenConstruction({ known, dom, model, sceneCommands, inspector, history, lifetime, limits }: BindKitchenConstructionPorts & { readonly known: KnownItems }) {
   const root = dom.document.createElement('div');
   mounted.set(dom, { root, model, limits });
   root.id = 'kitchen-construction'; root.hidden = true;
@@ -44,7 +45,7 @@ export function bindKitchenConstruction({ dom, model, sceneCommands, inspector, 
     bindSizeSlider({ range: row.querySelector('input[type="range"]')!, lifetime, model, history,
       preview: value => {
         if (sceneCommands.setKitchenConstruction(key, value, false)) return;
-        const start = param(model.activeCabinet().state, key), dir = value > start ? 1 : -1;
+        const start = param(model.activeCabinet().state, key, known), dir = value > start ? 1 : -1;
         const steps = Math.min(300, Math.round(Math.abs(value - start) * 10));
         for (let s = steps - 1; s >= 1; s--) {
           if (sceneCommands.setKitchenConstruction(key, Math.round((start + dir * s * .1) * 10) / 10, false)) break;
@@ -53,14 +54,14 @@ export function bindKitchenConstruction({ dom, model, sceneCommands, inspector, 
   }
 }
 
-export function syncKitchenConstruction(dom: BindCabinetDimensionsPorts['dom'], d: EditorDesign) {
+export function syncKitchenConstruction(dom: BindCabinetDimensionsPorts['dom'], d: EditorDesign, known: KnownItems) {
   const mountedState = mounted.get(dom);
   if (!mountedState) return;
   const { root, model, limits } = mountedState;
   root.hidden = d.product !== 'kitchen' || isFixture(d);
   if (root.hidden) return;
   const boxes = model.scene.wardrobes, selected = model.activeCabinet();
-  const joints = boxes.flatMap(p => cornerReturnJoints(p, boxes).filter(j => j.blind && (p.id === selected.id || j.otherId === selected.id)));
+  const joints = boxes.flatMap(p => cornerReturnJoints(p, boxes, known).filter(j => j.blind && (p.id === selected.id || j.otherId === selected.id)));
   const summary = root.querySelector<HTMLElement>('.corner-joint-summary')!;
   summary.hidden = !joints.length;
   summary.textContent = joints.map(j => {
@@ -71,9 +72,9 @@ export function syncKitchenConstruction(dom: BindCabinetDimensionsPorts['dom'], 
   for (const parameter of FIELDS) {
     const key = keyOf(parameter), input = root.querySelector<HTMLInputElement>('[data-construction="' + key + '"]')!;
     const row = input.closest<HTMLElement>('.size-control')!;
-    row.hidden = !applies(d, key);
+    row.hidden = !applies(d, key, known);
     if (row.hidden) continue;
-    const value = param(d, key), choices = fieldChoices(limits.limitFor(key, d), value);
+    const value = param(d, key, known), choices = fieldChoices(limits.limitFor(key, d, known), value);
     const list = choices.kind === 'list', range = row.querySelector<HTMLInputElement>('input[type="range"]');
     const label = row.querySelector<HTMLElement>('.size-row')!, group = row.querySelector<HTMLElement>('.door-hang')!;
     label.hidden = list; group.hidden = !list;

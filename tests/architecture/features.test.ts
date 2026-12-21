@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN, PLATFORM_CATALOG } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { readFileSync } from 'node:fs';
@@ -62,7 +62,7 @@ test('public catalog surfaces match the recorded public-surfaces fixture', () =>
   }, publicSurfaces.menus);
 
   const tools: string[] = [];
-  const api = createAgentApi(() => null, { href: 'https://example.test/' }, () => {}, () => platformFeatures);
+  const api = createAgentApi(PLATFORM_CATALOG, () => null, { href: 'https://example.test/' }, () => {}, () => platformFeatures);
   assert.equal(registerWebMcpTools(api, { modelContext: { registerTool: (tool: { name: string }) => tools.push(tool.name) } }, {}, platformFeatures), true);
   assert.deepEqual(tools, publicSurfaces.agentTools);
 
@@ -107,8 +107,8 @@ test('featureRegistry rejects duplicate keys, unknown or cyclic requires, and ov
 
 test('featureOn checks platform, appliesTo, agreement, audience and requires', () => {
   const catalog = platformCatalog();
-  const wardrobe = FURNITURE.find(m => m.key === 'wardrobe')!.newDesign();
-  const kitchen = FURNITURE.find(m => m.key === 'kitchen')!.newDesign();
+  const wardrobe = FURNITURE.find(m => m.key === 'wardrobe')!.newDesign(PLATFORM_KNOWN);
+  const kitchen = FURNITURE.find(m => m.key === 'kitchen')!.newDesign(PLATFORM_KNOWN);
 
   for (const audience of ['clients', 'staff'] as const) {
     const on = featuresOn(catalog, audience);
@@ -225,7 +225,7 @@ test('every surface filters disabled features through featuresPort and the regis
   assert.equal(makeViewActionsFor(k => noAssemblyPort.action(k)).length, makeViewActions.length);
 
   const tools: string[] = [];
-  const api = createAgentApi(() => null, { href: 'https://example.test/' }, undefined, () => port);
+  const api = createAgentApi(PLATFORM_CATALOG, () => null, { href: 'https://example.test/' }, undefined, () => port);
   registerWebMcpTools(api, { modelContext: { registerTool: (tool: { name: string }) => tools.push(tool.name) } }, {}, port);
   assert.ok(!tools.includes('inspect_design'), 'inspect_design omitted from WebMCP tools');
   assert.deepEqual(api.inspect(), { ok: false, problems: [{ path: '', message: 'Design check is not available here' }] });
@@ -241,7 +241,7 @@ test('every surface filters disabled features through featuresPort and the regis
   }
   assert.equal(buildFromSpec(layoutSpec, 'preview', { offer: PLATFORM_OFFER, sketch: true }).ok, true);
 
-  const noSteps = nextStep({ wardrobes: [{ id: 1, state: FURNITURE[0]!.newDesign() }] } as never, () => 2, s => s === 'add-furniture');
+  const noSteps = nextStep({ wardrobes: [{ id: 1, state: FURNITURE[0]!.newDesign(PLATFORM_KNOWN) }] } as never, () => 2, s => s === 'add-furniture');
   assert.equal(noSteps, 'add-furniture');
 
   const testFeature = defineFeature({
@@ -322,10 +322,10 @@ test('designs keep switched-off feature data (room, sketch, stored revision) byt
   assert.equal(port.on('studio'), false);
 
   const reopened = deserializeProject(original, platformKnownItems());
-  const scene = projectToScene(reopened);
+  const scene = projectToScene(reopened, PLATFORM_KNOWN);
   assert.ok(scene && scene.studio && scene.wardrobes[0]);
-  assert.equal(designToSketch(scene.wardrobes[0].state, PLATFORM_OFFER.offersFitting).ok, true);
-  const resaved = serializeProject(sceneToProject(reopened, scene), platformKnownItems());
+  assert.equal(designToSketch(scene.wardrobes[0].state, PLATFORM_OFFER.offersFitting, PLATFORM_KNOWN).ok, true);
+  const resaved = serializeProject(sceneToProject(reopened, scene, PLATFORM_KNOWN), platformKnownItems());
   assert.equal(resaved, original);
 });
 
@@ -351,13 +351,13 @@ test('operator-granted features (price-estimates) are on for the public app and 
   assert.deepEqual(checkPilotAgreement(['design-check', 'make']), []);
 
   const spec = { specVersion: 1, wardrobes: [{ width: 120, height: 220, depth: 60 }] } as const;
-  const publicApi = createAgentApi(() => null, { href: 'https://example.test/' }, () => {}, () => platformFeatures);
+  const publicApi = createAgentApi(PLATFORM_CATALOG, () => null, { href: 'https://example.test/' }, () => {}, () => platformFeatures);
   const publicReport = publicApi.inspect(spec);
   assert.ok(publicReport && 'prices' in publicReport);
   assert.ok(publicReport.prices.length > 0);
 
   const bizPort = featuresPort(biz.catalog, 'clients');
-  const bizApi = createAgentApi(() => null, { href: 'https://example.test/' }, undefined, () => bizPort);
+  const bizApi = createAgentApi(PLATFORM_CATALOG, () => null, { href: 'https://example.test/' }, undefined, () => bizPort);
   const bizReport = bizApi.inspect(spec);
   assert.ok(bizReport && 'prices' in bizReport);
   assert.deepEqual(bizReport.prices, []);

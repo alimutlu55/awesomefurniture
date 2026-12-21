@@ -1,4 +1,3 @@
-import '../helpers/install-platform';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bindEscapeKey } from '../../src/presentation/editor/bindings/keyboard.js';

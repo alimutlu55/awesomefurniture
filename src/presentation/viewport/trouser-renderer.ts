@@ -5,6 +5,7 @@ import { createRenderAssetCache } from './render-asset-cache';
 import { createGarmentMaterials } from './garment-materials';
 import { GARMENT_COLOURS } from './fabric';
 import { DRAPE, FABRICS, TAU } from './garment-types';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /** Trousers folded over a rack rod: two tapered, flattened legs and a rounded fold across the top. */
 export function buildTrouserGeometry(width: number, drop: number) {
@@ -55,7 +56,7 @@ export function buildTrouserGeometry(width: number, drop: number) {
 }
 
 /** A sliding metal rack with individually draped trousers. All dimensions are centimetres. */
-export function createTrouserRenderer(document?: Document) {
+export function createTrouserRenderer(known: KnownItems, document?: Document) {
   const cache = createRenderAssetCache();
   function trouserPullOut(parent: THREE.Group, cx: number, top: number, z: number, width: number, depth: number, drop: number, count: number,
     finish: AccessoryFinish = 'brushed_steel') {
@@ -63,7 +64,7 @@ export function createTrouserRenderer(document?: Document) {
     rack.name = 'trouser-pull-out';
     rack.position.set(cx, top, z);
     // The finish's colour from the catalog (B82: steel is the catalog's #b9bdc2); a rack's wire keeps its own sheen.
-    const color = accessoryFinishDef(finish).colour;
+    const color = accessoryFinishDef(finish, known).colour;
     const [steel, dark] = cache.material('rack:' + finish, () => [
       new THREE.MeshStandardMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), roughness: .4, metalness: .6 }),
       new THREE.MeshStandardMaterial({ color: new THREE.Color('#403b36').convertSRGBToLinear(), roughness: .75 }),

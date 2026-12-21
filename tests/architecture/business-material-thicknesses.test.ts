@@ -1,3 +1,4 @@
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveCollection, type CollectionChoice } from '../../src/domain/catalog/resolve-collection';
@@ -22,7 +23,7 @@ const FOUR = [
 ];
 // The category names a platform family (B82: the material-families collection, not resolved here).
 const lookup = (key: string, id: string) => key === 'material-families' && isPlatformFamily(id);
-const resolve = (own: CollectionChoice['own']) => resolveCollection(MATERIALS, completeCollection(MATERIALS, { own }, { kinds: [] }), { business: 'acme', kinds: [], lookup });
+const resolve = (own: CollectionChoice['own']) => resolveCollection(MATERIALS, completeCollection(MATERIALS, { own }, { kinds: [] }), { business: 'acme', kinds: [], lookup }, PLATFORM_KNOWN);
 const resolved = (own: CollectionChoice['own']) => {
   const result = resolve(own);
   if (!result.ok) assert.fail(JSON.stringify(result.problems));

@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -15,7 +15,7 @@ function kitchen(width: number, fill: boolean): EditorScene {
   const spec: DesignSpec = { specVersion: DESIGN_SPEC_VERSION, room: room(width), sets: [{ set: 'kitchen-straight', against: 1, from: 0, ...(fill ? { fill: true } : {}) }] };
   const built = buildFromSpec(spec, 'ready-made', { offer: PLATFORM_OFFER });
   assert.ok(built && built.ok, 'the kitchen builds');
-  const scene = projectToScene(built.project)!;
+  const scene = projectToScene(built.project, PLATFORM_KNOWN)!;
   scene.activeWardrobe = scene.wardrobes.find(piece => piece.name.startsWith('Drawer unit'))!.id;
   return scene;
 }
@@ -30,7 +30,7 @@ function samePlaces(a: EditorScene, b: EditorScene) {
 }
 
 test('a kitchen that stops short of its wall is fitted as the app fits it when it is added', () => {
-  const short = kitchen(400, false), gap = runGap(short);
+  const short = kitchen(400, false), gap = runGap(short, PLATFORM_KNOWN);
   assert.ok(gap, 'the gap is found');
   assert.equal(gap.left, 0);
   assert.ok(Math.abs(gap.right - 14.6) < .11, 'the free room at the wall: ' + gap.right);
@@ -38,7 +38,7 @@ test('a kitchen that stops short of its wall is fitted as the app fits it when i
   assert.ok(fitted.ok, fitted.ok ? '' : fitted.message);
   samePlaces(fitted.scene, kitchen(400, true));
   assert.equal(fitted.resized, 4, 'two drawer units and the wall cabinets over them');
-  assert.equal(runGap(fitted.scene), null, 'nothing left to fit');
+  assert.equal(runGap(fitted.scene, PLATFORM_KNOWN), null, 'nothing left to fit');
   samePlaces(short, kitchen(400, false)); // the design shown is untouched until the copy is put in
 });
 
@@ -52,7 +52,7 @@ test('a wall cabinet selected fits the kitchen under it', () => {
 
 test('a kitchen that reaches its walls offers nothing', () => {
   const full = kitchen(400, true);
-  assert.equal(runGap(full), null);
+  assert.equal(runGap(full, PLATFORM_KNOWN), null);
   assert.equal(fitRunToWall(full, PLATFORM_OFFER.port).ok, false);
 });
 
@@ -90,7 +90,7 @@ test('a gap a whole cabinet fits in gets a cabinet, with a wall cabinet over it;
   assert.ok(fitted.ok, fitted.ok ? '' : fitted.message);
   assert.equal(fitted.added, 2);
   assert.equal(fitted.scene.wardrobes.length, before + 2);
-  assert.equal(runGap(fitted.scene), null, 'the kitchen reaches the wall');
+  assert.equal(runGap(fitted.scene, PLATFORM_KNOWN), null, 'the kitchen reaches the wall');
   // The cabinet added is a copy of the drawer unit at that end, as the run's + adds it (named by its unit type).
   assert.deepEqual(widths(fitted.scene).filter(line => /Drawer unit|Wall cabinet|Base cabinet/.test(line)).sort(),
     ['Drawer unit 64.9', 'Drawer unit 64.9', 'Base cabinet 64.8', 'Base cabinet 80', 'Wall cabinet 64.9', 'Wall cabinet 64.9', 'Wall cabinet 64.8', 'Wall cabinet 80', 'Wall cabinet 60'].sort());
@@ -100,14 +100,14 @@ test('a gap a whole cabinet fits in gets a cabinet, with a wall cabinet over it;
 });
 
 test('the kitchen as one item: its length counts its end panels, and one typed length is shared by its cabinets', () => {
-  const short = kitchen(400, false), now = runLength(short)!;
+  const short = kitchen(400, false), now = runLength(short, PLATFORM_KNOWN)!;
   assert.ok(Math.abs(now.length - 385.4) < .11 && now.wall === 400, `it says ${now.length} on a ${now.wall} wall`);
   const longer = fitRunToLength(short, PLATFORM_OFFER.port, 395);
   assert.ok(longer.ok, longer.ok ? '' : longer.message);
-  assert.deepEqual(runLength(longer.scene), { length: 395, wall: 400 });
+  assert.deepEqual(runLength(longer.scene, PLATFORM_KNOWN), { length: 395, wall: 400 });
   assert.equal(longer.added, 0, 'a typed length adds no cabinet');
   assert.equal(longer.scene.wardrobes.length, short.wardrobes.length);
-  assert.ok(Math.abs(runGap(longer.scene)!.right - 5) < .11, 'it grew towards the wall it had room to');
+  assert.ok(Math.abs(runGap(longer.scene, PLATFORM_KNOWN)!.right - 5) < .11, 'it grew towards the wall it had room to');
   // Shorter again: it gives back at the same end, and the fridge and the oven keep their widths throughout.
   const back = fitRunToLength(longer.scene, PLATFORM_OFFER.port, 385.4);
   assert.ok(back.ok, back.ok ? '' : back.message);

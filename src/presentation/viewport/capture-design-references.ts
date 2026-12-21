@@ -5,6 +5,7 @@ import { createStudioRenderer } from './studio-renderer';
 import { DesignImageUserError } from '../ai/design-image-errors';
 import { designReferenceCameras } from './design-reference-camera';
 import { neutralReferenceMaterials } from './design-reference-materials';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 interface CapturePorts {
   renderer: THREE.WebGLRenderer; scene: THREE.Scene; document: Document;
@@ -36,7 +37,7 @@ export function photoGeometry(source: THREE.Object3D, settling?: ReadonlySet<THR
 }
 
 /** Environment- and furniture-aware reference views, rendered off screen. */
-export function captureDesignReferences(ports: CapturePorts): DesignReferenceImage[] {
+export function captureDesignReferences(ports: CapturePorts, known: KnownItems): DesignReferenceImage[] {
   const { renderer, scene, document, design } = ports;
   const width = DESIGN_REFERENCE_WIDTH, height = DESIGN_REFERENCE_HEIGHT;
   if (renderer.getContext().isContextLost()) throw new DesignImageUserError('CAPTURE_FAILED');
@@ -52,7 +53,7 @@ export function captureDesignReferences(ports: CapturePorts): DesignReferenceIma
   const kitchen = scene.getObjectByName('kitchen-runs');
   if (kitchen) subject.add(photoGeometry(kitchen));
   if (ports.ground.visible) photo.add(photoGeometry(ports.ground));
-  const studio = createStudioRenderer(photo);
+  const studio = createStudioRenderer(photo, known);
   // A depth/stencil attachment gives the target 24-bit depth. With 16-bit depth nearby backs, walls and shading
   // planes fight at room-scale distances, producing diagonal stripes.
   const target = new THREE.WebGLRenderTarget(width, height, { stencilBuffer: true, samples: 4, colorSpace: THREE.SRGBColorSpace });

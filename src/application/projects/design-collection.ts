@@ -4,6 +4,7 @@ import type { SessionDraft } from './session-autosave';
 import { createProject } from '../../domain/project/project';
 import { renameProject } from '../commands/rename-project';
 import { projectToScene, sceneToProject } from './editor-mapper';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 export interface DesignDraftStore {
   list(): readonly ProjectSummary[];
@@ -19,7 +20,7 @@ export class DesignUnavailableError extends Error {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Collection operations run only after the live editor has checkpointed and stopped. */
-export function createDesignCollection(repository: ProjectRepository | null, drafts: DesignDraftStore, newId: () => string) {
+export function createDesignCollection(repository: ProjectRepository | null, drafts: DesignDraftStore, newId: () => string, known: KnownItems) {
   async function persist(draft: SessionDraft): Promise<OpenDesign> {
     await drafts.write(draft, false);
     if (!repository) return { draft, saved: false };
@@ -91,8 +92,8 @@ export function createDesignCollection(repository: ProjectRepository | null, dra
       const { draft } = await open(id);
       const name = draft.document.name.slice(0, 113) + ' · Copy';
       const base = createProject(newId(), name);
-      const scene = projectToScene(draft.document);
-      const document = scene ? sceneToProject(base, scene) : base;
+      const scene = projectToScene(draft.document, known);
+      const document = scene ? sceneToProject(base, scene, known) : base;
       return persist({ document, expectedRevision: null });
     },
     async remove(id: string, expectedRevision: number) {

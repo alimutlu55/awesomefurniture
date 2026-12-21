@@ -11,11 +11,12 @@ import { keepCeilings, reachAt, splitCeilings } from './studio-ceiling';
 import { isWallUtility, openingLimits } from './wall-utilities';
 import { followFixtures, keepFixtures } from './fixtures/fixture-edit';
 
-const custom = (studio: Studio, changes: Partial<Studio>): Studio => {
+import type { KnownItems } from '../catalog/known-items';
+const custom = (studio: Studio, changes: Partial<Studio>, known: KnownItems): Studio => {
   let next: Studio = { ...studio, ...changes, template: 'custom' };
   if (changes.corners && !changes.walls) next = { ...next, walls: keepWallBoundaries(studio, next) };
   // Fixtures stay where they are in the room when corners move, as doors do.
-  if (changes.corners && !('fixtures' in changes) && studio.fixtures) next = { ...next, fixtures: keepFixtures(studio, changes.corners) };
+  if (changes.corners && !('fixtures' in changes) && studio.fixtures) next = { ...next, fixtures: keepFixtures(studio, changes.corners, known) };
   // Ceilings stay where they are in the room when corners move; a room without any keeps no list.
   if (changes.corners && !('ceilings' in changes) && studio.ceilings) return { ...next, ceilings: keepCeilings(studio, changes.corners) };
   return next;
@@ -37,15 +38,15 @@ function keepOpenings(before: Studio, corners: readonly StudioCorner[]): StudioO
 }
 
 /** Moves a corner. Every wall that meets there stretches with it; openings keep their place. */
-export function moveCorner(studio: Studio, id: string, x: number, z: number): Studio | null {
+export function moveCorner(studio: Studio, id: string, x: number, z: number, known: KnownItems): Studio | null {
   if (!corner(studio, id)) return null;
   const corners = moved(studio.corners, id, x, z);
-  return custom(studio, { corners, openings: keepOpenings(studio, corners) });
+  return custom(studio, { corners, openings: keepOpenings(studio, corners) }, known);
 }
 
 /** Moves a wall towards its room side (positive) or away (negative), keeping its direction. The walls
  * joined to its corners stretch to follow. */
-export function moveWall(studio: Studio, id: string, distance: number): Studio | null {
+export function moveWall(studio: Studio, id: string, distance: number, known: KnownItems): Studio | null {
   const w = wall(studio, id), line = w && wallLine(studio, w);
   if (!w || !line) return null;
   let corners = studio.corners;
@@ -59,46 +60,46 @@ export function moveWall(studio: Studio, id: string, distance: number): Studio |
       corners = moved(corners, c.id, c.x + neighbour.ux * distance / dot, c.z + neighbour.uz * distance / dot);
     } else corners = moved(corners, c.id, c.x + line.nx * distance, c.z + line.nz * distance);
   }
-  return custom(studio, { corners, openings: keepOpenings(studio, corners) });
+  return custom(studio, { corners, openings: keepOpenings(studio, corners) }, known);
 }
 
 /** Sets a wall's length by moving its `b` end along the wall (or its `a` end when `fromEnd`). */
-export function setWallLength(studio: Studio, id: string, length: number, fromEnd = false): Studio | null {
+export function setWallLength(studio: Studio, id: string, length: number, known: KnownItems, fromEnd = false): Studio | null {
   const w = wall(studio, id), line = w && wallLine(studio, w);
   if (!w || !line) return null;
   if (fromEnd) {
     const openings = studio.openings.map(o => o.wall === id ? { ...o, offset: round(o.offset + length - line.length) } : o);
-    return custom(studio, { corners: moved(studio.corners, line.a.id, line.b.x - line.ux * length, line.b.z - line.uz * length), openings });
+    return custom(studio, { corners: moved(studio.corners, line.a.id, line.b.x - line.ux * length, line.b.z - line.uz * length), openings }, known);
   }
-  return custom(studio, { corners: moved(studio.corners, line.b.id, line.a.x + line.ux * length, line.a.z + line.uz * length) });
+  return custom(studio, { corners: moved(studio.corners, line.b.id, line.a.x + line.ux * length, line.a.z + line.uz * length) }, known);
 }
 
 /** Sets the length a person measures inside the room (the wall's room face) at its `b` end (or its `a`
  * end when `fromEnd`). Where another wall meets that end, that wall moves, keeping its direction, so a
  * room grows square instead of skewing; a free end just extends. */
-export function setInsideLength(studio: Studio, id: string, length: number, fromEnd = false): Studio | null {
+export function setInsideLength(studio: Studio, id: string, length: number, known: KnownItems, fromEnd = false): Studio | null {
   const w = wall(studio, id), line = w && wallLine(studio, w), face = w && wallFace(studio, w);
   if (!w || !line || !face) return null;
   const delta = length - face.length, end = fromEnd ? w.a : w.b;
   const next = studio.walls.find(o => o !== w && (o.a === end || o.b === end)), nl = next && wallLine(studio, next);
   // Moving the next wall by d along its room side moves this face's end by d / (u · n) along this wall.
   const dot = nl ? line.ux * nl.nx + line.uz * nl.nz : 0;
-  if (!next || Math.abs(dot) < .2) return setWallLength(studio, id, line.length + delta, fromEnd);
-  return moveWall(studio, next.id, (fromEnd ? -delta : delta) * dot);
+  if (!next || Math.abs(dot) < .2) return setWallLength(studio, id, line.length + delta, known, fromEnd);
+  return moveWall(studio, next.id, (fromEnd ? -delta : delta) * dot, known);
 }
 
-export function setWallSize(studio: Studio, id: string, size: Partial<Pick<StudioWall, 'thickness' | 'height'>>): Studio | null {
+export function setWallSize(studio: Studio, id: string, size: Partial<Pick<StudioWall, 'thickness' | 'height'>>, known: KnownItems): Studio | null {
   if (!wall(studio, id)) return null;
   // A shaped wall keeps its shape in proportion: its outline to the new height, its cross-section to both.
   const sy = (w: StudioWall) => size.height ? size.height / w.height : 1, sx = (w: StudioWall) => size.thickness ? size.thickness / w.thickness : 1;
   return custom(studio, { walls: studio.walls.map(w => w.id === id ? { ...w, ...size,
     ...(w.outline && size.height ? { outline: w.outline.map(p => ({ ...p, y: p.y * sy(w) })) } : {}),
-    ...(w.section ? { section: w.section.map(p => ({ ...p, t: p.t * sx(w), y: p.y * sy(w) })) } : {}) } : w) });
+    ...(w.section ? { section: w.section.map(p => ({ ...p, t: p.t * sx(w), y: p.y * sy(w) })) } : {}) } : w) }, known);
 }
 
 /** Splits a wall in two at a point along it (`at` from corner a; the middle by default), so either
  * part can be moved on its own. Openings go with the part they are on. */
-export function splitWall(studio: Studio, id: string, at?: number): Studio | null {
+export function splitWall(studio: Studio, id: string, known: KnownItems, at?: number): Studio | null {
   const w = wall(studio, id), line = w && wallLine(studio, w);
   if (!w || !line) return null;
   const d = at ?? line.length / 2;
@@ -109,50 +110,50 @@ export function splitWall(studio: Studio, id: string, at?: number): Studio | nul
   const openings = studio.openings.map(o => o.wall !== id || o.offset < d ? o : { ...o, wall: second.id, offset: o.offset - d });
   const next = { ...studio, corners: [...studio.corners, mid], walls, openings };
   return custom(studio, { ...next, ...(studio.ceilings ? { ceilings: splitCeilings(studio, id, second.id, d) } : {}),
-    ...(studio.fixtures ? { fixtures: followFixtures(studio, next, { wall: id, second: second.id, at: d }) } : {}) });
+    ...(studio.fixtures ? { fixtures: followFixtures(studio, next, known, { wall: id, second: second.id, at: d }) } : {}) }, known);
 }
 
 /** Adds a wall from a corner to a new point, continuing the chain the corner belongs to so the room
  * stays on the same side. */
-export function extendFromCorner(studio: Studio, id: string, x: number, z: number): Studio | null {
+export function extendFromCorner(studio: Studio, id: string, x: number, z: number, known: KnownItems): Studio | null {
   const from = corner(studio, id), joined = studio.walls.find(w => w.a === id || w.b === id);
   if (!from) return null;
   const end: StudioCorner = { id: nextId('c', studio.corners), x: round(x), z: round(z) };
   const template = joined ?? { thickness: STUDIO_DEFAULTS.thickness, height: STUDIO_DEFAULTS.height };
   const forward = !joined || joined.b === id;
   const added: StudioWall = { id: nextId('w', studio.walls), a: forward ? id : end.id, b: forward ? end.id : id, thickness: template.thickness, height: template.height };
-  return custom(studio, { corners: [...studio.corners, end], walls: [...studio.walls, added] });
+  return custom(studio, { corners: [...studio.corners, end], walls: [...studio.walls, added] }, known);
 }
 
 /** Adds a free-standing wall from (x0, z0) to (x1, z1); its room side faces left of that direction. */
-export function addWall(studio: Studio, x0: number, z0: number, x1: number, z1: number): Studio {
+export function addWall(studio: Studio, x0: number, z0: number, x1: number, z1: number, known: KnownItems): Studio {
   const a: StudioCorner = { id: nextId('c', studio.corners), x: round(x0), z: round(z0) };
   const b: StudioCorner = { id: nextId('c', [...studio.corners, a]), x: round(x1), z: round(z1) };
   const w: StudioWall = { id: nextId('w', studio.walls), a: a.id, b: b.id, thickness: STUDIO_DEFAULTS.thickness, height: STUDIO_DEFAULTS.height };
-  return custom(studio, { corners: [...studio.corners, a, b], walls: [...studio.walls, w] });
+  return custom(studio, { corners: [...studio.corners, a, b], walls: [...studio.walls, w] }, known);
 }
 
 /** A new project's room: one free-standing wall, centred on x = 0 at the back, with nothing on it yet. */
-export function singleWallStudio(length = 300): Studio {
-  return addWall({ template: 'custom', corners: [], walls: [], openings: [] }, -length / 2, 0, length / 2, 0);
+export function singleWallStudio(known: KnownItems, length = 300): Studio {
+  return addWall({ template: 'custom', corners: [], walls: [], openings: [] }, -length / 2, 0, length / 2, 0, known);
 }
 
 /** Joins two corners into one, so walls that ended at `from` now end at `into`: dropping a free wall end
  * on another closes the room there. Walls left with both ends on one corner are removed. */
-export function mergeCorners(studio: Studio, from: string, into: string): Studio | null {
+export function mergeCorners(studio: Studio, from: string, into: string, known: KnownItems): Studio | null {
   if (from === into || !corner(studio, from) || !corner(studio, into)) return null;
   const walls = studio.walls.map(w => ({ ...w, a: w.a === from ? into : w.a, b: w.b === from ? into : w.b })).filter(w => w.a !== w.b);
   const kept = new Set(walls.map(w => w.id));
-  const ceilings = studio.ceilings?.filter(c => kept.has(c.wall)), fixtures = followFixtures(studio, { ...studio, walls });
+  const ceilings = studio.ceilings?.filter(c => kept.has(c.wall)), fixtures = followFixtures(studio, { ...studio, walls }, known);
   return custom(studio, { corners: studio.corners.filter(c => c.id !== from), walls, openings: studio.openings.filter(o => kept.has(o.wall)),
-    ...(ceilings ? { ceilings } : {}), ...(fixtures ? { fixtures } : {}) });
+    ...(ceilings ? { ceilings } : {}), ...(fixtures ? { fixtures } : {}) }, known);
 }
 
 /** Rooms people add walls to: where one more wall goes. From a free wall end it turns a right angle
  * into the room (or runs straight on when that is blocked), so a wall becomes a corner and a corner a
  * U. In a closed room it is a free-standing wall across the middle of the longest wall. Each try is
  * checked with `fits`; null when none fits. `prefer` is a wall to start from (the selected one). */
-export function suggestWall(studio: Studio, fits: (next: Studio) => boolean, prefer?: string, length = 150): { studio: Studio; wall: string } | null {
+export function suggestWall(studio: Studio, fits: (next: Studio) => boolean, known: KnownItems, prefer?: string, length = 150): { studio: Studio; wall: string } | null {
   const free = studio.corners.filter(c => cornerDegree(studio, c.id) === 1);
   const owner = (c: StudioCorner) => studio.walls.find(w => w.a === c.id || w.b === c.id)!;
   free.sort((p, q) => Number(owner(q).id === prefer) - Number(owner(p).id === prefer));
@@ -162,7 +163,7 @@ export function suggestWall(studio: Studio, fits: (next: Studio) => boolean, pre
     // Outward along the wall from this end, and the room side of the wall.
     const out = w.b === c.id ? { x: line.ux, z: line.uz } : { x: -line.ux, z: -line.uz };
     for (const d of [{ x: line.nx, z: line.nz }, out]) {
-      const next = extendFromCorner(studio, c.id, c.x + d.x * length, c.z + d.z * length);
+      const next = extendFromCorner(studio, c.id, c.x + d.x * length, c.z + d.z * length, known);
       if (next && fits(next)) return { studio: next, wall: next.walls.at(-1)!.id };
     }
   }
@@ -176,7 +177,7 @@ export function suggestWall(studio: Studio, fits: (next: Studio) => boolean, pre
       // `depth` is from the wall's centre line, `reach` from its face to the far wall's face.
       if (reach !== null && depth + STUDIO_DEFAULTS.thickness / 2 > reach + w.thickness / 2) continue;
       const cx = mid.x + line.nx * depth, cz = mid.z + line.nz * depth;
-      const next = addWall(studio, cx - line.ux * half, cz - line.uz * half, cx + line.ux * half, cz + line.uz * half);
+      const next = addWall(studio, cx - line.ux * half, cz - line.uz * half, cx + line.ux * half, cz + line.uz * half, known);
       if (fits(next)) return { studio: next, wall: next.walls.at(-1)!.id };
     }
   }
@@ -184,18 +185,18 @@ export function suggestWall(studio: Studio, fits: (next: Studio) => boolean, pre
 }
 
 /** Removes a wall with its openings, and any corner it leaves unattached. */
-export function removeWall(studio: Studio, id: string): Studio | null {
+export function removeWall(studio: Studio, id: string, known: KnownItems): Studio | null {
   if (!wall(studio, id)) return null;
   const walls = studio.walls.filter(w => w.id !== id);
   const next = { ...studio, walls };
-  const ceilings = studio.ceilings?.filter(c => c.wall !== id), fixtures = followFixtures(studio, next);
+  const ceilings = studio.ceilings?.filter(c => c.wall !== id), fixtures = followFixtures(studio, next, known);
   return custom(studio, { walls, corners: studio.corners.filter(c => cornerDegree(next, c.id) > 0), openings: studio.openings.filter(o => o.wall !== id),
-    ...(ceilings ? { ceilings } : {}), ...(fixtures ? { fixtures } : {}) });
+    ...(ceilings ? { ceilings } : {}), ...(fixtures ? { fixtures } : {}) }, known);
 }
 
 /** Adds a door, window, archway or wall utility to a wall: in the middle if it is free, else in the widest gap.
  * Null when the wall has no room for it. */
-export function addOpening(studio: Studio, wallId: string, kind: OpeningKind): Studio | null {
+export function addOpening(studio: Studio, wallId: string, kind: OpeningKind, known: KnownItems): Studio | null {
   const w = wall(studio, wallId), line = w && wallLine(studio, w);
   if (!w || !line) return null;
   const raw = STUDIO_DEFAULTS[kind], lim = openingLimits(kind);
@@ -205,19 +206,19 @@ export function addOpening(studio: Studio, wallId: string, kind: OpeningKind): S
   const candidates = openingPlaces(studio, w, line.length, kind, size, line.length / 2);
   if (!candidates.length) return null;
   const opening: StudioOpening = { id: nextId('o', studio.openings), wall: wallId, kind, offset: round(candidates[0]!), ...size };
-  return custom(studio, { openings: [...studio.openings, opening] });
+  return custom(studio, { openings: [...studio.openings, opening] }, known);
 }
 
 /** Moves an opening along its wall, kept on the wall. */
-export function moveOpening(studio: Studio, id: string, offset: number): Studio | null {
+export function moveOpening(studio: Studio, id: string, offset: number, known: KnownItems): Studio | null {
   const o = studio.openings.find(x => x.id === id), w = o && wall(studio, o.wall), line = w && wallLine(studio, w);
   if (!o || !line) return null;
   const range = openingRange(line.length, o.width, openingLimits(o.kind).endMargin);
-  return custom(studio, { openings: studio.openings.map(x => x.id === id ? { ...x, offset: round(Math.min(range.max, Math.max(range.min, offset))) } : x) });
+  return custom(studio, { openings: studio.openings.map(x => x.id === id ? { ...x, offset: round(Math.min(range.max, Math.max(range.min, offset))) } : x) }, known);
 }
 
 /** Moves an opening or wall utility in 2D on its wall plane (both `offset` along the wall and `sill` above the floor). */
-export function moveOpening2D(studio: Studio, id: string, offset: number, sill?: number): Studio | null {
+export function moveOpening2D(studio: Studio, id: string, offset: number, known: KnownItems, sill?: number): Studio | null {
   const o = studio.openings.find(x => x.id === id), w = o && wall(studio, o.wall), line = w && wallLine(studio, w);
   if (!o || !w || !line) return null;
   const lim = openingLimits(o.kind), range = openingRange(line.length, o.width, lim.endMargin);
@@ -226,17 +227,17 @@ export function moveOpening2D(studio: Studio, id: string, offset: number, sill?:
   const maxSill = Math.max(0, openingTopLimit(w, { ...o, offset: nextOffset, sill: 0 }) - o.height);
   // Rounded to the millimetre below the limit, so the highest place stays inside the wall.
   const nextSill = canMoveY ? Math.min(Math.floor(maxSill * 10 + 1e-6) / 10, round(Math.max(0, sill))) : o.sill;
-  return custom(studio, { openings: studio.openings.map(x => x.id === id ? { ...x, offset: nextOffset, sill: nextSill } : x) });
+  return custom(studio, { openings: studio.openings.map(x => x.id === id ? { ...x, offset: nextOffset, sill: nextSill } : x) }, known);
 }
 
-export function setOpeningSize(studio: Studio, id: string, size: Partial<Pick<StudioOpening, 'width' | 'height' | 'sill'>>): Studio | null {
+export function setOpeningSize(studio: Studio, id: string, size: Partial<Pick<StudioOpening, 'width' | 'height' | 'sill'>>, known: KnownItems): Studio | null {
   if (!studio.openings.some(o => o.id === id)) return null;
-  return custom(studio, { openings: studio.openings.map(o => o.id === id ? { ...o, ...size } : o) });
+  return custom(studio, { openings: studio.openings.map(o => o.id === id ? { ...o, ...size } : o) }, known);
 }
 
-export function removeOpening(studio: Studio, id: string): Studio | null {
+export function removeOpening(studio: Studio, id: string, known: KnownItems): Studio | null {
   if (!studio.openings.some(o => o.id === id)) return null;
-  return custom(studio, { openings: studio.openings.filter(o => o.id !== id) });
+  return custom(studio, { openings: studio.openings.filter(o => o.id !== id) }, known);
 }
 
 /** Moves the whole room. Placing a built-in studio uses this; it stays a built-in. */
@@ -247,7 +248,7 @@ export function translateStudio(studio: Studio, dx: number, dz: number): Studio 
 }
 
 /** Confirms (or clears) a room door's handing without changing its position or size. */
-export function setDoorOperation(studio: Studio, id: string, change: Pick<StudioOpening, 'hinge' | 'swing'>): Studio | null {
+export function setDoorOperation(studio: Studio, id: string, change: Pick<StudioOpening, 'hinge' | 'swing'>, known: KnownItems): Studio | null {
   if (!studio.openings.some(o => o.id === id && o.kind === 'door')) return null;
-  return custom(studio, { openings: studio.openings.map(o => o.id === id ? { ...o, ...change } : o) });
+  return custom(studio, { openings: studio.openings.map(o => o.id === id ? { ...o, ...change } : o) }, known);
 }

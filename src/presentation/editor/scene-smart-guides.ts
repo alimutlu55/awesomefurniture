@@ -4,6 +4,7 @@ import { wallLine } from '../../domain/studio/studio';
 import { resolveShape, partitionPositions } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { profileAt, type ShapeSide } from '../../domain/wardrobe/shape/shape-handle-edit';
 import { axisGuide, type GuidePoint, type SmartGuide } from './smart-guides';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 export function cabinetFrame(c: EditorCabinet, depth = c.state.d / 2 + 1) {
     const a = c.angle * Math.PI / 180;
@@ -16,7 +17,7 @@ export function cabinetFrame(c: EditorCabinet, depth = c.state.d / 2 + 1) {
  * touches. Only what the edit changes: `dimension` is the size being changed ('w', 'h', 'd', 'y'), or 'floor'
  * for a slide across the floor, which never changes a level. No centre lines or equal spacing: they read as
  * noise on a room. Wall contact is snapped to but drawn by the measuring assistant, not as a line here. */
-export function cabinetSmartGuides(scene: EditorScene, c: EditorCabinet, dimension?: string): SmartGuide[] {
+export function cabinetSmartGuides(scene: EditorScene, c: EditorCabinet, known: KnownItems, dimension?: string): SmartGuide[] {
     const out: SmartGuide[] = [], s = c.state, frame = cabinetFrame(c), a = c.angle * Math.PI / 180;
     const u = { x: Math.cos(a), z: -Math.sin(a) }, f = { x: Math.sin(a), z: Math.cos(a) }, y0 = c.y || 0;
     const x = (p: { x: number; z: number }) => (p.x - c.x) * u.x + (p.z - c.z) * u.z;
@@ -52,7 +53,7 @@ export function cabinetSmartGuides(scene: EditorScene, c: EditorCabinet, dimensi
                 [Math.min(-s.w / 2, ox - ow / 2), Math.max(s.w / 2, ox + ow / 2)], depthFrame, 'depth'));
         }
     }
-    const { gaps } = measureAround(scene, c, ['left', 'right', 'back', 'front', 'top', 'bottom']);
+    const { gaps } = measureAround(scene, c, ['left', 'right', 'back', 'front', 'top', 'bottom'], known);
     for (const g of gaps) {
         const horizontal = g.side === 'left' || g.side === 'right', vertical = g.side === 'top' || g.side === 'bottom';
         if (!(horizontal && across || vertical && up || !horizontal && !vertical && deep)) continue;
@@ -84,8 +85,8 @@ export function rotationSmartGuides(scene: EditorScene, c: EditorCabinet): Smart
 }
 
 /** Outline handles and typed front/rear point and panel fields use the same references. */
-export function outlineSmartGuides(scene: EditorScene, c: EditorCabinet, index: number, side: ShapeSide, axis?: string): SmartGuide[] {
-    const s = c.state, profile = profileAt(resolveShape(s), side), point = profile.top[index];
+export function outlineSmartGuides(scene: EditorScene, c: EditorCabinet, index: number, side: ShapeSide, known: KnownItems, axis?: string): SmartGuide[] {
+    const s = c.state, profile = profileAt(resolveShape(s, known), side), point = profile.top[index];
     if (!point) return [];
     const face = cabinetFrame(c, side === 'rear' ? -s.d / 2 - 1 : s.d / 2 + 1);
     const frame = (x: number, y: number) => face(x - s.w / 2, y), out: SmartGuide[] = [];
@@ -109,7 +110,7 @@ export function outlineSmartGuides(scene: EditorScene, c: EditorCabinet, index: 
         heights.forEach((y, i) => out.push(axisGuide(`outline:y:${i}`, 'Heights aligned', 'y', point.y, y, [0, s.w], frame)));
     }
     if (!axis || axis === 'x') {
-        const xs = [0, s.w / 2, s.w, ...partitionPositions(s), ...profile.top.filter((_, i) => i !== index).map(p => p.x)];
+        const xs = [0, s.w / 2, s.w, ...partitionPositions(s, known), ...profile.top.filter((_, i) => i !== index).map(p => p.x)];
         xs.forEach((x, i) => out.push(axisGuide(`outline:x:${i}`, 'Outline position aligned', 'x', point.x, x, [0, s.h], frame)));
     }
     return out;

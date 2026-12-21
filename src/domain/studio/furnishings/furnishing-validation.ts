@@ -7,6 +7,7 @@ import type { Studio, StudioFurnishing } from '../studio';
 import { FURNISHING_FINISHES, furnishingKind, furnishingType } from './furnishing-kinds';
 import { fixturePiece, furnishingPiece } from '../../pieces/pieces';
 
+import type { KnownItems } from '../../catalog/known-items';
 const EPS = .01;
 export const furnishingNoun = (f: Pick<StudioFurnishing, 'kind'>) => furnishingKind(f.kind)?.name.toLowerCase() ?? 'furnishing';
 
@@ -28,8 +29,8 @@ export function furnishingProblems(f: StudioFurnishing): string[] {
 }
 
 /** Check floor pieces against the room and each other, and each fixture against the furnishings. */
-export function furnishingClashes(studio: Studio): string[] {
-  const furnishings = (studio.furnishings ?? []).map(furnishingPiece);
+export function furnishingClashes(studio: Studio, known: KnownItems): string[] {
+  const furnishings = (studio.furnishings ?? []).map(f => furnishingPiece(f, known));
   const room = { studio, bodies: furnishings.map(piece => piece.body(studio)) };
-  return [...furnishings.flatMap(piece => piece.clashes(room)), ...(studio.fixtures ?? []).flatMap(f => fixturePiece(f).meets(room))];
+  return [...furnishings.flatMap(piece => piece.clashes(room)), ...(studio.fixtures ?? []).flatMap(f => fixturePiece(f, known).meets(room))];
 }

@@ -9,6 +9,7 @@ import type { Fitting, Groove } from './make-joints';
 import type { Vec3 } from './make-measures';
 import { frontGrips } from '../wardrobe/made-fronts';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * Sliding doors in Make (domain/wardrobe/sliding-doors.ts): the grooves routed for their tracks, the gear, dampers,
  * frame profiles and pulls (the handle registry's, sliding-doors.ts slidingPull) they are bought and fitted with, and how their leaves run when the piece is shown open.
@@ -33,24 +34,24 @@ export function slidingTravelLimits(leaves: readonly SlidingLeaf[], i: number, x
   return [Math.min(0, left - leaf.x0), Math.max(0, right - leaf.x1)];
 }
 
-export function slidingHardware(piece: PlacedPiece, boards: readonly Board[], grooves: Groove[], fittings: Fitting[]) {
+export function slidingHardware(piece: PlacedPiece, boards: readonly Board[], grooves: Groove[], fittings: Fitting[], known: KnownItems) {
   const { design } = piece;
   if (!slides(design)) return;
-  const setup = slidingSetup(design), leaves = slidingLeaves(design), { x0, x1 } = slidingSpan(design), pull = slidingPull(design);
-  const z = design.d - slidingDepth(design) / 2, run = Math.round((x1 - x0) * 10);
+  const setup = slidingSetup(design, known), leaves = slidingLeaves(design, known), { x0, x1 } = slidingSpan(design, known), pull = slidingPull(design, known);
+  const z = design.d - slidingDepth(design, known) / 2, run = Math.round((x1 - x0) * 10);
   const sold = setup.system.lengthsMm.find(l => l >= run) ?? setup.system.lengthsMm.at(-1) ?? run;
   const under = (x: number) => boards.findIndex(b => b.name === 'Top' && b.x0 <= x && b.x1 >= x);
   // The gear carries the leaves: it names their boards with the top and base its tracks are let into.
   const on = new Set<number>(leaves.flatMap(l => leafBoards(boards, l)));
-  for (const g of slidingTrackGrooves(piece, boards)) { grooves.push(g); on.add(g.board); }
-  fittings.push({ kind: 'slidingTrack', at: [design.w / 2, design.h - wardrobePanelThickness(design), z], axis: 0, boards: [...on], size: sold + ' mm, ' + setup.system.name.toLowerCase() });
+  for (const g of slidingTrackGrooves(piece, boards, known)) { grooves.push(g); on.add(g.board); }
+  fittings.push({ kind: 'slidingTrack', at: [design.w / 2, design.h - wardrobePanelThickness(design, known), z], axis: 0, boards: [...on], size: sold + ' mm, ' + setup.system.name.toLowerCase() });
   for (const leaf of leaves) {
     const mine = leafBoards(boards, leaf);
     if (setup.softClose) {
       const [left, right] = slidingTravelLimits(leaves, leaf.index, x0, x1);
       for (const x of [leaf.x0 + 7.5 + left, leaf.x1 - 7.5 + right]) {
         const top = under(x);
-        fittings.push({ kind: 'slidingDamper', at: [x, design.h - wardrobePanelThickness(design), leaf.z], axis: 0, boards: top >= 0 ? [top] : [], slidingLeaf: leaf.index });
+        fittings.push({ kind: 'slidingDamper', at: [x, design.h - wardrobePanelThickness(design, known), leaf.z], axis: 0, boards: top >= 0 ? [top] : [], slidingLeaf: leaf.index });
       }
     }
     for (const cut of profileCuts(leaf)) for (let k = 0; k < cut.qty; k++) {
@@ -59,7 +60,7 @@ export function slidingHardware(piece: PlacedPiece, boards: readonly Board[], gr
     }
     // A board leaf's pull (sliding-doors.ts slidingPull: flush, from the handle registry), where the 3D view draws it, unless
     // its made style is its own grip (made-fronts.ts); an aluminium leaf's upright profile is its grip.
-    if (leaf.build === 'board' && mine.length && !frontGrips(design, { x0: leaf.x0, x1: leaf.x1, y0: leaf.y0, y1: leaf.y1, decorId: leaf.decorId })) {
+    if (leaf.build === 'board' && mine.length && !frontGrips(design, { x0: leaf.x0, x1: leaf.x1, y0: leaf.y0, y1: leaf.y1, decorId: leaf.decorId }, known)) {
       const b = boards[mine[0]!]!, at = handlePlacement({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, door: true, hinge: leaf.grip === 'left' ? 'right' : 'left' }, pull, doorHandleHeight(design));
       fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [mine[0]!], size: handleFittingSize(pull), item: pull.kind.key });
     }
@@ -67,10 +68,10 @@ export function slidingHardware(piece: PlacedPiece, boards: readonly Board[], gr
 }
 /** The grooves routed for a sliding front's tracks (sliding-doors.ts trackGrooves) in the boards they fall in: under the
  * Top and in the Base, across the run, as deep as the gear says. Connectors keep clear of them (make-joints.ts). */
-export function slidingTrackGrooves(piece: PlacedPiece, boards: readonly Board[]): Groove[] {
+export function slidingTrackGrooves(piece: PlacedPiece, boards: readonly Board[], known: KnownItems): Groove[] {
   const { design } = piece;
   if (!takesSlidingDoors(design)) return [];
-  return trackGrooves(design).flatMap(cut => boards.flatMap((b, i): Groove[] => {
+  return trackGrooves(design, known).flatMap(cut => boards.flatMap((b, i): Groove[] => {
     if (b.name !== (cut.at === 'head' ? 'Top' : 'Base')) return [];
     const x0 = Math.max(b.x0, cut.x0), x1 = Math.min(b.x1, cut.x1), z0 = Math.max(b.z0, cut.z0), z1 = Math.min(b.z1, cut.z1);
     if (x1 - x0 < 1e-6 || z1 - z0 < 1e-6) return [];
@@ -81,7 +82,7 @@ export function slidingTrackGrooves(piece: PlacedPiece, boards: readonly Board[]
 
 /** The leaves' boards and how far each runs along its track when the piece is shown open (cm, negative: to the left):
  * each as far as it goes to show what is behind it. */
-export function slidingGlides(piece: PlacedPiece, boards: readonly Board[]): [number[], number][] {
-  const leaves = takesSlidingDoors(piece.design) ? slidingLeaves(piece.design) : [], shift = slidingOpenShift(leaves);
+export function slidingGlides(piece: PlacedPiece, boards: readonly Board[], known: KnownItems): [number[], number][] {
+  const leaves = takesSlidingDoors(piece.design) ? slidingLeaves(piece.design, known) : [], shift = slidingOpenShift(leaves);
   return leaves.flatMap((leaf, k) => shift[k] ? [[leafBoards(boards, leaf), shift[k]!]] : []);
 }

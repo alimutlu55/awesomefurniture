@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { goldenWardrobes, welcomeSpaces } from './rule-fixtures';
@@ -13,8 +13,8 @@ test('buildable as set out: the golden wardrobes and every welcome space, in eve
   for (const [name, design] of goldenWardrobes()) for (const joints of JOINT_SYSTEMS) for (const doors of ['none', 'hinged'] as const) {
     assert.deepEqual(say(make({ ...design, doors, construction: { joints, back: joints === 'cam' ? 'grooved' : 'nailed' } })!), [], `${name}, ${joints}, doors ${doors}`);
   }
-  for (const [name, input] of welcomeSpaces()) for (const p of placePieces(input)) {
-    const mp = makePiece(input, p.id);
+  for (const [name, input] of welcomeSpaces()) for (const p of placePieces(input, PLATFORM_KNOWN)) {
+    const mp = makePiece(input, p.id, PLATFORM_KNOWN);
     if (mp) assert.deepEqual(say(mp), [], `${name} ${p.mark}`);
   }
 });

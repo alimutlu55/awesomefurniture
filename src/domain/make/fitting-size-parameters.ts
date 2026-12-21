@@ -3,6 +3,7 @@ import { fitting, fittingHeightPlatformMm, suits, HEIGHT_SET_KINDS, type Fitting
 import { fittingHeightFallbackMm, savedFittingHeightMm, type HeightSide } from '../wardrobe/fitting-size-values';
 import { isCabinetPiece, isKitchenCarcass } from './board-values';
 import { constructionOf, type Construction } from './make-construction';
+import type { KnownItems } from '../catalog/known-items';
 
 /**
  * Each fitting kind's lowest and highest height as parameters (B50), generated from the fitting entries: two for every
@@ -42,7 +43,7 @@ function heightParameter<const Kind extends HeightSetKind, const Side extends He
     : suits(kind, 'wardrobe') ? isCabinetPiece : isKitchenCarcass;
   const range = pairRange(kind, side);
   const key = `${kind}${SIDE_KEY[side]}` as `${Kind}${typeof SIDE_KEY[Side]}`;
-  const assign = (design: ParameterDesign, mm: number, context?: ParameterAssignContext): ParameterDesign | null => {
+  const assign = (design: ParameterDesign, mm: number, _known: KnownItems, context?: ParameterAssignContext): ParameterDesign | null => {
     if (!appliesTo(design)) return null;
     const allowed = range(design, platform);
     if (mm < allowed.min || mm > allowed.max) {

@@ -7,14 +7,13 @@ const BASE=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 // A hand-made design the drilling check finds fault with (a drawer's runner screwed to a short divider, 0.5 mm off its
 // top edge), sent to the editor as a share link built by the app's own code.
 const findingLink=()=>execFileSync(process.execPath,['--import','tsx','--input-type=module','-e',`
- import './tests/helpers/install-platform.ts';
  import { buildFromSpec, specOffer } from './src/application/spec/build-from-spec.ts';
  import { platformCatalog } from './src/domain/catalog/platform-catalog.ts';
  import { projectToScene } from './src/application/projects/editor-mapper.ts';
  import { designLink } from './src/app/design-link.ts';
  import { platformKnownItems } from './src/domain/catalog/known-items.ts';
  const built = buildFromSpec({ specVersion: 1, wardrobes: [{ width: 154, height: 230, depth: 56, autoDesign: false }] }, 'drilling', { offer: specOffer(platformCatalog()) });
- const scene = projectToScene(built.project), w = scene.wardrobes[0];
+ const scene = projectToScene(built.project, platformKnownItems()), w = scene.wardrobes[0];
  Object.assign(w.state, { n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'none', construction: { joints: 'dowel', back: 'grooved' },
   // The divider stops where the board over the basket is dowelled into it: its holes run out at its top edge. (A drawer
   // over the basket would stack with it, runners only, and leave no board there.)

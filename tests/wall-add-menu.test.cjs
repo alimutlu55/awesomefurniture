@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -63,10 +63,10 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
 
     const state = createEditorState(platform);
     const model = { activeCabinet: () => ({ state }) };
-    const geometry = createWardrobeGeometry(() => state);
+    const geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN);
     const selectionState = { addKey: null };
 
-    const presenter = createAddMenuPresenter({
+    const presenter = createAddMenuPresenter({ known: PLATFORM_KNOWN,
         $: id => elements[id],
         model,
         selectionState,
@@ -74,7 +74,7 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
         addCabinet: () => {},
         roomProducts: () => '',
         offer: furnitureOffer(platform),
-        startOf: preset => storagePieceSize(preset, platform.stamp)
+        startOf: preset => storagePieceSize(preset, platform.stamp, PLATFORM_KNOWN)
     });
 
     presenter.renderAddChoices();

@@ -34,6 +34,7 @@ import type { BoardDecorSKU } from '../materials/decor-types';
 import type { SlidingSystem } from '../wardrobe/sliding-doors';
 import { newDesignOf, newDesignsOf } from './new-designs';
 
+import type { KnownItems } from './known-items';
 /**
  * Checks across sections, run by `resolveCatalog` once every section has resolved: what one section offers must agree
  * with what another sets. Each returns the profile's problems, with paths from the profile's root. A new one is one entry
@@ -46,15 +47,15 @@ export interface CatalogSections {
   readonly collections?: ResolvedCollections;
   readonly methods?: ResolvedMethods;
 }
-export type CatalogCheck = (catalog: CatalogSections, registries: Required<ProfileRegistries>) => FieldProblem[];
+export type CatalogCheck = (catalog: CatalogSections, registries: Required<ProfileRegistries>, known: KnownItems) => FieldProblem[];
 
 const AXIS_WORDS = { w: ['wide', 'widths'], h: ['high', 'heights'], d: ['deep', 'depths'] } as const satisfies Record<SizeAxis, readonly [string, string]>;
 
 /** The resolved parameters a registry knows; one it does not know (a test's own registry) has no business default. */
 function knownParameters(parameters: ResolvedParameters, registries: Required<ProfileRegistries>): ResolvedParameters {
-  const known = new Set(registries.parameters.map(parameter => parameter.key));
+  const keys = new Set(registries.parameters.map(parameter => parameter.key));
   const unset = (key: string) => ({ defaultFor: () => undefined }) as unknown as ResolvedParameter<typeof key>;
-  return { get: key => known.has(key) ? parameters.get(key) : unset(key), list: parameters.list.filter(p => known.has(p.key)) } as ResolvedParameters;
+  return { get: key => keys.has(key) ? parameters.get(key) : unset(key), list: parameters.list.filter(p => keys.has(p.key)) } as ResolvedParameters;
 }
 
 /** A size kind's business limits on one axis for a kind of furniture (mm, each side when set) and the words that name them. */
@@ -68,9 +69,9 @@ function limitsOf(parameters: ResolvedParameters, kind: SizeKind, axis: SizeAxis
 }
 
 /** The new piece a size kind starts as, and the furniture kind its business defaults are kept under. */
-function newPieceOf(kind: SizeKind, registries: Required<ProfileRegistries>) {
+function newPieceOf(kind: SizeKind, registries: Required<ProfileRegistries>, known: KnownItems) {
   for (const module of registries.kinds) {
-    const piece = newDesignsOf(module).find(design => sizeKindOf(design)?.key === kind.key);
+    const piece = newDesignsOf(module, known).find(design => sizeKindOf(design, known)?.key === kind.key);
     if (piece) return { piece, furniture: furnitureModule(piece).key };
   }
   return undefined;
@@ -78,16 +79,16 @@ function newPieceOf(kind: SizeKind, registries: Required<ProfileRegistries>) {
 
 /** Every size kind's starting size (the business's default, else today's new piece) lies inside the business's own size
  * limits for its kind of furniture (B51), on every axis: otherwise a new one would not fit its own limits. */
-export const startingSizesFitSizeLimits: CatalogCheck = ({ parameters }, registries) => {
+export const startingSizesFitSizeLimits: CatalogCheck = ({ parameters }, registries, known: KnownItems) => {
   if (!parameters) return [];
-  const known = knownParameters(parameters, registries);
+  const params = knownParameters(parameters, registries);
   return SIZE_KINDS.flatMap(kind => {
-    const start = newPieceOf(kind, registries);
+    const start = newPieceOf(kind, registries, known);
     if (!start) return [];
     const { piece, furniture } = start;
     return SIZE_AXES.flatMap(axis => {
-      const key = startingSizeKeyOf(kind.key, axis), chosen = known.get(key).defaultFor(furniture);
-      const mm = chosen ?? Math.round(piece[axis] * 10), { outside, range } = limitsOf(known, kind, axis, furniture);
+      const key = startingSizeKeyOf(kind.key, axis), chosen = params.get(key).defaultFor(furniture);
+      const mm = chosen ?? Math.round(piece[axis] * 10), { outside, range } = limitsOf(params, kind, axis, furniture);
       const limit = outside(mm);
       if (!limit) return [];
       const [word, plural] = AXIS_WORDS[axis], within = `${kind.name} ${plural} ${range} cm`;
@@ -107,19 +108,19 @@ export const startingSizesFitSizeLimits: CatalogCheck = ({ parameters }, registr
  * starting size (its own size, a business preset size, or an appliance that kept its width): the unit's own start is
  * reported once, by `startingSizesFitSizeLimits`. Otherwise the stamp would skip the limit a new one does not fit, and
  * the preset would silently keep the platform's limits. */
-export const offeredPresetsFitSizeLimits: CatalogCheck = ({ parameters, collections }, registries) => {
+export const offeredPresetsFitSizeLimits: CatalogCheck = ({ parameters, collections }, registries, known: KnownItems) => {
   if (!parameters || !collections || !registries.collections.some(collection => collection.key === 'kitchen-presets')) return [];
-  const known = knownParameters(parameters, registries);
+  const params = knownParameters(parameters, registries);
   const offered = collections.get('kitchen-presets').offered.map(entry => entry.item as KitchenPreset);
   return offered.flatMap(preset => {
     const unit = kitchenUnit(preset.unit), kind = SIZE_KINDS.find(kind => kind.unit === unit.key);
     if (!kind) return [];
-    const furniture = furnitureModule(createKitchenDesign(preset.unit)).key, size = presetStartingSize(preset, known);
+    const furniture = furnitureModule(createKitchenDesign(preset.unit, known)).key, size = presetStartingSize(preset, params, known);
     return SIZE_AXES.flatMap(axis => {
-      const unitStart = known.get(startingSizeKeyOf(kind.key, axis)).defaultFor(furniture) ?? Math.round(unit[axis] * 10);
+      const unitStart = params.get(startingSizeKeyOf(kind.key, axis)).defaultFor(furniture) ?? Math.round(unit[axis] * 10);
       const mm = Math.round(size[axis] * 10);
       if (mm === unitStart) return [];
-      const { outside, range } = limitsOf(known, kind, axis, furniture), key = outside(mm);
+      const { outside, range } = limitsOf(params, kind, axis, furniture), key = outside(mm);
       if (!key) return [];
       const [word, plural] = AXIS_WORDS[axis];
       return [{
@@ -134,13 +135,13 @@ export const offeredPresetsFitSizeLimits: CatalogCheck = ({ parameters, collecti
  * at (`presetStorageStartingSize`). Reported only on an axis where that differs from its base kind's starting size (the
  * business gave the preset its own): the kind's own start is reported once, by `startingSizesFitSizeLimits`. Otherwise the
  * stamp would skip the limit a new one does not fit. */
-export const offeredStoragePresetsFitSizeLimits: CatalogCheck = ({ parameters, collections }, registries) => {
+export const offeredStoragePresetsFitSizeLimits: CatalogCheck = ({ parameters, collections }, registries, known: KnownItems) => {
   if (!parameters || !collections || !registries.collections.some(collection => collection.key === 'piece-presets')) return [];
-  const known = knownParameters(parameters, registries);
+  const params = knownParameters(parameters, registries);
   const offered = collections.get('piece-presets').offered.map(entry => entry.item as PiecePreset).filter(preset => preset.basedOn);
   return offered.flatMap(preset => {
     const kind = storageKindOf(basePresetOf(preset));
-    return kind ? ownSizeProblems(preset.name, kind, presetStorageStartingSize(preset, known), 'collections.piece-presets', known, registries) : [];
+    return kind ? ownSizeProblems(preset.name, kind, presetStorageStartingSize(preset, params), 'collections.piece-presets', params, registries, known) : [];
   });
 };
 
@@ -148,16 +149,16 @@ export const offeredStoragePresetsFitSizeLimits: CatalogCheck = ({ parameters, c
  * Reported only on an axis where that differs from the kind's starting size: the kind's own start is reported once, by
  * `startingSizesFitSizeLimits`. Otherwise the stamp would skip the limit a new one does not fit. */
 function ownSizeProblems(name: string, kind: SizeKind, size: Partial<Record<SizeAxis, number>>, path: string,
-  known: ResolvedParameters, registries: Required<ProfileRegistries>): FieldProblem[] {
-  const start = newPieceOf(kind, registries);
+  params: ResolvedParameters, registries: Required<ProfileRegistries>, known: KnownItems): FieldProblem[] {
+  const start = newPieceOf(kind, registries, known);
   if (!start) return [];
   return SIZE_AXES.flatMap(axis => {
     const cm = size[axis];
     if (cm === undefined) return [];
-    const kindStart = known.get(startingSizeKeyOf(kind.key, axis)).defaultFor(start.furniture) ?? Math.round(start.piece[axis] * 10);
+    const kindStart = params.get(startingSizeKeyOf(kind.key, axis)).defaultFor(start.furniture) ?? Math.round(start.piece[axis] * 10);
     const mm = Math.round(cm * 10);
     if (mm === kindStart) return [];
-    const { outside, range } = limitsOf(known, kind, axis, start.furniture), key = outside(mm);
+    const { outside, range } = limitsOf(params, kind, axis, start.furniture), key = outside(mm);
     if (!key) return [];
     const [word, plural] = AXIS_WORDS[axis];
     return [{ path, message: `offers ${name} at ${cm} cm ${word}, outside ${kind.name} ${plural} ${range} cm (parameters.${key}): leave it out or widen the limit` }];
@@ -167,13 +168,13 @@ function ownSizeProblems(name: string, kind: SizeKind, size: Partial<Record<Size
 /** Every offered own kitchen unit type (B73) lies inside its base unit's size kind's business limits, at its own size.
  * Reported only on an axis it sets to other than its base unit's starting size: that start is reported once, by
  * `startingSizesFitSizeLimits`. Otherwise the stamp would skip the limit a new one does not fit. */
-export const offeredUnitTypesFitSizeLimits: CatalogCheck = ({ parameters, collections }, registries) => {
+export const offeredUnitTypesFitSizeLimits: CatalogCheck = ({ parameters, collections }, registries, known: KnownItems) => {
   if (!parameters || !collections || !registries.collections.some(collection => collection.key === 'kitchen-units')) return [];
-  const known = knownParameters(parameters, registries);
+  const params = knownParameters(parameters, registries);
   const offered = collections.get('kitchen-units').offered.map(entry => entry.item as KitchenUnitType).filter(type => type.id !== type.unit);
   return offered.flatMap(type => {
     const kind = SIZE_KINDS.find(kind => kind.unit === type.unit);
-    return kind ? ownSizeProblems(type.name, kind, type.ownSize ?? {}, 'collections.kitchen-units', known, registries) : [];
+    return kind ? ownSizeProblems(type.name, kind, type.ownSize ?? {}, 'collections.kitchen-units', params, registries, known) : [];
   });
 };
 
@@ -196,22 +197,22 @@ export const ownStoragePresetsAreFiled: CatalogCheck = ({ collections }, registr
  * stamps it (its starting size, board thicknesses, plinth), with the fittings the business offers, so a layout the
  * checks let through always applies. A retired preset is not checked: no new one is made. Reported at the own item's
  * field (`layout.<step>` for a space). */
-export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ parameters, collections, methods }, registries) => {
+export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ parameters, collections, methods }, registries, known: KnownItems) => {
   const registered = (key: string) => registries.collections.some(collection => collection.key === key);
   if (!collections || !registered('piece-presets')) return [];
   const presets = collections.get('piece-presets');
   const offersFitting = fittingOfferIn(collections, registered);
   // A glass front in a layout takes its decor from the materials the business offers (B78).
   const offeredMaterials = registered('materials') ? collections.get('materials').offered.map(entry => entry.item as BoardDecorSKU) : [];
-  const known = parameters && knownParameters(parameters, registries);
+  const params = parameters && knownParameters(parameters, registries);
   // A new one as createEditorState makes it: the preset's design with the default materials, stamped at its start. It is
   // stamped as its base preset (the same size kind and fittings): nothing is installed yet, so the stamp could not find
   // the own preset's size kind by its id (sizeKindOf reads the installed items), and its own starting size is given here.
-  const newPiece = (preset: PiecePreset) => {
+  const newPiece = (preset: PiecePreset, known: KnownItems) => {
     const design = presetDesign(preset);
-    if (!known) return design;
+    if (!params) return design;
     const stamped = applyDefaults({ ...design, piecePreset: basePresetOf(preset), materials: defaultMaterials() },
-      { parameters: known, collections, methods } as StampCatalog, presetStorageStartingValues(preset, known)).design;
+      { parameters: params, collections, methods } as StampCatalog, presetStorageStartingValues(preset, params), known).design;
     return { ...stamped, piecePreset: preset.id };
   };
   const fields = [['frontStyle', 'front-styles'], ['handle', 'handles']] as const;
@@ -223,7 +224,7 @@ export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ parameters, col
       return id === undefined || !registered(key) || collections.get(key).isOffered(id) ? []
         : [{ path: `${at}.${field}`, message: `"${id}" is not offered by ${key}: offer it or choose another` }];
     });
-    const layout = preset.layout ? presetLayoutProblems(preset, offersFitting, offeredMaterials, newPiece(preset)) : [];
+    const layout = preset.layout ? presetLayoutProblems(preset, offersFitting, offeredMaterials, known, newPiece(preset, known)) : [];
     return [...layout.map(p => ({ path: `${at}.${p.path}`, message: p.message })), ...fronts];
   });
 };
@@ -233,8 +234,8 @@ export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ parameters, col
 function fittingOfferIn(collections: ResolvedCollections, registered: (key: string) => boolean): (kind: string) => boolean {
   const offered = (key: string) => registered(key) ? collections.get(key).offered : undefined;
   const entries = (registered('fittings') ? collections.get('fittings').offered : FITTINGS.map(item => ({ item }))) as readonly { item: { key: string } }[];
-  const known = registered('fittings') ? collections.get('fittings').known : FITTINGS;
-  const limit = fittingLimitOf(offeredFittings(entries, offered), known);
+  const fittingsKnown = registered('fittings') ? collections.get('fittings').known : FITTINGS;
+  const limit = fittingLimitOf(offeredFittings(entries, offered), fittingsKnown);
   return kind => fittingOffered(limit, kind);
 }
 
@@ -243,19 +244,19 @@ function fittingOfferIn(collections: ResolvedCollections, registered: (key: stri
  * of a session and the welcome alike; and the kind a kitchen starts as offers the preset it starts from (B23), with its
  * unit and its fittings (`kitchenPresetOffered`). Otherwise the business could make nothing, or make what it does not
  * offer. */
-export const offeredFurnitureCanStart: CatalogCheck = ({ collections }, registries) => {
+export const offeredFurnitureCanStart: CatalogCheck = ({ collections }, registries, known: KnownItems) => {
   const registered = (key: string) => registries.collections.some(collection => collection.key === key);
   if (!collections || !registered('furniture-kinds')) return [];
   const kinds = collections.get('furniture-kinds').offered.map(entry => entry.item as FurnitureModule);
   if (kinds.length === 0) return [{ path: 'collections.furniture-kinds.allow', message: 'offers no kind of furniture: offer at least one' }];
-  return [...shapesCanStart(kinds, collections, registered), ...kitchenCanStart(kinds, collections, registered)];
+  return [...shapesCanStart(kinds, collections, registered, known), ...kitchenCanStart(kinds, collections, registered)];
 };
 
-function shapesCanStart(kinds: readonly FurnitureModule[], collections: ResolvedCollections, registered: (key: string) => boolean): FieldProblem[] {
+function shapesCanStart(kinds: readonly FurnitureModule[], collections: ResolvedCollections, registered: (key: string) => boolean, known: KnownItems): FieldProblem[] {
   if (!registered('wardrobe-shapes')) return [];
   const shapes = collections.get('wardrobe-shapes');
   return kinds.filter(module => module.shaped).flatMap(module => {
-    const start = newDesignOf(module).shape?.template ?? 'regular';
+    const start = newDesignOf(module, known).shape?.template ?? 'regular';
     return shapes.isOffered(start) ? [] : [{
       path: 'collections.wardrobe-shapes',
       message: `offers ${module.noun}s but not the ${start} shape: a plain ${module.noun}, the first piece of a session and the welcome start ${start}; offer it`,
@@ -316,17 +317,17 @@ export const listedStocksAreOffered: CatalogCheck = ({ parameters, collections }
  * default of 3 cm is refused on a plinth frame and taken on legs. B85: the piece also takes the business's default
  * variant of each hardware its methods fit, looked up in the profile's own collections (never the installed catalog), so
  * an own leg's height range limits the default too ("16 cm cannot be built on Sockel 120"). */
-export const parameterDefaultsBuildOnMethods: CatalogCheck = ({ parameters, collections, methods }, registries) => {
+export const parameterDefaultsBuildOnMethods: CatalogCheck = ({ parameters, collections, methods }, registries, known: KnownItems) => {
   if (!parameters) return [];
-  const known = knownParameters(parameters, registries);
+  const params = knownParameters(parameters, registries);
   const variantOf = profileVariantOf(collections);
   return registries.kinds.flatMap(module => {
-    const stamped = methods ? stampMethods(newDesignOf(module), methods, module.key) : newDesignOf(module);
-    const piece = withDefaultHardware(stamped, collections, module.key, registries);
-    return known.list.flatMap(({ key, parameter }) => {
-      const value = known.get(key).defaultFor(module.key);
-      if (value === undefined || !parameter.appliesTo(piece)) return [];
-      const breach = methodLimitBreach(piece, parameter, value, registries.methods, variantOf);
+    const stamped = methods ? stampMethods(newDesignOf(module, known), methods, module.key) : newDesignOf(module, known);
+    const piece = withDefaultHardware(stamped, collections, module.key, registries, known);
+    return params.list.flatMap(({ key, parameter }) => {
+      const value = params.get(key).defaultFor(module.key);
+      if (value === undefined || !parameter.appliesTo(piece, known)) return [];
+      const breach = methodLimitBreach(piece, parameter, value, known, registries.methods, variantOf);
       return breach ? [{ path: `parameters.${key}.defaults.${module.key}`, message: breach.text }] : [];
     });
   });
@@ -334,24 +335,24 @@ export const parameterDefaultsBuildOnMethods: CatalogCheck = ({ parameters, coll
 
 /** The piece with the business's default variant of each hardware its methods fit, as the stamp writes it (the collection's
  * `pieces` slot), and nothing else of the stamp. */
-function withDefaultHardware(piece: EditorDesign, collections: ResolvedCollections | undefined, kind: string, registries: Required<ProfileRegistries>): EditorDesign {
+function withDefaultHardware(piece: EditorDesign, collections: ResolvedCollections | undefined, kind: string, registries: Required<ProfileRegistries>, known: KnownItems): EditorDesign {
   if (!collections) return piece;
   const fitted = Object.entries(pieceMethods(piece, registries.methods)).flatMap(([family, method]) => registries.methods.method(family, method).hardware);
   return [...new Set(fitted)].reduce((design, key) => {
     const entry = hardware(key), collection = entry && hardwareCollectionKey(entry);
     // A test's own registries may hold no such collection.
     const id = collection !== undefined && collections.keys.includes(collection) ? collections.get(collection).defaultFor(HARDWARE_PIECES_SLOT, kind) : undefined;
-    return id === undefined ? design : withHardwareVariant(design, key, id);
+    return id === undefined ? design : withHardwareVariant(design, key, id, known);
   }, piece);
 }
 
 /** A piece's variant of a hardware entry, from the profile being checked: its collection's item, else `pieceVariant`. */
 function profileVariantOf(collections: ResolvedCollections | undefined): VariantOf {
-  return (design, entry) => {
+  return (design, entry, known) => {
     const collection = hardwareCollectionKey(entry), id = design.construction?.hardware?.[entry.key];
     const item = collections && collection !== undefined && id !== undefined && collections.keys.includes(collection)
       ? collections.get(collection).get(id)?.item : undefined;
-    return (item as HardwareVariantSpec | undefined) ?? pieceVariant(design, entry);
+    return (item as HardwareVariantSpec | undefined) ?? pieceVariant(design, entry, known);
   };
 }
 

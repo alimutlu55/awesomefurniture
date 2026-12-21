@@ -11,6 +11,7 @@ import { decorateFront } from './front-surface';
 import { styledPanel, type FrontMaterials } from './front-style-geometry';
 import { styleGrips, type FrontStyleDef } from '../../domain/wardrobe/front-styles';
 import type { MadeFront } from '../../domain/wardrobe/made-fronts';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /**
  * Parts any furniture is assembled from: front panels, drawer boxes, shelves inside a cupboard,
@@ -35,9 +36,9 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
 /** Overlay fronts on a carcass whose front face is at `face`: panels, drawer boxes, shelves, pulls. Doors are the door
  * system's (door-renderer.ts). */
-export function createFrontParts({ box, group, face, depth, rearFace, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6,
+export function createFrontParts({ known, box, group, face, depth, rearFace, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6,
   frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS,
-  handle = resolveHandle(undefined), reveal, shelfSpan, frontStyle, styleMaterials, pieceLeft = 0 }: {
+  handle = resolveHandle(undefined, known), reveal, shelfSpan, frontStyle, styleMaterials, pieceLeft = 0 }: {
   handleless?: boolean; shelfThickness?: number; frontThickness?: number; drawerThickness?: number;
   /** The cabinet's handle (handles.ts) and its fronts' reveal, the piece's own (front-values.ts frontRevealOf). Cm. */
   handle?: ReturnType<typeof resolveHandle>; reveal: number;
@@ -54,7 +55,7 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
   /** The back's face, from the rear of the carcass (backFaceOf): where a drawer box's runners end. */
   rearFace: number;
   door?: THREE.Material; drawer?: THREE.Material;
-}) {
+} & { readonly known: KnownItems }) {
   const gap = reveal;
   /** The cabinet's handle on a front `run` long along it, across (drawers, flaps) or upright (doors); none on a front (the
    * panel it is on, `onPanel`, as `panel` returned it) made in a style that is its own grip (a handle rail). */

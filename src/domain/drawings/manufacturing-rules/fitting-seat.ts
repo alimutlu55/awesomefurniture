@@ -8,6 +8,7 @@ import type { ManufacturingFinding } from '../manufacturing-validation';
 import { pieceBoards } from '../unit-detail';
 import type { Rule } from './index';
 
+import type { KnownItems } from '../../catalog/known-items';
 /** Less than this is a touch: a fitting standing on a board. Centimetres. */
 const TOUCH = .05;
 
@@ -17,12 +18,12 @@ const TOUCH = .05;
  * the space left over its shelf is no lower than the lowest its kind takes (fittings.ts `min`), or the appliance does
  * not go in. The model's heights, never an appliance maker's niche sizes.
  */
-export const fittingSeat: Rule = (_input, pieces) => {
+export const fittingSeat: Rule = (_input, pieces, known: KnownItems) => {
   const out: ManufacturingFinding[] = [];
   for (const p of pieces) {
     if (p.fixture || !isKitchen(p.design) || !p.design.secs?.length) continue;
-    const boards = pieceBoards(p, pieces), stock = wardrobePanelThickness(p.design), floor = interiorFloorOf(p.design);
-    const geometry = createWardrobeGeometry(() => ({ ...p.design, sel: 0, item: -1, divider: -1, space: null })), widths: number[] = geometry.widths();
+    const boards = pieceBoards(p, known, pieces), stock = wardrobePanelThickness(p.design, known), floor = interiorFloorOf(p.design, known);
+    const geometry = createWardrobeGeometry(() => ({ ...p.design, sel: 0, item: -1, divider: -1, space: null }), known), widths: number[] = geometry.widths();
     let left = stock;
     widths.forEach((width, bay) => {
       geometry.computeLayout(bay).forEach((pos: { y0: number; y1: number; off: number; w: number }, j: number) => {

@@ -1,3 +1,4 @@
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudio } from '../../src/domain/studio/studio-templates';
@@ -14,7 +15,7 @@ function backend(withLength = true) {
   };
   const callbacks = { redraw() {}, rebuild() {}, refresh() {}, report(m: string) { reports.push(m); }, history() {}, viewChanged() {} };
   const model = { scene: { studio, wardrobes: [] }, snapshot: () => '', restore() {} } as never;
-  return { studio, calls, reports, shape: createSurfaceShapeBackend({ model, sceneCommands, callbacks }) };
+  return { studio, calls, reports, shape: createSurfaceShapeBackend({ known: PLATFORM_KNOWN, model, sceneCommands, callbacks }) };
 }
 
 test('a wall with nothing picked offers its length inside the room, and typing it resizes the wall', () => {

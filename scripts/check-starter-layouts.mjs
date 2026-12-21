@@ -1,4 +1,3 @@
-import '../tests/helpers/install-platform.ts';
 import { PLATFORM_OFFER } from '../tests/architecture/platform-offer.ts';
 import { buildStarterDesign } from '../src/application/projects/build-starter-design.ts';
 import { starterLayouts } from '../src/application/projects/starter-layouts.ts';
@@ -27,11 +26,11 @@ for (const { id, label, item } of rooms) {
   assert.ok(count > 0, id);
   assert.equal(design.wardrobes.length, count, id);
   if (process.argv.includes('--make')) {
-    const scene = projectToScene(deserializeProject(serializeProject(design, known), known));
-    const report = makeReport(scene);
+    const scene = projectToScene(deserializeProject(serializeProject(design, known), known), platformKnownItems());
+    const report = makeReport(scene, platformKnownItems());
     assert.ok(report.pieces.length, id);
     pieces += report.pieces.length;
-    const { findings } = evaluate(buildModel(designInput(scene)), RULE_PACKS);
+    const { findings } = evaluate(buildModel(designInput(scene), known), known, RULE_PACKS);
     const issues = findings.filter(f => f.severity === 'blocking' || f.severity === 'warning');
     assert.deepEqual(issues.map(f => f.title), [], id);
     for (const piece of report.pieces) {

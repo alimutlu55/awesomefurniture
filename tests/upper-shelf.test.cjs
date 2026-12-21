@@ -1,3 +1,4 @@
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {upperShelfHeight,upperShelfSpaces}=require('../src/domain/planner/upper-shelf.ts');
 const {finishStorageCompartments}=require('../src/domain/planner/storage-compartments.ts');
@@ -23,7 +24,7 @@ test('datum accounts for reach, hanging rail clearance and measured boxes before
 test('shoe-dominant storage uses a reachable shelf line and preserves long garment clearance',()=>{
  const c=require('./fixtures/planner-review-cases.cjs').find(([name])=>name==='shoe-heavy')[1];
  assert.equal(upperShelfHeight(c),1752);
- const plans=designAll(c).plans;assert.ok(plans.length&&plans[0].complete);
+ const plans=designAll(c, PLATFORM_KNOWN).plans;assert.ok(plans.length&&plans[0].complete);
  const {createSpaceModel}=require('../src/domain/planner/selection-spaces.ts');
  for(const p of plans)assert.deepEqual(createSpaceModel({...c,fixedSections:p.sections,fixedDividers:p.dividers}).spaces,[]);
  assert.ok(upperShelfHeight({...c,needs:{...c.needs,long:1},reach:180})>=1750,'long garments still require hook and hem clearance');
@@ -31,7 +32,7 @@ test('shoe-dominant storage uses a reachable shelf line and preserves long garme
 test('generated upper shelves share the preplanned line and no fitting crosses it',()=>{
  const cases=[{...cfg,w:200,needs:{short:24,long:6,pants:12,folded:30,shoes:0,small:30}}, {...cfg,w:200,needs:{...cfg.needs,long:0,folded:30}}, {...cfg,w:350,h:280,reach:210}, require('./fixtures/planner-review-cases.cjs').find(([name])=>name==='seated-with-lift')[1]];
  for(const c of cases){
-  const datum=upperShelfHeight(c),plans=designAll(c).plans;assert.ok(plans.length);
+  const datum=upperShelfHeight(c),plans=designAll(c, PLATFORM_KNOWN).plans;assert.ok(plans.length);
   for(const p of plans){
    assert.ok(p.metrics.valid);
    // Narrow bays can hold adjustable storage instead of the measured boxes.

@@ -1,5 +1,8 @@
+import type { KnownItems } from '../../domain/catalog/known-items';
 /** Explicit dependencies consumed by this module. */
 export interface CreateCameraControllerPorts {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
 readonly dom: ReturnType<typeof import('../editor/editor-dom.js').createEditorDom>;
 readonly clock?: Pick<Pick<Performance, "now">, 'now'>;
 readonly inspector: Readonly<Pick<ReturnType<typeof import('../editor/inspector-presenter.js').createInspectorPresenter>, 'inside'>>;

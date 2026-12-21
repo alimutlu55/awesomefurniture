@@ -5,6 +5,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import type { MethodRegistry } from './method-registry';
 import { withMethod } from './piece-methods';
 
+import type { KnownItems } from '../catalog/known-items';
 /** The finding for a design that sets out boards as it is and none once built with the method: the method emptied
  * it. */
 const EMPTY_PIECE: BuildDefect = Object.freeze({
@@ -14,9 +15,9 @@ const EMPTY_PIECE: BuildDefect = Object.freeze({
 });
 
 /** How a design is taken apart: alone, as Make does. */
-export type MakeDesign = (design: EditorDesign) => MakePiece | null;
-const makeAlone: MakeDesign = design =>
-  makePiece({ pieces: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, design }] }, 1);
+export type MakeDesign = (design: EditorDesign, known: KnownItems) => MakePiece | null;
+const makeAlone: MakeDesign = (design, known: KnownItems) =>
+  makePiece({ pieces: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, design }] }, 1, known);
 
 /**
  * The certification hook (B26): a method is certified when every design of a kind it applies to (its family's kinds,
@@ -30,20 +31,20 @@ const makeAlone: MakeDesign = design =>
  */
 export function certifyMethod(
   registry: MethodRegistry, family: string, method: string, designs: readonly EditorDesign[],
-  make: MakeDesign = makeAlone,
+  known: KnownItems, make: MakeDesign = makeAlone,
 ): readonly BuildDefect[] {
   const chosen = registry.method(family, method);
   return designs.filter(design => registry.applies(chosen, furnitureModule(design))).flatMap(design => {
-    const made = make(withMethod(design, family, chosen.key, registry));
-    if (made) return verifyPiece(made);
-    return make(design) ? [EMPTY_PIECE] : [];
+    const made = make(withMethod(design, family, chosen.key, registry), known);
+    if (made) return verifyPiece(made, known);
+    return make(design, known) ? [EMPTY_PIECE] : [];
   });
 }
 
 /** The critical findings of each method of `family` over `designs`, by method key; an empty list certifies it. */
 export function certifyFamily(
-  registry: MethodRegistry, family: string, designs: readonly EditorDesign[], make: MakeDesign = makeAlone,
+  registry: MethodRegistry, family: string, designs: readonly EditorDesign[], known: KnownItems, make: MakeDesign = makeAlone,
 ): Readonly<Record<string, readonly BuildDefect[]>> {
   return Object.freeze(Object.fromEntries(registry.methodsOf(family).map(method =>
-    [method.key, Object.freeze(certifyMethod(registry, family, method.key, designs, make))])));
+    [method.key, Object.freeze(certifyMethod(registry, family, method.key, designs, known, make))])));
 }

@@ -8,6 +8,7 @@ import { furnishingBoxes, isFlat, steadyGap } from '../../domain/studio/furnishi
 import type { RoomSelection } from '../viewport/studio-renderer';
 import type { Point2D } from './studio-2d-canvas';
 import { lengthWithUnit } from './length-unit-state';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 export { cabinetBox };
 
@@ -18,9 +19,9 @@ export function fixtureBoxes(studio: Studio | null): PlacedBox[] {
   return fixtureObstacles(studio ?? undefined).map((c, i) => ({ id: -i - 1, x: c.x, z: c.z, y: c.y, angle: c.angle, ...c.state }));
 }
 
-export function selectedDimensions(studio: Studio | null, wardrobes: readonly EditorCabinet[], selection: RoomSelection, active: number | null): PlanDimension[] {
+export function selectedDimensions(studio: Studio | null, wardrobes: readonly EditorCabinet[], selection: RoomSelection, active: number | null, known: KnownItems): PlanDimension[] {
   const out: PlanDimension[] = [];
-  const boxes = wardrobes.map(cabinetBox), fixtures = fixtureBoxes(studio), furnishings = furnishingBoxes(studio ?? undefined);
+  const boxes = wardrobes.map(c => cabinetBox(c, known)), fixtures = fixtureBoxes(studio), furnishings = furnishingBoxes(studio ?? undefined);
   const items = studio ? studioWallItems(studio, boxes) : [];
   const selectedItem = items.find(item => selection ? item.kind === selection.kind && item.id === selection.id : item.kind === 'furniture' && item.id === active);
   const wall = studio?.walls.find(w => w.id === (selectedItem?.wall ?? (selection?.kind === 'wall' ? selection.id : null)));

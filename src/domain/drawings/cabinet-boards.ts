@@ -11,8 +11,7 @@ import { fitsStock, stockSheetOf, type StockSheetSize } from '../make/stock-shee
 import { depthSlopedTopBoards, depthSlopedUpright, frontGrain, throughPartition, uprightFrontBand, uprightGrain } from './board-grain';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import {
-  backFaceOf, baseDepthOf, behindInnerFronts, besideInnerFrontDepth, boardDepth, innerFront, partitionSetbackFor, plinthOf, wardrobeBackThickness,
-  wardrobePanelThickness, wardrobeShelfThickness,
+  backFaceOf, baseDepthOf, behindInnerFronts, besideInnerFrontDepth, boardDepth, innerFront, partitionSetbackFor, plinthOf, wardrobeBackThickness, wardrobePanelThickness, wardrobeShelfThickness,
 } from '../wardrobe/carcass';
 import { type BoardPolygon, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
 import { depthSlopeOf, type DepthSlope } from '../wardrobe/shape/depth-shape';
@@ -40,6 +39,7 @@ import { withContour, type BoardContour, type BoardForm } from './board-shape';
 import { frontStyleMark, pieceFront } from '../wardrobe/made-fronts';
 import { bandingFromCode, edgeCodeFromBanding, type EdgeBandMap } from '../factory/part-edges';
 
+import type { KnownItems } from '../catalog/known-items';
 /** What a board is cut from. */
 export type BoardStock = 'carcass' | 'back' | 'front' | 'door' | 'shelf' | 'plinth';
 
@@ -105,17 +105,17 @@ function board(name: string, stock: BoardStock, role: BoardRole, box: { x0: numb
 }
 
 /** The outline of an upright board from `y0` up to the underside of the top over x0..x1 (shaped tops cut it to slope). */
-function underTop(design: EditorDesign, x0: number, x1: number, y0: number): P[] {
-  const pieces = ceilingPieces({ ...resolveShape(design), back: undefined }, wardrobePanelThickness(design));
+function underTop(design: EditorDesign, x0: number, x1: number, y0: number, known: KnownItems): P[] {
+  const pieces = ceilingPieces({ ...resolveShape(design, known), back: undefined }, wardrobePanelThickness(design, known));
   return [{ x: x0, y: y0 }, { x: x1, y: y0 }, ...ceilingPolyline(pieces, x0, x1).reverse()];
 }
 /** An upright under the top: its box, and its outline (front or side trapezoid under a depth slope). */
-function upright(name: string, stock: BoardStock, role: BoardRole, design: EditorDesign, x0: number, x1: number, y0: number, z0: number, z1: number, edges: string, decorId?: string, depthSlope?: DepthSlope) {
+function upright(name: string, stock: BoardStock, role: BoardRole, design: EditorDesign, x0: number, x1: number, y0: number, z0: number, z1: number, edges: string, known: KnownItems, decorId?: string, depthSlope?: DepthSlope) {
   if (depthSlope?.kind === 'planar' && stock !== 'back') {
-    return depthSlopedUpright(board, name, stock, role, { x0, x1, y0, z0, z1 }, edges, decorId, depthSlope);
+    return depthSlopedUpright(board, name, stock, role, { x0, x1, y0, z0, z1 }, edges, decorId, depthSlope, known);
   }
-  const grain = stock === 'back' ? 'y' : uprightGrain(decorId);
-  const outline = underTop(design, x0, x1, y0), top = Math.max(...outline.map(p => p.y)), sloped = span(outline.slice(2), 'y') > .05;
+  const grain = stock === 'back' ? 'y' : uprightGrain(decorId, known);
+  const outline = underTop(design, x0, x1, y0, known), top = Math.max(...outline.map(p => p.y)), sloped = span(outline.slice(2), 'y') > .05;
   return board(name, stock, role, { x0, x1, y0, y1: top, z0, z1 }, edges, grain, {
     ...uprightFrontBand(grain, edges, decorId),
     ...(sloped ? { outline, note: 'cut to the top, see Inside' } : {}),
@@ -123,15 +123,15 @@ function upright(name: string, stock: BoardStock, role: BoardRole, design: Edito
 }
 
 /** The back over x0..x1: from the underside (up a rounded bottom corner's outer line, bottom-profile.ts) to the top. */
-function backUpright(design: EditorDesign, x0: number, x1: number, sidesFrom: number, back: number, depthSlope?: DepthSlope): MountedBoard {
+function backUpright(design: EditorDesign, x0: number, x1: number, sidesFrom: number, back: number, known: KnownItems, depthSlope?: DepthSlope): MountedBoard {
   if (depthSlope?.kind === 'planar') {
     const y1 = Math.min(depthSlope.underAt(0), depthSlope.underAt(back));
     return board('Back', 'back', 'back', { x0, x1, y0: plinthOf(design), y1, z0: 0, z1: back }, '—', 'y');
   }
-  const standing = upright('Back', 'back', 'back', design, x0, x1, plinthOf(design), 0, back, '—');
-  const under = outerBottomPolyline(design, sidesFrom, x0, x1);
+  const standing = upright('Back', 'back', 'back', design, x0, x1, plinthOf(design), 0, back, '—', known);
+  const under = outerBottomPolyline(design, sidesFrom, x0, x1, known);
   if (span(under, 'y') <= .05) return standing;
-  const outline = [...under, ...underTop(design, x0, x1, 0).slice(2)];
+  const outline = [...under, ...underTop(design, x0, x1, 0, known).slice(2)];
   return board('Back', 'back', 'back', { x0, x1, y0: Math.min(...under.map(p => p.y)), y1: standing.y1, z0: 0, z1: back }, '—', 'y', { outline, note: 'cut to the corners, see Inside' });
 }
 /** A rounded corner's formed board: its band as its outline, its form, and its cut the length along the line it bends about
@@ -165,12 +165,12 @@ function partitionLines(widths: readonly number[], thickness: number): number[] 
  * top and the base stop at the partition's faces (half a board): it runs through between them, so each piece is joined
  * into its face like a shelf. Two boards sharing its 18 mm edge would leave 9 mm for each, and a connector 1 mm from a face.
  */
-function overPartitions(x0: number, x1: number, lines: readonly number[], decor: string, sheet: StockSheetSize, make: (x0: number, x1: number) => MountedBoard, gap = 0): MountedBoard[] {
+function overPartitions(x0: number, x1: number, lines: readonly number[], decor: string, sheet: StockSheetSize, make: (x0: number, x1: number) => MountedBoard, known: KnownItems, gap = 0): MountedBoard[] {
   // No piece shorter than 5 cm is left at an end: any riser is thinner.
   const whole = make(x0, x1), inside = lines.filter(x => x - gap > x0 + 5 && x + gap < x1 - 5);
-  if (!inside.length || fitsStock(Math.round(whole.cut.length * 10), Math.round(whole.cut.width * 10), decor, sheet)) return [whole];
+  if (!inside.length || fitsStock(Math.round(whole.cut.length * 10), Math.round(whole.cut.width * 10), decor, sheet, known)) return [whole];
   const middle = (x0 + x1) / 2, at = inside.reduce((a, b) => Math.abs(b - middle) < Math.abs(a - middle) ? b : a);
-  return [...overPartitions(x0, at - gap, lines, decor, sheet, make, gap), ...overPartitions(at + gap, x1, lines, decor, sheet, make, gap)];
+  return [...overPartitions(x0, at - gap, lines, decor, sheet, make, known, gap), ...overPartitions(at + gap, x1, lines, decor, sheet, make, known, gap)];
 }
 /** The partition lines a run of split boards meets at: between each board and the next. */
 const seamsOf = (boards: readonly Board[]) => boards.slice(0, -1).map((b, i) => (b.x1 + boards[i + 1]!.x0) / 2);
@@ -179,8 +179,8 @@ const near = (lines: readonly number[], x: number) => lines.some(v => Math.abs(v
 /** Designs saved before B72: a part whose thickness was set before its role was stock-backed has no saved stock, so it is
  * picked as the design is read, the carcass family's first stock at that thickness among every known item (retired ones
  * included, in catalog order). A stock a business adds or retires can move it; a part saved since keeps its `decorId`. */
-export function legacyPartStock(carcassDecorId: string, thicknessMm: number): string | undefined {
-  return stocksOf(knownDecors(), carcassDecorId, 'carcass').find(item => item.thicknessMm === thicknessMm)?.id;
+export function legacyPartStock(carcassDecorId: string, thicknessMm: number, known: KnownItems): string | undefined {
+  return stocksOf(knownDecors(known), carcassDecorId, 'carcass').find(item => item.thicknessMm === thicknessMm)?.id;
 }
 
 /**
@@ -191,41 +191,41 @@ export function legacyPartStock(carcassDecorId: string, thicknessMm: number): st
  * belong to the run, not to a unit. Where a door's hinges stand in the way of what pulls out behind it, the piece is cut
  * again with strips that hold it clear of them (hinge-spacers.ts).
  */
-export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
-  const plain = cutBoards(design, faceWidths, []), doors = overlaysFronts(design) ? [] : hingesInTheWay(design, plain, piecefronts(design, faceWidths).fronts);
-  return doors.length ? cutBoards(design, faceWidths, doors) : plain;
+export function cabinetBoards(design: EditorDesign, known: KnownItems, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
+  const plain = cutBoards(design, faceWidths, [], known), doors = overlaysFronts(design) ? [] : hingesInTheWay(design, plain, piecefronts(design, known, faceWidths).fronts, known);
+  return doors.length ? cutBoards(design, faceWidths, doors, known) : plain;
 }
 
-function cutBoards(design: EditorDesign, faceWidths: readonly FaceWidth[], hingesMet: readonly HingesInTheWay[]): MountedBoard[] {
-  const slab = singleBoardSpec(design);
+function cutBoards(design: EditorDesign, faceWidths: readonly FaceWidth[], hingesMet: readonly HingesInTheWay[], known: KnownItems): MountedBoard[] {
+  const slab = singleBoardSpec(design, known);
   if (slab) return [slab];
   // A piece whose fittings show fronts over its carcass (a kitchen unit's) seats them and cuts their fronts (below); its
   // base is its methods', as every piece's.
   const overlay = overlaysFronts(design);
   const { w, d } = design, lift = plinthOf(design), out: MountedBoard[] = [];
-  const shelfThickness = wardrobeShelfThickness(design);
-  const stock = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
-  const sidesFrom = pieceSidesFrom(design), part = baseDepthOf(design), inside = frontInside(design), fit = fittingDepthOf(design);
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), widths = geometry.widths(), iy = lift + stock;
+  const shelfThickness = wardrobeShelfThickness(design, known);
+  const stock = wardrobePanelThickness(design, known), back = wardrobeBackThickness(design, known);
+  const sidesFrom = pieceSidesFrom(design), part = baseDepthOf(design, known), inside = frontInside(design, known), fit = fittingDepthOf(design, known);
+  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing, known), widths = geometry.widths(), iy = lift + stock;
   const lines = partitionLines(widths, stock), materials = resolveMaterials(design), carcass = materials.carcassDecorId, shelfDecor = materials.shelfDecorId;
   const innerFit = innerFrontFit(design), sheet = stockSheetOf(design);
   // The drawers a door covers, drawer by drawer: one in a space with no door is on show, whatever the rest has.
-  const behindDoors = frontsBehindDoors(design, widths);
+  const behindDoors = frontsBehindDoors(design, widths, known);
   const stockBackedCarcassOrShelf = hasStockBackedRole(design, 'carcass') || hasStockBackedRole(design, 'shelf');
-  const partStockDecorId = (part: { thicknessMm?: number | undefined; decorId?: string | undefined }, fallbackDecor?: string): string | undefined => {
+  const partStockDecorId = (part: { thicknessMm?: number | undefined; decorId?: string | undefined }, known: KnownItems, fallbackDecor?: string): string | undefined => {
     if (part.decorId) return part.decorId;
     if (part.thicknessMm === undefined) return fallbackDecor;
     if (!stockBackedCarcassOrShelf) return undefined;
-    if (shelfDecor && findDecor(shelfDecor)?.thicknessMm === part.thicknessMm) return shelfDecor;
-    if (findDecor(carcass)?.thicknessMm === part.thicknessMm) return carcass;
-    return legacyPartStock(carcass, part.thicknessMm);
+    if (shelfDecor && findDecor(shelfDecor, known)?.thicknessMm === part.thicknessMm) return shelfDecor;
+    if (findDecor(carcass, known)?.thicknessMm === part.thicknessMm) return carcass;
+    return legacyPartStock(carcass, part.thicknessMm, known);
   };
   // Where a split top or base stops either side of a partition, that partition runs through it (overPartitions).
   const topSeams = new Map<number, number>();
-  const resolvedShape = resolveShape(design);
+  const resolvedShape = resolveShape(design, known);
   const depthSlope = depthSlopeOf(resolvedShape, d, stock);
   if (depthSlope.kind === 'planar') {
-    const { boards: pieces, y1 } = depthSlopedTopBoards(board, (a, z, mk) => overPartitions(a, z, lines, carcass, sheet, mk, stock / 2), w, d, stock, depthSlope);
+    const { boards: pieces, y1 } = depthSlopedTopBoards(board, (a, z, mk) => overPartitions(a, z, lines, carcass, sheet, mk, known, stock / 2), w, d, stock, depthSlope);
     for (const x of seamsOf(pieces)) topSeams.set(Math.round(x * 100), y1);
     out.push(...pieces);
   } else for (const b of shapeBoards(resolvedShape, stock)) {
@@ -238,26 +238,26 @@ function cutBoards(design: EditorDesign, faceWidths: readonly FaceWidth[], hinge
       cut: { length: run, width: d, thickness: stock } });
     else if (b.kind === 'riser') out.push(board(name, 'carcass', 'partition', { x0, x1, y0, y1, z0: 0, z1: d }, 'L1', 'x'));
     else {
-      const pieces = overPartitions(x0, x1, lines, carcass, sheet, (a, z) => board(name, 'carcass', 'top', { x0: a, x1: z, y0, y1, z0: 0, z1: d }, 'L1', 'x'), stock / 2);
+      const pieces = overPartitions(x0, x1, lines, carcass, sheet, (a, z) => board(name, 'carcass', 'top', { x0: a, x1: z, y0, y1, z0: 0, z1: d }, 'L1', 'x'), known, stock / 2);
       for (const x of seamsOf(pieces)) topSeams.set(Math.round(x * 100), y1);
       out.push(...pieces);
     }
   }
   // The bottom as one profile (bottom-profile.ts): a side stands on a rounded bottom corner's formed board, the base
   // spans between them; with none, the sides start where the methods start them and the base spans between the sides.
-  out.push(upright('Side', 'carcass', 'side', design, 0, stock, sideFrom(design, sidesFrom, 'left'), 0, d, 'L1', carcass, depthSlope),
-    upright('Side', 'carcass', 'side', design, w - stock, w, sideFrom(design, sidesFrom, 'right'), 0, d, 'L1', carcass, depthSlope));
-  const methods = { design, stock, inside, board, across: (x0: number, x1: number, make: (x0: number, x1: number) => MountedBoard) => overPartitions(x0, x1, lines, carcass, sheet, make) };
+  out.push(upright('Side', 'carcass', 'side', design, 0, stock, sideFrom(design, sidesFrom, 'left', known), 0, d, 'L1', known, carcass, depthSlope),
+    upright('Side', 'carcass', 'side', design, w - stock, w, sideFrom(design, sidesFrom, 'right', known), 0, d, 'L1', known, carcass, depthSlope));
+  const methods = { design, known, stock, inside, board, across: (x0: number, x1: number, make: (x0: number, x1: number) => MountedBoard) => overPartitions(x0, x1, lines, carcass, sheet, make, known) };
   // The carcass the piece's methods build (method-parts.ts): its top and sides as they stand (rails under a worktop, the
   // sides through), the top over the sides where none reshapes them.
   out.splice(0, out.length, ...pieceMethodCarcass(out, methods));
-  const baseRun = baseSpan(design, sidesFrom);
-  const bases = overPartitions(baseRun.x0, baseRun.x1, lines, carcass, sheet, (x0, x1) => board('Base', 'carcass', 'base', { x0, x1, y0: lift, y1: lift + stock, z0: part.z0, z1: part.z1 }, 'L1', 'x'), stock / 2);
+  const baseRun = baseSpan(design, sidesFrom, known);
+  const bases = overPartitions(baseRun.x0, baseRun.x1, lines, carcass, sheet, (x0, x1) => board('Base', 'carcass', 'base', { x0, x1, y0: lift, y1: lift + stock, z0: part.z0, z1: part.z1 }, 'L1', 'x'), known, stock / 2);
   const baseSeams = seamsOf(bases);
   out.push(...bases);
-  for (const band of bottomCornerBands(design, sidesFrom))
+  for (const band of bottomCornerBands(design, sidesFrom, known))
     out.push(formedCorner(band, 'bottom', stock, d, board('Corner', 'carcass', 'base', { ...bandBox(band.points), z0: 0, z1: d }, 'L1', 'x'), neutralInset(design, stock)));
-  out.push(...overPartitions(stock, w - stock, lines, materials.backingDecorId ?? carcass, sheet, (x0, x1) => backUpright(design, x0, x1, sidesFrom, back, depthSlope)));
+  out.push(...overPartitions(stock, w - stock, lines, materials.backingDecorId ?? carcass, sheet, (x0, x1) => backUpright(design, x0, x1, sidesFrom, back, known, depthSlope), known));
   // The base the piece's methods build (method-parts.ts): a plinth frame's rails and bearers, legs' own plinth board.
   out.push(...pieceMethodBoards(methods));
   let bayL = stock;
@@ -266,10 +266,10 @@ function cutBoards(design: EditorDesign, faceWidths: readonly FaceWidth[], hinge
       // A partition a split base or top stops at runs through it: down to the base's underside, up to the top's face.
       const line = bayL + sw + stock / 2, from = near(baseSeams, line) ? lift : iy, through = topSeams.get(Math.round(line * 100));
       // Behind sliding doors a partition stops behind their tracks; behind hinged/glass doors it runs flush to the front.
-      const between = boardDepth(d, partitionSetbackFor(design) + partitionInside(design), back);
-      const standing = upright('Partition', 'carcass', 'partition', design, bayL + sw, bayL + sw + stock, from, between.z0, between.z1, 'L1', carcass, depthSlope);
+      const between = boardDepth(d, partitionSetbackFor(design) + partitionInside(design, known), back);
+      const standing = upright('Partition', 'carcass', 'partition', design, bayL + sw, bayL + sw + stock, from, between.z0, between.z1, 'L1', known, carcass, depthSlope);
       const partBox = { x0: standing.x0, x1: standing.x1, y0: from, y1: through ?? standing.y1, z0: between.z0, z1: between.z1 };
-      out.push(through === undefined ? standing : throughPartition(board, partBox, carcass, depthSlope));
+      out.push(through === undefined ? standing : throughPartition(board, partBox, carcass, depthSlope, known));
     }
     const lay = geometry.computeLayout(i), items = design.secs[i] ?? [];
     if (overlay) {
@@ -278,15 +278,15 @@ function cutBoards(design: EditorDesign, faceWidths: readonly FaceWidth[], hinge
         // A fitting over another fitting stands on a fixed shelf of its own, and a pull-out frame brings the boards its
         // runners need (kitchen-seats.ts), joined between the sides as the base is.
         for (const s of [...seat ? [{ y0: pos.y0, y1: pos.y0 + seat }] : [], ...pulloutRoomIn(items, lay, j, { floor: iy, ceiling: design.h - stock, stock }).boards])
-          out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, ...s, z0: backFaceOf(design), z1: part.z1 }, 'L1', 'x', { note: 'fixed' }));
+          out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, ...s, z0: backFaceOf(design, known), z1: part.z1 }, 'L1', 'x', { note: 'fixed' }));
       });
     } else {
       const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation })), shared = sectionDividerBoards(rects, iy);
-      const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: items[j]!.k, thickness: wardrobeShelfThickness(design, items[j]) })), iy,
+      const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: items[j]!.k, thickness: wardrobeShelfThickness(design, known, items[j]) })), iy,
         (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), shared, sectionUprights(sw, rects, iy), shelfThickness, b => geometry.boardUnder(i, b));
       panels.forEach((p, j) => {
         const it = items[j]!, pos = lay[j]!;
-        const frontStock = innerFrontThickness(design, it);
+        const frontStock = innerFrontThickness(design, known, it);
         // A drawer with no door over it on a piece set to overlay shows its front over the carcass (drawer-fronts.ts); any
         // other drawer's front is set inside it.
         const form = drawerFrontForm(design, i, j, behindDoors);
@@ -297,14 +297,14 @@ function cutBoards(design: EditorDesign, faceWidths: readonly FaceWidth[], hinge
         if (form === 'overlay') {
           const x0 = bayL + pos.off, x1 = x0 + pos.w;
           const extent = overlayDrawerFront(design, { x0, x1, y0: p.front.y0, y1: p.front.y1, atLeft: Math.abs(x0 - stock) < .05, atRight: Math.abs(x1 - (w - stock)) < .05,
-            floor: iy, ceiling: iy + geometry.ceilingTop(i, pos.off, pos.off + pos.w), under: p.bottom.length > 0, over: p.top.length > 0, stock }, frontStock);
+            floor: iy, ceiling: iy + geometry.ceilingTop(i, pos.off, pos.off + pos.w), under: p.bottom.length > 0, over: p.top.length > 0, stock }, frontStock, known);
           const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined);
-          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(decorId ?? materials.frontDecorId), { kind: it.k, overlay: true, ...(decorId ? { decorId } : {}),
-            ...frontStyleMark(design, { ...extent, decorId }) }));
+          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(decorId ?? materials.frontDecorId, known), { kind: it.k, overlay: true, ...(decorId ? { decorId } : {}),
+            ...frontStyleMark(design, { ...extent, decorId }, known) }));
         }
         // The boards over and under a drawer stop behind its front (carcass.ts).
-        const deck = inner ? besideInnerFrontDepth(d, inside, backFaceOf(design), innerFit, front ? frontStock : stock) : fit;
-        const itemShelfDecor = partStockDecorId(it, shelfDecor);
+        const deck = inner ? besideInnerFrontDepth(d, inside, backFaceOf(design, known), innerFit, front ? frontStock : stock) : fit;
+        const itemShelfDecor = partStockDecorId(it, known, shelfDecor);
         const shelfExtra = itemShelfDecor ? { decorId: itemShelfDecor } : {};
         for (const s of [...p.top, ...p.bottom]) out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'x', shelfExtra));
         // The side a drawer stack's runners are screwed to where it has no upright (shared-board-spans.ts).
@@ -326,8 +326,8 @@ function cutBoards(design: EditorDesign, faceWidths: readonly FaceWidth[], hinge
           // Its decor as the 3D view draws its face: the drawer's own (the Finish panel's), else its legacy finish's front decor.
           const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined), behind = behindDoors.has(i + '.' + j);
           // A drawer's front on show is made in the piece's style (made-fronts.ts); behind doors it is a plain board.
-          const style = behind ? {} : frontStyleMark(design, { ...extent, decorId });
-          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(decorId ?? materials.frontDecorId), { kind: it.k, ...(decorId ? { decorId } : {}),
+          const style = behind ? {} : frontStyleMark(design, { ...extent, decorId }, known);
+          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(decorId ?? materials.frontDecorId, known), { kind: it.k, ...(decorId ? { decorId } : {}),
             ...(behind ? { note: 'finger grip', behindDoor: true } : {}), ...style }));
         }
       });
@@ -335,10 +335,10 @@ function cutBoards(design: EditorDesign, faceWidths: readonly FaceWidth[], hinge
     // A loose board in the bay, a kitchen unit's included: a divider is what a door between two spaces hinges on.
     for (const q of geometry.sectionDividers(i)) {
       const r = geometry.visibleRect(q), shelf = q.orientation === 'horizontal', z1 = behindInnerFronts({ x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1 }, fit.z1, out);
-      const dividerDecor = partStockDecorId(q, shelf ? shelfDecor : undefined);
+      const dividerDecor = partStockDecorId(q, known, shelf ? shelfDecor : undefined);
       // A loose shelf on pins rests between the boards beside it, clear of them and of the front as a kitchen shelf is.
       if (shelf && q.held === 'pins') {
-        const span = kitchenShelfSpan(design, bayL + r.x0, bayL + r.x1);
+        const span = kitchenShelfSpan(design, bayL + r.x0, bayL + r.x1, known);
         out.push(board('Shelf', 'shelf', 'shelf', { x0: span.x0, x1: span.x1, y0: iy + r.y0, y1: iy + r.y1, z0: Math.max(fit.z0, span.z0), z1: Math.min(z1, span.z1) }, 'L1', 'x',
           { note: 'adjustable', ...(dividerDecor ? { decorId: dividerDecor } : {}) }));
         continue;
@@ -352,9 +352,9 @@ function cutBoards(design: EditorDesign, faceWidths: readonly FaceWidth[], hinge
     }
     bayL += sw + stock;
   });
-  const { fronts } = piecefronts(design, faceWidths);
+  const { fronts } = piecefronts(design, known, faceWidths);
   // A door hinged where no upright is in reach hangs on a hinge post set there (hinge-posts.ts).
-  for (const p of hingePosts(fronts, out, wardrobePanelThickness(design), d)) out.push(board('Hinge post', 'carcass', 'partition', p, 'L1', 'y'));
+  for (const p of hingePosts(fronts, out, wardrobePanelThickness(design, known), d)) out.push(board('Hinge post', 'carcass', 'partition', p, 'L1', 'y'));
   for (const f of fronts) {
     // An appliance's own front and an open shelf's opening are not cut (front-types.ts `cut`).
     if (!f.type || !FRONT_TYPES[f.type].cut || f.own) continue;
@@ -362,8 +362,8 @@ function cutBoards(design: EditorDesign, faceWidths: readonly FaceWidth[], hinge
     if (overlay && f.bay === undefined) {
       const gap = f.installation ? 0 : frontRevealOf(design) / 2, box = { x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap };
       // A front in its own decor (the fitting's) is cut from it, in the unit's front thickness, as the 3D view draws it.
-      const own = f.decorId ? { decorId: f.decorId } : {}, style = f.installation ? {} : frontStyleMark(design, { ...box, ...own });
-      out.push(board(f.name, 'front', frontMotionKind(f) ? 'front' : 'fixed-front', { ...box, z0: d, z1: d + kitchenFrontThickness(design) }, 'L2 W2', frontGrain(f.decorId ?? materials.frontDecorId), { ...own, ...style }));
+      const own = f.decorId ? { decorId: f.decorId } : {}, style = f.installation ? {} : frontStyleMark(design, { ...box, ...own }, known);
+      out.push(board(f.name, 'front', frontMotionKind(f) ? 'front' : 'fixed-front', { ...box, z0: d, z1: d + kitchenFrontThickness(design, known) }, 'L2 W2', frontGrain(f.decorId ?? materials.frontDecorId, known), { ...own, ...style }));
       continue;
     }
     // A sliding leaf on its track: a board leaf whole, an aluminium one as the infill of each panel (its frame is
@@ -371,29 +371,29 @@ function cutBoards(design: EditorDesign, faceWidths: readonly FaceWidth[], hinge
     if (f.sliding) {
       const l = f.sliding;
       if (l.build === 'board') {
-        const style = frontStyleMark(design, { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, decorId: l.decorId });
-        out.push(board('Sliding door', 'door', 'sliding-door', { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, z0: l.z - l.depth / 2, z1: l.z + l.depth / 2 }, 'L2 W2', frontGrain(l.decorId ?? materials.frontDecorId),
+        const style = frontStyleMark(design, { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, decorId: l.decorId }, known);
+        out.push(board('Sliding door', 'door', 'sliding-door', { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, z0: l.z - l.depth / 2, z1: l.z + l.depth / 2 }, 'L2 W2', frontGrain(l.decorId ?? materials.frontDecorId, known),
           { ...(l.decorId ? { decorId: l.decorId } : {}), ...style }));
       } else for (const r of infillRects(l)) {
-        const t = infillCm(r.decorId);
-        out.push(board('Sliding door panel', 'door', 'sliding-infill', { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0: l.z - t / 2, z1: l.z + t / 2 }, '—', frontGrain(r.decorId),
+        const t = infillCm(r.decorId, known);
+        out.push(board('Sliding door panel', 'door', 'sliding-infill', { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0: l.z - t / 2, z1: l.z + t / 2 }, '—', frontGrain(r.decorId, known),
           { decorId: r.decorId, note: 'infill, set in the aluminium frame' }));
       }
       continue;
     }
     // A door leaf stops one reveal under the top (doorTop, as door-renderer.ts draws it); under a slope it is cut to it.
     // A door at the foot of a piece with rounded bottom corners is cut to them too (doorBottom).
-    const top = doorTop(design, f.x0, f.x1).map(p => ({ x: p.x, y: Math.min(p.y, f.y1) })), z = d + doorFit(design).standoff, foot = doorBottom(design, f);
+    const top = doorTop(design, f.x0, f.x1, known).map(p => ({ x: p.x, y: Math.min(p.y, f.y1) })), z = d + doorFit(design, known).standoff, foot = doorBottom(design, f, known);
     const sloped = Math.max(...top.map(p => p.y)) - Math.min(...top.map(p => p.y)) > .05 || span(foot, 'y') > .05;
     // A leaf in its own decor (a glass or mirror leaf among wood ones) is cut from it, at its thickness.
-    const t = leafThickness(design, f), own = f.decorId ? { decorId: f.decorId } : {}, style = frontStyleMark(design, pieceFront(design, f));
+    const t = leafThickness(design, f, known), own = f.decorId ? { decorId: f.decorId } : {}, style = frontStyleMark(design, pieceFront(design, f, known), known);
     // Where a perpendicular return covers a door (a corner, clipToFaceWidths), that part is a fixed panel.
     const fixed = !frontMotionKind(f);
     const doorBox = { x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.max(...top.map(p => p.y)), z0: z - t / 2, z1: z + t / 2 };
-    const doorGrain = frontGrain(f.decorId ?? materials.frontDecorId);
+    const doorGrain = frontGrain(f.decorId ?? materials.frontDecorId, known);
     out.push(board(fixed ? f.name : 'Door', 'door', fixed ? 'fixed-front' : 'door', doorBox, 'L2 W2', doorGrain,
       { ...own, ...style, ...(sloped ? { outline: [...foot, ...top.slice().reverse()], note: span(foot, 'y') > .05 ? 'cut to the corners, see Front' : 'top cut to the slope, see Front' } : {}) }));
   }
   // A front cut to its style's rounded corners takes them as its front outline (board-shape.ts withContour).
-  return backBoards(out.map(b => b.contour && !b.outline ? withContour(b, b.contour, 'z') : b), design);
+  return backBoards(out.map(b => b.contour && !b.outline ? withContour(b, b.contour, 'z') : b), design, known);
 }

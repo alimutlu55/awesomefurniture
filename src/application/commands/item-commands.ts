@@ -13,7 +13,10 @@ import { kitchenFitHeight } from '../../domain/kitchen/kitchen-fit';
 import { resolveDrawerStockForFitting } from './board-finish-command';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { fitRefusal, type FitShortfall } from './fit-refusal';
+import type { KnownItems } from '../../domain/catalog/known-items';
 type Ports = {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'changed' | 'report' | 'closeInspector' | 'requestUndo' | 'milestone' | 'checkpoint'>;
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'computeLayout' | 'interiorFloor' | 'ih' | 'fitsCeiling' | 'sectionFits' | 'itemFit' | 'dividerOverlaps' | 'itemMeasurements' | 'itemYBounds' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'effectiveMin' | 'effectiveMax' | 'usualHeight' | 'itemFeasible' | 'fitShortfall' | 'newItem' | 'widths' | 'itemFreeAbove' | 'free' | 'edgeGap' | 'splitFor' | 'sectionLayoutValid' | 'fittingCopy' | 'itemMinW' | 'used' | 'itemGeom' | 'maxN' | 'carryOnMove' | 'resizeObstacles' | 'itemEdgeSize'>;
@@ -23,7 +26,7 @@ type Ports = {
     limits: Pick<ParameterLimits, 'refusal'>; // what the business allows: a new drawer keeps to its drawer box thickness (B77)
     materials(): readonly import('../../domain/materials/decor-types').BoardDecorSKU[]; // offered: a drawer's stock is chosen among them (B78)
 };
-export function createItemCommands({ getDesign, effects, rules, callbacks, run, limits, materials }: Ports) {
+export function createItemCommands({ getDesign, effects, rules, callbacks, run, limits, materials, known }: Ports) {
     /** Height a new fitting takes where `free` cm are open; a kitchen unit's fronts close it (domain/kitchen/kitchen-fit.ts). */
     const addHeight = (k: ItemKind, free: number) => getDesign().product === 'kitchen'
         ? kitchenFitHeight(getDesign(), k, free) : Math.min(rules.usualHeight(k), free);
@@ -103,7 +106,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         effects.changed(true);
     }
     function addMod0(k: ItemKind) {
-        const drawerStock = resolveDrawerStockForFitting(getDesign(), k, limits, materials());
+        const drawerStock = resolveDrawerStockForFitting(getDesign(), k, limits, materials(), known);
         if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return; }
         const commit = (fn: () => void) => run(() => { if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction }); fn(); });
         if (getDesign().item < 0 && (getDesign().space?.i === getDesign().sel || rules.sectionDividers(getDesign().sel).length)) {
@@ -255,7 +258,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         const it = getDesign().secs[i]!?.[j]!;
         if (!it) return false;
         if (edit.kind) {
-            const drawerStock = resolveDrawerStockForFitting(getDesign(), edit.kind, limits, materials());
+            const drawerStock = resolveDrawerStockForFitting(getDesign(), edit.kind, limits, materials(), known);
             if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return false; }
             const m = MODS[edit.kind], f = it.h + rules.itemFreeAbove(i, j), mn = rules.effectiveMin(edit.kind), nh = Math.min(rules.usualHeight(edit.kind), f);
             if (nh < mn || !rules.itemFeasible(edit.kind, rules.itemGeom(i, j)!.w)) {
@@ -310,7 +313,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
             }
             if (edit.hinge !== undefined) {
                 // A fitting's hung front (a corner's door, a fridge's) hinges as its opening says (fitting-fronts.ts).
-                if (hangsItsFront(it.k)) { delete it.hinge; setFittingHinge(getDesign(), i, j, edit.hinge); }
+                if (hangsItsFront(it.k)) { delete it.hinge; setFittingHinge(getDesign(), i, j, edit.hinge, known); }
                 else if (edit.hinge === null) delete it.hinge;
                 else it.hinge = edit.hinge;
                 effects.milestone('tune');

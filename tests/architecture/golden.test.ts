@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -58,7 +58,7 @@ function design(c: Case) {
   const state = createEditorState(platformPort);
   if (c.w) state.w = c.w;
   if (c.template) {
-    const start = createFromTemplate(c.template, { w: state.w, h: state.h, maxN: 6 });
+    const start = createFromTemplate(c.template, { known: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   }
   if (c.accessible) Object.assign(state.profile, { accessible: true, reach: 122 });
@@ -76,20 +76,20 @@ const proposal = (p: any) => ({
 
 for (const [name, c] of Object.entries(CASES)) {
   test(`golden · Auto design proposals · ${name}`, () => {
-    const state = design(c), geometry = createWardrobeGeometry(() => state);
-    golden(`planner-${name}`, generateDesignedLayouts(geometry.plannerConfig()).map(proposal));
+    const state = design(c), geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN);
+    golden(`planner-${name}`, generateDesignedLayouts(geometry.plannerConfig(), PLATFORM_KNOWN).map(proposal));
   });
 
   test(`golden · applied design: layout, cost, stats, Add item suggestions · ${name}`, () => {
-    const state = design(c), geometry = createWardrobeGeometry(() => state), commands = createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
-    const best = generateDesignedLayouts(geometry.plannerConfig())[0];
+    const state = design(c), geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN), commands = createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }, PLATFORM_KNOWN);
+    const best = generateDesignedLayouts(geometry.plannerConfig(), PLATFORM_KNOWN)[0];
     if (best) commands.applyProposal(best as never);
     const sections = Array.from({ length: state.n }, (_, i) => i);
     golden(`design-${name}`, {
       n: state.n, wt: state.wt, secs: state.secs, dividers: state.dividers,
       layout: sections.map(i => geometry.computeLayout(i)),
       cost: geometry.cost(), stats: geometry.stats(),
-      suggestions: sections.map(i => { state.sel = i; state.space = null; return createAddSuggestions(() => state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions(); }),
+      suggestions: sections.map(i => { state.sel = i; state.space = null; return createAddSuggestions(() => state, geometry, PLATFORM_OFFER.offersFitting, PLATFORM_KNOWN).addSuggestions(); }),
     });
   });
 }

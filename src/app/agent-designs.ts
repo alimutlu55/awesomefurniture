@@ -30,8 +30,6 @@ export interface DesignContext {
   readonly sketch: boolean;
   /** Whether a design is shared by a short link (`?session=`); else the link carries the design. */
   readonly shareable: boolean;
-  /** Runs synchronous work with the request's items answering every lookup (whileAnswering): building, reporting. */
-  readonly answering: <T>(run: () => T) => T;
 }
 type Answer = { readonly value: unknown; readonly failed?: true };
 const refused = (problems: readonly SpecProblem[]): Answer => ({ value: { ok: false, problems }, failed: true });
@@ -53,10 +51,13 @@ function summary(kept: KeptDesign, report: SceneReport) {
   };
 }
 
-const sceneOf = (document: ProjectDocument) => projectToScene(document) ?? null;
+const sceneOf = (document: ProjectDocument, known: KnownItems) => projectToScene(document, known) ?? null;
 const EMPTY: SceneReport = { reportVersion: 1, room: null, ceilings: [], wardrobes: [] };
 /** The summary of a kept design, read with the request's items. */
-const summed = (ctx: DesignContext, kept: KeptDesign) => ctx.answering(() => { const scene = sceneOf(kept.document); return summary(kept, scene ? describeScene(scene) : EMPTY); });
+const summed = (ctx: DesignContext, kept: KeptDesign) => {
+  const scene = sceneOf(kept.document, ctx.known);
+  return summary(kept, scene ? describeScene(scene, ctx.known) : EMPTY);
+};
 
 async function load(ctx: DesignContext, id: unknown): Promise<KeptDesign | Answer> {
   if (typeof id !== 'string' || !id) return problem('design', 'Give "design": the id start_design gave.');
@@ -67,7 +68,7 @@ const isAnswer = (value: KeptDesign | Answer): value is Answer => 'value' in val
 
 /** Builds `spec` as a new design and keeps it. */
 async function keep(ctx: DesignContext, spec: unknown): Promise<Answer> {
-  const id = keptDesignId(), { result, project } = ctx.answering(() => checkSpecFor(ctx.catalog, spec, { sketch: ctx.sketch, id }));
+  const id = keptDesignId(), { result, project } = checkSpecFor(ctx.catalog, spec, { sketch: ctx.sketch, id });
   if (!result.ok || !project) return refused(result.ok ? [{ path: '', message: 'The design did not build.' }] : result.problems);
   const kept = await ctx.store.create(ctx.business, project, ctx.known);
   return { value: { ok: true, ...summary(kept, result.report), next: `actions {"design":"${kept.id}"} lists what can be done to the room; {"design":"${kept.id}","piece":1} to a piece.` } };
@@ -88,7 +89,8 @@ export async function startDesign(ctx: DesignContext, args: Readonly<Record<stri
     }
     if (hasDesign(url.hash)) {
       const text = await projectFromLink(url.hash).catch(() => null);
-      const document = text === null ? null : ctx.answering(() => { try { return deserializeProject(text, ctx.known); } catch { return null; } });
+      let document: ProjectDocument | null = null;
+      try { document = text === null ? null : deserializeProject(text, ctx.known); } catch { /* not a design */ }
       if (!document) return problem('from', 'That link is damaged or cut short: ask the person for the whole link.');
       return { value: { ok: true, ...summed(ctx, await ctx.store.create(ctx.business, { ...document, id: keptDesignId() }, ctx.known)) } };
     }
@@ -103,7 +105,7 @@ export async function startDesign(ctx: DesignContext, args: Readonly<Record<stri
 export async function viewDesign(ctx: DesignContext, args: Readonly<Record<string, unknown>>): Promise<Answer> {
   const kept = await load(ctx, args.design);
   if (isAnswer(kept)) return kept;
-  const report = ctx.answering(() => { const scene = sceneOf(kept.document); return scene ? describeScene(scene) : null; });
+  const scene = sceneOf(kept.document, ctx.known), report = scene ? describeScene(scene, ctx.known) : null;
   if (!report) return problem('design', 'The design could not be read.');
   if (args.part === 'room') return { value: { design: kept.id, revision: kept.revision, room: report.room, ceilings: report.ceilings } };
   if (typeof args.piece === 'number') {
@@ -117,7 +119,7 @@ export async function designActions(ctx: DesignContext, args: Readonly<Record<st
   const kept = await load(ctx, args.design);
   if (isAnswer(kept)) return kept;
   const ref = Object.fromEntries((['wall', 'piece', 'bay', 'fitting', 'board', 'door'] as const).filter(k => args[k] !== undefined).map(k => [k, args[k]])) as PartRef;
-  const offered = ctx.answering(() => { const scene = sceneOf(kept.document); return scene ? partActions(scene, ref, specOffer(ctx.catalog)) : null; });
+  const scene = sceneOf(kept.document, ctx.known), offered = scene ? partActions(scene, ref, specOffer(ctx.catalog)) : null;
   if (!offered) return problem('design', 'The design could not be read.');
   return { value: { design: kept.id, revision: kept.revision, ...offered,
     apply: 'apply {"design", "revision", "actions": [ {"do": ..., ...its fields} ]}: all or none.' } };
@@ -138,7 +140,7 @@ export async function applyActions(ctx: DesignContext, args: Readonly<Record<str
   } else {
     const change = changeSpec(actions as AgentAction[]);
     if ('problems' in change) return refused(change.problems);
-    const { result, project } = ctx.answering(() => checkSpecFor(ctx.catalog, change.spec, { sketch: ctx.sketch, onto: sceneOf(kept.document) ?? undefined, id: kept.id }));
+    const { result, project } = checkSpecFor(ctx.catalog, change.spec, { sketch: ctx.sketch, onto: sceneOf(kept.document, ctx.known) ?? undefined, id: kept.id });
     if (!result.ok || !project) return refused(result.ok ? [] : result.problems.map(p => actionProblem(p, change.origins)));
     document = project;
   }
@@ -154,7 +156,8 @@ export async function applyActions(ctx: DesignContext, args: Readonly<Record<str
 export async function checkKept(ctx: DesignContext, args: Readonly<Record<string, unknown>>, currency: InspectCurrency, includePrices: boolean): Promise<Answer> {
   const kept = await load(ctx, args.design);
   if (isAnswer(kept)) return kept;
-  const report = ctx.answering(() => { const scene = sceneOf(kept.document); return scene?.wardrobes.length ? engineReport(designInput(scene), currency, { includePrices }) : null; });
+  const scene = sceneOf(kept.document, ctx.known);
+  const report = scene?.wardrobes.length ? engineReport(designInput(scene), ctx.known, currency, { includePrices }) : null;
   if (!report) return problem('design', 'The design has no piece of furniture to check.');
   return { value: { design: kept.id, revision: kept.revision, ...report } };
 }
@@ -162,24 +165,22 @@ export async function checkKept(ctx: DesignContext, args: Readonly<Record<string
 export async function makeKept(ctx: DesignContext, args: Readonly<Record<string, unknown>>): Promise<Answer> {
   const kept = await load(ctx, args.design);
   if (isAnswer(kept)) return kept;
-  return ctx.answering(() => {
-    const scene = sceneOf(kept.document);
-    if (!scene?.wardrobes.length) return problem('design', 'The design has no piece of furniture to make.');
-    if (typeof args.piece === 'number') {
-      const piece = scene.wardrobes[args.piece - 1];
-      if (!piece) return problem('piece', `There is no piece ${args.piece}: the design has ${scene.wardrobes.length}.`);
-      return { value: { design: kept.id, revision: kept.revision, ...makeReport({ ...scene, wardrobes: [piece], activeWardrobe: piece.id }) } };
-    }
-    return { value: { design: kept.id, revision: kept.revision, ...makeReport(scene) } };
-  });
+  const scene = sceneOf(kept.document, ctx.known);
+  if (!scene?.wardrobes.length) return problem('design', 'The design has no piece of furniture to make.');
+  if (typeof args.piece === 'number') {
+    const piece = scene.wardrobes[args.piece - 1];
+    if (!piece) return problem('piece', `There is no piece ${args.piece}: the design has ${scene.wardrobes.length}.`);
+    return { value: { design: kept.id, revision: kept.revision, ...makeReport({ ...scene, wardrobes: [piece], activeWardrobe: piece.id }, ctx.known) } };
+  }
+  return { value: { design: kept.id, revision: kept.revision, ...makeReport(scene, ctx.known) } };
 }
 
 export async function shareKept(ctx: DesignContext, args: Readonly<Record<string, unknown>>): Promise<Answer> {
   const kept = await load(ctx, args.design);
   if (isAnswer(kept)) return kept;
   if (!ctx.shareable) {
-    // Written with the request's items in reach (the server installs none), then packed into the link.
-    const text = ctx.answering(() => serializeProject(kept.document, ctx.known));
+    // Written with the request's items, then packed into the link.
+    const text = serializeProject(kept.document, ctx.known);
     return { value: { ok: true, design: kept.id, link: await projectLink(text, ctx.origin + '/editor/'),
       note: 'Designs are not saved here, so this link carries the whole design. Give it whole: a link cut short does not open.' } };
   }

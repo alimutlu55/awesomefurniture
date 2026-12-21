@@ -3,6 +3,7 @@ import type { FurnitureCategoryId } from './furniture-taxonomy';
 import type { SizeLimitDesign } from './size-limit-values';
 import type { PieceStand } from './piece-stand';
 
+import type { KnownItems } from '../catalog/known-items';
 export type FurnitureKind = 'wardrobe' | 'kitchen';
 export type SizeRange = readonly [number, number];
 /** A size on some of a piece's axes, in centimetres. */
@@ -13,9 +14,9 @@ export type FurnitureDesign = Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' | 'shape
 
 /** The axes of `size` a piece must change to start at it (null when one lies outside the piece's `sizes`, or the piece is
  * shaped: a new piece has no shape). Each module's `startAt` changes only these. */
-export function startingChanges(module: Pick<FurnitureModule, 'sizes'>, design: EditorDesign, size: StartingSize): StartingSize | null {
+export function startingChanges(module: Pick<FurnitureModule, 'sizes'>, design: EditorDesign, size: StartingSize, known: KnownItems): StartingSize | null {
   const changes: StartingSize = {};
-  const sizes = module.sizes(design);
+  const sizes = module.sizes(design, known);
   for (const axis of ['w', 'h', 'd'] as const) {
     const value = size[axis];
     if (value === undefined || Math.abs(value - design[axis]) < 1e-9) continue;
@@ -72,19 +73,19 @@ export interface FurnitureModule {
   /** The ways a piece of this kind may stand (piece-stand.ts), the one it stands as when nothing is saved first: what Size
    * offers. A kitchen unit stands as its unit does; a wardrobe on its plinth or on the floor; a storage piece as its preset
    * allows (a sideboard may hang). */
-  stands(design: FurnitureDesign): readonly PieceStand[];
+  stands(design: FurnitureDesign, known: KnownItems): readonly PieceStand[];
   /** Outer width, height and depth limits in centimetres: today's range narrowed by the piece's saved size limits
    * (furniture/size-limit-values.ts). */
-  sizes(design: FurnitureDesign): { readonly w: SizeRange; readonly h: SizeRange; readonly d: SizeRange };
+  sizes(design: FurnitureDesign, known: KnownItems): { readonly w: SizeRange; readonly h: SizeRange; readonly d: SizeRange };
   /** A new piece of this kind, as today's creator makes it. The collections read their platform defaults from it (domain/catalog). */
-  newDesign(): EditorDesign;
+  newDesign(known: KnownItems): EditorDesign;
   /** Every piece a new one of this kind can start as (a wardrobe; each kitchen unit). A business default for this kind is
    * checked against them (catalog/business-profile.ts). */
-  newDesigns(): readonly EditorDesign[];
+  newDesigns(known: KnownItems): readonly EditorDesign[];
   /** A new piece at a starting size on the given axes (B51; only the stamp calls it). Null when the piece cannot take it. */
-  startAt(design: EditorDesign, size: StartingSize): EditorDesign | null;
+  startAt(design: EditorDesign, size: StartingSize, known: KnownItems): EditorDesign | null;
   /** The design a duplicate starts from. */
   duplicate<T extends EditorDesign>(design: T): T;
   /** Reset defaults for this kind of furniture. The scene keeps its existing size and shape. */
-  reset?(design: EditorDesign): EditorDesign;
+  reset?(design: EditorDesign, known: KnownItems): EditorDesign;
 }

@@ -13,10 +13,11 @@ import { pieceBoards } from '../unit-detail';
 import type { PlacedPiece } from '../room-pieces';
 import type { Rule } from './index';
 
-export function hardwareThicknessFindings(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly MountedBoard[]): ManufacturingFinding[] {
+import type { KnownItems } from '../../catalog/known-items';
+export function hardwareThicknessFindings(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly MountedBoard[], known: KnownItems): ManufacturingFinding[] {
   const { design, mark } = piece;
-  const layout = piecefronts(design, cornerFaceWidths(piece, pieces));
-  const entries = pieceHardwareLimits(design, layout);
+  const layout = piecefronts(design, known, cornerFaceWidths(piece, pieces, known));
+  const entries = pieceHardwareLimits(design, known, layout);
   if (!entries.length) return [];
   const { fronts } = layout;
   const frontDecor = resolveMaterials(design).frontDecorId;
@@ -26,13 +27,13 @@ export function hardwareThicknessFindings(piece: PlacedPiece, pieces: readonly P
     const { role } = board, isFront = board.stock === 'door' || board.stock === 'front';
     const front = isFront ? fronts.find(front => isFrontBoard(front, board)) : undefined;
     // A pane of glass or mirror is clamped: no hinge or screw goes in it. A mirror on a carrier board is a board door.
-    if (isFront && (front?.glass ?? isPane(board.decorId ?? frontDecor))) return;
+    if (isFront && (front?.glass ?? isPane(board.decorId ?? frontDecor, known))) return;
 
     const measured = Number((board.cut.thickness * 10).toPrecision(12));
     const common = { severity: 'critical' as const, area: 'assembly' as const, marks: [mark],
       measured, at: { mark, board: index } };
     if (front?.opens === 'side' && !front.label && !front.own) {
-      const leafHinge = resolveHinge(front, design, false, piece.sides);
+      const leafHinge = resolveHinge(front, design, false, known, piece.sides);
       const hingeMax = leafHinge.boardThicknessMm?.max ?? HINGE_ENTRY.rules.boardThicknessMm.max;
       if (hingeMax !== undefined && measured > hingeMax) {
         // Keep the existing hinged-leaf finding so drawings and the editor still identify it.
@@ -55,7 +56,7 @@ export function hardwareThicknessFindings(piece: PlacedPiece, pieces: readonly P
     const target = role === 'drawer-bottom' ? 'drawer-box'
       : role === 'sliding-door' || role === 'sliding-infill' ? 'door'
       : role === 'fixed-front' ? 'front' : role === 'end-panel' ? undefined : role;
-    const limits = hardwareThicknessLimits(mounted, target ? [target] : [], role === 'fixed-front' || role === 'end-panel' ? fixedPanelThroughMm(design) : undefined);
+    const limits = hardwareThicknessLimits(mounted, target ? [target] : [], role === 'fixed-front' || role === 'end-panel' ? fixedPanelThroughMm(design, known) : undefined);
     const entry = measured < limits.min ? limits.lower : measured > limits.max ? limits.upper : undefined;
     if (!entry) return;
     const limit = measured < limits.min ? limits.min : limits.max;
@@ -71,7 +72,7 @@ export function hardwareThicknessFindings(piece: PlacedPiece, pieces: readonly P
   return out;
 }
 
-export const hardwareThickness: Rule = (_input, pieces) => pieces.flatMap(piece => {
-  const cut = pieceBoards(piece, pieces);
-  return hardwareThicknessFindings(piece, pieces, [...cut, ...drawerBoxes(piece, cut)]);
+export const hardwareThickness: Rule = (_input, pieces, known: KnownItems) => pieces.flatMap(piece => {
+  const cut = pieceBoards(piece, known, pieces);
+  return hardwareThicknessFindings(piece, pieces, [...cut, ...drawerBoxes(piece, cut, known)], known);
 });

@@ -1,16 +1,13 @@
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activeCatalog, installedCatalogSource } from '../../src/domain/catalog/active-catalog';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { planInBackground } from '../../src/presentation/editor/planner-worker-client';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { withRegistryItems } from '../../src/domain/catalog/registry-items';
 import { completeProfile } from '../helpers/complete-profile';
-const platform = catalogPort(platformCatalog());
+import { PLATFORM_PORT } from '../helpers/platform-catalog';
 
-test('the planner worker requires a catalog before accepting a job', async t => {
+test('the planner worker resolves its catalog from the page\'s source before accepting a job', async t => {
   const replies: unknown[] = [];
   const scope = {
     onmessage: (_event: { data: unknown }) => {},
@@ -21,20 +18,18 @@ test('the planner worker requires a catalog before accepting a job', async t => 
   t.after(() => { globals.onmessage = oldMessage; globals.postMessage = oldPost; });
   Object.assign(globals, scope);
   await import('../../src/presentation/editor/planner-worker');
-  // Nothing is installed yet: the job's piece is made and planned from the registries' own items (B87), as a resolve does.
-  const cfg = withRegistryItems(platformCatalog().business, [], () => createWardrobeGeometry(() => createEditorState(platform)).plannerConfig());
+  const cfg = createWardrobeGeometry(() => createEditorState(PLATFORM_PORT), PLATFORM_KNOWN).plannerConfig();
   const send = (data: unknown) => globals.onmessage({ data });
+  // No source yet: the worker has no catalog and plans nothing.
   send({ id: 1, cfg });
   assert.deepEqual(replies, [{ id: 1, result: null }]);
-  assert.equal(installedCatalogSource(), undefined);
 
   const catalog = { business: 'planner-shop', profile: completeProfile() };
   send({ catalog });
-  assert.equal(activeCatalog().business, catalog.business);
-  assert.deepEqual(installedCatalogSource(), catalog);
   send({ id: 2, cfg });
   assert.ok(Array.isArray((replies[1] as { result: unknown }).result));
 
+  // The page's side: the worker is started with the source the page's catalog was resolved from.
   const messages: unknown[] = [];
   class FakeWorker {
     onmessage?: (event: { data: unknown }) => void;
@@ -42,6 +37,7 @@ test('the planner worker requires a catalog before accepting a job', async t => 
       messages.push(data);
       if (messages.length === 2) this.onmessage?.({ data: { id: 1, result: [] } });
     }
+    terminate() {}
   }
   const original = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
   Object.defineProperty(globalThis, 'Worker', { configurable: true, value: FakeWorker });
@@ -49,6 +45,6 @@ test('the planner worker requires a catalog before accepting a job', async t => 
     if (original) Object.defineProperty(globalThis, 'Worker', original);
     else Reflect.deleteProperty(globalThis, 'Worker');
   });
-  assert.deepEqual(await planInBackground(cfg), []);
+  assert.deepEqual(await planInBackground(cfg, catalog), []);
   assert.deepEqual(messages, [{ catalog }, { id: 1, cfg }]);
 });

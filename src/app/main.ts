@@ -18,7 +18,10 @@ try {
 // designer's Sketch. The editor's visits carry the page they came from. Sent only while the page's entry agrees
 // `analytics`, as in the editor (B88).
 const analytics = createAnalyticsPlatform(new URL(location.href), document, () => agreement?.includes('analytics') ?? false);
-const loadCatalog = () => import('./marketing-catalog').then(({ loadMarketingCatalog }) => loadMarketingCatalog(document));
+// The page's catalog, resolved once from its entry the first time a widget needs it.
+let catalog: ReturnType<typeof readCatalog> | undefined;
+const readCatalog = () => import('./marketing-catalog').then(({ loadMarketingCatalog }) => loadMarketingCatalog(document));
+const loadCatalog = () => (catalog ??= readCatalog());
 
 // Someone who has used the editor goes back to their latest design from the Sketch's button, not to a new one.
 let returning = false;

@@ -1,4 +1,3 @@
-import '../helpers/install-platform';
 import test from 'node:test';
 import { autoDesignSweep } from './buildability-cases';
 

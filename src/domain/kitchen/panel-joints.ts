@@ -4,11 +4,12 @@ import { isFixture, installationKind } from './kitchen-units';
 import { unitAxes } from './kitchen-runs';
 import type { InstallationPose } from './installation-layout';
 
+import type { KnownItems } from '../catalog/known-items';
 const EPS = 1e-6;
 /** Align bodies only to actual stock they would intersect, or close an exact doubled-board joint.
  * A deliberate 1 mm clearance beside a single shared board remains a real clearance. */
-export function resolvePanelJoints<T extends InstallationPose>(boxes: T[], move: (owner: T, delta: number, blocked: Set<number | string>) => void) {
-  for (const p of automaticInstallationParts(boxes)) {
+export function resolvePanelJoints<T extends InstallationPose>(boxes: T[], move: (owner: T, delta: number, blocked: Set<number | string>) => void, known: KnownItems) {
+  for (const p of automaticInstallationParts(boxes, known)) {
     if (!('sources' in p)) continue;
     const { u } = unitAxes(p.angle), pane = p.x * u.x + p.z * u.z;
     for (const source of p.sources) {

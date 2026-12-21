@@ -26,7 +26,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4181';
    });
    const state={...createEditorState(platform),w:100,n:1,secs:[[{k:'drawer',h:22,x:0,y:60,w:96.4},{k:'drawer',h:22,x:0,y:110,w:96.4}]],dividers:[]};
    const scene={wardrobes:[{id:1,name:'Selection camera',x:0,y:0,z:0,angle:0,state}],activeWardrobe:1,nextWardrobeId:2};
-   const packed=deflateRawSync(serializeProject(sceneToProject(createProject('selection-camera','Selection camera'),scene), platformKnownItems())).toString('base64url');
+   const packed=deflateRawSync(serializeProject(sceneToProject(createProject('selection-camera','Selection camera'),scene, platformKnownItems()), platformKnownItems())).toString('base64url');
    await page.goto(base+'/#design='+packed);
    const el=id=>page.locator(`[data-editor-id="${id}"]`);
    await el('add-furniture-btn').waitFor();

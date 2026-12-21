@@ -1,7 +1,7 @@
 // The 3D view draws what the cutaway rule decides (presentation/viewport/view-cutaway.ts): cabinets hide with the parts
 // they share and the room's own pieces, the room is told which walls lower, a piece comes back a moment after the view
 // clears, and the piece being worked on at once.
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -16,7 +16,7 @@ import type { PieceRef } from '../../src/domain/studio/view-cutaway';
 const room = rectangleStudio(400, 320);
 /** A kitchen unit with its back against a wall, `along` cm from the wall's corner a, as the editor places it. */
 function unit(id: number, key: Parameters<typeof createKitchenDesign>[0], wallId: string, along: number): CabinetData {
-  const state = createKitchenDesign(key), w = room.walls.find(x => x.id === wallId)!, line = wallLine(room, w)!, out = w.thickness / 2 + state.d / 2;
+  const state = createKitchenDesign(key, PLATFORM_KNOWN), w = room.walls.find(x => x.id === wallId)!, line = wallLine(room, w)!, out = w.thickness / 2 + state.d / 2;
   return { id, x: line.a.x + line.ux * along + line.nx * out, y: kitchenUnit(key).elevation, z: line.a.z + line.uz * along + line.nz * out, angle: line.angle, state } as CabinetData;
 }
 
@@ -29,7 +29,7 @@ function stage(cabinets: CabinetData[], studio: Studio | undefined = room) {
     scene, groups: () => groups, room: () => ({ studio, cabinets }), aim: () => ({ subject, focus: { x: 0, z: 160 } }),
     studio: { frame: (_camera, _dt, lowered = []) => { seen.lowered = lowered; }, keptWall: () => undefined, hide: hidden => { seen.pieces = hidden; } },
     runs: { hide: hidden => { seen.runs = hidden; } }, mark: ids => { seen.marked = ids; },
-  });
+  }, PLATFORM_KNOWN);
   const look = (x: number, y: number, z: number, dt = .016) => { camera.position.set(x, y, z); cutaway.frame(camera, dt); };
   return { scene, groups, seen, cutaway, look, select: (id: number | null) => { subject = id === null ? null : { family: 'cabinet', id: String(id) }; } };
 }

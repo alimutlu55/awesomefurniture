@@ -10,6 +10,7 @@ import { hasCarcass, hasLegacyWholePieceStock } from './board-values';
 import { saveField, savedField } from './construction-fields';
 import { BACK_CONSTRUCTION_MM, constructionOf } from './make-construction';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * The back and the setbacks as parameters, saved under `design.construction` in whole millimetres (back-values.ts reads
  * them). None has an editor field: a business sets them (B42's admin), and new pieces are stamped with them.
@@ -26,9 +27,9 @@ export const BACK_THICKNESS = defineParameter({
   saved: savedBackThicknessMm,
   unsaved: 'The platform\'s back board, cut from no stock of its own.',
   fallback: () => DEFAULT_BACK_MM,
-  assign: (design, backThicknessMm, context?: ParameterAssignContext) => {
+  assign: (design, backThicknessMm, known: KnownItems, context?: ParameterAssignContext) => {
     if (!hasCarcass(design)) return null;
-    if (hasLegacyWholePieceStock(design)) {
+    if (hasLegacyWholePieceStock(design, known)) {
       context?.onReject?.('does-not-fit', 'backThickness follows the carcass stock on this piece');
       return null;
     }
@@ -42,11 +43,11 @@ export const BACK_THICKNESS = defineParameter({
       return withBackStock(structuredClone(design), stock.value, context.materials);
     }
     const now = constructionOf(design), backing = design.materials?.backingDecorId;
-    const matches = !!backing && findDecor(backing)?.thicknessMm === backThicknessMm;
+    const matches = !!backing && findDecor(backing, known)?.thicknessMm === backThicknessMm;
     const stockBacked = matches ? now.stockBacked : now.stockBacked?.filter(role => role !== 'back');
     return { ...structuredClone(design), construction: constructionOf({ construction: { ...now, backThicknessMm, stockBacked } }) };
   },
-  appliesTo: design => hasCarcass(design) && !hasLegacyWholePieceStock(design),
+  appliesTo: (design, known: KnownItems) => hasCarcass(design) && !hasLegacyWholePieceStock(design, known),
 });
 
 /** How far a grooved back stands in from the rear. Set on every carcass piece, so a business default reaches nailed

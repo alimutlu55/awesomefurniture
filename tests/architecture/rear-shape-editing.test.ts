@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -25,7 +25,7 @@ function fixture(angle = 0) {
   const checkpoints: string[] = [], reports: string[] = [], planes: ShapeSide[] = [];
   const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => checkpoints.push(model.snapshot()), report: s => reports.push(s) });
   let pointer = { x: 0, y: 230 };
-  const inspector = createShapeInspector({ model, sceneCommands: commands, dom: {} as never,
+  const inspector = createShapeInspector({ known: PLATFORM_KNOWN, model, sceneCommands: commands, dom: {} as never,
     picking: { frontPoint: (_e, side = 'front') => { planes.push(side); return pointer; } },
     selectionState: { shapeEditing: true, focusOn: true }, callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort) });
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
@@ -74,8 +74,8 @@ for (const side of ['front', 'rear'] as const) for (const angle of [0, 37, 90]) 
     f.inspector.beginHandleDrag(f.e, index, f.target, side);
     f.point(dx, 200); f.inspector.moveHandleDrag(f.e); f.inspector.endHandleDrag(true);
     assert.equal(f.model.snapshot(), saved, 'cancel restores width, both profiles, fittings and pose');
-    const project = sceneToProject(createProject('shape-edit', 'Shape'), f.model.scene);
-    const restored = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()))!;
+    const project = sceneToProject(createProject('shape-edit', 'Shape'), f.model.scene, PLATFORM_KNOWN);
+    const restored = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN)!;
     assert.deepEqual(restored.wardrobes[0]!.state.shape, c.state.shape);
     assert.equal(restored.wardrobes[0]!.state.w, c.state.w);
     assert.equal(restored.wardrobes[0]!.x, c.x);
@@ -90,7 +90,7 @@ test('interior joins move horizontally on either edge without changing width, an
     assert.equal(f.state().shape!.back![1], 220);
     f.inspector.beginHandleDrag(f.e, 1, f.target, side); f.point(200, 220); f.inspector.moveHandleDrag(f.e); f.inspector.endHandleDrag();
     assert.ok(f.state().shape!.top[1]!.x <= 195);
-    assert.deepEqual(shapeProblems(resolveShape(f.state()), f.state().w), []);
+    assert.deepEqual(shapeProblems(resolveShape(f.state(), PLATFORM_KNOWN), f.state().w), []);
   }
 });
 
@@ -123,7 +123,7 @@ test('front and rear picking intersect the correct plane on a translated, rotate
   const cam = new THREE.PerspectiveCamera(45, 1, 1, 2000);
   cam.position.set(400, 300, 600); cam.lookAt(20, 130, -30); cam.updateMatrixWorld(true);
   const ray = new THREE.Raycaster(), rect = { left: 5, top: 10, width: 600, height: 600 };
-  const picking = createScenePicking({ model, dom: {} as never, interactionState: { ray }, renderState: { Gr: group, hits: [] } as never,
+  const picking = createScenePicking({ known: PLATFORM_KNOWN, model, dom: {} as never, interactionState: { ray }, renderState: { Gr: group, hits: [] } as never,
     resources: { cam, cv: { getBoundingClientRect: () => rect } as HTMLCanvasElement, scene: new THREE.Scene() } });
   for (const side of ['front', 'rear'] as const) {
     const local = new THREE.Vector3(-50, 180, (side === 'rear' ? -1 : 1) * model.activeCabinet().state.d / 2);
@@ -136,7 +136,7 @@ test('front and rear picking intersect the correct plane on a translated, rotate
 
 test('corner width changes respect size limits and reject invalid placement atomically', () => {
   const f = fixture(), before = f.model.snapshot();
-  const shape = resolveShape(f.state());
+  const shape = resolveShape(f.state(), PLATFORM_KNOWN);
   assert.equal(f.commands.setShape(shape, true, true, { w: 200, x: NaN, z: 10 }), false);
   assert.equal(f.model.snapshot(), before); assert.equal(f.checkpoints.length, 0);
   f.inspector.beginHandleDrag(f.e, 1, f.target, 'rear');
@@ -147,7 +147,7 @@ test('corner width changes respect size limits and reject invalid placement atom
   f.point(-900, 230); f.inspector.moveHandleDrag(f.e);
   assert.ok(f.state().w >= 20 && f.state().w <= 20.1);
   f.inspector.endHandleDrag();
-  assert.deepEqual(shapeProblems(resolveShape(f.state()), f.state().w), []);
+  assert.deepEqual(shapeProblems(resolveShape(f.state(), PLATFORM_KNOWN), f.state().w), []);
 });
 
 
@@ -162,7 +162,7 @@ test('narrowing refits custom fitting widths at commit and cancellation retains 
   assert.equal(f.model.snapshot(), before);
   f.inspector.beginHandleDrag(f.e, 1, f.target, 'rear');
   f.point(-60, 230); f.inspector.moveHandleDrag(f.e); f.inspector.endHandleDrag();
-  const geometry = createWardrobeGeometry(() => f.state());
+  const geometry = createWardrobeGeometry(() => f.state(), PLATFORM_KNOWN);
   assert.ok(f.state().secs[0]![0]!.w! <= geometry.widths()[0]! + .01);
   assert.equal(f.state().secs[0]!.length, 1);
   assert.equal(geometry.sectionLayoutValid(0), true);

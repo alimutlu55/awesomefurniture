@@ -124,7 +124,7 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     const def: HandleDef | undefined = known.get('handles', kind)?.item;
     if (!def) return;
     const sizes = def.sizes as readonly HandleSize[];
-    if (w.handle?.size !== undefined && !handleSizeFits(def, w.handle.size)) context.addIssue({ code: 'custom', path: ['handle', 'size'],
+    if (w.handle?.size !== undefined && !handleSizeFits(def, w.handle.size, known)) context.addIssue({ code: 'custom', path: ['handle', 'size'],
       message: sizes.length ? `A ${def.name.toLowerCase()} comes in ${sizes.map(s => s === 'full' ? 'full height' : s + ' mm').join(', ')}.` : `A ${def.name.toLowerCase()} has no size.` });
   };
   // How a piece is built, by each method family a person chooses (`inMake`); the business's offer is checked when it is built.

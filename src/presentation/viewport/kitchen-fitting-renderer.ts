@@ -17,6 +17,7 @@ import { cargoPullout3d } from './cargo-pullout-3d';
 import { tiltedFront } from './front-swing';
 import { hasTrait, ownsFront } from '../../domain/wardrobe/fittings';
 import { hangsItsFront } from '../../domain/kitchen/fitting-fronts';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /** A drawer this high or more takes pots and pans: its pull goes near its top, where a hand finds it (as Make drills it). */
 const DEEP_DRAWER = 25;
@@ -38,7 +39,7 @@ export interface KitchenFrontMaterials {
  */
 const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
-export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
+export function createKitchenFittingRenderer({ known, box, group, d, rearFace, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
   panelThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, faceWidths = [],
   cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, handle, reveal, shelfSpan, seatSpan = { z0: rearFace, z1: d }, frontStyle, styleMaterials,
   ownFront, opens = false, cornerSide }: {
@@ -62,14 +63,14 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   styleMaterials?: Parameters<typeof createFrontParts>[0]['styleMaterials'];
   box: BoxBuilder; group: THREE.Group; d: number; rearFace: number; unit: KitchenUnitKey | undefined; doorHang?: 'left' | 'right' | undefined; materials: KitchenFrontMaterials;
   faceWidths?: readonly FaceWidth[]; cabinetWidth?: number; cabinetHeight?: number; plinthHeight?: number;
-}) {
+} & { readonly known: KnownItems }) {
   const steel = materials.M('#b9bdc2', { metalness: .85, roughness: .32 });
   const glass = materials.M('#1b1e22', { metalness: .3, roughness: .12 });
   const owned: THREE.Material[] = [steel, glass];
   const frontThickness = materials.front.userData.panelThickness ?? DEFAULT_THICKNESS;
   const face = d / 2 + frontThickness / 2;
   /** The parts fronts are made of: in the unit's front and door materials, or every front in one decor of its own. */
-  const partsIn = (front: THREE.Material, door: THREE.Material) => createFrontParts({ box, group, face, depth: d, rearFace, front, inside: materials.inside,
+  const partsIn = (front: THREE.Material, door: THREE.Material) => createFrontParts({ known: known, box, group, face, depth: d, rearFace, front, inside: materials.inside,
     door, drawer: materials.drawer ?? materials.inside, metal: materials.hardware ?? steel, handleless, shelfThickness,
     frontThickness, drawerThickness, ...(handle ? { handle } : {}), ...(frontStyle ? { frontStyle } : {}), ...(styleMaterials ? { styleMaterials } : {}), pieceLeft: -cabinetWidth / 2, reveal, shelfSpan });
   const unitParts = partsIn(materials.front, materials.door ?? materials.front), ownParts = new Map<string, ReturnType<typeof partsIn>>();

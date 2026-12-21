@@ -1,4 +1,4 @@
-import { installedCatalogSource } from '../../domain/catalog/active-catalog';
+import type { CatalogSource } from '../../domain/catalog/catalog-source';
 import type { DesignSpec } from '../../domain/spec/design-spec';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import { buildFromSpec, type SpecBuild, type SpecOffer } from '../../application/spec/build-from-spec';
@@ -6,12 +6,16 @@ import { buildFromSpec, type SpecBuild, type SpecOffer } from '../../application
 /** Builds design specs in a Web Worker (spec-worker.ts), one worker for the page, each spec once: asking again
  * for a spec already built (or being built) answers from memory, so the welcome can build ahead while a person
  * is still choosing. Without workers (tests, old browsers) it builds in place, a moment later. */
-let worker: Worker | null | undefined, nextId = 0;
+let worker: Worker | null | undefined, startedWith: CatalogSource | undefined, nextId = 0;
 const pending = new Map<number, (result: SpecBuild | null) => void>(), built = new Map<string, Promise<SpecBuild | null>>();
 
-function start(): Worker | null {
-  if (worker !== undefined) return worker;
-  const catalog = installedCatalogSource();
+function start(catalog: CatalogSource | undefined): Worker | null {
+  if (worker !== undefined && startedWith === catalog) return worker;
+  // A worker resolves its own catalog from the source it is started with: another source starts another worker.
+  worker?.terminate();
+  worker = undefined;
+  built.clear();
+  startedWith = catalog;
   if (!catalog) return null;
   try {
     worker = typeof Worker === 'function' ? new Worker(new URL('./spec-worker.ts', import.meta.url), { type: 'module' }) : null;
@@ -27,13 +31,13 @@ function start(): Worker | null {
   return worker;
 }
 
-/** `offer`: the page's offer, for a build in place (the worker reads the catalog installed in it, the page's). `onto`: the
+/** `offer`: the page's offer, for a build in place; the worker resolves its own catalog from the offer's source. `onto`: the
  * design shown, which the spec is built onto (a ready-made set added to it), saved under `source`; such a build is not
  * kept, as the design changes between builds. */
 export function buildInBackground(spec: DesignSpec, offer: SpecOffer, onto?: EditorScene, source = 'welcome'): Promise<SpecBuild | null> {
   const key = JSON.stringify(spec), known = onto ? undefined : built.get(key);
   if (known) return known;
-  const w = start(), message = { spec, ...(onto ? { onto, source } : {}) };
+  const w = start(offer.port.source), message = { spec, ...(onto ? { onto, source } : {}) };
   const inPlace = () => new Promise<SpecBuild | null>(resolve => setTimeout(() => {
     try { resolve(buildFromSpec(spec, source, { offer, ...(onto ? { onto } : {}) })); } catch { resolve(null); }
   }, 30));

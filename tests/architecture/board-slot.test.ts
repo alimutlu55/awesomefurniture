@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { constructionCases } from './construction-cases';
@@ -11,7 +11,7 @@ import { fitting } from '../../src/domain/wardrobe/fittings';
 /** A slot between two boards (manufacturing-rules/board-slot.ts): two fittings left a little apart get a board each,
  * with a gap between that nothing goes in. The check warns; closing the gap makes them one board. */
 
-const slots = (input: DrawingInput) => validateForManufacture(input).findings.filter(f => f.id.startsWith('board-slot:'));
+const slots = (input: DrawingInput) => validateForManufacture(input, PLATFORM_KNOWN).findings.filter(f => f.id.startsWith('board-slot:'));
 const bay = (items: EditorDesign['secs'][number]) => wardrobe({ w: 104, h: 220, d: 60, n: 1, wt: [1], secs: [items], doors: 'none', dividers: [] });
 
 test('two fittings a little apart leave a slot between two boards: a warning with the gap and the fix', () => {

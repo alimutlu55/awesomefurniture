@@ -1,4 +1,3 @@
-require('./helpers/install-platform.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');

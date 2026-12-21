@@ -1,3 +1,4 @@
+const { PLATFORM_KNOWN } = require('../tests/helpers/platform-catalog.cjs');
 // Real touch input, SVG text rendering and toolbar-safe decorations. Run with node --import tsx.
 const assert = require('node:assert/strict');
 const { deflateRawSync } = require('node:zlib');
@@ -21,11 +22,11 @@ const built = buildFromSpec({ specVersion: 1, room: { width: 600, depth: 500, op
   { wall: 2, kind: 'door', width: 80, height: 205, from: 220 }, { wall: 4, kind: 'window', width: 140, height: 100, from: 200 },
 ] }, wardrobes: [{ against: 1, width: 140, height: 180, autoDesign: false }] }, 'mobile-studio', { offer });
 assert.ok(built.ok);
-const scene = projectToScene(built.project);
-scene.studio = addOpening(scene.studio, 'w1', WALL_UTILITIES[0].kind);
-scene.studio = moveOpening(scene.studio, scene.studio.openings.at(-1).id, 500);
+const scene = projectToScene(built.project, PLATFORM_KNOWN);
+scene.studio = addOpening(scene.studio, 'w1', WALL_UTILITIES[0].kind, PLATFORM_KNOWN);
+scene.studio = moveOpening(scene.studio, scene.studio.openings.at(-1).id, 500, PLATFORM_KNOWN);
 scene.studio = addFixture(scene.studio, 'w3', FIXTURES[0].key, 200);
-const packed = deflateRawSync(serializeProject(sceneToProject(built.project, scene), platformKnownItems())).toString('base64url');
+const packed = deflateRawSync(serializeProject(sceneToProject(built.project, scene, PLATFORM_KNOWN), platformKnownItems())).toString('base64url');
 (async () => {
   fs.mkdirSync(shots, { recursive: true });
   for (const [engine, browserType] of [['chromium', chromium], ['webkit', webkit]].filter(([name]) => !process.env.STUDIO_ENGINE || name === process.env.STUDIO_ENGINE)) {

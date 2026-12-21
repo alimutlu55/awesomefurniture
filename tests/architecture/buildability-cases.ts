@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import { alone } from './rule-fixtures';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -19,18 +19,18 @@ const platform = catalogPort(platformCatalog());
 
 /** What the buildability tests share (buildability*.test.ts): a piece made, what verifyPiece says of it, Auto design's proposals. */
 
-export const make = (design: EditorDesign) => makePiece(alone(design), 1);
-export const say = (mp: MakePiece) => verifyPiece(mp).map(d => d.kind + ': ' + d.what);
+export const make = (design: EditorDesign) => makePiece(alone(design), 1, PLATFORM_KNOWN);
+export const say = (mp: MakePiece) => verifyPiece(mp, PLATFORM_KNOWN).map(d => d.kind + ': ' + d.what);
 
 /** Auto design's proposals for a wardrobe of this size and shape, applied as the editor applies them. */
 export function proposals(w: number, h: number, d: number, template: 'regular' | 'sloped' | 'stepped', doors: 'none' | 'hinged'): EditorDesign[] {
   const blank = () => {
     const s = createEditorState(platform);
     Object.assign(s, { w, h, d, doors });
-    if (template !== 'regular') { const start = createFromTemplate(template, { w, h, maxN: 6 }); Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) }); }
+    if (template !== 'regular') { const start = createFromTemplate(template, { known: PLATFORM_KNOWN, w, h, maxN: 6 }); Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) }); }
     return s;
   };
-  return generateDesignedLayouts(createWardrobeGeometry(() => blank()).plannerConfig()).slice(0, 2).map(p => { const s = blank(); createDesignCommands(() => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never); return s; });
+  return generateDesignedLayouts(createWardrobeGeometry(() => blank(), PLATFORM_KNOWN).plannerConfig(), PLATFORM_KNOWN).slice(0, 2).map(p => { const s = blank(); createDesignCommands(() => s, {}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN).applyProposal(p as never); return s; });
 }
 
 /** Auto design at 60 and at 300 cm under one shape of top, with and without doors: every proposal buildable in every joint system. */
@@ -41,7 +41,7 @@ export function autoDesignSweep(template: 'regular' | 'sloped' | 'stepped') {
       proposals(w, h, d, template, doors).forEach((design, k) => {
         // What Auto design proposes carries what it plans: the engine's load checks find nothing over a limit in it
         // (advice near a limit is allowed). The planner does not read the engine; this holds it to it.
-        const over = evaluate(buildModel(alone(design))).findings.filter(f => f.pack === 'engineering' && f.severity !== 'advice');
+        const over = evaluate(buildModel(alone(design), PLATFORM_KNOWN), PLATFORM_KNOWN).findings.filter(f => f.pack === 'engineering' && f.severity !== 'advice');
         assert.deepEqual(over.map(f => f.title), [], `${w} × ${h} × ${d} ${template}, doors ${doors}, proposal ${k}: loads`);
         for (const joints of JOINT_SYSTEMS) {
           const mp = make({ ...design, construction: { joints, back: joints === 'dowel' ? 'grooved' : 'nailed' } })!;

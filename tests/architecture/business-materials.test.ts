@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,8 +15,6 @@ import type { TargetZone } from '../../src/domain/materials/decor-types';
 import { substrateOf } from '../../src/domain/materials/substrate';
 import { glassDecor } from '../../src/domain/sketch/sketch-design';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { businessCodeIssues, publicBusinessId } from '../../scripts/architecture/business-code.mjs';
-import { parseSource } from '../../scripts/architecture/source.mjs';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
@@ -66,10 +64,10 @@ test('every derived platform id resolves with expected stock, zones, edge bandin
   }
 
   for (const sku of derived) {
-    const resolved = getDecor(sku.id);
+    const resolved = getDecor(sku.id, PLATFORM_KNOWN);
     assert.equal(resolved, sku);
     const baseId = sku.id.replace(DERIVED_SUFFIX, '');
-    const panel = getDecor(baseId);
+    const panel = getDecor(baseId, PLATFORM_KNOWN);
     assert.equal(decorCode(sku), decorCode(panel), `${sku.id} shares code with its panel ${baseId}`);
     assert.deepEqual(sku.pbr, panel.pbr, `${sku.id} keeps its panel appearance`);
 
@@ -84,23 +82,23 @@ test('every derived platform id resolves with expected stock, zones, edge bandin
       assert.equal(sku.thicknessMm, 38);
       assert.deepEqual(sku.allowedZones, ['worktop']);
       assert.ok(sku.edgeBandingSpec.length > 0);
-      assert.equal(substrateOf(sku.id, sku.thicknessMm / 10).key, substrateOf(panel.id, panel.thicknessMm / 10).key);
+      assert.equal(substrateOf(sku.id, sku.thicknessMm / 10, PLATFORM_KNOWN).key, substrateOf(panel.id, panel.thicknessMm / 10, PLATFORM_KNOWN).key);
     } else if (sku.id.endsWith('-backing-6')) {
       assert.equal(sku.thicknessMm, 6);
       assert.deepEqual(sku.allowedZones, ['backing']);
       assert.equal(sku.edgeBand.thicknessMm, 0);
-      assert.equal(substrateOf(sku.id, sku.thicknessMm / 10).key, 'hdf');
+      assert.equal(substrateOf(sku.id, sku.thicknessMm / 10, PLATFORM_KNOWN).key, 'hdf');
     } else if (sku.id.endsWith('-backsplash-12')) {
       assert.equal(sku.thicknessMm, 12);
       assert.deepEqual(sku.allowedZones, ['backsplash']);
       assert.equal(sku.edgeBand.thicknessMm, 0);
-      assert.equal(substrateOf(sku.id, sku.thicknessMm / 10).key, substrateOf(panel.id, panel.thicknessMm / 10).key);
+      assert.equal(substrateOf(sku.id, sku.thicknessMm / 10, PLATFORM_KNOWN).key, substrateOf(panel.id, panel.thicknessMm / 10, PLATFORM_KNOWN).key);
     } else if (sku.id.endsWith('-compact-12')) {
       assert.equal(sku.thicknessMm, 12);
       assert.deepEqual(sku.allowedZones, ['worktop']);
       assert.equal(sku.edgeBand.thicknessMm, 0);
       assert.equal(sku.edgeBand.matching, false);
-      assert.equal(substrateOf(sku.id, sku.thicknessMm / 10).key, 'compact');
+      assert.equal(substrateOf(sku.id, sku.thicknessMm / 10, PLATFORM_KNOWN).key, 'compact');
     }
   }
 
@@ -144,7 +142,7 @@ test('kitchen-studio offers only its allowed materials in every zone and stamps 
   assert.equal(glassDecor('glass', offered), undefined);
   assert.equal(glassDecor('mirror', offered), undefined);
 
-  const stamped = stampNewPiece(createKitchenDesign('base', 'drawers'), resolved.catalog).design;
+  const stamped = stampNewPiece(createKitchenDesign('base', PLATFORM_KNOWN, 'drawers'), resolved.catalog, PLATFORM_KNOWN).design;
   assert.equal(stamped.materials?.carcassDecorId, 'egger-u708-st9');
   assert.equal(stamped.materials?.frontDecorId, 'egger-u708-st9');
   assert.equal(stamped.materials?.worktopDecorId, 'egger-f237-st76-worktop-38');
@@ -190,25 +188,3 @@ test('own material profile problems are refused with their field paths in both c
   ]);
 });
 
-test('useInstalledItems is refused outside active-catalog.ts by the business-code guard', () => {
-  const publicId = publicBusinessId();
-  const snippet = "import { useInstalledItems } from './installed-items'; useInstalledItems(known);";
-  assert.match(
-    businessCodeIssues(parseSource('src/domain/materials/decor-catalog.ts', snippet), publicId).join('\n'),
-    /Only installCatalog may call useInstalledItems/,
-  );
-  assert.deepEqual(
-    businessCodeIssues(parseSource('src/domain/catalog/active-catalog.ts', snippet), publicId),
-    [],
-  );
-});
-
-test('whileResolving is refused outside registry-items.ts by the business-code guard (B87)', () => {
-  const publicId = publicBusinessId();
-  const snippet = "import { whileResolving } from './installed-items'; whileResolving(known, () => resolve());";
-  assert.match(
-    businessCodeIssues(parseSource('src/domain/catalog/resolve-catalog.ts', snippet), publicId).join('\n'),
-    /Resolve with withRegistryItems \(B87\)/,
-  );
-  assert.deepEqual(businessCodeIssues(parseSource('src/domain/catalog/registry-items.ts', snippet), publicId), []);
-});

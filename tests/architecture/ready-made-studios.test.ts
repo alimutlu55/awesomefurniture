@@ -1,11 +1,9 @@
-import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
-import { whileAnswering } from '../../src/domain/catalog/installed-items';
 import { setPieces } from '../../src/domain/sets/furniture-set';
 
 
@@ -24,7 +22,7 @@ test('a studio adds sets and rooms of its own: its pieces in them, its own sets 
   assert.ok(room, 'the own room is offered');
   assert.equal(room.item.room, 'living');
   assert.deepEqual(room.item.spec.sets, [{ set: 'b:joinery:oak-chest-wall', against: 1, from: 0, fill: true }]);
-  const built = whileAnswering(offer.known, () => buildFromSpec({ ...room.item.spec, name: room.label }, 'p', { offer }));
+  const built = buildFromSpec({ ...room.item.spec, name: room.label }, 'p', { offer });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   assert.equal(built.project.wardrobes.length, 3, 'two oak chests and a bookcase');
   // Written wrong: a piece the studio does not have, a turn on the first leg, a worktop on open floor, a set no one has.
@@ -49,7 +47,7 @@ test('a set a studio cannot build is not offered, and the build names what it la
   // minimal offers the regular shape alone: the under-stairs sets are its own wardrobes in the under-stairs shape.
   assert.ok(offer.port.offered('furniture-sets').some(entry => entry.id === 'under-stairs'), 'the studio states the set');
   assert.ok(!offer.furnitureSets.some(entry => entry.id === 'under-stairs'), 'but it is not shown');
-  const built = whileAnswering(offer.known, () => buildFromSpec({ specVersion: 1, room: ROOM, sets: [{ set: 'under-stairs', against: 1, from: 0 }] } as never, 'p', { offer }));
+  const built = buildFromSpec({ specVersion: 1, room: ROOM, sets: [{ set: 'under-stairs', against: 1, from: 0 }] } as never, 'p', { offer });
   assert.ok(!built.ok);
   assert.match(built.problems[0]!.path, /^sets\[0\]\.legs\[0\]\.floor\[\d+\]$/);
   assert.match(built.problems[0]!.message, /Under-stairs shape is not offered here/);

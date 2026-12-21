@@ -45,9 +45,12 @@ import { type Board, cabinetBoards, type MountedBoard } from '../../domain/drawi
 import { isShoeTray, trayFrontHeight } from '../../domain/wardrobe/shoe-tray';
 import { drawShoeTray } from './shoe-tray-3d';
 import { depthBehindDoors, wireBasketBody } from '../../domain/fit/fitting-bodies';
+import type { KnownItems } from '../../domain/catalog/known-items';
 /** A shelf over or under a fitting, across its width; `y1`, its top, where it lies lower than the fitting's (ceiling.js boardUnder). */
 interface FittingPanel { readonly x0: number; readonly x1: number; readonly y1?: number }
 interface FittingRendererPorts {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
     faceWidths?: readonly FaceWidth[];
     boards?: readonly MountedBoard[];
     resources: Pick<ReturnType<typeof createViewportResources>, 'M' | 'wood' | 'shade'> & Partial<Pick<ReturnType<typeof createViewportResources>, 'fabric'>>;
@@ -79,7 +82,7 @@ export interface FittingCut {
 /** How much deeper a hung garment stands than its shoulders, turned on its hanger with its sleeves and hem: measured on
  * the drawn coats and shirts. */
 const GARMENT_SPREAD = 1.45;
-export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h, box, d, mh, ma = mh, group, getRenderDesign, garment, handbag, trouserPullOut, faceWidths = [], boards }: FittingRendererPorts) {
+export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h, box, d, mh, ma = mh, group, getRenderDesign, garment, handbag, trouserPullOut, faceWidths = [], boards, known }: FittingRendererPorts) {
     /** Woven cloth for folded clothes, or a plain material where no cloth is provided (renderer tests). */
     const cloth = (color: string) => resources.fabric ? resources.fabric(color) : resources.M(color);
     /** Reuse the same matte colours across shoes and book bindings. */
@@ -89,11 +92,11 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     const infills = new Map<string, THREE.Material>();
     let metal: THREE.Material | undefined;
     const styleMaterials = { metal: () => metal ??= owned(frameMetal(mf)),
-        infill: (id: string) => infills.get(id) ?? infills.set(id, owned(createDecorMaterial(resources, getDecor(id)))).get(id)! };
+        infill: (id: string) => infills.get(id) ?? infills.set(id, owned(createDecorMaterial(resources, getDecor(id, known)))).get(id)! };
     // A drawer's front as Make cuts it, reused from compiled `boards` when supplied (zero redundant cabinetBoards pass).
     let cut: readonly Board[] | undefined, cutDrawerFronts: ReturnType<typeof drawerFronts> | undefined;
-    const cutBoards = () => cut ??= boards ?? (getRenderDesign().secs ? cabinetBoards(getRenderDesign()) : []);
-    const resolveDrawerFronts = () => cutDrawerFronts ??= drawerFronts(cutBoards());
+    const cutBoards = () => cut ??= boards ?? (getRenderDesign().secs ? cabinetBoards(getRenderDesign(), known) : []);
+    const resolveDrawerFronts = () => cutDrawerFronts ??= drawerFronts(cutBoards(), known);
     const drawerFrontAt = (x0: number, x1: number, y0: number) => resolveDrawerFronts()
         .find(b => b.x0 < x1 && b.x1 > x0 && Math.abs(b.y0 - y0) < .05);
     /** A drawer's overlay front as Make cuts it (drawer-fronts.ts), found by the drawer's span: its middle is in it. */
@@ -115,7 +118,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     // one material per decor, made once per build.
     const ownFronts = new Map<string, THREE.Material | undefined>();
     const kitchenOwnFront = (id: string) => ownFronts.has(id) ? ownFronts.get(id) : ownFronts.set(id, (() => {
-        let decor; try { decor = getDecor(id); } catch { return undefined; }
+        let decor; try { decor = getDecor(id, known); } catch { return undefined; }
         const m = owned(createDecorMaterial(resources, decor));
         m.userData.panelThickness = mf.userData.panelThickness;
         return m;
@@ -124,25 +127,25 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     // (doors, a fridge's doors, a flap, a blind corner's) are door-renderer.ts's.
     let corners: ReturnType<typeof cornerDoorSides> | undefined;
     const design = getRenderDesign(), kitchen = fittingsShowFronts(design)
-        ? createKitchenFittingRenderer({ box, group, d, rearFace: backFaceOf(design), unit: design.unit, doorHang: design.doorHang, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
+        ? createKitchenFittingRenderer({ known, box, group, d, rearFace: backFaceOf(design, known), unit: design.unit, doorHang: design.doorHang, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
             materials: { front: mf, inside: mp, drawer: md, door, hardware: mh, M: resources.M },
-            handleless: resolveHandle(resolveMaterials(design)).none,
-            shelfThickness: wardrobeShelfThickness(design), panelThickness: wardrobePanelThickness(design), drawerThickness: drawerBoxWallThickness(design),
-            handle: resolveHandle(resolveMaterials(design)), reveal: frontRevealOf(design),
-            shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1), seatSpan: { z0: backFaceOf(design), z1: baseDepthOf(design).z1 }, frontStyle: f => frontMadeStyle(design, f), styleMaterials,
-            ownFront: kitchenOwnFront, opens: true, cornerSide: it => (corners ??= cornerDoorSides(design)).get(it) ?? cornerDoorSide(it) }) : null;
+            handleless: resolveHandle(resolveMaterials(design), known).none,
+            shelfThickness: wardrobeShelfThickness(design, known), panelThickness: wardrobePanelThickness(design, known), drawerThickness: drawerBoxWallThickness(design, known),
+            handle: resolveHandle(resolveMaterials(design), known), reveal: frontRevealOf(design),
+            shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1, known), seatSpan: { z0: backFaceOf(design, known), z1: baseDepthOf(design, known).z1 }, frontStyle: f => frontMadeStyle(design, f, known), styleMaterials,
+            ownFront: kitchenOwnFront, opens: true, cornerSide: it => (corners ??= cornerDoorSides(design, known)).get(it) ?? cornerDoorSide(it) }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
      * the core rectangle; shelf contents that would touch the top are left out. */
-    function mod(it: EditorItem, cx: number, y: number, sw: number, _supported = true, _capped = false, topSpans: readonly FittingPanel[] = [{x0:0,x1:sw}], bottomSpans: readonly FittingPanel[] = [{x0:0,x1:sw}], support = [{x0:0,x1:sw,rise:y>interiorFloorOf(getRenderDesign())+.05?wardrobeShelfThickness(design,it):0}], ceiling = h - wardrobePanelThickness(design), cut?: FittingCut, sides: readonly {x0:number;x1:number}[] = [], frontSpan = {y0:y,y1:y+it.h}) {
+    function mod(it: EditorItem, cx: number, y: number, sw: number, _supported = true, _capped = false, topSpans: readonly FittingPanel[] = [{x0:0,x1:sw}], bottomSpans: readonly FittingPanel[] = [{x0:0,x1:sw}], support = [{x0:0,x1:sw,rise:y>interiorFloorOf(getRenderDesign(), known)+.05?wardrobeShelfThickness(design,known, it):0}], ceiling = h - wardrobePanelThickness(design, known), cut?: FittingCut, sides: readonly {x0:number;x1:number}[] = [], frontSpan = {y0:y,y1:y+it.h}) {
         // One fittings list (D4): a kitchen unit draws the fittings that suit it with their fronts over its carcass; a rail, a
         // folded shelf or a trouser pull-out in it is drawn as in a wardrobe.
         if (kitchen && fitting(it.k)?.kitchen) {
-            const stock = wardrobePanelThickness(getRenderDesign());
+            const stock = wardrobePanelThickness(getRenderDesign(), known);
             // The fixed boards cut in its space: its seat, and what a pull-out's runners are screwed to (kitchen-seats.ts).
             const x = cx + getRenderDesign().w / 2, own = cutBoards().filter(b => b.name === 'Shelf' && b.note === 'fixed' && b.x0 < x && b.x1 > x && b.y0 > y - .01 && b.y1 < y + it.h + .01);
-            kitchen.kitchenFitting(it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign()), top: ceiling }, { left: -getRenderDesign().w / 2 + stock, right: getRenderDesign().w / 2 - stock }, own);
+            kitchen.kitchenFitting(it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign(), known), top: ceiling }, { left: -getRenderDesign().w / 2 + stock, right: getRenderDesign().w / 2 - stock }, own);
             return;
         }
         // A kitchen fitting in a wardrobe or storage piece (a cargo pull-out in a sideboard, an oven in a tall cupboard) stands
@@ -151,8 +154,8 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             box(Math.max(2, sw - 1), Math.max(2, it.h - 1), Math.max(2, d - 8), cx, y + it.h / 2, -1, hasTrait(it.k, 'appliance') ? mh : mp);
             return;
         }
-        const k = it.k, hh = it.h, shelf = wardrobeShelfThickness(design, it), frontStock = innerFrontThickness(design, it), fit = innerFrontFit(design);
-        const override = it.decor ? (() => { try { return getDecor(it.decor); } catch { return null; } })() : it.f ? getDecor(defaultMaterials(it.f).carcassDecorId) : null;
+        const k = it.k, hh = it.h, shelf = wardrobeShelfThickness(design, known, it), frontStock = innerFrontThickness(design, known, it), fit = innerFrontFit(design);
+        const override = it.decor ? (() => { try { return getDecor(it.decor, known); } catch { return null; } })() : it.f ? getDecor(defaultMaterials(it.f).carcassDecorId, known) : null;
         const P = override ? createDecorMaterial(resources, override) : mp, D = override ? createDecorMaterial(resources, override) : md;
         if (override) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(P, D);
         // A drawer's own front, and the boards over and under it stopping behind that front (carcass.ts).
@@ -160,9 +163,9 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         // A drawer with no door over it on a piece set to overlay shows its front over the carcass, as Make cuts it
         // (drawer-fronts.ts): drawn from that board; the boards over and under it run to the front edge.
         const overlay = fitting(k)?.innerFront ? overlayFrontOver(cx - sw / 2 + getRenderDesign().w / 2, cx + sw / 2 + getRenderDesign().w / 2, frontSpan.y0, frontSpan.y1) : undefined;
-        const inside = frontInside(getRenderDesign()), front = overlay ? { y0: overlay.y0, y1: overlay.y1, z0: overlay.z0, z1: overlay.z1, centre: (overlay.z0 + overlay.z1) / 2 - d / 2 }
+        const inside = frontInside(getRenderDesign(), known), front = overlay ? { y0: overlay.y0, y1: overlay.y1, z0: overlay.z0, z1: overlay.z1, centre: (overlay.z0 + overlay.z1) / 2 - d / 2 }
             : fitting(k)?.innerFront ? innerFront(d, frontSpan.y0, frontSpan.y1 - frontSpan.y0, fit, inside, frontStock) : null;
-        const slab: BoxBuilder = cut ? cut.slab : box, board = front && !overlay ? besideInnerFrontDepth(d, inside, backFaceOf(design), fit, frontStock) : fittingDepthOf(design);
+        const slab: BoxBuilder = cut ? cut.slab : box, board = front && !overlay ? besideInnerFrontDepth(d, inside, backFaceOf(design, known), fit, frontStock) : fittingDepthOf(design, known);
         // Working core: the full fitting unless the top cuts into it.
         const coreX = cut ? cx - sw / 2 + (cut.core.x0 + cut.core.x1) / 2 : cx, coreW = cut ? cut.core.x1 - cut.core.x0 : sw, coreH = cut ? cut.core.h : hh;
         const clears = (x0: number, x1: number, top: number) => !cut || top <= cut.clearAt(x0, x1) + .01;
@@ -173,7 +176,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             for (const span of topSpans) slab(span.x1-span.x0, shelf, board.depth, cx-sw/2+(span.x0+span.x1)/2, (span.y1 ?? y + hh) - shelf / 2, board.centre, P);
         };
         deck();
-        if(!hasTrait(k,'hanging')&&y>interiorFloorOf(getRenderDesign())+.05)for(const span of bottomSpans)slab(span.x1-span.x0,shelf,board.depth,cx-sw/2+(span.x0+span.x1)/2,(span.y1??y+shelf)-shelf/2,board.centre,P);
+        if(!hasTrait(k,'hanging')&&y>interiorFloorOf(getRenderDesign(), known)+.05)for(const span of bottomSpans)slab(span.x1-span.x0,shelf,board.depth,cx-sw/2+(span.x0+span.x1)/2,(span.y1??y+shelf)-shelf/2,board.centre,P);
         const riseAt=(x0=0,x1=sw)=>Math.max(0,...support.filter(span=>span.x1>x0+.01&&span.x0<x1-.01).map(span=>span.rise));
         const base=y+riseAt();
         if (k === 'drawer' || k === 'sdrawer') {
@@ -187,7 +190,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const inL = inL0 + sp.left, inR = inR0 + sp.right;
             const capped = y + hh < ceiling - .05 && topSpans.length > 0, floor = base;
             const mechanism = drawerMechanism({ x0: coreX - coreW / 2 + inL, x1: coreX + coreW / 2 - inR, floor, ceiling: y + coreH - (capped ? shelf : 0),
-                frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, rear: backFaceOf(design) - d / 2, thickness: drawerBoxWallThickness(design, frontStock) });
+                frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, rear: backFaceOf(design, known) - d / 2, thickness: drawerBoxWallThickness(design, known, frontStock) });
             const slide = drawerSlide(group, box, mechanism, { box: D, metal: mh });
             const frontW = overlay ? overlay.x1 - overlay.x0 : sw - sp.left - sp.right - 2 * fit.side, frontCx = overlay ? (overlay.x0 + overlay.x1) / 2 - rd.w / 2 : cx + (sp.left - sp.right) / 2;
             // A drawer's front on show is made in the piece's front style (made-fronts.ts); behind a door that covers it, it is a
@@ -196,11 +199,11 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             // Its style is decided on the front as Make cuts it (drawer-fronts.ts), the one every reader uses.
             const asCut = overlay ?? drawerFrontAt(rect.x0 + rd.w / 2, rect.x1 + rd.w / 2, rect.y0), behind = asCut ? asCut.behindDoor : rd.doors !== 'none';
             const cutFront = behind || cut ? undefined : asCut;
-            const made = cutFront ? frontMadeStyle(rd, cutFront) : undefined;
+            const made = cutFront ? frontMadeStyle(rd, cutFront, known) : undefined;
             const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
             if (!(made && styledPanel(outline, frontStock, front!.centre, made, { ...styleMaterials, face: override ? P : mf }, slide, { offsetCm: rect.x0 + rd.w / 2 })))
                 slab(frontW, front!.y1 - front!.y0, frontStock, frontCx, (front!.y0 + front!.y1) / 2, front!.centre, override ? P : mf, slide);
-            const handle = resolveHandle(resolveMaterials(design)), pull = behind || (made && styleGrips(made)) ? null : handleMesh(handle, frontW, mh, false);
+            const handle = resolveHandle(resolveMaterials(design), known), pull = behind || (made && styleGrips(made)) ? null : handleMesh(handle, frontW, mh, false);
             if (pull) {
                 // Across its middle, as Make drills it: the same place on every drawer (handles.ts `centred`).
                 const at = handlePlacement({ x0: frontCx - frontW / 2, x1: frontCx + frontW / 2, y0: front!.y0, y1: front!.y1, door: false, centred: !!overlay }, handle, handleHeightOf(design));
@@ -210,10 +213,10 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         }
         else if (isShoeTray(k)) {
             // A shoe pull-out: its low tray box behind its board upstand, set where a drawer's inner front is (shoe-tray.ts).
-            const stock = wardrobePanelThickness(design), up = innerFront(d, base, trayFrontHeight(), fit, inside, stock);
+            const stock = wardrobePanelThickness(design, known), up = innerFront(d, base, trayFrontHeight(), fit, inside, stock);
             const sp = hingeSpacers(cx, sw, up.y0, up.y1, P);
-            drawShoeTray({ box, still: group, slide: travelling(group, drawerTravel(drawerExtension(d, backFaceOf(design)))), it, cx: coreX + (sp.left - sp.right) / 2, width: coreW - sp.left - sp.right, gap: fit.side, floor: base,
-                frontZ0: up.z0 - d / 2, frontZ1: up.z1 - d / 2, rearZ: backFaceOf(design) - d / 2 + 1, room: coreH - riseAt(), wall: drawerBoxWallThickness(design),
+            drawShoeTray({ box, still: group, slide: travelling(group, drawerTravel(drawerExtension(d, backFaceOf(design, known)))), it, cx: coreX + (sp.left - sp.right) / 2, width: coreW - sp.left - sp.right, gap: fit.side, floor: base,
+                frontZ0: up.z0 - d / 2, frontZ1: up.z1 - d / 2, rearZ: backFaceOf(design, known) - d / 2 + 1, room: coreH - riseAt(), wall: drawerBoxWallThickness(design, known),
                 materials: { panel: P, box: D, metal: mh, leather: matte }, pairs: Math.max(1, WardrobePlanner.geo.shoePairs(coreW)), pitch: WardrobePlanner.geo.shoeW() });
         }
         else if (['shelf', 'folded', 'seasonal', 'shoe', 'basket'].includes(k)) {
@@ -277,7 +280,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             }
             else if (k === 'basket') {
                 // The basket and its pull travel on their runners; the shelf over it stays.
-                const depth = depthBehindDoors({ ...design, d }), slide = travelling(group, drawerTravel(drawerExtension(depth, backFaceOf(design))));
+                const depth = depthBehindDoors({ ...design, d }, known), slide = travelling(group, drawerTravel(drawerExtension(depth, backFaceOf(design, known))));
                 // As the fit proof checks it (domain/fit/fitting-bodies.ts): its cage, and the pull on its front edge.
                 for (const [n, b] of wireBasketBody({ x0: coreX - coreW / 2, x1: coreX + coreW / 2, y0: base, y1: y + coreH, depth }).entries())
                     box(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1 - d) / 2, n ? mh : resources.M('#8d99ae', { wireframe: true }), slide);
@@ -289,8 +292,8 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const count = Math.max(1, WardrobePlanner.geo.pantsCount(coreW));
             if (trouserPullOut) {
                 const drop = Math.max(5, Math.min(60, coreH - riseAt() - 12));
-                const depth = depthBehindDoors({ ...design, d });
-                trouserPullOut(travelling(group, drawerTravel(drawerExtension(depth, backFaceOf(design)))), coreX, y + coreH - 7, (depth - d) / 2, coreW, Math.min(depth - 10, 44), drop, count, resolveMaterials(design).internalAccessoryFinish);
+                const depth = depthBehindDoors({ ...design, d }, known);
+                trouserPullOut(travelling(group, drawerTravel(drawerExtension(depth, backFaceOf(design, known)))), coreX, y + coreH - 7, (depth - d) / 2, coreW, Math.min(depth - 10, 44), drop, count, resolveMaterials(design).internalAccessoryFinish);
             } else {
                 box(Math.max(4, coreW - 5), 1.5, d - 8, coreX, y + coreH - 7, -1, ma);
                 for (let j = 0; j < count; j++) {
@@ -304,7 +307,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             // Rails hang only across the part of the fitting where garments clear the top.
             // A rail run front to back is as long as the depth fittings have (behind sliding doors' tracks, less than the
             // piece's): 2 cm short of the piece's depth otherwise, as before.
-            const behindTracks = slides(getRenderDesign()), room = behindTracks ? fittingDepthOf(getRenderDesign()) : null, reach = room ? room.depth + 2 : d;
+            const behindTracks = slides(getRenderDesign()), room = behindTracks ? fittingDepthOf(getRenderDesign(), known) : null, reach = room ? room.depth + 2 : d;
             const ry = y + coreH - railDropOf(getRenderDesign()), radius = railRadius(), front = !!it.front, len = front ? reach - 8 : Math.max(4, coreW - 3), r = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 12), ma);
             r.rotation[front ? 'x' : 'z'] = Math.PI / 2;
             // Behind sliding doors the leaves run inside the piece: rail and garments are centred in the depth left behind

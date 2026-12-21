@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
@@ -32,10 +32,10 @@ test('storage catalog · a chest value is a wardrobe default, never a kitchen on
 test('storage catalog · a new chest is stamped at the business size with its own record; the others keep theirs', () => {
   const resolved = resolve({ chestPieceDefaultWidth: { defaults: { wardrobe: 1000 } }, chestPieceMaxWidth: { defaults: { wardrobe: 1200 } } });
   assert.ok(resolved.ok);
-  const chest = stampNewPiece(createPresetDesign('chest')!, resolved.catalog, storagePieceStart('chest', resolved.catalog)).design;
+  const chest = stampNewPiece(createPresetDesign('chest', PLATFORM_KNOWN)!, resolved.catalog, PLATFORM_KNOWN, storagePieceStart('chest', resolved.catalog, PLATFORM_KNOWN)).design;
   assert.deepEqual([chest.w, chest.h, chest.d], [100, 90, 45]);
   assert.deepEqual(chest.construction?.sizeLimitsMm, { kind: 'chestPiece', w: { max: 1200 } });
-  const sideboard = stampNewPiece(createPresetDesign('sideboard')!, resolved.catalog, storagePieceStart('sideboard', resolved.catalog)).design;
+  const sideboard = stampNewPiece(createPresetDesign('sideboard', PLATFORM_KNOWN)!, resolved.catalog, PLATFORM_KNOWN, storagePieceStart('sideboard', resolved.catalog, PLATFORM_KNOWN)).design;
   assert.deepEqual([sideboard.w, sideboard.h, sideboard.d], [180, 75, 45]);
   assert.equal(sideboard.construction?.sizeLimitsMm, undefined);
 });

@@ -5,7 +5,7 @@
  */
 import { wall, wallFace } from '../studio';
 import type { Studio, StudioFixture } from '../studio';
-import { createCabinetGeometry } from '../../geometry/cabinet-geometry.js';
+import { boxesOverlap } from '../../geometry/box-collision';
 import { FINISHES, TAPS, fixtureKind, fixtureType } from './fixture-kinds';
 import type { FinishGroup } from './fixture-kinds';
 import { fixturePlace } from './fixture-place';
@@ -51,7 +51,7 @@ export function fixtureClashes(studio: Studio, walls: readonly Obstacle[], shape
   const placed = (studio.fixtures ?? []).flatMap(f => { const p = fixturePlace(studio, f); return p ? [{ f, solid: p.solid }] : []; });
   // Shrunk a little: a fixture standing flush against a wall or a boxing touches it, which is fine.
   const shrink = (o: Obstacle): Obstacle => ({ ...o, y: o.y + .05, state: { w: o.state.w - .1, d: o.state.d - .1, h: o.state.h - .1 } });
-  const geometry = createCabinetGeometry(() => []);
+  const geometry = { cabinetOverlaps: boxesOverlap };
   const out: string[] = [];
   placed.forEach(({ f, solid }, i) => {
     const me = shrink(solid);

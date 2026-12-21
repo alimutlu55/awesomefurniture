@@ -6,6 +6,7 @@ import { plan } from './plan-symbols';
 import { type PlacedPiece, wallGeometry } from './room-pieces';
 import type { Studio } from '../studio/studio';
 
+import type { KnownItems } from '../catalog/known-items';
 /** Intersection of the two carcass front planes, separate from the shorter strip's stock bounds. */
 function frontIntersection(j: InstalledCorner) {
   const { u, v } = unitAxes(j.owner.angle);
@@ -16,9 +17,9 @@ function frontIntersection(j: InstalledCorner) {
 
 /** Show the specified corner allocation on the overview, with actual witness lines retained.
  * Actual missing space is stated in the detail/check report, separately from installation labels. */
-export function cornerChainLabels(d: Dimensions, wallId: string | null, pieces: readonly PlacedPiece[], along: (x: number, z: number) => number): Dimensions {
+export function cornerChainLabels(d: Dimensions, wallId: string | null, pieces: readonly PlacedPiece[], along: (x: number, z: number) => number, known: KnownItems): Dimensions {
   const labels: Record<number, string> = {};
-  for (const j of installedCorners(pieces).filter(j => j.blind && !j.owner.raised && j.owner.wall === wallId)) {
+  for (const j of installedCorners(pieces, known).filter(j => j.blind && !j.owner.raised && j.owner.wall === wallId)) {
     if (Math.abs(j.bodyGap - j.requiredGap) <= .05) continue;
     const p = frontIntersection(j), { u } = unitAxes(j.owner.angle);
     const body = mm(along(p.x, p.z));
@@ -30,9 +31,9 @@ export function cornerChainLabels(d: Dimensions, wallId: string | null, pieces: 
   return Object.keys(labels).length ? { ...d, labels } : d;
 }
 
-function worktopCorners(pieces: readonly PlacedPiece[]) {
-  const spans = kitchenSpans(pieces.map(p => ({ ...p, state: p.design })));
-  return installedCorners(pieces).filter(j => j.blind && !j.other.raised && kitchenUnit(j.other.design.unit).worktop).flatMap(j => {
+function worktopCorners(pieces: readonly PlacedPiece[], known: KnownItems) {
+  const spans = kitchenSpans(pieces.map(p => ({ ...p, state: p.design })), known);
+  return installedCorners(pieces, known).filter(j => j.blind && !j.other.raised && kitchenUnit(j.other.design.unit).worktop).flatMap(j => {
     const span = spans.find(s => s.kind === 'worktop' && s.units.includes(j.other.id));
     if (!span) return [];
     const { v } = unitAxes(j.other.angle), intersection = frontIntersection(j);
@@ -43,8 +44,8 @@ function worktopCorners(pieces: readonly PlacedPiece[]) {
 
 /** Local 20 mm worktop projection at the inside corner. This belongs next to the actual edge;
  * the full corner allowance remains on the main installation chain. Values follow the worktop rule. */
-export function cornerPlanSetout(pieces: readonly PlacedPiece[]): Item[] {
-  return worktopCorners(pieces).map(j => {
+export function cornerPlanSetout(pieces: readonly PlacedPiece[], known: KnownItems): Item[] {
+  return worktopCorners(pieces, known).map(j => {
     const intersection = frontIntersection(j), { v } = unitAxes(j.other.angle), own = unitAxes(j.owner.angle);
     const inset = Math.min(20, j.owner.design.d / 2);
     const dir = { x: v.x, y: -v.z }, front = { x: own.v.x, y: -own.v.z };
@@ -56,10 +57,10 @@ export function cornerPlanSetout(pieces: readonly PlacedPiece[]): Item[] {
 
 /** Elevation counterpart of the local projection: inside the return face, below the countertop.
  * It never replaces the 40 mm installation dimension along the bottom of the elevation. */
-export function cornerElevationSetout(studio: Studio, wallId: string, pieces: readonly PlacedPiece[]): Item[] {
+export function cornerElevationSetout(studio: Studio, wallId: string, pieces: readonly PlacedPiece[], known: KnownItems): Item[] {
   const wall = studio.walls.find(w => w.id === wallId), g = wall && wallGeometry(studio, wall);
   if (!g) return [];
-  return worktopCorners(pieces).filter(j => j.owner.wall === wallId).map(j => {
+  return worktopCorners(pieces, known).filter(j => j.owner.wall === wallId).map(j => {
     const intersection = frontIntersection(j), { v } = unitAxes(j.other.angle);
     const start = (intersection.x - g.face.from.x) * g.line.ux + (intersection.z - g.face.from.z) * g.line.uz;
     const end = start + j.projection * (v.x * g.line.ux + v.z * g.line.uz);

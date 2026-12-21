@@ -1,16 +1,17 @@
 import { SHAPE_TEMPLATES, createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { outerPolyline, partitionPositions, resolveShape, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 const NOMINAL = { w: 200, h: 230, maxN: 6 };
 
 /** Front-elevation preview of a skeleton, drawn from the same resolved geometry
  * as the 3D model. `compact` draws the small chip used in the settings panel. */
-export function shapeOutlineSvg(shape: WardrobeShape, size: { w: number; n: number; wt: readonly number[] }, compact = false): string {
-    const resolved = resolveShape({ ...size, h: Math.max(...shape.top.map(p => p.y)), shape });
+export function shapeOutlineSvg(shape: WardrobeShape, size: { w: number; n: number; wt: readonly number[] }, known: KnownItems, compact = false): string {
+    const resolved = resolveShape({ ...size, h: Math.max(...shape.top.map(p => p.y)), shape }, known);
     const W = compact ? 44 : 146, H = compact ? 36 : 110, pad = compact ? 4 : 14, scale = Math.min((W - 2 * pad) / size.w, (H - 2 * pad) / Math.max(...resolved.top.map(p => p.y)));
     const ox = (W - size.w * scale) / 2 - (compact ? 0 : 6), floor = H - pad, X = (x: number) => (ox + x * scale).toFixed(1), Y = (y: number) => (floor - y * scale).toFixed(1);
     const outline = 'M' + X(0) + ' ' + Y(0) + ' ' + resolved.top.map(p => 'L' + X(p.x) + ' ' + Y(p.y)).join(' ') + ' L' + X(size.w) + ' ' + Y(0) + 'Z';
-    const parts = partitionPositions({ ...size }).map(p => {
+    const parts = partitionPositions({ ...size }, known).map(p => {
         const x = p + .9, top = Math.min(...outerPolyline(resolved, p, p + 1.8).map(q => q.y));
         return 'M' + X(x) + ' ' + Y(0) + 'V' + Y(Math.max(0, top - 2));
     }).join('');
@@ -22,9 +23,9 @@ export function shapeOutlineSvg(shape: WardrobeShape, size: { w: number; n: numb
     return '<svg class="product-art shape-art" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><path d="' + side + '" fill="#ad8a5e"/><path d="' + outline + '" fill="#d9bd91" stroke="#9c7b52" stroke-width="1.6" stroke-linejoin="round"/><path d="' + parts + '" stroke="#9c7b52" stroke-width="1.4"/></svg>';
 }
 
-export function templateArt(id: ShapeTemplateId, compact = false): string {
-    const start = createFromTemplate(id, NOMINAL);
-    return shapeOutlineSvg(start.shape, { w: NOMINAL.w, n: start.n, wt: start.wt }, compact);
+export function templateArt(id: ShapeTemplateId, known: KnownItems, compact = false): string {
+    const start = createFromTemplate(id, { ...NOMINAL, known: known });
+    return shapeOutlineSvg(start.shape, { w: NOMINAL.w, n: start.n, wt: start.wt }, known, compact);
 }
 
 export const shapeTemplates = () => SHAPE_TEMPLATES.map(t => ({ id: t.id, name: t.name, description: t.description }));

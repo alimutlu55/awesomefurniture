@@ -80,7 +80,7 @@ async function inspectGuest(project: Project, token: string, guestId: string, fe
   const accounts = await get(`credit_accounts?select=balance&user_id=eq.${guestId}`);
   const designs = (Array.isArray(rows) ? rows as { id: string; name: string; document: unknown }[] : []).filter(row => {
     // A design that cannot be read is kept: asking about it is safer than leaving it behind.
-    try { return hasDesignWork(parseProject(row.document, known), startingRoom, start); } catch { return true; }
+    try { return hasDesignWork(parseProject(row.document, known), known, startingRoom, start); } catch { return true; }
   }).map(row => ({ id: row.id, name: row.name }));
   const balance = Array.isArray(accounts) ? (accounts[0] as { balance?: unknown } | undefined)?.balance : 0;
   return { designs, credits: typeof balance === 'number' && balance > 0 ? balance : 0 };

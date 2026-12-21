@@ -5,7 +5,7 @@ import { zoomOutTarget } from './zoom-out';
 import { selectionFocusBox as calculateFocusBox, cameraAnchoredTarget, aimCamera, cameraFitDistance, modelHalfWidthPx as calculateModelHalfWidth, measurePanelRight, PANEL_GAP } from './camera-focus';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./camera-controller.ports').CreateCameraControllerPorts} ports */
-export function createCameraController({ dom, clock = performance, inspector, picking, cameraState, interactionState, renderState, geometry, cabinetGeometry, resources, model, viewport }) {
+export function createCameraController({ known, dom, clock = performance, inspector, picking, cameraState, interactionState, renderState, geometry, cabinetGeometry, resources, model, viewport }) {
     const { $, document } = dom;
     /** A box being framed (the whole room): fitted again when the view changes size, as a sheet closes. */
     let boxFraming = null;
@@ -106,7 +106,7 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         const room = availableRoom(), r = $('#view').getBoundingClientRect(), scale = r.height / room.h;
         return { az: angle, el: elevation, x: bounds.x, y: bounds.y ?? bounds.h / 2, z: bounds.z, dist: cameraFitDistance(bounds, angle, elevation, room.w / room.h) * scale * padding };
     }
-    const selectionFocusBox = () => calculateFocusBox({ model, inspector, geometry });
+    const selectionFocusBox = () => calculateFocusBox({ model, inspector, geometry }, known);
     /** Pans the view by screen pixels, so the scene follows the fingers or pointer: across the screen, and
      * vertically either up and down (from eye level) or along the floor away and towards you (from above),
      * blended by elevation. The target stays over the room (or near the wardrobes), so the view cannot be lost. */

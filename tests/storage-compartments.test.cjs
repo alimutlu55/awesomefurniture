@@ -1,3 +1,4 @@
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {designAll}=require('../src/domain/planner/selection-planner.ts');
 const {scoreLayout}=require('../src/domain/planner/layout-score.ts');
@@ -5,7 +6,7 @@ const {createSpaceModel}=require('../src/domain/planner/selection-spaces.ts');
 const {MODS}=require('../src/domain/wardrobe/catalog.js');
 const cfg={...require('./fixtures/planner-review-cases.cjs')[0][1],reach:180,needs:{short:24,long:6,pants:12,folded:30,shoes:0,small:30}};
 test('automatic designs replace spacer fittings with bounded storage and report unused cabinet space',()=>{
- const plans=designAll(cfg).plans;assert.ok(plans.length,'retain a usable recommendation');
+ const plans=designAll(cfg, PLATFORM_KNOWN).plans;assert.ok(plans.length,'retain a usable recommendation');
  for(const p of plans){
   for(const s of p.sections)for(const it of s.items){assert.notEqual(it.k,'void','a blank spacer is not a storage compartment');assert.ok(it.h<=MODS[it.k].mx+.01);}
   const spaces=createSpaceModel({...cfg,fixedSections:p.sections,fixedDividers:p.dividers}).spaces;

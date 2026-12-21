@@ -7,10 +7,13 @@ import { isFixture } from '../../domain/kitchen/kitchen-units';
 const arrayable = (state: Parameters<typeof isKitchen>[0] & Parameters<typeof isFixture>[0]) => isKitchen(state) && !isFixture(state);
 import { isCoverUnit } from '../../domain/kitchen/kitchen-design';
 import type { EditorScene } from '../../application/projects/editor-scene';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 type Side = 1 | -1;
 type SceneCommands = ReturnType<typeof import('../../application/commands/scene-commands').createSceneCommands>;
 interface KitchenArrayPorts {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
   readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
   readonly model: Pick<ReturnType<typeof import('../../application/projects/editor-model.js').createEditorModel>, 'scene' | 'activeCabinet' | 'snapshot' | 'restore'>;
   readonly sceneCommands: Readonly<Pick<SceneCommands, 'arrayKitchenUnit'> & Partial<Pick<SceneCommands, 'extendKitchenRun'>>>;
@@ -43,7 +46,7 @@ export const HOLD_MS = 450;
  * as one undo step, Escape or a cancelled pointer puts everything back. Copies retain the selected cabinet's
  * appliances and front settings (see domain/kitchen/kitchen-design.ts).
  */
-export function createKitchenArrayGesture({ dom, model, sceneCommands, history, lifetime, picking, renderState, callbacks }: KitchenArrayPorts) {
+export function createKitchenArrayGesture({ dom, model, sceneCommands, history, lifetime, picking, renderState, callbacks, known }: KitchenArrayPorts) {
   const grips = new Map<Side, HTMLButtonElement>();
   let gesture: { snapshot: string; id: number; side: Side | 0; axis: { x: number; y: number }; x: number; y: number; count: number; grip?: HTMLButtonElement } | null = null;
   let hold: { timer: unknown; x: number; y: number } | null = null;
@@ -160,7 +163,7 @@ export function createKitchenArrayGesture({ dom, model, sceneCommands, history, 
     place() {
       const c = model.activeCabinet(), owner = renderState.Gr;
       if (!arrayable(c.state) || !owner) return;
-      const reach = runReach(model.scene.wardrobes, c);
+      const reach = runReach(model.scene.wardrobes, c, known);
       for (const side of [-1, 1] as const) {
         const el = grip(side);
         el.hidden = false;

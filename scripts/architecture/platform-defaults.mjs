@@ -6,14 +6,12 @@
 // A function that defines a platform name (the memoized platformCatalog, platformKnownItems) is the framework, not a
 // forgetful caller: a fallback in its own body is not reported, in the file PLATFORM_DEFINITIONS ties it to only.
 //
-// No catalog fallback (B87): `installedItems()` throws when nothing is installed, so it is never optional-chained, tested
-// or on the left of `??` or `||`; and a lookup on installed or passed items (`.get(<collection>, id)`) is never followed
-// by `??`, `||` or a ternary that names a registry (REGISTRY_NAMES): the id lookups read `known ?? installedItems()` and
-// nothing after it.
+// No catalog fallback (B87): a lookup on the items passed (`.get(<collection>, id)`) is never followed by `??`, `||` or a
+// ternary that names a registry (REGISTRY_NAMES): the id lookups read the items they are given and nothing after them.
 //
 // The rule covers the folders in PLATFORM_DEFAULT_FOLDERS: every layer under src/ (B70 started it with src/infrastructure/
 // and src/app/, B78 added src/domain/ and src/application/, B79 src/presentation/). src/domain/catalog/ is checked like the rest:
-// its singletons (activeCatalog, platformCatalog) are definitions, not defaults. kitchenPreset is reported too (B78): as a
+// its memoized platformCatalog is a definition, not a default. kitchenPreset is reported too (B78): as a
 // default it hands the platform's kitchen presets.
 import ts from 'typescript';
 import { lineAt, walk } from './source.mjs';
@@ -21,7 +19,7 @@ import { lineAt, walk } from './source.mjs';
 export const PLATFORM_DEFAULT_FOLDERS = ['src/'];
 
 export const PLATFORM_NAMES = new Set([
-  'activeCatalog', 'platformCatalog', 'platformKnownItems',
+  'platformCatalog', 'platformKnownItems',
   'decorCatalog', 'kitchenPreset',
 ]);
 
@@ -72,23 +70,7 @@ function inDefinition(node, fileName) {
   return false;
 }
 
-const isInstalledItems = node => ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'installedItems';
-
-/** Whether `call` (an `installedItems()`) is treated as optional: optional-chained, tested, or on the left of `??`/`||`. */
-function optionalInstalledItems(call) {
-  let at = call;
-  while (ts.isParenthesizedExpression(at.parent) || ts.isNonNullExpression(at.parent) || ts.isAsExpression(at.parent)) at = at.parent;
-  const parent = at.parent;
-  if ((ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent) || ts.isCallExpression(parent))
-    && parent.expression === at && parent.questionDotToken) return true;
-  if (ts.isBinaryExpression(parent) && parent.left === at && FALLBACK_OPERATORS.has(parent.operatorToken.kind)) return true;
-  if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return true;
-  if (ts.isPrefixUnaryExpression(parent) && parent.operator === ts.SyntaxKind.ExclamationToken) return true;
-  return (ts.isIfStatement(parent) || ts.isConditionalExpression(parent) || ts.isWhileStatement(parent)) && parent.expression === at
-    || ts.isConditionalExpression(parent) && parent.condition === at;
-}
-
-/** Whether `node` holds a lookup on installed or passed items: a `.get(<collection>, id)` call. */
+/** Whether `node` holds a lookup on the items passed: a `.get(<collection>, id)` call. */
 function hasItemLookup(node) {
   let found = false;
   walk(node, at => {
@@ -118,9 +100,6 @@ export function platformDefaultIssues(source, folders = PLATFORM_DEFAULT_FOLDERS
   const issues = [];
   if (!folders.some(folder => source.fileName.startsWith(folder))) return issues;
   walk(source, node => {
-    if (isInstalledItems(node) && optionalInstalledItems(node)) {
-      issues.push(`${source.fileName}:${lineAt(source, node.getStart(source))} treats installedItems() as optional. It throws when nothing is installed (B87): read it, or pass the items in.`);
-    }
     for (const name of registryFallback(node)) {
       issues.push(`${source.fileName}:${lineAt(source, node.getStart(source))} falls back to the registry's ${name} after an item lookup. The lookup's answer is the catalog's (B87): no fallback.`);
     }

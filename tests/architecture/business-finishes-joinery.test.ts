@@ -1,10 +1,11 @@
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { knownItems } from '../../src/domain/catalog/known-items';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import type { ChoiceFieldDescriptor } from '../../src/domain/construction/field-descriptors';
 import { collection } from '../../src/domain/catalog/collections';
@@ -23,8 +24,9 @@ import { alone } from './rule-fixtures';
 /** B82 under the installed joinery catalog: its own handle finish (Smoked bronze, its wardrobes' default), its own family
  * (Oiled wood, based on real wood veneer) and a walnut entered in it. Its own file: it installs a catalog. */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
-installCatalog({ business: 'joinery', profile, assets: 'https://assets.example/joinery/' });
-const port = catalogPort(activeCatalog());
+const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: 'https://assets.example/joinery/' });
+const testKnown = knownItems(testCatalog);
+const port = catalogPort(testCatalog);
 const BRONZE = 'b:joinery:smoked-bronze', OILED = 'b:joinery:oiled-wood', WALNUT = 'b:joinery:walnut';
 
 function newWardrobe() {
@@ -46,17 +48,17 @@ test('joinery · a new wardrobe takes Smoked bronze; Doors & handles shows it by
 
 test('joinery · Smoked bronze renders in its colour, at a satin sheen', () => {
   const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
-  const hardware = createCabinetMaterials({ M }, newWardrobe()).hardware as THREE.MeshStandardMaterial;
+  const hardware = createCabinetMaterials({ M }, newWardrobe(), testKnown).hardware as THREE.MeshStandardMaterial;
   assert.equal('#' + hardware.color.getHexString(), '#5b4a3a');
   assert.deepEqual([hardware.metalness, hardware.roughness], [.8, .4]);
 });
 
 test('joinery · the hardware list and the material schedule name Smoked bronze', () => {
   const input = alone(newWardrobe());
-  const handles = hardwareList(placePieces(input)).flatMap(t => t.rows).filter(r => r[0] === 'Handle');
+  const handles = hardwareList(placePieces(input, testKnown), testKnown).flatMap(t => t.rows).filter(r => r[0] === 'Handle');
   assert.ok(handles.length > 0, 'the wardrobe has handles');
   for (const row of handles) assert.match(row[1]!, /^Atelier Oak Bar · ADB-HB01 \d+ mm · smoked bronze \(ADB-SB\)$/);
-  const spec = materialSchedule(placePieces(input)).flatMap(t => t.rows).find(r => r[1] === 'Hardware Spec');
+  const spec = materialSchedule(placePieces(input, testKnown), testKnown).flatMap(t => t.rows).find(r => r[1] === 'Hardware Spec');
   assert.match(spec?.[2] ?? '', /^smoked bronze \(ADB-SB\) pulls;/);
 });
 
@@ -64,10 +66,10 @@ test('joinery · Oiled wood is offered as a family; its walnut is made as real w
   assert.ok(port.offered('material-families').some(e => e.id === OILED && e.label === 'Oiled wood'));
   const category = collection('materials').ownItem!.fields.find(f => f.key === 'category') as ChoiceFieldDescriptor;
   assert.deepEqual(category.from, { collection: 'material-families' });
-  const walnut = getDecor(WALNUT);
+  const walnut = getDecor(WALNUT, testKnown);
   assert.deepEqual([walnut.category, walnut.family], ['natural_veneer', OILED]);
   assert.equal(walnut.pbr.roughness, CATEGORY_PHYSICS.natural_veneer.roughness);
   assert.ok(matchesMaterialFilter(walnut, 'veneer'));
   // The joinery's styles name real wood veneer: they are made in the walnut through its base family.
-  assert.ok(madeIn(frontStyle('b:joinery:slatted-oak')!, walnut));
+  assert.ok(madeIn(frontStyle('b:joinery:slatted-oak', testKnown)!, walnut));
 });

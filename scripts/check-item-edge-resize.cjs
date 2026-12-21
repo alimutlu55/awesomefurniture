@@ -15,7 +15,7 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
     await fixtureRoute(page, base, base + '/edge-resize-fixture', '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>');
     await page.goto(base + '/edge-resize-fixture');
     await page.evaluate(async kind => {
-     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.known;
      const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
      const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
      const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
@@ -24,7 +24,7 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
      const f = window.edgeFixture = { THREE };
      THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
      const kitchen = kind === 'oven-gap' || kind === 'fitted-drawer', wall = kind === 'wall-unit';
-     const state = { ...createEditorState(platform), ...(kitchen || wall ? createKitchenDesign(wall ? 'upper' : 'tall') : {}),
+     const state = { ...createEditorState(platform), ...(kitchen || wall ? createKitchenDesign(wall ? 'upper' : 'tall', platform.items) : {}),
       n: 1, w: 100, h: kitchen ? 150 : 120, d: 60, doors: 'none', open: true, item: -1, dividers: [] };
      // The middle fitting is the one resized; a shelf holds folded clothes, something of it to tap (scene-picking.js drawnUnder).
      state.secs = [[{ k: 'drawer', h: 20, y: 0 }, kitchen ? { k: kind === 'fitted-drawer' ? 'drawer' : 'sdrawer', h: 10, y: 25 } : { k: 'shelf', purpose: 'folded', h: 25, y: 25 },
@@ -37,7 +37,7 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
      try { f.editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: {
       wardrobes: [{ id: 1, name: kind, x: 0, y: wall ? 142 : 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2,
      } }); } finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
-     f.rules = createWardrobeGeometry(() => f.editor.scene().wardrobes[0].state);
+     f.rules = createWardrobeGeometry(() => f.editor.scene().wardrobes[0].state, (/** @type {any} */ (window)).platformKnown);
     }, kind);
     await page.waitForTimeout(300);
     const read = () => page.evaluate(() => {

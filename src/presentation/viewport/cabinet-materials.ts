@@ -10,6 +10,7 @@ import { boardScan } from '../../domain/materials/board-scans';
 import { applyMaterialRelief } from './material-relief';
 import { startLoadingShimmer } from './loading-shimmer';
 import { applyGlassSeeThrough } from './glass-see-through';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /** How a metal of each sheen takes light in 3D. */
 const SHEEN_LOOK: Readonly<Record<FinishSheen, { readonly metalness: number; readonly roughness: number }>> = {
@@ -67,17 +68,17 @@ export function createDecorMaterial(resources: Resources, sku: BoardDecorSKU) {
   return material;
 }
 
-export function createCabinetMaterials(resources: Resources, design: Pick<EditorDesign, 'fin' | 'materials' | 'frontThickness'> & Partial<Pick<EditorDesign, 'fronts'>> | LegacyFinish) {
+export function createCabinetMaterials(resources: Resources, design: Pick<EditorDesign, 'fin' | 'materials' | 'frontThickness'> & Partial<Pick<EditorDesign, 'fronts'>> | LegacyFinish, known: KnownItems) {
   const materials = resolveMaterials(typeof design === 'string' ? { fin: design } : design);
-  const carcass = getDecor(materials.carcassDecorId), fronts = getDecor(materials.frontDecorId);
+  const carcass = getDecor(materials.carcassDecorId, known), fronts = getDecor(materials.frontDecorId, known);
   const panel = createDecorMaterial(resources, carcass), door = createDecorMaterial(resources, fronts);
   const front = fronts.category === 'glass_mirror' ? createDecorMaterial(resources, carcass) : door;
   if (typeof design !== 'string' && design.frontThickness !== undefined) door.userData.panelThickness = front.userData.panelThickness = design.frontThickness;
   // The handle's and the fittings' metal: their finish's colour and sheen (an unknown finish draws as the first).
-  const handleFinish = handleFinishDef(materials.handleFinish), accessoryFinish = accessoryFinishDef(materials.internalAccessoryFinish);
+  const handleFinish = handleFinishDef(materials.handleFinish, known), accessoryFinish = accessoryFinishDef(materials.internalAccessoryFinish, known);
   door.userData.frameColor = handleFinish.frameColour ?? FRAME_COLOUR;
-  const back = createDecorMaterial(resources, getDecor(materials.backingDecorId ?? carcass.id)), plinth = createDecorMaterial(resources, carcass);
-  const drawer = createDecorMaterial(resources, getDecor(materials.drawerDecorId ?? carcass.id));
+  const back = createDecorMaterial(resources, getDecor(materials.backingDecorId ?? carcass.id, known)), plinth = createDecorMaterial(resources, carcass);
+  const drawer = createDecorMaterial(resources, getDecor(materials.drawerDecorId ?? carcass.id, known));
   panel.userData.finishZone = plinth.userData.finishZone = 'carcass';
   door.userData.finishZone = front.userData.finishZone = 'fronts';
   back.userData.finishZone = materials.backingDecorId ? 'backing' : 'carcass';

@@ -1,4 +1,3 @@
-import '../helpers/install-platform';
 import test from 'node:test';
 import { shelvesWalk } from './planner-carcass-cases';
 

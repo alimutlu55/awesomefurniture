@@ -1,4 +1,5 @@
 import type { RoomSelection } from '../viewport/studio-renderer';
+import type { KnownItems } from '../../domain/catalog/known-items';
 type Point = { x: number; y: number; z: number };
 
 /** A handle on the room: a corner, "+" on a free wall end, a ceiling shape's depth or lift grip. A wall, an
@@ -28,6 +29,8 @@ export interface RoomMeasure {
 
 /** Explicit dependencies of the room editor. */
 export interface StudioEditorPorts {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
     readonly model: Pick<ReturnType<typeof import('../../application/projects/editor-model.js').createEditorModel>, 'scene' | 'snapshot' | 'restore'>;
     readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../application/commands/scene-commands').createSceneCommands>, 'editStudio' | 'studioProblem' | 'addStudioWall' | 'addStudioOpening' | 'followCeilings' | 'standingAgainst' | 'carryWardrobes'>>;
     readonly history: { checkpoint(snapshot: string): void };

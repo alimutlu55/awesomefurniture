@@ -5,11 +5,12 @@ import * as THREE from 'three';
 import { LIGHT_UNITS } from './three-compat';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
-export function addCabinetLighting(design: EditorDesign, group: THREE.Group) {
+export function addCabinetLighting(design: EditorDesign, group: THREE.Group, known: KnownItems) {
   if (!resolveMaterials(design).integratedLed) return;
   const material = new THREE.MeshBasicMaterial({ color: '#fff1cb', toneMapped: false });
-  for (const segment of cabinetLighting(design)) {
+  for (const segment of cabinetLighting(design, known)) {
     const { a, b, z } = segment;
     const start = new THREE.Vector3(a.x - design.w / 2, a.y, z - design.d / 2), end = new THREE.Vector3(b.x - design.w / 2, b.y, z - design.d / 2);
     const strip = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, start.distanceTo(end), 6), material);

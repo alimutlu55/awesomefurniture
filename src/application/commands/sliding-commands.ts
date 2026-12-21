@@ -9,8 +9,11 @@ import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.
 import type { CommandEffects } from './command-effects';
 import type { EditorState } from '../projects/editor-scene';
 import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 type Ports = {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
     getDesign(): EditorState;
     run(fn: () => void): void;
     effects: Pick<Required<CommandEffects>, 'report' | 'changed' | 'checkpoint' | 'milestone'> & Pick<CommandEffects, 'resizeCabinet'>;
@@ -27,7 +30,7 @@ export const remedyButton = (r: SlidingRemedy) => r.kind === 'leaves' ? `Use ${r
  * gear, frame and panels, and the one-tap changes that free a drawer the doors stand in front of
  * (geometry/wardrobe-rules/sliding-access.ts). Each change is one undo step; one that cannot be made says why.
  */
-export function createSlidingCommands({ getDesign, run, effects, items }: Ports) {
+export function createSlidingCommands({ getDesign, run, effects, items, known }: Ports) {
     /** False, with the reason said, when the business does not offer the decor (offeredItem). */
     const offersDecor = (decorId: string) => {
         const offer = offeredItem(items, 'materials', decorId);
@@ -47,9 +50,9 @@ export function createSlidingCommands({ getDesign, run, effects, items }: Ports)
     /** After the doors start sliding: says what their tracks take from the depth and, if hangers no longer fit, offers to
      * deepen the piece. */
     function sayDepth() {
-        const d = getDesign(), track = slidingDepth(d), left = fittingDepthOf(d).depth, need = minHangingDepthOf(d);
+        const d = getDesign(), track = slidingDepth(d, known), left = fittingDepthOf(d, known).depth, need = minHangingDepthOf(d);
         if (hangs(d) && left < need - 1e-6) {
-            const deep = Math.ceil(depthForFitting(need, d) + track);
+            const deep = Math.ceil(depthForFitting(need, d, known) + track);
             const resize = effects.resizeCabinet;
             effects.report(`Sliding doors on. Their tracks take ${Math.round(track * 10)} mm of depth, so hangers have ${Math.round(left * 10)} mm of the ${Math.round(need * 10)} they need.`,
                 resize ? { label: `Make it ${deep} cm deep`, fn: () => { resize('d', deep); } } : undefined);
@@ -67,7 +70,7 @@ export function createSlidingCommands({ getDesign, run, effects, items }: Ports)
      * piece cannot take them so, or the change chooses a leaf build or gear the business does not offer: a build or gear
      * the piece already has is kept, whatever the business offers now. */
     function setSlidingDoors(change: SlidingFronts | null): boolean {
-        const d = getDesign(), was = slides(d), before = was ? slidingSetup(d) : undefined;
+        const d = getDesign(), was = slides(d), before = was ? slidingSetup(d, known) : undefined;
         let applied = change;
         if (change !== null && !was) {
             const start = slidingStart(items.offered('sliding-leaf-builds').map(e => e.id), items.offered('sliding-systems').map(e => e.item));
@@ -77,9 +80,9 @@ export function createSlidingCommands({ getDesign, run, effects, items }: Ports)
         const target = next(applied);
         if (applied !== null) {
             if (applied.build !== undefined && applied.build !== before?.build && !offers('sliding-leaf-builds', applied.build)) return false;
-            const system = slidingSetup(target).system.key;
+            const system = slidingSetup(target, known).system.key;
             if (system !== before?.system.key && !offers('sliding-systems', system)) return false;
-            const problem = slidingProblem(target);
+            const problem = slidingProblem(target, known);
             if (problem) { effects.report(problem); return false; }
         }
         const blocked = blockedKeys();
@@ -108,9 +111,9 @@ export function createSlidingCommands({ getDesign, run, effects, items }: Ports)
         if (!slides(d)) return false;
         const offer = offeredItem(items, 'panel-layouts', layout);
         if (offer.ok === false) { effects.report(offer.message); return false; }
-        const setup = slidingSetup(d);
+        const setup = slidingSetup(d, known);
         if (setup.build !== 'aluminium') { effects.report('Only an aluminium frame is split into panels: choose Aluminium frame first.'); return false; }
-        const at = panelHeights(d, offer.entry.item.shares), panels = { ...d.fronts?.sliding?.panels };
+        const at = panelHeights(d, offer.entry.item.shares, known), panels = { ...d.fronts?.sliding?.panels };
         for (const k of every ? Array.from({ length: setup.leaves }, (_, i) => i) : [index]) {
             const kept = panels[String(k)]?.decors?.slice(0, at.length + 1);
             if (at.length) panels[String(k)] = { at, ...(kept?.some(x => x) ? { decors: kept } : {}) };
@@ -130,15 +133,15 @@ export function createSlidingCommands({ getDesign, run, effects, items }: Ports)
 
     /** The pull-outs the doors now keep from opening (bay.item), so a change can say only what it newly closes off. */
     function blockedKeys(): Set<string> {
-        const a = slidingAccess(getDesign());
+        const a = slidingAccess(getDesign(), known);
         return new Set((a?.pullouts ?? []).filter(p => !p.opens).map(p => p.bay + '.' + p.item));
     }
     /** Says what a change closed off behind the sliding doors: the first pull-out that no longer opens all the way, how
      * much the doors stand in front of it, and its best remedy as a button. */
     function warnBlocked(before: Set<string>) {
-        const a = slidingAccess(getDesign()), p = a?.pullouts.find(q => !q.opens && !before.has(q.bay + '.' + q.item));
+        const a = slidingAccess(getDesign(), known), p = a?.pullouts.find(q => !q.opens && !before.has(q.bay + '.' + q.item));
         if (!p) return;
-        const remedy = slidingRemedies(getDesign(), p)[0];
+        const remedy = slidingRemedies(getDesign(), p, known)[0];
         effects.report(pulloutNotice(p) + (remedy ? ' ' + remedy.label + '?' : ''), remedy ? { label: remedyButton(remedy), fn: () => { applyRemedy(remedy); } } : undefined);
     }
     /** Runs `mutate` (a fitting added, moved or resized) and says if it closed off a pull-out behind the sliding doors. */
@@ -164,7 +167,7 @@ export function createSlidingCommands({ getDesign, run, effects, items }: Ports)
     function raiseItem(bay: number, item: number, by: number): boolean {
         const d = getDesign(), it = d.secs[bay]?.[item];
         if (!it || !(by > 0)) return false;
-        const geometry = createWardrobeGeometry(getDesign), pos = geometry.computeLayout(bay)[item];
+        const geometry = createWardrobeGeometry(getDesign, known), pos = geometry.computeLayout(bay)[item];
         if (!pos) return false;
         const was = it.y;
         it.y = pos.relY0 + by;
@@ -181,7 +184,7 @@ export function createSlidingCommands({ getDesign, run, effects, items }: Ports)
         return raiseItem(r.bay, r.item, r.by);
     }
     /** What is reached behind the doors and what does not open (for the panel). */
-    const access = () => slidingAccess(getDesign());
-    const remedies = (p: PulloutAccess) => slidingRemedies(getDesign(), p);
+    const access = () => slidingAccess(getDesign(), known);
+    const remedies = (p: PulloutAccess) => slidingRemedies(getDesign(), p, known);
     return { setSlidingDoors, setSlidingLeafDecor, setSlidingPanels, setSlidingPanelDecor, setBayWidths, raiseItem, applyRemedy, watching, slidingAccess: access, slidingRemedies: remedies };
 }

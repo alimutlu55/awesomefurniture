@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultMaterials } from '../../src/domain/materials/configured-materials';
@@ -23,7 +23,7 @@ const wardrobe = (fronts: DesignFronts | undefined, frontDecorId = 'egger-u702-s
   design.materials = { ...defaultMaterials(), frontDecorId, linkedDecors: false, ...(frontProfile ? { frontProfile } : {}) };
   return design;
 };
-const styleRows = (design: EditorDesign) => materialSchedule(placePieces({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }))
+const styleRows = (design: EditorDesign) => materialSchedule(placePieces({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, PLATFORM_KNOWN), PLATFORM_KNOWN)
   .flatMap(t => t.rows).filter(r => r[1] === 'Front style').map(r => [r[2], r[4]]);
 
 test('the material schedule lists the made style, not the saved frontProfile', () => {
@@ -40,7 +40,7 @@ test('the material schedule lists the made style, not the saved frontProfile', (
 // A drawer unit: the fronts its fittings own are drawn by the fitting renderer (its doors by the door renderer, as a
 // wardrobe's: front-style-agreement.test.ts).
 const kitchenUnit = (style: string | undefined, frontDecorId = 'egger-u702-st9') => {
-  const unit = createKitchenDesign('base', 'drawers');
+  const unit = createKitchenDesign('base', PLATFORM_KNOWN, 'drawers');
   unit.materials = { ...defaultMaterials(), ...unit.materials, frontDecorId };
   if (style) unit.fronts = { style: style as never };
   return unit;
@@ -53,9 +53,9 @@ test('kitchen fronts are drawn in their made style; a handle-rail kitchen has no
   assert.ok(shaker.styled > 0 && shaker.styled === renderFittings(kitchenUnit('profiled')).styled, 'every front drawn from its style\'s numbers');
   assert.equal(renderFittings(kitchenUnit('shaker', 'egger-h1318-st10')).styled, 0, 'in a decor Shaker is not made in: slabs');
   assert.ok(plain.handles > 0 && rail.handles === 0, `handles: ${plain.handles} as slabs, none as rails`);
-  assert.ok(makePiece(one(kitchenUnit(undefined)), 1)!.fittings.some(f => f.kind === 'handle'));
-  assert.ok(!makePiece(one(kitchenUnit('rail')), 1)!.fittings.some(f => f.kind === 'handle'), 'Make drills none');
-  const rows = hardwareList(placePieces(one(kitchenUnit('rail')))).flatMap(t => t.rows);
+  assert.ok(makePiece(one(kitchenUnit(undefined)), 1, PLATFORM_KNOWN)!.fittings.some(f => f.kind === 'handle'));
+  assert.ok(!makePiece(one(kitchenUnit('rail')), 1, PLATFORM_KNOWN)!.fittings.some(f => f.kind === 'handle'), 'Make drills none');
+  const rows = hardwareList(placePieces(one(kitchenUnit('rail')), PLATFORM_KNOWN), PLATFORM_KNOWN).flatMap(t => t.rows);
   assert.ok(rows.some(r => r[0] === 'Handle rail profile') && !rows.some(r => r[0] === 'Handle'));
 });
 
@@ -69,14 +69,14 @@ test('a wardrobe\'s drawer fronts on show take its style; behind doors they stay
   const slab = renderFittings(open(undefined)), rail = renderFittings(open('rail'));
   assert.ok(slab.handles > 0 && rail.handles === 0, `${slab.handles} handles as slabs`);
   assert.ok(renderFittings(open('shaker')).styled > 0);
-  assert.ok(!makePiece(one(open('rail')), 1)!.fittings.some(f => f.kind === 'handle'), 'Make drills none');
-  assert.ok(hardwareList(placePieces(one(open('rail')))).flatMap(t => t.rows).some(r => r[0] === 'Handle rail profile'));
+  assert.ok(!makePiece(one(open('rail')), 1, PLATFORM_KNOWN)!.fittings.some(f => f.kind === 'handle'), 'Make drills none');
+  assert.ok(hardwareList(placePieces(one(open('rail')), PLATFORM_KNOWN), PLATFORM_KNOWN).flatMap(t => t.rows).some(r => r[0] === 'Handle rail profile'));
 });
 
 test('the material schedule lists no style a front is not made in: leaves all too narrow for Shaker\'s frame are slabs', async () => {
   const { makePiece } = await import('../../src/domain/make/make-parts');
   const narrow = { ...wardrobe({ style: 'shaker' }), w: 64, n: 4, wt: [1, 1, 1, 1], secs: [[], [], [], []] };
-  const doors = makePiece(one(narrow), 1)!.parts.filter(p => p.stock === 'door');
+  const doors = makePiece(one(narrow), 1, PLATFORM_KNOWN)!.parts.filter(p => p.stock === 'door');
   assert.ok(doors.length && doors.every(p => p.name === 'Door' && p.boards.every(b => b.x1 - b.x0 <= 17)), 'every leaf at most 17 cm wide: a slab');
   assert.deepEqual(styleRows(narrow), []);
   assert.deepEqual(styleRows({ ...narrow, w: 100, n: 2, wt: [1, 1], secs: [[], []] }).map(r => r[0]), ['Shaker 65/6'], 'wider leaves are Shaker');
@@ -85,7 +85,7 @@ test('the material schedule lists no style a front is not made in: leaves all to
 test('a drawer in its own decor, one Shaker is not made in, is a slab in 3D, Make, the hardware list and the schedule', async () => {
   const { makePiece } = await import('../../src/domain/make/make-parts');
   const design = { ...wardrobe({ style: 'shaker' }), doors: 'none' as const, n: 1, wt: [1], secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22, decor: 'egger-h1318-st10' }] as never] };
-  const parts = makePiece(one(design), 1)!.parts.filter(p => p.boards[0]!.name === 'Drawer front');
+  const parts = makePiece(one(design), 1, PLATFORM_KNOWN)!.parts.filter(p => p.boards[0]!.name === 'Drawer front');
   assert.deepEqual(parts.map(p => p.name).sort(), ['Drawer front', 'Drawer front, Shaker 65/6'], 'Make: the matte drawer Shaker, the woodgrain one a slab');
   assert.equal(parts.find(p => p.name === 'Drawer front')!.decorId, 'egger-h1318-st10', 'cut from its own decor');
   assert.equal(renderFittings(design).styled, 1, '3D: one drawer front drawn as Shaker');
@@ -93,7 +93,7 @@ test('a drawer in its own decor, one Shaker is not made in, is a slab in 3D, Mak
   const slabOnly = { ...design, secs: [[{ k: 'drawer', h: 22, decor: 'egger-h1318-st10' }] as never] };
   assert.deepEqual(styleRows(slabOnly), [], 'the schedule: no style when no front is made in it');
   assert.equal(renderFittings(slabOnly).styled, 0);
-  assert.ok(!hardwareList(placePieces(one(slabOnly))).flatMap(t => t.rows).some(r => r[0] === 'Handle rail profile'));
+  assert.ok(!hardwareList(placePieces(one(slabOnly), PLATFORM_KNOWN), PLATFORM_KNOWN).flatMap(t => t.rows).some(r => r[0] === 'Handle rail profile'));
 });
 
 test('a drawer front at the Shaker frame\'s threshold is a Shaker or a slab alike in 3D and Make', async () => {
@@ -101,7 +101,7 @@ test('a drawer front at the Shaker frame\'s threshold is a Shaker or a slab alik
   // 65 mm rails need a front over 2 × 6.5 + 4 = 17 cm high.
   for (const h of [16, 17, 17.5, 18, 19]) {
     const design = { ...wardrobe({ style: 'shaker' }), doors: 'none' as const, n: 1, wt: [1], secs: [[{ k: 'drawer', h }] as never] };
-    const part = makePiece(one(design), 1)!.parts.find(p => p.boards[0]!.name === 'Drawer front')!;
+    const part = makePiece(one(design), 1, PLATFORM_KNOWN)!.parts.find(p => p.boards[0]!.name === 'Drawer front')!;
     assert.equal(renderFittings(design).styled === 1, part.name === 'Drawer front, Shaker 65/6', `${h} cm drawer: ${part.name}`);
   }
 });

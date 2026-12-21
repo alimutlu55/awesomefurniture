@@ -4,6 +4,7 @@ import type { HardwareEntry, HardwareVariantSpec } from './hardware-types';
 import { OWN_PRODUCT_FIELDS } from './own-product-fields';
 import { pieceVariant, withHardwareVariant } from './piece-variants';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * The ownItem of a hardware collection, from its entry's ownVariant: the shared identity fields, then the entry's;
  * built and checked through the collection's item mapper. One place for hinges, handles and every generated
@@ -49,8 +50,8 @@ function hardwareCollection(entry: CollectedEntry): Collection<HardwareVariantSp
     // built with the entry are not offered (`fittingHardwareOffered`).
     slots: [{
       key: HARDWARE_PIECES_SLOT, label: entry.collection.label, kinds: everyKind, optional: true,
-      platformDefault: design => pieceVariant(design, entry).key,
-      assign: (design, id) => withHardwareVariant(design, entry.key, id),
+      platformDefault: (design, known: KnownItems) => pieceVariant(design, entry, known).key,
+      assign: (design, id, known: KnownItems) => withHardwareVariant(design, entry.key, id, known),
     }],
     ownItem: ownProductItem(entry, sameVariant, sameVariant),
   });

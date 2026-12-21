@@ -1,14 +1,15 @@
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { knownItems } from '../../src/domain/catalog/known-items';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { ownMaterialStock } from './own-material-stock';
-const installedPort = () => catalogPort(activeCatalog());
+const installedPort = () => catalogPort(testCatalog);
 
 /**
  * B77 under joinery (own file: it installs a catalog for the whole process): its carcass is 19–22 mm. With an offered
@@ -23,16 +24,17 @@ const beech30 = { ...oak, id: 'beech-30', name: 'Atelier Beech 30mm', code: 'ADB
 const profile = deserializeBusinessProfile(JSON.stringify({
   ...joinery, collections: { ...joinery.collections, materials: { ...joinery.collections.materials, own: [...own, oak30, beech30] } },
 }));
-installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const catalog = catalogPort(activeCatalog());
+const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
+const testKnown = knownItems(testCatalog);
+const catalog = catalogPort(testCatalog);
 
 const chooseCarcass = (id: string) => {
   const state = createEditorState(installedPort()), said: string[] = [];
-  const commands = createDesignCommands(() => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
+  const commands = createDesignCommands(() => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits }, testKnown);
   assert.ok(state.construction?.stockBacked?.includes('carcass'), 'joinery stamps a stock-backed carcass');
-  const before = wardrobePanelThickness(state);
+  const before = wardrobePanelThickness(state, testKnown);
   const taken = commands.setDecor('carcass', id);
-  return { state, said, before, taken, after: wardrobePanelThickness(state) };
+  return { state, said, before, taken, after: wardrobePanelThickness(state, testKnown) };
 };
 
 test('material limits · joinery: a 30 mm stock of the oak keeps the carcass at the oak\'s 19 mm', () => {

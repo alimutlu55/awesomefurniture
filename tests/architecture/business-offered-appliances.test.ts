@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -36,7 +36,7 @@ const resolved = (profile: object) => {
 /** The Cabinets panel's card names, as drawn. */
 const cards = (offer: ReturnType<typeof furnitureOffer>) => {
   const element = { innerHTML: '' };
-  createKitchenPanel({ dom: { $: () => element } as never, add: () => true, offer }).render();
+  createKitchenPanel({ known: PLATFORM_KNOWN, dom: { $: () => element } as never, add: () => true, offer }).render();
   return [...element.innerHTML.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]!);
 };
 const platformPort = catalogPort(platformCatalog());
@@ -99,8 +99,8 @@ test('the add command refuses a Sink unit the business does not offer, and a sav
 
   const platform: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   assert.ok(createSceneCommands(() => platform, { catalog: platformPort }).addKitchenUnit('sink-top'));
-  const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), platform), platformKnownItems());
-  const opened = projectToScene(deserializeProject(json, knownItems(catalog)))!;
+  const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), platform, PLATFORM_KNOWN), platformKnownItems());
+  const opened = projectToScene(deserializeProject(json, knownItems(catalog)), PLATFORM_KNOWN)!;
   assert.equal(opened.wardrobes.length, 1);
   assert.equal(opened.wardrobes[0]!.state.unit, 'sink-top', 'it keeps its sink');
   // Duplicating is an edit, not adding a preset (B23).
@@ -111,8 +111,8 @@ test('the add command refuses a Sink unit the business does not offer, and a sav
 /** Add item's intent line in a unit of `unit`, under a business that retires `retired`. */
 const intentOf = (unit: KitchenUnitKey, retired: string[]) => {
   const offer = furnitureOffer(retired.length ? catalogPort(resolved({ collections: { fittings: { retired } } })) : platformPort);
-  const state = { ...createEditorState(platformPort), ...createKitchenDesign(unit), sel: 0, item: -1, space: null } as never;
-  return kitchenSuggestions(state, createWardrobeGeometry(() => state), offer.offersFitting).intent;
+  const state = { ...createEditorState(platformPort), ...createKitchenDesign(unit, PLATFORM_KNOWN), sel: 0, item: -1, space: null } as never;
+  return kitchenSuggestions(state, createWardrobeGeometry(() => state, PLATFORM_KNOWN), offer.offersFitting, PLATFORM_KNOWN).intent;
 };
 
 test('Add item\'s intent line names no worktop appliance: a sink or hob is set in the worktop as its own unit, never added inside', () => {

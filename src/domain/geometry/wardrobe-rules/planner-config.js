@@ -10,7 +10,7 @@ import { plannerCarcass } from '../../planner/planner-carcass';
  * @param {import('./context.js').GeometryContext} ctx
  * @param {CeilingRules & LayoutRules} deps Rules from the modules created before this one. */
 export function createPlannerConfigRules(ctx, deps) {
-    const { getDesign, getBudget, fittings } = ctx;
+    const { getDesign, getBudget, fittings, known } = ctx;
     const { shapeInfo, widths } = deps;
 
     function planCfg() {
@@ -20,9 +20,9 @@ export function createPlannerConfigRules(ctx, deps) {
     function plannerConfig() {
         // Whole-cabinet Auto design starts from the envelope and preferences.
         // Commands that preserve fittings (such as bay autofill) pass them explicitly.
-        const design = getDesign(), preset = piecePreset(design.piecePreset);
+        const design = getDesign(), preset = piecePreset(design.piecePreset, known);
         const cfg = { w: design.w, h: design.h, d: design.d, budget: getBudget(), finFactor: Number(FIN[design.fin][1]), doors: design.doors, ...design.profile,
-            carcass: plannerCarcass(design),
+            carcass: plannerCarcass(design, known),
             ...(preset ? { piecePreset: preset.id, needs: presetNeeds(preset, design.profile.needs), upper: 'none' } : {}),
             // Only when a business narrows its fittings: the platform's configuration keeps its keys (cache keys, wizard.js).
             ...(fittings ? { fittings } : {}) };

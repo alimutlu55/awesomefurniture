@@ -26,6 +26,7 @@ import {
 } from './part-program';
 import { buildProductTree, type FactoryJobTree, type FactoryPart, type ProductTreeOptions } from './product-tree';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * Top-level Woodworking Factory Compiler (`compileFactoryJob`).
  *
@@ -57,7 +58,7 @@ export interface FactoryJob {
   readonly labels: readonly PartLabel[];
 }
 
-function standaloneProgram(part: FactoryPart, datum: ProgramDatum): PartProgram {
+function standaloneProgram(part: FactoryPart, datum: ProgramDatum, known: KnownItems): PartProgram {
   const deductions = edgeDeductionsMm(part.banding);
   const offset = datum === 'pre-edge' ? { u: deductions.u0, v: deductions.v0 } : { u: 0, v: 0 };
   const L = datum === 'pre-edge' ? part.cutMm.length : part.finishedMm.length;
@@ -78,7 +79,7 @@ function standaloneProgram(part: FactoryPart, datum: ProgramDatum): PartProgram 
   return {
     partCode: part.code, name: part.name, qty: part.qty, decorId: part.decorId,
     datum, route: operations.length > 0 ? 'cnc' : 'saw',
-    grain: hasGrain(part.decorId) ? 'length' : 'none',
+    grain: hasGrain(part.decorId, known) ? 'length' : 'none',
     finishedMm: part.finishedMm, cutMm: part.cutMm, datumOffsetMm: offset,
     banding: part.banding, edgeCode: part.edgeCode, edgeMap: part.edgeMap,
     outlineFinishedMm, outlineCutMm, contourCornersMm: [], operations,
@@ -87,12 +88,12 @@ function standaloneProgram(part: FactoryPart, datum: ProgramDatum): PartProgram 
 }
 
 /** Compile an entire scene into one authoritative, gate-checked `FactoryJob`. */
-export function compileFactoryJob(input: DrawingInput, options: FactoryCompileOptions = {}): FactoryJob {
+export function compileFactoryJob(input: DrawingInput, known: KnownItems, options: FactoryCompileOptions = {}): FactoryJob {
   return derivingOnce(() => {
-    const model = buildModel(input, options);
-    const evaluation = evaluate(model);
+    const model = buildModel(input, known, options);
+    const evaluation = evaluate(model, known);
     const blockers = evaluation.findings.filter(f => f.severity === 'blocking');
-    const tree = buildProductTree(model, options);
+    const tree = buildProductTree(model, known, options);
     const datum: ProgramDatum = options.datum ?? 'pre-edge';
     const jobId = options.jobId ?? `FD-${model.revision.slice(0, 8).toUpperCase()}`;
 
@@ -112,13 +113,13 @@ export function compileFactoryJob(input: DrawingInput, options: FactoryCompileOp
         && Math.abs(Math.round(mp.cut.width * 10) - Math.round(part.finishedMm.width)) <= 1;
 
       const prog = matchesMakePart
-        ? compilePartProgram(built.make, mp, {
+        ? compilePartProgram(built.make, mp, known, {
             partCode: part.code,
             datum,
             ...(options.bandOverrideMm !== undefined ? { bandOverrideMm: options.bandOverrideMm } : {}),
             ...(options.edgePolicy !== undefined ? { edgePolicy: options.edgePolicy } : {}),
           })
-        : standaloneProgram(part, datum);
+        : standaloneProgram(part, datum, known);
       if (mp && !matchesMakePart) exploded.add(part.code);
       programs.push(prog);
       programByCode.set(part.code, prog);
@@ -131,7 +132,7 @@ export function compileFactoryJob(input: DrawingInput, options: FactoryCompileOp
       for (const asm of unit.assemblies) {
         const mp = built?.make.parts.find(p => p.n === asm.parts[0]?.makePartNumber);
         if (asm.kind !== 'front' || !built || !mp || !asm.parts.every(p => exploded.has(p.code))) continue;
-        const whole = compilePartProgram(built.make, mp, { partCode: asm.code, datum: 'finished' });
+        const whole = compilePartProgram(built.make, mp, known, { partCode: asm.code, datum: 'finished' });
         if (!whole.operations.length) continue;
         // Its parts carry their own tape and cut sizes: the front put together is its finished size, nothing deducted.
         const prog: PartProgram = {
@@ -143,9 +144,9 @@ export function compileFactoryJob(input: DrawingInput, options: FactoryCompileOp
       }
     }
 
-    const nesting = optimizeJobNesting(model, tree, options);
-    const hardware = compileJobHardware(model, tree);
-    const labels = jobPartLabels(jobId, tree.allParts, programByCode);
+    const nesting = optimizeJobNesting(model, tree, known, options);
+    const hardware = compileJobHardware(model, tree, known);
+    const labels = jobPartLabels(jobId, tree.allParts, programByCode, known);
 
     return {
       jobId,
@@ -181,7 +182,7 @@ export function exportJobCam(job: FactoryJob, format: 'mpr' | 'cix', includePlai
 
 /** Export the order-level CutRite/Ardis panel-saw CSV for a compiled `FactoryJob`. */
 export function exportJobCutListCsv(
-  job: FactoryJob, materialName: (decorId: string) => string, format: 'dxf' | 'mpr' | 'cix' = 'dxf',
+  job: FactoryJob, materialName: (decorId: string) => string, known: KnownItems, format: 'dxf' | 'mpr' | 'cix' = 'dxf',
 ): string {
-  return jobCutListCsv(job.tree.allParts, job.programByCode, materialName, job.jobId, format);
+  return jobCutListCsv(job.tree.allParts, job.programByCode, materialName, known, job.jobId, format);
 }

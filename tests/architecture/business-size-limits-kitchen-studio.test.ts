@@ -1,28 +1,29 @@
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { knownItems } from '../../src/domain/catalog/known-items';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createCabinetSizeRange } from '../../src/application/commands/cabinet-size-range';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
-import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { activeCatalog } from '../../src/domain/catalog/active-catalog';
-const installedPort = () => catalogPort(activeCatalog());
+const installedPort = () => catalogPort(testCatalog);
 
 /** B15 with kitchen-studio installed: its base units are 30–90 cm wide, stamped on each new one and held by typing,
  * the size fields and sliders, Fill the gap and placement; wall and tall units keep the platform's (own file: it installs
  * a catalog for the whole process). */
 const text = readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8');
 const profile = deserializeBusinessProfile(text);
-installCatalog({ business: 'kitchen-studio', profile });
+const testCatalog = catalogFromSource({ business: 'kitchen-studio', profile });
+const testKnown = knownItems(testCatalog);
 
 const sizes = (design: EditorDesign) => {
-  const { w, h, d } = furnitureModule(design).sizes(design);
+  const { w, h, d } = furnitureModule(design).sizes(design, testKnown);
   return { w, h, d };
 };
 const kitchen = () => {

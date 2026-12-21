@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
@@ -41,15 +41,15 @@ test('Apply to all walls changes every wall, while no-op and invalid choices lea
 
 test('split walls retain the selected paint and surface finish', () => {
     const room = paintWalls(createStudio('bedroom'), 'w1', { color: '#c7aaa0', finish: 'satin' });
-    const next = splitWall(room, 'w1');
+    const next = splitWall(room, 'w1', PLATFORM_KNOWN);
     assert.equal(next.walls.filter(w => w.color === '#c7aaa0' && w.finish === 'satin').length, 2);
 });
 
 test('paint survives save/reopen and legacy wall data still uses the existing default appearance', () => {
     const model = createEditorModel(platform);
     model.scene.studio = paintWalls(createStudio('bedroom'), 'w1', { color: '#9da995', finish: 'eggshell' });
-    const project = sceneToProject(createProject('paint', 'Paint'), model.scene);
-    const reopened = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()));
+    const project = sceneToProject(createProject('paint', 'Paint'), model.scene, PLATFORM_KNOWN);
+    const reopened = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN);
     assert.deepEqual(reopened.studio, model.scene.studio);
     assert.deepEqual(wallAppearance(reopened.studio.walls[1]), { color: '#e2d9cc', finish: 'matte' });
     const invalid = structuredClone(project); invalid.studio.walls[0].color = 'invalid';
@@ -70,7 +70,7 @@ test('painting supports Undo/Redo without changing wardrobe dimensions or conten
 
 for (const all of [false, true]) test(`paint and sheen work behind overlapping furniture (${all ? 'all walls' : 'selected wall'})`, () => {
     const model = createEditorModel(platform); model.scene.studio = createStudio('bedroom');
-    const collision = createCabinetGeometry(() => [], () => studioObstacles(model.scene.studio));
+    const collision = createCabinetGeometry(() => [], PLATFORM_KNOWN, () => studioObstacles(model.scene.studio));
     assert.equal(collision.cabinetCollides(model.activeCabinet()), true, 'reproduce an existing wall overlap');
     const before = model.snapshot(), wardrobe = JSON.stringify(model.activeCabinet()), messages = [];
     const history = createSceneHistory(model.snapshot, model.restore);
@@ -88,7 +88,7 @@ for (const all of [false, true]) test(`paint and sheen work behind overlapping f
     assert.equal(commands.editStudio(room => paintWalls(room, 'w1', { finish: 'satin' }, all)), false);
     assert.equal(history.undoCount, 2, 'unchanged paint adds no history');
     const snapshot = model.snapshot();
-    assert.equal(commands.editStudio(room => paintWalls(moveWall(room, 'w1', 40), 'w1', { color: '#c7aaa0' }, all)), false);
+    assert.equal(commands.editStudio(room => paintWalls(moveWall(room, 'w1', 40, PLATFORM_KNOWN), 'w1', { color: '#c7aaa0' }, all)), false);
     assert.match(messages.at(-1), /wardrobe is in the way/, 'paint cannot bypass collision checks on a wall move');
     assert.equal(model.snapshot(), snapshot);
     assert.equal(commands.editStudio(room => ({ ...room, walls: room.walls.map(w => ({ ...w, color: 'bad' })) })), false);
@@ -108,7 +108,7 @@ test('the renderer applies per-wall color and sheen, including ceilings attached
     const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
     const f = roomRenderFixture(t, { wardrobes: 0 });
     const { createStudioRenderer } = require('../src/presentation/viewport/studio-renderer.ts');
-    const scene = new THREE.Scene(), renderer = createStudioRenderer(scene);
+    const scene = new THREE.Scene(), renderer = createStudioRenderer(scene, PLATFORM_KNOWN);
     t.after(() => renderer.dispose());
     renderer.sync(paintWalls(f.model.scene.studio, 'w1', { color: '#9da995', finish: 'satin' }));
     const surfaces = [];
@@ -127,10 +127,10 @@ test('deleting the last wall clears its floor and supports rendering a new first
     roomRenderFixture(t, { wardrobes: 0 });
     const { createStudioRenderer } = require('../src/presentation/viewport/studio-renderer.ts');
     const { removeWall } = require('../src/domain/studio/studio-edit.ts');
-    const renderer = createStudioRenderer(new THREE.Scene()), wall = createStudio('wall');
+    const renderer = createStudioRenderer(new THREE.Scene(), PLATFORM_KNOWN), wall = createStudio('wall');
     t.after(() => renderer.dispose());
     renderer.sync(wall); assert.ok(renderer.pickables().length > 0);
-    assert.doesNotThrow(() => renderer.sync(removeWall(wall, 'w1')));
+    assert.doesNotThrow(() => renderer.sync(removeWall(wall, 'w1', PLATFORM_KNOWN)));
     assert.equal(renderer.pickables().length, 0);
     assert.doesNotThrow(() => renderer.sync(wall)); assert.ok(renderer.pickables().length > 0);
 });
@@ -139,10 +139,10 @@ test('collinear wall splits do not render vertical contact shadows at the split 
     const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
     roomRenderFixture(t, { wardrobes: 0 });
     const { createStudioRenderer } = require('../src/presentation/viewport/studio-renderer.ts');
-    const scene = new THREE.Scene(), renderer = createStudioRenderer(scene);
+    const scene = new THREE.Scene(), renderer = createStudioRenderer(scene, PLATFORM_KNOWN);
     t.after(() => renderer.dispose());
     const bedroom = createStudio('bedroom');
-    const split = splitWall(bedroom, 'w1', 200);
+    const split = splitWall(bedroom, 'w1', PLATFORM_KNOWN, 200);
     renderer.sync(split);
     const verticalShadows = [];
     scene.traverse(o => {

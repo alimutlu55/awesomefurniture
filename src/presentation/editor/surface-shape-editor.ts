@@ -25,7 +25,7 @@ const HINT = 'Drag to reshape. Tap an edge for options.';
  * edges; the solid is what both sides allow. A drag previews live in the room and takes one undo step when it ends;
  * a second finger, Escape or a cancelled pointer puts it back (two fingers then pinch the drawing). Exact sizes are
  * typed below the drawing. */
-export function createSurfaceShapeEditor({ document, model, sceneCommands, history, listen, callbacks, backend = createSurfaceShapeBackend({ model, sceneCommands, callbacks }) }: SurfaceShapeEditorPorts) {
+export function createSurfaceShapeEditor({ known, document, model, sceneCommands, history, listen, callbacks, backend = createSurfaceShapeBackend({ known, model, sceneCommands, callbacks }) }: SurfaceShapeEditorPorts) {
   const root = document.createElement('div');
   root.className = 'surface-shape';
   root.setAttribute('data-sheet-scroll', '');
@@ -46,7 +46,7 @@ export function createSurfaceShapeEditor({ document, model, sceneCommands, histo
   const badge = $<HTMLElement>('.surface-shape-badge'), fieldsRoot = $<HTMLElement>('.surface-shape-fields');
   let ref: SurfaceRef | null = null, view: SurfaceView | null = null, pick: ShapePick = null, drag: Drag | null = null, guides: ShapeGuide[] = [];
   let fieldEditing = false;
-  const session = createShapeSession({ model, sceneCommands, history, callbacks, backend }), zoom = createDrawingZoom();
+  const session = createShapeSession({ known, model, sceneCommands, history, callbacks, backend }), zoom = createDrawingZoom();
   /** Pointers down on the drawing, for a pinch. */
   const pointers = new Map<number, Vec>();
   /** Set when a part or a side opens: its first drawing checks whether it needs zooming in. */

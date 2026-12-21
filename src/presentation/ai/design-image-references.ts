@@ -1,9 +1,10 @@
 import type { DesignImageRequest } from '../../application/projects/design-image';
 import { modelSpecification } from '../../application/projects/design-image-model-specification';
 import { decorCode, getDecor } from '../../domain/materials/decor-catalog';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /** Displays captured model inputs for debugging; hidden unless the frontend log level is debug. */
-export function createDesignImageReferences(page: Document, enabled: boolean) {
+export function createDesignImageReferences(page: Document, enabled: boolean, known: KnownItems) {
   const element = page.createElement('section');
   element.className = 'ai-reference-preview'; element.ariaLabel = 'References sent to Gemini'; element.hidden = true;
   element.innerHTML = `<h3>What we’ll send to Gemini</h3>
@@ -23,7 +24,7 @@ export function createDesignImageReferences(page: Document, enabled: boolean) {
   function update(input: DesignImageRequest) {
     clear();
     if (!enabled) return;
-    const swatches = (input.decorSwatches ?? []).map(swatch => ({ ...swatch, view: decorCode(getDecor(swatch.decorId)) + ' swatch', width: 1024, height: 576 }));
+    const swatches = (input.decorSwatches ?? []).map(swatch => ({ ...swatch, view: decorCode(getDecor(swatch.decorId, known)) + ' swatch', width: 1024, height: 576 }));
     for (const reference of [...input.references, ...swatches]) {
       const bytes = Uint8Array.from(atob(reference.data), char => char.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: reference.mimeType })); urls.push(url);

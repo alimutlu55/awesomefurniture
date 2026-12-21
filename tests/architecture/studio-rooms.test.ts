@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudio } from '../../src/domain/studio/studio-templates';
@@ -21,11 +21,11 @@ test('added rooms have unique identities, remapped wall attachments and no wall 
   for (const item of [...merged.openings.slice(first.openings.length), ...merged.ceilings!, ...merged.fixtures!]) {
     assert.ok(newWalls.some(w => w.id === item.wall));
   }
-  const result = addRoomBeside(first, createStudio('l-shaped'), s => studioProblems(s)[0] ?? newWallClash(first, s));
+  const result = addRoomBeside(first, createStudio('l-shaped'), s => studioProblems(s, PLATFORM_KNOWN)[0] ?? newWallClash(first, s));
   assert.ok(result.studio);
   assert.equal(result.studio.template, 'custom');
   assert.equal(newWallClash(first, result.studio), null);
-  assert.deepEqual(studioProblems(result.studio), []);
+  assert.deepEqual(studioProblems(result.studio, PLATFORM_KNOWN), []);
 });
 
 test('a blocked right position falls back to the front, and total refusal changes nothing', () => {
@@ -48,7 +48,7 @@ test('the application skips a right-hand room whose wall would cut through furni
     wardrobes: [{ id: 1, name: 'Wardrobe', x: 650, y: 0, z: 0, angle: 0, state: createEditorState(platform) }] };
   const first = studioBounds(scene.studio)!;
   let checkpoints = 0;
-  const commands = createStudioCommands(() => scene, { checkpoint: () => { checkpoints++; }, discardCheckpoint() {}, report() {} });
+  const commands = createStudioCommands(() => scene, { checkpoint: () => { checkpoints++; }, discardCheckpoint() {}, report() {} }, PLATFORM_KNOWN);
   assert.equal(commands.addStudioRoom('l-shaped'), true);
   assert.equal(checkpoints, 1);
   assert.ok(Math.min(...scene.studio.corners.slice(4).map(c => c.z)) > first.z1);

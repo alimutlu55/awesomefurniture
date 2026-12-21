@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { constructionCases } from './construction-cases';
@@ -24,7 +24,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
  * holes are.
  */
 
-const make = (design: EditorDesign) => makePiece(alone(design), 1)!;
+const make = (design: EditorDesign) => makePiece(alone(design), 1, PLATFORM_KNOWN)!;
 // A two-bay wardrobe with level shelves either side of its partition, a hanging rail and hinged doors.
 const wardrobe: EditorDesign = { ...createInitialDesign(), w: 160, h: 220, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
   secs: [[{ k: 'shelf', h: 40 }, { k: 'shelf', h: 40 }], [{ k: 'shelf', h: 40 }, { k: 'long', h: 150 }]] } as EditorDesign;
@@ -52,19 +52,19 @@ function closes(mp: MakePiece, name: string) {
       }
     }
     assert.ok(s.minutes >= 1 && (s.people === 1 || s.people === 2));
-    for (const line of stepLines(s)) assert.ok(line.text.length > 0 && !/undefined|NaN/.test(line.text), `${name}: ${line.text}`);
+    for (const line of stepLines(s, PLATFORM_KNOWN)) assert.ok(line.text.length > 0 && !/undefined|NaN/.test(line.text), `${name}: ${line.text}`);
   });
   assert.equal(plan.minutes, plan.steps.reduce((n, s) => n + s.minutes, 0));
   assert.ok(plan.tools.length >= 2 && plan.method.text.length > 0);
 }
 
 for (const [name, design] of constructionCases) test(`the plan closes on its piece: ${name}`, () => {
-  for (const joints of JOINT_SYSTEMS) { const mp = makePiece(alone({ ...design, construction: { joints, back: joints === 'cam' ? 'grooved' : 'nailed' } }), 1); if (mp) closes(mp, `${name}, ${joints}`); }
+  for (const joints of JOINT_SYSTEMS) { const mp = makePiece(alone({ ...design, construction: { joints, back: joints === 'cam' ? 'grooved' : 'nailed' } }), 1, PLATFORM_KNOWN); if (mp) closes(mp, `${name}, ${joints}`); }
 });
 
 test('the plan closes on the golden wardrobes and every welcome space', () => {
   for (const [name, design] of goldenWardrobes()) closes(make({ ...design, doors: 'hinged' }), name);
-  for (const [name, input] of welcomeSpaces()) for (const p of placePieces(input)) { const mp = makePiece(input, p.id); if (mp) closes(mp, name + ' ' + p.mark); }
+  for (const [name, input] of welcomeSpaces()) for (const p of placePieces(input, PLATFORM_KNOWN)) { const mp = makePiece(input, p.id, PLATFORM_KNOWN); if (mp) closes(mp, name + ' ' + p.mark); }
 });
 
 test('each joint is written with the parts it joins and where to put the tape, as the holes are drilled', () => {
@@ -76,7 +76,7 @@ test('each joint is written with the parts it joins and where to put the tape, a
   // Three 7 × 50 connector screws through the side into the base's end: 50 mm in from the back and front, one between;
   // on the line of the middle of the base's thickness, 89 mm above the floor (80 mm plinth + 9 mm).
   const joint = carcass.fixes.find(f => f.kind === 'confirmat' && f.parts[0] === side && f.parts[1] === base)!;
-  assert.equal(fixName(joint), '3 × Connector screw 7 × 50 mm');
+  assert.equal(fixName(joint, PLATFORM_KNOWN), '3 × Connector screw 7 × 50 mm');
   assert.equal(fixParts(joint), `through part ${side} into part ${base}`);
   assert.equal(fixSetOut(joint), `50, 297.5, 545 mm from the back edge of part ${side}, on a line 89 mm from its bottom edge`);
   // And that is where the holes are.
@@ -142,7 +142,7 @@ test('how it is built follows the room: lying down and stood up where the ceilin
   assert.match(low.text, /none is screwed from underneath/);
   // The promise in that sentence, proved: no joint of the piece is driven from below.
   for (const joints of JOINT_SYSTEMS) assert.equal(make({ ...wardrobe, construction: { joints, back: 'nailed' } }).joints.filter(c => c.access === 'driven-below').length, 0);
-  assert.equal(assemblyPlan(make(createKitchenDesign('base'))).method.posture, 'bench');
+  assert.equal(assemblyPlan(make(createKitchenDesign('base', PLATFORM_KNOWN))).method.posture, 'bench');
 });
 
 test('time and hands are counted from the piece: a lock plate is half a minute, not a pair of runners\' ten', () => {
@@ -158,7 +158,7 @@ test('time and hands are counted from the piece: a lock plate is half a minute, 
 
 test('the drawings print the plan: how it is built, then every step with its set-out', () => {
   const mp = make(wardrobe), plan = assemblyPlan(mp, { ceiling: 260 });
-  const pdf = makePdf(mp, { title: 'Wardrobe', material: id => id, band: 0, cut: cutLayout(mp.parts, PLATFORM_SHEET), plan, producer: 'FurniDraw' }), text = new TextDecoder('latin1').decode(pdf);
+  const pdf = makePdf(mp, { title: 'Wardrobe', material: id => id, band: 0, cut: cutLayout(mp.parts, PLATFORM_SHEET, PLATFORM_KNOWN), plan, producer: 'FurniDraw' }, PLATFORM_KNOWN), text = new TextDecoder('latin1').decode(pdf);
   assert.ok(text.startsWith('%PDF'));
   assert.ok((text.match(/\/Type\s*\/Page\b/g) ?? []).length >= 4, 'parts, cut layout, hardware and steps, assembly');
 });

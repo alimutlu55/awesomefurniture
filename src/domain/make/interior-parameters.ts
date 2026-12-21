@@ -6,6 +6,7 @@ import { isCabinetPiece, isKitchenCarcass } from './board-values';
 import { saveField, savedField } from './construction-fields';
 import { INTERIOR_CONSTRUCTION_MM } from './make-construction';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * The inside of a piece as parameters (B14): a hanging rail's drop and the depth a side-facing rail needs (wardrobes and
  * storage pieces), and a kitchen shelf's insets (kitchen units with a carcass). Saved under `design.construction` in whole
@@ -15,9 +16,9 @@ import { INTERIOR_CONSTRUCTION_MM } from './make-construction';
 
 /** The piece with each fixed rail faced as its new hanging depth asks, as a resize faces them (interior-values.ts
  * faceRails: front only where the clear depth is short and the rail is wide enough; never removed). */
-function withRailsFaced(design: ParameterDesign): ParameterDesign {
-  const widths: number[] = createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths();
-  design.secs.slice(0, design.n).forEach((bay, i) => faceRails(design, bay, widths[i] ?? 0));
+function withRailsFaced(design: ParameterDesign, known: KnownItems): ParameterDesign {
+  const widths: number[] = createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null }), known).widths();
+  design.secs.slice(0, design.n).forEach((bay, i) => faceRails(design, bay, widths[i] ?? 0, known));
   return design;
 }
 /** A kitchen shelf's inset when the piece saves none. */
@@ -41,9 +42,9 @@ export const MIN_HANGING_DEPTH_PARAMETER = defineParameter({
   group: 'interior', label: 'Hanging depth', field: false,
   saved: savedField('minHangingDepthMm', isCabinetPiece),
   fallback: minHangingDepthFallbackMm,
-  assign: (design, mm) => {
+  assign: (design, mm, known: KnownItems) => {
     const next = saveField('minHangingDepthMm', isCabinetPiece)(design, mm);
-    return next && withRailsFaced(next);
+    return next && withRailsFaced(next, known);
   },
   appliesTo: isCabinetPiece,
 });

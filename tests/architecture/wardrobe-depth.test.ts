@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -35,7 +35,7 @@ test('shallow depth previews never leave incompatible fittings and cancellation/
 test('15 cm depth imports and round trips; undersized specs are rejected', () => {
     const spec = (depth: number) => parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 100, depth }] }, platformKnownItems());
     const built = buildFromSpec(spec(15), 'shallow', { offer: PLATFORM_OFFER }); assert.ok(built.ok);
-    const reopened = projectToScene(deserializeProject(serializeProject(built.project, platformKnownItems()), platformKnownItems()));
+    const reopened = projectToScene(deserializeProject(serializeProject(built.project, platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN);
     assert.ok(reopened); assert.equal(reopened.wardrobes[0]!.state.d, 15);
     assert.equal(buildFromSpec(spec(14.9), 'too-shallow', { offer: PLATFORM_OFFER }).ok, false);
 });

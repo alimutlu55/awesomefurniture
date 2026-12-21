@@ -1,34 +1,35 @@
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { knownItems } from '../../src/domain/catalog/known-items';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { activeCatalog } from '../../src/domain/catalog/active-catalog';
-const installedPort = () => catalogPort(activeCatalog());
+const installedPort = () => catalogPort(testCatalog);
 
 /** B53 with joinery installed: chests start 100 cm wide and are held to 120, TV units start 55 cm high; the other storage
  * pieces and wardrobes are as before (own file: it installs a catalog for the whole process). */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
-installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' });
+const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
+const testKnown = knownItems(testCatalog);
 
 const size = (design: EditorDesign) => [design.w, design.h, design.d];
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const commands = createSceneCommands(() => scene, { catalog: installedPort() });
-  return { commands, add: (id: PiecePresetId) => commands.addCabinet(false, 'regular', undefined, presetChoice(id))! };
+  return { commands, add: (id: PiecePresetId) => commands.addCabinet(false, 'regular', undefined, presetChoice(id, testKnown))! };
 };
 
 test('joinery storage · a new chest starts 100 cm wide with its own record and is held to 120', () => {
   const { commands, add } = room(), chest = add('chest');
   assert.deepEqual(size(chest.state), [100, 90, 45]);
   assert.deepEqual(chest.state.construction?.sizeLimitsMm, { kind: 'chestPiece', w: { max: 1200 } });
-  assert.deepEqual(furnitureModule(chest.state).sizes(chest.state).w, [20, 120]);
+  assert.deepEqual(furnitureModule(chest.state).sizes(chest.state, testKnown).w, [20, 120]);
   commands.setCabinetSize('w', 130);
   assert.equal(chest.state.w, 120);
 });

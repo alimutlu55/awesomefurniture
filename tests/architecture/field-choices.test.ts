@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -27,7 +27,7 @@ test('a list adds a saved value it does not allow, in order; an empty list is di
 
 /** Today's fields (before B76): ends, title and disabled state from `parameterRange`. */
 const today = (design: Parameters<typeof parameterRange>[0], key: ParameterKey) => {
-  const range = parameterRange(design, key);
+  const range = parameterRange(design, key, PLATFORM_KNOWN);
   const entries = [...new Set([range.limitedBy?.min, range.limitedBy?.max].filter(Boolean))].join(', ');
   const disabled = range.min > range.max;
   return { kind: 'range', min: range.min, max: range.max, title: disabled ? `No buildable thickness (${entries})` : entries ? `Limited by ${entries}` : '', disabled };
@@ -39,10 +39,10 @@ test('on the platform every field shows what it shows today, on every new design
   const fields = PARAMETERS.filter(p => p.field && (p.measure === 'length' || p.key === 'carcassThickness' || p.key === 'shelfThickness'));
   assert.ok(fields.some(p => p.key === 'plinthHeight') && fields.some(p => p.key === 'carcassThickness'));
   let compared = 0;
-  for (const entry of fields) for (const module of FURNITURE) for (const design of module.newDesigns()) {
-    if (!applies(design, entry.key) && entry.measure === 'length') continue;
-    const value = entry.measure === 'length' ? param(design, entry.key) : 0;
-    assert.deepEqual(fieldChoices(limits.limitFor(entry.key, design), value), today(design, entry.key), `${entry.key} on a new ${module.key}`);
+  for (const entry of fields) for (const module of FURNITURE) for (const design of module.newDesigns(PLATFORM_KNOWN)) {
+    if (!applies(design, entry.key, PLATFORM_KNOWN) && entry.measure === 'length') continue;
+    const value = entry.measure === 'length' ? param(design, entry.key, PLATFORM_KNOWN) : 0;
+    assert.deepEqual(fieldChoices(limits.limitFor(entry.key, design, PLATFORM_KNOWN), value), today(design, entry.key), `${entry.key} on a new ${module.key}`);
     compared++;
   }
   assert.ok(compared > fields.length, `${compared} comparisons`);

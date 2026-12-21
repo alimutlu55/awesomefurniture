@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
@@ -15,7 +15,7 @@ import { platformKnownItems } from '../../src/domain/catalog/known-items';
 const scene = () => {
   const built = buildFromSpec(parseDesignSpec(EXAMPLE_SPEC, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  return projectToScene(built.project)!;
+  return projectToScene(built.project, PLATFORM_KNOWN)!;
 };
 
 test('a shared design reopens exactly as it was: room, ceilings, wardrobes and their fittings', async () => {
@@ -24,8 +24,8 @@ test('a shared design reopens exactly as it was: room, ceilings, wardrobes and t
   assert.equal(url.origin + url.pathname + url.search, 'https://example.test/editor?x=1');
   assert.ok(hasDesign(url.hash));
   assert.ok(link.length < 4000, 'short enough for messages and chat apps: ' + link.length);
-  const reopened = projectToScene(await designFromLink(url.hash, platformKnownItems()))!;
-  assert.deepEqual(describeScene(reopened), describeScene(shared));
+  const reopened = projectToScene(await designFromLink(url.hash, platformKnownItems()), PLATFORM_KNOWN)!;
+  assert.deepEqual(describeScene(reopened, PLATFORM_KNOWN), describeScene(shared, PLATFORM_KNOWN));
   const fittings = (s: typeof shared) => s.wardrobes.map(w => structuredClone([w.state.secs, w.state.dividers, w.state.doors, w.state.fin, w.state.shape]));
   assert.ok(shared.wardrobes[0]!.state.secs.some(s => s.length > 0), 'the example has fittings');
   assert.deepEqual(fittings(reopened), fittings(shared), 'every fitting where it was');

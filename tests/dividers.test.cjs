@@ -1,4 +1,3 @@
-require('./helpers/install-platform.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const {designFixture,gestureFixture}=require('./helpers/editor-fixture.cjs');
 function fixture(items=[]){

@@ -4,8 +4,9 @@ import { KITCHEN_UNIT_KEYS } from '../../src/domain/kitchen/kitchen-units';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { activeCatalog } from '../../src/domain/catalog/active-catalog';
-const installedPort = () => catalogPort(activeCatalog());
+import { knownItems } from '../../src/domain/catalog/known-items';
+import type { Catalog } from '../../src/domain/catalog/resolve-catalog';
+import { PLATFORM_CATALOG } from '../helpers/platform-catalog';
 
 /**
  * The designs the parameter registry is compared on (parameters.test.ts and parameter-baseline.json): every kitchen
@@ -20,15 +21,16 @@ function savedBefore(design: EditorDesign, plain = false): EditorDesign {
   return { ...rest, doors: 'none', ...(plain ? { secs: design.secs.map(() => []) } : {}) };
 }
 
-export function parameterDesigns(): Record<string, EditorDesign> {
+export function parameterDesigns(catalog: Catalog = PLATFORM_CATALOG): Record<string, EditorDesign> {
+  const known = knownItems(catalog), port = catalogPort(catalog);
   const designs: Record<string, EditorDesign> = {};
-  for (const unit of KITCHEN_UNIT_KEYS) designs['unit:' + unit] = savedBefore(createKitchenDesign(unit));
-  for (const preset of KITCHEN_PRESETS) designs['kitchen-preset:' + preset.key] = savedBefore(createKitchenDesign(preset.unit, preset.key), preset.key === preset.unit);
+  for (const unit of KITCHEN_UNIT_KEYS) designs['unit:' + unit] = savedBefore(createKitchenDesign(unit, known));
+  for (const preset of KITCHEN_PRESETS) designs['kitchen-preset:' + preset.key] = savedBefore(createKitchenDesign(preset.unit, known, preset.key), preset.key === preset.unit);
   for (const preset of PIECE_PRESETS) {
-    designs['piece-preset:' + preset.id] = { ...createEditorState(installedPort()), ...preset.size, piecePreset: preset.id, doors: preset.doors } as EditorDesign;
+    designs['piece-preset:' + preset.id] = { ...createEditorState(port), ...preset.size, piecePreset: preset.id, doors: preset.doors } as EditorDesign;
   }
-  const base = savedBefore(createKitchenDesign('base')), tall = savedBefore(createKitchenDesign('tall', 'fridge')), upper = savedBefore(createKitchenDesign('upper'));
-  const wardrobe: EditorDesign = { ...createEditorState(installedPort()), w: 200, n: 2, wt: [100, 100, 100, 100, 100, 100],
+  const base = savedBefore(createKitchenDesign('base', known)), tall = savedBefore(createKitchenDesign('tall', known, 'fridge')), upper = savedBefore(createKitchenDesign('upper', known));
+  const wardrobe: EditorDesign = { ...createEditorState(port), w: 200, n: 2, wt: [100, 100, 100, 100, 100, 100],
     secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [{ k: 'long', h: 160 }], [], [], [], []],
     dividers: [{ i: 0, orientation: 'vertical', x: 100, y0: 0, y1: 200 }] };
   Object.assign(designs, {
@@ -42,7 +44,7 @@ export function parameterDesigns(): Record<string, EditorDesign> {
     'kitchen:fridge-saved': { ...tall, plinthHeight: 14, ventilationWidth: 50, ventilationHeight: 10, fridgeSplit: 120 },
     'kitchen:wall-unit-stray-plinth': { ...upper, plinthHeight: 5 },
     'kitchen:stray-board-stock': { ...base, construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 30 } },
-    'wardrobe:default': createEditorState(installedPort()),
+    'wardrobe:default': createEditorState(port),
     'wardrobe:stock-30': { ...wardrobe, construction: { joints: 'confirmat', back: 'grooved', panelThicknessMm: 30 } },
     'wardrobe:stock-18-saved': { ...wardrobe, construction: { joints: 'cam', back: 'nailed', panelThicknessMm: 18 } },
     'wardrobe:shelf-25': { ...wardrobe, construction: { joints: 'confirmat', back: 'nailed', shelfThicknessMm: 25 } },

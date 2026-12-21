@@ -4,6 +4,7 @@ import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { smallestMove, type AlignTarget } from '../../domain/geometry/alignment';
 import { furnishingBoxes } from '../../domain/studio/furnishings/furnishing-place';
 import { alignments, cornerMoves, gapsAround, nearerWallEnds, wallEndsAround, type GapSide } from '../../domain/studio/scene-gaps';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 type Collision = { cabinetCollides(cabinet: EditorCabinet): boolean };
 
@@ -11,30 +12,30 @@ type Collision = { cabinetCollides(cabinet: EditorCabinet): boolean };
 export const FILL_REACH = 15;
 /** The gaps on the given sides of a wardrobe in a scene, and what it lines up with. With `wallEnds`, a side reads
  * to where the wall behind stops (its end, a doorway) when that comes first: for the eye, never for fillers or snaps. */
-export function measureAround(scene: EditorScene, cabinet: EditorCabinet, sides: readonly GapSide[], { wallEnds = false } = {}) {
+export function measureAround(scene: EditorScene, cabinet: EditorCabinet, sides: readonly GapSide[], known: KnownItems, { wallEnds = false } = {}) {
   // Gaps read to beds and other furnishings too (the room in front of a wardrobe); alignment is with wardrobes only.
-  const all = scene.wardrobes.map(cabinetBox), found = gapsAround(cabinetBox(cabinet), [...all, ...furnishingBoxes(scene.studio)], scene.studio, sides);
-  const raw = wallEnds ? nearerWallEnds(found, wallEndsAround(cabinetBox(cabinet), scene.studio, sides)) : found;
+  const all = scene.wardrobes.map(c => cabinetBox(c, known)), found = gapsAround(cabinetBox(cabinet, known), [...all, ...furnishingBoxes(scene.studio)], scene.studio, sides);
+  const raw = wallEnds ? nearerWallEnds(found, wallEndsAround(cabinetBox(cabinet, known), scene.studio, sides)) : found;
   const gaps = raw.map(g => {
     if (g.side !== 'left' && g.side !== 'right' || g.target === 'wall-end') return g;
-    const reserve = sidePanelClearance(cabinet, scene.wardrobes.find(p => p.id === g.other), g.side === 'left' ? -1 : 1);
+    const reserve = sidePanelClearance(cabinet, scene.wardrobes.find(p => p.id === g.other), g.side === 'left' ? -1 : 1, known);
     if (!reserve) return g;
     const exact = Math.hypot(g.to.x - g.from.x, g.to.y - g.from.y, g.to.z - g.from.z);
     const t = exact > 0 ? Math.min(1, reserve / exact) : 0;
     return { ...g, distance: Math.max(0, g.distance - reserve),
       from: { x: g.from.x + (g.to.x - g.from.x) * t, y: g.from.y, z: g.from.z + (g.to.z - g.from.z) * t } };
   });
-  return { gaps, aligned: alignments(cabinetBox(cabinet), gaps, all) };
+  return { gaps, aligned: alignments(cabinetBox(cabinet, known), gaps, all) };
 }
 
 const turned = (a: EditorCabinet, b: EditorCabinet) => Math.abs(((a.angle - b.angle) % 360 + 540) % 360 - 180) > .5;
 /** The sizes `key` of a wardrobe can be dragged to that line it up with what is around it, as the measuring assistant
  * shows them: its top level with a neighbour's; its side touching the nearer neighbour or wall, or filling the gap; its
  * front in line with a neighbour against the same wall. Centimetres. */
-export function sizeTargets(scene: EditorScene, cabinet: EditorCabinet, key: 'w' | 'h' | 'd'): AlignTarget[] {
+export function sizeTargets(scene: EditorScene, cabinet: EditorCabinet, key: 'w' | 'h' | 'd', known: KnownItems): AlignTarget[] {
   const s = cabinet.state, y0 = cabinet.y || 0, out: AlignTarget[] = [], a = cabinet.angle * Math.PI / 180;
   const u = { x: Math.cos(a), z: -Math.sin(a) }, f = { x: Math.sin(a), z: Math.cos(a) };
-  const { gaps } = measureAround(scene, cabinet, key === 'w' ? ['left', 'right'] : []);
+  const { gaps } = measureAround(scene, cabinet, key === 'w' ? ['left', 'right'] : [], known);
   const gap = (side: GapSide) => {
     const g = gaps.find(g => g.side === side);
     return g && Math.hypot(g.to.x - g.from.x, g.to.y - g.from.y, g.to.z - g.from.z);
@@ -68,13 +69,13 @@ export function sizeTargets(scene: EditorScene, cabinet: EditorCabinet, key: 'w'
 }
 
 /** The measuring assistant's commands for wardrobes: the small move that lines one up while it is dragged. */
-export function createAlignCommands(getScene: () => EditorScene, collision: Collision) {
+export function createAlignCommands(getScene: () => EditorScene, collision: Collision, known: KnownItems) {
   /** While a wardrobe is dragged: the nearest of touching its neighbour or the wall on either side, sitting
    * centred between them, or putting its front in line with another wardrobe's, within `tolerance` cm. The
    * pose to use (unchanged when nothing is that close, or when it would run into something). */
   function alignSnap(cabinet: EditorCabinet, tolerance: number, depth = true): Pick<EditorCabinet, 'x' | 'z'> & { y?: number } {
     const a = cabinet.angle * Math.PI / 180, u = { x: Math.cos(a), z: -Math.sin(a) }, f = { x: Math.sin(a), z: Math.cos(a) };
-    const { gaps } = measureAround(getScene(), cabinet, ['left', 'right', 'back', 'top', 'bottom']), at = (side: GapSide) => gaps.find(g => g.side === side)?.distance;
+    const { gaps } = measureAround(getScene(), cabinet, ['left', 'right', 'back', 'top', 'bottom'], known), at = (side: GapSide) => gaps.find(g => g.side === side)?.distance;
     const left = at('left'), right = at('right'), y0 = cabinet.y || 0;
     // Along its width: touching a neighbour or the wall on either side, or centred between them.
     // A piece already touching something stays touching it: a snap never pulls it away from the side it was put against.
@@ -96,7 +97,7 @@ export function createAlignCommands(getScene: () => EditorScene, collision: Coll
     }
     // A quarter turn from a neighbour (an L-shaped run): a side in line with its front, or the front in line with its side.
     if (depth) for (const o of getScene().wardrobes) {
-      const c = cornerMoves(cabinetBox(cabinet), cabinetBox(o));
+      const c = cornerMoves(cabinetBox(cabinet, known), cabinetBox(o, known));
       if (!touchingLeft && !touchingRight) across.push(...c.across.map(m => m.move));
       along.push(...c.along.map(m => m.move));
     }
@@ -119,7 +120,7 @@ export function createAlignCommands(getScene: () => EditorScene, collision: Coll
   /** Room beside a kitchen unit that a wider unit could fill: its gaps to the walls and units on either side, where
    * those are close (a gap that is a whole other cabinet wide is not one to fill). Centimetres. */
   function fillableGap(cabinet: EditorCabinet): number {
-    const { gaps } = measureAround(getScene(), cabinet, ['left', 'right']);
+    const { gaps } = measureAround(getScene(), cabinet, ['left', 'right'], known);
     return Math.round(gaps.filter(g => g.distance > .05 && g.distance <= FILL_REACH).reduce((sum, g) => sum + g.distance, 0) * 10) / 10;
   }
   return { alignSnap, fillableGap };

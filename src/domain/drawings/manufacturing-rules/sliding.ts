@@ -4,6 +4,7 @@ import { mm } from '../drawing';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
+import type { KnownItems } from '../../catalog/known-items';
 /**
  * Sliding doors: whether the gear fits the piece (a flat top, depth for the tracks, a track long enough, leaves within its
  * sizes), whether each leaf is within the weight its gear carries, and whether every drawer and pull-out behind the
@@ -11,27 +12,27 @@ import type { Rule } from './index';
  * whose front would catch the bottom track as it comes out has to be raised (a warning). Each finding about a pull-out
  * carries the changes that free it, checked on the changed design, for the editor to apply in one tap.
  */
-export const sliding: Rule = (_input, pieces) => {
+export const sliding: Rule = (_input, pieces, known: KnownItems) => {
   const out: ManufacturingFinding[] = [];
   for (const p of pieces) {
     if (p.fixture || !slides(p.design)) continue;
-    const problem = slidingProblem(p.design);
+    const problem = slidingProblem(p.design, known);
     if (problem) {
       out.push({ id: 'sliding-fit:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark], message: p.mark + ' sliding doors: ' + problem,
         rule: 'Sliding doors need a flat top, a track no longer than the gear is made, and leaves within its sizes', fix: 'Change the doors or the piece', at: { mark: p.mark } });
       continue;
     }
-    const { system } = slidingSetup(p.design);
-    for (const leaf of slidingLeaves(p.design)) {
-      const kg = Math.round(leafKg(leaf) * 10) / 10;
+    const { system } = slidingSetup(p.design, known);
+    for (const leaf of slidingLeaves(p.design, known)) {
+      const kg = Math.round(leafKg(leaf, known) * 10) / 10;
       if (kg > system.loadKg) out.push({ id: 'sliding-weight:' + p.mark + ':' + leaf.index, severity: 'critical', area: 'assembly', marks: [p.mark],
         message: `${p.mark} sliding leaf ${leaf.index + 1} weighs ${kg} kg`, rule: `${system.name} carries ${system.loadKg} kg a leaf`,
         fix: 'Use more, narrower leaves, a lighter infill, or a bottom-running gear', at: { mark: p.mark } });
     }
-    const access = slidingAccess(p.design);
+    const access = slidingAccess(p.design, known);
     for (const q of access?.pullouts ?? []) {
       if (q.opens) continue;
-      const remedies = slidingRemedies(p.design, q), blocked = q.blocked >= .05;
+      const remedies = slidingRemedies(p.design, q, known), blocked = q.blocked >= .05;
       out.push({ id: (blocked ? 'sliding-blocked:' : 'sliding-track:') + p.mark + ':' + q.bay + ':' + q.item, severity: blocked ? 'critical' : 'warning', area: 'assembly', marks: [p.mark],
         message: `${p.mark} section ${q.bay + 1}: ${pulloutNotice(q)}`,
         rule: blocked ? 'Behind sliding doors a drawer or pull-out must fit one opening the doors leave' : 'A front coming out passes over the bottom track',

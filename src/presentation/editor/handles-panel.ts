@@ -62,7 +62,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   const all = <T extends HTMLElement>(s: string) => [...panel.querySelectorAll<T>(s)];
   let design: EditorDesign | null = null, sizesShown = '';
   const mark = (b: HTMLElement, on: boolean) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
-  const current = () => resolveHandle(resolveMaterials(design ?? {}));
+  const current = () => resolveHandle(resolveMaterials(design ?? {}), ports.catalog.items);
 
   for (const b of all('[data-handle-kind]')) b.onclick = () => {
     const kind = b.dataset.handleKind!, now = current();
@@ -81,8 +81,8 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
    * from the known item, then the offered ones. A row is redrawn only when that dot comes or goes.
    */
   const rowsShown = { colour: '', fittings: '' };
-  function syncRow(row: 'colour' | 'fittings', attr: string, offered: readonly MetalFinishDef[], current: string | undefined, known: (id: string) => MetalFinishDef) {
-    const { items: shown, kept } = keptFirst(offered, current, f => f.key, id => ({ ...known(id), key: id }));
+  function syncRow(row: 'colour' | 'fittings', attr: string, offered: readonly MetalFinishDef[], current: string | undefined, lookup: (id: string) => MetalFinishDef) {
+    const { items: shown, kept } = keptFirst(offered, current, f => f.key, id => ({ ...lookup(id), key: id }));
     if ((kept ?? '') === rowsShown[row]) return;
     rowsShown[row] = kept ?? '';
     $<HTMLElement>(`[data-row="${row}"] .hp-dots`).innerHTML = shown.map(f => dot(attr, f, f.key === current)).join('');
@@ -95,7 +95,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
 
   function render() {
     if (!design) return;
-    const m = resolveMaterials(design), h = resolveHandle(m), colour = h.none ? '#77736c' : handleFinishDef(h.finish).colour;
+    const m = resolveMaterials(design), h = resolveHandle(m, ports.catalog.items), colour = h.none ? '#77736c' : handleFinishDef(h.finish, ports.catalog.items).colour;
     for (const b of all('[data-handle-kind]')) {
       const def = offeredHandles.find(k => k.key === b.dataset.handleKind);
       const span = b.querySelector<HTMLElement>('.mp-hpic span');
@@ -109,7 +109,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     // A piece already on push to open keeps its card when the business no longer offers it (D3).
     $<HTMLButtonElement>('[data-handle-none]').hidden = !pushOffered && !h.none;
     // Sliding leaves pass each other: only a flush pull is offered, and the one they carry is shown on.
-    const slid = slides(design), pull = slid ? slidingPull(design) : null;
+    const slid = slides(design), pull = slid ? slidingPull(design, ports.catalog.items) : null;
     for (const b of all<HTMLButtonElement>('[data-handle-kind]')) {
       const kind = offeredHandles.find(k => k.key === b.dataset.handleKind);
       b.disabled = slid && (kind?.projectionMm ?? 0) > 0;
@@ -118,8 +118,8 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     }
     $<HTMLButtonElement>('[data-handle-none]').disabled = slid;
     if (slid) mark($('[data-handle-none]'), false);
-    syncRow('colour', 'handle-finish', colours, h.none ? undefined : h.finish, handleFinishDef);
-    syncRow('fittings', 'accessory-finish', fittings, m.internalAccessoryFinish, accessoryFinishDef);
+    syncRow('colour', 'handle-finish', colours, h.none ? undefined : h.finish, id => handleFinishDef(id, ports.catalog.items));
+    syncRow('fittings', 'accessory-finish', fittings, m.internalAccessoryFinish, id => accessoryFinishDef(id, ports.catalog.items));
     for (const b of all('[data-handle-finish]')) mark(b, !h.none && b.dataset.handleFinish === h.finish);
     for (const b of all('[data-accessory-finish]')) mark(b, b.dataset.accessoryFinish === m.internalAccessoryFinish);
     // Sizes the chosen handle comes in; none for push to open or a handle made in one size.

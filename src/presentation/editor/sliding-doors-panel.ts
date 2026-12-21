@@ -11,6 +11,7 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { canStartSliding, slidingChoices, type SlidingChoice } from './sliding-doors-choices';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 export type SlidingPanelCommands = Pick<ReturnType<typeof createDesignCommands>,
   'setSlidingDoors' | 'setSlidingLeafDecor' | 'setSlidingPanels' | 'setSlidingPanelDecor' | 'applyRemedy'>;
@@ -35,8 +36,8 @@ const panelsArt = (shares: readonly number[]) => `<svg viewBox="0 0 46 46" aria-
   + shares.map(s => `<path d="M12 ${43 - 40 * s}h22" stroke="#3a3a3c" stroke-width="2"/>`).join('') + '</svg>';
 
 /** What a swatch shows: the decor's picture where it has one, else its colour. */
-function paint(pic: HTMLElement, id: string) {
-  const sku = getDecor(id), src = sku.pbr.swatchUrl ?? sku.pbr.textureUrl;
+function paint(pic: HTMLElement, id: string, known: KnownItems) {
+  const sku = getDecor(id, known), src = sku.pbr.swatchUrl ?? sku.pbr.textureUrl;
   pic.style.backgroundColor = sku.pbr.baseHex;
   pic.style.backgroundImage = src ? `url("${src}")` : '';
 }
@@ -101,7 +102,7 @@ function rowOf(section: HTMLElement, at: string, choices: readonly SlidingChoice
 }
 /** The build cards, the layout cards, the carriage buttons and the swatches the business offers, kept ones first. */
 function syncChoices(mine: Mounted, design: EditorDesign) {
-  const { section, commands } = mine, document = section.ownerDocument, choices = slidingChoices(design, mine.catalog);
+  const { section, commands } = mine, document = section.ownerDocument, choices = slidingChoices(design, mine.catalog, mine.catalog.items);
   const set = (change: SlidingFronts) => commands.setSlidingDoors(change);
   rowOf(section, 'data-sd-builds', choices.builds, c => choiceButton(document, 'dm-layout', 'sdBuild', c, `${buildArt(c.key === 'aluminium')}<span>${esc(c.name)}</span>`,
     () => { mine.pick = null; set({ build: c.key as 'aluminium' | 'board' }); }));
@@ -111,7 +112,7 @@ function syncChoices(mine: Mounted, design: EditorDesign) {
   const front = choiceButton(document, 'hp-dot', 'sdDecor', { key: '', name: 'Front', title: '', kept: false }, '<i></i><span>Front</span>', () => applyDecor(mine, null));
   rowOf(section, 'data-sd-swatches', choices.glasses, c => {
     const b = choiceButton(document, 'hp-dot', 'sdDecor', c, `<i></i><span>${esc(c.name)}</span>`, () => applyDecor(mine, c.key));
-    paint(b.querySelector('i')!, c.key);
+    paint(b.querySelector('i')!, c.key, mine.catalog.items);
     return b;
   }, [front]);
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-sd-tracks="3"]')) b.disabled = !choices.threeTracks;
@@ -120,10 +121,10 @@ function syncChoices(mine: Mounted, design: EditorDesign) {
 }
 
 /** The chosen decor on what is picked: every leaf (one undo step), one leaf, or one panel of a framed leaf. */
-function applyDecor({ commands, pick, design }: Mounted, id: string | null) {
+function applyDecor({ commands, pick, design, catalog }: Mounted, id: string | null) {
   if (!design) return;
   if (!pick) {
-    const n = slidingSetup(design).leaves;
+    const n = slidingSetup(design, catalog.items).leaves;
     commands.setSlidingDoors({ decors: id ? Object.fromEntries(Array.from({ length: n }, (_, k) => [String(k), id])) : {} });
   } else if (pick.panel === null) commands.setSlidingLeafDecor(pick.leaf, id);
   else commands.setSlidingPanelDecor(pick.leaf, pick.panel, id);
@@ -155,11 +156,11 @@ export function syncSlidingDoors(root: HTMLElement, design: EditorDesign) {
   const card = slidingCard(root, commands);
   if (card) {
     mark(card, on);
-    card.hidden = !takesSlidingDoors(design) || (!on && !canStartSliding(design, mine.catalog));
+    card.hidden = !takesSlidingDoors(design) || (!on && !canStartSliding(design, mine.catalog, mine.catalog.items));
   }
   section.hidden = !on;
   if (!on) { mine.pick = null; return; }
-  const setup = slidingSetup(design), { x0, x1 } = slidingSpan(design), counts = slidingLeafCounts(design);
+  const setup = slidingSetup(design, mine.catalog.items), { x0, x1 } = slidingSpan(design, mine.catalog.items), counts = slidingLeafCounts(design, mine.catalog.items);
   const leavesRow = section.querySelector<HTMLElement>('[data-sd-leaves]')!;
   if (leavesRow.dataset.counts !== counts.join() + '/' + (x1 - x0)) {
     leavesRow.dataset.counts = counts.join() + '/' + (x1 - x0);
@@ -179,8 +180,9 @@ export function syncSlidingDoors(root: HTMLElement, design: EditorDesign) {
   for (const b of section.querySelectorAll<HTMLElement>('[data-sd-soft]')) mark(b, (b.dataset.sdSoft === 'on') === setup.softClose);
   section.querySelector<HTMLElement>('[data-sd-row="panels"]')!.hidden = setup.build !== 'aluminium';
   const carriage = SLIDING_CARRIAGES.find(c => c.key === setup.system.carriage)?.name ?? setup.system.carriage;
-  section.querySelector<HTMLElement>('[data-sd-gear]')!.textContent = `${carriage} · ${setup.system.tracks} tracks · ${setup.softClose ? 'soft close' : 'no soft close'} · ${handleLabel(slidingPull(design))}`;
-  syncFinish(mine, design, slidingLeaves(design));
+  const pull = handleLabel(slidingPull(design, mine.catalog.items), mine.catalog.items);
+  section.querySelector<HTMLElement>('[data-sd-gear]')!.textContent = `${carriage} · ${setup.system.tracks} tracks · ${setup.softClose ? 'soft close' : 'no soft close'} · ${pull}`;
+  syncFinish(mine, design, slidingLeaves(design, mine.catalog.items));
   syncAccess(mine, design);
 }
 
@@ -189,7 +191,7 @@ export function syncSlidingDoors(root: HTMLElement, design: EditorDesign) {
 function syncFinish(mine: Mounted, design: EditorDesign, leaves: readonly SlidingLeaf[]) {
   const { section } = mine, document = section.ownerDocument, front = resolveMaterials(design).frontDecorId;
   if (mine.pick && (mine.pick.leaf >= leaves.length || (mine.pick.panel ?? 0) >= (leaves[mine.pick.leaf]?.panels.length ?? 0))) mine.pick = null;
-  const metal = handleFinishDef(slidingPull(design).finish).colour;
+  const metal = handleFinishDef(slidingPull(design, mine.catalog.items).finish, mine.catalog.items).colour;
   const pick = mine.pick, span = leaves.length ? leaves.at(-1)!.x1 - leaves[0]!.x0 : 1, own = design.fronts?.sliding?.decors ?? {};
   const strip = section.querySelector<HTMLElement>('[data-sd-front]')!;
   strip.replaceChildren(...leaves.map(leaf => {
@@ -202,9 +204,9 @@ function syncFinish(mine: Mounted, design: EditorDesign, leaves: readonly Slidin
       const b = document.createElement('button'), id = p === null ? leaf.decorId ?? own[String(leaf.index)] ?? front : leaf.panels[p]!.decorId;
       b.type = 'button'; b.className = 'sd-part'; b.dataset.sdLeaf = String(leaf.index); if (p !== null) b.dataset.sdPanel = String(p);
       if (p !== null) b.style.flexGrow = String(leaf.panels[p]!.y1 - leaf.panels[p]!.y0);
-      paint(b, id);
+      paint(b, id, mine.catalog.items);
       const name = `Leaf ${leaf.index + 1}` + (p === null ? '' : `, panel ${p + 1} from the bottom`);
-      b.setAttribute('aria-label', `${name}: ${getDecor(id).name}`); b.title = `${name}: ${getDecor(id).name}`;
+      b.setAttribute('aria-label', `${name}: ${getDecor(id, mine.catalog.items).name}`); b.title = `${name}: ${getDecor(id, mine.catalog.items).name}`;
       mark(b, !!pick && pick.leaf === leaf.index && (pick.panel === null || pick.panel === p));
       b.onclick = () => {
         const same = pick && pick.leaf === leaf.index && pick.panel === p;
@@ -221,15 +223,15 @@ function syncFinish(mine: Mounted, design: EditorDesign, leaves: readonly Slidin
     : pick.panel === null ? leafDecor(pick.leaf) : (split(design, pick.leaf)[pick.panel] ?? leafDecor(pick.leaf));
   for (const b of section.querySelectorAll<HTMLElement>('[data-sd-decor]')) mark(b, current !== undefined && (b.dataset.sdDecor || null) === current);
   const frontPic = section.querySelector<HTMLElement>('[data-sd-decor=""] i');
-  if (frontPic) paint(frontPic, front);
+  if (frontPic) paint(frontPic, front, mine.catalog.items);
   section.querySelector<HTMLElement>('[data-sd-picked]')!.textContent = !pick ? 'every leaf · tap a leaf for its own'
     : `leaf ${pick.leaf + 1}${pick.panel === null ? '' : `, panel ${pick.panel + 1}`} · tap it again for every leaf`;
 }
 const split = (design: EditorDesign, leaf: number) => design.fronts?.sliding?.panels?.[String(leaf)]?.decors ?? [];
 
 /** Only when something is wrong: each section whose drawers the doors keep shut, once, with the changes that free them. */
-function syncAccess({ section, commands }: Mounted, design: EditorDesign) {
-  const access = slidingAccess(design), box = section.querySelector<HTMLElement>('[data-sd-access]')!, document = section.ownerDocument;
+function syncAccess({ section, commands, catalog }: Mounted, design: EditorDesign) {
+  const access = slidingAccess(design, catalog.items), box = section.querySelector<HTMLElement>('[data-sd-access]')!, document = section.ownerDocument;
   box.replaceChildren();
   const depth = section.querySelector<HTMLElement>('[data-sd-depth]')!;
   depth.textContent = access ? `The tracks take ${mm(access.trackDepth)} mm at the front; fittings have ${mm(access.fittingDepth)} mm behind them. The widest opening is ${mm(access.widest)} mm.` : '';
@@ -242,7 +244,7 @@ function syncAccess({ section, commands }: Mounted, design: EditorDesign) {
     const text = document.createElement('p'), what = shut.length > 1 ? `${shut.length} ${worst.name.toLowerCase()}s` : worst.name.toLowerCase();
     text.innerHTML = `<b>Section ${bay + 1}, ${esc(what)}</b> ${esc(pulloutNotice(worst))}`;
     item.append(text);
-    for (const r of slidingRemedies(design, worst).slice(0, 3)) {
+    for (const r of slidingRemedies(design, worst, catalog.items).slice(0, 3)) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'mp-chip'; b.textContent = remedyButton(r); b.title = r.label;
       b.onclick = () => commands.applyRemedy(r);
       item.append(b);

@@ -24,7 +24,7 @@ export function bindCabinetDimensions(ports) {
     const previewLift = (value, tolerance) => {
         const c = model.activeCabinet();
         sceneCommands.previewTranslation(c.id, { x: c.x, y: value, z: c.z });
-        const d = autoGuideTranslation(cabinetSmartGuides(model.scene, c, 'y'), ['y'], tolerance);
+        const d = autoGuideTranslation(cabinetSmartGuides(model.scene, c, catalog.items, 'y'), ['y'], tolerance);
         if (Math.abs(d.y) > 1e-6) sceneCommands.previewTranslation(c.id, { x: c.x, y: (c.y || 0) + d.y, z: c.z });
     };
     /** @type {Array<[string,string,number,number]>} */ const dimensions = [

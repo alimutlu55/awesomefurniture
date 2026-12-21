@@ -11,7 +11,7 @@ const sourceOf = (entry: BusinessEntry) => JSON.stringify([entry.agreement, entr
 /**
  * An entry's resolved catalog (B90), as the page installs it: `parseBusinessProfile` of the profile text, then
  * `resolveCatalog` with the entry's id, agreement and assets. Resolved once per isolate for each id and profile text;
- * the catalog is passed to the server code, never installed (`active-catalog.ts` stays out of the Worker, B06).
+ * the catalog is passed to the server code as a parameter (B87: no catalog is shared state).
  * Throws when the profile does not resolve (the build has already refused such a profile), after logging the business
  * id, so the request answers 500 with its request id as any thrown error does.
  */

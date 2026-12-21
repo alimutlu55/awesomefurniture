@@ -8,6 +8,7 @@ import { assemblyPlan } from '../../domain/make/assembly-plan';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { roomHeight } from '../../domain/studio/studio';
 import { type DoorFacts, pieceDoorFacts } from '../../domain/drawings/door-facts';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /**
  * Make, for agents and anything else that reads a design without looking at it: each piece taken down to its parts, as
@@ -44,23 +45,23 @@ export interface MakeReport {
 const mm = (cm: number) => Number((cm * 10).toPrecision(12));
 
 /** The Make report of a scene (the editor's or one built from a spec); its pieces with no boards (a sink) are left out. */
-export function makeReport(scene: EditorScene): MakeReport {
-  const input = designInput(scene), placed = placePieces(input), ceiling = scene.studio ? roomHeight(scene.studio) : undefined;
+export function makeReport(scene: EditorScene, known: KnownItems): MakeReport {
+  const input = designInput(scene), placed = placePieces(input, known), ceiling = scene.studio ? roomHeight(scene.studio) : undefined;
   const pieces = placed.flatMap((piece, index) => {
-    const made = makePlacedPiece(piece, placed);
+    const made = makePlacedPiece(piece, known, placed);
     if (!made) return [];
-    const defects = verifyPiece(made), plan = assemblyPlan(made, { ceiling });
+    const defects = verifyPiece(made, known), plan = assemblyPlan(made, { ceiling });
     return [{
       piece: index + 1, name: piece.name, width: made.size.w, height: made.size.h, depth: made.size.d,
       parts: made.parts.map(part => ({ part: part.n, name: part.name, qty: part.boards.length, length: mm(part.cut.length), width: mm(part.cut.width),
-        thickness: mm(part.cut.thickness), material: getDecor(part.decorId).name })),
-      doors: pieceDoorFacts(input, piece.id),
+        thickness: mm(part.cut.thickness), material: getDecor(part.decorId, known).name })),
+      doors: pieceDoorFacts(input, piece.id, known),
       buildable: defects.length === 0,
       defects: defects.map(defect => ({ what: defect.what, why: defect.why })),
       assembly: { posture: plan.method.posture, people: plan.people, minutes: plan.minutes, tools: plan.tools,
         steps: plan.steps.map(step => ({ step: step.n, title: step.title, summary: step.summary, minutes: step.minutes })) },
     }];
   });
-  const hardware = hardwareList(placed).flatMap(table => table.rows.map(row => Object.fromEntries(table.columns.map((column, at) => [column, row[at] ?? '']))));
+  const hardware = hardwareList(placed, known).flatMap(table => table.rows.map(row => Object.fromEntries(table.columns.map((column, at) => [column, row[at] ?? '']))));
   return { reportVersion: MAKE_REPORT_VERSION, pieces, hardware };
 }

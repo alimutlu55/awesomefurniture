@@ -10,7 +10,7 @@ import type { CatalogPort } from '../../domain/catalog/catalog-port';
 
 /** The marketing site's pages come alive: theme, language, films, the studies and the wardrobe designer's Sketch. Returns
  * false when the address belongs to the editor and the page is on its way there. */
-/** `loadCatalog`: installs and returns the site's catalog on demand when the visitor interacts with the wardrobe
+/** `loadCatalog`: resolves and returns the site's catalog on demand when the visitor interacts with the wardrobe
  * designer's Sketch (B23, B78), keeping crawlers and passive readers off the full domain bundle. `returning`: this
  * browser has used the editor, so the Sketch's button, untouched, goes back to the person's latest design. */
 export function startMarketing({ track, loadCatalog, returning = false }: {

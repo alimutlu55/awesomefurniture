@@ -1,3 +1,5 @@
+import { pageCatalogOf } from '../helpers/platform-catalog';
+import { knownItems } from '../../src/domain/catalog/known-items';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -5,7 +7,6 @@ import { appCatalog } from '../../src/app/audience';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createSketchCommands } from '../../src/application/commands/sketch-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import { storagePieceSize } from '../../src/domain/catalog/stamp';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { piecePreset, presetChoice } from '../../src/domain/furniture/piece-presets';
@@ -15,8 +16,7 @@ import { offeredSketchTemplates } from '../../src/domain/sketch/sketch-catalog-o
 import { recognize } from '../../src/domain/sketch/sketch-recognize';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { activeCatalog } from '../../src/domain/catalog/active-catalog';
-const installedPort = () => catalogPort(activeCatalog());
+const installedPort = () => catalogPort(testCatalog);
 
 /** B75: an own preset with no layout of its own is a Sketch template drawn with its base preset's layout, at the size it
  * starts at, and builds that preset. A test profile: joinery with its Oak chest swapped for an Oak sideboard 150 cm wide
@@ -26,23 +26,24 @@ const profile = JSON.parse(readFileSync(new URL('../fixtures/businesses/joinery.
 delete profile.collections['furniture-sets'].own;
 delete profile.collections['room-templates'].own;
 profile.collections['piece-presets'].own = [{ id: 'oak-sideboard', name: 'Oak sideboard', basedOn: 'sideboard', category: 'sideboards', widthCm: 150 }];
-installCatalog({ business: 'joinery', profile: deserializeBusinessProfile(JSON.stringify(profile)), assets: '/businesses/joinery/' });
+const testPage = pageCatalogOf({ business: 'joinery', profile: deserializeBusinessProfile(JSON.stringify(profile)), assets: '/businesses/joinery/' }), testCatalog = testPage.catalog;
+const testKnown = knownItems(testCatalog);
 
 const OWN = 'b:joinery:oak-sideboard';
 const shown = () => {
-  const offer = furnitureOffer(appCatalog());
-  return offeredSketchTemplates(offer, sketchCatalog(preset => storagePieceSize(preset, installedPort().stamp), offer.storagePresets));
+  const offer = furnitureOffer(appCatalog(testPage));
+  return offeredSketchTemplates(offer, sketchCatalog(preset => storagePieceSize(preset, installedPort().stamp, testKnown), offer.storagePresets), testKnown);
 };
 
 test('own preset with no layout · its template is the sideboard\'s layout drawn at its own starting size', () => {
   const template = shown().find(t => t.id === OWN);
   assert.ok(template, shown().map(t => t.id).join());
   assert.deepEqual({ group: template.group, name: template.name, preset: template.preset }, { group: 'storage', name: 'Oak sideboard', preset: OWN });
-  const size = storagePieceSize(OWN, installedPort().stamp);
+  const size = storagePieceSize(OWN, installedPort().stamp, testKnown);
   assert.equal(size.w, 150);
   assert.deepEqual({ w: template.sketch.w, h: template.sketch.h, d: template.sketch.d }, size);
   // The sideboard preset's own layout (C5: the one preset form), its uprights kept in their places across this width.
-  assert.deepEqual(template.sketch.root, storageLayout(piecePreset('sideboard')!, size), 'the sideboard\'s layout across its own width');
+  assert.deepEqual(template.sketch.root, storageLayout(piecePreset('sideboard', testKnown)!, size), 'the sideboard\'s layout across its own width');
   const { W } = sketchInterior(template.sketch), root = template.sketch.root as SketchSplit, inner = root.b as SketchSplit;
   const clears = [root.at - SKETCH_BOARD / 2, inner.at - root.at - SKETCH_BOARD, W - inner.at - SKETCH_BOARD / 2];
   for (const clear of clears) assert.ok(Math.abs(clear - clears[0]!) < .3, `three bays alike: ${clears.join(', ')}`);
@@ -55,7 +56,7 @@ test('own preset with no layout · its template builds a piece of that preset', 
   const sketches = createSketchCommands({ catalog: installedPort(), active, checkpoint: () => {} });
   const sketch = recognize(templateDrawing(sketchTemplate(OWN, shown())!)).sketch!;
   assert.deepEqual(sketches.check(sketch).problems, []);
-  const piece = commands.addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(sketch.preset) })!;
+  const piece = commands.addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(sketch.preset, testKnown) })!;
   assert.ok(piece);
   assert.deepEqual(sketches.apply(piece, sketch).problems, []);
   assert.equal(piece.state.piecePreset, OWN);

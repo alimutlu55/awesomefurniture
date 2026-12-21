@@ -11,19 +11,20 @@ import { kitchenUnit, installationKind } from '../kitchen/kitchen-units';
 import { worktopOverhangOf } from '../kitchen/worktop-values';
 import { cornerChainLabels } from './corner-setout';
 
+import type { KnownItems } from '../catalog/known-items';
 /** A kitchen cabinet (not an installation strip or panel) that carries the worktop. */
 const worktopPiece = (p: PlacedPiece) => p.design.product === 'kitchen' && !installationKind(p.design) && kitchenUnit(p.design.unit).worktop;
 
 /** All stops use one finished-wall datum and are rounded once, after projection. The front-side chain is
  * independent of the upper-unit chain outside the wall. Real fillers, panels and empty gaps retain their ticks. */
-export function planDimensions(studio: Studio, visible: readonly PlacedPiece[], context: readonly PlacedPiece[], overview: boolean, upper: boolean): Item[] {
+export function planDimensions(studio: Studio, visible: readonly PlacedPiece[], context: readonly PlacedPiece[], overview: boolean, upper: boolean, known: KnownItems): Item[] {
   const out: Item[] = [];
   for (const wall of studio.walls) {
     const g = wallGeometry(studio, wall);
     if (!g) continue;
     const { line: l, face } = g, mine = visible.filter(p => p.wall === wall.id);
     const floor = upper ? [] : mine.filter(p => !p.raised && !p.fixture);
-    const split = (p: PlacedPiece) => installationWidthStops(p, context).map(s => p.lo + s);
+    const split = (p: PlacedPiece) => installationWidthStops(p, context, known).map(s => p.lo + s);
     const chain = (values: readonly number[], row: number, depth = 0, side: 1 | -1 = 1, from = face.start, to = face.end, quiet?: number[]): Dimensions => {
       const clamped = values.map(t => Math.max(from, Math.min(to, t)));
       return {
@@ -52,7 +53,7 @@ export function planDimensions(studio: Studio, visible: readonly PlacedPiece[], 
       const endReturn = returns.some(([a, b]) => b >= face.end - .5 && a >= right - .5) ? right : face.end;
       const midReturns = returns.filter(([a, b]) => a > face.start + .5 && b < face.end - .5).flatMap(([a, b]) => [a, b]);
       const values = overview ? [left, right,
-        ...floor.filter(p => cornerWidthStops(p, context).length > 2).flatMap(split)] : [...floor.flatMap(split), ...midReturns];
+        ...floor.filter(p => cornerWidthStops(p, context, known).length > 2).flatMap(split)] : [...floor.flatMap(split), ...midReturns];
       // The front chain stops at the deepest front plus the largest overhang of the worktops on the wall (not the deepest
       // worktop unit's own front: a tall unit deeper than the base units beside it keeps the base units' overhang).
       const overhangs = floor.filter(worktopPiece).map(p => worktopOverhangOf(p.design));
@@ -60,7 +61,7 @@ export function planDimensions(studio: Studio, visible: readonly PlacedPiece[], 
       const frontChain = chain(values, 0, top, -1, startReturn, endReturn);
       const quietIndices: number[] = [];
       for (const p of floor) {
-        for (const w of cornerFaceWidths(p, context)) {
+        for (const w of cornerFaceWidths(p, context, known)) {
           if (w.covered) {
             const p0 = mm(p.lo + w.from - face.start), p1 = mm(p.lo + w.to - face.start);
             const a = Math.min(p0, p1), b = Math.max(p0, p1);
@@ -71,7 +72,7 @@ export function planDimensions(studio: Studio, visible: readonly PlacedPiece[], 
       }
       const quietChain = quietIndices.length ? { ...frontChain, quiet: [...new Set([...(frontChain.quiet ?? []), ...quietIndices])] } : frontChain;
       out.push(cornerChainLabels(quietChain, wall.id, context,
-        (x, z) => (x - face.from.x) * l.ux + (z - face.from.z) * l.uz));
+        (x, z) => (x - face.from.x) * l.ux + (z - face.from.z) * l.uz, known));
       if (!overview) {
         // Put depth setting-out at an open run end, clear of the intersecting corner dimension chains.
         const startDegree = cornerDegree(studio, wall.a), endDegree = cornerDegree(studio, wall.b);

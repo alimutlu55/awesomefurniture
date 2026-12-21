@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -22,7 +22,7 @@ function scene(): EditorScene {
 
 test('engine service · inspects when the design changes, not when only the selection does', () => {
   const events: string[] = [], s = scene();
-  const service = createEngineService({ currency: () => 'pln', events: { track: name => events.push(name) }, now: () => 1 });
+  const service = createEngineService({ known: PLATFORM_KNOWN, currency: () => 'pln', events: { track: name => events.push(name) }, now: () => 1 });
   assert.equal(service.refresh(s), true);
   assert.equal(service.refresh(s), false);
   s.wardrobes[0]!.state.sel = 0; s.wardrobes[0]!.state.item = 2; s.wardrobes[0]!.state.open = true;
@@ -37,8 +37,8 @@ test('engine service · inspects when the design changes, not when only the sele
 });
 
 test('engine fixes · splitting the bay keeps its layout on both sides and clears the span the check blocked on', () => {
-  const s = scene(), service = createEngineService({ currency: () => 'eur' });
-  const active = () => s.wardrobes.find(w => w.id === s.activeWardrobe)!.state, commands = createDesignCommands(active, {}, { fittings: undefined, items: platform, limits: platform.limits });
+  const s = scene(), service = createEngineService({ known: PLATFORM_KNOWN, currency: () => 'eur' });
+  const active = () => s.wardrobes.find(w => w.id === s.activeWardrobe)!.state, commands = createDesignCommands(active, {}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN);
   service.refresh(s);
   const blocking = (): EngineFinding[] => service.current()!.evaluation.findings.filter(f => f.severity === 'blocking');
   const span = blocking().find(f => f.id.includes('shelf-span'))!, fix = span.fixes.find(f => f.action.kind === 'split-bay')!;
@@ -73,13 +73,13 @@ test('scene diff · says what changed in a carpenter\'s words', () => {
 test('bay split · a narrow fitting stays on its side; a split that cannot fit is refused with the reason', () => {
   const s = scene(), state = s.wardrobes[0]!.state, reports: string[] = [];
   state.secs[0] = [{ k: 'drawer', h: 20, w: 50, x: 0 }, { k: 'shelf', h: 35 }];
-  const commands = createDesignCommands(() => state, { report: m => reports.push(m) }, { fittings: undefined, items: platform, limits: platform.limits });
+  const commands = createDesignCommands(() => state, { report: m => reports.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN);
   assert.ok(commands.splitBay());
   assert.deepEqual(state.secs.slice(0, 2).map(b => b.map(it => it.k)), [['drawer', 'shelf'], ['shelf']]);
   const narrow = scene().wardrobes[0]!.state;
   Object.assign(narrow, { w: 80, secs: [[{ k: 'short', h: 106 }], [], [], [], [], []] });
   const refused: string[] = [];
-  assert.equal(createDesignCommands(() => narrow, { report: m => refused.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }).splitBay(), false);
+  assert.equal(createDesignCommands(() => narrow, { report: m => refused.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN).splitBay(), false);
   assert.match(refused[0]!, /Short hang needs 45 cm/);
   assert.equal(narrow.n, 1);
 });

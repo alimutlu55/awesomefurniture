@@ -1,3 +1,4 @@
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { bookRun } from '../../src/presentation/viewport/book-run';
 import { shelfPossession } from '../../src/domain/wardrobe/possessions';
 // Small products and architectural cutaways for the Add sheet, in the furniture studio.
@@ -141,7 +142,7 @@ function fitting(k) {
     }
     return;
   } else if(k==='pants') {
-    createTrouserRenderer(document).trouserPullOut(group,0,72,0,65,48,66,6);
+    createTrouserRenderer(platformKnownItems(), document).trouserPullOut(group,0,72,0,65,48,66,6);
     return;
   } else {
     box(wood,66,3,41,0,1.5,0);

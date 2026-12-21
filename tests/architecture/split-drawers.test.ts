@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -17,7 +17,7 @@ const split = () => makePiece({ pieces: [{ id: 1, name: 'Split', x: 0, y: 0, z: 
   secs: [[{ k: 'shelf', h: 30, y: 26 }, { k: 'drawer', h: 25, w: 78, x: 0, y: 60 }, { k: 'drawer', h: 25, w: 78, x: 0, y: 86 },
     { k: 'drawer', h: 12.5, w: 79, x: 80, y: 60 }, { k: 'drawer', h: 12.5, w: 79, x: 80, y: 73 },
     { k: 'drawer', h: 12.5, w: 79, x: 80, y: 86 }, { k: 'drawer', h: 12.5, w: 79, x: 80, y: 99 }, { k: 'shelf', h: 80, y: 113 }]],
-} as never }] }, 1)!;
+} as never }] }, 1, PLATFORM_KNOWN)!;
 
 test('every drawer front has a box behind it, the shallow ones too', () => {
   const piece = split(), fronts = piece.boards.filter(b => b.name === 'Drawer front');
@@ -71,7 +71,7 @@ test('drilling and placing a drawer chapter stay close: never the whole floor of
 const column = () => makePiece({ pieces: [{ id: 1, name: 'Column', x: 0, y: 0, z: 0, angle: 0, design: {
   ...createInitialDesign(), w: 200, h: 210, d: 60, n: 1, wt: [200], doors: 'none', dividers: [],
   secs: [[...[0, 1, 2, 3].map(() => ({ k: 'drawer', h: 21, w: 103, ax: 'l' })), { k: 'pants', h: 70, w: 93, ax: 'r', y: 0 }]],
-} as never }] }, 1)!;
+} as never }] }, 1, PLATFORM_KNOWN)!;
 
 test('a drawer stack with open space beside it gets its own side, and its drawers run between that and the cabinet side', () => {
   const piece = column(), fronts = piece.boards.filter(b => b.name === 'Drawer front'), right = Math.max(...fronts.map(f => f.x1));
@@ -93,7 +93,7 @@ test('a drawer stack with open space beside it gets its own side, and its drawer
 const spaced = (gap: number) => makePiece({ pieces: [{ id: 1, name: 'Chest', x: 0, y: 0, z: 0, angle: 0, design: {
   ...createInitialDesign(), w: 80, h: 210, d: 60, n: 1, wt: [80], doors: 'none', dividers: [],
   secs: [[0, 1, 2].map(n => ({ k: 'drawer', h: 21, y: n * (21 + gap) }))],
-} as never }] }, 1)!;
+} as never }] }, 1, PLATFORM_KNOWN)!;
 
 test('drawers one above another are one stack: no board between them, fronts at one even reveal, boxes alike', () => {
   const piece = spaced(3.2), fronts = piece.boards.filter(b => b.name === 'Drawer front').sort((p, q) => p.y0 - q.y0);

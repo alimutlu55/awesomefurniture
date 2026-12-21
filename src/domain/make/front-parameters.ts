@@ -7,6 +7,7 @@ import { hasFronts, isCabinetPiece } from './board-values';
 import { saveField, savedField } from './construction-fields';
 import { FRONT_CONSTRUCTION_MM } from './make-construction';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * The fronts' fit as parameters (B49): the reveal round each front, saved on the fronts in mm (`fronts.reveal`, D10), and
  * a drawer's own front behind the doors and the door handle's height, saved under `design.construction` in whole mm
@@ -15,7 +16,7 @@ import { FRONT_CONSTRUCTION_MM } from './make-construction';
  */
 
 /** Every piece with fronts (board-values.ts hasFronts), an old whole-piece stock included: its reveal is its own. */
-const hasRevealFronts = (d: ParameterDesign) => hasFronts(d, { legacy: true });
+const hasRevealFronts = (d: ParameterDesign, known: KnownItems) => hasFronts(d, { legacy: true }, known);
 /** A wardrobe or storage piece: its inner drawer fronts and its door handles. Kitchen units keep their own. */
 const cabinetPiece = isCabinetPiece;
 
@@ -28,9 +29,9 @@ export const FRONT_REVEAL_PARAMETER = defineParameter({
   key: 'frontReveal', unit: 'mm', platform: FRONT_REVEAL_MM, levels: ['business', 'piece'],
   help: 'The gap round each front: between neighbouring doors and drawer fronts, and between kitchen units.',
   group: 'fronts', label: 'Front reveal', field: false,
-  saved: design => hasRevealFronts(design) ? savedFrontRevealMm(design) : undefined,
+  saved: (design, known: KnownItems) => hasRevealFronts(design, known) ? savedFrontRevealMm(design) : undefined,
   fallback: frontRevealFallbackMm,
-  assign: (design, reveal) => hasRevealFronts(design) ? { ...structuredClone(design), fronts: { ...design.fronts, reveal } } : null,
+  assign: (design, reveal, known: KnownItems) => hasRevealFronts(design, known) ? { ...structuredClone(design), fronts: { ...design.fronts, reveal } } : null,
   appliesTo: hasRevealFronts,
 });
 

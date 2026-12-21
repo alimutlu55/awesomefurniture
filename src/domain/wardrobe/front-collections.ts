@@ -10,6 +10,7 @@ import { HANDLES, handleFromVariant, resolveHandle, variantFromHandle, type Hand
 import { HINGES, HINGE_RULES, hingeFromVariant, variantFromHinge, type HingeDef } from './hinges';
 import { PANEL_LAYOUTS, SLIDING_LEAF_BUILDS, SLIDING_SYSTEMS, panelLayoutProblems, type PanelLayoutDef } from './sliding-doors';
 
+import type { KnownItems } from '../catalog/known-items';
 /** The libraries of a piece's fronts and fittings, each reading the registry that owns it. */
 export const FRONT_STYLES_COLLECTION = defineCollection<FrontStyleDef, 'front-styles'>({
   key: 'front-styles', label: 'Front styles',
@@ -34,7 +35,7 @@ export const HANDLES_COLLECTION = defineCollection<HandleDef, 'handles'>({
   idOf: handle => handle.key, labelOf: handle => handle.name,
   pictureOf: handle => handle.picture ? { image: handle.picture } : undefined,
   slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: (design, known) => resolveHandle(resolveMaterials(design), known).kind.key,
-    assign: (design, id) => resolveHandle(resolveMaterials(design)).kind.key === id ? design : withHandle(design, id) ?? design }],
+    assign: (design, id, known: KnownItems) => resolveHandle(resolveMaterials(design), known).kind.key === id ? design : withHandle(design, id, known) ?? design }],
   ownItem: ownProductItem(HANDLE_ENTRY, handleFromVariant, variantFromHandle),
 });
 

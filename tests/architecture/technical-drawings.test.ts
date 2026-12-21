@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { paginateDrawingSheets } from '../../src/presentation/drawings/table-marks';
 import { test } from 'node:test';
@@ -12,7 +12,7 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { drawingsPdf } from '../../src/presentation/drawings/drawings-viewer';
 
-const technicalDrawings = (input: DrawingInput, options = {}) => createDrawings(input, { preset: 'installation', upperPlan: false, ...options });
+const technicalDrawings = (input: DrawingInput, options = {}) => createDrawings(input, PLATFORM_KNOWN, { preset: 'installation', upperPlan: false, ...options });
 
 /** Technical drawings: what a carpenter builds and fits from, every figure in whole millimetres. */
 
@@ -21,7 +21,7 @@ const room = () => ({ template: 'custom' as const, corners: [{ id: 'c1', x: 0, z
   walls: [{ id: 'w1', a: 'c1', b: 'c2', thickness: 10, height: 260 }],
   openings: [{ id: 'o1', wall: 'w1', kind: 'window' as const, offset: 220, width: 100, height: 120, sill: 100 }] });
 const against = (id: number, unit: Parameters<typeof createKitchenDesign>[0], preset: string, x: number, y = 0): DrawingPiece => {
-  const design = closedKitchen(unit, preset);
+  const design = closedKitchen(unit, PLATFORM_KNOWN, preset);
   return { id, name: preset, x, y, z: 5 + design.d / 2, angle: 0, design };
 };
 const kitchen = () => [against(2, 'base', 'drawers', 100), against(3, 'upper', 'upper', 100, 142), against(1, 'tall', 'fridge', 30)];
@@ -103,7 +103,7 @@ test('what to check: pieces in one place, in front of a window, past the wall, t
 test('a run turning a corner is seen from its end on the next wall, and a piece standing free is set out from the walls', () => {
   const corner = { template: 'custom' as const, openings: [], corners: [{ id: 'c1', x: 0, z: 300 }, { id: 'c2', x: 0, z: 0 }, { id: 'c3', x: 300, z: 0 }],
     walls: [{ id: 'w1', a: 'c1', b: 'c2', thickness: 10, height: 260 }, { id: 'w2', a: 'c2', b: 'c3', thickness: 10, height: 260 }] };
-  const back = closedKitchen('base', 'drawers'), side = closedKitchen('base', 'drawers'), island = closedKitchen('base', 'drawers');
+  const back = closedKitchen('base', PLATFORM_KNOWN, 'drawers'), side = closedKitchen('base', PLATFORM_KNOWN, 'drawers'), island = closedKitchen('base', PLATFORM_KNOWN, 'drawers');
   const pieces = [{ id: 1, name: 'a', x: 5 + 30, y: 0, z: 5 + 29, angle: 0, design: back }, { id: 2, name: 'b', x: 5 + 29, y: 0, z: 5 + 58 + 30, angle: 90, design: side },
     { id: 3, name: 'c', x: 150, y: 0, z: 200, angle: 0, design: island }];
   const sheets = technicalDrawings({ studio: corner, pieces });

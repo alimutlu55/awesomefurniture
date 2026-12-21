@@ -12,7 +12,7 @@ export function fittingAtOpening(opening, fitting) {
 }
 /** @typedef {{ x: number, y: number, z: number }} Point3 */
 /** @param {import('./scene-picking.ports').CreateScenePickingPorts} ports */
-export function createScenePicking({ dom, interactionState, renderState, resources, model }) {
+export function createScenePicking({ known, dom, interactionState, renderState, resources, model }) {
     // Sheets and the software keyboard can change the canvas between events.
     // Picking must use its current bounds, including within the same frame.
     const getRect = () => resources.cv.getBoundingClientRect();
@@ -76,7 +76,7 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
     function finderFor(piece, bay) {
         const key = piece.id + ':' + bay, kept = finders.get(key);
         if (kept && kept.state === piece.state && kept.stamp === renderState.buildStamp) return kept.find;
-        const find = boardsUnder(piece.state, bay);
+        const find = boardsUnder(piece.state, bay, known);
         finders.set(key, { state: piece.state, stamp: renderState.buildStamp, find });
         return find;
     }

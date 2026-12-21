@@ -1,3 +1,4 @@
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createProject } from '../../src/domain/project/project';
@@ -30,7 +31,7 @@ test('a design saved by the reverted fixtures build opens, keeping its toilet, b
   const document = deserializeProject(JSON.stringify(retired()), platformKnownItems()), studio = document.studio!;
   assert.equal(document.schemaVersion, 1);
   assert.equal('enclosures' in studio, false);
-  assert.deepEqual(studioProblems(studio), []);
+  assert.deepEqual(studioProblems(studio, PLATFORM_KNOWN), []);
   const box = studio.ceilings!.find(c => c.outline)!, ts = box.outline!.map(p => p.t);
   assert.deepEqual([Math.min(...ts), Math.max(...ts), Math.max(...box.outline!.map(p => p.y)), box.depth], [35, 125, 120, 20], 'the enclosure is a boxing on the same stretch');
   const toilet = studio.fixtures!.find(f => f.kind === 'toilet')!, basin = studio.fixtures!.find(f => f.kind === 'basin')!;
@@ -65,6 +66,6 @@ test('a retired part that no longer fits is left out, and other versions are sti
   clash.studio.fixtures.push({ ...clash.studio.fixtures[0]!, id: 'fx9' });
   const studio = deserializeProject(JSON.stringify(clash), platformKnownItems()).studio!;
   assert.equal(studio.fixtures!.filter(f => f.kind === 'toilet').length, 1);
-  assert.deepEqual(studioProblems(studio), []);
+  assert.deepEqual(studioProblems(studio, PLATFORM_KNOWN), []);
   assert.throws(() => deserializeProject(JSON.stringify({ ...createProject('x', 'Future'), schemaVersion: 4 }), platformKnownItems()));
 });

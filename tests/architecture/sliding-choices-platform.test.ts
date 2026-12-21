@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -24,7 +24,7 @@ test('platform · both builds, the four layouts and the four systems are offered
 });
 
 test('platform · the panel shows the same cards, in the same order, with the same names', () => {
-  const choices = slidingChoices(piece(), port);
+  const choices = slidingChoices(piece(), port, PLATFORM_KNOWN);
   assert.equal(choices.offered, true);
   assert.deepEqual(choices.builds.map(c => c.name), ['Plain', 'Aluminium frame']);
   assert.deepEqual(choices.layouts.map(c => c.name), ['One', 'Two', 'Three', 'Five']);
@@ -37,7 +37,7 @@ test('platform · the panel shows the same cards, in the same order, with the sa
 
 test('Sliding is offered only when the starting gear fits and the drawers can pass', () => {
   const open = { ...piece(), w: 110, h: 210, n: 1, wt: [1], fronts: {}, secs: [[]] };
-  assert.ok(canStartSliding(open, port));
-  assert.equal(canStartSliding({ ...open, w: 55 }, port), false);
-  assert.equal(canStartSliding({ ...open, secs: [[{ k: 'drawer', h: 22 }]] }, port), false);
+  assert.ok(canStartSliding(open, port, PLATFORM_KNOWN));
+  assert.equal(canStartSliding({ ...open, w: 55 }, port, PLATFORM_KNOWN), false);
+  assert.equal(canStartSliding({ ...open, secs: [[{ k: 'drawer', h: 22 }]] }, port, PLATFORM_KNOWN), false);
 });

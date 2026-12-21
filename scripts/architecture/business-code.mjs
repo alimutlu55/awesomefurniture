@@ -1,21 +1,16 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { callsNamed, lineAt, parseSource, walk } from './source.mjs';
+import { lineAt, parseSource, walk } from './source.mjs';
 
 const platformFile = 'src/domain/catalog/platform-catalog.ts';
 /** The registries' own complete profile (B91) is the tests' and scripts' standard: in src/ only platform-catalog.ts reads it
  * (the test helpers and scripts/ are not checked here). */
 const REGISTRY_PROFILE_IMPORTERS = new Set([platformFile, 'src/domain/catalog/registry-profile.ts']);
-const activeCatalogFile = 'src/domain/catalog/active-catalog.ts';
-const catalogWorkers = new Set([
-  'src/presentation/editor/planner-worker.ts',
-  'src/presentation/experience/spec-worker.ts',
-]);
-/** The platform studio's identity, removed by B66: the studio is the installed profile's. Exact names only
+/** The platform studio's identity, removed by B66: the studio is the page profile's. Exact names only
  * (isPlatformFamily, isPlatformUnit and isPlatformFrontDecor are about platform items, not the platform studio). */
 const PLATFORM_STUDIO_NAMES = new Set(['isPlatform', 'PLATFORM_STUDIO', 'StudioIdentity']);
 /** The page signals and the registry flag that told furnidraw from a business, removed by B88: what differs is a
- * feature the installed catalog's agreement holds. Exact names only. */
+ * feature the catalog's agreement holds. Exact names only. */
 const PAGE_SIGNAL_NAMES = new Set(['platformOnly', 'hasBusinessScript']);
 /** What told furnidraw's hosts from a business's, removed by B89: every host is served from its directory entry. */
 const HOST_LIST_NAMES = new Set(['PLATFORM_HOSTS']);
@@ -124,22 +119,10 @@ export function businessCodeIssues(source, publicId) {
         ts.isPropertyDeclaration(node.parent) || ts.isMethodDeclaration(node.parent)) && node.parent.name === node ? node.text
       : undefined;
     if (name !== undefined && PLATFORM_STUDIO_NAMES.has(name)) {
-      add(node, `Platform studio identity ${name}. Read the studio from the installed profile (B66).`);
+      add(node, `Platform studio identity ${name}. Read the studio from the page's profile (B66).`);
     }
     if (name !== undefined && PAGE_SIGNAL_NAMES.has(name)) {
-      add(node, `Page signal ${name}. Ask the installed catalog's agreement (appAgrees) (B88).`);
-    }
-    if (callsNamed(node, 'installCatalog') && !file.startsWith('src/app/') && !catalogWorkers.has(file)) {
-      add(node, 'Catalog installation outside an entry point. Install in src/app/ or a design worker entry point.');
-    }
-    if (callsNamed(node, 'useInstalledItems') && file !== activeCatalogFile) {
-      add(node, 'Installed items set outside active-catalog.ts. Only installCatalog may call useInstalledItems.');
-    }
-    if (callsNamed(node, 'whileResolving') && file !== 'src/domain/catalog/registry-items.ts') {
-      add(node, 'Resolve-scoped items outside registry-items.ts. Resolve with withRegistryItems (B87).');
-    }
-    if (callsNamed(node, 'whileAnswering') && file !== 'src/app/agent-mcp.ts') {
-      add(node, 'Request-scoped items outside the agents\' server (agent-mcp.ts). Pass the request\'s known items as a parameter (B90).');
+      add(node, `Page signal ${name}. Ask the page catalog's agreement (appAgrees) (B88).`);
     }
     if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier) &&
         /(^|\/)registry-profile(\.ts)?$/.test(node.moduleSpecifier.text) && !REGISTRY_PROFILE_IMPORTERS.has(file)) {

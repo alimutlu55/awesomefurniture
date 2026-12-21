@@ -1,4 +1,3 @@
-import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank19, ceilingMargins, firstProposal, liveIssues, verify } from './planner-carcass-cases';

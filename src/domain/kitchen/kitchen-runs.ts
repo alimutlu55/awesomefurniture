@@ -7,6 +7,7 @@ import { worktopOverhangOf } from './worktop-values';
 import { panelAtSide } from './panel-values';
 import type { KitchenUnitKey } from './kitchen-units';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * Kitchen runs: units standing side by side along the same back line form a run, and share one worktop
  * and one plinth across it. Runs are not stored: they follow from where the units stand, so moving a unit
@@ -55,13 +56,13 @@ const onFloor = (c: UnitPose) => Math.abs(c.y || 0) < .5;
 /** Where a unit's back is, measured towards the front of units at `angle`. */
 const backLine = (c: UnitPose, angle: number) => across(c, angle) - c.state.d / 2;
 
-function jointReserve(a: UnitPose, b: UnitPose, side: -1 | 1) {
-  const pA = panelAtSide(a.state, side), pB = panelAtSide(b.state, side === 1 ? -1 : 1);
+function jointReserve(a: UnitPose, b: UnitPose, side: -1 | 1, known: KnownItems) {
+  const pA = panelAtSide(a.state, side, known), pB = panelAtSide(b.state, side === 1 ? -1 : 1, known);
   return pA.configured !== pB.configured ? (pA.configured ? pA.width : pB.width) : Math.max(pA.width, pB.width);
 }
 
 /** Groups of units that stand side by side, each sorted from left to right. */
-export function kitchenRuns(units: readonly UnitPose[], joins: (a: UnitPose, b: UnitPose) => boolean = () => true): UnitPose[][] {
+export function kitchenRuns(units: readonly UnitPose[], known: KnownItems, joins: (a: UnitPose, b: UnitPose) => boolean = () => true): UnitPose[][] {
   const runs: UnitPose[][] = [];
   const pending = units.filter(isKitchenUnit).slice();
   while (pending.length) {
@@ -71,7 +72,7 @@ export function kitchenRuns(units: readonly UnitPose[], joins: (a: UnitPose, b: 
     let run: UnitPose[] = [];
     for (const c of line) {
       const prev = run[run.length - 1];
-      const reserve = prev && !installationKind(prev.state) && !installationKind(c.state) ? jointReserve(prev, c, 1) : 0;
+      const reserve = prev && !installationKind(prev.state) && !installationKind(c.state) ? jointReserve(prev, c, 1, known) : 0;
       // Flush units touch too: a side panel then stands only where the neighbour leaves the side free (above a worktop).
       const gap = prev ? (along(c, angle) - c.state.w / 2) - (along(prev, angle) + prev.state.w / 2) : 0;
       const touching = prev && (Math.abs(gap - reserve) <= RUN_TOLERANCE || Math.abs(gap) <= RUN_TOLERANCE) && joins(prev, c);
@@ -92,30 +93,30 @@ function span(kind: KitchenSpan['kind'], run: readonly UnitPose[], y: number, he
 
 /** One worktop over each row of base units that touch at the same height, and one plinth under each row of
  * floor units that touch, set back from the shallowest front. */
-export function kitchenSpans(units: readonly UnitPose[]): KitchenSpan[] {
+export function kitchenSpans(units: readonly UnitPose[], known: KnownItems): KitchenSpan[] {
   const spans: KitchenSpan[] = [];
   const top = (c: UnitPose) => (c.y || 0) + c.state.h;
   const worktop = units.filter(c => isKitchenUnit(c) && kitchenUnit(c.state.unit).worktop && onFloor(c));
   // One worktop has one height, decor, thickness and front edge: units that differ in any of them split the run.
-  for (const run of kitchenRuns(worktop, (a, b) => Math.abs(top(a) - top(b)) < .5 && a.state.materials?.worktopDecorId === b.state.materials?.worktopDecorId
-    && worktopThickness(a.state) === worktopThickness(b.state) && worktopOverhangOf(a.state) === worktopOverhangOf(b.state))) {
+  for (const run of kitchenRuns(worktop, known, (a, b) => Math.abs(top(a) - top(b)) < .5 && a.state.materials?.worktopDecorId === b.state.materials?.worktopDecorId
+    && worktopThickness(a.state, known) === worktopThickness(b.state, known) && worktopOverhangOf(a.state) === worktopOverhangOf(b.state))) {
     if (!run.some(c => !installationKind(c.state))) continue;
     const angle = run[0]!.angle, back = Math.min(...run.map(c => backLine(c, angle)));
-    spans.push(span('worktop', run, top(run[0]!), worktopThickness(run[0]!.state), back, Math.max(...run.map(c => backLine(c, angle) - back + c.state.d)) + worktopOverhangOf(run[0]!.state)));
+    spans.push(span('worktop', run, top(run[0]!), worktopThickness(run[0]!.state, known), back, Math.max(...run.map(c => backLine(c, angle) - back + c.state.d)) + worktopOverhangOf(run[0]!.state)));
   }
   const splash = worktop.filter(c => c.state.materials?.backsplashDecorId);
-  for (const run of kitchenRuns(splash, (a, b) => Math.abs(top(a) - top(b)) < .5
+  for (const run of kitchenRuns(splash, known, (a, b) => Math.abs(top(a) - top(b)) < .5
     && a.state.materials?.backsplashDecorId === b.state.materials?.backsplashDecorId
-    && worktopThickness(a.state) === worktopThickness(b.state))) {
+    && worktopThickness(a.state, known) === worktopThickness(b.state, known))) {
     const first = run[0]!, back = Math.min(...run.map(c => backLine(c, first.angle)));
-    const thickness = getDecor(first.state.materials!.backsplashDecorId!).thicknessMm / 10;
-    spans.push(span('backsplash', run, top(first) + worktopThickness(first.state), 60, back, thickness));
+    const thickness = getDecor(first.state.materials!.backsplashDecorId!, known).thicknessMm / 10;
+    spans.push(span('backsplash', run, top(first) + worktopThickness(first.state, known), 60, back, thickness));
   }
   const floor = units.filter(c => isKitchenUnit(c) && sharesRunPlinth(c.state) && plinthOf(c.state) > 0 && onFloor(c));
   // One plinth joins units of the same carcass finish, plinth height and setback.
   const samePlinth = (a: UnitPose, b: UnitPose) => a.state.materials?.carcassDecorId === b.state.materials?.carcassDecorId
     && plinthOf(a.state) === plinthOf(b.state) && plinthSetbackOf(a.state) === plinthSetbackOf(b.state);
-  for (const run of kitchenRuns(floor, samePlinth)) {
+  for (const run of kitchenRuns(floor, known, samePlinth)) {
     const angle = run[0]!.angle, back = Math.min(...run.map(c => backLine(c, angle)));
     const depth = Math.min(...run.map(c => backLine(c, angle) - back + c.state.d)) - plinthSetbackOf(run[0]!.state);
     spans.push(span('plinth', run, 0, plinthOf(run[0]!.state), back, depth));
@@ -138,11 +139,11 @@ export function stackedPose(anchor: UnitPose, d: number, y: number): Pose {
 
 /** Poses for `count` copies of `unit` laid side by side towards `side`, nearest first, starting beside `from`
  * (the unit itself, or the end of the run it stands in). */
-export function arrayPoses(unit: UnitPose, count: number, side: 1 | -1, from: UnitPose = unit): Pose[] {
+export function arrayPoses(unit: UnitPose, count: number, side: 1 | -1, known: KnownItems, from: UnitPose = unit): Pose[] {
   const poses: Pose[] = [], fresh: UnitPose = { ...unit, state: { ...unit.state, leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelThickness: undefined, endPanelSides: undefined } };
   let last: UnitPose = from;
   for (let n = 0; n < count; n++) {
-    const pose = besidePanel(last, fresh, side, unit.y || 0);
+    const pose = besidePanel(last, fresh, side, known, unit.y || 0);
     poses.push(pose);
     last = { ...fresh, ...pose };
   }
@@ -153,9 +154,9 @@ const sameLevel = (a: UnitPose, b: UnitPose) => onFloor(a) ? onFloor(b)
   : !onFloor(b) && (a.y || 0) < (b.y || 0) + b.state.h - .5 && (b.y || 0) < (a.y || 0) + a.state.h - .5;
 
 /** The run a unit stands in among the units at its height, left to right. */
-export function runOf(units: readonly UnitPose[], unit: UnitPose): UnitPose[] {
+export function runOf(units: readonly UnitPose[], unit: UnitPose, known: KnownItems): UnitPose[] {
   const level = units.filter(c => isKitchenUnit(c) && sameLevel(c, unit));
-  return kitchenRuns(level).find(r => r.some(c => c.id === unit.id)) ?? [unit];
+  return kitchenRuns(level, known).find(r => r.some(c => c.id === unit.id)) ?? [unit];
 }
 
 /** Every kitchen unit along the same wall as `unit` (same direction, backs in line), at any height: the kitchen
@@ -166,8 +167,8 @@ export function kitchenAlong(units: readonly UnitPose[], unit: UnitPose): UnitPo
 }
 
 /** How far the ends of a unit's run are from its centre, along its width: [left (negative), right]. */
-export function runReach(units: readonly UnitPose[], unit: UnitPose): [number, number] {
-  const run = runOf(units, unit), angle = unit.angle, at = along(unit, angle);
+export function runReach(units: readonly UnitPose[], unit: UnitPose, known: KnownItems): [number, number] {
+  const run = runOf(units, unit, known), angle = unit.angle, at = along(unit, angle);
   return [Math.min(...run.map(c => along(c, angle) - c.state.w / 2)) - at, Math.max(...run.map(c => along(c, angle) + c.state.w / 2)) - at];
 }
 
@@ -179,8 +180,8 @@ export const arrayCount = (distance: number, width: number, max = MAX_ARRAY_COPI
 
 
 /** Existing stock remains between bodies when another module is placed beside it. */
-export function besidePanel(anchor: UnitPose, next: UnitPose, side: -1 | 1, y = anchor.y ?? 0): Pose {
+export function besidePanel(anchor: UnitPose, next: UnitPose, side: -1 | 1, known: KnownItems, y = anchor.y ?? 0): Pose {
   const pose = besidePose(anchor, next.state.w, next.state.d, side, y), { u } = unitAxes(anchor.angle);
-  const reserve = jointReserve(anchor, next, side);
+  const reserve = jointReserve(anchor, next, side, known);
   return { ...pose, x: pose.x + u.x * side * reserve, z: pose.z + u.z * side * reserve };
 }

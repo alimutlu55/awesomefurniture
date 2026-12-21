@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PARAMETERS, parameter } from '../../src/domain/construction/parameters';
@@ -61,8 +61,8 @@ const registry = parameterRegistry([...PARAMETERS, wallGap] as const);
 
 test('a test-only parameter · the registry, its field and its group', () => {
   assert.equal(registry.parameter('wallGap'), wallGap);
-  assert.equal(registry.param(createInitialDesign(), 'wallGap'), 4);
-  assert.equal(registry.applies(createKitchenDesign('base'), 'wallGap'), false);
+  assert.equal(registry.param(createInitialDesign(), 'wallGap', PLATFORM_KNOWN), 4);
+  assert.equal(registry.applies(createKitchenDesign('base', PLATFORM_KNOWN), 'wallGap', PLATFORM_KNOWN), false);
   assert.deepEqual(numberField(wallGap), {
     kind: 'number', key: 'wallGap', label: 'Gap to the wall', unit: 'mm', min: 2, max: 10, step: 1,
     help: 'How far the piece stands from the wall behind it.', measure: 'length',
@@ -88,7 +88,7 @@ test('a test-only parameter · the profile codec, the parameters section, the st
   if (!result.ok) return;
   assert.deepEqual(result.catalog.parameters.get('wallGap').limit, { kind: 'range', min: 3, max: 10, step: 1 });
   assert.equal(result.catalog.parameters.list.at(-1)?.key, 'wallGap', 'the catalog lists it, in registry order');
-  const stamped = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog);
+  const stamped = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog, PLATFORM_KNOWN);
   assert.deepEqual(stamped.skipped, []);
   assert.equal((stamped.design as WithGap).wallGapMm, 6, 'a new wardrobe is stamped with the business default');
 

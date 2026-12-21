@@ -1,10 +1,9 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
 import { PUBLIC_SUPABASE_PROJECT } from './project-config';
-import { loadPublicSession, SupabaseProjectRepository, type CodecScope } from './project-repository';
+import { loadPublicSession, SupabaseProjectRepository } from './project-repository';
 import { ProjectConflictError, type StoredProject } from '../../application/ports/project-repository';
 import { KEPT_DAYS, KeptDesignConflict, type AgentDesignStore, type KeptDesign } from '../../application/spec/agent-design-store';
-import type { KnownItems } from '../../domain/catalog/known-items';
 import { parseStoredProject } from '../serialization/project-codec';
 
 /**
@@ -30,11 +29,8 @@ async function agentPassword(secret: string, business: string) {
   return hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('agent-designs:' + business)));
 }
 
-/**
- * `within` gives, for a request's items, where the codec runs: the server installs no catalog, so reading and writing a
- * design must look items up with the request's own (whileAnswering, passed in by `src/app`).
- */
-export function agentDesignsFor(env: AgentDesignEnvironment, fetcher?: typeof fetch, within: (known: KnownItems) => CodecScope = () => run => run()): AgentDesignStore | null {
+/** Each call names the request's items (`known`): a design is read and written with them. */
+export function agentDesignsFor(env: AgentDesignEnvironment, fetcher?: typeof fetch): AgentDesignStore | null {
   if (stores.has(env)) return stores.get(env)!;
   const secret = env.SUPABASE_SECRET_KEY?.trim(), url = env.SUPABASE_URL?.trim() || PUBLIC_SUPABASE_PROJECT.url;
   if (!secret) { stores.set(env, null); return null; }
@@ -71,15 +67,15 @@ export function agentDesignsFor(env: AgentDesignEnvironment, fetcher?: typeof fe
       // What no one shared or changed for KEPT_DAYS goes, as each new design is started.
       await a.client.from('design_sessions').update({ deleted_at: new Date().toISOString() }).eq('owner_id', a.userId).eq('business_id', business)
         .eq('visibility', 'private').is('deleted_at', null).lt('updated_at', new Date(Date.now() - KEPT_DAYS * 864e5).toISOString());
-      return kept(await new SupabaseProjectRepository(a.client, a.userId, business, known, within(known)).save(document, null), false);
+      return kept(await new SupabaseProjectRepository(a.client, a.userId, business, known).save(document, null), false);
     },
     async load(business, id, known) {
-      const a = await agent(business), stored = await new SupabaseProjectRepository(a.client, a.userId, business, known, within(known)).load(id);
+      const a = await agent(business), stored = await new SupabaseProjectRepository(a.client, a.userId, business, known).load(id);
       return stored ? kept(stored, await visibility(a, id)) : null;
     },
     async save(business, document, revision, known) {
       const a = await agent(business);
-      const stored = await conflicts(new SupabaseProjectRepository(a.client, a.userId, business, known, within(known)).save(document, revision));
+      const stored = await conflicts(new SupabaseProjectRepository(a.client, a.userId, business, known).save(document, revision));
       return kept(stored, await visibility(a, document.id));
     },
     async previous(business, id, revision, known) {
@@ -87,7 +83,7 @@ export function agentDesignsFor(env: AgentDesignEnvironment, fetcher?: typeof fe
       const { data, error } = await a.client.from('session_revisions').select('document,revision,created_at').eq('session_id', id)
         .lt('revision', revision).order('revision', { ascending: false }).limit(1).maybeSingle();
       if (error) throw new Error(error.message);
-      return data ? within(known)(() => parseStoredProject({ document: data.document, revision: data.revision, updatedAt: new Date(data.created_at).toISOString() }, known)).document : null;
+      return data ? parseStoredProject({ document: data.document, revision: data.revision, updatedAt: new Date(data.created_at).toISOString() }, known).document : null;
     },
     async share(business, id, revision, known) {
       const a = await agent(business);
@@ -101,7 +97,7 @@ export function agentDesignsFor(env: AgentDesignEnvironment, fetcher?: typeof fe
     },
     async openShared(business, id, known) {
       const a = await agent(business);
-      return loadPublicSession(a.client, id, business, known, within(known)).then(shared => shared.document, () => null);
+      return loadPublicSession(a.client, id, business, known).then(shared => shared.document, () => null);
     },
   };
   stores.set(env, store);

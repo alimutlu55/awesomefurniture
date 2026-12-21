@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AUTO_ALIGN_CM, resolveAlignment } from '../../src/domain/geometry/alignment';
@@ -42,12 +42,12 @@ test('automatic corrections respect the active movement axes', () => {
 });
 
 test('divider gap controls automatically match another shelf at 1 mm and release outside 1 mm', () => {
-    const state = { ...createEditorState(platform), w: 200, h: 240, n: 2, sel: 0 }, geometry = createWardrobeGeometry(() => state);
+    const state = { ...createEditorState(platform), w: 200, h: 240, n: 2, sel: 0 }, geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN);
     state.secs = [[], []];
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: geometry.widths()[0]!, y: 100 },
         { i: 1, orientation: 'horizontal', x0: 0, x1: geometry.widths()[1]!, y: 120 }];
     state.dividers.forEach(d => { d.area = { x0: 0, x1: geometry.widths()[d.i]!, y0: 0, y1: geometry.ih() }; });
-    const commands = createDesignCommands(() => state, {}, { fittings: undefined, items: platform, limits: platform.limits });
+    const commands = createDesignCommands(() => state, {}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN);
     commands.setDividerClearance(0, 'before', 119); near(state.dividers[0]!.y!, 120);
     commands.setDividerClearance(0, 'before', 118.9); near(state.dividers[0]!.y!, 119.8);
 });
@@ -66,7 +66,7 @@ test('interior fitting pointer preview aligns a 1 mm gap, leaves larger gaps and
     const state = { ...createEditorState(platform), w: 104, h: 200, n: 1, sel: 0, item: 0, doors: 'none' as const };
     state.secs[0] = [{ k: 'drawer', h: 20, w: 30, x: 0, y: 20 }, { k: 'sdrawer', h: 20, w: 20, x: 31, y: 20 }];
     const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-    const geometry = createWardrobeGeometry(() => state), interactionState = { drag: { from: { i: 0, j: 0 }, offsetX: 0, offsetY: 0 } };
+    const geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN), interactionState = { drag: { from: { i: 0, j: 0 }, offsetX: 0, offsetY: 0 } };
     const before = model.snapshot(), node = { hidden: true, innerHTML: '', classList: { toggle() {} } };
     const gestures = createEditorGestures({ model, geometry, interactionState, cameraState: {}, camera: {}, picking: { frontPoint: (e: unknown) => e },
         dom: { $: () => node }, inspector: {}, resources: { cv: { style: {} } }, rendering: { holdOverlay() {}, clearPreview() {},
@@ -84,7 +84,7 @@ test('room height fields snap at 1 mm, ignore targets outside 1 mm, and skip blo
     const room = { ...base, openings: [
         { id: 'a', kind: 'window' as const, wall, offset: 100, width: 40, sill: 50, height: 60 },
         { id: 'b', kind: 'window' as const, wall, offset: 220, width: 40, sill: 50, height: 80 }] };
-    const edit = (r: Studio, v: number) => setOpeningSize(r, 'a', { height: v });
+    const edit = (r: Studio, v: number) => setOpeningSize(r, 'a', { height: v }, PLATFORM_KNOWN);
     const run = (v: number, allowed = true) => alignRoomField(room, { kind: 'opening', id: 'a' }, 'height', v,
         edit, () => allowed)!.openings.find(o => o.id === 'a')!.height;
     near(run(79.9), 80); near(run(79.8), 79.8); near(run(79.9, false), 79.9);
@@ -121,7 +121,7 @@ test('a wardrobe slid across the floor is offered sides, fronts and walls, never
     const state = { ...createEditorState(platform), w: 100, h: 200, n: 1 };
     const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state },
         { id: 2, name: 'B', x: 103, y: 0, z: 1, angle: 0, state: structuredClone(state) }], activeWardrobe: 2, nextWardrobeId: 3 });
-    const guides = cabinetSmartGuides(model.scene, model.activeCabinet(), 'floor');
+    const guides = cabinetSmartGuides(model.scene, model.activeCabinet(), PLATFORM_KNOWN, 'floor');
     assert.ok(guides.some(g => g.label === 'Side by side') && guides.some(g => g.label === 'Fronts aligned'));
     assert.ok(!guides.some(g => /Centres|Equal|level/i.test(g.label)), guides.map(g => g.label).join());
     assert.ok(guides.filter(g => g.id.startsWith('gap:')).every(g => g.quiet), 'contact is snapped to, drawn elsewhere');

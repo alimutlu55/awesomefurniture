@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_SOURCE, pageCatalogOf } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { connectSessions } from '../../src/app/session-platform';
@@ -12,6 +12,8 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { STUDIO_CLOSED_MESSAGE, SupabaseProjectRepository } from '../../src/infrastructure/supabase/project-repository';
 import { designSessionsTable } from './design-sessions-table';
+
+const PLATFORM_PAGE = pageCatalogOf(PLATFORM_SOURCE);
 const platformPort = catalogPort(platformCatalog());
 
 test('existing sessions save immediately, Share includes their ID, and reload reuses them', async () => {
@@ -39,7 +41,7 @@ test('existing sessions save immediately, Share includes their ID, and reload re
   const editor = { snapshot: model.snapshot, scene: () => model.scene, notify: () => undefined };
   let connection: ReturnType<typeof connectSessions> | undefined;
   try {
-    connection = connectSessions({ repository, drafts, client: null,
+    connection = connectSessions({ page: PLATFORM_PAGE, repository, drafts, client: null,
       draft: { document: createProject('landing-session', 'Wardrobe design'), expectedRevision: null }, saved: false } as never, editor as never);
     await connection.ready;
     assert.equal((await memory.list()).length, 1);
@@ -49,7 +51,7 @@ test('existing sessions save immediately, Share includes their ID, and reload re
     assert.equal(link.searchParams.get('session'), 'landing-session'); assert.equal(link.hash, '');
     assert.equal(published, 'public');
     connection.dispose();
-    connection = connectSessions({ repository, drafts, client: null, draft: drafts.read()!, saved: true } as never, editor as never);
+    connection = connectSessions({ page: PLATFORM_PAGE, repository, drafts, client: null, draft: drafts.read()!, saved: true } as never, editor as never);
     await connection.ready;
     assert.equal((await memory.list()).length, 1, 'reload must not create another design session');
     assert.equal((await memory.load('landing-session'))?.revision, 2);
@@ -95,7 +97,7 @@ test('background save failures stay silent, retain the draft and retry on the ne
   } };
   let connection: ReturnType<typeof connectSessions> | undefined;
   try {
-    connection = connectSessions({ repository, drafts: { write: async () => { recovered++; } },
+    connection = connectSessions({ page: PLATFORM_PAGE, repository, drafts: { write: async () => { recovered++; } },
       draft: { document: createProject('quiet-retry', 'Wardrobe design'), expectedRevision: null }, saved: false } as never,
     { snapshot: model.snapshot, scene: () => model.scene, notify: () => assert.fail('Background saving must not show a notification') } as never);
     await connection.ready;
@@ -131,7 +133,7 @@ test('closing waits for an in-flight save and stops all captures before another 
   };
   let connection: ReturnType<typeof connectSessions> | undefined;
   try {
-    connection = connectSessions({ repository, drafts: { write: async (draft: unknown) => { recovered.push(draft); } },
+    connection = connectSessions({ page: PLATFORM_PAGE, repository, drafts: { write: async (draft: unknown) => { recovered.push(draft); } },
       draft: { document: createProject('outgoing', 'Original'), expectedRevision: null }, saved: false } as never,
     { snapshot: () => { captures++; return model.snapshot(); }, scene: () => model.scene } as never);
     await saving;
@@ -159,7 +161,7 @@ test('closing retains local recovery on a cloud failure, but refuses navigation 
   let connection: ReturnType<typeof connectSessions> | undefined;
   try {
     const model = createEditorModel(platformPort);
-    const platform = { repository: { async save() { throw new Error('Cloud offline'); } },
+    const platform = { page: PLATFORM_PAGE, repository: { async save() { throw new Error('Cloud offline'); } },
       drafts: { write: async (draft: unknown) => { if (quota) throw new Error('Quota exceeded'); recovered.push(draft); } },
       draft: { document: createProject('local', 'Local design'), expectedRevision: null }, saved: false };
     connection = connectSessions(platform as never, { snapshot: model.snapshot, scene: () => model.scene } as never);
@@ -198,7 +200,7 @@ for (const action of ['none', 'edit', 'unload-edit', 'share', 'drawing-pass'] as
     };
     let connection: ReturnType<typeof connectSessions> | undefined;
     try {
-      connection = connectSessions({ repository, drafts, client: null, deferCreation: true,
+      connection = connectSessions({ page: PLATFORM_PAGE, repository, drafts, client: null, deferCreation: true,
         draft: { document: createProject('fresh', 'Untitled design'), expectedRevision: null }, saved: false } as never,
         { snapshot: model.snapshot, scene: () => model.scene } as never);
       await connection.ready;
@@ -261,7 +263,7 @@ test('a design is saved with the installed business, its document as furnidraw s
   const connections: ReturnType<typeof connectSessions>[] = [];
   async function saveUnder(business: string, id: string, into = table) {
     const repository = new SupabaseProjectRepository(into.client, 'owner', business, platformKnownItems());
-    const connection = connectSessions({ repository, drafts: createBrowserDrafts(memoryDisk(), 'owner', platformKnownItems()),
+    const connection = connectSessions({ page: PLATFORM_PAGE, repository, drafts: createBrowserDrafts(memoryDisk(), 'owner', platformKnownItems()),
       client: null, draft: { document: createProject(id, 'Wardrobe design'), expectedRevision: null }, saved: false } as never, editor as never);
     connections.push(connection);
     await connection.ready;

@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cabinetOpenings } from '../../src/domain/wardrobe/door-layout';
@@ -13,7 +13,7 @@ const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) 
 function doors(change: Partial<EditorState> = {}) {
   const state = createEditorState(platformPort);
   Object.assign(state, { doors: 'hinged', dividers: [] }, change);
-  return { state, areas: cabinetOpenings(state, createWardrobeGeometry(() => state).widths()) };
+  return { state, areas: cabinetOpenings(state, createWardrobeGeometry(() => state, PLATFORM_KNOWN).widths(), PLATFORM_KNOWN) };
 }
 
 test('full overlay: leaves cover both outer sides and meet on the partitions\' centre lines', () => {
@@ -49,9 +49,9 @@ test('default fronts: the leaves are where they were (slab, full overlay, 2 mm),
   const [a, b] = plain.areas;
   for (const [got, want, what] of [[a!.x0, .1, 'left'], [a!.x1, partition - .1, 'seam'], [b!.x0, partition + .1, 'seam'], [b!.x1, 199.9, 'right'], [a!.y0, PLINTH + .2, 'bottom']] as const)
     assert.ok(Math.abs(got - want) < .01, `${what}: ${got} ≠ ${want}`);
-  const fit = doorFit(plain.state);
+  const fit = doorFit(plain.state, PLATFORM_KNOWN);
   assert.deepEqual({ ...fit }, { reveal: .2, ends: .2, inset: false, showing: 0, standoff: doorStandoff(1.6, false), inside: 0, partitions: 0 });
-  close(doorTop(plain.state, 10, 20)[0]!.y, plain.state.h - .2, 'one reveal under the top');
+  close(doorTop(plain.state, 10, 20, PLATFORM_KNOWN)[0]!.y, plain.state.h - .2, 'one reveal under the top');
 });
 
 test('a 3 mm reveal widens every gap', () => {
@@ -60,7 +60,7 @@ test('a 3 mm reveal widens every gap', () => {
   close(b!.x1, 200 - .15, 'and the right');
   close(b!.x0 - a!.x1, .3, 'one reveal between leaves');
   close(a!.y0, PLINTH + .3, 'one reveal above the plinth');
-  close(doorTop(state, 10, 20)[0]!.y, state.h - .3, 'one reveal under the top');
+  close(doorTop(state, 10, 20, PLATFORM_KNOWN)[0]!.y, state.h - .3, 'one reveal under the top');
 });
 
 test('half overlay covers half of each side board', () => {
@@ -77,20 +77,20 @@ test('inset leaves sit inside the carcass faces, flush with its front, and the i
   close(b!.x0, PANEL + bay + PANEL + .3, 'a reveal past it');
   close(b!.x1, 200 - PANEL - .3, 'a reveal from the right side');
   close(a!.y0, PLINTH + PANEL + .3, 'a reveal above the base board');
-  close(doorTop(state, a!.x0, a!.x1)[0]!.y, state.h - PANEL - .3, 'a reveal under the top board');
-  const fit = doorFit(state), t = 1.8;
+  close(doorTop(state, a!.x0, a!.x1, PLATFORM_KNOWN)[0]!.y, state.h - PANEL - .3, 'a reveal under the top board');
+  const fit = doorFit(state, PLATFORM_KNOWN), t = 1.8;
   close(fit.standoff, -t / 2, 'its face is flush with the carcass front');
-  close(fittingDepthOf(state).z1, state.d - 1.4 - t, 'fittings stop as far behind the door as they stop behind the front');
+  close(fittingDepthOf(state, PLATFORM_KNOWN).z1, state.d - 1.4 - t, 'fittings stop as far behind the door as they stop behind the front');
 });
 
 /** Door leaves as each consumer has them: piecefronts, the cut boards and the cutting list (mm), and Make's parts. */
 function leafSizes(state: ReturnType<typeof doors>['state']) {
-  const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: state }] }, pieces = placePieces(input);
-  const fronts = piecefronts(state).fronts.filter(f => f.name === 'Door').map(f => Number(((f.x1 - f.x0) * 10).toPrecision(12)));
-  const boards = pieceBoards(pieces[0]!, pieces).filter(b => b.stock === 'door');
+  const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: state }] }, pieces = placePieces(input, PLATFORM_KNOWN);
+  const fronts = piecefronts(state, PLATFORM_KNOWN).fronts.filter(f => f.name === 'Door').map(f => Number(((f.x1 - f.x0) * 10).toPrecision(12)));
+  const boards = pieceBoards(pieces[0]!, PLATFORM_KNOWN, pieces).filter(b => b.stock === 'door');
   const cut = boards.map(b => Number(((b.x1 - b.x0) * 10).toPrecision(12)));
-  const list = cuttingList(pieces).flatMap(t => t.rows).filter(r => r[1] === 'Door').flatMap(r => Array(Number(r[2])).fill([Number(r[3]), Number(r[4])]));
-  const make = makePiece(input, 1)!.parts.filter(p => p.stock === 'door').flatMap(p => p.boards.map(() => [Number((p.cut.length * 10).toPrecision(12)), Number((p.cut.width * 10).toPrecision(12))]));
+  const list = cuttingList(pieces, PLATFORM_KNOWN).flatMap(t => t.rows).filter(r => r[1] === 'Door').flatMap(r => Array(Number(r[2])).fill([Number(r[3]), Number(r[4])]));
+  const make = makePiece(input, 1, PLATFORM_KNOWN)!.parts.filter(p => p.stock === 'door').flatMap(p => p.boards.map(() => [Number((p.cut.length * 10).toPrecision(12)), Number((p.cut.width * 10).toPrecision(12))]));
   return { fronts, cut, list, make, boards };
 }
 
@@ -111,14 +111,14 @@ test('reveal and overlay sizes agree in fronts, the cutting list and Make', () =
 test('inset doors close: no shelf, fitting board or drawer front reaches the door', () => {
   const { state } = twoBays({ overlay: 'inset' });
   state.secs[0] = [{ k: 'drawer', h: 22 }, { k: 'shelf', h: 30 }] as never;
-  const pieces = placePieces({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: state }] });
-  const boards = pieceBoards(pieces[0]!, pieces), door = boards.find(b => b.stock === 'door')!;
+  const pieces = placePieces({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: state }] }, PLATFORM_KNOWN);
+  const boards = pieceBoards(pieces[0]!, PLATFORM_KNOWN, pieces), door = boards.find(b => b.stock === 'door')!;
   for (const b of boards.filter(b => b.stock !== 'door' && b.name !== 'Side' && b.name !== 'Partition' && b.name !== 'Top' && b.name !== 'Base'))
     assert.ok(b.z1 <= door.z0 - .3 + 1e-9, `${b.name} reaches ${b.z1}, the door's back is at ${door.z0}`);
 });
 
 test('D4 draws the chosen overlay and reveal', () => {
-  const titles = (fronts?: DesignFronts) => constructionDetails(placePieces({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: twoBays(fronts).state }] }))
+  const titles = (fronts?: DesignFronts) => constructionDetails(placePieces({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: twoBays(fronts).state }] }, PLATFORM_KNOWN), PLATFORM_KNOWN)
     .flat().map(v => v.title).filter(t => t.startsWith('D4'));
   assert.deepEqual(titles(), ['D4 Shelf and door · 18mm · Full overlay, 2 mm reveal']);
   assert.deepEqual(titles({ overlay: 'inset', reveal: 3 }), ['D4 Shelf and door · 18mm · Inset, 3 mm reveal']);

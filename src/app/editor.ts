@@ -1,10 +1,9 @@
 import { graphicsFallback } from '../presentation/experience/graphics-fallback';
 import { plannedRefused } from '../domain/sets/set-requirements';
-import { activeCatalog } from '../domain/catalog/active-catalog';
-import { knownItems } from '../domain/catalog/known-items';
 import { initializeLanguage, setDocumentTitle } from '../presentation/i18n/language';
 import { useFirstVisitLengthUnit } from '../presentation/editor/length-unit-state';
-import { installPage } from './page-install';
+import { startPage } from './page-install';
+import type { PageCatalog } from './page-catalog';
 import { bindLocalizedUi } from '../presentation/i18n/localized-ui';
 import { preloadOakTextures } from '../presentation/viewport/wood-textures';
 import type { mountEditor } from '../presentation/editor/mount-editor';
@@ -41,13 +40,15 @@ let editor:ReturnType<typeof mountEditor>|null=null;
 let saveOpenDesign:()=>Promise<boolean>=()=>Promise.resolve(false);
 let shareOpenDesign:()=>Promise<string>=()=>Promise.reject(new Error('Your design is still opening. Try again.'));
 let platform:SessionPlatform|null=null;
+// The page's catalog, resolved from its entry as the page starts (startPage); null until then, and when it failed.
+let page:PageCatalog|null=null;
 // First-party product analytics: off in automated browsers and with Do Not Track, and sent only once
 // an installed catalog agrees `analytics` (B88).
 const storage=(kind:'localStorage'|'sessionStorage')=>{try{return window[kind];}catch{return null;}};
 // This browser's visits, for the Welcome back card: how long the person was away. Never sent.
 const visits=openVisitHistory(storage('localStorage'));
 const usageStore=openUsageConsentStore({local:storage('localStorage'),session:storage('sessionStorage')});
-const analytics=createAnalyticsPlatform(new URL(location.href),document,()=>appAgrees('analytics'),usageStore.sessionId);
+const analytics=createAnalyticsPlatform(new URL(location.href),document,()=>appAgrees(page,'analytics'),usageStore.sessionId);
 const leaving=()=>{analytics.flush();visits.touch();};
 const onPageHidden=()=>{if(document.visibilityState==='hidden')leaving();};
 document.addEventListener('visibilitychange',onPageHidden);
@@ -57,23 +58,25 @@ async function main(): Promise<void> {
  // AI agents are welcome: a guide and functions on window.furnidraw (WebMCP tools where offered), only once the page's
  // catalog is installed (B87). They are ready before the editor and stay when it cannot start (agents' browsers often
  // have no WebGL).
- const agents=installPage(document,window,()=>createAgentApi(()=>editor,location,analytics.track,()=>appFeatures(platform),()=>saveOpenDesign(),()=>shareOpenDesign()));
- const studio = appStudio();
+ const started=startPage(document,window,p=>createAgentApi(p.catalog,()=>editor,location,analytics.track,()=>appFeatures(p,platform),()=>saveOpenDesign(),()=>shareOpenDesign()));
+ const {agents}=started, here=started.page;
+ page=here;
+ const studio = appStudio(here);
  setDocumentTitle(studio.title ?? studio.name);
  if (studio.lengthUnit) useFirstVisitLengthUnit(studio.lengthUnit);
- console.info(`${studio.name}: AI agents can design here. Call window.furnidraw.help() for the guide${appAgrees('marketing-site') ? ', or read /llms.txt.' : '.'}`);
+ console.info(`${studio.name}: AI agents can design here. Call window.furnidraw.help() for the guide${appAgrees(here, 'marketing-site') ? ', or read /llms.txt.' : '.'}`);
  await initializeLanguage({ firstVisit: studio.language });
  const url=new URL(location.href);
  preloadOakTextures(document);
  // A starter the business does not offer is refused: the session opens as if there were none (B24).
- const offer = furnitureOffer(appCatalog());
- const requestedStarter = starterDesignFromUrl(url, offer, key => appFeatures(null).link(key), plannedRefused(offer, appFeatures(null).on('auto-design')));
+ const offer = furnitureOffer(appCatalog(here));
+ const requestedStarter = starterDesignFromUrl(url, offer, key => appFeatures(here, null).link(key), plannedRefused(offer, appFeatures(here, null).on('auto-design')));
  // The starter is built under the same catalog's offer and items (B67).
- const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), appSpecOffer(), studio.startingRoom, appFeatures(null).on('auto-design'));
- const initialFeatures = appFeatures(null);
- platform=await prepareSession(url, starter, initialFeatures.link('design'), appAgrees('account'));
+ const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), appSpecOffer(here), studio.startingRoom, appFeatures(here, null).on('auto-design'));
+ const initialFeatures = appFeatures(here, null);
+ platform=await prepareSession(here, url, starter, initialFeatures.link('design'), appAgrees(here, 'account'));
  const session=platform;
- const features=appFeatures(session);
+ const features=appFeatures(here, session);
  registerWebMcpTools(agents,document,navigator,features);
  const checkout=features.link('checkout') ? takeCheckoutReturn(new URL(location.href),history) : null;
  if(session.sharedSession) analytics.track('shared_link_opened',{link_kind:'session',status:session.sharedSession});
@@ -81,7 +84,7 @@ async function main(): Promise<void> {
  // shared (the whole design), #spec= one an assistant described.
  const openLink=async()=>{
   if(features.link('design') && hasDesign(location.hash)) {
-   await designFromLink(location.hash, knownItems(activeCatalog())).then(project=>{editor?.replaceDesign(project);editor?.notify('This is the shared design. Undo goes back to yours.');
+   await designFromLink(location.hash, here.port.items).then(project=>{editor?.replaceDesign(project);editor?.notify('This is the shared design. Undo goes back to yours.');
     analytics.track('shared_link_opened',{link_kind:'design_hash',status:'opened'});},
     ()=>{editor?.notify('This design link could not be opened: it is damaged or cut short. Ask for the link again.');
     analytics.track('shared_link_opened',{link_kind:'design_hash',status:'invalid'});});
@@ -89,7 +92,7 @@ async function main(): Promise<void> {
   }
   if(!new URLSearchParams(location.hash.slice(1)).has('spec')) return;
   let built:ReturnType<typeof checkSpec>|null=null;
-  try { built=checkSpec(specFromLink(location.hash), { sketch: features.on('sketch'), opening: true }); } catch { /* not a readable link */ }
+  try { built=checkSpec(here.catalog, specFromLink(location.hash), { sketch: features.on('sketch'), opening: true }); } catch { /* not a readable link */ }
   analytics.track('shared_link_opened',{link_kind:'spec_hash',status:built?.project?'opened':'invalid',made:specLinkMade(url.search,location.hash)});
   if(built?.project) editor?.replaceDesign(built.project, url.searchParams.get('edit') === 'wardrobe');
   else editor?.notify('This design link could not be opened: '+(built && !built.result.ok ? built.result.problems.map(p=>p.message).join(' ') : 'it is not a design spec.'));
@@ -98,9 +101,9 @@ async function main(): Promise<void> {
  const returnVisit=returnVisitFor(url,session,visits,!!starter,!!navigator.webdriver,features.link('design'));
  const keepWork=keepWorkFor(url,session,visits,returnVisit);
  // Asked only where the privacy policy it points to is served.
- const usageConsent=usageConsentFor(url,usageStore,analytics.track,appAgrees('analytics')&&appAgrees('marketing-site'));
- const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,usageConsent,features,specOffer:appSpecOffer(),studio,
-  legalPages:appAgrees('marketing-site'),
+ const usageConsent=usageConsentFor(url,usageStore,analytics.track,appAgrees(here,'analytics')&&appAgrees(here,'marketing-site'));
+ const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,usageConsent,features,specOffer:appSpecOffer(here),studio,
+  legalPages:appAgrees(here,'marketing-site'),
   changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
  saveOpenDesign=()=>workspace.save();
  shareOpenDesign=()=>workspace.share();
@@ -128,22 +131,24 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
  style.textContent+='button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid #2b2a27;border-radius:6px;cursor:pointer;background:#fff;color:inherit}';
  errorRoot.append(style);
  const say=(tag:string,content:string)=>{const el=document.createElement(tag);el.textContent=content;errorRoot.append(el);return el;};
- if(/webgl/i.test(text)) {
+ // The 3D editor starts after the page's catalog: a WebGL failure always has one.
+ if(/webgl/i.test(text) && page) {
+  const here = page;
   const params = new URLSearchParams(location.search);
-  const features = appFeatures(platform);
+  const features = appFeatures(here, platform);
   if (platform?.deferCreation && !location.hash && !params.has('project') && !params.has('session') &&
       (!params.has('starter') || params.get('starter') === 'room') && features.on('welcome') && features.link('room') &&
-      graphicsFallback(errorRoot, furnitureOffer(appCatalog()), features.on('auto-design'), appStudio().name, params.get('room') ?? undefined)) return;
+      graphicsFallback(errorRoot, furnitureOffer(appCatalog(here)), features.on('auto-design'), appStudio(here).name, params.get('room') ?? undefined)) return;
   say('h1','This browser cannot show the 3D editor').role='alert';
   say('p','The browser could not start 3D graphics. Enable graphics acceleration in your browser settings, restart the browser, then try again.');
   say('p','If it still fails, update your browser and graphics driver, or open this design in another browser or device.');
-  say('p', appAgrees('marketing-site')
+  say('p', appAgrees(here, 'marketing-site')
    ? 'AI assistants: window.furnidraw works in this browser. Call help(), check(spec) and link(spec), and give the person the link to open in their own browser. The guide is at /llms.txt.'
    : 'AI assistants: window.furnidraw works in this browser. Call help(), check(spec) and link(spec), and give the person the link to open in their own browser.');
   // A design link is still checked, so an assistant reading this page learns whether it builds.
   if(new URLSearchParams(location.hash.slice(1)).has('spec')) {
    let built:ReturnType<typeof checkSpec>|null=null;
-   try { built=checkSpec(specFromLink(location.hash), { sketch: appFeatures(platform).on('sketch') }); } catch { /* not a readable link */ }
+   try { built=checkSpec(here.catalog, specFromLink(location.hash), { sketch: features.on('sketch') }); } catch { /* not a readable link */ }
    say('p',built?.result.ok ? 'This design link builds: '+built.result.report.wardrobes.length+' wardrobe(s). It opens in a browser with 3D.'
     : 'This design link cannot be built: '+(built && !built.result.ok ? built.result.problems.map(p=>p.path+': '+p.message).join(' ') : 'it is not a design spec.'));
   }

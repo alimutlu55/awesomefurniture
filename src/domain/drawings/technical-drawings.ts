@@ -20,14 +20,15 @@ import { materialSchedule } from './material-schedule';
 import { cornerDetails } from './corner-details';
 import { cornerJointFindings, installedCorners } from './corner-joints';
 
+import type { KnownItems } from '../catalog/known-items';
 /** How far in front of the furniture an elevation's mark stands on the plan. Centimetres. */
 const MARK_OUT = 75;
 
 /** A piece's row in a sheet's list: mark, what it is, width × height × depth, and where it stands. */
-function row(p: PlacedPiece, letters: ReadonlyMap<string, string>): PieceRow {
+function row(p: PlacedPiece, letters: ReadonlyMap<string, string>, known: KnownItems): PieceRow {
   const height = p.fixture === 'sink' || p.fixture === 'hob' ? ', on the worktop' : p.y > .5 ? ', underside ' + mm(p.y) : '';
   const where = (p.wall ? 'Wall ' + letters.get(p.wall) : 'Free-standing') + height;
-  return { mark: p.mark, name: pieceName(p), size: mm(p.design.w) + ' × ' + mm(p.design.h) + ' × ' + mm(p.design.d), where };
+  return { mark: p.mark, name: pieceName(p, known), size: mm(p.design.w) + ' × ' + mm(p.design.h) + ' × ' + mm(p.design.d), where };
 }
 
 /**
@@ -35,16 +36,16 @@ function row(p: PlacedPiece, letters: ReadonlyMap<string, string>): PieceRow {
  * marked and dimensioned to the walls, then an elevation of every room wall (A, B, C…, marked
  * on the plan where it is seen from), then a front elevation of each piece standing free. Millimetres throughout.
  */
-export function technicalDrawings(input: DrawingInput, options: DrawingOptions = {}): Sheet[] {
+export function technicalDrawings(input: DrawingInput, known: KnownItems, options: DrawingOptions = {}): Sheet[] {
   const studio = continuousStudio(input.studio);
-  const pieces = placePieces({ studio, pieces: input.pieces }), letters = new Map<string, string>();
+  const pieces = placePieces({ studio, pieces: input.pieces }, known), letters = new Map<string, string>();
   for (const w of studio?.walls ?? []) {
     if (wallGeometry(studio!, w)) {
       letters.set(w.id, String.fromCharCode(65 + letters.size));
     }
   }
   const preset = options.preset ?? 'layout', config = { ...options, preset };
-  const plan = planView(studio, pieces, { ...config, upperPlan: false });
+  const plan = planView(studio, pieces, known, { ...config, upperPlan: false });
   for (const [id, letter] of letters) {
     const g = wallGeometry(studio!, studio!.walls.find(w => w.id === id)!)!, mine = pieces.filter(p => p.wall === id);
     const lo = mine.length ? Math.min(...mine.map(p => p.lo)) : g.face.start, hi = mine.length ? Math.max(...mine.map(p => p.hi)) : g.face.end;
@@ -53,58 +54,58 @@ export function technicalDrawings(input: DrawingInput, options: DrawingOptions =
     const at = { x: g.face.from.x + g.line.ux * t + g.line.nx * out, z: g.face.from.z + g.line.uz * t + g.line.nz * out };
     plan.push({ kind: 'view-mark', at: { x: mm(at.x), y: -mm(at.z) }, dir: { x: -g.line.nx, y: g.line.nz }, text: letter });
   }
-  const geometryChecks = [...designChecks(studio, pieces, letters), ...cornerJointFindings(pieces).map(f => f.message)];
-  const clearance = planClearances(studio, pieces, options.clearanceProfile);
-  const applianceIssues = applianceReview(pieces);
+  const geometryChecks = [...designChecks(studio, pieces, letters, known), ...cornerJointFindings(pieces, known).map(f => f.message)];
+  const clearance = planClearances(studio, pieces, known, options.clearanceProfile);
+  const applianceIssues = applianceReview(pieces, known);
   const issues = [...constructionIssues(geometryChecks, pieces), ...alignmentIssues(studio, pieces), ...clearance.issues, ...applianceIssues];
   const checks = [...new Set([...geometryChecks, ...clearance.checks])], about = (marks: readonly string[]) =>
     checks.filter(c => marks.some(m => c.startsWith(m + ' ') || c.includes(' ' + m + ' ')));
   const purpose = DRAWING_PRESETS.find(p => p.key === preset)!.label;
-  const unclosedCorner = installedCorners(pieces).some(j => j.blind && Math.abs(j.bodyGap - j.requiredGap) > .05);
+  const unclosedCorner = installedCorners(pieces, known).some(j => j.blind && Math.abs(j.bodyGap - j.requiredGap) > .05);
   const legend = ['Solid: visible furniture · light dashes: overhead · FFL: finished floor = 0',
     unclosedCorner ? 'Corner figures show specified allowances. Actual spacing and clashes: see corner details and Manufacturing check.'
       : preset === 'clearances' ? 'Long dashes: opening envelopes · dimensions in mm · verify the selected review profile'
       : applianceIssues.length ? 'Cabinet dimensions at run fronts · upper units on a separate chain · services and appliance setting-out on dedicated sheets'
         : 'Exact construction sizes: individual detail sheets'];
   const sheets: Sheet[] = [{ number: 1, title: 'Plan', purpose, legend, issues, views: [{ title: purpose + ' plan', items: plan }],
-    pieces: pieces.filter(p => p.y < 120).map(p => row(p, letters)), checks: preset === 'clearances' ? checks : geometryChecks }];
+    pieces: pieces.filter(p => p.y < 120).map(p => row(p, letters, known)), checks: preset === 'clearances' ? checks : geometryChecks }];
   if (options.upperPlan !== false && pieces.some(p => p.y >= 120)) sheets.push({ number: 2, title: 'Upper furniture plan', purpose,
     legend: ['Upper units and shared separators · elevations show exact mounting levels · dimensions in mm'], issues,
-    views: [{ title: 'Upper furniture plan', items: planView(studio, pieces, { ...config, upperPlan: true }) }],
-    pieces: pieces.filter(p => planPieceShown(p, true)).map(p => row(p, letters)), checks: [] });
+    views: [{ title: 'Upper furniture plan', items: planView(studio, pieces, known, { ...config, upperPlan: true }) }],
+    pieces: pieces.filter(p => planPieceShown(p, true)).map(p => row(p, letters, known)), checks: [] });
   for (const [id, letter] of letters) {
     const mine = pieces.filter(p => p.wall === id);
-    sheets.push({ number: sheets.length + 1, title: 'Elevation ' + letter, views: [{ title: 'Elevation ' + letter, items: wallElevation(studio!, id, pieces) }],
+    sheets.push({ number: sheets.length + 1, title: 'Elevation ' + letter, views: [{ title: 'Elevation ' + letter, items: wallElevation(studio!, id, pieces, known) }],
       legend: [unclosedCorner ? 'Corner figures show specified allowances; see corner details for actual spacing and clashes. FFL = 0.'
         : 'Reference height chains are identified on the view · FFL = 0 · each cabinet has an exact detail sheet',
         'Grey: laminated/other board fronts · light: lacquered MDF · see material schedule for the actual stock and thickness'], issues, purpose,
-      pieces: mine.map(p => row(p, letters)), checks: about(mine.map(p => p.mark)) });
+      pieces: mine.map(p => row(p, letters, known)), checks: about(mine.map(p => p.mark)) });
   }
-  sheets.push(...serviceDrawings(studio, pieces));
+  sheets.push(...serviceDrawings(studio, pieces, known));
   for (const p of pieces.filter(q => q.wall === null && q.id > 0)) {
-    sheets.push({ number: sheets.length + 1, title: 'Front elevation ' + p.mark, views: [{ title: 'Front elevation ' + p.mark, items: pieceElevation(p, studio, pieces) }], pieces: [row(p, letters)], checks: about([p.mark]) });
+    sheets.push({ number: sheets.length + 1, title: 'Front elevation ' + p.mark, views: [{ title: 'Front elevation ' + p.mark, items: pieceElevation(p, known, studio, pieces) }], pieces: [row(p, letters, known)], checks: about([p.mark]) });
   }
   // Shop drawings: each cabinet and wardrobe on its own sheet, to make it from.
   for (const p of pieces.filter(q => !q.fixture)) {
-    sheets.push({ number: sheets.length + 1, title: p.mark + '  ' + pieceName(p), legend: unitDetailLegend(p, pieces), views: unitDetailViews(p, pieces), pieces: [row(p, letters)], checks: about([p.mark]) });
+    sheets.push({ number: sheets.length + 1, title: p.mark + '  ' + pieceName(p, known), legend: unitDetailLegend(p, known, pieces), views: unitDetailViews(p, known, pieces), pieces: [row(p, letters, known)], checks: about([p.mark]) });
   }
   // Door sheets: each kind of door leaf with its hinge cups and handle holes, as Make drills them.
-  sheets.push(...doorSheets(input, pieces));
+  sheets.push(...doorSheets(input, pieces, known));
   sheets.push(...ventilationDetails(pieces));
-  sheets.push(...cornerDetails(pieces));
-  sheets.push(...applianceDetailSheets(studio, pieces).map((s, i) => ({ ...s, number: sheets.length + i + 1 })));
-  const appliances = applianceSchedule(studio, pieces);
+  sheets.push(...cornerDetails(pieces, known));
+  sheets.push(...applianceDetailSheets(studio, pieces, known).map((s, i) => ({ ...s, number: sheets.length + i + 1 })));
+  const appliances = applianceSchedule(studio, pieces, known);
   if (appliances) sheets.push({ number: sheets.length + 1, title: 'Appliance schedule', views: [], pieces: [], checks: [], table: appliances });
-  const details = constructionDetails(pieces);
+  const details = constructionDetails(pieces, known);
   details.forEach((views, k) => sheets.push({ number: sheets.length + 1, title: 'Construction details' + (details.length > 1 ? ' ' + (k + 1) + ' of ' + details.length : ''), views, pieces: [], checks: [] }));
   // Schedules: the cutting list and the hardware list, each running on over as many sheets as it needs.
-  for (const [title, pages] of [['Cutting list', cuttingList(pieces)], ['Hardware list', hardwareList(pieces)]] as const) {
+  for (const [title, pages] of [['Cutting list', cuttingList(pieces, known)], ['Hardware list', hardwareList(pieces, known)]] as const) {
     pages.forEach((table, k) => sheets.push({ number: sheets.length + 1, title: title + (pages.length > 1 ? ' ' + (k + 1) + ' of ' + pages.length : ''), views: [], table, pieces: [], checks: [] }));
   }
   if (pieces.length) sheets.push({ number: sheets.length + 1, title: 'Furniture schedule', pieces: [], checks: [], views: [],
-    table: { columns: ['Mark', 'Item', 'W × H × D (mm)', 'Location'], rows: pieces.map(p => { const r = row(p, letters); return [r.mark, r.name, r.size, r.where]; }),
+    table: { columns: ['Mark', 'Item', 'W × H × D (mm)', 'Location'], rows: pieces.map(p => { const r = row(p, letters, known); return [r.mark, r.name, r.size, r.where]; }),
       numeric: [], notes: ['K = kitchen item (cabinet, shelf, sink or hob); W = wardrobe. Identifiers remain stable when furniture moves. Heights and undersides are measured from finished floor.'] } });
-  materialSchedule(pieces).forEach((table, i, pages) => sheets.push({ number: sheets.length + 1,
+  materialSchedule(pieces, known).forEach((table, i, pages) => sheets.push({ number: sheets.length + 1,
     title: 'Material & Hardware Schedule' + (pages.length > 1 ? ' ' + (i + 1) : ''), views: [], table, pieces: [], checks: [] }));
   if (issues.length) sheets.push({ number: sheets.length + 1, title: 'Review issues', pieces: [], checks: [], views: [],
     table: { columns: ['Type', 'Elements', 'Finding', 'Rule / reference'], numeric: [], notes: ['Review recommendations separately from confirmed geometry conflicts.'],

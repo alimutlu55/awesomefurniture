@@ -1,3 +1,4 @@
+import type { KnownItems } from '../../domain/catalog/known-items';
 import * as THREE from 'three';
 import { LIGHT_UNITS } from './three-compat';
 import type { LightSetting } from './scene-lighting';
@@ -69,10 +70,10 @@ export function timeAt(hour: number): HourOfDay {
 
 /** Where a wardrobe's lights go: one warm strip under the top of each section, at the front. Centimetres, in the
  * wardrobe's own frame (x across from its middle, y up from its foot, z out from its middle). Pure. */
-export function lampSpots(cabinet: Pick<EditorCabinet, 'state'>): { x: number; y: number; z: number; width: number }[] {
+export function lampSpots(cabinet: Pick<EditorCabinet, 'state'>, known: KnownItems): { x: number; y: number; z: number; width: number }[] {
   const state = cabinet.state;
   if (isKitchen(state)) return [];
-  const geometry = createWardrobeGeometry(() => state), widths: number[] = geometry.widths(), { origins } = geometry.shapeInfo();
+  const geometry = createWardrobeGeometry(() => state, known), widths: number[] = geometry.widths(), { origins } = geometry.shapeInfo();
   return widths.map((width, i) => {
     const top = geometry.interiorFloor() + geometry.ceilingIn(i, 0, width);
     return { x: -state.w / 2 + (origins[i] ?? 0) + width / 2, y: top - 1.2, z: state.d / 2 - 5, width: Math.max(10, width - 6) };
@@ -82,7 +83,7 @@ export function lampSpots(cabinet: Pick<EditorCabinet, 'state'>): { x: number; y
 /** Lights cost every lit pixel on a phone: the whole scene shares two, the strips glow in every section. */
 const MAX_LAMPS = 2;
 /** The wardrobes' own lights at night: a glowing strip in each section and a warm light falling from it. */
-export function createWardrobeLamps(scene: THREE.Scene) {
+export function createWardrobeLamps(scene: THREE.Scene, known: KnownItems) {
   const group = new THREE.Group(), strip = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe2b0), toneMapped: false });
   group.name = 'wardrobe-lamps';
   scene.add(group);
@@ -100,7 +101,7 @@ export function createWardrobeLamps(scene: THREE.Scene) {
     key = next;
     clear();
     if (!on) return;
-    const spots = cabinets.flatMap(c => lampSpots(c).map(s => ({ c, s }))), share = Math.max(1, Math.ceil(spots.length / MAX_LAMPS));
+    const spots = cabinets.flatMap(c => lampSpots(c, known).map(s => ({ c, s }))), share = Math.max(1, Math.ceil(spots.length / MAX_LAMPS));
     spots.forEach(({ c, s }, k) => {
       const turn = c.angle * Math.PI / 180, local = new THREE.Vector3(s.x, s.y, s.z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, turn);
       const at = new THREE.Vector3(c.x, c.y ?? 0, c.z).add(local);

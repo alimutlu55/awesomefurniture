@@ -4,6 +4,7 @@ import { withEachMethod } from '../construction/piece-methods';
 import type { FurnitureModule } from '../furniture/furniture-module';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
+import type { KnownItems } from './known-items';
 /**
  * A kind's new pieces, made once per profile check or resolve (B91): slot defaults, parameter starts and the catalog checks
  * each ask for them, many times over. Only while `withNewDesigns` runs; outside it, every call makes fresh pieces. The
@@ -45,39 +46,39 @@ const memo = (module: FurnitureModule): Made | undefined => {
 };
 
 /** `module.newDesign()`, made once per run. */
-export function newDesignOf(module: FurnitureModule): EditorDesign {
+export function newDesignOf(module: FurnitureModule, known: KnownItems): EditorDesign {
   const entry = memo(module);
-  if (!entry) return module.newDesign();
-  return entry.one ??= deepFreeze(module.newDesign());
+  if (!entry) return module.newDesign(known);
+  return entry.one ??= deepFreeze(module.newDesign(known));
 }
 
 /** `module.newDesigns()`, made once per run. */
-export function newDesignsOf(module: FurnitureModule): readonly EditorDesign[] {
+export function newDesignsOf(module: FurnitureModule, known: KnownItems): readonly EditorDesign[] {
   const entry = memo(module);
-  if (!entry) return module.newDesigns();
-  return entry.all ??= deepFreeze(module.newDesigns());
+  if (!entry) return module.newDesigns(known);
+  return entry.all ??= deepFreeze(module.newDesigns(known));
 }
 
 /** Every way a kind's new pieces could be built: each new piece as it is, then with each method of each family that
  * applies to it (`withEachMethod`), made once per run and registry. */
-export function newDesignsWithMethodsOf(module: FurnitureModule, methods: MethodRegistry): readonly EditorDesign[] {
+export function newDesignsWithMethodsOf(module: FurnitureModule, methods: MethodRegistry, known: KnownItems): readonly EditorDesign[] {
   const entry = memo(module);
-  const make = () => newDesignsOf(module).flatMap(design => withEachMethod(design, methods));
-  if (!entry) return make();
+  const make = (known: KnownItems) => newDesignsOf(module, known).flatMap(design => withEachMethod(design, methods));
+  if (!entry) return make(known);
   entry.built ??= new Map();
-  if (!entry.built.has(methods)) entry.built.set(methods, deepFreeze(make()));
+  if (!entry.built.has(methods)) entry.built.set(methods, deepFreeze(make(known)));
   return entry.built.get(methods)!;
 }
 
 /** The first way a kind's new piece could be built (`newDesignsWithMethodsOf`) that `parameter` applies to, undefined when
  * it applies to none: asked once per run and registry, however many checks ask it. */
-export function firstNewDesignFor(parameter: Parameter, module: FurnitureModule, methods: MethodRegistry): EditorDesign | undefined {
-  const find = () => newDesignsWithMethodsOf(module, methods).find(design => parameter.appliesTo(design)) ?? null;
+export function firstNewDesignFor(parameter: Parameter, module: FurnitureModule, methods: MethodRegistry, known: KnownItems): EditorDesign | undefined {
+  const find = (known: KnownItems) => newDesignsWithMethodsOf(module, methods, known).find(design => parameter.appliesTo(design, known)) ?? null;
   const entry = memo(module);
-  if (!entry) return find() ?? undefined;
+  if (!entry) return find(known) ?? undefined;
   entry.first ??= new Map();
   const byParameter = entry.first.get(methods) ?? new Map<Parameter, EditorDesign | null>();
   entry.first.set(methods, byParameter);
-  if (!byParameter.has(parameter)) byParameter.set(parameter, find());
+  if (!byParameter.has(parameter)) byParameter.set(parameter, find(known));
   return byParameter.get(parameter) ?? undefined;
 }

@@ -42,10 +42,9 @@ export type CatalogAnswer =
     readonly items: readonly CatalogItem[]; readonly types?: readonly string[]; readonly next?: Record<string, unknown> }
   | { readonly error: string };
 
-/** `answering` runs the topics' reading with the request's items in reach (whileAnswering on the server). */
-export async function agentCatalog(catalog: Catalog, query: CatalogQuery = {}, origin = '', answering: <T>(run: () => T) => T = run => run()): Promise<CatalogAnswer> {
+export async function agentCatalog(catalog: Catalog, query: CatalogQuery = {}, origin = ''): Promise<CatalogAnswer> {
   await loadTopicData();
-  return answering(() => answerCatalog(catalog, query, origin));
+  return answerCatalog(catalog, query, origin);
 }
 
 function answerCatalog(catalog: Catalog, query: CatalogQuery, origin: string): CatalogAnswer {

@@ -10,6 +10,7 @@ import { TURN_KEY_STEP, bearing, sweptAngle, type TurnStart } from './turn-gestu
 import { turnHandleIn } from '../../domain/pieces/turn-handle';
 import { fixtureMeasures } from './fixture-measures';
 import { measureNumber, unitSuffix } from './editor-format.js';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 type Point = { x: number; y: number; z: number };
 type Commands = Readonly<Pick<ReturnType<typeof import('../../application/commands/piece-commands').createPieceCommands>,
@@ -24,6 +25,8 @@ interface Drag {
 }
 
 export interface RoomPieceEditorPorts {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
   readonly model: Pick<ReturnType<typeof import('../../application/projects/editor-model.js').createEditorModel>, 'scene' | 'snapshot' | 'restore'>;
   readonly sceneCommands: Commands;
   readonly history: { checkpoint(snapshot: string): void };
@@ -52,11 +55,11 @@ const text = (v: number) => measureNumber(Math.round(v * 10) / 10) + unitSuffix(
  * its body across the floor (a bed, a rug) or along its wall (a toilet), lining up as its rules say (Shift moves freely),
  * goes as far as the room allows, says why it stopped and takes one undo step. A turnable piece has the wardrobe's turn
  * handle. Arrow keys slide it 1 cm (10 with Shift), R turns it, the toolbar duplicates and removes it. */
-export function createRoomPieceEditor({ model, sceneCommands, history, picking, selection, callbacks }: RoomPieceEditorPorts) {
+export function createRoomPieceEditor({ model, sceneCommands, history, picking, selection, callbacks, known }: RoomPieceEditorPorts) {
   let drag: Drag | null = null;
   const room = () => model.scene.studio;
   const selectedKey = () => roomPieceKey(selection());
-  const selected = (studio = room()) => { const key = selectedKey(); return key ? studioPiece(studio, key) : undefined; };
+  const selected = (studio = room()) => { const key = selectedKey(); return key ? studioPiece(studio, key, known) : undefined; };
   const select = (key: PieceKey | null) => callbacks.select(key ? { kind: key.family, id: key.id } as RoomSelection : null);
 
   function start(e: PointerEvent, key: PieceKey, target: HTMLElement, at: Point) {
@@ -72,7 +75,7 @@ export function createRoomPieceEditor({ model, sceneCommands, history, picking, 
   /** Grabs a piece by its body: selects it if another part was selected, and starts a drag that moves once the pointer does. */
   function grab(e: PointerEvent, hit: { point: Point; object: { userData: Record<string, unknown> } }, target: HTMLElement) {
     const studio = room(), key = hitPieceKey(hit.object.userData);
-    if (!studio || !key || e.button > 0 || !studioPiece(studio, key)) return false;
+    if (!studio || !key || e.button > 0 || !studioPiece(studio, key, known)) return false;
     const now = selectedKey();
     if (now?.family !== key.family || now.id !== key.id) select(key);
     start(e, key, target, hit.point);
@@ -97,7 +100,7 @@ export function createRoomPieceEditor({ model, sceneCommands, history, picking, 
 
   /** Where the pointer asks the piece to go: on the floor under it, or along its wall. */
   function aimed(e: PointerEvent, g: Drag): Pose | null {
-    const piece = studioPiece(g.original, g.key), b = piece?.body(g.original);
+    const piece = studioPiece(g.original, g.key, known), b = piece?.body(g.original);
     if (!piece || !b) return null;
     if (piece.dragsOn(g.original) === 'floor') {
       const p = picking.groundPoint(e);
@@ -188,8 +191,8 @@ export function createRoomPieceEditor({ model, sceneCommands, history, picking, 
   function measures(): RoomMeasure[] {
     const studio = room(), piece = selected(studio);
     if (!studio || !piece || !piece.blocks) return [];
-    const scene = roomOf(studio, model.scene.wardrobes);
-    if (piece instanceof Fixture) return fixtureMeasures(scene, piece.data, !!drag?.moved);
+    const scene = roomOf(studio, known, model.scene.wardrobes);
+    if (piece instanceof Fixture) return fixtureMeasures(scene, piece.data, !!drag?.moved, known);
     return piece.gaps(scene).map(g => ({ a: g.from, b: g.to, text: text(g.distance), ...(g.short ? { tone: 'warn' as const } : {}) }));
   }
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { businessCodeIssues, hostRuleIssues, publicBusinessId } from '../../scripts/architecture/business-code.mjs';
-import { activeCatalogIssues, moduleReferences, workerCatalogIssues } from '../../scripts/architecture/catalog-boundary.mjs';
+import { CATALOG_STATE_FILES, catalogStateIssues } from '../../scripts/architecture/catalog-boundary.mjs';
 import { constantUseIssues, constantUseLines } from '../../scripts/architecture/constant-uses.mjs';
 import { PLATFORM_DEFAULT_FOLDERS, platformDefaultIssues } from '../../scripts/architecture/platform-defaults.mjs';
 import {
@@ -51,47 +51,51 @@ test('business comparisons and own item IDs need to use the catalog', () => {
   }
 });
 
-test('only app and design worker entry points can install the catalog', () => {
-  const installation = 'installCatalog(source);';
-  assert.match(businessCodeIssues(parseSource('src/presentation/editor/picker.ts', installation), publicId).join('\n'), /Install in src\/app/);
-  for (const file of ['src/app/editor.ts', 'src/presentation/editor/planner-worker.ts', 'src/presentation/experience/spec-worker.ts']) {
-    assert.deepEqual(businessCodeIssues(parseSource(file, installation), publicId), []);
+test('no catalog is shared state: the installed catalog\'s names and modules are refused in src/ (B87)', () => {
+  const issues = (file: string, text: string) => catalogStateIssues(parseSource(file, text));
+  for (const [text, name] of [
+    ['installCatalog(source);', 'installCatalog'],
+    ['const offer = specOffer(activeCatalog());', 'activeCatalog'],
+    ['const known = installedItems();', 'installedItems'],
+    ['useInstalledItems(known);', 'useInstalledItems'],
+    ['whileAnswering(known, () => build());', 'whileAnswering'],
+    ['whileResolving(known, () => resolve());', 'whileResolving'],
+    ['const scope: CodecScope = run => run();', 'CodecScope'],
+  ] as const) {
+    for (const file of ['src/app/editor.ts', 'src/presentation/editor/planner-worker.ts', 'src/domain/catalog/stamp.ts']) {
+      const found = issues(file, text);
+      assert.equal(found.length, 1, `${file}: ${text}`);
+      assert.match(found[0]!, new RegExp(`^${file}:1 ${name}: there is no installed catalog\\.`));
+    }
   }
+  assert.match(issues('src/app/agent-mcp.ts', "import { NO_CATALOG } from '../domain/catalog/installed-items';").join('\n'), /installed catalog was removed/);
+  assert.match(issues('src/app/agent-mcp.ts', "export type { CatalogSource } from '../domain/catalog/active-catalog';").join('\n'), /installed catalog was removed/);
+  // Outside src/ (tests, scripts) the names are not checked.
+  assert.deepEqual(issues('tests/architecture/a.test.ts', 'installCatalog(source);'), []);
 });
 
-test('the server Worker cannot reach the active catalog', () => {
-  const worker = 'src/app/worker.ts';
-  const router = 'src/infrastructure/api/router.ts';
-  const stamp = 'src/domain/catalog/stamp.ts';
-  const catalog = 'src/domain/catalog/active-catalog.ts';
-  const references = (file: string, text: string) => moduleReferences(parseSource(file, text), () => assert.fail('Unexpected computed import'));
-  const graph = new Map([
-    [worker, references(worker, "import '../infrastructure/api/router.js';")],
-    [router, references(router, "export { stamp } from '../../domain/catalog/stamp';")],
-    [stamp, references(stamp, "import { activeCatalog } from './active-catalog.ts';")],
-    [catalog, []],
-  ]);
-  assert.match(workerCatalogIssues(graph).join('\n'),
-    /worker\.ts -> .*router\.ts -> .*stamp\.ts -> .*active-catalog\.ts.*Pass the catalog as a parameter/);
+test('no catalog is kept in module state outside a runtime\'s start (B87)', () => {
+  const issues = (file: string, text: string) => catalogStateIssues(parseSource(file, text));
   for (const text of [
-    "import type { Catalog } from './active-catalog';",
-    "import { type Catalog } from './active-catalog';",
-    "export { type Catalog } from './active-catalog';",
+    'let catalog: Catalog | null = null;',
+    'let known: KnownItems | undefined;',
+    'var port: CatalogPort;',
+    'let offer = specOffer(catalog);',
+    'let current = knownItems(catalogFromSource(source));',
+    'let page: PageCatalog | null = null;',
   ]) {
-    graph.set(stamp, references(stamp, text));
-    assert.deepEqual(workerCatalogIssues(graph), []);
+    const found = issues('src/application/commands/scene-commands.ts', text);
+    assert.equal(found.length, 1, text);
+    assert.match(found[0]!, /A catalog kept in module state\. Pass it from where the runtime starts \(B87\)\./);
   }
-});
-
-test('only src/app and src/domain/catalog read the active catalog (B79)', () => {
-  for (const file of ['src/presentation/experience/spec-worker.ts', 'src/application/commands/scene-commands.ts', 'src/infrastructure/api/router.ts']) {
-    const found = activeCatalogIssues(parseSource(file, 'const offer = specOffer(activeCatalog());'));
-    assert.equal(found.length, 1, file);
-    assert.equal(found[0], `${file}:1 reads the active catalog. Pass the catalog as a parameter.`);
-  }
-  for (const file of ['src/app/editor.ts', 'src/domain/catalog/stamp.ts']) {
-    assert.deepEqual(activeCatalogIssues(parseSource(file, 'const offer = specOffer(activeCatalog());')), [], file);
-  }
+  // Constants, function scopes and the runtimes' own starts are not shared state.
+  for (const text of [
+    'const port = catalogPort(platformCatalog());',
+    'function start(source: CatalogSource) { let catalog = catalogFromSource(source); return catalog; }',
+    'let count = 0;',
+  ]) assert.deepEqual(issues('src/application/commands/scene-commands.ts', text), [], text);
+  for (const file of CATALOG_STATE_FILES) assert.deepEqual(issues(file, 'let catalog: Catalog | null = null;'), [], file);
+  assert.ok(CATALOG_STATE_FILES.has('src/app/editor.ts'));
 });
 
 test('no platform studio identity: isPlatform, PLATFORM_STUDIO and StudioIdentity are refused by exact name (B66)', () => {
@@ -109,7 +113,7 @@ test('no platform studio identity: isPlatform, PLATFORM_STUDIO and StudioIdentit
   ] as const) {
     const found = issues(file, text);
     assert.equal(found.length, 1, text);
-    assert.match(found[0]!, new RegExp(`^${file}:1 Platform studio identity ${name}\\. Read the studio from the installed profile \\(B66\\)\\.$`));
+    assert.match(found[0]!, new RegExp(`^${file}:1 Platform studio identity ${name}\\. Read the studio from the page's profile \\(B66\\)\\.$`));
   }
   // Platform items, not the platform studio: other names stay.
   for (const text of ['isPlatformFamily(family);', 'const unit = isPlatformUnit(key);', 'if (isPlatformFrontDecor(decor)) {}', 'const isPlatformy = 1;']) {
@@ -128,7 +132,7 @@ test('no page signal: platformOnly and hasBusinessScript are refused by exact na
   ] as const) {
     const found = issues(file, text);
     assert.equal(found.length, 1, text);
-    assert.equal(found[0], `${file}:1 Page signal ${name}. Ask the installed catalog's agreement (appAgrees) (B88).`);
+    assert.equal(found[0], `${file}:1 Page signal ${name}. Ask the page catalog's agreement (appAgrees) (B88).`);
   }
   for (const text of ['const grant = entry.operatorGrant;', 'appAgrees(\'analytics\');', 'const hasBusinessScripts = 1;']) {
     assert.deepEqual(issues('src/app/editor.ts', text), [], text);
@@ -178,15 +182,15 @@ test('infrastructure and the app take no platform default', () => {
   const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
   for (const [text, name] of [
     ['function parse(value: unknown, known = platformKnownItems()) {}', 'platformKnownItems'],
-    ['function link({ known = knownItems(activeCatalog()) }: Options) {}', 'activeCatalog'],
+    ['function link({ known = knownItems(platformCatalog()) }: Options) {}', 'platformCatalog'],
     ["const ports = given ?? featuresPort(platformCatalog(), 'clients');", 'platformCatalog'],
     ['const known = given ?? platformKnownItems;', 'platformKnownItems'],
     ["const ports = given || featuresPort(platformCatalog(), 'clients');", 'platformCatalog'],
-    ['let catalog; catalog ||= activeCatalog();', 'activeCatalog'],
+    ['let catalog; catalog ||= platformCatalog();', 'platformCatalog'],
     ['function offer(materials = decorCatalog) {}', 'decorCatalog'],
     ['class Repo { constructor(private readonly catalog = catalogPort(platformCatalog())) {} }', 'platformCatalog'],
     ['const run = (catalog = platformCatalog) => catalog;', 'platformCatalog'],
-    ['function from(hash: string, known = knownItems(activeCatalog())) {}', 'activeCatalog'],
+    ['function from(hash: string, known = knownItems(platformCatalog())) {}', 'platformCatalog'],
   ] as const) {
     for (const file of [codec, link]) {
       const found = issues(file, text);
@@ -204,7 +208,7 @@ test('the domain and the application take no platform default (B78)', () => {
   const scene = 'src/application/commands/scene-commands.ts';
   const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
   for (const [file, text, name] of [
-    [stamp, 'export function stampNewPiece(design: EditorDesign, catalog = activeCatalog()) {}', 'activeCatalog'],
+    [stamp, 'export function stampNewPiece(design: EditorDesign, catalog = platformCatalog()) {}', 'platformCatalog'],
     [scene, 'function createSceneCommands(getScene: () => Scene, { catalog = catalogPort(platformCatalog()) } = {}) {}', 'platformCatalog'],
     ['src/domain/sketch/sketch-design.ts', 'function sketchToDesign(sketch: Sketch, materials = decorCatalog) {}', 'decorCatalog'],
     ['src/application/commands/kitchen-commands.ts', 'function createKitchenCommands({ presetOf = kitchenPreset }: Options) {}', 'kitchenPreset'],
@@ -216,34 +220,20 @@ test('the domain and the application take no platform default (B78)', () => {
   }
   // The memoized platform names are definitions, and a value that names the platform is not a default.
   assert.deepEqual(issues('src/domain/catalog/platform-catalog.ts', 'export function platformCatalog(): Catalog { return cached ?? resolveCatalog(); }'), []);
-  // B87: activeCatalog and the B19 lookups are no longer definitions: a platform fallback in them is reported.
-  assert.equal(issues('src/domain/catalog/active-catalog.ts', 'export function activeCatalog(): Catalog { return installed?.catalog ?? platformCatalog(); }').length, 1);
-  assert.equal(issues('src/domain/materials/decor-catalog.ts', 'export function decors() { return installedItems().all("materials") ?? decorCatalog; }').length, 1);
+  // B87: a lookup is no definition: a platform fallback in one is reported.
+  assert.equal(issues('src/domain/materials/decor-catalog.ts', 'export function decors(known: KnownItems) { return known.all("materials") ?? decorCatalog; }').length, 1);
   // The same definitions anywhere else are checked like any function.
-  assert.equal(issues('src/domain/catalog/stamp.ts', 'export function activeCatalog(): Catalog { return installed?.catalog ?? platformCatalog(); }').length, 1);
+  assert.equal(issues('src/domain/catalog/stamp.ts', 'export function platformCatalog(): Catalog { return given ?? platformCatalog(); }').length, 1);
   assert.deepEqual(issues(scene, 'const platform = catalogPort(platformCatalog());'), []);
   assert.deepEqual(issues(stamp, 'export function stampNewPiece(design: EditorDesign, catalog: StampCatalog) {}'), []);
 });
 
-test('no lookup falls back to a registry, and installedItems() is never optional (B87)', () => {
+test('no lookup falls back to a registry (B87)', () => {
   const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
-  const optional = /treats installedItems\(\) as optional\. It throws when nothing is installed \(B87\)/;
   const fallback = (name: string) => new RegExp(`falls back to the registry's ${name} after an item lookup`);
-  for (const text of [
-    'const hinge = installedItems()?.get("hinges", key)?.item;',
-    'if (installedItems()) read();',
-    'const known = installedItems() ?? platform;',
-    'const known = installedItems() || platform;',
-    'const has = !installedItems();',
-    'const style = installedItems() ? installedItems().get("front-styles", key) : undefined;',
-  ]) {
-    const found = issues('src/domain/wardrobe/hinges.ts', text);
-    assert.equal(found.length, 1, text);
-    assert.match(found[0]!, optional, text);
-  }
   for (const [text, name] of [
     ['const def = known.get("handles", key)?.item ?? HANDLES[0];', 'HANDLES'],
-    ['const def = installedItems().get("hinges", key)?.item || HINGES.find(h => h.key === key);', 'HINGES'],
+    ['const def = known.get("hinges", key)?.item || HINGES.find(h => h.key === key);', 'HINGES'],
     ['const style = known ? known.get("front-styles", key)?.item : FRONT_STYLES.find(s => s.key === key);', 'FRONT_STYLES'],
     ['const style = !known ? FRONT_STYLES[0] : known.get("front-styles", key)?.item;', 'FRONT_STYLES'],
     ['const finish = known.get("handle-finishes", key)?.item ?? HANDLE_FINISH_DEFS[0];', 'HANDLE_FINISH_DEFS'],
@@ -255,8 +245,7 @@ test('no lookup falls back to a registry, and installedItems() is never optional
   }
   // The lookup the code keeps, the draw defaults after a lookup function, and plain registry reads are not fallbacks.
   for (const text of [
-    'const hinge = (known ?? installedItems()).get("hinges", key)?.item;',
-    'const known = installedItems();',
+    'const hinge = known.get("hinges", key)?.item;',
     'const def = findHandleFinish(key, known) ?? HANDLE_FINISH_DEFS[0];',
     'const def = HANDLES.find(h => raw.startsWith(h.name)) ?? handleKind("bar");',
     'const own = map.get(key) ?? other;',

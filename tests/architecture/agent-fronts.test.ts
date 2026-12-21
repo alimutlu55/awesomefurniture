@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN, PLATFORM_CATALOG } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -18,7 +18,7 @@ const platformFeatures = featuresPort(platformCatalog(), 'clients');
 /** Fronts in the agent guide (P1-18): `window.furnidraw.check()` accepts and explains styles, leaves, hinges and
  * handles, and the guide (and /llms.txt) names them from the registries. */
 
-const api = createAgentApi(() => null, { href: 'https://furnidraw.test/editor.html' }, () => {}, () => platformFeatures);
+const api = createAgentApi(PLATFORM_CATALOG, () => null, { href: 'https://furnidraw.test/editor.html' }, () => {}, () => platformFeatures);
 const spec = (wardrobe: object) => ({ specVersion: 1, room: { width: 300, depth: 300 }, wardrobes: [{ against: 1, width: 200, ...wardrobe }] });
 
 test('check accepts doors, a style, leaves, hinges and handles, and builds them', () => {
@@ -28,10 +28,10 @@ test('check accepts doors, a style, leaves, hinges and handles, and builds them'
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
   const built = buildFromSpec(parseDesignSpec(spec(wardrobe), platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const state = projectToScene(built.project)!.wardrobes[0]!.state;
+  const state = projectToScene(built.project, PLATFORM_KNOWN)!.wardrobes[0]!.state;
   assert.equal(state.doors, 'hinged');
   assert.deepEqual(state.fronts, { overlay: 'half', reveal: 3, leaves: wardrobe.fronts.leaves });
-  const handle = resolveHandle(state.materials);
+  const handle = resolveHandle(state.materials, PLATFORM_KNOWN);
   assert.deepEqual([handle.kind.key, handle.size, handle.finish], ['edge', 192, 'matte_black']);
 });
 

@@ -2,7 +2,6 @@ import { baseDecors } from './decor-base';
 import { libraryDecors, glassDecors } from './decor-library';
 import { collectionDecors } from './decor-collection';
 import type { BoardDecorSKU } from './decor-types';
-import { installedItems } from '../catalog/installed-items';
 import type { KnownItems } from '../catalog/known-items';
 export * from './decor-types';
 
@@ -35,17 +34,17 @@ export const decorCatalog: readonly BoardDecorSKU[] = [
 ];
 
 /** Every decor `known` knows (a server request's catalog, B90), else the installed catalog's. */
-export function knownDecors(known?: KnownItems): readonly BoardDecorSKU[] {
-  return (known ?? installedItems()).all('materials').map(entry => entry.item);
+export function knownDecors(known: KnownItems): readonly BoardDecorSKU[] {
+  return known.all('materials').map(entry => entry.item);
 }
 
 /** A decor by id: from `known` when given (a server request's catalog, B90), else the installed catalog's (B87: no
  * platform fallback). */
-export function findDecor(id: string, known?: KnownItems): BoardDecorSKU | undefined {
-  return (known ?? installedItems()).get('materials', id)?.item;
+export function findDecor(id: string, known: KnownItems): BoardDecorSKU | undefined {
+  return known.get('materials', id)?.item;
 }
 
-export function getDecor(id: string, known?: KnownItems): BoardDecorSKU {
+export function getDecor(id: string, known: KnownItems): BoardDecorSKU {
   const decor = findDecor(id, known);
   if (!decor) throw new Error(`Unknown board decor SKU: ${id}`);
   return decor;

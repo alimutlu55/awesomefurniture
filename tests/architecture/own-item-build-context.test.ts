@@ -1,3 +1,4 @@
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -54,7 +55,7 @@ test('a build reads an own item of that collection', () => {
 });
 
 test('the shape check resolves no other collection: item gives undefined and the build still builds', () => {
-  assert.deepEqual(checkCollectionShape(coats(), { own: [{ id: 'hall', name: 'Hall', base: 'gloss' }] }, []), []);
+  assert.deepEqual(checkCollectionShape(coats(), { own: [{ id: 'hall', name: 'Hall', base: 'gloss' }] }, PLATFORM_KNOWN, []), []);
 });
 
 test('a build asking for a collection no field chooses from is refused with the entry named', () => {

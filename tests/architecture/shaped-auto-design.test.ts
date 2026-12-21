@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -16,10 +16,10 @@ const platform = catalogPort(platformCatalog());
  * what they get: same fittings, nothing cut or moved, and the capacity the idea promised. */
 
 function shaped(template: ShapeTemplateId) {
-  const state = createEditorState(platform), start = createFromTemplate(template, { w: state.w, h: state.h, maxN: 6 });
+  const state = createEditorState(platform), start = createFromTemplate(template, { known: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
   Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
-  const geometry = createWardrobeGeometry(() => state), messages: string[] = [];
-  return { state, geometry, messages, commands: createDesignCommands(() => state, { report: m => messages.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }) };
+  const geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN), messages: string[] = [];
+  return { state, geometry, messages, commands: createDesignCommands(() => state, { report: m => messages.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN) };
 }
 const contents = (secs: readonly (readonly { k: string; h: number; purpose?: string | undefined }[])[]) =>
   secs.map(s => s.map(it => `${it.k}/${it.purpose}/${it.h}`));
@@ -28,7 +28,7 @@ for (const template of ['sloped', 'stepped', 'under-stairs', 'alcove'] as const)
   test(`shaped Auto design · ${template}: the chosen idea is applied as it is, under the top`, () => {
     const { state, geometry, messages, commands } = shaped(template);
     const outline = JSON.stringify(geometry.shapeInfo().shape.top);
-    const cfg = geometry.plannerConfig(), ideas = generateDesignedLayouts(cfg);
+    const cfg = geometry.plannerConfig(), ideas = generateDesignedLayouts(cfg, PLATFORM_KNOWN);
     assert.ok(ideas.length > 0, 'there are ideas for this shape');
     const idea = ideas[0]!;
     commands.applyProposal(idea as never);
@@ -48,7 +48,7 @@ for (const template of ['sloped', 'stepped', 'under-stairs', 'alcove'] as const)
 }
 
 test('a rectangular wardrobe plans as before: no shape and no fixed bays in its planner settings', () => {
-  const state = createEditorState(platform), cfg = createWardrobeGeometry(() => state).plannerConfig() as Record<string, unknown>;
+  const state = createEditorState(platform), cfg = createWardrobeGeometry(() => state, PLATFORM_KNOWN).plannerConfig() as Record<string, unknown>;
   assert.equal(cfg.shape, undefined);
   assert.equal(cfg.bayWidths, undefined);
 });

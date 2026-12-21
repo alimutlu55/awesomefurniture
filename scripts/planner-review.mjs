@@ -1,3 +1,5 @@
+import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
+import { knownItems } from '../src/domain/catalog/known-items.ts';
 import fs from 'node:fs';
 import cases from '../tests/fixtures/planner-review-cases.cjs';
 import {designAll,noPlanExplanation} from '../src/domain/planner/selection-planner.ts';
@@ -14,14 +16,14 @@ import {upperShelfHeight} from '../src/domain/planner/upper-shelf.ts';
 import {storageHeightLimits} from '../src/domain/planner/storage-fitting-limits.ts';
 import {MODS} from '../src/domain/wardrobe/catalog.js';
 import {carcassOf,interiorHeightOf} from '../src/domain/planner/planner-carcass.ts';
-import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
 import { siteEntry } from './lib/site-entry.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
-installCatalog((await siteEntry()).source);
+const testCatalog = catalogFromSource((await siteEntry()).source);
+const testKnown = knownItems(testCatalog);
 const findings=[],rows=[];
 const finding=(severity,caseName,plan,message)=>findings.push({severity,caseName,plan,message});
 for(const [name,cfg] of cases){
- const before=structuredClone(cfg),start=performance.now(),{plans,pool,skipped}=designAll(cfg);
+ const before=structuredClone(cfg),start=performance.now(),{plans,pool,skipped}=designAll(cfg, testKnown);
  if(JSON.stringify(cfg)!==JSON.stringify(before))finding('error',name,'input','generation mutates configuration');
  const row={name,cfg,explanation:plans.length?undefined:noPlanExplanation(cfg),milliseconds:Math.round(performance.now()-start),poolSize:pool.length,skipped,plans:[]};
  if(!plans.length)finding('review',name,'none','No candidate passes every physical, compartment-assignment and quality gate. Review whether no-design feedback is appropriate for this inventory.');
@@ -31,8 +33,8 @@ for(const [name,cfg] of cases){
   if(JSON.stringify(mirrorScore.breakdown)!==JSON.stringify(p.breakdown))finding('error',name,p.title,'mirroring changes the shared score');
   // Check rendered/application geometry, rather than merely trusting the planner scorer.
   const state=createEditorState(platform);state.w=cfg.w;state.h=cfg.h;state.d=cfg.d;state.profile={...state.profile,...cfg};
-  createDesignCommands(()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p);
-  const geometry=createWardrobeGeometry(()=>state);
+  createDesignCommands(()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }, testKnown).applyProposal(p);
+  const geometry=createWardrobeGeometry(()=>state, testKnown);
   for(let i=0;i<state.n;i++)if(!geometry.sectionLayoutValid(i))finding('error',name,p.title,'applied geometry invalid in bay '+i);
   const width=p.sections.reduce((n,s)=>n+s.width,0)+(p.sections.length+1)*carcassOf(cfg).panel;
   if(Math.abs(width-cfg.w)>.03)finding('error',name,p.title,'section widths do not close the cabinet envelope');

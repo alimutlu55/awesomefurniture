@@ -1,6 +1,5 @@
 import { platformEntries, type CollectionEntry } from './collection-registry';
 import { COLLECTIONS } from './collections';
-import { whileResolving } from './installed-items';
 import type { KnownItems } from './known-items';
 import { withNewDesigns } from './new-designs';
 
@@ -10,7 +9,7 @@ interface RegistryCollection {
 
 /**
  * The registries' own items as `KnownItems`: every item of each collection as its registry lists it, nothing narrowed
- * and no business's own items. What a catalog resolve reads (`whileResolving`, B87): the pieces it stamps and checks are
+ * and no business's own items. What a catalog resolve is passed (`withRegistryItems`, B87): the pieces it stamps and checks are
  * new platform pieces. The first collection with a key wins (a test's own registries before the platform's).
  */
 export function registryItems(business: string, collections: readonly RegistryCollection[]): KnownItems {
@@ -35,10 +34,11 @@ export function registryItems(business: string, collections: readonly RegistryCo
 }
 
 /**
- * Runs a profile check or resolve with the registries' items answering every lookup it reaches (`whileResolving`): the
- * given registries' collections first, then the platform's, and each kind's new pieces made once (`withNewDesigns`, B91).
- * Never reads or installs the active catalog (B87).
+ * Runs a profile check or resolve with the registries' items, passed to `run`, for every lookup it makes: the given
+ * registries' collections first, then the platform's, and each kind's new pieces made once (`withNewDesigns`, B91).
+ * Never reads an installed catalog (B87).
  */
-export function withRegistryItems<T>(business: string, collections: readonly RegistryCollection[], run: () => T): T {
-  return whileResolving(registryItems(business, [...collections, ...COLLECTIONS]), () => withNewDesigns(run));
+export function withRegistryItems<T>(business: string, collections: readonly RegistryCollection[], run: (known: KnownItems) => T): T {
+  const known = registryItems(business, [...collections, ...COLLECTIONS]);
+  return withNewDesigns(() => run(known));
 }

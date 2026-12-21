@@ -10,6 +10,7 @@ import type { FrontMotionKind } from '../wardrobe/front-types';
 import { workingMotions } from './front-mechanism';
 import { backMaking } from '../construction/back-methods';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * Whether a piece can be built as Make sets it out, proved on the piece itself every time, not assumed from tests.
  * Each check is a closure that must hold exactly: every board is cut to the size it occupies, belongs to one part and
@@ -362,13 +363,13 @@ function drilling(mp: MakePiece, report: Report) {
 }
 
 /** That it stands shut, opens and shuts again: the fit proof's defects, with a measure where it is in millimetres. */
-function fits(mp: MakePiece, report: Report) {
-  for (const d of fitDefects(mp)) report({ kind: 'fit', board: d.board, what: d.what, why: d.why, ...(d.rule === 'shut' ? { measured: d.measured, limit: d.limit } : {}) });
+function fits(mp: MakePiece, report: Report, known: KnownItems) {
+  for (const d of fitDefects(mp, known)) report({ kind: 'fit', board: d.board, what: d.what, why: d.why, ...(d.rule === 'shut' ? { measured: d.measured, limit: d.limit } : {}) });
 }
 
 /** Everything that stops `mp` being built as set out, or used once it is; empty when it can be. */
-export function verifyPiece(mp: MakePiece): BuildDefect[] {
+export function verifyPiece(mp: MakePiece, known: KnownItems): BuildDefect[] {
   const out: BuildDefect[] = [], report: Report = defect => { out.push(defect); };
-  for (const check of [cutSizes, counts, held, connectors, fasteners, drilling, order, fits]) check(mp, report);
+  for (const check of [cutSizes, counts, held, connectors, fasteners, drilling, order, fits]) check(mp, report, known);
   return out;
 }

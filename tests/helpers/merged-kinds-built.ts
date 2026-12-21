@@ -1,6 +1,7 @@
 // What a scene builds (Make's boards, holes, fittings and steps, the hardware list, the fronts), with the names that the
 // kinds merged in C4 gave their parts written as their kind's now (a "Pan drawer front" is a "Drawer front"): the one
 // dump `merged-fittings.test.ts` compares, recorded from develop before the merge (tests/fixtures/c4-merged-kinds.json).
+import { PLATFORM_KNOWN } from './platform-catalog';
 import { createHash } from 'node:crypto';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { makePlacedPiece } from '../../src/domain/make/make-parts';
@@ -14,13 +15,13 @@ const NAMES: [RegExp, string][] = [
   [/"(k|kind)":"(?:cutlery|pan)"/g, '"$1":"drawer"'], [/"(k|kind)":"niche"/g, '"$1":"shelf"'], [/Open shelf/g, 'Shelf'], [/open shelf/g, 'shelf'],
 ];
 export function mergedKindsBuilt(scene: Scene): string {
-  const pieces = placePieces({ pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state as never })) });
+  const pieces = placePieces({ pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state as never })) }, PLATFORM_KNOWN);
   // `banding` (new with the factory per-edge model) is strictly additive on Board/MakePart alongside legacy `edges`.
   const withoutBanding = (v: unknown): unknown => Array.isArray(v) ? v.map(withoutBanding)
     : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'banding').map(([k, val]) => [k, withoutBanding(val)])) : v;
-  const make = pieces.map(p => { const m = makePlacedPiece(p, pieces); if (!m) return null; const { piece: _p, opens: _o, ...rest } = m; return withoutBanding(rest); });
+  const make = pieces.map(p => { const m = makePlacedPiece(p, PLATFORM_KNOWN, pieces); if (!m) return null; const { piece: _p, opens: _o, ...rest } = m; return withoutBanding(rest); });
   // `opens` (new with front mechanisms) is each front's motion as designed; `motions` keeps what actually moves.
-  const fronts = pieces.map(p => piecefronts(p.design, cornerFaceWidths(p, pieces)).fronts.map(({ type: _t, leaf: _l, ...f }) => f));
-  return NAMES.reduce((s, [from, to]) => s.replace(from, to), JSON.stringify({ make, hardware: hardwareList(pieces), fronts }));
+  const fronts = pieces.map(p => piecefronts(p.design, PLATFORM_KNOWN, cornerFaceWidths(p, pieces, PLATFORM_KNOWN)).fronts.map(({ type: _t, leaf: _l, ...f }) => f));
+  return NAMES.reduce((s, [from, to]) => s.replace(from, to), JSON.stringify({ make, hardware: hardwareList(pieces, PLATFORM_KNOWN), fronts }));
 }
 export const mergedKindsHash = (scene: Scene) => createHash('sha256').update(mergedKindsBuilt(scene)).digest('hex');

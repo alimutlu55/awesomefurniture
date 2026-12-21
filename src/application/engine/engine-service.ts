@@ -8,6 +8,7 @@ import { type SceneChange, diffScenes } from '../../domain/engine/scene-diff';
 import type { EditorScene } from '../projects/editor-scene';
 import { NO_EVENTS, type ProductEvents } from '../ports/product-events';
 import { drawingInputOf } from './scene-input';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /**
  * The engine as the editor uses it: inspects the scene when the design changes (not when only the selection does),
@@ -24,6 +25,8 @@ export interface ChangeEntry {
 }
 
 export interface EngineServicePorts {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
   readonly currency: () => CreditCurrency;
   readonly events?: ProductEvents | undefined;
   readonly now?: (() => number) | undefined;
@@ -53,7 +56,7 @@ export function designInput(scene: EditorScene): DrawingInput {
   }) };
 }
 
-export function createEngineService({ currency, events = NO_EVENTS, now = Date.now, limit = 100 }: EngineServicePorts): EngineService {
+export function createEngineService({ currency, events = NO_EVENTS, now = Date.now, limit = 100, known }: EngineServicePorts): EngineService {
   let last: { key: string; input: DrawingInput; inspection: Inspection; currency: CreditCurrency; quotes?: readonly Quote[] } | null = null;
   const log: ChangeEntry[] = [];
   const keyOf = (scene: EditorScene) => JSON.stringify(designInput(scene));
@@ -72,7 +75,7 @@ export function createEngineService({ currency, events = NO_EVENTS, now = Date.n
     refresh(scene) {
       const input = designInput(scene), key = JSON.stringify(input) + '|' + currency();
       if (last?.key === key) return false;
-      const inspection = inspect(input, { currency: currency(), profiles: [] }), changes = last ? diffScenes(last.input, input) : [];
+      const inspection = inspect(input, known, { currency: currency(), profiles: [] }), changes = last ? diffScenes(last.input, input) : [];
       if (changes.length) {
         log.push({ at: now(), revision: inspection.model.revision, changes });
         if (log.length > limit) log.splice(0, log.length - limit);
@@ -84,7 +87,7 @@ export function createEngineService({ currency, events = NO_EVENTS, now = Date.n
     history: () => log,
     quotes() {
       if (!last) return [];
-      last.quotes ??= BUILDER_PROFILES.map(profile => quote(buildModel(last!.input, { construction: profile.construction }), profile, last!.currency));
+      last.quotes ??= BUILDER_PROFILES.map(profile => quote(buildModel(last!.input, known, { construction: profile.construction }), profile, last!.currency, known));
       return last.quotes;
     },
   };

@@ -14,9 +14,12 @@ import { addCeiling } from '../../domain/studio/studio-ceiling';
 import { roomPartAction } from './room-part-actions';
 import { surfaceProfile } from '../../domain/studio/surface-profile';
 import type { StudioEditorPorts } from './studio-editor.ports';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 type Listenable = { addEventListener(event: string, handler: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void };
 interface RoomWiringPorts {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
     readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
     readonly model: StudioEditorPorts['model'];
     readonly sceneCommands: StudioEditorPorts['sceneCommands'] & import('./room-piece-editor').RoomPieceEditorPorts['sceneCommands']
@@ -49,7 +52,7 @@ interface RoomWiringPorts {
 }
 
 /** The room editor, its Size fields and its keys, connected to the rest of the editor. */
-export function createRoomWiring({ dom, model, sceneCommands, history, picking, selectionState, late, listen }: RoomWiringPorts) {
+export function createRoomWiring({ dom, model, sceneCommands, history, picking, selectionState, late, listen, known }: RoomWiringPorts) {
     let fields: ReturnType<typeof createStudioFields> | null = null;
     let resizePanel: ReturnType<typeof createStudioResizePanel> | null = null;
     let paintPanel: ReturnType<typeof createStudioPaintPanel> | null = null;
@@ -57,7 +60,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
     let furnishingPanel: ReturnType<typeof createFurnishingPanel> | null = null;
     const refresh = () => { late.inspector().update(true); fields?.render(); paintPanel?.render(); fixturePanel?.render(); furnishingPanel?.render(); shape.render(); };
     /** The Shape editor: the selected wall or ceiling shape face on, in the room panel. */
-    const shape = createSurfaceShapeEditor({ document: dom.document as Document, model, sceneCommands, history, listen, callbacks: {
+    const shape = createSurfaceShapeEditor({ known, document: dom.document as Document, model, sceneCommands, history, listen, callbacks: {
         redraw: () => late.rendering().redrawStudio(),
         rebuild: () => { late.rendering().build(); late.rendering().redrawStudio(); },
         refresh: () => { refresh(); late.inspector().histUI(); },
@@ -65,7 +68,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         history: step => dom.$(step === 'undo' ? '#undo2' : '#redo2').click(),
         viewChanged: () => frameShape(),
     } });
-    const room = createStudioEditor({
+    const room = createStudioEditor({ known,
         model, sceneCommands, history, selectionState,
         picking: { groundPoint: (e, h) => picking.groundPoint(e, h), screenPoint: p => picking.screenPoint(new THREE.Vector3(p.x, p.y, p.z)) },
         callbacks: {
@@ -94,7 +97,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
             refresh, histUI: () => late.inspector().histUI(), report: m => late.report(m),
         },
     });
-    const pieces = createRoomPieceEditor({ model, sceneCommands, history, selection: room.selection,
+    const pieces = createRoomPieceEditor({ known, model, sceneCommands, history, selection: room.selection,
         picking: { groundPoint: e => picking.groundPoint(e), screenPoint: p => picking.screenPoint(new THREE.Vector3(p.x, p.y, p.z)) },
         callbacks: { select: next => room.select(next), redraw: () => { late.rendering().redrawStudio(); fields?.render(); }, refresh, histUI: () => late.inspector().histUI() } });
     const onPiece = () => roomPieceKey(room.selection()) !== null;
@@ -136,7 +139,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         input?.focus({ preventScroll: true });
         input?.select();
     }
-    fields = createStudioFields({
+    fields = createStudioFields({ known,
         document: dom.document as Document, getStudio: () => model.scene.studio, getSelection: editor.selection,
         editStudio: edit => sceneCommands.editStudio(edit), refresh, listen,
         editPiece: (key, edit, preview) => preview ? sceneCommands.previewPiece(key, edit) : sceneCommands.commitPiece(key, edit),
@@ -148,9 +151,9 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
     });
     paintPanel = createStudioPaintPanel({ document: dom.document as Document, getStudio: () => model.scene.studio,
         getSelection: editor.selection, editStudio: edit => sceneCommands.editStudio(edit), refresh, listen, whole: () => !!resizePanel?.whole() });
-    fixturePanel = createFixturePanel({ document: dom.document as Document, getStudio: () => model.scene.studio, getSelection: editor.selection,
+    fixturePanel = createFixturePanel({ known, document: dom.document as Document, getStudio: () => model.scene.studio, getSelection: editor.selection,
         sceneCommands, refresh: () => { refresh(); late.rendering().redrawStudio(); }, listen });
-    furnishingPanel = createFurnishingPanel({ document: dom.document as Document, getStudio: () => model.scene.studio, getSelection: editor.selection,
+    furnishingPanel = createFurnishingPanel({ known, document: dom.document as Document, getStudio: () => model.scene.studio, getSelection: editor.selection,
         sceneCommands, refresh: () => { refresh(); late.rendering().redrawStudio(); }, listen });
     // Toilets and beds share the Type and Finish section; each panel draws only for its own selection.
     const typeAndFinish = { root: dom.document.createElement('div'), show(view: 'fixture-type' | 'fixture-finish') { fixturePanel!.show(view); furnishingPanel!.show(view); } };
@@ -229,7 +232,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         const room = model.scene.studio, s = editor.selection(), view = late.viewed();
         if (!room?.walls.length) { late.report('Add walls first, then a toilet or a basin against one of them.'); return; }
         const own = s?.kind === 'wall' ? s.id : s?.kind === 'ceiling' ? room.ceilings?.find(c => c.id === s.id)?.wall
-            : s?.kind === 'opening' ? room.openings.find(o => o.id === s.id)?.wall : pieceWall(selectedPiece(room, s), room) ?? undefined;
+            : s?.kind === 'opening' ? room.openings.find(o => o.id === s.id)?.wall : pieceWall(selectedPiece(room, s, known), room) ?? undefined;
         const wallId = own ?? view.placementWall, near = wallId && wallId === view.placementWall && !own ? view.placementAlong : undefined;
         const id = sceneCommands.addPiece({ family: 'fixture', id: kind }, { wallId, near })?.id;
         if (!id) { refresh(); return; }

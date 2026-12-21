@@ -12,9 +12,9 @@ import { openRooms } from '../open-rooms';
  * @param {import('./context.js').GeometryContext} ctx
  * @param {SizesRules & CeilingRules & LayoutRules & DividersRules} deps Rules from the modules created before this one. */
 export function createSpacesRules(ctx, deps) {
-    const { getDesign } = ctx;
+    const { getDesign, known } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
-    const floor = () => interiorFloorOf(getDesign());
+    const floor = () => interiorFloorOf(getDesign(), known);
     const { ceilingIn, ceilingOutline, ceilingTop, clearSpans, computeLayout, dividerRect, effectiveMin, ih, itemMinW, sectionDividers, widths } = deps;
 
     function itemFreeAbove(i, j) {
@@ -67,7 +67,7 @@ export function createSpacesRules(ctx, deps) {
         const regions = openRooms({ x0: 0, x1: bw, y0: 0, y1: H }, obstacles).sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
         return regions.map(q => {
             const y1 = Math.min(q.y1, ceilingTop(i, q.x0, q.x1)), low = Math.min(y1, ceilingIn(i, q.x0, q.x1));
-            return { ...q, w: q.x1 - q.x0, h: y1 - q.y0, hMin: Math.max(0, low - q.y0), sloped: y1 - low > .05, dep: fittingDepthOf(getDesign()).depth, y0: q.y0 + floor(), y1: y1 + floor() };
+            return { ...q, w: q.x1 - q.x0, h: y1 - q.y0, hMin: Math.max(0, low - q.y0), sloped: y1 - low > .05, dep: fittingDepthOf(getDesign(), known).depth, y0: q.y0 + floor(), y1: y1 + floor() };
         }).filter(q => q.h > .01);
     }
     /** Centre of mass of a free space's clear area: the true middle of the room left after the
@@ -96,11 +96,11 @@ export function createSpacesRules(ctx, deps) {
     }
     function sectionSpaceMeasurements(i) {
         const spaces = sectionSpaces(i), selected = chosenSpace(i);
-        const top = floor() + ih(i), none = { x0: 0, x1: widths()[i] || 0, w: widths()[i] || 0, h: 0, hMin: 0, sloped: false, dep: fittingDepthOf(getDesign()).depth, y0: top, y1: top };
+        const top = floor() + ih(i), none = { x0: 0, x1: widths()[i] || 0, w: widths()[i] || 0, h: 0, hMin: 0, sloped: false, dep: fittingDepthOf(getDesign(), known).depth, y0: top, y1: top };
         return selected || spaces.sort((a, b) => b.y1 - a.y1 || b.w * b.h - a.w * a.h)[0] || none;
     }
     function edgeGap(k) {
-        const i = getDesign().sel, bw = widths()[i], mn = effectiveMin(k), front = railFacesFront(getDesign(), k), minW = Math.max(25, front ? frontRailNeeds().width : MODS[k].w), lay = computeLayout(i);
+        const i = getDesign().sel, bw = widths()[i], mn = effectiveMin(k), front = railFacesFront(getDesign(), k, known), minW = Math.max(25, front ? frontRailNeeds().width : MODS[k].w), lay = computeLayout(i);
         if (ih(i) < mn - .01 || !lay.some(p => p.w < bw - .05)) {
             return null;
         }

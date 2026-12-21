@@ -6,7 +6,6 @@ import { fittingsShowFronts } from '../furniture/furniture';
  * The hardware list, Make (cups, plates, the buy list) and the drawings ask it; never copy its kinds or sizes into
  * another file.
  */
-import { installedItems } from '../catalog/installed-items';
 import type { KnownItems } from '../catalog/known-items';
 import { HINGE_ENTRY, PLATE_ENTRY } from '../hardware/hinges-hardware';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
@@ -103,10 +102,10 @@ export const HINGES: readonly (HingeDef & { readonly key: HingeKind })[] = (HING
 export const HINGE_KINDS = HINGES.map(h => h.key) as readonly HingeKind[];
 export const DEFAULT_HINGE: HingeKind = (HINGE_ENTRY.defaultVariant ?? 'standard') as HingeKind;
 /** A hinge by id: `known`'s when given, else the installed catalog's (own hinges too); undefined when unknown. */
-export const findHinge = (key: string | undefined, known?: KnownItems): HingeDef | undefined =>
-  key === undefined ? undefined : (known ?? installedItems()).get('hinges', key)?.item;
+export const findHinge = (key: string | undefined, known: KnownItems): HingeDef | undefined =>
+  key === undefined ? undefined : known.get('hinges', key)?.item;
 /** A hinge by id; throws for an id the catalog does not know (B87: never the first hinge instead). */
-export const hinge = (key: string | undefined, known?: KnownItems): HingeDef => {
+export const hinge = (key: string | undefined, known: KnownItems): HingeDef => {
   const def = findHinge(key, known);
   if (!def) throw new Error(`Unknown hinge: ${key}`);
   return def;
@@ -148,16 +147,16 @@ export interface HingeRule {
   readonly slot: string;
   readonly label: string;
   readonly kinds: (kind: FurnitureKind) => boolean;
-  readonly applies: (leaf: HingeLeaf, design: HingeDesign, glass: boolean, room?: SideRoom) => boolean;
+  readonly applies: (leaf: HingeLeaf, design: HingeDesign, glass: boolean, known: KnownItems, room?: SideRoom) => boolean;
 }
 
 /** A wooden leaf's thickness in whole millimetres: its own decor's, else the piece's fronts'. Read directly rather than
  * through door-layout's leafThickness, which reaches this module through front-styles. */
-const leafThicknessMm = (leaf: HingeLeaf, design: HingeDesign) =>
-  Math.round(leaf.decorId ? getDecor(leaf.decorId).thicknessMm : frontThicknessOf(design) * 10);
+const leafThicknessMm = (leaf: HingeLeaf, design: HingeDesign, known: KnownItems) =>
+  Math.round(leaf.decorId ? getDecor(leaf.decorId, known).thicknessMm : frontThicknessOf(design, known) * 10);
 /** The thinnest door the piece's thick-door hinge takes, in mm: where the thick-door rule starts. None: it never applies. */
-export const thickDoorFromMm = (design: Pick<EditorDesign, 'fronts'>) =>
-  hinge(design.fronts?.hinges?.thick ?? 'thick').boardThicknessMm?.min;
+export const thickDoorFromMm = (design: Pick<EditorDesign, 'fronts'>, known: KnownItems) =>
+  hinge(design.fronts?.hinges?.thick ?? 'thick', known).boardThicknessMm?.min;
 
 const GLASS_ROLE = (HINGE_ENTRY.rules.exclusions?.find(e => e.material === 'glass')?.fallbackVariant ?? 'glass') as HingeRole;
 
@@ -197,7 +196,7 @@ export const HINGE_RULES: readonly HingeRule[] = [
     slot: 'by-a-wall',
     label: 'Doors against a wall or a neighbour',
     kinds: () => true,
-    applies: (leaf, design, _glass, room) => {
+    applies: (leaf, design, _glass, _known, room) => {
       const side = leaf.hinge ?? 'left';
       const atEnd = side === 'left' ? leaf.x0 < 2 : leaf.x1 > design.w - 2;
       return !!room && atEnd && room[side] < TIGHT_SIDE;
@@ -208,9 +207,9 @@ export const HINGE_RULES: readonly HingeRule[] = [
     slot: 'thick-doors',
     label: 'Doors thicker than the others take',
     kinds: () => true,
-    applies: (leaf, design) => {
-      const from = thickDoorFromMm(design);
-      return from !== undefined && leafThicknessMm(leaf, design) >= from;
+    applies: (leaf, design, _glass, known: KnownItems) => {
+      const from = thickDoorFromMm(design, known);
+      return from !== undefined && leafThicknessMm(leaf, design, known) >= from;
     },
   },
   {
@@ -226,9 +225,9 @@ export const HINGE_RULES: readonly HingeRule[] = [
  * The hinge role a door leaf takes: the kind set for it if it is a platform role; else the first matching rule in
  * `HINGE_RULES`. `leaf.bay` is a wardrobe door's bay.
  */
-export function hingeFor(leaf: HingeLeaf, design: HingeDesign, glass: boolean, room?: SideRoom): HingeKind {
+export function hingeFor(leaf: HingeLeaf, design: HingeDesign, glass: boolean, known: KnownItems, room?: SideRoom): HingeKind {
   if (leaf.hingeKind && HINGE_KINDS.includes(leaf.hingeKind as HingeKind)) return leaf.hingeKind as HingeKind;
-  return HINGE_RULES.find(rule => rule.applies(leaf, design, glass, room))?.role ?? DEFAULT_HINGE;
+  return HINGE_RULES.find(rule => rule.applies(leaf, design, glass, known, room))?.role ?? DEFAULT_HINGE;
 }
 
 /**
@@ -239,10 +238,10 @@ export function resolveHinge(
   leaf: HingeLeaf,
   design: HingeDesign,
   glass: boolean,
-  room?: SideRoom,
+  known: KnownItems, room?: SideRoom,
 ): HingeDef {
-  const role = hingeFor(leaf, design, glass, room);
-  const base = findHinge(leaf.hingeKind) ?? hinge(design.fronts?.hinges?.[role] ?? role);
+  const role = hingeFor(leaf, design, glass, known, room);
+  const base = findHinge(leaf.hingeKind, known) ?? hinge(design.fronts?.hinges?.[role] ?? role, known);
   // Keep the original cup, plate, load and cranking. Only the installed travel changes.
   if (typeof leaf.leaf !== 'string' || !design.fronts?.leaves?.[leaf.leaf]?.stop90 || base.angle <= 90) return base;
   return { ...base, angle: 90, name: base.name + ' + ' + STOP_90, size: base.size + ' + ' + STOP_90 };
@@ -253,14 +252,14 @@ export function resolveHinge(
  * a thinner door (`thin`) and, where the thick-door rule may reach it, the piece's thick-door hinge (`thick`). A leaf
  * with its own hinge, beside a blind corner or of glass keeps one hinge whatever its thickness.
  */
-export function hingesByThickness(leaf: HingeLeaf, design: HingeDesign, glass: boolean, room?: SideRoom): { thin: HingeDef; thick?: HingeDef } {
-  const explicit = leaf.hingeKind ? findHinge(leaf.hingeKind) : undefined;
+export function hingesByThickness(leaf: HingeLeaf, design: HingeDesign, glass: boolean, known: KnownItems, room?: SideRoom): { thin: HingeDef; thick?: HingeDef } {
+  const explicit = leaf.hingeKind ? findHinge(leaf.hingeKind, known) : undefined;
   if (explicit) return { thin: explicit };
   const thickAt = HINGE_RULES.findIndex(rule => rule.role === 'thick');
-  const at = HINGE_RULES.findIndex((rule, index) => index !== thickAt && rule.applies(leaf, design, glass, room));
-  const rule = HINGE_RULES[at] ?? HINGE_RULES.at(-1)!, thin = hinge(design.fronts?.hinges?.[rule.role] ?? rule.role);
-  if (at < thickAt || thickDoorFromMm(design) === undefined) return { thin };
-  return { thin, thick: hinge(design.fronts?.hinges?.thick ?? 'thick') };
+  const at = HINGE_RULES.findIndex((rule, index) => index !== thickAt && rule.applies(leaf, design, glass, known, room));
+  const rule = HINGE_RULES[at] ?? HINGE_RULES.at(-1)!, thin = hinge(design.fronts?.hinges?.[rule.role] ?? rule.role, known);
+  if (at < thickAt || thickDoorFromMm(design, known) === undefined) return { thin };
+  return { thin, thick: hinge(design.fronts?.hinges?.thick ?? 'thick', known) };
 }
 
 const THRESHOLDS = HINGE_ENTRY.rules.quantityByHeightMm ?? [[900, 2], [1600, 3], [2000, 4], [Infinity, 5]];

@@ -9,6 +9,7 @@ import { furnishingType, startFurnishingType } from './furnishing-kinds';
 import { Furnishing } from '../../pieces/furnishing-piece';
 import { changePieceLook, roundPiece as round } from '../../pieces/piece';
 
+import type { KnownItems } from '../../catalog/known-items';
 const turn = (angle: number) => round(((angle % 360) + 360) % 360);
 const withFurnishings = (studio: Studio, furnishings: readonly StudioFurnishing[]): Studio => {
   if (furnishings.length) return { ...studio, furnishings };
@@ -46,14 +47,14 @@ export const moveFurnishing = (studio: Studio, id: string, pose: Pose) => swap(s
 export const turnFurnishing = (studio: Studio, id: string, angle: number) => swap(studio, id, f => ({ ...f, angle: turn(angle) }));
 
 /** Sets its width, depth or height. Width grows from its middle; depth from its back, so a bed against a wall stays there. */
-export function setFurnishingSize(studio: Studio, id: string, size: Partial<Pick<StudioFurnishing, 'width' | 'depth' | 'height'>>): Studio | null {
-  return swap(studio, id, f => new Furnishing(f).withSize(size));
+export function setFurnishingSize(studio: Studio, id: string, size: Partial<Pick<StudioFurnishing, 'width' | 'depth' | 'height'>>, known: KnownItems): Studio | null {
+  return swap(studio, id, f => new Furnishing(f, known).withSize(size));
 }
 
-export function setFurnishingType(studio: Studio, id: string, type: string): Studio | null {
+export function setFurnishingType(studio: Studio, id: string, type: string, known: KnownItems): Studio | null {
   const f = studio.furnishings?.find(x => x.id === id);
   if (!f) return null;
-  const next = new Furnishing(f).withType(type);
+  const next = new Furnishing(f, known).withType(type);
   return next === f ? studio : swap(studio, id, () => next);
 }
 
@@ -61,8 +62,8 @@ export function setFurnishingLook(studio: Studio, id: string, look: Partial<Pick
   return swap(studio, id, f => changePieceLook<StudioFurnishing>(f, look));
 }
 
-export function setFurnishingFinish(studio: Studio, id: string, group: string, choice: string): Studio | null {
-  return swap(studio, id, f => new Furnishing(f).withFinish(group, choice));
+export function setFurnishingFinish(studio: Studio, id: string, group: string, choice: string, known: KnownItems): Studio | null {
+  return swap(studio, id, f => new Furnishing(f, known).withFinish(group, choice));
 }
 
 export function removeFurnishing(studio: Studio, id: string): Studio | null {

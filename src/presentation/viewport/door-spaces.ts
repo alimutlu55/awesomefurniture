@@ -4,6 +4,7 @@ import type { EditorState } from '../../application/projects/editor-scene';
 import { doorFit, type DoorArea } from '../../domain/wardrobe/door-layout';
 import { doorOver, spaceArea } from '../../domain/wardrobe/door-plans';
 import { openDoorSpaces } from '../../domain/wardrobe/door-shaping';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /** A drag across spaces while placing doors: from one space to another (bay.row). */
 export interface DoorDraft { readonly from: string; readonly to: string }
@@ -35,14 +36,14 @@ function outline(group: Object3D, area: DoorArea, z: number, w: number, material
  * the editor's guides are, true to their colour under any light. Taps and drags are read from the piece's front
  * (door-mode.ts), not from these.
  */
-export function renderDoorSpaces(design: EditorState, widths: readonly number[], group: Object3D, draft?: DoorDraft | null): void {
-    const z = design.d / 2 + Math.max(doorFit(design).standoff, 0) + 1.6, top = (y: number) => Number.isFinite(y) ? y : design.h;
+export function renderDoorSpaces(design: EditorState, widths: readonly number[], group: Object3D, known: KnownItems, draft?: DoorDraft | null): void {
+    const z = design.d / 2 + Math.max(doorFit(design, known).standoff, 0) + 1.6, top = (y: number) => Number.isFinite(y) ? y : design.h;
     const dash = flat('#2a2520', .6), owned = ((group.userData.ownedMaterials ??= []) as Material[]);
     owned.push(dash);
-    for (const space of openDoorSpaces(design, widths))
+    for (const space of openDoorSpaces(design, widths, known))
         outline(group, { ...space, y1: top(space.y1) }, z, design.w, dash, true, 20);
     if (!draft) return;
-    const area = spaceArea(design, widths, [draft.from, draft.to]), ok = !!area && !('reason' in doorOver(design, widths, draft.from, draft.to));
+    const area = spaceArea(design, widths, [draft.from, draft.to], known), ok = !!area && !('reason' in doorOver(design, widths, draft.from, draft.to, known));
     if (!area) return;
     const colour = ok ? '#0a84ff' : '#d9443a', fill = flat(colour, .22), line = flat(colour, .95);
     owned.push(fill, line);

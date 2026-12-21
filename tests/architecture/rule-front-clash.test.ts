@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
@@ -10,7 +10,7 @@ import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures
 
 /** Nothing on an inner front behind closed doors comes within 3 mm of the door's back face (D4). */
 
-const clashes = (input: Parameters<typeof validateForManufacture>[0]) => validateForManufacture(input).findings.filter(f => f.id.startsWith('front-clash:'));
+const clashes = (input: Parameters<typeof validateForManufacture>[0]) => validateForManufacture(input, PLATFORM_KNOWN).findings.filter(f => f.id.startsWith('front-clash:'));
 const drawers = (doors: EditorDesign['doors'], over: Partial<EditorDesign> = {}) => alone(wardrobe({ w: 100, h: 220, n: 2, wt: [1, 1], doors, ...over,
   secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }] as EditorItem[], [{ k: 'long', h: 160 }] as EditorItem[], [], [], [], []] }));
 

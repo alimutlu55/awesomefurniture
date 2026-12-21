@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN, PLATFORM_SOURCE, pageCatalogOf } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AccountError, mergeGuest, type AccountStore, type Identity } from '../../src/application/account/account-merge';
@@ -179,19 +179,19 @@ test('after signing in, a guest with real work is offered to the person, and not
 });
 
 test('design work: a fresh landing is not work, anything the person did is', () => {
-  assert.equal(hasDesignWork(FRESH), false, 'the starting wall the editor saves on landing');
-  assert.equal(hasDesignWork({ ...FRESH, id: 'another', name: 'Renamed design' }), false, 'ids and the design name are not work');
-  assert.equal(hasDesignWork(createProject('empty', 'Nothing')), false, 'no wardrobe, no room, no reach');
-  assert.equal(hasDesignWork({ ...FRESH, maxReach: 185 }), true, 'a reach was set');
+  assert.equal(hasDesignWork(FRESH, PLATFORM_KNOWN), false, 'the starting wall the editor saves on landing');
+  assert.equal(hasDesignWork({ ...FRESH, id: 'another', name: 'Renamed design' }, PLATFORM_KNOWN), false, 'ids and the design name are not work');
+  assert.equal(hasDesignWork(createProject('empty', 'Nothing'), PLATFORM_KNOWN), false, 'no wardrobe, no room, no reach');
+  assert.equal(hasDesignWork({ ...FRESH, maxReach: 185 }, PLATFORM_KNOWN), true, 'a reach was set');
   const wall = FRESH.studio.walls[0];
-  assert.equal(hasDesignWork({ ...FRESH, studio: { ...FRESH.studio, walls: [{ ...wall, height: 240 }] } }), true, 'a wall was adjusted');
-  assert.equal(hasDesignWork({ ...FRESH, studio: { ...FRESH.studio, corners: [{ id: 'c1', x: -200, z: 0 }, FRESH.studio.corners[1]] } }), true, 'a corner was moved');
-  assert.equal(hasDesignWork({ ...FRESH, studio: { ...FRESH.studio, walls: [wall, { ...wall, id: 'w2' }], corners: [...FRESH.studio.corners, { id: 'c3', x: 150, z: 300 }] } }), true, 'a wall was added');
-  assert.equal(hasDesignWork({ ...FRESH, studio: { ...FRESH.studio, openings: [{ id: 'o1', wall: 'w1', kind: 'door' }] } }), true, 'a door was added');
+  assert.equal(hasDesignWork({ ...FRESH, studio: { ...FRESH.studio, walls: [{ ...wall, height: 240 }] } }, PLATFORM_KNOWN), true, 'a wall was adjusted');
+  assert.equal(hasDesignWork({ ...FRESH, studio: { ...FRESH.studio, corners: [{ id: 'c1', x: -200, z: 0 }, FRESH.studio.corners[1]] } }, PLATFORM_KNOWN), true, 'a corner was moved');
+  assert.equal(hasDesignWork({ ...FRESH, studio: { ...FRESH.studio, walls: [wall, { ...wall, id: 'w2' }], corners: [...FRESH.studio.corners, { id: 'c3', x: 150, z: 300 }] } }, PLATFORM_KNOWN), true, 'a wall was added');
+  assert.equal(hasDesignWork({ ...FRESH, studio: { ...FRESH.studio, openings: [{ id: 'o1', wall: 'w1', kind: 'door' }] } }, PLATFORM_KNOWN), true, 'a door was added');
   // A wardrobe, as the editor saves one with a hanging rail (read from the database).
   const wardrobe = JSON.parse(`{"dimensions":{"depth":60,"height":230,"width":200},"doors":"none","finish":"Oak","id":"d/cabinet/1","name":"Wardrobe 1","position":{"x":0,"y":0,"z":0},"rotation":0,"sections":[]}`);
-  assert.equal(hasDesignWork({ ...createProject('w', 'W'), wardrobes: [wardrobe] }), true, 'a wardrobe was added');
-  assert.equal(hasDesignWork({ ...FRESH, wardrobes: [wardrobe] }), true, 'a wardrobe in the starting room');
+  assert.equal(hasDesignWork({ ...createProject('w', 'W'), wardrobes: [wardrobe] }, PLATFORM_KNOWN), true, 'a wardrobe was added');
+  assert.equal(hasDesignWork({ ...FRESH, wardrobes: [wardrobe] }, PLATFORM_KNOWN), true, 'a wardrobe in the starting room');
 });
 
 test('the offer says what was found and asks before moving it', () => {
@@ -236,7 +236,7 @@ test('saving before sign-out says whether the design reached the account; a fail
     save: (...args: Parameters<typeof memory.save>) => offline ? Promise.reject(new Error('network down')) : memory.save(...args) };
   const storage = memoryStorage(), model = createEditorModel(platformPort);
   const editor = { snapshot: model.snapshot, scene: () => model.scene, notify: () => undefined };
-  const connection = connectSessions({ repository, drafts: createBrowserDrafts(storage, account.id, platformKnownItems()), client: null,
+  const connection = connectSessions({ page: pageCatalogOf(PLATFORM_SOURCE), repository, drafts: createBrowserDrafts(storage, account.id, platformKnownItems()), client: null,
     draft: { document: createProject('d1', 'One'), expectedRevision: null }, saved: false } as never, editor as never);
   try {
     await connection.ready;

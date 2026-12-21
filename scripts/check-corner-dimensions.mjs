@@ -15,7 +15,7 @@ try {
     await page.route(base + '/corner-width-fixture', route => route.fulfill({ contentType: 'text/html', body:
       '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/corner-width-fixture');
-    await page.evaluate(async () => {
+    await page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
       const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
@@ -31,15 +31,15 @@ try {
         return lookAt.call(this, 0, 45, 25);
       };
       setLengthUnit('mm');
-      const state = { ...createEditorState(platform), ...createKitchenDesign('base'), w: 117.9 };
+      const state = { ...createEditorState(platform), ...createKitchenDesign('base', platform.items), w: 117.9 };
       const scene = { wardrobes: [
         { id: 1, name: 'Corner cabinet', x: 0, z: 0, y: 0, angle: 0, state },
         // A real installation joint: the side starts 25 mm beyond the selected carcass front.
-        { id: 2, name: 'Return', x: 29.95, z: 61.5, y: 0, angle: 270, state: { ...createEditorState(platform), ...createKitchenDesign('base', 'drawers') } },
+        { id: 2, name: 'Return', x: 29.95, z: 61.5, y: 0, angle: 270, state: { ...createEditorState(platform), ...createKitchenDesign('base', platform.items, 'drawers') } },
       ], activeWardrobe: 1, nextWardrobeId: 3 };
       const editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       const render = (active = 1) => {
-        const project = sceneToProject({ schemaVersion: 1, id: 'corner', name: 'Corner QA', units: 'mm', wardrobes: [] }, editor.scene());
+        const project = sceneToProject({ schemaVersion: 1, id: 'corner', name: 'Corner QA', units: 'mm', wardrobes: [] }, editor.scene(), pageKnown);
         const selected = project.wardrobes.find(w => w.editorLayout.cabinetId === active);
         editor.viewport.render(project, { selection: { wardrobeId: selected.id, sectionId: null, itemId: null, dividerId: null }, tool: 'select', openPanel: null });
       };

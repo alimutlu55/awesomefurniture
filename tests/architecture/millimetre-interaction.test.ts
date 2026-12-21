@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,7 +51,7 @@ test('pointer movement snaps a 1 mm gap while preserving larger gaps', () => {
     picking: { screenPoint: (p: THREE.Vector3) => ({ x: p.x * 100, y: p.z * 100 }),
       groundPoint: (e: { clientX: number }) => ({ x: e.clientX / 100, z: 0 }), cast: () => null },
     sceneCommands: { ...commands, alignSnap() { forced++; throw new Error('Unexpected magnetic move'); },
-      wallSnap: () => null }, cabinetGeometry: createCabinetGeometry(() => model.scene.wardrobes),
+      wallSnap: () => null }, cabinetGeometry: createCabinetGeometry(() => model.scene.wardrobes, PLATFORM_KNOWN),
     callbacks: { cancelMovement() {}, wallGuide() {}, assist() {} } } as never);
   const pointer = (x: number) => ({ clientX: x, clientY: 0, pointerType: 'mouse', shiftKey: false });
   drag.beginWardrobeDrag(pointer(0), 'floor');
@@ -75,7 +75,7 @@ test('millimetre pointer increments preserve the exact direction of a rotated ca
 test('free fitting movement retains 5..1 mm gaps instead of using the old 5 mm placement grid', () => {
   const state = { ...createEditorState(platform), w: 104, h: 200, d: 60, n: 1 };
   state.secs[0] = [{ k: 'drawer', h: 20, w: 30, x: 0, y: 20 }, { k: 'sdrawer', h: 20, w: 20, x: 31, y: 20 }];
-  const geometry = createWardrobeGeometry(() => state), before = JSON.stringify(state);
+  const geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN), before = JSON.stringify(state);
   for (const gap of [5, 4, 3, 2, 1]) {
     const plan = geometry.planFreeMove({ i: 0, j: 0 }, 0, { x: 1 - gap / 10, y: 20 }, { free: true });
     assert.equal(plan.valid, true);

@@ -18,7 +18,7 @@ export function createCabinetSizeRange(getScene: () => EditorScene, catalog: Cat
         if (cached && nextKey === key) return cached;
         const original = structuredClone(scene);
         let probe = original;
-        const commands = createSceneCommands(() => probe, { catalog }), catalogue = furnitureModule(cabinet.state).sizes(cabinet.state);
+        const commands = createSceneCommands(() => probe, { catalog }), catalogue = furnitureModule(cabinet.state).sizes(cabinet.state, catalog.items);
         const result = {} as Ranges;
         for (const axis of ['w', 'h', 'd'] as const) {
             const start = cabinet.state[axis];
@@ -34,7 +34,7 @@ export function createCabinetSizeRange(getScene: () => EditorScene, catalog: Cat
                 const direction = Math.sign(target - start);
                 // Contact can remove automatic finish panels between units, so a reachable exact contact
                 // may sit beyond an interval that those panels obstruct. Probe the shared alignment targets.
-                const stops = sizeTargets(original, cabinet, axis).map(t => t.v)
+                const stops = sizeTargets(original, cabinet, axis, catalog.items).map(t => t.v)
                     .filter(v => (v - start) * direction > 0 && (target - v) * direction >= 0)
                     .sort((a, b) => direction * (b - a));
                 const contact = stops.find(accepts) ?? start;

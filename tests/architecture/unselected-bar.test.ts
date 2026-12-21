@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSelectionTitle } from '../../src/presentation/editor/selection-title';
@@ -15,7 +15,7 @@ const titleOf = (wardrobes: object[]) => createSelectionTitle({ model: { scene: 
   selectionState: { focusOn: false, viewMode: 'furniture' }, tools: { several: () => null, leave() {} } } as unknown as Parameters<typeof createSelectionTitle>[0]);
 
 test('nothing selected: the bar leads with adding furniture in an empty room, with one piece of any kind and with several', () => {
-  const wardrobe = createEditorState(catalogPort(platformCatalog())), kitchen = createKitchenDesign('base');
+  const wardrobe = createEditorState(catalogPort(platformCatalog())), kitchen = createKitchenDesign('base', PLATFORM_KNOWN);
   for (const [name, scene] of Object.entries({ empty: [], wardrobe: [piece(1, wardrobe)], kitchen: [piece(1, kitchen)], two: [piece(1, wardrobe), piece(2, wardrobe)] }))
     for (const compact of [false, true]) assert.equal(contextualActions(titleOf(scene).unselected(), undefined, compact)[0]![0], 'add', name);
   assert.equal(titleOf([piece(1, wardrobe)]).unselected(), 'all');

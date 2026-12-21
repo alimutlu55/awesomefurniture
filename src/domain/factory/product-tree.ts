@@ -9,6 +9,7 @@ import { edgePreMillOf } from '../make/stock-sheet';
 import { assignFacadeGrainGroups } from './facade-grain';
 import { buildRunTree, findInterCabinetJoints, type FactoryRun, type InterCabinetJoint } from './run-tree';
 
+import type { KnownItems } from '../catalog/known-items';
 export type { FactoryRun, InterCabinetJoint } from './run-tree';
 
 /**
@@ -130,10 +131,10 @@ function makeFactoryPart(
   assemblyCode: string,
   assemblyKind: AssemblyKind,
   part: MakePart,
-  bandingOpt?: number | EdgeBandPolicy,
+  known: KnownItems, bandingOpt?: number | EdgeBandPolicy,
   extra?: Partial<Pick<FactoryPart, 'scribeAllowanceMm' | 'note'>>,
 ): FactoryPart {
-  const banding = resolveBanding(part.boards[0]!, part.decorId, bandingOpt);
+  const banding = resolveBanding(part.boards[0]!, known, part.decorId, bandingOpt);
   const cut = cutSizeFromBanding(part.cut, banding);
   const scribe = extra?.scribeAllowanceMm ?? 0;
   return {
@@ -153,7 +154,7 @@ function makeFactoryPart(
   };
 }
 
-function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUnit {
+function explodeUnit(built: BuiltPiece, options: ProductTreeOptions, known: KnownItems): FactoryUnit {
   const { piece, make } = built, mark = piece.mark, design = piece.design;
   const assemblies: FactoryAssembly[] = [];
   const usedBoards = new Set<number>();
@@ -165,7 +166,7 @@ function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUni
     const scribe = isFiller ? (options.fillerScribeMm ?? 0) : 0;
     const asmCode = `${mark}-INST`;
     const parts = make.parts.map((p, idx) =>
-      makeFactoryPart(`${asmCode}-${shortCode(p.name)}${idx + 1}`, mark, asmCode, 'installation', p, bandingOpt,
+      makeFactoryPart(`${asmCode}-${shortCode(p.name)}${idx + 1}`, mark, asmCode, 'installation', p, known, bandingOpt,
         scribe > 0 ? { scribeAllowanceMm: scribe, note: `includes +${scribe} mm wall scribe allowance` } : undefined));
     assemblies.push({ code: asmCode, kind: 'installation', label: 'Installation component', parts, styleHardware: [] });
     return {
@@ -187,7 +188,7 @@ function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUni
       const b = make.boards[bi]!;
       const mp = make.parts.find(p => p.ids.includes(bi))!;
       const decorId = decorOf(b, design);
-      const banding = resolveBanding(b, decorId, bandingOpt);
+      const banding = resolveBanding(b, known, decorId, bandingOpt);
       const cut = cutSizeFromBanding(b.cut, banding);
       const tag = shortCode(b.name);
       const seq = (seen.get(tag) ?? 0) + 1;
@@ -225,13 +226,13 @@ function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUni
     const decorId = decorOf(b, design);
     const { style, spec } = b.behindDoor
       ? { style: undefined, spec: { buildMode: 'slab' as const, subParts: [], faceOps: [], hardware: [] } }
-      : frontManufacturingSpec(design, b, b.cut.thickness, mm(b.x0));
+      : frontManufacturingSpec(design, b, b.cut.thickness, known, mm(b.x0));
     const infillDecor = style?.infill ?? materials.frontDecorId;
 
     if (spec.buildMode === 'assembled' && spec.subParts.length > 0) {
       const parts: FactoryPart[] = spec.subParts.map((sp, spIdx) => {
         const subDecor = sp.usesInfillDecor ? infillDecor : decorId;
-        const banding = resolveBanding({ edges: sp.edges, decorId: subDecor, stock: b.stock }, subDecor, bandingOpt);
+        const banding = resolveBanding({ edges: sp.edges, decorId: subDecor, stock: b.stock }, known, subDecor, bandingOpt);
         const cutCm = cutSizeFromBanding({ length: sp.lengthMm / 10, width: sp.widthMm / 10, thickness: sp.thicknessMm / 10 }, banding);
         return {
           code: `${asmCode}-${sp.role.slice(0, 2).toUpperCase()}${spIdx + 1}`,
@@ -251,7 +252,7 @@ function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUni
         parts, styleHardware: spec.hardware,
       });
     } else {
-      const banding = resolveBanding(b, decorId, bandingOpt);
+      const banding = resolveBanding(b, known, decorId, bandingOpt);
       const cut = cutSizeFromBanding(b.cut, banding);
       const part: FactoryPart = {
         code: `${asmCode}-${shortCode(b.name)}`,
@@ -291,14 +292,14 @@ function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUni
       const seq = (seen.get(tag) ?? 0) + 1;
       seen.set(tag, seq);
       const sub: MakePart = { ...mp, ids, boards: ids.map(i => make.boards[i]!) };
-      bucketParts.push(makeFactoryPart(`${asmCode}-${tag}${seq}`, mark, asmCode, bucket.kind, sub, bandingOpt));
+      bucketParts.push(makeFactoryPart(`${asmCode}-${tag}${seq}`, mark, asmCode, bucket.kind, sub, known, bandingOpt));
     }
     if (bucketParts.length) {
       assemblies.push({ code: asmCode, kind: bucket.kind, label: bucket.label, parts: bucketParts, styleHardware: [] });
     }
   }
 
-  const finalAssemblies = options.matchFacadeGrain ? assignFacadeGrainGroups(mark, assemblies, make.boards) : assemblies;
+  const finalAssemblies = options.matchFacadeGrain ? assignFacadeGrainGroups(mark, assemblies, make.boards, known) : assemblies;
   const totalBoards = finalAssemblies.reduce((s, a) => s + a.parts.reduce((q, p) => q + p.qty, 0), 0);
   return {
     id: piece.id, mark, name: piece.name,
@@ -308,9 +309,9 @@ function explodeUnit(built: BuiltPiece, options: ProductTreeOptions): FactoryUni
 }
 
 /** Compile the complete explicit Product Tree (EBOM) for a `BuildModel`. */
-export function buildProductTree(model: BuildModel, options: ProductTreeOptions = {}): FactoryJobTree {
-  const units = model.pieces.map(built => explodeUnit(built, options));
-  const runs = buildRunTree(model, options);
+export function buildProductTree(model: BuildModel, known: KnownItems, options: ProductTreeOptions = {}): FactoryJobTree {
+  const units = model.pieces.map(built => explodeUnit(built, options, known));
+  const runs = buildRunTree(model, options, known);
   const interCabinetJoints = findInterCabinetJoints(model);
   const allParts = [
     ...units.flatMap(u => u.assemblies.flatMap(a => a.parts)),

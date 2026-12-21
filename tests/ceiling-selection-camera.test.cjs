@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
@@ -54,7 +54,7 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
     const inspector = { inside: () => false, hidePop() {}, histUI() {}, update() {},
         clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; } };
     const camera = createCameraController({ dom, inspector, picking, cameraState, interactionState, renderState, resources, model,
-        geometry: createWardrobeGeometry(() => model.activeCabinet().state), cabinetGeometry: createCabinetGeometry(() => model.scene.wardrobes),
+        geometry: createWardrobeGeometry(() => model.activeCabinet().state, PLATFORM_KNOWN), cabinetGeometry: createCabinetGeometry(() => model.scene.wardrobes, PLATFORM_KNOWN),
         viewport: { resize() {} }, clock: { now: () => 0 } });
     let frames = 0;
     const frameScene = camera.frameScene;

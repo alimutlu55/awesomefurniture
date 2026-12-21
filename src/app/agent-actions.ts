@@ -1,3 +1,4 @@
+import type { KnownItems } from '../domain/catalog/known-items';
 import type { EditorScene, EditorState } from '../application/projects/editor-scene';
 import { SPEC_STEPS, runSpecSteps, type SpecStepDef, type StepOffer } from '../application/spec/spec-steps';
 import type { StepField } from '../application/spec/spec-step-types';
@@ -92,11 +93,11 @@ function stepOffer(def: SpecStepDef, design: EditorState, offer: StepOffer, ref:
 }
 
 /** What a piece has inside it, for naming its parts. */
-function inside(state: EditorState) {
-  const widths = createWardrobeGeometry(() => state).widths();
+function inside(state: EditorState, known: KnownItems) {
+  const widths = createWardrobeGeometry(() => state, known).widths();
   return {
     bays: state.n, fittings: state.secs.map(s => s.length),
-    boards: state.dividers?.length ?? 0, doors: cabinetDoors(state, widths).map(d => leafKey(d.bay, d.row)),
+    boards: state.dividers?.length ?? 0, doors: cabinetDoors(state, widths, known).map(d => leafKey(d.bay, d.row)),
   };
 }
 
@@ -115,7 +116,7 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
     actions.push(found);
   }
   if (kind === 'piece') {
-    const range = furnitureModule(design).sizes(design), walls = (scene.studio?.walls ?? []).map(w => Number(w.id.replace(/^w/, '')));
+    const range = furnitureModule(design).sizes(design, offer.known), walls = (scene.studio?.walls ?? []).map(w => Number(w.id.replace(/^w/, '')));
     actions.push(
       { do: 'resize', does: 'Sets the piece\'s outside width, height or depth (cm).', example: { do: 'resize', piece: ref.piece, width: design.w },
         fields: Object.fromEntries((['w', 'h', 'd'] as const).map(a => [{ w: 'width', h: 'height', d: 'depth' }[a], { type: 'number', min: range[a][0], max: range[a][1], optional: true }])) },
@@ -124,7 +125,7 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
       { do: 'remove', does: 'Takes the piece out of the design.', example: { do: 'remove', piece: ref.piece }, fields: {} },
     );
   }
-  return { part: ref, actions, notNow, ...(kind === 'piece' ? { inside: inside(design) } : {}) };
+  return { part: ref, actions, notNow, ...(kind === 'piece' ? { inside: inside(design, offer.known) } : {}) };
 }
 
 /** The room's own actions and what can be added to it, each addition taking the design spec's own fields. */

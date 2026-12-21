@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -15,7 +15,6 @@ import { projectToScene, sceneToProject } from '../../src/application/projects/e
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createProject, type ProjectDocument } from '../../src/domain/project/project';
 import { knownItems, platformKnownItems, type KnownItems } from '../../src/domain/catalog/known-items';
-import { installedItems, useInstalledItems } from '../../src/domain/catalog/installed-items';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { pieceName, placePieces } from '../../src/domain/drawings/room-pieces';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -124,9 +123,9 @@ const knownWith = (units: Record<string, unknown>): KnownItems => {
   return knownItems(result.catalog);
 };
 const kitchenState = (unit: string, more: Partial<EditorState> = {}) =>
-  Object.assign(createEditorState(platformPort), createKitchenDesign(unit as never), more) as EditorState;
+  Object.assign(createEditorState(platformPort), createKitchenDesign(unit as never, PLATFORM_KNOWN), more) as EditorState;
 const projectOf = (state: EditorState): ProjectDocument =>
-  sceneToProject(createProject('p', 'Own unit'), { wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
+  sceneToProject(createProject('p', 'Own unit'), { wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 }, PLATFORM_KNOWN);
 const issuePaths = (fn: () => unknown): string[] => {
   try { fn(); } catch (error) {
     const issues = (error as { issues?: { path: (string | number)[]; message: string }[] }).issues;
@@ -135,12 +134,8 @@ const issuePaths = (fn: () => unknown): string[] => {
   }
   return assert.fail('expected the parse to refuse it');
 };
-/** Runs `body` with `known` as the installed catalog's items, then puts back what was there. */
-const withInstalled = (known: KnownItems, body: () => void) => {
-  const before = installedItems();
-  useInstalledItems(known);
-  try { body(); } finally { if (before) useInstalledItems(before); else useInstalledItems(platformKnownItems()); }
-};
+/** Runs `body` with `known` as the page catalog's items. */
+const withInstalled = (known: KnownItems, body: (known: KnownItems) => void) => body(known);
 
 test('own unit types · a design of an own unit saves and reopens with unitType beside its platform unit', () => {
   const known = knownWith({ own: [B45] }), state = kitchenState('base', { w: 45, unitType: OWN_ID });
@@ -149,7 +144,7 @@ test('own unit types · a design of an own unit saves and reopens with unitType 
   assert.equal(project.wardrobes[0]!.unitType, OWN_ID);
   const reopened = deserializeProject(serializeProject(project, known), known);
   assert.equal(reopened.wardrobes[0]!.unitType, OWN_ID);
-  const back = projectToScene(reopened)!.wardrobes[0]!.state;
+  const back = projectToScene(reopened, known)!.wardrobes[0]!.state;
   assert.equal(back.unit, 'base');
   assert.equal(back.unitType, OWN_ID);
   assert.equal(back.w, 45);
@@ -159,9 +154,9 @@ test('own unit types · a design of a retired own unit still opens, with its nam
   const known = knownWith({ own: [B45], retired: [OWN_ID] });
   const reopened = parseProject(projectOf(kitchenState('base', { unitType: OWN_ID })), known);
   assert.equal(reopened.wardrobes[0]!.unitType, OWN_ID);
-  withInstalled(known, () => {
-    const design = projectToScene(reopened)!.wardrobes[0]!.state;
-    assert.equal(unitTypeName(unitTypeOf(design)), 'B45 Base 45');
+  withInstalled(known, known => {
+    const design = projectToScene(reopened, known)!.wardrobes[0]!.state;
+    assert.equal(unitTypeName(unitTypeOf(design, known)), 'B45 Base 45');
   });
 });
 
@@ -180,14 +175,14 @@ test('own unit types · unitType is refused by path on a wardrobe, under another
 
 test('own unit types · unitTypeOf: the own type with its code, else the platform unit', () => {
   const known = knownWith({ own: [B45, { id: 'plain', name: 'Plain wall', basedOn: 'upper' }] });
-  withInstalled(known, () => {
-    assert.equal(unitTypeOf(kitchenState('base', { unitType: OWN_ID })).id, OWN_ID);
-    assert.equal(unitTypeName(unitTypeOf(kitchenState('upper', { unitType: 'b:kitchen-studio:plain' }))), 'Plain wall', 'no code: the name alone');
-    assert.equal(unitTypeOf(kitchenState('upper', { unitType: OWN_ID })).id, 'upper', 'not based on the piece\'s unit: the platform unit');
-    assert.equal(unitTypeOf(kitchenState('tall')).id, 'tall');
-    const pieces = placePieces({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design: kitchenState('base', { unitType: OWN_ID }) }] });
-    assert.equal(pieceName(pieces[0]!), 'B45 Base 45');
+  withInstalled(known, known => {
+    assert.equal(unitTypeOf(kitchenState('base', { unitType: OWN_ID }), known).id, OWN_ID);
+    assert.equal(unitTypeName(unitTypeOf(kitchenState('upper', { unitType: 'b:kitchen-studio:plain' }), known)), 'Plain wall', 'no code: the name alone');
+    assert.equal(unitTypeOf(kitchenState('upper', { unitType: OWN_ID }), known).id, 'upper', 'not based on the piece\'s unit: the platform unit');
+    assert.equal(unitTypeOf(kitchenState('tall'), known).id, 'tall');
+    const pieces = placePieces({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design: kitchenState('base', { unitType: OWN_ID }) }] }, known);
+    assert.equal(pieceName(pieces[0]!, known), 'B45 Base 45');
   });
-  assert.equal(unitTypeOf(kitchenState('base', { unitType: OWN_ID })).id, 'base', 'no catalog knows it (the server): the platform unit');
-  assert.equal(pieceName({ design: kitchenState('base'), name: 'K' }), 'Base cabinet', 'a platform unit keeps its name');
+  assert.equal(unitTypeOf(kitchenState('base', { unitType: OWN_ID }), PLATFORM_KNOWN).id, 'base', 'a catalog without it: the platform unit');
+  assert.equal(pieceName({ design: kitchenState('base'), name: 'K' }, PLATFORM_KNOWN), 'Base cabinet', 'a platform unit keeps its name');
 });

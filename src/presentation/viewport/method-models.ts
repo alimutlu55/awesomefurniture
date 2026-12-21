@@ -11,6 +11,7 @@ import type { BoxBuilder, PrismBuilder } from './frame-geometry';
 import { panelBuilder } from './frame-geometry';
 import { cabinetLegMesh } from './hardware-models';
 
+import type { KnownItems } from '../../domain/catalog/known-items';
 /** The materials a method's model is drawn in: the plinth's boards and the hardware's metal. */
 export interface MethodMaterials {
   readonly plinth: THREE.Material;
@@ -30,6 +31,8 @@ export interface MethodBuilders {
  * drawn and the frame's builders and materials. */
 export interface MethodModelContext extends MethodBuilders {
   readonly design: EditorDesign;
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
   readonly method: Method;
   readonly boards: readonly MountedBoard[];
 }
@@ -58,9 +61,9 @@ export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freez
   /** A plinth frame: its rails and bearers, or under a piece with a shaped back one block (its boards follow no slope). */
   'plinth-frame': context => {
     const group = new THREE.Group(), { design, box, materials } = context;
-    if (!resolveShape(design).back) plinthBoards(context, group);
+    if (!resolveShape(design, context.known).back) plinthBoards(context, group);
     else {
-      const lift = plinthOf(design), stock = wardrobePanelThickness(design);
+      const lift = plinthOf(design), stock = wardrobePanelThickness(design, context.known);
       box(design.w - 2 * stock, lift, design.d - 6, 0, lift / 2, -1, materials.plinth, group);
     }
     return group;
@@ -70,7 +73,7 @@ export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freez
   legs: context => {
     const group = new THREE.Group(), { design, boards, materials } = context;
     plinthBoards(context, group);
-    for (const leg of pieceMethodFittings({ design, boards }).filter(f => f.kind === 'leg')) {
+    for (const leg of pieceMethodFittings({ known: context.known, design, boards }).filter(f => f.kind === 'leg')) {
       const at = new THREE.Vector3(leg.at[0] - design.w / 2, leg.at[1], leg.at[2] - design.d / 2);
       group.add(cabinetLegMesh(at, plinthOf(design), LEG_ROD, materials.hardware));
     }
@@ -95,13 +98,13 @@ export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freez
  * walk refuses one). */
 export function renderPieceMethods(
   design: EditorDesign, group: Pick<THREE.Group, 'add'>, builders: MethodBuilders,
-  models: Readonly<Record<string, MethodModel>> = METHOD_MODELS, registry: MethodRegistry = METHODS,
+  known: KnownItems, models: Readonly<Record<string, MethodModel>> = METHOD_MODELS, registry: MethodRegistry = METHODS,
 ) {
   const built = builtMethods(design, registry);
   if (!built.length) return;
-  const boards = builders.boards ?? cabinetBoards(design);
+  const boards = builders.boards ?? cabinetBoards(design, known);
   for (const method of built) {
-    const model = Object.hasOwn(models, method.model3d) ? models[method.model3d]!({ ...builders, design, method, boards }) : null;
+    const model = Object.hasOwn(models, method.model3d) ? models[method.model3d]!({ known, ...builders, design, method, boards }) : null;
     if (model) group.add(model);
   }
 }

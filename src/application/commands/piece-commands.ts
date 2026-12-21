@@ -21,6 +21,7 @@ import { addFixture, duplicateFixture, removeFixture, setFixtureFinish, setFixtu
 import { applySetup, standsOnFloor } from '../../domain/studio/fixtures/fixture-setup';
 import { fixtureProblems } from '../../domain/studio/fixtures/fixture-validation';
 import { addFurnishing, duplicateFurnishing, moveFurnishing, removeFurnishing, setFurnishingFinish, setFurnishingSize, setFurnishingType } from '../../domain/studio/furnishings/furnishing-edit';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 interface PieceCommandOptions {
   checkpoint: () => void;
@@ -61,10 +62,10 @@ function straddles(room: Studio, f: StudioFixture) {
   });
 }
 /** Validate and save Studio pieces through one command set. The placement search stays specific to how each piece stands. */
-export function createPieceCommands(getScene: () => EditorScene, options: PieceCommandOptions) {
+export function createPieceCommands(getScene: () => EditorScene, options: PieceCommandOptions, known: KnownItems) {
   const { checkpoint, report, track = noopAnalytics.track, cabinet, addKitchenUnit: addKitchen } = options;
-  const roomWith = (studio = getScene().studio) => roomOf(studio, getScene().wardrobes);
-  const cabinets = createCabinetPieceCommands(getScene, { ...cabinet, checkpoint, report });
+  const roomWith = (studio = getScene().studio) => roomOf(studio, known, getScene().wardrobes);
+  const cabinets = createCabinetPieceCommands(getScene, { ...cabinet, checkpoint, report }, known);
   const cabinetOf = (id: string) => getScene().wardrobes.find(piece => String(piece.id) === id);
 
   function cabinetAdded(created: EditorCabinet | null, preset: string | null, placement: 'wall' | 'duplicate' | 'beside', previousCount: number) {
@@ -88,13 +89,13 @@ export function createPieceCommands(getScene: () => EditorScene, options: PieceC
   /** Why the room cannot be as `next` after an edit of piece `key`: the room's own rules first, then the cabinets, which
    * every piece of the room is checked against through the room's solids (a toilet's boxing moves with it). */
   function problem(next: Studio, key: PieceKey, before?: Studio): string | null {
-    const first = studioProblems(next)[0];
+    const first = studioProblems(next, known)[0];
     if (first) return first;
-    const piece = studioPiece(next, key) ?? studioPiece(before, key);
-    const solids = createCabinetGeometry(() => [], () => studioObstacles(next));
+    const piece = studioPiece(next, key, known) ?? studioPiece(before, key, known);
+    const solids = createCabinetGeometry(() => [], known, () => studioObstacles(next));
     const blocked = getScene().wardrobes.find(c => solids.cabinetCollides(c));
     if (!blocked) return null;
-    const other = cabinetPiece(blocked).body(next);
+    const other = cabinetPiece(blocked, known).body(next);
     return piece ? piece.say({ what: 'piece', other }) : `The ${other.noun} stands in the way. Move it first.`;
   }
 
@@ -140,7 +141,7 @@ export function createPieceCommands(getScene: () => EditorScene, options: PieceC
    * near `near` along it, else at the free spot nearest the wall's middle, else on the longest wall with room. Its id,
    * or null with the reason. */
   function addStudioFixture(kind: string, wallId?: string, near?: number): string | null {
-    const room = getScene().studio, k = fixtureKind(kind), piece = newFixturePiece(kind);
+    const room = getScene().studio, k = fixtureKind(kind), piece = newFixturePiece(kind, known);
     if (!k || !piece) return null;
     if (!room?.walls.length) { report(`Add walls first, then the ${piece.noun}.`); return null; }
     let reason: string | null = null;
@@ -152,7 +153,7 @@ export function createPieceCommands(getScene: () => EditorScene, options: PieceC
         if (!draft) return false;
         const f = draft.fixtures!.at(-1)!;
         if (fixtureProblems(draft, f).length || (strict && straddles(draft, f))) return false;
-        const fitted = k.setups && k.start ? applySetup(draft, f.id, k.start) : { studio: draft };
+        const fitted = k.setups && k.start ? applySetup(draft, f.id, k.start, known) : { studio: draft };
         if (!fitted) return false;
         const why = creationProblem(fitted.studio, 'fixture');
         if (why) { reason ??= why; return false; }
@@ -168,9 +169,9 @@ export function createPieceCommands(getScene: () => EditorScene, options: PieceC
 
   /** Fits it the way a setup says (type and boxing). */
   function setFixtureSetup(id: string, setup: string) {
-    const ok = editFixture(id, room => applySetup(room, id, setup) ?? null);
+    const ok = editFixture(id, room => applySetup(room, id, setup, known) ?? null);
     const studio = getScene().studio;
-    if (!ok && studio && !applySetup(studio, id, setup)) report('There is no room for a boxing here. Move it along the wall first.');
+    if (!ok && studio && !applySetup(studio, id, setup, known)) report('There is no room for a boxing here. Move it along the wall first.');
     return ok;
   }
 
@@ -191,7 +192,7 @@ export function createPieceCommands(getScene: () => EditorScene, options: PieceC
   function duplicateStudioFixture(id: string): string | null {
     const room = getScene().studio, f = fixtureOf(room, id);
     if (!room || !f) return null;
-    return copyRoomPiece(room, 'fixture', fixturePiece(f), p => duplicateFixture(room, id, p.offset!), `There is no room for another ${fixtureName(f.kind)} on this wall.`);
+    return copyRoomPiece(room, 'fixture', fixturePiece(f, known), p => duplicateFixture(room, id, p.offset!), `There is no room for another ${fixtureName(f.kind)} on this wall.`);
   }
 
   function removeStudioFixture(id: string) {
@@ -200,7 +201,7 @@ export function createPieceCommands(getScene: () => EditorScene, options: PieceC
 
   /** Places each furnishing using its kind's placement rules. */
   function addStudioFurnishing(kind: string, wallId?: string, near?: number): string | null {
-    const room = getScene().studio, piece = newFurnishingPiece(kind);
+    const room = getScene().studio, piece = newFurnishingPiece(kind, known);
     if (!piece) return null;
     if (!room?.walls.length) { report(`Add a room first, then the ${piece.noun}.`); return null; }
     let accepted: Studio | null = null;
@@ -222,7 +223,7 @@ export function createPieceCommands(getScene: () => EditorScene, options: PieceC
 
   /** The room with one of its own pieces standing at `pose`: a furnishing anywhere on the floor, a fixture along its wall. */
   function standing(studio: Studio, key: PieceKey, pose: Pose): Studio | null {
-    const piece = studioPiece(studio, key);
+    const piece = studioPiece(studio, key, known);
     if (piece instanceof Fixture) return 'offset' in pose && typeof pose.offset === 'number' ? piece.slide(studio, pose.offset) : null;
     return piece ? moveFurnishing(studio, key.id, pose) : null;
   }
@@ -230,9 +231,9 @@ export function createPieceCommands(getScene: () => EditorScene, options: PieceC
   /** A live drag of one of the room's pieces from where it stood when grabbed (`original`): where the rules let it go,
    * what it lined up with and why it stopped. It saves nothing; the gesture takes the undo step. */
   function dragPiece(key: PieceKey, original: Studio, to: Pose, options: Pick<MoveOptions, 'lock' | 'free' | 'tolerance' | 'format'>) {
-    const piece = studioPiece(original, key), now = getScene().studio;
+    const piece = studioPiece(original, key, known), now = getScene().studio;
     if (!piece) return null;
-    const moved = piece.move(roomWith(original), to, { ...options, from: studioPiece(now, key)?.body(now), problem: pose => {
+    const moved = piece.move(roomWith(original), to, { ...options, from: studioPiece(now, key, known)?.body(now), problem: pose => {
       const next = standing(original, key, pose);
       return next ? problem(next, key) : `Choose a ${piece.noun} first.`;
     } });
@@ -245,7 +246,7 @@ export function createPieceCommands(getScene: () => EditorScene, options: PieceC
   function duplicateStudioFurnishing(id: string): string | null {
     const room = getScene().studio, f = furnishingOf(room, id);
     if (!room || !f) return null;
-    const piece = furnishingPiece(f);
+    const piece = furnishingPiece(f, known);
     return copyRoomPiece(room, 'furnishing', piece, pose => duplicateFurnishing(room, id, pose), `There is no room for another ${piece.noun}.`);
   }
 
@@ -268,10 +269,10 @@ export function createPieceCommands(getScene: () => EditorScene, options: PieceC
       return change.action === 'finish' && cabinets.setCabinetFinish(c, change.group, change.id, recordHistory);
     }
     const store = STORES[family];
-    if (change.action === 'type') return edit(key, studio => store.setType(studio, id, change.id), recordHistory, !recordHistory);
-    if (change.action === 'finish') return edit(key, studio => store.setFinish(studio, id, change.group, change.id), recordHistory, !recordHistory);
+    if (change.action === 'type') return edit(key, studio => store.setType(studio, id, change.id, known), recordHistory, !recordHistory);
+    if (change.action === 'finish') return edit(key, studio => store.setFinish(studio, id, change.group, change.id, known), recordHistory, !recordHistory);
     if (change.action === 'size') {
-      const model = roomWith(), piece = studioPiece(model.studio, key);
+      const model = roomWith(), piece = studioPiece(model.studio, key, known);
       if (!piece) return false;
       // Grown forward from its back: a bed's headboard stays against its wall (a fixture is always set out from its wall).
       const size = { [change.axis]: change.value }, resized = piece.resize(model, size, 'back');
@@ -279,16 +280,16 @@ export function createPieceCommands(getScene: () => EditorScene, options: PieceC
         if (recordHistory && resized.reason) report(resized.reason);
         return false;
       }
-      return edit(key, studio => store.setSize(studio, id, { [change.axis]: resized.value![change.axis] }), recordHistory, !recordHistory);
+      return edit(key, studio => store.setSize(studio, id, { [change.axis]: resized.value![change.axis] }, known), recordHistory, !recordHistory);
     }
     if (change.action === 'turn') {
-      const model = roomWith(), piece = studioPiece(model.studio, key);
+      const model = roomWith(), piece = studioPiece(model.studio, key, known);
       if (!(piece instanceof FloorPiece)) return false;
       const pose = change.angle === undefined ? piece.quarterTurn(model) : piece.turn(model, change.angle, change.free ?? false);
       return edit(key, studio => standing(studio, key, pose), recordHistory, !recordHistory);
     }
     return edit(key, studio => {
-      const piece = studioPiece(studio, key);
+      const piece = studioPiece(studio, key, known);
       if (!piece) return null;
       const at = (pose: Pose) => standing(studio, key, pose);
       const moved = piece.move(roomWith(studio), change.to, { free: change.free ?? true, problem: pose => {
@@ -304,7 +305,7 @@ export function createPieceCommands(getScene: () => EditorScene, options: PieceC
     const studio = getScene().studio;
     if (key.family !== 'cabinet') return studio ? problem(studio, key) : null;
     const c = cabinetOf(key.id);
-    return c ? cabinetPiece(c).clashes(roomWith())[0] ?? null : null;
+    return c ? cabinetPiece(c, known).clashes(roomWith())[0] ?? null : null;
   }
 
   function addPiece(kind: PieceKey, hint: { wallId?: string | undefined; near?: number | undefined; beside?: boolean } = {}): PieceKey | null {
@@ -321,7 +322,7 @@ export function createPieceCommands(getScene: () => EditorScene, options: PieceC
       ...(hint.near === undefined ? {} : { placementAlong: hint.near }),
       ...(hint.beside === undefined ? {} : { beside: hint.beside }),
     }) : addCabinet(false, undefined, undefined, {
-      ...presetChoice(id), fallbackToRoom: true,
+      ...presetChoice(id, known), fallbackToRoom: true,
       ...(hint.wallId === undefined ? {} : { placementWall: hint.wallId }), ...(hint.near === undefined ? {} : { placementAlong: hint.near }),
     });
     return added ? { family, id: String(added.id) } : null;

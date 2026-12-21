@@ -2,7 +2,6 @@
 // plan; Height sets it; a refused length says why; a picked edge's Length shapes that edge only, and tapping an edge
 // never lands on the + Step pill that shows for it.
 // Run with node --import tsx scripts/check-studio-wall-size.cjs (Vite on WALL_SIZE_URL, default port 5173).
-require('../tests/helpers/install-platform.cjs');
 const assert = require('node:assert/strict');
 const { deflateRawSync } = require('node:zlib');
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');

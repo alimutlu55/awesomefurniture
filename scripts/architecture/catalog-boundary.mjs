@@ -2,8 +2,6 @@ import { posix } from 'node:path';
 import ts from 'typescript';
 import { callsNamed, lineAt, walk } from './source.mjs';
 
-const worker = 'src/app/worker.ts';
-const activeCatalog = 'src/domain/catalog/active-catalog.ts';
 
 function hasValueBindings(namedBindings) {
   return !namedBindings || (!ts.isNamedImports(namedBindings) && !ts.isNamedExports(namedBindings)) ||
@@ -37,35 +35,62 @@ export function moduleReferences(source, onComputedImport) {
   return references;
 }
 
-/** The folders that may read the active catalog: the app installs it and hands it on, and the catalog defines it. */
-export const ACTIVE_CATALOG_FOLDERS = ['src/app/', 'src/domain/catalog/'];
+/** What made a catalog shared state, removed by B87: a runtime builds its catalog from its profile where it starts and passes
+ * it down. Any of these names in src/ is refused. */
+const REMOVED_STATE = new Set(['installCatalog', 'activeCatalog', 'installedCatalogSource', 'installedItems', 'useInstalledItems',
+  'whileAnswering', 'whileResolving', 'CodecScope']);
+const REMOVED_MODULES = /(^|\/)(active-catalog|installed-items)(\.ts)?$/;
+/** Types and calls that hold a catalog or its items. */
+const CATALOG_TYPE = /\b(Catalog|CatalogForPort|KnownItems|CatalogPort|CatalogSource|SpecOffer|PageCatalog)\b/;
+const CATALOG_CALLS = new Set(['catalogFromSource', 'resolveCatalog', 'knownItems', 'catalogPort', 'specOffer', 'specOfferOf', 'readPageCatalog']);
+/**
+ * Module scopes that hold a catalog on purpose, each the start of its own runtime or a constant:
+ * the editor page's entry keeps the catalog it resolved from the page, for its start-up error page and analytics;
+ * a design worker's module is the worker's runtime (it resolves its catalog from the page's source, its first message);
+ * a worker client keeps the source its one worker was started with, and starts another worker on another source;
+ * the registries' own catalog is the same for every studio (tests and build scripts read it, no studio does).
+ */
+export const CATALOG_STATE_FILES = new Set([
+  'src/app/editor.ts',
+  'src/presentation/editor/planner-worker.ts', 'src/presentation/experience/spec-worker.ts',
+  'src/presentation/editor/planner-worker-client.ts', 'src/presentation/experience/spec-worker-client.ts',
+  'src/domain/catalog/platform-catalog.ts', 'src/domain/catalog/known-items.ts',
+]);
 
-/** A call to `activeCatalog` in any src/ file outside ACTIVE_CATALOG_FOLDERS: the caller is given the catalog instead. */
-export function activeCatalogIssues(source) {
-  const issues = [];
-  if (!source.fileName.startsWith('src/') || ACTIVE_CATALOG_FOLDERS.some(folder => source.fileName.startsWith(folder))) return issues;
+const mentionsCatalog = (declaration, source) => {
+  if (declaration.type && CATALOG_TYPE.test(declaration.type.getText(source))) return true;
+  let found = false;
+  if (declaration.initializer) walk(declaration.initializer, node => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && CATALOG_CALLS.has(node.expression.text)) found = true;
+  });
+  return found;
+};
+
+/**
+ * B87: no catalog is shared state. In src/: none of the removed names or modules of the installed catalog, and no
+ * module-level `let` or `var` that holds a catalog, its items, its port or its source (outside CATALOG_STATE_FILES).
+ */
+export function catalogStateIssues(source) {
+  const file = source.fileName, issues = [];
+  if (!file.startsWith('src/')) return issues;
+  const add = (node, fix) => issues.push(`${file}:${lineAt(source, node.getStart(source))} ${fix}`);
   walk(source, node => {
-    if (callsNamed(node, 'activeCatalog')) {
-      issues.push(`${source.fileName}:${lineAt(source, node.getStart(source))} reads the active catalog. Pass the catalog as a parameter.`);
+    if (ts.isIdentifier(node) && REMOVED_STATE.has(node.text)) {
+      add(node, `${node.text}: there is no installed catalog. Build the catalog where the runtime starts and pass it, or its items, as a parameter (B87).`);
+    }
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier) &&
+        REMOVED_MODULES.test(node.moduleSpecifier.text)) {
+      add(node, `${node.moduleSpecifier.text}: the installed catalog was removed (B87).`);
     }
   });
-  return issues;
-}
-
-export function workerCatalogIssues(graph) {
-  const host = { fileExists: file => graph.has(file), readFile: () => undefined };
-  const options = { moduleResolution: ts.ModuleResolutionKind.Bundler, allowJs: true };
-  const chainByFile = new Map([[worker, [worker]]]);
-  for (const [file, chain] of chainByFile) {
-    if (file === activeCatalog) {
-      return [`Server Worker reaches the active catalog through ${chain.join(' -> ')}. Pass the catalog as a parameter.`];
-    }
-    for (const { specifier, value } of graph.get(file) ?? []) {
-      if (!value || !specifier.startsWith('.')) continue;
-      const module = ts.resolveModuleName(specifier, file, options, host).resolvedModule;
-      const next = module && posix.normalize(module.resolvedFileName);
-      if (next && !chainByFile.has(next)) chainByFile.set(next, [...chain, next]);
+  if (CATALOG_STATE_FILES.has(file)) return issues;
+  for (const statement of source.statements) {
+    if (!ts.isVariableStatement(statement) || (statement.declarationList.flags & ts.NodeFlags.Const)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (mentionsCatalog(declaration, source)) {
+        add(declaration, 'A catalog kept in module state. Pass it from where the runtime starts (B87).');
+      }
     }
   }
-  return [];
+  return issues;
 }

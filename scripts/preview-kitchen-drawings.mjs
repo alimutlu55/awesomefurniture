@@ -1,5 +1,8 @@
 // Render technical drawing artifacts from a local project copy. No cloud reads, writes or migrations.
 // node --import tsx scripts/preview-kitchen-drawings.mjs project.json output/drawing-preview
+import { PLATFORM_KNOWN } from '../tests/helpers/platform-catalog.ts';
+import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
+import { knownItems } from '../src/domain/catalog/known-items.ts';
 import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { projectToScene } from '../src/application/projects/editor-mapper.ts';
@@ -7,16 +10,16 @@ import { releaseDrawings } from '../src/presentation/drawings/drawing-release.ts
 import { marksToSvg } from '../src/presentation/drawings/paper-marks.ts';
 import { marksToPdf } from '../src/presentation/drawings/pdf-writer.ts';
 import { siteEntry } from './lib/site-entry.ts';
-import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
-installCatalog((await siteEntry()).source);
+const testCatalog = catalogFromSource((await siteEntry()).source);
+const testKnown = knownItems(testCatalog);
 
 const [source, output = 'output/drawing-preview'] = process.argv.slice(2);
 if (!source) throw new Error('Supply a local project JSON path. The source is never modified.');
-const bytes = await readFile(source, 'utf8'), project = JSON.parse(bytes), scene = projectToScene(project);
+const bytes = await readFile(source, 'utf8'), project = JSON.parse(bytes), scene = projectToScene(project, PLATFORM_KNOWN);
 if (!scene) throw new Error('Project has no editable scene.');
 const before = structuredClone(scene), date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw' }).format(new Date());
-const release = releaseDrawings(scene, project.name || 'Kitchen', date);
+const release = releaseDrawings(scene, project.name || 'Kitchen', date, PLATFORM_KNOWN);
 await mkdir(output, { recursive: true });
 for (const [i, sheet] of release.pages.entries()) {
   const name = String(i + 1).padStart(2, '0') + '-' + sheet.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');

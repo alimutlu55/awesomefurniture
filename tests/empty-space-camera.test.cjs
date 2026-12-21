@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createEditorState } = require('../src/application/projects/editor-state.ts');
@@ -39,7 +39,7 @@ function fixture(t, width, studio = true) {
         clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; state.item = state.divider = -1; height = 812; }
     };
     const camera = createCameraController({ dom, inspector, picking, cameraState, interactionState, renderState,
-        geometry: createWardrobeGeometry(() => state), cabinetGeometry: createCabinetGeometry(() => wardrobes), resources, model,
+        geometry: createWardrobeGeometry(() => state, PLATFORM_KNOWN), cabinetGeometry: createCabinetGeometry(() => wardrobes, PLATFORM_KNOWN), resources, model,
         viewport: { resize() {} }, clock: { now: () => 0 } });
     const frameScene = camera.frameScene;
     camera.frameScene = options => { overviewCalls++; frameScene(options); };

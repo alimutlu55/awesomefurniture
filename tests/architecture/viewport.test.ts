@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createProject } from '../../src/domain/project/project';
@@ -23,9 +23,9 @@ test('canonical selection restores transient viewport context without altering t
  const {sceneToProject,sceneDesignKey}=await import('../../src/application/projects/editor-mapper');
  const state=createEditorState(platform);state.secs[0]=[{id:'item-1',k:'drawer',h:22}];
  const scene={wardrobes:[{id:2,name:'Bedroom',x:0,y:0,z:0,angle:0,state}],activeWardrobe:2,nextWardrobeId:3};
- const project=sceneToProject(createProject('p','Project'),scene),wardrobe=project.wardrobes[0]!,section=wardrobe.sections[0]!;
- const before=sceneDesignKey(scene);
+ const project=sceneToProject(createProject('p','Project'),scene, PLATFORM_KNOWN),wardrobe=project.wardrobes[0]!,section=wardrobe.sections[0]!;
+ const before=sceneDesignKey(scene, PLATFORM_KNOWN);
  const flags=applyViewportSession(project,scene,{...createEditorSession(),selection:{wardrobeId:wardrobe.id,sectionId:section.id,itemId:'item-1',dividerId:null}});
  assert.equal(state.item,0);assert.equal(flags.deep,true);assert.equal(flags.focusOn,true);
- assert.equal(sceneDesignKey(scene),before);
+ assert.equal(sceneDesignKey(scene, PLATFORM_KNOWN),before);
 });

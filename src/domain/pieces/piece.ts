@@ -19,6 +19,7 @@ import type {
   Aim, Body, Capabilities, Collidable, Duplicable, Finishable, Measurable, Mobility, MoveOptions, MoveOutcome, Needs, Obstruction, Outcome,
   PieceFinishGroup, PieceGap, PieceKey, PieceType, Placeable, PlaceHint, Placement, Pose, Resizable, ResizeAnchor, Room, Size, SizedPose, SizeLimits, Typed,
 } from './piece-model';
+import type { KnownItems } from '../catalog/known-items';
 
 /** A body in the collision rules' box form. */
 export const bodyObstacle = (b: Body): Obstacle => ({ id: b.key.family + ':' + b.key.id, x: b.x, y: b.y, z: b.z, angle: b.angle, state: { w: b.width, d: b.depth, h: b.height } });
@@ -51,7 +52,8 @@ export function doorways(studio: Studio): Obstacle[] {
 export { steadyLine };
 
 export abstract class Piece<D> implements Placeable, Collidable, Measurable, Resizable, Duplicable, Typed<D>, Finishable<D> {
-  constructor(readonly data: D) {}
+  /** `known`: the studio's items, for what the piece is made of (a cabinet's sizes, finishes and run). */
+  constructor(readonly data: D, readonly known: KnownItems) {}
   abstract readonly key: PieceKey;
   /** Lowercase noun for messages: "bed", "toilet". */
   abstract readonly noun: string;
@@ -62,7 +64,7 @@ export abstract class Piece<D> implements Placeable, Collidable, Measurable, Res
   /** Its data standing at `pose`, at `size` when given. */
   abstract withPose(pose: Pose, size?: Size): D;
   /** The same kind of piece over other data. */
-  protected copy(data: D): this { return new (this.constructor as new (data: D) => this)(data); }
+  protected copy(data: D): this { return new (this.constructor as new (data: D, known: KnownItems) => this)(data, this.known); }
   /** The same piece standing at `pose`: what every rule checks before a move, turn or resize is taken. */
   at(pose: Pose, size?: Size): this { return this.copy(this.withPose(pose, size)); }
   size(room: Room): Size {

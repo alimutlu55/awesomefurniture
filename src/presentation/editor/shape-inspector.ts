@@ -11,8 +11,11 @@ import { createShapeHandleEditing, type ShapeHandlePorts } from './shape-handle-
 import { editProfilePoint, profileAt } from '../../domain/wardrobe/shape/shape-handle-edit';
 import { createShapeSplitCursor } from './shape-split-cursor';
 import { autoProfileValue } from './surface-shape-snap';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 interface ShapeInspectorPorts {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
     dom: {
         $<E extends HTMLElement = HTMLElement>(selector: string): E;
         document: { createElement<K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K] };
@@ -28,8 +31,8 @@ interface ShapeInspectorPorts {
 /** Wardrobe-level skeleton editing: template choice, a precise panel list and
  * draggable break points on the model. Every change goes through scene commands,
  * which validate the geometry and refit fittings. */
-export function createShapeInspector({ dom, model, sceneCommands, picking, selectionState, callbacks, offer }: ShapeInspectorPorts) {
-    const editing = createShapeHandleEditing({ model, sceneCommands, picking, callbacks });
+export function createShapeInspector({ dom, model, sceneCommands, picking, selectionState, callbacks, offer, known }: ShapeInspectorPorts) {
+    const editing = createShapeHandleEditing({ known, model, sceneCommands, picking, callbacks });
     const state = () => model.activeCabinet().state;
     /** The chips: the offered shapes under the business's names, and the piece's own shape where it is no longer offered
      * (a saved sloped wardrobe keeps its chip, under the registry's name), in the registry's order. */
@@ -39,7 +42,7 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
             .map(t => ({ ...t, name: offer.shapes.find(entry => entry.id === t.id)?.label ?? t.name }));
     };
     /** Editable skeleton; a regular wardrobe becomes a custom one once edited. */
-    const current = (): WardrobeShape => resolveShape(state());
+    const current = (): WardrobeShape => resolveShape(state(), known);
     const cursor = createShapeSplitCursor({ current: () => ({ id: model.activeCabinet().id, w: state().w, d: state().d, shape: current() }),
         point: (e, side) => { const p = picking.frontPoint(e, side); return p ? { x: p.x + state().w / 2, y: p.y } : null; },
         rebuild: callbacks.rebuild, insert: (index, x) => split(index, x) });
@@ -84,7 +87,7 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
         const active = state().shape?.template ?? 'regular';
         const current0 = shapeChoices().find(t => t.id === active);
         dom.$('#shape-caption').textContent = current0 ? current0.name + ': ' + current0.description : '';
-        templates.innerHTML = shapeChoices().map(t => '<button type="button" class="shape-chip' + (t.id === active ? ' on' : '') + '" data-template="' + t.id + '" aria-pressed="' + (t.id === active) + '" title="' + esc(t.name + ' · ' + t.description) + '">' + templateArt(t.id, true) + '<span>' + esc(t.name) + '</span></button>').join('');
+        templates.innerHTML = shapeChoices().map(t => '<button type="button" class="shape-chip' + (t.id === active ? ' on' : '') + '" data-template="' + t.id + '" aria-pressed="' + (t.id === active) + '" title="' + esc(t.name + ' · ' + t.description) + '">' + templateArt(t.id, known, true) + '<span>' + esc(t.name) + '</span></button>').join('');
         fold.open = !!selectionState.shapeEditing;
         const shape = current(), pts = shape.top, rows: string[] = [], panelsList = shapePanels(shape);
         const point = (k: number, label: string, withX: boolean) => {
@@ -134,7 +137,7 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
     }
     function onAction(button: HTMLButtonElement) {
         const shape = current(), name = button.dataset.action;
-        const next = name === 'split' ? splitPanel(shape, Number(button.dataset.s)) : name === 'step' ? addStep(shape, Number(button.dataset.s), Math.min(20, Math.max(...shape.top.map(p => p.y)) - 60), wardrobePanelThickness(state())) : removePoint(shape, Number(button.dataset.p));
+        const next = name === 'split' ? splitPanel(shape, Number(button.dataset.s)) : name === 'step' ? addStep(shape, Number(button.dataset.s), Math.min(20, Math.max(...shape.top.map(p => p.y)) - 60), wardrobePanelThickness(state(), known)) : removePoint(shape, Number(button.dataset.p));
         if (next === shape || JSON.stringify(next.top) === JSON.stringify(shape.top)) {
             callbacks.refresh();
             return;

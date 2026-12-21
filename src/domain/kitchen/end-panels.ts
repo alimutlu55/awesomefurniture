@@ -8,6 +8,7 @@ import { cornerCabinetWidths, cornerReturnSides } from './corner-widths';
 import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 import type { WardrobeShape } from '../wardrobe/shape/wardrobe-shape';
 
+import type { KnownItems } from '../catalog/known-items';
 interface PanelState extends PanelStockDesign {
   w: number; h: number; d: number; product?: 'kitchen' | undefined; unit?: EditorDesign['unit'];
   n?: number | undefined; secs?: readonly (readonly EditorItem[])[] | undefined;
@@ -21,9 +22,9 @@ export interface PanelPose<S extends PanelState = PanelState> {
 const EPS = 1e-7;
 const solid = (p: PanelPose) => !isFixture(p.state);
 
-function cornerClosed(box: PanelPose, others: readonly PanelPose[], side: -1 | 1) {
-  const widths = cornerCabinetWidths(box, others), edge = side < 0 ? widths[0] : widths.at(-1);
-  return Boolean(edge?.covered || edge?.strip || cornerReturnSides(box, others).includes(side));
+function cornerClosed(box: PanelPose, others: readonly PanelPose[], side: -1 | 1, known: KnownItems) {
+  const widths = cornerCabinetWidths(box, others, known), edge = side < 0 ? widths[0] : widths.at(-1);
+  return Boolean(edge?.covered || edge?.strip || cornerReturnSides(box, others, known).includes(side));
 }
 
 function sideOccupiedWithin(box: PanelPose, others: readonly PanelPose[], side: -1 | 1, tolerance: number) {
@@ -48,10 +49,10 @@ function sideOccupiedWithin(box: PanelPose, others: readonly PanelPose[], side: 
 
 /** The heights along a side that no neighbour covers, bottom to top, in scene centimetres. A floor unit under a worktop
  * covers the side up to the worktop's top, so a panel beside it stands on the worktop. Stretches under 1 cm are left out. */
-function freeStretches(box: PanelPose, others: readonly PanelPose[], side: -1 | 1, tolerance: number) {
+function freeStretches(box: PanelPose, others: readonly PanelPose[], side: -1 | 1, tolerance: number, known: KnownItems) {
   const bottom = box.y ?? 0, top = bottom + box.state.h;
   const covered = others.filter(other => other.id !== box.id && sideOccupiedWithin(box, [other], side, tolerance)).map(other => {
-    const y = other.y ?? 0, worktop = Math.abs(y) < .5 && kitchenUnit(other.state.unit).worktop ? worktopThickness(other.state) : 0;
+    const y = other.y ?? 0, worktop = Math.abs(y) < .5 && kitchenUnit(other.state.unit).worktop ? worktopThickness(other.state, known) : 0;
     return [y, y + other.state.h + worktop] as const;
   }).sort((a, b) => a[0] - b[0]);
   const free: [number, number][] = [];
@@ -63,14 +64,14 @@ function freeStretches(box: PanelPose, others: readonly PanelPose[], side: -1 | 
 
 /** The free stretch a side panel covers: the whole side when nothing touches it, else the tallest stretch left open
  * (beside a base unit, from the worktop up). Undefined when neighbours cover the whole side. */
-export function sidePanelStretch(box: PanelPose, others: readonly PanelPose[], side: -1 | 1, tolerance = .05) {
-  return freeStretches(box, others, side, tolerance).sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0];
+export function sidePanelStretch(box: PanelPose, others: readonly PanelPose[], side: -1 | 1, known: KnownItems, tolerance = .05) {
+  return freeStretches(box, others, side, tolerance, known).sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0];
 }
 
 /** An end panel's design over part of its owner's side, `from` to `to` (scene heights): a shaped top is kept only
  * when the stretch reaches the owner's top, measured from the panel's own foot. */
-function stretchPanelDesign<S extends PanelState>(box: PanelPose<S>, side: -1 | 1, width: number, [from, to]: readonly [number, number]) {
-  const design = endPanelDesign(box.state, side, width), lift = from - (box.y ?? 0);
+function stretchPanelDesign<S extends PanelState>(box: PanelPose<S>, side: -1 | 1, width: number, [from, to]: readonly [number, number], known: KnownItems) {
+  const design = endPanelDesign(box.state, side, known, width), lift = from - (box.y ?? 0);
   if (lift < EPS && to >= (box.y ?? 0) + box.state.h - EPS) return design;
   const reachesTop = to >= (box.y ?? 0) + box.state.h - EPS, shape = reachesTop && design.shape ? { ...design.shape,
     top: design.shape.top.map(q => ({ ...q, y: q.y - lift })), back: design.shape.back?.map(y => y - lift) } : undefined;
@@ -86,7 +87,7 @@ function withoutPaneValues(construction: PanelState['construction']) {
 
 /** A vertical extension inherits the source's finishes and construction, with the side's actual roof profile.
  * Stored cabinet dimensions stay intact: this board occupies an additional, separately dimensioned width. */
-export function endPanelDesign<S extends PanelState>(source: S, side: -1 | 1, width = sidePanelThickness(source, side) || endPanelWidthOf(source)) {
+export function endPanelDesign<S extends PanelState>(source: S, side: -1 | 1, known: KnownItems, width = sidePanelThickness(source, side, known) || endPanelWidthOf(source, known)) {
   const from = structuredClone(source), construction = withoutPaneValues(from.construction), top = from.shape?.top, at = side < 0 ? 0 : (top?.length ?? 1) - 1;
   const front = top?.[at]?.y ?? from.h, back = from.shape?.back?.[at] ?? front;
   const shape: WardrobeShape | undefined = top ? { template: 'custom', top: [{ x: 0, y: front }, { x: width, y: front }], back: [back, back] } : undefined;
@@ -98,14 +99,14 @@ export function endPanelDesign<S extends PanelState>(source: S, side: -1 | 1, wi
 
 /** Is the complete run end occupied by another unit? Exact footprint tests, with only numerical tolerance.
  * A real end panel or a perpendicular corner strip already closes that end and prevents double counting. */
-export function exposedEnd(box: PanelPose, others: readonly PanelPose[], side: -1 | 1) {
-  if (cornerClosed(box, others, side)) return false;
+export function exposedEnd(box: PanelPose, others: readonly PanelPose[], side: -1 | 1, known: KnownItems) {
+  if (cornerClosed(box, others, side, known)) return false;
   return !sideOccupiedWithin(box, others, side, RUN_TOLERANCE);
 }
 
 /** Derived physical panels: never saved as duplicate cabinets, always rebuilt from the same owner settings.
  * Negative ids are reserved for these derived parts. Cabinet ids in a saved scene are positive. */
-export function automaticEndPanels<S extends PanelState>(boxes: readonly PanelPose<S>[]) {
+export function automaticEndPanels<S extends PanelState>(boxes: readonly PanelPose<S>[], known: KnownItems) {
   return boxes.flatMap(box => {
     if (Number(box.id) < 0 || !Number.isFinite(Number(box.id)) || box.state.product !== 'kitchen' || isFixture(box.state) || installationKind(box.state)) return [];
     const isCover = isCoverUnit(box.state);
@@ -113,10 +114,10 @@ export function automaticEndPanels<S extends PanelState>(boxes: readonly PanelPo
     return ([-1, 1] as const).flatMap(side => {
       const explicit = side < 0 ? box.state.leftPanelThickness : box.state.rightPanelThickness;
       if (isCover && (explicit === undefined || explicit <= 0)) return [];
-      const width = sidePanelThickness(box.state, side);
-      if (width <= 0 || cornerClosed(box, boxes, side) || explicitSidePanel(box, boxes, side)) return [];
+      const width = sidePanelThickness(box.state, side, known);
+      if (width <= 0 || cornerClosed(box, boxes, side, known) || explicitSidePanel(box, boxes, side)) return [];
       const whole = [box.y ?? 0, (box.y ?? 0) + box.state.h] as const;
-      const stretch = sidePanelStretch(box, boxes, side) ?? (box.state.endPanelSides?.includes(side) ? whole : undefined);
+      const stretch = sidePanelStretch(box, boxes, side, known) ?? (box.state.endPanelSides?.includes(side) ? whole : undefined);
       if (!stretch) return [];
       const hasExplicitSide = explicit !== undefined;
       const configured = hasExplicitSide || box.state.endPanelThickness !== undefined;
@@ -124,7 +125,7 @@ export function automaticEndPanels<S extends PanelState>(boxes: readonly PanelPo
         id: -Number(box.id) * 4 - (side > 0 ? 1 : 0), ownerId: box.id, side, name: 'End/Separator pane',
         x: box.x + u.x * side * (box.state.w + width) / 2, y: stretch[0],
         z: box.z + u.z * side * (box.state.w + width) / 2, angle: box.angle,
-        state: { ...stretchPanelDesign(box, side, width, stretch), ...(configured ? { endPanelThickness: width } : {}) },
+        state: { ...stretchPanelDesign(box, side, width, stretch, known), ...(configured ? { endPanelThickness: width } : {}) },
       }];
     });
   });
@@ -142,25 +143,25 @@ function explicitSidePanel(box: PanelPose, boxes: readonly PanelPose[], side: -1
 }
 
 /** Called at a committed scene boundary, never by a renderer or collision preview. */
-export function rememberEndPanels(boxes: readonly PanelPose[]) {
-  const parts = automaticEndPanels(boxes);
+export function rememberEndPanels(boxes: readonly PanelPose[], known: KnownItems) {
+  const parts = automaticEndPanels(boxes, known);
   for (const box of boxes) {
     if (isCoverUnit(box.state)) {
       delete box.state.endPanelSides;
-      if (box.state.leftPanelThickness === undefined || cornerClosed(box, boxes, -1) || !sidePanelStretch(box, boxes, -1)) {
+      if (box.state.leftPanelThickness === undefined || cornerClosed(box, boxes, -1, known) || !sidePanelStretch(box, boxes, -1, known)) {
         delete box.state.leftPanelThickness;
       }
-      if (box.state.rightPanelThickness === undefined || cornerClosed(box, boxes, 1) || !sidePanelStretch(box, boxes, 1)) {
+      if (box.state.rightPanelThickness === undefined || cornerClosed(box, boxes, 1, known) || !sidePanelStretch(box, boxes, 1, known)) {
         delete box.state.rightPanelThickness;
       }
       continue;
     }
-    const closedSide = (side: -1 | 1) => cornerClosed(box, boxes, side)
-      || !sidePanelStretch(box, boxes, side) && !box.state.endPanelSides?.includes(side);
-    if (closedSide(-1) && box.state.leftPanelThickness !== undefined) delete box.state.leftPanelThickness;
-    if (closedSide(1) && box.state.rightPanelThickness !== undefined) delete box.state.rightPanelThickness;
-    const open = (box.state.endPanelSides ?? []).filter(side => sidePanelThickness(box.state, side) > 0 && !cornerClosed(box, boxes, side) && !sideOccupiedWithin(box, boxes, side, .05));
-    const active = parts.filter(p => p.ownerId === box.id && sidePanelThickness(box.state, p.side) > 0).map(p => p.side);
+    const closedSide = (side: -1 | 1, known: KnownItems) => cornerClosed(box, boxes, side, known)
+      || !sidePanelStretch(box, boxes, side, known) && !box.state.endPanelSides?.includes(side);
+    if (closedSide(-1, known) && box.state.leftPanelThickness !== undefined) delete box.state.leftPanelThickness;
+    if (closedSide(1, known) && box.state.rightPanelThickness !== undefined) delete box.state.rightPanelThickness;
+    const open = (box.state.endPanelSides ?? []).filter(side => sidePanelThickness(box.state, side, known) > 0 && !cornerClosed(box, boxes, side, known) && !sideOccupiedWithin(box, boxes, side, .05));
+    const active = parts.filter(p => p.ownerId === box.id && sidePanelThickness(box.state, p.side, known) > 0).map(p => p.side);
     const sides = [...new Set([...open, ...active])].sort();
     if (sides.length) box.state.endPanelSides = sides;
     else delete box.state.endPanelSides;

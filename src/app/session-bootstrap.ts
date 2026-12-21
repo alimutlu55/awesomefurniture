@@ -3,10 +3,9 @@ import { createBrowserDrafts } from '../infrastructure/persistence/browser-draft
 import { loadPublicSession, SupabaseProjectRepository, unopenedShareMessage } from '../infrastructure/supabase/project-repository';
 import { resolveSupabaseProject } from '../infrastructure/supabase/project-config';
 import { handOver, refreshGuest, type Handover } from '../infrastructure/account/guest-handover';
-import { activeCatalog } from '../domain/catalog/active-catalog';
 import { appCatalog, appStudio } from './audience';
 import { untouchedStart } from '../application/projects/editor-model';
-import { knownItems } from '../domain/catalog/known-items';
+import type { PageCatalog } from './page-catalog';
 import { createProject, type ProjectDocument } from '../domain/project/project';
 import type { SessionDraft } from '../application/projects/session-autosave';
 import { authCaptchaOptions } from '../infrastructure/account/auth-captcha';
@@ -14,9 +13,9 @@ import { authCaptchaOptions } from '../infrastructure/account/auth-captcha';
 /**
  * A persistent anonymous identity owns the design until the person signs in; no account is required to design. After
  * signing in, a guest that has real work is offered to the person (nothing moves unless they agree), and the editor
- * opens the account's own designs meanwhile.
+ * opens the account's own designs meanwhile. `page`: the page's catalog, which every design is read and saved under.
  */
-export async function prepareSession(url: URL, starter?: ProjectDocument | null, allowDesignLink = true, cloudSaving = true) {
+export async function prepareSession(page: PageCatalog, url: URL, starter?: ProjectDocument | null, allowDesignLink = true, cloudSaving = true) {
   const project = cloudSaving
     ? resolveSupabaseProject(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
     : { url: '', publishableKey: '' };
@@ -37,16 +36,16 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
     user = navigator.locks
       ? await navigator.locks.request('wardrobe-identity', identity) : await identity();
   } catch { warning = 'Cloud save unavailable. Edit in this browser.'; }
-  const known = knownItems(activeCatalog());
+  const known = page.port.items, { business } = page.catalog;
   const handover: Handover = client && user ? await handOver(client, { url: project.url, key: project.publishableKey }, localStorage, known, fetch,
-    appStudio().startingRoom, untouchedStart(appCatalog(), appStudio().startingRoom)) : { status: 'none' };
+    appStudio(page).startingRoom, untouchedStart(appCatalog(page), appStudio(page).startingRoom)) : { status: 'none' };
   // Another tab signed in or out: this one stops saving as the old identity and reloads (src/app/account-platform.ts).
   let switched = false;
   client?.auth.onAuthStateChange((event, session) => {
     if (user && (session?.user.id ?? null) !== user.id) switched = true;
     if (event === 'TOKEN_REFRESHED' && session?.user.is_anonymous) refreshGuest(localStorage, session);
   });
-  const repository = client && user ? new SupabaseProjectRepository(client, user.id, activeCatalog().business, known) : null;
+  const repository = client && user ? new SupabaseProjectRepository(client, user.id, business, known) : null;
   const drafts = createBrowserDrafts(localStorage, user?.id ?? 'guest', known);
   const hasInline = allowDesignLink ? /(?:^#|&)(?:design|spec)=/.test(url.hash) : /(?:^#|&)spec=/.test(url.hash);
   const requestedId = hasInline ? null : url.searchParams.get('session') ?? url.searchParams.get('project');
@@ -95,7 +94,7 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
       await restore();
     } else if (!draft) {
       try {
-        const shared = await loadPublicSession(client, requestedId, activeCatalog().business, known);
+        const shared = await loadPublicSession(client, requestedId, business, known);
         // The recipient sees the shared design but edits an independently owned session.
         draft = { document: {
           ...shared.document, id: crypto.randomUUID(), name: shared.document.name.slice(0, 113) + ' · Copy',
@@ -105,7 +104,7 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
         sharedSession = 'invalid';
         // Another studio's link, or removed, private or never shared (an old address, or one from before signing in):
         // say which, and open the person's own work. A warning from the restore itself is kept.
-        const unopened = await unopenedShareMessage(client, requestedId, activeCatalog().business);
+        const unopened = await unopenedShareMessage(client, requestedId, business);
         await restore();
         warning ??= unopened;
       }
@@ -120,6 +119,6 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
   }
   const deferCreation = !draft || (!saved && draft.expectedRevision === null && !drafts.read(draft.document.id));
   draft ??= { document: createProject(crypto.randomUUID(), 'Untitled design'), expectedRevision: null };
-  return { client, user, repository, drafts, draft, saved, deferCreation, warning, handover, sharedSession, switched: () => switched };
+  return { page, client, user, repository, drafts, draft, saved, deferCreation, warning, handover, sharedSession, switched: () => switched };
 }
 export type SessionPlatform = Awaited<ReturnType<typeof prepareSession>>;

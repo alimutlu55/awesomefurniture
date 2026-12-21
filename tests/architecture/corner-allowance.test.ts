@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -11,7 +11,7 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 /** A kitchen corner's settings as a person changes them: how narrow it may be is said as that, and a corner saved before
  * its handles were allowed for can still be changed. */
 const platform = catalogPort(platformCatalog());
-const state = (preset: string, change: object) => ({ ...createEditorState(platform), ...createKitchenDesign('base', preset), ...change });
+const state = (preset: string, change: object) => ({ ...createEditorState(platform), ...createKitchenDesign('base', PLATFORM_KNOWN, preset), ...change });
 /** A blind corner and the cargo unit that returns from it, `gap` cm apart. */
 const corner = (gap: number, saved?: number): EditorScene => ({ wardrobes: [
   { id: 1, name: 'Blind', x: 0, y: 0, z: 0, angle: 0, state: state('corner', { w: 102, ...saved ? { cornerStrip: saved } : {} }) },

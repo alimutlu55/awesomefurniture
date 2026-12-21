@@ -1,3 +1,4 @@
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const THREE = require('three');
@@ -24,7 +25,7 @@ test('a return-edge control is at the chosen depth and moves both faces together
   const cut = splitSurfaceBoundary(s, 'ceiling', id, { edge: edge.key, fraction: .37 }), after = surfaceBoundary(cut, 'ceiling', id);
   const index = after.controls.length - 1, control = after.controls[index], from = after.points[control.index];
   const next = moveSurfaceControl(cut, 'ceiling', id, index, { t: from.t + 10, y: from.y - 10 }), moved = surfaceBoundary(next, 'ceiling', id);
-  assert.deepEqual(studioProblems(next), []);
+  assert.deepEqual(studioProblems(next, PLATFORM_KNOWN), []);
   const a = moved.world({ ...moved.points[control.index], u: 0 }), b = moved.world({ ...moved.points[control.index], u: 1 });
   close(Math.hypot(a.x - b.x, a.z - b.z), s.ceilings[0].depth);
   close(a.y, b.y); assert.deepEqual(next.walls, s.walls);
@@ -35,12 +36,12 @@ test('top cuts remain visible, serialize, flip and keep their heights when depth
   const e = b.edges.find(e => e.kind === 'rim' && e.a.u === 1 && e.a.y === 260 && e.b.y === 260);
   const added = splitSurfaceBoundary(s, 'ceiling', id, { edge: e.key, fraction: .41 }), index = added.ceilings[0].boundaryControls.length - 1;
   const cut = setBoundaryControlHeight(added, 'ceiling', id, index, 240);
-  assert.deepEqual(studioProblems(cut), []); assert.equal(boundaryControlHeight(cut, 'ceiling', id, index), 240);
+  assert.deepEqual(studioProblems(cut, PLATFORM_KNOWN), []); assert.equal(boundaryControlHeight(cut, 'ceiling', id, index), 240);
   const project = { ...createProject('p1', 'Cuts'), studio: cut }, decoded = deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems());
   assert.deepEqual(decoded.studio, cut);
   const deeper = setCeilingDepth(cut, id, 120); assert.equal(boundaryControlHeight(deeper, 'ceiling', id, index), 240);
-  const flipped = flipCeiling(cut, id); assert.deepEqual(studioProblems(flipped), []);
-  const left = splitWall(cut, 'w1', 200); assert.deepEqual(studioProblems(left), []);
+  const flipped = flipCeiling(cut, id); assert.deepEqual(studioProblems(flipped, PLATFORM_KNOWN), []);
+  const left = splitWall(cut, 'w1', PLATFORM_KNOWN, 200); assert.deepEqual(studioProblems(left, PLATFORM_KNOWN), []);
   assert.equal(left.ceilings.length, 2); assert.ok(left.ceilings.every(c => c.outline));
 });
 
@@ -49,9 +50,9 @@ test('custom wall faces resize as a whole and retain their outline after dividin
   const added = splitSurfaceBoundary(s, 'wall', 'w1', { edge: e.key, fraction: .5 }), i = added.walls[0].boundaryControls.length - 1;
   const p = added.walls[0].outline[added.walls[0].boundaryControls[i].index];
   const cut = moveSurfaceControl(added, 'wall', 'w1', i, { t: p.t + (p.t > 200 ? -15 : 15), y: p.y });
-  assert.deepEqual(studioProblems(cut), []);
-  for (const next of [setWallLength(cut, 'w1', 450), setWallSize(cut, 'w1', { height: 300 }), splitWall(cut, 'w1', 200)]) {
-    assert.deepEqual(studioProblems(next), []); assert.ok(next.walls[0].outline);
+  assert.deepEqual(studioProblems(cut, PLATFORM_KNOWN), []);
+  for (const next of [setWallLength(cut, 'w1', 450, PLATFORM_KNOWN), setWallSize(cut, 'w1', { height: 300 }, PLATFORM_KNOWN), splitWall(cut, 'w1', PLATFORM_KNOWN, 200)]) {
+    assert.deepEqual(studioProblems(next, PLATFORM_KNOWN), []); assert.ok(next.walls[0].outline);
   }
 });
 
@@ -67,7 +68,7 @@ for (const rise of [-30, 25]) test(`tilted polygon ${rise}: every top contour cl
   const e = b.edges.find(e => e.key.startsWith('caprim:1:'));
   assert.ok(e, 'room-top boundary exists');
   const added = splitSurfaceBoundary(s, 'ceiling', id, { edge: e.key, fraction: .3 });
-  assert.deepEqual(studioProblems(added), []);
+  assert.deepEqual(studioProblems(added, PLATFORM_KNOWN), []);
   const c = added.ceilings[0], geometry = tiltedCeilingGeometry(c, roomHeight(added)), mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   mesh.updateMatrixWorld();
   for (const t of [70, 150, 200, 300, 370]) for (const z of [1, 20, 50, 90]) {
@@ -77,7 +78,7 @@ for (const rise of [-30, 25]) test(`tilted polygon ${rise}: every top contour cl
     const down = new THREE.Raycaster(new THREE.Vector3(t, 400, z), new THREE.Vector3(0, -1, 0)).intersectObject(mesh);
     assert.ok(up.length && down.length, `closed ${t}/${z}`); close(up[0].point.y, expected); close(down[0].point.y, 260);
   }
-  assert.deepEqual(studioProblems(liftCeilingOuterEdge(added, id, -5)), []);
-  assert.deepEqual(studioProblems(liftWholeCeiling(added, id, -5)), []);
+  assert.deepEqual(studioProblems(liftCeilingOuterEdge(added, id, -5), PLATFORM_KNOWN), []);
+  assert.deepEqual(studioProblems(liftWholeCeiling(added, id, -5), PLATFORM_KNOWN), []);
   geometry.dispose(); mesh.material.dispose();
 });

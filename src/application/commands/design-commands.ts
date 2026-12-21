@@ -23,6 +23,7 @@ import { fittingOffered } from '../../domain/wardrobe/fitting-offer';
 import { AUTO_ALIGN_CM } from '../../domain/geometry/alignment';
 import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
+import type { KnownItems } from '../../domain/catalog/known-items';
 /** What a business offers that the commands read (B23, B68). */
 export interface DesignCommandOptions {
     /** The fitting kinds Auto design may place, and a fitting may be added as (`FurnitureOffer.fittingLimit`): always
@@ -37,14 +38,14 @@ export interface DesignCommandOptions {
     readonly limits: ParameterLimits;
 }
 /** Compatibility facade: compose independent command families around one workflow. */
-export function createDesignCommands(getDesign: () => EditorState, supplied: CommandEffects, options: DesignCommandOptions) {
+export function createDesignCommands(getDesign: () => EditorState, supplied: CommandEffects, options: DesignCommandOptions, known: KnownItems) {
     const { items: offered, limits } = options;
     const { effects, run, batchChanges } = createCommandWorkflow(getDesign, supplied);
     /** The materials the business offers, for a drawer's stock (B78). */
     const materials = () => offered.offered('materials').map(entry => entry.item);
-    const rules = createWardrobeGeometry(getDesign, effects.getBudget, { fittings: options.fittings });
-    const dividers = createDividerCommands({ getDesign, effects, rules, run });
-    const dividerAlign = createDividerAlign({ getDesign, rules, moveDividerTo: dividers.moveDividerTo });
+    const rules = createWardrobeGeometry(getDesign, known, effects.getBudget, { fittings: options.fittings });
+    const dividers = createDividerCommands({ known, getDesign, effects, rules, run });
+    const dividerAlign = createDividerAlign({ known, getDesign, rules, moveDividerTo: dividers.moveDividerTo });
     const setDividerClearance: typeof dividers.setDividerClearance = (index, side, value) => {
         if (!Number.isFinite(value) || value < 0 || side !== 'before' && side !== 'after') return false;
         const moved = dividers.setDividerClearance(index, side, value), d = getDesign().dividers?.[index];
@@ -58,18 +59,18 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
         dividers.addShelfBoard();
         return true;
     };
-    const sizing = createSizingCommands({ getDesign, effects, rules });
-    const sliding = createSlidingCommands({ getDesign, run, effects, items: offered });
+    const sizing = createSizingCommands({ known, getDesign, effects, rules });
+    const sliding = createSlidingCommands({ known, getDesign, run, effects, items: offered });
     // A fitting added, moved or resized behind sliding doors: say if the doors now stand in front of a drawer.
-    const items = createItemCommands({ getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard }, limits, materials });
-    const layouts = createLayoutCommands({ getDesign, effects, rules, limits, materials });
-    const appearance = createAppearanceCommands({ getDesign, effects, run, items: offered, limits });
-    const fronts = createFrontCommands({ getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
-    const baySplit = createBaySplitCommands({ getDesign, effects });
-    const kitchenFit = createKitchenFitCommands({ getDesign, rules, report: effects.report });
+    const items = createItemCommands({ known, getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard }, limits, materials });
+    const layouts = createLayoutCommands({ known, getDesign, effects, rules, limits, materials });
+    const appearance = createAppearanceCommands({ known, getDesign, effects, run, items: offered, limits });
+    const fronts = createFrontCommands({ known, getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
+    const baySplit = createBaySplitCommands({ known, getDesign, effects });
+    const kitchenFit = createKitchenFitCommands({ known, getDesign, rules, report: effects.report });
     const shaped = () => !isRegularShape(getDesign().shape);
     /** Outer height a bay planner should assume: the lowest clear point across the bay. */
-    const bayHeight = (i: number) => Math.floor(rules.ceilingIn(i, 0, rules.widths()[i]!) + plinthOf(getDesign()) + 2 * wardrobePanelThickness(getDesign()));
+    const bayHeight = (i: number) => Math.floor(rules.ceilingIn(i, 0, rules.widths()[i]!) + plinthOf(getDesign()) + 2 * wardrobePanelThickness(getDesign(), known));
     /** Auto design plans under the wardrobe's top (see planner/bay-ceilings.ts) and keeps bays that
      * steps are anchored to, so the chosen idea is applied as it is. The fit is a safety net: it says
      * so if anything still had to change. */
@@ -87,7 +88,7 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
     /** A fitting goes in only where it fits (fitting-fit.ts, D4: a sink needs a worktop over it, an oven its depth), and
      * only when the business offers it; a fitting keeps its own kind (`current`), offered or not, so a saved design edits. */
     const refused = (k: ItemKind, current?: string) => {
-        const fit = k === current ? { ok: true as const } : fittingFit(getDesign(), k, getDesign().sel);
+        const fit = k === current ? { ok: true as const } : fittingFit(getDesign(), k, known, getDesign().sel);
         if (fit.ok === false) {
             effects.report(MODS[k].n + ': ' + fit.reason);
             return true;

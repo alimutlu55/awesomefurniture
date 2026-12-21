@@ -5,6 +5,7 @@ import type { KitchenUnitKey } from './kitchen-units';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { wardrobePanelThickness, type PanelStockDesign } from '../wardrobe/carcass';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * How a fitting fills a kitchen unit. A kitchen unit is closed by its fronts from its bottom board to its top board:
  * fronts meet with only their reveal, never a strip of open carcass between them. So a fitting added to a unit takes its
@@ -73,12 +74,12 @@ export const withinMadeWidth = (kind: string, width: number) => width <= (fittin
 
 /** The widest a kitchen unit can be while every fitting across a whole bay stays within the width it is made in (an
  * oven housing stays an oven housing), given its bays' inside `widths` now. Infinity when nothing limits it. */
-export function widestKitchenWidth(design: Pick<EditorDesign, 'n' | 'secs'> & PanelStockDesign, widths: readonly number[]): number {
+export function widestKitchenWidth(design: Pick<EditorDesign, 'n' | 'secs'> & PanelStockDesign, widths: readonly number[], known: KnownItems): number {
   const ws = widths.slice(0, design.n), inner = ws.reduce((s, w) => s + w, 0);
   let most = Infinity;
   ws.forEach((w, i) => {
     const limit = Math.min(...(design.secs[i] ?? []).filter(it => !it.w || it.w >= w - .01).map(it => fitting(it.k)?.fits.maxWidth ?? Infinity));
     if (Number.isFinite(limit) && w > 0) most = Math.min(most, limit * inner / w);
   });
-  return Number.isFinite(most) ? Math.floor((most + (design.n + 1) * wardrobePanelThickness(design)) * 10) / 10 : Infinity;
+  return Number.isFinite(most) ? Math.floor((most + (design.n + 1) * wardrobePanelThickness(design, known)) * 10) / 10 : Infinity;
 }

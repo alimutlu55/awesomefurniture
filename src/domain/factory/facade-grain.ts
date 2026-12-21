@@ -2,6 +2,7 @@ import type { Board } from '../drawings/cabinet-boards';
 import { grainDirectionOf, hasGrain } from '../make/stock-sheet';
 import type { FactoryAssembly, FactoryPart, GrainMatchGroup } from './product-tree';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * Assigns continuous-grain matching groups (`GrainMatchGroup`) to visible facade parts (stacked drawer fronts in a
  * vertical column and adjacent same-height doors in a horizontal row) sharing the same grained decor and thickness.
@@ -12,7 +13,7 @@ import type { FactoryAssembly, FactoryPart, GrainMatchGroup } from './product-tr
 export function assignFacadeGrainGroups(
   unitMark: string,
   assemblies: readonly FactoryAssembly[],
-  boards: readonly Board[],
+  boards: readonly Board[], known: KnownItems,
 ): FactoryAssembly[] {
   interface Candidate {
     readonly asmIdx: number;
@@ -24,7 +25,7 @@ export function assignFacadeGrainGroups(
   const candidates: Candidate[] = [];
   assemblies.forEach((asm, asmIdx) => {
     asm.parts.forEach((part, partIdx) => {
-      if (part.qty !== 1 || !part.boardIndices?.length || !hasGrain(part.decorId)) return;
+      if (part.qty !== 1 || !part.boardIndices?.length || !hasGrain(part.decorId, known)) return;
       const board = boards[part.boardIndices[0]!]!;
       if ((board.stock !== 'front' && board.stock !== 'door') || board.behindDoor) return;
       // Exploded multi-part fronts (e.g. 5-piece Shaker stiles/rails) have distinct dimensions from the parent leaf.
@@ -50,7 +51,7 @@ export function assignFacadeGrainGroups(
     if (list.length < 2) continue;
     list.sort((a, b) => a.board.y0 - b.board.y0);
     const id = `${unitMark}-G${++groupSeq}`;
-    const axis = grainDirectionOf(list[0]!.part.decorId) === 'vertical' ? 'along' : 'across';
+    const axis = grainDirectionOf(list[0]!.part.decorId, known) === 'vertical' ? 'along' : 'across';
     list.forEach((c, order) => assigned.set(keyOf(c), { id, order, axis }));
   }
 
@@ -67,7 +68,7 @@ export function assignFacadeGrainGroups(
     if (list.length < 2) continue;
     list.sort((a, b) => a.board.x0 - b.board.x0);
     const id = `${unitMark}-G${++groupSeq}`;
-    const axis = grainDirectionOf(list[0]!.part.decorId) === 'horizontal' ? 'along' : 'across';
+    const axis = grainDirectionOf(list[0]!.part.decorId, known) === 'horizontal' ? 'along' : 'across';
     list.forEach((c, order) => assigned.set(keyOf(c), { id, order, axis }));
   }
 

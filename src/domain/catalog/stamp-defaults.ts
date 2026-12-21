@@ -15,6 +15,7 @@ import type { Catalog } from './resolve-catalog';
 import type { OwnStartingValues } from './starting-values';
 import { stampMethods } from '../construction/methods-section';
 
+import type { KnownItems } from './known-items';
 /**
  * The stamp itself (D3): a business's stated defaults applied once to a new piece, each written only where the piece
  * would not already read it, under a catalog given in hand.
@@ -44,7 +45,7 @@ export interface StampedPiece {
 /** What the stamp reads of a catalog: its parameters and collections, and its methods when it has them (B26). */
 export type StampCatalog = Pick<Catalog, 'parameters' | 'collections'> & Partial<Pick<Catalog, 'methods'>>;
 
-export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own: OwnStartingValues, rejectedCarcass?: SkippedDefault): StampedPiece {
+export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own: OwnStartingValues, known: KnownItems, rejectedCarcass?: SkippedDefault): StampedPiece {
   let design = initial;
   const skipped: SkippedDefault[] = rejectedCarcass ? [rejectedCarcass] : [];
   const kind = furnitureModule(initial).key;
@@ -60,15 +61,15 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
   const retryWithOriginalCarcass = (value: number, reason: ParameterAssignRejectReason) => {
     const rejection = skipped.find(entry => entry.key === 'carcassThickness') ?? { key: 'carcassThickness', value, reason };
     // Replay the other defaults once so their stock and fitting geometry use the retained carcass.
-    return applyDefaults(initial, catalog, own, rejection);
+    return applyDefaults(initial, catalog, own, known, rejection);
   };
 
-  const validateCarcassSlot = (): ParameterAssignRejectReason | undefined => {
+  const validateCarcassSlot = (known: KnownItems): ParameterAssignRejectReason | undefined => {
     if (!carcassSlotItem || !hasCarcass(design)) return;
-    if (!allows(catalog.parameters.get('carcassThickness').limitFor(design), carcassSlotItem.thicknessMm)) return 'outside-range';
+    if (!allows(catalog.parameters.get('carcassThickness').limitFor(design, known), carcassSlotItem.thicknessMm)) return 'outside-range';
     if (carcassSlotItem.thicknessMm !== DEFAULT_BOARD_MM) {
       let reason: ParameterAssignRejectReason = 'does-not-fit';
-      const updated = CARCASS_THICKNESS.assign!(design, carcassSlotItem.thicknessMm, {
+      const updated = CARCASS_THICKNESS.assign!(design, carcassSlotItem.thicknessMm, known, {
         materials: offeredMaterials,
         onReject: r => { reason = r; },
       });
@@ -77,7 +78,7 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
       return;
     }
     if (hasDrawers(design) && !design.materials?.drawerDecorId) {
-      const inherited = resolveInheritedDrawerStock(design, carcassSlotItem, resolveMaterials(design), offeredMaterials);
+      const inherited = resolveInheritedDrawerStock(design, carcassSlotItem, resolveMaterials(design), offeredMaterials, known);
       if (inherited.ok === false) return inherited.reason;
       if (inherited.value.drawerDecorId) {
         const now = constructionOf(design);
@@ -94,7 +95,7 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
 
   const validateDrawerSlot = () => {
     if (!beforeDrawerSlot || !drawerSlotItem || !hasCarcass(design)) return;
-    if (!allows(catalog.parameters.get('drawerThickness').limitFor(design), drawerSlotItem.thicknessMm)) {
+    if (!allows(catalog.parameters.get('drawerThickness').limitFor(design, known), drawerSlotItem.thicknessMm)) {
       design = restoreDrawerSlot(design, beforeDrawerSlot);
       if (!skipped.some(s => s.key === 'drawerThickness')) {
         skipped.push({ key: 'drawerThickness', value: drawerSlotItem.thicknessMm, reason: 'outside-range' });
@@ -122,14 +123,14 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
         beforeDrawerSlot = design;
         drawerSlotItem = item as BoardDecorSKU | undefined;
       }
-      const assignSlot = slot.assign as (d: EditorDesign, itemId: string, item?: unknown) => EditorDesign;
-      design = assignSlot(design, id, item);
+      const assignSlot = slot.assign as (d: EditorDesign, itemId: string, known: KnownItems, item?: unknown) => EditorDesign;
+      design = assignSlot(design, id, known, item);
     }
     // Validate slots that have no numeric parameter default immediately (before other parameters run).
     if (key === 'materials') {
       if (!hasDrawerParam) validateDrawerSlot();
       if (!hasCarcassParam && carcassSlotItem) {
-        const reason = validateCarcassSlot();
+        const reason = validateCarcassSlot(known);
         if (reason) return retryWithOriginalCarcass(carcassSlotItem.thicknessMm, reason);
       }
     }
@@ -146,16 +147,16 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
     const { key, parameter: entry } = setting, { assign } = entry;
     if (rejectedCarcass && key === 'carcassThickness') continue;
     const ownValue = Object.hasOwn(own, key), value = ownValue ? own[key] : setting.defaultFor(kind);
-    if (value === undefined || !assign || !entry.appliesTo(design)) continue;
+    if (value === undefined || !assign || !entry.appliesTo(design, known)) continue;
     // D3: a stated default is written only where the piece would not already read it. A number on an entry whose unsaved
     // piece follows a rule of its own (`unsaved`: a material's stock, a grille's switch) is always written, with its role.
-    if (!ownValue && !entry.unsaved && value === (entry.saved(design) ?? entry.fallback(design))) continue;
-    if (!allows(setting.limitFor(design), value)) {
+    if (!ownValue && !entry.unsaved && value === (entry.saved(design, known) ?? entry.fallback(design, known))) continue;
+    if (!allows(setting.limitFor(design, known), value)) {
       skipped.push({ key, value, reason: 'outside-range' });
       continue;
     }
     let reason: ParameterAssignRejectReason = 'does-not-fit';
-    const updated = assign(design, value, {
+    const updated = assign(design, value, known, {
       materials: offeredMaterials,
       onReject: r => { reason = r; },
     });
@@ -171,7 +172,7 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
   // If a numeric parameter default failed or was skipped, still validate the provisional material slot.
   if (hasDrawerParam && !drawerParamApplied) validateDrawerSlot();
   if (hasCarcassParam && !carcassParamApplied && carcassSlotItem) {
-    const reason = validateCarcassSlot();
+    const reason = validateCarcassSlot(known);
     if (reason) return retryWithOriginalCarcass(carcassSlotItem.thicknessMm, reason);
   }
 
@@ -180,7 +181,7 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
   if (hasCarcass(design) && hasDrawers(design) && !design.materials?.drawerDecorId) {
     const finalCarcass = offeredMaterials.find(item => item.id === resolveMaterials(design).carcassDecorId);
     if (finalCarcass) {
-      const inherited = resolveInheritedDrawerStock(design, finalCarcass, resolveMaterials(design), offeredMaterials);
+      const inherited = resolveInheritedDrawerStock(design, finalCarcass, resolveMaterials(design), offeredMaterials, known);
       if (inherited.ok === false) {
         if (carcassSlotItem || carcassParamApplied) {
           return retryWithOriginalCarcass(finalCarcass.thicknessMm, inherited.reason);

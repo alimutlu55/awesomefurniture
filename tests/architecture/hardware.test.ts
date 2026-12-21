@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -176,7 +176,7 @@ test('hardware registry · every entry passes domain, drilling, editor 3D, Make 
     assert.ok(line.defaultSpec.length > 0, `${entry.key}: lists — listLine.defaultSpec must be non-empty`);
     if (MAKE_FITTING_KINDS.has(entry.key)) {
       const kind = entry.key as FittingKind;
-      const disp = hardwareDisplay({ kind, size: line.defaultSpec });
+      const disp = hardwareDisplay({ kind, size: line.defaultSpec }, PLATFORM_KNOWN);
       assert.ok(disp.name.length > 0, `${entry.key}: lists — hardwareDisplay name must be non-empty`);
       assert.match(fittingIcon(kind), /^<svg\b.*<path d="[^"]+"\/>/, `${entry.key}: lists — fittingIcon SVG path must be defined`);
     }
@@ -264,8 +264,8 @@ test('hardware registry · fittings, studio fixtures, planner limits, exclusions
   assert.equal(CARGO_MOVIX_SPECS.slideVerticalSpacing * 10, hardware('cargoMechanism')!.rules.pitchMm, 'cargoMechanism: slide vertical spacing matches registry');
 
   // Exclusions: glass doors get clamp hinges with cup === null and 0 holes in Make
-  const glassKind = hingeFor({ x0: 0, x1: 50 }, { w: 100, secs: [] }, true);
-  assert.equal(hinge(glassKind).cup, null, 'hinge: glass exclusion forbids 35 mm cup');
+  const glassKind = hingeFor({ x0: 0, x1: 50 }, { w: 100, secs: [] }, true, PLATFORM_KNOWN);
+  assert.equal(hinge(glassKind, PLATFORM_KNOWN).cup, null, 'hinge: glass exclusion forbids 35 mm cup');
   assert.deepEqual(handleCentres(HANDLES[0]!, 128, 200), [-6.4, 6.4], 'handle: 128 mm bar screw centres');
 
   // Hardware list and Make pieces read from the registry for both wardrobes and kitchen units
@@ -279,12 +279,12 @@ test('hardware registry · fittings, studio fixtures, planner limits, exclusions
     doors: 'hinged',
     secs: [[{ k: 'drawer', h: 20 }, { k: 'long', h: 140 }], [{ k: 'pants', h: 60 }, { k: 'basket', h: 20 }]],
   };
-  const kCargo = createKitchenDesign('base', 'cargo');
+  const kCargo = createKitchenDesign('base', PLATFORM_KNOWN, 'cargo');
   for (const d of [wDesign, kCargo]) {
     const input = { pieces: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0, design: d }] };
-    const tables = hardwareList(placePieces(input));
+    const tables = hardwareList(placePieces(input, PLATFORM_KNOWN), PLATFORM_KNOWN);
     assert.ok(tables.length > 0 && tables[0]!.rows.length > 0, 'lists — hardwareList produces rows');
-    const mp = makePiece(input, 1)!;
+    const mp = makePiece(input, 1, PLATFORM_KNOWN)!;
     assert.ok(mp.buy.length > 0 && mp.steps.length > 0, 'steps — makePiece produces buy list and steps');
   }
 
@@ -299,7 +299,7 @@ test('hardware registry · fittings, studio fixtures, planner limits, exclusions
     fronts: { overlay: 'full', reveal: 3, leaves: { '0.0': { hingeKind: 'wide' } } },
   });
   const scene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const roundTripped = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('hw', 'HW'), scene as never), platformKnownItems()), platformKnownItems()))!;
+  const roundTripped = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('hw', 'HW'), scene as never, PLATFORM_KNOWN), platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN)!;
   const restored = roundTripped.wardrobes[0]!.state;
   assert.deepEqual(restored.construction, { joints: 'cam', back: 'grooved' }, 'save/load: construction round-trips');
   assert.equal(restored.materials?.handleSize, 160, 'save/load: handle size round-trips');

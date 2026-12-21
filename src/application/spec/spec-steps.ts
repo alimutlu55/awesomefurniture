@@ -16,6 +16,7 @@ import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-ste
 import { SETTING_STEPS } from './setting-steps';
 import { allowedRange, choiceProblem } from './step-values';
 
+import type { KnownItems } from '../../domain/catalog/known-items';
 /**
  * A spec's steps: what a person does to a piece after it is set out, one action each, in order. Every step runs the
  * editor's own command (the one its toolbar calls), so a step is refused exactly where the editor refuses it, with the
@@ -26,13 +27,13 @@ import { allowedRange, choiceProblem } from './step-values';
 export type { StepOffer, SpecStepDef } from './spec-step-types';
 
 /** The fittings a bay of this piece takes: those the business offers that fit it (fitting-fit.ts). */
-const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.filter(f => f.key !== 'void' && offer.offersFitting(f.key) && fittingFit(design, f.key, bay).ok).map(f => f.key);
+const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.filter(f => f.key !== 'void' && offer.offersFitting(f.key) && fittingFit(design, f.key, offer.known, bay).ok).map(f => f.key);
 const decors = (zone: (design: EditorState) => readonly string[]) => (design: EditorState, offer: StepOffer) =>
   offer.known.offered('materials').filter(entry => zone(design).some(z => (entry.item.allowedZones as readonly string[]).includes(z))).map(entry => entry.id);
 const SHELF_HOLDS = ['pins', 'fixed'] as const, SIDES = ['left', 'right'] as const, DOOR_HANGS = ['left', 'right', 'auto'] as const;
 /** Apply the stops last so a sketch or a door split cannot overwrite their leaf settings. */
-export function fitOpeningStops(design: EditorState, keys: readonly string[], path: string): SpecProblem[] {
-  const hung = piecefronts(design).fronts.filter(f => f.opens === 'side' && !f.label && !f.own);
+export function fitOpeningStops(design: EditorState, keys: readonly string[], path: string, known: KnownItems): SpecProblem[] {
+  const hung = piecefronts(design, known).fronts.filter(f => f.opens === 'side' && !f.label && !f.own);
   const leaves = { ...design.fronts?.leaves };
   for (const key of keys) {
     if (!hung.some(f => f.leaf === key)) return [{ path: path + '.openingStops', message: `No hinged leaf at ${key}.` }];
@@ -42,7 +43,7 @@ export function fitOpeningStops(design: EditorState, keys: readonly string[], pa
   return [];
 }
 
-const widths = (design: EditorState) => createWardrobeGeometry(() => design).widths();
+const widths = (design: EditorState, known: KnownItems) => createWardrobeGeometry(() => design, known).widths();
 
 const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'bays', does: 'Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.',
@@ -103,7 +104,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     }, tools: ['piece:fronts', 'installation:fronts'],
     run: ({ commands, value }) => { commands.setOwnDecor(value.part as never, String(value.decor)); } },
   { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Doors & handles offers.',
-    fields: { layout: { is: 'choice', what: 'The layout', of: design => doorLayouts(design, widths(design)).map(layout => layout.id) } }, tools: ['piece:handles'],
+    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => doorLayouts(design, widths(design, offer.known), offer.known).map(layout => layout.id) } }, tools: ['piece:handles'],
     run: ({ commands, value }) => { commands.layOutDoors(value.layout as never); } },
   { key: 'door-hang', sets: true, does: 'Sets the side every door of the piece hangs on: \'left\' (its handle on the right), \'right\', or \'auto\' (each on the side nearer the piece\'s end), as Doors & handles offers.',
     fields: { side: { is: 'choice', what: 'The side its doors hang on', of: () => DOOR_HANGS, names: DOOR_HANGS } }, tools: ['piece:handles'],
@@ -182,7 +183,7 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
     } else {
       const allowed = field.of(design, offer, bay, { ...step, ...value });
       if (typeof given === 'string' && allowed.includes(given)) value[name] = given;
-      else problems.push({ path: at, message: choiceProblem(name, field, step, allowed, design, offer, bay) });
+      else problems.push({ path: at, message: choiceProblem(name, field, step, allowed, design, offer, bay, offer.known) });
     }
   }
   return { problems, at: { bay, fitting: item, board, door, leaf, leafGiven }, value };
@@ -196,7 +197,7 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
 export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], offer: StepOffer, path: string, piece?: PieceContext): SpecProblem[] {
   const said: string[] = [];
   const commands = createDesignCommands(() => design, { report: message => { said.push(message); } },
-    { fittings: offer.fittingLimit, items: offer.known, limits: offer.limits });
+    { fittings: offer.fittingLimit, items: offer.known, limits: offer.limits }, offer.known);
   const chosen = { sel: design.sel, item: design.item, divider: design.divider, space: design.space };
   const active = piece?.scene.activeWardrobe;
   try {

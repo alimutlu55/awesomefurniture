@@ -1,9 +1,11 @@
+import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
+import { knownItems } from '../src/domain/catalog/known-items.ts';
 import fs from 'node:fs';
 import { WardrobePlanner } from '../src/domain/planner/wardrobe-planner.js';
-import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
 import { siteEntry } from './lib/site-entry.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
-installCatalog((await siteEntry()).source);
+const testCatalog = catalogFromSource((await siteEntry()).source);
+const testKnown = knownItems(testCatalog);
 const data=JSON.parse(fs.readFileSync(process.argv[2]??'docs/verification/planner-archetype-results.json','utf8'));
 const cases=Array.isArray(data)?data:data.rows;
 const review=!Array.isArray(data);

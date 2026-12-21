@@ -8,6 +8,7 @@ import { selectStorageLayouts,rankStoragePlans } from '../../domain/planner/sele
 import { partitionOptions } from '../../domain/planner/selection-spaces';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { shareMillimetres, toMm } from '../../domain/geometry/millimetres';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 export interface SectionChangePlan {
  sourceKey:string;count:number;selected:number;widths:number[];affected:number;moved:number;resized:number;
@@ -23,12 +24,12 @@ function proposalFor(sections:PlannerSection[],dividers:EditorDivider[],cfg:Plan
   coverage:evaluation.metrics.coverage,reasons:[],warnings:evaluation.metrics.warnings};
 }
 /** Detached split/merge proposal. No checkpoints, discarded fittings or live writes. */
-export function planSectionChange(state:EditorState,delta:number,cfg:PlannerConfig):SectionChangePlan|null {
+export function planSectionChange(state:EditorState,delta:number,cfg:PlannerConfig, known: KnownItems):SectionChangePlan|null {
  if(delta!==1&&delta!==-1)return null;
  const count=state.n+delta;
  if(count<1||count>6)return null;
  // Bays are whole millimetres (sectionWidths); a split or merge keeps them whole.
- const stock=wardrobePanelThickness(state),widths=sectionWidths(state),selected=Math.max(0,Math.min(state.sel,state.n-1));
+ const stock=wardrobePanelThickness(state, known),widths=sectionWidths(state, known),selected=Math.max(0,Math.min(state.sel,state.n-1));
  const sections:PlannerSection[]=widths.map((width,i)=>({width,items:state.secs[i]!.map((it,j)=>{
   const p=WardrobePlanner.layoutSection(state.secs[i]!,width)[j]!;
   return {...structuredClone(it),x:p.x0,y:p.y0,w:p.w};
@@ -79,13 +80,13 @@ export function planSectionChange(state:EditorState,delta:number,cfg:PlannerConf
   proposal:blocked?null:proposalFor(sections,boards,config),redesigned:false};
 }
 /** Replan only after the user chooses Redesign, at the requested exact bay count. */
-export function redesignSectionChange(plan:SectionChangePlan,cfg:PlannerConfig):SectionChangePlan {
+export function redesignSectionChange(plan:SectionChangePlan,cfg:PlannerConfig, known: KnownItems):SectionChangePlan {
  const config={...cfg,fixedSections:undefined,fixedDividers:undefined,bayWidths:undefined};
  const widths=[plan.widths,...partitionOptions(config).filter(ws=>ws.length===plan.count)];
  const pool:PlannerProposal[]=[];const seen=new Set<string>();
  for(const bays of widths){
   const key=JSON.stringify(bays);if(seen.has(key))continue;seen.add(key);
-  pool.push(...selectStorageLayouts({...config,bayWidths:bays}));
+  pool.push(...selectStorageLayouts({...config,bayWidths:bays}, known));
   // Bound interactive work; the requested split/merge plus two manufacturing patterns.
   if(seen.size>=3)break;
  }

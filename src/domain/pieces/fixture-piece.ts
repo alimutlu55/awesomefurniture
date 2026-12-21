@@ -61,7 +61,7 @@ export class Fixture extends WallPiece<StudioFixture> {
   }
 
   protected override sizeAt(room: Room, change: Partial<Size>): SizedPose {
-    const next = new Fixture(this.withSize(change)), { x, y, z, angle } = next.body(room.studio);
+    const next = new Fixture(this.withSize(change), this.known), { x, y, z, angle } = next.body(room.studio);
     return { ...next.size(room), x, y, z, angle };
   }
 

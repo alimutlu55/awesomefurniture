@@ -1,3 +1,4 @@
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import type { Parameter } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS } from '../../src/domain/construction/parameters';
@@ -45,7 +46,7 @@ export function walkMethodFamily(
   const parameters = options.parameters ?? PARAMETERS, registries = { methods: registry, parameters };
   const kinds = FURNITURE.filter(module => registry.family(family).appliesTo(module));
   assert.ok(kinds.length, `${family}: the family applies to at least one kind of furniture`);
-  const designs = options.designs ?? kinds.map(module => module.newDesign());
+  const designs = options.designs ?? kinds.map(module => module.newDesign(PLATFORM_KNOWN));
   const profiles = options.profiles ?? [{ name: 'plain', profile: { schemaVersion: 1 } }];
 
   for (const method of registry.methodsOf(family)) {
@@ -70,7 +71,7 @@ export function walkMethodFamily(
 
       // 2. The stamp gives it: written where the new piece would not already read it (D3), so a family's default is not.
       const stamped = own.map(module => {
-        const { design } = stampNewPiece(module.newDesign(), port.stamp);
+        const { design } = stampNewPiece(module.newDesign(known), port.stamp, known);
         assert.equal(pieceMethods(design, registry)[family], method.key, `${where}: 2. the stamp writes it (${module.key})`);
         const read = familyDefault(registry.family(family), module.key) === method.key ? undefined : method.key;
         // A family saved in a field of its own (`savedAs`) keeps every piece's method there; any other writes it only where it differs.
@@ -82,28 +83,28 @@ export function walkMethodFamily(
       // 3. The codec saves and reads it.
       const scene = startingScene();
       stamped.forEach((state, i) => scene.wardrobes.push({ id: i + 1, name: `Piece ${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state: state as EditorState }));
-      const read = deserializeProject(serializeProject(sceneToProject(createProject('walk', 'Walk'), scene), known, registry), known, registry);
+      const read = deserializeProject(serializeProject(sceneToProject(createProject('walk', 'Walk'), scene, known), known, registry), known, registry);
       read.wardrobes.forEach((wardrobe, i) => {
         assert.equal(savedMethod(wardrobe, registry.family(family)), savedMethod(stamped[i]!, registry.family(family)), `${where}: 3. the codec saves and reads it`);
       });
 
       // 4. pieceMethods reads it.
-      for (const { state } of projectToScene(read)!.wardrobes) {
+      for (const { state } of projectToScene(read, known)!.wardrobes) {
         assert.equal(pieceMethods(state, registry)[family], method.key, `${where}: 4. pieceMethods reads it`);
       }
     }
 
     // 5. Its parameters exist and apply only with it.
-    const pieces = own.map(module => withMethod(module.newDesign(), family, method.key, registry));
+    const pieces = own.map(module => withMethod(module.newDesign(PLATFORM_KNOWN), family, method.key, registry));
     for (const key of method.parameters) {
       const parameter = parameters.find(entry => entry.key === key);
       assert.ok(parameter, `${at}: 5. its parameter ${key} exists in the parameter registry`);
-      assert.ok(pieces.some(piece => parameter.appliesTo(piece)), `${at}: 5. its parameter ${key} applies with it`);
+      assert.ok(pieces.some(piece => parameter.appliesTo(piece, PLATFORM_KNOWN)), `${at}: 5. its parameter ${key} applies with it`);
       for (const other of registry.methodsOf(family)) {
         if (other.key === method.key || other.parameters.includes(key)) continue;
         // Only on the kinds the other method builds: elsewhere a piece saved with it reads the default.
         const either = pieces.filter(piece => registry.applies(other, furnitureModule(piece)));
-        assert.ok(!either.some(piece => parameter.appliesTo(withMethod(piece, family, other.key, registry))),
+        assert.ok(!either.some(piece => parameter.appliesTo(withMethod(piece, family, other.key, registry), PLATFORM_KNOWN)),
           `${at}: 5. its parameter ${key} does not apply with ${other.key}`);
       }
     }
@@ -117,7 +118,7 @@ export function walkMethodFamily(
     assert.ok(Object.hasOwn(models, method.model3d), `${at}: 7. its 3D model key ${method.model3d} has a builder`);
 
     // 8. certifyMethod passes.
-    const findings = certifyMethod(registry, family, method.key, designs).map(defect => `${defect.kind}: ${defect.what}`);
+    const findings = certifyMethod(registry, family, method.key, designs, PLATFORM_KNOWN).map(defect => `${defect.kind}: ${defect.what}`);
     assert.deepEqual(findings, [], `${at}: 8. certifyMethod passes`);
   }
 }

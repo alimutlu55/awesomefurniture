@@ -1,3 +1,4 @@
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
@@ -30,37 +31,37 @@ const methods = methodRegistry([
 ]);
 const parameters = gateByMethods([...PARAMETERS, lift] as const, methods);
 const wardrobe = createInitialDesign();
-const range = (design: EditorDesign) => rangeForParameter(lift, design, undefined, methods);
+const range = (design: EditorDesign) => rangeForParameter(lift, design, PLATFORM_KNOWN, undefined, methods);
 
 test('method limits · a range\'s ends and a list\'s lowest and highest narrow the piece, named by the method', () => {
   assert.deepEqual(range(wardrobe), { min: 5, max: 30, limitedBy: { min: 'Test frame' } });
   assert.deepEqual(range(withMethod(wardrobe, 'test-lift', 'feet')), { min: 0, max: 30 });
   assert.deepEqual(range(withMethod(wardrobe, 'test-lift', 'slats')), { min: 4, max: 12, limitedBy: { min: 'Test slats', max: 'Test slats' } });
-  assert.deepEqual(range(createKitchenDesign('base')), { min: 0, max: 30 }, 'the family does not apply to a kitchen unit');
+  assert.deepEqual(range(createKitchenDesign('base', PLATFORM_KNOWN)), { min: 0, max: 30 }, 'the family does not apply to a kitchen unit');
   const { key: _key, ...keyless } = lift;
-  assert.deepEqual(rangeForParameter(keyless, wardrobe, undefined, methods), { min: 0, max: 30 }, 'a range asked without a key has no method limit');
+  assert.deepEqual(rangeForParameter(keyless, wardrobe, PLATFORM_KNOWN, undefined, methods), { min: 0, max: 30 }, 'a range asked without a key has no method limit');
 });
 
 test('method limits · refusal: below the frame cannot be built, off is always buildable, the business still decides', () => {
   const plain = resolveCatalog(completeProfile({}, { methods, parameters }), { business: 'lift', registries: { methods, parameters } });
   assert.ok(plain.ok, JSON.stringify(!plain.ok && plain.problems));
   const limits = parameterLimits(plain.catalog);
-  const three = limits.refusal('liftHeight', wardrobe, 3);
+  const three = limits.refusal('liftHeight', wardrobe, 3, PLATFORM_KNOWN);
   assert.equal(three?.reason, 'cannot-be-built');
   assert.equal(three?.limitedBy, 'Test frame');
   assert.equal(three?.message, 'Choose 5–30 cm here: anything else cannot be built with Test frame.');
-  for (const value of [0, 5, 12]) assert.equal(limits.refusal('liftHeight', wardrobe, value), undefined, `${value} is allowed`);
-  assert.equal(limits.refusal('liftHeight', withMethod(wardrobe, 'test-lift', 'feet'), 3), undefined, 'feet carry no limit');
-  assert.deepEqual(limits.limitFor('liftHeight', wardrobe), { kind: 'range', min: 5, max: 30, step: .1, limitedBy: { min: 'Test frame' } });
-  assert.equal(limits.refusal('liftHeight', withMethod(wardrobe, 'test-lift', 'slats'), 0), undefined, 'off beside a list');
-  assert.equal(limits.refusal('liftHeight', withMethod(wardrobe, 'test-lift', 'slats'), 13)?.reason, 'cannot-be-built', 'a list narrows by its lowest and highest');
+  for (const value of [0, 5, 12]) assert.equal(limits.refusal('liftHeight', wardrobe, value, PLATFORM_KNOWN), undefined, `${value} is allowed`);
+  assert.equal(limits.refusal('liftHeight', withMethod(wardrobe, 'test-lift', 'feet'), 3, PLATFORM_KNOWN), undefined, 'feet carry no limit');
+  assert.deepEqual(limits.limitFor('liftHeight', wardrobe, PLATFORM_KNOWN), { kind: 'range', min: 5, max: 30, step: .1, limitedBy: { min: 'Test frame' } });
+  assert.equal(limits.refusal('liftHeight', withMethod(wardrobe, 'test-lift', 'slats'), 0, PLATFORM_KNOWN), undefined, 'off beside a list');
+  assert.equal(limits.refusal('liftHeight', withMethod(wardrobe, 'test-lift', 'slats'), 13, PLATFORM_KNOWN)?.reason, 'cannot-be-built', 'a list narrows by its lowest and highest');
 
   const business = resolveCatalog(completeProfile({ studio: { name: 'Lift & Co' }, parameters: { liftHeight: { min: 2, max: 20 } } }, { methods, parameters }),
     { business: 'lift', registries: { methods, parameters } });
   assert.ok(business.ok, JSON.stringify(!business.ok && business.problems));
-  const refused = parameterLimits(business.catalog).refusal('liftHeight', wardrobe, 0);
+  const refused = parameterLimits(business.catalog).refusal('liftHeight', wardrobe, 0, PLATFORM_KNOWN);
   assert.equal(refused?.reason, 'not-offered', 'off is checked against the business\'s own limit');
   assert.equal(refused?.message, 'Lift & Co: Lift height is 2–20 cm here.');
-  assert.equal(parameterLimits(business.catalog).refusal('liftHeight', wardrobe, 4)?.message,
+  assert.equal(parameterLimits(business.catalog).refusal('liftHeight', wardrobe, 4, PLATFORM_KNOWN)?.message,
     'Choose 5–20 cm here: anything else cannot be built with Test frame.');
 });

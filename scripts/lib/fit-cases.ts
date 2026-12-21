@@ -4,7 +4,6 @@
  * (with a step given, every size between: `--step=.1` walks every millimetre of width, by hand, not on every push); a wardrobe under every shape of top, empty and with a fitting in it; every fitting kind in a wardrobe behind every
  * kind of door; sliding doors of every count; every space of the welcome, every ready-made set and room. `scripts/check-fit.ts` runs them.
  */
-import '../../tests/helpers/install-platform';
 import { PLATFORM_OFFER } from '../../tests/architecture/platform-offer';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { BUILT_IN_LAYOUTS } from '../../src/application/projects/built-in-layouts';
@@ -13,7 +12,6 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
@@ -31,7 +29,7 @@ import { withFrontOverlay } from '../../src/domain/wardrobe/front-styles';
 import { slidingProblem } from '../../src/domain/wardrobe/sliding-doors';
 import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 
-const platform = catalogPort(platformCatalog());
+const platform = catalogPort(platformCatalog()), known = platform.items;
 export interface FitCase { readonly group: string; readonly name: string; readonly input: () => DrawingInput | null }
 
 const sceneOf = (state: EditorDesign) => ({ wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...state } }], activeWardrobe: 1, nextWardrobeId: 2 }) as unknown as EditorScene;
@@ -49,7 +47,7 @@ function resized(make: () => EditorDesign, axis: 'w' | 'h' | 'd', to: number): D
 const steps = (lo: number, hi: number, step: number) => Array.from({ length: Math.floor((hi - lo) / step + 1e-9) + 1 }, (_, k) => Math.round((lo + k * step) * 10) / 10);
 
 function sized(group: string, name: string, make: () => EditorDesign, fine: number | undefined): FitCase[] {
-  const start = make(), sizes = furnitureModule(start).sizes(start);
+  const start = make(), sizes = furnitureModule(start).sizes(start, known);
   const along = (axis: 'w' | 'h' | 'd', step: number | undefined) => [...new Set([...(step === undefined ? [sizes[axis][0]] : steps(sizes[axis][0], sizes[axis][1], step)), sizes[axis][1], start[axis]])]
     .map(to => ({ group, name: `${name}, ${{ w: 'width', h: 'height', d: 'depth' }[axis]} ${to} cm`, input: () => resized(make, axis, to) }));
   return fine === undefined ? [...along('w', fine), ...along('d', fine), ...along('h', fine)] : [...along('w', fine), ...along('d', 5), ...along('h', 10)];
@@ -58,7 +56,7 @@ function sized(group: string, name: string, make: () => EditorDesign, fine: numb
 /** A wardrobe under every shape of top the editor starts one from, with its doors on and without. */
 function shaped(id: ShapeTemplateId): FitCase[] {
   return [100, 160, 220, 300, 360].flatMap(w => [180, 230, 270].flatMap(h => (['hinged', 'none'] as const).map(doors => ({ group: 'shapes', name: `${id} top, wardrobe ${w} × ${h} cm${doors === 'none' ? ', open' : ''}`, input: () => {
-    const { shape, n, wt } = createFromTemplate(id, { w, h, maxN: 6 });
+    const { shape, n, wt } = createFromTemplate(id, { w, h, maxN: 6, known });
     return inputOf(sceneOf({ ...createEditorState(platform), w, h: maxHeight(shape), shape, n, wt, doors } as EditorDesign));
   } }))));
 }
@@ -67,23 +65,23 @@ function shaped(id: ShapeTemplateId): FitCase[] {
  * meet the slope, and its doors stop at the step beside them. */
 const shapedWith = (id: ShapeTemplateId): FitCase[] => [100, 160, 220, 300].flatMap(width => [220, 240].flatMap(height => [1, 2].flatMap(bay => ['long', 'drawer', 'pants'].map(kind => ({
   group: 'shapes', name: `${id} top, wardrobe ${width} × ${height} cm, ${kind} in bay ${bay}`, input: () => {
-    const built = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width, height, shape: id, doors: 'hinged', steps: [{ do: 'add-fitting', bay, kind }] }] }, platformKnownItems()), 'fit', { offer: PLATFORM_OFFER, opening: true });
-    return built.ok ? inputOf(projectToScene(built.project)!) : null;
+    const built = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width, height, shape: id, doors: 'hinged', steps: [{ do: 'add-fitting', bay, kind }] }] }, known), 'fit', { offer: PLATFORM_OFFER, opening: true });
+    return built.ok ? inputOf(projectToScene(built.project, known)!) : null;
   } })))));
 
 /** The doors a wardrobe can have: how each is set on it. */
 const DOORS: Record<string, (state: EditorDesign) => EditorDesign> = {
   '': state => state,
   'glass ': state => ({ ...state, doors: 'glass' }),
-  'inset ': state => withFrontOverlay(state, 'inset'),
-  'half overlay ': state => withFrontOverlay(state, 'half'),
+  'inset ': state => withFrontOverlay(state, 'inset', known),
+  'half overlay ': state => withFrontOverlay(state, 'half', known),
   'sliding ': state => ({ ...state, fronts: { ...state.fronts, sliding: {} } }),
 };
 /** One fitting in every bay behind a wardrobe's doors, at every width it goes in. */
 function behindDoors(f: FittingDef, w: number, d: number, doors: keyof typeof DOORS = '', n = 1): FitCase {
   return { group: 'fittings', name: `${f.name} behind ${doors}doors, wardrobe ${w} × ${d} cm${n > 1 ? `, ${n} bays` : ''}`, input: () => {
     const state = DOORS[doors]!({ ...createEditorState(platform), w, d, n, doors: 'hinged' as const, secs: [[], [], [], [], [], []] } as unknown as EditorDesign);
-    if (!fittingFit(state, f.key).ok || state.fronts?.sliding && slidingProblem(state)) return null;
+    if (!fittingFit(state, f.key, known).ok || state.fronts?.sliding && slidingProblem(state, known)) return null;
     const bay = () => [{ k: f.key, h: f.height, purpose: startingPurpose(f.key, false) }];
     return inputOf(sceneOf({ ...state, secs: Array.from({ length: 6 }, (_, i) => i < n ? bay() : []) } as never));
   } };
@@ -91,15 +89,15 @@ function behindDoors(f: FittingDef, w: number, d: number, doors: keyof typeof DO
 /** Sliding doors on an empty wardrobe, by how many leaves. */
 const sliding = (w: number, leaves: number): FitCase => ({ group: 'wardrobes', name: `wardrobe ${w} cm with ${leaves} sliding doors`, input: () => {
   const state = { ...createEditorState(platform), w, doors: 'hinged', fronts: { sliding: { leaves } } } as EditorDesign;
-  return slidingProblem(state) ? null : inputOf(sceneOf(state));
+  return slidingProblem(state, known) ? null : inputOf(sceneOf(state));
 } });
 
 const fromSpec = (group: string, name: string, spec: object): FitCase => ({ group, name, input: () => {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, ...spec }, platformKnownItems()), 'fit', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, ...spec }, known), 'fit', { offer: PLATFORM_OFFER });
   // Auto design with no room for what was asked says so, and builds nothing.
   if (!built.ok && built.problems.every(p => p.path.endsWith('.for'))) return null;
   if (!built.ok) throw new Error(name + ' cannot be built: ' + JSON.stringify(built));
-  return inputOf(projectToScene(built.project)!);
+  return inputOf(projectToScene(built.project, known)!);
 } });
 
 /** `fine` is the step the widths are walked at, cm; without one, each piece is taken at the ends of its sizes and where it
@@ -108,7 +106,7 @@ const fromSpec = (group: string, name: string, spec: object): FitCase => ({ grou
 export function fitCases(fine?: number): FitCase[] {
   const coarse = fine === undefined ? fine : Math.max(fine, 1);
   return [
-    ...KITCHEN_PRESETS.flatMap(p => sized('kitchen', p.key, () => createKitchenDesign(p.unit, p.key), fine)),
+    ...KITCHEN_PRESETS.flatMap(p => sized('kitchen', p.key, () => createKitchenDesign(p.unit, known, p.key), fine)),
     ...sized('wardrobes', 'wardrobe with doors', () => ({ ...createEditorState(platform), doors: 'hinged' }), coarse),
     ...[140, 180, 220, 240, 260, 280, 300].flatMap(w => [2, 3, 4].map(leaves => sliding(w, leaves))),
     ...SHAPE_TEMPLATES.flatMap(t => [...shaped(t.id), ...shapedWith(t.id)]),

@@ -17,6 +17,7 @@ import { installationKind, isFixture, kitchenUnit, WORKTOP } from './kitchen-uni
 import { saveField, savedField } from '../make/construction-fields';
 import { KITCHEN_CONSTRUCTION_MM, VENT_GRILLE_WIDTH_MM } from '../make/make-construction';
 
+import type { KnownItems } from '../catalog/known-items';
 /**
  * The kitchen construction settings as parameters, in centimetres, saved on the unit's own state. Each says what the
  * setting can physically be (`platform`), how a unit narrows it (`range`), whether the unit has it (`appliesTo`), and
@@ -89,7 +90,7 @@ export const CORNER_STRIP = defineParameter({
   platform: { min: .1, max: 30, step: CM },
   assign: (design, cornerStrip) => ({ ...design, cornerStrip }),
   saved: d => d.cornerStrip && d.cornerStrip > 0 ? d.cornerStrip : undefined,
-  fallback: () => cornerStripWidth({}),
+  fallback: (_design, known: KnownItems) => cornerStripWidth({}, known),
   appliesTo: isKitchenCarcass,
 });
 
@@ -100,7 +101,7 @@ export const LEFT_PANEL_THICKNESS = defineParameter({
   key: 'leftPanelThickness', unit: 'cm', levels: ['piece'], group: 'kitchenUnits', label: 'Left panel', belowMin: 'raise', platform: END_PANEL,
   help: 'How thick the end panel on the unit\'s left side is; 0 means no panel.',
   saved: d => d.leftPanelThickness,
-  fallback: d => sidePanelThickness({ ...d, leftPanelThickness: undefined }, -1),
+  fallback: (d, known: KnownItems) => sidePanelThickness({ ...d, leftPanelThickness: undefined }, -1, known),
   appliesTo: isKitchenCarcass,
 });
 
@@ -108,7 +109,7 @@ export const RIGHT_PANEL_THICKNESS = defineParameter({
   key: 'rightPanelThickness', unit: 'cm', levels: ['piece'], group: 'kitchenUnits', label: 'Right panel', belowMin: 'raise', platform: END_PANEL,
   help: 'How thick the end panel on the unit\'s right side is; 0 means no panel.',
   saved: d => d.rightPanelThickness,
-  fallback: d => sidePanelThickness({ ...d, rightPanelThickness: undefined }, 1),
+  fallback: (d, known: KnownItems) => sidePanelThickness({ ...d, rightPanelThickness: undefined }, 1, known),
   appliesTo: isKitchenCarcass,
 });
 
@@ -142,13 +143,13 @@ export const END_PANEL_DEFAULT_THICKNESS = defineParameter({
   measure: 'stock',
   saved: d => isEndPane(d) ? Math.round(d.w * 10) : savedEndPanelMm(d),
   unsaved: 'The unit\'s own carcass board.',
-  fallback: d => Math.round(wardrobePanelThickness(d) * 10),
+  fallback: (d, known: KnownItems) => Math.round(wardrobePanelThickness(d, known) * 10),
   assign: (design, mm) => isEndPane(design) ? { ...structuredClone(design), w: mm / 10 } : saveEndPanelMm(design, mm),
   appliesTo: hasEndPanels,
 });
 
 /** Every piece with fronts (board-values.ts hasFronts), not an old whole-piece stock, whose doors follow its carcass. */
-const hasThickFronts = (d: ParameterDesign) => hasFronts(d, { legacy: false });
+const hasThickFronts = (d: ParameterDesign, known: KnownItems) => hasFronts(d, { legacy: false }, known);
 
 /** The fronts' thickness is the front material's stock (D4). With offered materials (stamping, a business's choice) it
  * picks the front material of the same board at that thickness and marks the fronts stock-backed; without them (the
@@ -160,8 +161,8 @@ export const FRONT_THICKNESS = defineParameter({
   /** The thinnest front is 4 mm glass; 5 cm is a framed or solid-wood door. */
   platform: FRONT_THICKNESS_CM,
   boards: ['front', 'door'], stock: 'front',
-  assign: (design, frontThickness, context?: ParameterAssignContext) => {
-    if (hasLegacyWholePieceStock(design)) {
+  assign: (design, frontThickness, known: KnownItems, context?: ParameterAssignContext) => {
+    if (hasLegacyWholePieceStock(design, known)) {
       context?.onReject?.('does-not-fit', 'frontThickness follows the carcass stock on this piece');
       return null;
     }
@@ -174,7 +175,7 @@ export const FRONT_THICKNESS = defineParameter({
       }
       return withFrontStock(structuredClone(design), stock.value);
     }
-    const matches = findDecor(resolveMaterials(design).frontDecorId)?.thicknessMm === mm;
+    const matches = findDecor(resolveMaterials(design).frontDecorId, known)?.thicknessMm === mm;
     const next = { ...structuredClone(design), frontThickness };
     return matches ? next : withoutFrontStock(next);
   },
@@ -192,7 +193,7 @@ export const WORKTOP_THICKNESS = defineParameter({
   assign: (design, worktopThickness) => ({ ...design, worktopThickness }),
   saved: d => d.worktopThickness,
   unsaved: 'The worktop material\'s thickness.',
-  fallback: d => worktopThickness({ ...d, worktopThickness: undefined }),
+  fallback: (d, known: KnownItems) => worktopThickness({ ...d, worktopThickness: undefined }, known),
   appliesTo: hasWorktop,
 });
 

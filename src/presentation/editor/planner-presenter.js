@@ -16,15 +16,15 @@ import { planInBackground } from './planner-worker-client';
 import { createLoadingState, createLoadingPlaceholder } from '../components/loading-state';
 /** wizard presentation behavior; the view ports provide transient UI state and application commands. */
 /** @param {import('./planner-presenter.ports').CreatePlannerPresenterPorts} ports */
-export function createPlannerPresenter({ dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track = () => {}, allowAutoDesign = piece => furnitureModule(piece).autoDesign }) {
-    const kitchenPlan = createKitchenPlan({ $: dom.$, model });
+export function createPlannerPresenter({ known, catalogSource, dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track = () => {}, allowAutoDesign = piece => furnitureModule(piece).autoDesign }) {
+    const kitchenPlan = createKitchenPlan({ known: known, $: dom.$, model });
     const { $, document } = dom;
     const wizardEl = () => optionalControl(dom, '#wizard');
     let ideasLoading;
     lifetime?.cleanup?.(() => ideasLoading?.stop());
     const planned = k => Math.ceil((model.activeCabinet().state.profile.needs[k] || 0) * (1 + (model.activeCabinet().state.profile.growth ?? 15) / 100) - 1e-9);
     function miniPlan(p) {
-        const state = model.activeCabinet().state, floor = interiorFloorOf(state);
+        const state = model.activeCabinet().state, floor = interiorFloorOf(state, known);
         const H = geometry.ih(), reach = state.profile.reach;
         const previewHeight = Math.max(300, Math.min(420, H * 1.5));
         return '<div class="mini-plan" style="height:'+previewHeight+'px" role="img" aria-label="'+esc(p.sections.map(s=>s.role).join('; '))+'">'+p.sections.map((s,i)=>{
@@ -38,7 +38,7 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
                 return '<div class="mini-zone" title="'+esc(detail)+'" aria-label="'+esc(detail)+'" style="position:absolute;box-sizing:border-box;min-height:0;border-top:1px solid #ffffff80;left:'+q.x0/s.width*100+'%;bottom:'+q.y0/H*100+'%;width:'+q.w/s.width*100+'%;height:'+q.h/H*100+'%;background:'+zoneColor(it)+'"><span>'+esc(label)+' · '+measureNumber(it.h)+unitSuffix() + '</span></div>';
             }).join('');
             const boards=(p.dividers||[]).filter(d=>d.i===i).map(d=>{
-                const r=dividerBoardRect(state,d),x=r.x0,y=r.y0,w=r.x1-r.x0,h=r.y1-r.y0;
+                const r=dividerBoardRect(state,d, known),x=r.x0,y=r.y0,w=r.x1-r.x0,h=r.y1-r.y0;
                 return '<div aria-hidden="true" style="position:absolute;left:'+x/s.width*100+'%;bottom:'+y/H*100+'%;width:'+w/s.width*100+'%;height:'+h/H*100+'%;background:var(--line)"></div>';
             }).join('');
             const reachLabel = i===0?'<span>'+measureNumber(reach)+unitSuffix()+'</span>':'';
@@ -76,7 +76,7 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
         if (!plannerState.ideas.length) { $('#ideas-note').textContent = noPlanExplanation(cfg); $('#ideas-note').hidden = false; }
     }
     function syncPreferences(preserveEditing = false) {
-        const design = model.activeCabinet().state, p = design.profile, preset = piecePreset(design.piecePreset);
+        const design = model.activeCabinet().state, p = design.profile, preset = piecePreset(design.piecePreset, known);
         const showRow = (selector, visible) => {
             const row = $(selector).closest?.('label');
             if (row) row.hidden = !visible;
@@ -100,7 +100,7 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
         WardrobePlanner.configure(p);
     }
     function readPreferences() {
-        const design = model.activeCabinet().state, p = design.profile, preset = piecePreset(design.piecePreset);
+        const design = model.activeCabinet().state, p = design.profile, preset = piecePreset(design.piecePreset, known);
         const bounded = (id, min, max, fallback) => {
             const v = Number($(id).value);
             return Math.max(min, Math.min(max, Number.isFinite(v) && $(id).value !== '' ? Math.round(v) : fallback));
@@ -123,7 +123,7 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
         const cfg = geometry.plannerConfig();
         // Not planned yet: plan in the background and show the ideas when they arrive, so the page never freezes.
         if (!plannerService.has?.(cfg)) {
-            const key = JSON.stringify({ ...cfg, engaged: 0 }), background = planInBackground(cfg);
+            const key = JSON.stringify({ ...cfg, engaged: 0 }), background = planInBackground(cfg, catalogSource);
             if (background) {
                 plannerState.pendingKey = key;
                 showCalculating('Calculating layouts…');
@@ -169,7 +169,7 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
             plannerState.prewarmTimer = null;
             const cfg = geometry.plannerConfig();
             if (plannerState.pendingKey || plannerService.has(cfg)) return;
-            void planInBackground(cfg)?.then(result => { if (result) plannerService.store(cfg, result); });
+            void planInBackground(cfg, catalogSource)?.then(result => { if (result) plannerService.store(cfg, result); });
         }, 900);
     }
     function openWizard() {

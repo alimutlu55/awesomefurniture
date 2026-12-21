@@ -1,9 +1,10 @@
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { knownItems } from '../../src/domain/catalog/known-items';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createEditorModel } from '../../src/application/projects/editor-model';
-import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
@@ -14,34 +15,35 @@ import { slidingChoices } from '../../src/presentation/editor/sliding-doors-choi
 /** B83 with joinery installed: its own panel layout, Low rail (one transom at 30 % of the leaf), is the fifth layout card,
  * splits every leaf at its height and is told apart from Two by that height. Its own file: it installs a catalog. */
 const text = readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8');
-installCatalog({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: 'https://assets.example/joinery/' });
-const port = catalogPort(activeCatalog());
+const testCatalog = catalogFromSource({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: 'https://assets.example/joinery/' });
+const testKnown = knownItems(testCatalog);
+const port = catalogPort(testCatalog);
 const LOW_RAIL = 'b:joinery:low-rail';
 
 function framedPiece() {
   const model = createEditorModel(port), said: string[] = [], state = model.activeCabinet().state;
   Object.assign(state, { w: 200, h: 224, d: 64, doors: 'hinged' });
-  const design = createDesignCommands(() => model.activeCabinet().state, { report: (m: string) => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits });
+  const design = createDesignCommands(() => model.activeCabinet().state, { report: (m: string) => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits }, testKnown);
   assert.ok(design.setSlidingDoors({ build: 'aluminium' }), said.join(' | '));
   return { state: () => model.activeCabinet().state, design, said };
 }
 
 test('joinery · five layout cards, the last its own Low rail', () => {
   const p = framedPiece();
-  assert.deepEqual(slidingChoices(p.state(), port).layouts.map(c => c.name), ['One', 'Two', 'Three', 'Five', 'Low rail']);
+  assert.deepEqual(slidingChoices(p.state(), port, testKnown).layouts.map(c => c.name), ['One', 'Two', 'Three', 'Five', 'Low rail']);
   assert.deepEqual(port.offered('panel-layouts').at(-1)?.item.shares, [.3]);
 });
 
 test('joinery · Low rail splits every leaf at 30 % of its height, and the panel marks it, not Two', () => {
   const p = framedPiece();
   assert.ok(p.design.setSlidingPanels(0, LOW_RAIL, true), p.said.join(' | '));
-  const at = [panelHeights(p.state(), [.3])[0]!], panels = p.state().fronts?.sliding?.panels ?? {};
+  const at = [panelHeights(p.state(), [.3], testKnown)[0]!], panels = p.state().fronts?.sliding?.panels ?? {};
   const leaves = Object.keys(panels).length;
   assert.ok(leaves >= 2);
   for (const split of Object.values(panels)) assert.deepEqual(split.at, at);
-  assert.equal(slidingChoices(p.state(), port).layout, LOW_RAIL);
+  assert.equal(slidingChoices(p.state(), port, testKnown).layout, LOW_RAIL);
   assert.ok(p.design.setSlidingPanels(0, 'two', true));
-  assert.equal(slidingChoices(p.state(), port).layout, 'two');
+  assert.equal(slidingChoices(p.state(), port, testKnown).layout, 'two');
 });
 
 test('joinery · a Low rail with transoms at 30 and 35 % is refused by the profile check', () => {

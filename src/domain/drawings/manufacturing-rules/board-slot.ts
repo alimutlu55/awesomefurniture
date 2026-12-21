@@ -4,6 +4,7 @@ import type { ManufacturingFinding } from '../manufacturing-validation';
 import { pieceBoards } from '../unit-detail';
 import type { Rule } from './index';
 
+import type { KnownItems } from '../../catalog/known-items';
 /** Less than this apart is one board on another, not a slot. Centimetres. */
 const TOUCH = .1;
 /** Two boards share a slot when they lie over each other by more than this each way. Centimetres. */
@@ -17,11 +18,11 @@ const SHARED = 5;
  * `fittingPanels`), so the piece is cut with a board too many and a gap nothing goes in. It can be built, so this is a
  * warning; closing the gap (an edge moved onto the other board) makes them one board.
  */
-export const boardSlot: Rule = (_input, pieces) => {
+export const boardSlot: Rule = (_input, pieces, known: KnownItems) => {
   const out: ManufacturingFinding[] = [], least = fitting('void')!.min;
   for (const p of pieces) {
     if (p.fixture || !p.design.secs?.length) continue;
-    const flat = pieceBoards(p, pieces).filter(b => b.role === 'shelf' && b.stock === 'carcass' && !b.outline && b.y1 - b.y0 < Math.min(b.x1 - b.x0, b.z1 - b.z0));
+    const flat = pieceBoards(p, known, pieces).filter(b => b.role === 'shelf' && b.stock === 'carcass' && !b.outline && b.y1 - b.y0 < Math.min(b.x1 - b.x0, b.z1 - b.z0));
     flat.forEach((under, i) => flat.forEach((over, j) => {
       const gap = over.y0 - under.y1;
       if (i === j || gap <= TOUCH || gap >= least - TOUCH) return;

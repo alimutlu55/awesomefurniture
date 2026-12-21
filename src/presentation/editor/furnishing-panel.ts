@@ -5,8 +5,11 @@ import { furnishingPiece } from '../../domain/pieces/pieces';
 import type { RoomSelection } from '../viewport/studio-renderer';
 import { furnishingTypeArt } from './furnishing-art';
 import { esc } from './editor-format.js';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 interface FurnishingPanelPorts {
+  /** The studio's items, by id: what the lookups read. */
+  readonly known: KnownItems;
   document: Pick<Document, 'createElement'>;
   getStudio(): Studio | undefined;
   getSelection(): RoomSelection;
@@ -18,7 +21,7 @@ interface FurnishingPanelPorts {
 /** A selected furnishing's Type (a bed's size, a rug's) and Finish (fabric, wood), in the fixtures' panel style: pictures
  * for types, swatches for finishes. A choice applies at once, as one undo step; a type that would not fit is refused with
  * the reason. The panel always shows what the room is now. */
-export function createFurnishingPanel({ document, getStudio, getSelection, sceneCommands, refresh, listen }: FurnishingPanelPorts) {
+export function createFurnishingPanel({ document, getStudio, getSelection, sceneCommands, refresh, listen, known }: FurnishingPanelPorts) {
   const root = document.createElement('div');
   root.className = 'fixture-panel furnishing-panel';
   let view: 'fixture-type' | 'fixture-finish' = 'fixture-type';
@@ -31,10 +34,10 @@ export function createFurnishingPanel({ document, getStudio, getSelection, scene
 
   function typeMarkup(f: StudioFurnishing) {
     return '<div class="fixture-choices" role="group" aria-label="Type">'
-      + furnishingPiece(f).types().map(t => card(`data-furnishing-type="${t.id}"`, t.id === f.type, furnishingTypeArt(f.kind, t.size, t.name), t.name, t.note)).join('') + '</div>';
+      + furnishingPiece(f, known).types().map(t => card(`data-furnishing-type="${t.id}"`, t.id === f.type, furnishingTypeArt(f.kind, t.size, t.name), t.name, t.note)).join('') + '</div>';
   }
   function finishMarkup(f: StudioFurnishing) {
-    return furnishingPiece(f).finishGroups().map(({ id: group, choices }) => {
+    return furnishingPiece(f, known).finishGroups().map(({ id: group, choices }) => {
       const chosen = f[group] ?? choices[0]!.id;
       return `<b class="fixture-label">${FURNISHING_FINISH_NAMES[group]}</b><div class="wall-paint-swatches fixture-swatches" role="group" aria-label="${FURNISHING_FINISH_NAMES[group]}">`
         + choices.map(x => `<button type="button" data-furnishing-finish="${group}:${x.id}" aria-pressed="${x.id === chosen}" title="${esc(x.name)}">`

@@ -12,6 +12,7 @@ import { resizeShape, resolveShape, shapeProblems } from '../../domain/wardrobe/
 import { createCeilingCommands } from './ceiling-commands';
 import { NOTHING_OFFERED } from '../../domain/catalog/offered-item';
 import { NOTHING_ALLOWED } from '../../domain/catalog/parameter-limits-port';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /** `placementWall`: the wall a new piece goes against (the one in view); `placementAlong`: where on it to start looking, cm along it. */
 export interface CreationSize { w?: number; h?: number; d?: number; from?: number; placementWall?: string; placementAlong?: number;
@@ -26,8 +27,8 @@ export interface CreationSize { w?: number; h?: number; d?: number; from?: numbe
 /** Prepare detached candidates. A failed search never changes the scene, its
  * selection, identity counters or undo history. Requested dimensions stay exact;
  * unrequested default width/depth can shrink to the available room. */
-export function placeCreatedCabinet(scene: EditorScene, original: EditorCabinet, copy: boolean, wall?: string, size: CreationSize = {}): EditorCabinet | null {
-  const sizes = furnitureModule(original.state).sizes(original.state);
+export function placeCreatedCabinet(scene: EditorScene, original: EditorCabinet, copy: boolean, known: KnownItems, wall?: string, size: CreationSize = {}): EditorCabinet | null {
+  const sizes = furnitureModule(original.state).sizes(original.state, known);
   const [minW, maxW] = sizes.w, [minD, maxD] = sizes.d;
   if (!Number.isFinite(original.state.w) || original.state.w < minW || original.state.w > maxW) return null;
   if (!Number.isFinite(original.state.d) || original.state.d < minD || original.state.d > maxD) return null;
@@ -35,11 +36,11 @@ export function placeCreatedCabinet(scene: EditorScene, original: EditorCabinet,
   const targetWall = wall ?? size.placementWall;
   const roomFallback = size.fallbackToRoom && !copy && !wall && size.from === undefined;
   const placementObstacles = studioPlacementObstacles(studio);
-  const collision = createCabinetGeometry(() => scene.wardrobes, () => placementObstacles);
+  const collision = createCabinetGeometry(() => scene.wardrobes, known, () => placementObstacles);
   const obstacles = studioObstacles(studio);
-  const wallsOnly = createCabinetGeometry(() => [], () => obstacles);
+  const wallsOnly = createCabinetGeometry(() => [], known, () => obstacles);
   // follow(…, false) never refits, so no command here sets an item id or a setting.
-  const ceilings = createCeilingCommands(() => scene, () => {}, { fittings: [], items: NOTHING_OFFERED, limits: NOTHING_ALLOWED });
+  const ceilings = createCeilingCommands(() => scene, () => {}, { fittings: [], items: NOTHING_OFFERED, limits: NOTHING_ALLOWED }, known);
   function prepare(pose: Pose, w: number, d: number): EditorCabinet | null {
     if (w < minW || w > maxW || d < minD || d > maxD) return null;
     const footprint = { ...original, x: pose.x, z: pose.z, angle: pose.angle, state: { ...original.state, w, d } };
@@ -57,15 +58,15 @@ export function placeCreatedCabinet(scene: EditorScene, original: EditorCabinet,
       if (state.shape) state.shape = resizeShape(state.shape, w, w, state.h, cap);
       state.h = cap;
     }
-    state.n = Math.max(1, Math.min(state.n, createWardrobeGeometry(() => state).maxN()));
+    state.n = Math.max(1, Math.min(state.n, createWardrobeGeometry(() => state, known).maxN()));
     state.sel = Math.min(state.sel, state.n - 1);
     if ((!roomFallback || size.h === undefined) && ceilings.follow(candidate, false)) return null;
-    const shape = resolveShape(state);
-    if (shapeProblems(shape, w, wardrobePanelThickness(state), plinthOf(state)).length || ceilingClearance(studio, { ...candidate, w, d })(shape)) return null;
+    const shape = resolveShape(state, known);
+    if (shapeProblems(shape, w, wardrobePanelThickness(state, known), plinthOf(state)).length || ceilingClearance(studio, { ...candidate, w, d })(shape)) return null;
     return collision.cabinetCollides(candidate) ? null : candidate;
   }
   let accepted: EditorCabinet | null = null;
-  const placement = pieceOf(original).place(roomOf(studio, scene.wardrobes), {
+  const placement = pieceOf(original, known).place(roomOf(studio, known, scene.wardrobes), {
     wallId: targetWall, near: size.placementAlong, from: size.from, copy, beside: size.beside, fillWall: wall !== undefined, fallback: !!roomFallback,
     specifiedSize: { width: size.w, depth: size.d, height: size.h },
     accept: ({ x, z, angle, size: dimensions }) => {

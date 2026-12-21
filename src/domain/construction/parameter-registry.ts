@@ -4,6 +4,7 @@ import type { HardwareEntry } from '../hardware/hardware-types';
 import type { HardwareThicknessRecord } from '../hardware/piece-hardware';
 import { rangeForParameter } from './parameter-limits';
 import { checkFormerKeys } from './former-keys';
+import type { KnownItems } from '../catalog/known-items';
 export type {
   Parameter, ParameterAssignContext, ParameterAssignRejectReason, ParameterDefinition, ParameterDesign,
   ParameterLevel, ParameterMeasure, ParameterRange, PlatformRange,
@@ -26,13 +27,13 @@ export function defineParameter<const Key extends string>(definition: ParameterD
     throw new Error(`Parameter ${definition.key}: the business level requires assign or readAtCreation`);
   }
   const { assign, boards } = definition;
-  const checkedAssign = assign && boards?.length ? (design: ParameterDesign, value: number, context?: ParameterAssignContext) => {
-    const { min, max } = rangeForParameter(definition, design);
+  const checkedAssign = assign && boards?.length ? (design: ParameterDesign, value: number, known: KnownItems, context?: ParameterAssignContext) => {
+    const { min, max } = rangeForParameter(definition, design, known);
     if (value < min || value > max) {
       context?.onReject?.('outside-range', `${definition.key} ${value} ${definition.unit} is outside ${min}–${max} ${definition.unit}`);
       return null;
     }
-    return assign(design, value, context);
+    return assign(design, value, known, context);
   } : assign;
   return Object.freeze({ ...definition, ...(checkedAssign ? { assign: checkedAssign } : {}), field: definition.field ?? true, measure: measureOf(definition), belowMin: definition.belowMin ?? 'reject' });
 }
@@ -69,12 +70,12 @@ export function parameterRegistry<const List extends readonly Parameter[]>(
     return found as Parameter<Key>;
   };
   /** The value of a setting on this piece: what it saved, else today's fallback. */
-  const param = (design: ParameterDesign, key: Key): number => {
+  const param = (design: ParameterDesign, key: Key, known: KnownItems): number => {
     const entry = parameter(key);
-    return entry.saved(design) ?? entry.fallback(design);
+    return entry.saved(design, known) ?? entry.fallback(design, known);
   };
   /** The range this piece's field offers, after the entry rule and hardware limits. */
-  const parameterRange = (design: ParameterDesign, key: Key) => rangeForParameter(parameter(key), design, hardwareFor);
-  const applies = (design: ParameterDesign, key: Key) => parameter(key).appliesTo(design);
+  const parameterRange = (design: ParameterDesign, key: Key, known: KnownItems) => rangeForParameter(parameter(key), design, known, hardwareFor);
+  const applies = (design: ParameterDesign, key: Key, known: KnownItems) => parameter(key).appliesTo(design, known);
   return { PARAMETERS: list, parameter, param, parameterRange, applies };
 }

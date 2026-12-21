@@ -8,6 +8,7 @@ import type { CabinetData } from './cabinet-piece';
 import { standOf } from '../furniture/piece-stand';
 import type { Mobility, Needs } from './piece-model';
 
+import type { KnownItems } from '../catalog/known-items';
 export function kitchenMobility(unit: KitchenUnitDef): Mobility {
   if (unit.elevation <= 0) return 'floor';
   return unitHangsOnWall(unit) ? 'on-wall' : 'on-worktop';
@@ -53,10 +54,10 @@ export type PieceKind<F extends keyof typeof PIECE_KINDS> = typeof PIECE_KINDS[F
 export const fixturePieceKind = (id: string) => fixtures.find(entry => entry.id === id);
 export const furnishingPieceKind = (id: string) => furnishings.find(entry => entry.id === id);
 
-export function cabinetPieceKind(state: CabinetData['state']): PieceKind<'cabinet'> {
+export function cabinetPieceKind(state: CabinetData['state'], known: KnownItems): PieceKind<'cabinet'> {
   const product = furnitureKind(state);
   if (product === 'kitchen') return units.find(entry => entry.id === kitchenUnit(state.unit).key)!;
   // A business's own preset is a piece of the platform preset it is based on (B63).
-  const preset = piecePreset(state.piecePreset), base = preset && basePresetOf(preset);
+  const preset = piecePreset(state.piecePreset, known), base = preset && basePresetOf(preset);
   return presets.find(entry => entry.id === base) ?? modules.find(entry => entry.id === product) ?? modules[0]!;
 }

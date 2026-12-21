@@ -6,10 +6,11 @@ import type { SketchDrawing } from '../../domain/sketch/sketch-panels';
 import { recognize } from '../../domain/sketch/sketch-recognize';
 import { SKETCH_FRAME, type SketchProblem } from '../../domain/sketch/sketch-rules';
 import type { SketchCheck } from '../../application/commands/sketch-commands';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 /** The outer sizes a piece drawn here may have (the piece's own limits): a frame drawn outside them is made the nearest. */
-export function frameLimits(check: (sketch: Sketch) => SketchCheck, depth: number): InkFrameLimits {
-  const { w, h } = narrowSizes(check(newSketch(100, 200, depth)).design, SKETCH_FRAME);
+export function frameLimits(check: (sketch: Sketch) => SketchCheck, depth: number, known: KnownItems): InkFrameLimits {
+  const { w, h } = narrowSizes(check(newSketch(100, 200, depth)).design, SKETCH_FRAME, known);
   return { w, h };
 }
 

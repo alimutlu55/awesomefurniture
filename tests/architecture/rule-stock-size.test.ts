@@ -1,4 +1,4 @@
-import '../helpers/install-platform';
+import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
@@ -12,6 +12,6 @@ import { alone, wardrobe } from './rule-fixtures';
  */
 test('a 240 × 230 cm wardrobe whose back is larger than a sheet is not refused, and its cut layout names the back', () => {
   const input = alone(wardrobe({ w: 240, h: 230, n: 1 }));
-  assert.deepEqual(validateForManufacture(input).findings.filter(f => f.severity === 'critical'), []);
-  assert.equal(pieceCutLayout(makePiece(input, 1)!).oversize.length, 1);
+  assert.deepEqual(validateForManufacture(input, PLATFORM_KNOWN).findings.filter(f => f.severity === 'critical'), []);
+  assert.equal(pieceCutLayout(makePiece(input, 1, PLATFORM_KNOWN)!, PLATFORM_KNOWN).oversize.length, 1);
 });

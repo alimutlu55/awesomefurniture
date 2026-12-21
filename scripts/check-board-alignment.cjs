@@ -17,7 +17,7 @@ const shots = process.argv[2] || '/tmp';
    await fixtureRoute(page, base, base + '/board-fixture', '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style></head><body><div id="editor"></div></body></html>');
    await page.goto(base + '/board-fixture');
    await page.evaluate(async () => {
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs'); (/** @type {any} */ (window)).platformKnown = platformMount().specOffer.known;
     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
     const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
@@ -26,7 +26,7 @@ const shots = process.argv[2] || '/tmp';
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); camera = this; };
     const state = { ...createEditorState(platform), w: 200, h: 230, n: 2, doors: 'none', open: true };
     state.secs = [[], [], [], [], [], []];
-    const ws = createWardrobeGeometry(() => state).widths();
+    const ws = createWardrobeGeometry(() => state, (/** @type {any} */ (window)).platformKnown).widths();
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: ws[0], y: 100 }, { i: 1, orientation: 'horizontal', x0: 0, x1: ws[1], y: 120 },
      { i: 1, orientation: 'vertical', x: ws[1] / 2 + 10, y0: 121.8, y1: 190 }];
     let editor;
@@ -34,7 +34,7 @@ const shots = process.argv[2] || '/tmp';
      wardrobes: [{ id: 1, name: 'Furniture', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } }); }
     finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
     editor.snapshot();
-    window.fx = { editor, camera, THREE, rules: createWardrobeGeometry(() => editor.scene().wardrobes[0].state) };
+    window.fx = { editor, camera, THREE, rules: createWardrobeGeometry(() => editor.scene().wardrobes[0].state, (/** @type {any} */ (window)).platformKnown) };
    });
    const state = () => page.evaluate(() => window.fx.editor.scene().wardrobes[0].state);
    const board = index => page.evaluate(index => {

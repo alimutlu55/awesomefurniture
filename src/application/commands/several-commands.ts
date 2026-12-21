@@ -1,3 +1,4 @@
+import type { KnownItems } from '../../domain/catalog/known-items';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
@@ -15,11 +16,11 @@ const front = (piece: EditorCabinet) => { const a = piece.angle * Math.PI / 180;
 /** Line up: the fronts of the picked pieces in one line, each slid along its own depth to the front that stands
  * furthest out, so none is pushed back into the wall behind it. A piece turned another way than the first one picked, or
  * one that would run into something there, stays where it is. */
-export function lineUpPieces(source: EditorScene, ids: readonly number[]): SeveralResult {
+export function lineUpPieces(source: EditorScene, ids: readonly number[], known: KnownItems): SeveralResult {
   const scene = structuredClone(source), picked = ids.map(id => scene.wardrobes.find(w => w.id === id)).filter((p): p is EditorCabinet => !!p);
   const anchor = picked[0];
   if (!anchor || picked.length < 2) return { ok: false, message: 'Select two or more pieces to line up.' };
-  const collision = createCabinetGeometry(() => scene.wardrobes, () => studioObstacles(scene.studio));
+  const collision = createCabinetGeometry(() => scene.wardrobes, known, () => studioObstacles(scene.studio));
   const f = front(anchor), frontAt = (piece: EditorCabinet) => piece.x * f.x + piece.z * f.z + piece.state.d / 2;
   const facing = (piece: EditorCabinet) => Math.abs(((piece.angle - anchor.angle) % 360 + 540) % 360 - 180) <= .5;
   const line = Math.max(...picked.filter(facing).map(frontAt));

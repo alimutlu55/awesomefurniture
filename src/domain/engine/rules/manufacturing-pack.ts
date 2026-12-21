@@ -4,6 +4,7 @@ import type { BuildModel, BuiltPiece } from '../build-model';
 import { bayAt } from '../physics/contents';
 import { type EngineFinding, type Fix, type RulePack, pieceOfMark, showPiece } from './engine-rules';
 
+import type { KnownItems } from '../../catalog/known-items';
 /**
  * The manufacturing check (domain/drawings/manufacturing-validation.ts) as a rule pack: the same findings the drawings
  * fail closed on, shown while the design is edited instead of only when drawings are issued. A critical finding blocks;
@@ -11,18 +12,18 @@ import { type EngineFinding, type Fix, type RulePack, pieceOfMark, showPiece } f
  */
 
 /** The fix that splits the bay a board spans, with a partition under its middle. */
-function splitUnder(piece: BuiltPiece, b: Board | undefined): Fix[] {
-  const bay = b ? bayAt(piece.piece.design, (b.x0 + b.x1) / 2) : -1;
+function splitUnder(piece: BuiltPiece, b: Board | undefined, known: KnownItems): Fix[] {
+  const bay = b ? bayAt(piece.piece.design, (b.x0 + b.x1) / 2, known) : -1;
   return bay < 0 ? [] : [{ label: 'Split the bay', action: { kind: 'split-bay', piece: piece.piece.id, bay } }];
 }
 
-function fromFinding(model: BuildModel, f: ManufacturingFinding): EngineFinding {
+function fromFinding(model: BuildModel, f: ManufacturingFinding, known: KnownItems): EngineFinding {
   const where = pieceOfMark(model, f.at?.mark ?? f.marks[0]), built = model.pieces.find(p => p.piece.id === where.piece);
   // Make's board list starts with the piece's cut boards in `pieceBoards` order, the order the check names boards by.
   const board = f.at?.board, boards = built && board !== undefined ? built.make.boards : [];
   const fixes: Fix[] = [];
   if (where.piece !== undefined) {
-    if (f.fix === 'Add a partition' && built) fixes.push(...splitUnder(built, boards[board!]));
+    if (f.fix === 'Add a partition' && built) fixes.push(...splitUnder(built, boards[board!], known));
     if (f.resize) fixes.push({ label: f.fix ?? 'Make it ' + f.resize.d + ' cm deep', action: { kind: 'set-size', piece: where.piece, axis: 'd', value: f.resize.d } });
     // A pull-out behind sliding doors: the changes that free it, each one tap.
     for (const r of f.sliding?.remedies ?? []) fixes.push({ label: r.label, action: r.kind === 'bay-widths' ? { kind: 'set-bay-widths', piece: where.piece, widths: r.widths }
@@ -43,5 +44,5 @@ function fromFinding(model: BuildModel, f: ManufacturingFinding): EngineFinding 
 export const manufacturingPack: RulePack = {
   key: 'manufacturing',
   label: 'Manufacturing check',
-  evaluate: model => validateForManufacture(model.input).findings.map(f => fromFinding(model, f)),
+  evaluate: (model, known: KnownItems) => validateForManufacture(model.input, known).findings.map(f => fromFinding(model, f, known)),
 };

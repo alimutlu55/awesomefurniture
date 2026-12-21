@@ -12,10 +12,10 @@ import { MIN_WARDROBE_WIDTH } from '../../wardrobe/cabinet-limits';
  * @param {import('./context.js').GeometryContext} ctx
  * @param {{}} deps Rules from the modules created before this one. */
 export function createSizesRules(ctx, deps) {
-    const { getDesign } = ctx;
+    const { getDesign, known } = ctx;
     void deps;
 
-    const stock = () => wardrobePanelThickness(getDesign());
+    const stock = () => wardrobePanelThickness(getDesign(), known);
     const maxN = () => Math.max(1, Math.min(6, Math.floor((getDesign().w - stock()) / (25 + stock()))));
     const itemMinW = it => it.front ? frontRailNeeds().width : MODS[it.k].w;
     /** A kind's lowest and highest height on this piece (fitting-size-values.ts). A long hang may be made as low as its
@@ -31,14 +31,14 @@ export function createSizesRules(ctx, deps) {
      * drop, which can exceed a business's highest): then it cannot be added at all. */
     const heightsClash = k => effectiveMin(k) > effectiveMax(k) + .01;
     function itemFeasible(k, w) {
-        const m = MODS[k], front = railFacesFront(getDesign(), k), needs = frontRailNeeds();
+        const m = MODS[k], front = railFacesFront(getDesign(), k, known), needs = frontRailNeeds();
         // An appliance or mechanism made in set widths (an oven, a corner pull-out) fits only bays up to its widest.
-        return getDesign().d >= fittingDepthNeed(getDesign(), k, m.d, front) && w >= (front ? needs.width : m.w) && w <= m.mw + .01 && !(k === 'lift' && !getDesign().profile.allowLift) && !heightsClash(k);
+        return getDesign().d >= fittingDepthNeed(getDesign(), k, m.d, known, front) && w >= (front ? needs.width : m.w) && w <= m.mw + .01 && !(k === 'lift' && !getDesign().profile.allowLift) && !heightsClash(k);
     }
     /** What stops fitting `k` going in a space `w` wide and `h` tall (cm), or null when nothing does: switched off, or
      * too narrow, too wide, too shallow or too low, with what it needs. The same checks as itemFeasible and effectiveMin. */
     function fitShortfall(k, w, h) {
-        const m = MODS[k], front = railFacesFront(getDesign(), k), needW = front ? frontRailNeeds().width : m.w, needD = fittingDepthNeed(getDesign(), k, m.d, front), mn = effectiveMin(k);
+        const m = MODS[k], front = railFacesFront(getDesign(), k, known), needW = front ? frontRailNeeds().width : m.w, needD = fittingDepthNeed(getDesign(), k, m.d, known, front), mn = effectiveMin(k);
         if (k === 'lift' && !getDesign().profile.allowLift) return { what: 'off', need: 0, have: 0 };
         if (heightsClash(k)) return { what: 'limits', need: mn, have: effectiveMax(k) };
         if (w < needW - .01) return { what: 'width', need: needW, have: w };
@@ -49,7 +49,7 @@ export function createSizesRules(ctx, deps) {
     }
     function newItem(k, h) {
         // A drawer in a kitchen unit starts for utensils, in a wardrobe for folded clothes (fittings.ts startingPurpose).
-        return { k, h, purpose: startingPurpose(k, furnitureModule(getDesign()).fittingFronts === 'overlay'), ...(railFacesFront(getDesign(), k) ? { front: true } : {}) };
+        return { k, h, purpose: startingPurpose(k, furnitureModule(getDesign()).fittingFronts === 'overlay'), ...(railFacesFront(getDesign(), k, known) ? { front: true } : {}) };
     }
     function splitFor(k) {
         return false;
@@ -84,8 +84,8 @@ export function createSizesRules(ctx, deps) {
     };
     const okItem = (it, bw) => {
         // A rail kept through a resize faces as railFacing says: never removed for facing alone.
-        const w = itemWidthIn(it, bw), front = railFacing(getDesign(), it.k, w), m = MODS[it.k], needs = frontRailNeeds();
-        return getDesign().d >= fittingDepthNeed(getDesign(), it.k, m.d, front) && w >= (front ? needs.width : m.w) - .01 && !(it.k === 'lift' && !getDesign().profile.allowLift);
+        const w = itemWidthIn(it, bw), front = railFacing(getDesign(), it.k, w, known), m = MODS[it.k], needs = frontRailNeeds();
+        return getDesign().d >= fittingDepthNeed(getDesign(), it.k, m.d, known, front) && w >= (front ? needs.width : m.w) - .01 && !(it.k === 'lift' && !getDesign().profile.allowLift);
     };
     return { itemMinW, effectiveMin, effectiveMax, holdsMin, usualHeight, itemFeasible, fitShortfall, newItem, splitFor, okItem, bayMinW, minTotal, maxN };
 }

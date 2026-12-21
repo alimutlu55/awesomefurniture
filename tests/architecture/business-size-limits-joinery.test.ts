@@ -1,6 +1,7 @@
+import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
+import { knownItems } from '../../src/domain/catalog/known-items';
 import assert from 'node:assert/strict';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { specOffer } from '../../src/application/spec/build-from-spec';
@@ -8,22 +9,22 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { createSketchCommands } from '../../src/application/commands/sketch-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { presetChoice } from '../../src/domain/furniture/piece-presets';
 import { newSketch } from '../../src/domain/sketch/sketch';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-const installedPort = () => catalogPort(activeCatalog());
+const installedPort = () => catalogPort(testCatalog);
 
 /** B15 with joinery installed: its wardrobes are at most 300 cm wide and 260 cm tall, stamped on each new one and held
  * by typing, the design spec and Sketch; a chest (a storage piece) has its own limits (B53) (own file: it installs a
  * catalog for the whole process). */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
-installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' });
+const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
+const testKnown = knownItems(testCatalog);
 
 const sizes = (design: EditorDesign) => {
-  const { w, h, d } = furnitureModule(design).sizes(design);
+  const { w, h, d } = furnitureModule(design).sizes(design, testKnown);
   return { w, h, d };
 };
 const room = () => {
@@ -47,10 +48,10 @@ test('joinery · a new wardrobe is at most 300 cm wide and 260 cm tall; typing 3
 });
 
 test('joinery · the design spec refuses a 320 cm wardrobe with today\'s message and the business numbers', () => {
-  const built = buildFromSpec({ specVersion: 1, wardrobes: [{ width: 320 }] }, 'joinery-spec', { offer: specOffer(activeCatalog()) });
+  const built = buildFromSpec({ specVersion: 1, wardrobes: [{ width: 320 }] }, 'joinery-spec', { offer: specOffer(testCatalog) });
   assert.equal(built.ok, false);
   assert.deepEqual(!built.ok && built.problems, [{ path: 'wardrobes[0].width', message: 'A wardrobe\'s width must be 20–300 cm.' }]);
-  assert.ok(buildFromSpec({ specVersion: 1, wardrobes: [{ width: 280 }] }, 'joinery-spec', { offer: specOffer(activeCatalog()) }).ok);
+  assert.ok(buildFromSpec({ specVersion: 1, wardrobes: [{ width: 280 }] }, 'joinery-spec', { offer: specOffer(testCatalog) }).ok);
 });
 
 test('joinery · a sketch 320 cm wide has the problem with the business numbers', () => {
@@ -66,7 +67,7 @@ test('joinery · a sketch 320 cm wide has the problem with the business numbers'
 
 test('joinery · a new chest is held to its own limits, never the wardrobe\'s', () => {
   const { commands } = room();
-  const chest = commands.addCabinet(false, 'regular', undefined, presetChoice('chest'));
+  const chest = commands.addCabinet(false, 'regular', undefined, presetChoice('chest', testKnown));
   assert.ok(chest);
   assert.equal(chest.state.piecePreset, 'chest');
   // A chest starts at its own size kind's starting size (B53), which joinery's plinth does not raise, and takes the

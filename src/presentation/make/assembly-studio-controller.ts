@@ -8,6 +8,7 @@ import type { MakeViewPorts } from './make-view.ports';
 import type { Pose } from './make-director';
 import { planFor } from './assembly-plan-text';
 import { createAssemblyStudio } from './assembly-studio';
+import type { KnownItems } from '../../domain/catalog/known-items';
 
 interface StudioState {
   piece: MakePiece | null; studio: boolean; explore: boolean; look: MakeLook; measures: boolean; numbers: boolean;
@@ -24,9 +25,9 @@ interface Host {
   useReference(kit?: number): void;
 }
 /** Studio changes presentation only. The host owns the single scene, timeline and editor state. */
-export function createStudioController(host: Host) {
+export function createStudioController(host: Host, known: KnownItems) {
   const { st, player, make3d, app, view, ports, reducedMotion, hidePanel, showPanel, filming, paper, showFilm, followFrom, length, material } = host;
-  const studio = createAssemblyStudio(app.ownerDocument, studioAction);
+  const studio = createAssemblyStudio(app.ownerDocument, studioAction, known);
   app.append(studio.root);
   let saved: {
     pose: Pose; look: MakeLook; measures: boolean; numbers: boolean; selected: number | null;

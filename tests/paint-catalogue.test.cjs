@@ -1,4 +1,4 @@
-require('./helpers/install-platform.cjs');
+const { PLATFORM_KNOWN } = require('./helpers/platform-catalog.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -85,10 +85,10 @@ test('a maker\'s paint is stored with its colour; a plain colour clears it; vali
   assert.equal(paintWalls(room, 'w1', { color: '#e3ded7', paint: 'not an id' }), null);
   const all = paintWalls(room, 'w1', { color: '#e9e4db', paint: 'flugger:FL0801' }, true);
   assert.ok(all.walls.every(w => w.paint === 'flugger:FL0801'));
-  assert.deepEqual(studioProblems(painted), studioProblems(room));
-  assert.ok(studioProblems({ ...room, walls: [{ ...room.walls[0], paint: 'flugger:S1002-Y50R' }, ...room.walls.slice(1)] })
+  assert.deepEqual(studioProblems(painted, PLATFORM_KNOWN), studioProblems(room, PLATFORM_KNOWN));
+  assert.ok(studioProblems({ ...room, walls: [{ ...room.walls[0], paint: 'flugger:S1002-Y50R' }, ...room.walls.slice(1)] }, PLATFORM_KNOWN)
     .includes('Choose a valid wall paint.'), 'a paint without its colour is refused');
   const model = createEditorModel(platform); model.scene.studio = painted;
-  const project = sceneToProject(createProject('paint', 'Paint'), model.scene);
-  assert.deepEqual(projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems())).studio, painted);
+  const project = sceneToProject(createProject('paint', 'Paint'), model.scene, PLATFORM_KNOWN);
+  assert.deepEqual(projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN).studio, painted);
 });
