@@ -154,7 +154,7 @@ export function createCabinetDrag({ known, dom, camera, inspector, model, pickin
         const tolerance = snapToleranceCm(pxPerCm, e.pointerType === 'touch');
         const travel = Math.hypot(w.x - g.origin.x, (w.y || 0) - g.origin.y, w.z - g.origin.z);
         if (!e.shiftKey && !e.altKey && snapArmed(g, travel, tolerance)) {
-            const correction = autoGuideTranslation(cabinetSmartGuides(g.guides, model.scene, w), axes, tolerance, g.held);
+            const correction = autoGuideTranslation(cabinetSmartGuides(known, model.scene, w, g.guides), axes, tolerance, g.held);
             if (Math.hypot(correction.x, correction.y, correction.z) > 1e-6) {
                 sceneCommands.previewTranslation(g.id, { x: w.x + correction.x, y: (w.y || 0) + correction.y, z: w.z + correction.z });
             }

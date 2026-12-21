@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { decorateDimensionScrubber } from './dimension-scrubber-label';
 import { rulerScreenPlacement } from './ruler-layout';
-/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'dom' | 'renderState' | 'resources'>} ports */
-export function createDimensionRenderer({ dom, renderState, resources }) {
+/** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'known' | 'dom' | 'renderState' | 'resources'>} ports */
+export function createDimensionRenderer({ known, dom, renderState, resources }) {
     const { $, document } = dom;
     function label(p, text, cls) {
         const el = document.createElement('div');
         el.className = cls;
         el.textContent = text;
-        decorateDimensionScrubber(renderState.renderCabinet?.state, el);
+        decorateDimensionScrubber(known, el, renderState.renderCabinet?.state);
         if (renderState.renderActive) {
             $('#labels').appendChild(el);
             renderState.labs.push({ p, el, owner: renderState.Gr });

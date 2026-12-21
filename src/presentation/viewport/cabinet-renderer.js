@@ -107,7 +107,7 @@ export function createCabinetRenderer({ known, dom, camera, interactions, inspec
             }, get bindRuler() {
                 return bindRuler;
             } }, renderState, resources, interactionState, getRenderDesign: () => renderDesign });
-    const { rulerScreenPlacement, bindRuler, drawScreenRuler, finishScreenRuler, dimensionStroke, label } = createDimensionRenderer({ dom, renderState, resources });
+    const { rulerScreenPlacement, bindRuler, drawScreenRuler, finishScreenRuler, dimensionStroke, label } = createDimensionRenderer({ known, dom, renderState, resources });
     function theme() {
         const c = getComputedStyle(document.documentElement);
         resources.R.setClearColor(c.getPropertyValue('--scene').trim(), 0);
@@ -152,7 +152,7 @@ export function createCabinetRenderer({ known, dom, camera, interactions, inspec
     const { garment } = clothes;
     const bags = createHandbagRenderer();
     const { handbag } = bags;
-    const trousers = createTrouserRenderer(resources?.cv?.ownerDocument);
+    const trousers = createTrouserRenderer(known, resources?.cv?.ownerDocument);
     const { trouserPullOut } = trousers;
     lifetime?.cleanup(() => { clothes.dispose(); bags.dispose(); trousers.dispose(); });
     const sharedMaterials = () => new Set([resources.HM, ...clothes.sharedMaterials, ...bags.sharedMaterials, ...trousers.sharedMaterials]);

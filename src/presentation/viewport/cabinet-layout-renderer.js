@@ -246,7 +246,7 @@ export function createCabinetLayoutRenderer({ known, maxReach = () => undefined,
                 if (isel) itemDims(i, j);
             });
             panels.forEach((p, j) => {
-                const now = getRenderDesign(), sd = besideInnerFrontDepth(d, frontInside(known, now), backFaceOf(known, now), innerFrontFit(now), innerFrontThickness(now.secs[i][j], now));
+                const now = getRenderDesign(), sd = besideInnerFrontDepth(d, frontInside(known, now), backFaceOf(known, now), innerFrontFit(now), innerFrontThickness(known, now, now.secs[i][j]));
                 for (const s of p.side) box(s.x1 - s.x0, s.y1 - s.y0, sd.depth, x + (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, sd.centre, mp);
             });
             geometry.sectionDividers(i).forEach(q => {
