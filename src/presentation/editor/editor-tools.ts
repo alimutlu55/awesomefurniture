@@ -3,9 +3,8 @@ import type { EditorScene } from '../../application/projects/editor-scene';
 import type { PickLoad } from './piece-picker.ports';
 import { createSeveralCommands, type SeveralResult } from '../../application/commands/several-commands';
 import { TOOL_ACTIONS } from '../../domain/wardrobe/contextual-actions.js';
-import { frontStyle } from '../../domain/wardrobe/front-styles';
+import { frontStyle, madeIn } from '../../domain/wardrobe/front-styles';
 import { slides } from '../../domain/wardrobe/sliding-doors';
-import { finishForStyle } from './front-style-cards';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { createMeasureTool, type MeasureToolPorts } from './measure-tool';
@@ -102,14 +101,13 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
           const state = (id: number) => pieces().find(p => p.id === id)?.state;
           const takers = name === 'setDoors' ? ids.filter(id => { const s = state(id); return !!s && takesDoorKind(s, args[0]); })
             : FRONT_CHOICES.has(name) ? ids.filter(id => { const s = state(id); return !!s && hasFronts(s); }) : ids;
-          // The preview is based on one cabinet. Keep the others' compatible finishes and match each remaining board separately.
+          // Each cabinet keeps its own finish, including when several pieces are selected.
           const style = name === 'setFrontStyle' ? frontStyle(studioCtx, String(args[0])) : undefined;
           const changed = takers.length ? paintWith(takers, (piece, design) => {
             if (!style) return piece[name]!(...args);
             const board = getDecor(studioCtx, resolveMaterials(design).frontDecorId);
             if (slides(design) || design.doors === 'glass' || board.category === 'glass_mirror') return false;
-            const match = finishForStyle(style, board, studioCtx.offered('materials').map(entry => entry.item));
-            return !!match && piece[name]!(style.key, match.id === board.id ? undefined : match.id);
+            return madeIn(style, board) && piece[name]!(style.key);
           }) : 0;
           inspector.update(true); inspector.histUI();
           return changed > 0;

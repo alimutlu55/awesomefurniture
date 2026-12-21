@@ -2,7 +2,7 @@ import { fittingsShowFronts, furnitureModule } from '../../domain/furniture/furn
 import { ownsFront } from '../../domain/wardrobe/fittings';
 import { frontStyle, madeStyle, resolveFronts, styleOverlays, type FrontOverlay } from '../../domain/wardrobe/front-styles';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
-import { styleCard, styleChoice } from './front-style-cards';
+import { styleBlockReason, styleCard } from './front-style-cards';
 import { piecefronts } from '../../domain/drawings/fronts';
 import { madeFrontLeaf, pieceFront } from '../../domain/wardrobe/made-fronts';
 import { styleFits } from '../../domain/wardrobe/front-geometries';
@@ -44,7 +44,7 @@ export function appendDoorStyle(root: HTMLElement, commands: Commands, catalog: 
   const document = root.ownerDocument, section = document.createElement('div');
   section.className = 'door-style'; section.dataset.doorStyle = '';
   section.innerHTML = doorStyleHtml(catalog);
-  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-style]')) b.onclick = () => commands.setFrontStyle(b.dataset.frontStyle!, b.dataset.styleFinish);
+  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-style]')) b.onclick = () => commands.setFrontStyle(b.dataset.frontStyle!);
   // The gap's buttons are redrawn by syncDoorStyle when the piece's range differs, so one click handler serves them all.
   const gap = section.querySelector<HTMLElement>('[data-front-reveal]')!.parentElement!;
   gap.onclick = e => {
@@ -96,19 +96,17 @@ export function createDoorStylePicker({ studioCtx }: { readonly studioCtx: Studi
     note.hidden = true;
     if (grid.hidden) return;
     const shapes = piecefronts(studioCtx, design).fronts.filter(f => f.leaf && !f.style).map(f => madeFrontLeaf(pieceFront(studioCtx, design, f)));
-    const context = { current, boards: studioCtx.offered('materials').map(entry => entry.item), shapes };
+    const context = { current, shapes };
     for (const b of grid.querySelectorAll<HTMLButtonElement>('[data-front-style]')) {
       const def = frontStyle(studioCtx, b.dataset.frontStyle);
       if (!def) continue;
-      const { pair, blocked } = styleChoice(def, context);
-      if (pair) b.dataset.styleFinish = pair.id; else delete b.dataset.styleFinish;
-      b.disabled = !!blocked;
-      const hint = b.querySelector('small')!, text = pair ? '+ ' + pair.name : blocked ?? '';
-      if (hint.textContent !== text) hint.textContent = text;
-      mark(b, b.dataset.frontStyle === fronts.style && !pair && !blocked);
+      const reason = styleBlockReason(def, context);
+      b.disabled = !!reason;
+      const hint = b.querySelector('small')!;
+      if (hint.textContent !== (reason ?? '')) hint.textContent = reason ?? '';
+      mark(b, b.dataset.frontStyle === fronts.style && !reason);
     }
-    const problem = styleChoice(style, context);
-    note.textContent = problem.blocked || problem.pair ? 'Showing flat doors. Choose a style and finish that fit.'
+    note.textContent = styleBlockReason(style, context) ? 'Showing flat doors. Choose a style and finish that fit.'
       : shapes.some(leaf => !styleFits(style, leaf)) ? 'Doors that are too small or shaped differently stay flat.'
       : Object.values(fronts.leaves).some(l => l.style || l.decor) ? 'Doors with their own style or finish keep those settings.' : '';
     note.hidden = !note.textContent;

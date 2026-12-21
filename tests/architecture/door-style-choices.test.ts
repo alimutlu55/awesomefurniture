@@ -2,12 +2,13 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { defaultMaterials, resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { FRONT_STYLES, frontStyle, frontsProblems, madeIn, madeStyle } from '../../src/domain/wardrobe/front-styles';
 import { getDecor } from '../../src/domain/materials/decor-catalog';
 import { resolveHandle } from '../../src/domain/wardrobe/handles';
-import { finishForStyle, styleCard, styleChoice } from '../../src/presentation/editor/front-style-cards';
+import { styleBlockReason, styleCard } from '../../src/presentation/editor/front-style-cards';
 
 function wardrobe() {
   const state = createEditorState(PLATFORM_STUDIO);
@@ -17,64 +18,106 @@ function wardrobe() {
   return { state, edit, steps: () => steps };
 }
 
-test('Shaker with the offered veneer applies to default oak fronts in one step and leaves the cabinet body alone', () => {
-  const { state, edit, steps } = wardrobe();
-  const body = resolveMaterials(state).carcassDecorId;
-  assert.ok(edit.setFrontStyle('shaker', 'alpi-10-87-open-pore'));
-  assert.equal(madeStyle(PLATFORM_STUDIO, state).key, 'shaker');
-  assert.equal(resolveMaterials(state).carcassDecorId, body);
-  assert.equal(resolveMaterials(state).linkedDecors, false);
-  assert.equal(steps(), 1);
-});
-
-test('one Shaker door can take a matching finish without changing the other door', () => {
-  const { state, edit, steps } = wardrobe();
-  assert.ok(edit.setLeafStyle('0.0.0', 'shaker', 'alpi-10-87-open-pore'));
-  const leaf = state.fronts!.leaves!['0.0.0']!;
-  assert.equal(madeStyle(PLATFORM_STUDIO, state, leaf.decor, leaf.style).key, 'shaker');
-  assert.equal(madeStyle(PLATFORM_STUDIO, state).key, 'slab');
-  assert.equal(steps(), 1);
-});
-const boards = PLATFORM_STUDIO.offered('materials').map(entry => entry.item);
-test('all solid front finishes keep their board or name a compatible replacement on the card', () => {
-  for (const current of boards.filter(d => d.allowedZones.includes('fronts') && d.category !== 'glass_mirror')) {
-    for (const style of FRONT_STYLES) {
-      const match = finishForStyle(style, current, boards);
-      assert.ok(match && madeIn(style, match) && match.category !== 'glass_mirror', current.name + ' ' + style.name);
-      if (madeIn(style, current)) assert.equal(match.id, current.id);
-      else {
-        const card = styleCard(style, style.name, 'style-key', style.key, { boards, current, shapes: [] });
-        assert.ok(card.includes('data-style-finish="' + match.id + '"'));
-        assert.ok(card.includes('+ ' + match.name));
-        assert.match(card, /aria-pressed="false"/);
-      }
-    }
+test('new doors inherit the last finish chosen on an open wardrobe', () => {
+  for (const add of ['hinged', 'bay', 'draw', 'sliding']) {
+    const { state, edit } = wardrobe();
+    Object.assign(state, { doors: 'none', w: 116 });
+    assert.ok(edit.setOwnDecor('carcass', 'egger-w1100-st9'));
+    assert.ok(edit.setOwnDecor('carcass', 'egger-u963-st9'));
+    if (add === 'hinged') edit.setDoors('hinged');
+    if (add === 'bay') edit.layOutDoors('bay');
+    if (add === 'draw') edit.putDoorOn('0.0');
+    if (add === 'sliding') assert.ok(edit.setSlidingDoors({ leaves: 2 }));
+    assert.equal(state.doors, 'hinged', add);
+    assert.equal(resolveMaterials(state).frontDecorId, 'egger-u963-st9', add);
   }
 });
 
-test('a size or finish the business cannot supply never offers an ineffective change', () => {
-  const { edit, steps } = wardrobe(), current = getDecor(PLATFORM_STUDIO, 'egger-h1318-st10');
-  const arched = frontStyle(PLATFORM_STUDIO, 'arched')!;
-  assert.ok(styleChoice(arched, { current, boards: [current], shapes: [] }).blocked);
-  assert.ok(styleChoice(arched, { current, boards, shapes: [{ width: 21, height: 100, rectangular: true }] }).blocked);
-  assert.equal(edit.setFrontStyle('arched', current.id), false);
-  assert.equal(edit.setLeafStyle('0.0.0', 'arched', current.id), false);
-  assert.equal(steps(), 0);
+test('kitchen doors take the open cabinet finish, while existing fronts stay independent', () => {
+  const { state, edit, steps } = wardrobe();
+  Object.assign(state, createKitchenDesign(PLATFORM_STUDIO, 'base', undefined, true));
+  assert.ok(edit.setOwnDecor('carcass', 'egger-h3734-st9'));
+  assert.equal(steps(), 1);
+  edit.setDoors('hinged');
+  assert.equal(resolveMaterials(state).frontDecorId, 'egger-h3734-st9');
+  assert.ok(edit.setOwnDecor('carcass', 'egger-u963-st9'));
+  assert.equal(resolveMaterials(state).frontDecorId, 'egger-h3734-st9');
+});
+
+test('a deliberately different front finish survives removing and adding doors', () => {
+  const { state, edit } = wardrobe();
+  assert.ok(edit.setOwnDecor('fronts', 'egger-h3734-st9'));
+  edit.setDoors('none');
+  assert.ok(edit.setOwnDecor('carcass', 'egger-u963-st9'));
+  edit.setDoors('hinged');
+  assert.equal(resolveMaterials(state).frontDecorId, 'egger-h3734-st9');
+});
+
+test('a style card cannot silently replace the selected board', () => {
+  const current = getDecor(PLATFORM_STUDIO, 'egger-h1318-st10'), style = frontStyle(PLATFORM_STUDIO, 'arched')!;
+  const card = styleCard(style, style.name, 'style-key', undefined, { current, shapes: [] });
+  assert.doesNotMatch(card, /data-style-finish/);
+  assert.match(card, /disabled/);
+  assert.match(card, /Not in this finish/);
+});
+
+test('whole cabinet and individual door styles keep the selected finishes and their links', () => {
+  const { state, edit, steps } = wardrobe();
+  const original = structuredClone(state.materials);
+  assert.ok(edit.setFrontStyle('slim'));
+  assert.equal(madeStyle(PLATFORM_STUDIO, state).key, 'slim');
+  assert.deepEqual(state.materials, original);
+  assert.ok(edit.setLeafDecor('0.0.0', 'egger-u963-st9', true));
+  assert.ok(edit.setLeafStyle('0.0.0', 'shaker'));
+  const leaf = state.fronts!.leaves!['0.0.0']!;
+  assert.equal(leaf.decor, 'egger-u963-st9');
+  assert.equal(madeStyle(PLATFORM_STUDIO, state, leaf.decor, leaf.style).key, 'shaker');
+  assert.ok(edit.setLeafStyle('0.0.0', null));
+  assert.deepEqual(state.fronts!.leaves!['0.0.0'], { decor: 'egger-u963-st9' });
+  assert.deepEqual(state.materials, original);
+  assert.equal(steps(), 4);
+});
+
+test('resetting one style keeps its own board valid when the cabinet style needs a different finish', () => {
+  const { state, edit } = wardrobe();
+  assert.ok(edit.setOwnDecor('fronts', 'egger-u963-st9'));
+  assert.ok(edit.setFrontStyle('fluted'));
+  assert.ok(edit.setLeafDecor('0.0.0', 'egger-h3734-st9', true));
+  assert.ok(edit.setLeafStyle('0.0.0', 'slim'));
+  assert.ok(edit.setLeafStyle('0.0.0', null));
+  assert.equal(state.fronts!.leaves!['0.0.0']!.decor, 'egger-h3734-st9');
+  assert.deepEqual(frontsProblems(PLATFORM_STUDIO, state.fronts!, 1), []);
+});
+
+test('the card for every solid finish offers only styles made in that finish', () => {
+  const boards = PLATFORM_STUDIO.offered('materials').map(entry => entry.item);
+  for (const current of boards.filter(d => d.allowedZones.includes('fronts') && d.category !== 'glass_mirror')) {
+    for (const style of FRONT_STYLES) {
+      const card = styleCard(style, style.name, 'style-key', style.key, { current, shapes: [] });
+      assert.doesNotMatch(card, /data-style-finish/);
+      assert.equal(card.includes(' disabled'), !madeIn(style, current), current.name + ' ' + style.name);
+      assert.equal(card.includes('aria-pressed="true"'), madeIn(style, current));
+    }
+  }
+  assert.equal(styleBlockReason(frontStyle(PLATFORM_STUDIO, 'arched')!, { current: getDecor(PLATFORM_STUDIO, 'egger-u963-st9'),
+    shapes: [{ width: 21, height: 100, rectangular: true }] }), 'Doesn’t fit');
 });
 
 test('glass and mirror stay valid when changed before or after a routed cabinet style', () => {
   for (const decor of ['agc-glass-planibel-grey-float', 'agc-glass-mirox-silver-mnge']) {
     const { state, edit, steps } = wardrobe();
     assert.ok(edit.setLeafDecor('0.0.0', decor, true));
-    assert.ok(edit.setFrontStyle('fluted', 'egger-u963-st9'));
+    assert.ok(edit.setOwnDecor('fronts', 'egger-u963-st9'));
+    assert.ok(edit.setFrontStyle('fluted'));
     assert.equal(madeStyle(PLATFORM_STUDIO, state).key, 'fluted');
     assert.equal(state.fronts!.leaves!['0.0.0']!.decor, decor);
     assert.deepEqual(frontsProblems(PLATFORM_STUDIO, state.fronts!, 1), []);
     assert.ok(edit.setLeafStyle('0.0.1', 'slim'));
     assert.ok(edit.setLeafDecor('0.0.1', decor, true));
     assert.deepEqual(frontsProblems(PLATFORM_STUDIO, state.fronts!, 1), []);
-    assert.equal(steps(), 4);
-    assert.ok(edit.setLeafStyle('0.0.1', null, null));
+    assert.equal(steps(), 5);
+    assert.ok(edit.setLeafDecor('0.0.1', null, true));
+    assert.ok(edit.setLeafStyle('0.0.1', null));
     assert.deepEqual(state.fronts!.leaves!['0.0.1'], {});
   }
 });

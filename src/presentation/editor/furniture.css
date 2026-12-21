@@ -147,7 +147,7 @@ svg.kitchen-art{filter:none}
   line-height: 1.5;
   color: var(--muted, #666);
 }
-/* Solid door samples and the compatible finish included in a choice. */
+/* Solid door samples. Unavailable styles explain why they cannot be applied. */
 .door-grid.door-styles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 8px}
 .door-styles[hidden],.door-style .door-hang[hidden]{display:none!important}
 .door-grid.door-styles button{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:4px;padding:0 0 7px;min-width:0;background:#fff;color:#302d27;border:0;border-radius:12px;box-shadow:inset 0 0 0 1px #34302016;font-size:12px;line-height:1.18;font-weight:600;overflow-wrap:anywhere}
@@ -157,7 +157,8 @@ svg.kitchen-art{filter:none}
 .door-styles .door-art svg{width:64px;height:60px;filter:drop-shadow(1px 2px 2px #61482c3d)}
 .door-styles button small{color:#705636;font:500 11px/1.15 system-ui;padding:0 4px}
 .door-styles button small:empty{display:none}
-.door-styles button:disabled{opacity:.52;cursor:not-allowed}
+.door-grid.door-styles button:disabled{order:1;opacity:1;cursor:not-allowed;color:#675e53;background:#ffffffa8}
+.door-styles button:disabled .door-art{opacity:.55}
 .door-grid.door-styles button.on::before{content:'';position:absolute;inset:0;border:2px solid var(--acc);border-radius:inherit;pointer-events:none;z-index:1}
 .door-grid.door-styles button.on::after{content:'✓';position:absolute;top:5px;right:5px;width:16px;height:16px;border-radius:50%;background:var(--acc);color:#fff;font:700 11px/16px system-ui}
 .door-styles button:focus-visible,.handles-picker button:focus-visible{outline:2px solid var(--acc)!important;outline-offset:1px!important}

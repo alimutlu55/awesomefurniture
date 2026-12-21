@@ -6,7 +6,8 @@ import { materialItemIds, paletteMaterials } from '../../domain/catalog/material
 import type { CollectionKey } from '../../domain/catalog/collections-section';
 import { applyBoardMaterial } from '../../domain/make/board-stock-selection';
 import { withBacking } from '../../domain/make/backing-stock';
-import { hasStockBackedRole, isStockBacked } from '../../domain/make/board-values';
+import { hasCarcass, hasDrawers, hasStockBackedRole, isStockBacked } from '../../domain/make/board-values';
+import { ownsFront } from '../../domain/wardrobe/fittings';
 import {
   assertDecorZone, defaultMaterials, resolveMaterials, withHandleFinish, withAccessoryFinish, withHandle,
   type ConfiguredMaterialsState, type HandleFinish, type AccessoryFinish,
@@ -88,14 +89,25 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         run(() => { Object.assign(getDesign(), result.state); });
         return true;
     }
-    /** One part's decor on its own (fronts, inside, worktop...): fronts linked to the carcass are unlinked first, so
-     * choosing for one part never changes another. One undo step; false when nothing changes. */
+    /** A finish on one part leaves the other visible parts alone. */
     function setOwnDecor(zone: TargetZone, id: string) {
         assertDecorZone(studioCtx, id, zone);
         const design = getDesign();
         const result = resolveCabinetBoardDecor(design, zone, id, items, limits, { own: true });
         if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
-        const next = result.state;
+        let next = result.state;
+        // An open cabinet only offers Inside. Keep its future doors in that finish unless a separate
+        // front finish already exists. Validate the door stock before saving both in one undo step.
+        const before = resolveMaterials(design);
+        if (zone === 'carcass' && design.doors === 'none' && hasCarcass(design) && !hasDrawers(design)
+            && before.frontDecorId === before.carcassDecorId
+            && !design.secs.slice(0, design.n).some(bay => bay.some(it => ownsFront(it.k)))) {
+            const front = resolveCabinetBoardDecor(next, 'fronts', resolveMaterials(next).carcassDecorId, items, limits, { own: true });
+            if (front.ok) {
+                next = front.state;
+                next.materials = { ...resolveMaterials(next), linkedDecors: before.linkedDecors };
+            }
+        }
         if (JSON.stringify(next.materials) === JSON.stringify(design.materials)
             && JSON.stringify(next.construction) === JSON.stringify(design.construction)
             && next.doors === design.doors) return false;

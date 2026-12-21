@@ -10,7 +10,6 @@ import { frontRevealChoices } from '../../domain/construction/front-reveal-choic
 import { DEFAULT_FRONT, frontStyle, leafKey, madeIn, resolveFronts, parseLeafKey, MAX_LEAVES, withFrontOverlay, withFrontSettings, withFrontStyle,
     type FrontOverlay, type FrontStyle, type LeafHandleOverride, type LeafSettings } from '../../domain/wardrobe/front-styles';
 import type { EditorState } from '../projects/editor-scene';
-import { createBoardFinishes } from './board-finish-command';
 import type { FrontTypeKey } from '../../domain/wardrobe/front-types';
 import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
@@ -37,7 +36,6 @@ type Ports = {
  * fronts (`fronts.leaves`) as a saved design reads them.
  */
 export function createFrontCommands({ getDesign, widths, run, report, items, limits, studioCtx }: Ports) {
-    const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx });
     /** False, with the reason said, when the business does not offer `id` (offeredItem). */
     const offers = (collection: CollectionKey, id: string) => {
         const offer = offeredItem(items, collection, id);
@@ -134,14 +132,8 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         run(() => { design.fronts = next.fronts; });
         return true;
     };
-    /** A card may pair a style with a compatible finish. Check both before making a single undo checkpoint. */
-    function pairedFinish(style: FrontStyle, id: string) {
-        const choice = offeredItem(items, 'materials', id), def = frontStyle(studioCtx, style);
-        if (choice.ok === false) { report?.(choice.message); return; }
-        const decor = choice.entry.item;
-        if (def && decor.allowedZones.includes('fronts') && madeIn(def, decor)) return decor;
-    }
-    function setFrontStyle(style: FrontStyle, decorId?: string) {
+    /** The style and its overlay never change the selected board. */
+    function setFrontStyle(style: FrontStyle) {
         if (!offers('front-styles', style)) return false;
         const design = getDesign(), def = frontStyle(studioCtx, style);
         if (!def) return false;
@@ -156,13 +148,7 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
                 next = { ...next, fronts: { ...next.fronts, leaves } };
             }
         }
-        if (!decorId) return editFronts(() => next);
-        const decor = pairedFinish(style, decorId);
-        if (!decor) return false;
-        const result = resolveCabinetBoardDecor(next, 'fronts', decor.id, items, limits, { own: true });
-        if (result.ok === false) { if (result.message) report?.(result.message); return false; }
-        run(() => { Object.assign(design, result.state); });
-        return true;
+        return editFronts(() => next);
     }
     /** How the doors sit on the carcass, if the style can hang them so. */
     function setFrontOverlay(overlay: FrontOverlay) {
@@ -178,15 +164,19 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         }
         return editFronts(design => withFrontSettings(studioCtx, design, { reveal }));
     }
-    /** Sets one door's style, optionally with its own finish. Null clears the corresponding override. */
-    function setLeafStyle(key: string, style: FrontStyle | null, decorId?: string | null) {
+    /** Sets or clears the style on one leaf without touching its finish. */
+    function setLeafStyle(key: string, style: FrontStyle | null) {
         if (!leafOf(key)) return false;
+        if (style === null) {
+            // A leaf with its own board can only inherit a style that works on that board.
+            const fronts = resolveFronts(studioCtx, getDesign()), id = fronts.leaves[key]?.decor;
+            const board = id && findDecor(studioCtx, id), inherited = frontStyle(studioCtx, fronts.style);
+            if (inherited && board && !madeIn(inherited, board)) style = DEFAULT_FRONT.style;
+        }
         if (style !== null && (!frontStyle(studioCtx, style) || !offers('front-styles', style))) return false;
-        if (decorId && (!style || !pairedFinish(style, decorId))) return false;
         write(leaves => {
             const next = { ...leaves[key] };
             if (style === null) delete next.style; else next.style = style;
-            if (decorId === null) delete next.decor; else if (decorId) next.decor = decorId;
             leaves[key] = next;
         });
         return true;
@@ -207,14 +197,14 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
     function setLeafDecor(key: string, decorId: string | null, fitStyle = false) {
         if (!leafOf(key)) return false;
         if (decorId !== null && !offers('materials', decorId)) return false;
-        // A finish picked in the editor must also leave a valid style/board pair in the saved design.
-        if (fitStyle && decorId) {
-            const { style, leaves } = resolveFronts(studioCtx, getDesign());
-            const def = frontStyle(studioCtx, leaves[key]?.style ?? style), board = findDecor(studioCtx, decorId);
-            if (def && board && !madeIn(def, board)) return setLeafStyle(key, DEFAULT_FRONT.style, decorId);
-        }
+        // Only an explicit finish edit may change the board. Keep the leaf valid if it needs a flat face.
+        const { style, leaves } = resolveFronts(studioCtx, getDesign());
+        const def = frontStyle(studioCtx, leaves[key]?.style ?? style), board = decorId && findDecor(studioCtx, decorId);
+        const flatten = fitStyle && def && board && !madeIn(def, board);
+        if (flatten && !offers('front-styles', DEFAULT_FRONT.style)) return false;
         write(leaves => {
             const next = { ...leaves[key] };
+            if (flatten) next.style = DEFAULT_FRONT.style;
             if (decorId === null) delete next.decor; else next.decor = decorId;
             leaves[key] = next;
         });
