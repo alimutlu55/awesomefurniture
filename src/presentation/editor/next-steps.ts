@@ -23,7 +23,7 @@ export function createNextSteps({ model, catalog }: NextStepsPorts) {
     const scene = model.scene, piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe), out: Suggestion[] = [];
     if (!piece || (selection !== 'run' && !isPiece(selection))) return out;
     if (standsInRuns(piece.state)) {
-      const gap = fittableGap(scene, catalog);
+      const gap = fittableGap(catalog, scene);
       if (gap) out.push({ key: 'fit:' + gap.key, step: 'fit-to-wall', tool: 'fit-run', action: 'Fit to wall', text: lengthWithUnit(gap.left + gap.right) + ' free between the kitchen and the wall.' });
     }
     if (selection === 'run') return out;

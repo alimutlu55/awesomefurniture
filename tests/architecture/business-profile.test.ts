@@ -10,7 +10,7 @@ import { businessParameters, checkCollectionShape, checkParameterChoice } from '
 import { defineCollection } from '../../src/domain/catalog/collection-registry';
 import { resolveCollection } from '../../src/domain/catalog/resolve-collection';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { collection, COLLECTIONS } from '../../src/domain/catalog/collections';
 import { defineParameter } from '../../src/domain/construction/parameter-registry';
 import { parameter } from '../../src/domain/construction/parameters';
@@ -45,7 +45,7 @@ test('business defaults belong to workshop standards that apply to a new piece',
     .filter(method => method.parameters?.length && METHODS.applies(method, furnitureModule(piece)))
     .map(method => withMethod(piece, family.key, method.key)));
   for (const parameter of parameters) {
-    assert.ok(newPieces.some(piece => parameter.appliesTo(piece, PLATFORM_KNOWN) || withOwner(piece).some(built => parameter.appliesTo(built, PLATFORM_KNOWN))), parameter.key);
+    assert.ok(newPieces.some(piece => parameter.appliesTo(PLATFORM_KNOWN, piece) || withOwner(piece).some(built => parameter.appliesTo(PLATFORM_KNOWN, built))), parameter.key);
   }
 });
 
@@ -111,7 +111,7 @@ for (const fixture of ['joinery', 'kitchen-studio', 'minimal']) {
       // profile's own items of that collection (an own material's own family, B82).
       const own = (key: string) => (profile.collections?.[key as never] as { own?: { id: unknown }[] } | undefined)?.own ?? [];
       const result = resolveCollection<unknown>(entry, choice, { business: fixture, assets: `/businesses/${fixture}/`,
-        lookup: (key, id) => platformKnownItems().has(key, id) || own(key).some(item => `b:${fixture}:${String(item.id)}` === id) }, PLATFORM_KNOWN);
+        lookup: (key, id) => platformStudio().has(key, id) || own(key).some(item => `b:${fixture}:${String(item.id)}` === id) }, PLATFORM_KNOWN);
       if (!result.ok) assert.fail(`${entry.key}: ${JSON.stringify(result.problems)}`);
     }
     assert.equal(serializeBusinessProfile(profile), json);

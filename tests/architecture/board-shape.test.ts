@@ -16,7 +16,7 @@ const close = (a: number, b: number, tol = 1e-6) => assert.ok(Math.abs(a - b) <=
 const box = (b: Board) => ({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, z0: b.z0, z1: b.z1 });
 
 test('every board of every construction case with nothing rounded: its face is its rectangle, or its front outline', () => {
-  for (const [name, design] of constructionCases) for (const b of cabinetBoards(design, PLATFORM_KNOWN)) {
+  for (const [name, design] of constructionCases) for (const b of cabinetBoards(PLATFORM_KNOWN, design)) {
     const thin = thinAxis(b), face = faceOutline(b, thin);
     assert.equal(routedOnCnc(b), false, name);
     if (b.outline && thin === 'z') { assert.deepEqual(face.points, b.outline, name); continue; }

@@ -17,7 +17,7 @@ import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { imageDesignSpecification } from '../../src/application/projects/image-design-specification';
 import { IMAGE_VIEWS } from '../../src/application/projects/design-image';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { serializeConfigurationSummary } from '../../src/application/projects/configuration-summary';
 import { handleDesignImage } from '../../src/infrastructure/gemini/design-image-handler';
@@ -169,14 +169,14 @@ test('every route the API answers belongs to exactly one feature or is listed as
 });
 
 test('a business\'s own material, front style and handle reach the image on its host, and are refused on furnidraw.com', async () => {
-  const joineryKnown = knownItems(requestBusiness(entryOf(joinery)).catalog);
+  const joineryKnown = studioContext(requestBusiness(entryOf(joinery)).catalog);
   const built = buildFromSpec({ specVersion: 1, room: { width: 360, depth: 220, height: 260 },
     wardrobes: [{ against: 1, width: 180, height: 220, depth: 60 }] }, 'project', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const platformDesign = imageDesignSpecification(projectToScene(built.project, PLATFORM_KNOWN)!, PLATFORM_KNOWN);
-  assert.equal(serializeConfigurationSummary(platformDesign, FURNIDRAW_KNOWN), serializeConfigurationSummary(platformDesign, PLATFORM_KNOWN),
+  const platformDesign = imageDesignSpecification(PLATFORM_KNOWN, projectToScene(PLATFORM_KNOWN, built.project)!);
+  assert.equal(serializeConfigurationSummary(FURNIDRAW_KNOWN, platformDesign), serializeConfigurationSummary(PLATFORM_KNOWN, platformDesign),
     'a platform design\'s prompt text is the same, byte for byte, read with furnidraw\'s catalog');
-  const specification = imageDesignSpecification(projectToScene(built.project, PLATFORM_KNOWN)!, PLATFORM_KNOWN);
+  const specification = imageDesignSpecification(PLATFORM_KNOWN, projectToScene(PLATFORM_KNOWN, built.project)!);
   const piece = specification.design.furniture[0]!;
   piece.materials = { ...resolveMaterials(piece), carcassDecorId: 'b:joinery:oak', frontDecorId: 'b:joinery:oak',
     handleKind: 'b:joinery:oak-bar', handleSize: 160, handleFinish: 'b:joinery:smoked-bronze', linkedDecors: true };
@@ -208,6 +208,6 @@ test('a business\'s own material, front style and handle reach the image on its 
   assert.equal(refused.status, 400, 'the same design is refused with furnidraw\'s catalog');
   assert.equal(calls, 0);
   const sentBody = JSON.parse(JSON.stringify(body)) as unknown;
-  assert.equal(parseDesignImageRequest(sentBody, FURNIDRAW_KNOWN), null);
-  assert.ok(parseDesignImageRequest(sentBody, joineryKnown));
+  assert.equal(parseDesignImageRequest(FURNIDRAW_KNOWN, sentBody), null);
+  assert.ok(parseDesignImageRequest(joineryKnown, sentBody));
 });

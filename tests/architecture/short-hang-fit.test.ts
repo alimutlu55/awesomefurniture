@@ -13,10 +13,10 @@ const platform = catalogPort(platformCatalog());
 function wardrobeWithSpace(above: number) {
   const design: any = { w: 120, h: 230, d: 60, n: 1, wt: [100, 100, 100, 100, 100, 100], secs: [[], [], [], [], [], []], dividers: [], sel: 0, item: -1, fin: 'Oak', doors: 'none',
     profile: { longDrop: 160, reach: 185, allowLift: false, needs: {}, upper: 'auto', drawers: 'auto', density: 'comfort', growth: 15, accessible: false } };
-  const events: string[] = [], commands: any = createDesignCommands(() => design, { report: (m: string) => events.push(m) } as any, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN);
+  const events: string[] = [], commands: any = createDesignCommands(PLATFORM_KNOWN, () => design, { report: (m: string) => events.push(m) } as any, { fittings: undefined, items: platform, limits: platform.limits });
   commands.addShelfBoard();
   design.dividers[0].y = 218.4 - above - .9;
-  const space = createWardrobeGeometry(() => design, PLATFORM_KNOWN).sectionSpaces(0).at(-1)!;
+  const space = createWardrobeGeometry(PLATFORM_KNOWN, () => design).sectionSpaces(0).at(-1)!;
   assert.ok(Math.abs(space.h - above) < .01);
   design.space = { i: 0, x: (space.x0! + space.x1!) / 2, y: (space.y0 + space.y1) / 2 };
   return { design, events, commands };

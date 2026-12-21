@@ -7,7 +7,7 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { allowsPresetFitting, piecePreset, PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
@@ -32,7 +32,7 @@ const installedPort = () => catalogPort(testCatalog);
  * process). */
 const text = readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8');
 const testPage = pageCatalogOf({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: '/businesses/joinery/' }), testCatalog = testPage.catalog;
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 
 const OAK = 'b:joinery:oak-chest';
 const room = () => {
@@ -50,34 +50,34 @@ test('joinery own presets · the offer lists the Oak chest after the platform\'s
 });
 
 test('joinery own presets · the Add sheet shows an Oak chest card tagged chests, drawn 100 cm wide', () => {
-  const offer = furnitureOffer(appCatalog(testPage)), html = piecePresetButtons(offer.storagePresets, preset => storagePieceSize(preset, installedPort().stamp, testKnown), testKnown);
+  const offer = furnitureOffer(appCatalog(testPage)), html = piecePresetButtons(testKnown, offer.storagePresets, preset => storagePieceSize(preset, installedPort().stamp, testKnown));
   const card = html.split('</button>').find(button => button.includes(`data-add-piece="${OAK}"`));
   assert.ok(card, html);
   assert.match(card, /data-product-category="chests"/);
   assert.match(card, /<span>Oak chest<\/span>/);
   assert.deepEqual(storagePieceSize(OAK, installedPort().stamp, testKnown), { w: 100, h: 90, d: 45 });
-  const oak = piecePreset(OAK, testKnown)!;
-  assert.ok(card.includes(piecePresetArt(oak, testKnown, { w: 100, h: 90 })), 'drawn at the size it starts at');
-  assert.ok(!card.includes(piecePresetArt(oak, testKnown, { w: 80, h: 90 })), 'not at the chest\'s registry width');
+  const oak = piecePreset(testKnown, OAK)!;
+  assert.ok(card.includes(piecePresetArt(testKnown, oak, { w: 100, h: 90 })), 'drawn at the size it starts at');
+  assert.ok(!card.includes(piecePresetArt(testKnown, oak, { w: 80, h: 90 })), 'not at the chest\'s registry width');
 });
 
 test('joinery own presets · a new Oak chest is the chest of drawers under its name, 100 cm wide, and builds', () => {
-  const { commands } = room(), chest = commands.addCabinet(false, 'regular', undefined, presetChoice('chest', testKnown))!;
-  const oak = commands.addCabinet(false, 'regular', undefined, presetChoice(OAK, testKnown))!;
+  const { commands } = room(), chest = commands.addCabinet(false, 'regular', undefined, presetChoice(testKnown, 'chest'))!;
+  const oak = commands.addCabinet(false, 'regular', undefined, presetChoice(testKnown, OAK))!;
   assert.equal(oak.name, `Oak chest ${oak.id}`);
   assert.equal(oak.state.piecePreset, OAK);
   assert.deepEqual(size(oak.state), { w: 100, h: chest.state.h, d: chest.state.d });
-  assert.equal(sizeKindOf(oak.state, testKnown)?.key, 'chestPiece');
+  assert.equal(sizeKindOf(testKnown, oak.state)?.key, 'chestPiece');
   assert.deepEqual(oak.state.construction?.sizeLimitsMm, chest.state.construction?.sizeLimitsMm, 'held to the chest\'s limits');
-  const chestPreset = piecePreset('chest', testKnown)!, oakPreset = piecePreset(OAK, testKnown)!;
+  const chestPreset = piecePreset(testKnown, 'chest')!, oakPreset = piecePreset(testKnown, OAK)!;
   for (const kind of MENU_KINDS) assert.equal(allowsPresetFitting(oakPreset, kind), allowsPresetFitting(chestPreset, kind), kind);
   for (const key of POSSESSION_KEYS) assert.equal(oak.state.profile.needs[key], chest.state.profile.needs[key], key);
   assert.equal(oak.state.doors, chest.state.doors);
-  assert.equal(cabinetPieceKind(oak.state, testKnown).id, 'chest', 'a room piece of the chest\'s kind');
-  assert.equal(cabinetPieceKind(oak.state, testKnown), cabinetPieceKind(chest.state, testKnown));
-  const made = makePiece(alone(oak.state), 1, testKnown);
+  assert.equal(cabinetPieceKind(testKnown, oak.state).id, 'chest', 'a room piece of the chest\'s kind');
+  assert.equal(cabinetPieceKind(testKnown, oak.state), cabinetPieceKind(testKnown, chest.state));
+  const made = makePiece(testKnown, alone(oak.state), 1);
   assert.ok(made, 'Make takes it down');
-  assert.deepEqual(verifyPiece(made, testKnown).map(d => d.kind + ': ' + d.what), []);
+  assert.deepEqual(verifyPiece(testKnown, made).map(d => d.kind + ': ' + d.what), []);
 });
 
 test('joinery own presets · ?starter=piece&preset=b:joinery:oak-chest opens an Oak chest', () => {
@@ -86,16 +86,16 @@ test('joinery own presets · ?starter=piece&preset=b:joinery:oak-chest opens an 
   assert.deepEqual(starter, { kind: 'piece', preset: OAK });
   const project = buildStarterDesign(starter!, 'oak-starter', offer)!;
   assert.equal(project.name, 'My oak chest');
-  const state = projectToScene(project, testKnown)!.wardrobes[0]!.state;
+  const state = projectToScene(testKnown, project)!.wardrobes[0]!.state;
   assert.equal(state.piecePreset, OAK);
   assert.equal(state.w, 100);
 });
 
 test('joinery own presets · D3: a saved Oak chest opens, sizes and resets as one after joinery retires it', () => {
   const { scene, commands } = room();
-  commands.addCabinet(false, 'regular', undefined, presetChoice(OAK, testKnown));
+  commands.addCabinet(false, 'regular', undefined, presetChoice(testKnown, OAK));
   commands.setCabinetSize('w', 110);
-  const saved = serializeProject(sceneToProject(createProject('p', 'Oak'), scene, testKnown), knownItems(testCatalog));
+  const saved = serializeProject(studioContext(testCatalog), sceneToProject(testKnown, createProject('p', 'Oak'), scene));
   // The next joinery version retires the Oak chest.
   const profile = JSON.parse(text) as { collections: Record<string, { retired?: string[] }> };
   profile.collections['piece-presets']!.retired = [OAK];
@@ -103,14 +103,14 @@ test('joinery own presets · D3: a saved Oak chest opens, sizes and resets as on
   assert.ok(retired.ok, JSON.stringify(retired.ok || retired.problems));
   assert.equal(furnitureOffer(appCatalog(testPage)).offersPreset(OAK), true);
   // The page opened under that version reads and builds with its catalog.
-  const retiredKnown = knownItems(retired.catalog);
-  const opened = projectToScene(deserializeProject(saved, knownItems(retired.catalog)), retiredKnown)!;
+  const retiredKnown = studioContext(retired.catalog);
+  const opened = projectToScene(retiredKnown, deserializeProject(studioContext(retired.catalog), saved))!;
   const state = opened.wardrobes[0]!.state;
   assert.equal(state.piecePreset, OAK);
-  assert.equal(sizeKindOf(state, retiredKnown)?.key, 'chestPiece');
-  assert.equal(piecePreset(OAK, retiredKnown)?.name, 'Oak chest');
+  assert.equal(sizeKindOf(retiredKnown, state)?.key, 'chestPiece');
+  assert.equal(piecePreset(retiredKnown, OAK)?.name, 'Oak chest');
   assert.equal(createSceneCommands(() => opened, { catalog: catalogPort(retired.catalog) }).resetCabinet(), true);
   assert.equal(state.piecePreset, OAK);
   assert.deepEqual(size(state), { w: 110, h: 90, d: 45 });
-  assert.equal(state.profile.needs.folded, piecePreset('chest', retiredKnown)!.holds.folded);
+  assert.equal(state.profile.needs.folded, piecePreset(retiredKnown, 'chest')!.holds.folded);
 });

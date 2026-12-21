@@ -10,7 +10,7 @@ import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures
 
 /** Nothing on an inner front behind closed doors comes within 3 mm of the door's back face (D4). */
 
-const clashes = (input: Parameters<typeof validateForManufacture>[0]) => validateForManufacture(input, PLATFORM_KNOWN).findings.filter(f => f.id.startsWith('front-clash:'));
+const clashes = (input: Parameters<typeof validateForManufacture>[1]) => validateForManufacture(PLATFORM_KNOWN, input).findings.filter(f => f.id.startsWith('front-clash:'));
 const drawers = (doors: EditorDesign['doors'], over: Partial<EditorDesign> = {}) => alone(wardrobe({ w: 100, h: 220, n: 2, wt: [1, 1], doors, ...over,
   secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }] as EditorItem[], [{ k: 'long', h: 160 }] as EditorItem[], [], [], [], []] }));
 

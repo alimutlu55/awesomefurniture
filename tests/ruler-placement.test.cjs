@@ -114,7 +114,7 @@ test('badge values use precise geometry in every display unit, including both sl
   setLengthUnit(unit);
   const el = new f.nodes.labels.constructor(); el.className = 'lbl dim dimension-scrubber scrub-' + axis;
   el.textContent = axis[0].toUpperCase() + ' ' + measureNumber(value) + unitSuffix();
-  const text = el.textContent; decorateDimensionScrubber(el, PLATFORM_KNOWN, design);
+  const text = el.textContent; decorateDimensionScrubber(PLATFORM_KNOWN, el, design);
   assert.equal(Number(el.getAttribute('aria-valuenow')), value);
   assert.equal(el.textContent, text, 'model precision is retained independently of displayed rounding');
  }
@@ -125,11 +125,11 @@ test('drag preview sizes and positive gaps share anchored rulers and disappear w
  s.secs = [[{ k: 'shelf', h: 35, w: 90, x: 0, y: 20 }]]; f.renderer.build();
  const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
  const { fittingDepthOf } = require('../src/domain/wardrobe/door-layout.ts');
- const geometry = createWardrobeGeometry(() => s, PLATFORM_KNOWN), layouts = s.secs.map((_, i) => geometry.computeLayout(i));
+ const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => s), layouts = s.secs.map((_, i) => geometry.computeLayout(i));
  const keep = new Set(); f.renderer.drawClearances({ to: 0, index: 0, layouts }, s.secs[0][0], keep);
  const preview = Object.values(f.renderState.prevLab);
  assert.ok(preview.length >= 3);
- const front = fittingDepthOf(s, PLATFORM_KNOWN).z1 - s.d / 2;
+ const front = fittingDepthOf(PLATFORM_KNOWN, s).z1 - s.d / 2;
  for (const key of ['width', 'height']) {
   const l = f.renderState.prevLab[key].entry;
   close(l.ruler.a.z, front); close(l.ruler.b.z, front);

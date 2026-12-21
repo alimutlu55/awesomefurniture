@@ -50,12 +50,12 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
     const platform = catalogPort(platformCatalog());
     let state;
     if (piece === 'kitchen') {
-     state = { ...createEditorState(platform), ...createKitchenDesign('base', platform.items) };
+     state = { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base') };
      const inside = kitchenInside(state.h, 'base'), cupboard = state.secs[0].find(it => it.k === 'cupboard');
      state.secs[0] = [{ ...cupboard, h: inside - 22 }, { k: 'drawer', h: 22 }];
     } else if (piece === 'sink') {
      // A sink unit as check-fitting-tools builds one: the sink fills it, no door; its basin and tap sit in the worktop.
-     state = { ...createEditorState(platform), ...createKitchenDesign('base', platform.items) };
+     state = { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base') };
      Object.assign(state, { doors: 'none', secs: [[{ k: 'sink', h: kitchenInside(state.h, 'base') }]] });
     } else {
      state = { ...createEditorState(platform), n: 1, w: 80, h: 230, d: 60, wt: [1], doors: 'none', dividers: [],
@@ -65,7 +65,7 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
     try { f.editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: {
      wardrobes: [{ id: 1, name: piece, x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } }); }
     finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
-    f.rules = createWardrobeGeometry(() => f.editor.scene().wardrobes[0].state, (/** @type {any} */ (window)).platformKnown);
+    f.rules = createWardrobeGeometry((/** @type {any} */ (window)).platformKnown, () => f.editor.scene().wardrobes[0].state);
     return state.secs[0].map(it => it.k);
    }, piece);
    // A point on the piece's front (cm from its left and floor) on screen.
@@ -263,7 +263,7 @@ const shots = process.env.SHOTS || path.join(require('node:os').tmpdir(), 'empty
    // The shelf's board is its floor: the top board of the rail's opening below (interior.ts).
    const board = await page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
     const { interiorOf } = await import('/src/domain/interior/interior.ts');
-    return interiorOf(window.emptyFixture.editor.scene().wardrobes[0].state, pageKnown)[0].boards.find(b => b.owner.edge === 'top' && b.y1 > 150);
+    return interiorOf(pageKnown, window.emptyFixture.editor.scene().wardrobes[0].state)[0].boards.find(b => b.owner.edge === 'top' && b.y1 > 150);
    });
    await tap(await at(sg.x0 + (sg.x1 - sg.x0) * .5, (board.y0 + board.y1) / 2));
    got = await read();

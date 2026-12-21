@@ -7,36 +7,36 @@ import ts from 'typescript';
 
 type Creation = 'stamps' | 'copy' | 'check only';
 const sites: Record<string, Creation> = {
-  'application/projects/editor-state.ts:const piece = preset === undefined ? undefined : createPresetDesign(preset, catalog.items);': 'stamps',
+  'application/projects/editor-state.ts:const piece = preset === undefined ? undefined : createPresetDesign(studioCtx.items, preset);': 'stamps',
   'application/projects/editor-state.ts:const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };': 'stamps',
   'application/projects/editor-state.ts:const defaults = design ? { ...design, ...initialSelection } : initialDesign(preset);': 'stamps',
-  "application/projects/editor-state.ts:export const emptyCabinet = (catalog: CatalogPort): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(catalog) });": 'check only',
+  "application/projects/editor-state.ts:export const emptyCabinet = (studioCtx: StudioContext): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(studioCtx) });": 'check only',
   "application/projects/editor-model.ts:const scene: EditorScene = { wardrobes: [{ id: 1, name: `${preset?.name ?? 'Wardrobe'} 1`, x: 0, y: 0, z: 0, angle: 0, state: createEditorState(catalog, preset?.id) }],": 'stamps',
   'application/commands/scene-commands.ts:export function createSceneCommands(getScene: () => EditorScene, { catalog, initialDesign = (preset, empty) => createEditorState(catalog, preset, empty), checkpoint = () => { },': 'stamps',
   'application/commands/cabinet-piece-commands.ts:const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty);': 'stamps',
-  'application/commands/kitchen-commands.ts:const design = endPanelDesign(anchor.state, side, catalog.items, width);': 'copy',
-  'application/commands/kitchen-commands.ts:: stampNewPiece(createKitchenDesign(preset.unit, catalog.items, preset.key), catalog.stamp, catalog.items, start.own).design.w;': 'stamps',
-  'application/commands/kitchen-commands.ts:const raw = createKitchenDesign(preset.unit, catalog.items, preset.key, placement.empty);': 'stamps',
-  'application/commands/kitchen-commands.ts:const state = { ...createKitchenFiller(neighbour.state, catalog.items), ...typed, ...selection };': 'copy',
-  'application/commands/kitchen-commands.ts:? createKitchenFiller(end.state, catalog.items, coverW)': 'copy',
-  'application/commands/kitchen-commands.ts:: createKitchenCover(end.state, coverW, catalog.items);': 'copy',
+  'application/commands/kitchen-commands.ts:const design = endPanelDesign(catalog.items, anchor.state, side, width);': 'copy',
+  'application/commands/kitchen-commands.ts:: stampNewPiece(createKitchenDesign(catalog.items, preset.unit, preset.key), catalog.stamp, catalog.items, start.own).design.w;': 'stamps',
+  'application/commands/kitchen-commands.ts:const raw = createKitchenDesign(catalog.items, preset.unit, preset.key, placement.empty);': 'stamps',
+  'application/commands/kitchen-commands.ts:const state = { ...createKitchenFiller(catalog.items, neighbour.state), ...typed, ...selection };': 'copy',
+  'application/commands/kitchen-commands.ts:? createKitchenFiller(catalog.items, end.state, coverW)': 'copy',
+  'application/commands/kitchen-commands.ts:: createKitchenCover(catalog.items, end.state, coverW);': 'copy',
   'application/commands/kitchen-commands.ts:const id = getScene().nextWardrobeId, state = copyOf(original);': 'copy',
   'application/commands/kitchen-commands.ts:const id = scene.nextWardrobeId + copies.length, state = copyOf(original);': 'copy',
   'application/commands/kitchen-commands.ts:const id = scene.nextWardrobeId, state = copyOf(original);': 'copy',
-  'application/spec/build-from-spec.ts:const narrowed = narrowSizes(createEditorState(offer.port), { w: width, h: height, d: depth }, offer.port.items);': 'check only',
+  'application/spec/build-from-spec.ts:const narrowed = narrowSizes(offer.port.items, createEditorState(offer.port), { w: width, h: height, d: depth });': 'check only',
   'application/spec/build-from-spec.ts:const wardrobeModule = furnitureModule(createEditorState(offer.port));': 'check only',
   // A storage piece's own size limits, read from the piece its preset starts as; the piece itself is made by addCabinet.
-  'application/spec/build-from-spec.ts:const fresh = preset ? createEditorState(offer.port, preset.id) : undefined, own = fresh && furnitureModule(fresh).sizes(fresh, offer.port.items);': 'check only',
+  'application/spec/build-from-spec.ts:const fresh = preset ? createEditorState(offer.port, preset.id) : undefined, own = fresh && furnitureModule(fresh).sizes(offer.port.items, fresh);': 'check only',
   // A furniture set's pieces measured as each would start (stamped as the add command stamps it), to lay the set out
   // before anything is built; the pieces themselves are made by addCabinet and addKitchenUnit.
-  'application/spec/build-spec-sets.ts:return stampNewPiece(createKitchenDesign(preset.unit, port.items, preset.key), port.stamp, offer.known, kitchenUnitStart(preset, port.stamp, port.items).own).design;': 'check only',
+  'application/spec/build-spec-sets.ts:return stampNewPiece(createKitchenDesign(port.items, preset.unit, preset.key), port.stamp, offer.known, kitchenUnitStart(preset, port.stamp, port.items).own).design;': 'check only',
   'application/spec/build-spec-sets.ts:return offer.offersPreset(piece.storage.piece) ? sized(createEditorState(port, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;': 'check only',
   "application/spec/build-spec-sets.ts:return offer.offersKind('wardrobe') ? sized(createEditorState(port)) : 'Wardrobes are not offered here.';": 'check only',
   // The catalog's storage pieces, each with the size limits of the piece its preset starts as; nothing is added.
-  'app/agent-catalog-topics.ts:const design = createEditorState(catalogPort(catalog), preset), known = knownItems(catalog), range = furnitureModule(design).sizes(design, known);': 'check only',
-  "app/agent-design.ts:const reveals = limitValues(limits.limitFor('frontReveal', FURNITURE[0]!.newDesign(known), known));": 'check only',
-  'application/commands/sketch-commands.ts:if (preset !== undefined) return createEditorState(catalog, preset);': 'check only',
-  'application/commands/sketch-commands.ts:return stampNewPiece(createInitialDesign(), catalog.stamp, catalog.items).design;': 'check only',
+  'app/agent-catalog-topics.ts:const design = createEditorState(catalogPort(catalog), preset), known = studioContext(catalog), range = furnitureModule(design).sizes(known, design);': 'check only',
+  "app/agent-design.ts:const reveals = limitValues(limits.limitFor(known, 'frontReveal', FURNITURE[0]!.newDesign(known)));": 'check only',
+  'application/commands/sketch-commands.ts:if (preset !== undefined) return createEditorState(studioCtx, preset);': 'check only',
+  'application/commands/sketch-commands.ts:return stampNewPiece(createInitialDesign(), studioCtx.stamp, studioCtx.items).design;': 'check only',
 };
 
 const primitives = ['createEditorState', 'createKitchenDesign', 'createKitchenFiller', 'createKitchenCover', 'createInitialDesign', 'createPresetDesign', 'newDesign',

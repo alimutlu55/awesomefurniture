@@ -23,7 +23,7 @@ function fixture(width=375) {
  };
  const state = createEditorState(platform), selectionState = {popMin:true,addKey:null};
  const model = {activeCabinet:()=>({state})};
- const geometry = createWardrobeGeometry(()=>state, PLATFORM_KNOWN);
+ const geometry = createWardrobeGeometry(PLATFORM_KNOWN, ()=>state);
  const renders=[],frames=[],releases=[],opened=[];
  const cameraState={vz:1.4,vzT:1.4};
  const panels=createInspectorPanels({dom:{width,$,document:{querySelector:$}},geometry,model,resources:{},cameraState,

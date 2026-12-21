@@ -7,18 +7,18 @@ import { parseDesignSpec } from '../../src/infrastructure/serialization/design-s
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { categoriesForSpace, createAddSuggestions, orderForSpace } from '../../src/presentation/editor/add-suggestions.js';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 
 /** The phone Add item sheet follows the selected space: products and category pills in the order that suits it. */
 
 function sheetFor(cuts: number[]) {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 100, height: 230 }] }, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ width: 100, height: 230 }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const state: any = projectToScene(built.project, PLATFORM_KNOWN)!.wardrobes[0]!.state;
-  const geometry: any = createWardrobeGeometry(() => state, PLATFORM_KNOWN), width = geometry.widths()[0];
+  const state: any = projectToScene(PLATFORM_KNOWN, built.project)!.wardrobes[0]!.state;
+  const geometry: any = createWardrobeGeometry(PLATFORM_KNOWN, () => state), width = geometry.widths()[0];
   // Shelf boards across the bay, at each cut.
   state.dividers = cuts.map(y => ({ i: 0, orientation: 'horizontal', x0: 0, x1: width, y }));
-  const add = createAddSuggestions(() => state, geometry, PLATFORM_OFFER.offersFitting, PLATFORM_KNOWN);
+  const add = createAddSuggestions(PLATFORM_KNOWN, () => state, geometry, PLATFORM_OFFER.offersFitting);
   return geometry.sectionSpaces(0).map((q: any) => {
     state.sel = 0; state.space = { i: 0, x: (q.x0 + q.x1) / 2, y: (q.y0 + q.y1) / 2 };
     const ordered = orderForSpace(add.addSuggestions().list);

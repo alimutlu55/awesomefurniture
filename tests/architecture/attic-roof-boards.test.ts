@@ -54,7 +54,7 @@ test('attic depth slope · cabinetBoards computes exact hypotenuse top width, tr
   approx(slope.thicknessDropCm, expectedTv, 1e-4, 'vertical board thickness drop');
   approx(slope.bevelDeg, 45, 1e-3, '45° bevel angle');
 
-  const boards = cabinetBoards(design, PLATFORM_KNOWN);
+  const boards = cabinetBoards(PLATFORM_KNOWN, design);
   const top = boards.find(b => b.name === 'Top')!;
   const side = boards.find(b => b.name === 'Side')!;
   const partition = boards.find(b => b.name === 'Partition')!;
@@ -90,14 +90,14 @@ test('attic depth slope · planar eaves wardrobe passes verifyPiece, validateFor
   for (const joints of ['confirmat', 'cam', 'dowel'] as const) {
     for (const back of ['nailed', 'grooved'] as const) {
       const design = atticDesign({ construction: { joints, back } });
-      const mp = makePiece(asInput(design), 1, PLATFORM_KNOWN)!;
-      const defects = verifyPiece(mp, PLATFORM_KNOWN);
+      const mp = makePiece(PLATFORM_KNOWN, asInput(design), 1)!;
+      const defects = verifyPiece(PLATFORM_KNOWN, mp);
       assert.deepEqual(defects, [], `${joints}/${back}: zero Make buildability defects`);
 
-      const validation = validateForManufacture(asInput(design), PLATFORM_KNOWN);
+      const validation = validateForManufacture(PLATFORM_KNOWN, asInput(design));
       assert.equal(validation.ready, true, `${joints}/${back}: validateForManufacture ready (got: ${validation.findings.map(f => f.message).join('; ')})`);
 
-      const job = compileFactoryJob(asInput(design), PLATFORM_KNOWN);
+      const job = compileFactoryJob(PLATFORM_KNOWN, asInput(design));
       assert.equal(job.ready, true, `${joints}/${back}: FactoryJob compiles ready for manufacture`);
     }
   }
@@ -113,7 +113,7 @@ test('compound roof guard · a twisted two-axis roof (varying in both X and Z) r
     },
   };
   assert.equal(depthSlopeOf(twisted.shape!, twisted.d, 1.8).kind, 'compound');
-  const v = validateForManufacture(asInput(twisted), PLATFORM_KNOWN);
+  const v = validateForManufacture(PLATFORM_KNOWN, asInput(twisted));
   assert.equal(v.ready, false);
   assert.ok(v.findings.some(f => f.id.startsWith('compound-roof:') && f.severity === 'critical'),
     'twisted non-planar roof stays critically blocked');
@@ -140,8 +140,8 @@ test('room eaves fit · depthSlopedCeilingFit populates shape.back under an atti
     ...createInitialDesign(), w: placed.w, h: fit.shape.top[0]!.y, d: placed.d, n: 2, wt: [1, 1], doors: 'none',
     shape: fit.shape,
   };
-  assert.deepEqual(verifyPiece(makePiece(asInput(fittedDesign), 1, PLATFORM_KNOWN)!, PLATFORM_KNOWN), [], 'eaves-fitted wardrobe passes geometric verification');
-  assert.equal(validateForManufacture(asInput(fittedDesign), PLATFORM_KNOWN).ready, true, 'eaves-fitted wardrobe is ready for manufacture');
+  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, makePiece(PLATFORM_KNOWN, asInput(fittedDesign), 1)!), [], 'eaves-fitted wardrobe passes geometric verification');
+  assert.equal(validateForManufacture(PLATFORM_KNOWN, asInput(fittedDesign)).ready, true, 'eaves-fitted wardrobe is ready for manufacture');
 });
 
 /** The outline's highest point straight up from depth `z` (the outline in (z, y)). */
@@ -165,7 +165,7 @@ for (const [frontY, rearY] of [[220, 160], [160, 220]] as const) {
     const slope = depthSlopeOf(design.shape!, design.d, 1.8);
     assert.equal(slope.kind, 'planar');
     if (slope.kind !== 'planar') return;
-    const mp = makePiece(asInput(design), 1, PLATFORM_KNOWN)!;
+    const mp = makePiece(PLATFORM_KNOWN, asInput(design), 1)!;
     const tops = mp.boards.map((b, i) => [b, i] as const).filter(([b]) => b.name === 'Top');
     assert.equal(tops.length, 2, 'the top is split over a partition');
     const seam = (tops[0]![0].x1 + tops[1]![0].x0) / 2;
@@ -178,7 +178,7 @@ for (const [frontY, rearY] of [[220, 160], [160, 220]] as const) {
       for (const z of [b.z0, b.z1]) assert.ok(topAt(b.sideOutline!, z) <= slope.overAt(z) + 1e-6, `${b.name} stays under the roof`);
     for (const [, t] of tops)
       assert.ok(mp.fittings.some(f => f.boards.includes(t) && f.boards.includes(throughIdx)), 'each half of the top is screwed to it');
-    assert.deepEqual(verifyPiece(mp, PLATFORM_KNOWN), [], 'Make finds nothing');
+    assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp), [], 'Make finds nothing');
   });
 }
 
@@ -187,7 +187,7 @@ test('attic depth slope · the CNC program, Make and Section A–A cut the sides
   const { partOperations } = await import('../../src/domain/make/part-operations');
   const design = atticDesign();
   const input = asInput(design);
-  const job = compileFactoryJob(input, PLATFORM_KNOWN);
+  const job = compileFactoryJob(PLATFORM_KNOWN, input);
   const side = job.programs.find(p => p.name === 'Side')!;
   assert.ok(side, 'has a side program');
   const vs = side.outlineFinishedMm.map(p => p.u).sort((a, b) => a - b);
@@ -201,12 +201,12 @@ test('attic depth slope · the CNC program, Make and Section A–A cut the sides
   const top = job.programs.find(p => p.name === 'Top')!;
   approx(Math.max(...top.outlineFinishedMm.map(p => p.v)), Math.hypot(60, 60) * 10, 0.1, 'the top is set out at its developed width');
 
-  const mp = makePiece(input, 1, PLATFORM_KNOWN)!;
+  const mp = makePiece(PLATFORM_KNOWN, input, 1)!;
   const sidePart = mp.parts.find(p => p.name === 'Side')!;
   const ops = partOperations(mp, sidePart);
   assert.ok(ops.sideOutline && ops.sideOutline.length === 4, 'the operation record carries the side profile');
 
-  const section = unitDetailViews(input.pieces[0]! as never, PLATFORM_KNOWN).find(v => v.title === 'Section A–A')!;
+  const section = unitDetailViews(PLATFORM_KNOWN, input.pieces[0]! as never).find(v => v.title === 'Section A–A')!;
   const near = (p: { x: number; y: number }, x: number, y: number) => Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1;
   const shapes = section.items.flatMap(i => (i.kind === 'line' && 'points' in i ? [i.points] : []));
   const under = (160 - 1.8 * Math.SQRT2) * 10;
@@ -217,7 +217,7 @@ test('attic depth slope · the CNC program, Make and Section A–A cut the sides
 });
 
 test('attic depth slope · a grooved back with horizontal grain keeps each sloped upright\'s cut height', () => {
-  const horizontal: BoardDecorSKU = { ...getDecor('egger-h3309-st28', PLATFORM_KNOWN), id: 'b:test:horizontal-oak', grainDirection: 'horizontal' };
+  const horizontal: BoardDecorSKU = { ...getDecor(PLATFORM_KNOWN, 'egger-h3309-st28'), id: 'b:test:horizontal-oak', grainDirection: 'horizontal' };
   const base = PLATFORM_KNOWN, entry = { item: horizontal, retired: false, origin: 'own' as const };
   const items = {
     business: base.business,
@@ -233,7 +233,7 @@ test('attic depth slope · a grooved back with horizontal grain keeps each slope
       construction: { joints: 'confirmat', back: 'grooved' },
       materials: { ...defaultMaterials('White'), carcassDecorId: horizontal.id },
     });
-    const mp = makePiece(asInput(design), 1, known)!;
+    const mp = makePiece(known, asInput(design), 1)!;
     const sloped = mp.boards.filter(q => q.sideOutline && q.name !== 'Top');
     assert.ok(sloped.some(b => b.name === 'Partition' && b.edges === 'W1'), 'a horizontal-grain partition is cut along the depth');
     for (const b of sloped) {
@@ -247,7 +247,7 @@ test('attic depth slope · a grooved back with horizontal grain keeps each slope
 test('attic depth slope · the WoodWOP and CIX programs route a sloped side and a rounded front out of the blank; a square part is left to the saw', async () => {
   const { partProgramToMpr } = await import('../../src/domain/factory/cam/mpr-post');
   const { partProgramToCix } = await import('../../src/domain/factory/cam/cix-post');
-  const job = compileFactoryJob(asInput(atticDesign()), PLATFORM_KNOWN);
+  const job = compileFactoryJob(PLATFORM_KNOWN, asInput(atticDesign()));
   const side = job.programs.find(p => p.name === 'Side')!, shelf = job.programs.find(p => p.name === 'Shelf')!;
   const slopeU = Math.max(...side.outlineCutMm.filter(p => p.v === 0).map(p => p.u));
   const mpr = partProgramToMpr(side).content, cix = partProgramToCix(side).content;
@@ -264,7 +264,7 @@ test('attic depth slope · the WoodWOP and CIX programs route a sloped side and 
 
   const rounded: EditorDesign = { ...createInitialDesign(), w: 100, h: 200, d: 60, n: 2, wt: [1, 1], doors: 'hinged', fronts: { style: 'rounded' },
     secs: [[{ k: 'shelf', h: 35 }], [{ k: 'long', h: 160 }]] };
-  const door = compileFactoryJob(asInput(rounded), PLATFORM_KNOWN).programs.find(p => p.contourCornersMm.length > 0)!;
+  const door = compileFactoryJob(PLATFORM_KNOWN, asInput(rounded)).programs.find(p => p.contourCornersMm.length > 0)!;
   assert.ok(door, 'a front with rounded corners');
   const doorMpr = partProgramToMpr(door).content, doorCix = partProgramToCix(door).content;
   assert.ok((doorMpr.match(/^KA$/gm) ?? []).length + (doorMpr.match(/^KL$/gm) ?? []).length > 4, 'its corners are routed round');

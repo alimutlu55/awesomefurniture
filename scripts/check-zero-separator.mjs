@@ -18,10 +18,10 @@ try {
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
       setLengthUnit('mm');
       window.zeroPaneEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: { wardrobes: [
-        { id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign('base', known), sel: 0, item: -1, divider: -1, space: null, open: false } }
+        { id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign(known, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false } }
       ], activeWardrobe: 1, nextWardrobeId: 2 } });
       window.zeroPaneRender = () => {
-        const project = sceneToProject({ schemaVersion: 1, id: 'zero-pane', name: 'Zero pane', units: 'cm', wardrobes: [] }, window.zeroPaneEditor.scene(), pageKnown);
+        const project = sceneToProject(pageKnown, { schemaVersion: 1, id: 'zero-pane', name: 'Zero pane', units: 'cm', wardrobes: [] }, window.zeroPaneEditor.scene());
         window.zeroPaneEditor.viewport.render(project, { selection: { wardrobeId: project.wardrobes[0].id, sectionId: null, itemId: null, dividerId: null }, tool: 'select', openPanel: null });
       };
       window.zeroPaneRender();
@@ -33,7 +33,7 @@ try {
     const read = () => page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
       const { automaticInstallationParts } = await import('/src/domain/kitchen/automatic-installation.ts');
       const scene = window.zeroPaneEditor.scene(), p = scene.wardrobes[0];
-      return { thickness: p.state.leftPanelThickness ?? 0, left: automaticInstallationParts(scene.wardrobes, pageKnown).filter(part => part.side === -1).length,
+      return { thickness: p.state.leftPanelThickness ?? 0, left: automaticInstallationParts(pageKnown, scene.wardrobes).filter(part => part.side === -1).length,
         pose: [p.x, p.y, p.z, p.angle] };
     });
     assert.equal(await field.inputValue(), '0');

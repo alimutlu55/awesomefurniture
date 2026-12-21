@@ -4,7 +4,7 @@ import type { Object3D } from 'three';
 import { createTactileFeedback } from './tactile-feedback';
 import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
 import type { createTactileEdits } from '../../application/commands/tactile-edits';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 type Ports = Pick<MountEditorBindingsPorts, 'dom' | 'model' | 'lifetime' | 'picking' | 'renderState' | 'geometry'
     | 'selectionState' | 'interactionState' | 'interactions' | 'resources' | 'camera' | 'inspector' | 'room'>
@@ -14,7 +14,7 @@ type Bay = { cabinet: number; section: number; x: number; y: number };
  * Fingers that move sooner, and all other pinches, keep the camera gesture: a pinch to zoom never edits shelves.
  * The remaining finger is drained after release so finishing a shelf edit never becomes a camera jump or tap. */
 export const HOLD_MS = 280;
-export function bindAccordionGestures(ports: Ports, known: KnownItems) {
+export function bindAccordionGestures(studioCtx: StudioContext, ports: Ports) {
     const { dom, model, lifetime, picking, renderState, geometry, selectionState, interactionState,
         interactions, resources, camera, inspector, room, edits } = ports;
     const cv = resources.cv, app = dom.$('#app'), feedback = createTactileFeedback(dom);
@@ -42,7 +42,7 @@ export function bindAccordionGestures(ports: Ports, known: KnownItems) {
         if (!groups.includes(group) || group.worldToLocal(resources.cam.position.clone()).z < state.d / 2) return null;
         const p = group.worldToLocal(hit.point.clone());
         if (picking.frontBlocks(cabinet, p.x, p.y)) return null;
-        const widths = (cabinet.id === model.scene.activeWardrobe ? geometry : createWardrobeGeometry(() => state, known)).widths(), stock = wardrobePanelThickness(state, known);
+        const widths = (cabinet.id === model.scene.activeWardrobe ? geometry : createWardrobeGeometry(studioCtx, () => state)).widths(), stock = wardrobePanelThickness(studioCtx, state);
         const left = -state.w / 2 + stock + widths.slice(0, data.i).reduce((sum, w) => sum + w + stock, 0);
         const x = p.x - left;
         return x >= 0 && x <= widths[data.i]! ? { cabinet: cabinet.id, section: data.i, x, y: p.y } : null;

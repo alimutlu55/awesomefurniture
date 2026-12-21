@@ -15,7 +15,7 @@ import { resolveVerticalEdge } from './edge-resize';
 export function createMovementRules(ctx, deps) {
     const { getDesign, known } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
-    const floor = () => interiorFloorOf(getDesign(), known);
+    const floor = () => interiorFloorOf(known, getDesign());
     const { computeLayout, dividerOverlaps, dividerRect, effectiveMax, effectiveMin, fitsCeiling, floorIn, free, ih, itemFreeAbove, itemMinW, sectionDividers, widths } = deps;
 
     function planItemMove(from, to, slot, swap = false, align) {
@@ -82,7 +82,7 @@ export function createMovementRules(ctx, deps) {
             }
             for (let j = 0; j < a.length; j++) {
                 const item = a[j], m = MODS[item.k], p = lay[j];
-                if (!m || !Number.isFinite(item.h) || item.h < effectiveMin(item.k) - .01 || p.w < itemMinW(item) - .01 || item.w > ws[i] + .01 || getDesign().d < fittingDepthNeed(getDesign(), item.k, m.d, known, !!item.front)) {
+                if (!m || !Number.isFinite(item.h) || item.h < effectiveMin(item.k) - .01 || p.w < itemMinW(item) - .01 || item.w > ws[i] + .01 || getDesign().d < fittingDepthNeed(known, getDesign(), item.k, m.d, !!item.front)) {
                     return fail('A module would lose its required width, depth, or clearance.');
                 }
                 if (!fitsCeiling(i, p, item)) {
@@ -108,7 +108,7 @@ export function createMovementRules(ctx, deps) {
         if (minW > ws[to] + .01) {
             return fail('This item is wider than section ' + (to + 1) + '. Resize it before moving.');
         }
-        if (getDesign().d < fittingDepthNeed(getDesign(), it.k, m.d, known, !!it.front)) {
+        if (getDesign().d < fittingDepthNeed(known, getDesign(), it.k, m.d, !!it.front)) {
             return fail('This wardrobe is too shallow for this item.');
         }
         const aff = [...new Set([from.i, to])], old = {}, oldPos = new Map();

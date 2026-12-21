@@ -14,7 +14,7 @@ import { createLightShell } from './room-light-shell';
 import { wallFaceShape, type FacePoint } from '../../domain/studio/wall-face';
 import { CASING_WIDTH } from '../../domain/studio/opening-fit';
 import { viewCutaway } from '../../domain/studio/view-cutaway';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** Colours of the room (sRGB). Plain, light finishes so the wardrobe stays the subject. */
 const LOOK = Object.freeze({
@@ -40,7 +40,7 @@ interface WallView { id: string; group: THREE.Group; body: THREE.Group; details:
  * stub, so nothing ghosts over the wardrobes; the ceiling shows only from inside the room. `sync`
  * rebuilds when the room changes (keeping how far each wall is lowered); `frame` runs every frame.
  * Centimetres, scene axes. */
-export function createStudioRenderer(scene: THREE.Scene, known: KnownItems) {
+export function createStudioRenderer(studioCtx: StudioContext, scene: THREE.Scene) {
   const root = new THREE.Group();
   root.name = 'studio';
   scene.add(root);
@@ -136,7 +136,7 @@ export function createStudioRenderer(scene: THREE.Scene, known: KnownItems) {
   };
   /** The wall that stands whatever the view: the selected wall, or the wall of the selected opening or wall piece. */
   const keptWall = () => selection?.kind === 'wall' ? selection.id : selection?.kind === 'opening' ? room?.openings.find(o => o.id === selection!.id)?.wall
-    : pieceWall(selectedPiece(room, selection, known), room) ?? undefined;
+    : pieceWall(selectedPiece(studioCtx, room, selection), room) ?? undefined;
   /** Lowers the walls the view cuts away (domain/studio/view-cutaway.ts: by itself, those the camera stands behind),
    * smoothly so orbiting never flickers. */
   function frame(camera: THREE.Camera, dt: number, lowered: readonly string[] = viewCutaway(room, [], { eye: camera.position, keep: keptWall() }).walls) {

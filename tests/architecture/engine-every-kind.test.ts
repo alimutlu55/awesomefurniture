@@ -12,7 +12,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 
 const one = (design: EditorDesign): DrawingInput => ({ pieces: [{ id: 4, name: 'P', x: 0, y: 0, z: 0, angle: 0, design }] });
-const sagOf = (design: EditorDesign) => evaluate(buildModel(one(design), PLATFORM_KNOWN), PLATFORM_KNOWN).findings.filter(f => f.id.startsWith('engineering:shelf-sag'));
+const sagOf = (design: EditorDesign) => evaluate(PLATFORM_KNOWN, buildModel(PLATFORM_KNOWN, one(design))).findings.filter(f => f.id.startsWith('engineering:shelf-sag'));
 
 test('a 120 cm kitchen shelf of dishes warns in Design check as a 120 cm wardrobe shelf of the same load does', () => {
   // A wardrobe bay and a tall kitchen unit both 120 cm inside, their shelves kept for plates and glasses.
@@ -31,7 +31,7 @@ test('a 120 cm kitchen shelf of dishes warns in Design check as a 120 cm wardrob
 
 test('a hinged door and a drawer are each checked on what holds them, on every kind of piece (a lift-up front where its lift fitting is rated)', () => {
   for (const design of [closedKitchen('upper', PLATFORM_KNOWN, 'upper'), closedKitchen('base', PLATFORM_KNOWN, 'drawers'), { ...createInitialDesign(), doors: 'hinged' } as EditorDesign]) {
-    const loads = buildModel(one(design), PLATFORM_KNOWN).pieces[0]!.loads.map(l => l.kind);
+    const loads = buildModel(PLATFORM_KNOWN, one(design)).pieces[0]!.loads.map(l => l.kind);
     const fronts = design.secs.flat().some(it => it.k === 'drawer') ? 'runner-load' : 'hinge-load';
     assert.ok(loads.includes(fronts), `${design.product ?? 'wardrobe'}: ${fronts}`);
   }

@@ -2,11 +2,11 @@ import { ensureCounterClockwise, profileExtent, type ProfileVertex } from '../..
 import type { SurfaceProfile, SurfaceRef, SurfaceView } from '../../studio/surface-profile';
 import { resolveShape, type ShapedDesign } from './wardrobe-shape';
 
-import type { KnownItems } from '../../catalog/known-items';
+import type { StudioContext } from '../../catalog/studio-context';
 export interface DrawingCabinet { id: number; y: number; state: ShapedDesign & { d: number } }
 /** The wardrobe's existing front/rear roof model, presented to the shared drawing in centimetres. */
-export function wardrobeDrawingProfile(c: DrawingCabinet, known: KnownItems, view: SurfaceView = 'front'): SurfaceProfile {
-  const shape = resolveShape(c.state, known), floor = c.y || 0;
+export function wardrobeDrawingProfile(studioCtx: StudioContext, c: DrawingCabinet, view: SurfaceView = 'front'): SurfaceProfile {
+  const shape = resolveShape(studioCtx, c.state), floor = c.y || 0;
   const top = view === 'front' ? shape.top : [
     { x: 0, y: Math.max(...(shape.back ?? shape.top.map(p => p.y))) },
     { x: c.state.d, y: Math.max(...shape.top.map(p => p.y)) },

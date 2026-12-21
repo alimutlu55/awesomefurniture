@@ -4,7 +4,7 @@ import { offeredItem } from '../../domain/catalog/offered-item';
 import { fittingFit } from '../../domain/furniture/fitting-fit';
 import { fitting, type FittingKind } from '../../domain/wardrobe/fittings';
 import type { StepField, StepOffer } from './spec-step-types';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** The most values a refusal or an action lists itself; a longer list is named by the catalog query that gives it. */
 export const LISTED_VALUES = 30;
@@ -27,12 +27,12 @@ export function listedValues(field: Extract<StepField, { is: 'choice' }>, allowe
 }
 
 /** Why a choice's value is refused, with what it takes instead. */
-export function choiceProblem(name: string, field: Extract<StepField, { is: 'choice' }>, fields: Readonly<Record<string, unknown>>, allowed: readonly string[],
-  design: EditorState, offer: StepOffer, bay: number, known: KnownItems): string {
+export function choiceProblem(studioCtx: StudioContext, name: string, field: Extract<StepField, { is: 'choice' }>, fields: Readonly<Record<string, unknown>>,
+  allowed: readonly string[], design: EditorState, offer: StepOffer, bay: number): string {
   const given = fields[name], takes = `${field.what}: ${listedValues(field, allowed, fields)}.`;
   if (typeof given !== 'string') return takes;
   if (name === 'kind' && fitting(given) && field.topic === 'fittings') {
-    const fit = offer.offersFitting(given) ? fittingFit(design, given as FittingKind, known, bay) : undefined;
+    const fit = offer.offersFitting(given) ? fittingFit(studioCtx, design, given as FittingKind, bay) : undefined;
     return `${fitting(given)!.name}: ${fit?.ok === false ? fit.reason : 'not offered here'}. ${takes}`;
   }
   if (name === 'decor') {

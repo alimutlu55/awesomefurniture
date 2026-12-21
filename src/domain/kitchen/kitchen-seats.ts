@@ -3,7 +3,7 @@ import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 import { cargoMount, isTallCargo } from './cargo-sizes';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * The board a kitchen fitting stands on. A cupboard, an open shelf, an oven, a microwave: what is kept in it, or the
  * appliance itself, stands on a board (the `seated` trait). At the bottom of a unit that board is the unit's base. Over
@@ -35,9 +35,9 @@ export function pulloutRoomIn(items: readonly Pick<EditorItem, 'k' | 'h' | 'carg
   return pulloutRoom(it, at, over < 0 ? undefined : { k: items[over]!.k, y0: lay[over]!.y0 }, faces);
 }
 /** The same room in a design, from its bay `i` as laid out: what the frame is built to, and how many baskets it takes. */
-export function pulloutRoomOf(design: EditorDesign, i: number, j: number, lay: Parameters<typeof pulloutRoomIn>[1], known: KnownItems): PulloutRoom {
-  const stock = wardrobePanelThickness(design, known);
-  return pulloutRoomIn(design.secs[i]!, lay, j, { floor: interiorFloorOf(design, known), ceiling: design.h - stock, stock });
+export function pulloutRoomOf(studioCtx: StudioContext, design: EditorDesign, i: number, j: number, lay: Parameters<typeof pulloutRoomIn>[1]): PulloutRoom {
+  const stock = wardrobePanelThickness(studioCtx, design);
+  return pulloutRoomIn(design.secs[i]!, lay, j, { floor: interiorFloorOf(studioCtx, design), ceiling: design.h - stock, stock });
 }
 /**
  * The room a pull-out frame stands in. Its runners are screwed to a board: a wide frame's to the one under it, a tall

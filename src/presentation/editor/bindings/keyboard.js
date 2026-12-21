@@ -61,7 +61,7 @@ export function bindEscapeKey({ known, dom, interactions, inspector, planner, sh
             if (interactionState.drag || interactionState.moveMode || interactionState.wardrobeGesture || interactionState.rotationGesture) return;
             const cabinet = model.scene.wardrobes.find(c => c.id === model.scene.activeWardrobe);
             if (!cabinet || cabinet.state.item >= 0 || cabinet.state.divider >= 0 || chosenLeaf(selectionState, cabinet.id, cabinet.state)
-                || !cabinetPiece(cabinet, known).capabilities.turnable) return;
+                || !cabinetPiece(known, cabinet).capabilities.turnable) return;
             e.preventDefault();
             if (e.repeat) return;
             const snapshot = model.snapshot();

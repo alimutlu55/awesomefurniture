@@ -10,11 +10,11 @@ import { unitDetailViews } from '../../src/domain/drawings/unit-detail';
 import { sheetPresentation } from '../../src/presentation/drawings/sheet-marks';
 import type { Dimensions, Item } from '../../src/domain/drawings/drawing';
 
-const box = { id: 1, x: 0, y: 0, z: 0, angle: 0, state: { ...handleless(createKitchenDesign('base', PLATFORM_KNOWN, 'corner')), w: 117.9 } };
+const box = { id: 1, x: 0, y: 0, z: 0, angle: 0, state: { ...handleless(createKitchenDesign(PLATFORM_KNOWN, 'base', 'corner')), w: 117.9 } };
 // Right return: its left-facing front is at x = 0.95, its side touches the selected front at z = 29.
-const right = { id: 2, x: 29.95, y: 0, z: 59, angle: 270, state: handleless(createKitchenDesign('base', PLATFORM_KNOWN)) };
-const values = (b: Parameters<typeof cornerCabinetWidths>[0] = box, neighbours: Parameters<typeof cornerCabinetWidths>[1] = [right]) =>
-  cornerCabinetWidths(b, [b, ...neighbours], PLATFORM_KNOWN).map(s => [Number(s.from.toFixed(8)), Number(s.to.toFixed(8)), s.covered]);
+const right = { id: 2, x: 29.95, y: 0, z: 59, angle: 270, state: handleless(createKitchenDesign(PLATFORM_KNOWN, 'base')) };
+const values = (b: Parameters<typeof cornerCabinetWidths>[1] = box, neighbours: Parameters<typeof cornerCabinetWidths>[2] = [right]) =>
+  cornerCabinetWidths(PLATFORM_KNOWN, b, [b, ...neighbours]).map(s => [Number(s.from.toFixed(8)), Number(s.to.toFixed(8)), s.covered]);
 const dims = (items: readonly Item[]) => items.filter((i): i is Dimensions => i.kind === 'dims');
 const drawingPieces = (): DrawingPiece[] => [box, right].map(p => ({ ...p, name: 'Cabinet', design: p.state }));
 
@@ -24,12 +24,12 @@ test('1179 mm corner cabinet measures 559 mm exposed + 40 mm strip + 580 mm retu
 });
 
 test('a unit pushed open beside one with bar handles leaves room for those handles', () => {
-  const bars = { ...right, z: 60, state: createKitchenDesign('base', PLATFORM_KNOWN) }, strip = cornerCabinetWidths(box, [box, bars], PLATFORM_KNOWN).find(s => s.strip)!;
+  const bars = { ...right, z: 60, state: createKitchenDesign(PLATFORM_KNOWN, 'base') }, strip = cornerCabinetWidths(PLATFORM_KNOWN, box, [box, bars]).find(s => s.strip)!;
   assert.ok(Math.abs(strip.to - strip.from - 5) < 1e-6, 'an 18 mm front, a handle 30 mm proud and 2 mm to pass, on the side with no handles too');
-  assert.deepEqual(cornerStrips(box, [box, bars], PLATFORM_KNOWN).map(s => [+s.width.toFixed(6), s.needed]), [[5, 5]]);
-  assert.equal(cornerReturnJoints(bars, [box, bars], PLATFORM_KNOWN)[0]!.requiredGap, 5);
+  assert.deepEqual(cornerStrips(PLATFORM_KNOWN, box, [box, bars]).map(s => [+s.width.toFixed(6), s.needed]), [[5, 5]]);
+  assert.equal(cornerReturnJoints(PLATFORM_KNOWN, bars, [box, bars])[0]!.requiredGap, 5);
   // The other way round: the one with handles is the one covered.
-  assert.equal(cornerStrips({ ...box, state: { ...createKitchenDesign('base', PLATFORM_KNOWN, 'corner'), w: 117.9 } }, [right], PLATFORM_KNOWN)[0]!.needed, 5);
+  assert.equal(cornerStrips(PLATFORM_KNOWN, { ...box, state: { ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'corner'), w: 117.9 } }, [right])[0]!.needed, 5);
 });
 
 test('left and double returns use actual depth and position, including nonstandard depths', () => {
@@ -47,7 +47,7 @@ test('turning and translating the complete installation retains the exact surfac
       z: -217 - Math.sin(a) * p.x + Math.cos(a) * p.z, angle: p.angle + turn });
     assert.deepEqual(values(pose(box), [pose(right)]), values(), 'rotation ' + turn);
     const fractional = pose({ ...right, x: right.x + 1.25 });
-    const widths = cornerCabinetWidths(pose(box), [fractional], PLATFORM_KNOWN);
+    const widths = cornerCabinetWidths(PLATFORM_KNOWN, pose(box), [fractional]);
     assert.equal(Math.round(widths[1]!.to * 10), 612, 'half-mm stop rounds consistently after rotation ' + turn);
   }
 });
@@ -56,7 +56,7 @@ test('unrelated, parallel, elevated and fixture neighbours do not invent a corne
   for (const other of [
     { ...right, angle: 0 }, { ...right, z: right.z + 7.01 }, { ...right, x: 400 },
     { ...right, y: box.state.h }, { ...right, angle: 269 },
-    { ...right, state: createKitchenDesign('sink-top', PLATFORM_KNOWN) },
+    { ...right, state: createKitchenDesign(PLATFORM_KNOWN, 'sink-top') },
   ]) assert.deepEqual(values(box, [other]), [[0, 117.9, false]]);
   assert.deepEqual(values({ ...box, state: { ...box.state, product: undefined } }), [[0, 117.9, false]]);
 });
@@ -69,7 +69,7 @@ test('saved corner layout with a 25 mm front offset still splits at the actual r
   assert.deepEqual([selected, returnUnit], before, 'recognising a corner does not close its real gap or change its sizes');
   const pieces = [selected, returnUnit].map(p => ({ ...p, name: 'Cabinet', design: p.state }));
   for (const title of ['Plan', 'Front elevation K1', 'K1  Base cabinet']) {
-    const sheet = technicalDrawings({ pieces }, PLATFORM_KNOWN, { preset: 'installation' }).find(s => s.title === title)!;
+    const sheet = technicalDrawings(PLATFORM_KNOWN, { pieces }, { preset: 'installation' }).find(s => s.title === title)!;
     assert.ok(dims(sheet.views.flatMap(v => v.items)).some(d => JSON.stringify(d.stops) === '[0,424,464,1044]'),
       title + ' dimensions the real offset return');
   }
@@ -83,7 +83,7 @@ test('saved corner layout with a 25 mm front offset still splits at the actual r
 
 test('near-square returns use their actual angle rather than requiring exact quarter-turn coordinates', () => {
   for (const angle of [269.5, 269.9, 270.1, 270.5]) {
-    const actual = cornerCabinetWidths(box, [{ ...right, angle }], PLATFORM_KNOWN);
+    const actual = cornerCabinetWidths(PLATFORM_KNOWN, box, [{ ...right, angle }]);
     assert.ok(actual.length >= 2, 'recognises the editor quarter-turn tolerance at ' + angle);
     assert.equal(actual[0]!.covered, false); assert.equal(actual[2]!.covered, true);
     assert.ok(Math.abs(actual[1]!.to - 59.9) > .001, 'retains actual angled intersection');
@@ -99,12 +99,12 @@ test('overlapping returns are merged; movement, depth changes and deletion recom
   assert.deepEqual(values(box, [right, { ...right, id: 3 }]), values());
   assert.deepEqual(values(box, []), [[0, 117.9, false]]);
   assert.deepEqual(values(box, [{ ...right, state: { ...right.state, d: 60 } }]), [[0, 54.9, false], [54.9, 58.9, false], [58.9, 117.9, true]]);
-  for (const s of cornerCabinetWidths(box, [box, right], PLATFORM_KNOWN)) assert.ok(s.to > s.from);
+  for (const s of cornerCabinetWidths(PLATFORM_KNOWN, box, [box, right])) assert.ok(s.to > s.from);
 });
 
 test('plans, free elevations and shop fronts share the split, retain totals and preserve cutting geometry', () => {
   const pieces = drawingPieces(), before = structuredClone(pieces);
-  const sheets = technicalDrawings({ pieces }, PLATFORM_KNOWN, { preset: 'installation' });
+  const sheets = technicalDrawings(PLATFORM_KNOWN, { pieces }, { preset: 'installation' });
   for (const title of ['Plan', 'Front elevation K1', 'K1  Base cabinet']) {
     const sheet = sheets.find(s => s.title === title)!;
     const items = title === 'K1  Base cabinet' ? sheet.views.find(v => v.title === 'Front')!.items : sheet.views.flatMap(v => v.items);
@@ -112,8 +112,8 @@ test('plans, free elevations and shop fronts share the split, retain totals and 
     assert.ok(widths.some(d => JSON.stringify(d.stops) === '[0,559,599,1179]'), title + ' surface chain');
     assert.ok(widths.some(d => JSON.stringify(d.stops) === '[0,1179]'), title + ' total');
   }
-  const placed = placePieces({ pieces }, PLATFORM_KNOWN).find(p => p.id === 1)!;
-  const front = unitDetailViews(placed!, PLATFORM_KNOWN).find(v => v.title === 'Front')!.items;
+  const placed = placePieces(PLATFORM_KNOWN, { pieces }).find(p => p.id === 1)!;
+  const front = unitDetailViews(PLATFORM_KNOWN, placed!).find(v => v.title === 'Front')!.items;
   const contextual = sheets.find(s => s.title === 'K1  Base cabinet')!.views.find(v => v.title === 'Front')!.items;
   assert.notDeepEqual(contextual.filter(i => i.kind !== 'dims'), front.filter(i => i.kind !== 'dims'), 'installed fronts include the allocated strip; standalone fronts use their own split');
   assert.deepEqual(pieces, before, 'drawing export must not mutate the model');
@@ -129,7 +129,7 @@ test('plans, free elevations and shop fronts share the split, retain totals and 
 test('wall plan and elevation include the actual return front and retain the wall total', () => {
   const studio = { template: 'custom' as const, corners: [{ id: 'a', x: -58.95, z: -34 }, { id: 'b', x: 200, z: -34 }],
     walls: [{ id: 'w', a: 'a', b: 'b', thickness: 10, height: 260 }], openings: [] };
-  const sheets = technicalDrawings({ studio, pieces: drawingPieces() }, PLATFORM_KNOWN, { preset: 'installation' });
+  const sheets = technicalDrawings(PLATFORM_KNOWN, { studio, pieces: drawingPieces() }, { preset: 'installation' });
   for (const title of ['Plan', 'Elevation A']) {
     const chains = dims(sheets.find(s => s.title === title)!.views.flatMap(v => v.items));
     assert.ok(chains.some(d => JSON.stringify(d.stops) === '[0,559,599,1179,2590]'), title + ' includes return split and wall end');
@@ -139,7 +139,7 @@ test('wall plan and elevation include the actual return front and retain the wal
 
 test('fractional positions round shared stops once so all printed segments add exactly to the total', () => {
   const pieces = drawingPieces().map(p => p.id === 2 ? { ...p, x: p.x + .025 } : p);
-  const sheets = technicalDrawings({ pieces }, PLATFORM_KNOWN);
+  const sheets = technicalDrawings(PLATFORM_KNOWN, { pieces });
   const chain = dims(sheets.find(s => s.title === 'Front elevation K1')!.views[0]!.items).find(d => d.stops.length === 4 && d.dir.x === 1)!;
   assert.deepEqual(chain.stops, [0, 559, 599, 1179]);
   assert.equal(chain.stops.slice(1).reduce((sum, s, k) => sum + s - chain.stops[k]!, 0), 1179);

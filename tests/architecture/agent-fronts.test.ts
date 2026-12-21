@@ -1,6 +1,6 @@
 import { PLATFORM_KNOWN, PLATFORM_CATALOG } from '../helpers/platform-catalog';
 import { test } from 'node:test';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,12 +26,12 @@ test('check accepts doors, a style, leaves, hinges and handles, and builds them'
     handle: { kind: 'edge', size: 192, finish: 'matte_black' } };
   const result = api.check(spec(wardrobe));
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
-  const built = buildFromSpec(parseDesignSpec(spec(wardrobe), platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(parseDesignSpec(platformStudio(), spec(wardrobe)), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const state = projectToScene(built.project, PLATFORM_KNOWN)!.wardrobes[0]!.state;
+  const state = projectToScene(PLATFORM_KNOWN, built.project)!.wardrobes[0]!.state;
   assert.equal(state.doors, 'hinged');
   assert.deepEqual(state.fronts, { overlay: 'half', reveal: 3, leaves: wardrobe.fronts.leaves });
-  const handle = resolveHandle(state.materials, PLATFORM_KNOWN);
+  const handle = resolveHandle(PLATFORM_KNOWN, state.materials);
   assert.deepEqual([handle.kind.key, handle.size, handle.finish], ['edge', 192, 'matte_black']);
 });
 
@@ -46,7 +46,7 @@ test('check explains what is wrong with fronts and handles, with the path and wh
 });
 
 test('the guide and /llms.txt name every style, overlay, hinge, handle and finish', () => {
-  const guide = agentGuide({ known: platformKnownItems(), limits: PLATFORM_OFFER.limits });
+  const guide = agentGuide({ known: platformStudio(), limits: PLATFORM_OFFER.limits });
   for (const key of [...FRONT_STYLES.map(s => s.key), ...FRONT_OVERLAYS.map(o => o.key), ...HINGES.map(h => h.key), ...HANDLES.map(h => h.key), ...HANDLE_FINISH_DEFS.map(f => f.key)])
     assert.ok(guide.includes('`' + key + '`'), `the guide names ${key}`);
   assert.match(guide, /common practice; check the maker's template/);

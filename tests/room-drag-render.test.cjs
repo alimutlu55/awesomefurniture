@@ -10,10 +10,10 @@ const { createCabinetGeometry } = require('../src/domain/geometry/cabinet-geomet
 const { studioObstacles } = require('../src/domain/studio/studio-obstacles.ts');
 
 function fits(f) {
-    const collision = createCabinetGeometry(() => f.model.scene.wardrobes, PLATFORM_KNOWN, () => studioObstacles(f.model.scene.studio));
+    const collision = createCabinetGeometry(PLATFORM_KNOWN, () => f.model.scene.wardrobes, () => studioObstacles(f.model.scene.studio));
     for (const c of f.model.scene.wardrobes) {
         assert.equal(collision.cabinetCollides(c), false, 'wardrobes remain outside every wall and each other');
-        assert.equal(ceilingClearance(f.model.scene.studio, { ...c, w: c.state.w, d: c.state.d })(resolveShape(c.state, PLATFORM_KNOWN)), false,
+        assert.equal(ceilingClearance(f.model.scene.studio, { ...c, w: c.state.w, d: c.state.d })(resolveShape(PLATFORM_KNOWN, c.state)), false,
             'the full physical top remains below the ceiling');
     }
 }

@@ -4,15 +4,15 @@ import { hasTrait } from '../wardrobe/fittings';
 import { shareMillimetres } from '../geometry/millimetres';
 import { horizontalDividerUnderside, wardrobeDividerThickness } from '../make/board-values';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 const NEAR = .05;
 
 /** Where the column starting at `bottom` in bay `bay` could go down to: the top of the fitting or board under it, else the
  * floor (cm up from the interior's floor). */
-function floorUnder(design: EditorDesign, bay: number, items: readonly EditorItem[], bottom: number, known: KnownItems): number {
+function floorUnder(studioCtx: StudioContext, design: EditorDesign, bay: number, items: readonly EditorItem[], bottom: number): number {
   const fittings = items.filter(it => it.y !== undefined && it.y + it.h <= bottom + NEAR).map(it => it.y! + it.h);
   const boards = design.dividers.filter(d => d.i === bay && d.orientation === 'horizontal' && d.y !== undefined)
-    .map(d => horizontalDividerUnderside(d.y!) + wardrobeDividerThickness(design, d, known)).filter(top => top <= bottom + NEAR);
+    .map(d => horizontalDividerUnderside(d.y!) + wardrobeDividerThickness(studioCtx, design, d)).filter(top => top <= bottom + NEAR);
   return Math.max(0, ...fittings, ...boards);
 }
 
@@ -27,7 +27,7 @@ function floorUnder(design: EditorDesign, bay: number, items: readonly EditorIte
  * So the same change back undoes it exactly. A bay with nothing reaching its top (an open space, a rail under a fixed
  * shelf) needs nothing. Null when a column reaching the top can neither move down nor shrink.
  */
-export function refitToInterior(design: EditorDesign, oldTop: number, change: number, known: KnownItems): EditorItem[][] | null {
+export function refitToInterior(studioCtx: StudioContext, design: EditorDesign, oldTop: number, change: number): EditorItem[][] | null {
   const secs = design.secs.map(items => items.map(it => ({ ...it })));
   const mm = Math.round(change * 10);
   if (!mm) return secs;
@@ -43,7 +43,7 @@ export function refitToInterior(design: EditorDesign, oldTop: number, change: nu
       stack.unshift(it);
     }
     const move = () => stack.forEach(it => { it.y = Math.round((it.y! + mm / 10) * 100) / 100; });
-    const room = stack[0]!.y! - floorUnder(design, bay, items.filter(it => !stack.includes(it)), stack[0]!.y!, known);
+    const room = stack[0]!.y! - floorUnder(studioCtx, design, bay, items.filter(it => !stack.includes(it)), stack[0]!.y!);
     // A rail hangs from the board over it: it moves with the top, up, or down where there is room under it.
     if (hasTrait(top.k, 'hanging') && (mm > 0 || room >= -mm / 10 - 1e-6)) { move(); continue; }
     const shares = shareMillimetres(Math.abs(mm), stack.map(() => 1)).map(s => Math.sign(mm) * s / 10), { min, max } = fittingHeightsOf(design, top.k);

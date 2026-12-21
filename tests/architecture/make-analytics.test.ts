@@ -122,7 +122,7 @@ test('every Make event is in the registry and its summary survives the property 
 });
 
 test('a blocker is counted by the rule it breaks, never by the piece or board it names', () => {
-  const wideDoor = inspect(alone({ ...createInitialDesign(), w: 200, n: 1, wt: [1], doors: 'hinged' } as EditorDesign), PLATFORM_KNOWN, { profiles: [] });
+  const wideDoor = inspect(PLATFORM_KNOWN, alone({ ...createInitialDesign(), w: 200, n: 1, wt: [1], doors: 'hinged' } as EditorDesign), { profiles: [] });
   const blockers = assemblyGate(wideDoor.evaluation, 1).blockers;
   assert.ok(blockers.length > 0);
   for (const f of blockers) {

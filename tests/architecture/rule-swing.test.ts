@@ -11,17 +11,17 @@ import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { alone, wardrobe } from './rule-fixtures';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 
 /** Door swing (P1-13): each leaf swings as far as its hinge opens, on the plan and in the check; a wall, a piece or a room
  * door in the way is a warning, with a filler or a fold-back hinge as the fix. */
 
-const swings = (input: DrawingInput) => validateForManufacture(input, PLATFORM_KNOWN).findings.filter(f => f.id.startsWith('swing:'));
+const swings = (input: DrawingInput) => validateForManufacture(PLATFORM_KNOWN, input).findings.filter(f => f.id.startsWith('swing:'));
 /** One wardrobe against the back wall of a room `room` cm wide, `from` its left end, with hinged doors. */
 function inRoom(room: number, width: number, from?: number): DrawingInput {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: room, depth: 300 }, wardrobes: [{ against: 1, width, ...(from === undefined ? {} : { from }), doors: 'hinged' }] }, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(parseDesignSpec(platformStudio(), { specVersion: 1, room: { width: room, depth: 300 }, wardrobes: [{ against: 1, width, ...(from === undefined ? {} : { from }), doors: 'hinged' }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
-  const scene = projectToScene(built.project, PLATFORM_KNOWN)!;
+  const scene = projectToScene(PLATFORM_KNOWN, built.project)!;
   return { studio: scene.studio, pieces: scene.wardrobes.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y, z: c.z, angle: c.angle, design: c.state })) };
 }
 
@@ -47,8 +47,8 @@ test('a wardrobe in open floor opens clear', () => {
 });
 
 test('the plan draws each leaf\'s arc to its hinge\'s angle', () => {
-  const pieces = placePieces(alone(wardrobe({ w: 60, n: 1, doors: 'hinged' })), PLATFORM_KNOWN);
-  const [door] = pieceOperations(pieces[0]!, PLATFORM_KNOWN), pivot = door!.points[0]!, first = door!.points[1]!, last = door!.points.at(-1)!;
+  const pieces = placePieces(PLATFORM_KNOWN, alone(wardrobe({ w: 60, n: 1, doors: 'hinged' })));
+  const [door] = pieceOperations(PLATFORM_KNOWN, pieces[0]!), pivot = door!.points[0]!, first = door!.points[1]!, last = door!.points.at(-1)!;
   const angle = (q: { x: number; y: number }) => Math.atan2(q.y - pivot.y, q.x - pivot.x);
   const swept = Math.abs(angle(last) - angle(first)) * 180 / Math.PI;
   assert.ok(Math.abs(Math.min(swept, 360 - swept) - 110) < .5, `a 110° hinge sweeps 110°, not ${swept}`);

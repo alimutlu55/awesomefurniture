@@ -20,7 +20,7 @@ import { cornerChainLabels, cornerPlanSetout } from './corner-setout';
 import { installationSolid } from '../kitchen/installation-parts';
 
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** An angle turned to read from the bottom or the right of the sheet. Degrees. */
 const readable = (deg: number) => deg > 90.01 ? deg - 180 : deg <= -90 ? deg + 180 : deg;
 
@@ -76,20 +76,20 @@ export const planPieceShown = (p: PlacedPiece, upper = false) => upper
 /** The plan: walls cut and hatched, openings with their sizes, every piece's footprint with its mark (wall-hung
  * pieces dashed, as they are above the cut), worktops, and the dimension strings. Pieces standing free carry
  * their own width and depth. */
-export function planView(studio: Studio | undefined, pieces: readonly PlacedPiece[], known: KnownItems, options: DrawingOptions = {}): Item[] {
+export function planView(studioCtx: StudioContext, studio: Studio | undefined, pieces: readonly PlacedPiece[], options: DrawingOptions = {}): Item[] {
   const preset = options.preset ?? 'installation', upper = options.upperPlan ?? false, operations = preset === 'clearances';
   const visible = pieces.filter(p => planPieceShown(p, upper));
   const out: Item[] = studio ? [...walls(studio, visible, operations), ...(upper ? [] : fixturePlan(studio))] : [];
   const cabinetTags: Item[] = [], fixtureTags: Item[] = [];
   const poses = pieces.map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, angle: p.angle, state: p.design }));
-  for (const s of kitchenSpans(poses, known)) {
+  for (const s of kitchenSpans(studioCtx, poses)) {
     if (!upper && s.kind === 'worktop') out.push({ kind: 'line', stroke: 'outline', closed: true, points: footprint(s.x, s.z, s.angle, s.length, s.depth) });
   }
   for (const p of pieces) {
     const shown = visible.includes(p);
     if (!shown && upper) continue;
     const stroke: Line['stroke'] = shown ? (p.fixture ? 'thin' : 'outline') : 'overhead';
-    const solid = installationKind(p.design) === 'filler' ? installationSolid({ ...p, state: p.design }, known) : undefined;
+    const solid = installationKind(p.design) === 'filler' ? installationSolid(studioCtx, { ...p, state: p.design }) : undefined;
     out.push({ kind: 'line', stroke, closed: true, points: solid
       ? footprint(solid.x, solid.z, solid.angle, solid.state.w, solid.state.d)
       : footprint(p.x, p.z, p.angle, p.design.w, p.design.d) });
@@ -109,18 +109,18 @@ export function planView(studio: Studio | undefined, pieces: readonly PlacedPiec
     // A wall unit's mark sits towards the wall only when floor and wall units share one combined plan.
     const { v } = unitAxes(p.angle), back = options.upperPlan === false && p.raised ? -p.design.d / 4 : 0;
     if (p.id > 0) (p.fixture ? fixtureTags : cabinetTags).push({ kind: 'tag', at: plan(p.x + v.x * back, p.z + v.z * back), text: p.mark });
-    if (p.fixture === 'shelf') out.push(note(plan(p.x + v.x * (p.design.d / 2 + 15), p.z + v.z * (p.design.d / 2 + 15)), pieceName(p, known)));
+    if (p.fixture === 'shelf') out.push(note(plan(p.x + v.x * (p.design.d / 2 + 15), p.z + v.z * (p.design.d / 2 + 15)), pieceName(studioCtx, p)));
     // Appliance setting-out callouts have their own detail sheets; keep the cabinet plan clear.
-    if (!studio && !operations) out.push(...appliancePlanNote(studio, p, pieces, known));
-    if (!upper) out.push(...pieceSymbols(p, known, pieces).filter(i => operations || i.kind !== 'arrow'));
-    if (operations) out.push(...pieceOperations(p, known, pieces).flatMap(o => o.items));
-    const cornerPart = installationCorner(p, pieces, known);
+    if (!studio && !operations) out.push(...appliancePlanNote(studioCtx, studio, p, pieces));
+    if (!upper) out.push(...pieceSymbols(studioCtx, p, pieces).filter(i => operations || i.kind !== 'arrow'));
+    if (operations) out.push(...pieceOperations(studioCtx, p, pieces).flatMap(o => o.items));
+    const cornerPart = installationCorner(studioCtx, p, pieces);
     if (p.wall === null && (p.id < 0 || cornerPart)) {
       const pts = footprint(p.x, p.z, p.angle, p.design.w, p.design.d), { u, v } = unitAxes(p.angle);
       const start = { x: p.x - u.x * p.design.w / 2 + v.x * p.design.d / 2,
         z: p.z - u.z * p.design.w / 2 + v.z * p.design.d / 2 };
-      out.push(cornerChainLabels({ kind: 'dims', origin: pts[3]!, dir: { x: u.x, y: -u.z }, side: 1, clear: 0, row: 0,
-        stops: installationWidthStops(p, pieces, known).map(mm) }, null, pieces, (x, z) => (x - start.x) * u.x + (z - start.z) * u.z, known));
+      out.push(cornerChainLabels(studioCtx, { kind: 'dims', origin: pts[3]!, dir: { x: u.x, y: -u.z }, side: 1, clear: 0, row: 0,
+        stops: installationWidthStops(studioCtx, p, pieces).map(mm) }, null, pieces, (x, z) => (x - start.x) * u.x + (z - start.z) * u.z));
     }
     if (p.wall === null && p.id > 0 && !cornerPart) {
       out.push(...freePosition(p, visible, studio));
@@ -128,13 +128,13 @@ export function planView(studio: Studio | undefined, pieces: readonly PlacedPiec
       const dir = (q: P) => { const n = Math.hypot(q.x, q.y) || 1; return { x: q.x / n, y: q.y / n }; };
       out.push({ kind: 'dims', origin: a!, dir: dir({ x: b!.x - a!.x, y: b!.y - a!.y }), side: -1, clear: 0, row: 0, stops: [0, mm(p.design.w)] });
       out.push({ kind: 'dims', origin: a!, dir: dir({ x: d!.x - a!.x, y: d!.y - a!.y }), side: 1, clear: 0, row: 0, stops: [0, mm(p.design.d)] });
-      const widths = cornerWidthStops(p, pieces, known);
+      const widths = cornerWidthStops(studioCtx, p, pieces);
       if (widths.length > 2) out.push({ kind: 'dims', origin: d!, dir: dir({ x: b!.x - a!.x, y: b!.y - a!.y }), side: 1, clear: 0, row: 0, stops: stops(widths.map(mm)) });
     }
   }
   out.push(...cabinetTags, ...fixtureTags);
-  if (studio) out.push(...planDimensions(studio, visible, pieces, preset === 'layout' || operations, upper, known));
-  if (!upper && !operations) out.push(...cornerPlanSetout(pieces, known));
-  if (operations) out.push(...planClearances(studio, pieces, known, options.clearanceProfile).items);
+  if (studio) out.push(...planDimensions(studioCtx, studio, visible, pieces, preset === 'layout' || operations, upper));
+  if (!upper && !operations) out.push(...cornerPlanSetout(studioCtx, pieces));
+  if (operations) out.push(...planClearances(studioCtx, studio, pieces, options.clearanceProfile).items);
   return out;
 }

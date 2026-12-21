@@ -11,7 +11,7 @@ const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts')
 const offer = specOffer(platformCatalog());
 const { projectToScene, sceneToProject } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
-const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
+const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 const { addOpening, moveOpening } = require('../src/domain/studio/studio-edit.ts');
 const { addFixture } = require('../src/domain/studio/fixtures/fixture-edit.ts');
 const { WALL_UTILITIES } = require('../src/domain/studio/wall-utilities.ts');
@@ -19,14 +19,14 @@ const { FIXTURES } = require('../src/domain/studio/fixtures/fixture-kinds.ts');
 const built = buildFromSpec({ specVersion: 1, room: { width: 600, depth: 400 },
   wardrobes: [{ against: 1, from: 114, width: 100, depth: 60, height: 180, autoDesign: false }] }, 'wall-items', { offer });
 assert.ok(built.ok);
-const scene = projectToScene(built.project, PLATFORM_KNOWN);
+const scene = projectToScene(PLATFORM_KNOWN, built.project);
 for (const offset of [300, 170]) {
-  scene.studio = addOpening(scene.studio, 'w1', WALL_UTILITIES[0].kind, PLATFORM_KNOWN);
-  scene.studio = moveOpening(scene.studio, scene.studio.openings.at(-1).id, offset, PLATFORM_KNOWN);
+  scene.studio = addOpening(PLATFORM_KNOWN, scene.studio, 'w1', WALL_UTILITIES[0].kind);
+  scene.studio = moveOpening(PLATFORM_KNOWN, scene.studio, scene.studio.openings.at(-1).id, offset);
 }
 scene.studio = addFixture(scene.studio, 'w1', FIXTURES[0].key, 400);
 const gap = 400 - scene.studio.fixtures[0].width / 2 - (300 + scene.studio.openings[0].width / 2);
-const packed = deflateRawSync(serializeProject(sceneToProject(built.project, scene, PLATFORM_KNOWN), platformKnownItems())).toString('base64url');
+const packed = deflateRawSync(serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, built.project, scene))).toString('base64url');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
 const shots = path.join(__dirname, '../docs/verification/studio-wall-items');
 (async () => {

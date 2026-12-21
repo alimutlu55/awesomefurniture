@@ -10,8 +10,8 @@ import { sheetPresentation } from '../../src/presentation/drawings/sheet-marks';
 // A tall wardrobe with a drawer stack and shelves: the kind whose strings used to fill with 18 mm boards and 10 mm joints.
 const drawer = { k: 'drawer', h: 22 } as const, shelf = { k: 'shelf', h: 20 } as const;
 const design = { ...createInitialDesign(), w: 88, h: 272, d: 40, secs: [[drawer, drawer, drawer, shelf, shelf, shelf, shelf], [], [], [], [], []] };
-const [piece] = placePieces({ pieces: [{ id: 2, name: 'Wardrobe', x: 0, z: 0, angle: 0, y: 0, design }] }, PLATFORM_KNOWN);
-const views = unitDetailViews(piece!, PLATFORM_KNOWN);
+const [piece] = placePieces(PLATFORM_KNOWN, { pieces: [{ id: 2, name: 'Wardrobe', x: 0, z: 0, angle: 0, y: 0, design }] });
+const views = unitDetailViews(PLATFORM_KNOWN, piece!);
 const figures = (d: Dimensions) => d.stops.slice(1).flatMap((s, k) => d.quiet?.includes(k) ? [] : [s - d.stops[k]!]);
 const strings = (title: string) => views.find(v => v.title === title)!.items.filter((i): i is Dimensions => i.kind === 'dims');
 
@@ -28,12 +28,12 @@ test('Inside and Section A–A give the same clear heights between boards', () =
 
 test('each view still states its overall size, and the legend says what the figures are', () => {
   for (const title of ['Front', 'Inside']) assert.ok(strings(title).some(d => d.dir.y === 1 && figures(d).includes(2720)), title + ' height');
-  const legend = unitDetailLegend(piece!, PLATFORM_KNOWN).join(' ');
+  const legend = unitDetailLegend(PLATFORM_KNOWN, piece!).join(' ');
   assert.match(legend, /boards 18 mm thick/); assert.match(legend, /joints between fronts 3 mm/); assert.match(legend, /6 back board \+ 380 shelf depth \+ 14 shelf setback/);
 });
 
 test('no two dimension figures on a shop sheet overlap, and nothing is left unplaced', () => {
-  const sheet = { number: 1, title: 'W2', legend: unitDetailLegend(piece!, PLATFORM_KNOWN), views, pieces: [], checks: [] };
+  const sheet = { number: 1, title: 'W2', legend: unitDetailLegend(PLATFORM_KNOWN, piece!), views, pieces: [], checks: [] };
   const { dimensionBoxes, warnings } = sheetPresentation(sheet, { project: 'QA', date: '2026-10-25', total: 1 });
   assert.equal(warnings.length, 0);
   assert.ok(dimensionBoxes.every((a, i) => dimensionBoxes.every((b, k) => i === k || a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0)), 'no two figures overlap');
@@ -41,8 +41,8 @@ test('no two dimension figures on a shop sheet overlap, and nothing is left unpl
 
 test('an upright divider standing in a compartment does not hide that compartment\'s clear height', () => {
   const dividers = [0, 1, 2].map(j => ({ i: 0, orientation: 'vertical' as const, x: 43.2, y0: 14 + j * 22, y1: 34 + j * 22 }));
-  const [divided] = placePieces({ pieces: [{ id: 3, name: 'Wardrobe', x: 0, z: 0, angle: 0, y: 0, design: { ...design, dividers } }] }, PLATFORM_KNOWN);
-  const clear = (p: typeof piece, title: string) => unitDetailViews(p!, PLATFORM_KNOWN).find(v => v.title === title)!.items
+  const [divided] = placePieces(PLATFORM_KNOWN, { pieces: [{ id: 3, name: 'Wardrobe', x: 0, z: 0, angle: 0, y: 0, design: { ...design, dividers } }] });
+  const clear = (p: typeof piece, title: string) => unitDetailViews(PLATFORM_KNOWN, p!).find(v => v.title === title)!.items
     .filter((i): i is Dimensions => i.kind === 'dims' && i.dir.y === 1 && i.row === 0).flatMap(figures).filter(f => f > 100 && f < 1000).sort((a, b) => a - b);
   assert.deepEqual(clear(divided, 'Inside'), clear(piece, 'Inside'));
   assert.deepEqual(clear(divided, 'Section A–A'), clear(piece, 'Section A–A'));

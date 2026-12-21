@@ -10,17 +10,17 @@ import { BOX_CONTACT as CONTACT, beforeBoxContact, boxAxes as cabinetAxes, boxGa
  * Wardrobes collide with each other and with fixed obstacles (the room's walls). Obstacles never move
  * and are not wardrobes: scene bounds and wardrobe lists ignore them.
  * @param {() => readonly { id: string | number; x: number; y?: number; z: number; angle: number; state: { w: number; d: number; h: number } }[]} getCabinets
- * @param {import('../catalog/known-items').KnownItems} known The studio's items, given once: every rule looks things up in them.
+ * @param {import('../catalog/studio-context').StudioContext} studioCtx The studio's items, given once: every rule looks things up in them.
  * @param {() => readonly import('../studio/studio-obstacles').Obstacle[]} [getObstacles] */
-export function createCabinetGeometry(getCabinets, known, getObstacles = () => []) {
-    if (!known) throw new Error('createCabinetGeometry needs the studio\'s items.');
+export function createCabinetGeometry(studioCtx, getCabinets, getObstacles = () => []) {
+    if (!studioCtx) throw new Error('createCabinetGeometry needs the studio\'s items.');
     /** Everything a wardrobe can bump into. */
     const bodies = candidate => expandedEndPanels(candidate ? [...getCabinets().filter(p => p.id !== candidate.id), candidate] : getCabinets());
-    const panels = candidate => automaticInstallationParts(bodies(candidate), known);
-    /** @param {Parameters<typeof cornerSweepSolids>[0]} poses
-     * @param {Parameters<typeof cornerSweepSolids>[0]} context
-     * @param {Parameters<typeof cornerSweepSolids>[0]} [guardTargets] */
-    const solidParts = (poses, context, guardTargets = context) => [...installationCollisionSolids(poses, known, context), ...cornerSweepSolids(poses, guardTargets, known)];
+    const panels = candidate => automaticInstallationParts(studioCtx, bodies(candidate));
+    /** @param {Parameters<typeof cornerSweepSolids>[1]} poses
+     * @param {Parameters<typeof cornerSweepSolids>[1]} context
+     * @param {Parameters<typeof cornerSweepSolids>[1]} [guardTargets] */
+    const solidParts = (poses, context, guardTargets = context) => [...installationCollisionSolids(studioCtx, poses, context), ...cornerSweepSolids(studioCtx, poses, guardTargets)];
     /** The candidate with its own panels, and everything else: each side carries the worktop over its base units. */
     const split = candidate => {
         const all = bodies(candidate), parts = panels(candidate), body = all.find(p => p.id === candidate.id) ?? candidate;
@@ -31,15 +31,15 @@ export function createCabinetGeometry(getCabinets, known, getObstacles = () => [
     const solids = candidate => {
         if (!candidate) return solidParts([...bodies(), ...panels(), ...getObstacles()], bodies(), []);
         const { all, rest } = split(candidate);
-        return [...solidParts([...all, ...panels(candidate).filter(p => p.ownerId !== candidate.id), ...getObstacles()], all, [candidate]), ...worktopSolids(rest, known)];
+        return [...solidParts([...all, ...panels(candidate).filter(p => p.ownerId !== candidate.id), ...getObstacles()], all, [candidate]), ...worktopSolids(studioCtx, rest)];
     };
     const owned = candidate => {
         const { all, mine } = split(candidate);
-        return [...solidParts(mine, all), ...worktopSolids(mine, known)];
+        return [...solidParts(mine, all), ...worktopSolids(studioCtx, mine)];
     };
     const assembly = candidate => {
         const { all, mine, rest } = split(candidate);
-        return { moving: [...solidParts(mine, all), ...worktopSolids(mine, known)], fixed: [...solidParts([...rest, ...getObstacles()], all, [candidate]), ...worktopSolids(rest, known)] };
+        return { moving: [...solidParts(mine, all), ...worktopSolids(studioCtx, mine)], fixed: [...solidParts([...rest, ...getObstacles()], all, [candidate]), ...worktopSolids(studioCtx, rest)] };
     };
     function cabinetBounds(w) {
         const a = w.angle * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));

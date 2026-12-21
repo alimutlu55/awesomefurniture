@@ -11,7 +11,7 @@ import { kitchenUnit } from '../kitchen/kitchen-units';
 import { hangsOnWall } from '../furniture/piece-stand';
 import { unitTypeName, unitTypeOf } from '../kitchen/kitchen-unit-types';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** A piece of furniture where it stands: centre on the floor, height of its base, turn (degrees). Centimetres. */
 export interface DrawingPiece {
   readonly id: number; readonly name: string;
@@ -50,11 +50,11 @@ export function wallGeometry(studio: Studio, w: StudioWall) {
 
 /** Every piece placed and marked. Marks use persisted cabinet ids (W1, K2…) and remain stable as furniture moves.
  * The list runs wall by wall, left to right, then pieces standing free. */
-export function placePieces({ studio, pieces }: DrawingInput, known: KnownItems): PlacedPiece[] {
+export function placePieces(studioCtx: StudioContext, { studio, pieces }: DrawingInput): PlacedPiece[] {
   studio = continuousStudio(studio);
   pieces = expandedEndPanels(pieces.map(p => ({ ...p, state: p.design }))).map(p => ({ ...p, design: p.state }));
   const walls = studio?.walls ?? [];
-  const panels = automaticInstallationParts(pieces.map(p => ({ ...p, state: p.design })), known);
+  const panels = automaticInstallationParts(studioCtx, pieces.map(p => ({ ...p, state: p.design })));
   const all = [...pieces, ...panels.map(p => ({ ...p, design: p.state, attachedTo: Number(p.ownerId) }))];
   const placed = all.map(p => {
     const against = wallAgainst({ x: p.x, z: p.z, angle: p.angle, d: p.design.d }, studio);
@@ -87,8 +87,8 @@ export function placePieces({ studio, pieces }: DrawingInput, known: KnownItems)
 
 /** A piece's name on a drawing: the kitchen unit it is (Wall cabinet, Sink), or its own name. */
 /** A kitchen piece is named by its unit type (`<code> <name>` for a business's own, B73); anything else by its own name. */
-export const pieceName = (p: Pick<DrawingPiece, 'design' | 'name'>, known: KnownItems) => isKitchen(p.design) ? unitTypeName(unitTypeOf(p.design, known)) : p.name;
+export const pieceName = (studioCtx: StudioContext, p: Pick<DrawingPiece, 'design' | 'name'>) => isKitchen(p.design) ? unitTypeName(unitTypeOf(studioCtx, p.design)) : p.name;
 
 /** The placed pieces of `input`, placed once in a pass over the scene (derive-once.ts) so everything in the pass reads
  * the same pieces; outside a pass, placed afresh. Never change the list. */
-export const placedOnce = (input: DrawingInput, known: KnownItems): readonly PlacedPiece[] => derivedOf('placed', input, () => placePieces(input, known));
+export const placedOnce = (studioCtx: StudioContext, input: DrawingInput): readonly PlacedPiece[] => derivedOf('placed', input, () => placePieces(studioCtx, input));

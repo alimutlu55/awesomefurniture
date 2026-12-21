@@ -73,10 +73,10 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
     const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, catalog });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
-    const doors = createDoorMode({ view: $('#view'), keys: dom.window, lifetime, selectionState, piece: () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined,
+    const doors = createDoorMode(catalog.items, { view: $('#view'), keys: dom.window, lifetime, selectionState, piece: () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined,
         panel: () => $('#hnds')?.querySelector('.hp-doors'), closePanel: () => $('#left-close')?.click(),
         widths: () => geometry.widths(), closeFronts: () => renderState.frontMotion.closeCabinet(model.scene.activeWardrobe),
-        frontPoint: e => picking.frontPoint(e), commands, report: message => shell.toast(message), undo: () => inspector.undo(), redraw: () => rendering.build() }, catalog.items);
+        frontPoint: e => picking.frontPoint(e), commands, report: message => shell.toast(message), undo: () => inspector.undo(), redraw: () => rendering.build() });
     bindCanvasPointerdown({ known: catalog.items, dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room: room?.surface,
         kitchenArray, make, picker, doors, measure });
     bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room: room?.surface, kitchenArray, make, doors, measure });
@@ -321,12 +321,12 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     });
     const frontMotion = renderState.frontMotion;
     /** A chosen fitting's tools, or a shelf board's where the board an opening brings with it is what is chosen. */
-    const itemContext = state => chosenBoard(selectionState, model.scene.activeWardrobe, state, renderState.buildStamp, catalog.items) ? 'shelf' : 'item';
+    const itemContext = state => chosenBoard(catalog.items, selectionState, model.scene.activeWardrobe, state, renderState.buildStamp) ? 'shelf' : 'item';
     const title = createSelectionTitle({ known: catalog.items, model, selectionState, inspector, geometry, tools });
     /** The selected piece's bar: its furniture kind, or what a loose board or an appliance on the worktop offers. */
     const pieceContext = () => { const state = model.activeCabinet().state, form = pieceForm(state); return form === 'board' ? 'installation' : form === 'appliance' ? 'fixture' : furnitureKind(state); };
     const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: tools.tools, suggest: createNextSteps({ model, catalog }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
-        used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState({ selectionState, model, widths: () => geometry.widths(), frontMotion }, catalog.items),
+        used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState(catalog.items, { selectionState, model, widths: () => geometry.widths(), frontMotion }),
         allowed: key => features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined),
         getSelection: () => {
             viewModes.sync();
@@ -339,9 +339,9 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
             const state = model.activeCabinet().state;
             return leafContext(selectionState, model) ?? (state.divider >= 0 ? 'divider' : state.item >= 0 ? itemContext(state) : pieceContext());
         },
-        getRoomPiece: () => allowStudio && selectionState.viewMode === 'studio' && !make?.active ? selectedPiece(model.scene.studio, selectionState.room, catalog.items) : undefined,
-        getCapabilities: selection => partCapabilitiesFor(selection, { selectionState, model }, catalog.items),
-        replacements: () => Object.entries(MODS).filter(([key]) => key !== 'void' && offersItemType(model.activeCabinet().state, key, offer.offersFitting, catalog.items)).map(([key,value]) => ['t-' + key,value.n]),
+        getRoomPiece: () => allowStudio && selectionState.viewMode === 'studio' && !make?.active ? selectedPiece(catalog.items, model.scene.studio, selectionState.room) : undefined,
+        getCapabilities: selection => partCapabilitiesFor(catalog.items, selection, { selectionState, model }),
+        replacements: () => Object.entries(MODS).filter(([key]) => key !== 'void' && offersItemType(catalog.items, model.activeCabinet().state, key, offer.offersFitting)).map(([key,value]) => ['t-' + key,value.n]),
         controls: key => {
             const divider = model.activeCabinet().state.divider >= 0;
             if (key === 'stores') {
@@ -349,7 +349,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 inspector.itemUI(true);
                 return [$('#ipurpose')];
             }
-            return leafControls(key, { selectionState, model, document }, catalog.items);
+            return leafControls(catalog.items, key, { selectionState, model, document });
         },
         execute: (key, trigger) => {
             if (roomToolAction(key, { dom, $, elements, room, selectionState, inspector, shell, leftTitle })) return;

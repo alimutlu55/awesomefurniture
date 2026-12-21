@@ -7,10 +7,10 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createMakePlayer } from '../../src/presentation/make/make-player';
 import { createMake3d } from '../../src/presentation/make/make-3d';
 
-const fixture = () => makePiece({ pieces: [{ id: 1, name: 'Drawer review', x: 0, y: 0, z: 0, angle: 0, design: {
+const fixture = () => makePiece(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Drawer review', x: 0, y: 0, z: 0, angle: 0, design: {
   ...createInitialDesign(), w: 80, h: 220, d: 60, n: 1, wt: [1], doors: 'none',
   secs: [[{ k: 'drawer', h: 30 }, { k: 'drawer', h: 30 }, { k: 'drawer', h: 30 }, { k: 'shelf', h: 70 }]],
-} }] }, 1, PLATFORM_KNOWN)!;
+} }] }, 1)!;
 
 test('the active screw group supplies visibility targets, without forcing chapter-wide transparency', () => {
   const piece = fixture(), player = createMakePlayer(); player.load(piece);
@@ -24,8 +24,8 @@ test('the active screw group supplies visibility targets, without forcing chapte
 });
 
 test('door hanging still supplies hinge targets for camera-based visibility', () => {
-  const piece = makePiece({ pieces: [{ id: 1, name: 'Hinge review', x: 0, y: 0, z: 0, angle: 0,
-    design: { ...createInitialDesign(), doors: 'hinged' } }] }, 1, PLATFORM_KNOWN)!;
+  const piece = makePiece(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Hinge review', x: 0, y: 0, z: 0, angle: 0,
+    design: { ...createInitialDesign(), doors: 'hinged' } }] }, 1)!;
   const player = createMakePlayer(); player.load(piece);
   const phase = player.timeline!.steps[piece.steps.findIndex(s => s.stage === 'doors')]!;
   player.seek((phase.hang[0] + phase.hang[1]) / 2);
@@ -39,8 +39,8 @@ test('a panel is see-through only while it blocks the current view, with no outl
   const piece = fixture(), player = createMakePlayer(); player.load(piece); player.seek(player.duration);
   const id = piece.boards.findIndex(b => b.name === 'Side' && b.x0 < .5), b = piece.boards[id]!;
   const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());
-  const resources = { contact } as unknown as Parameters<typeof createMake3d>[0];
-  const scene = new THREE.Scene(), renderer = createMake3d(resources, scene, PLATFORM_KNOWN), camera = new THREE.PerspectiveCamera();
+  const resources = { contact } as unknown as Parameters<typeof createMake3d>[1];
+  const scene = new THREE.Scene(), renderer = createMake3d(PLATFORM_KNOWN, resources, scene), camera = new THREE.PerspectiveCamera();
   renderer.show(piece, { x: 0, y: 0, z: 0, angle: 0 });
   renderer.setFilm({ ...player.film()!, targets: [{ board: id, at: [b.x1 + .2, 180, 30] }] });
   const leftPart = piece.parts.find(p => p.ids.includes(id))!;

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const {designFixture,gestureFixture}=require('./helpers/editor-fixture.cjs');
 const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
-const context=createWardrobeGeometry(()=>({}), PLATFORM_KNOWN);
+const context=createWardrobeGeometry(PLATFORM_KNOWN, ()=>({}));
 const g={x0:12,x1:62,bayL:2,bw:100,w:50,h:30,y0:20,y1:50};
 const resize=(edge,delta,neighbors=[])=>context.itemEdgeSize(g,edge,delta,neighbors,-1,25,15,40);
 test('side resizing keeps opposite edge fixed and stops at bay walls',()=>{

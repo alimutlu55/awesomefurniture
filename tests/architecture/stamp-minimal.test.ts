@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -19,5 +19,5 @@ test('a minimal wardrobe saves the fixture’s material, handle and front defaul
   assert.equal(wardrobe.materials?.drawerDecorId, materials.drawers!.wardrobe);
   assert.equal(wardrobe.materials?.handleFinish, collections['handle-finishes']!.defaults!.handles!.wardrobe);
   assert.equal(wardrobe.materials?.handleKind, collections.handles!.defaults!.fronts!.wardrobe);
-  assert.equal(resolveFronts(wardrobe, knownItems(catalog)).style, collections['front-styles']!.defaults!.fronts!.wardrobe);
+  assert.equal(resolveFronts(studioContext(catalog), wardrobe).style, collections['front-styles']!.defaults!.fronts!.wardrobe);
 });

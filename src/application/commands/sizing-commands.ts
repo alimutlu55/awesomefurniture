@@ -1,9 +1,9 @@
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import { faceRails } from '../../domain/wardrobe/interior-values';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'report' | 'milestone' | 'changed'>;
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'widths' | 'bayMinW' | 'itemMinW' | 'used' | 'ih' | 'effectiveMin' | 'computeLayout' | 'okItem' | 'overflow' | 'narrowToFit' | 'dividerValid' | 'clampDivider'>;
@@ -133,7 +133,7 @@ export function createSizingCommands({ getDesign, effects, rules, known }: Ports
                     removed++;
                 }
             }
-            faceRails(getDesign(), sec, ws[i]!, known);
+            faceRails(known, getDesign(), sec, ws[i]!);
             if (rules.overflow(i) > .05) {
                 squeezed = true;
                 removed += compressBay(i);

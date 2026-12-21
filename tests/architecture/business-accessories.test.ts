@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
-import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { frontsProblems } from '../../src/domain/wardrobe/front-styles';
 import { businessProfileSchema } from '../../src/infrastructure/serialization/business-profile-codec';
 import { frontsSchemaFor } from '../../src/infrastructure/serialization/fronts-schema';
@@ -130,25 +131,25 @@ test('own hinge: refuses 45 mm cup, 2 mm rim, 15 mm deep cup on 16 mm door, glas
 
 test('fronts.hinges refuses a hinge whose role does not match its rule in both frontsProblems and frontsSchema', () => {
   const mismatched = { hinges: { glass: 'standard', standard: 'glass' } };
-  const problems = frontsProblems(mismatched, undefined, platformKnownItems());
+  const problems = frontsProblems(platformStudio(), mismatched, undefined);
   assert.equal(problems.length, 2, `expected 2 role mismatch problems, got ${JSON.stringify(problems)}`);
   assert.ok(problems.some(p => /glass.*standard.*role "standard", not "glass"/.test(p)));
   assert.ok(problems.some(p => /standard.*glass.*role "glass", not "standard"/.test(p)));
 
-  const parsed = frontsSchemaFor(platformKnownItems()).safeParse(mismatched);
+  const parsed = frontsSchemaFor(platformStudio()).safeParse(mismatched);
   assert.equal(parsed.success, false, 'the platform\'s fronts schema must refuse mismatched hinge roles');
   if (!parsed.success) {
     assert.ok(parsed.error.issues.some(i => i.path.join('.') === 'hinges.glass' && /role "standard", not "glass"/.test(i.message)));
     assert.ok(parsed.error.issues.some(i => i.path.join('.') === 'hinges.standard' && /role "glass", not "standard"/.test(i.message)));
   }
 
-  // Also check with an own hinge of the wrong role through a resolved catalog's KnownItems.
+  // Also check with an own hinge of the wrong role through a resolved catalog's StudioContext.
   const resolved = resolveCatalog(withHinge(GOOD_HINGE), { business: 'acme', assets: 'https://assets.example/acme/' });
   assert.equal(resolved.ok, true);
   if (resolved.ok) {
-    const known = knownItems(resolved.catalog);
+    const known = studioContext(resolved.catalog);
     const ownBad = { hinges: { glass: 'b:acme:h-110' } };
-    assert.ok(frontsProblems(ownBad, undefined, known).some(p => /role "standard", not "glass"/.test(p)));
+    assert.ok(frontsProblems(known, ownBad, undefined).some(p => /role "standard", not "glass"/.test(p)));
     const ownParsed = frontsSchemaFor(known).safeParse(ownBad);
     assert.equal(ownParsed.success, false, 'frontsSchemaFor must refuse own hinge with mismatched role');
   }

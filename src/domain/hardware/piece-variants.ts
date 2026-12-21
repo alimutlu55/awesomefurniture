@@ -1,7 +1,7 @@
-import type { KnownItems } from '../catalog/known-items';
 import { constructionOf, type Construction } from '../make/make-construction';
 import { hardware } from './hardware-registry';
 import type { HardwareEntry, HardwareVariantSpec } from './hardware-types';
+import type { StudioContext } from '../catalog/studio-context';
 
 /** What `pieceVariant` reads of a piece: its saved construction. */
 export interface HardwareChoiceDesign { readonly construction?: Partial<Construction> | undefined }
@@ -16,8 +16,8 @@ function platformVariant(entry: HardwareEntry): HardwareVariantSpec {
 
 /** An item of the entry's collection by id: for an entry with a collection, `known`'s or the installed catalog's (own
  * products included); for an entry without one, its own variants. Undefined where it is not known. */
-function variantById(entry: HardwareEntry, id: string, known: KnownItems): HardwareVariantSpec | undefined {
-  if (entry.collection) return known.get(entry.collection.key, id)?.item as HardwareVariantSpec | undefined;
+function variantById(studioCtx: StudioContext, entry: HardwareEntry, id: string): HardwareVariantSpec | undefined {
+  if (entry.collection) return studioCtx.get(entry.collection.key, id)?.item as HardwareVariantSpec | undefined;
   return entry.variants?.find(variant => variant.key === id);
 }
 
@@ -26,17 +26,17 @@ function variantById(entry: HardwareEntry, id: string, known: KnownItems): Hardw
  * catalog's items, else among the entry's variants; else the entry's default. A saved id no longer known reads as the
  * default (the codec refuses unknown ids on load, so this is only for a design built in memory).
  */
-export function pieceVariant(design: HardwareChoiceDesign, entry: HardwareEntry, known: KnownItems): HardwareVariantSpec {
+export function pieceVariant(studioCtx: StudioContext, design: HardwareChoiceDesign, entry: HardwareEntry): HardwareVariantSpec {
   const saved = design.construction?.hardware?.[entry.key];
-  return (saved !== undefined ? variantById(entry, saved, known) : undefined) ?? platformVariant(entry);
+  return (saved !== undefined ? variantById(studioCtx, entry, saved) : undefined) ?? platformVariant(entry);
 }
 
 /** The piece with `id` saved as its choice for the entry; the piece unchanged when `pieceVariant` already gives it. Only a
  * choice that differs from the platform's is saved: choosing the platform's again removes the saved one. */
-export function withHardwareVariant<Design extends HardwareChoiceDesign>(design: Design, entryKey: string, id: string, known: KnownItems): Design {
+export function withHardwareVariant<Design extends HardwareChoiceDesign>(studioCtx: StudioContext, design: Design, entryKey: string, id: string): Design {
   const entry = hardware(entryKey);
   if (!entry) throw new Error(`Unknown hardware entry "${entryKey}"`);
-  if (pieceVariant(design, entry, known).key === id) return design;
+  if (pieceVariant(studioCtx, design, entry).key === id) return design;
   const construction = constructionOf(design);
   const { [entryKey]: _replaced, ...others } = construction.hardware ?? {};
   const saved = id === platformVariant(entry).key ? others : { ...others, [entryKey]: id };
@@ -45,9 +45,9 @@ export function withHardwareVariant<Design extends HardwareChoiceDesign>(design:
 
 /** An item of an entry's collection by id, for a list that names it (Make's buy list and panel, the hardware list):
  * installed items first, else the entry's variants. Undefined for an unknown entry or id. */
-export function hardwareVariant(entryKey: string, id: string, known: KnownItems): HardwareVariantSpec | undefined {
+export function hardwareVariant(studioCtx: StudioContext, entryKey: string, id: string): HardwareVariantSpec | undefined {
   const entry = hardware(entryKey);
-  return entry ? variantById(entry, id, known) : undefined;
+  return entry ? variantById(studioCtx, entry, id) : undefined;
 }
 
 /** How a list names an own product: its name, and its code beside it (`Sockel 120 · SK120`), as own hinges are named. */
@@ -55,19 +55,19 @@ export const hardwareVariantName = (variant: HardwareVariantSpec): string => var
 
 /** The own product an `item` names on a fitting of an entry with a collection (B48); undefined for any other fitting, so
  * hinges and handles keep their own lookups and a platform fitting its label. */
-export function ownHardwareItem(kind: string, item: string | undefined, known: KnownItems): HardwareVariantSpec | undefined {
-  return item !== undefined && hardware(kind)?.collection ? hardwareVariant(kind, item, known) : undefined;
+export function ownHardwareItem(studioCtx: StudioContext, kind: string, item: string | undefined): HardwareVariantSpec | undefined {
+  return item !== undefined && hardware(kind)?.collection ? hardwareVariant(studioCtx, kind, item) : undefined;
 }
 
 /** A fitting of an entry with a generated collection (a leg, a flap stay, a rail...) carrying the product the piece uses as
  * its `item` where that is not the platform's (B48), so Make's buy list and the hardware list name it; a platform piece's
  * fittings come back as they are. Hinges and handles name theirs where Make pushes them. */
 export function withPieceItem<F extends { readonly kind: string; readonly item?: string | undefined; readonly cargo?: unknown }>(
-  design: HardwareChoiceDesign, fitting: F, known: KnownItems,
+  studioCtx: StudioContext, design: HardwareChoiceDesign, fitting: F,
 ): F {
   // A cargo pull-out's slides are the cargo mechanism's own, a part of its set, not the piece's drawer runners.
   const entry = fitting.item === undefined && fitting.cargo === undefined ? hardware(fitting.kind) : undefined;
   if (!entry?.collection) return fitting;
-  const variant = pieceVariant(design, entry, known);
+  const variant = pieceVariant(studioCtx, design, entry);
   return variant.key === entry.defaultVariant ? fitting : { ...fitting, item: variant.key };
 }

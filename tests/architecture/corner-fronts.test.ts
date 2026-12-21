@@ -24,7 +24,7 @@ const subject = { id: 1, x: 0, y: 0, z: 0, angle: 0, state: design };
 const empty = closedKitchen('base', PLATFORM_KNOWN, 'base');
 const right = { id: 2, x: 29.95, y: 0, z: 59, angle: 270, state: { ...empty, secs: empty.secs.map(() => []) as typeof empty.secs, doors: 'none' as const } };
 const left = { ...right, x: -29.95, angle: 90 };
-type Neighbours = Parameters<typeof cornerCabinetWidths>[1];
+type Neighbours = Parameters<typeof cornerCabinetWidths>[2];
 
 /** Render real front meshes and pulls: the fronts the fittings own (kitchen-fitting-renderer.ts) and the unit's doors
  * (door-renderer.ts, clipped where the return covers them). The supplied box builder only supplies their Three.js geometry. */
@@ -39,13 +39,13 @@ function render(d: EditorDesign, neighbours: Neighbours, handleless = false) {
     const shape = new THREE.Shape(outline.map(p => new THREE.Vector2(p.x, p.y))), mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false }), m);
     mesh.position.z = z - t / 2; parent.add(mesh); return mesh;
   };
-  const widths = cornerCabinetWidths({ ...subject, state: d }, neighbours, PLATFORM_KNOWN);
+  const widths = cornerCabinetWidths(PLATFORM_KNOWN, { ...subject, state: d }, neighbours);
   const renderer = createKitchenFittingRenderer({ known: PLATFORM_KNOWN, box, group, d: d.d, rearFace: .6, unit: d.unit, faceWidths: widths, cabinetWidth: d.w, handleless, reveal: frontRevealOf(d),
-    shelfSpan: (x0, x1) => kitchenShelfSpan(d, x0, x1, PLATFORM_KNOWN), materials: { front: material, inside: material, M: () => material } });
-  const editing = { ...d, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing, PLATFORM_KNOWN);
+    shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_KNOWN, d, x0, x1), materials: { front: material, inside: material, M: () => material } });
+  const editing = { ...d, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => editing);
   for (const [j, pos] of geometry.computeLayout(0).entries()) renderer.kitchenFitting(d.secs[0]![j]!, -d.w / 2 + PANEL + pos.off + pos.w / 2,
-    pos.y0, pos.w, { bottom: interiorFloorOf(d, PLATFORM_KNOWN), top: d.h - PANEL }, { left: -d.w / 2 + PANEL, right: d.w / 2 - PANEL });
-  renderCabinetDoors({ ...editing, open: false } as never, geometry.widths(), group, box as never, prism as never, { M: () => material } as never, material, material, PLATFORM_KNOWN, undefined, [], widths);
+    pos.y0, pos.w, { bottom: interiorFloorOf(PLATFORM_KNOWN, d), top: d.h - PANEL }, { left: -d.w / 2 + PANEL, right: d.w / 2 - PANEL });
+  renderCabinetDoors(PLATFORM_KNOWN, { ...editing, open: false } as never, geometry.widths(), group, box as never, prism as never, { M: () => material } as never, material, material, undefined, [], widths);
   group.updateMatrixWorld(true);
   const handles: number[] = [];
   group.traverse(o => {
@@ -85,20 +85,20 @@ test('a dedicated corner pull-out keeps one accessible door handle and no handle
 });
 
 test('installed drawings and hardware reserve the strip and leave only the exposed front operational', () => {
-  const widths = cornerCabinetWidths(subject, [right], PLATFORM_KNOWN);
-  const before = piecefronts(design, PLATFORM_KNOWN).fronts, after = piecefronts(design, PLATFORM_KNOWN, widths).fronts;
+  const widths = cornerCabinetWidths(PLATFORM_KNOWN, subject, [right]);
+  const before = piecefronts(PLATFORM_KNOWN, design).fronts, after = piecefronts(PLATFORM_KNOWN, design, widths).fronts;
   assert.equal(before.length, 2);
   // The doors are leaves of the unit (door-layout.ts): their widths are the leaves' own, the reveals between them taken.
   // The strip is the 50 mm its bar handles need to be passed (cornerLeast).
   assert.deepEqual(after.map(f => Math.round((f.x1 - f.x0) * 10)), [548, 578, 50]);
   assert.deepEqual(after.map(f => f.opens), ['side', 'fixed', 'fixed']);
-  const pieces = placePieces({ pieces: [subject, right].map(p => ({ ...p, name: 'Cabinet', design: p.state })) }, PLATFORM_KNOWN);
-  const hardware = hardwareList(pieces, PLATFORM_KNOWN).flatMap(t => t.rows);
+  const pieces = placePieces(PLATFORM_KNOWN, { pieces: [subject, right].map(p => ({ ...p, name: 'Cabinet', design: p.state })) });
+  const hardware = hardwareList(PLATFORM_KNOWN, pieces).flatMap(t => t.rows);
   assert.equal(hardware.find(r => r[0] === 'Handle')![2], '1');
   assert.equal(hardware.find(r => r[0] === 'Concealed hinge, 110°')![2], '2');
-  assert.equal(pieceOperations(pieces.find(p => p.id === 1)!, PLATFORM_KNOWN, pieces).length, 1, 'fixed panel has no opening envelope');
-  assert.equal(pieceOperations(pieces.find(p => p.id === 1)!, PLATFORM_KNOWN).length, 2, 'standalone cabinet retains two doors');
-  const shop = technicalDrawings({ pieces: pieces.map(p => ({ ...p })) }, PLATFORM_KNOWN).find(s => s.title === 'K1  Base cabinet')!;
+  assert.equal(pieceOperations(PLATFORM_KNOWN, pieces.find(p => p.id === 1)!, pieces).length, 1, 'fixed panel has no opening envelope');
+  assert.equal(pieceOperations(PLATFORM_KNOWN, pieces.find(p => p.id === 1)!).length, 2, 'standalone cabinet retains two doors');
+  const shop = technicalDrawings(PLATFORM_KNOWN, { pieces: pieces.map(p => ({ ...p })) }).find(s => s.title === 'K1  Base cabinet')!;
   const front = shop.views.find(v => v.title === 'Front')!;
   assert.equal(front.items.filter(i => i.kind === 'line' && i.stroke === 'swing').length, 1, 'fixed panel has no hinge triangle');
 });

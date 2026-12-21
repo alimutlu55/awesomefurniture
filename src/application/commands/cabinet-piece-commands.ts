@@ -19,7 +19,7 @@ import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port
 import { placeCreatedCabinet, type CreationSize } from './place-created-cabinet';
 import type { createCeilingCommands } from './ceiling-commands';
 import { createDesignCommands } from './design-commands';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface CabinetCommandOptions {
   checkpoint(): void;
@@ -46,10 +46,10 @@ interface CabinetCommandOptions {
 }
 
 /** Cabinet construction and installation adapters for the shared piece commands. */
-export function createCabinetPieceCommands(getScene: () => EditorScene, options: CabinetCommandOptions, known: KnownItems) {
+export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: () => EditorScene, options: CabinetCommandOptions) {
   const { active, initialDesign, collision, ceilings, blockedMessage, growFrontShape, duplicateKitchenUnit,
     checkpoint, discardCheckpoint, report, items, limits, fittings } = options;
-  const room = () => roomOf(getScene().studio, known, getScene().wardrobes);
+  const room = () => roomOf(studioCtx, getScene().studio, getScene().wardrobes);
 
   function commitPose(cabinet: EditorCabinet, pose: Pose) {
     const before = { x: cabinet.x, y: cabinet.y, z: cabinet.z, angle: cabinet.angle };
@@ -71,7 +71,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         const problem = cabinet && collision.cabinetCollides(cabinet)
             ? 'That placement overlaps another cabinet or its corner installation parts.' : cabinet ? ceilings.follow(cabinet) : null;
         if (problem) report(problem);
-        else if (!reconcileInstallation(getScene(), known)) report('An installation strip or separator does not fit. Adjust the cabinets manually.');
+        else if (!reconcileInstallation(studioCtx, getScene())) report('An installation strip or separator does not fit. Adjust the cabinets manually.');
         return problem;
     },
     /** Adds a wardrobe beside the others, or in a room against the first free wall. Given a `wall`, it
@@ -89,14 +89,14 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         // A size asked for (a design spec): set before the shape and the place are worked out.
         if (!copy) for (const k of ['w', 'h', 'd'] as const) if (asked[k] !== undefined) state[k] = asked[k]!;
         if (!copy && template && template !== 'regular') {
-            const start = createFromTemplate(template, { known: known, w: state.w, h: state.h, maxN: 6, thickness: wardrobePanelThickness(state, known), plinth: plinthOf(state) });
+            const start = createFromTemplate(template, { known: studioCtx, w: state.w, h: state.h, maxN: 6, thickness: wardrobePanelThickness(studioCtx, state), plinth: plinthOf(state) });
             Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
         }
         let cabinet: EditorCabinet = { id, name: 'Wardrobe ' + id, x: 0, y: copy ? (original.y || 0) : 0, z: original.z, angle: copy ? original.angle : 0, state };
         if (scene.wardrobes.length) cabinet.x = Math.round((bounds.x + bounds.w / 2 + collision.cabinetBounds(cabinet).hw + 15) * 10) / 10;
-        const placed = placeCreatedCabinet(scene, cabinet, copy, known, wall, asked);
+        const placed = placeCreatedCabinet(studioCtx, scene, cabinet, copy, wall, asked);
         if (!placed) {
-            const label = copy ? original.name : piecePreset(size.preset, known)?.name ?? 'Wardrobe';
+            const label = copy ? original.name : piecePreset(studioCtx, size.preset)?.name ?? 'Wardrobe';
             report(wall || (size.placementWall && !size.fallbackToRoom) ? label + ' does not fit on the selected wall.'
                 : label + ' does not fit in the available room space.');
             return null;
@@ -104,11 +104,11 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         cabinet = placed;
         if (!copy && hangsOnWall(cabinet.state)) cabinet.y = options.hangingHeight?.(cabinet.state) ?? cabinet.y;
         if (wall && !copy && cabinet.state.shape) {
-            const geometry = createWardrobeGeometry(() => cabinet.state, known);
-            Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(cabinet.state, known)));
+            const geometry = createWardrobeGeometry(studioCtx, () => cabinet.state);
+            Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(studioCtx, cabinet.state)));
             cabinet.state.sel = Math.min(cabinet.state.sel, cabinet.state.n - 1);
         }
-        createDesignCommands(() => cabinet.state, { report }, { fittings, items, limits }, known).fitToShape(); if (!copy && size.preset) namePiece(cabinet, size.preset, known);
+        createDesignCommands(studioCtx, () => cabinet.state, { report }, { fittings, items, limits }).fitToShape(); if (!copy && size.preset) namePiece(studioCtx, cabinet, size.preset);
         checkpoint();
         applyMaxReach(cabinet.state, scene.maxReach);
         scene.wardrobes.push(cabinet);
@@ -136,14 +136,14 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
     previewRotation(id: number, angle: number, from?: Pick<EditorCabinet, 'x' | 'z'>) {
         const cabinet = getScene().wardrobes.find(piece => piece.id === id);
         if (!cabinet) return false;
-        const { x, z, angle: turn } = pieceOf(cabinet, known).turnTo(room(), angle, from ?? null);
+        const { x, z, angle: turn } = pieceOf(studioCtx, cabinet).turnTo(room(), angle, from ?? null);
         Object.assign(cabinet, { x, z, angle: turn });
         return true;
     },
     previewTranslation(id: number, pose: Pick<EditorCabinet, 'x' | 'y' | 'z'>) {
         const cabinet = getScene().wardrobes.find(piece => piece.id === id);
         if (!cabinet) return false;
-        const moved = pieceOf(cabinet, known).move(room(), { ...pose, angle: cabinet.angle }).value;
+        const moved = pieceOf(studioCtx, cabinet).move(room(), { ...pose, angle: cabinet.angle }).value;
         if (!moved) return false;
         const { x, y, z } = moved;
         Object.assign(cabinet, { x, y, z });
@@ -159,19 +159,19 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         if ((key !== 'x' && key !== 'y' && key !== 'z' && key !== 'angle') || !Number.isFinite(value)) return false;
         value = key === 'angle' ? ((value % 360) + 360) % 360 : Math.max(key === 'y' ? 0 : -5000, Math.min(5000, value));
         if (cabinet[key] === value) return false;
-        const piece = pieceOf(cabinet, known), scene = room();
+        const piece = pieceOf(studioCtx, cabinet), scene = room();
         const next = key === 'angle' ? piece.turnTo(scene, value) : piece.move(scene, { ...piece.body(scene.studio), [key]: value }, { exact: true }).value;
         return !!next && commitPose(cabinet, next);
     },
     commitCabinetMove(cabinet: EditorCabinet, to: Pose) {
-        const next = pieceOf(cabinet, known).move(room(), to).value;
+        const next = pieceOf(studioCtx, cabinet).move(room(), to).value;
         return !!next && commitPose(cabinet, next);
     },
     commitCabinetTurn(cabinet: EditorCabinet, angle: number, from?: Pick<Pose, 'x' | 'z'>) {
-        return commitPose(cabinet, pieceOf(cabinet, known).turnTo(room(), angle, from ?? null));
+        return commitPose(cabinet, pieceOf(studioCtx, cabinet).turnTo(room(), angle, from ?? null));
     },
     setCabinetFinish(cabinet: EditorCabinet, group: string, id: string, recordHistory = true) {
-        const result = resolveCabinetBoardDecor(cabinet.state, group, id, items, limits, known);
+        const result = resolveCabinetBoardDecor(studioCtx, cabinet.state, group, id, items, limits);
         if (result.ok === false) {
             if (result.message) report(result.message);
             return false;
@@ -183,9 +183,9 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
     },
     setCabinetSize(key: string, value: number, recordHistory = true, cabinet = active(), onBlocked?: (bay: number) => void) {
         const state = cabinet.state, selected = cabinet.id === getScene().activeWardrobe;
-        const geometry = selected ? options.geometry : createWardrobeGeometry(() => state, known);
-        const design = selected ? options.design : createDesignCommands(() => state, { report }, { fittings, items, limits }, known);
-        const piece = pieceOf(cabinet, known), axis = key === 'w' ? 'width' : key === 'd' ? 'depth' : key === 'h' ? 'height' : null;
+        const geometry = selected ? options.geometry : createWardrobeGeometry(studioCtx, () => state);
+        const design = selected ? options.design : createDesignCommands(studioCtx, () => state, { report }, { fittings, items, limits });
+        const piece = pieceOf(studioCtx, cabinet), axis = key === 'w' ? 'width' : key === 'd' ? 'depth' : key === 'h' ? 'height' : null;
         const range = axis && piece.limits()[axis];
         if (!axis || !range || !Number.isFinite(value)) {
             return false;
@@ -207,7 +207,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
             const top = next ?? regularShape(state.w, requested);
             let blocked = ceilings.shapeBlocked({ ...cabinet, ...pose }, top);
             if (blocked && requested > state.h) {
-                const original = resolveShape(state, known), front = growFrontShape(cabinet,
+                const original = resolveShape(studioCtx, state), front = growFrontShape(cabinet,
                     { ...top, template: 'custom', back: original.back ?? original.top.map(p => p.y) }, original, { w: state.w, x: pose.x, z: pose.z });
                 if (!ceilings.shapeBlocked({ ...cabinet, ...pose }, front)) { next = front; blocked = null; }
                 else if (pose.y >= requested - state.h) {
@@ -219,7 +219,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
             if (blocked) return false;
         }
         if (next && key !== 'd') {
-            const problem = shapeProblems(next, key === 'w' ? requested : state.w, wardrobePanelThickness(state, known), plinthOf(state))[0];
+            const problem = shapeProblems(next, key === 'w' ? requested : state.w, wardrobePanelThickness(studioCtx, state), plinthOf(state))[0];
             if (problem) {
                 report(friendlyProblem(problem));
                 return false;

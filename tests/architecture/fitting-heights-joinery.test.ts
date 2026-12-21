@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -18,12 +18,12 @@ const installedPort = () => catalogPort(testCatalog);
  * catalog for the whole process). */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 
 test('joinery · a new wardrobe offers its 18–25 cm drawers', () => {
   const state = createEditorModel(installedPort()).activeCabinet().state;
   assert.deepEqual(state.construction?.fittingHeightsMm, { drawer: { min: 180, max: 250 } });
-  assert.deepEqual([param(state, 'drawerMinHeight', testKnown), param(state, 'drawerMaxHeight', testKnown)], [180, 250]);
+  assert.deepEqual([param(testKnown, state, 'drawerMinHeight'), param(testKnown, state, 'drawerMaxHeight')], [180, 250]);
   assert.deepEqual(editorPaths(state, 'drawer', testKnown), {
     add: 22, drag: [18, 25], field: [18, 25], move: { refused: 17, refusedValid: false, valid: 18, validValid: true },
   });

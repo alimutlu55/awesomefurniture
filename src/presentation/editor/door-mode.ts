@@ -5,7 +5,7 @@ import { doorLayouts, hangDoorsProblem, takesNoDoors, type DoorLayoutOption } fr
 import { openDoorSpaces, ownedFrontProblem } from '../../domain/wardrobe/door-shaping';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 import { slides } from '../../domain/wardrobe/sliding-doors';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 const UNDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
 /** How far beside a space (on a board between two) a pointer still counts as in it. Centimetres. */
@@ -26,7 +26,7 @@ function thumbnail(piece: EditorState, spaces: readonly DoorArea[], option: Door
  * each open space is outlined; a drag over spaces makes them one door (a pair when too wide for one leaf), a tap puts a
  * door on an open space or takes a door off. Each change is one undo step. Done, Escape or a tap off the piece ends it.
  */
-export function createDoorMode(ports: DoorModePorts, known: KnownItems) {
+export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     const { view, lifetime, selectionState } = ports, doc = view.ownerDocument, win = doc.defaultView;
     const bar = doc.createElement('div');
     bar.className = 'door-bar'; bar.hidden = true; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Doors');
@@ -54,14 +54,14 @@ export function createDoorMode(ports: DoorModePorts, known: KnownItems) {
         if (!piece || !p) return undefined;
         const x = p.x + piece.w / 2, y = p.y, top = (v: number) => Number.isFinite(v) ? v : piece.h;
         const off = (a: DoorArea) => Math.hypot(Math.max(a.x0 - x, 0, x - a.x1), Math.max(a.y0 - y, 0, y - top(a.y1)));
-        const best = doorSpaces(piece, ports.widths(), known).map(a => ({ a, off: off(a) })).sort((m, n) => m.off - n.off)[0];
+        const best = doorSpaces(studioCtx, piece, ports.widths()).map(a => ({ a, off: off(a) })).sort((m, n) => m.off - n.off)[0];
         return best && best.off <= NEAR ? leafKey(best.a.bay, best.a.row) : undefined;
     }
     /** The layout cards (the bar's and the panel's), drawn anew for the piece as it is. */
     function render() {
         const piece = ports.piece();
         // Sliding doors run across the whole front: no door is laid out or drawn space by space.
-        const widths = piece ? ports.widths() : [], closed = !!piece && takesNoDoors(piece, widths, known), type = slot?.querySelector<HTMLElement>('[data-door-type]');
+        const widths = piece ? ports.widths() : [], closed = !!piece && takesNoDoors(studioCtx, piece, widths), type = slot?.querySelector<HTMLElement>('[data-door-type]');
         // A piece its drawers and appliances close takes no door: nothing to lay out, draw or choose a type of.
         shelf.hidden = !piece || slides(piece) || closed;
         if (!piece) return;
@@ -70,7 +70,7 @@ export function createDoorMode(ports: DoorModePorts, known: KnownItems) {
             for (const button of slot?.querySelectorAll<HTMLButtonElement>('[data-d]') ?? []) {
                 const kind = button.dataset.d;
                 if (kind !== 'hinged' && kind !== 'glass') continue;
-                const problem = closed ? undefined : hangDoorsProblem(piece, widths, kind, known);
+                const problem = closed ? undefined : hangDoorsProblem(studioCtx, piece, widths, kind);
                 button.disabled = !!problem;
                 if (problem) said.push([kind === 'glass' ? 'Glass' : 'Hinged', problem]);
             }
@@ -85,7 +85,7 @@ export function createDoorMode(ports: DoorModePorts, known: KnownItems) {
             why.hidden = !said.length;
         } else why.hidden = true;
         if (shelf.hidden) return;
-        const spaces = doorSpaces(piece, widths, known), options = doorLayouts(piece, widths, known);
+        const spaces = doorSpaces(studioCtx, piece, widths), options = doorLayouts(studioCtx, piece, widths);
         for (const box of [cards, shelfCards]) box.replaceChildren(...options.map(option => {
             const card = doc.createElement('button');
             card.type = 'button'; card.className = 'dm-layout'; card.dataset.doorLayout = option.id;
@@ -93,7 +93,7 @@ export function createDoorMode(ports: DoorModePorts, known: KnownItems) {
             card.innerHTML = thumbnail(piece, spaces, option) + `<span>${option.name}</span>`;
             return card;
         }));
-        if (active()) view.dataset.doorSpaces = String(openDoorSpaces(piece, widths, known).length);
+        if (active()) view.dataset.doorSpaces = String(openDoorSpaces(studioCtx, piece, widths).length);
     }
     /** Keeps the cards on show true to the piece after any change (an undo too), and ends drawing when the piece is let go. */
     function watch() {
@@ -131,7 +131,7 @@ export function createDoorMode(ports: DoorModePorts, known: KnownItems) {
         const from = spaceAt(event);
         if (!from) {
             // A kitchen fitting's own front (a drawer, an appliance) is no space: say why, as a refused tap on a space does.
-            const piece = ports.piece(), p = piece && ports.frontPoint(event), why = piece && p ? ownedFrontProblem(piece, p.x + piece.w / 2, p.y, known) : undefined;
+            const piece = ports.piece(), p = piece && ports.frontPoint(event), why = piece && p ? ownedFrontProblem(studioCtx, piece, p.x + piece.w / 2, p.y) : undefined;
             if (why) { ports.report(why); return true; }
             return false;
         }
@@ -156,7 +156,7 @@ export function createDoorMode(ports: DoorModePorts, known: KnownItems) {
         if (from !== to) ports.commands.doorAcross(from, to);
         else {
             const [bay, row] = from.split('.').map(Number), hung = piece.doors !== 'none'
-                && cabinetDoors(piece, ports.widths(), known).find(d => d.of > 0 && d.openings.some(o => o.bay === bay && o.row === row));
+                && cabinetDoors(studioCtx, piece, ports.widths()).find(d => d.of > 0 && d.openings.some(o => o.bay === bay && o.row === row));
             if (hung) ports.commands.takeDoorOff(leafKey(hung.bay, hung.row));
             else ports.commands.putDoorOn(from);
         }

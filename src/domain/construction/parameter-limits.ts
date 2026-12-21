@@ -14,9 +14,9 @@ import { methodLimitsFor, type VariantOf } from './piece-methods';
 import { pieceVariant } from '../hardware/piece-variants';
 import { METHODS } from './methods';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 type HardwareLimitInput = HardwareThicknessRecord | HardwareEntry;
-type HardwareFor = (design: ParameterDesign, known: KnownItems, layout?: PiecefrontsResult) => readonly HardwareLimitInput[];
+type HardwareFor = (studioCtx: StudioContext, design: ParameterDesign, layout?: PiecefrontsResult) => readonly HardwareLimitInput[];
 /** What a range is worked out from. `key` brings the piece's method limits (B28) and its hardware's heights (B85); a board range asked without one
  * (a stock selection) is limited by the hardware alone. */
 type RangeDefinition = Pick<ParameterDefinition, 'boards' | 'platform' | 'range' | 'unit'> & { readonly key?: string };
@@ -31,7 +31,7 @@ export function thicknessLimitText({ min, max }: ThicknessLimit): string {
 }
 
 /** The carcass board a fixed panel's screw passes through first: the piece's own stock, whole millimetres. */
-export const fixedPanelThroughMm = (design: ParameterDesign, known: KnownItems) => carcassThicknessMm(design, known);
+export const fixedPanelThroughMm = (studioCtx: StudioContext, design: ParameterDesign) => carcassThicknessMm(studioCtx, design);
 
 /** The entries with the tightest bounds, in piece order when entries tie. `fixedPanelThroughMm`, for a screwed-on
  * fixed panel: the carcass board its screw passes through first. */
@@ -49,14 +49,14 @@ export function hardwareThicknessLimits(entries: readonly HardwareLimitInput[], 
 }
 
 export function parameterHardwareLimits(
-  parameter: RangeDefinition, design: ParameterDesign, known: KnownItems, hardwareFor: HardwareFor = pieceHardwareLimits,
+  studioCtx: StudioContext, parameter: RangeDefinition, design: ParameterDesign, hardwareFor: HardwareFor = pieceHardwareLimits,
 ) {
   const roles = parameter.boards ?? [];
   if (!roles.length) return hardwareThicknessLimits([], []);
   const kitchenFront = isKitchen(design) && roles.some(role => role === 'front' || role === 'door');
   const installation = kitchenFront ? installationKind(design) : undefined;
-  const glass = kitchenFront && hasGlassFronts(design, known);
-  const layout = kitchenFront && !installation && !glass ? piecefronts(design, known) : undefined;
+  const glass = kitchenFront && hasGlassFronts(studioCtx, design);
+  const layout = kitchenFront && !installation && !glass ? piecefronts(studioCtx, design) : undefined;
   const fronts = layout?.fronts.filter(front => !front.own && front.opens !== 'open');
   // Kitchen front stock is selected by one decor. Glass uses its own fittings.
   const noFrontStock = kitchenFront && (glass || (!installation && !fronts?.length));
@@ -66,11 +66,11 @@ export function parameterHardwareLimits(
     && (installation === 'filler' || !!fronts?.some(front => front.opens === 'fixed'));
   // Drawer-box wall stock is carried by runners and box joints; nails and locks belong to the 6 mm bottom.
   const drawerWalls = boards.length === 1 && boards[0] === 'drawer-box';
-  const entries = hardwareFor(design, known, layout);
+  const entries = hardwareFor(studioCtx, design, layout);
   const relevant = drawerWalls
     ? entries.filter(entry => entry.key !== NAIL_ENTRY.key && entry.key !== DRAWER_LOCK_ENTRY.key)
     : entries;
-  return hardwareThicknessLimits(relevant, boards, fixedPanel ? fixedPanelThroughMm(design, known) : undefined);
+  return hardwareThicknessLimits(relevant, boards, fixedPanel ? fixedPanelThroughMm(studioCtx, design) : undefined);
 }
 
 /**
@@ -81,20 +81,20 @@ export function parameterHardwareLimits(
  * thickness by the hardware's key. `variantOf` finds the piece's variant of a hardware entry.
  */
 export function rangeForParameter(
-  parameter: RangeDefinition, design: ParameterDesign, known: KnownItems, hardwareFor: HardwareFor = pieceHardwareLimits,
+  studioCtx: StudioContext, parameter: RangeDefinition, design: ParameterDesign, hardwareFor: HardwareFor = pieceHardwareLimits,
   methods: MethodRegistry = METHODS, variantOf: VariantOf = pieceVariant,
 ): LimitedParameterRange {
   const { min, max } = parameter.platform;
-  const rule = parameter.range?.(design, { min, max }, known);
+  const rule = parameter.range?.(studioCtx, design, { min, max });
   const base = { min: Math.max(min, rule?.min ?? min), max: Math.min(max, rule?.max ?? max) };
   const byMethod: { min?: string; max?: string } = {};
-  const limits = parameter.key === undefined ? [] : methodLimitsFor(design, { key: parameter.key, unit: parameter.unit }, known, methods, variantOf);
+  const limits = parameter.key === undefined ? [] : methodLimitsFor(studioCtx, design, { key: parameter.key, unit: parameter.unit }, methods, variantOf);
   for (const { limit: methodLimit, label } of limits) {
     const ends = limitEnds(methodLimit);
     if (ends.min > base.min) { base.min = ends.min; byMethod.min = label; }
     if (ends.max < base.max) { base.max = ends.max; byMethod.max = label; }
   }
-  const limit = parameterHardwareLimits(parameter, design, known, hardwareFor);
+  const limit = parameterHardwareLimits(studioCtx, parameter, design, hardwareFor);
   const low = fromMillimetres(limit.min, parameter.unit), high = fromMillimetres(limit.max, parameter.unit);
   const lower = (low > base.min || low > high ? limit.lower?.key : undefined) ?? byMethod.min;
   const upper = (high < base.max || low > high ? limit.upper?.key : undefined) ?? byMethod.max;
@@ -127,11 +127,11 @@ export interface MethodLimitBreach {
  * once.
  */
 export function methodLimitBreach(
-  design: ParameterDesign, parameter: Pick<ParameterDefinition, 'key' | 'unit' | 'off' | 'platform'>, value: number,
-  known: KnownItems, registry: MethodRegistry = METHODS, variantOf: VariantOf = pieceVariant,
+  studioCtx: StudioContext, design: ParameterDesign, parameter: Pick<ParameterDefinition, 'key' | 'unit' | 'off' | 'platform'>,
+  value: number, registry: MethodRegistry = METHODS, variantOf: VariantOf = pieceVariant,
 ): MethodLimitBreach | undefined {
   if (isOff(parameter, value)) return undefined;
-  const found = methodLimitsFor(design, parameter, known, registry, variantOf).find(limit => !allows(rangeOf(limit.limit), value));
+  const found = methodLimitsFor(studioCtx, design, parameter, registry, variantOf).find(limit => !allows(rangeOf(limit.limit), value));
   if (!found) return undefined;
   const { min, max } = limitEnds(found.limit), { unit } = parameter;
   const ends = found.limit.kind === 'list' ? limitText(found.limit, unit) : max === Infinity ? `${min} ${unit} or more` : `${min}–${max} ${unit}`;

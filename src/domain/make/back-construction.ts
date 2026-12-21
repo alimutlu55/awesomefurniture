@@ -10,28 +10,28 @@ import { pieceSidesFrom } from './method-parts';
 import { CORNER_STEPS } from '../wardrobe/shape/corners';
 import { backMaking } from '../construction/back-methods';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** Nominal joinery, cm: 6 mm engagement into the boards around the back. A captured groove's rear lip is the piece's
  * own (backLipOf, back-values.ts). The engagement is the groove's depth; B58 makes it the grooved method's parameter. */
 const BACK_JOINERY = { engagement: .6 } as const;
 
 /** Stock envelopes. Their intentional overlap with the back is removed by backMachining. */
-export function backBoards(boards: readonly MountedBoard[], design: EditorDesign, known: KnownItems): MountedBoard[] {
+export function backBoards(studioCtx: StudioContext, boards: readonly MountedBoard[], design: EditorDesign): MountedBoard[] {
   const lip = backMaking(constructionOf(design).back).grooved ? backLipOf(design) : 0, e = BACK_JOINERY.engagement;
-  const thickness = wardrobePanelThickness(design, known), back = wardrobeBackThickness(design, known);
-  const resolved = resolveShape(design, known);
+  const thickness = wardrobePanelThickness(studioCtx, design), back = wardrobeBackThickness(studioCtx, design);
+  const resolved = resolveShape(studioCtx, design);
   const depthSlope = depthSlopeOf(resolved, design.d, thickness);
   const roof = ceilingPieces({ ...resolved, back: undefined }, thickness);
   const stock = boards.map(b => {
     if (b.name === 'Back') {
       const x0 = b.x0 === thickness ? b.x0 - e : b.x0, x1 = Math.abs(b.x1 - (design.w - thickness)) < 1e-9 ? b.x1 + e : b.x1;
       if (depthSlope.kind === 'planar') {
-        const y0 = interiorFloorOf(design, known) - e;
+        const y0 = interiorFloorOf(studioCtx, design) - e;
         const y1 = Math.min(depthSlope.underAt(lip), depthSlope.underAt(lip + back)) + e;
         return { ...b, x0, x1, y0, y1, z0: lip, z1: lip + back, outline: undefined, cut: { length: y1 - y0, width: x1 - x0, thickness: back } };
       }
       // The floor follows a rounded bottom corner's inner face (bottom-profile.ts), as the top follows the roof's.
-      const drop = interiorFloorOf(design, known) - e, floor = floorPolyline(design, pieceSidesFrom(design), x0, x1, known).map(p => ({ x: p.x, y: p.y - interiorFloorOf(design, known) + drop }));
+      const drop = interiorFloorOf(studioCtx, design) - e, floor = floorPolyline(studioCtx, design, pieceSidesFrom(design), x0, x1).map(p => ({ x: p.x, y: p.y - interiorFloorOf(studioCtx, design) + drop }));
       const y0 = Math.min(...floor.map(p => p.y)), top = ceilingPolyline(roof, x0, x1).map(p => ({ x: p.x, y: p.y + e }));
       const y1 = Math.max(...top.map(p => p.y)), outline = [...floor, ...top.reverse()];
       const shaped = top.some(p => Math.abs(p.y - y1) > 1e-9) || floor.some(p => Math.abs(p.y - y0) > 1e-9);

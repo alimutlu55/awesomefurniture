@@ -6,13 +6,13 @@ import { frontThicknessOf } from '../wardrobe/front-values';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { bandingFromCode } from '../factory/part-edges';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** Cabinet-local centimetres. The envelope reserves the exact installation width; only this slab is cut.
  * A strip occupies the front of that envelope, an end panel its full depth. Neither has a carcass. */
-export function installationSlab(d: Pick<EditorDesign, 'product' | 'unit' | 'w' | 'h' | 'd' | 'materials' | 'fin' | 'plinthHeight' | 'frontThickness' | 'shape'>, known: KnownItems): MountedBoard | undefined {
+export function installationSlab(studioCtx: StudioContext, d: Pick<EditorDesign, 'product' | 'unit' | 'w' | 'h' | 'd' | 'materials' | 'fin' | 'plinthHeight' | 'frontThickness' | 'shape'>): MountedBoard | undefined {
   const kind = installationKind(d);
   if (!kind) return undefined;
-  const thickness = kitchenFrontThickness(d, known);
+  const thickness = kitchenFrontThickness(studioCtx, d);
   return { role: kind === 'filler' ? 'fixed-front' : 'end-panel', name: kind === 'filler' ? 'Installation strip' : 'End/Separator pane',
     stock: singleBoardStock(d) ?? 'carcass',
     x0: 0, x1: d.w, y0: kind === 'filler' ? Math.min(plinthOf(d), d.h - .1) : 0, y1: d.h,
@@ -24,8 +24,8 @@ export function installationSlab(d: Pick<EditorDesign, 'product' | 'unit' | 'w' 
 
 /** The single cut board of any standalone board piece (filler, end panel, or wall shelf). Shared by 3D rendering,
  * cut lists, Make, and the material schedule so a board piece is defined in one place. */
-export function singleBoardSpec(d: Pick<EditorDesign, 'product' | 'unit' | 'w' | 'h' | 'd' | 'materials' | 'fin' | 'plinthHeight' | 'frontThickness' | 'shape'>, known: KnownItems): MountedBoard | undefined {
-  const slab = installationSlab(d, known);
+export function singleBoardSpec(studioCtx: StudioContext, d: Pick<EditorDesign, 'product' | 'unit' | 'w' | 'h' | 'd' | 'materials' | 'fin' | 'plinthHeight' | 'frontThickness' | 'shape'>): MountedBoard | undefined {
+  const slab = installationSlab(studioCtx, d);
   if (slab) return slab;
   const stock = singleBoardStock(d);
   if (!stock || d.product !== 'kitchen' || kitchenUnit(d.unit).fixture !== 'shelf') return undefined;
@@ -40,13 +40,13 @@ export function singleBoardSpec(d: Pick<EditorDesign, 'product' | 'unit' | 'w' |
 
 /** A kitchen unit's front thickness (front-values.ts), for the kitchen readers that hold a unit's state without its
  * `product`: the slab renderer, corners, construction details and cutting list. Centimetres. */
-export const kitchenFrontThickness = (d: Pick<EditorDesign, 'materials' | 'fin' | 'frontThickness' | 'shape'>, known: KnownItems) =>
-  frontThicknessOf({ ...d, product: 'kitchen' }, known);
+export const kitchenFrontThickness = (studioCtx: StudioContext, d: Pick<EditorDesign, 'materials' | 'fin' | 'frontThickness' | 'shape'>) =>
+  frontThicknessOf(studioCtx, { ...d, product: 'kitchen' });
 
 /** The physical board of an installation component, in scene coordinates. Its reserved envelope is
  * deliberately deeper than a front strip's actual stock; clash checks must use the stock bounds. */
-export function installationSolid(p: UnitPose & { state: UnitPose['state'] & Partial<Pick<EditorDesign, 'frontThickness' | 'fin' | 'shape'>> }, known: KnownItems) {
-  const slab = installationSlab({ ...p.state, fin: p.state.fin ?? 'White' }, known);
+export function installationSolid(studioCtx: StudioContext, p: UnitPose & { state: UnitPose['state'] & Partial<Pick<EditorDesign, 'frontThickness' | 'fin' | 'shape'>> }) {
+  const slab = installationSlab(studioCtx, { ...p.state, fin: p.state.fin ?? 'White' });
   if (!slab) return { id: p.id, x: p.x, y: p.y ?? 0, z: p.z, angle: p.angle, state: { w: p.state.w, h: p.state.h, d: p.state.d } };
   return localSolid(p, slab);
 }

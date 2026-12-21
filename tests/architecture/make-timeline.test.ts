@@ -17,8 +17,8 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 const wardrobe: EditorDesign = { ...createInitialDesign(), w: 100, h: 220, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
   secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [{ k: 'long', h: 160 }]] };
 const sloped: EditorDesign = { ...wardrobe, doors: 'none', shape: { template: 'sloped', top: [{ x: 0, y: 220 }, { x: 100, y: 160 }] } as EditorDesign['shape'] };
-const designs = { wardrobe, plain: createInitialDesign(), base: createKitchenDesign('base', PLATFORM_KNOWN), drawers: createKitchenDesign('base', PLATFORM_KNOWN, 'drawers'), sloped };
-const make = (design: EditorDesign) => makePiece({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, 1, PLATFORM_KNOWN)!;
+const designs = { wardrobe, plain: createInitialDesign(), base: createKitchenDesign(PLATFORM_KNOWN, 'base'), drawers: createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers'), sloped };
+const make = (design: EditorDesign) => makePiece(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, 1)!;
 const times = (duration: number) => Array.from({ length: 401 }, (_, i) => duration * i / 400);
 
 test('every hole is drilled for a fitting', () => {

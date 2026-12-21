@@ -6,16 +6,16 @@ import { type Item, type Sheet, line, mm, note, rect, ROWS_PER_SHEET, stops } fr
 import { elevationOpeningItems } from './opening-notes';
 import { type PlacedPiece, wallGeometry } from './room-pieces';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** Service symbols and dimensions retain their finished-wall/floor datum independently of furniture. */
-export function serviceDrawings(studio: Studio | undefined, pieces: readonly PlacedPiece[], known: KnownItems): Sheet[] {
+export function serviceDrawings(studioCtx: StudioContext, studio: Studio | undefined, pieces: readonly PlacedPiece[]): Sheet[] {
   if (!studio) return [];
   const sheets: Sheet[] = [], rows: string[][] = [];
   for (const [index, w] of studio.walls.entries()) {
     const g = wallGeometry(studio, w);
     if (!g) continue;
     const letter = String.fromCharCode(65 + index), services = g.openings.filter(o => isWallUtility(o.kind));
-    const lighting = pieces.filter(p => p.wall === w.id).flatMap(p => cabinetLighting(p.design, known).map(s => ({ p, s })));
+    const lighting = pieces.filter(p => p.wall === w.id).flatMap(p => cabinetLighting(studioCtx, p.design).map(s => ({ p, s })));
     if (!services.length && !lighting.length) continue;
     const items: Item[] = [rect(0, 0, mm(g.face.length), mm(w.height), 'thin')];
     for (const [i, o] of services.entries()) {

@@ -3,7 +3,7 @@ import { PARAMETERS, param } from '../../construction/parameters';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
-import type { KnownItems } from '../../catalog/known-items';
+import type { StudioContext } from '../../catalog/studio-context';
 /**
  * B32: a piece's saved settings stay within what its methods and hardware can build (`methodLimitBreach`: each method's
  * own limit, then its hardware's height, B85). A joinery wardrobe saved at a 16 cm plinth on Sockel 120 (100–150 mm)
@@ -12,12 +12,12 @@ import type { KnownItems } from '../../catalog/known-items';
  * itself: every parameter that applies to the piece is asked, none is named here. The value is in the parameter's own
  * unit, so the finding carries no `limit` or `measured` (those are millimetres).
  */
-export const methodLimits: Rule = (_input, pieces, known: KnownItems) => pieces.flatMap(piece => {
+export const methodLimits: Rule = (studioCtx: StudioContext, _input, pieces) => pieces.flatMap(piece => {
   if (piece.fixture) return [];
   const { design, mark } = piece;
   return PARAMETERS.flatMap((parameter): ManufacturingFinding[] => {
-    if (!parameter.appliesTo(design, known)) return [];
-    const breach = methodLimitBreach(design, parameter, param(design, parameter.key, known), known);
+    if (!parameter.appliesTo(studioCtx, design)) return [];
+    const breach = methodLimitBreach(studioCtx, design, parameter, param(studioCtx, design, parameter.key));
     return breach ? [{ id: `method-limit:${mark}:${parameter.key}`, severity: 'critical', area: 'assembly', marks: [mark],
       message: `${mark} ${parameter.label} ${breach.text}`, rule: 'A setting stays within what the piece\'s methods and hardware can build' }] : [];
   });

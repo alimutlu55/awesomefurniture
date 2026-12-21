@@ -20,7 +20,7 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { drawersBehindDoors } from './inner-front-probe';
 import { alone } from './rule-fixtures';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
@@ -29,20 +29,20 @@ const platformPort = catalogPort(platformCatalog());
  * (make/front-parameters.ts), read through the piece (front-values.ts). */
 
 const KEYS = ['frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight'] as const;
-const kitchen = () => Object.assign(createEditorState(platformPort), createKitchenDesign('base', PLATFORM_KNOWN)) as EditorState;
+const kitchen = () => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_KNOWN, 'base')) as EditorState;
 const scene = (state: EditorState): EditorScene =>
   ({ wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const save = (state: EditorState) => serializeProject(sceneToProject(createProject('p', 'P'), scene(state), PLATFORM_KNOWN), platformKnownItems());
-const reopen = (json: string) => projectToScene(deserializeProject(json, platformKnownItems()), PLATFORM_KNOWN)!.wardrobes[0]!.state;
+const save = (state: EditorState) => serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), scene(state)));
+const reopen = (json: string) => projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), json))!.wardrobes[0]!.state;
 const assign = (design: EditorDesign, key: typeof KEYS[number], value: number) => {
-  const next = parameter(key).assign!(design, value, PLATFORM_KNOWN);
+  const next = parameter(key).assign!(PLATFORM_KNOWN, design, value);
   assert.ok(next, `${key} ${value}`);
   return next as EditorDesign;
 };
 
 test('front fit · the platform ranges on the default wardrobe, every one a saved setting without a field', () => {
   const wardrobe = createEditorState(platformPort);
-  assert.deepEqual(Object.fromEntries(KEYS.map(key => [key, parameterRange(wardrobe, key, PLATFORM_KNOWN)])), {
+  assert.deepEqual(Object.fromEntries(KEYS.map(key => [key, parameterRange(PLATFORM_KNOWN, wardrobe, key)])), {
     frontReveal: { min: 2, max: 4 }, innerFrontGap: { min: 1, max: 10 }, innerFrontReveal: { min: 2, max: 6 },
     innerFrontSideGap: { min: 1, max: 5 }, handleHeight: { min: 800, max: 1200 },
   });
@@ -53,16 +53,16 @@ test('front fit · the platform ranges on the default wardrobe, every one a save
     assert.equal(p.field, false, key);
     assert.deepEqual(p.levels, ['business', 'piece'], key);
   }
-  const construction = pieceConstruction(wardrobe, PLATFORM_KNOWN);
+  const construction = pieceConstruction(PLATFORM_KNOWN, wardrobe);
   assert.deepEqual(KEYS.map(key => construction[key]), [2, 3, 3, 2, 1000], 'today\'s values');
 });
 
 test('front fit · a kitchen unit has a reveal (3 mm), and no inner front or handle height setting', () => {
   const unit = kitchen();
-  assert.equal(param(unit, 'frontReveal', PLATFORM_KNOWN), 3);
+  assert.equal(param(PLATFORM_KNOWN, unit, 'frontReveal'), 3);
   for (const key of KEYS.slice(1)) {
-    assert.equal(parameter(key).appliesTo(unit, PLATFORM_KNOWN), false, key);
-    assert.equal(parameter(key).assign!(unit, parameter(key).platform.min, PLATFORM_KNOWN), null, key);
+    assert.equal(parameter(key).appliesTo(PLATFORM_KNOWN, unit), false, key);
+    assert.equal(parameter(key).assign!(PLATFORM_KNOWN, unit, parameter(key).platform.min), null, key);
   }
   assert.equal(frontRevealMmOf(assign(unit, 'frontReveal', 2)), 2);
 });
@@ -77,7 +77,7 @@ test('front fit · assign writes the piece, constructionOf keeps whole millimetr
   assert.deepEqual(innerFrontFit(design), { gap: .5, reveal: .4, side: .1 });
   assert.equal(handleHeightOf(design), 90);
   assert.equal(design.fronts?.reveal, 3);
-  assert.deepEqual(KEYS.map(key => param(design, key, PLATFORM_KNOWN)), [3, 5, 4, 1, 900]);
+  assert.deepEqual(KEYS.map(key => param(PLATFORM_KNOWN, design, key)), [3, 5, 4, 1, 900]);
   assert.equal(isDefaultConstruction(constructionOf(design)), false);
   const odd = constructionOf({ construction: { innerFrontGapMm: 11, innerFrontRevealMm: 2.5, innerFrontSideGapMm: 0, handleHeightMm: 905 } });
   assert.deepEqual([odd.innerFrontGapMm, odd.innerFrontRevealMm, odd.innerFrontSideGapMm, odd.handleHeightMm], [undefined, undefined, undefined, undefined]);
@@ -94,7 +94,7 @@ test('front fit · the four construction values save and reopen; the codec refus
   for (const [field, value] of [['handleHeightMm', 1155], ['handleHeightMm', 1210], ['innerFrontGapMm', 0], ['innerFrontRevealMm', 3.5]] as const) {
     const doc = JSON.parse(json);
     doc.wardrobes[0].construction[field] = value;
-    assert.throws(() => deserializeProject(JSON.stringify(doc), platformKnownItems()), Error, `${field} ${value}`);
+    assert.throws(() => deserializeProject(platformStudio(), JSON.stringify(doc)), Error, `${field} ${value}`);
   }
 });
 
@@ -103,26 +103,26 @@ test('front fit · both ends of every inner front range and of the handle height
     const { min, max } = parameter(key).platform;
     for (const value of [min, max]) {
       const design = assign(drawersBehindDoors(createEditorState(platformPort)), key, value);
-      assert.equal(param(design, key, PLATFORM_KNOWN), value, `${key} ${value}`);
-      const made = makePiece(alone(design), 1, PLATFORM_KNOWN)!;
-      assert.deepEqual(verifyPiece(made, PLATFORM_KNOWN).map(f => f.what), [], `${key} ${value}: verifyPiece`);
-      assert.deepEqual(assemblyGate(inspect(alone(design), PLATFORM_KNOWN, { profiles: [] }).evaluation, 1).blockers, [], `${key} ${value}: the gate is open`);
+      assert.equal(param(PLATFORM_KNOWN, design, key), value, `${key} ${value}`);
+      const made = makePiece(PLATFORM_KNOWN, alone(design), 1)!;
+      assert.deepEqual(verifyPiece(PLATFORM_KNOWN, made).map(f => f.what), [], `${key} ${value}: verifyPiece`);
+      assert.deepEqual(assemblyGate(inspect(PLATFORM_KNOWN, alone(design), { profiles: [] }).evaluation, 1).blockers, [], `${key} ${value}: the gate is open`);
     }
   }
   const low = assign(drawersBehindDoors(createEditorState(platformPort)), 'handleHeight', 900);
-  const doors = makePiece(alone(low), 1, PLATFORM_KNOWN)!.fittings.filter(f => f.kind === 'handle' && f.at[1] > 60);
+  const doors = makePiece(PLATFORM_KNOWN, alone(low), 1)!.fittings.filter(f => f.kind === 'handle' && f.at[1] > 60);
   assert.ok(doors.length > 0);
   assert.deepEqual([...new Set(doors.map(f => f.at[1]))], [90], 'a full-height door\'s handle is at 90 cm (100 before)');
 });
 
 test('front fit · the reveal choices are the range\'s steps; the reveal reaches an old whole-piece stock, the thickness does not', () => {
-  assert.deepEqual(frontRevealChoices(createEditorState(platformPort), platformPort.limits, PLATFORM_KNOWN), [2, 3, 4]);
-  assert.deepEqual(frontRevealChoices(kitchen(), platformPort.limits, PLATFORM_KNOWN), [2, 3, 4]);
+  assert.deepEqual(frontRevealChoices(PLATFORM_KNOWN, createEditorState(platformPort), platformPort.limits), [2, 3, 4]);
+  assert.deepEqual(frontRevealChoices(PLATFORM_KNOWN, kitchen(), platformPort.limits), [2, 3, 4]);
   const legacy = createEditorState(platformPort);
   legacy.construction = { joints: 'confirmat', back: 'nailed', panelThicknessMm: 24 };
-  assert.equal(hasFronts(legacy, { legacy: true }, PLATFORM_KNOWN), true);
-  assert.equal(hasFronts(legacy, { legacy: false }, PLATFORM_KNOWN), false);
-  assert.equal(parameter('frontReveal').appliesTo(legacy, PLATFORM_KNOWN), true);
-  assert.equal(parameter('frontThickness').appliesTo(legacy, PLATFORM_KNOWN), false);
-  assert.equal(hasFronts(kitchen(), { legacy: false }, PLATFORM_KNOWN), true);
+  assert.equal(hasFronts(PLATFORM_KNOWN, legacy, { legacy: true }), true);
+  assert.equal(hasFronts(PLATFORM_KNOWN, legacy, { legacy: false }), false);
+  assert.equal(parameter('frontReveal').appliesTo(PLATFORM_KNOWN, legacy), true);
+  assert.equal(parameter('frontThickness').appliesTo(PLATFORM_KNOWN, legacy), false);
+  assert.equal(hasFronts(PLATFORM_KNOWN, kitchen(), { legacy: false }), true);
 });

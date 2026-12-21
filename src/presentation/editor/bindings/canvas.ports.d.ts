@@ -1,4 +1,4 @@
-import type { KnownItems } from '../../../domain/catalog/known-items';
+import type { StudioContext } from '../../../domain/catalog/studio-context';
 /** Explicit dependencies consumed by ./canvas.js. */
 /** The room editor's surface drags: the selected wall, opening or ceiling, grabbed on the model. */
 type RoomSurface = Readonly<Pick<ReturnType<typeof import('../room-wiring').createRoomWiring>['surface'], 'grab' | 'move' | 'end' | 'dragging'>>;
@@ -17,7 +17,7 @@ readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor
 
 export interface BindCanvasPointerdownPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
 readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;
 readonly touch: TouchCamera;
 readonly camera: Readonly<Pick<ReturnType<typeof import('../../viewport/camera-controller.js').createCameraController>, 'camRelease' | 'panBy'>>;

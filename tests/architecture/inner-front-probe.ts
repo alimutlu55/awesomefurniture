@@ -1,4 +1,4 @@
-import type { KnownItems } from '../../src/domain/catalog/known-items';
+import type { StudioContext } from '../../src/domain/catalog/studio-context';
 import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import * as THREE from 'three';
 import type { EditorState } from '../../src/application/projects/editor-scene';
@@ -14,12 +14,12 @@ import { alone } from './rule-fixtures';
 
 /** B49: a drawer's own front behind the doors as the drawings cut it, Make sets it out and the 3D view draws it. Each
  * list holds one thickness per inner front (cm); `z` is where the drawings put the first one, from the back. */
-export function innerFrontThicknesses(state: EditorState, known: KnownItems = PLATFORM_KNOWN) {
-  const placed = placePieces(alone(state), known);
-  const cut = pieceBoards(placed[0]!, known, placed).filter(b => b.name === 'Drawer front');
-  const make = makePiece(alone(state), 1, known)!.boards.filter(b => b.name === 'Drawer front');
+export function innerFrontThicknesses(state: EditorState, known: StudioContext = PLATFORM_KNOWN) {
+  const placed = placePieces(known, alone(state));
+  const cut = pieceBoards(known, placed[0]!, placed).filter(b => b.name === 'Drawer front');
+  const make = makePiece(known, alone(state), 1)!.boards.filter(b => b.name === 'Drawer front');
   const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
-  const materials = createCabinetMaterials({ M }, state, known), geometry = createWardrobeGeometry(() => state, known), group = new THREE.Group();
+  const materials = createCabinetMaterials(known, { M }, state), geometry = createWardrobeGeometry(known, () => state), group = new THREE.Group();
   let drawn: number[] = [];
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, parent?: THREE.Object3D) => {
     if (material === materials.front) drawn.push(d);
@@ -33,7 +33,7 @@ export function innerFrontThicknesses(state: EditorState, known: KnownItems = PL
     mp: materials.panel, md: materials.drawer, mf: materials.front, door: materials.door, mh: materials.hardware,
     h: state.h, d: state.d, box, geometry, group, getRenderDesign: () => state, garment: () => {},
   });
-  const view: number[] = [], stock = wardrobePanelThickness(state, known);
+  const view: number[] = [], stock = wardrobePanelThickness(known, state);
   let bayL = -state.w / 2 + stock;
   geometry.widths().forEach((sw, i) => {
     geometry.computeLayout(i).forEach((pos, j) => {

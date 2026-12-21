@@ -5,7 +5,7 @@ import { registryDefault } from '../../src/domain/catalog/registry-profile';
 import { withRegistryItems } from '../../src/domain/catalog/registry-items';
 import { profileRegistries } from '../../src/domain/catalog/profile-sections';
 import test from 'node:test';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { defineCollection, platformEntries } from '../../src/domain/catalog/collection-registry';
 import { COLLECTIONS, collection } from '../../src/domain/catalog/collections';
@@ -35,7 +35,7 @@ const thirdKindCollection = defineCollection({
   labelOf: item => item.id,
   slots: [{
     key: 'piece', label: 'Piece', kinds: kind => kind === thirdKind.key,
-    platformDefault: design => String(design.w), assign: design => design,
+    platformDefault: (_studioCtx, design) => String(design.w), assign: (_studioCtx, design) => design,
   }],
 });
 
@@ -70,7 +70,7 @@ test('the public profile uses all platform entries and defaults and is cached on
       assert.deepEqual(resolved.known.map(item => item.id), expected.map(item => item.id), entry.key);
       assert.deepEqual(resolved.offered.map(item => item.id), expected.filter(item => item.layer === 'platform').map(item => item.id), entry.key);
       for (const module of FURNITURE) for (const slot of entry.slots) {
-        const expectedDefault = slot.kinds(module.key) ? slot.platformDefault(module.newDesign(PLATFORM_KNOWN), platformKnownItems()) : undefined;
+        const expectedDefault = slot.kinds(module.key) ? slot.platformDefault(platformStudio(), module.newDesign(PLATFORM_KNOWN)) : undefined;
         assert.equal(resolved.defaultFor(slot.key, module.key), expectedDefault, `${entry.key}.${slot.key}.${module.key}`);
       }
     }
@@ -166,7 +166,7 @@ const a = defineCollection({
   ownItem: {
     fields: [{ key: 'name', kind: 'text', label: 'Name', maxLength: 20 }],
     build: (_, id) => ({ id, allowed: true }),
-    check: item => item.id.endsWith(':broken') ? [{ path: 'name', message: 'invalid finish name' }] : [],
+    check: (_studioCtx, item) => item.id.endsWith(':broken') ? [{ path: 'name', message: 'invalid finish name' }] : [],
   },
 });
 
@@ -282,8 +282,8 @@ test('the business front range narrows separately for each kitchen design', () =
   assert.deepEqual(fronts.limit, { kind: 'range', min: 1.8, max: 2.6, step: 0.1 });
   const designs = parameterDesigns();
   for (const [name, design] of Object.entries(designs)) {
-    if ((!name.startsWith('unit:') && !name.startsWith('kitchen-preset:')) || !fronts.parameter.appliesTo(design, PLATFORM_KNOWN)) continue;
-    const effective = fronts.limitFor(design, PLATFORM_KNOWN), publicRange = parameterRange(design, 'frontThickness', PLATFORM_KNOWN);
+    if ((!name.startsWith('unit:') && !name.startsWith('kitchen-preset:')) || !fronts.parameter.appliesTo(PLATFORM_KNOWN, design)) continue;
+    const effective = fronts.limitFor(design, PLATFORM_KNOWN), publicRange = parameterRange(PLATFORM_KNOWN, design, 'frontThickness');
     assert.ok(effective.kind === 'range', name);
     assert.equal(effective.min, 1.8, name);
     assert.equal(effective.max, Math.min(2.6, publicRange.max), name);

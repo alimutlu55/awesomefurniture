@@ -11,7 +11,7 @@ import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-p
 import { makePiece } from '../../src/domain/make/make-parts';
 import { hinge, TIGHT_SIDE } from '../../src/domain/wardrobe/hinges';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
@@ -20,8 +20,8 @@ const platformPort = catalogPort(platformCatalog());
  * piece, else 110°; a leaf's own setting wins. */
 
 const alone = (design: EditorState): DrawingInput => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
-const hinges = (input: DrawingInput) => hardwareList(placePieces(input, PLATFORM_KNOWN), PLATFORM_KNOWN).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!)).map(r => [r[0], Number(r[2])]);
-const bought = (input: DrawingInput) => makePiece(input, input.pieces[0]!.id, PLATFORM_KNOWN)!.buy.filter(b => b.kind === 'hinge').map(b => [b.size, b.qty]);
+const hinges = (input: DrawingInput) => hardwareList(PLATFORM_KNOWN, placePieces(PLATFORM_KNOWN, input)).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!)).map(r => [r[0], Number(r[2])]);
+const bought = (input: DrawingInput) => makePiece(PLATFORM_KNOWN, input, input.pieces[0]!.id)!.buy.filter(b => b.kind === 'hinge').map(b => [b.size, b.qty]);
 function wardrobe(change: Partial<EditorState> = {}) {
   const s = createEditorState(platformPort);
   Object.assign(s, { w: 60, n: 1, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged', secs: [[], [], [], [], [], []] }, change);
@@ -30,21 +30,21 @@ function wardrobe(change: Partial<EditorState> = {}) {
 
 test('a bay with a basket hangs its door on zero-protrusion hinges', () => {
   const input = alone(wardrobe({ secs: [[{ k: 'basket', h: 32 }], [], [], [], [], []] as never }));
-  assert.deepEqual(hinges(input), [[hinge('zero', PLATFORM_KNOWN).name, 5]]);
-  assert.deepEqual(bought(input), [[hinge('zero', PLATFORM_KNOWN).size, 5]], 'Make buys the same');
-  assert.deepEqual(hinges(alone(wardrobe())), [[hinge('standard', PLATFORM_KNOWN).name, 5]], 'an empty bay keeps 110°');
+  assert.deepEqual(hinges(input), [[hinge(PLATFORM_KNOWN, 'zero').name, 5]]);
+  assert.deepEqual(bought(input), [[hinge(PLATFORM_KNOWN, 'zero').size, 5]], 'Make buys the same');
+  assert.deepEqual(hinges(alone(wardrobe())), [[hinge(PLATFORM_KNOWN, 'standard').name, 5]], 'an empty bay keeps 110°');
 });
 
 test('a door hinged against a wall opens on 155° hinges; one in open floor on 110°', () => {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 60, depth: 300 }, wardrobes: [{ against: 1, fill: true }] }, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(parseDesignSpec(platformStudio(), { specVersion: 1, room: { width: 60, depth: 300 }, wardrobes: [{ against: 1, fill: true }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
-  const scene = projectToScene(built.project, PLATFORM_KNOWN)!, c = scene.wardrobes[0]!;
+  const scene = projectToScene(PLATFORM_KNOWN, built.project)!, c = scene.wardrobes[0]!;
   c.state.doors = 'hinged';
   const input: DrawingInput = { studio: scene.studio, pieces: [{ id: c.id, name: c.name, x: c.x, y: c.y, z: c.z, angle: c.angle, design: c.state }] };
-  const placed = placePieces(input, PLATFORM_KNOWN)[0]!;
+  const placed = placePieces(PLATFORM_KNOWN, input)[0]!;
   assert.ok(placed.sides.left < TIGHT_SIDE && placed.sides.right < TIGHT_SIDE, JSON.stringify(placed.sides));
-  assert.deepEqual(hinges(input), [[hinge('wide', PLATFORM_KNOWN).name, 5]]);
-  assert.deepEqual(bought(input), [[hinge('wide', PLATFORM_KNOWN).size, 5]]);
+  assert.deepEqual(hinges(input), [[hinge(PLATFORM_KNOWN, 'wide').name, 5]]);
+  assert.deepEqual(bought(input), [[hinge(PLATFORM_KNOWN, 'wide').size, 5]]);
 });
 
 test('beside another wardrobe the hinge side opens wide; a pair\'s middle edges are not at an end', () => {
@@ -56,5 +56,5 @@ test('beside another wardrobe the hinge side opens wide; a pair\'s middle edges 
 
 test('a leaf\'s own hinge setting wins over the choice', () => {
   const input = alone(wardrobe({ secs: [[{ k: 'basket', h: 32 }], [], [], [], [], []] as never, fronts: { leaves: { '0.0': { hingeKind: 'widest' } } } }));
-  assert.deepEqual(hinges(input), [[hinge('widest', PLATFORM_KNOWN).name, 5]]);
+  assert.deepEqual(hinges(input), [[hinge(PLATFORM_KNOWN, 'widest').name, 5]]);
 });

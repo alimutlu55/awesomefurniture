@@ -20,7 +20,7 @@ import { MAT, posePoint } from '../../domain/make/drawer-film';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** The camera layer Make draws on: while Make is open the camera sees only this layer, so the piece stands alone. */
 export const MAKE_LAYER = 3;
@@ -75,7 +75,7 @@ function boardGeometry(b: Board, size: MakePiece['size']) {
  * gestures and light show it exactly as they show everything else. Every board is one mesh, so a tap is one part.
  * Looks: Lines (a drawing: paper boards, ink outlines), Material (the piece's own decors), X-ray (see-through, blue edges).
  */
-export function createMake3d(resources: Resources, scene: THREE.Scene, known: KnownItems) {
+export function createMake3d(studioCtx: StudioContext, resources: Resources, scene: THREE.Scene) {
   const group = new THREE.Group();
   group.userData.make = true;
   scene.add(group);
@@ -109,14 +109,14 @@ export function createMake3d(resources: Resources, scene: THREE.Scene, known: Kn
   // The film of the assembly at one moment, or null when it is not playing.
   let film: MakeFilm | null = null;
   let frontPath: ((t: number) => readonly number[]) | undefined;
-  const fittings = createMakeFittings(MAKE_LAYER, known), play = createMakePlay(MAKE_LAYER), visibility = createAssemblyVisibility();
+  const fittings = createMakeFittings(studioCtx, MAKE_LAYER), play = createMakePlay(MAKE_LAYER), visibility = createAssemblyVisibility();
   let sliding: ReturnType<typeof createSlidingAssembly3d> | null = null;
   let blocked = new Set<number>(), pax: ReturnType<typeof createPaxAssembly3d> | null = null;
 
   const decor = (id: string) => {
     let m = decorMaterials.get(id);
     if (!m) {
-      try { m = createDecorMaterial(resources, getDecor(id, known)); } catch { m = lines.face; }
+      try { m = createDecorMaterial(resources, getDecor(studioCtx, id)); } catch { m = lines.face; }
       decorMaterials.set(id, m);
     }
     return m;
@@ -239,7 +239,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene, known: Kn
       const top = Math.max(...piece.boards.map(b => b.y1));
       for (const part of piece.parts) part.boards.forEach((board, k) => {
         const { geometry, centre } = boardGeometry(board, piece.size);
-        boardUVs(geometry, boardSeed(centre.x, centre.y, centre.z), getDecorDirection(part.decorId, known));
+        boardUVs(geometry, boardSeed(centre.x, centre.y, centre.z), getDecorDirection(studioCtx, part.decorId));
         // The outline of the board as cut, a plain box (the shaded board's eased edges would draw every facet).
         const plain = board.outline || board.sideOutline ? geometry : new THREE.BoxGeometry(board.x1 - board.x0, board.y1 - board.y0, board.z1 - board.z0);
         const outline = new THREE.EdgesGeometry(plain, 25);
@@ -361,6 +361,6 @@ export function createMake3d(resources: Resources, scene: THREE.Scene, known: Kn
   };
 }
 
-function getDecorDirection(id: string, known: KnownItems): 'vertical' | 'horizontal' | 'none' | undefined {
-  try { return getDecor(id, known).grainDirection; } catch { return undefined; }
+function getDecorDirection(studioCtx: StudioContext, id: string): 'vertical' | 'horizontal' | 'none' | undefined {
+  try { return getDecor(studioCtx, id).grainDirection; } catch { return undefined; }
 }

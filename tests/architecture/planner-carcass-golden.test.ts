@@ -16,10 +16,10 @@ test('a configuration without a carcass plans exactly as one with the platform\'
   for (const [name, c] of Object.entries(GOLDEN).filter(([name]) => ['regular-default', 'sloped-default'].includes(name))) {
     const cfg = config(goldenBlank(c)), partial = withoutCarcass(cfg), platform = { ...partial, carcass: PLATFORM_CARCASS };
     assert.equal(partial.carcass, undefined);
-    const designed = generateDesignedLayouts(partial, PLATFORM_KNOWN);
+    const designed = generateDesignedLayouts(PLATFORM_KNOWN, partial);
     assert.ok(designed.length > 0, `${name}: proposals`);
-    assert.deepEqual(generateDesignedLayouts(platform, PLATFORM_KNOWN), designed, `${name}: Auto design`);
-    assert.deepEqual(generateDesignedLayouts(cfg, PLATFORM_KNOWN), designed, `${name}: Auto design with the piece's own (platform) carcass`);
+    assert.deepEqual(generateDesignedLayouts(PLATFORM_KNOWN, platform), designed, `${name}: Auto design`);
+    assert.deepEqual(generateDesignedLayouts(PLATFORM_KNOWN, cfg), designed, `${name}: Auto design with the piece's own (platform) carcass`);
     assert.deepEqual(WardrobePlanner.generate(platform), WardrobePlanner.generate(partial), `${name}: the numerical engine`);
   }
 });

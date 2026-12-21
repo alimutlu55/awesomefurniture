@@ -5,12 +5,12 @@ import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fittingDepthOf } from '../../domain/wardrobe/door-layout';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { boardSeed, boardUVs } from './board-geometry';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** A vertical board cut to the actual underside, including slopes along depth. */
-export function roofDividerMesh(design: EditorDesign, x0: number, x1: number, base: number, material: THREE.Material, known: KnownItems) {
+export function roofDividerMesh(studioCtx: StudioContext, design: EditorDesign, x0: number, x1: number, base: number, material: THREE.Material) {
   const positions: number[] = [], triangle = (a: number[], b: number[], c: number[]) => positions.push(...a, ...b, ...c);
-  for (const patch of dividerRoofPatches(resolveShape(design, known), design.d, x0, x1, wardrobePanelThickness(design, known), fittingDepthOf(design, known))) {
+  for (const patch of dividerRoofPatches(resolveShape(studioCtx, design), design.d, x0, x1, wardrobePanelThickness(studioCtx, design), fittingDepthOf(studioCtx, design))) {
     const top = patch.map(p => [p.x - design.w / 2, p.y, p.z]), bottom = patch.map(p => [p.x - design.w / 2, base, p.z]);
     for (let k = 1; k < patch.length - 1; k++) {
       triangle(top[0]!, top[k + 1]!, top[k]!); triangle(bottom[0]!, bottom[k]!, bottom[k + 1]!);

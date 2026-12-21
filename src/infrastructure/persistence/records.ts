@@ -1,25 +1,25 @@
 import { ProjectConflictError, type StoredProject, type ProjectSummary } from '../../application/ports/project-repository';
-import type { KnownItems } from '../../domain/catalog/known-items';
 import type { ProjectDocument } from '../../domain/project/project';
 import { parseProject, parseStoredProject } from '../serialization/project-codec';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 export function assertRevision(current: StoredProject | null, expected: number | null): void {
   if ((current?.revision ?? null) !== expected) throw new ProjectConflictError();
 }
 
 export function nextRecord(
+  studioCtx: StudioContext,
   document: ProjectDocument,
   current: StoredProject | null,
   expected: number | null,
   now: () => string,
-  known: KnownItems,
 ): StoredProject {
   assertRevision(current, expected);
-  return parseStoredProject({
-    document: parseProject(document, known),
+  return parseStoredProject(studioCtx, {
+    document: parseProject(studioCtx, document),
     revision: (current?.revision ?? 0) + 1,
     updatedAt: now(),
-  }, known);
+  });
 }
 
 export function summarize(record: StoredProject): ProjectSummary {

@@ -18,13 +18,13 @@ test('a draw configuring the planner without the limit leaves a plan under a bus
   const state = createEditorState(platform);
   state.profile = { ...state.profile, engaged: true, needs: { ...state.profile.needs, folded: 40, small: 40 } };
   const noDrawers = FITTING_KINDS.filter(kind => !hasTrait(kind, 'drawerBox'));
-  const business = createWardrobeGeometry(() => state, PLATFORM_KNOWN, undefined, { fittings: noDrawers });
-  const everyFitting = generateDesignedLayouts(createWardrobeGeometry(() => state, PLATFORM_KNOWN).plannerConfig(), PLATFORM_KNOWN);
+  const business = createWardrobeGeometry(PLATFORM_KNOWN, () => state, undefined, { fittings: noDrawers });
+  const everyFitting = generateDesignedLayouts(PLATFORM_KNOWN, createWardrobeGeometry(PLATFORM_KNOWN, () => state).plannerConfig());
   assert.ok(everyFitting.some(p => p.sections.some(s => s.items.some(it => hasTrait(it.k, 'drawerBox')))), 'the platform plans drawers here');
   // As the renderer does on each draw, between the business's configure and its plan.
   WardrobePlanner.configure(business.plannerConfig());
-  WardrobePlanner.configure(createWardrobeGeometry(() => state, PLATFORM_KNOWN).plannerConfig());
-  const plans = generateDesignedLayouts(business.plannerConfig(), PLATFORM_KNOWN);
+  WardrobePlanner.configure(createWardrobeGeometry(PLATFORM_KNOWN, () => state).plannerConfig());
+  const plans = generateDesignedLayouts(PLATFORM_KNOWN, business.plannerConfig());
   assert.ok(plans.length);
   for (const plan of plans) assert.ok(!plan.sections.some(s => s.items.some(it => hasTrait(it.k, 'drawerBox'))), 'no plan holds a drawer');
 });

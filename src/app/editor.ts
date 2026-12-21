@@ -84,7 +84,7 @@ async function main(): Promise<void> {
  // shared (the whole design), #spec= one an assistant described.
  const openLink=async()=>{
   if(features.link('design') && hasDesign(location.hash)) {
-   await designFromLink(location.hash, here.port.items).then(project=>{editor?.replaceDesign(project);editor?.notify('This is the shared design. Undo goes back to yours.');
+   await designFromLink(here.port.items, location.hash).then(project=>{editor?.replaceDesign(project);editor?.notify('This is the shared design. Undo goes back to yours.');
     analytics.track('shared_link_opened',{link_kind:'design_hash',status:'opened'});},
     ()=>{editor?.notify('This design link could not be opened: it is damaged or cut short. Ask for the link again.');
     analytics.track('shared_link_opened',{link_kind:'design_hash',status:'invalid'});});

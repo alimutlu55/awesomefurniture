@@ -6,7 +6,7 @@ import { createBrowserDrafts } from '../../src/infrastructure/persistence/browse
 import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
 import { createProject } from '../../src/domain/project/project';
 import { ProjectConflictError } from '../../src/application/ports/project-repository';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { SupabaseProjectRepository } from '../../src/infrastructure/supabase/project-repository';
 import { designSessionsTable } from './design-sessions-table';
 
@@ -17,10 +17,10 @@ function setup() {
     getItem: key => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value); },
     removeItem: key => { data.delete(key); }, clear: () => data.clear(),
   };
-  const drafts = createBrowserDrafts(storage, 'owner', platformKnownItems());
-  const repository = new MemoryProjectRepository(platformKnownItems());
+  const drafts = createBrowserDrafts(platformStudio(), storage, 'owner');
+  const repository = new MemoryProjectRepository(platformStudio());
   let counter = 0;
-  const create = (remote = true) => createDesignCollection(remote ? repository : null, drafts, () => `new-${++counter}`, PLATFORM_KNOWN);
+  const create = (remote = true) => createDesignCollection(PLATFORM_KNOWN, remote ? repository : null, drafts, () => `new-${++counter}`);
   return { drafts, repository, create, storage };
 }
 
@@ -85,7 +85,7 @@ test('deletion requires the revision shown in the list and retains local data on
 
 test('a tombstone blocks writes from another tab and clears the active pointer and thumbnail', async () => {
   const { drafts, storage } = setup();
-  const otherTab = createBrowserDrafts(storage, 'owner', platformKnownItems());
+  const otherTab = createBrowserDrafts(platformStudio(), storage, 'owner');
   const draft = { document: createProject('one', 'Bedroom'), expectedRevision: 1 };
   await drafts.write(draft); drafts.preview('one', 'data:image/jpeg;base64,example');
   drafts.remove('one');
@@ -99,10 +99,10 @@ test('a failed cloud delete does not hide the design or remove its browser recov
   const { drafts, repository } = setup();
   const saved = await repository.save(createProject('one', 'Bedroom'), null);
   await drafts.write({ document: saved.document, expectedRevision: 1 });
-  const collection = createDesignCollection({
+  const collection = createDesignCollection(PLATFORM_KNOWN, {
     list: repository.list.bind(repository), load: repository.load.bind(repository), save: repository.save.bind(repository),
     async delete() { throw new Error('Offline'); },
-  }, drafts, () => 'new', PLATFORM_KNOWN);
+  }, drafts, () => 'new');
   await assert.rejects(collection.remove('one', 1), /Offline/);
   assert.ok(drafts.read('one')); assert.equal(drafts.deleted('one'), false);
 });
@@ -112,14 +112,14 @@ test('a business\'s library and restore list only its own designs; furnidraw\'s 
   // A design saved before B38 (no business named) is furnidraw's, as B37's default makes it.
   table.rows.push({ id: 'older', owner_id: 'owner', business_id: 'furnidraw', document: createProject('older', 'Older'),
     name: 'Older', revision: 1, updated_at: '2026-12-01T09:00:00.000Z', deleted_at: null, visibility: 'private' });
-  const furnidraw = new SupabaseProjectRepository(table.client, 'owner', 'furnidraw', platformKnownItems());
-  const joinery = new SupabaseProjectRepository(table.client, 'owner', 'joinery', platformKnownItems());
+  const furnidraw = new SupabaseProjectRepository(platformStudio(), table.client, 'owner', 'furnidraw');
+  const joinery = new SupabaseProjectRepository(platformStudio(), table.client, 'owner', 'joinery');
   await furnidraw.save(createProject('public-app', 'On furnidraw.com'), null);
   await joinery.save(createProject('studio', 'In the joinery studio'), null);
   assert.deepEqual(table.rows.map(row => [row.id, row.business_id]),
     [['older', 'furnidraw'], ['public-app', 'furnidraw'], ['studio', 'joinery']]);
   // Each business is its own origin, so its own browser drafts (decision 3).
-  const library = (repository: SupabaseProjectRepository) => createDesignCollection(repository, setup().drafts, () => 'new', platformKnownItems());
+  const library = (repository: SupabaseProjectRepository) => createDesignCollection(platformStudio(), repository, setup().drafts, () => 'new');
   assert.deepEqual((await library(furnidraw).list()).items.map(row => row.id), ['public-app', 'older']);
   assert.deepEqual((await library(joinery).list()).items.map(row => row.id), ['studio']);
   // The restore opens the newest of this business's designs (session-bootstrap.ts), not the newest overall.

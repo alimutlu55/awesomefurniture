@@ -27,7 +27,7 @@ function fixture(studio: Studio = createStudio('wall'), zoom = 1, furniture = fa
   let transform = { width: 1200, height: 900, panX: 0, panZ: 150, zoom };
   let selection: RoomSelection = null;
   let commits = 0;
-  const gestures = createStudio2DGestures({
+  const gestures = createStudio2DGestures(PLATFORM_KNOWN, {
     getStudio: () => model.scene.studio!, getWardrobes: () => model.scene.wardrobes,
     getActiveWardrobe: () => model.scene.activeWardrobe, setActiveWardrobe: id => { model.scene.activeWardrobe = id; },
     getSelection: () => selection, setSelection: s => { selection = s; },
@@ -38,7 +38,7 @@ function fixture(studio: Studio = createStudio('wall'), zoom = 1, furniture = fa
     previewStudio: (s, carry) => { model.scene.studio = s; if (carry) commands.carryWardrobes(carry, s); },
     getTransform: () => transform, setTransform: fn => { transform = fn(transform); },
     standingAgainst: commands.standingAgainst,
-  }, PLATFORM_KNOWN);
+  });
   const surface = { getBoundingClientRect: () => ({ left: 0, top: 0 }) } as Element;
   const event = (x: number, z: number, attribute = '', id = '', pointerId = 1) => {
     const p = createTransform(transform).toScreen({ x, z });
@@ -108,7 +108,7 @@ for (const zoom of [0.25, 0.6, 2.5]) {
     const before = f.model.snapshot();
     f.drag([200, 0], [300 - 10 / zoom, 0], 'data-corner-id', 'c2');
     const joined = f.model.scene.studio!;
-    assert.deepEqual(studioProblems(joined, PLATFORM_KNOWN), []);
+    assert.deepEqual(studioProblems(PLATFORM_KNOWN, joined), []);
     assert.equal(joined.walls.length, 3, 'splits the receiving wall for a shared T junction');
     assert.ok(joined.corners.some(c => Math.abs(c.x - 300) < .1 && Math.abs(c.z) < .1 && cornerDegree(joined, c.id) === 3));
     const after = f.model.snapshot();
@@ -124,7 +124,7 @@ for (const zoom of [0.25, 0.6, 2.5]) {
     const joined = f.model.scene.studio!;
     assert.equal(joined.corners.length, 3);
     assert.equal(joined.walls[0]!.b, joined.walls[1]!.a);
-    assert.deepEqual(studioProblems(joined, PLATFORM_KNOWN), []);
+    assert.deepEqual(studioProblems(PLATFORM_KNOWN, joined), []);
   });
 }
 
@@ -165,7 +165,7 @@ test('a drawn wall joins an existing wall at low zoom and creates exactly one un
   const room = f.model.scene.studio!;
   assert.equal(room.walls.length, 3);
   assert.ok(room.corners.some(c => c.x === 0 && c.z === -6 && cornerDegree(room, c.id) === 3));
-  assert.deepEqual(studioProblems(room, PLATFORM_KNOWN), []);
+  assert.deepEqual(studioProblems(PLATFORM_KNOWN, room), []);
   assert.equal(f.history.undoCount, 1);
   const after = f.model.snapshot();
   f.history.undo(); assert.equal(f.model.snapshot(), before);
@@ -188,7 +188,7 @@ test('moving a wall carries its cabinet and restores both on Undo and Redo', () 
 test('rotated 2D furniture footprints and fronts match the collision geometry', () => {
   const f = fixture(createStudio('bedroom'), 1, true);
   const cabinet = f.model.scene.wardrobes[0]!;
-  const collision = createCabinetGeometry(() => [cabinet], PLATFORM_KNOWN);
+  const collision = createCabinetGeometry(PLATFORM_KNOWN, () => [cabinet]);
   for (const angle of [30, 90, 135, 270]) {
     cabinet.angle = angle;
     const markup = renderFurniture([cabinet], cabinet.id);
@@ -211,7 +211,7 @@ test('the plus handle adds a connected wall at a free end with one undo step', (
   assert.equal(room.walls.length, 2);
   assert.equal(room.walls[1]!.a, 'c2');
   assert.equal(room.corners.at(-1)!.x, 350);
-  assert.deepEqual(studioProblems(room, PLATFORM_KNOWN), []);
+  assert.deepEqual(studioProblems(PLATFORM_KNOWN, room), []);
   assert.equal(f.history.undoCount, 1);
   const after = f.model.snapshot();
   f.history.undo(); assert.equal(f.model.snapshot(), before);

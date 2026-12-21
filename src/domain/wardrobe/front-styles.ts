@@ -12,7 +12,6 @@
  */
 import type { DecorCategory } from '../materials/decor-types';
 import type { FrontTypeKey } from './front-types';
-import type { KnownItems } from '../catalog/known-items';
 import type { CollectionItem, CollectionKey } from '../catalog/collections-section';
 import { findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
 import { HINGE_RULES, type HingeRole } from './hinges';
@@ -20,6 +19,7 @@ import { frontRevealFallbackMm, frontRevealMmOf, frontRevealSteps, isFrontReveal
 import type { HandleFinish } from '../materials/configured-materials';
 import type { HandleKind, HandleSize } from './handles';
 import { fittedStyle, frontGeometry, type FrontLeaf, type FrontNumbers } from './front-geometries';
+import type { StudioContext } from '../catalog/studio-context';
 
 /** How a leaf sits on the carcass: what share of the side board's front edge it covers, and whether it sits inside the
  * carcass faces instead of in front of them. */
@@ -93,13 +93,13 @@ export type FrontStyle = string;
 
 /** A style by id: `from`'s when given (a server request's catalog, B90), else the installed catalog's known items (a
  * business's own style included). */
-export function frontStyle(key: string | undefined, known: KnownItems): FrontStyleDef | undefined {
+export function frontStyle(studioCtx: StudioContext, key: string | undefined): FrontStyleDef | undefined {
   if (key === undefined) return undefined;
-  return known.get('front-styles', key)?.item;
+  return studioCtx.get('front-styles', key)?.item;
 }
 /** A design's style by id, or the platform slab where the id is not known here (a style of another business's catalog). */
-const styleOrSlab = (key: string | undefined, known: KnownItems): FrontStyleDef =>
-  frontStyle(key, known) ?? (FRONT_STYLES as readonly FrontStyleDef[]).find(s => s.key === DEFAULT_FRONT.style)!;
+const styleOrSlab = (studioCtx: StudioContext, key: string | undefined): FrontStyleDef =>
+  frontStyle(studioCtx, key) ?? (FRONT_STYLES as readonly FrontStyleDef[]).find(s => s.key === DEFAULT_FRONT.style)!;
 /**
  * The overlays a style can be hung with, in the order of `from` (FRONT_OVERLAYS, or a catalog's): those its geometry hangs
  * with (a frame refuses a part cover, an edge detail refuses inset), narrowed by the style's own list. The first is its
@@ -214,14 +214,14 @@ export const parseLeafKey = (key: string): { bay: number; row: number; leaf?: nu
 };
 
 /** The ids `known` offers in `collection`, joined for a "use …" text. */
-export function offeredIds<K extends CollectionKey>(known: KnownItems, collection: K, keep?: (item: CollectionItem<K>) => boolean): string {
-  return known.offered(collection).filter(entry => !keep || keep(entry.item)).map(entry => entry.id).join(', ');
+export function offeredIds<K extends CollectionKey>(studioCtx: StudioContext, collection: K, keep?: (item: CollectionItem<K>) => boolean): string {
+  return studioCtx.offered(collection).filter(entry => !keep || keep(entry.item)).map(entry => entry.id).join(', ');
 }
 
 /** Problem with one `fronts.hinges[role]` entry: unknown hinge id, or a hinge whose role does not match the rule. */
-export function hingeRoleProblem(role: string, id: string, known: KnownItems): string | undefined {
-  const def = known.get('hinges', id)?.item;
-  if (!def) return `Hinge for "${role}": unknown hinge "${id}": use ${offeredIds(known, 'hinges', h => h.role === role)}.`;
+export function hingeRoleProblem(studioCtx: StudioContext, role: string, id: string): string | undefined {
+  const def = studioCtx.get('hinges', id)?.item;
+  if (!def) return `Hinge for "${role}": unknown hinge "${id}": use ${offeredIds(studioCtx, 'hinges', h => h.role === role)}.`;
   if (def.role !== role) return `Hinge for "${role}": "${id}" has role "${def.role}", not "${role}".`;
   return undefined;
 }
@@ -229,15 +229,15 @@ export function hingeRoleProblem(role: string, id: string, known: KnownItems): s
 /** What is wrong with saved fronts, each as a sentence naming the bad value and what is allowed. `bays` is the cabinet's
  * bay count, when known; `known` the items of the catalog the fronts belong to (what is wrong is checked against what it
  * knows, and the "use …" lists name what it offers). */
-export function frontsProblems(fronts: DesignFronts, bays: number | undefined, known: KnownItems): string[] {
+export function frontsProblems(studioCtx: StudioContext, fronts: DesignFronts, bays: number | undefined): string[] {
   const problems: string[] = [], list = (keys: readonly (string | number)[]) => keys.join(', ');
   const styleKey = fronts.style ?? DEFAULT_FRONT.style;
-  const style = known.get('front-styles', styleKey)?.item;
-  const lookupDecor = (id: string) => known.get('materials', id)?.item;
-  if (!style) problems.push(`Unknown front style "${fronts.style}": use ${offeredIds(known, 'front-styles')}.`);
-  if (fronts.overlay !== undefined && !known.has('front-overlays', fronts.overlay)) problems.push(`Unknown front overlay "${fronts.overlay}": use ${offeredIds(known, 'front-overlays')}.`);
-  else if (style && fronts.overlay !== undefined && !styleOverlays(style, [known.get('front-overlays', fronts.overlay)!.item]).length) {
-    problems.push(`A ${style.name.toLowerCase()} front cannot be hung ${fronts.overlay}: use ${list(styleOverlays(style, known.offered('front-overlays').map(o => o.item)).map(o => o.key))}.`);
+  const style = studioCtx.get('front-styles', styleKey)?.item;
+  const lookupDecor = (id: string) => studioCtx.get('materials', id)?.item;
+  if (!style) problems.push(`Unknown front style "${fronts.style}": use ${offeredIds(studioCtx, 'front-styles')}.`);
+  if (fronts.overlay !== undefined && !studioCtx.has('front-overlays', fronts.overlay)) problems.push(`Unknown front overlay "${fronts.overlay}": use ${offeredIds(studioCtx, 'front-overlays')}.`);
+  else if (style && fronts.overlay !== undefined && !styleOverlays(style, [studioCtx.get('front-overlays', fronts.overlay)!.item]).length) {
+    problems.push(`A ${style.name.toLowerCase()} front cannot be hung ${fronts.overlay}: use ${list(styleOverlays(style, studioCtx.offered('front-overlays').map(o => o.item)).map(o => o.key))}.`);
   }
   if (fronts.reveal !== undefined && !isFrontRevealIn(fronts.reveal)) problems.push(`A reveal of ${fronts.reveal} mm is not offered: use ${list(frontRevealSteps())} mm.`);
   for (const [key, leaf] of Object.entries(fronts.leaves ?? {})) {
@@ -253,10 +253,10 @@ export function frontsProblems(fronts: DesignFronts, bays: number | undefined, k
       for (const side of leaf.join) if (!(DOOR_JOINS as readonly string[]).includes(side)) problems.push(`"${key}": a door joins "up" or "right", not "${side}".`);
     }
     if (at.leaf !== undefined && at.leaf >= MAX_LEAVES) problems.push(`"${key}": an opening has at most ${MAX_LEAVES} leaves.`);
-    if (leaf.hingeKind !== undefined && !known.has('hinges', leaf.hingeKind)) problems.push(`"${key}": unknown hinge "${leaf.hingeKind}": use ${offeredIds(known, 'hinges')}.`);
+    if (leaf.hingeKind !== undefined && !studioCtx.has('hinges', leaf.hingeKind)) problems.push(`"${key}": unknown hinge "${leaf.hingeKind}": use ${offeredIds(studioCtx, 'hinges')}.`);
     if (leaf.decor !== undefined) {
       const decor = lookupDecor(leaf.decor);
-      const leafStyle = leaf.style === undefined ? style : known.get('front-styles', leaf.style)?.item;
+      const leafStyle = leaf.style === undefined ? style : studioCtx.get('front-styles', leaf.style)?.item;
       if (leaf.style && !leafStyle) problems.push(`"${key}": unknown front style "${leaf.style}".`);
       if (!decor || !decor.allowedZones.includes('fronts')) problems.push(`"${key}": "${leaf.decor}" is not a front decor.`);
       else if (leafStyle && !madeIn(leafStyle, decor)) problems.push(`"${key}": a ${leafStyle.name.toLowerCase()} front cannot be made in ${decor.name}.`);
@@ -266,7 +266,7 @@ export function frontsProblems(fronts: DesignFronts, bays: number | undefined, k
   for (const [role, id] of Object.entries(fronts.hinges ?? {})) {
     if (!validRoles.has(role)) problems.push(`Unknown hinge role "${role}": use ${list(HINGE_RULES.map(r => r.role))}.`);
     else if (id !== undefined) {
-      const problem = hingeRoleProblem(role, id, known);
+      const problem = hingeRoleProblem(studioCtx, role, id);
       if (problem) problems.push(problem);
     }
   }
@@ -306,13 +306,13 @@ function slidingProblems(
 
 /** The fronts as they are saved: defaults left out, and nothing at all when everything is the default. The reveal is left
  * out only when it is the piece's own fallback (front-values.ts): 2 mm on a wardrobe, 3 mm on a kitchen unit. */
-export function savedFronts(fronts: DesignFronts | undefined, design: RevealDesign, known: KnownItems): DesignFronts | undefined {
+export function savedFronts(studioCtx: StudioContext, fronts: DesignFronts | undefined, design: RevealDesign): DesignFronts | undefined {
   if (!fronts) return undefined;
   const leaves = Object.fromEntries(Object.entries(fronts.leaves ?? {})
     .map(([key, leaf]) => [key, Object.fromEntries(Object.entries(leaf).filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length)))] as const)
     .filter(([, leaf]) => Object.keys(leaf).length > 0).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })));
   const style = fronts.style === undefined || fronts.style === DEFAULT_FRONT.style ? undefined : fronts.style;
-  const firstOverlay = styleOverlays(styleOrSlab(style ?? DEFAULT_FRONT.style, known))[0]?.key;
+  const firstOverlay = styleOverlays(styleOrSlab(studioCtx, style ?? DEFAULT_FRONT.style))[0]?.key;
   const hinges = Object.fromEntries(Object.entries(fronts.hinges ?? {})
     .filter(([, id]) => id !== undefined).sort(([a], [b]) => a.localeCompare(b)));
   const saved = {
@@ -344,37 +344,37 @@ function savedSliding(sliding: SlidingFronts): SlidingFronts {
 }
 
 /** A design's fronts with every default filled in. A design saved before styles keeps the style its materials name. */
-export function resolveFronts(design: RevealDesign & { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined } | undefined },
-  known: KnownItems) {
+export function resolveFronts(studioCtx: StudioContext,
+  design: RevealDesign & { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined } | undefined }) {
   const fronts = design.fronts ?? {}, profile = design.materials?.frontProfile;
   const style = fronts.style ?? (FRONT_STYLES as readonly FrontStyleDef[]).find(s => profile && s.materialProfile === profile)?.key as FrontStyle | undefined ?? DEFAULT_FRONT.style;
-  return { style, overlay: fronts.overlay ?? styleOverlayKeys(styleOrSlab(style, known))[0]!, reveal: frontRevealMmOf(design), leaves: fronts.leaves ?? {},
+  return { style, overlay: fronts.overlay ?? styleOverlayKeys(styleOrSlab(studioCtx, style))[0]!, reveal: frontRevealMmOf(design), leaves: fronts.leaves ?? {},
     openByDefault: !!fronts.openByDefault, ...(fronts.sliding ? { sliding: fronts.sliding } : {}) };
 }
 
-type FrontDesign = Parameters<typeof resolveFronts>[0];
+type FrontDesign = Parameters<typeof resolveFronts>[1];
 type FrontSettings = Pick<DesignFronts, 'style' | 'overlay' | 'reveal'>;
 
 /** The design with its fronts' style, overlay and reveal changed. The reveal is written only when it is given or the
  * design already saved one, so a style or overlay alone never pins a reveal the piece did not have. */
-export function withFrontSettings<D extends FrontDesign>(design: D, settings: FrontSettings, known: KnownItems): D {
-  const now = resolveFronts(design, known), next = { ...now, ...settings };
+export function withFrontSettings<D extends FrontDesign>(studioCtx: StudioContext, design: D, settings: FrontSettings): D {
+  const now = resolveFronts(studioCtx, design), next = { ...now, ...settings };
   if (next.style === now.style && next.overlay === now.overlay && next.reveal === now.reveal) return design;
   const reveal = settings.reveal ?? design.fronts?.reveal;
   return { ...design, fronts: { ...design.fronts, style: next.style, overlay: next.overlay, ...(reveal === undefined ? {} : { reveal }) } };
 }
 
 /** A style that cannot take the current overlay uses its first. */
-export function withFrontStyle<D extends FrontDesign>(design: D, id: string, known: KnownItems): D {
-  const style = frontStyle(id, known);
+export function withFrontStyle<D extends FrontDesign>(studioCtx: StudioContext, design: D, id: string): D {
+  const style = frontStyle(studioCtx, id);
   if (!style) return design;
-  const { overlay } = resolveFronts(design, known), overlays = styleOverlayKeys(style);
-  return withFrontSettings(design, { style: style.key, overlay: overlays.includes(overlay) ? overlay : overlays[0]! }, known);
+  const { overlay } = resolveFronts(studioCtx, design), overlays = styleOverlayKeys(style);
+  return withFrontSettings(studioCtx, design, { style: style.key, overlay: overlays.includes(overlay) ? overlay : overlays[0]! });
 }
 
-export function withFrontOverlay<D extends FrontDesign>(design: D, id: string, known: KnownItems): D {
-  const overlay = styleOverlayKeys(styleOrSlab(resolveFronts(design, known).style, known)).find(key => key === id);
-  return overlay === undefined ? design : withFrontSettings(design, { overlay }, known);
+export function withFrontOverlay<D extends FrontDesign>(studioCtx: StudioContext, design: D, id: string): D {
+  const overlay = styleOverlayKeys(styleOrSlab(studioCtx, resolveFronts(studioCtx, design).style)).find(key => key === id);
+  return overlay === undefined ? design : withFrontSettings(studioCtx, design, { overlay });
 }
 
 export function withFrontHinge<D extends FrontDesign>(design: D, role: HingeRole, id: string): D {
@@ -385,10 +385,11 @@ export function withFrontHinge<D extends FrontDesign>(design: D, role: HingeRole
 /** The style a door leaf is made in: its own override or the cabinet's, when its decor is one that style is made in, and
  * when its geometry fits the leaf (`fittedStyle`); else what it falls back to. The 3D view, the hardware list and Make all
  * ask this, so a handle-rail door has no handle anywhere. With no leaf, the style is not fitted (a picture prompt). */
-export function madeStyle(design: { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined; frontDecorId?: string | undefined } | undefined; doors?: string | undefined },
-  known: KnownItems, decorId?: string | undefined, styleOverride?: FrontStyle | undefined, leaf?: FrontLeaf | undefined): FrontStyleDef {
-  const style = styleOrSlab(styleOverride ?? resolveFronts(design, known).style, known), id = decorId ?? design.materials?.frontDecorId;
-  const decor = id === undefined ? undefined : findDecor(id, known);
-  const made = design.doors !== 'glass' && decor && madeIn(style, decor) ? style : styleOrSlab(DEFAULT_FRONT.style, known);
-  return fittedStyle(made, leaf, key => styleOrSlab(key, known));
+export function madeStyle(studioCtx: StudioContext,
+  design: { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined; frontDecorId?: string | undefined } | undefined; doors?: string | undefined },
+  decorId?: string | undefined, styleOverride?: FrontStyle | undefined, leaf?: FrontLeaf | undefined): FrontStyleDef {
+  const style = styleOrSlab(studioCtx, styleOverride ?? resolveFronts(studioCtx, design).style), id = decorId ?? design.materials?.frontDecorId;
+  const decor = id === undefined ? undefined : findDecor(studioCtx, id);
+  const made = design.doors !== 'glass' && decor && madeIn(style, decor) ? style : styleOrSlab(studioCtx, DEFAULT_FRONT.style);
+  return fittedStyle(made, leaf, key => styleOrSlab(studioCtx, key));
 }

@@ -7,7 +7,7 @@ import { safeError } from '../infrastructure/http/safe-error';
 import { createAnalyticsRuntime, pruneAnalytics, serverAnalyticsFor, type AnalyticsEnvironment } from '../infrastructure/analytics/analytics-store';
 import { handleAnalytics } from '../infrastructure/analytics/analytics-http';
 import type { RequestBusiness } from '../application/business/business-directory';
-import { knownItems } from '../domain/catalog/known-items';
+import { studioContext } from '../domain/catalog/studio-context';
 import { featureRefusal } from './api-features';
 
 export interface ApiEnvironment extends ImageServiceEnvironment, CreditEnvironment, AccountEnvironment, AnalyticsEnvironment {}
@@ -41,7 +41,7 @@ async function handleRest(request: Request, env: ApiEnvironment, url: URL, analy
   // An image is always paid for: without a credit runtime the charge refuses before Gemini is called.
   if (url.pathname === '/api/design-images') {
     // The design is read with the request business's items (B90), never the platform's.
-    return handleDesignImage(request, env, fetch, featureCharge(credits, 'ai-image'), { allowMock: allowTest, known: knownItems(business.catalog) });
+    return handleDesignImage(request, env, fetch, featureCharge(credits, 'ai-image'), { allowMock: allowTest, known: studioContext(business.catalog) });
   }
   return await handleCredits(request, credits, business.entry.id)
     ?? Response.json({ error: { code: 'NOT_FOUND', message: 'Unknown API endpoint.' } }, { status: 404 });

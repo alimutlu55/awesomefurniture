@@ -13,7 +13,7 @@ import { hasTrait, plannerMin } from '../wardrobe/fittings';
 import { piecePreset } from '../furniture/piece-presets';
 import { plannerTakes } from './planner-fittings';
 import { SHOE_TRAY_KIND } from '../wardrobe/shoe-tray';
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** `offset` is how far above the space's bottom the module starts (mm): a rail hung at the top of the reachable band
  * leaves the space below it open for the fittings that go under it. */
 export interface ModuleCandidate {items:EditorItem[];capacity:Demand;seasonalBoxes:number;height:number;value:number;clearance:number;reason:string;offset?:number}
@@ -47,13 +47,13 @@ export function additionalGate(it:EditorItem,width:number,bottom:number,cfg:Plan
  if(hasTrait(kind, 'drawerBox')&&!planner.accessInfo(it,(bottom+c.base)/10,cfg).withinReach)return 'Drawer top exceeds the visible reach band.';
  return null;
 }
-export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:PlannerConfig,seasonalRemaining:number,known: KnownItems, compact=true):ModuleCandidate[] {
- const preset=piecePreset(cfg.piecePreset, known);
+export function modulesFor(studioCtx: StudioContext,space:OpenSpace,unmetDemand:Partial<Demand>,cfg:PlannerConfig,seasonalRemaining:number, compact=true):ModuleCandidate[] {
+ const preset=piecePreset(studioCtx, cfg.piecePreset);
  // A category the caller does not mention has nothing unmet.
  const unmet=Object.fromEntries(CATEGORIES.map(k=>[k,unmetDemand[k]??0])) as Demand;
  const c=selectionContext(cfg),out:ModuleCandidate[]=[],size=storageBoxSize(cfg);
  const add=(specs:EditorItem[],reason:string,offset=0)=>{
-  if(!specs.every(it=>plannerTakes(cfg,it.k, known)))return;
+  if(!specs.every(it=>plannerTakes(studioCtx,cfg, it.k)))return;
   const height=specs.reduce((n,it)=>n+it.h*10,0);if(offset+height>space.h+.1)return;
   let y=space.y+offset;
   const items=specs.map(it=>{const next={...it,x:space.x/10,y:y/10,w:space.w/10};y+=it.h*10;return next;});

@@ -6,7 +6,8 @@ import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
-import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { param } from '../../src/domain/construction/parameters';
@@ -29,14 +30,14 @@ const studioStampOnPlatformOffer = () => ({ ...catalogPort(platformCatalog()), s
 const business = 'kitchen-studio';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8'));
 // Made before the studio's catalog, which offers its carcass stock: with the registries' items, as the page read it.
-const base = createKitchenDesign('base', PLATFORM_KNOWN, 'base');
+const base = createKitchenDesign(PLATFORM_KNOWN, 'base', 'base');
 const kitchenScene = (): EditorScene => ({ wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 });
 const unit = (id: number, x: number, z = 0, angle = 0): EditorCabinet => ({
   id, name: 'Base ' + id, x, y: 0, z, angle,
-  state: { ...createKitchenDesign('base', testKnown), sel: 0, item: -1, divider: -1, space: null, open: false },
+  state: { ...createKitchenDesign(testKnown, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false },
 });
 const savedPlinth = { ...base, plinthHeight: 10 };
-assert.equal(param(savedPlinth, 'plinthHeight', PLATFORM_KNOWN), 10);
+assert.equal(param(PLATFORM_KNOWN, savedPlinth, 'plinthHeight'), 10);
 const resetStockId = `b:${business}:test-19mm`;
 const testProfile = {
   ...profile,
@@ -56,7 +57,7 @@ const testProfile = {
   },
 };
 const testCatalog = catalogFromSource({ business, profile: testProfile });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 /** What kitchen-studio stamps on a new base unit's construction: its 30–90 cm widths. */
 const baseUnitLimits = { ...DEFAULT_CONSTRUCTION, sizeLimitsMm: { kind: 'baseUnit', w: { min: 300, max: 900 } } };
 
@@ -69,24 +70,24 @@ test('reset replaces stock-backed construction together with the cabinet finish'
     } },
   }, { business });
   assert.ok(priorDefaults.ok);
-  const known = knownItems(testCatalog);
-  for (const original of [createInitialDesign(), createKitchenDesign('base', known, 'drawers')]) {
+  const known = studioContext(testCatalog);
+  for (const original of [createInitialDesign(), createKitchenDesign(known, 'base', 'drawers')]) {
     const stamped = stampNewPiece(original, priorDefaults.catalog, known);
     assert.deepEqual(stamped.skipped, []);
     const cabinet = unit(1, 0);
     cabinet.state = { ...stamped.design, sel: 0, item: -1, divider: -1, space: null, open: false };
     const scene: EditorScene = { wardrobes: [cabinet], activeWardrobe: 1, nextWardrobeId: 2 };
     const project = createProject('reset-stock', 'Reset stock');
-    const save = () => serializeProject(sceneToProject(project, scene, known), known);
+    const save = () => serializeProject(known, sceneToProject(known, project, scene));
     assert.equal(cabinet.state.materials?.carcassDecorId, resetStockId);
-    assert.equal(param(cabinet.state, 'carcassThickness', known), 19);
+    assert.equal(param(known, cabinet.state, 'carcassThickness'), 19);
     save();
 
     assert.equal(createSceneCommands(() => scene, { catalog: installedPort() }).resetCabinet(), true);
-    const reopened = projectToScene(deserializeProject(save(), known), known)!.wardrobes[0]!.state;
+    const reopened = projectToScene(known, deserializeProject(known, save()))!.wardrobes[0]!.state;
     // The stock-backed construction is gone; a kitchen unit keeps only the studio's base unit widths (B15).
     assert.deepEqual(reopened.construction, original.product === 'kitchen' ? baseUnitLimits : undefined);
-    const sides = makePiece(alone(reopened), 1, known)!.parts.filter(part => part.name === 'Side');
+    const sides = makePiece(known, alone(reopened), 1)!.parts.filter(part => part.name === 'Side');
     assert.equal(sides.length, 2);
     for (const side of sides) {
       assert.equal(Math.round(side.cut.thickness * 10), 18);
@@ -101,13 +102,13 @@ test('new kitchen units save the plinth and keep the original carcass', () => {
   const added = commands.addKitchenUnit('base');
   assert.ok(added);
   assert.equal(added.state.h, base.h + 2);
-  assert.equal(param(added.state, 'plinthHeight', testKnown), 10);
-  assert.equal(param(savedPlinth, 'plinthHeight', PLATFORM_KNOWN), 10);
-  assert.equal(added.state.h - param(added.state, 'plinthHeight', testKnown), base.h - param(base, 'plinthHeight', testKnown));
+  assert.equal(param(testKnown, added.state, 'plinthHeight'), 10);
+  assert.equal(param(PLATFORM_KNOWN, savedPlinth, 'plinthHeight'), 10);
+  assert.equal(added.state.h - param(testKnown, added.state, 'plinthHeight'), base.h - param(testKnown, base, 'plinthHeight'));
   assert.deepEqual(added.state.secs, base.secs);
   // No carcass stock: the construction holds only the studio's base unit widths (B15).
   assert.deepEqual(added.state.construction, baseUnitLimits);
-  const json = serializeProject(sceneToProject(createProject('kitchen', 'Kitchen'), scene, testKnown), platformKnownItems());
+  const json = serializeProject(platformStudio(), sceneToProject(testKnown, createProject('kitchen', 'Kitchen'), scene));
   assert.equal(JSON.parse(json).wardrobes[0].plinthHeight, 10);
 
   assert.equal(commands.setKitchenConstruction('plinthHeight', 13), true);
@@ -156,7 +157,7 @@ test('a solid filler and a corner cover match the edited unit they extend', () =
     assert.ok(extension);
     assert.equal(x === 63 ? extension.state.unit === 'filler' : isCoverUnit(extension.state), true);
     assert.equal(extension.state.h, 91);
-    assert.equal(param(extension.state, 'plinthHeight', testKnown), 13);
+    assert.equal(param(testKnown, extension.state, 'plinthHeight'), 13);
     assert.deepEqual(extension.state.materials, owner.state.materials);
     if (isCoverUnit(extension.state)) assert.equal(extension.state.secs[0]![0]!.h, kitchenInside(base.h, base.unit));
     scene.activeWardrobe = extension.id;
@@ -209,7 +210,7 @@ test('standalone installation parts take applicable business defaults', () => {
       assert.equal(added.state.plinthHeight, 10);
       assert.equal(added.state.plinthHeight, base.state.plinthHeight);
     } else {
-      assert.equal(added.state.h, createKitchenDesign(preset, testKnown).h);
+      assert.equal(added.state.h, createKitchenDesign(testKnown, preset).h);
       assert.equal(added.state.plinthHeight, undefined);
     }
     const defaults = profile.collections!.materials!.defaults!;

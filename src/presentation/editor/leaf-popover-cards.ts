@@ -1,19 +1,18 @@
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { browseMaterials, type MaterialFilter } from '../../domain/materials/material-browser';
 import type { BoardDecorSKU } from '../../domain/materials/decor-types';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { keptFirst } from './kept-choice';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 // The cards, rows and bars the per-door and drawer popovers (`leaf-popovers.ts`) draw.
 
 /** The materials the business offers (B68): every list below is drawn from these, never from every known one. */
-export const offeredDecors = (catalog: CatalogPort): readonly BoardDecorSKU[] => catalog.offered('materials').map(entry => entry.item);
+export const offeredDecors = (studioCtx: StudioContext): readonly BoardDecorSKU[] => studioCtx.offered('materials').map(entry => entry.item);
 /** The decor saved on the piece, offered or not (D3), for showing it as the current choice. */
-export const decorOf = (id: string, known: KnownItems): BoardDecorSKU | undefined => { try { return getDecor(id, known); } catch { return undefined; } };
+export const decorOf = (studioCtx: StudioContext, id: string): BoardDecorSKU | undefined => { try { return getDecor(studioCtx, id); } catch { return undefined; } };
 /** `skus` with the current decor first when the business no longer offers it, so a saved choice still shows as chosen. */
-export const withCurrent = (skus: readonly BoardDecorSKU[], currentId: string, fits: (sku: BoardDecorSKU) => boolean, known: KnownItems): readonly BoardDecorSKU[] =>
-  keptFirst(skus, currentId, sku => sku.id, id => { const current = decorOf(id, known); return current && fits(current) ? current : undefined; }).items;
+export const withCurrent = (studioCtx: StudioContext, skus: readonly BoardDecorSKU[], currentId: string, fits: (sku: BoardDecorSKU) => boolean): readonly BoardDecorSKU[] =>
+  keptFirst(skus, currentId, sku => sku.id, id => { const current = decorOf(studioCtx, id); return current && fits(current) ? current : undefined; }).items;
 
 export const ROW_TITLES: Partial<Record<MaterialFilter, string>> = {
   neutral: 'White & grey', oak: 'Light wood', dark: 'Dark wood', color: 'Colours',
@@ -38,8 +37,8 @@ export const decorCardHtml = (sku: BoardDecorSKU, currentId: string, dataAttr: s
 
 /** A row holding the current decor alone when the business does not offer it for `zone` (D3: a saved choice still shows,
  * chosen), else nothing. */
-export const currentRow = (decors: readonly BoardDecorSKU[], zone: 'fronts' | 'drawers', currentId: string, cardHtml: (sku: BoardDecorSKU) => string, known: KnownItems) => {
+export const currentRow = (studioCtx: StudioContext, decors: readonly BoardDecorSKU[], zone: 'fronts' | 'drawers', currentId: string, cardHtml: (sku: BoardDecorSKU) => string) => {
   if (browseMaterials(decors, zone).some(sku => sku.id === currentId)) return '';
-  const current = decorOf(currentId, known);
+  const current = decorOf(studioCtx, currentId);
   return current ? `<section class="mp-row" data-row="current"><div class="mp-rowhead"><h4>Current</h4></div><div class="mp-cards">${cardHtml(current)}</div></section>` : '';
 };

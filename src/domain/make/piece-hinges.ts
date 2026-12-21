@@ -10,7 +10,7 @@ import type { SideRoom } from '../wardrobe/hinges';
 import { boreIsClear } from './bore-clearance';
 import type { Hole } from './make-joints';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** The screws of a lift-up front's pair of stays, each on the System 32 line of the upright beside the front, just under its
  * top edge; and those uprights. A lift-up front that comes with its fitting hangs on the fitting's own. */
 export function liftScrews(design: EditorDesign, boards: readonly Board[], b: Board): { readonly holes: readonly Omit<Hole, 'of'>[]; readonly on: readonly number[] } {
@@ -27,11 +27,11 @@ export const liftsUp = (f: Front): boolean => !f.item && frontHangsOn(f.type, !!
  * hung in the order of the cut boards, so two that share an upright keep their plates' screws clear of each other, and of
  * the holes the joints already have (`drilled`) and of a lift-up front's stays on the other side of it.
  */
-export function pieceHinges(design: EditorDesign, boards: readonly Board[], fronts: readonly Front[],
-  known: KnownItems, sides?: SideRoom, drilled: readonly Hole[] = []): ReadonlyMap<Board, SolvedDoorHinges> {
+export function pieceHinges(studioCtx: StudioContext, design: EditorDesign, boards: readonly Board[],
+  fronts: readonly Front[], sides?: SideRoom, drilled: readonly Hole[] = []): ReadonlyMap<Board, SolvedDoorHinges> {
   let bodies: ReturnType<typeof fittingSolids> | undefined;
   // What a fitting slides out past a door's hinges beside its boards (an angled shoe tray's raised back, a rack's runners).
-  const passing = (door: Board, past: number, known: KnownItems): [number, number][] => (bodies ??= fittingSolids(design, boards, known)).flatMap(({ opening, body }) => body.moving.filter(s => s.z1 <= door.z0 + .01
+  const passing = (studioCtx: StudioContext, door: Board, past: number): [number, number][] => (bodies ??= fittingSolids(studioCtx, design, boards)).flatMap(({ opening, body }) => body.moving.filter(s => s.z1 <= door.z0 + .01
     && s.x1 > door.x0 && s.x0 < door.x1 && s.y1 > door.y0 && s.y0 < door.y1 && (s.x0 - opening.x0 < past || opening.x1 - s.x1 < past)).map((s): [number, number] => [s.y0 - door.y0, s.y1 - door.y0]));
   const all = boards.flatMap(b => {
     const f = b.stock === 'door' || b.stock === 'front' ? fronts.find(q => isFrontBoard(q, b)) : undefined;
@@ -42,8 +42,8 @@ export function pieceHinges(design: EditorDesign, boards: readonly Board[], fron
   type Hung = (typeof hung)[number];
   const plates = (f: Front, post: { b: Board; i: number }, y: number, pitch: number, screw: { d: number; depth: number }, z: number) =>
     [-pitch / 2, pitch / 2].map((dy): Omit<Hole, 'of'> => ({ board: post.i, kind: 'plate', at: [f.hinge === 'right' ? post.b.x0 : post.b.x1, y + dy, z], axis: 0, sign: f.hinge === 'right' ? 1 : -1, ...screw }));
-  const solve = ({ b, f }: Hung, known: KnownItems, pair?: SolvedDoorHinges) => solveDoorHinges(design, boards, b, f, known, {
-    sides, extraSpans: past => [...passing(b, past, known), ...(pair?.spans ?? []).map(([y0, y1]): [number, number] => [y0, y1])],
+  const solve = (studioCtx: StudioContext, { b, f }: Hung, pair?: SolvedDoorHinges) => solveDoorHinges(studioCtx, design, boards, b, f, {
+    sides, extraSpans: past => [...passing(studioCtx, b, past), ...(pair?.spans ?? []).map(([y0, y1]): [number, number] => [y0, y1])],
     isClear: (y, post, pitch, kind, z) => (!post || plates(f, post, y, pitch, kind.plate.screw, z).every(h => boreIsClear(boards, holes, h))) && (!pair || pair.clear(y)),
   });
   const hang = ({ b, f }: Hung, s: SolvedDoorHinges) => {
@@ -53,10 +53,10 @@ export function pieceHinges(design: EditorDesign, boards: readonly Board[], fron
   for (const door of hung) {
     if (solved.has(door.b)) continue;
     // The two doors of a pair hang at the same heights where they take as many hinges, at heights that are clear for both.
-    const mate = hung.find(q => q.b !== door.b && !solved.has(q.b) && isPair(door, q)), one = solve(door, known);
-    const two = mate && solve(mate, known);
+    const mate = hung.find(q => q.b !== door.b && !solved.has(q.b) && isPair(door, q)), one = solve(studioCtx, door);
+    const two = mate && solve(studioCtx, mate);
     if (!two || two.count !== one.count) { hang(door, one); continue; }
-    const level = same(one.stations, two.stations) ? one.stations : solve(door, known, two).stations;
+    const level = same(one.stations, two.stations) ? one.stations : solve(studioCtx, door, two).stations;
     const both = level.length === one.stations.length && level.every(y => one.clear(y) && two.clear(y));
     hang(door, both ? { ...one, stations: level } : one);
     hang(mate, both ? { ...two, stations: level } : two);

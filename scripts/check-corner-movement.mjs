@@ -24,9 +24,9 @@ try {
       const { validateForManufacture } = await import('/src/domain/drawings/manufacturing-validation.ts');
       const scene = { wardrobes: [
         { id: 1, name: 'Blind', x: 0, y: 0, z: 0, angle: 0,
-          state: { ...createEditorState(platform), ...createKitchenDesign('base', platform.items, 'corner'), w: 102 } },
+          state: { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base', 'corner'), w: 102 } },
         { id: 2, name: 'Return', x: 22, y: 0, z: 100, angle: 270,
-          state: { ...createEditorState(platform), ...createKitchenDesign('base', platform.items, 'cargo') } },
+          state: { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base', 'cargo') } },
       ], activeWardrobe: 2, nextWardrobeId: 3 };
       const commands = createSceneCommands(() => scene, { catalog: platform });
       const stops = [];
@@ -36,9 +36,9 @@ try {
         stops.push(scene.wardrobes[1].z);
       }
       const moving = scene.wardrobes[1];
-      const joint = cornerReturnJoints(moving, scene.wardrobes, pageKnown)[0];
-      const clash = createCabinetGeometry(() => scene.wardrobes, platform.items).cabinetCollides(moving);
-      const problems = validateForManufacture({ pieces: scene.wardrobes.map(p => ({ ...p, design: p.state })) }, pageKnown)
+      const joint = cornerReturnJoints(pageKnown, moving, scene.wardrobes)[0];
+      const clash = createCabinetGeometry(platform.items, () => scene.wardrobes).cabinetCollides(moving);
+      const problems = validateForManufacture(pageKnown, { pieces: scene.wardrobes.map(p => ({ ...p, design: p.state })) })
         .findings.filter(f => f.severity === 'critical');
       const settled = commands.settleCabinet(2);
       window.cornerEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });

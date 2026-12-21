@@ -7,7 +7,7 @@ import { createBrowserDrafts } from '../../src/infrastructure/persistence/browse
 import { createProject } from '../../src/domain/project/project';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { bindShareMenu } from '../../src/presentation/editor/bindings/share.js';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { STUDIO_CLOSED_MESSAGE, SupabaseProjectRepository } from '../../src/infrastructure/supabase/project-repository';
@@ -23,7 +23,7 @@ test('existing sessions save immediately, Share includes their ID, and reload re
     setInterval: () => 0, addEventListener: () => undefined, removeEventListener: () => undefined,
   } });
   Object.defineProperty(globalThis, 'location', { configurable: true, value: new URL('https://wardrobe.test/') });
-  const memory = new MemoryProjectRepository(platformKnownItems()); let published = '';
+  const memory = new MemoryProjectRepository(platformStudio()); let published = '';
   const repository = {
     save: memory.save.bind(memory), load: memory.load.bind(memory), list: memory.list.bind(memory), delete: memory.delete.bind(memory),
     async visibility(id: string, revision: number, value: string) {
@@ -36,7 +36,7 @@ test('existing sessions save immediately, Share includes their ID, and reload re
     get length() { return data.size; }, clear: () => data.clear(), key: index => [...data.keys()][index] ?? null,
     getItem: key => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value); }, removeItem: key => { data.delete(key); },
   };
-  const drafts = createBrowserDrafts(disk, 'anonymous-owner', platformKnownItems());
+  const drafts = createBrowserDrafts(platformStudio(), disk, 'anonymous-owner');
   const model = createEditorModel(platformPort);
   const editor = { snapshot: model.snapshot, scene: () => model.scene, notify: () => undefined };
   let connection: ReturnType<typeof connectSessions> | undefined;
@@ -89,7 +89,7 @@ test('background save failures stay silent, retain the draft and retry on the ne
     setInterval: (callback: () => void) => { tick = callback; return 0; },
     addEventListener: () => undefined, removeEventListener: () => undefined,
   } });
-  const memory = new MemoryProjectRepository(platformKnownItems()), model = createEditorModel(platformPort);
+  const memory = new MemoryProjectRepository(platformStudio()), model = createEditorModel(platformPort);
   const repository = { async save(document: Parameters<typeof memory.save>[0], revision: number | null) {
     attempts++;
     if (unavailable) throw new Error('Network unavailable');
@@ -122,7 +122,7 @@ test('closing waits for an in-flight save and stops all captures before another 
   let release!: () => void, entered!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   const saving = new Promise<void>(resolve => { entered = resolve; });
-  const memory = new MemoryProjectRepository(platformKnownItems()), model = createEditorModel(platformPort);
+  const memory = new MemoryProjectRepository(platformStudio()), model = createEditorModel(platformPort);
   let writes = 0, captures = 0, closed = false;
   const recovered: unknown[] = [];
   const repository = {
@@ -187,13 +187,13 @@ for (const action of ['none', 'edit', 'unload-edit', 'share', 'drawing-pass'] as
       removeEventListener: () => {},
     } });
     Object.defineProperty(globalThis, 'location', { configurable: true, value: new URL('https://wardrobe.test/') });
-    const memory = new MemoryProjectRepository(platformKnownItems());
+    const memory = new MemoryProjectRepository(platformStudio());
     const data = new Map<string, string>();
     const disk: Storage = {
       get length() { return data.size; }, clear: () => data.clear(), key: index => [...data.keys()][index] ?? null,
       getItem: key => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value); }, removeItem: key => { data.delete(key); },
     };
-    const drafts = createBrowserDrafts(disk, 'visitor', platformKnownItems());
+    const drafts = createBrowserDrafts(platformStudio(), disk, 'visitor');
     const model = createEditorModel(platformPort);
     const repository = { save: memory.save.bind(memory), load: memory.load.bind(memory),
       async visibility(id: string, revision: number) { return memory.save((await memory.load(id))!.document, revision); },
@@ -262,8 +262,8 @@ test('a design is saved with the installed business, its document as furnidraw s
   const editor = { snapshot: model.snapshot, scene: () => model.scene, notify: () => undefined };
   const connections: ReturnType<typeof connectSessions>[] = [];
   async function saveUnder(business: string, id: string, into = table) {
-    const repository = new SupabaseProjectRepository(into.client, 'owner', business, platformKnownItems());
-    const connection = connectSessions({ page: PLATFORM_PAGE, repository, drafts: createBrowserDrafts(memoryDisk(), 'owner', platformKnownItems()),
+    const repository = new SupabaseProjectRepository(platformStudio(), into.client, 'owner', business);
+    const connection = connectSessions({ page: PLATFORM_PAGE, repository, drafts: createBrowserDrafts(platformStudio(), memoryDisk(), 'owner'),
       client: null, draft: { document: createProject(id, 'Wardrobe design'), expectedRevision: null }, saved: false } as never, editor as never);
     connections.push(connection);
     await connection.ready;
@@ -289,7 +289,7 @@ test('a design is saved with the installed business, its document as furnidraw s
     assert.equal(publish.params.get('business_id'), 'eq.joinery');
     assert.equal(table.rows.find(row => row.id === 'joinery-design')?.visibility, 'public');
     // A suspended or unknown business: the trigger refuses the insert, and the save error says why.
-    const closed = new SupabaseProjectRepository(table.client, 'owner', 'closed', platformKnownItems());
+    const closed = new SupabaseProjectRepository(platformStudio(), table.client, 'owner', 'closed');
     await assert.rejects(closed.save(createProject('closed-design', 'Closed'), null), new RegExp(STUDIO_CLOSED_MESSAGE));
   } finally {
     for (const connection of connections) connection.dispose();

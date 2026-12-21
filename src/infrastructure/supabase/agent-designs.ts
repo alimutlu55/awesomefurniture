@@ -62,42 +62,42 @@ export function agentDesignsFor(env: AgentDesignEnvironment, fetcher?: typeof fe
     return data?.visibility === 'public';
   };
   const store: AgentDesignStore = {
-    async create(business, document, known) {
+    async create(studioCtx, business, document) {
       const a = await agent(business);
       // What no one shared or changed for KEPT_DAYS goes, as each new design is started.
       await a.client.from('design_sessions').update({ deleted_at: new Date().toISOString() }).eq('owner_id', a.userId).eq('business_id', business)
         .eq('visibility', 'private').is('deleted_at', null).lt('updated_at', new Date(Date.now() - KEPT_DAYS * 864e5).toISOString());
-      return kept(await new SupabaseProjectRepository(a.client, a.userId, business, known).save(document, null), false);
+      return kept(await new SupabaseProjectRepository(studioCtx, a.client, a.userId, business).save(document, null), false);
     },
-    async load(business, id, known) {
-      const a = await agent(business), stored = await new SupabaseProjectRepository(a.client, a.userId, business, known).load(id);
+    async load(studioCtx, business, id) {
+      const a = await agent(business), stored = await new SupabaseProjectRepository(studioCtx, a.client, a.userId, business).load(id);
       return stored ? kept(stored, await visibility(a, id)) : null;
     },
-    async save(business, document, revision, known) {
+    async save(studioCtx, business, document, revision) {
       const a = await agent(business);
-      const stored = await conflicts(new SupabaseProjectRepository(a.client, a.userId, business, known).save(document, revision));
+      const stored = await conflicts(new SupabaseProjectRepository(studioCtx, a.client, a.userId, business).save(document, revision));
       return kept(stored, await visibility(a, document.id));
     },
-    async previous(business, id, revision, known) {
+    async previous(studioCtx, business, id, revision) {
       const a = await agent(business);
       const { data, error } = await a.client.from('session_revisions').select('document,revision,created_at').eq('session_id', id)
         .lt('revision', revision).order('revision', { ascending: false }).limit(1).maybeSingle();
       if (error) throw new Error(error.message);
-      return data ? parseStoredProject({ document: data.document, revision: data.revision, updatedAt: new Date(data.created_at).toISOString() }, known).document : null;
+      return data ? parseStoredProject(studioCtx, { document: data.document, revision: data.revision, updatedAt: new Date(data.created_at).toISOString() }).document : null;
     },
-    async share(business, id, revision, known) {
+    async share(studioCtx, business, id, revision) {
       const a = await agent(business);
       const { data, error } = await a.client.from('design_sessions').update({ visibility: 'public' }).eq('id', id).eq('owner_id', a.userId)
         .eq('business_id', business).eq('revision', revision).is('deleted_at', null).select('id').maybeSingle();
       if (error) throw new Error(error.message);
       if (!data) throw new KeptDesignConflict();
-      const loaded = await store.load(business, id, known);
+      const loaded = await store.load(studioCtx, business, id);
       if (!loaded) throw new KeptDesignConflict();
       return loaded;
     },
-    async openShared(business, id, known) {
+    async openShared(studioCtx, business, id) {
       const a = await agent(business);
-      return loadPublicSession(a.client, id, business, known).then(shared => shared.document, () => null);
+      return loadPublicSession(studioCtx, a.client, id, business).then(shared => shared.document, () => null);
     },
   };
   stores.set(env, store);

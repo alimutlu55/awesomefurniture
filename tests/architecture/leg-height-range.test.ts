@@ -59,7 +59,7 @@ test('only the leg\'s own product has the height fields; the platform leg gives 
 /** A piece's leg as a profile would give it: `tall` with 100–150 mm, `plain` with no range; anything else the platform's. */
 const TALL: HardwareVariantSpec = { key: 'b:fixture:tall', name: 'Tall leg', sizeLabel: 'T1', heightMm: { min: 100, max: 150 } };
 const PLAIN: HardwareVariantSpec = { key: 'b:fixture:plain', name: 'Plain leg', sizeLabel: 'P1' };
-const legOf = (variant: HardwareVariantSpec): VariantOf => (design, entry) => entry === LEG_ENTRY ? variant : pieceVariant(design, entry, PLATFORM_KNOWN);
+const legOf = (variant: HardwareVariantSpec): VariantOf => (studioCtx, design, entry) => entry === LEG_ENTRY ? variant : pieceVariant(studioCtx, design, entry);
 const plinth = parameter('plinthHeight');
 const withPlinth = (design: EditorDesign, cm: number) => ({ ...design, plinthHeight: cm }) as EditorDesign;
 
@@ -81,40 +81,40 @@ test('methodLimitsFor · a test registry: the method\'s own limit, then its hard
       limits: { plinthHeight: { kind: 'range', min: 8, max: 12, step: .1 } }, hardwareLimits: { plinthHeight: 'leg' } }),
   ]);
   const raised = withPlinth(withMethod(createInitialDesign(), 'test-base', 'raised'), 10);
-  assert.deepEqual(methodLimitsFor(raised, plinth, PLATFORM_KNOWN, registry, legOf(TALL)), [
+  assert.deepEqual(methodLimitsFor(PLATFORM_KNOWN, raised, plinth, registry, legOf(TALL)), [
     { limit: { kind: 'range', min: 8, max: 12, step: .1 }, label: 'Raised' },
     { limit: { kind: 'range', min: 10, max: 15, step: .1 }, label: 'Tall leg' },
   ]);
-  assert.deepEqual(methodLimitsFor(raised, { key: 'plinthHeight', unit: 'mm' }, PLATFORM_KNOWN, registry, legOf(TALL))[1]?.limit,
+  assert.deepEqual(methodLimitsFor(PLATFORM_KNOWN, raised, { key: 'plinthHeight', unit: 'mm' }, registry, legOf(TALL))[1]?.limit,
     { kind: 'range', min: 100, max: 150, step: 1 }, 'in the parameter\'s unit');
-  assert.deepEqual(methodLimitsFor(raised, plinth, PLATFORM_KNOWN, registry, legOf(PLAIN)).map(found => found.label), ['Raised'], 'a leg with no height');
-  assert.deepEqual(methodLimitsFor(raised, plinth, PLATFORM_KNOWN, registry).map(found => found.label), ['Raised'], 'the platform leg');
-  assert.deepEqual(methodLimitsFor(withPlinth(raised, 0), plinth, PLATFORM_KNOWN, registry, legOf(TALL)).map(found => found.label), ['Raised', 'Tall leg'],
+  assert.deepEqual(methodLimitsFor(PLATFORM_KNOWN, raised, plinth, registry, legOf(PLAIN)).map(found => found.label), ['Raised'], 'a leg with no height');
+  assert.deepEqual(methodLimitsFor(PLATFORM_KNOWN, raised, plinth, registry).map(found => found.label), ['Raised'], 'the platform leg');
+  assert.deepEqual(methodLimitsFor(PLATFORM_KNOWN, withPlinth(raised, 0), plinth, registry, legOf(TALL)).map(found => found.label), ['Raised', 'Tall leg'],
     'at a 0 cm plinth the family builds nothing, but the piece still stands on its leg once raised');
-  assert.deepEqual(methodLimitsFor(withPlinth(createInitialDesign(), 10), plinth, PLATFORM_KNOWN, registry, legOf(TALL)), [], 'flat fits no leg');
+  assert.deepEqual(methodLimitsFor(PLATFORM_KNOWN, withPlinth(createInitialDesign(), 10), plinth, registry, legOf(TALL)), [], 'flat fits no leg');
   // Each end is named by the entry that set it: 10 by the leg, 12 by the method.
-  assert.deepEqual(rangeForParameter(plinth, raised, PLATFORM_KNOWN, undefined, registry, legOf(TALL)),
+  assert.deepEqual(rangeForParameter(PLATFORM_KNOWN, plinth, raised, undefined, registry, legOf(TALL)),
     { min: 10, max: 12, limitedBy: { min: 'Tall leg', max: 'Raised' } });
 });
 
 test('the platform · an own leg with a range narrows the plinth on legs and names itself', () => {
-  const unit = createKitchenDesign('base', PLATFORM_KNOWN);
-  assert.deepEqual(rangeForParameter(plinth, unit, PLATFORM_KNOWN), { min: 0, max: 22 }, 'the platform leg: as before');
-  assert.deepEqual(rangeForParameter(plinth, unit, PLATFORM_KNOWN, undefined, METHODS, legOf(TALL)), { min: 10, max: 15, limitedBy: { min: 'Tall leg', max: 'Tall leg' } });
+  const unit = createKitchenDesign(PLATFORM_KNOWN, 'base');
+  assert.deepEqual(rangeForParameter(PLATFORM_KNOWN, plinth, unit), { min: 0, max: 22 }, 'the platform leg: as before');
+  assert.deepEqual(rangeForParameter(PLATFORM_KNOWN, plinth, unit, undefined, METHODS, legOf(TALL)), { min: 10, max: 15, limitedBy: { min: 'Tall leg', max: 'Tall leg' } });
   const wardrobe = createInitialDesign();
-  assert.deepEqual(rangeForParameter(plinth, wardrobe, PLATFORM_KNOWN, undefined, METHODS, legOf(TALL)), { min: 5, max: 30, limitedBy: { min: 'Plinth frame' } },
+  assert.deepEqual(rangeForParameter(PLATFORM_KNOWN, plinth, wardrobe, undefined, METHODS, legOf(TALL)), { min: 5, max: 30, limitedBy: { min: 'Plinth frame' } },
     'a wardrobe on a plinth frame stands on no leg');
-  assert.deepEqual(rangeForParameter(plinth, withMethod(wardrobe, 'base', 'legs'), PLATFORM_KNOWN, undefined, METHODS, legOf(TALL)),
+  assert.deepEqual(rangeForParameter(PLATFORM_KNOWN, plinth, withMethod(wardrobe, 'base', 'legs'), undefined, METHODS, legOf(TALL)),
     { min: 10, max: 15, limitedBy: { min: 'Tall leg', max: 'Tall leg' } });
   // A wall unit has no plinth at all: plinthHeight does not apply to it, so no leg limits it (`hasPlinth`).
-  assert.equal(plinth.appliesTo(createKitchenDesign('upper', PLATFORM_KNOWN), PLATFORM_KNOWN), false, 'a wall unit takes no plinth height');
+  assert.equal(plinth.appliesTo(PLATFORM_KNOWN, createKitchenDesign(PLATFORM_KNOWN, 'upper')), false, 'a wall unit takes no plinth height');
 });
 
 test('no range, no change · an own leg with no range gives every piece the platform leg\'s range, on its base and on legs', () => {
   for (const [name, design] of Object.entries(parameterDesigns())) {
     for (const piece of [design, withMethod(design, 'base', 'legs')]) {
-      for (const entry of PARAMETERS.filter(other => other.appliesTo(piece, PLATFORM_KNOWN))) {
-        assert.deepEqual(rangeForParameter(entry, piece, PLATFORM_KNOWN, undefined, METHODS, legOf(PLAIN)), rangeForParameter(entry, piece, PLATFORM_KNOWN), `${name} ${entry.key}`);
+      for (const entry of PARAMETERS.filter(other => other.appliesTo(PLATFORM_KNOWN, piece))) {
+        assert.deepEqual(rangeForParameter(PLATFORM_KNOWN, entry, piece, undefined, METHODS, legOf(PLAIN)), rangeForParameter(PLATFORM_KNOWN, entry, piece), `${name} ${entry.key}`);
       }
     }
   }

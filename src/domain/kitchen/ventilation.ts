@@ -2,7 +2,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { plinthOf } from '../wardrobe/carcass';
 import { plinthSetbackOf } from '../wardrobe/plinth-setback';
 import { isKitchenCarcass } from '../make/board-values';
-import { savedField } from '../make/construction-fields';
+import { fieldOf } from '../make/construction-fields';
 
 /** Configured grille OUTER envelope, centred in the plinth. Free area and the required cut-out are separate supplier data. */
 export function ventilationGrille(d: Pick<EditorDesign, 'w' | 'd' | 'product' | 'unit' | 'plinthHeight' | 'plinthSetback' | 'ventilationWidth' | 'ventilationHeight'>) {
@@ -12,7 +12,7 @@ export function ventilationGrille(d: Pick<EditorDesign, 'w' | 'd' | 'product' | 
     z: d.d - plinthSetbackOf(d), width: w, height: h };
 }
 
-const savedWidthMm = savedField('ventGrilleWidthMm', isKitchenCarcass), savedHeightMm = savedField('ventGrilleHeightMm', isKitchenCarcass);
+const savedWidthMm = fieldOf('ventGrilleWidthMm', isKitchenCarcass), savedHeightMm = fieldOf('ventGrilleHeightMm', isKitchenCarcass);
 /** A person switches a grille on by typing one size on a unit that has none (both sizes 0 or unset). The other size then
  * takes the unit's saved grille size (B54: `ventGrilleWidth` / `ventGrilleHeight`, never a fallback), fitted to the unit:
  * a width no wider than the unit, a height no taller than its plinth. Returns that other size in cm, or undefined when

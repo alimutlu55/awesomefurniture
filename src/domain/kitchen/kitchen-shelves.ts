@@ -1,7 +1,7 @@
 import { constructionOf } from '../make/make-construction';
 import { backFaceOf, type BackDesign } from '../wardrobe/back-values';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * A kitchen cupboard's adjustable shelves (B14): how far each stops from the back's face, the carcass's front edge and
  * each side. One source for the drawings (cabinetBoards, so Make, the engine and the cutting list) and the 3D view.
@@ -47,7 +47,7 @@ export function kitchenShelfFit(d: BackDesign): KitchenShelfFit {
 
 /** A shelf across the space from `x0` to `x1` of a unit `d.d` deep: its width (x) and its depth from the rear (z = 0).
  * Centimetres. */
-export function kitchenShelfSpan(d: BackDesign & { readonly d: number }, x0: number, x1: number, known: KnownItems) {
+export function kitchenShelfSpan(studioCtx: StudioContext, d: BackDesign & { readonly d: number }, x0: number, x1: number) {
   const fit = kitchenShelfFit(d);
-  return { x0: x0 + fit.sideGap, x1: x1 - fit.sideGap, z0: backFaceOf(d, known) + fit.backGap, z1: d.d - fit.frontInset };
+  return { x0: x0 + fit.sideGap, x1: x1 - fit.sideGap, z0: backFaceOf(studioCtx, d) + fit.backGap, z1: d.d - fit.frontInset };
 }

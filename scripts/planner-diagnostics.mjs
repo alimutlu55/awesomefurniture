@@ -1,11 +1,11 @@
 import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
-import { knownItems } from '../src/domain/catalog/known-items.ts';
+import { studioContext } from '../src/domain/catalog/studio-context.ts';
 import { designAll } from '../src/domain/planner/selection-planner.ts';
 import { dnaDistance } from '../src/domain/planner/layout-dna.ts';
 import { siteEntry } from './lib/site-entry.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 const config={w:200,h:230,d:60,reach:185,longDrop:160,growth:15,upper:'fill',drawers:'auto',density:'comfort',needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}};
 const cases=[
  ['fold-heavy',{...config,needs:{short:6,long:0,pants:10,folded:70,shoes:2,small:30}}],
@@ -15,7 +15,7 @@ const cases=[
  ['huge',{...config,w:350,h:280,reach:210}],
 ];
 const results=cases.map(([name,cfg])=>{
- const start=performance.now(),{plans,pool,skipped}=designAll(cfg, testKnown);
+ const start=performance.now(),{plans,pool,skipped}=designAll(testKnown, cfg);
  return {name,cfg,milliseconds:Math.round(performance.now()-start),poolSize:pool.length,skipped,
   plans:plans.map(p=>({title:p.title,archetype:p.archetype,score:p.score,coverage:p.metrics.coverage.total,comparison:p.comparison,dna:p.dna,floors:p.breakdown.criteria,sections:p.sections,dividers:p.dividers,selectionNote:p.selectionNote})),
   distances:plans.map(a=>plans.map(b=>+dnaDistance(a.dna,b.dna).toFixed(4)))};

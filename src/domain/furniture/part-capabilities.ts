@@ -12,7 +12,7 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { HUNG_FRONT_TYPES, frontTypeRefusal } from '../wardrobe/front-type-fit';
 import { pieceForm } from '../kitchen/kitchen-units';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * What each part of a piece can do, read from the model (D7): a piece, a front hung on its carcass, a fitting, a board. The
  * toolbar is built from these, in one fixed order (contextual-actions.js), as a room piece's is from its capabilities: a
@@ -49,11 +49,11 @@ export function moduleCapabilities(module: Pick<FurnitureModule, 'autoDesign' | 
 
 /** A piece: derived from its physical form (cabinet, single cut board, or worktop appliance). On a cabinet, Open / close
  * is blocked while nothing on it opens (an oven, a microwave or a hood alone). */
-export function pieceCapabilities(design: EditorDesign, known: KnownItems): PieceCapabilities {
+export function pieceCapabilities(studioCtx: StudioContext, design: EditorDesign): PieceCapabilities {
   const form = pieceForm(design);
   if (form === 'board') return { size: true, finish: true, duplicate: true, remove: true };
   if (form === 'appliance') return { size: true, duplicate: true, remove: true };
-  return { ...moduleCapabilities(furnitureModule(design)), open: opensAFront(design, known) ? true : blocked('Nothing on it opens') };
+  return { ...moduleCapabilities(furnitureModule(design)), open: opensAFront(studioCtx, design) ? true : blocked('Nothing on it opens') };
 }
 
 /** How many leaves hang in a front's opening side by side: a unit door's as it is split, a fitting's wide door as two. A
@@ -64,16 +64,16 @@ const inPair = (front: Front, key: string) => frontLeafCount(front, key) > 1;
 /** A chosen front hung on the carcass, by its key in the fronts model (drawings/fronts.ts Front.leaf). Its type says what it
  * can do (front-types.ts tools); a front its fitting hangs (a fridge's door) comes and goes with its fitting, so its leaves
  * and taking it off are its fitting's to decide. Absent: no front under that key (a sliding leaf opens and closes only). */
-export function frontCapabilities(design: EditorDesign, key: string, known: KnownItems): FrontCapabilities {
+export function frontCapabilities(studioCtx: StudioContext, design: EditorDesign, key: string): FrontCapabilities {
   if (!parseLeafKey(key)) return { open: true };
-  const front = hungFrontAt(design, key, known);
+  const front = hungFrontAt(studioCtx, design, key);
   if (!front?.type) return {};
   const type = FRONT_TYPES[front.type], tools = type.tools, item = front.item ? design.secs[front.item[0]]?.[front.item[1]] : undefined;
   const carried = item ? blocked(`It comes with its ${(fitting(item.k)?.zone.label ?? fitting(item.k)?.name ?? 'fitting').toLowerCase()}`) : undefined;
   const pair = inPair(front, key);
-  const widths = item ? [] : createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null }), known).widths(), door = item ? undefined : doorAt(design, widths, key, known);
+  const widths = item ? [] : createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths(), door = item ? undefined : doorAt(studioCtx, design, widths, key);
   // A panel that does not open shuts in whatever pulls out behind it.
-  const shutIn = door ? stayShutProblem(design, widths, door.openings, known) : undefined;
+  const shutIn = door ? stayShutProblem(studioCtx, design, widths, door.openings) : undefined;
   const over = (door?.openings.length ?? 0) > 1;
   // Type: a door of the piece takes any hung type its opening fits; a front a fitting hangs keeps its fitting's.
   const types = type.family === 'hung' && type.opens !== 'slide' ? Object.fromEntries(HUNG_FRONT_TYPES.map(k => {
@@ -98,12 +98,12 @@ export function frontCapabilities(design: EditorDesign, key: string, known: Know
 /** A chosen fitting: open its front when it carries one that moves (a drawer, a pull-out, a dishwasher's door; a front it
  * hangs on the carcass is chosen as a front), the side of a single door or upright handle it carries, its front's own
  * decor where the front is cut from board. */
-export function fittingCapabilities(design: EditorDesign, bay: number, index: number, known: KnownItems): FittingCapabilities {
+export function fittingCapabilities(studioCtx: StudioContext, design: EditorDesign, bay: number, index: number): FittingCapabilities {
   const it = design.secs[bay]?.[index];
   if (!it) return { size: true, duplicate: true, remove: true, stores: true };
   const type = fittingFrontType(it.k), front = itemFrontTools(design, it);
   const moves = !hangsItsFront(it.k) && (hasTrait(it.k, 'pullout') || (!!type && FRONT_TYPES[type].family === 'carried' && FRONT_TYPES[type].motion !== null));
-  const side = front.side && (front.side === 'handle' || itemDoorLeaves(design, bay, index, known) === 1);
+  const side = front.side && (front.side === 'handle' || itemDoorLeaves(studioCtx, design, bay, index) === 1);
   return { ...(moves ? { open: true } : {}), ...(side ? { side: true } : {}), size: true, ...(front.ownDecor ? { material: true } : {}),
     duplicate: true, remove: true, stores: true };
 }

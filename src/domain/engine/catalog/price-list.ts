@@ -6,7 +6,7 @@ import { SUBSTRATES, substrateOf } from '../../materials/substrate';
 import { hardware } from '../../hardware/hardware-registry';
 import type { HardwareCategory } from '../../hardware/hardware-types';
 
-import type { KnownItems } from '../../catalog/known-items';
+import type { StudioContext } from '../../catalog/studio-context';
 /**
  * The price list the engine quotes from: boards, edge banding, hardware, a panel shop's services and a workshop's time,
  * in euro, converted to the visitor's currency with the same rates as the credits (unit-economics.ts).
@@ -60,18 +60,18 @@ export const HARDWARE_FALLBACK_EUR: Readonly<Record<HardwareCategory, number>> =
 export const perEuro = (currency: CreditCurrency) => CURRENCY_COSTS[currency].perUsd / CURRENCY_COSTS.eur.perUsd;
 
 /** Price per square metre of a board of `decorId`, `thicknessCm` thick. An unknown decor is priced as melamine. */
-export function boardEurM2(decorId: string, thicknessCm: number, known: KnownItems): number {
+export function boardEurM2(studioCtx: StudioContext, decorId: string, thicknessCm: number): number {
   let construction: NonNullable<BoardDecorSKU['construction']> = 'melamine';
-  try { construction = getDecor(decorId, known).construction ?? 'melamine'; } catch { /* unknown decor: melamine */ }
+  try { construction = getDecor(studioCtx, decorId).construction ?? 'melamine'; } catch { /* unknown decor: melamine */ }
   // A thin board is HDF only where the substrate is (substrate.ts): thin glass, a mirror or compact laminate keeps its price.
-  if (thicknessCm < THIN && substrateOf(decorId, thicknessCm, known).key === SUBSTRATES.hdf.key) return THIN_BOARD_EUR_M2;
+  if (thicknessCm < THIN && substrateOf(studioCtx, decorId, thicknessCm).key === SUBSTRATES.hdf.key) return THIN_BOARD_EUR_M2;
   return BOARD_EUR_M2[construction] ?? BOARD_EUR_M2.melamine!;
 }
 
 /** Price per square metre of a kitchen run's part: a worktop in its decor but never under a laminate one, a backsplash
  * or a plinth as the board it is. */
-export function runPartEurM2(kind: 'worktop' | 'backsplash' | 'plinth', decorId: string | undefined, thicknessCm: number, known: KnownItems): number {
-  const board = decorId ? boardEurM2(decorId, thicknessCm, known) : 0;
+export function runPartEurM2(studioCtx: StudioContext, kind: 'worktop' | 'backsplash' | 'plinth', decorId: string | undefined, thicknessCm: number): number {
+  const board = decorId ? boardEurM2(studioCtx, decorId, thicknessCm) : 0;
   return kind === 'worktop' ? Math.max(board, WORKTOP_EUR_M2) : board;
 }
 

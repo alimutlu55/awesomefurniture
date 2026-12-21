@@ -6,7 +6,7 @@ import { isCabinetPiece, isKitchenCarcass } from './board-values';
 import { saveField, savedField } from './construction-fields';
 import { INTERIOR_CONSTRUCTION_MM } from './make-construction';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * The inside of a piece as parameters (B14): a hanging rail's drop and the depth a side-facing rail needs (wardrobes and
  * storage pieces), and a kitchen shelf's insets (kitchen units with a carcass). Saved under `design.construction` in whole
@@ -16,9 +16,9 @@ import type { KnownItems } from '../catalog/known-items';
 
 /** The piece with each fixed rail faced as its new hanging depth asks, as a resize faces them (interior-values.ts
  * faceRails: front only where the clear depth is short and the rail is wide enough; never removed). */
-function withRailsFaced(design: ParameterDesign, known: KnownItems): ParameterDesign {
-  const widths: number[] = createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null }), known).widths();
-  design.secs.slice(0, design.n).forEach((bay, i) => faceRails(design, bay, widths[i] ?? 0, known));
+function withRailsFaced(studioCtx: StudioContext, design: ParameterDesign): ParameterDesign {
+  const widths: number[] = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths();
+  design.secs.slice(0, design.n).forEach((bay, i) => faceRails(studioCtx, design, bay, widths[i] ?? 0));
   return design;
 }
 /** A kitchen shelf's inset when the piece saves none. */
@@ -32,7 +32,7 @@ export const RAIL_DROP_PARAMETER = defineParameter({
   saved: savedField('railDropMm', isCabinetPiece),
   fallback: railDropFallbackMm,
   assign: saveField('railDropMm', isCabinetPiece),
-  appliesTo: isCabinetPiece,
+  appliesTo: (_studioCtx, ...args) => isCabinetPiece(...args),
 });
 
 /** The clear fitting depth a side-facing hanging rail needs; a shallower piece hangs its fixed rails facing the front. */
@@ -42,11 +42,11 @@ export const MIN_HANGING_DEPTH_PARAMETER = defineParameter({
   group: 'interior', label: 'Hanging depth', field: false,
   saved: savedField('minHangingDepthMm', isCabinetPiece),
   fallback: minHangingDepthFallbackMm,
-  assign: (design, mm, known: KnownItems) => {
-    const next = saveField('minHangingDepthMm', isCabinetPiece)(design, mm);
-    return next && withRailsFaced(next, known);
+  assign: (studioCtx: StudioContext, design, mm) => {
+    const next = saveField('minHangingDepthMm', isCabinetPiece)(studioCtx, design, mm);
+    return next && withRailsFaced(studioCtx, next);
   },
-  appliesTo: isCabinetPiece,
+  appliesTo: (_studioCtx, ...args) => isCabinetPiece(...args),
 });
 
 /** How far a kitchen shelf stands in front of the back's face. */
@@ -57,7 +57,7 @@ export const KITCHEN_SHELF_BACK_GAP_PARAMETER = defineParameter({
   saved: savedField('kitchenShelfBackGapMm', isKitchenCarcass),
   fallback: shelfFallback('backGap'),
   assign: saveField('kitchenShelfBackGapMm', isKitchenCarcass),
-  appliesTo: isKitchenCarcass,
+  appliesTo: (_studioCtx, ...args) => isKitchenCarcass(...args),
 });
 
 /** How far a kitchen shelf stops behind the carcass's front edge. */
@@ -68,7 +68,7 @@ export const KITCHEN_SHELF_FRONT_INSET_PARAMETER = defineParameter({
   saved: savedField('kitchenShelfFrontInsetMm', isKitchenCarcass),
   fallback: shelfFallback('frontInset'),
   assign: saveField('kitchenShelfFrontInsetMm', isKitchenCarcass),
-  appliesTo: isKitchenCarcass,
+  appliesTo: (_studioCtx, ...args) => isKitchenCarcass(...args),
 });
 
 /** The gap each side of a kitchen shelf. */
@@ -79,7 +79,7 @@ export const KITCHEN_SHELF_SIDE_GAP_PARAMETER = defineParameter({
   saved: savedField('kitchenShelfSideGapMm', isKitchenCarcass),
   fallback: shelfFallback('sideGap'),
   assign: saveField('kitchenShelfSideGapMm', isKitchenCarcass),
-  appliesTo: isKitchenCarcass,
+  appliesTo: (_studioCtx, ...args) => isKitchenCarcass(...args),
 });
 
 export const INTERIOR_PARAMETERS = [

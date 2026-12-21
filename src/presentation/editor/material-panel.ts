@@ -7,7 +7,7 @@ import { boardFinishZones, decorAllowedOnPiece, resolveMaterials } from '../../d
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
 import { keepRowInPlace } from './panel-rows';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** The boards of a piece a person paints first. Inside is the carcass (drawer interiors and back panels follow it unless
  * set apart under More); a unit under a worktop adds its worktop, with its backsplash. Handles have their own panel. */
@@ -40,7 +40,7 @@ export interface MaterialPanelPorts {
  * The Finish panel's first screen: the boards of the piece (fronts, inside, a worktop), each showing its finish, and
  * large real samples grouped by type for the part chosen. A tap applies a sample at once. Search filters every family.
  */
-export function createMaterialPanel(document: Document, ports: MaterialPanelPorts, known: KnownItems) {
+export function createMaterialPanel(studioCtx: StudioContext, document: Document, ports: MaterialPanelPorts) {
   const panel = document.createElement('div');
   panel.className = 'mp';
   // The title row first: it stays at the top of the panel while it scrolls (decor-picker.css). Search opens in it, in the
@@ -187,7 +187,7 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
   }
   /** Inside: one tap gives it the fronts' decor, when the carcass can take it. */
   function renderMatch() {
-    const front = currentDecor('fronts'), sku = front ? getDecor(front, known) : null;
+    const front = currentDecor('fronts'), sku = front ? getDecor(studioCtx, front) : null;
     const single = !!design && isSingleBoardUnit(design);
     match.hidden = single || !fronts || shelf !== 'all' || part !== 'inside' || !!search.value.trim() || !sku || !(sku.allowedZones as readonly string[]).includes('carcass');
     if (match.hidden || !sku) return;
@@ -211,7 +211,7 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
       tile.hidden = (p.id === 'worktop' && !worktop) || (p.id === 'fronts' && !hasFronts) || (p.id === 'inside' && !hasInside);
       tile.querySelector('small')!.textContent = single && p.id !== 'worktop' ? 'Board' : p.id === 'inside' && !preferFronts ? 'Cabinet body' : p.title;
       tile.setAttribute('aria-selected', String(p.id === part));
-      const id = currentDecor(p.zone), sku = id ? getDecor(id, known) : null;
+      const id = currentDecor(p.zone), sku = id ? getDecor(studioCtx, id) : null;
       // A worktop nobody chose is drawn in plain stone (kitchen-run-renderer.ts).
       tile.querySelector('b')!.textContent = sku?.name ?? (p.zone === 'worktop' ? 'Plain stone' : '—');
       paint(tile.querySelector('i')!, sku);
@@ -257,7 +257,7 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
       design = next;
       const zones = boardFinishZones(next), single = isSingleBoardUnit(next);
       const doors = (next.doors !== 'none' || overlaysFronts(next)) &&
-        piecefronts(next, known).fronts.some(f => f.type && !f.own && !f.decorId);
+        piecefronts(studioCtx, next).fronts.some(f => f.type && !f.own && !f.decorId);
       const visible = single ? zones.includes('fronts') : doors || hasDrawers(next);
       preferFronts = single ? zones.includes('fronts') : doors;
       const wanted: PartId = preferFronts || !zones.includes('carcass') ? 'fronts' : 'inside';

@@ -9,15 +9,15 @@ import { wallGeometry } from '../room-pieces';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
-import type { KnownItems } from '../../catalog/known-items';
+import type { StudioContext } from '../../catalog/studio-context';
 /**
  * Door swing (P1-13): a hinged leaf, swung as far as its hinge opens (its arc on the plan), stays clear of walls, other
  * pieces and room doors. Where it only meets something by swinging past square at its hinge side (a wall or a piece
  * beside it) a filler gives it room; where it meets something in front, a hinge that folds the door right back keeps
  * it out of the way once open. A warning: the door still opens, only not as far.
  */
-export const swing: Rule = (input, pieces, known: KnownItems) => {
-  const out: ManufacturingFinding[] = [], solids = obstacles(input.studio, pieces, known);
+export const swing: Rule = (studioCtx: StudioContext, input, pieces) => {
+  const out: ManufacturingFinding[] = [], solids = obstacles(studioCtx, input.studio, pieces);
   // Room doors whose handing is confirmed sweep their own arc.
   const doors = (input.studio?.walls ?? []).flatMap(wall => {
     const g = wallGeometry(input.studio!, wall);
@@ -28,10 +28,10 @@ export const swing: Rule = (input, pieces, known: KnownItems) => {
   });
   for (const p of pieces) {
     if (p.fixture) continue;
-    const boards = pieceBoards(p, known, pieces);
-    for (const f of piecefronts(p.design, known, cornerFaceWidths(p, pieces, known)).fronts) {
+    const boards = pieceBoards(studioCtx, p, pieces);
+    for (const f of piecefronts(studioCtx, p.design, cornerFaceWidths(studioCtx, p, pieces)).fronts) {
       if (f.opens !== 'side' || f.label || f.own) continue;
-      const s = leafSwing(p, f, known), bottom = p.y + f.y0, top = p.y + f.y1, side = f.hinge === 'right' ? 'right' : 'left';
+      const s = leafSwing(studioCtx, p, f), bottom = p.y + f.y0, top = p.y + f.y1, side = f.hinge === 'right' ? 'right' : 'left';
       // What a square swing would already meet is in front of the door; what only the swing past square meets is beside.
       const right = f.hinge === 'right', at = (u: number, t: number) => local(p, u - p.design.w / 2, t + p.design.d / 2);
       const square = [at(right ? f.x1 : f.x0, 0), ...quarterArc(at, right ? f.x1 : f.x0, 0, f.x1 - f.x0, right ? -1 : 1)];

@@ -1,14 +1,14 @@
 import type { ProjectRepository, StoredProject } from '../../../application/ports/project-repository';
-import type { KnownItems } from '../../../domain/catalog/known-items';
 import type { ProjectDocument } from '../../../domain/project/project';
 import { assertRevision, newestFirst, nextRecord, summarize } from '../records';
+import type { StudioContext } from '../../../domain/catalog/studio-context';
 
 /** Explicit test/development adapter. Never silently substitute for failed disk storage. */
 export class MemoryProjectRepository implements ProjectRepository {
   private readonly records = new Map<string, StoredProject>();
 
   constructor(
-    private readonly known: KnownItems,
+    private readonly studioCtx: StudioContext,
     private readonly now = () => new Date().toISOString(),
   ) {}
 
@@ -17,7 +17,7 @@ export class MemoryProjectRepository implements ProjectRepository {
     return structuredClone(this.records.get(id) ?? null);
   }
   async save(document: ProjectDocument, expectedRevision: number | null): Promise<StoredProject> {
-    const next = nextRecord(document, this.records.get(document.id) ?? null, expectedRevision, this.now, this.known);
+    const next = nextRecord(this.studioCtx, document, this.records.get(document.id) ?? null, expectedRevision, this.now);
     this.records.set(document.id, next);
     return structuredClone(next);
   }

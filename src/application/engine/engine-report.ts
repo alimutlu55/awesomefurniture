@@ -2,7 +2,7 @@ import type { CreditCurrency } from '../../domain/credits/credit-catalog';
 import type { DrawingInput } from '../../domain/drawings/room-pieces';
 import { inspect } from '../../domain/engine/inspect';
 import type { Severity } from '../../domain/engine/rules/engine-rules';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * The engine's answer as plain JSON, for agents and other programs (the agent API's `inspect`, a server, an export):
@@ -25,11 +25,11 @@ export interface EngineReport {
 const hours = (minutes: number) => Math.round(minutes / 6) / 10;
 
 export function engineReport(
-  input: DrawingInput,
-  known: KnownItems, currency: CreditCurrency = 'eur',
+  studioCtx: StudioContext,
+  input: DrawingInput, currency: CreditCurrency = 'eur',
   { includePrices = true }: { readonly includePrices?: boolean } = {},
 ): EngineReport {
-  const { evaluation, passport: p, quotes } = inspect(input, known, includePrices ? { currency } : { currency, profiles: [] });
+  const { evaluation, passport: p, quotes } = inspect(studioCtx, input, includePrices ? { currency } : { currency, profiles: [] });
   return {
     reportVersion: 1, ready: evaluation.ready, counts: evaluation.counts,
     findings: evaluation.findings.map(f => ({ severity: f.severity, area: f.pack, title: f.title, why: f.why,

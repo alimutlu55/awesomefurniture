@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { PUBLIC_BUSINESS, platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { piecePreset } from '../../src/domain/furniture/piece-presets';
@@ -17,16 +17,16 @@ const joineryProfile = () => deserializeBusinessProfile(readFileSync(new URL('..
 
 /** B87: a lookup reads only the items it is given; nothing falls back to the platform or to another catalog. */
 test('a lookup answers from the items it is passed: a business\'s own id is unknown to the platform\'s items', () => {
-  const joinery = knownItems(catalogFromSource({ business: 'joinery', profile: joineryProfile(), assets: '/businesses/joinery/' }));
-  assert.equal(findHinge('b:joinery:blum-110', PLATFORM_KNOWN), undefined);
-  assert.equal(findHinge('b:joinery:blum-110', joinery)?.key, 'b:joinery:blum-110');
-  assert.equal(piecePreset('b:joinery:oak-chest', PLATFORM_KNOWN), undefined);
-  assert.ok(piecePreset('b:joinery:oak-chest', joinery));
-  assert.equal(findDecor('b:joinery:oak', PLATFORM_KNOWN), undefined);
-  assert.ok(findDecor('b:joinery:oak', joinery));
+  const joinery = studioContext(catalogFromSource({ business: 'joinery', profile: joineryProfile(), assets: '/businesses/joinery/' }));
+  assert.equal(findHinge(PLATFORM_KNOWN, 'b:joinery:blum-110'), undefined);
+  assert.equal(findHinge(joinery, 'b:joinery:blum-110')?.key, 'b:joinery:blum-110');
+  assert.equal(piecePreset(PLATFORM_KNOWN, 'b:joinery:oak-chest'), undefined);
+  assert.ok(piecePreset(joinery, 'b:joinery:oak-chest'));
+  assert.equal(findDecor(PLATFORM_KNOWN, 'b:joinery:oak'), undefined);
+  assert.ok(findDecor(joinery, 'b:joinery:oak'));
   // A platform unit's own type and a platform preset are the registry's own entries.
-  assert.equal(unitTypeOf({ unit: 'base' }, PLATFORM_KNOWN).id, 'base');
-  assert.equal(piecePreset('chest', PLATFORM_KNOWN)?.id, 'chest');
+  assert.equal(unitTypeOf(PLATFORM_KNOWN, { unit: 'base' }).id, 'base');
+  assert.equal(piecePreset(PLATFORM_KNOWN, 'chest')?.id, 'chest');
 });
 
 test('catalogs from several sources live side by side in one runtime, each with its own items', () => {
@@ -36,8 +36,8 @@ test('catalogs from several sources live side by side in one runtime, each with 
   const shop = catalogFromSource({ business: 'test-shop', profile: completeProfile({ studio: { name: 'Test shop', language: 'en' } }) });
   assert.equal(joinery.collections.get('hinges').get('b:joinery:blum-110')?.layer, 'own');
   assert.equal(shop.collections.get('hinges').get('b:joinery:blum-110'), undefined);
-  assert.equal(findHinge('b:joinery:blum-110', knownItems(joinery))?.key, 'b:joinery:blum-110');
-  assert.equal(findHinge('b:joinery:blum-110', knownItems(shop)), undefined);
+  assert.equal(findHinge(studioContext(joinery), 'b:joinery:blum-110')?.key, 'b:joinery:blum-110');
+  assert.equal(findHinge(studioContext(shop), 'b:joinery:blum-110'), undefined);
 });
 
 test('a source resolves only when the whole profile does, and names every problem', () => {

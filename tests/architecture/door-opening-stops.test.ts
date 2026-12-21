@@ -19,11 +19,11 @@ const build = (stopped: boolean) => {
   const built = buildFromSpec(spec, 'stops', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const known = PLATFORM_OFFER.known;
-  const saved = deserializeProject(serializeProject(built.project, known), known);
-  const scene = projectToScene(saved, known);
+  const saved = deserializeProject(known, serializeProject(known, built.project));
+  const scene = projectToScene(known, saved);
   assert.ok(scene);
-  const input = designInput(scene), pieces = placePieces(input, known);
-  return { clashes: swing(input, pieces, known), pieces };
+  const input = designInput(scene), pieces = placePieces(known, input);
+  return { clashes: swing(known, input, pieces), pieces };
 };
 
 test('hinge stops survive saving, limit the affected doors and leave all machining unchanged', () => {
@@ -32,8 +32,8 @@ test('hinge stops survive saving, limit the affected doors and leave all machini
   assert.deepEqual(limited.clashes, []);
   let count = 0, changed = 0;
   limited.pieces.forEach((piece, i) => {
-    const before = makePlacedPiece(original.pieces[i]!, PLATFORM_KNOWN, original.pieces);
-    const after = makePlacedPiece(piece, PLATFORM_KNOWN, limited.pieces);
+    const before = makePlacedPiece(PLATFORM_KNOWN, original.pieces[i]!, original.pieces);
+    const after = makePlacedPiece(PLATFORM_KNOWN, piece, limited.pieces);
     assert.deepEqual(after?.boards, before?.boards);
     assert.deepEqual(after?.holes, before?.holes);
     after?.motions.forEach((motion, index) => {
@@ -47,7 +47,7 @@ test('hinge stops survive saving, limit the affected doors and leave all machini
   });
   assert.equal(changed, 2);
   assert.ok(count > 0);
-  const rows = hardwareList(limited.pieces, PLATFORM_KNOWN).flatMap(page => page.rows);
+  const rows = hardwareList(PLATFORM_KNOWN, limited.pieces).flatMap(page => page.rows);
   assert.equal(rows.filter(row => row[0] === STOP_90).reduce((n, row) => n + Number(row[2]), 0), count);
 });
 

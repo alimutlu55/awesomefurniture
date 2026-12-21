@@ -17,7 +17,7 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
 import { zoneColor, zoneText, ICONP } from '../../src/presentation/editor/editor-format.js';
 import { possessionFields, withPossessionFields, POSSESSION_FIELDS_MARKER } from '../../src/presentation/editor/possession-fields';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
@@ -80,7 +80,7 @@ test('saved projects · every possession round trips as a need and as a purpose'
   state.profile.needs = Object.fromEntries(POSSESSIONS.map((p, i) => [p.key, i + 1])) as never;
   state.secs[0] = SHELF_POSSESSIONS.map((p, i) => ({ k: 'shelf', h: p.holder.height, purpose: p.key, x: 0, y: 10 + i * 40, w: 100 } as never));
   const scene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const back = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), scene as never, PLATFORM_KNOWN), platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN)!;
+  const back = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), scene as never))))!;
   const needs = back.wardrobes[0]!.state.profile.needs as Record<string, number>;
   for (const [i, p] of POSSESSIONS.entries()) assert.equal(needs[p.key], i + 1, `${p.key}: need survives saving`);
   SHELF_POSSESSIONS.forEach((p, i) => assert.equal(back.wardrobes[0]!.state.secs[0]![i]!.purpose, p.key, `${p.key}: purpose survives saving`));
@@ -92,9 +92,9 @@ test('saved projects · a project saved before a possession existed opens with i
   const { deserializeProject, serializeProject } = await import('../../src/infrastructure/serialization/project-codec');
   const state = createEditorState(platformPort);
   const scene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const doc = JSON.parse(serializeProject(sceneToProject(createProject('p', 'P'), scene as never, PLATFORM_KNOWN), platformKnownItems()));
+  const doc = JSON.parse(serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), scene as never)));
   for (const w of doc.project?.wardrobes ?? doc.wardrobes ?? []) for (const p of SHELF_POSSESSIONS) delete w.preferences.needs[p.key];
-  const back = projectToScene(deserializeProject(JSON.stringify(doc), platformKnownItems()), PLATFORM_KNOWN)!;
+  const back = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), JSON.stringify(doc)))!;
   for (const p of SHELF_POSSESSIONS) assert.equal((back.wardrobes[0]!.state.profile.needs as Record<string, number>)[p.key], p.need.default);
 });
 
@@ -118,22 +118,22 @@ for (const p of SHELF_POSSESSIONS) {
     WardrobePlanner.configure(cfg);
     const withNeed = { ...cfg, needs: { ...cfg.needs, [p.key]: 6 } };
     const unmet: any = { [p.key]: 7 };
-    const modules = modulesFor({ bay: 0, x: 0, y: 500, w: 780, h: 1000, depth: 600 } as never, unmet, withNeed, 0, PLATFORM_KNOWN);
+    const modules = modulesFor(PLATFORM_KNOWN, { bay: 0, x: 0, y: 500, w: 780, h: 1000, depth: 600 } as never, unmet, withNeed, 0);
     assert.ok(modules.length >= 1, 'modules are generated');
     assert.ok(modules.every(m => m.capacity[p.key as 'short'] > 0), 'every module serves it');
     assert.equal(Math.max(...modules.map(m => m.items.length)), p.holder.maxStack, 'up to maxStack shelves stack in one module');
-    const plans = generateDesignedLayouts(withNeed, PLATFORM_KNOWN);
+    const plans = generateDesignedLayouts(PLATFORM_KNOWN, withNeed);
     const best = plans[0]!;
     assert.ok(best.held![p.key]!.placed >= 1, 'the best plan holds some');
     assert.equal(heldOnShelves(best.sections, p.key), best.held![p.key]!.placed, 'the report counts what the layout holds');
     assert.equal(best.metrics.capacities[p.key], best.held![p.key]!.placed, 'planner capacity and layout agree');
     assert.equal(best.metrics.valid, true);
     // Not asking for it plans none and reports nothing.
-    const none = generateDesignedLayouts(cfg, PLATFORM_KNOWN)[0]!;
+    const none = generateDesignedLayouts(PLATFORM_KNOWN, cfg)[0]!;
     assert.equal(heldOnShelves(none.sections, p.key), 0);
     assert.equal(none.held, undefined);
     // Asking for far more than fits says so.
-    const many = generateDesignedLayouts({ ...cfg, needs: { ...cfg.needs, [p.key]: 400 } }, PLATFORM_KNOWN)[0]!;
+    const many = generateDesignedLayouts(PLATFORM_KNOWN, { ...cfg, needs: { ...cfg.needs, [p.key]: 400 } })[0]!;
     assert.ok(many.held![p.key]!.placed < 400);
     assert.ok(many.warnings.some((m: string) => m.startsWith(`${p.label}: room for`)));
   });
@@ -141,13 +141,13 @@ for (const p of SHELF_POSSESSIONS) {
   test(`${p.key} · Add item suggests it, adds its shelf, and the drawing knows it`, () => {
     const state = createEditorState(platformPort);
     Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0 });
-    const rules = createWardrobeGeometry(() => state, PLATFORM_KNOWN);
-    const entry = createAddSuggestions(() => state, rules, PLATFORM_OFFER.offersFitting, PLATFORM_KNOWN).addSuggestions().list.find((x: any) => x.possession === p.key);
+    const rules = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
+    const entry = createAddSuggestions(PLATFORM_KNOWN, () => state, rules, PLATFORM_OFFER.offersFitting).addSuggestions().list.find((x: any) => x.possession === p.key);
     assert.ok(entry, 'listed in Add item');
     assert.equal(entry.fit, true);
     assert.equal(entry.why, p.menu.why);
     const messages: string[] = [];
-    const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits }, PLATFORM_KNOWN);
+    const commands = createDesignCommands(PLATFORM_KNOWN, () => state, { report: m => messages.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
     commands.addPossessionShelf(p.key);
     const added = state.secs[0]!.at(-1)!;
     assert.equal(added.purpose, p.key);

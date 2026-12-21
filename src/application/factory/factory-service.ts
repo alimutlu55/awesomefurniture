@@ -15,7 +15,7 @@ import type { DxfDrawing } from '../../domain/make/part-dxf';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { drawingInputOf } from '../engine/scene-input';
 import type { EditorScene } from '../projects/editor-scene';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * Application-layer Factory Service: compiles, caches, gates, and releases verified production packages
@@ -43,16 +43,16 @@ export interface FactoryService {
   release(scene: EditorScene, options?: FactoryCompileOptions, materialName?: (decorId: string) => string): FactoryReleaseResult;
 }
 
-const defaultMaterialName = (decorId: string, known: KnownItems) => {
+const defaultMaterialName = (studioCtx: StudioContext, decorId: string) => {
   try {
-    const d = getDecor(decorId, known);
+    const d = getDecor(studioCtx, decorId);
     return `${d.manufacturer} ${d.code} · ${d.name}`;
   } catch {
     return decorId;
   }
 };
 
-export function createFactoryService(known: KnownItems): FactoryService {
+export function createFactoryService(studioCtx: StudioContext): FactoryService {
   let cachedKey = '';
   let cachedJob: FactoryJob | null = null;
 
@@ -61,21 +61,21 @@ export function createFactoryService(known: KnownItems): FactoryService {
     const key = modelRevision(input) + '|' + JSON.stringify(options);
     if (cachedJob && cachedKey === key) return cachedJob;
     cachedKey = key;
-    cachedJob = compileFactoryJob(input, known, options);
+    cachedJob = compileFactoryJob(studioCtx, input, options);
     return cachedJob;
   }
 
   function release(
     scene: EditorScene,
     options: FactoryCompileOptions = {},
-    materialName: (decorId: string) => string = decorId => defaultMaterialName(decorId, known),
+    materialName: (decorId: string) => string = decorId => defaultMaterialName(studioCtx, decorId),
   ): FactoryReleaseResult {
     const job = compile(scene, options);
     if (!job.ready) return { ok: false, job, blockers: job.blockers };
     return {
       ok: true,
       job,
-      cutListCsv: exportJobCutListCsv(job, materialName, known),
+      cutListCsv: exportJobCutListCsv(studioCtx, job, materialName),
       dxf: exportJobDxf(job),
       mpr: exportJobCam(job, 'mpr'),
       cix: exportJobCam(job, 'cix'),

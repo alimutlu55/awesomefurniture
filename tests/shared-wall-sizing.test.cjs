@@ -12,8 +12,8 @@ for (const cancel of [false, true]) for (const axis of ['length', 'height', 'thi
         const before = f.model.snapshot();
         bindSizeSlider({ range, lifetime: { listen: (el, type, fn) => el.handlers[type] = fn }, model: f.model,
             history: { checkpoint: s => { f.checkpoints.push(s); f.history.checkpoint(s); } },
-            preview: value => f.commands.editStudio(r => axis === 'length' ? setInsideLength(r, 'w1', value, PLATFORM_KNOWN)
-                : setWallSize(r, 'w1', { [axis]: value }, PLATFORM_KNOWN), false, true),
+            preview: value => f.commands.editStudio(r => axis === 'length' ? setInsideLength(PLATFORM_KNOWN, r, 'w1', value)
+                : setWallSize(PLATFORM_KNOWN, r, 'w1', { [axis]: value }), false, true),
             commit: () => f.commands.followCeilings(true), refresh() {} });
         const values = axis === 'length' ? [420, 440, 460] : axis === 'height' ? [245, 235, 225] : [14, 16, 18];
         for (const value of values) { range.valueAsNumber = value; range.handlers.input(); }

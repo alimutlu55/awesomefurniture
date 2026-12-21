@@ -25,7 +25,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
  * confirmat, as the method says.
  */
 
-const make = (design: EditorDesign) => makePiece(alone(design), 1, PLATFORM_KNOWN)!;
+const make = (design: EditorDesign) => makePiece(PLATFORM_KNOWN, alone(design), 1)!;
 const wardrobe: EditorDesign = { ...createInitialDesign(), w: 160, h: 220, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
   secs: [[{ k: 'shelf', h: 40 }, { k: 'shelf', h: 40 }], [{ k: 'shelf', h: 40 }, { k: 'long', h: 150 }]] } as EditorDesign;
 const joined = (joints: 'cabineo' | 'clamex', design = wardrobe) => make({ ...design, construction: { joints, back: 'nailed' } });
@@ -34,7 +34,7 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
 test('Cabineo · a pocket in the edge board by its end, the screw 5 mm under its face into the other board, and the piece builds', () => {
   const mp = joined('cabineo'), fittings = own(mp, 'cabineo');
-  assert.deepEqual(verifyPiece(mp, PLATFORM_KNOWN), []);
+  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp), []);
   assert.ok(fittings.length > 10, 'the carcass is joined with them');
   for (const [f, i] of fittings) {
     const pocket = mp.holes.find(h => h.of === i && h.kind === 'pocket')!, screw = mp.holes.find(h => h.of === i && h.kind === 'pilot')!;
@@ -56,7 +56,7 @@ test('Cabineo · a pocket in the edge board by its end, the screw 5 mm under its
 
 test('Clamex P-14 · a P-System groove in each board, the access hole 7.5 mm from the joint reaching the edge board\'s groove', () => {
   const mp = joined('clamex'), fittings = own(mp, 'clamex');
-  assert.deepEqual(verifyPiece(mp, PLATFORM_KNOWN), []);
+  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp), []);
   assert.ok(fittings.length > 10, 'the carcass is joined with them');
   for (const [f, i] of fittings) {
     const slots = mp.holes.filter(h => h.of === i && h.slot), access = mp.holes.find(h => h.of === i && h.kind === 'access')!;
@@ -104,21 +104,21 @@ test('Cabineo and Clamex · tightened from inside, with their tools; no glue and
 test('Cabineo · its pocket is drilled bore by bore on the machine; a Clamex groove is cut at the bench', () => {
   const mp = joined('cabineo'), pockets = mp.holes.filter(h => h.kind === 'pocket');
   const part = mp.parts.find(p => p.ids.some(i => pockets.some(h => h.board === i)))!;
-  const ops = compilePartProgram(mp, part, PLATFORM_KNOWN).operations;
+  const ops = compilePartProgram(PLATFORM_KNOWN, mp, part).operations;
   const drilled = ops.filter(op => op.kind === 'drill' && op.purpose === 'pocket');
   const count = pockets.filter(h => part.ids[0] === h.board).length;
   assert.equal(drilled.length, 3 * count, 'three bores for each pocket');
   assert.ok(drilled.every(op => op.kind === 'drill' && op.diameterMm === CABINEO_POCKET.boreMm && op.depthMm === CABINEO_POCKET.depthMm));
   assert.ok(!ops.some(op => op.kind === 'slot' && op.purpose === 'joint'), 'no joint slot for a pocket');
   const clamex = joined('clamex'), grooved = clamex.parts.find(p => p.ids.some(i => clamex.holes.some(h => h.slot && h.board === i)))!;
-  assert.match(compilePartProgram(clamex, grooved, PLATFORM_KNOWN).note ?? '', /joint slots cut with the joiner at the bench/);
+  assert.match(compilePartProgram(PLATFORM_KNOWN, clamex, grooved).note ?? '', /joint slots cut with the joiner at the bench/);
 });
 
 test('Cabineo and Clamex · a pocket or groove keeps clear of a runner\'s screws, and the drinks cabinet builds', () => {
   const cabinet = constructionCases.find(([name]) => name === 'piece-preset-drinks-cabinet')![1];
   for (const joints of ['cabineo', 'clamex'] as const) {
-    const mp = makePiece(alone(withMethod(cabinet, 'joints', joints)), 1, PLATFORM_KNOWN)!;
-    assert.deepEqual(verifyPiece(mp, PLATFORM_KNOWN), [], joints);
+    const mp = makePiece(PLATFORM_KNOWN, alone(withMethod(cabinet, 'joints', joints)), 1)!;
+    assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp), [], joints);
     for (const s of mp.holes.filter(h => h.slot)) for (const h of mp.holes) {
       if (h === s || h.board !== s.board || h.of === s.of) continue;
       assert.equal(boresClash(mp.boards[s.board]!, s, h)?.kind === 'clash', false, `${joints}: clear of every other hole`);
@@ -129,8 +129,8 @@ test('Cabineo and Clamex · a pocket or groove keeps clear of a runner\'s screws
 test('Cabineo and Clamex · the drilling check names a hole off its line and an access hole that misses its groove', () => {
   const cab = joined('cabineo'), i = cab.fittings.findIndex(f => f.kind === 'cabineo');
   const moved = cab.holes.map(h => h.of === i && h.kind === 'pilot' ? { ...h, at: h.at.map((v, k) => k === h.axis ? v : v + 3) as unknown as typeof h.at } : h);
-  assert.ok(verifyPiece({ ...cab, holes: moved }, PLATFORM_KNOWN).some(d => d.kind === 'connector' && /off its screw's line/.test(d.what)));
+  assert.ok(verifyPiece(PLATFORM_KNOWN, { ...cab, holes: moved }).some(d => d.kind === 'connector' && /off its screw's line/.test(d.what)));
   const clx = joined('clamex'), k = clx.fittings.findIndex(f => f.kind === 'clamex');
   const shallow = clx.holes.map(h => h.of === k && h.kind === 'access' ? { ...h, depth: 2 } : h);
-  assert.ok(verifyPiece({ ...clx, holes: shallow }, PLATFORM_KNOWN).some(d => d.kind === 'connector' && /does not reach its clamex/.test(d.what)));
+  assert.ok(verifyPiece(PLATFORM_KNOWN, { ...clx, holes: shallow }).some(d => d.kind === 'connector' && /does not reach its clamex/.test(d.what)));
 });

@@ -12,7 +12,7 @@ import { addCeiling, moveCeilingPoint } from '../../src/domain/studio/studio-cei
 import { moveWall } from '../../src/domain/studio/studio-edit';
 import { maxHeight, shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -27,7 +27,7 @@ function scene(wardrobes: Partial<EditorCabinet>[] = [{}]) {
   let checkpoints = 0;
   const commands = createSceneCommands(() => model.scene, { catalog: platformPort, report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
   const overlapping = () => {
-    const c = createCabinetGeometry(() => model.scene.wardrobes, PLATFORM_KNOWN, () => studioObstacles(model.scene.studio));
+    const c = createCabinetGeometry(PLATFORM_KNOWN, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
     return model.scene.wardrobes.filter(w => c.cabinetCollides(w)).map(w => w.id);
   };
   return { model, commands, messages, overlapping, checkpoints: () => checkpoints, w: (id = 1) => model.scene.wardrobes.find(x => x.id === id)! };
@@ -223,7 +223,7 @@ test('wardrobes against a wall go with it when it moves, and stop it when they w
   s.commands.placeStudio('bedroom');
   const carried = s.commands.standingAgainst('w1');
   assert.deepEqual(carried.list.map(c => c.id), [1], 'the wardrobe against the back wall');
-  const out = moveWall(s.model.scene.studio!, 'w1', -40, PLATFORM_KNOWN)!;
+  const out = moveWall(PLATFORM_KNOWN, s.model.scene.studio!, 'w1', -40)!;
   assert.equal(s.commands.studioProblem(out, carried), null);
   s.model.scene.studio = out;
   s.commands.carryWardrobes(carried, out);
@@ -233,7 +233,7 @@ test('wardrobes against a wall go with it when it moves, and stop it when they w
   const small = scene();
   small.commands.placeStudio('walk-in');
   const held = small.commands.standingAgainst('w1');
-  assert.match(small.commands.studioProblem(moveWall(held.from, 'w1', 200, PLATFORM_KNOWN)!, held)!, /in the way/, 'pushed into the opposite wall: refused');
+  assert.match(small.commands.studioProblem(moveWall(PLATFORM_KNOWN, held.from, 'w1', 200)!, held)!, /in the way/, 'pushed into the opposite wall: refused');
 });
 
 test('ceilings and fitted wardrobes save with the project; a broken ceiling is refused', async () => {
@@ -242,11 +242,11 @@ test('ceilings and fitted wardrobes save with the project; a broken ceiling is r
   const { deserializeProject, serializeProject } = await import('../../src/infrastructure/serialization/project-codec');
   const s = scene();
   s.commands.placeStudio('under-stairs');
-  const json = serializeProject(sceneToProject(createProject('p', 'P'), s.model.scene as never, PLATFORM_KNOWN), platformKnownItems());
-  const back = projectToScene(deserializeProject(json, platformKnownItems()), PLATFORM_KNOWN)!;
+  const json = serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), s.model.scene as never));
+  const back = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), json))!;
   assert.deepEqual(back.studio, s.model.scene.studio);
   assert.deepEqual(back.wardrobes[0]!.state.shape, s.w().state.shape);
   const broken = JSON.parse(json);
   broken.studio.ceilings[0].profile[0].y = 10;
-  assert.throws(() => deserializeProject(JSON.stringify(broken), platformKnownItems()), /at least 40 cm/);
+  assert.throws(() => deserializeProject(platformStudio(), JSON.stringify(broken)), /at least 40 cm/);
 });

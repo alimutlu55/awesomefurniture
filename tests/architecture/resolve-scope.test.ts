@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { findHinge } from '../../src/domain/wardrobe/hinges';
 import { fixtureBusiness, resolvedSummary } from './resolve-scope';
 
@@ -28,8 +28,8 @@ function summariesInAFreshProcess(): Record<string, unknown> {
 
 test('after joinery is resolved, other profiles resolve as in a fresh process, and joinery keeps its own items', async () => {
   const reference = summariesInAFreshProcess();
-  const joinery = knownItems(catalogFromSource(fixtureBusiness('joinery')));
-  assert.equal(findHinge(OWN_HINGE, joinery)?.key, OWN_HINGE);
+  const joinery = studioContext(catalogFromSource(fixtureBusiness('joinery')));
+  assert.equal(findHinge(joinery, OWN_HINGE)?.key, OWN_HINGE);
   const { siteEntry } = await import('../../scripts/lib/site-entry');
   const here: Record<string, unknown> = Object.fromEntries(RESOLVED.map(id => [id, resolvedSummary(fixtureBusiness(id))]));
   here.furnidraw = resolvedSummary((await siteEntry()).source);
@@ -37,5 +37,5 @@ test('after joinery is resolved, other profiles resolve as in a fresh process, a
     assert.ok(!('problems' in (here[id] as object)), `${id} resolves`);
     assert.deepEqual(JSON.parse(JSON.stringify(here[id])), reference[id], `${id} resolves alike whatever was resolved before`);
   }
-  assert.equal(findHinge(OWN_HINGE, joinery)?.key, OWN_HINGE);
+  assert.equal(findHinge(joinery, OWN_HINGE)?.key, OWN_HINGE);
 });

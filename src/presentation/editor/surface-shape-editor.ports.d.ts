@@ -1,10 +1,10 @@
 import type { Studio } from '../../domain/studio/studio';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** Explicit dependencies of the Shape editor: the face-on drawing of a wall or a ceiling shape. */
 export interface SurfaceShapeEditorPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
     readonly document: Document;
     readonly backend?: import('./shape-editor-backend').ShapeEditorBackend;
     readonly model: Pick<ReturnType<typeof import('../../application/projects/editor-model.js').createEditorModel>, 'scene' | 'snapshot' | 'restore'>;

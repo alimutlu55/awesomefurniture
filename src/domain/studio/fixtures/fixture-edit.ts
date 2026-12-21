@@ -9,7 +9,7 @@ import { Fixture } from '../../pieces/fixture-piece';
 import { changePieceLook, roundPiece as round } from '../../pieces/piece';
 import type { WallChange } from '../../pieces/piece-model';
 
-import type { KnownItems } from '../../catalog/known-items';
+import type { StudioContext } from '../../catalog/studio-context';
 const withFixtures = (studio: Studio, fixtures: readonly StudioFixture[]): Studio => {
   if (fixtures.length) return { ...studio, fixtures };
   const { fixtures: _none, ...rest } = studio;
@@ -44,12 +44,12 @@ export function duplicateFixture(studio: Studio, id: string, offset: number): St
 export const moveFixture = (studio: Studio, id: string, offset: number) => swap(studio, id, f => ({ ...f, offset: round(offset) }));
 
 /** Sets its width, depth or height. Width grows from its middle. */
-export function setFixtureSize(studio: Studio, id: string, size: Partial<Pick<StudioFixture, 'width' | 'depth' | 'height'>>, known: KnownItems): Studio | null {
-  return swap(studio, id, f => new Fixture(f, known).withSize(size));
+export function setFixtureSize(studioCtx: StudioContext, studio: Studio, id: string, size: Partial<Pick<StudioFixture, 'width' | 'depth' | 'height'>>): Studio | null {
+  return swap(studio, id, f => new Fixture(studioCtx, f).withSize(size));
 }
 
-export function setFixtureType(studio: Studio, id: string, type: string, known: KnownItems): Studio | null {
-  return swap(studio, id, f => new Fixture(f, known).withType(type));
+export function setFixtureType(studioCtx: StudioContext, studio: Studio, id: string, type: string): Studio | null {
+  return swap(studio, id, f => new Fixture(studioCtx, f).withType(type));
 }
 
 /** Sets a finish or a basin's tap. Absent finish values use the registry's default. */
@@ -57,8 +57,8 @@ export function setFixtureLook(studio: Studio, id: string, look: Partial<Pick<St
   return swap(studio, id, f => changePieceLook<StudioFixture>(f, look));
 }
 
-export function setFixtureFinish(studio: Studio, id: string, group: string, choice: string, known: KnownItems): Studio | null {
-  return swap(studio, id, f => new Fixture(f, known).withFinish(group, choice));
+export function setFixtureFinish(studioCtx: StudioContext, studio: Studio, id: string, group: string, choice: string): Studio | null {
+  return swap(studio, id, f => new Fixture(studioCtx, f).withFinish(group, choice));
 }
 
 export function removeFixture(studio: Studio, id: string): Studio | null {
@@ -67,18 +67,18 @@ export function removeFixture(studio: Studio, id: string): Studio | null {
 
 /** After corners move, fixtures stay where they were in the room, sliding only as far as needed to stay on a wall
  * that got shorter. */
-export function keepFixtures(before: Studio, corners: readonly StudioCorner[], known: KnownItems): StudioFixture[] | undefined {
+export function keepFixtures(studioCtx: StudioContext, before: Studio, corners: readonly StudioCorner[]): StudioFixture[] | undefined {
   if (!before.fixtures) return undefined;
   const after = { ...before, corners };
   return before.fixtures.map(f => {
-    const placement = new Fixture(f, known).followRoom(before, after);
+    const placement = new Fixture(studioCtx, f).followRoom(before, after);
     return placement ? { ...f, offset: placement.offset } : f;
   });
 }
 
-export function followFixtures(before: Studio, after: Studio, known: KnownItems, split?: WallChange): StudioFixture[] | undefined {
+export function followFixtures(studioCtx: StudioContext, before: Studio, after: Studio, split?: WallChange): StudioFixture[] | undefined {
   return before.fixtures?.flatMap(f => {
-    const placement = new Fixture(f, known).followRoom(before, after, split);
+    const placement = new Fixture(studioCtx, f).followRoom(before, after, split);
     return placement ? [{ ...f, wall: placement.wall, offset: placement.offset }] : [];
   });
 }

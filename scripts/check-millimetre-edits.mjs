@@ -21,7 +21,7 @@ try {
         { id: 2, name: 'B', x: 101, y: 0, z: 0, angle: 0, state: structuredClone(state) }], activeWardrobe: 1, nextWardrobeId: 3 };
       const editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       window.mmEditor = editor;
-      const project = sceneToProject({ schemaVersion: 1, id: 'mm', name: 'Millimetre precision', units: 'mm', wardrobes: [] }, editor.scene(), pageKnown);
+      const project = sceneToProject(pageKnown, { schemaVersion: 1, id: 'mm', name: 'Millimetre precision', units: 'mm', wardrobes: [] }, editor.scene());
       editor.viewport.render(project, { selection: { wardrobeId: project.wardrobes[0].id, sectionId: null, itemId: null, dividerId: null }, tool: 'select', openPanel: null });
     });
     await page.locator('.contextual-actions [data-action="resize"]').click();

@@ -9,7 +9,7 @@ import type { EditorDesign } from '../../wardrobe/editor-design';
 import { purposeDef } from '../../wardrobe/purposes';
 import { type StorageLoad, lyingLoad, storedMass } from '../../wardrobe/storage-load';
 
-import type { KnownItems } from '../../catalog/known-items';
+import type { StudioContext } from '../../catalog/studio-context';
 /**
  * What is kept in a piece and what carries it: every fitting's contents (from its purpose's load in the registry), and
  * the boards, rail, pull-out or runners its weight rests on; and every appliance built into it, with its own weight
@@ -100,24 +100,24 @@ function drawerInside(d: DrawerBox, boards: readonly Board[]): { areaM2: number;
 }
 
 /** Where each bay starts, from the piece's left face, and how wide it is inside. Centimetres. */
-export function bayExtents(design: EditorDesign, known: KnownItems): { x0: number; x1: number }[] {
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, widths: number[] = createWardrobeGeometry(() => editing, known).widths();
-  const stock = wardrobePanelThickness(design, known);
+export function bayExtents(studioCtx: StudioContext, design: EditorDesign): { x0: number; x1: number }[] {
+  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, widths: number[] = createWardrobeGeometry(studioCtx, () => editing).widths();
+  const stock = wardrobePanelThickness(studioCtx, design);
   let x = stock;
   return widths.map(w => { const bay = { x0: x, x1: x + w }; x += w + stock; return bay; });
 }
 
 /** The bay a point `x` across the piece is in (from 0 on the left), or -1 when it is on no bay (a side, a partition). */
-export const bayAt = (design: EditorDesign, x: number, known: KnownItems) => bayExtents(design, known).findIndex(b => x >= b.x0 - .01 && x <= b.x1 + .01);
+export const bayAt = (studioCtx: StudioContext, design: EditorDesign, x: number) => bayExtents(studioCtx, design).findIndex(b => x >= b.x0 - .01 && x <= b.x1 + .01);
 
 /**
  * Everything kept in `design`, fitting by fitting, with what carries it. `boards` is the piece's board list; `built` is
  * what Make made of it (without it, drawers and pull-outs are sized from their openings).
  */
-export function piecesContents(design: EditorDesign, boards: readonly Board[], known: KnownItems, built: Built = {}): Content[] {
+export function piecesContents(studioCtx: StudioContext, design: EditorDesign, boards: readonly Board[], built: Built = {}): Content[] {
   if (!design.secs?.length) return [];
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing, known);
-  const widths: number[] = geometry.widths(), out: Content[] = [], stock = wardrobePanelThickness(design, known), floor = interiorFloorOf(design, known);
+  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing);
+  const widths: number[] = geometry.widths(), out: Content[] = [], stock = wardrobePanelThickness(studioCtx, design), floor = interiorFloorOf(studioCtx, design);
   const drawers = built.drawers ?? [], frames = (built.fittings ?? []).flatMap(f => f.cargo && f.kind === 'support' ? [{ at: f.at, cargo: f.cargo }] : []);
   const mass = (load: StorageLoad, areaM2: number, metres: number, clearCm: number) => storedMass(load, areaM2, metres, clearCm);
   // Bays start after the left side and each partition, as cabinetBoards lays them.

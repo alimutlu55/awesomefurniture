@@ -5,7 +5,7 @@ import { frontGeometry } from '../../domain/wardrobe/front-geometries';
 import { finishWords, handleFinishDef, resolveHandle } from '../../domain/wardrobe/handles';
 import { materialSurfaceRule } from './material-surface-rules';
 import { leafDecorPlaces } from './selected-decors';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 const describe = (sku: BoardDecorSKU) => `${sku.aiPromptDescriptor} (${decorCode(sku)}, ${sku.thicknessMm}mm; `
   + `Grain: ${sku.grainDirection}; Edge: ${sku.edgeBandingSpec}).`;
@@ -28,40 +28,40 @@ export function serializeDecorPromptManifest(carcass: BoardDecorSKU, fronts: Boa
 type FrontsDesign = { materials?: ConfiguredMaterialsState | undefined; fronts?: DesignFronts | undefined; doors?: 'none' | 'solid' | 'glass' };
 
 /** How the fronts are made, from the front style registry: the style the fronts' decor can be made in, its overlay and reveal. */
-function frontStyleDescription(design: FrontsDesign, known: KnownItems): string {
-  const style: FrontStyleDef = madeStyle(design, known), { overlay, reveal } = resolveFronts(design, known);
+function frontStyleDescription(studioCtx: StudioContext, design: FrontsDesign): string {
+  const style: FrontStyleDef = madeStyle(studioCtx, design), { overlay, reveal } = resolveFronts(studioCtx, design);
   const make = frontGeometry(style.geometry)?.describe(style.numbers) ?? 'flat, unframed door and drawer fronts';
   return `${style.name} — ${make}; ${frontOverlay(overlay)?.name.toLowerCase() ?? overlay}, ${reveal}mm reveal round each leaf`;
 }
 
 /** The handles: their kind, size and finish from the handle registry, or none where the fronts have a grip rail or a push latch.
  * `known` is a server request's catalog (B90); without it the installed catalog's. */
-export function handlesDescription(design: FrontsDesign, known: KnownItems): string {
-  if (styleGrips(madeStyle(design, known))) return 'No handles or pulls: every front opens by its routed grip rail; never add handles';
-  const handle = resolveHandle(resolveMaterials({ materials: design.materials }), known);
-  if (handle.none) return hardwareDescription(handle.finish, known);
+export function handlesDescription(studioCtx: StudioContext, design: FrontsDesign): string {
+  if (styleGrips(madeStyle(studioCtx, design))) return 'No handles or pulls: every front opens by its routed grip rail; never add handles';
+  const handle = resolveHandle(studioCtx, resolveMaterials({ materials: design.materials }));
+  if (handle.none) return hardwareDescription(studioCtx, handle.finish);
   const size = handle.size === undefined ? '' : handle.size === 'full' ? ', running the full length of each front' : `, ${handle.size}mm hole centres`;
   const proud = handle.kind.projectionMm ? `, standing ${handle.kind.projectionMm}mm proud of the face` : ', flush with the face (nothing projects)';
-  return `${finishWords(handleFinishDef(handle.finish, known))} ${handle.kind.name.toLowerCase()}${size}${proud}; preserve configured positions and orientation`;
+  return `${finishWords(handleFinishDef(studioCtx, handle.finish))} ${handle.kind.name.toLowerCase()}${size}${proud}; preserve configured positions and orientation`;
 }
 
 /** Door openings and leaves with their own decor (a mirror leaf among wood ones). */
-function leafDecorLines(design: FrontsDesign, known: KnownItems): string {
+function leafDecorLines(studioCtx: StudioContext, design: FrontsDesign): string {
   return [...leafDecorPlaces(design.fronts)].map(([id, places]) => {
-    const sku = getDecor(id, known);
+    const sku = getDecor(studioCtx, id);
     return `\n- Door leaves with their own decor (${places.join('; ')}): ${describe(sku)} ${materialSurfaceRule(sku, 'These leaves')}`.trimEnd();
   }).join('');
 }
 
 /** One block per cabinet prevents a finish on one wing leaking into the next. `known` is a server request's catalog (B90),
  * so a business's own materials, front styles, handles and finishes are described; without it the installed catalog's. */
-export function serializeConfiguredDecorManifest(design: FrontsDesign & { finish: LegacyFinish }, moduleSummary: string, known: KnownItems): string {
+export function serializeConfiguredDecorManifest(studioCtx: StudioContext, design: FrontsDesign & { finish: LegacyFinish }, moduleSummary: string): string {
   const materials = resolveMaterials(design), withMaterials = { ...design, materials };
-  const decor = (id: string) => getDecor(id, known);
-  return serializeDecorPromptManifest(decor(materials.carcassDecorId), decor(materials.frontDecorId), handlesDescription(withMaterials, known), moduleSummary)
-    + `\n- Door & drawer front style: ${frontStyleDescription(withMaterials, known)}.`
-    + leafDecorLines(withMaterials, known)
-    + `\n- Internal accessory finish: ${accessoryDescription(materials.internalAccessoryFinish, known)}.`
+  const decor = (id: string) => getDecor(studioCtx, id);
+  return serializeDecorPromptManifest(decor(materials.carcassDecorId), decor(materials.frontDecorId), handlesDescription(studioCtx, withMaterials), moduleSummary)
+    + `\n- Door & drawer front style: ${frontStyleDescription(studioCtx, withMaterials)}.`
+    + leafDecorLines(studioCtx, withMaterials)
+    + `\n- Internal accessory finish: ${accessoryDescription(studioCtx, materials.internalAccessoryFinish)}.`
     + (design.doors === 'glass' && decor(materials.frontDecorId).category !== 'glass_mirror'
       ? '\n- Glazed outer doors: retain the configured glass. The front board SKU applies only to solid fronts, drawer panels and framing.' : '')
     + ([['Drawer interiors and drawer boxes', materials.drawerDecorId], ['Back panels', materials.backingDecorId],

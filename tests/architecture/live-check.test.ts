@@ -51,8 +51,8 @@ test('platform · every sound design keeps every setting inside its method limit
     ...constructionCases.map(([name, design]): [string, DrawingInput] => [name, alone(design)]),
   ];
   for (const [name, input] of inputs) {
-    assert.deepEqual(methodLimits(input, placePieces(input, PLATFORM_KNOWN), PLATFORM_KNOWN), [], name);
-    assert.deepEqual(validateForManufacture(input, PLATFORM_KNOWN).findings.filter(f => f.id.startsWith('method-limit:')), [], name);
+    assert.deepEqual(methodLimits(PLATFORM_KNOWN, input, placePieces(PLATFORM_KNOWN, input)), [], name);
+    assert.deepEqual(validateForManufacture(PLATFORM_KNOWN, input).findings.filter(f => f.id.startsWith('method-limit:')), [], name);
   }
 });
 

@@ -9,6 +9,7 @@ import { firstNewDesignFor, newDesignOf } from './new-designs';
 import { NOT_STATED, prefixProblems, isProfileRecord } from './profile-shape';
 import { profileRegistries, type ProfileRegistries } from './profile-sections';
 import { registryItems, withRegistryItems } from './registry-items';
+import { resolvingContext } from './studio-context';
 
 /**
  * Every profile is complete (B91): it states every setting its sections cover, and nothing is taken from code by
@@ -77,7 +78,7 @@ export function collectionGaps(collection: AnyCollection, value: unknown, kinds:
       || platform.some(entry => allowed.has(entry.id) && !retired.has(entry.id) && (slot.accepts?.(entry.item) ?? true));
     for (const module of needed ? kinds : []) {
       if (!slot.kinds(module.key) || Object.hasOwn(perKind, module.key)) continue;
-      if (slot.platformDefault(newDesignOf(module, known), known) === undefined) continue;
+      if (slot.platformDefault(resolvingContext(known), newDesignOf(module, known)) === undefined) continue;
       problems.push({ path: `defaults.${slot.key}.${module.key}`, message: NOT_STATED });
     }
   }

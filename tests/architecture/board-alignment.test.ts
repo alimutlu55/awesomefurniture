@@ -50,9 +50,9 @@ test('a divider lines up with a divider across a shelf, a fitting side above or 
 function twoBays() {
   const state = { ...createEditorState(platformPort), w: 200, h: 240, n: 2, sel: 0 };
   state.secs = [[], [], [], [], [], []];
-  const ws = createWardrobeGeometry(() => state, PLATFORM_KNOWN).widths();
+  const ws = createWardrobeGeometry(PLATFORM_KNOWN, () => state).widths();
   state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: ws[0]!, y: 100 }, { i: 1, orientation: 'horizontal', x0: 0, x1: ws[1]!, y: 120 }] as typeof state.dividers;
-  return { state, commands: createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }, PLATFORM_KNOWN), rules: createWardrobeGeometry(() => state, PLATFORM_KNOWN), ws };
+  return { state, commands: createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), rules: createWardrobeGeometry(PLATFORM_KNOWN, () => state), ws };
 }
 
 test('dragged near the shelf next door, a shelf board lands exactly level with it and shows one guide across both', () => {

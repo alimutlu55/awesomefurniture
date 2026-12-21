@@ -1,7 +1,7 @@
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { drawingInputOf } from '../../src/application/engine/scene-input';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import type { Catalog } from '../../src/domain/catalog/resolve-catalog';
 import { PLATFORM_CATALOG } from '../helpers/platform-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -32,10 +32,10 @@ export function sceneOf(input: DrawingInput): EditorScene {
 }
 
 export function liveCheck(input: DrawingInput, piece: number, catalog: Catalog = PLATFORM_CATALOG): LiveCheck {
-  const known = knownItems(catalog);
-  const evaluation = inspect(input, known, { profiles: [] }).evaluation;
+  const known = studioContext(catalog);
+  const evaluation = inspect(known, input, { profiles: [] }).evaluation;
   const mine = evaluation.findings.filter(f => f.piece === piece && f.severity === 'blocking');
-  const release = releaseDrawings(sceneOf(input), 'Live check', '11/12/2026', known);
+  const release = releaseDrawings(known, sceneOf(input), 'Live check', '11/12/2026');
   const blocking = release.pages.filter(page => page.title.startsWith('Manufacturing check'))
     .flatMap(page => page.table?.rows ?? []).filter(row => row[0] === 'BLOCKING').map(row => row[2]!);
   return { blockers: mine.map(f => f.id), titles: mine.map(f => f.title), gate: assemblyGate(evaluation, piece).open, ready: release.validation.ready, release: blocking };

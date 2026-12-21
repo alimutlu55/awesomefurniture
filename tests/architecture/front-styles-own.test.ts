@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { FRONT_STYLES_COLLECTION } from '../../src/domain/wardrobe/front-collections';
 import { FRONT_GEOMETRIES } from '../../src/domain/wardrobe/front-geometries';
 import { fallbackStyles } from '../../src/domain/wardrobe/front-style-items';
@@ -17,7 +17,7 @@ const problems = (...own: Record<string, unknown>[]) => { const r = resolve(...o
 test('own front style · a Shaker 80/8 resolves under its full id, with its geometry\'s numbers', () => {
   const result = resolve(SHAKER_80);
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
-  const style = knownItems(result.catalog).get('front-styles', 'b:acme:shaker-80')?.item;
+  const style = studioContext(result.catalog).get('front-styles', 'b:acme:shaker-80')?.item;
   assert.deepEqual(style && { ...style }, { key: 'b:acme:shaker-80', name: 'Shaker 80/8', geometry: 'shaker', code: 'SH-80', supplier: 'Joinery shop',
     numbers: { build: 'routed', stileMm: 80, railMm: 80, recessMm: 8, innerProfile: 'square' }, decors: ['natural_veneer', 'unicolor_matte'] });
 });

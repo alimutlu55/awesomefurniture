@@ -14,7 +14,7 @@ import {
   wardrobeBackThickness,
 } from './back-values';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 export {
   backFaceOf, backFallbackMm, backLipOf, carcassRearFaceOf, DEFAULT_BACK_LIP_MM, DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM,
   DEFAULT_PARTITION_SETBACK_MM, fittingSetbackOf, savedBackThicknessMm, isGroovedBack, partitionSetbackFor, partitionSetbackOf,
@@ -39,9 +39,9 @@ export {
  * surrounding stock; a grooved back stands its lip in from the rear. The base reaches the rear and stops the partition
  * setback behind the front; shelves start at backFaceOf and stop the fitting setback behind the front, plus door
  * intrusion. Intentional back/stock intersections are removed by recorded machining. */
-export const supportsNailedBack = (design: PanelStockDesign, known: KnownItems) => wardrobeBackThickness(design, known) * 10 <= (NAIL_ENTRY.rules.boardThicknessMm.max ?? 8);
-export function dividerBoardRect(design: PanelStockDesign, part: EditorDivider, known: KnownItems) {
-  const thickness = wardrobeDividerThickness(design, part, known);
+export const supportsNailedBack = (studioCtx: StudioContext, design: PanelStockDesign) => wardrobeBackThickness(studioCtx, design) * 10 <= (NAIL_ENTRY.rules.boardThicknessMm.max ?? 8);
+export function dividerBoardRect(studioCtx: StudioContext, design: PanelStockDesign, part: EditorDivider) {
+  const thickness = wardrobeDividerThickness(studioCtx, design, part);
   if (part.orientation !== 'horizontal') return { x0: part.x! - thickness / 2, x1: part.x! + thickness / 2, y0: part.y0!, y1: part.y1! };
   // The stored ordinate keeps the original underside fixed when thickness changes.
   const y0 = horizontalDividerUnderside(part.y!);
@@ -72,7 +72,7 @@ export function shelfSpanFor(thickness: number): number {
   return Math.floor(span * 10 + 1e-6) / 10;
 }
 /** Height of the top face of the base board of a design: where its clear interior starts. */
-export const interiorFloorOf = (design: PanelStockDesign & { unit?: string | undefined; plinthHeight?: number | undefined }, known: KnownItems) => plinthOf(design) + wardrobePanelThickness(design, known);
+export const interiorFloorOf = (studioCtx: StudioContext, design: PanelStockDesign & { unit?: string | undefined; plinthHeight?: number | undefined }) => plinthOf(design) + wardrobePanelThickness(studioCtx, design);
 /** Height of the base board's top face on a piece with no board stock (the default board): where the clear interior starts. */
 export const INTERIOR_FLOOR = plinthOf({}) + DEFAULT_BOARD_MM / 10;
 
@@ -106,12 +106,12 @@ export const behindInnerFronts = (at: { readonly x0: number; readonly x1: number
   Math.min(z1, ...boards.filter(b => b.kind && !b.overlay && b.x0 < at.x1 && b.x1 > at.x0 && b.y0 < at.y1 && b.y1 > at.y0).map(b => b.z0 - BEHIND_INNER_FRONT));
 /** Partitions between bays and the base board. `inside`: depth partitions stop further back, where sliding doors run past
  * them (door-layout.ts partitionInside); the base runs on to the front under the tracks. */
-export const partitionDepthOf = (design: PanelStockDesign & { d: number; readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }, known: KnownItems, inside = 0) =>
-  boardDepth(design.d, partitionSetbackFor(design) + inside, carcassRearFaceOf(design, known));
+export const partitionDepthOf = (studioCtx: StudioContext, design: PanelStockDesign & { d: number; readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }, inside = 0) =>
+  boardDepth(design.d, partitionSetbackFor(design) + inside, carcassRearFaceOf(studioCtx, design));
 /** The base board's envelope: from the back's thickness to the partition setback behind the front, as cabinetBoards has
  * always cut it. Under a grooved back, Make's backBoards runs it on to the rear (back-construction.ts). */
-export const baseDepthOf = (design: BackDesign & { d: number }, known: KnownItems) => boardDepth(design.d, partitionSetbackOf(design), wardrobeBackThickness(design, known));
+export const baseDepthOf = (studioCtx: StudioContext, design: BackDesign & { d: number }) => boardDepth(design.d, partitionSetbackOf(design), wardrobeBackThickness(studioCtx, design));
 /** Clear depth inside the carcass, from the back board to the front edge. */
-export const interiorDepth = (design: BackDesign & { d: number }, known: KnownItems) => design.d - backFaceOf(design, known);
+export const interiorDepth = (studioCtx: StudioContext, design: BackDesign & { d: number }) => design.d - backFaceOf(studioCtx, design);
 /** Outer cabinet depth that gives a fitting this usable depth (the inverse of fittingDepthOf with no doors). */
-export const depthForFitting = (usable: number, design: BackDesign, known: KnownItems) => usable + backFaceOf(design, known) + fittingSetbackOf(design);
+export const depthForFitting = (studioCtx: StudioContext, usable: number, design: BackDesign) => usable + backFaceOf(studioCtx, design) + fittingSetbackOf(design);

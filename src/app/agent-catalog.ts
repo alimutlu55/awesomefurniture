@@ -1,5 +1,5 @@
 import type { Catalog } from '../domain/catalog/resolve-catalog';
-import { knownItems } from '../domain/catalog/known-items';
+import { studioContext } from '../domain/catalog/studio-context';
 import { CATALOG_TOPICS, loadTopicData, type CatalogItem } from './agent-catalog-topics';
 
 /**
@@ -48,7 +48,7 @@ export async function agentCatalog(catalog: Catalog, query: CatalogQuery = {}, o
 }
 
 function answerCatalog(catalog: Catalog, query: CatalogQuery, origin: string): CatalogAnswer {
-  const known = knownItems(catalog);
+  const known = studioContext(catalog);
   if (!query.topic) {
     const topics = CATALOG_TOPICS.map(t => ({ topic: t.key, title: t.title, items: t.items(known, catalog).length, filters: ['search', ...(t.filters ?? []), 'page'] }));
     return { topics, hint: 'Ask for one topic: {"topic": "finishes", "part": "fronts", "colour": "#1f3a5f"}.' };

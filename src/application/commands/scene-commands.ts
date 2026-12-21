@@ -53,22 +53,22 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
         const cabinet = getScene().wardrobes.find(w => w.id === getScene().activeWardrobe); if (!cabinet)
         throw new Error('Active wardrobe is missing.'); return cabinet; };
     const offer = furnitureOffer(catalog), fittings = offer.fittingLimit;
-    const collision = createCabinetGeometry(() => getScene().wardrobes, catalog.items, () => studioObstacles(getScene().studio));
-    const geometry = createWardrobeGeometry(() => active().state, catalog.items, undefined, { fittings });
-    const design = createDesignCommands(() => active().state, { report }, { fittings, items: catalog, limits: catalog.limits }, catalog.items);
-    const studio = createStudioCommands(getScene, { checkpoint, discardCheckpoint, report }, catalog.items);
-    const ceilings = createCeilingCommands(getScene, report, { fittings, items: catalog, limits: catalog.limits }, catalog.items);
+    const collision = createCabinetGeometry(catalog.items, () => getScene().wardrobes, () => studioObstacles(getScene().studio));
+    const geometry = createWardrobeGeometry(catalog.items, () => active().state, undefined, { fittings });
+    const design = createDesignCommands(catalog.items, () => active().state, { report }, { fittings, items: catalog, limits: catalog.limits });
+    const studio = createStudioCommands(catalog.items, getScene, { checkpoint, discardCheckpoint, report });
+    const ceilings = createCeilingCommands(catalog.items, getScene, report, { fittings, items: catalog, limits: catalog.limits });
     /** A kitchen unit added from Add furniture goes into the middle of the room (the room in view), inside its walls (the piece's
      * `inRoomMiddle`: the middle of an L-shaped room can lie outside it), or beside the others when there is no room. Only
      * the walls are asked, never the other pieces: the person moves it where they want it. Searching every wall for room
      * worked out every board of every piece for each place tried, which froze a full kitchen for many seconds. */
     const placeAlone = (cabinet: EditorCabinet, placement: CreationSize = {}) => {
-        createDesignCommands(() => cabinet.state, { report }, { fittings, items: catalog, limits: catalog.limits }, catalog.items).fitToShape();
+        createDesignCommands(catalog.items, () => cabinet.state, { report }, { fittings, items: catalog, limits: catalog.limits }).fitToShape();
         const scene = getScene(), bounds = scene.studio ? studioBounds(scene.studio) : null;
         // Inside the room's walls, as near its middle as they allow (the piece's own rule); only the walls are asked. In a
         // plan of several rooms, the room of the wall in view.
         const inView = scene.studio ? roomOfWall(scene.studio, placement.placementWall) : undefined;
-        const spot = bounds && pieceOf(cabinet, catalog.items).inRoomMiddle(roomOf(scene.studio, catalog.items), inView?.floor);
+        const spot = bounds && pieceOf(catalog.items, cabinet).inRoomMiddle(roomOf(catalog.items, scene.studio), inView?.floor);
         if (spot) Object.assign(cabinet, { x: Math.round(spot.x), z: Math.round(spot.z), angle: spot.angle });
         else if (bounds) Object.assign(cabinet, { x: Math.round((bounds.x0 + bounds.x1) / 2), z: Math.round((bounds.z0 + bounds.z1) / 2), angle: 0 });
         else if (scene.wardrobes.length) {
@@ -88,16 +88,16 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
     };
     /** Why an edit of a cabinet was refused: the piece names what it would run into. */
     const blockedMessage = (change: string, candidate: EditorCabinet) => {
-        const scene = getScene(), piece = pieceOf(candidate, catalog.items);
-        const hit = piece.obstruction(roomOf(scene.studio, catalog.items, scene.wardrobes.map(c => c.id === candidate.id ? candidate : c)));
+        const scene = getScene(), piece = pieceOf(catalog.items, candidate);
+        const hit = piece.obstruction(roomOf(catalog.items, scene.studio, scene.wardrobes.map(c => c.id === candidate.id ? candidate : c)));
         return piece.sayRefused(change, hit ?? { what: 'piece', other: null });
     };
     const shapeEditProblem = (shape: WardrobeShape, frame?: ShapeFrame): string | null => {
         const cabinet = active(), w = frame?.w ?? cabinet.state.w;
-        const [minW, maxW] = furnitureModule(cabinet.state).sizes(cabinet.state, catalog.items).w;
+        const [minW, maxW] = furnitureModule(cabinet.state).sizes(catalog.items, cabinet.state).w;
         if (!Number.isFinite(w) || (w !== cabinet.state.w && (w < Math.max(minW, geometry.minTotal()) - .01 || w > maxW))) return 'Keep the wardrobe within its allowed width.';
         if (frame && (!Number.isFinite(frame.x) || !Number.isFinite(frame.z))) return 'Wardrobe position must be a number.';
-        const problem = shapeProblems(shape, w, wardrobePanelThickness(cabinet.state, catalog.items), plinthOf(cabinet.state))[0];
+        const problem = shapeProblems(shape, w, wardrobePanelThickness(catalog.items, cabinet.state), plinthOf(cabinet.state))[0];
         if (problem) return friendlyProblem(problem);
         const candidate = { ...cabinet, ...(frame ? { x: frame.x, z: frame.z } : {}), state: { ...cabinet.state, w, shape, h: maxHeight(shape) } };
         const underCeiling = ceilings.shapeBlocked(candidate, shape);
@@ -107,22 +107,22 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
     const growCabinetFront = (c: EditorCabinet, shape: WardrobeShape, original: WardrobeShape, frame?: ShapeFrame): WardrobeShape => {
         const w = frame?.w ?? c.state.w;
         const blocked = ceilingClearance(getScene().studio, { ...c, ...(frame ?? {}), w, d: c.state.d }, 0);
-        return growRearWithFront(original, shape, next => shapeProblems(next, w, wardrobePanelThickness(c.state, catalog.items), plinthOf(c.state)).length > 0 || blocked({ ...next,
+        return growRearWithFront(original, shape, next => shapeProblems(next, w, wardrobePanelThickness(catalog.items, c.state), plinthOf(c.state)).length > 0 || blocked({ ...next,
             top: next.top.map(p => ({ ...p, y: p.y - CEILING_CLEARANCE_TOLERANCE })) }));
     };
-    const pieces = createPieceCommands(getScene, { checkpoint, report, track, cabinet: {
+    const pieces = createPieceCommands(catalog.items, getScene, { checkpoint, report, track, cabinet: {
         active, initialDesign, collision, ceilings, geometry, design, blockedMessage, growFrontShape: growCabinetFront, discardCheckpoint,
         duplicateKitchenUnit: kitchen.duplicateKitchenUnit, fittings, items: catalog, limits: catalog.limits,
         hangingHeight: design => hangingHeight(design, catalog.stamp.parameters, catalog.items),
-    }, addKitchenUnit, catalog }, catalog.items);
-    const align = createAlignCommands(getScene, collision, catalog.items);
+    }, addKitchenUnit, catalog });
+    const align = createAlignCommands(catalog.items, getScene, collision);
     const late = { resize: (_width: number) => false };
     const fill = createFillCommands({ known: catalog.items, getScene, active, checkpoint, discardCheckpoint, report, resize: width => late.resize(width) });
     const commands = {
-        ...createKitchenConstructionCommands(getScene, checkpoint, report, catalog),
-        ...createPieceStandCommands(getScene, { checkpoint, discardCheckpoint, report, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
-            hangingHeight: design => hangingHeight(design, catalog.stamp.parameters, catalog.items) }, catalog.items),
-        ...createCornerCommands({ checkpoint, report, active, catalog }, catalog.items),
+        ...createKitchenConstructionCommands(catalog, getScene, checkpoint, report),
+        ...createPieceStandCommands(catalog.items, getScene, { checkpoint, discardCheckpoint, report, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
+            hangingHeight: design => hangingHeight(design, catalog.stamp.parameters, catalog.items) }),
+        ...createCornerCommands(catalog.items, { checkpoint, report, active, catalog }),
         /** A new default design, replacing every wardrobe and the entire room in one undo step. */
         resetScene() {
             checkpoint();
@@ -131,9 +131,9 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
             Object.assign(scene, startingScene(startingRoom));
         },
         shapeEditProblem,
-        growFrontShape: (shape: WardrobeShape, original = resolveShape(active().state, catalog.items), frame?: ShapeFrame) => growCabinetFront(active(), shape, original, frame),
+        growFrontShape: (shape: WardrobeShape, original = resolveShape(catalog.items, active().state), frame?: ShapeFrame) => growCabinetFront(active(), shape, original, frame),
         /** A front handle can use its clearance while the rear stays at its previous height. */
-        frontShape(shape: WardrobeShape, original = resolveShape(active().state, catalog.items)): WardrobeShape {
+        frontShape(shape: WardrobeShape, original = resolveShape(catalog.items, active().state)): WardrobeShape {
             if (shape.back || !original || !ceilings.shapeBlocked(active(), shape)) return shape;
             return { ...shape, back: original.back ?? original.top.map(p => p.y) };
         },
@@ -143,7 +143,7 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
         ...align,
         ...fill,
         ...createReachCommands(getScene, { checkpoint, report }),
-        ...createPaintCommands(getScene, { checkpoint, discardCheckpoint, report, fittings, items: catalog, limits: catalog.limits }, catalog.items),
+        ...createPaintCommands(catalog.items, getScene, { checkpoint, discardCheckpoint, report, fittings, items: catalog, limits: catalog.limits }),
         /** Room edits reshape the wardrobes under any ceiling they move. */
         placeStudio(id: Parameters<typeof studio.placeStudio>[0]) {
             const ok = studio.placeStudio(id);
@@ -162,7 +162,7 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
          * wardrobe also takes the template's sections; fittings are refitted. */
         applyShapeTemplate(template: ShapeTemplateId) {
             const cabinet = active(), state = cabinet.state, empty = !state.secs.some(items => items.length) && !state.dividers.length;
-            const stock = wardrobePanelThickness(state, catalog.items);
+            const stock = wardrobePanelThickness(catalog.items, state);
             const start = createFromTemplate(template, { known: catalog.items, w: state.w, h: state.h, maxN: geometry.maxN(), thickness: stock, plinth: plinthOf(state) });
             const next = structuredClone(state);
             if (empty) Object.assign(next, { n: start.n, wt: start.wt, sel: Math.min(state.sel, start.n - 1) });
@@ -197,7 +197,7 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
             if (problem) {
                 // Room boundaries silently stop the edit. Keep feedback for
                 // malformed skeletons, such as a panel that is too narrow.
-                const geometryProblem = shapeProblems(shape, frame?.w ?? state.w, wardrobePanelThickness(state, catalog.items), plinthOf(state))[0];
+                const geometryProblem = shapeProblems(shape, frame?.w ?? state.w, wardrobePanelThickness(catalog.items, state), plinthOf(state))[0];
                 if (geometryProblem) report(friendlyProblem(geometryProblem));
                 return false;
             }
@@ -218,7 +218,7 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
             return true;
         },
         resetCabinet() {
-            const cabinet = active(), state = resetCabinetState(cabinet.state, initialDesign, catalog);
+            const cabinet = active(), state = resetCabinetState(catalog, cabinet.state, initialDesign);
             if ('refused' in state) { report(state.refused); return false; }
             if (collision.cabinetCollides({ ...cabinet, state })) {
                 report('Move this ' + furnitureModule(cabinet.state).noun + ' before resetting it.');

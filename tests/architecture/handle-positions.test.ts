@@ -23,7 +23,7 @@ function wardrobe(change: Partial<EditorState> = {}) {
   Object.assign(s, { w: 200, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged', dividers: [], secs: [[], [], [], [], [], []] }, change);
   return s;
 }
-const made = (s: EditorState) => makePiece({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] }, 1, PLATFORM_KNOWN)!;
+const made = (s: EditorState) => makePiece(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: s }] }, 1)!;
 
 test('the doors of a piece share one handle height', () => {
   const s = wardrobe(), handles = made(s).fittings.filter(f => f.kind === 'handle');
@@ -43,12 +43,12 @@ function drawn(s: EditorState) {
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent: THREE.Object3D = group) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent.add(mesh); return mesh;
   };
-  const pivots = renderCabinetDoors(s, createWardrobeGeometry(() => s, PLATFORM_KNOWN).widths(), group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat, PLATFORM_KNOWN);
+  const pivots = renderCabinetDoors(PLATFORM_KNOWN, s, createWardrobeGeometry(PLATFORM_KNOWN, () => s).widths(), group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat);
   return pivots.flatMap(p => p.children.filter(c => c instanceof THREE.Group).map(pull => [p.position.x + pull.position.x + s.w / 2, pull.position.y]));
 }
 
 test('B49: the piece\'s handle height moves every door handle, in Make and in 3D; a kitchen keeps 100 cm', () => {
-  const s = wardrobe(), low = parameter('handleHeight').assign!(s, 900, PLATFORM_KNOWN) as EditorState;
+  const s = wardrobe(), low = parameter('handleHeight').assign!(PLATFORM_KNOWN, s, 900) as EditorState;
   assert.equal(handleHeightOf(low), 90);
   const handles = made(low).fittings.filter(f => f.kind === 'handle');
   assert.equal(handles.length, 4);
@@ -60,7 +60,7 @@ test('B49: the piece\'s handle height moves every door handle, in Make and in 3D
 
 test('Make drills the handles where the 3D view draws them, for every kind', () => {
   for (const kind of HANDLE_KINDS) {
-    const size = (handleKind(kind, PLATFORM_KNOWN).sizes as readonly HandleSize[])[0];
+    const size = (handleKind(PLATFORM_KNOWN, kind).sizes as readonly HandleSize[])[0];
     const s = wardrobe();
     s.materials = { ...s.materials!, handleKind: kind, ...(size === undefined ? {} : { handleSize: size }) };
     const three = drawn(s).sort((a, b) => a[0]! - b[0]!), make = made(s).fittings.filter(f => f.kind === 'handle').map(f => [f.at[0], f.at[1]]).sort((a, b) => a[0]! - b[0]!);
@@ -73,7 +73,7 @@ test('Make drills the handles where the 3D view draws them, for every kind', () 
 
 test('drawer handles are level, centred across the front, and drilled where they are placed', () => {
   const s = wardrobe({ doors: 'none', n: 1, w: 80, secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'sdrawer', h: 14 }], [], [], [], [], []] as never });
-  const piece = made(s), handle = resolveHandle(s.materials, PLATFORM_KNOWN);
+  const piece = made(s), handle = resolveHandle(PLATFORM_KNOWN, s.materials);
   const fronts = piece.boards.map((b, i) => ({ b, i })).filter(({ b }) => b.name === 'Drawer front');
   assert.equal(fronts.length, 3);
   for (const { b, i } of fronts) {
@@ -92,7 +92,7 @@ test('edge and profile pulls stay flush within their door leaf and never block t
     const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent: THREE.Object3D = group) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent.add(mesh); return mesh;
     };
-    const pivots = renderCabinetDoors(s, createWardrobeGeometry(() => s, PLATFORM_KNOWN).widths(), group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat, PLATFORM_KNOWN);
+    const pivots = renderCabinetDoors(PLATFORM_KNOWN, s, createWardrobeGeometry(PLATFORM_KNOWN, () => s).widths(), group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat);
     const leaf0 = pivots.find(p => p.userData.leaf === '0.0.0')!;
     const leaf1 = pivots.find(p => p.userData.leaf === '0.0.1')!;
     const b0 = leaf0.userData.frontMotion.boxes as { x0: number; x1: number }[];

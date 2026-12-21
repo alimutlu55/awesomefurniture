@@ -26,7 +26,7 @@ const shots = process.argv[2] || '/tmp';
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); camera = this; };
     const state = { ...createEditorState(platform), w: 200, h: 230, n: 2, doors: 'none', open: true };
     state.secs = [[], [], [], [], [], []];
-    const ws = createWardrobeGeometry(() => state, (/** @type {any} */ (window)).platformKnown).widths();
+    const ws = createWardrobeGeometry((/** @type {any} */ (window)).platformKnown, () => state).widths();
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: ws[0], y: 100 }, { i: 1, orientation: 'horizontal', x0: 0, x1: ws[1], y: 120 },
      { i: 1, orientation: 'vertical', x: ws[1] / 2 + 10, y0: 121.8, y1: 190 }];
     let editor;
@@ -34,7 +34,7 @@ const shots = process.argv[2] || '/tmp';
      wardrobes: [{ id: 1, name: 'Furniture', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } }); }
     finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
     editor.snapshot();
-    window.fx = { editor, camera, THREE, rules: createWardrobeGeometry(() => editor.scene().wardrobes[0].state, (/** @type {any} */ (window)).platformKnown) };
+    window.fx = { editor, camera, THREE, rules: createWardrobeGeometry((/** @type {any} */ (window)).platformKnown, () => editor.scene().wardrobes[0].state) };
    });
    const state = () => page.evaluate(() => window.fx.editor.scene().wardrobes[0].state);
    const board = index => page.evaluate(index => {

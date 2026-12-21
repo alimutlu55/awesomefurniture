@@ -1,4 +1,3 @@
-import type { KnownItems } from '../../domain/catalog/known-items';
 import type { DesignSpec, SpecKitchenUnit, SpecSet, SpecStorage, SpecWardrobe } from '../../domain/spec/design-spec';
 import { cornerStripWidth } from '../../domain/kitchen/corner-widths';
 import { setPieceItem, type FurnitureSet, type SetPiece } from '../../domain/sets/furniture-set';
@@ -16,6 +15,7 @@ import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js
 import { createEditorState } from '../projects/editor-state';
 import type { EditorScene } from '../projects/editor-scene';
 import type { SpecOffer } from './build-from-spec';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * A spec's `sets`, each laid out (domain/sets/set-layout.ts) and turned into the spec's own pieces, each with the place
@@ -51,14 +51,14 @@ function readSetSizes(offer: SpecOffer): SetSizes {
   const kitchenStart = (key: string) => {
     const preset = offer.kitchenPresets.find(entry => entry.id === key)?.item;
     if (!preset || !offer.offersKitchenPreset(key)) return undefined;
-    return stampNewPiece(createKitchenDesign(preset.unit, port.items, preset.key), port.stamp, offer.known, kitchenUnitStart(preset, port.stamp, port.items).own).design;
+    return stampNewPiece(createKitchenDesign(port.items, preset.unit, preset.key), port.stamp, offer.known, kitchenUnitStart(preset, port.stamp, port.items).own).design;
   };
   // The business's corner allowance for kitchens, as a new unit is stamped with it (CORNER_STRIP): every profile states it.
   // Where its fronts and handles need more to pass (cornerStripWidth), a corner is laid out with that.
   const allowance = port.stamp.parameters.get('cornerStrip').defaultFor('kitchen'), unit = offer.kitchenPresets.map(entry => kitchenStart(entry.id)).find(design => design !== undefined);
-  const cornerGap = allowance === undefined || !unit ? allowance : cornerStripWidth({ ...unit, cornerStrip: allowance }, port.items);
+  const cornerGap = allowance === undefined || !unit ? allowance : cornerStripWidth(port.items, { ...unit, cornerStrip: allowance });
   const sized = (design: FurnitureDesign & { readonly d: number }) => {
-    const { w } = furnitureModule(design).sizes(design, port.items);
+    const { w } = furnitureModule(design).sizes(port.items, design);
     return { w: design.w, d: design.d, wRange: [w[0]!, w[1]!] as const };
   };
   return {
@@ -66,7 +66,7 @@ function readSetSizes(offer: SpecOffer): SetSizes {
     size(piece: SetPiece) {
       if ('kitchen' in piece) {
         const design = kitchenStart(piece.kitchen.unit);
-        return design ? { ...sized(design), panel: endPanelWidthOf(design, port.items) } : `There is no kitchen unit "${piece.kitchen.unit}" here.`;
+        return design ? { ...sized(design), panel: endPanelWidthOf(port.items, design) } : `There is no kitchen unit "${piece.kitchen.unit}" here.`;
       }
       if ('storage' in piece) {
         return offer.offersPreset(piece.storage.piece) ? sized(createEditorState(port, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;
@@ -80,7 +80,7 @@ function readSetSizes(offer: SpecOffer): SetSizes {
 interface Frame { readonly x: number; readonly z: number; readonly turn: number }
 
 /** A set's frame: against a wall, at a place, or, with neither, on the open floor beside what the scene has. */
-function frameOf(scene: EditorScene, placement: SpecSet, path: string, known: KnownItems): Frame | { problem: { path: string; message: string } } {
+function frameOf(studioCtx: StudioContext, scene: EditorScene, placement: SpecSet, path: string): Frame | { problem: { path: string; message: string } } {
   if (placement.place) return { x: placement.place.x, z: placement.place.z, turn: placement.place.turn ?? 0 };
   if (placement.against !== undefined) {
     const wall = scene.studio?.walls.find(w => w.id === 'w' + placement.against);
@@ -93,7 +93,7 @@ function frameOf(scene: EditorScene, placement: SpecSet, path: string, known: Kn
   }
   // The open floor: to the right of everything there, facing as wall 1 does.
   if (!scene.wardrobes.length) return { x: 0, z: 0, turn: 0 };
-  const bounds = createCabinetGeometry(() => scene.wardrobes, known).sceneBounds();
+  const bounds = createCabinetGeometry(studioCtx, () => scene.wardrobes).sceneBounds();
   return { x: bounds.x + bounds.w / 2 + 40, z: bounds.z - bounds.d / 2, turn: 0 };
 }
 
@@ -125,7 +125,7 @@ export interface SetFootprint {
  * null where the set is not offered or does not lay out there. */
 export function setFootprints(scene: EditorScene, placement: SpecSet, offer: SpecOffer): readonly SetFootprint[] | null {
   const set = offer.furnitureSets.find(entry => entry.id === placement.set)?.item;
-  const frame = set && frameOf(scene, placement, '', offer.port.items);
+  const frame = set && frameOf(offer.port.items, scene, placement, '');
   if (!set || !frame || 'problem' in frame) return null;
   const lengths = (placement.lengths ?? []).map(n => n ?? undefined);
   if (placement.fill) lengths[0] = fillLength(scene, placement);
@@ -164,7 +164,7 @@ export function setEntries(scene: EditorScene, spec: Pick<DesignSpec, 'sets'>, o
     // What each piece needs offered, as the offer reads it (set-requirements.ts): an own set may need what is not.
     const refused = setRefusals(set, offer);
     if (refused.length) return problems.push(...refused.map(p => ({ path: `${path}.${p.path}`, message: p.message })));
-    const frame = frameOf(scene, placement, path, offer.port.items);
+    const frame = frameOf(offer.port.items, scene, placement, path);
     if ('problem' in frame) return problems.push(frame.problem);
     const lengths = (placement.lengths ?? []).map(n => n ?? undefined);
     if (placement.fill) lengths[0] = fillLength(scene, placement);

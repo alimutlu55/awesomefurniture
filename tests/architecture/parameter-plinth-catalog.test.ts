@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
@@ -24,28 +24,28 @@ const profile = completeProfile({
   },
 });
 const testCatalog = catalogFromSource({ business: 'plinth-studio', profile });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 
 test('plinth catalog · a business stamps a 150 mm wardrobe plinth, keeping the carcass', () => {
   const plain = createInitialDesign(), { design, skipped } = stampNewPiece(createInitialDesign(), installedPort().stamp, testKnown);
   assert.deepEqual(skipped, []);
   assert.equal(design.plinthHeight, 15);
   assert.equal(design.h, plain.h + 7);
-  assert.equal(pieceConstruction(design, testKnown).plinthHeight, 15);
-  assert.equal(cabinetBoards(design, testKnown).find(b => b.name === 'Base')!.y0, 15);
-  const mp = makePiece(alone(design), 1, testKnown);
+  assert.equal(pieceConstruction(testKnown, design).plinthHeight, 15);
+  assert.equal(cabinetBoards(testKnown, design).find(b => b.name === 'Base')!.y0, 15);
+  const mp = makePiece(testKnown, alone(design), 1);
   assert.ok(mp);
-  assert.deepEqual(verifyPiece(mp, testKnown).map(d => d.what), []);
+  assert.deepEqual(verifyPiece(testKnown, mp).map(d => d.what), []);
   assert.deepEqual(testCatalog.parameters.get('plinthHeight').limitFor(design, testKnown), { kind: 'range', min: 10, max: 16, step: 0.1 });
 });
 
 test('plinth catalog · a business stamps a 100 mm kitchen plinth set back 80 mm', () => {
-  const { design, skipped } = stampNewPiece(createKitchenDesign('base', testKnown), installedPort().stamp, testKnown);
+  const { design, skipped } = stampNewPiece(createKitchenDesign(testKnown, 'base'), installedPort().stamp, testKnown);
   assert.deepEqual(skipped, []);
   assert.deepEqual([design.plinthHeight, design.plinthSetback, design.h], [10, 8, 88]);
   const units = [0, 60].map((x, i) => ({ id: i + 1, x, y: 0, z: 0, angle: 0, state: design }));
-  const plinth = kitchenSpans(units, testKnown).find(s => s.kind === 'plinth')!;
+  const plinth = kitchenSpans(testKnown, units).find(s => s.kind === 'plinth')!;
   assert.deepEqual([plinth.height, plinth.depth], [10, design.d - 8]);
-  const upper = stampNewPiece(createKitchenDesign('upper', testKnown), installedPort().stamp, testKnown).design;
+  const upper = stampNewPiece(createKitchenDesign(testKnown, 'upper'), installedPort().stamp, testKnown).design;
   assert.deepEqual([upper.plinthHeight, upper.plinthSetback], [undefined, undefined], 'a wall unit takes neither');
 });

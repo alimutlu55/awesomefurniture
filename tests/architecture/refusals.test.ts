@@ -13,7 +13,7 @@ import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures
  */
 
 /** The rules that refuse a design, by the id prefix of their critical findings. */
-const refusedBy = (input: DrawingInput) => [...new Set(validateForManufacture(input, PLATFORM_KNOWN).findings.filter(f => f.severity === 'critical').map(f => f.id.split(':')[0]!))].sort();
+const refusedBy = (input: DrawingInput) => [...new Set(validateForManufacture(PLATFORM_KNOWN, input).findings.filter(f => f.severity === 'critical').map(f => f.id.split(':')[0]!))].sort();
 const bays = (...secs: EditorItem[][]) => [...secs, ...Array.from({ length: 6 - secs.length }, () => [])];
 const shelves = (n: number, h = 30): EditorItem[] => Array.from({ length: n }, () => ({ k: 'shelf', h }));
 const long: EditorItem = { k: 'long', h: 160 }, short: EditorItem = { k: 'short', h: 100 }, lift: EditorItem = { k: 'lift', h: 100 };
@@ -58,9 +58,9 @@ const GOOD: [string, DrawingInput][] = [
   ['a 240 cm wardrobe of three bays, back split over a partition', alone(wardrobe({ w: 240, n: 3, wt: [1, 1, 1], secs: bays(shelves(3), [long], shelves(3)) }))],
   ['a 320 cm wardrobe of four bays: top, base and plinth split', alone(wardrobe({ w: 320, n: 4, wt: [1, 1, 1, 1] }))],
   ['kitchen base, wall and fridge units', { pieces: [
-    { id: 1, name: 'Base', x: 0, y: 0, z: 400, angle: 0, design: createKitchenDesign('base', PLATFORM_KNOWN, 'drawers') },
-    { id: 2, name: 'Tall', x: 300, y: 0, z: 400, angle: 0, design: createKitchenDesign('tall', PLATFORM_KNOWN, 'fridge') },
-    { id: 3, name: 'Upper', x: 600, y: 142, z: 400, angle: 0, design: createKitchenDesign('upper', PLATFORM_KNOWN, 'upper') }] }],
+    { id: 1, name: 'Base', x: 0, y: 0, z: 400, angle: 0, design: createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers') },
+    { id: 2, name: 'Tall', x: 300, y: 0, z: 400, angle: 0, design: createKitchenDesign(PLATFORM_KNOWN, 'tall', 'fridge') },
+    { id: 3, name: 'Upper', x: 600, y: 142, z: 400, angle: 0, design: createKitchenDesign(PLATFORM_KNOWN, 'upper', 'upper') }] }],
 ];
 
 test('the library is large enough: at least 20 designs that cannot be built and 10 that can', () => {
@@ -76,7 +76,7 @@ for (const [name, design, expected] of BAD) {
 
 for (const [name, input] of GOOD) {
   test('passes: ' + name, () => {
-    const v = validateForManufacture(input, PLATFORM_KNOWN);
+    const v = validateForManufacture(PLATFORM_KNOWN, input);
     assert.deepEqual(v.findings.filter(f => f.severity === 'critical'), [], name);
     assert.equal(v.ready, true);
   });

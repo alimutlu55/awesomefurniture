@@ -8,7 +8,7 @@ import { pieceBoards } from '../unit-detail';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
-import type { KnownItems } from '../../catalog/known-items';
+import type { StudioContext } from '../../catalog/studio-context';
 /** The fewest equal leaves within the limit, and the size of each, in mm. */
 const split = (size: number, limit: number) => { const n = Math.ceil(size / limit); return { n, each: Math.round(size / n) }; };
 
@@ -18,12 +18,12 @@ const split = (size: number, limit: number) => { const n = Math.ceil(size / limi
  * hangs no door shorter than that; one a design already has is advice, as the piece still builds. An appliance's door
  * (a fridge's) is the maker's, not checked here.
  */
-export const leafSize: Rule = (_input, pieces, known: KnownItems) => {
+export const leafSize: Rule = (studioCtx: StudioContext, _input, pieces) => {
   const out: ManufacturingFinding[] = [];
   for (const p of pieces) {
     if (p.fixture) continue;
-    const faces = cornerFaceWidths(p, pieces, known), boards = pieceBoards(p, known, pieces);
-    for (const f of piecefronts(p.design, known, faces).fronts) {
+    const faces = cornerFaceWidths(studioCtx, p, pieces), boards = pieceBoards(studioCtx, p, pieces);
+    for (const f of piecefronts(studioCtx, p.design, faces).fronts) {
       if (f.opens !== 'side' || f.label || f.own) continue;
       const board = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(f, b)), b = boards[board];
       if (!b) continue;

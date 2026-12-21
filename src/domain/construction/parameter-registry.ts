@@ -4,7 +4,7 @@ import type { HardwareEntry } from '../hardware/hardware-types';
 import type { HardwareThicknessRecord } from '../hardware/piece-hardware';
 import { rangeForParameter } from './parameter-limits';
 import { checkFormerKeys } from './former-keys';
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 export type {
   Parameter, ParameterAssignContext, ParameterAssignRejectReason, ParameterDefinition, ParameterDesign,
   ParameterLevel, ParameterMeasure, ParameterRange, PlatformRange,
@@ -27,13 +27,13 @@ export function defineParameter<const Key extends string>(definition: ParameterD
     throw new Error(`Parameter ${definition.key}: the business level requires assign or readAtCreation`);
   }
   const { assign, boards } = definition;
-  const checkedAssign = assign && boards?.length ? (design: ParameterDesign, value: number, known: KnownItems, context?: ParameterAssignContext) => {
-    const { min, max } = rangeForParameter(definition, design, known);
+  const checkedAssign = assign && boards?.length ? (studioCtx: StudioContext, design: ParameterDesign, value: number, context?: ParameterAssignContext) => {
+    const { min, max } = rangeForParameter(studioCtx, definition, design);
     if (value < min || value > max) {
       context?.onReject?.('outside-range', `${definition.key} ${value} ${definition.unit} is outside ${min}–${max} ${definition.unit}`);
       return null;
     }
-    return assign(design, value, known, context);
+    return assign(studioCtx, design, value, context);
   } : assign;
   return Object.freeze({ ...definition, ...(checkedAssign ? { assign: checkedAssign } : {}), field: definition.field ?? true, measure: measureOf(definition), belowMin: definition.belowMin ?? 'reject' });
 }
@@ -56,7 +56,7 @@ export const nameInSentence = (name: string) => /^[A-Z][a-z]/.test(name) ? name[
 
 /** Lookups over a list of entries. `parameters.ts` binds the platform's list; a test binds its own. */
 export function parameterRegistry<const List extends readonly Parameter[]>(
-  list: List, hardwareFor?: (design: ParameterDesign) => readonly (HardwareThicknessRecord | HardwareEntry)[],
+  list: List, hardwareFor?: (studioCtx: StudioContext, design: ParameterDesign) => readonly (HardwareThicknessRecord | HardwareEntry)[],
 ) {
   const keys = list.map(p => p.key);
   if (new Set(keys).size !== keys.length) throw new Error('Two parameters share a key');
@@ -70,12 +70,12 @@ export function parameterRegistry<const List extends readonly Parameter[]>(
     return found as Parameter<Key>;
   };
   /** The value of a setting on this piece: what it saved, else today's fallback. */
-  const param = (design: ParameterDesign, key: Key, known: KnownItems): number => {
+  const param = (studioCtx: StudioContext, design: ParameterDesign, key: Key): number => {
     const entry = parameter(key);
-    return entry.saved(design, known) ?? entry.fallback(design, known);
+    return entry.saved(studioCtx, design) ?? entry.fallback(studioCtx, design);
   };
   /** The range this piece's field offers, after the entry rule and hardware limits. */
-  const parameterRange = (design: ParameterDesign, key: Key, known: KnownItems) => rangeForParameter(parameter(key), design, known, hardwareFor);
-  const applies = (design: ParameterDesign, key: Key, known: KnownItems) => parameter(key).appliesTo(design, known);
+  const parameterRange = (studioCtx: StudioContext, design: ParameterDesign, key: Key) => rangeForParameter(studioCtx, parameter(key), design, hardwareFor);
+  const applies = (studioCtx: StudioContext, design: ParameterDesign, key: Key) => parameter(key).appliesTo(studioCtx, design);
   return { PARAMETERS: list, parameter, param, parameterRange, applies };
 }

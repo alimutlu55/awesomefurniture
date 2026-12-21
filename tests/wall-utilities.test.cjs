@@ -14,7 +14,7 @@ const { createEditorModel } = require('../src/application/projects/editor-model.
 const { createProject } = require('../src/domain/project/project.ts');
 const { sceneToProject, projectToScene } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
-const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
+const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
@@ -22,36 +22,36 @@ const platform = catalogPort(platformCatalog());
 test('all wall utility kinds can be added, stacked vertically at the same horizontal offset, and persisted', () => {
     let room = createStudio('bedroom');
     for (const kind of WALL_UTILITY_KINDS) {
-        const next = addOpening(room, 'w1', kind, PLATFORM_KNOWN);
+        const next = addOpening(PLATFORM_KNOWN, room, 'w1', kind);
         assert.ok(next, `adds ${kind} to w1`);
-        assert.deepEqual(studioProblems(next, PLATFORM_KNOWN), [], `${kind} is valid on w1`);
+        assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), [], `${kind} is valid on w1`);
         room = next;
     }
     // Place water pipes (sill 50), electrical socket (sill 110) and extractor vent (sill 215) at the same horizontal offset (120 cm).
     const water = room.openings.find(o => o.kind === 'water');
     const socket = room.openings.find(o => o.kind === 'socket');
     const duct = room.openings.find(o => o.kind === 'duct');
-    room = moveOpening2D(room, water.id, 120, PLATFORM_KNOWN, 50);
-    room = moveOpening2D(room, socket.id, 120, PLATFORM_KNOWN, 110);
-    room = moveOpening2D(room, duct.id, 120, PLATFORM_KNOWN, 215);
-    assert.deepEqual(studioProblems(room, PLATFORM_KNOWN), [], 'utilities at different heights do not collide at the same horizontal offset');
+    room = moveOpening2D(PLATFORM_KNOWN, room, water.id, 120, 50);
+    room = moveOpening2D(PLATFORM_KNOWN, room, socket.id, 120, 110);
+    room = moveOpening2D(PLATFORM_KNOWN, room, duct.id, 120, 215);
+    assert.deepEqual(studioProblems(PLATFORM_KNOWN, room), [], 'utilities at different heights do not collide at the same horizontal offset');
 
     // Moving socket onto the same height as water pipes (sill 55) triggers an overlap problem.
-    const overlapping = moveOpening2D(room, socket.id, 120, PLATFORM_KNOWN, 55);
-    assert.match(studioProblems(overlapping, PLATFORM_KNOWN).join(' '), /overlap/);
+    const overlapping = moveOpening2D(PLATFORM_KNOWN, room, socket.id, 120, 55);
+    assert.match(studioProblems(PLATFORM_KNOWN, overlapping).join(' '), /overlap/);
 
     // Round-trip through project serialization.
     const model = createEditorModel(platform);
     model.scene.studio = room;
-    const project = sceneToProject(createProject('util', 'Utilities'), model.scene, PLATFORM_KNOWN);
-    const reopened = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN);
+    const project = sceneToProject(PLATFORM_KNOWN, createProject('util', 'Utilities'), model.scene);
+    const reopened = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), project)));
     assert.deepEqual(reopened.studio.openings, room.openings);
 });
 
 test('selecting or dragging a wall utility shows all four distances (left, right, floor, ceiling) plus width and height, and each distance is editable', () => {
     const model = createEditorModel(platform);
     model.activeCabinet().z = 36;
-    model.scene.studio = addOpening(createStudio('wall'), 'w1', 'water', PLATFORM_KNOWN);
+    model.scene.studio = addOpening(PLATFORM_KNOWN, createStudio('wall'), 'w1', 'water');
     const opening = model.scene.studio.openings[0];
     const wall = model.scene.studio.walls[0];
     const rulers = openingMeasures(model.scene.studio, wall, opening.id, false);
@@ -64,7 +64,7 @@ test('selecting or dragging a wall utility shows all four distances (left, right
     assert.ok(movingRulers.every(r => r.text !== '24 cm' && r.text !== '20 cm'));
 
     // Edit each of the four distances and dimensions via createSceneMeasurements.
-    const sm = createSceneMeasurements(() => model.scene, platform);
+    const sm = createSceneMeasurements(platform, () => model.scene);
     const ref = field => ({ kind: 'studio', selection: 'opening', id: opening.id, field });
     assert.equal(sm.apply(ref('left'), 80), true);
     assert.equal(sm.read(ref('left')), 80);
@@ -81,10 +81,10 @@ test('3D studio renderer builds pickable meshes for wall utilities without cutti
     const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
     roomRenderFixture(t, { wardrobes: 0 });
     const scene = new THREE.Scene();
-    const renderer = createStudioRenderer(scene, PLATFORM_KNOWN);
+    const renderer = createStudioRenderer(PLATFORM_KNOWN, scene);
     t.after(() => renderer.dispose());
     let room = createStudio('wall');
-    for (const kind of WALL_UTILITY_KINDS) room = addOpening(room, 'w1', kind, PLATFORM_KNOWN);
+    for (const kind of WALL_UTILITY_KINDS) room = addOpening(PLATFORM_KNOWN, room, 'w1', kind);
     renderer.sync(room);
     const pickables = renderer.pickables();
     for (const o of room.openings) {

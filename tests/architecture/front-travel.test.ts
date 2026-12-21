@@ -20,13 +20,13 @@ const cabinet = { id: 1, name: 'Drawer cabinet', x: 0, y: 0, z: 0, angle: 0, des
 const neighbor = { ...cabinet, id: 2, z: 70, design: { ...design, secs: [[], [], [], [], [], []] } };
 
 test('Make stops a drawer before the cabinet across the aisle', () => {
-  const input = { pieces: [cabinet, neighbor] }, piece = makePiece(input, cabinet.id, PLATFORM_KNOWN)!;
+  const input = { pieces: [cabinet, neighbor] }, piece = makePiece(PLATFORM_KNOWN, input, cabinet.id)!;
   const index = piece.boards.findIndex(b => b.name === 'Drawer front');
   const motion = piece.motions[index];
   assert.ok(motion?.kind === 'slide');
   const frontZ = piece.boards[index]!.z1 - design.d / 2;
   const neighborZ = neighbor.z - neighbor.design.d / 2;
-  const path = makeFrontTravel(piece, obstacles(undefined, placePieces(input, PLATFORM_KNOWN), PLATFORM_KNOWN));
+  const path = makeFrontTravel(piece, obstacles(PLATFORM_KNOWN, undefined, placePieces(PLATFORM_KNOWN, input)));
   const travel = path(1)[index]!;
   assert.ok(travel > 0 && travel < 1);
   assert.ok(Math.abs(frontZ + motion.by * travel - neighborZ) < .1, 'the drawer stops at the neighboring cabinet');
@@ -36,7 +36,7 @@ test('Make stops a drawer before the cabinet across the aisle', () => {
 
 test('a wardrobe opens its door before extending the drawer behind it', () => {
   const hinged = { ...cabinet, design: { ...design, doors: 'hinged' as const } };
-  const piece = makePiece({ pieces: [hinged] }, hinged.id, PLATFORM_KNOWN)!;
+  const piece = makePiece(PLATFORM_KNOWN, { pieces: [hinged] }, hinged.id)!;
   const drawer = piece.boards.findIndex(b => b.name === 'Drawer front'), door = piece.boards.findIndex(b => b.name === 'Door');
   const path = makeFrontTravel(piece, []);
   assert.ok(path(.25)[door]! > 0);
@@ -67,7 +67,7 @@ test('a swing stops at an obstacle along its arc even when the final angle would
 
 test('a drawer stops at its own door when a room obstacle limits the swing', () => {
   const hinged = { ...cabinet, design: { ...design, doors: 'hinged' as const } };
-  const piece = makePiece({ pieces: [hinged] }, hinged.id, PLATFORM_KNOWN)!;
+  const piece = makePiece(PLATFORM_KNOWN, { pieces: [hinged] }, hinged.id)!;
   const drawer = piece.boards.findIndex(b => b.name === 'Drawer front'), door = piece.boards.findIndex(b => b.name === 'Door');
   const [blocker] = frontSolids([{ x0: 20, x1: 25, y0: 100, y1: 140, z0: 36, z1: 41 }], cabinet);
   const end = makeFrontTravel(piece, [{ ...blocker!, key: 'wall', group: 'wall', owners: [] }])(1);
@@ -83,7 +83,7 @@ test('a drawer carries its click target and highlight to its solved position', (
   const pose = { poseKey: '', pieces: [cabinet] };
   registerFront(pivot, parent, { kind: 'slide', by: 20 }, [{ x0: -20, x1: 20, y0: 80, y1: 90, z0: 28, z1: 30 }], hit);
   Object.assign(pivot.userData, { item, state: design, wardrobe: cabinet.id });
-  const fronts = createFrontMotionState(), animate = createFrontAnimation(fronts, PLATFORM_KNOWN), pivots = [pivot];
+  const fronts = createFrontMotionState(), animate = createFrontAnimation(PLATFORM_KNOWN, fronts), pivots = [pivot];
   animate(pivots, pose, 1);
   const key = fronts.itemKey(cabinet.id, item);
   fronts.start([key], 1);

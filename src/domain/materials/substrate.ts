@@ -1,7 +1,7 @@
 import { getDecor } from './decor-catalog';
 import type { BoardDecorSKU } from './decor-types';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * What a board is made of underneath its decor, as the engine's physics, the weight rules and prices read it: how heavy
  * it is, how stiff, and how much it goes on bending under a load that stays. A decor names its construction (melamine on
@@ -69,10 +69,10 @@ function mirrorOnCarrier(thicknessCm: number): Substrate {
 }
 
 /** The substrate of a board of `decorId`, `thicknessCm` thick. An unknown decor is taken as melamine-faced chipboard. */
-export function substrateOf(decorId: string, thicknessCm: number, known: KnownItems): Substrate {
+export function substrateOf(studioCtx: StudioContext, decorId: string, thicknessCm: number): Substrate {
   let key: keyof typeof SUBSTRATES = 'chipboard', mirror = false;
   try {
-    const construction = getDecor(decorId, known).construction ?? 'melamine';
+    const construction = getDecor(studioCtx, decorId).construction ?? 'melamine';
     key = BY_CONSTRUCTION[construction];
     mirror = construction === 'mirror';
   } catch { /* unknown decor: chipboard */ }
@@ -86,19 +86,19 @@ export function substrateOf(decorId: string, thicknessCm: number, known: KnownIt
  * clamped at its edge and never bored. A mirror on a carrier board is a board door (its hinge cups are bored in the
  * carrier), and so is every other decor.
  */
-export function isPane(decorId: string, known: KnownItems): boolean {
+export function isPane(studioCtx: StudioContext, decorId: string): boolean {
   try {
-    const decor = getDecor(decorId, known);
-    return decor.category === 'glass_mirror' && substrateOf(decorId, decor.thicknessMm / 10, known).key !== 'mirror';
+    const decor = getDecor(studioCtx, decorId);
+    return decor.category === 'glass_mirror' && substrateOf(studioCtx, decorId, decor.thicknessMm / 10).key !== 'mirror';
   } catch { return false; }
 }
 
 /** How much of a board of `decorId`, `thicknessCm` thick, a blind hole in its back may be bored in, centimetres: all of
  * it, or the carrier board behind a mirror's glass (the mirror itself is never bored). */
-export const boreableCm = (decorId: string, thicknessCm: number, known: KnownItems) =>
-  substrateOf(decorId, thicknessCm, known).key === 'mirror' ? thicknessCm - MIRROR_GLASS : thicknessCm;
+export const boreableCm = (studioCtx: StudioContext, decorId: string, thicknessCm: number) =>
+  substrateOf(studioCtx, decorId, thicknessCm).key === 'mirror' ? thicknessCm - MIRROR_GLASS : thicknessCm;
 
 /** Kilograms of a board of `volumeCm3` cubic centimetres. */
 export const boardMass = (s: Substrate, volumeCm3: number) => s.densityKgM3 * volumeCm3 / 1e6;
 /** Kilograms of a square metre of a board of `decorId`, `thicknessCm` thick. */
-export const boardKgM2 = (decorId: string, thicknessCm: number, known: KnownItems) => substrateOf(decorId, thicknessCm, known).densityKgM3 * thicknessCm / 100;
+export const boardKgM2 = (studioCtx: StudioContext, decorId: string, thicknessCm: number) => substrateOf(studioCtx, decorId, thicknessCm).densityKgM3 * thicknessCm / 100;

@@ -112,7 +112,7 @@ test('a limit that leaves a buildable piece no value is the studio\'s refusal, n
   // The fridge preset's appliance kit holds fronts up to 2.2 cm: none of 2.4–2.6, though the piece takes 1.6–2.2.
   const fridge = parameterDesigns()['kitchen-preset:fridge']!;
   const limits = catalogPort(result.catalog).limits;
-  assert.deepEqual(limits.refusal('frontThickness', fridge, 2, PLATFORM_KNOWN), {
+  assert.deepEqual(limits.refusal(PLATFORM_KNOWN, 'frontThickness', fridge, 2), {
     reason: 'not-offered',
     message: 'Thick Fronts: Front thickness is 2.4–2.6 cm here, and this piece cannot be built with any of it (applianceKit).',
   });

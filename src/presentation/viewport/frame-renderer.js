@@ -7,7 +7,7 @@ const FRONT_SECONDS = .9;
 /** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'known' | 'dom' | 'lifetime' | 'renderState' | 'camera' | 'resources' | 'cameraState' | 'interactionState' | 'picking' | 'interactions' | 'shellState'> & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'positionLabels'> } & { clock?: Pick<Performance, 'now'>; studio?: Pick<ReturnType<typeof import('./studio-renderer').createStudioRenderer>, 'frame' | 'shadowKey'> }} ports */
 export function createFrameRenderer({ known, dom, clock = performance, lifetime, renderState, camera, resources, cameraState, interactionState, picking, interactions, shellState, studio, callbacks }) {
     const { $, matchMedia } = dom;
-    const animateFronts = createFrontAnimation(renderState.frontMotion, known);
+    const animateFronts = createFrontAnimation(known, renderState.frontMotion);
     let lastShadows, lastClockSec = -1;
     function loop() {
         lifetime.frame(loop);

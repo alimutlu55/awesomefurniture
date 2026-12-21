@@ -12,6 +12,6 @@ import { alone, wardrobe } from './rule-fixtures';
  */
 test('a 240 × 230 cm wardrobe whose back is larger than a sheet is not refused, and its cut layout names the back', () => {
   const input = alone(wardrobe({ w: 240, h: 230, n: 1 }));
-  assert.deepEqual(validateForManufacture(input, PLATFORM_KNOWN).findings.filter(f => f.severity === 'critical'), []);
-  assert.equal(pieceCutLayout(makePiece(input, 1, PLATFORM_KNOWN)!, PLATFORM_KNOWN).oversize.length, 1);
+  assert.deepEqual(validateForManufacture(PLATFORM_KNOWN, input).findings.filter(f => f.severity === 'critical'), []);
+  assert.equal(pieceCutLayout(PLATFORM_KNOWN, makePiece(PLATFORM_KNOWN, input, 1)!).oversize.length, 1);
 });

@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -20,10 +20,10 @@ const installedPort = () => catalogPort(testCatalog);
 const text = readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8');
 const profile = deserializeBusinessProfile(text);
 const testCatalog = catalogFromSource({ business: 'kitchen-studio', profile });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 
 const sizes = (design: EditorDesign) => {
-  const { w, h, d } = furnitureModule(design).sizes(design, testKnown);
+  const { w, h, d } = furnitureModule(design).sizes(testKnown, design);
   return { w, h, d };
 };
 const kitchen = () => {
@@ -61,7 +61,7 @@ test('kitchen-studio · typing a width past the limits stops at 90 and 30 cm, wi
   assert.equal(base.state.w, 30);
   assert.deepEqual(said, []);
   // The size fields and sliders offer the same range.
-  assert.deepEqual(createCabinetSizeRange(() => scene, installedPort())()!.w, [30, 90]);
+  assert.deepEqual(createCabinetSizeRange(installedPort(), () => scene)()!.w, [30, 90]);
 });
 
 test('kitchen-studio · Fill the gap widens an 80 cm base unit to 90 cm between walls 110 cm apart', () => {

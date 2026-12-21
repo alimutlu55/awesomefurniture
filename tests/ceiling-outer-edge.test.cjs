@@ -9,7 +9,7 @@ const { liftCeilingOuterEdge, liftWholeCeiling, outerEdgeHeight } = require('../
 const { tiltedCeilingGeometry } = require('../src/presentation/viewport/tilted-ceiling-geometry.ts');
 const { createProject } = require('../src/domain/project/project.ts');
 const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
-const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
+const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 const { createSceneMeasurements } = require('../src/application/commands/scene-measurements.ts');
 const { ceilingClearance } = require('../src/domain/studio/studio-clearance.ts');
 const { regularShape, resolveShape } = require('../src/domain/wardrobe/shape/wardrobe-shape.ts');
@@ -28,7 +28,7 @@ test('outer-edge lift keeps the wall profile fixed and varies linearly into the 
     assert.equal(before.ceilings[0].edgeRise, undefined);
     assert.deepEqual(next.walls, before.walls);
     for (const d of [0, 25, 50, 100]) assert.equal(ceilingAt(next, fr.at(200, d)), 200 + 30 * d / 100);
-    assert.deepEqual(studioProblems(next, PLATFORM_KNOWN), []);
+    assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), []);
     assert.deepEqual(ceilingAt(liftCeilingOuterEdge(next, 'k1', -30), fr.at(200, 50)), 200);
 });
 
@@ -43,7 +43,7 @@ test('an across-room roof pivots about its existing wall attachment', () => {
 for (const rise of [-50, 30, 70]) test(`rendered underside matches physical clearance for a ${rise} cm outer-edge lift`, () => {
     const before = room([{ t: 30, y: 160 }, { t: 160, y: 260 }, { t: 160, y: 200 }, { t: 370, y: 240 }]);
     const next = liftCeilingOuterEdge(before, 'k1', rise), c = next.ceilings[0], fr = ceilingFrame(next, c);
-    assert.deepEqual(studioProblems(next, PLATFORM_KNOWN), []);
+    assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), []);
     const geometry = tiltedCeilingGeometry(c, 260), material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geometry, material); mesh.updateMatrixWorld();
     const positions = geometry.getAttribute('position');
@@ -78,7 +78,7 @@ test('outer-edge adjustments and whole-ceiling moves remain distinct and survive
     assert.equal(next.ceilings[0].edgeRise, 25);
     next.ceilings[0].profile.forEach((p, k) => assert.equal(p.y, tilted.ceilings[0].profile[k].y + 10));
     const project = { ...createProject('edge-test', 'Tilted ceiling'), studio: next };
-    assert.deepEqual(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()), project);
+    assert.deepEqual(deserializeProject(platformStudio(), serializeProject(platformStudio(), project)), project);
 });
 
 for (const [width, pointerType] of [[1280, 'mouse'], [375, 'touch']]) {
@@ -94,7 +94,7 @@ for (const [width, pointerType] of [[1280, 'mouse'], [375, 'touch']]) {
             assert.deepEqual(f.model.scene.studio.ceilings[0].profile, attached);
             assert.equal(f.model.scene.studio.ceilings[0].edgeRise, -y);
             assert.equal(f.checkpoints.length, 0);
-            for (const c of f.model.scene.wardrobes) assert.equal(ceilingClearance(f.model.scene.studio, { ...c, w: c.state.w, d: c.state.d })(resolveShape(c.state, PLATFORM_KNOWN)), false);
+            for (const c of f.model.scene.wardrobes) assert.equal(ceilingClearance(f.model.scene.studio, { ...c, w: c.state.w, d: c.state.d })(resolveShape(PLATFORM_KNOWN, c.state)), false);
         }
         button.onpointerup(); const after = f.model.snapshot();
         assert.equal(f.checkpoints.length, 1);
@@ -108,7 +108,7 @@ for (const [width, pointerType] of [[1280, 'mouse'], [375, 'touch']]) {
 }
 
 test('typing outer edge height uses the anchored operation and point dimensions reflect the new visible height', t => {
-    const f = roomRenderFixture(t, { wardrobes: 0 }), measurements = createSceneMeasurements(() => f.model.scene, platform);
+    const f = roomRenderFixture(t, { wardrobes: 0 }), measurements = createSceneMeasurements(platform, () => f.model.scene);
     const ref = { kind: 'studio', selection: 'ceiling', id: 'k1', field: 'outer' }, before = structuredClone(f.model.scene.studio.ceilings[0].profile);
     const height = measurements.read(ref);
     assert.equal(measurements.apply(ref, height + 25), true);

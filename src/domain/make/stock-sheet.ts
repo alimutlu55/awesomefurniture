@@ -1,6 +1,6 @@
 import { getDecor } from '../materials/decor-catalog';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * The stock sheet boards are cut from (decision D9): 2800 × 2070 mm, trimmed 10 mm all round, with a 4 mm saw kerf
  * between parts. Millimetres.
@@ -49,16 +49,16 @@ export function stockSheetForDecor(
 }
 
 /** The grain direction of a material SKU (`'vertical' | 'horizontal' | 'none'`). Unknown decors default to `'vertical'`. */
-export const grainDirectionOf = (decorId: string, known: KnownItems): 'vertical' | 'horizontal' | 'none' => {
-  try { return getDecor(decorId, known).grainDirection; } catch { return 'vertical'; }
+export const grainDirectionOf = (studioCtx: StudioContext, decorId: string): 'vertical' | 'horizontal' | 'none' => {
+  try { return getDecor(studioCtx, decorId).grainDirection; } catch { return 'vertical'; }
 };
 
 /** A decor with a grain is cut along it: its parts may not turn on the sheet. An unknown decor is taken to have one. */
-export const hasGrain = (decorId: string, known: KnownItems) => grainDirectionOf(decorId, known) !== 'none';
+export const hasGrain = (studioCtx: StudioContext, decorId: string) => grainDirectionOf(studioCtx, decorId) !== 'none';
 
 /** Whether a part `length` along its grain by `width` fits the piece's trimmed sheet (`stockSheetOf`): as it lies, or
  * turned when the decor has no grain. Millimetres. */
-export function fitsStock(length: number, width: number, decorId: string, stock: StockSheetSize, known: KnownItems): boolean {
+export function fitsStock(studioCtx: StudioContext, length: number, width: number, decorId: string, stock: StockSheetSize): boolean {
   const L = stock.length - 2 * stock.trim, W = stock.width - 2 * stock.trim;
-  return length <= L && width <= W || !hasGrain(decorId, known) && width <= L && length <= W;
+  return length <= L && width <= W || !hasGrain(studioCtx, decorId) && width <= L && length <= W;
 }

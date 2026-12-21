@@ -76,7 +76,7 @@ export function createScenePicking({ known, dom, interactionState, renderState, 
     function finderFor(piece, bay) {
         const key = piece.id + ':' + bay, kept = finders.get(key);
         if (kept && kept.state === piece.state && kept.stamp === renderState.buildStamp) return kept.find;
-        const find = boardsUnder(piece.state, bay, known);
+        const find = boardsUnder(known, piece.state, bay);
         finders.set(key, { state: piece.state, stamp: renderState.buildStamp, find });
         return find;
     }

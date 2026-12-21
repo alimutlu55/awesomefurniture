@@ -84,7 +84,7 @@ export function createCabinetDrag({ known, dom, camera, inspector, model, pickin
         const planeHeight = axis === 'floor' ? (picking.cast(e, renderState.hits)?.point.y || 0) : 0;
         // Which guides the move can catch: a slide across the floor never changes a level.
         // The piece says the plane it moves in (Movable.dragsOn): its wall's face, or across the room when seen from above.
-        const onWall = pieceOf(w, known).dragsOn(model.scene.studio, cameraState.el) === 'wall';
+        const onWall = pieceOf(known, w).dragsOn(model.scene.studio, cameraState.el) === 'wall';
         const guides = axis === 'floor' && !onWall ? 'floor' : axis === 'y' ? 'y' : undefined;
         interactionState.wardrobeGesture = { id: w.id, origin, axis, handle, projected, guides, onWall, held: new Set(),
             x: e.clientX, y: e.clientY, planeHeight, ground: picking.groundPoint(e, planeHeight), snapshot: model.snapshot(), moved: false, follows: false };
@@ -154,7 +154,7 @@ export function createCabinetDrag({ known, dom, camera, inspector, model, pickin
         const tolerance = snapToleranceCm(pxPerCm, e.pointerType === 'touch');
         const travel = Math.hypot(w.x - g.origin.x, (w.y || 0) - g.origin.y, w.z - g.origin.z);
         if (!e.shiftKey && !e.altKey && snapArmed(g, travel, tolerance)) {
-            const correction = autoGuideTranslation(cabinetSmartGuides(model.scene, w, g.guides), axes, tolerance, g.held);
+            const correction = autoGuideTranslation(cabinetSmartGuides(g.guides, model.scene, w), axes, tolerance, g.held);
             if (Math.hypot(correction.x, correction.y, correction.z) > 1e-6) {
                 sceneCommands.previewTranslation(g.id, { x: w.x + correction.x, y: (w.y || 0) + correction.y, z: w.z + correction.z });
             }
@@ -164,7 +164,7 @@ export function createCabinetDrag({ known, dom, camera, inspector, model, pickin
         callbacks.wallGuide(snap ? backEdge(snap, w.state) : null);
         // The gaps it is moved along: to the walls and wardrobes beside it, behind and in front, or the ceiling and units above and below.
         const sides = g.axis === 'x' ? ['left', 'right'] : g.axis === 'z' ? ['back', 'front'] : g.axis === 'y' ? ['top', 'bottom']
-            : (pieceOf(w, known).mobility === 'on-wall' || (w.y || 0) > .5) ? ['left', 'right', 'top', 'bottom', 'back', 'front'] : ['left', 'right', 'back', 'front'];
+            : (pieceOf(known, w).mobility === 'on-wall' || (w.y || 0) > .5) ? ['left', 'right', 'top', 'bottom', 'back', 'front'] : ['left', 'right', 'back', 'front'];
         callbacks.assist(/** @type {import('../../domain/studio/scene-gaps').GapSide[]} */ (sides));
         renderState.Gr.rotation.y = w.angle * Math.PI / 180;
         renderState.Gr.position.set(w.x, w.y, w.z);

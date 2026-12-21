@@ -9,6 +9,7 @@ import { firstNewDesignFor, newDesignOf } from './new-designs';
 import { registryItems, withRegistryItems } from './registry-items';
 
 import type { KnownItems } from './known-items';
+import { resolvingContext } from './studio-context';
 /**
  * The registries' own complete profile (B91): every setting a profile states, as the registries describe what the app can
  * build. Every platform item allowed and none declined, each slot's `platformDefault`, each parameter's platform range
@@ -26,7 +27,7 @@ export const hasOffer = (collection: Pick<AnyCollection, 'offer'>) => collection
  * its methods) the parameter applies to; undefined when it applies to none. */
 export function registryStart(parameter: Parameter, module: FurnitureModule, registries: Required<ProfileRegistries>, known: KnownItems): number | undefined {
   const piece = firstNewDesignFor(parameter, module, registries.methods, known);
-  return piece === undefined ? undefined : parameter.saved(piece, known) ?? parameter.fallback(piece, known);
+  return piece === undefined ? undefined : parameter.saved(resolvingContext(known), piece) ?? parameter.fallback(resolvingContext(known), piece);
 }
 
 /** What a new piece of `module` starts with for `parameter` when nothing is stated: its start, or `"unsaved"`. */
@@ -49,7 +50,7 @@ export function registrySlotDefaults(collection: AnyCollection, registries: Requ
   const known = registryItems(business, registries.collections);
   return Object.fromEntries(collection.slots.filter(slot => slot.assign || slot.readAtCreation).flatMap(slot => {
     const perKind = Object.fromEntries(registries.kinds.flatMap(module => {
-      const id = slot.kinds(module.key) ? slot.platformDefault(newDesignOf(module, known), known) : undefined;
+      const id = slot.kinds(module.key) ? slot.platformDefault(resolvingContext(known), newDesignOf(module, known)) : undefined;
       return id === undefined ? [] : [[module.key, id]];
     }));
     return Object.keys(perKind).length ? [[slot.key, perKind]] : [];

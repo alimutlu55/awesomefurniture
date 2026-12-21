@@ -12,7 +12,7 @@ import { moveShapeHandle, type ShapeSide } from '../../src/domain/wardrobe/shape
 import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -74,8 +74,8 @@ for (const side of ['front', 'rear'] as const) for (const angle of [0, 37, 90]) 
     f.inspector.beginHandleDrag(f.e, index, f.target, side);
     f.point(dx, 200); f.inspector.moveHandleDrag(f.e); f.inspector.endHandleDrag(true);
     assert.equal(f.model.snapshot(), saved, 'cancel restores width, both profiles, fittings and pose');
-    const project = sceneToProject(createProject('shape-edit', 'Shape'), f.model.scene, PLATFORM_KNOWN);
-    const restored = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN)!;
+    const project = sceneToProject(PLATFORM_KNOWN, createProject('shape-edit', 'Shape'), f.model.scene);
+    const restored = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), project)))!;
     assert.deepEqual(restored.wardrobes[0]!.state.shape, c.state.shape);
     assert.equal(restored.wardrobes[0]!.state.w, c.state.w);
     assert.equal(restored.wardrobes[0]!.x, c.x);
@@ -90,7 +90,7 @@ test('interior joins move horizontally on either edge without changing width, an
     assert.equal(f.state().shape!.back![1], 220);
     f.inspector.beginHandleDrag(f.e, 1, f.target, side); f.point(200, 220); f.inspector.moveHandleDrag(f.e); f.inspector.endHandleDrag();
     assert.ok(f.state().shape!.top[1]!.x <= 195);
-    assert.deepEqual(shapeProblems(resolveShape(f.state(), PLATFORM_KNOWN), f.state().w), []);
+    assert.deepEqual(shapeProblems(resolveShape(PLATFORM_KNOWN, f.state()), f.state().w), []);
   }
 });
 
@@ -136,7 +136,7 @@ test('front and rear picking intersect the correct plane on a translated, rotate
 
 test('corner width changes respect size limits and reject invalid placement atomically', () => {
   const f = fixture(), before = f.model.snapshot();
-  const shape = resolveShape(f.state(), PLATFORM_KNOWN);
+  const shape = resolveShape(PLATFORM_KNOWN, f.state());
   assert.equal(f.commands.setShape(shape, true, true, { w: 200, x: NaN, z: 10 }), false);
   assert.equal(f.model.snapshot(), before); assert.equal(f.checkpoints.length, 0);
   f.inspector.beginHandleDrag(f.e, 1, f.target, 'rear');
@@ -147,7 +147,7 @@ test('corner width changes respect size limits and reject invalid placement atom
   f.point(-900, 230); f.inspector.moveHandleDrag(f.e);
   assert.ok(f.state().w >= 20 && f.state().w <= 20.1);
   f.inspector.endHandleDrag();
-  assert.deepEqual(shapeProblems(resolveShape(f.state(), PLATFORM_KNOWN), f.state().w), []);
+  assert.deepEqual(shapeProblems(resolveShape(PLATFORM_KNOWN, f.state()), f.state().w), []);
 });
 
 
@@ -162,7 +162,7 @@ test('narrowing refits custom fitting widths at commit and cancellation retains 
   assert.equal(f.model.snapshot(), before);
   f.inspector.beginHandleDrag(f.e, 1, f.target, 'rear');
   f.point(-60, 230); f.inspector.moveHandleDrag(f.e); f.inspector.endHandleDrag();
-  const geometry = createWardrobeGeometry(() => f.state(), PLATFORM_KNOWN);
+  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => f.state());
   assert.ok(f.state().secs[0]![0]!.w! <= geometry.widths()[0]! + .01);
   assert.equal(f.state().secs[0]!.length, 1);
   assert.equal(geometry.sectionLayoutValid(0), true);

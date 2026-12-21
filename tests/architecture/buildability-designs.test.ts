@@ -13,8 +13,8 @@ test('buildable as set out: the golden wardrobes and every welcome space, in eve
   for (const [name, design] of goldenWardrobes()) for (const joints of JOINT_SYSTEMS) for (const doors of ['none', 'hinged'] as const) {
     assert.deepEqual(say(make({ ...design, doors, construction: { joints, back: joints === 'cam' ? 'grooved' : 'nailed' } })!), [], `${name}, ${joints}, doors ${doors}`);
   }
-  for (const [name, input] of welcomeSpaces()) for (const p of placePieces(input, PLATFORM_KNOWN)) {
-    const mp = makePiece(input, p.id, PLATFORM_KNOWN);
+  for (const [name, input] of welcomeSpaces()) for (const p of placePieces(PLATFORM_KNOWN, input)) {
+    const mp = makePiece(PLATFORM_KNOWN, input, p.id);
     if (mp) assert.deepEqual(say(mp), [], `${name} ${p.mark}`);
   }
 });

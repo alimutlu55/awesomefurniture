@@ -40,7 +40,7 @@ const RODS = defineCollection({
   ownItem: {
     fields: FIELDS, expand: expandLengths,
     build: (values, id) => ({ key: id, name: values['name'] as string, lengthCm: values['lengthCm'] as number, finish: values['finish'] as string }),
-    check: rod => rod.finish === 'brass' && rod.lengthCm > 100 ? [{ path: 'lengthCm', message: 'a brass rod is at most 100 cm' }] : [],
+    check: (_studioCtx, rod) => rod.finish === 'brass' && rod.lengthCm > 100 ? [{ path: 'lengthCm', message: 'a brass rod is at most 100 cm' }] : [],
   },
 });
 const resolve = (own: CollectionChoice['own']) => resolveCollection(RODS, completeCollection(RODS, { own }, { kinds: [] }), { business: 'acme', kinds: [] }, PLATFORM_KNOWN);

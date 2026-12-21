@@ -64,10 +64,10 @@ test('every derived platform id resolves with expected stock, zones, edge bandin
   }
 
   for (const sku of derived) {
-    const resolved = getDecor(sku.id, PLATFORM_KNOWN);
+    const resolved = getDecor(PLATFORM_KNOWN, sku.id);
     assert.equal(resolved, sku);
     const baseId = sku.id.replace(DERIVED_SUFFIX, '');
-    const panel = getDecor(baseId, PLATFORM_KNOWN);
+    const panel = getDecor(PLATFORM_KNOWN, baseId);
     assert.equal(decorCode(sku), decorCode(panel), `${sku.id} shares code with its panel ${baseId}`);
     assert.deepEqual(sku.pbr, panel.pbr, `${sku.id} keeps its panel appearance`);
 
@@ -82,23 +82,23 @@ test('every derived platform id resolves with expected stock, zones, edge bandin
       assert.equal(sku.thicknessMm, 38);
       assert.deepEqual(sku.allowedZones, ['worktop']);
       assert.ok(sku.edgeBandingSpec.length > 0);
-      assert.equal(substrateOf(sku.id, sku.thicknessMm / 10, PLATFORM_KNOWN).key, substrateOf(panel.id, panel.thicknessMm / 10, PLATFORM_KNOWN).key);
+      assert.equal(substrateOf(PLATFORM_KNOWN, sku.id, sku.thicknessMm / 10).key, substrateOf(PLATFORM_KNOWN, panel.id, panel.thicknessMm / 10).key);
     } else if (sku.id.endsWith('-backing-6')) {
       assert.equal(sku.thicknessMm, 6);
       assert.deepEqual(sku.allowedZones, ['backing']);
       assert.equal(sku.edgeBand.thicknessMm, 0);
-      assert.equal(substrateOf(sku.id, sku.thicknessMm / 10, PLATFORM_KNOWN).key, 'hdf');
+      assert.equal(substrateOf(PLATFORM_KNOWN, sku.id, sku.thicknessMm / 10).key, 'hdf');
     } else if (sku.id.endsWith('-backsplash-12')) {
       assert.equal(sku.thicknessMm, 12);
       assert.deepEqual(sku.allowedZones, ['backsplash']);
       assert.equal(sku.edgeBand.thicknessMm, 0);
-      assert.equal(substrateOf(sku.id, sku.thicknessMm / 10, PLATFORM_KNOWN).key, substrateOf(panel.id, panel.thicknessMm / 10, PLATFORM_KNOWN).key);
+      assert.equal(substrateOf(PLATFORM_KNOWN, sku.id, sku.thicknessMm / 10).key, substrateOf(PLATFORM_KNOWN, panel.id, panel.thicknessMm / 10).key);
     } else if (sku.id.endsWith('-compact-12')) {
       assert.equal(sku.thicknessMm, 12);
       assert.deepEqual(sku.allowedZones, ['worktop']);
       assert.equal(sku.edgeBand.thicknessMm, 0);
       assert.equal(sku.edgeBand.matching, false);
-      assert.equal(substrateOf(sku.id, sku.thicknessMm / 10, PLATFORM_KNOWN).key, 'compact');
+      assert.equal(substrateOf(PLATFORM_KNOWN, sku.id, sku.thicknessMm / 10).key, 'compact');
     }
   }
 
@@ -142,7 +142,7 @@ test('kitchen-studio offers only its allowed materials in every zone and stamps 
   assert.equal(glassDecor('glass', offered), undefined);
   assert.equal(glassDecor('mirror', offered), undefined);
 
-  const stamped = stampNewPiece(createKitchenDesign('base', PLATFORM_KNOWN, 'drawers'), resolved.catalog, PLATFORM_KNOWN).design;
+  const stamped = stampNewPiece(createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers'), resolved.catalog, PLATFORM_KNOWN).design;
   assert.equal(stamped.materials?.carcassDecorId, 'egger-u708-st9');
   assert.equal(stamped.materials?.frontDecorId, 'egger-u708-st9');
   assert.equal(stamped.materials?.worktopDecorId, 'egger-f237-st76-worktop-38');

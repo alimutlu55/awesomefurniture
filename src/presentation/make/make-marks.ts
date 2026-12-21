@@ -5,7 +5,7 @@ import { translate } from '../i18n/language';
 import { fittingIcon, hardwareDisplay } from './make-panel-tabs';
 import { fittingTools } from '../../domain/hardware/hardware-registry';
 import type { Fixing } from './make-player';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** A length (centimetres) as the person reads it, in their unit. */
 export type LengthText = (cm: number) => string;
@@ -149,7 +149,7 @@ function numberMarks(pr: Projector, piece: MakePiece, offsetOf: (b: Board) => Ve
  * A joint being fixed, as an assembly manual draws it: a dashed line from where each fastener waits into its hole, the
  * hole ringed, and beside them what goes in, counted ("×4", the screw and its size).
  */
-function fixingMarks(pr: Projector, fixing: Fixing, size: { w: number; h: number; left?: number }, fs: number, known: KnownItems) {
+function fixingMarks(studioCtx: StudioContext, pr: Projector, fixing: Fixing, size: { w: number; h: number; left?: number }, fs: number) {
   let out = '', seen = 0;
   const tails: (readonly [number, number])[] = [], heads: (readonly [number, number])[] = [];
   for (const l of fixing.lines) {
@@ -163,7 +163,7 @@ function fixingMarks(pr: Projector, fixing: Fixing, size: { w: number; h: number
   if (!tails.length || !fixing.hardware.length) return out;
   // The callout stands clear of the joint, beside it where the view has room, with a leader to the nearest fastener.
   const rows = fixing.hardware.map(h => {
-    const disp = hardwareDisplay(h, known);
+    const disp = hardwareDisplay(studioCtx, h);
     return { ...h, name: esc(translate(disp.name)), label: `×${h.qty}`, small: esc(disp.size) };
   });
   // How it goes in, as the manual's arrow says it: turned, tapped, hammered, by hand (the hardware registry's cue).
@@ -207,13 +207,13 @@ function fixingMarks(pr: Projector, fixing: Fixing, size: { w: number; h: number
 }
 
 /** Everything Make writes over the model for its state, in screen pixels. */
-export function marksSvg(piece: MakePiece, state: MarksState, pr: Projector, offsetOf: (b: Board) => Vec3, length: LengthText, size: { w: number; h: number; left?: number }, known: KnownItems, fs = 13) {
+export function marksSvg(studioCtx: StudioContext, piece: MakePiece, state: MarksState, pr: Projector, offsetOf: (b: Board) => Vec3, length: LengthText, size: { w: number; h: number; left?: number }, fs = 13) {
   const placed: Box[] = [];
   let out = '';
   // A build step: only the numbers of the parts it adds, the piece's own sizes would measure what is not there yet.
   // While a joint is fixed, only what goes into it.
   if (state.building && state.adjusting?.length) return gapMarks(pr, state.adjusting, length, fs, placed);
-  if (state.building) return state.fixing ? fixingMarks(pr, state.fixing, size, fs, known) : numberMarks(pr, piece, offsetOf, size, fs, null, state.building);
+  if (state.building) return state.fixing ? fixingMarks(studioCtx, pr, state.fixing, size, fs) : numberMarks(pr, piece, offsetOf, size, fs, null, state.building);
   if (state.measures) {
     const part = state.selected === null ? null : piece.parts.find(p => p.n === state.selected) ?? null;
     if (part) out = measureMarks(pr, partMeasures(part, state.apart < .05), length, fs, () => offsetOf(part.boards[0]!), placed);

@@ -5,7 +5,7 @@ import { interiorFloorOf, plinthOf, wardrobePanelThickness } from '../../domain/
 import { refitToInterior } from '../../domain/furniture/stand-refit';
 import { wallAgainst } from '../../domain/studio/scene-gaps';
 import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface PieceStandOptions {
   checkpoint(): void;
@@ -26,13 +26,13 @@ interface PieceStandOptions {
  * stands on the floor. So standing it back as it was gives back the same piece. A stand that is the kind's own is saved
  * as nothing, so a piece set back as its kind stands saves as it always has.
  */
-export function createPieceStandCommands(getScene: () => EditorScene, options: PieceStandOptions, known: KnownItems) {
+export function createPieceStandCommands(studioCtx: StudioContext, getScene: () => EditorScene, options: PieceStandOptions) {
   const { checkpoint, discardCheckpoint, report, active, blocked, hangingHeight } = options;
   return {
     setPieceStand(stand: PieceStand): boolean {
       const cabinet = active(), state = cabinet.state, module = furnitureModule(state);
       if (standOf(state) === stand) return false;
-      if (!module.stands(state, known).includes(stand)) {
+      if (!module.stands(studioCtx, state).includes(stand)) {
         report(`A ${module.noun} cannot stand ${STAND_LABELS[stand].toLowerCase()} here.`);
         return false;
       }
@@ -41,9 +41,9 @@ export function createPieceStandCommands(getScene: () => EditorScene, options: P
         report(`Move the ${module.noun} against a wall to hang it.`);
         return false;
       }
-      const top = state.h - interiorFloorOf(state, known) - wardrobePanelThickness(state, known), plinth = plinthOf(state);
+      const top = state.h - interiorFloorOf(studioCtx, state) - wardrobePanelThickness(studioCtx, state), plinth = plinthOf(state);
       const next = { ...state, stands: stand === kindStand(state) ? undefined : stand };
-      const secs = refitToInterior(next, top, plinth - plinthOf(next), known);
+      const secs = refitToInterior(studioCtx, next, top, plinth - plinthOf(next));
       if (!secs) {
         report(`The ${module.noun}'s drawers reaching its top cannot give up the ${plinthOf(next)} cm plinth within their heights: make them lower first.`);
         return false;

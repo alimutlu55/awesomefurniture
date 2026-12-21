@@ -14,12 +14,12 @@ test('a blocked 240 to 180 cm resize offers a valid plan without changing the sa
   const spec = spaceSpec(space('bedroom'), personaBelongings('lover'));
   const built = buildFromSpec(spec, 'resize', { offer });
   assert.ok(built.ok);
-  const scene = projectToScene(built.project, PLATFORM_KNOWN)!;
+  const scene = projectToScene(PLATFORM_KNOWN, built.project)!;
   const probe = structuredClone(scene);
   assert.equal(createSceneCommands(() => probe,{ catalog:offer.port }).setCabinetSize('w',180,false), false);
   const snapshot = structuredClone(scene);
   const resized = await previewRefit(scene,180,offer,async cfg => {
-    const ideas = generateDesignedLayouts(cfg, PLATFORM_KNOWN);
+    const ideas = generateDesignedLayouts(PLATFORM_KNOWN, cfg);
     const ranks = shortlist(ideas,['short','long']);
     assert.equal(ranks.size,Math.min(3,ideas.length));
     assert.ok(ranks.has(0));

@@ -7,6 +7,7 @@ import type { ProfileSectionContext } from './profile-sections';
 import { newDesignOf } from './new-designs';
 
 import type { KnownItems } from './known-items';
+import { resolvingContext } from './studio-context';
 export type ParameterChoices = Readonly<Record<string, ParameterChoice>>;
 
 export interface ResolvedParameter<Key extends string = string> {
@@ -90,9 +91,9 @@ function checkEach(choices: ParameterChoices, parameters: readonly Parameter[], 
         for (const [kind, value] of Object.entries(defaults ?? {})) {
           if (typeof value !== 'number') continue;
           const design = newDesignOf(registries.kinds.find(module => module.key === kind)!, known);
-          const range = rangeForParameter(parameter, design, known);
+          const range = rangeForParameter(resolvingContext(known), parameter, design);
           if (value >= range.min && value <= range.max) continue;
-          const { lower, upper } = parameterHardwareLimits(parameter, design, known);
+          const { lower, upper } = parameterHardwareLimits(resolvingContext(known), parameter, design);
           const limiting = [value < range.min && range.limitedBy?.min ? lower : undefined,
             value > range.max && range.limitedBy?.max ? upper : undefined];
           const detail = [...new Set(limiting)].flatMap(limit => limit
@@ -139,7 +140,7 @@ export function resolveParameters(choices: ParameterChoices | undefined, { regis
       : choice!.values ? { kind: 'list' as const, values: Object.freeze([...choice!.values]) }
       : { kind: 'range' as const, min: choice!.min!, max: choice!.max!, step: platform.step });
     const defaults = Object.freeze({ ...choice?.defaults });
-    const pieceRange = (design: ParameterDesign, known: KnownItems) => rangeForParameter(parameter, design, known, undefined, registries.methods);
+    const pieceRange = (design: ParameterDesign, known: KnownItems) => rangeForParameter(resolvingContext(known), parameter, design, undefined, registries.methods);
     const value: ResolvedParameter = Object.freeze({
       key, parameter, limit, pieceRange,
       limitFor: (design: ParameterDesign, known: KnownItems) => narrowLimit(limit, pieceRange(design, known)),

@@ -1,11 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { hasDesignWork } from '../../application/account/guest-work';
 import type { MergeResult } from '../../application/account/account-merge';
-import type { KnownItems } from '../../domain/catalog/known-items';
 import type { BuiltInStudioId } from '../../domain/studio/studio-templates';
 import type { ProjectDocument } from '../../domain/project/project';
 import { adoptDrafts, forgetDrafts } from '../persistence/browser-drafts';
 import { parseProject } from '../serialization/project-codec';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 const KEY = 'wardrobe:account:guest';
 interface Guest { readonly id: string; readonly accessToken: string; readonly refreshToken: string; readonly expiresAt: number }
@@ -68,7 +68,7 @@ async function guestToken(guest: Guest, project: Project, storage: Storage): Pro
 }
 
 /** Reads what the guest owns, as the guest (a guest may read its own rows), and keeps what is worth asking about. */
-async function inspectGuest(project: Project, token: string, guestId: string, fetcher: typeof fetch, known: KnownItems,
+async function inspectGuest(studioCtx: StudioContext, project: Project, token: string, guestId: string, fetcher: typeof fetch,
   startingRoom: BuiltInStudioId | undefined, start: ProjectDocument | undefined): Promise<GuestOffer> {
   const headers = { apikey: project.key, Authorization: 'Bearer ' + token };
   const get = async (path: string) => {
@@ -80,7 +80,7 @@ async function inspectGuest(project: Project, token: string, guestId: string, fe
   const accounts = await get(`credit_accounts?select=balance&user_id=eq.${guestId}`);
   const designs = (Array.isArray(rows) ? rows as { id: string; name: string; document: unknown }[] : []).filter(row => {
     // A design that cannot be read is kept: asking about it is safer than leaving it behind.
-    try { return hasDesignWork(parseProject(row.document, known), known, startingRoom, start); } catch { return true; }
+    try { return hasDesignWork(studioCtx, parseProject(studioCtx, row.document), startingRoom, start); } catch { return true; }
   }).map(row => ({ id: row.id, name: row.name }));
   const balance = Array.isArray(accounts) ? (accounts[0] as { balance?: unknown } | undefined)?.balance : 0;
   return { designs, credits: typeof balance === 'number' && balance > 0 ? balance : 0 };
@@ -98,10 +98,10 @@ function settle(storage: Storage, guest: Guest) {
  * person (`adoptGuest` moves it, `declineGuest` lets it go).
  */
 export async function handOver(
+  studioCtx: StudioContext,
   client: SupabaseClient,
   project: Project,
   storage: Storage,
-  known: KnownItems,
   fetcher: typeof fetch = fetch,
   /** The business's starting room (B81): a guest's design still in it, untouched, is no work. */
   startingRoom?: BuiltInStudioId,
@@ -120,7 +120,7 @@ export async function handOver(
   try {
     const token = await guestToken(guest, project, storage);
     if (!token) { storage.removeItem(KEY); return { status: 'lost' }; }
-    const found = await inspectGuest(project, token, guest.id, fetcher, known, startingRoom, start);
+    const found = await inspectGuest(studioCtx, project, token, guest.id, fetcher, startingRoom, start);
     if (!found.designs.length && !found.credits) { settle(storage, guest); return { status: 'none' }; }
     return { status: 'offer', ...found };
   } catch { return { status: 'pending' }; }

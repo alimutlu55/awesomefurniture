@@ -8,21 +8,21 @@ import { makePlacedPiece } from '../make/make-parts';
 import type { PlacedPiece } from './room-pieces';
 import { plainWorktop, runPartEdges, runParts } from './run-parts';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 const COLUMNS = ['Mark', 'Part', 'Qty', 'Length', 'Width', 'Thick', 'Material', 'Edges', 'Note'];
 const STOCK_LABEL: Record<BoardStock, string> = { carcass: 'Board', shelf: 'Board', back: 'Back panel', front: 'Front', door: 'Door', plinth: 'Board' };
 
 interface Row { mark: string; part: string; qty: number; length: number; width: number; thick: number; material: string; edges: string; note: string }
 
 /** What a board is cut from, with its finish where it shows ("Board 18 · White", "Back panel 6"). */
-function material(b: Pick<Board, 'stock' | 'cut' | 'decorId'>, design: EditorDesign, known: KnownItems) {
+function material(studioCtx: StudioContext, b: Pick<Board, 'stock' | 'cut' | 'decorId'>, design: EditorDesign) {
   const selected = resolveMaterials(design);
-  const fronts = getDecor(selected.frontDecorId, known);
+  const fronts = getDecor(studioCtx, selected.frontDecorId);
   if (b.stock === 'door' && design.doors === 'glass' && fronts.category !== 'glass_mirror') return 'Glass ' + mm(b.cut.thickness);
   if (b.stock === 'back' && !selected.backingDecorId) return 'Back panel ' + mm(b.cut.thickness);
   const id = b.decorId ?? (b.stock === 'back' ? selected.backingDecorId! : b.stock === 'door' ? selected.frontDecorId
     : b.stock === 'front' && fronts.category !== 'glass_mirror' ? selected.frontDecorId : selected.carcassDecorId);
-  const decor = getDecor(id, known);
+  const decor = getDecor(studioCtx, id);
   const cut = STOCK_LABEL[b.stock] + ' ' + mm(b.cut.thickness);
   // A back, drawer bottom, door or front is never labelled with a material of another thickness: it names its cut alone.
   if ((b.stock === 'back' || b.stock === 'door' || b.stock === 'front') && Math.round(decor.thicknessMm) !== Math.round(b.cut.thickness * 10)) return cut;
@@ -30,12 +30,12 @@ function material(b: Pick<Board, 'stock' | 'cut' | 'decorId'>, design: EditorDes
 }
 
 /** A piece's boards as rows, identical boards counted together. */
-function rows(p: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems): Row[] {
+function rows(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[]): Row[] {
   const out: Row[] = [];
-  for (const part of makePlacedPiece(p, known, pieces)?.parts ?? []) {
+  for (const part of makePlacedPiece(studioCtx, p, pieces)?.parts ?? []) {
     const b = part.boards[0]!;
     out.push({ mark: p.mark, part: part.name, qty: part.boards.length, length: b.cut.length * 10, width: b.cut.width * 10, thick: b.cut.thickness * 10,
-      material: material(b, p.design, known), edges: b.edges, note: b.note ?? '' });
+      material: material(studioCtx, b, p.design), edges: b.edges, note: b.note ?? '' });
   }
   return out;
 }
@@ -45,17 +45,17 @@ function rows(p: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems)
  * run's worktop and plinth. Length runs with the grain; sizes are exact finished sizes in millimetres. Under it, the
  * area of each material. A list longer than a sheet runs on to the next.
  */
-export function cuttingList(pieces: readonly PlacedPiece[], known: KnownItems): Table[] {
-  const all = pieces.flatMap(p => rows(p, pieces, known));
-  for (const r of runParts(pieces, known)) {
+export function cuttingList(studioCtx: StudioContext, pieces: readonly PlacedPiece[]): Table[] {
+  const all = pieces.flatMap(p => rows(studioCtx, p, pieces));
+  for (const r of runParts(studioCtx, pieces)) {
     const size = { mark: r.run, qty: 1, length: mm(r.length), width: mm(r.width), thick: mm(r.thickness) };
     if (r.kind === 'worktop') {
-      all.push({ ...size, part: 'Worktop', material: r.decorId ? decorCode(getDecor(r.decorId, known)) : plainWorktop(r.thickness),
+      all.push({ ...size, part: 'Worktop', material: r.decorId ? decorCode(getDecor(studioCtx, r.decorId)) : plainWorktop(r.thickness),
         edges: runPartEdges(r.kind), note: r.cutouts.length ? 'cut-outs for ' + r.cutouts.join(', ') + ': UNCONFIRMED - obtain manufacturer templates' : '' });
     } else if (r.kind === 'backsplash') {
-      all.push({ ...size, part: 'Backsplash', material: decorCode(getDecor(r.decorId!, known)), edges: runPartEdges(r.kind), note: '600mm high; sealed edges and worktop joint' });
+      all.push({ ...size, part: 'Backsplash', material: decorCode(getDecor(studioCtx, r.decorId!)), edges: runPartEdges(r.kind), note: '600mm high; sealed edges and worktop joint' });
     } else {
-      all.push({ ...size, part: 'Plinth', material: 'Plinth ' + mm(r.thickness) + ' · ' + decorCode(getDecor(r.decorId!, known)),
+      all.push({ ...size, part: 'Plinth', material: 'Plinth ' + mm(r.thickness) + ' · ' + decorCode(getDecor(studioCtx, r.decorId!)),
         edges: runPartEdges(r.kind), note: 'set back ' + mm(plinthSetbackOf(r.design)) + ' from the fronts' });
     }
   }

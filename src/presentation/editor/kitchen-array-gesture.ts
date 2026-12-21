@@ -7,13 +7,13 @@ import { isFixture } from '../../domain/kitchen/kitchen-units';
 const arrayable = (state: Parameters<typeof isKitchen>[0] & Parameters<typeof isFixture>[0]) => isKitchen(state) && !isFixture(state);
 import { isCoverUnit } from '../../domain/kitchen/kitchen-design';
 import type { EditorScene } from '../../application/projects/editor-scene';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 type Side = 1 | -1;
 type SceneCommands = ReturnType<typeof import('../../application/commands/scene-commands').createSceneCommands>;
 interface KitchenArrayPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
   readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
   readonly model: Pick<ReturnType<typeof import('../../application/projects/editor-model.js').createEditorModel>, 'scene' | 'activeCabinet' | 'snapshot' | 'restore'>;
   readonly sceneCommands: Readonly<Pick<SceneCommands, 'arrayKitchenUnit'> & Partial<Pick<SceneCommands, 'extendKitchenRun'>>>;
@@ -163,7 +163,7 @@ export function createKitchenArrayGesture({ dom, model, sceneCommands, history, 
     place() {
       const c = model.activeCabinet(), owner = renderState.Gr;
       if (!arrayable(c.state) || !owner) return;
-      const reach = runReach(model.scene.wardrobes, c, known);
+      const reach = runReach(known, model.scene.wardrobes, c);
       for (const side of [-1, 1] as const) {
         const el = grip(side);
         el.hidden = false;

@@ -5,6 +5,7 @@ import type { FurnitureModule } from '../furniture/furniture-module';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 import type { KnownItems } from './known-items';
+import { resolvingContext } from './studio-context';
 /**
  * A kind's new pieces, made once per profile check or resolve (B91): slot defaults, parameter starts and the catalog checks
  * each ask for them, many times over. Only while `withNewDesigns` runs; outside it, every call makes fresh pieces. The
@@ -48,15 +49,15 @@ const memo = (module: FurnitureModule): Made | undefined => {
 /** `module.newDesign()`, made once per run. */
 export function newDesignOf(module: FurnitureModule, known: KnownItems): EditorDesign {
   const entry = memo(module);
-  if (!entry) return module.newDesign(known);
-  return entry.one ??= deepFreeze(module.newDesign(known));
+  if (!entry) return module.newDesign(resolvingContext(known));
+  return entry.one ??= deepFreeze(module.newDesign(resolvingContext(known)));
 }
 
 /** `module.newDesigns()`, made once per run. */
 export function newDesignsOf(module: FurnitureModule, known: KnownItems): readonly EditorDesign[] {
   const entry = memo(module);
-  if (!entry) return module.newDesigns(known);
-  return entry.all ??= deepFreeze(module.newDesigns(known));
+  if (!entry) return module.newDesigns(resolvingContext(known));
+  return entry.all ??= deepFreeze(module.newDesigns(resolvingContext(known)));
 }
 
 /** Every way a kind's new pieces could be built: each new piece as it is, then with each method of each family that
@@ -73,7 +74,7 @@ export function newDesignsWithMethodsOf(module: FurnitureModule, methods: Method
 /** The first way a kind's new piece could be built (`newDesignsWithMethodsOf`) that `parameter` applies to, undefined when
  * it applies to none: asked once per run and registry, however many checks ask it. */
 export function firstNewDesignFor(parameter: Parameter, module: FurnitureModule, methods: MethodRegistry, known: KnownItems): EditorDesign | undefined {
-  const find = (known: KnownItems) => newDesignsWithMethodsOf(module, methods, known).find(design => parameter.appliesTo(design, known)) ?? null;
+  const find = (known: KnownItems) => newDesignsWithMethodsOf(module, methods, known).find(design => parameter.appliesTo(resolvingContext(known), design)) ?? null;
   const entry = memo(module);
   if (!entry) return find(known) ?? undefined;
   entry.first ??= new Map();

@@ -19,7 +19,7 @@ import { createFrontCommands } from '../../src/application/commands/front-comman
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
 import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platform = catalogPort(platformCatalog());
@@ -31,7 +31,7 @@ const kitchen = (unit = 'base') => Object.assign(createEditorState(platform), cl
 const scene = (state: EditorState): EditorScene =>
   ({ wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
 const reload = (state: EditorState) =>
-  projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), scene(state), PLATFORM_KNOWN), platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN)!.wardrobes[0]!.state;
+  projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), scene(state)))))!.wardrobes[0]!.state;
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
 
 test('a kitchen at a 2 mm reveal saves and reloads at 2 mm (was 3 mm)', () => {
@@ -48,20 +48,20 @@ test('a kitchen at a 2 mm reveal saves and reloads at 2 mm (was 3 mm)', () => {
 });
 
 test('a front style alone writes no reveal (a kitchen kept its 3 mm)', () => {
-  const shaker = withFrontStyle(kitchen(), 'shaker', PLATFORM_KNOWN);
+  const shaker = withFrontStyle(PLATFORM_KNOWN, kitchen(), 'shaker');
   assert.equal(shaker.fronts?.style, 'shaker');
   assert.equal(shaker.fronts?.reveal, undefined);
   assert.equal(frontRevealOf(shaker), .3);
   assert.equal(frontRevealOf(reload(shaker)), .3);
   const kept = kitchen();
   kept.fronts = { reveal: 4 };
-  assert.equal(withFrontStyle(kept, 'shaker', PLATFORM_KNOWN).fronts?.reveal, 4, 'a saved reveal stays');
+  assert.equal(withFrontStyle(PLATFORM_KNOWN, kept, 'shaker').fronts?.reveal, 4, 'a saved reveal stays');
 });
 
 /** The widest front panel the 3D view draws for a kitchen base unit, by its fronts' material. */
 function frontPanelWidth(state: EditorState) {
-  const geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN), group = new THREE.Group(), widths: number[] = [];
-  const materials = createCabinetMaterials({ M }, state, PLATFORM_KNOWN);
+  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state), group = new THREE.Group(), widths: number[] = [];
+  const materials = createCabinetMaterials(PLATFORM_KNOWN, { M }, state);
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, parent?: THREE.Object3D) => {
     if (material === materials.front) widths.push(w);
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -93,19 +93,19 @@ const input = (...designs: EditorState[]) =>
 
 test('a default kitchen base: doorFit, Make\'s hinges and the drawings all read its 3 mm reveal (Make read 2 mm)', () => {
   const unit = kitchen();
-  assert.equal(resolveFronts(unit, PLATFORM_KNOWN).reveal, 3);
-  assert.equal(doorFit(unit, PLATFORM_KNOWN).reveal, .3);
-  const make = makePiece(input(unit), 1, PLATFORM_KNOWN)!;
+  assert.equal(resolveFronts(PLATFORM_KNOWN, unit).reveal, 3);
+  assert.equal(doorFit(PLATFORM_KNOWN, unit).reveal, .3);
+  const make = makePiece(PLATFORM_KNOWN, input(unit), 1)!;
   const hinges = make.motions.flatMap(m => m?.kind === 'swing' && m.hinge ? [m.hinge.revealMm] : []);
   assert.ok(hinges.length > 0);
   for (const mm of hinges) assert.ok(Math.abs(mm - 3) < 1e-9, `hinge revealMm ${mm}`);
-  const placed = placePieces(input(unit), PLATFORM_KNOWN), fronts = pieceBoards(placed[0]!, PLATFORM_KNOWN, placed).filter(b => b.stock === 'front' || b.stock === 'door');
+  const placed = placePieces(PLATFORM_KNOWN, input(unit)), fronts = pieceBoards(PLATFORM_KNOWN, placed[0]!, placed).filter(b => b.stock === 'front' || b.stock === 'door');
   assert.deepEqual(fronts.map(b => [+(b.x1 - b.x0).toFixed(2), +(b.y1 - b.y0).toFixed(2)]), [[59.7, 77.7]]);
-  assert.equal(resolveFronts(createEditorState(platform), PLATFORM_KNOWN).reveal, 2, 'a wardrobe keeps 2 mm');
+  assert.equal(resolveFronts(PLATFORM_KNOWN, createEditorState(platform)).reveal, 2, 'a wardrobe keeps 2 mm');
 });
 
 test('D1 names the units\' reveal and is drawn once for each; D2 and D3 name it only when the kitchens differ', () => {
-  const titles = (...designs: EditorState[]) => constructionDetails(placePieces(input(...designs), PLATFORM_KNOWN), PLATFORM_KNOWN).flat().map(v => v.title);
+  const titles = (...designs: EditorState[]) => constructionDetails(PLATFORM_KNOWN, placePieces(PLATFORM_KNOWN, input(...designs))).flat().map(v => v.title);
   const plain = kitchen(), tight = kitchen();
   tight.fronts = { reveal: 2 };
   const one = titles(plain);
@@ -117,8 +117,8 @@ test('D1 names the units\' reveal and is drawn once for each; D2 and D3 name it 
 });
 
 test('the reveal\'s range: fronts that ask for another are refused, as before', () => {
-  assert.deepEqual(frontsProblems({ reveal: 5 }, undefined, platformKnownItems()), ['A reveal of 5 mm is not offered: use 2, 3, 4 mm.']);
-  assert.deepEqual(frontsProblems({ reveal: 4 }, undefined, platformKnownItems()), []);
+  assert.deepEqual(frontsProblems(platformStudio(), { reveal: 5 }, undefined), ['A reveal of 5 mm is not offered: use 2, 3, 4 mm.']);
+  assert.deepEqual(frontsProblems(platformStudio(), { reveal: 4 }, undefined), []);
   const state = createEditorState(platform), commands = createFrontCommands({ known: PLATFORM_KNOWN, getDesign: () => state, widths: () => [state.w - 3.6], run: (fn: () => void) => fn(), items: platform, limits: platform.limits });
   assert.equal(commands.setFrontReveal(5), false);
   assert.ok(commands.setFrontReveal(3));

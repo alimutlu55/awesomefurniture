@@ -36,7 +36,7 @@ export function createBoardCopyRules(ctx: import('./context.js').GeometryContext
   function boardCopy(index: number): EditorDivider | null {
     const d: EditorDivider | undefined = getDesign().dividers?.[index], gaps = dividerMeasurements(index), ws: number[] = widths();
     if (!d || !gaps || ws[d.i] === undefined) return null;
-    const shelf = d.orientation === 'horizontal', axis: Axis = shelf ? 'y' : 'x', thickness = wardrobeDividerThickness(getDesign(), d, known);
+    const shelf = d.orientation === 'horizontal', axis: Axis = shelf ? 'y' : 'x', thickness = wardrobeDividerThickness(known, getDesign(), d);
     const own = along(axis, rectOf(d)), length = own.to - own.from, centre = (own.from + own.to) / 2;
     /** How far a board can reach across bay `i` at `at`: side to side, or from the base up to the top there. */
     const bounds = (i: number, at: number): Span => shelf ? { lo: 0, hi: ws[i]! } : { lo: floorIn(i, at, at + thickness), hi: ceilingIn(i, at, at + thickness) };

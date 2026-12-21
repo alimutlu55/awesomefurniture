@@ -10,6 +10,7 @@ import { offerLists } from './offer-lists';
 import { collectionGaps } from './profile-completeness';
 
 import type { KnownItems } from './known-items';
+import { resolvingContext } from './studio-context';
 /**
  * The operations a business has on one collection: **allow** some of the platform's items, **add own** items,
  * choose a **default** per slot and furniture kind, **retire** items and, where the collection is renamable,
@@ -235,7 +236,7 @@ function buildPart<T>(
     if (collection.idOf(item) !== full) {
       return { ok: false, problems: [{ path: at, message: 'the item was not built with the id it was given' }] };
     }
-    const found = definition.check?.(item, known) ?? [];
+    const found = definition.check?.(resolvingContext(known), item) ?? [];
     if (found.length > 0) return { ok: false, problems: prefixed(at, found) };
     return { ok: true, id: full, item };
   } catch (error) {

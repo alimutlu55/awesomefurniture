@@ -8,12 +8,12 @@ import { projectToScene, sceneToProject, startingScene } from './editor-mapper';
 import { DEFAULT_STARTING_ROOM } from '../../domain/studio/studio-templates';
 import { piecePreset, presetChoice } from '../../domain/furniture/piece-presets';
 import type { EditorScene } from './editor-scene';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { startingKitchenPreset } from '../../domain/kitchen/kitchen-collections';
 import type { BuiltInStudioId } from '../../domain/studio/studio-templates';
 import type { DesignSpec } from '../../domain/spec/design-spec';
 import { layoutSet, setFootprint } from '../../domain/sets/set-layout';
 import { setSizes } from '../spec/build-spec-sets';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** `offer`: what the business offers (B23), which the wardrobe's spec is held to. `startingRoom`: the business's (B81), which
  * a storage piece's and a kitchen's starter is made in. */
@@ -30,26 +30,26 @@ export function buildStarterDesign(starter: StarterDesign, id: string, offer: Sp
       wardrobes: [{ width: starter.width, shape: starter.shape }],
     }, id, { offer });
     if (!result.ok) return null;
-    const built = startingRoom && projectToScene(result.project, offer.known);
+    const built = startingRoom && projectToScene(offer.known, result.project);
     // In the business's starting room (B81), placed as a person places one; a room it does not fit leaves it as built.
     return built && createSceneCommands(() => built, { catalog: offer.port }).placeStudio(startingRoom)
-      ? sceneToProject(result.project, built, offer.known) : result.project;
+      ? sceneToProject(offer.known, result.project, built) : result.project;
   }
   const scene = startingScene(startingRoom);
   if (starter.kind === 'piece') {
-    const piece = createSceneCommands(() => scene, { catalog: offer.port }).addCabinet(false, 'regular', undefined, presetChoice(starter.preset, offer.port.items));
-    return piece ? sceneToProject(createProject(id, 'My ' + (piecePreset(starter.preset, offer.port.items)?.name ?? 'piece').toLowerCase()), scene, offer.known) : null;
+    const piece = createSceneCommands(() => scene, { catalog: offer.port }).addCabinet(false, 'regular', undefined, presetChoice(offer.port.items, starter.preset));
+    return piece ? sceneToProject(offer.known, createProject(id, 'My ' + (piecePreset(offer.port.items, starter.preset)?.name ?? 'piece').toLowerCase()), scene) : null;
   }
   const kitchen = kitchenStartingScene(offer.port, startingRoom);
-  return kitchen ? sceneToProject(createProject(id, 'My kitchen'), kitchen, offer.known) : null;
+  return kitchen ? sceneToProject(offer.known, createProject(id, 'My kitchen'), kitchen) : null;
 }
 
 /** How a kitchen starts: the starting room (the business's, B81, else the bedroom) with one unit of the starting preset (a
  * base cabinet), as a starter link or a session that starts with a kitchen makes it. */
-export function kitchenStartingScene(catalog: CatalogPort, startingRoom?: BuiltInStudioId): EditorScene | null {
+export function kitchenStartingScene(studioCtx: StudioContext, startingRoom?: BuiltInStudioId): EditorScene | null {
   const scene = startingScene(startingRoom);
-  const preset = startingKitchenPreset(catalog);
-  return preset !== undefined && createSceneCommands(() => scene, { catalog }).addKitchenUnit(preset) ? scene : null;
+  const preset = startingKitchenPreset(studioCtx);
+  return preset !== undefined && createSceneCommands(() => scene, { catalog: studioCtx }).addKitchenUnit(preset) ? scene : null;
 }
 
 /** A furniture set opened on its own: against the back wall of the starting room (the business's, B81) from its left

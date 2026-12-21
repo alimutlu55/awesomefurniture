@@ -2,24 +2,24 @@ import { cornerCabinetWidths, cornerLeastAt, cornerReturnJoints, cornerStrips, c
 import { unitAxes } from '../kitchen/kitchen-runs';
 import type { PlacedPiece } from './room-pieces';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 const pose = (q: PlacedPiece) => ({ ...q, state: q.design });
 /** Installation stops from the cabinet's left edge, in model centimetres, shared with the editor rulers. */
-export function cornerFaceWidths(p: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems) {
-  return cornerCabinetWidths(pose(p), pieces.map(pose), known);
+export function cornerFaceWidths(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[]) {
+  return cornerCabinetWidths(studioCtx, pose(p), pieces.map(pose));
 }
 
 /** The corner strips on a piece's own front, as wide as they are built and as they have to be. */
-export const cornerFaceStrips = (p: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems) => cornerStrips(pose(p), pieces.map(pose), known);
+export const cornerFaceStrips = (studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[]) => cornerStrips(studioCtx, pose(p), pieces.map(pose));
 /** How wide a piece's corner strip is built among its neighbours, cm: its own setting, or more where a corner it makes needs it. */
-export const cornerAllocation = (p: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems) => Math.max(cornerStripWidth(p.design, known), cornerLeastAt(pose(p), pieces.map(pose), known));
+export const cornerAllocation = (studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[]) => Math.max(cornerStripWidth(studioCtx, p.design), cornerLeastAt(studioCtx, pose(p), pieces.map(pose)));
 
-export function cornerWidthStops(p: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems): number[] {
-  return [0, ...cornerFaceWidths(p, pieces, known).map(s => s.to)];
+export function cornerWidthStops(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[]): number[] {
+  return [0, ...cornerFaceWidths(studioCtx, p, pieces).map(s => s.to)];
 }
 
 /** Recognise a corner installation part by its front and module-end contact, including explicit parts. */
-export function installationCorner(p: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems) {
+export function installationCorner(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[]) {
   if (p.design.unit === 'filler') {
     const owners = pieces.filter(q => q.id > 0 && q.id !== p.id && (p.attachedTo === undefined || q.id === p.attachedTo));
     for (const owner of owners) {
@@ -30,7 +30,7 @@ export function installationCorner(p: PlacedPiece, pieces: readonly PlacedPiece[
       if (Math.abs(along - side * (owner.design.w + p.design.w) / 2) > 1e-5
         || Math.abs(across - (p.design.d - owner.design.d) / 2) > 1e-5
         || Math.abs(p.y - owner.y) > 1e-5 || Math.abs(p.angle - owner.angle) > 1e-5) continue;
-      const joints = cornerReturnJoints({ ...owner, state: owner.design }, pieces.map(q => ({ ...q, state: q.design })), known)
+      const joints = cornerReturnJoints(studioCtx, { ...owner, state: owner.design }, pieces.map(q => ({ ...q, state: q.design })))
         .filter(j => j.side === side && j.blind);
       if (joints.length === 1) {
         return { side, joint: joints[0]!, owner };
@@ -42,11 +42,11 @@ export function installationCorner(p: PlacedPiece, pieces: readonly PlacedPiece[
 
 /** The overview measures the complete corner interval between carcass and module, never the strip
  * cutting width. An unclosed interval retains its true endpoints and receives a required-value label. */
-export function installationWidthStops(p: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems): number[] {
-  const corner = installationCorner(p, pieces, known);
+export function installationWidthStops(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[]): number[] {
+  const corner = installationCorner(studioCtx, p, pieces);
   if (corner) {
     const gap = corner.joint.bodyGap;
     return corner.side < 0 ? [p.design.w - gap, p.design.w] : [0, gap];
   }
-  return cornerWidthStops(p, pieces, known);
+  return cornerWidthStops(studioCtx, p, pieces);
 }

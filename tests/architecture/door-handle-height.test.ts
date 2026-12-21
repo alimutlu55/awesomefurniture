@@ -13,7 +13,7 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
-const ws = (d: EditorDesign) => createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null }), PLATFORM_KNOWN).widths() as number[];
+const ws = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null })).widths() as number[];
 const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} against ${b}`);
 
 test("a wardrobe's doors take the piece's handle height", () => {
@@ -22,36 +22,36 @@ test("a wardrobe's doors take the piece's handle height", () => {
 });
 
 test("a kitchen door's handle is at the edge nearest a hand's reach", () => {
-  const handle = resolveLeafHandle(resolveMaterials(createKitchenDesign('upper', PLATFORM_KNOWN)), PLATFORM_KNOWN, undefined);
+  const handle = resolveLeafHandle(PLATFORM_KNOWN, resolveMaterials(createKitchenDesign(PLATFORM_KNOWN, 'upper')), undefined);
   for (const [unit, edge] of [['upper', 'bottom'], ['base', 'top']] as const) {
-    const design = { ...createKitchenDesign(unit, PLATFORM_KNOWN, unit), doors: 'hinged' as const }, [leaf] = cabinetDoorLeaves(design, ws(design), PLATFORM_KNOWN);
-    const top = Math.max(...doorTop(design, leaf!.x0, leaf!.x1, PLATFORM_KNOWN).map(p => p.y));
+    const design = { ...createKitchenDesign(PLATFORM_KNOWN, unit, unit), doors: 'hinged' as const }, [leaf] = cabinetDoorLeaves(PLATFORM_KNOWN, design, ws(design));
+    const top = Math.max(...doorTop(PLATFORM_KNOWN, design, leaf!.x0, leaf!.x1).map(p => p.y));
     const at = handlePlacement({ ...leaf!, y1: top, door: true }, handle, doorHandleHeight(design));
     assert.ok(edge === 'bottom' ? at.y - leaf!.y0 < 10 : top - at.y < 10, `${unit}: handle at ${at.y} on ${leaf!.y0}..${top}`);
   }
   // A tall unit's door spanning a hand's reach takes its handle there.
-  const tall = { ...createKitchenDesign('tall', PLATFORM_KNOWN, 'tall'), doors: 'hinged' as const };
+  const tall = { ...createKitchenDesign(PLATFORM_KNOWN, 'tall', 'tall'), doors: 'hinged' as const };
   assert.equal(doorHandleHeight(tall), HANDLE_REACH_CM);
 });
 
 test("a plain 60 × 72 base unit's door is the front a fitting filling the unit would have", () => {
-  const empty = { ...createKitchenDesign('base', PLATFORM_KNOWN, 'base'), doors: 'hinged' as const }, [leaf, more] = cabinetDoorLeaves(empty, ws(empty), PLATFORM_KNOWN);
+  const empty = { ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'base'), doors: 'hinged' as const }, [leaf, more] = cabinetDoorLeaves(PLATFORM_KNOWN, empty, ws(empty));
   assert.ok(leaf && !more, 'one leaf');
   // A fitting with a front of its own (a drawer) over the whole inside: where its front stands is where the door stands.
-  const h = kitchenInside(empty.h, 'base'), filled = { ...createKitchenDesign('base', PLATFORM_KNOWN), secs: [[{ k: 'drawer', h }]] } as EditorDesign;
+  const h = kitchenInside(empty.h, 'base'), filled = { ...createKitchenDesign(PLATFORM_KNOWN, 'base'), secs: [[{ k: 'drawer', h }]] } as EditorDesign;
   assert.equal(h, 74.4, 'the unit\'s whole inside');
-  const stock = wardrobePanelThickness(filled, PLATFORM_KNOWN), pos = createWardrobeGeometry(() => ({ ...filled, sel: 0, item: -1, divider: -1, space: null }), PLATFORM_KNOWN).computeLayout(0)[0]!;
-  const r = kitchenItemFrontRect(filled, stock, pos, h, PLATFORM_KNOWN), gap = frontRevealOf(filled) / 2;
+  const stock = wardrobePanelThickness(PLATFORM_KNOWN, filled), pos = createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...filled, sel: 0, item: -1, divider: -1, space: null })).computeLayout(0)[0]!;
+  const r = kitchenItemFrontRect(PLATFORM_KNOWN, filled, stock, pos, h), gap = frontRevealOf(filled) / 2;
   close(leaf.x0, r.x0 + gap, 'left'); close(leaf.x1, r.x1 - gap, 'right'); close(leaf.y0, r.y0 + gap, 'bottom');
-  close(Math.max(...doorTop(empty, leaf.x0, leaf.x1, PLATFORM_KNOWN).map(p => p.y)), r.y1 - gap, 'top');
+  close(Math.max(...doorTop(PLATFORM_KNOWN, empty, leaf.x0, leaf.x1).map(p => p.y)), r.y1 - gap, 'top');
   // It stands on the carcass edge as a kitchen front is cut: its middle half its thickness in front.
-  const t = leafThickness(empty, leaf, PLATFORM_KNOWN);
-  close(t, kitchenFrontThickness(filled, PLATFORM_KNOWN), 'thickness');
-  close(doorFit(empty, PLATFORM_KNOWN).standoff, t / 2, 'standoff');
+  const t = leafThickness(PLATFORM_KNOWN, empty, leaf);
+  close(t, kitchenFrontThickness(PLATFORM_KNOWN, filled), 'thickness');
+  close(doorFit(PLATFORM_KNOWN, empty).standoff, t / 2, 'standoff');
 });
 
 test('both fixings of a 160 mm pull stay inside upper and lower doors', () => {
-  const handle = { kind: handleKind('bar', PLATFORM_KNOWN), size: 160 as const };
+  const handle = { kind: handleKind(PLATFORM_KNOWN, 'bar'), size: 160 as const };
   for (const y0 of [0, 194]) {
     const y1 = y0 + 48;
     const at = handlePlacement({ x0: 0, x1: 48, y0, y1, door: true, hinge: 'left' }, handle, 100);

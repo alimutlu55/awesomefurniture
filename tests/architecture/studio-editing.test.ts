@@ -22,13 +22,13 @@ function scene() {
   const commands = createSceneCommands(() => model.scene, { catalog: platformPort, report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
   return { model, commands, messages, checkpoints: () => checkpoints, room: () => model.scene.studio! };
 }
-const valid = (room: Parameters<typeof studioProblems>[0]) => studioProblems(room, PLATFORM_KNOWN).length === 0;
+const valid = (room: Parameters<typeof studioProblems>[1]) => studioProblems(PLATFORM_KNOWN, room).length === 0;
 
 test('a wall measures its inside face: the length a tape measure reads in the room', () => {
   const room = createStudio('bedroom');
   const lengths = room.walls.map(w => Math.round(wallFace(room, w)!.length * 10) / 10);
   assert.deepEqual(lengths, [400, 350, 400, 350], 'the bedroom is 4 × 3.5 m inside');
-  const longer = setInsideLength(room, 'w1', 420, PLATFORM_KNOWN)!;
+  const longer = setInsideLength(PLATFORM_KNOWN, room, 'w1', 420)!;
   assert.equal(Math.round(wallFace(longer, longer.walls[0]!)!.length * 10) / 10, 420);
   assert.equal(Math.round(wallFace(longer, longer.walls[1]!)!.length * 10) / 10, 350, 'the side wall moved out, its length unchanged');
   const free = createStudio('wall');
@@ -37,32 +37,32 @@ test('a wall measures its inside face: the length a tape measure reads in the ro
 
 test('dropping a free wall end on another joins them and closes the room', () => {
   // A U of three walls; the fourth runs from one free end towards the other and is joined there.
-  const u = extendFromCorner(createStudio('corner'), 'c3', 230, 260, PLATFORM_KNOWN)!;
+  const u = extendFromCorner(PLATFORM_KNOWN, createStudio('corner'), 'c3', 230, 260)!;
   const free = u.corners.filter(c => cornerDegree(u, c.id) === 1).map(c => c.id);
   assert.equal(free.length, 2);
-  const almost = extendFromCorner(u, free[1]!, -176, 262, PLATFORM_KNOWN)!;
+  const almost = extendFromCorner(PLATFORM_KNOWN, u, free[1]!, -176, 262)!;
   const end = almost.corners.at(-1)!.id;
-  const closed = mergeCorners(almost, end, free[0]!, PLATFORM_KNOWN)!;
+  const closed = mergeCorners(PLATFORM_KNOWN, almost, end, free[0]!)!;
   assert.ok(valid(closed));
   assert.ok(closed.corners.every(c => cornerDegree(closed, c.id) === 2), 'every corner has two walls');
   assert.equal(closed.walls.length, 4);
-  assert.equal(mergeCorners(closed, 'c1', 'c1', PLATFORM_KNOWN), null, 'a corner cannot join itself');
+  assert.equal(mergeCorners(PLATFORM_KNOWN, closed, 'c1', 'c1'), null, 'a corner cannot join itself');
 });
 
 test('a suggested wall turns into the room from a free end, then stands free in a closed room', () => {
   const wall = createStudio('wall');
-  const first = suggestWall(wall, valid, PLATFORM_KNOWN)!;
+  const first = suggestWall(PLATFORM_KNOWN, wall, valid)!;
   const added = first.studio.walls.find(w => w.id === first.wall)!, line = wallLine(first.studio, added)!;
   assert.ok(Math.abs(line.length - 150) < .01);
   assert.ok(Math.abs(Math.abs(line.uz) - 1) < 1e-9, 'a right angle to the first wall');
   assert.ok(line.b.z > 0 || line.a.z > 0, 'into the room, in front of the wall');
-  const preferred = suggestWall(wall, valid, PLATFORM_KNOWN, 'w1')!;
+  const preferred = suggestWall(PLATFORM_KNOWN, wall, valid, 'w1')!;
   assert.ok(valid(preferred.studio));
   const bedroom = createStudio('bedroom');
-  const inside = suggestWall(bedroom, valid, PLATFORM_KNOWN)!;
+  const inside = suggestWall(PLATFORM_KNOWN, bedroom, valid)!;
   assert.ok(valid(inside.studio), 'free-standing, crossing no wall');
   assert.equal(inside.studio.walls.length, 5);
-  assert.equal(suggestWall(bedroom, () => false, PLATFORM_KNOWN), null, 'null when nothing fits');
+  assert.equal(suggestWall(PLATFORM_KNOWN, bedroom, () => false), null, 'null when nothing fits');
 });
 
 test('Add wall and Add door, window or archway: one undo step each, refused with a reason', () => {
@@ -100,18 +100,18 @@ test('studioProblem checks a room without changing anything, for drags that stop
   const s = scene();
   s.commands.placeStudio('bedroom');
   const before = JSON.stringify(s.room());
-  assert.match(s.commands.studioProblem(moveWall(s.room(), 'w1', 40, PLATFORM_KNOWN)!)!, /wardrobe is in the way/);
-  assert.equal(s.commands.studioProblem(moveWall(s.room(), 'w3', 20, PLATFORM_KNOWN)!), null);
+  assert.match(s.commands.studioProblem(moveWall(PLATFORM_KNOWN, s.room(), 'w1', 40)!)!, /wardrobe is in the way/);
+  assert.equal(s.commands.studioProblem(moveWall(PLATFORM_KNOWN, s.room(), 'w3', 20)!), null);
   assert.equal(JSON.stringify(s.room()), before);
   const count = s.messages.length;
-  assert.equal(s.commands.editStudio(room => moveWall(room, 'w1', 40, PLATFORM_KNOWN), false, true), false);
+  assert.equal(s.commands.editStudio(room => moveWall(PLATFORM_KNOWN, room, 'w1', 40), false, true), false);
   assert.equal(s.messages.length, count, 'a quiet preview reports nothing');
 });
 
 test('adding a wall after deleting the last one treats the empty Studio as a fresh start', () => {
   const s = scene(); s.model.scene.wardrobes = []; s.model.scene.activeWardrobe = 0;
   assert.equal(s.commands.addStudioWall(), 'w1');
-  assert.ok(s.commands.editStudio(room => removeWall(room, 'w1', PLATFORM_KNOWN)));
+  assert.ok(s.commands.editStudio(room => removeWall(PLATFORM_KNOWN, room, 'w1')));
   assert.equal(s.room().walls.length, 0);
   const before = s.model.snapshot(), checkpoints = s.checkpoints(); s.messages.length = 0;
   assert.equal(s.commands.addStudioWall(), 'w1');

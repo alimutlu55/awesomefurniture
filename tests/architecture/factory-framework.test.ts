@@ -39,14 +39,14 @@ test('edge banding · narrow shelf bands its physical front edge (v1 / b1), neve
     ...createInitialDesign(), w: 34, h: 200, d: 60, n: 1, wt: [1], doors: 'none',
     secs: [[{ k: 'shelf', h: 35 }, { k: 'shelf', h: 35 }]],
   };
-  const shelf = cabinetBoards(narrow, PLATFORM_KNOWN).find(b => b.name === 'Shelf')!;
+  const shelf = cabinetBoards(PLATFORM_KNOWN, narrow).find(b => b.name === 'Shelf')!;
   assert.ok(shelf.cut.length < shelf.cut.width, `shelf is narrower (${shelf.cut.length}) than deep (${shelf.cut.width})`);
   assert.ok(shelf.banding?.v1 && !shelf.banding.v0 && !shelf.banding.u0 && !shelf.banding.u1, 'only front edge v1 is banded');
   assert.deepEqual([...tapedSides(shelf)], ['b1'], 'tapedSides maps v1 to z1 (b1 = front edge), not a1 (side edge)');
 
-  const mp = makePiece(asInput(narrow), 1, PLATFORM_KNOWN)!;
+  const mp = makePiece(PLATFORM_KNOWN, asInput(narrow), 1)!;
   const shelfPart = mp.parts.find(p => p.name === 'Shelf')!;
-  const catalogCut = cutWithBand(shelfPart, PLATFORM_KNOWN, 'catalog');
+  const catalogCut = cutWithBand(PLATFORM_KNOWN, shelfPart, 'catalog');
   const d = edgeDeductionsMm(shelfPart.banding);
   assert.ok(d.v1 > 0, 'catalog edgeband thickness is hydrated onto shelf v1');
   assert.ok(Math.abs(catalogCut.length - shelfPart.cut.length) < 1e-9, 'front banding leaves shelf length unchanged');
@@ -60,23 +60,23 @@ test('PartProgram & CAM · unified 6-sided operations include drawer-bottom groo
     construction: { joints: 'cam', back: 'grooved' },
     secs: [[{ k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }], [{ k: 'long', h: 160 }]],
   };
-  const mp = makePiece(asInput(design), 1, PLATFORM_KNOWN)!;
+  const mp = makePiece(PLATFORM_KNOWN, asInput(design), 1)!;
 
   // Drawer box sides must include their bottom groove in BOTH partOperations() and PartProgram.
   const boxSide = mp.parts.find(p => p.name === 'Box side')!;
   const ops = partOperations(mp, boxSide);
   assert.ok(ops.machining.some(m => m.kind === 'groove'), 'partOperations includes drawer-bottom groove');
 
-  const preEdge = compilePartProgram(mp, boxSide, PLATFORM_KNOWN, { datum: 'pre-edge', bandOverrideMm: 1 });
-  const finished = compilePartProgram(mp, boxSide, PLATFORM_KNOWN, { datum: 'finished', bandOverrideMm: 1 });
+  const preEdge = compilePartProgram(PLATFORM_KNOWN, mp, boxSide, { datum: 'pre-edge', bandOverrideMm: 1 });
+  const finished = compilePartProgram(PLATFORM_KNOWN, mp, boxSide, { datum: 'finished', bandOverrideMm: 1 });
   assert.ok(preEdge.operations.some(op => op.kind === 'groove' && op.grooveKind === 'drawer-bottom'), 'PartProgram has drawer-bottom groove');
   assert.ok(preEdge.operations.some(op => op.kind === 'drill'), 'PartProgram has box joinery bores');
   assert.equal(preEdge.cutMm.width, Number((finished.finishedMm.width - 1).toFixed(2)), 'pre-edge deducts 1 mm top rim tape');
 
   // Door with 4-side banding shifts pre-edge hole coordinates by (u0, v0) tape thickness.
   const door = mp.parts.find(p => p.name === 'Door')!;
-  const doorPre = compilePartProgram(mp, door, PLATFORM_KNOWN, { datum: 'pre-edge', bandOverrideMm: 2 });
-  const doorFin = compilePartProgram(mp, door, PLATFORM_KNOWN, { datum: 'finished', bandOverrideMm: 2 });
+  const doorPre = compilePartProgram(PLATFORM_KNOWN, mp, door, { datum: 'pre-edge', bandOverrideMm: 2 });
+  const doorFin = compilePartProgram(PLATFORM_KNOWN, mp, door, { datum: 'finished', bandOverrideMm: 2 });
   assert.deepEqual(doorPre.datumOffsetMm, { u: 2, v: 2 });
   const cupPre = doorPre.operations.find(o => o.kind === 'drill' && o.purpose === 'cup');
   const cupFin = doorFin.operations.find(o => o.kind === 'drill' && o.purpose === 'cup');
@@ -96,7 +96,7 @@ test('PartProgram & CAM · unified 6-sided operations include drawer-bottom groo
   assert.ok(cix.file.endsWith('.cix') && cix.content.includes('BEGIN MAINDATA') && cix.content.includes('NAME=BG'));
 
   // pieceAllPartDxf covers EVERY machined rectangular part (sides, top, base, drawer boxes, doors).
-  const allDxf = pieceAllPartDxf(mp, 'wardrobe', PLATFORM_KNOWN);
+  const allDxf = pieceAllPartDxf(PLATFORM_KNOWN, mp, 'wardrobe');
   assert.ok(allDxf.length >= 6, `all machined rectangular parts produce DXF (${allDxf.length} files)`);
 });
 
@@ -111,9 +111,9 @@ test('front styles · every geometry defines manufacturing specs; routed Shaker 
     fronts: { style: 'shaker' },
     materials: { ...defaultMaterials('White'), frontDecorId: 'egger-u702-st9' },
   };
-  const mp = makePiece(asInput(shakerDesign), 1, PLATFORM_KNOWN)!;
+  const mp = makePiece(PLATFORM_KNOWN, asInput(shakerDesign), 1)!;
   const doorPart = mp.parts.find(p => p.stock === 'door')!;
-  const prog = compilePartProgram(mp, doorPart, PLATFORM_KNOWN);
+  const prog = compilePartProgram(PLATFORM_KNOWN, mp, doorPart);
   assert.equal(prog.route, 'cnc', 'routed Shaker door routes to CNC');
   assert.ok(prog.operations.some(op => op.kind === 'pocket' && op.purpose === 'shaker-recess'), 'Shaker recess pocket emitted');
   assert.ok(partProgramToMpr(prog).content.includes('<112 \\Tasche\\'), 'WoodWOP MPR includes pocket macro');
@@ -137,13 +137,13 @@ test('front styles · every geometry defines manufacturing specs; routed Shaker 
   assert.ok(grooved.faceOps.length >= 10, 'fluted front generates all parallel face grooves');
 
   // Reader on made-fronts works cleanly without callers touching style keys.
-  const doorBoard = cabinetBoards(shakerDesign, PLATFORM_KNOWN).find(b => b.stock === 'door')!;
-  const read = frontManufacturingSpec(shakerDesign, doorBoard, doorBoard.cut.thickness, PLATFORM_KNOWN);
+  const doorBoard = cabinetBoards(PLATFORM_KNOWN, shakerDesign).find(b => b.stock === 'door')!;
+  const read = frontManufacturingSpec(PLATFORM_KNOWN, shakerDesign, doorBoard, doorBoard.cut.thickness);
   assert.ok(read.spec.faceOps.length === 1);
 
   // Drawings hardwareList agrees with FactoryJob hardware on hinged wardrobe hinge count.
-  const drawHw = hardwareList(placePieces(asInput(shakerDesign), PLATFORM_KNOWN), PLATFORM_KNOWN);
-  const jobHw = compileFactoryJob(asInput(shakerDesign), PLATFORM_KNOWN).hardware.purchasing;
+  const drawHw = hardwareList(PLATFORM_KNOWN, placePieces(PLATFORM_KNOWN, asInput(shakerDesign)));
+  const jobHw = compileFactoryJob(PLATFORM_KNOWN, asInput(shakerDesign)).hardware.purchasing;
   const drawHinges = drawHw
     .flatMap(t => t.rows)
     .filter(r => r[0]!.toLowerCase().includes('hinge') && !r[0]!.toLowerCase().includes('plate'))
@@ -155,13 +155,13 @@ test('front styles · every geometry defines manufacturing specs; routed Shaker 
 
 test('FactoryJob · compiles a multi-unit kitchen run with worktop splits, cutouts, inter-cabinet bolts, job-wide nesting, labels, and fail-closed gate', () => {
   // 5 × 90 cm base units = 450 cm run (> 4100 mm slab limit -> 2 slabs + 3 dogbone bolts + 4 inter-cabinet seams) + sink + hob.
-  const u1 = { ...createKitchenDesign('base', PLATFORM_KNOWN, 'drawers'), w: 90 };
-  const u2 = { ...createKitchenDesign('base', PLATFORM_KNOWN), w: 90 };
-  const u3 = { ...createKitchenDesign('base', PLATFORM_KNOWN, 'drawers'), w: 90 };
-  const u4 = { ...createKitchenDesign('base', PLATFORM_KNOWN), w: 90 };
-  const u5 = { ...createKitchenDesign('base', PLATFORM_KNOWN, 'drawers'), w: 90 };
-  const sinkFixture = createKitchenDesign('sink-top', PLATFORM_KNOWN);
-  const hobFixture = createKitchenDesign('hob-top', PLATFORM_KNOWN);
+  const u1 = { ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers'), w: 90 };
+  const u2 = { ...createKitchenDesign(PLATFORM_KNOWN, 'base'), w: 90 };
+  const u3 = { ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers'), w: 90 };
+  const u4 = { ...createKitchenDesign(PLATFORM_KNOWN, 'base'), w: 90 };
+  const u5 = { ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers'), w: 90 };
+  const sinkFixture = createKitchenDesign(PLATFORM_KNOWN, 'sink-top');
+  const hobFixture = createKitchenDesign(PLATFORM_KNOWN, 'hob-top');
 
   const kitchenInput: DrawingInput = {
     pieces: [
@@ -175,7 +175,7 @@ test('FactoryJob · compiles a multi-unit kitchen run with worktop splits, cutou
     ],
   };
 
-  const job = compileFactoryJob(kitchenInput, PLATFORM_KNOWN, { jobId: 'ORD-2026-001', maxWorktopSlabMm: 4100 });
+  const job = compileFactoryJob(PLATFORM_KNOWN, kitchenInput, { jobId: 'ORD-2026-001', maxWorktopSlabMm: 4100 });
   assert.equal(job.jobId, 'ORD-2026-001');
   assert.equal(job.tree.units.length, 5, 'five cabinet units in product tree');
   assert.ok(job.tree.units.every(u => u.assemblies.some(a => a.kind === 'carcass')), 'every unit has explicit carcass assembly');
@@ -207,7 +207,7 @@ test('FactoryJob · compiles a multi-unit kitchen run with worktop splits, cutou
   assert.equal(job.labels.length, job.tree.allParts.reduce((s, p) => s + p.qty, 0));
 
   // CAM & CutRite CSV exports work across the whole job.
-  const csv = exportJobCutListCsv(job, id => id, PLATFORM_KNOWN);
+  const csv = exportJobCutListCsv(PLATFORM_KNOWN, job, id => id);
   assert.ok(csv.startsWith('PartCode,Unit,Assembly,Name,Qty,'));
   assert.ok(exportJobDxf(job).length > 10);
   assert.ok(exportJobCam(job, 'mpr').length > 10);
@@ -244,13 +244,14 @@ test('Construction Triangle parity · 3D Editor Viewport doors match Make hinge 
     ...createInitialDesign(), w: 120, h: 240, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
     secs: [[{ k: 'drawer', h: 20 }, { k: 'shelf', h: 35 }], [{ k: 'long', h: 160 }]],
   };
-  const mp = makePiece(asInput(heavyDoorDesign), 1, PLATFORM_KNOWN)!;
-  const boards = cabinetBoards(heavyDoorDesign, PLATFORM_KNOWN);
-  const widths = createWardrobeGeometry(() => ({ ...heavyDoorDesign, sel: 0, item: -1, divider: -1, space: null }), PLATFORM_KNOWN).widths();
+  const mp = makePiece(PLATFORM_KNOWN, asInput(heavyDoorDesign), 1)!;
+  const boards = cabinetBoards(PLATFORM_KNOWN, heavyDoorDesign);
+  const widths = createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...heavyDoorDesign, sel: 0, item: -1, divider: -1, space: null })).widths();
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial();
   const pivots = renderCabinetDoors(
-    heavyDoorDesign as never, widths, group,
+    PLATFORM_KNOWN, heavyDoorDesign as never, widths,
+    group,
     ((w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, p: THREE.Object3D = group) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
       mesh.position.set(x, y, z);
@@ -258,8 +259,7 @@ test('Construction Triangle parity · 3D Editor Viewport doors match Make hinge 
       return mesh;
     }) as never,
     (() => new THREE.Group()) as never,
-    { M: () => mat } as never,
-    mat, mat, PLATFORM_KNOWN, undefined, [], [], undefined, boards,
+    { M: () => mat } as never, mat, mat, undefined, [], [], undefined, boards,
   );
 
   const makeHinges = mp.fittings.filter(f => f.kind === 'hinge').length;
@@ -271,7 +271,7 @@ test('Construction Triangle parity · 3D Editor Viewport doors match Make hinge 
   // Domain solver directly matches Make's hinge count on each door board.
   const doorBoards = boards.filter(b => b.stock === 'door');
   for (const db of doorBoards) {
-    const solved = solveDoorHinges(heavyDoorDesign, boards, db, { hinge: db.x0 < 30 ? 'left' : 'right' }, PLATFORM_KNOWN);
+    const solved = solveDoorHinges(PLATFORM_KNOWN, heavyDoorDesign, boards, db, { hinge: db.x0 < 30 ? 'left' : 'right' });
     assert.ok(solved.post && solved.stations.length === solved.count);
   }
 });

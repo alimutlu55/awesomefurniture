@@ -7,7 +7,7 @@ import { frontRect, type FrontEdge } from '../wardrobe/front-rect';
 import { hangsOnWall } from '../furniture/piece-stand';
 import type { FaceWidth } from './corner-widths';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * Where a kitchen unit's fittings show their fronts, centimetres from the unit's left outer face and the floor: the one
  * place the drawings (`piecefronts`) and the door spaces (door-layout.ts) read them, so the two never disagree.
@@ -22,9 +22,9 @@ interface Laid { readonly off: number; readonly w: number; readonly y0: number }
  * half a board past its edge), over the bottom board (a wall unit's down to its lower edge) and the top board where it is
  * the lowest or the highest, else to its own edge where it meets the next fitting's front. A full-height fridge housing's
  * front runs to the top. Equal to kitchen-fronts.ts kitchenFrontRect (cabinet-openings.test.ts). */
-export function kitchenItemFrontRect(design: EditorDesign, bayLeft: number, pos: Laid, h: number, known: KnownItems): Rect {
-  const stock = wardrobePanelThickness(design, known), fit = doorFit(design, known), cx = bayLeft + pos.off + pos.w / 2;
-  const x0 = cx - pos.w / 2, x1 = cx + pos.w / 2, bottom = interiorFloorOf(design, known), top = design.h - stock;
+export function kitchenItemFrontRect(studioCtx: StudioContext, design: EditorDesign, bayLeft: number, pos: Laid, h: number): Rect {
+  const stock = wardrobePanelThickness(studioCtx, design), fit = doorFit(studioCtx, design), cx = bayLeft + pos.off + pos.w / 2;
+  const x0 = cx - pos.w / 2, x1 = cx + pos.w / 2, bottom = interiorFloorOf(studioCtx, design), top = design.h - stock;
   // Over the whole side panel at the unit's edge, else over half the board there (a partition's centre line).
   const side = (x: number, face: number): FrontEdge => ({ over: x, by: Math.abs(x - face) < stock + .01 ? stock : stock / 2 });
   const lowest = Math.abs(pos.y0 - bottom) < .05, highest = Math.abs(pos.y0 + h - top) < .05;
@@ -32,17 +32,17 @@ export function kitchenItemFrontRect(design: EditorDesign, bayLeft: number, pos:
     left: side(x0, stock), right: side(x1, design.w - stock),
     // Over the bottom board on a unit standing on its plinth or the floor; a hung unit's front runs down to its lower edge.
     bottom: !lowest ? { seam: pos.y0 } : hangsOnWall(design) ? { outer: true } : { over: pos.y0, by: stock },
-    top: fullHeightFridgeHousing(design, known) ? { over: top, by: stock } : highest ? { over: pos.y0 + h, by: stock } : { seam: pos.y0 + h },
+    top: fullHeightFridgeHousing(studioCtx, design) ? { over: top, by: stock } : highest ? { over: pos.y0 + h, by: stock } : { seam: pos.y0 + h },
   });
 }
 
 /** Every fitting's front rectangle in a kitchen unit, with its bay and its index there. */
-export function kitchenItemFrontRects(design: EditorDesign, known: KnownItems): (Rect & { readonly bay: number; readonly index: number })[] {
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing, known), stock = wardrobePanelThickness(design, known);
+export function kitchenItemFrontRects(studioCtx: StudioContext, design: EditorDesign): (Rect & { readonly bay: number; readonly index: number })[] {
+  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing), stock = wardrobePanelThickness(studioCtx, design);
   const out: (Rect & { bay: number; index: number })[] = [];
   let bayL = stock;
   (geometry.widths() as number[]).forEach((sw, bay) => {
-    for (const [index, pos] of (geometry.computeLayout(bay) as Laid[]).entries()) out.push({ ...kitchenItemFrontRect(design, bayL, pos, design.secs[bay]![index]!.h, known), bay, index });
+    for (const [index, pos] of (geometry.computeLayout(bay) as Laid[]).entries()) out.push({ ...kitchenItemFrontRect(studioCtx, design, bayL, pos, design.secs[bay]![index]!.h), bay, index });
     bayL += sw + stock;
   });
   return out;

@@ -5,7 +5,7 @@ import type { Board } from '../cabinet-boards';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
-import type { KnownItems } from '../../catalog/known-items';
+import type { StudioContext } from '../../catalog/studio-context';
 /** The least room between anything on an inner front and the back face of the closed door over it (decision D4). Cm. */
 export const INNER_FRONT_CLEARANCE = .3;
 /** How far a handle stands proud of its front, as the 3D model draws it (hardware.ts barPull: posts 24 mm, bar 6 mm). Cm. */
@@ -18,11 +18,11 @@ export const frontClearance = (front: Pick<Board, 'z1'>, door: Pick<Board, 'z0'>
  * Fronts against closed doors (D4): a drawer front behind a door, with what is fitted on it (a handle, as Make buys and
  * drills it), stays INNER_FRONT_CLEARANCE clear of the door's back face, or the door cannot shut.
  */
-export const frontClash: Rule = (_input, pieces, known: KnownItems) => {
+export const frontClash: Rule = (studioCtx: StudioContext, _input, pieces) => {
   const out: ManufacturingFinding[] = [];
   for (const p of pieces) {
     if (p.fixture || p.design.doors === 'none') continue;
-    const boards = pieceBoards(p, known, pieces), handles = frontHardware(p, pieces, boards, known).fittings.filter(f => f.kind === 'handle');
+    const boards = pieceBoards(studioCtx, p, pieces), handles = frontHardware(studioCtx, p, pieces, boards).fittings.filter(f => f.kind === 'handle');
     boards.forEach((front, board) => {
       if (front.name !== 'Drawer front') return;
       const door = boards.find(b => b.stock === 'door' && b.x0 < front.x1 && b.x1 > front.x0 && b.y0 < front.y1 && b.y1 > front.y0);

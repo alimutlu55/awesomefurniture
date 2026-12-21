@@ -5,13 +5,13 @@ import { cornerReturnJoints } from './corner-widths';
 import { besidePose, unitAxes } from './kitchen-runs';
 import { installationKind } from './kitchen-units';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** The return strip is outside the module width. At a blind butt joint its cutting width is the gross
  * allocation less the overlapping front thickness. Explicit parts suppress derived duplicates. */
-export function automaticInstallationParts<S extends PanelPose['state']>(boxes: readonly PanelPose<S>[], known: KnownItems) {
+export function automaticInstallationParts<S extends PanelPose['state']>(studioCtx: StudioContext, boxes: readonly PanelPose<S>[]) {
   boxes = expandedEndPanels(boxes);
   const strips = boxes.flatMap(box => {
-    const joints = cornerReturnJoints(box, boxes, known);
+    const joints = cornerReturnJoints(studioCtx, box, boxes);
     return [...new Set(joints.map(j => j.side))].flatMap(side => {
       if (Number(box.id) < 0 || !Number.isFinite(Number(box.id))) return [];
       const { u, v } = unitAxes(box.angle);
@@ -28,10 +28,10 @@ export function automaticInstallationParts<S extends PanelPose['state']>(boxes: 
       // never invent a negative or zero board to make an exhausted allowance look buildable.
       const width = Math.min(...joints.filter(j => j.side === side).map(j => j.stripWidth));
       if (width <= 0) return [];
-      const state = { ...endPanelDesign(box.state, side, known, width), unit: 'filler' as const };
+      const state = { ...endPanelDesign(studioCtx, box.state, side, width), unit: 'filler' as const };
       return [{ id: -Number(box.id) * 4 - (side > 0 ? 3 : 2), ownerId: box.id, side, name: 'Corner installation strip',
         ...besidePose(box, width, state.d, side), state }];
     });
   });
-  return [...sharedEndPanels(automaticEndPanels(boxes, known)), ...strips];
+  return [...sharedEndPanels(automaticEndPanels(studioCtx, boxes)), ...strips];
 }

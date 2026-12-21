@@ -18,7 +18,7 @@ import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { resolveFronts, type DesignFronts } from '../../src/domain/wardrobe/front-styles';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
@@ -28,19 +28,19 @@ const platformPort = catalogPort(platformCatalog());
 
 const scene = (...states: EditorState[]): EditorScene =>
   ({ wardrobes: states.map((state, i) => ({ id: i + 1, name: `W${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state })), activeWardrobe: 1, nextWardrobeId: states.length + 1 });
-const save = (s: EditorScene) => serializeProject(sceneToProject(createProject('p', 'P'), s, PLATFORM_KNOWN), platformKnownItems());
-const reopen = (json: string) => projectToScene(deserializeProject(json, platformKnownItems()), PLATFORM_KNOWN)!;
+const save = (s: EditorScene) => serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), s));
+const reopen = (json: string) => projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), json))!;
 
 /** Designs as the editor makes them: every wardrobe shape, planned by Auto design, and every kitchen preset. */
 function fixtures(): EditorState[] {
   const wardrobes = SHAPE_TEMPLATES.map(t => {
     const state = createEditorState(platformPort), start = createFromTemplate(t.id, { known: PLATFORM_KNOWN, w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
-    const best = generateDesignedLayouts(createWardrobeGeometry(() => state, PLATFORM_KNOWN).plannerConfig(), PLATFORM_KNOWN)[0];
-    if (best) createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }, PLATFORM_KNOWN).applyProposal(best as never);
+    const best = generateDesignedLayouts(PLATFORM_KNOWN, createWardrobeGeometry(PLATFORM_KNOWN, () => state).plannerConfig())[0];
+    if (best) createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }).applyProposal(best as never);
     return state;
   });
-  const kitchens = KITCHEN_PRESETS.map(p => Object.assign(createEditorState(platformPort), createKitchenDesign(p.unit as never, PLATFORM_KNOWN, p.key)) as EditorState);
+  const kitchens = KITCHEN_PRESETS.map(p => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_KNOWN, p.unit as never, p.key)) as EditorState);
   return [createEditorState(platformPort), ...wardrobes, ...kitchens];
 }
 
@@ -80,7 +80,7 @@ test('fronts · unknown values are refused with a clear error', () => {
   const bad = (fronts: unknown) => {
     const project = JSON.parse(save(scene(createEditorState(platformPort))));
     project.wardrobes[0].fronts = fronts;
-    try { deserializeProject(JSON.stringify(project), platformKnownItems()); } catch (e) { return (e as { issues: { message: string }[] }).issues.map(i => i.message).join('\n'); }
+    try { deserializeProject(platformStudio(), JSON.stringify(project)); } catch (e) { return (e as { issues: { message: string }[] }).issues.map(i => i.message).join('\n'); }
     return 'accepted';
   };
   assert.match(bad({ style: 'gothic' }), /Unknown front style "gothic": use slab, shaker, profiled, rail/);
@@ -98,21 +98,21 @@ test('fronts · unknown values are refused with a clear error', () => {
 test('fronts · a design saved before styles keeps the style its materials name', () => {
   const state = createEditorState(platformPort);
   state.materials = { ...state.materials!, frontProfile: 'micro_shaker' };
-  assert.equal(resolveFronts(state, PLATFORM_KNOWN).style, 'shaker');
-  assert.deepEqual(resolveFronts(createEditorState(platformPort), PLATFORM_KNOWN), { style: 'slab', overlay: 'full', reveal: 2, leaves: {}, openByDefault: false });
+  assert.equal(resolveFronts(PLATFORM_KNOWN, state).style, 'shaker');
+  assert.deepEqual(resolveFronts(PLATFORM_KNOWN, createEditorState(platformPort)), { style: 'slab', overlay: 'full', reveal: 2, leaves: {}, openByDefault: false });
 });
 
 test('fronts · a spec accepts, validates and builds them', () => {
-  const spec = parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 200, fronts: { style: 'profiled', reveal: 4, leaves: { '0.0': { hinge: 'right' } } } }] }, platformKnownItems());
+  const spec = parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ width: 200, fronts: { style: 'profiled', reveal: 4, leaves: { '0.0': { hinge: 'right' } } } }] });
   const built = buildFromSpec(spec, 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   assert.deepEqual(built.project.wardrobes[0]!.fronts, { style: 'profiled', reveal: 4, leaves: { '0.0': { hinge: 'right' } } });
-  assert.throws(() => parseDesignSpec({ specVersion: 1, wardrobes: [{ fronts: { style: 'gothic' } }] }, platformKnownItems()), /wardrobes\.0\.fronts\.style: Unknown front style "gothic"/);
-  assert.throws(() => parseDesignSpec({ specVersion: 1, wardrobes: [{ fronts: { style: 'rail', overlay: 'inset' } }] }, platformKnownItems()), /wardrobes\.0\.fronts: A handle rail front cannot be hung inset/);
-  const far = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 100, fronts: { leaves: { '5.0': { leaves: 2 } } } }] }, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
+  assert.throws(() => parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ fronts: { style: 'gothic' } }] }), /wardrobes\.0\.fronts\.style: Unknown front style "gothic"/);
+  assert.throws(() => parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ fronts: { style: 'rail', overlay: 'inset' } }] }), /wardrobes\.0\.fronts: A handle rail front cannot be hung inset/);
+  const far = buildFromSpec(parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ width: 100, fronts: { leaves: { '5.0': { leaves: 2 } } } }] }), 'p', { offer: PLATFORM_OFFER });
   assert.equal(far.ok, false);
   assert.deepEqual(!far.ok && far.problems.map(p => p.path), ['wardrobes[0].fronts']);
-  const schema = JSON.stringify(designSpecJsonSchema(platformKnownItems()));
+  const schema = JSON.stringify(designSpecJsonSchema(platformStudio()));
   assert.match(schema, /"fronts"/);
   assert.match(schema, /How the fronts are made/);
 });

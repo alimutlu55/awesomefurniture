@@ -26,11 +26,11 @@ const attached = process.env.INTERIOR_ATTACHED === '1';
     // The scene as drawn, to find where the fitting is drawn (a tap takes only that: scene-picking.js drawnUnder).
     const update = THREE.Scene.prototype.updateMatrixWorld;
     THREE.Scene.prototype.updateMatrixWorld = function (force) { if (this.children.length > 3 && window.dragFixture) window.dragFixture.scene = this; return update.call(this, force); };
-    const cabinet = furniture === 'cabinet', state = cabinet ? { ...createEditorState(platform), ...createKitchenDesign('base', platform.items) } : createEditorState(platform);
+    const cabinet = furniture === 'cabinet', state = cabinet ? { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base') } : createEditorState(platform);
     state.n = 1; state.w = cabinet ? 60 : 100; state.doors = 'none'; state.open = true;
     // A fitting with something drawn to take hold of: a wardrobe's shelf of folded clothes, a kitchen unit's drawer.
     state.secs = [[cabinet ? { k: 'drawer', h: 15, x: 0, y: 0, w: state.w - 3.6 } : { k: 'shelf', purpose: 'folded', h: 30, x: 0, y: 0, w: state.w - 3.6 }]];
-    const rules = createWardrobeGeometry(() => state, (/** @type {any} */ (window)).platformKnown), sw = rules.widths()[0];
+    const rules = createWardrobeGeometry((/** @type {any} */ (window)).platformKnown, () => state), sw = rules.widths()[0];
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: sw, y: cabinet ? 32 : 100 },
      { i: 0, orientation: 'vertical', x: sw / 2, y0: cabinet ? 45 : 130, y1: rules.ih(), roofFit: true }];
     if (attached) {
@@ -44,7 +44,7 @@ const attached = process.env.INTERIOR_ATTACHED === '1';
      wardrobes: [{ id: 1, name: 'Furniture', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2,
     } }); } finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
     editor.snapshot();
-    window.dragFixture = { editor, camera, THREE, rules: createWardrobeGeometry(() => editor.scene().wardrobes[0].state, (/** @type {any} */ (window)).platformKnown) };
+    window.dragFixture = { editor, camera, THREE, rules: createWardrobeGeometry((/** @type {any} */ (window)).platformKnown, () => editor.scene().wardrobes[0].state) };
    }, { furniture, attached });
    const canvas = page.locator('#editor').locator('canvas'), bar = page.locator('[data-editor-id="toolbar"]');
    const state = () => page.evaluate(() => window.dragFixture.editor.scene().wardrobes[0].state);

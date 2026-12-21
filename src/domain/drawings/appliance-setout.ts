@@ -9,33 +9,33 @@ import { mm, type DrawingIssue, type Item, type Table, note } from './drawing';
 import { local, plan } from './plan-symbols';
 import { pieceName, wallGeometry, type PlacedPiece } from './room-pieces';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 export const worktopFixture = (p: PlacedPiece) => p.fixture === 'sink' || p.fixture === 'hob';
 export interface ApplianceAllocation {
   readonly reference: string; readonly name: string; readonly x: number; readonly y: number;
   readonly width: number; readonly height: number; readonly depth: number;
 }
 /** Modeled fitting allocations, never manufacturer appliance/niche sizes. Centimetres from the cabinet's left/base. */
-export function applianceAllocations(p: PlacedPiece, known: KnownItems): ApplianceAllocation[] {
+export function applianceAllocations(studioCtx: StudioContext, p: PlacedPiece): ApplianceAllocation[] {
   if (!isKitchen(p.design) || p.fixture) return [];
-  const geometry = createWardrobeGeometry(() => ({ ...p.design, sel: 0, item: -1, divider: -1, space: null }), known);
-  const stock = wardrobePanelThickness(p.design, known);
+  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...p.design, sel: 0, item: -1, divider: -1, space: null }));
+  const stock = wardrobePanelThickness(studioCtx, p.design);
   const out: ApplianceAllocation[] = []; let left = stock;
   geometry.widths().forEach((width, bay) => {
     geometry.computeLayout(bay).forEach((pos, index) => {
       const item = p.design.secs[bay]![index]!;
       if (!hasTrait(item.k, 'appliance')) return;
       // Over another fitting the appliance stands on its own fixed shelf (kitchen-seats.ts): the space left starts on it.
-      const seat = seatHeight(item.k, pos.y0, interiorFloorOf(p.design, known), stock);
+      const seat = seatHeight(item.k, pos.y0, interiorFloorOf(studioCtx, p.design), stock);
       out.push({ reference: p.mark + '.' + (out.length + 1), name: fitting(item.k)!.zone.label ?? fitting(item.k)!.name,
-        x: left + pos.off, y: pos.y0 + seat, width: pos.w, height: pos.y1 - pos.y0 - seat, depth: interiorDepth(p.design, known) });
+        x: left + pos.off, y: pos.y0 + seat, width: pos.w, height: pos.y1 - pos.y0 - seat, depth: interiorDepth(studioCtx, p.design) });
     });
     left += width + stock;
   });
   return out;
 }
-export function fixtureRun(p: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems) {
-  const spans = kitchenSpans(pieces.map(p => ({ ...p, state: p.design })), known).filter(s => s.kind === 'worktop');
+export function fixtureRun(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[]) {
+  const spans = kitchenSpans(studioCtx, pieces.map(p => ({ ...p, state: p.design }))).filter(s => s.kind === 'worktop');
   const candidates = spans.filter(s => {
     const { u, v } = unitAxes(s.angle), dx = p.x - s.x, dz = p.z - s.z;
     return Math.abs(dx * u.x + dz * u.z) <= s.length / 2 + .05 && Math.abs(dx * v.x + dz * v.z) <= s.depth / 2 + .05
@@ -57,9 +57,9 @@ export function runOffsets(p: PlacedPiece, run: KitchenSpan) {
   return { s, t, left: Math.min(...xs), right: run.length - Math.max(...xs), back: Math.min(...zs), front: run.depth - Math.max(...zs) };
 }
 /** True centre coordinates from the left finished end and finished face of the supporting wall. */
-export function fixtureDatum(studio: Studio | undefined, p: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems) {
+export function fixtureDatum(studioCtx: StudioContext, studio: Studio | undefined, p: PlacedPiece, pieces: readonly PlacedPiece[]) {
   if (!studio) return undefined;
-  const run = fixtureRun(p, pieces, known), owner = pieces.find(q => run?.units.includes(q.id));
+  const run = fixtureRun(studioCtx, p, pieces), owner = pieces.find(q => run?.units.includes(q.id));
   const wall = studio.walls.find(w => w.id === (p.wall ?? owner?.wall)), g = wall && wallGeometry(studio, wall);
   if (!g) return undefined;
   const dx = p.x - g.face.from.x, dz = p.z - g.face.from.z;
@@ -67,10 +67,10 @@ export function fixtureDatum(studio: Studio | undefined, p: PlacedPiece, pieces:
   return { wall: String.fromCharCode(65 + letters.findIndex(w => w.id === wall!.id)),
     along: dx * g.line.ux + dz * g.line.uz, normal: dx * g.line.nx + dz * g.line.nz };
 }
-export function fixturePosition(studio: Studio | undefined, p: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems): string[] {
-  const datum = fixtureDatum(studio, p, pieces, known);
+export function fixturePosition(studioCtx: StudioContext, studio: Studio | undefined, p: PlacedPiece, pieces: readonly PlacedPiece[]): string[] {
+  const datum = fixtureDatum(studioCtx, studio, p, pieces);
   if (datum) return ['CL ' + mm(datum.along) + ' from Wall ' + datum.wall + ' left', 'CL ' + mm(datum.normal) + ' from Wall ' + datum.wall + ' face'];
-  const run = fixtureRun(p, pieces, known);
+  const run = fixtureRun(studioCtx, p, pieces);
   if (run) {
     const offsets = runOffsets(p, run), marks = run.units.map(id => pieces.find(q => q.id === id)!.mark);
     return ['Run ' + marks.join('/') + ': CL ' + mm(offsets.s) + ' from left', 'CL ' + mm(offsets.t) + ' from worktop back'];
@@ -78,25 +78,25 @@ export function fixturePosition(studio: Studio | undefined, p: PlacedPiece, piec
   return ['Scene CL X ' + mm(p.x) + '; Z ' + mm(p.z), 'Rotation ' + p.angle + ' deg; no worktop datum'];
 }
 /** One readable callout per fixture or appliance housing; shared by plan and PDF. */
-export function appliancePlanNote(studio: Studio | undefined, p: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems): Item[] {
-  const allocations = applianceAllocations(p, known), fixture = worktopFixture(p);
+export function appliancePlanNote(studioCtx: StudioContext, studio: Studio | undefined, p: PlacedPiece, pieces: readonly PlacedPiece[]): Item[] {
+  const allocations = applianceAllocations(studioCtx, p), fixture = worktopFixture(p);
   if (!fixture && !allocations.length) return [];
-  const names = fixture ? pieceName(p, known) : [...new Set(allocations.map(a => a.name))].join(' / ');
+  const names = fixture ? pieceName(studioCtx, p) : [...new Set(allocations.map(a => a.name))].join(' / ');
   const size = mm(p.design.w) + ' W × ' + mm(p.design.d) + ' D';
   const lines = [p.mark + ' ' + names + ' · ' + size + (fixture ? ' overall' : ' housing')];
-  if (fixture) lines.push(...fixturePosition(studio, p, pieces, known));
+  if (fixture) lines.push(...fixturePosition(studioCtx, studio, p, pieces));
   return [note(local(p, 0, p.design.d / 2 + 28), lines)];
 }
-export function applianceReview(pieces: readonly PlacedPiece[], known: KnownItems): DrawingIssue[] {
+export function applianceReview(studioCtx: StudioContext, pieces: readonly PlacedPiece[]): DrawingIssue[] {
   const out: DrawingIssue[] = [];
   for (const p of pieces) {
-    const allocations = applianceAllocations(p, known), fixture = worktopFixture(p);
+    const allocations = applianceAllocations(studioCtx, p), fixture = worktopFixture(p);
     if (!fixture && !allocations.length) continue;
     out.push({ id: 'appliance-spec:' + p.id, kind: 'unconfirmed', severity: 'review', marks: [p.mark], at: plan(p.x, p.z),
       message: p.mark + ': confirm manufacturer ' + (fixture ? 'cut-out, corner radii, fixing and edge clearances' : 'appliance size, niche, ventilation and service clearances'),
       rule: 'Current dimensions describe the model; manufacturer installation data is not recorded' });
     if (!fixture) continue;
-    const run = fixtureRun(p, pieces, known);
+    const run = fixtureRun(studioCtx, p, pieces);
     if (!run) out.push({ id: 'worktop:' + p.id, kind: 'geometry', severity: 'warning', marks: [p.mark], at: plan(p.x, p.z),
       message: p.mark + ': no supporting worktop at the modeled mounting level', rule: 'Worktop support and placement' });
     else if (Object.entries(runOffsets(p, run)).some(([key, value]) => !['s', 't'].includes(key) && value < -.05))
@@ -105,17 +105,17 @@ export function applianceReview(pieces: readonly PlacedPiece[], known: KnownItem
   }
   return out;
 }
-export function applianceSchedule(studio: Studio | undefined, pieces: readonly PlacedPiece[], known: KnownItems): Table | undefined {
+export function applianceSchedule(studioCtx: StudioContext, studio: Studio | undefined, pieces: readonly PlacedPiece[]): Table | undefined {
   const rows: string[][] = [];
   for (const p of pieces) {
     if (worktopFixture(p)) {
-      const run = fixtureRun(p, pieces, known), gaps = run && runOffsets(p, run);
-      rows.push([p.mark + ' ' + pieceName(p, known), mm(p.design.w) + ' W × ' + mm(p.design.d) + ' D overall; model H ' + mm(p.design.h),
-        fixturePosition(studio, p, pieces, known).join('; ') + '; mounting FFL ' + mm(p.y),
+      const run = fixtureRun(studioCtx, p, pieces), gaps = run && runOffsets(p, run);
+      rows.push([p.mark + ' ' + pieceName(studioCtx, p), mm(p.design.w) + ' W × ' + mm(p.design.d) + ' D overall; model H ' + mm(p.design.h),
+        fixturePosition(studioCtx, studio, p, pieces).join('; ') + '; mounting FFL ' + mm(p.y),
         gaps ? 'Worktop edge gaps L/R/back/front: ' + [gaps.left, gaps.right, gaps.back, gaps.front].map(mm).join('/') : 'No supporting worktop',
         'UNCONFIRMED: cut-out, radii, fixings and edge clearances']);
     }
-    for (const a of applianceAllocations(p, known)) rows.push([a.reference + ' ' + a.name,
+    for (const a of applianceAllocations(studioCtx, p)) rows.push([a.reference + ' ' + a.name,
       mm(a.width) + ' W × ' + mm(a.height) + ' H allocation; carcass clear D ' + mm(a.depth),
       'In ' + p.mark + ': left ' + mm(a.x) + '; bottom FFL ' + mm(p.y + a.y),
       'Housing ' + mm(p.design.w) + ' W × ' + mm(p.design.h) + ' H × ' + mm(p.design.d) + ' D',

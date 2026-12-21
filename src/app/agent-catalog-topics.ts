@@ -1,7 +1,6 @@
 import type { Catalog } from '../domain/catalog/resolve-catalog';
 import { catalogPort } from '../domain/catalog/catalog-port';
-import { knownItems, type KnownItems } from '../domain/catalog/known-items';
-import type { CollectionEntry } from '../domain/catalog/collection-registry';
+import { studioContext, type StudioContext } from '../domain/catalog/studio-context';import type { CollectionEntry } from '../domain/catalog/collection-registry';
 import { HARDWARE_COLLECTIONS } from '../domain/hardware/hardware-collections';
 import { createEditorState } from '../application/projects/editor-state';
 import { furnitureModule } from '../domain/furniture/furniture';
@@ -30,7 +29,7 @@ export interface CatalogTopic {
   readonly collections: readonly string[];
   /** The filters it takes beyond search and page (`part`, `type`, `maker`, `colour`), named for the guide. */
   readonly filters?: readonly string[];
-  readonly items: (known: KnownItems, catalog: Catalog) => readonly CatalogItem[];
+  readonly items: (studioCtx: StudioContext, catalog: Catalog) => readonly CatalogItem[];
 }
 
 /** Data a topic reads that is loaded on first use (the makers' paints), before the topics are read. */
@@ -40,20 +39,20 @@ export async function loadTopicData(): Promise<void> { if (!paints.length) paint
 const pictureOf = (entry: CollectionEntry<unknown>) => entry.picture && 'image' in entry.picture ? { picture: entry.picture.image }
   : entry.picture && 'colour' in entry.picture ? { hex: entry.picture.colour } : {};
 const base = (entry: CollectionEntry<unknown>) => ({ id: entry.id, name: entry.label, ...pictureOf(entry), ...(entry.layer === 'own' ? { own: true } : {}) });
-const offered = (known: KnownItems, key: string) => known.offered(key) as readonly CollectionEntry<any>[];
-const plain = (key: string) => (known: KnownItems) => offered(known, key).map(base);
+const offered = (studioCtx: StudioContext, key: string) => studioCtx.offered(key) as readonly CollectionEntry<any>[];
+const plain = (key: string) => (known: StudioContext) => offered(known, key).map(base);
 
 /** A piece's sizes as the editor allows them: what it starts at and the least and most of each, in cm. */
 function pieceSizes(catalog: Catalog, preset: string) {
-  const design = createEditorState(catalogPort(catalog), preset), known = knownItems(catalog), range = furnitureModule(design).sizes(design, known);
+  const design = createEditorState(catalogPort(catalog), preset), known = studioContext(catalog), range = furnitureModule(design).sizes(known, design);
   const axis = (a: 'w' | 'h' | 'd') => ({ usual: design[a], least: range[a][0], most: range[a][1] });
-  return { width: axis('w'), height: axis('h'), depth: axis('d'), stands: furnitureModule(design).stands(design, known) };
+  return { width: axis('w'), height: axis('h'), depth: axis('d'), stands: furnitureModule(design).stands(known, design) };
 }
 
-const doorStyle = (known: KnownItems) => (entry: CollectionEntry<FrontStyleDef>) => {
+const doorStyle = (studioCtx: StudioContext) => (entry: CollectionEntry<FrontStyleDef>) => {
   const style = entry.item, geometry = frontGeometry(style.geometry);
   return { ...base(entry), description: geometry?.description ?? '', made: geometry?.name ?? style.geometry,
-    overlays: styleOverlays(style, offered(known, 'front-overlays').map(o => o.item)).map(o => o.key), finishTypes: style.decors };
+    overlays: styleOverlays(style, offered(studioCtx, 'front-overlays').map(o => o.item)).map(o => o.key), finishTypes: style.decors };
 };
 
 /** Hinges and every hardware collection a business offers items of. */
@@ -62,9 +61,9 @@ const HARDWARE_KEYS = ['hinges', ...HARDWARE_COLLECTIONS.map(c => c.key)];
 export const CATALOG_TOPICS: readonly CatalogTopic[] = [
   { key: 'finishes', title: 'Board finishes (decors) for carcass, fronts, back, drawers, worktop and backsplash', collections: ['materials'],
     filters: ['part', 'type', 'colour'],
-    items: known => {
-      const styles = offered(known, 'front-styles');
-      return offered(known, 'materials').map(entry => {
+    items: studioCtx => {
+      const styles = offered(studioCtx, 'front-styles');
+      return offered(studioCtx, 'materials').map(entry => {
         const decor = entry.item as BoardDecorSKU;
         return { ...base(entry), maker: decor.manufacturer, code: decor.code, type: decor.category, hex: decor.pbr.baseHex,
           ...(decor.pbr.textureUrl ? { picture: decor.pbr.textureUrl } : {}), parts: decor.allowedZones, thicknessMm: decor.thicknessMm,
@@ -73,45 +72,45 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
     } },
   { key: 'finish-types', title: 'Kinds of finish (woodgrain, plain colour, gloss…), the `type` a finish is filed under', collections: ['material-families'], items: plain('material-families') },
   { key: 'door-styles', title: 'Door styles: how doors and drawer fronts are made', collections: ['front-styles', 'front-overlays'],
-    items: known => [...offered(known, 'front-styles').map(doorStyle(known)),
-      ...offered(known, 'front-overlays').map(entry => ({ ...base(entry), type: 'overlay', description: 'How doors sit on the carcass (`door-overlay`).' }))] },
+    items: studioCtx => [...offered(studioCtx, 'front-styles').map(doorStyle(studioCtx)),
+      ...offered(studioCtx, 'front-overlays').map(entry => ({ ...base(entry), type: 'overlay', description: 'How doors sit on the carcass (`door-overlay`).' }))] },
   { key: 'handles', title: 'Handles and the sizes each comes in (centre-to-centre mm)', collections: ['handles'],
-    items: known => offered(known, 'handles').map(entry => ({ ...base(entry), sizes: entry.item.sizes, fixing: entry.item.fixing, projectionMm: entry.item.projectionMm })) },
+    items: studioCtx => offered(studioCtx, 'handles').map(entry => ({ ...base(entry), sizes: entry.item.sizes, fixing: entry.item.fixing, projectionMm: entry.item.projectionMm })) },
   { key: 'handle-colours', title: 'Handle colours', collections: ['handle-finishes'],
-    items: known => offered(known, 'handle-finishes').map(entry => ({ ...base(entry), hex: entry.item.colour, sheen: entry.item.sheen })) },
+    items: studioCtx => offered(studioCtx, 'handle-finishes').map(entry => ({ ...base(entry), hex: entry.item.colour, sheen: entry.item.sheen })) },
   { key: 'metal-colours', title: 'Colours of the metal fittings inside a piece (rails, hinges, runners)', collections: ['accessory-finishes'],
-    items: known => offered(known, 'accessory-finishes').map(entry => ({ ...base(entry), hex: entry.item.colour, sheen: entry.item.sheen })) },
+    items: studioCtx => offered(studioCtx, 'accessory-finishes').map(entry => ({ ...base(entry), hex: entry.item.colour, sheen: entry.item.sheen })) },
   { key: 'sliding-doors', title: 'Sliding doors: how a leaf is made, the gear that carries them, how a leaf is split into panels', collections: ['sliding-leaf-builds', 'sliding-systems', 'panel-layouts'],
-    items: known => [...offered(known, 'sliding-leaf-builds').map(e => ({ ...base(e), type: 'build' })),
-      ...offered(known, 'sliding-systems').map(e => ({ ...base(e), type: 'gear', carriage: e.item.carriage, tracks: e.item.tracks, loadKg: e.item.loadKg })),
-      ...offered(known, 'panel-layouts').map(e => ({ ...base(e), type: 'panels' }))] },
+    items: studioCtx => [...offered(studioCtx, 'sliding-leaf-builds').map(e => ({ ...base(e), type: 'build' })),
+      ...offered(studioCtx, 'sliding-systems').map(e => ({ ...base(e), type: 'gear', carriage: e.item.carriage, tracks: e.item.tracks, loadKg: e.item.loadKg })),
+      ...offered(studioCtx, 'panel-layouts').map(e => ({ ...base(e), type: 'panels' }))] },
   { key: 'hardware', title: 'Hinges, runners, rails, legs and other hardware a piece is built with', collections: HARDWARE_KEYS, filters: ['type'],
-    items: known => HARDWARE_KEYS.flatMap(key => offered(known, key).map(e => ({ ...base(e), type: key,
+    items: studioCtx => HARDWARE_KEYS.flatMap(key => offered(studioCtx, key).map(e => ({ ...base(e), type: key,
       ...(e.item.sizeLabel ? { size: e.item.sizeLabel } : {}), ...(e.item.angle ? { angle: e.item.angle } : {}), ...(e.item.loadKg ? { loadKg: e.item.loadKg } : {}),
       ...(e.item.softClose !== undefined ? { softClose: e.item.softClose } : {}) }))) },
   { key: 'fittings', title: 'What goes inside a piece: drawers, rails, shelves, baskets, appliances', collections: ['fittings'],
-    items: known => offered(known, 'fittings').filter(e => e.id !== 'void').map(e => ({ ...base(e), code: e.item.code, nature: e.item.nature,
+    items: studioCtx => offered(studioCtx, 'fittings').filter(e => e.id !== 'void').map(e => ({ ...base(e), code: e.item.code, nature: e.item.nature,
       height: { usual: e.item.height, least: e.item.min, most: e.item.max }, stores: e.item.purposes ?? (e.item.purpose ? [e.item.purpose] : []) })) },
   { key: 'storage-pieces', title: 'Storage furniture that is not a wardrobe (chests, sideboards, TV units…): `storage[].piece`', collections: ['piece-presets', 'furniture-kinds'],
     filters: ['type'],
-    items: (known, catalog) => [
-      ...offered(known, 'furniture-kinds').map(e => ({ ...base(e), type: 'kind' })),
-      ...offered(known, 'piece-presets').map(e => ({ ...base(e), type: e.item.category, description: e.item.description, holds: e.item.holds, ...pieceSizes(catalog, e.id) }))] },
+    items: (studioCtx, catalog) => [
+      ...offered(studioCtx, 'furniture-kinds').map(e => ({ ...base(e), type: 'kind' })),
+      ...offered(studioCtx, 'piece-presets').map(e => ({ ...base(e), type: e.item.category, description: e.item.description, holds: e.item.holds, ...pieceSizes(catalog, e.id) }))] },
   { key: 'kitchen-units', title: 'Kitchen units: `kitchen[].unit`', collections: ['kitchen-presets', 'kitchen-units'], filters: ['type'],
-    items: known => [
-      ...offered(known, 'kitchen-units').map(e => ({ ...base(e), type: 'unit type', unit: e.item.unit, description: e.item.description })),
-      ...offered(known, 'kitchen-presets').map(e => ({ ...base(e), type: e.item.unit, contains: (e.item.parts as readonly (readonly [string])[]).map(p => p[0]).filter(Boolean) }))] },
+    items: studioCtx => [
+      ...offered(studioCtx, 'kitchen-units').map(e => ({ ...base(e), type: 'unit type', unit: e.item.unit, description: e.item.description })),
+      ...offered(studioCtx, 'kitchen-presets').map(e => ({ ...base(e), type: e.item.unit, contains: (e.item.parts as readonly (readonly [string])[]).map(p => p[0]).filter(Boolean) }))] },
   { key: 'categories', title: 'Furniture categories and rooms, as Add furniture files them', collections: ['furniture-categories', 'rooms'],
-    items: known => [...offered(known, 'furniture-categories').map(e => ({ ...base(e), type: 'category', parent: e.item.parent ?? null, rooms: e.item.rooms ?? [] })),
-      ...offered(known, 'rooms').map(e => ({ ...base(e), type: 'room' }))] },
+    items: studioCtx => [...offered(studioCtx, 'furniture-categories').map(e => ({ ...base(e), type: 'category', parent: e.item.parent ?? null, rooms: e.item.rooms ?? [] })),
+      ...offered(studioCtx, 'rooms').map(e => ({ ...base(e), type: 'room' }))] },
   { key: 'sets', title: 'Ready-made furniture sets (an L kitchen, a laundry wall): `sets[].set`', collections: ['furniture-sets'], filters: ['type'],
-    items: known => offered(known, 'furniture-sets').map(e => ({ ...base(e), type: e.item.category, description: e.item.description, rooms: e.item.rooms, shape: e.item.shape })) },
+    items: studioCtx => offered(studioCtx, 'furniture-sets').map(e => ({ ...base(e), type: e.item.category, description: e.item.description, rooms: e.item.rooms, shape: e.item.shape })) },
   { key: 'rooms', title: 'Ready-made rooms with sets in them: `room.template`', collections: ['room-templates'], filters: ['type'],
-    items: known => offered(known, 'room-templates').map(e => ({ ...base(e), type: e.item.room, layout: e.item.layout, description: e.item.description })) },
+    items: studioCtx => offered(studioCtx, 'room-templates').map(e => ({ ...base(e), type: e.item.room, layout: e.item.layout, description: e.item.description })) },
   { key: 'shapes', title: 'Wardrobe shapes (a sloped top, under stairs…): `wardrobes[].shape`', collections: ['wardrobe-shapes'],
-    items: known => offered(known, 'wardrobe-shapes').map(e => ({ ...base(e), description: e.item.description })) },
+    items: studioCtx => offered(studioCtx, 'wardrobe-shapes').map(e => ({ ...base(e), description: e.item.description })) },
   { key: 'sketches', title: 'Ready-made sketches a piece can start from', collections: ['sketch-templates'], filters: ['type'],
-    items: known => offered(known, 'sketch-templates').map(e => ({ ...base(e), type: e.item.group })) },
+    items: studioCtx => offered(studioCtx, 'sketch-templates').map(e => ({ ...base(e), type: e.item.group })) },
   { key: 'building-methods', title: 'How a piece is built (carcass, joints, back): `build-method` and `methods`', collections: [],
     items: (_known, catalog) => METHODS.families.filter(f => f.inMake).flatMap(family => catalogPort(catalog).offeredMethods(family.key)
       .map(m => ({ id: m.key, name: m.label, type: family.key, family: family.label }))) },

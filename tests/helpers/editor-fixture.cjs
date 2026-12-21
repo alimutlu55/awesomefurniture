@@ -7,7 +7,7 @@ const { catalogPort } = require('../../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../../src/domain/catalog/platform-catalog.ts');
 const platform = catalogPort(platformCatalog());
 function designFixture(c){
- Object.assign(c,createWardrobeGeometry(()=>c.S, PLATFORM_KNOWN),createDesignCommands(()=>c.S,{changed:()=>c.update?.(),report:()=>{},selectionChanged:v=>Object.assign(c,v)}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN));
+ Object.assign(c,createWardrobeGeometry(PLATFORM_KNOWN, ()=>c.S),createDesignCommands(PLATFORM_KNOWN,()=>c.S, {changed:()=>c.update?.(),report:()=>{},selectionChanged:v=>Object.assign(c,v)}, { fittings: undefined, items: platform, limits: platform.limits }));
  return c;
 }
 function dependencies(c){return {

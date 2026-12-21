@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
 function fixture(sections, extra = {}) {
   const S={w:200,h:230,d:60,n:3,wt:[100,100,100],secs:sections,...extra};
-  const rules=createWardrobeGeometry(()=>S, PLATFORM_KNOWN);
+  const rules=createWardrobeGeometry(PLATFORM_KNOWN, ()=>S);
   const get=(i,j)=>rules.itemMeasurements(i,j);get.space=i=>rules.sectionSpaceMeasurements(i);return get;
 }
 const near = (actual, expected) => assert.ok(Math.abs(actual-expected)<.001, `${actual} should equal ${expected}`);

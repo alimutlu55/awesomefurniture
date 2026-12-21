@@ -24,7 +24,7 @@ test('platform · both builds, the four layouts and the four systems are offered
 });
 
 test('platform · the panel shows the same cards, in the same order, with the same names', () => {
-  const choices = slidingChoices(piece(), port, PLATFORM_KNOWN);
+  const choices = slidingChoices(PLATFORM_KNOWN, piece(), port);
   assert.equal(choices.offered, true);
   assert.deepEqual(choices.builds.map(c => c.name), ['Plain', 'Aluminium frame']);
   assert.deepEqual(choices.layouts.map(c => c.name), ['One', 'Two', 'Three', 'Five']);
@@ -37,7 +37,7 @@ test('platform · the panel shows the same cards, in the same order, with the sa
 
 test('Sliding is offered only when the starting gear fits and the drawers can pass', () => {
   const open = { ...piece(), w: 110, h: 210, n: 1, wt: [1], fronts: {}, secs: [[]] };
-  assert.ok(canStartSliding(open, port, PLATFORM_KNOWN));
-  assert.equal(canStartSliding({ ...open, w: 55 }, port, PLATFORM_KNOWN), false);
-  assert.equal(canStartSliding({ ...open, secs: [[{ k: 'drawer', h: 22 }]] }, port, PLATFORM_KNOWN), false);
+  assert.ok(canStartSliding(PLATFORM_KNOWN, open, port));
+  assert.equal(canStartSliding(PLATFORM_KNOWN, { ...open, w: 55 }, port), false);
+  assert.equal(canStartSliding(PLATFORM_KNOWN, { ...open, secs: [[{ k: 'drawer', h: 22 }]] }, port), false);
 });

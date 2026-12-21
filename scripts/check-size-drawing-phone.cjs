@@ -20,7 +20,7 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:5173';
     const wardrobes=room?[{against:1,from:0,width:88,height:272,depth:40},{against:4,from:20,width:88,height:272,depth:40}]:[{width:88,height:272,depth:40}];
     const built=buildFromSpec({specVersion:1,...(room?{room:{width:160,depth:160,height:280}}:{}),wardrobes},'size-phone-test',{offer:specOffer(platformCatalog())});
     if(!built.ok)throw Error(JSON.stringify(built.problems));
-    window.phoneEditor=mountEditor({...platformMount(),root:document.querySelector('#editor'),initialScene:projectToScene(built.project, pageKnown)});
+    window.phoneEditor=mountEditor({...platformMount(),root:document.querySelector('#editor'),initialScene:projectToScene(pageKnown, built.project)});
    },room);
    const el=id=>page.locator(`[data-editor-id="${id}"]`),drawing=el('wardrobe-size-drawing');
    await page.waitForTimeout(700);await selectFurniture(page);

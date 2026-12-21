@@ -37,7 +37,7 @@ export async function prepareSession(page: PageCatalog, url: URL, starter?: Proj
       ? await navigator.locks.request('wardrobe-identity', identity) : await identity();
   } catch { warning = 'Cloud save unavailable. Edit in this browser.'; }
   const known = page.port.items, { business } = page.catalog;
-  const handover: Handover = client && user ? await handOver(client, { url: project.url, key: project.publishableKey }, localStorage, known, fetch,
+  const handover: Handover = client && user ? await handOver(known, client, { url: project.url, key: project.publishableKey }, localStorage, fetch,
     appStudio(page).startingRoom, untouchedStart(appCatalog(page), appStudio(page).startingRoom)) : { status: 'none' };
   // Another tab signed in or out: this one stops saving as the old identity and reloads (src/app/account-platform.ts).
   let switched = false;
@@ -45,8 +45,8 @@ export async function prepareSession(page: PageCatalog, url: URL, starter?: Proj
     if (user && (session?.user.id ?? null) !== user.id) switched = true;
     if (event === 'TOKEN_REFRESHED' && session?.user.is_anonymous) refreshGuest(localStorage, session);
   });
-  const repository = client && user ? new SupabaseProjectRepository(client, user.id, business, known) : null;
-  const drafts = createBrowserDrafts(localStorage, user?.id ?? 'guest', known);
+  const repository = client && user ? new SupabaseProjectRepository(known, client, user.id, business) : null;
+  const drafts = createBrowserDrafts(known, localStorage, user?.id ?? 'guest');
   const hasInline = allowDesignLink ? /(?:^#|&)(?:design|spec)=/.test(url.hash) : /(?:^#|&)spec=/.test(url.hash);
   const requestedId = hasInline ? null : url.searchParams.get('session') ?? url.searchParams.get('project');
   let draft: SessionDraft | null = null;
@@ -74,7 +74,7 @@ export async function prepareSession(page: PageCatalog, url: URL, starter?: Proj
       } catch { /* a new design opens instead */ }
     }
     if (!draft && user) {
-      const guest = createBrowserDrafts(localStorage, 'guest', known).read();
+      const guest = createBrowserDrafts(known, localStorage, 'guest').read();
       if (guest) draft = { document: { ...guest.document, id: crypto.randomUUID() }, expectedRevision: null };
     }
   }
@@ -94,7 +94,7 @@ export async function prepareSession(page: PageCatalog, url: URL, starter?: Proj
       await restore();
     } else if (!draft) {
       try {
-        const shared = await loadPublicSession(client, requestedId, business, known);
+        const shared = await loadPublicSession(known, client, requestedId, business);
         // The recipient sees the shared design but edits an independently owned session.
         draft = { document: {
           ...shared.document, id: crypto.randomUUID(), name: shared.document.name.slice(0, 113) + ' · Copy',

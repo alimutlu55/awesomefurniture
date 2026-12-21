@@ -1,5 +1,4 @@
 import type { TrackEvent } from '../../application/analytics/analytics-port';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { createSketchCommands } from '../../application/commands/sketch-commands';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
 import type { SketchDrawing } from '../../domain/sketch/sketch-panels';
@@ -9,6 +8,7 @@ import { sketchCanvasMarkup } from '../sketch/sketch-canvas';
 import { createSketchView } from '../sketch/sketch-view';
 import { emptyWardrobe } from './wardrobe-hero';
 import { WARDROBE_START, landingEditorHref } from './wardrobe-planner-spec';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 type Size = { w: number; h: number; d: number };
 const ENGLISH_HINT = 'Draw a line across for a shelf, or up and down for a divider.';
@@ -22,7 +22,7 @@ const ENGLISH_INVALID = 'Enter a {name} between {min} and {max} cm.';
  * what was drawn. Build it in 3D (and the header's link) opens the editor on the piece as drawn; untouched, it takes
  * someone who has used the editor before (`returning`) back to their latest design (`landingEditorHref`).
  */
-export function mountWardrobePlanner(root: HTMLElement, catalog: CatalogPort, track: TrackEvent = () => {}, returning = false) {
+export function mountWardrobePlanner(studioCtx: StudioContext, root: HTMLElement, track: TrackEvent = () => {}, returning = false) {
   const doc = root.ownerDocument;
   const inputs = Array.from(root.querySelectorAll<HTMLInputElement>('.wardrobe-measurements input'));
   const status = root.querySelector<HTMLElement>('.wardrobe-planner-status')!;
@@ -31,7 +31,7 @@ export function mountWardrobePlanner(root: HTMLElement, catalog: CatalogPort, tr
   const links = doc.querySelectorAll<HTMLAnchorElement>('[data-wardrobe-open]');
   // The page's own language, where it gives one (the home page in every language; the wardrobe page is English).
   const HINT = status.dataset.hint || ENGLISH_HINT, INVALID = status.dataset.invalid || ENGLISH_INVALID;
-  const { check } = createSketchCommands({ active: () => { throw new Error('No piece on this page.'); }, checkpoint: () => {}, catalog });
+  const { check } = createSketchCommands({ active: () => { throw new Error('No piece on this page.'); }, checkpoint: () => {}, catalog: studioCtx });
   const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.classList.add('sk-svg');
   svg.setAttribute('role', 'img');

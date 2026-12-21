@@ -122,7 +122,7 @@ export function createViewportHandles({ known, dom, geometry, callbacks, model, 
         const front = g && renderState.Gr.worldToLocal(resources.cam.position.clone()).z > getRenderDesign().d / 2;
         const r = resources.cv.getBoundingClientRect(), at = {};
         // A chosen shelf board has one handle: the edge it lies on.
-        const board = front ? chosenBoard(selectionState, model.scene.activeWardrobe, model.activeCabinet().state, renderState.buildStamp, known) : null;
+        const board = front ? chosenBoard(known, selectionState, model.scene.activeWardrobe, model.activeCabinet().state, renderState.buildStamp) : null;
         renderState.itemEdgeHandles.forEach(handle => {
             handle.hidden = !front || (!!board && handle.dataset.edge !== board.edge);
             if (handle.hidden) {

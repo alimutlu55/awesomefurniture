@@ -8,7 +8,7 @@ import type { Recognition, RecognizedCell } from './sketch-recognize';
 import { FILL_KIND } from './sketch-rules';
 import { byPlace, fittingsIn } from './sketch-fittings';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * What is drawn in a sketch, one thing at a time: every drawer, rail and rack a space holds, each with its own place, and
  * the shelf boards a space spreads or keeps. A space that spreads its drawers evenly still shows drawers, and each can be
@@ -38,8 +38,8 @@ export const isShelf = (it: Pick<SketchItem, 'k' | 'w'>) => it.k === FILL_KIND.s
 export const isRail = (it: Pick<SketchItem, 'k'>) => hasTrait(it.k, 'fixedRail');
 
 /** Every fitting in a space, measured from the space's bottom left, whatever way the space is filled. */
-export const itemsOf = (piece: SketchPiece, cell: RecognizedCell, known: KnownItems): readonly SketchItem[] =>
-  cell.cell.fill === 'empty' ? [] : fittingsIn(piece.design, cell.cell, sizeOf(cell.room), piece.offers, known);
+export const itemsOf = (studioCtx: StudioContext, piece: SketchPiece, cell: RecognizedCell): readonly SketchItem[] =>
+  cell.cell.fill === 'empty' ? [] : fittingsIn(studioCtx, piece.design, cell.cell, sizeOf(cell.room), piece.offers);
 
 /** Where a fitting of a space stands in the drawing. */
 export function itemRect(cell: RecognizedCell, it: Pick<SketchItem, 'x' | 'y' | 'w' | 'h'>): SketchRect {
@@ -52,18 +52,18 @@ function boardRect(cell: RecognizedCell, b: SketchBoard, t: number): SketchRect 
   return { x0: mm(x0 + (b.x ?? 0) - t / 2), x1: mm(x0 + (b.x ?? 0) + t / 2), y0: mm(y0 + (b.y0 ?? 0)), y1: mm(y0 + (b.want ?? b.y1 ?? y1 - y0)) };
 }
 
-export function objectsIn(piece: SketchPiece, cell: RecognizedCell, known: KnownItems): SketchObject[] {
+export function objectsIn(studioCtx: StudioContext, piece: SketchPiece, cell: RecognizedCell): SketchObject[] {
   const t = boardOf(piece.drawing);
-  const items = itemsOf(piece, cell, known).map((item, k): SketchObject => {
+  const items = itemsOf(studioCtx, piece, cell).map((item, k): SketchObject => {
     const rect = itemRect(cell, item);
     return isShelf(item) ? { cell: cell.path, ref: 'i' + k, board: 'h', rect: { ...rect, y1: mm(rect.y0 + t) } } : { cell: cell.path, ref: 'i' + k, item, rect };
   });
   return [...items, ...(cell.cell.boards ?? []).map((b, k): SketchObject => ({ cell: cell.path, ref: 'b' + k, board: b.orientation === 'horizontal' ? 'h' : 'v', rect: boardRect(cell, b, t) }))];
 }
-export const objectsOf = (piece: SketchPiece, known: KnownItems): SketchObject[] => piece.seen.cells.flatMap(c => objectsIn(piece, c, known));
-export const findObject = (piece: SketchPiece, ref: ObjectRef | undefined, known: KnownItems) => {
+export const objectsOf = (studioCtx: StudioContext, piece: SketchPiece): SketchObject[] => piece.seen.cells.flatMap(c => objectsIn(studioCtx, piece, c));
+export const findObject = (studioCtx: StudioContext, piece: SketchPiece, ref: ObjectRef | undefined) => {
   const cell = ref && cellOfPath(piece, ref.cell);
-  return cell && objectsIn(piece, cell, known).find(o => o.ref === ref.ref);
+  return cell && objectsIn(studioCtx, piece, cell).find(o => o.ref === ref.ref);
 };
 
 /** The part of a fitting a person sees and takes hold of: a rail's rod and the hanger on it (the room under it is where
@@ -77,9 +77,9 @@ export function holdOf(o: SketchObject): SketchRect {
 export const railLine = (r: SketchRect) => r.y1 - Math.min(5, (r.y1 - r.y0) * .06);
 
 /** The thing at a point, the one on top last drawn. `reach` widens a thin board, as for a drawn one. */
-export function objectAt(piece: SketchPiece, x: number, y: number, reach: number, known: KnownItems): SketchObject | undefined {
+export function objectAt(studioCtx: StudioContext, piece: SketchPiece, x: number, y: number, reach: number): SketchObject | undefined {
   const near = (r: SketchRect, by: number) => x >= r.x0 - by && x <= r.x1 + by && y >= r.y0 - by && y <= r.y1 + by;
-  const all = objectsOf(piece, known);
+  const all = objectsOf(studioCtx, piece);
   return all.find(o => o.board && near(o.rect, reach)) ?? all.find(o => o.item && near(holdOf(o), 0));
 }
 
@@ -89,9 +89,9 @@ export const setItems = (drawing: SketchDrawing, rect: SketchRect, items: readon
     : { fill: 'empty', count: undefined, items: undefined, boards: undefined });
 
 /** A space's shelves, spread or kept, as shelf boards `[what it keeps without them, the boards as drawn ones]`. */
-export function boardsOfSpace(piece: SketchPiece, cell: RecognizedCell, known: KnownItems): { readonly rest: SketchDrawing; readonly panels: readonly { readonly ref: string; readonly panel: SketchPanel }[] } {
-  const panels = objectsIn(piece, cell, known).filter(o => o.board).map(o => ({ ref: o.ref, panel: o.board === 'h'
+export function boardsOfSpace(studioCtx: StudioContext, piece: SketchPiece, cell: RecognizedCell): { readonly rest: SketchDrawing; readonly panels: readonly { readonly ref: string; readonly panel: SketchPanel }[] } {
+  const panels = objectsIn(studioCtx, piece, cell).filter(o => o.board).map(o => ({ ref: o.ref, panel: o.board === 'h'
     ? { id: panelId(), axis: 'h' as const, at: mm((o.rect.y0 + o.rect.y1) / 2), from: o.rect.x0, to: o.rect.x1 }
     : { id: panelId(), axis: 'v' as const, at: mm((o.rect.x0 + o.rect.x1) / 2), from: o.rect.y0, to: o.rect.y1 } }));
-  return { rest: setItems(piece.drawing, cell.rect, itemsOf(piece, cell, known).filter(it => !isShelf(it))), panels };
+  return { rest: setItems(piece.drawing, cell.rect, itemsOf(studioCtx, piece, cell).filter(it => !isShelf(it))), panels };
 }

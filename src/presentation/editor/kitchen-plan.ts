@@ -1,11 +1,11 @@
 import { kitchenStorage } from '../../domain/kitchen/kitchen-storage';
 import { esc, measureNumber, unitSuffix } from './editor-format.js';
 import { tags } from './storage-tags.js';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface KitchenPlanPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
   readonly $: ReturnType<typeof import('./editor-dom.js').createEditorDom>['$'];
   readonly model: Pick<ReturnType<typeof import('../../application/projects/editor-model.js').createEditorModel>, 'scene' | 'activeCabinet'>;
 }
@@ -18,7 +18,7 @@ export function createKitchenPlan({ $, model, known }: KitchenPlanPorts) {
     '<div class="capacity">' + pairs.map(([label, value]) => '<span>' + esc(label) + '</span><b>' + esc(String(value)) + '</b>').join('') + '</div>';
   return {
     render() {
-      const s = kitchenStorage(model.scene.wardrobes, model.activeCabinet(), known);
+      const s = kitchenStorage(known, model.scene.wardrobes, model.activeCabinet());
       $('#plan-title').textContent = 'Kitchen';
       $('#plan-summary').hidden = true;
       const held = ([['Drawers', s.drawers], ['Cupboards', s.doors], ['Open shelves', s.open], ['Pantry pull-outs', s.tall]] as const).filter(([, n]) => n > 0);

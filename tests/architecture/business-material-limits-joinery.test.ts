@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -25,16 +25,16 @@ const profile = deserializeBusinessProfile(JSON.stringify({
   ...joinery, collections: { ...joinery.collections, materials: { ...joinery.collections.materials, own: [...own, oak30, beech30] } },
 }));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 const catalog = catalogPort(testCatalog);
 
 const chooseCarcass = (id: string) => {
   const state = createEditorState(installedPort()), said: string[] = [];
-  const commands = createDesignCommands(() => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits }, testKnown);
+  const commands = createDesignCommands(testKnown, () => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
   assert.ok(state.construction?.stockBacked?.includes('carcass'), 'joinery stamps a stock-backed carcass');
-  const before = wardrobePanelThickness(state, testKnown);
+  const before = wardrobePanelThickness(testKnown, state);
   const taken = commands.setDecor('carcass', id);
-  return { state, said, before, taken, after: wardrobePanelThickness(state, testKnown) };
+  return { state, said, before, taken, after: wardrobePanelThickness(testKnown, state) };
 };
 
 test('material limits · joinery: a 30 mm stock of the oak keeps the carcass at the oak\'s 19 mm', () => {

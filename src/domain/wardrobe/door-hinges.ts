@@ -10,7 +10,7 @@ import { doorStandsIn, hingeReach } from './hinge-room';
 import { isShoeTray } from './shoe-tray';
 import { hingeReaches, hingesCarrying, resolveHinge, staggerHingeStations, type HingeDef, type SideRoom } from './hinges';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * Single authoritative domain hinge solver shared by Make (`make-hardware.ts`) and the 3D Editor Viewport
  * (`door-renderer.ts`).
@@ -114,22 +114,22 @@ export interface SolveDoorHingesOptions {
 
 /** Solve exact hinge hardware, upright attachment, cranking, and vertical Y stations for one hinged door board. */
 export function solveDoorHinges(
+  studioCtx: StudioContext,
   design: EditorDesign,
   boards: readonly Board[],
   door: Board,
-  front: Pick<Front, 'leaf' | 'hinge' | 'hingeKind' | 'corner' | 'glass'>,
-  known: KnownItems, options: SolveDoorHingesOptions = {},
+  front: Pick<Front, 'leaf' | 'hinge' | 'hingeKind' | 'corner' | 'glass'>, options: SolveDoorHingesOptions = {},
 ): SolvedDoorHinges {
   const hinge = front.hinge ?? 'left';
-  const edge = hingeEdge(design, { x0: door.x0, x1: door.x1, y0: door.y0, y1: door.y1, hinge }, known);
+  const edge = hingeEdge(studioCtx, design, { x0: door.x0, x1: door.x1, y0: door.y0, y1: door.y1, hinge });
   const foot = Math.max(door.y0, edge.y0);
   const edgeX = hinge === 'left' ? door.x0 : door.x1;
   const { left, right } = uprightsAround(boards, hinge === 'left' ? edgeX + 3 : edgeX - 3, foot + 10, design.h);
   const near = hinge === 'left' ? left : right;
   const nearFace = near ? (hinge === 'left' ? near.b.x1 : near.b.x0) : 0;
   const post = near && hingeReaches(edgeX, nearFace, near.b.x1 - near.b.x0) ? near : undefined;
-  const clamped = options.clamped ?? clampedFront(design, front as Front, door, known);
-  const kind = resolveHinge({ ...front, x0: door.x0, x1: door.x1 }, design, clamped, known, options.sides);
+  const clamped = options.clamped ?? clampedFront(studioCtx, design, front as Front, door);
+  const kind = resolveHinge(studioCtx, { ...front, x0: door.x0, x1: door.x1 }, design, clamped, options.sides);
   const pitchCm = kind.plate.pitch / 10;
   // How high the upright stands on the plate's line: lower than its box under a roof sloping to the back or front.
   const plateZ = post ? post.b.z1 - plateSetback(kind.plate.line, (door.z0 - post.b.z1) * 10) / 10 : 0;
@@ -147,7 +147,7 @@ export function solveDoorHinges(
   const pullouts = [...(post ? pulloutSpans(boards, post.b, hinge, door, past) : []), ...(options.extraSpans?.(past) ?? [])];
   const spans = [...pullouts, ...(post ? shelfObstructionSpans(boards, post.b, hinge, door) : [])];
 
-  const count = hingesCarrying(Math.round((edgeTop - foot) * 10), frontKg(design, door, known), kind.loadKg);
+  const count = hingesCarrying(Math.round((edgeTop - foot) * 10), frontKg(studioCtx, design, door), kind.loadKg);
   const margin = options.endMarginCm ?? 3;
   // Its plate and arm stand clear of the boards that end on the upright, as well as its screws of the upright's ends.
   const beside = post ? besidePlate(boards, post, hinge, plateZ, past) : [];

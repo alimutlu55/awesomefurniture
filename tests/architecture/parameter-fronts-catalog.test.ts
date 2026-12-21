@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -29,7 +29,7 @@ const installedPort = () => catalogPort(testCatalog);
 
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 
 const OAK = 'b:joinery:oak', OAK_22 = 'b:joinery:oak-22', GLASS = 'agc-glass-planibel-grey-float';
 const offered = () => testCatalog.collections.get('materials').offered.map(entry => entry.item);
@@ -53,13 +53,13 @@ test('fronts · joinery stamps a kitchen with its 22 mm oak fronts and a wardrob
   near(kitchen.frontThickness, 2.2, 'kitchen fronts');
   assert.ok(kitchen.construction?.stockBacked?.includes('front'), 'cut from the front stock');
   assert.equal(kitchen.construction?.panelThicknessMm, undefined, 'the carcass keeps its own construction');
-  near(doorThickness(kitchen, testKnown), 2.2, 'its doors');
+  near(doorThickness(testKnown, kitchen), 2.2, 'its doors');
 
   const wardrobe = joineryWardrobe();
   assert.equal(wardrobe.materials?.frontDecorId, 'egger-h3170-st12');
   near(wardrobe.frontThickness, 1.8, 'wardrobe fronts');
   assert.ok(wardrobe.construction?.stockBacked?.includes('front'));
-  assert.deepEqual(verifyPiece(makePiece(alone(wardrobe), 1, testKnown)!, testKnown).map(f => f.what), []);
+  assert.deepEqual(verifyPiece(testKnown, makePiece(testKnown, alone(wardrobe), 1)!).map(f => f.what), []);
 });
 
 test('fronts · the joinery profile needs its wardrobe default: a new wardrobe starts at 1.6 cm', () => {
@@ -73,7 +73,7 @@ test('fronts · the joinery profile needs its wardrobe default: a new wardrobe s
 
 test('fronts · choosing an 18 mm front for stock-backed 22 mm kitchen fronts sets them to 18 mm', () => {
   const kitchen = { ...createEditorState(installedPort()), ...stampedKitchen() } as EditorState;
-  const chosen = resolveCabinetBoardDecor(kitchen, 'fronts', OAK, catalogPort(testCatalog), catalogPort(testCatalog).limits, testKnown);
+  const chosen = resolveCabinetBoardDecor(testKnown, kitchen, 'fronts', OAK, catalogPort(testCatalog), catalogPort(testCatalog).limits);
   assert.ok(chosen.ok, chosen.ok ? '' : chosen.message);
   assert.equal(chosen.state.materials?.frontDecorId, OAK);
   near(chosen.state.frontThickness, 1.8, 'the fronts follow their stock');
@@ -82,15 +82,15 @@ test('fronts · choosing an 18 mm front for stock-backed 22 mm kitchen fronts se
 
 test('fronts · glass drops the front role and keeps its own thickness', () => {
   const kitchen = stampedKitchen();
-  const glass = applyBoardMaterial(kitchen, 'fronts', GLASS, [...offered(), getDecor(GLASS, testKnown)], testKnown);
+  const glass = applyBoardMaterial(testKnown, kitchen, 'fronts', GLASS, [...offered(), getDecor(testKnown, GLASS)]);
   assert.ok(glass.ok);
   assert.ok(!glass.value.construction?.stockBacked?.includes('front'), 'the role goes');
-  near(doorThickness(glass.value, testKnown), getDecor(GLASS, testKnown).thicknessMm / 10, 'the leaves are the glass');
+  near(doorThickness(testKnown, glass.value), getDecor(testKnown, GLASS).thicknessMm / 10, 'the leaves are the glass');
 });
 
 test('fronts · a front stock outside the hinges’ range is refused with the limit', () => {
-  const kitchen = stampedKitchen(), thick = { ...getDecor(OAK, testKnown), id: 'b:joinery:oak-30', thicknessMm: 30 };
-  const refused = applyBoardMaterial(kitchen, 'fronts', thick.id, [...offered(), thick], testKnown);
+  const kitchen = stampedKitchen(), thick = { ...getDecor(testKnown, OAK), id: 'b:joinery:oak-30', thicknessMm: 30 };
+  const refused = applyBoardMaterial(testKnown, kitchen, 'fronts', thick.id, [...offered(), thick]);
   assert.equal(refused.ok, false);
   assert.match(refused.ok ? '' : refused.message, /frontThickness 30 mm is outside 16–28 mm/);
 });
@@ -98,34 +98,34 @@ test('fronts · a front stock outside the hinges’ range is refused with the li
 test('fronts · an own thick-door hinge sets its own threshold, and its range joins the hinge below it', () => {
   const wardrobe = joineryWardrobe();
   const own = { ...wardrobe, fronts: { ...wardrobe.fronts, hinges: { ...wardrobe.fronts?.hinges, thick: 'b:joinery:thick-23' } } } as EditorDesign;
-  const at = (cm: number) => parameter('frontThickness').assign!(own, cm, testKnown) as EditorDesign;
-  const leaves = (design: EditorDesign) => piecefronts(design, testKnown).fronts.filter(f => f.opens === 'side' && !f.label);
-  assert.ok(leaves(at(2.3)).every(f => hingeFor(f, at(2.3), false, testKnown) === 'thick' && resolveHinge(f, at(2.3), false, testKnown).key === 'b:joinery:thick-23'),
+  const at = (cm: number) => parameter('frontThickness').assign!(testKnown, own, cm) as EditorDesign;
+  const leaves = (design: EditorDesign) => piecefronts(testKnown, design).fronts.filter(f => f.opens === 'side' && !f.label);
+  assert.ok(leaves(at(2.3)).every(f => hingeFor(testKnown, f, at(2.3), false) === 'thick' && resolveHinge(testKnown, f, at(2.3), false).key === 'b:joinery:thick-23'),
     '23 mm doors hang on the studio’s thick-door hinge');
-  assert.ok(leaves(at(2.2)).every(f => resolveHinge(f, at(2.2), false, testKnown).key === 'b:joinery:blum-110'), '22 mm doors on its 110°');
-  const range = parameterRange(own, 'frontThickness', testKnown);
+  assert.ok(leaves(at(2.2)).every(f => resolveHinge(testKnown, f, at(2.2), false).key === 'b:joinery:blum-110'), '22 mm doors on its 110°');
+  const range = parameterRange(testKnown, own, 'frontThickness');
   assert.deepEqual([range.min, range.max], [1.6, 2.8], 'blum-110 from 16 mm joined to the thick hinge’s 28');
   assert.equal(range.limitedBy?.max, 'Atelier thick door 95°');
-  assert.deepEqual(verifyPiece(makePiece(alone(at(2.4)), 1, testKnown)!, testKnown).map(f => f.what), []);
+  assert.deepEqual(verifyPiece(testKnown, makePiece(testKnown, alone(at(2.4)), 1)!).map(f => f.what), []);
 
-  const platform = parameterRange(wardrobe, 'frontThickness', testKnown);
+  const platform = parameterRange(testKnown, wardrobe, 'frontThickness');
   assert.deepEqual([platform.min, platform.max], [1.6, 2.2], 'with the platform’s 26 mm thick hinge the two do not meet: blum-110’s 22 mm');
 });
 
 test('fronts · an own thick-door hinge follows the same order: pull-outs and walls first', () => {
   const wardrobe = joineryWardrobe();
   const own = { ...wardrobe, fronts: { ...wardrobe.fronts, hinges: { ...wardrobe.fronts?.hinges, thick: 'b:joinery:thick-23' } } } as EditorDesign;
-  const at = (design: EditorDesign, cm: number) => parameter('frontThickness').assign!(design, cm, testKnown) as EditorDesign;
-  const leaves = (design: EditorDesign) => piecefronts(design, testKnown).fronts.filter(f => f.opens === 'side' && !f.label);
+  const at = (design: EditorDesign, cm: number) => parameter('frontThickness').assign!(testKnown, design, cm) as EditorDesign;
+  const leaves = (design: EditorDesign) => piecefronts(testKnown, design).fronts.filter(f => f.opens === 'side' && !f.label);
   const withBasket = at({ ...own, secs: own.secs.map((items, bay) => bay === 0 ? [{ k: 'basket', y: 32, h: 20 }] : items) as never }, 2.4);
   assert.ok(leaves(withBasket).length);
-  assert.ok(leaves(withBasket).every(f => hingeFor(f, withBasket, false, testKnown) === 'zero'), 'over the basket: zero protrusion, not thick-23');
+  assert.ok(leaves(withBasket).every(f => hingeFor(testKnown, f, withBasket, false) === 'zero'), 'over the basket: zero protrusion, not thick-23');
 
   const plain = at(own, 2.4), [first] = leaves(plain);
   assert.ok(first);
-  assert.equal(resolveHinge(first, plain, false, testKnown).key, 'b:joinery:thick-23', 'in open floor: the studio’s thick hinge');
-  assert.equal(hingeFor({ ...first, hinge: 'left', x0: 0 }, plain, false, testKnown, { left: 2, right: 2 }), 'wide', 'at a wall: wide');
-  assert.deepEqual(verifyPiece(makePiece(alone(withBasket), 1, testKnown)!, testKnown).map(f => f.what), []);
+  assert.equal(resolveHinge(testKnown, first, plain, false).key, 'b:joinery:thick-23', 'in open floor: the studio’s thick hinge');
+  assert.equal(hingeFor(testKnown, { ...first, hinge: 'left', x0: 0 }, plain, false, { left: 2, right: 2 }), 'wide', 'at a wall: wide');
+  assert.deepEqual(verifyPiece(testKnown, makePiece(testKnown, alone(withBasket), 1)!).map(f => f.what), []);
 });
 
 test('fronts · stock-backed kitchen fronts keep their stock when the kitchen field changes them', () => {

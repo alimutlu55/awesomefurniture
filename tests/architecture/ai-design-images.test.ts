@@ -28,8 +28,8 @@ function fixture(): DesignImageRequest {
   const built = buildFromSpec({ specVersion: 1, room: { width: 360, depth: 220, height: 260 },
     wardrobes: [{ against: 1, width: 180, height: 220, depth: 60, shape: 'sloped' }] }, 'private-project-id', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const scene = projectToScene(built.project, PLATFORM_KNOWN)!;
-  return { specification: imageDesignSpecification(scene, PLATFORM_KNOWN), references: IMAGE_VIEWS.map(view => ({
+  const scene = projectToScene(PLATFORM_KNOWN, built.project)!;
+  return { specification: imageDesignSpecification(PLATFORM_KNOWN, scene), references: IMAGE_VIEWS.map(view => ({
     view, mimeType: 'image/jpeg', data: '/9j/2Q==', width: 1024, height: 768,
     camera: { position: [0, 180, 600], target: [0, 110, 0], fov: 35 },
   })) };
@@ -258,7 +258,7 @@ test('selected per-wing finishes, overrides, box counts and module geometry surv
     { width: 180, height: 220, depth: 60 }, { width: 120, height: 220, depth: 60 },
   ] }, 'manifest-private-id', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const scene = projectToScene(built.project, PLATFORM_KNOWN)!;
+  const scene = projectToScene(PLATFORM_KNOWN, built.project)!;
   const [left, right] = scene.wardrobes;
   left!.name = 'Left wing'; left!.state.fin = 'Oak'; left!.state.doors = 'hinged';
   left!.state.n = 1; left!.state.wt = [1];
@@ -272,9 +272,9 @@ test('selected per-wing finishes, overrides, box counts and module geometry surv
   right!.state.materials = defaultMaterials('Graphite');
   right!.angle = 90; right!.state.n = 1; right!.state.wt = [1];
   right!.state.secs = [[{ k: 'pants', h: 75, y: 0 }, { k: 'short', h: 106, y: 80 }]];
-  const input = { ...fixture(), specification: imageDesignSpecification(scene, PLATFORM_KNOWN) };
+  const input = { ...fixture(), specification: imageDesignSpecification(PLATFORM_KNOWN, scene) };
   const before = JSON.stringify(input.specification);
-  const summary = serializeConfigurationSummary(input.specification, PLATFORM_KNOWN);
+  const summary = serializeConfigurationSummary(PLATFORM_KNOWN, input.specification);
   assert.match(summary, /Carcass & Exterior Fronts \(Unified Decor\): Egger H1318 ST10[\s\S]*Configured Module Layout: Wing\/module 1 \(Left wing\)/);
   assert.match(summary, /Fitting finish overrides: Egger W1100 ST9/);
   assert.match(summary, /Carcass & Exterior Fronts \(Unified Decor\): Egger U963 ST9[\s\S]*Configured Module Layout: Wing\/module 2 \(Right wing\)/);
@@ -531,7 +531,7 @@ test('front style, handle kind and size, leaf decors, fixtures and furnishings r
   const built = buildFromSpec({ specVersion: 1, room: { width: 360, depth: 300, height: 260 },
     wardrobes: [{ against: 1, width: 120, height: 220, depth: 60 }, { against: 1, width: 100, height: 220, depth: 60 }] }, 'room-items-id', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const scene = projectToScene(built.project, PLATFORM_KNOWN)!;
+  const scene = projectToScene(PLATFORM_KNOWN, built.project)!;
   const [shaker, rail] = scene.wardrobes, wall = scene.studio!.walls[0]!.id;
   const leafDecor = decorCatalog.find(d => d.category === 'natural_veneer' && d.allowedZones.includes('fronts'))!;
   shaker!.state.doors = 'hinged';
@@ -543,8 +543,8 @@ test('front style, handle kind and size, leaf decors, fixtures and furnishings r
   scene.studio = { ...scene.studio!,
     fixtures: [{ id: 'f1', wall, kind: 'basin', type: 'vanity', offset: 80, width: 80, depth: 46, height: 85, ceramic: 'matt-black', metal: 'brushed-brass', front: 'walnut', tap: 'wall' }],
     furnishings: [{ id: 'b1', kind: 'bed', type: 'king', x: 100, z: 150, angle: 90, width: 168, depth: 212, height: 100, fabric: 'sage', wood: 'walnut' }] };
-  const input = { ...fixture(), specification: imageDesignSpecification(scene, PLATFORM_KNOWN) };
-  const summary = serializeConfigurationSummary(input.specification, PLATFORM_KNOWN);
+  const input = { ...fixture(), specification: imageDesignSpecification(PLATFORM_KNOWN, scene) };
+  const summary = serializeConfigurationSummary(PLATFORM_KNOWN, input.specification);
   assert.match(summary, /Hardware \/ Pulls: brushed brass bar handle, 160mm hole centres, standing 30mm proud[\s\S]*Wing\/module 1/);
   assert.match(summary, /front style: Shaker — 65mm stiles and 65mm rails framing a 6mm recessed centre panel[^\n]*; inset, 3mm reveal/);
   assert.match(summary, new RegExp(`leaves with their own decor \\(bay 1, door opening 1 from the bottom, leaf 2 from the left\\): [^\\n]*${leafDecor.name}`));
@@ -553,7 +553,7 @@ test('front style, handle kind and size, leaf decors, fixtures and furnishings r
   assert.match(summary, /front style: Handle rail — a 30mm-high, 20mm-deep finger grip/);
   assert.match(summary, new RegExp(`Basin \\(Vanity unit\\) on wall ${wall}, centred 80cm[^;]*ceramic matt black, metal brushed brass, cabinet walnut, tap on the wall`));
   assert.match(summary, /Bed \(King\) 168×212×100cm \(W×D×H\) at floor position \(100, 150\)cm, rotation 90°: fabric sage, wood walnut/);
-  assert.ok(selectedDecors(input.specification, PLATFORM_KNOWN).some(({ sku, zones }) => sku.id === leafDecor.id && zones.some(z => /door leaves at bay 1/.test(z))));
+  assert.ok(selectedDecors(PLATFORM_KNOWN, input.specification).some(({ sku, zones }) => sku.id === leafDecor.id && zones.some(z => /door leaves at bay 1/.test(z))));
   const response = await handleDesignImage(request(input), environment, async (_url, init) => {
     assert.ok(JSON.parse(String(init?.body)).input.at(-1).text.includes(summary));
     return completed();
@@ -576,8 +576,8 @@ test('front style, handle kind and size, leaf decors, fixtures and furnishings r
 
 test('swatch images are numbered by the swatches actually sent', () => {
   const input = fixture(), carcass = resolveMaterials(input.specification.design.furniture[0]!).carcassDecorId;
-  const inputs = decorSwatchInputs(input.specification, [
-    { decorId: 'not-selected', mimeType: 'image/png', data: png }, { decorId: carcass, mimeType: 'image/png', data: png }], PLATFORM_KNOWN);
+  const inputs = decorSwatchInputs(PLATFORM_KNOWN, input.specification, [
+    { decorId: 'not-selected', mimeType: 'image/png', data: png }, { decorId: carcass, mimeType: 'image/png', data: png }]);
   assert.equal(inputs.length, 2);
   assert.match((inputs[0] as { text: string }).text, /^Image 4 is the exact 2D manufacturer board swatch/);
 });

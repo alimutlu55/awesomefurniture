@@ -39,7 +39,7 @@ test('gaps to the side wall, the next wardrobe, the wall behind, the room in fro
 
 test('a gap is the smallest of three readings, as a tape at the top, middle and bottom of an opening', () => {
   // The left wall leans in at the front: the gap is smaller there than at the back.
-  const room = moveCorner(bedroom(), 'c4', -186, 320, PLATFORM_KNOWN)!, a = box();
+  const room = moveCorner(PLATFORM_KNOWN, bedroom(), 'c4', -186, 320)!, a = box();
   const left = gapsAround(a, [a], room, ['left'])[0]!;
   assert.ok(left.distance < 20, 'smaller than at the back wall: ' + left.distance);
 });
@@ -100,7 +100,7 @@ test('a dragged corner shows its angle and snaps straight or parallel to another
   const room = bedroom();
   assert.equal(cornerAngle(room, 'c2')!.label, '90°');
   assert.equal(cornerAngle(room, 'c2')!.info, false, 'square: shown green');
-  const leaning = moveCorner(room, 'c2', 230, -30, PLATFORM_KNOWN)!;
+  const leaning = moveCorner(PLATFORM_KNOWN, room, 'c2', 230, -30)!;
   assert.match(cornerAngle(leaning, 'c2')!.label, /^\d+(\.5)?°$/, 'a plain reading when not square');
   assert.equal(cornerAngle(leaning, 'c2')!.info, true);
   // Two walls along a diagonal meet at c9: dragged near their line, it snaps straight (one straight run).

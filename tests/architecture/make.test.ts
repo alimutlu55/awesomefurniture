@@ -13,10 +13,10 @@ import { alone, goldenWardrobes, welcomeSpaces } from './rule-fixtures';
 // A two-bay wardrobe with drawers and shelves in one bay, a long hang under a shelf in the other, and hinged doors.
 const wardrobe: EditorDesign = { ...createInitialDesign(), w: 100, h: 220, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
   secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [{ k: 'long', h: 160 }]] };
-const piece = (design: EditorDesign) => makePiece({ pieces: [{ id: 7, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, 7, PLATFORM_KNOWN)!;
+const piece = (design: EditorDesign) => makePiece(PLATFORM_KNOWN, { pieces: [{ id: 7, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, 7)!;
 
 test('every board of the piece is in exactly one numbered part, numbered 1, 2, 3… in build order', () => {
-  const mp = piece(wardrobe), boards = cabinetBoards(wardrobe, PLATFORM_KNOWN);
+  const mp = piece(wardrobe), boards = cabinetBoards(PLATFORM_KNOWN, wardrobe);
   assert.deepEqual(mp.parts.map(p => p.n), mp.parts.map((_, i) => i + 1));
   // The cutting list's boards, then the drawer boxes Make adds for the runners.
   assert.deepEqual(mp.boards.slice(0, boards.length), boards);
@@ -43,9 +43,9 @@ test('edge banding comes off the cut size on the banded edges only', () => {
   assert.deepEqual(bandedEdges('L1'), { long: 1, short: 0 });
   assert.deepEqual(bandedEdges('—'), { long: 0, short: 0 });
   const cut = { length: 211.8, width: 49.8, thickness: 1.6 };
-  assert.deepEqual(cutWithBand({ cut, edges: 'L2 W2' }, PLATFORM_KNOWN, 1), { length: 211.6, width: 49.6, thickness: 1.6 });
-  assert.deepEqual(cutWithBand({ cut, edges: 'L1' }, PLATFORM_KNOWN, 2), { length: 211.8, width: 49.6, thickness: 1.6 });
-  assert.deepEqual(cutWithBand({ cut, edges: 'L1' }, PLATFORM_KNOWN, 0), cut);
+  assert.deepEqual(cutWithBand(PLATFORM_KNOWN, { cut, edges: 'L2 W2' }, 1), { length: 211.6, width: 49.6, thickness: 1.6 });
+  assert.deepEqual(cutWithBand(PLATFORM_KNOWN, { cut, edges: 'L1' }, 2), { length: 211.8, width: 49.6, thickness: 1.6 });
+  assert.deepEqual(cutWithBand(PLATFORM_KNOWN, { cut, edges: 'L1' }, 0), cut);
 });
 
 test('the piece is measured overall first: width, height and depth are rank 1', () => {
@@ -96,7 +96,7 @@ test('taken apart, the sides go opposite ways, the back goes behind, fronts come
 });
 
 test('a kitchen unit and a sloped wardrobe are taken apart too', () => {
-  const kitchen = piece(createKitchenDesign('base', PLATFORM_KNOWN));
+  const kitchen = piece(createKitchenDesign(PLATFORM_KNOWN, 'base'));
   assert.ok(kitchen.parts.length > 3);
   assert.ok(pieceMeasures(kitchen).some(m => m.rank === 1));
   const sloped = piece({ ...wardrobe, shape: { template: 'sloped', top: [{ x: 0, y: 220 }, { x: 100, y: 160 }] } as EditorDesign['shape'] });
@@ -116,14 +116,14 @@ const labels = (svg: string) => [...svg.matchAll(/<rect class="make-tag" x="([-\
   .map(m => [Number(m[1]), Number(m[2]), Number(m[1]) + Number(m[3]), Number(m[2]) + Number(m[4])] as const);
 
 test('the piece is measured overall on screen: its width, height and depth are written', () => {
-  const svg = marksSvg(piece(wardrobe), marksState, camera, () => [0, 0, 0], text, { w: 900, h: 900 }, PLATFORM_KNOWN);
+  const svg = marksSvg(PLATFORM_KNOWN, piece(wardrobe), marksState, camera, () => [0, 0, 0], text, { w: 900, h: 900 });
   for (const size of ['100', '220', '60']) assert.ok(svg.includes(`>${size}</text>`), size);
 });
 
 test('no two labels overlap, for the whole piece, for every part picked, and taken apart', () => {
   const mp = piece(wardrobe);
   for (const state of [marksState, { ...marksState, apart: 1 }, ...mp.parts.map(p => ({ ...marksState, selected: p.n }))]) {
-    const boxes = labels(marksSvg(mp, state, camera, () => [0, 0, 0], text, { w: 900, h: 900 }, PLATFORM_KNOWN));
+    const boxes = labels(marksSvg(PLATFORM_KNOWN, mp, state, camera, () => [0, 0, 0], text, { w: 900, h: 900 }));
     assert.ok(boxes.length > 0);
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
       const a = boxes[i]!, b = boxes[j]!;
@@ -140,7 +140,7 @@ test('every figure shows the length of what it measures, and a shelf\'s height s
   assert.ok(shelf.boards.length >= 3, 'several shelves of one part');
   const heights = partMeasures(shelf).filter(m => m.ordinate);
   assert.deepEqual(heights.map(m => m.b[1]).sort((a, b) => a - b), shelf.boards.map(b => b.y0).sort((a, b) => a - b), 'one height for each shelf, to its underside');
-  const svg = marksSvg(mp, { ...marksState, selected: shelf.n }, camera, () => [0, 0, 0], text, { w: 900, h: 900 }, PLATFORM_KNOWN);
+  const svg = marksSvg(PLATFORM_KNOWN, mp, { ...marksState, selected: shelf.n }, camera, () => [0, 0, 0], text, { w: 900, h: 900 });
   let found = 0;
   for (const m of heights) {
     const label = [...svg.matchAll(/<rect class="make-tag" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"[^>]*\/><text[^>]*>([^<]+)<\/text>/g)].find(x => x[5] === text(m.length));
@@ -154,11 +154,11 @@ test('every figure shows the length of what it measures, and a shelf\'s height s
 
 test('a point behind the camera is left out rather than drawn wrongly', () => {
   const behind: Projector = p => p[0] > 50 ? false : [p[0], p[1]];
-  assert.doesNotThrow(() => marksSvg(piece(wardrobe), marksState, behind, () => [0, 0, 0], text, { w: 900, h: 900 }, PLATFORM_KNOWN));
+  assert.doesNotThrow(() => marksSvg(PLATFORM_KNOWN, piece(wardrobe), marksState, behind, () => [0, 0, 0], text, { w: 900, h: 900 }));
 });
 
 test('a part sheet gives the finished size and the cut size with the banding taken off', () => {
-  const door = piece(wardrobe).parts.find(p => p.name === 'Door')!, svg = partSheetSvg(door, text, 'Oak', 1, PLATFORM_KNOWN);
+  const door = piece(wardrobe).parts.find(p => p.name === 'Door')!, svg = partSheetSvg(PLATFORM_KNOWN, door, text, 'Oak', 1);
   assert.ok(svg.includes(`${text(door.cut.length)} × ${text(door.cut.width)} × ${text(door.cut.thickness)}`));
   assert.ok(svg.includes(`✂ ${text(door.cut.length - .2)} × ${text(door.cut.width - .2)}`));
 });
@@ -205,10 +205,10 @@ test('a back larger than a stock sheet is split over the partition nearest the m
   const { cutLayout } = await import('../../src/domain/make/make-cut-layout');
   const wide: EditorDesign = { ...createInitialDesign(), w: 240, h: 230, n: 3, wt: [1, 1, 1] };
   const usable = { l: PLATFORM_SHEET.length - 2 * PLATFORM_SHEET.trim, w: PLATFORM_SHEET.width - 2 * PLATFORM_SHEET.trim };
-  const backs = cabinetBoards(wide, PLATFORM_KNOWN).filter(b => b.stock === 'back');
+  const backs = cabinetBoards(PLATFORM_KNOWN, wide).filter(b => b.stock === 'back');
   assert.equal(backs.length, 2, 'two back parts');
   for (const b of backs) assert.ok(Math.round(b.cut.length * 10) <= usable.l && Math.round(b.cut.width * 10) <= usable.w, JSON.stringify(b.cut));
-  const partitions = cabinetBoards(wide, PLATFORM_KNOWN).filter(b => b.name === 'Partition'), seam = backs[0]!.x1;
+  const partitions = cabinetBoards(PLATFORM_KNOWN, wide).filter(b => b.name === 'Partition'), seam = backs[0]!.x1;
   assert.equal(backs[1]!.x0, seam, 'the pieces meet');
   assert.ok(partitions.some(p => p.x0 < seam && p.x1 > seam), 'over a partition');
   assert.ok(Math.abs(backs[0]!.x0 - 1.2) < .01 && Math.abs(backs[1]!.x1 - 238.8) < .01, '6 mm engagement into each side rebate');
@@ -218,13 +218,13 @@ test('a back larger than a stock sheet is split over the partition nearest the m
     if (back === 'nailed') for (const id of ids) assert.ok(mp.fittings.some(f => f.kind === 'nail' && f.boards[0] === id && f.boards[1] === partition), 'each piece nailed to the partition');
     else assert.equal(mp.grooves.filter(g => g.board === partition).length, 2, 'the partition is grooved for both pieces');
   }
-  assert.deepEqual(cutLayout(piece(wide).parts, PLATFORM_SHEET, PLATFORM_KNOWN).oversize, [], 'the cut layout places both backs');
-  assert.equal(cabinetBoards({ ...createInitialDesign(), w: 100 }, PLATFORM_KNOWN).filter(b => b.stock === 'back').length, 1, 'a 100 cm wardrobe keeps one back');
+  assert.deepEqual(cutLayout(PLATFORM_KNOWN, piece(wide).parts, PLATFORM_SHEET).oversize, [], 'the cut layout places both backs');
+  assert.equal(cabinetBoards(PLATFORM_KNOWN, { ...createInitialDesign(), w: 100 }).filter(b => b.stock === 'back').length, 1, 'a 100 cm wardrobe keeps one back');
 });
 
 test('a top and base longer than a sheet stop either side of a partition that runs through them; split plinth rails get a bearer under each base end', () => {
   const wide: EditorDesign = { ...createInitialDesign(), w: 320, h: 230, n: 4, wt: [1, 1, 1, 1] };
-  const boards = cabinetBoards(wide, PLATFORM_KNOWN), named = (name: string) => boards.filter(b => b.name === name);
+  const boards = cabinetBoards(PLATFORM_KNOWN, wide), named = (name: string) => boards.filter(b => b.name === name);
   const fits = (b: { cut: { length: number } }) => Math.round(b.cut.length * 10) <= 2780;
   for (const name of ['Top', 'Base', 'Back']) {
     assert.equal(named(name).length, 2, name + ' in two');
@@ -256,7 +256,7 @@ test('a top and base longer than a sheet stop either side of a partition that ru
   assert.deepEqual(mp.findings, [], 'nothing to look at before drilling');
   const base = mp.boards.flatMap((b, i) => b.name === 'Base' ? [i] : []), at = mp.boards.findIndex(b => b.name === 'Partition' && b.x0 === seamPartition.x0);
   for (const id of base) assert.ok(mp.fittings.filter(f => f.boards.includes(id) && f.boards.includes(at)).length >= 2, 'the partition is joined to both base pieces');
-  const regular = cabinetBoards({ ...createInitialDesign(), w: 200, n: 2, wt: [1, 1] }, PLATFORM_KNOWN);
+  const regular = cabinetBoards(PLATFORM_KNOWN, { ...createInitialDesign(), w: 200, n: 2, wt: [1, 1] });
   assert.deepEqual(['Top', 'Base', 'Back', 'Plinth rail', 'Plinth bearer'].map(n => regular.filter(b => b.name === n).length), [1, 1, 1, 2, 2], 'a 2 m wardrobe is unchanged');
 });
 
@@ -265,23 +265,23 @@ test('drawers behind hinged doors buy no handles: handles go on the doors only, 
   const { placePieces } = await import('../../src/domain/drawings/room-pieces');
   const { drawerFronts } = await import('../../src/domain/drawings/drawer-fronts');
   const handles = (design: EditorDesign) => piece(design).buy.filter(l => l.kind === 'handle').reduce((s, l) => s + l.qty, 0);
-  const listed = (design: EditorDesign) => hardwareList(placePieces({ pieces: [{ id: 7, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, PLATFORM_KNOWN), PLATFORM_KNOWN)
+  const listed = (design: EditorDesign) => hardwareList(PLATFORM_KNOWN, placePieces(PLATFORM_KNOWN, { pieces: [{ id: 7, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }))
     .flatMap(t => t.rows).filter(r => r[0] === 'Handle').reduce((s, r) => s + Number(r[2]), 0);
-  const doors = cabinetBoards(wardrobe, PLATFORM_KNOWN).filter(b => b.stock === 'door').length, drawers = cabinetBoards(wardrobe, PLATFORM_KNOWN).filter(b => b.name === 'Drawer front');
+  const doors = cabinetBoards(PLATFORM_KNOWN, wardrobe).filter(b => b.stock === 'door').length, drawers = cabinetBoards(PLATFORM_KNOWN, wardrobe).filter(b => b.name === 'Drawer front');
   assert.equal(doors, 2);
   assert.equal(handles(wardrobe), doors, 'one handle per door, none on the drawers');
   assert.equal(listed(wardrobe), doors, 'the hardware list buys the same');
   assert.ok(drawers.every(b => b.note === 'finger grip'), 'each drawer front behind the doors is drawn with a finger grip');
-  assert.ok(drawerFronts(wardrobe, PLATFORM_KNOWN).every(b => b.behindDoor), 'each stands behind a door that covers it');
+  assert.ok(drawerFronts(PLATFORM_KNOWN, wardrobe).every(b => b.behindDoor), 'each stands behind a door that covers it');
   const open: EditorDesign = { ...wardrobe, doors: 'none' };
-  assert.ok(drawerFronts(open, PLATFORM_KNOWN).every(b => !b.behindDoor));
+  assert.ok(drawerFronts(PLATFORM_KNOWN, open).every(b => !b.behindDoor));
   assert.equal(handles(open), 2, 'without doors the drawers keep their handles');
   assert.equal(listed(open), 2);
-  assert.ok(cabinetBoards(open, PLATFORM_KNOWN).filter(b => b.name === 'Drawer front').every(b => b.note === undefined));
+  assert.ok(cabinetBoards(PLATFORM_KNOWN, open).filter(b => b.name === 'Drawer front').every(b => b.note === undefined));
 });
 
 // Auto design makes no drilling warnings: the app's own designs pass its own drilling check in Make.
-const drillingFindings = (input: DrawingInput) => input.pieces.flatMap(p => (makePiece(input, p.id, PLATFORM_KNOWN)?.findings ?? []).map(f => ({ piece: p.name, part: f.board, kind: f.kind, gap: f.gap })));
+const drillingFindings = (input: DrawingInput) => input.pieces.flatMap(p => (makePiece(PLATFORM_KNOWN, input, p.id)?.findings ?? []).map(f => ({ piece: p.name, part: f.board, kind: f.kind, gap: f.gap })));
 
 test('every golden wardrobe opens in Make with no drilling finding', () => {
   for (const [name, design] of goldenWardrobes()) for (const doors of ['none', 'hinged'] as const)

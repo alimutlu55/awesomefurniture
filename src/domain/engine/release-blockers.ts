@@ -4,7 +4,7 @@ import { buildModel } from './build-model';
 import type { RulePack } from './rules/engine-rules';
 import { evaluate, RULE_PACKS } from './rules/rule-packs';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * B32: every blocker the assembly gate holds, as findings the drawing release fails closed on. The release reads
  * `validateForManufacture`; this adds what the engine's other packs block (drilling that cannot be made, a piece that
@@ -13,8 +13,8 @@ import type { KnownItems } from '../catalog/known-items';
  * already imports the drawings, and the reverse would be a cycle.
  */
 export function engineBlockers(
-  input: DrawingInput, known: KnownItems, packs: readonly RulePack[] = RULE_PACKS.filter(p => p.key !== 'manufacturing'),
+  studioCtx: StudioContext, input: DrawingInput, packs: readonly RulePack[] = RULE_PACKS.filter(p => p.key !== 'manufacturing'),
 ): ManufacturingFinding[] {
-  return evaluate(buildModel(input, known), known, packs).findings.filter(f => f.severity === 'blocking')
+  return evaluate(studioCtx, buildModel(studioCtx, input), packs).findings.filter(f => f.severity === 'blocking')
     .map(f => ({ id: f.id, severity: 'critical', area: 'assembly', marks: f.mark ? [f.mark] : [], message: f.title, rule: f.why }));
 }

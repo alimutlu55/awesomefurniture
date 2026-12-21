@@ -1,7 +1,7 @@
 import type { RequestBusiness } from '../../src/application/business/business-directory';
 import { requestBusiness } from '../../src/infrastructure/business/entry-catalog';
 import { siteEntry } from '../../scripts/lib/site-entry';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { handleDesignImage, type ImageServiceEnvironment } from '../../src/infrastructure/gemini/design-image-handler';
 import type { FeatureCharge } from '../../src/infrastructure/credits/image-charge';
 
@@ -18,7 +18,7 @@ export const FURNIDRAW_BUSINESS: RequestBusiness = requestBusiness({
 });
 
 /** furnidraw's known items: what the image chain checks and describes a design with on furnidraw.com. */
-export const FURNIDRAW_KNOWN = knownItems(FURNIDRAW_BUSINESS.catalog);
+export const FURNIDRAW_KNOWN = studioContext(FURNIDRAW_BUSINESS.catalog);
 
 /** `handleDesignImage` as the router calls it on furnidraw.com: with furnidraw's known items (B90). */
 export const handleFurnidrawImage = (request: Request, env: ImageServiceEnvironment, fetcher: typeof fetch = fetch,

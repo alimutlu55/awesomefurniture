@@ -26,7 +26,7 @@ import {
   wallBracketOrHangerMesh,
   type HardwareModelLod,
 } from './hardware-models';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 export {
   cabinetLegMesh,
@@ -147,11 +147,11 @@ export function barPull(length: number, material: THREE.Material, vertical = fal
  * Builds the 3D handle mesh for a Make fitting `f` (`f.kind === 'handle'`) using the shared `handleMesh` builder,
  * so Editor 3D and Make 3D render the exact same handle geometry for every handle kind and size.
  */
-export function makeFittingHandleMesh(piece: MakePiece, f: Fitting, at: THREE.Vector3, material: THREE.Material, known: KnownItems): THREE.Group {
+export function makeFittingHandleMesh(studioCtx: StudioContext, piece: MakePiece, f: Fitting, at: THREE.Vector3, material: THREE.Material): THREE.Group {
   const board = f.boards[0] !== undefined ? piece.boards[f.boards[0]] : undefined;
   const door = board ? board.stock === 'door' : piece.holes.some(h => h.kind === 'handle' && Math.abs(h.at[0] - f.at[0]) < .01 && Math.abs(h.at[1] - f.at[1]) > 1);
   const run = board ? (door ? board.y1 - board.y0 : board.x1 - board.x0) : 60;
-  const { kind, size } = handleOfFitting(f, known);
+  const { kind, size } = handleOfFitting(studioCtx, f);
   const mesh = handleMesh({ kind, size, finish: 'brushed_brass', none: false }, run, material, door) ?? new THREE.Group();
   mesh.position.copy(at);
   return mesh;

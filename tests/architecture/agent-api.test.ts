@@ -1,7 +1,7 @@
 import { PLATFORM_KNOWN, PLATFORM_CATALOG } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,11 +26,11 @@ function editor() {
 }
 
 test('public/llms.txt is the guide the page gives: regenerate with npm run agents:guide', () => {
-  assert.equal(readFileSync('public/llms.txt', 'utf8'), agentGuide({ known: platformKnownItems(), limits: PLATFORM_OFFER.limits }));
+  assert.equal(readFileSync('public/llms.txt', 'utf8'), agentGuide({ known: platformStudio(), limits: PLATFORM_OFFER.limits }));
 });
 
 test('the guide names every built-in room, ceiling shape and possession, and its example builds', () => {
-  const guide = agentGuide({ known: platformKnownItems(), limits: PLATFORM_OFFER.limits });
+  const guide = agentGuide({ known: platformStudio(), limits: PLATFORM_OFFER.limits });
   for (const name of [...STUDIO_TEMPLATES.map(t => t.id), ...CEILING_SHAPES.map(c => c.id), ...POSSESSION_KEYS]) assert.ok(guide.includes('`' + name + '`'), name);
   assert.equal(checkSpec(PLATFORM_CATALOG, EXAMPLE_SPEC).result.ok, true);
 });
@@ -76,7 +76,7 @@ test('assistants that only read pages find the link recipe and a working example
     assert.ok(html.includes('For AI assistants'), page);
     assert.ok(html.includes(LINK_EXAMPLE_PATH), page + ' carries the example link');
   }
-  assert.ok(agentGuide({ known: platformKnownItems(), limits: PLATFORM_OFFER.limits }).includes(LINK_EXAMPLE_PATH));
+  assert.ok(agentGuide({ known: platformStudio(), limits: PLATFORM_OFFER.limits }).includes(LINK_EXAMPLE_PATH));
   assert.deepEqual(specFromLink(LINK_EXAMPLE_PATH.slice(1)), LINK_EXAMPLE);
   assert.equal(checkSpec(PLATFORM_CATALOG, LINK_EXAMPLE).result.ok, true, 'the example builds');
 });
@@ -118,7 +118,7 @@ test('inspect · an agent gets the design check, passport and three prices of a 
 test('change adds to and edits the design shown as one undo step; save keeps it as the editor saves it', async () => {
   let scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, saves = 0;
   const said: string[] = [], shown: ProjectDocument[] = [];
-  const e = { scene: () => scene, notify: (m: string) => { said.push(m); }, replaceDesign: (p: ProjectDocument) => { shown.push(p); scene = projectToScene(p, PLATFORM_KNOWN)!; } };
+  const e = { scene: () => scene, notify: (m: string) => { said.push(m); }, replaceDesign: (p: ProjectDocument) => { shown.push(p); scene = projectToScene(PLATFORM_KNOWN, p)!; } };
   const api = createAgentApi(PLATFORM_CATALOG, () => e, { href: 'https://example.test/editor' }, () => {}, () => platformFeatures, async () => { saves += 1; return true; });
   assert.equal(api.build({ specVersion: 1, room: { width: 400, depth: 350 }, wardrobes: [{ against: 1, width: 200 }] }).ok, true);
 
@@ -140,7 +140,7 @@ test('change adds to and edits the design shown as one undo step; save keeps it 
 
 test('share gives the Share menu\'s short link for the design shown; where it cannot be saved, a link that carries it', async () => {
   let scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, shares = 0;
-  const e = { scene: () => scene, notify: () => {}, replaceDesign: (p: ProjectDocument) => { scene = projectToScene(p, PLATFORM_KNOWN)!; } };
+  const e = { scene: () => scene, notify: () => {}, replaceDesign: (p: ProjectDocument) => { scene = projectToScene(PLATFORM_KNOWN, p)!; } };
   const calls: unknown[] = [];
   const track = (name: string, properties: unknown) => { if (name === 'agent_api_invoked') calls.push(properties); };
   const at = { href: 'https://example.test/editor/' };
@@ -154,7 +154,7 @@ test('share gives the Share menu\'s short link for the design shown; where it ca
   const offline = createAgentApi(PLATFORM_CATALOG, () => e, at, () => {}, () => platformFeatures, undefined, async () => { throw new Error('The cloud session could not be created.'); });
   const carried = await offline.share();
   assert.ok(carried.ok && /carries the whole design/.test(carried.note!));
-  const opened = await designFromLink(new URL((carried as { link: string }).link).hash, platformKnownItems());
+  const opened = await designFromLink(platformStudio(), new URL((carried as { link: string }).link).hash);
   assert.equal(opened.wardrobes.length, 1);
 
   // Nothing shown, or a business without sharing: no link, and why.
@@ -168,12 +168,12 @@ test('share gives the Share menu\'s short link for the design shown; where it ca
 test('a link a chat app changed on the way still opens: its dashes are put back', async () => {
   assert.equal(mendedCode('ab\u2013cd\u2014ef-g_h'), 'ab--cd---ef-g_h');
   // A design link whose code holds "--", pasted through an app that made it a dash.
-  const scene: EditorScene = projectToScene(checkSpec(PLATFORM_CATALOG, { specVersion: 1, wardrobes: [{ width: 200 }] }).project!, PLATFORM_KNOWN)!;
+  const scene: EditorScene = projectToScene(PLATFORM_KNOWN, checkSpec(PLATFORM_CATALOG, { specVersion: 1, wardrobes: [{ width: 200 }] }).project!)!;
   let link = '';
-  for (let n = 0; n < 400 && !link.includes('--'); n++) link = await designLink(scene, 'https://example.test/editor/', platformKnownItems(), 'Design ' + n);
+  for (let n = 0; n < 400 && !link.includes('--'); n++) link = await designLink(platformStudio(), scene, 'https://example.test/editor/', 'Design ' + n);
   assert.ok(link.includes('--'), 'a code with two hyphens in a row');
   const pasted = link.replace(/--/g, '\u2013');
-  assert.equal((await designFromLink(new URL(pasted).hash, platformKnownItems())).wardrobes.length, 1);
+  assert.equal((await designFromLink(platformStudio(), new URL(pasted).hash)).wardrobes.length, 1);
   const spec = { specVersion: 1, name: 'n>>~~', wardrobes: [{ width: 200 }] };
   assert.deepEqual(specFromLink('#spec=' + mendedCode(Buffer.from(JSON.stringify(spec)).toString('base64url')).replace(/--/g, '\u2013')), spec);
 });

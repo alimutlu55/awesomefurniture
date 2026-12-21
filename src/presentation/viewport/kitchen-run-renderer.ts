@@ -16,7 +16,7 @@ import { plinthSetbackOf } from '../../domain/wardrobe/plinth-setback';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 type UnitStatePick = Pick<EditorDesign, 'n' | 'wt' | 'fin' | 'materials' | 'leftPanelThickness' | 'rightPanelThickness' | 'endPanelThickness' | 'endPanelSides' | 'cornerStrip' | 'shape'>;
 type Unit = UnitPose & { readonly state: UnitPose['state'] & UnitStatePick & { readonly secs: readonly (readonly EditorItem[])[] } };
@@ -31,7 +31,7 @@ interface RunResources {
  * sits in the worktop (sinks with their taps, hobs). Rebuilt only when a kitchen unit moves, resizes or changes
  * what it holds, so dragging a unit along the wall extends and splits the worktop as it goes.
  */
-export function createKitchenRunRenderer(scene: THREE.Scene, resources: RunResources, known: KnownItems) {
+export function createKitchenRunRenderer(studioCtx: StudioContext, scene: THREE.Scene, resources: RunResources) {
   const group = new THREE.Group();
   group.name = 'kitchen-runs';
   scene.add(group);
@@ -46,7 +46,7 @@ export function createKitchenRunRenderer(scene: THREE.Scene, resources: RunResou
       : kind === 'backsplash' ? materials.backsplashDecorId : materials.carcassDecorId;
     if (!id) return stone;
     let material = plinths.get(id);
-    if (!material) { material = createDecorMaterial(resources, getDecor(id, known)); plinths.set(id, material); }
+    if (!material) { material = createDecorMaterial(resources, getDecor(studioCtx, id)); plinths.set(id, material); }
     return material;
   };
   let key = '';
@@ -57,31 +57,31 @@ export function createKitchenRunRenderer(scene: THREE.Scene, resources: RunResou
   }
   /** Section centres along a unit's width, cabinet-centred. */
   function sectionCentres(state: Unit['state']) {
-    const stock = wardrobePanelThickness(state, known);
+    const stock = wardrobePanelThickness(studioCtx, state);
     let x = -state.w / 2 + stock;
-    return sectionWidths(state, known).map(w => { const left = x; x += w + stock; return { left, w }; });
+    return sectionWidths(studioCtx, state).map(w => { const left = x; x += w + stock; return { left, w }; });
   }
   function build(units: readonly Unit[]) {
     clear();
-    const panels = automaticInstallationParts(units as readonly (Unit & { id: number })[], known);
-    const spans = kitchenSpans([...units, ...panels], known);
+    const panels = automaticInstallationParts(studioCtx, units as readonly (Unit & { id: number })[]);
+    const spans = kitchenSpans(studioCtx, [...units, ...panels]);
     for (const p of panels) {
       const frame = new THREE.Group();
       frame.position.set(p.x, p.y, p.z); frame.rotation.y = p.angle * Math.PI / 180;
       const material = boardMaterial(p.state, 'plinth');
-      drawKitchenFixture({ known, group: frame, design: p.state, hitMaterial: material, panel: material, front: material,
+      drawKitchenFixture({ known: studioCtx, group: frame, design: p.state, hitMaterial: material, panel: material, front: material,
         M: resources.M, owned: [], hits: [], measure: null, interactive: false });
       frame.userData.ownerId = p.ownerId; group.add(frame);
     }
     for (const span of spans) {
       const first = units.find(u => u.id === span.units[0]);
-      const slab = spanSlab(span, first ? boardMaterial(first.state, span.kind) : stone, group, first ? wardrobePanelThickness(first.state, known) : DEFAULT_BOARD_MM / 10);
+      const slab = spanSlab(span, first ? boardMaterial(first.state, span.kind) : stone, group, first ? wardrobePanelThickness(studioCtx, first.state) : DEFAULT_BOARD_MM / 10);
       slab.userData.finishUnits = span.units;
     }
     // What sits in the worktop stands on top of it, over its own section.
     for (const unit of units) {
       if (!kitchenUnit(unit.state.unit).worktop || !spans.some(s => s.kind === 'worktop' && s.units.includes(unit.id))) continue;
-      const frame = new THREE.Group(), top = unit.state.h + worktopThickness(unit.state, known), centres = sectionCentres(unit.state);
+      const frame = new THREE.Group(), top = unit.state.h + worktopThickness(studioCtx, unit.state), centres = sectionCentres(unit.state);
       frame.position.set(unit.x, unit.y || 0, unit.z);
       frame.rotation.y = unit.angle * Math.PI / 180;
       unit.state.secs.slice(0, unit.state.n).forEach((items, i) => {
@@ -114,7 +114,7 @@ export function createKitchenRunRenderer(scene: THREE.Scene, resources: RunResou
     let next = '';
     for (const u of units) {
       const pose = [u.x, u.y || 0, u.z, u.angle],
-        size = [u.state.w, u.state.h, u.state.d, u.state.plinthHeight, plinthSetbackOf(u.state), wardrobePanelThickness(u.state, known),
+        size = [u.state.w, u.state.h, u.state.d, u.state.plinthHeight, plinthSetbackOf(u.state), wardrobePanelThickness(studioCtx, u.state),
           u.state.leftPanelThickness, u.state.rightPanelThickness, u.state.endPanelThickness, u.state.endPanelSides?.join(':'), u.state.cornerStrip,
           JSON.stringify(u.state.shape), u.state.worktopThickness, worktopOverhangOf(u.state), u.state.n, u.state.wt.join(':')];
       next += [u.id, ...pose, ...size, u.state.fin, JSON.stringify(u.state.materials), u.state.unit, u.state.secs.map(s => s.map(it => [it.k, it.w, it.x, it.ax, it.h].join(':')).join('.')).join('/')].join(',') + ';';

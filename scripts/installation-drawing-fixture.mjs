@@ -9,7 +9,7 @@ export function installationDrawingFixture() {
   let next = 1;
   const cabinets = [];
   const add = (preset, x, z, angle, w, extra = {}) => {
-    const state = { ...createKitchenDesign(kitchenPreset(preset).unit, PLATFORM_KNOWN, preset), w, plinthHeight: 10, frontThickness: preset === 'upper' ? 1.9 : 1.8, worktopThickness: 2,
+    const state = { ...createKitchenDesign(PLATFORM_KNOWN, kitchenPreset(preset).unit, preset), w, plinthHeight: 10, frontThickness: preset === 'upper' ? 1.9 : 1.8, worktopThickness: 2,
       sel: 0, item: -1, divider: -1, space: null, open: false, ...extra };
     // Its 40 mm corner is for fronts with nothing standing out of them: a bar handle there needs 50 (cornerLeast).
     state.materials = { ...state.materials, handleFinish: PUSH_TO_OPEN };

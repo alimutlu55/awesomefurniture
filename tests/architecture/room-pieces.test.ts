@@ -25,8 +25,8 @@ test('existing furniture catalogues produce one entry per room-piece kind, with 
   for (const def of [...FURNITURE, ...KITCHEN_UNITS, ...KITCHEN_PRESETS]) assert.ok(PIECE_KINDS.cabinet.some(entry => entry.id === def.key));
   for (const def of PIECE_PRESETS) assert.ok(PIECE_KINDS.cabinet.some(entry => entry.id === def.id));
   for (const unit of KITCHEN_UNITS) {
-    const design = createKitchenDesign(unit.key, PLATFORM_KNOWN);
-    const piece = pieceOf({ id: 1, x: 0, y: unit.elevation, z: 0, angle: 0, state: design }, PLATFORM_KNOWN);
+    const design = createKitchenDesign(PLATFORM_KNOWN, unit.key);
+    const piece = pieceOf(PLATFORM_KNOWN, { id: 1, x: 0, y: unit.elevation, z: 0, angle: 0, state: design });
     const entry = PIECE_KINDS.cabinet.find(kind => kind.id === unit.key)!;
     assert.equal(piece.mobility, entry.mobility);
     assert.equal(piece.body(undefined).y, unit.elevation);
@@ -35,13 +35,13 @@ test('existing furniture catalogues produce one entry per room-piece kind, with 
     for (const group of piece.finishGroups()) assert.ok(piece.withFinish(group.id, group.choices[0]!.id), `${unit.key} ${group.id}`);
   }
   for (const def of FIXTURES) {
-    const piece = newFixturePiece(def.key, PLATFORM_KNOWN)!;
-    assert.equal(pieceOf(piece.data, PLATFORM_KNOWN).mobility, 'along-wall');
+    const piece = newFixturePiece(PLATFORM_KNOWN, def.key)!;
+    assert.equal(pieceOf(PLATFORM_KNOWN, piece.data).mobility, 'along-wall');
     for (const type of def.types) assert.equal(piece.withType(type.id)?.type, type.id);
     for (const group of piece.finishGroups()) assert.ok(piece.withFinish(group.id, group.choices[0]!.id));
   }
   for (const def of FURNISHINGS) {
-    const piece = newFurnishingPiece(def.key, PLATFORM_KNOWN)!;
+    const piece = newFurnishingPiece(PLATFORM_KNOWN, def.key)!;
     assert.equal(piece.blocks, PIECE_KINDS.furnishing.find(entry => entry.id === def.key)!.blocks);
     for (const type of def.types) assert.equal(piece.withType(type.id)?.type, type.id);
     for (const group of piece.finishGroups()) assert.ok(piece.withFinish(group.id, group.choices[0]!.id));
@@ -69,9 +69,9 @@ test('piece commands edit, preview, copy and remove by ID across all three piece
   assert.ok(commands.commitPiece(basin, { action: 'type', id: 'vanity' }));
   assert.ok(commands.commitPiece(bed, { action: 'finish', group: 'fabric', id: 'sage' }));
   assert.equal(checkpoints.length, 6);
-  const read = () => roomOf(model.scene.studio, PLATFORM_KNOWN, model.scene.wardrobes);
-  assert.equal(roomPiece(read(), closet, PLATFORM_KNOWN)?.body(model.scene.studio).width, 150);
-  assert.equal(roomPiece(read(), bed, PLATFORM_KNOWN)?.body(model.scene.studio).key.id, bed.id);
+  const read = () => roomOf(PLATFORM_KNOWN, model.scene.studio, model.scene.wardrobes);
+  assert.equal(roomPiece(PLATFORM_KNOWN, read(), closet)?.body(model.scene.studio).width, 150);
+  assert.equal(roomPiece(PLATFORM_KNOWN, read(), bed)?.body(model.scene.studio).key.id, bed.id);
   for (const key of [closet, basin, bed]) {
     const copy = commands.duplicatePiece(key);
     assert.ok(copy && copy.id !== key.id);
@@ -86,14 +86,14 @@ test('piece commands edit, preview, copy and remove by ID across all three piece
 });
 
 test('wall placements follow splits and disappear when their supporting wall is removed', () => {
-  const studio = rectangleStudio(500, 500), fixture = newFixturePiece('basin', PLATFORM_KNOWN)!;
+  const studio = rectangleStudio(500, 500), fixture = newFixturePiece(PLATFORM_KNOWN, 'basin')!;
   const f = { ...fixture.data, id: 'f1', wall: 'w1', offset: 370 };
-  const before = { ...studio, fixtures: [f] }, next = splitWall(before, 'w1', PLATFORM_KNOWN, 250)!;
+  const before = { ...studio, fixtures: [f] }, next = splitWall(PLATFORM_KNOWN, before, 'w1', 250)!;
   assert.ok(next);
   const moved = next.fixtures![0]!;
   assert.notEqual(moved.wall, f.wall);
   assert.equal(moved.offset, 120);
-  assert.equal(removeWall(next, moved.wall, PLATFORM_KNOWN)?.fixtures?.length, 0);
+  assert.equal(removeWall(PLATFORM_KNOWN, next, moved.wall)?.fixtures?.length, 0);
 });
 
 test('a cabinet can be committed by key with another cabinet selected', () => {
@@ -108,38 +108,38 @@ test('a cabinet can be committed by key with another cabinet selected', () => {
 });
 
 test('a worktop appliance keeps its elevation for a floor move and cabinet depth can keep the back anchored', () => {
-  const design = createKitchenDesign('hob-top', PLATFORM_KNOWN);
-  const hob = pieceOf({ id: 1, x: 0, y: 90, z: 0, angle: 0, state: design }, PLATFORM_KNOWN);
-  const room = roomOf(undefined, PLATFORM_KNOWN, [hob.data]);
+  const design = createKitchenDesign(PLATFORM_KNOWN, 'hob-top');
+  const hob = pieceOf(PLATFORM_KNOWN, { id: 1, x: 0, y: 90, z: 0, angle: 0, state: design });
+  const room = roomOf(PLATFORM_KNOWN, undefined, [hob.data]);
   assert.equal(hob.mobility, 'on-worktop');
   assert.equal(hob.move(room, { x: 20, z: 10, angle: 0 }).value?.y, 90);
-  const wardrobe = pieceOf({ id: 2, x: 200, y: 0, z: 0, angle: 0, state: createEditorState(platform) }, PLATFORM_KNOWN);
-  const resized = wardrobe.resize(roomOf(undefined, PLATFORM_KNOWN, [wardrobe.data]), { depth: 70 }, 'back').value;
+  const wardrobe = pieceOf(PLATFORM_KNOWN, { id: 2, x: 200, y: 0, z: 0, angle: 0, state: createEditorState(platform) });
+  const resized = wardrobe.resize(roomOf(PLATFORM_KNOWN, undefined, [wardrobe.data]), { depth: 70 }, 'back').value;
   assert.equal(resized?.depth, 70);
   assert.equal(resized?.z, 5);
 });
 
 test('every piece words what stops it with its own name and the other piece’s, cabinets included', () => {
-  const studio = rectangleStudio(400, 300), base = createKitchenDesign('base', PLATFORM_KNOWN), wall = createKitchenDesign('upper', PLATFORM_KNOWN);
+  const studio = rectangleStudio(400, 300), base = createKitchenDesign(PLATFORM_KNOWN, 'base'), wall = createKitchenDesign(PLATFORM_KNOWN, 'upper');
   const a = { id: 1, x: 0, y: 0, z: 150, angle: 0, state: base }, b = { id: 2, x: 20, y: 0, z: 150, angle: 0, state: base };
   const bed = { id: 'b1', kind: 'bed', type: 'double', x: 0, z: 150, angle: 0, width: 140, depth: 200, height: 50 };
-  const room = roomOf({ ...studio, furnishings: [bed] }, PLATFORM_KNOWN, [a, b]);
-  const noun = pieceOf(a, PLATFORM_KNOWN).noun;
-  assert.match(pieceOf(a, PLATFORM_KNOWN).clashes(room)[0] ?? '', new RegExp(`^The ${noun} runs into the (${noun}|bed)\\.`));
-  assert.match(pieceOf(a, PLATFORM_KNOWN).sayRefused('That size', { what: 'piece', other: pieceOf(bed, PLATFORM_KNOWN).body(studio) }), /^That size would run into the bed\. Move it first\.$/);
+  const room = roomOf(PLATFORM_KNOWN, { ...studio, furnishings: [bed] }, [a, b]);
+  const noun = pieceOf(PLATFORM_KNOWN, a).noun;
+  assert.match(pieceOf(PLATFORM_KNOWN, a).clashes(room)[0] ?? '', new RegExp(`^The ${noun} runs into the (${noun}|bed)\\.`));
+  assert.match(pieceOf(PLATFORM_KNOWN, a).sayRefused('That size', { what: 'piece', other: pieceOf(PLATFORM_KNOWN, bed).body(studio) }), /^That size would run into the bed\. Move it first\.$/);
   // A wall unit and a base unit are one kind of piece to the rules: the same hooks, the same wording.
-  const hung = pieceOf({ id: 3, x: 0, y: 150, z: 150, angle: 0, state: wall }, PLATFORM_KNOWN), other = pieceOf({ id: 4, x: 10, y: 150, z: 150, angle: 0, state: wall }, PLATFORM_KNOWN);
+  const hung = pieceOf(PLATFORM_KNOWN, { id: 3, x: 0, y: 150, z: 150, angle: 0, state: wall }), other = pieceOf(PLATFORM_KNOWN, { id: 4, x: 10, y: 150, z: 150, angle: 0, state: wall });
   assert.equal(hung.mobility, 'on-wall');
-  assert.match(hung.clashes(roomOf(studio, PLATFORM_KNOWN, [hung.data, other.data]))[0] ?? '', new RegExp(`^The ${hung.noun} runs into the ${other.noun}\\.`));
-  assert.match(pieceOf({ ...a, x: -190 }, PLATFORM_KNOWN).clashes(roomOf(studio, PLATFORM_KNOWN, [{ ...a, x: -190 }]))[0] ?? '', /runs into a wall/);
+  assert.match(hung.clashes(roomOf(PLATFORM_KNOWN, studio, [hung.data, other.data]))[0] ?? '', new RegExp(`^The ${hung.noun} runs into the ${other.noun}\\.`));
+  assert.match(pieceOf(PLATFORM_KNOWN, { ...a, x: -190 }).clashes(roomOf(PLATFORM_KNOWN, studio, [{ ...a, x: -190 }]))[0] ?? '', /runs into a wall/);
 });
 
 test('a bed turned into another stops where it touches it rather than passing through', () => {
   const studio = rectangleStudio(600, 500);
   const bed = { id: 'b1', kind: 'bed', type: 'double', x: 0, z: 250, angle: 0, width: 140, depth: 200, height: 50 };
   const desk = { id: 'd1', kind: 'desk', type: 'desk', x: 130, z: 250, angle: 0, width: 120, depth: 60, height: 75 };
-  const room = roomOf({ ...studio, furnishings: [bed, desk] }, PLATFORM_KNOWN);
-  const turned = pieceOf(bed, PLATFORM_KNOWN).turn(room, 90, true);
+  const room = roomOf(PLATFORM_KNOWN, { ...studio, furnishings: [bed, desk] });
+  const turned = pieceOf(PLATFORM_KNOWN, bed).turn(room, 90, true);
   assert.ok(turned.angle > 0 && turned.angle < 90, `turned part way, to ${turned.angle}°`);
-  assert.deepEqual(pieceOf({ ...bed, ...turned }, PLATFORM_KNOWN).clashes(room), []);
+  assert.deepEqual(pieceOf(PLATFORM_KNOWN, { ...bed, ...turned }).clashes(room), []);
 });

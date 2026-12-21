@@ -20,11 +20,11 @@ import { presetChoice } from '../../domain/furniture/piece-presets';
 const SCENE_CATEGORIES = ['room', 'wall', 'utilities', 'openings', 'ceilings', 'fixtures', 'furnishings', ...leafCategories().map(c => c.id)];
 /** The Add item panel: suggestion cards for the selected space, the More items list and the phone
  * catalogue with its categories. Cards only render here; their clicks are bound in bindings/add-menu.js.
- * @param {{ known: import('../../domain/catalog/known-items').KnownItems;
+ * @param {{ known: import('../../domain/catalog/studio-context').StudioContext;
  *   $: ReturnType<typeof import('./editor-dom.js').createEditorDom>['$'];
  *   model: Pick<ReturnType<typeof import('../../application/projects/editor-model.js').createEditorModel>, 'activeCabinet'>;
  *   selectionState: { addKey: number | null };
- *   geometry: Parameters<typeof createAddSuggestions>[1];
+ *   geometry: Parameters<typeof createAddSuggestions>[2];
  *   addCabinet: (copy?: boolean, template?: string, wall?: string, size?: ReturnType<typeof presetChoice>) => unknown;
  *   roomProducts?: () => string;
  *   kitchenProducts?: () => string;
@@ -39,7 +39,7 @@ export function createAddMenuPresenter({ known, $, model, selectionState, geomet
     allowAutoDesign = piece => furnitureModule(piece).autoDesign, allowSketch = true, allowStudio = true, readyMade, open = () => false }) {
     /** Add furniture's place: the room filter kept while the editor is open, the category picked each time it opens. */
     const catalog = { room: /** @type {import('./furniture-catalog').CatalogState['room']} */ ('all'), category: null };
-    const addMenu = createAddSuggestions(() => model.activeCabinet().state, geometry, offer.offersFitting, known, open);
+    const addMenu = createAddSuggestions(known, () => model.activeCabinet().state, geometry, offer.offersFitting, open);
     /** @type {(() => void) | undefined} */
     let reopenCatalog;
     function fittingChoices(categories, shapes, shapeButton) {
@@ -83,15 +83,15 @@ export function createAddMenuPresenter({ known, $, model, selectionState, geomet
         browser.querySelector('.furniture-catalog')?.remove();
         // Only what the business offers makes a new piece (furniture-offer.ts): its kinds, its shapes under its names.
         const wardrobes = offer.offersKind('wardrobe');
-        const shapes = wardrobes ? offer.shapes.map(t => ({ id: t.id, name: t.label, description: t.item.description })) : [], shapeButton = (t, extra) => '<button type="button" class="shape-product" data-add-shape="' + t.id + '"' + extra + ' title="' + esc('New ' + t.name.toLowerCase() + ' wardrobe · ' + t.description) + '">' + templateArt(t.id, known) + '<span>' + esc(t.name) + '</span></button>';
+        const shapes = wardrobes ? offer.shapes.map(t => ({ id: t.id, name: t.label, description: t.item.description })) : [], shapeButton = (t, extra) => '<button type="button" class="shape-product" data-add-shape="' + t.id + '"' + extra + ' title="' + esc('New ' + t.name.toLowerCase() + ' wardrobe · ' + t.description) + '">' + templateArt(known, t.id) + '<span>' + esc(t.name) + '</span></button>';
         // A scene addition has no fitting recommendations or room fixture cards.
         if (furniture) categories.replaceChildren();
         const fittings = furniture ? '' : fittingChoices(categories, shapes, shapeButton);
         const wardrobeArt = '<svg class="product-art" viewBox="0 0 146 110" aria-hidden="true"><path d="M42 17 92 10 112 24 62 32Z" fill="#e0c49b"/><path d="M42 17v80l20 10V32Z" fill="#b59261"/><path d="M62 32 112 24v72l-50 11Z" fill="#cfad79"/><path d="m87 28 0 74m-5-43v10m10-12v10" stroke="#8d734f" stroke-width="1.5"/></svg>';
         products.innerHTML = (wardrobes ? '<button type="button" data-product-category="wardrobe" data-add-wardrobe>'+wardrobeArt+'<span>Wardrobe</span></button>' : '')
             + shapes.map(t => shapeButton(t, ' data-product-category="wardrobe" hidden')).join('')
-            + piecePresetButtons(offer.storagePresets.filter(p => !furniture ||
-                ['wardrobe','chests','sideboards','shoe-cabinets','dressings','laundry','kitchen'].includes(p.category)), startOf, known) + fittings + (furniture ? '' : roomProducts())
+            + piecePresetButtons(known, offer.storagePresets.filter(p => !furniture ||
+                ['wardrobe','chests','sideboards','shoe-cabinets','dressings','laundry','kitchen'].includes(p.category)), startOf) + fittings + (furniture ? '' : roomProducts())
             + (offer.offersKind('kitchen') ? kitchenProducts() : '');
         const wardrobeCard = /** @type {HTMLButtonElement | null} */ (browser.querySelector('[data-add-wardrobe]'));
         if (wardrobeCard) wardrobeCard.onclick = () => addCabinet();
@@ -99,7 +99,7 @@ export function createAddMenuPresenter({ known, $, model, selectionState, geomet
         (/** @type {NodeListOf<HTMLButtonElement>} */ ($('#pop2').querySelectorAll('[data-add-shape]'))).forEach(button => { button.onclick = () => addCabinet(false, button.dataset.addShape); });
         // These pieces start empty with their own fitting and inventory context (piece-presets.ts).
         // A storage card adds its piece as built, or its category's empty carcass (data-add-empty).
-        const pieceOf = button => presetChoice(button.dataset.addPiece, known, button.dataset.addEmpty !== undefined);
+        const pieceOf = button => presetChoice(known, button.dataset.addPiece, button.dataset.addEmpty !== undefined);
         (/** @type {NodeListOf<HTMLButtonElement>} */ ($('#pop2').querySelectorAll('[data-add-piece]'))).forEach(button => { button.onclick = () => addCabinet(false, 'regular', undefined, pieceOf(button)); });
         const show = category => {
             categories.querySelectorAll('[data-category]').forEach(tab => tab.setAttribute('aria-pressed', String(tab.getAttribute('data-category') === category)));

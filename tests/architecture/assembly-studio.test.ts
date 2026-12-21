@@ -5,7 +5,7 @@ import { createMakePlayer } from '../../src/presentation/make/make-player';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 
-const piece = () => makePiece({ pieces: [{ id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, design: createInitialDesign() }] }, 1, PLATFORM_KNOWN)!;
+const piece = () => makePiece(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, design: createInitialDesign() }] }, 1)!;
 const sample = (p: ReturnType<typeof createMakePlayer>) => {
   const film = p.film()!;
   return { head: p.head, boards: p.timeline!.boardStep.map((_, i) => film.arrive(i)), holes: p.timeline!.holeStep.map((_, i) => film.hole(i)), hardware: p.timeline!.itemStep.map((_, i) => film.fit(i)) };

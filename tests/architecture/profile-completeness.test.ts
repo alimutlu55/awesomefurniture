@@ -6,7 +6,7 @@ import test from 'node:test';
 import { ZodError } from 'zod';
 import { defineCollection } from '../../src/domain/catalog/collection-registry';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { profileGaps } from '../../src/domain/catalog/profile-completeness';
 import { registryProfile } from '../../src/domain/catalog/registry-profile';
@@ -199,7 +199,7 @@ test('a new parameter fails every profile, named, until each adopts it from the 
 test('platformCatalog() is the registries\' own profile resolved', () => {
   const resolved = resolveCatalog(registryProfile(), { business: platformCatalog().business });
   assert.ok(resolved.ok);
-  const own = knownItems(resolved.catalog), platform = knownItems(platformCatalog());
+  const own = studioContext(resolved.catalog), platform = studioContext(platformCatalog());
   for (const { key } of COLLECTIONS) {
     assert.deepEqual(own.all(key), platform.all(key), key);
     assert.deepEqual(own.offered(key), platform.offered(key), key);

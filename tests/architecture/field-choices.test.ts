@@ -26,8 +26,8 @@ test('a list adds a saved value it does not allow, in order; an empty list is di
 });
 
 /** Today's fields (before B76): ends, title and disabled state from `parameterRange`. */
-const today = (design: Parameters<typeof parameterRange>[0], key: ParameterKey) => {
-  const range = parameterRange(design, key, PLATFORM_KNOWN);
+const today = (design: Parameters<typeof parameterRange>[1], key: ParameterKey) => {
+  const range = parameterRange(PLATFORM_KNOWN, design, key);
   const entries = [...new Set([range.limitedBy?.min, range.limitedBy?.max].filter(Boolean))].join(', ');
   const disabled = range.min > range.max;
   return { kind: 'range', min: range.min, max: range.max, title: disabled ? `No buildable thickness (${entries})` : entries ? `Limited by ${entries}` : '', disabled };
@@ -40,9 +40,9 @@ test('on the platform every field shows what it shows today, on every new design
   assert.ok(fields.some(p => p.key === 'plinthHeight') && fields.some(p => p.key === 'carcassThickness'));
   let compared = 0;
   for (const entry of fields) for (const module of FURNITURE) for (const design of module.newDesigns(PLATFORM_KNOWN)) {
-    if (!applies(design, entry.key, PLATFORM_KNOWN) && entry.measure === 'length') continue;
-    const value = entry.measure === 'length' ? param(design, entry.key, PLATFORM_KNOWN) : 0;
-    assert.deepEqual(fieldChoices(limits.limitFor(entry.key, design, PLATFORM_KNOWN), value), today(design, entry.key), `${entry.key} on a new ${module.key}`);
+    if (!applies(PLATFORM_KNOWN, design, entry.key) && entry.measure === 'length') continue;
+    const value = entry.measure === 'length' ? param(PLATFORM_KNOWN, design, entry.key) : 0;
+    assert.deepEqual(fieldChoices(limits.limitFor(PLATFORM_KNOWN, entry.key, design), value), today(design, entry.key), `${entry.key} on a new ${module.key}`);
     compared++;
   }
   assert.ok(compared > fields.length, `${compared} comparisons`);

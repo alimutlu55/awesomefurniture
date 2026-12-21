@@ -22,7 +22,7 @@ function imageRequest(): DesignImageRequest {
   const built = buildFromSpec({ specVersion: 1, room: { width: 360, depth: 220, height: 260 },
     wardrobes: [{ against: 1, width: 180, height: 220, depth: 60 }] }, 'project', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  return { specification: imageDesignSpecification(projectToScene(built.project, PLATFORM_KNOWN)!, PLATFORM_KNOWN), references: IMAGE_VIEWS.map(view => ({
+  return { specification: imageDesignSpecification(PLATFORM_KNOWN, projectToScene(PLATFORM_KNOWN, built.project)!), references: IMAGE_VIEWS.map(view => ({
     view, mimeType: 'image/jpeg', data: '/9j/2Q==', width: 1024, height: 768, camera: { position: [0, 180, 600], target: [0, 110, 0], fov: 35 },
   })) };
 }

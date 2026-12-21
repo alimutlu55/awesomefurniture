@@ -13,10 +13,10 @@ import type { RoomSelection } from '../viewport/studio-renderer';
 import { buildDefsSvg, createTransform, renderFurniture, renderHandles, renderOpenings, renderOverlays, renderRooms, renderWalls, type ViewportTransform } from './studio-2d-canvas';
 import { createStudio2DGestures } from './studio-2d-gestures';
 import { layoutPlanLabels, renderPlanLabels, type LabelRect } from './studio-2d-labels';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 export interface Studio2DPlannerPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
   readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
   readonly model: { scene: EditorScene; snapshot(): string; restore(s: string): void };
   readonly sceneCommands: Pick<ReturnType<typeof import('../../application/commands/scene-commands').createSceneCommands>,
@@ -82,7 +82,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
   const textMeasure = document.createElement('canvas').getContext('2d');
   if (textMeasure) textMeasure.font = '600 12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
   const patMajor = svg.querySelector<SVGPatternElement>('#sp2d-pat-major')!;
-  const gestures = createStudio2DGestures({
+  const gestures = createStudio2DGestures(known, {
     getStudio: () => model.scene.studio ?? null,
     getWardrobes: () => model.scene.wardrobes,
     getActiveWardrobe: () => model.scene.activeWardrobe,
@@ -106,7 +106,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     getTransform: () => transform,
     setTransform: updater => { transform = updater(transform); },
     standingAgainst: wid => sceneCommands.standingAgainst(wid),
-  }, known);
+  });
   const activePiece = () => selectionState.focusOn && !selectionState.room
     ? model.scene.wardrobes.find(c => c.id === model.scene.activeWardrobe) : undefined;
   const rotation = createPlanRotation({ cabinet: activePiece, transform: () => transform,
@@ -116,9 +116,9 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     refresh: () => { callbacks.selectionChanged(); render(); },
   });
   // Beds and other furnishings: dragged by their footprint, turned by the same handle as a wardrobe.
-  const planPieces = createPlanPieces({ model, sceneCommands, history, transform: () => transform, selection: () => selectionState.room ?? null,
-    select: s => { callbacks.clearFurnitureFocus(); selectionState.room = s; callbacks.selectionChanged(); }, refresh: () => { callbacks.selectionChanged(); render(); } }, known);
-  const turnable = () => { const p = selectedPiece(model.scene.studio, selectionState.room, known); return p?.capabilities.turnable ? p : undefined; };
+  const planPieces = createPlanPieces(known, { model, sceneCommands, history, transform: () => transform, selection: () => selectionState.room ?? null,
+    select: s => { callbacks.clearFurnitureFocus(); selectionState.room = s; callbacks.selectionChanged(); }, refresh: () => { callbacks.selectionChanged(); render(); } });
+  const turnable = () => { const p = selectedPiece(known, model.scene.studio, selectionState.room); return p?.capabilities.turnable ? p : undefined; };
   const turningPiece = () => { const p = turnable(), b = p?.body(model.scene.studio); return b && { id: -1, x: b.x, z: b.z, angle: b.angle, state: { d: b.depth } }; };
   const pieceRotation = createPlanRotation({ cabinet: turningPiece, transform: () => transform, snapshot: () => model.snapshot(), checkpoint: s => history.checkpoint(s),
     // The turn every piece shares: snapped by the handle, slid out of a wall it would turn into.
@@ -304,7 +304,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
         const line = w && wallLine(s, w);
         if (!line) return null;
         if (act === 'step') return stepStudioWall(s, wallId, 50, at / line.length);
-        if (act === 'point') return splitWall(s, wallId, known, at);
+        if (act === 'point') return splitWall(known, s, wallId, at);
         return null;
       }, true);
       if (changed) {

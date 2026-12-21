@@ -20,9 +20,9 @@ export function createPlannerConfigRules(ctx, deps) {
     function plannerConfig() {
         // Whole-cabinet Auto design starts from the envelope and preferences.
         // Commands that preserve fittings (such as bay autofill) pass them explicitly.
-        const design = getDesign(), preset = piecePreset(design.piecePreset, known);
+        const design = getDesign(), preset = piecePreset(known, design.piecePreset);
         const cfg = { w: design.w, h: design.h, d: design.d, budget: getBudget(), finFactor: Number(FIN[design.fin][1]), doors: design.doors, ...design.profile,
-            carcass: plannerCarcass(design, known),
+            carcass: plannerCarcass(known, design),
             ...(preset ? { piecePreset: preset.id, needs: presetNeeds(preset, design.profile.needs), upper: 'none' } : {}),
             // Only when a business narrows its fittings: the platform's configuration keeps its keys (cache keys, wizard.js).
             ...(fittings ? { fittings } : {}) };

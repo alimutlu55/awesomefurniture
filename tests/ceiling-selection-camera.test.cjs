@@ -54,7 +54,7 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
     const inspector = { inside: () => false, hidePop() {}, histUI() {}, update() {},
         clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; } };
     const camera = createCameraController({ dom, inspector, picking, cameraState, interactionState, renderState, resources, model,
-        geometry: createWardrobeGeometry(() => model.activeCabinet().state, PLATFORM_KNOWN), cabinetGeometry: createCabinetGeometry(() => model.scene.wardrobes, PLATFORM_KNOWN),
+        geometry: createWardrobeGeometry(PLATFORM_KNOWN, () => model.activeCabinet().state), cabinetGeometry: createCabinetGeometry(PLATFORM_KNOWN, () => model.scene.wardrobes),
         viewport: { resize() {} }, clock: { now: () => 0 } });
     let frames = 0;
     const frameScene = camera.frameScene;

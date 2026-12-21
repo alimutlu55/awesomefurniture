@@ -11,10 +11,10 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 const wardrobe = (id: number, x: number, design = createInitialDesign()): DrawingPiece => ({ id, name: 'Wardrobe ' + id, x, y: 0, z: 5 + design.d / 2, angle: 0, design });
 
 test('a rule added to the list reports its limit, measured value, fix and part through the manufacturing check', () => {
-  const stub: Rule = (_input, pieces) => pieces.map(p => ({ id: 'stub:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],
+  const stub: Rule = (_studioCtx, _input, pieces) => pieces.map(p => ({ id: 'stub:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],
     message: p.mark + ' is too wide', rule: 'Stub limit', limit: 600, measured: 1180, fix: 'Split into 2 leaves of 590 mm', at: { mark: p.mark, board: 3 } }));
   const input = { pieces: [wardrobe(1, 0)] };
-  const v = validateForManufacture(input, PLATFORM_KNOWN, [], [...RULES, stub]);
+  const v = validateForManufacture(PLATFORM_KNOWN, input, [], [...RULES, stub]);
   const found = v.findings.find(f => f.id === 'stub:W1');
   assert.ok(found, JSON.stringify(v.findings));
   assert.equal(found.limit, 600);
@@ -26,9 +26,9 @@ test('a rule added to the list reports its limit, measured value, fix and part t
 
 test('rules run after the existing checks, which keep their ids and order', () => {
   const input = { pieces: [wardrobe(1, 0), wardrobe(2, 50)] };
-  const before = validateForManufacture(input, PLATFORM_KNOWN, [], []).findings;
+  const before = validateForManufacture(PLATFORM_KNOWN, input, [], []).findings;
   const stub: Rule = () => [{ id: 'stub', severity: 'warning', area: 'assembly', marks: [], message: 'last', rule: 'Stub' }];
-  const after = validateForManufacture(input, PLATFORM_KNOWN, [], [stub]).findings;
+  const after = validateForManufacture(PLATFORM_KNOWN, input, [], [stub]).findings;
   assert.deepEqual(after.slice(0, before.length), before);
   assert.equal(after.at(-1)!.id, 'stub');
   assert.ok(before.length > 0, 'the overlapping pieces give existing findings to compare');
@@ -36,5 +36,5 @@ test('rules run after the existing checks, which keep their ids and order', () =
 
 test('the default list is what validateForManufacture runs', () => {
   const input = { pieces: [wardrobe(1, 0)] };
-  assert.deepEqual(validateForManufacture(input, PLATFORM_KNOWN).findings, validateForManufacture(input, PLATFORM_KNOWN, [], RULES).findings);
+  assert.deepEqual(validateForManufacture(PLATFORM_KNOWN, input).findings, validateForManufacture(PLATFORM_KNOWN, input, [], RULES).findings);
 });

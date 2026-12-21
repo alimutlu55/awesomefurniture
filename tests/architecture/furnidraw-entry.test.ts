@@ -6,7 +6,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { pageCatalogOf } from '../helpers/platform-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { parameterLimits } from '../../src/domain/catalog/parameter-limits-port';
 import { PUBLIC_BUSINESS, platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
@@ -76,7 +76,7 @@ test('furnidraw resolves with its studio and the registries\' own items, as plat
   assert.deepEqual(site.catalog.studio, FURNIDRAW_STUDIO);
   assert.strictEqual(await siteEntry(), site);
   assert.equal(platformCatalog().studio, undefined);
-  const own = knownItems(resolved.catalog), platform = knownItems(platformCatalog());
+  const own = studioContext(resolved.catalog), platform = studioContext(platformCatalog());
   assert.equal(own.business, platform.business);
   for (const { key } of COLLECTIONS) {
     assert.deepEqual(own.all(key), platform.all(key), key);
@@ -90,7 +90,7 @@ test("D3: on furnidraw's page, a new public wardrobe and kitchen unit are the pl
   const port = catalogPort(entry), platform = catalogPort(platformCatalog());
   assert.deepEqual(createEditorState(port), createEditorState(platform));
   for (const { key } of KITCHEN_UNITS) {
-    assert.deepEqual(stampNewPiece(createKitchenDesign(key, known), port.stamp, known), stampNewPiece(createKitchenDesign(key, known), platform.stamp, known), key);
+    assert.deepEqual(stampNewPiece(createKitchenDesign(known, key), port.stamp, known), stampNewPiece(createKitchenDesign(known, key), platform.stamp, known), key);
   }
 });
 
@@ -102,14 +102,14 @@ test('on furnidraw\'s page, the app\'s studio is furnidraw\'s profile, and a bus
   const joinery = resolveCatalog(deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8')),
     { business: 'joinery', assets: '/businesses/joinery/' });
   assert.ok(joinery.ok);
-  const onLegs = withHardwareVariant(createKitchenDesign('base', known), 'leg', 'adjustable-leg', known);
+  const onLegs = withHardwareVariant(known, createKitchenDesign(known, 'base'), 'leg', 'adjustable-leg');
   const named = parameterLimits({ parameters: joinery.catalog.parameters, studio: entry.studio });
-  assert.equal(named.refusal('plinthHeight', onLegs, 20, known)?.message, 'FurniDraw: Plinth height is 10–16 cm here.');
+  assert.equal(named.refusal(known, 'plinthHeight', onLegs, 20)?.message, 'FurniDraw: Plinth height is 10–16 cm here.');
   const plain = parameterLimits({ parameters: joinery.catalog.parameters, studio: platformCatalog().studio });
-  assert.equal(plain.refusal('plinthHeight', onLegs, 20, known)?.message, 'Plinth height is 10–16 cm here.');
+  assert.equal(plain.refusal(known, 'plinthHeight', onLegs, 20)?.message, 'Plinth height is 10–16 cm here.');
   // Every refusal furnidraw gives on its own pieces is the piece's, in today's words: none is the business's.
   const limits = parameterLimits(entry);
-  assert.equal(limits.refusal('plinthHeight', onLegs, 20, known), undefined);
+  assert.equal(limits.refusal(known, 'plinthHeight', onLegs, 20), undefined);
 });
 
 test('D3: on furnidraw\'s entry page, a new public wardrobe and kitchen unit save the same document as on the base', () => {
@@ -117,13 +117,13 @@ test('D3: on furnidraw\'s entry page, a new public wardrobe and kitchen unit sav
   // The base installed furnidraw's profile with no agreement and no assets prefix (furnidrawSource(), B66).
   const base = resolveCatalog(site.source.profile, { business: PUBLIC_BUSINESS });
   assert.ok(base.ok);
-  const save = (state: object, known: ReturnType<typeof knownItems>) => serializeProject(sceneToProject(createProject('d3', 'D3'), {
+  const save = (state: object, known: ReturnType<typeof studioContext>) => serializeProject(known, sceneToProject(known, createProject('d3', 'D3'), {
     activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state }],
-  } as never, known), known);
+  } as never));
   const entryPort = catalogPort(entry), basePort = catalogPort(base.catalog);
-  const entryKnown = knownItems(entry), baseKnown = knownItems(base.catalog);
+  const entryKnown = studioContext(entry), baseKnown = studioContext(base.catalog);
   assert.equal(save(createEditorState(entryPort), entryKnown), save(createEditorState(basePort), baseKnown), 'wardrobe');
-  const kitchen = (stamp: typeof entryPort.stamp) => stampNewPiece(createKitchenDesign('base', known), stamp, known);
+  const kitchen = (stamp: typeof entryPort.stamp) => stampNewPiece(createKitchenDesign(known, 'base'), stamp, known);
   assert.equal(save({ ...createEditorState(entryPort), ...kitchen(entryPort.stamp) }, entryKnown),
     save({ ...createEditorState(basePort), ...kitchen(basePort.stamp) }, baseKnown), 'kitchen unit');
 });

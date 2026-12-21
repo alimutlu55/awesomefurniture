@@ -10,7 +10,7 @@ import type { Purpose } from '../wardrobe/purposes';
 import { kitchenInside, shareHeight } from './kitchen-fill';
 import { buildPreset } from '../furniture/preset-builder';
 import type { CabinetPresetForm } from '../furniture/cabinet-preset';
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 export { kitchenInside } from './kitchen-fill';
 
 /**
@@ -83,8 +83,8 @@ export const isCoverUnit = (design: { readonly product?: EditorDesign['product']
   design.product === 'kitchen' && (design.secs?.[0]?.length ?? 0) > 0 && (design.secs ?? []).slice(0, design.n ?? 1).every(s => s.length > 0 && s.every(it => hasTrait(it.k, 'filler')));
 
 /** An empty filler or corner cover unit matching `from` in height, depth and finish, at `width` cm wide. */
-export function createKitchenCover(from: EditorDesign, width: number, known: KnownItems): EditorDesign {
-  const unitKey = from.unit ?? 'base', inside = kitchenInside(from.h, unitKey, from.plinthHeight, wardrobePanelThickness(from, known)), def = fitting('cover')!;
+export function createKitchenCover(studioCtx: StudioContext, from: EditorDesign, width: number): EditorDesign {
+  const unitKey = from.unit ?? 'base', inside = kitchenInside(from.h, unitKey, from.plinthHeight, wardrobePanelThickness(studioCtx, from)), def = fitting('cover')!;
   const { min, max } = fittingHeightsOf(from, 'cover');
   const secs: EditorItem[][] = [[{ k: 'cover', h: Math.max(min, Math.min(max, inside)), purpose: def.purpose }], [], [], [], [], []];
   return { ...structuredClone(from), w: Math.round(width * 10) / 10, n: 1, wt: [100, 100, 100, 100, 100, 100], secs, dividers: [],
@@ -92,8 +92,8 @@ export function createKitchenCover(from: EditorDesign, width: number, known: Kno
 }
 
 /** A fixed strip sized and finished to continue the source's run. */
-export function createKitchenFiller(from: EditorDesign, known: KnownItems, width?: number): EditorDesign {
-  const filler = createKitchenDesign('filler', known);
+export function createKitchenFiller(studioCtx: StudioContext, from: EditorDesign, width?: number): EditorDesign {
+  const filler = createKitchenDesign(studioCtx, 'filler');
   const plinthHeight = plinthOf(from);
   return {
     ...filler, w: width ?? filler.w, h: from.h, d: from.d, fin: from.fin, materials: structuredClone(from.materials),
@@ -107,7 +107,7 @@ export function createKitchenFiller(from: EditorDesign, known: KnownItems, width
 
 
 /** A new kitchen unit with the contents of a preset (or the unit's plain storage), or `empty`. */
-export function createKitchenDesign(unitKey: KitchenUnitKey, known: KnownItems, presetKey?: string, empty = false): EditorDesign {
+export function createKitchenDesign(studioCtx: StudioContext, unitKey: KitchenUnitKey, presetKey?: string, empty = false): EditorDesign {
   const unit = kitchenUnit(unitKey), preset = kitchenPreset(presetKey);
   const design = createInitialDesign();
   const secs: EditorItem[][] = [[], [], [], [], [], []];
@@ -115,7 +115,7 @@ export function createKitchenDesign(unitKey: KitchenUnitKey, known: KnownItems, 
   const base: EditorDesign = { ...design, w: size.w ?? unit.w, h, d: unit.d, n: 1, secs, fin: 'White', materials: defaultMaterials('White'), doors: 'none', product: 'kitchen', unit: unitKey };
   // The one preset builder (preset-builder.ts): the preset's parts, else the unit's plain storage, fill its opening.
   // `empty`: its empty carcass, which every category offers (C5): the unit with nothing fitted and no door.
-  return empty ? { ...base, doors: 'none' } : buildPreset(own ?? { name: unit.name, parts: unit.storage }, base, known).design;
+  return empty ? { ...base, doors: 'none' } : buildPreset(studioCtx, own ?? { name: unit.name, parts: unit.storage }, base).design;
 }
 
 
@@ -123,8 +123,8 @@ export function createKitchenDesign(unitKey: KitchenUnitKey, known: KnownItems, 
  * inside height in the proportions they have now, each item held to the piece's own fitting heights; what stands over
  * empty room keeps standing over it (`y`). A plain unit has nothing to share. Null when the items, held to their lowest,
  * add up to more than the new inside (an oven unit 70 cm high). */
-export function reshareKitchenContents(design: EditorDesign, h: number, known: KnownItems): EditorDesign | null {
-  const items = design.secs[0] ?? [], unitKey = (design.unit ?? 'base') as KitchenUnitKey, stock = wardrobePanelThickness(design, known);
+export function reshareKitchenContents(studioCtx: StudioContext, design: EditorDesign, h: number): EditorDesign | null {
+  const items = design.secs[0] ?? [], unitKey = (design.unit ?? 'base') as KitchenUnitKey, stock = wardrobePanelThickness(studioCtx, design);
   if (!items.length) return { ...structuredClone(design), h };
   const inside = kitchenInside(h, unitKey, design.plinthHeight, stock), was = kitchenInside(design.h, unitKey, design.plinthHeight, stock);
   // The bay from the floor up: each item, and the empty room under it and over the last.

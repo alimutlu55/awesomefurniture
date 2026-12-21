@@ -18,7 +18,7 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { projectToScene, sceneDesignKey, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
@@ -42,7 +42,7 @@ test('every template is a valid skeleton in the shared model at common sizes', (
   for (const template of SHAPE_TEMPLATES) {
     for (const [w, h] of [[200, 230], [120, 200], [320, 260], [80, 180]] as const) {
       const start = createFromTemplate(template.id, { known: PLATFORM_KNOWN, w, h, maxN: Math.max(1, Math.min(6, Math.floor((w - PANEL) / (25 + PANEL)))) });
-      const resolved = resolveShape({ w, h, n: start.n, wt: start.wt, shape: start.shape }, PLATFORM_KNOWN);
+      const resolved = resolveShape(PLATFORM_KNOWN, { w, h, n: start.n, wt: start.wt, shape: start.shape });
       assert.deepEqual(shapeProblems(resolved, w), [], `${template.id} ${w}×${h}`);
       assert.equal(resolved.top[0]!.x, 0);
       assert.equal(resolved.top[resolved.top.length - 1]!.x, w);
@@ -63,7 +63,7 @@ test('a sloped top board drops by its true thickness and the clear height is exa
 test('steps place a riser board on their higher side and anchored steps follow partitions', () => {
   const start = createFromTemplate('stepped', { known: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
   const state = { w: 200, h: 230, n: start.n, wt: start.wt, shape: start.shape };
-  const resolved = resolveShape(state, PLATFORM_KNOWN), [p0] = partitionPositions(state, PLATFORM_KNOWN);
+  const resolved = resolveShape(PLATFORM_KNOWN, state), [p0] = partitionPositions(PLATFORM_KNOWN, state);
   const risers = shapeBoards(resolved).filter(b => b.kind === 'riser');
   assert.equal(risers.length, 2);
   // The first riser is the partition board continued upwards.
@@ -74,9 +74,9 @@ test('steps place a riser board on their higher side and anchored steps follow p
   close(ceilingMin(pieces, p0! - 1, p0!), 230 - PANEL);
   close(ceilingMin(pieces, p0!, p0! + PANEL), resolved.top[2]!.y - PANEL);
   // Moving the partition (new weights) moves the anchored step with it.
-  const moved = resolveShape({ ...state, wt: [140, 80, 80, 100, 100, 100] }, PLATFORM_KNOWN);
+  const moved = resolveShape(PLATFORM_KNOWN, { ...state, wt: [140, 80, 80, 100, 100, 100] });
   assert.notEqual(moved.top[1]!.x, resolved.top[1]!.x);
-  close(moved.top[1]!.x, partitionPositions({ ...state, wt: [140, 80, 80, 100, 100, 100] }, PLATFORM_KNOWN)[0]! + PANEL);
+  close(moved.top[1]!.x, partitionPositions(PLATFORM_KNOWN, { ...state, wt: [140, 80, 80, 100, 100, 100] })[0]! + PANEL);
 });
 
 test('invalid geometry is rejected with a reason', () => {
@@ -125,7 +125,7 @@ test('resizing keeps slopes measured: width scales, height shifts the whole top'
 });
 
 test('regular wardrobes keep their exact long-standing clear height', () => {
-  const geometry = createWardrobeGeometry(() => design(), PLATFORM_KNOWN);
+  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => design());
   assert.equal(geometry.ih(), 218.4);
   assert.equal(geometry.ih(0), 218.4);
   assert.equal(geometry.ceilingIn(0, 0, 100), 218.4);
@@ -146,7 +146,7 @@ test('a rectangle is clipped exactly to the underside of a sloped top', () => {
 
 test('every fitting meets a sloped top with an angled enclosure and a rectangular working core', () => {
   const state = design(sloped, { n: 1 });
-  const geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN);
+  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
   const bw = geometry.widths()[0]!;
   // A full-width long rail is cut: its rail hangs where garments clear the slope.
   state.secs[0] = [{ k: 'long', h: 160 }];
@@ -176,7 +176,7 @@ test('every fitting meets a sloped top with an angled enclosure and a rectangula
 
 test('shelf boards are cut to the angle while a whole board remains', () => {
   const state = design(sloped, { n: 1 });
-  const geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN);
+  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
   const bw = geometry.widths()[0]!;
   const board = (y: number) => ({ i: 0, orientation: 'horizontal' as const, x0: 0, x1: bw, y });
   const fit = geometry.boardFit(0, geometry.dividerRect(board(180)), 'horizontal')!;
@@ -191,8 +191,8 @@ test('shelf boards are cut to the angle while a whole board remains', () => {
 test('adding fittings under a slope fills the space and cuts them to the angle', () => {
   const state = design(sloped, { n: 1 });
   const messages: string[] = [];
-  const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits }, PLATFORM_KNOWN);
-  const geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN);
+  const commands = createDesignCommands(PLATFORM_KNOWN, () => state, { report: m => messages.push(m) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
   state.space = { i: 0, x: 150, y: 50 };
   commands.addMod('long');
   assert.equal(state.secs[0]!.length, 1);
@@ -205,7 +205,7 @@ test('adding fittings under a slope fills the space and cuts them to the angle',
 test('lowering a top keeps cut fittings instead of removing them', () => {
   const s = scene(design(undefined, { n: 1, secs: [[{ k: 'drawer', h: 22 }, { k: 'folded', h: 28 }, { k: 'short', h: 106 }, { k: 'seasonal', h: 40 }], [], [], [], [], []] }));
   assert.equal(s.commands.setShape({ template: 'custom', top: [{ x: 0, y: 150 }, { x: 200, y: 230 }] }), true);
-  const geometry = createWardrobeGeometry(() => s.state(), PLATFORM_KNOWN);
+  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => s.state());
   assert.equal(s.state().secs[0]!.length, 4, 'nothing had to be removed');
   assert.equal(geometry.sectionLayoutValid(0), true);
   assert.ok(s.state().secs[0]!.some((_, j) => geometry.fittingFit(0, j)!.cut));
@@ -221,7 +221,7 @@ test('shape commands validate, refit fittings and record one history entry', () 
   assert.equal(s.commands.setShape({ template: 'custom', top: [{ x: 0, y: 120 }, { x: 200, y: 230 }] }), true);
   assert.equal(s.checkpoints(), 1);
   assert.equal(s.state().h, 230);
-  const geometry = createWardrobeGeometry(() => s.state(), PLATFORM_KNOWN);
+  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => s.state());
   for (let i = 0; i < s.state().n; i++) assert.equal(geometry.sectionLayoutValid(i), true, 'section ' + i);
   // Live previews neither record history nor refit.
   const before = structuredClone(s.state().secs);
@@ -261,9 +261,9 @@ test('auto design on a shaped wardrobe keeps every fitting under the top', async
   const { selectStorageLayouts } = await import('../../src/domain/planner/selection-planner');
   const start = createFromTemplate('under-stairs', { known: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
   const state = design(start.shape, { n: start.n, wt: start.wt });
-  const commands = createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }, PLATFORM_KNOWN);
-  const geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN);
-  const proposal = selectStorageLayouts({ ...geometry.plannerConfig(), engaged: true }, PLATFORM_KNOWN)[0]!;
+  const commands = createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+  const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
+  const proposal = selectStorageLayouts(PLATFORM_KNOWN, { ...geometry.plannerConfig(), engaged: true })[0]!;
   commands.applyProposal(proposal);
   // Under-stairs has no steps anchored to partitions, so the bays are the proposal's own (whole millimetres).
   assert.equal(state.n, proposal.sections.length, 'the proposal\'s bays are applied');
@@ -276,28 +276,28 @@ test('auto design on a shaped wardrobe keeps every fitting under the top', async
 test('shapes survive saving, reopening and dirty comparison; old projects stay regular', () => {
   const start = createFromTemplate('alcove', { known: PLATFORM_KNOWN, w: 200, h: 230, maxN: 6 });
   const s = scene(design(start.shape, { n: start.n, wt: start.wt }));
-  const project = sceneToProject(createProject('p1', 'Shapes'), s.model.scene, PLATFORM_KNOWN);
-  const json = serializeProject(project, platformKnownItems());
-  const reopened = projectToScene(deserializeProject(json, platformKnownItems()), PLATFORM_KNOWN)!;
+  const project = sceneToProject(PLATFORM_KNOWN, createProject('p1', 'Shapes'), s.model.scene);
+  const json = serializeProject(platformStudio(), project);
+  const reopened = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), json))!;
   assert.deepEqual(reopened.wardrobes[0]!.state.shape, s.state().shape);
-  assert.equal(sceneDesignKey(reopened, PLATFORM_KNOWN), sceneDesignKey(s.model.scene, PLATFORM_KNOWN));
+  assert.equal(sceneDesignKey(PLATFORM_KNOWN, reopened), sceneDesignKey(PLATFORM_KNOWN, s.model.scene));
   // Changing only the skeleton marks the design as changed.
   const edited = structuredClone(s.model.scene);
   edited.wardrobes[0]!.state.shape = setPoint(edited.wardrobes[0]!.state.shape!, 0, { y: 220 });
-  assert.notEqual(sceneDesignKey(edited, PLATFORM_KNOWN), sceneDesignKey(s.model.scene, PLATFORM_KNOWN));
+  assert.notEqual(sceneDesignKey(PLATFORM_KNOWN, edited), sceneDesignKey(PLATFORM_KNOWN, s.model.scene));
   // Projects saved before shapes existed have none and open as regular wardrobes.
-  const legacy = sceneToProject(createProject('p2', 'Legacy'), scene(design()).model.scene, PLATFORM_KNOWN);
+  const legacy = sceneToProject(PLATFORM_KNOWN, createProject('p2', 'Legacy'), scene(design()).model.scene);
   assert.equal('shape' in legacy.wardrobes[0]!, false);
-  assert.equal(projectToScene(parseProject(JSON.parse(serializeProject(legacy, platformKnownItems())), platformKnownItems()), PLATFORM_KNOWN)!.wardrobes[0]!.state.shape, undefined);
+  assert.equal(projectToScene(PLATFORM_KNOWN, parseProject(platformStudio(), JSON.parse(serializeProject(platformStudio(), legacy))))!.wardrobes[0]!.state.shape, undefined);
 });
 
 test('saved shapes are validated against the editor rules', () => {
   const s = scene(design(sloped, { n: 1 }));
-  const project = sceneToProject(createProject('p1', 'Shapes'), s.model.scene, PLATFORM_KNOWN);
+  const project = sceneToProject(PLATFORM_KNOWN, createProject('p1', 'Shapes'), s.model.scene);
   const broken = structuredClone(project) as unknown as { wardrobes: { shape: WardrobeShape; dimensions: { height: number } }[] };
   broken.wardrobes[0]!.shape.top[0]!.y = 10;
-  assert.throws(() => parseProject(broken, platformKnownItems()), /Invalid wardrobe shape/);
+  assert.throws(() => parseProject(platformStudio(), broken), /Invalid wardrobe shape/);
   const mismatched = structuredClone(project) as unknown as typeof broken;
   mismatched.wardrobes[0]!.dimensions.height = 240;
-  assert.throws(() => parseProject(mismatched, platformKnownItems()), /height disagrees/);
+  assert.throws(() => parseProject(platformStudio(), mismatched), /height disagrees/);
 });

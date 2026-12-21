@@ -7,7 +7,7 @@ import { interiorFloorOf } from '../../wardrobe/carcass';
 export function createBoxesRules(ctx, deps) {
     const { getDesign, known } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
-    const floor = () => interiorFloorOf(getDesign(), known);
+    const floor = () => interiorFloorOf(known, getDesign());
     const { dividerRect, sectionDividers } = deps;
 
     const isBoxed = it => ['shelf', 'seasonal', 'basket'].includes(it.k) && !(it.k === 'shelf' && ['folded', 'pants'].includes(it.purpose)) && (it.k === 'seasonal' || ['seasonal', 'linen', 'luggage'].includes(it.purpose));

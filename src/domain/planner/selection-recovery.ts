@@ -8,9 +8,9 @@ import { modulesFor } from './selection-modules';
 import { strategyModules,conceptAllows } from './design-archetypes';
 import type { DesignArchetype,ConceptRole } from './design-archetypes';
 import { scoreLayout } from './layout-score';
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** Recover usable remainders before adding seasonal storage. Never move manual pins. */
-export function recoverStorageSpace(input:readonly PlannerSection[],boards:readonly EditorDivider[],cfg:PlannerConfig,known: KnownItems, strategy?:DesignArchetype,roles:readonly ConceptRole[]=[],compact=true) {
+export function recoverStorageSpace(studioCtx: StudioContext,input:readonly PlannerSection[],boards:readonly EditorDivider[],cfg:PlannerConfig, strategy?:DesignArchetype,roles:readonly ConceptRole[]=[],compact=true) {
  const sections=input.map(s=>({...s,items:s.items.map(it=>({...it}))})),dividers=structuredClone([...boards]);
  if(cfg.fixedSections)return {sections,dividers};
  // Search's early seasonal decisions must not lock daily space inside a void spacer.
@@ -24,7 +24,7 @@ export function recoverStorageSpace(input:readonly PlannerSection[],boards:reado
   if(CATEGORIES.every(k=>unmet[k]===0))break;
   const spaces=upperShelfSpaces(mergeAdjacentSpaces(createSpaceModel({...cfg,fixedSections:sections,fixedDividers:dividers}).spaces),cfg);
   const candidates=spaces.flatMap(sp=>{
-   const options=strategyModules(modulesFor(sp,unmet,cfg,0,known, compact),strategy,cfg).filter(m=>conceptAllows(m.items,roles[sp.bay]));
+   const options=strategyModules(modulesFor(studioCtx,sp,unmet,cfg,0, compact),strategy,cfg).filter(m=>conceptAllows(m.items,roles[sp.bay]));
    return options.map(module=>({sp,module,missing:CATEGORIES.reduce((n,k)=>n+Math.min(unmet[k],module.capacity[k]),0)}));
   }).filter(o=>o.missing>0&&parts+o.module.items.length<=R.maxParts)
    .sort((a,b)=>b.missing-a.missing||b.module.value-a.module.value||a.sp.bay-b.sp.bay||a.sp.y-b.sp.y);

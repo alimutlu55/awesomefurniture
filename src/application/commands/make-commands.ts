@@ -14,7 +14,7 @@ import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { METHODS } from '../../domain/construction/methods';
 import { backMaking } from '../../domain/construction/back-methods';
 import { chooseMethod } from './method-commands';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface MakeCommandOptions {
   checkpoint(): void;
@@ -28,7 +28,7 @@ interface MakeCommandOptions {
 }
 
 /** Save a piece's construction in one undo step. Defaults need no saved override. */
-export function createMakeCommands(getScene: () => EditorScene, { checkpoint, limits, report, materials, methods }: MakeCommandOptions, known: KnownItems) {
+export function createMakeCommands(studioCtx: StudioContext, getScene: () => EditorScene, { checkpoint, limits, report, materials, methods }: MakeCommandOptions) {
   const save = (state: EditorState, candidate: EditorDesign | null) => {
     if (!candidate) return false;
     checkpoint();
@@ -40,7 +40,7 @@ export function createMakeCommands(getScene: () => EditorScene, { checkpoint, li
   };
   /** Whether the business's limit (or the piece) refuses `mm` for `key` on `design`; says why when it does. */
   const refused = (key: 'carcassThickness' | 'shelfThickness' | 'drawerThickness', design: EditorDesign, mm: number) => {
-    const refusal = limits.refusal(key, design, mm, known);
+    const refusal = limits.refusal(studioCtx, key, design, mm);
     if (refusal) report(refusal.message);
     return !!refusal;
   };
@@ -53,13 +53,13 @@ export function createMakeCommands(getScene: () => EditorScene, { checkpoint, li
       if (isKitchen(state)) {
         if (target.kind !== 'item' || refused('shelfThickness', state, mm)) return false;
         const context = hasStockBackedRole(state, 'carcass') || hasStockBackedRole(state, 'shelf') ? { materials } : undefined;
-        const candidate = SHELF_THICKNESS.assign!(state, mm, known, context);
+        const candidate = SHELF_THICKNESS.assign!(studioCtx, state, mm, context);
         return candidate !== null && JSON.stringify(candidate) !== JSON.stringify(state) && save(state, candidate);
       }
       if (target.kind === 'wardrobe') {
         if (refused('carcassThickness', state, mm)) return false;
         const context = hasStockBackedRole(state, 'carcass') ? { materials } : undefined;
-        const candidate = CARCASS_THICKNESS.assign!(state, mm, known, context);
+        const candidate = CARCASS_THICKNESS.assign!(studioCtx, state, mm, context);
         return candidate !== null && JSON.stringify(candidate) !== JSON.stringify(state) && save(state, candidate);
       }
       if (refused('shelfThickness', state, mm)) return false;
@@ -75,21 +75,21 @@ export function createMakeCommands(getScene: () => EditorScene, { checkpoint, li
       part.thicknessMm = mm;
       if (resolvedDecorId) part.decorId = resolvedDecorId;
       else delete part.decorId;
-      return save(state, fitPanelThickness(state, candidate, known));
+      return save(state, fitPanelThickness(studioCtx, state, candidate));
     },
     /** The piece built with `method` in `family` (a family a person chooses: the carcass, the joints, the back), one undo
      * step; refused with the reason where the business does not offer it or it cannot build the piece. */
     setMethod(id: number, family: string, method: string): boolean {
       const cabinet = getScene().wardrobes.find(c => c.id === id);
       if (!cabinet) return false;
-      const change = chooseMethod(cabinet.state, family, method, methods, known);
+      const change = chooseMethod(studioCtx, cabinet.state, family, method, methods);
       if ('refusal' in change) { report(change.refusal); return false; }
       return change.design !== cabinet.state && save(cabinet.state, change.design);
     },
     setConstruction(id: number, change: Partial<Construction>): boolean {
       const cabinet = getScene().wardrobes.find(c => c.id === id);
       if (!cabinet || change.shelfThicknessMm !== undefined && !validShelfThickness(change.shelfThicknessMm)) return false;
-      if (change.back !== undefined && backMaking(change.back).nailed && !supportsNailedBack(cabinet.state, known)) return false;
+      if (change.back !== undefined && backMaking(change.back).nailed && !supportsNailedBack(studioCtx, cabinet.state)) return false;
       // A method saved in a construction field of its own (the joints, the back) is one the business offers.
       for (const family of METHODS.families) {
         const key = family.savedAs ? change[family.savedAs] : undefined;
@@ -108,17 +108,17 @@ export function createMakeCommands(getScene: () => EditorScene, { checkpoint, li
         if (refused('shelfThickness', state, change.shelfThicknessMm)) return false;
         const context = hasStockBackedRole(state, 'carcass') || hasStockBackedRole(state, 'shelf')
           ? { materials } : undefined;
-        return save(state, SHELF_THICKNESS.assign!(state, change.shelfThicknessMm, known, context));
+        return save(state, SHELF_THICKNESS.assign!(studioCtx, state, change.shelfThicknessMm, context));
       }
       if (change.drawerThicknessMm !== undefined && !resize && next.panelThicknessMm === now.panelThicknessMm
         && next.joints === now.joints && next.back === now.back) {
         if (refused('drawerThickness', state, change.drawerThicknessMm)) return false;
         const context = hasStockBackedRole(state, 'drawer') ? { materials } : undefined;
-        return save(state, DRAWER_THICKNESS.assign!(state, change.drawerThicknessMm, known, context));
+        return save(state, DRAWER_THICKNESS.assign!(studioCtx, state, change.drawerThicknessMm, context));
       }
       // A compound construction edit refits all changes together, including removal of an override.
       if (change.shelfThicknessMm !== undefined && refused('shelfThickness', proposed, change.shelfThicknessMm)) return false;
-      return save(state, fitPanelThickness(state, proposed, known));
+      return save(state, fitPanelThickness(studioCtx, state, proposed));
     },
   };
 }

@@ -14,8 +14,8 @@ function fixture(){
  let state={...createEditorState(platform),product:'kitchen',unit:'upper',w:60,h:42,d:58,n:1,wt:[100],sel:0,item:0,
   secs:[[{k:'flap',h:38}]],dividers:[]};
  const model={activeCabinet:()=>({state}),snapshot:()=>JSON.stringify(state),restore:s=>{state=JSON.parse(s);}};
- const geometry=createWardrobeGeometry(()=>state, PLATFORM_KNOWN);
- const commands=createDesignCommands(()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN);
+ const geometry=createWardrobeGeometry(PLATFORM_KNOWN, ()=>state);
+ const commands=createDesignCommands(PLATFORM_KNOWN, ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits });
  const history=createSceneHistory(model.snapshot,model.restore);
  const resize=createItemResize({model,geometry,commands,history,shellState:{G:{}},inspector:{itemUI(){},histUI(){}}});
  return {model,geometry,commands,history,resize,item:()=>state.secs[0][0]};

@@ -13,7 +13,7 @@ import { addItem } from './interior-probe';
  * outer depth is under 55 cm. Add item and the manufacturing check then agree. */
 
 const hangingFindings = (design: EditorDesign) =>
-  validateForManufacture(alone(design), PLATFORM_KNOWN).findings.filter(f => f.id.startsWith('hanging-depth:'));
+  validateForManufacture(PLATFORM_KNOWN, alone(design)).findings.filter(f => f.id.startsWith('hanging-depth:'));
 /** An empty one-bay wardrobe, `d` deep, its doors and construction as given. */
 const piece = (d: number, doors: EditorDesign['doors'], construction: Partial<Construction> = {}, fronts?: EditorDesign['fronts']) =>
   wardrobe({ w: 80, d, n: 1, doors, ...(fronts ? { fronts } : {}), secs: [[], [], [], [], [], []],
@@ -27,7 +27,7 @@ test('bug 1 · on a 55 cm hinged wardrobe, Add item hangs the rail the manufactu
   for (const [name, construction, front, depth] of cases) {
     for (const k of ['short', 'long'] as const) {
       const design = piece(55, 'hinged', construction);
-      assert.ok(Math.abs(fittingDepthOf(design, PLATFORM_KNOWN).depth - depth) < 1e-6, `${name}: clear fitting depth ${fittingDepthOf(design, PLATFORM_KNOWN).depth}`);
+      assert.ok(Math.abs(fittingDepthOf(PLATFORM_KNOWN, design).depth - depth) < 1e-6, `${name}: clear fitting depth ${fittingDepthOf(PLATFORM_KNOWN, design).depth}`);
       const it = addItem(design, k);
       assert.equal(!!it.front, front, `${name} ${k}: ${front ? 'front' : 'side'}-facing`);
       assert.deepEqual(hangingFindings(design), [], `${name} ${k}: no hanging-depth finding`);
@@ -39,13 +39,13 @@ test('bug 1 · on the public defaults the facing is unchanged, open and hinged, 
   for (const doors of ['none', 'hinged'] as const) for (const d of [53, 54, 54.9, 55, 55.5, 56, 57]) {
     const design = piece(d, doors);
     for (const k of ['short', 'long'] as const) assert.equal(!!addItem(piece(d, doors), k).front, d < 55, `${doors} ${d} cm ${k}`);
-    assert.equal(createWardrobeGeometry(() => design as never, PLATFORM_KNOWN).newItem('short', 100).front === true, d < 55, `${doors} ${d} cm newItem`);
+    assert.equal(createWardrobeGeometry(PLATFORM_KNOWN, () => design as never).newItem('short', 100).front === true, d < 55, `${doors} ${d} cm newItem`);
   }
 });
 
 test('bug 1 · behind sliding doors the tracks take the depth: a rail faces front until hangers clear them', () => {
   for (const d of [53, 54, 54.9, 55, 55.5, 56, 57, 65, 66]) {
-    const design = piece(d, 'hinged', {}, { sliding: {} }), clear = fittingDepthOf(design, PLATFORM_KNOWN).depth;
+    const design = piece(d, 'hinged', {}, { sliding: {} }), clear = fittingDepthOf(PLATFORM_KNOWN, design).depth;
     const it = addItem(design, 'long');
     assert.equal(!!it.front, clear < 53, `${d} cm, ${clear.toFixed(1)} cm behind the tracks`);
     assert.deepEqual(hangingFindings(design), [], `${d} cm: the check accepts the rail Add item hung`);

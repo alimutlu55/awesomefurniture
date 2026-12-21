@@ -5,7 +5,7 @@ import { HINGE_SOURCE } from '../wardrobe/hinges';
 import { type Item, type P, type Sheet, line, mm, note, rect } from './drawing';
 import type { DrawingInput, PlacedPiece } from './room-pieces';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** A hole drawn as a circle: a closed polygon, `d` across, round its centre. Drawing millimetres. */
 function circle(at: P, d: number, stroke: 'outline' | 'hidden'): Item {
   return { kind: 'line', stroke, closed: true, points: Array.from({ length: 16 }, (_, k) => ({ x: at.x + d / 2 * Math.cos(k * Math.PI / 8), y: at.y + d / 2 * Math.sin(k * Math.PI / 8) })) };
@@ -51,10 +51,10 @@ function doorView(part: MakePart, holes: readonly FlatHole[]): Item[] {
  * Door sheets: one for each kind of door leaf in the job (a Make part: the same size, banding, decor and drilling), drawn
  * from the front with its hinge cups, handle holes, banded edges and grain, from Make's own holes so the two agree.
  */
-export function doorSheets(input: DrawingInput, pieces: readonly PlacedPiece[], known: KnownItems): Sheet[] {
+export function doorSheets(studioCtx: StudioContext, input: DrawingInput, pieces: readonly PlacedPiece[]): Sheet[] {
   const sheets: Sheet[] = [];
   for (const p of pieces.filter(q => !q.fixture && q.id > 0)) {
-    const made = makePiece(input, p.id, known);
+    const made = makePiece(studioCtx, input, p.id);
     if (!made) continue;
     for (const part of made.parts.filter(x => x.stock === 'door')) {
       const id = part.ids[0]!, board = made.boards[id]!, holes = flatHoles(board, made.holes.filter(h => h.board === id));

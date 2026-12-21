@@ -2,7 +2,7 @@ import type { EditorDesign } from './editor-design';
 import { defaultNeeds } from './possessions';
 import { piecePreset, presetProfile, type PiecePreset } from '../furniture/piece-presets';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** A fresh design for each new cabinet. */
 export function createInitialDesign(): EditorDesign {
  return {w:200,h:230,d:60,n:1,wt:[100,100,100,100,100,100],secs:[[],[],[],[],[],[]],dividers:[],fin:'Oak',doors:'none',profile:{needs:defaultNeeds(),reach:185,longDrop:160,upper:'fill',drawers:'auto',allowLift:false,density:'comfort',growth:15,jackets:6,coats:2,accessible:false,reachStd:185,engaged:false},proposal:null};
@@ -11,8 +11,8 @@ export function createInitialDesign(): EditorDesign {
 /** A fresh storage piece (piece-presets.ts): a new design with its preset's size, fronts and plan, made that piece before
  * anything stamps it, so the stamp gives it its own kind's values. Undefined for a preset nothing knows: the caller
  * decides (Reset keeps the piece as it is, `presetChoice` asks for none). */
-export function createPresetDesign(id: string, known: KnownItems): EditorDesign | undefined {
-  const preset = piecePreset(id, known);
+export function createPresetDesign(studioCtx: StudioContext, id: string): EditorDesign | undefined {
+  const preset = piecePreset(studioCtx, id);
   return preset && presetDesign(preset);
 }
 

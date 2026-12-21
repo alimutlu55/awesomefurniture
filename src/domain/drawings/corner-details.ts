@@ -6,10 +6,10 @@ import { pieceBoards } from './unit-detail';
 import { type Item, type Sheet, type View, line, mm, note, stops } from './drawing';
 import type { PlacedPiece } from './room-pieces';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** A local plan centred on the two carcass front planes. It follows the real pose, including mirrored,
  * rotated, offset and near-square installations. All board polygons come from the cutting-list geometry. */
-function jointPlan(j: InstalledCorner, pieces: readonly PlacedPiece[], known: KnownItems): View {
+function jointPlan(studioCtx: StudioContext, j: InstalledCorner, pieces: readonly PlacedPiece[]): View {
   const a = j.other, b = j.owner, axes = unitAxes(b.angle), oa = unitAxes(a.angle);
   const end = { x: b.x + axes.u.x * j.side * b.design.w / 2 + axes.v.x * b.design.d / 2,
     z: b.z + axes.u.z * j.side * b.design.w / 2 + axes.v.z * b.design.d / 2 };
@@ -37,7 +37,7 @@ function jointPlan(j: InstalledCorner, pieces: readonly PlacedPiece[], known: Kn
   const cutHeight = (Math.max(a.y, b.y) + Math.min(a.y + a.design.h, b.y + b.design.h)) / 2;
   for (const p of pieces.filter(p => !p.fixture).sort((a, b) => a.id - b.id)) {
     const { u, v } = unitAxes(p.angle);
-    for (const board of pieceBoards(p, known, pieces).filter(s => p.y + s.y0 <= cutHeight && p.y + s.y1 >= cutHeight)) {
+    for (const board of pieceBoards(studioCtx, p, pieces).filter(s => p.y + s.y0 <= cutHeight && p.y + s.y1 >= cutHeight)) {
       const polygon = clip([[board.x0, board.z0], [board.x1, board.z0], [board.x1, board.z1], [board.x0, board.z1]].map(([x, z]) =>
         at(p.x + u.x * (x! - p.design.w / 2) + v.x * (z! - p.design.d / 2),
           p.z + u.z * (x! - p.design.w / 2) + v.z * (z! - p.design.d / 2))));
@@ -45,7 +45,7 @@ function jointPlan(j: InstalledCorner, pieces: readonly PlacedPiece[], known: Kn
     }
   }
   const plane = { x: a.x + oa.v.x * a.design.d / 2, z: a.z + oa.v.z * a.design.d / 2 };
-  for (const thickness of [0, kitchenFrontThickness(a.design, known)]) {
+  for (const thickness of [0, kitchenFrontThickness(studioCtx, a.design)]) {
     const p = at(plane.x + oa.v.x * thickness, plane.z + oa.v.z * thickness), dir = at(plane.x + oa.v.x * thickness + oa.u.x, plane.z + oa.v.z * thickness + oa.u.z);
     const dx = dir.x - p.x, dy = dir.y - p.y;
     if (dy) out.push(line({ x: p.x + (y0 - p.y) * dx / dy, y: y0 },
@@ -55,21 +55,21 @@ function jointPlan(j: InstalledCorner, pieces: readonly PlacedPiece[], known: Kn
     side: -1, clear: 0, row, stops: stops(values.map(mm)) });
   out.push(dimension([0, j.frontProjection, j.bodyGap], 0), dimension([0, j.requiredGap], 1));
   if (j.blind) out.push({ kind: 'dims', origin: { x: x0, y: 0 }, dir: { x: 0, y: 1 }, side: 1,
-    clear: 0, row: 0, stops: stops([0, mm(cornerStripBeside(a.design, b.design, known))]) });
+    clear: 0, row: 0, stops: stops([0, mm(cornerStripBeside(studioCtx, a.design, b.design))]) });
   out.push(note({ x: x0, y: y1 + 70 }, a.mark + ' carcass / finished face', 'start'),
     note({ x: x1, y: y1 + 25 }, b.mark + ' module edge', 'end'));
   return { title: 'Horizontal section at joint - actual installed geometry', items: out };
 }
 
 /** One enlarged sheet per installed corner, independent of whether its contents use a corner mechanism. */
-export function cornerDetails(pieces: readonly PlacedPiece[], known: KnownItems): Sheet[] {
-  const findings = cornerJointFindings(pieces, known);
-  return installedCorners(pieces, known).filter(j => j.blind || j.owner.id < j.other.id).map(j => ({
+export function cornerDetails(studioCtx: StudioContext, pieces: readonly PlacedPiece[]): Sheet[] {
+  const findings = cornerJointFindings(studioCtx, pieces);
+  return installedCorners(studioCtx, pieces).filter(j => j.blind || j.owner.id < j.other.id).map(j => ({
     number: 0, title: 'Corner ' + j.other.mark + ' / ' + j.owner.mark,
     legend: ['Carcass datum -> front thickness -> return strip. Outer: specified; inner: actual. Confirm handle / mechanism opening clearance.',
       j.blind ? 'Butt joint: ' + mm(j.requiredGap) + ' allocation = ' + mm(j.frontProjection) + ' overlap + ' + mm(j.stripWidth) + ' return strip (mm).'
         : 'Open corner: two full strips; adjoining front thickness is additional.'],
-    views: [jointPlan(j, pieces, known)], pieces: [],
+    views: [jointPlan(studioCtx, j, pieces)], pieces: [],
     checks: findings.filter(f => f.marks.includes(j.owner.mark) && f.marks.includes(j.other.mark)).map(f => f.message),
   }));
 }

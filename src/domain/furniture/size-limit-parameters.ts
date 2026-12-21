@@ -3,7 +3,7 @@ import { constructionOf, type Construction, type SizeLimitsMm } from '../make/ma
 import { lowestHeightOf, SIZE_AXES, SIZE_KINDS, sizeKindOf, type SizeAxis, type SizeKind, type SizeKindKey, type SizeSide } from './size-kinds';
 import { savedSizeLimitMm } from './size-limit-values';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * Each size kind's narrowest and widest width, height and depth as parameters (B15), generated from the size kinds
  * (furniture/size-kinds.ts): six for the wardrobe and for each kitchen cabinet unit, so a new cabinet unit brings its
@@ -33,12 +33,12 @@ function fallbackMm(kind: SizeKind, axis: SizeAxis, side: SizeSide, design: Para
   if ((kind.key === 'wardrobe' || kind.preset) && axis === 'h' && side === 'min') return lowestHeightOf(kind, design) * 10;
   return kind.platform[axis][side === 'min' ? 0 : 1] * 10;
 }
-const limitMm = (kind: SizeKind, axis: SizeAxis, side: SizeSide, design: ParameterDesign, known: KnownItems) =>
-  savedSizeLimitMm(design, axis, side, known) ?? fallbackMm(kind, axis, side, design);
+const limitMm = (studioCtx: StudioContext, kind: SizeKind, axis: SizeAxis, side: SizeSide, design: ParameterDesign) =>
+  savedSizeLimitMm(studioCtx, design, axis, side) ?? fallbackMm(kind, axis, side, design);
 /** The minimum may not rise above the piece's maximum, nor the maximum fall below its minimum. */
-const pairRange = (kind: SizeKind, axis: SizeAxis, side: SizeSide) => (design: ParameterDesign, platform: ParameterRange, known: KnownItems): ParameterRange =>
-  side === 'min' ? { min: platform.min, max: Math.min(platform.max, limitMm(kind, axis, 'max', design, known)) }
-    : { min: Math.max(platform.min, limitMm(kind, axis, 'min', design, known)), max: platform.max };
+const pairRange = (kind: SizeKind, axis: SizeAxis, side: SizeSide) => (studioCtx: StudioContext, design: ParameterDesign, platform: ParameterRange): ParameterRange =>
+  side === 'min' ? { min: platform.min, max: Math.min(platform.max, limitMm(studioCtx, kind, axis, 'max', design)) }
+    : { min: Math.max(platform.min, limitMm(studioCtx, kind, axis, 'min', design)), max: platform.max };
 
 function sizeLimitParameter<const Kind extends SizeKindKey, const Side extends SizeSide, const Axis extends SizeAxis>(
   kind: SizeKind<Kind>, side: Side, axis: Axis,
@@ -46,16 +46,16 @@ function sizeLimitParameter<const Kind extends SizeKindKey, const Side extends S
   const key = keyOf(kind.key, side, axis);
   const [lo, hi] = kind.platform[axis];
   const platform = { min: lo * 10, max: hi * 10, step: 1 };
-  const appliesTo = (design: ParameterDesign, known: KnownItems) => sizeKindOf(design, known)?.key === kind.key;
+  const appliesTo = (studioCtx: StudioContext, design: ParameterDesign) => sizeKindOf(studioCtx, design)?.key === kind.key;
   const range = pairRange(kind, axis, side);
-  const assign = (design: ParameterDesign, mm: number, known: KnownItems, context?: ParameterAssignContext): ParameterDesign | null => {
-    if (!appliesTo(design, known)) return null;
-    const allowed = range(design, platform, known);
+  const assign = (studioCtx: StudioContext, design: ParameterDesign, mm: number, context?: ParameterAssignContext): ParameterDesign | null => {
+    if (!appliesTo(studioCtx, design)) return null;
+    const allowed = range(studioCtx, design, platform);
     if (mm < allowed.min || mm > allowed.max) {
       context?.onReject?.('outside-range', `${key} ${mm} mm is outside ${allowed.min}–${allowed.max} mm`);
       return null;
     }
-    const limits = { [side]: mm, [other(side)]: limitMm(kind, axis, other(side), design, known) } as { min: number; max: number };
+    const limits = { [side]: mm, [other(side)]: limitMm(studioCtx, kind, axis, other(side), design) } as { min: number; max: number };
     const size = Math.round(design[axis] * 10);
     if (size < limits.min || size > limits.max) {
       context?.onReject?.('does-not-fit', `${key} ${mm} mm leaves the piece's ${size} mm outside ${limits.min}–${limits.max} mm`);
@@ -72,8 +72,8 @@ function sizeLimitParameter<const Kind extends SizeKindKey, const Side extends S
     label: `${kind.name}: ${SIDE_LABEL[axis][side]}`,
     help: `The ${SIDE_LABEL[axis][side]} this business allows for the ${nameInSentence(kind.name)}.`,
     ...(side === 'min' ? { atMost: keyOf(kind.key, 'max', axis) } : {}),
-    saved: (design, known: KnownItems) => appliesTo(design, known) ? savedSizeLimitMm(design, axis, side, known) : undefined,
-    fallback: design => fallbackMm(kind, axis, side, design),
+    saved: (studioCtx: StudioContext, design) => appliesTo(studioCtx, design) ? savedSizeLimitMm(studioCtx, design, axis, side) : undefined,
+    fallback: (_studioCtx, design) => fallbackMm(kind, axis, side, design),
     range, assign, appliesTo,
   });
 }

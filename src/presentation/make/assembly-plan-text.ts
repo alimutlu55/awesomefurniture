@@ -3,7 +3,7 @@ import { type AssemblyPlan, assemblyPlan, type PlanCheck, type PlanFix, type Pla
 import type { MakePiece } from '../../domain/make/make-parts';
 import { roomHeight } from '../../domain/studio/studio';
 import { hardwareDisplay } from './make-panel-tabs';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * The assembly plan (domain/make/assembly-plan.ts) in words and markup: what Assembly Studio's guidance shows for the
@@ -27,8 +27,8 @@ const people = (n: number) => n === 1 ? '1 person' : n + ' people';
 const figures = (values: readonly number[]) => values.map(v => String(v)).join(', ');
 
 /** What a fix is, counted: "3 × Connector screw 7 × 50". */
-export function fixName(f: PlanFix, known: KnownItems): string {
-  const shown = hardwareDisplay({ kind: f.kind, ...(f.size ? { size: f.size } : {}) }, known);
+export function fixName(studioCtx: StudioContext, f: PlanFix): string {
+  const shown = hardwareDisplay(studioCtx, { kind: f.kind, ...(f.size ? { size: f.size } : {}) });
   return `${f.qty} × ${shown.name}${shown.size ? ' ' + shown.size : ''}`;
 }
 /** Which parts it joins or sits on: "through part 2 into part 4", "on part 9". */
@@ -48,10 +48,10 @@ export const fixHeld = (f: PlanFix) => f.with.length ? 'Held by ' + f.with.map(w
 export const checkLine = (c: PlanCheck) => c.text + (c.value === undefined ? '' : `: ${c.value} mm` + (c.tolerance ? `, within ${c.tolerance} mm` : '')) + '.';
 
 /** A step as plain lines, for paper: its heading, each board going in with what fixes it, the hardware, the checks. */
-export function stepLines(step: PlanStep, known: KnownItems): { readonly text: string; readonly level: 0 | 1 | 2 }[] {
+export function stepLines(studioCtx: StudioContext, step: PlanStep): { readonly text: string; readonly level: 0 | 1 | 2 }[] {
   const out: { text: string; level: 0 | 1 | 2 }[] = [{ text: `${step.n}. ${step.title}  ·  about ${duration(step.minutes)}  ·  ${people(step.people)}`, level: 0 }];
   const fix = (f: PlanFix) => {
-    out.push({ text: [fixName(f, known), fixParts(f), fixSetOut(f)].filter(Boolean).join(' · '), level: 2 });
+    out.push({ text: [fixName(studioCtx, f), fixParts(f), fixSetOut(f)].filter(Boolean).join(' · '), level: 2 });
     const more = [fixHeld(f), f.note].filter(Boolean).join('. ');
     if (more) out.push({ text: more, level: 2 });
   };
@@ -68,10 +68,10 @@ export function overviewMarkup(plan: AssemblyPlan): string {
 }
 
 /** The step on screen, written out: each board in turn with the joints that fix it, the hardware fitted, what to check. */
-export function stepMarkup(step: PlanStep, known: KnownItems): string {
+export function stepMarkup(studioCtx: StudioContext, step: PlanStep): string {
   const fix = (f: PlanFix) => {
     const where = [fixParts(f), fixSetOut(f)].filter(Boolean).join(' · ');
-    return `<li class="as-plan-fix"><b translate="no">${esc(fixName(f, known))}</b>${where ? `<span translate="no">${esc(where)}</span>` : ''}`
+    return `<li class="as-plan-fix"><b translate="no">${esc(fixName(studioCtx, f))}</b>${where ? `<span translate="no">${esc(where)}</span>` : ''}`
       + `${f.how ? `<small>${esc(f.how)}</small>` : ''}${fixHeld(f) ? `<small translate="no">${esc(fixHeld(f))}</small>` : ''}${f.note ? `<small>${esc(f.note)}</small>` : ''}</li>`;
   };
   const placed = step.places.map(p => {

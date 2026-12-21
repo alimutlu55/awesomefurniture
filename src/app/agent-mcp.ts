@@ -1,7 +1,7 @@
 import type { RequestBusiness } from '../application/business/business-directory';
 import type { AnalyticsProperties } from '../domain/analytics/analytics-events';
 import { agentVisitor } from '../domain/analytics/agent-visitors';
-import { knownItems } from '../domain/catalog/known-items';
+import { studioContext } from '../domain/catalog/studio-context';
 import { parameterLimits } from '../domain/catalog/parameter-limits-port';
 import { featureOn, featuresPort } from '../domain/features/feature-on';
 import { requestCountry, serverAnalyticsFor, type AnalyticsEnvironment } from '../infrastructure/analytics/analytics-store';
@@ -29,7 +29,7 @@ let memory: AgentDesignStore | null = null;
 const inMemory = () => (memory ??= memoryDesignStore());
 
 export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: string, saved: AgentDesignStore | null = null): McpServer {
-  const known = knownItems(catalog), features = featuresPort(catalog, API_AUDIENCE);
+  const known = studioContext(catalog), features = featuresPort(catalog, API_AUDIENCE);
   const prices = features.on('price-estimates'), sketch = features.on('sketch');
   // Every tool builds, reads and writes with the request's own catalog and items, passed down (B06, B90).
   // A shared design opens by `?session=`, which only an entry with saved designs (`account` agreed) reads; elsewhere the

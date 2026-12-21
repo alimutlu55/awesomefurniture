@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
-import type { KnownItems } from '../../domain/catalog/known-items';
 import type { TargetZone } from '../../domain/materials/decor-types';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 export interface CollectionIdOptions {
   readonly zone?: TargetZone;
@@ -13,15 +13,15 @@ export interface CollectionIdOptions {
  * For `materials` with a `zone`, also checks that the known material allows that zone.
  */
 export function collectionId<T extends string = string>(
-  known: KnownItems,
+  studioCtx: StudioContext,
   collection: CollectionKey,
   options: CollectionIdOptions = {},
 ): z.ZodType<T> {
   const { zone, message } = options;
   const check = (id: string): boolean => {
-    if (!known.has(collection, id)) return false;
+    if (!studioCtx.has(collection, id)) return false;
     if (collection === 'materials' && zone !== undefined) {
-      return known.get('materials', id)?.item.allowedZones.includes(zone) ?? false;
+      return studioCtx.get('materials', id)?.item.allowedZones.includes(zone) ?? false;
     }
     return true;
   };

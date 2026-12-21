@@ -1,7 +1,7 @@
 import { SERVICE_STATUSES } from '../../domain/studio/service-status';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { z } from 'zod';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 import { materialsSchemaFor } from './materials-schema';
 import { collectionId } from './collection-id';
 import { methodsSchema, withoutDroppedMethods } from './methods-schema';
@@ -30,8 +30,7 @@ import { fittingHeightKeys } from '../../domain/make/fitting-size-parameters';
 import type { FittingHeightsMm, SizeLimitsMm } from '../../domain/make/make-construction';
 import { frontsSchemaFor } from './fronts-schema';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
-import { STUDIO_TEMPLATES } from '../../domain/studio/studio-templates';
-import type { StudioTemplateId } from '../../domain/studio/studio-templates';
+import { STUDIO_TEMPLATES, type StudioTemplateId } from '../../domain/studio/studio-templates';
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { cleanStudio } from '../../domain/studio/studio-clean';
 import type { Studio } from '../../domain/studio/studio';
@@ -75,9 +74,9 @@ const pieceLength = (axis: 'w' | 'h') => finite.max(PIECE_ENVELOPE[axis][1]);
 const reach = finite.min(MIN_REACH).max(MAX_REACH);
 const name = z.string().trim().min(1).max(120);
 const panelThicknessMm = construction('shelfThickness');
-const editorItemFor = (known: KnownItems) => z.strictObject({
+const editorItemFor = (studioCtx: StudioContext) => z.strictObject({
   id:id.optional(), thicknessMm: panelThicknessMm,
-  decorId: collectionId(known, 'materials', { zone: 'carcass' }).optional(),
+  decorId: collectionId(studioCtx, 'materials', { zone: 'carcass' }).optional(),
   k: kindEnum,
   f: z.enum(['Oak','White','Walnut','Graphite','Sage']).nullable().optional(),
   decor: z.string().min(1).max(120).optional(),
@@ -89,10 +88,10 @@ const editorItemFor = (known: KnownItems) => z.strictObject({
   tiers: count.min(cargoTierRange().min).max(cargoTierRange().max).optional(), basketStyle: z.enum(['wire', 'solid']).optional(), cargoMount: z.enum(['left', 'right', 'bottom']).optional(),
 });
 const area = z.strictObject({x0:nonnegative,x1:positive,y0:nonnegative,y1:positive});
-const editorDividerFor = (known: KnownItems) => z.strictObject({
+const editorDividerFor = (studioCtx: StudioContext) => z.strictObject({
   id:id.optional(),
   thicknessMm: panelThicknessMm,
-  decorId: collectionId(known, 'materials', { zone: 'carcass' }).optional(),
+  decorId: collectionId(studioCtx, 'materials', { zone: 'carcass' }).optional(),
   i: count.max(5), orientation:z.enum(['horizontal','vertical']), want: nonnegative.optional(), roofFit: z.boolean().optional(), held: z.literal('pins').optional(),
   x: nonnegative.optional(), y: nonnegative.optional(), x0: nonnegative.optional(), x1: positive.optional(), y0: nonnegative.optional(), y1: positive.optional(),
   area:area.optional(),
@@ -110,8 +109,8 @@ const shape = z.strictObject({
   back: z.array(positive).min(2).max(40).optional(),
   top: z.array(z.strictObject({ x: nonnegative, y: positive, partition: count.max(4).optional() })).min(2).max(40),
 });
-const itemFor = (known: KnownItems) => z.strictObject({
-  editorItem: editorItemFor(known).optional(),
+const itemFor = (studioCtx: StudioContext) => z.strictObject({
+  editorItem: editorItemFor(studioCtx).optional(),
   id,
   kind: kindEnum,
   purpose: purposeEnum,
@@ -125,13 +124,13 @@ const itemFor = (known: KnownItems) => z.strictObject({
   basketStyle: z.enum(['wire', 'solid']).nullable().optional(),
   cargoMount: z.enum(['left', 'right', 'bottom']).nullable().optional(),
 });
-const dividerFor = (known: KnownItems) => z.strictObject({
-  editorDivider: editorDividerFor(known).optional(),
+const dividerFor = (studioCtx: StudioContext) => z.strictObject({
+  editorDivider: editorDividerFor(studioCtx).optional(),
   id, orientation: z.enum(['horizontal', 'vertical']),
   x: nonnegative, y: nonnegative, length: positive, thickness: positive,
 });
-const sectionFor = (known: KnownItems) => z.strictObject({
-  id, width: pieceLength('w').positive(), items: z.array(itemFor(known)), dividers: z.array(dividerFor(known)),
+const sectionFor = (studioCtx: StudioContext) => z.strictObject({
+  id, width: pieceLength('w').positive(), items: z.array(itemFor(studioCtx)), dividers: z.array(dividerFor(studioCtx)),
 });
 const preferences = z.strictObject({
   boxWidth:positive.max(100).optional(), boxHeight:positive.max(60).optional(), boxDepth:positive.max(100).optional(),
@@ -146,7 +145,7 @@ const preferences = z.strictObject({
 });
 /** No unit, or a platform one: an unknown or own id is refused by path, never read (`kitchenUnit` throws for it). */
 const isPlatformUnit = (unit: string | undefined) => unit === undefined || (KITCHEN_UNIT_KEYS as readonly string[]).includes(unit);
-function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
+function buildWardrobeSchema(studioCtx: StudioContext, methods: MethodRegistry) {
   return z.strictObject({
     editorLayout: editorLayout.optional(),
     id, name,
@@ -171,8 +170,8 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
       topRailDepthMm: construction('topRailDepth'), fittingHeightsMm: fittingHeightsMm.optional(),
       sizeLimitsMm: sizeLimitsMm.optional(),
       stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional(),
-      methods: methodsSchema(methods).optional(), hardware: hardwareSchema(known).optional() }).transform(withoutDroppedMethods).optional(),
-    materials: materialsSchemaFor(known).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
+      methods: methodsSchema(methods).optional(), hardware: hardwareSchema(studioCtx).optional() }).transform(withoutDroppedMethods).optional(),
+    materials: materialsSchemaFor(studioCtx).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
     plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(),
     fridgeSplit: construction('fridgeSplit'),
     leftPanelThickness: construction('leftPanelThickness'),
@@ -182,16 +181,16 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
     ventilationWidth: construction('ventilationWidth'), ventilationHeight: construction('ventilationHeight'),
     frontThickness: construction('frontThickness'), worktopThickness: construction('worktopThickness'),
     doors: z.enum(['none', 'solid', 'glass']),
-    fronts: frontsSchemaFor(known).optional(),
-    sections: z.array(sectionFor(known)),
+    fronts: frontsSchemaFor(studioCtx).optional(),
+    sections: z.array(sectionFor(studioCtx)),
     shape: shape.optional(), corners: cornersSchema.optional(),
     // Furniture other than a wardrobe (domain/furniture). Absent in every older project.
     product: z.enum(['kitchen']).optional(),
-    piecePreset: collectionId(known, 'piece-presets').optional(),
+    piecePreset: collectionId(studioCtx, 'piece-presets').optional(),
     // A platform unit, always: what builds, fits and checks the piece. A business's own unit type is saved beside it (B73).
-    unit: collectionId<KitchenUnitKey>(known, 'kitchen-units')
+    unit: collectionId<KitchenUnitKey>(studioCtx, 'kitchen-units')
       .refine(isPlatformUnit, { error: 'A kitchen cabinet\'s unit is a platform unit.' }).optional(),
-    unitType: collectionId(known, 'kitchen-units').optional(),
+    unitType: collectionId(studioCtx, 'kitchen-units').optional(),
     preferences,
   }).superRefine((cabinet, context) => {
   const fail = (message: string) => context.addIssue({code:'custom', message});
@@ -204,7 +203,7 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
   if ((cabinet.product === 'kitchen') !== (cabinet.unit !== undefined)) fail('A kitchen cabinet names its unit, and only a kitchen cabinet has one.');
   if (cabinet.product === 'kitchen' && cabinet.piecePreset) fail('A kitchen cabinet uses its unit for its fitting context.');
   if (cabinet.unitType !== undefined) {
-    const type = known.get('kitchen-units', cabinet.unitType)?.item;
+    const type = studioCtx.get('kitchen-units', cabinet.unitType)?.item;
     const at = (message: string) => context.addIssue({ code: 'custom', message, path: ['unitType'] });
     if (cabinet.product !== 'kitchen') at('Only a kitchen cabinet has a unit type.');
     else if (type && type.id === type.unit) at('A platform unit is saved as unit alone; unitType names a business\'s own unit type.');
@@ -212,18 +211,18 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
   }
   if (cabinet.materials?.worktopDecorId && cabinet.product !== 'kitchen') fail('Only kitchen furniture has a worktop decor.');
   const carcassSku = cabinet.materials?.carcassDecorId
-    ? known.get('materials', cabinet.materials.carcassDecorId)?.item : undefined;
+    ? studioCtx.get('materials', cabinet.materials.carcassDecorId)?.item : undefined;
   const stockBacked = cabinet.construction?.stockBacked ?? [];
   if (stockBacked.includes('back')) {
     const backingSku = cabinet.materials?.backingDecorId
-      ? known.get('materials', cabinet.materials.backingDecorId)?.item : undefined;
+      ? studioCtx.get('materials', cabinet.materials.backingDecorId)?.item : undefined;
     if (!backingSku || !backingSku.allowedZones.includes('backing')
       || backingSku.thicknessMm !== cabinet.construction?.backThicknessMm) {
       fail('Back stock must be a backing material that matches the saved back thickness.');
     }
   }
   if (stockBacked.includes('front')) {
-    const frontSku = cabinet.materials?.frontDecorId ? known.get('materials', cabinet.materials.frontDecorId)?.item : undefined;
+    const frontSku = cabinet.materials?.frontDecorId ? studioCtx.get('materials', cabinet.materials.frontDecorId)?.item : undefined;
     if (!frontSku || !frontSku.allowedZones.includes('fronts') || cabinet.frontThickness === undefined
       || frontSku.thicknessMm !== Math.round(cabinet.frontThickness * 10)) {
       fail('Front stock must be a front material that matches the saved front thickness.');
@@ -232,9 +231,9 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
   if (stockBacked.length > 0 && cabinet.materials) {
     const hasRole = (role: (typeof BOARD_STOCK_ROLES)[number]) => stockBacked.includes(role);
     const shelfSku = cabinet.materials.shelfDecorId
-      ? known.get('materials', cabinet.materials.shelfDecorId)?.item : carcassSku;
+      ? studioCtx.get('materials', cabinet.materials.shelfDecorId)?.item : carcassSku;
     const drawerSku = cabinet.materials.drawerDecorId
-      ? known.get('materials', cabinet.materials.drawerDecorId)?.item : carcassSku;
+      ? studioCtx.get('materials', cabinet.materials.drawerDecorId)?.item : carcassSku;
     const cabinetHasDrawers = cabinet.sections.some(sec => sec.items.some(it => isDrawerBoxFitting(it.editorItem?.k ?? it.kind)));
     if (hasRole('carcass') && cabinet.construction?.panelThicknessMm !== undefined
       && (!carcassSku || carcassSku.thicknessMm !== cabinet.construction.panelThicknessMm)) {
@@ -262,7 +261,7 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
       ...sec.dividers.map(d => d.editorDivider),
     ]) {
       if (!part?.decorId) continue;
-      const partSku = known.get('materials', part.decorId)?.item;
+      const partSku = studioCtx.get('materials', part.decorId)?.item;
       if (cabinet.materials?.carcassDecorId && (!carcassSku || !partSku || !sameBoardStock(carcassSku, partSku))) {
         fail('Part stock must belong to the carcass material family.');
       } else if (part.thicknessMm === undefined || !partSku || partSku.thicknessMm !== part.thicknessMm) {
@@ -270,20 +269,21 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
       }
     }
   }
-  if (cabinet.fronts) for (const problem of frontsProblems(cabinet.fronts, cabinet.sections.length, known)) fail(problem);
+  if (cabinet.fronts) for (const problem of frontsProblems(studioCtx, cabinet.fronts, cabinet.sections.length)) fail(problem);
   if (cabinet.editorLayout) {
     const n=cabinet.sections.length, weights=cabinet.editorLayout.weights;
     if(n<1 || n>6) fail('An editor wardrobe must have between one and six sections.');
     const total=weights.slice(0,n).reduce((a,b)=>a+b,0);
     cabinet.sections.forEach((section,i)=>{
-      const width=installationKind(cabinet)?cabinet.dimensions.width:(cabinet.dimensions.width-(n+1)*wardrobePanelThickness(cabinet, known))*weights[i]!/total;
+      const width=installationKind(cabinet)?cabinet.dimensions.width:(cabinet.dimensions.width-(n+1)*wardrobePanelThickness(studioCtx, cabinet))*weights[i]!/total;
       if(!close(section.width,width)) fail('Section weights disagree with the canonical widths.');
     });
   }
   if (cabinet.shape) {
     // Skeletons are checked against the same rules the editor enforces.
-    const n=cabinet.sections.length, resolved=resolveShape({w:cabinet.dimensions.width,h:cabinet.dimensions.height,n,wt:cabinet.sections.map(s=>s.width),shape:cabinet.shape,construction:cabinet.construction,product:cabinet.product}, known);
-    for (const problem of shapeProblems(resolved,cabinet.dimensions.width,wardrobePanelThickness(cabinet, known),plinthOf(cabinet))) fail('Invalid wardrobe shape: '+problem);
+    const n=cabinet.sections.length,
+      resolved=resolveShape(studioCtx, {w:cabinet.dimensions.width,h:cabinet.dimensions.height,n,wt:cabinet.sections.map(s=>s.width),shape:cabinet.shape,construction:cabinet.construction,product:cabinet.product});
+    for (const problem of shapeProblems(resolved,cabinet.dimensions.width,wardrobePanelThickness(studioCtx, cabinet),plinthOf(cabinet))) fail('Invalid wardrobe shape: '+problem);
     if (!close(maxHeight(resolved),cabinet.dimensions.height)) fail('Wardrobe height disagrees with its shape.');
   }
   cabinet.sections.forEach((section,i)=>{
@@ -298,7 +298,7 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
     section.dividers.forEach(d=>{
       const hint=d.editorDivider;
       if(!hint)return;
-      const thickness=wardrobeDividerThickness(cabinet,hint, known);
+      const thickness=wardrobeDividerThickness(studioCtx,cabinet, hint);
       const x=hint.orientation==='horizontal'?hint.x0!:hint.x!-thickness/2;
       const y=hint.orientation==='horizontal'?horizontalDividerUnderside(hint.y!):hint.y0!;
       const length=hint.orientation==='horizontal'?hint.x1!-hint.x0!:hint.y1!-hint.y0!;
@@ -317,7 +317,7 @@ const boundary = {
   boundaryControls: z.array(z.strictObject({ index: z.number().int().nonnegative(), u: finite.min(0).max(1) })).optional(),
 };
 /** A saved room, checked against the studio's items (a furnishing's size and type). */
-const studioFor = (known: KnownItems) => z.strictObject({
+const studioFor = (studioCtx: StudioContext) => z.strictObject({
   template: z.enum([...STUDIO_TEMPLATES.map(t => t.id), 'custom'] as unknown as [string, ...string[]]) as unknown as z.ZodEnum<{ [K in StudioTemplateId]: K }>,
   corners: z.array(z.strictObject({ id, x: finite, z: finite })),
   walls: z.array(z.strictObject({ id, a: id, b: id, thickness: positive, height: positive, ...boundary,
@@ -331,17 +331,17 @@ const studioFor = (known: KnownItems) => z.strictObject({
   furnishings: z.array(furnishingSchema).optional(),
 }).transform(room => cleanStudio(room as Studio)).superRefine((room, context) => {
   // Saved rooms may hold points that meet (from rounding in an earlier edit): they are cleaned above, then checked.
-  for (const message of studioProblems(room, known)) context.addIssue({ code: 'custom', message: `Studio: ${message}` });
+  for (const message of studioProblems(studioCtx, room)) context.addIssue({ code: 'custom', message: `Studio: ${message}` });
 });
 type Schemas = { project: z.ZodType<ProjectDocument>; stored: z.ZodType<StoredProject> };
-const schemaCache = new WeakMap<KnownItems, WeakMap<MethodRegistry, Schemas>>();
+const schemaCache = new WeakMap<StudioContext, WeakMap<MethodRegistry, Schemas>>();
 
-function schemasFor(known: KnownItems, methods: MethodRegistry) {
-  const existing = schemaCache.get(known)?.get(methods);
+function schemasFor(studioCtx: StudioContext, methods: MethodRegistry) {
+  const existing = schemaCache.get(studioCtx)?.get(methods);
   if (existing) return existing;
   const project = z.strictObject({
-    schemaVersion: z.literal(1), id, name, units: z.literal('cm'), wardrobes: z.array(buildWardrobeSchema(known, methods)),
-    studio: studioFor(known).optional(), maxReach: z.number().min(100).max(250).optional(),
+    schemaVersion: z.literal(1), id, name, units: z.literal('cm'), wardrobes: z.array(buildWardrobeSchema(studioCtx, methods)),
+    studio: studioFor(studioCtx).optional(), maxReach: z.number().min(100).max(250).optional(),
   }).superRefine((doc, context) => {
     const ids = new Set<string>([doc.id]);
     const cabinetIds = new Set<number>();
@@ -369,31 +369,31 @@ function schemasFor(known: KnownItems, methods: MethodRegistry) {
     updatedAt: z.iso.datetime(),
   }) as unknown as z.ZodType<StoredProject>;
   const entry = { project, stored };
-  if (!schemaCache.has(known)) schemaCache.set(known, new WeakMap());
-  schemaCache.get(known)!.set(methods, entry);
+  if (!schemaCache.has(studioCtx)) schemaCache.set(studioCtx, new WeakMap());
+  schemaCache.get(studioCtx)!.set(methods, entry);
   return entry;
 }
 
 /** Unknown versions are rejected, never reset or written over; older forms of version 1 are migrated (readSaved before
  * they are checked, migrateProject after, given the cupboards readSaved took out), then checked again. This validates persisted shape; geometry rules belong in the domain layer. */
-export function parseProject(value: unknown, known: KnownItems, methods: MethodRegistry = METHODS): ProjectDocument {
-  const read = readSaved(value, known), parsed = schemasFor(known, methods).project.parse(read.document), migrated = migrateProject(parsed, known, read.cupboards);
-  return migrated === parsed ? parsed : schemasFor(known, methods).project.parse(migrated);
+export function parseProject(studioCtx: StudioContext, value: unknown, methods: MethodRegistry = METHODS): ProjectDocument {
+  const read = readSaved(studioCtx, value), parsed = schemasFor(studioCtx, methods).project.parse(read.document), migrated = migrateProject(studioCtx, parsed, read.cupboards);
+  return migrated === parsed ? parsed : schemasFor(studioCtx, methods).project.parse(migrated);
 }
 /** A project checked as it was saved, in whatever form of version 1 it was saved in: not migrated. */
-export function validateProject(value: unknown, known: KnownItems, methods: MethodRegistry = METHODS): ProjectDocument {
+export function validateProject(studioCtx: StudioContext, value: unknown, methods: MethodRegistry = METHODS): ProjectDocument {
   // Designs saved by the reverted fixtures build (version 3) open with what this editor can build of them.
-  return schemasFor(known, methods).project.parse(asRead(value, known));
+  return schemasFor(studioCtx, methods).project.parse(asRead(studioCtx, value));
 }
 
-export function parseStoredProject(value: unknown, known: KnownItems, methods: MethodRegistry = METHODS): StoredProject {
-  const read = value !== null && typeof value === 'object' && 'document' in value ? readSaved(value.document, known) : undefined;
-  const parsed = schemasFor(known, methods).stored.parse(read ? { ...value as object, document: read.document } : value), document = migrateProject(parsed.document, known, read?.cupboards);
-  return document === parsed.document ? parsed : { ...parsed, document: schemasFor(known, methods).project.parse(document) };
+export function parseStoredProject(studioCtx: StudioContext, value: unknown, methods: MethodRegistry = METHODS): StoredProject {
+  const read = value !== null && typeof value === 'object' && 'document' in value ? readSaved(studioCtx, value.document) : undefined;
+  const parsed = schemasFor(studioCtx, methods).stored.parse(read ? { ...value as object, document: read.document } : value), document = migrateProject(studioCtx, parsed.document, read?.cupboards);
+  return document === parsed.document ? parsed : { ...parsed, document: schemasFor(studioCtx, methods).project.parse(document) };
 }
-export function serializeProject(project: ProjectDocument, known: KnownItems, methods: MethodRegistry = METHODS): string {
-  return JSON.stringify(parseProject(project, known, methods), null, 2);
+export function serializeProject(studioCtx: StudioContext, project: ProjectDocument, methods: MethodRegistry = METHODS): string {
+  return JSON.stringify(parseProject(studioCtx, project, methods), null, 2);
 }
-export function deserializeProject(json: string, known: KnownItems, methods: MethodRegistry = METHODS): ProjectDocument {
-  return parseProject(JSON.parse(json) as unknown, known, methods);
+export function deserializeProject(studioCtx: StudioContext, json: string, methods: MethodRegistry = METHODS): ProjectDocument {
+  return parseProject(studioCtx, JSON.parse(json) as unknown, methods);
 }

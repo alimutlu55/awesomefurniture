@@ -10,7 +10,7 @@ import { hardwareStagingLayout, stagingLayout } from '../../domain/make/make-sta
 import { cabinetLegMesh, cargoFrontBracketMesh, makeFittingHandleMesh, railEndSupportMesh, railTubeMesh, wallBracketOrHangerMesh } from '../viewport/hardware';
 import { buildMakeHinges, syncMakeHingeVisibility, type MakeHingeBinding } from '../viewport/hinge-3d';
 import { buildEntryPrimitivesGroup } from '../viewport/hardware-models';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * What is drilled and bought, drawn in Make's 3D: every hole as a dark ring at its mouth, and the hardware a maker can
@@ -41,7 +41,7 @@ export interface FittingsLayer {
   dispose(): void;
 }
 
-export function createMakeFittings(layer: number, known: KnownItems): FittingsLayer {
+export function createMakeFittings(studioCtx: StudioContext, layer: number): FittingsLayer {
   const ring = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true), disc = new THREE.CylinderGeometry(1, 1, 1, 18);
   const bar = new THREE.BoxGeometry(1, 1, 1), rod = new THREE.CylinderGeometry(1, 1, 1, 14);
   const holeMaterial = new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide });
@@ -96,7 +96,7 @@ export function createMakeFittings(layer: number, known: KnownItems): FittingsLa
   function fittingMesh(piece: MakePiece, f: Fitting): THREE.Object3D | null {
     const at = frame(piece, f.at), size = Number(f.size) / 10;
     if (f.kind === 'handle') {
-      return tag(makeFittingHandleMesh(piece, f, at, metal, known));
+      return tag(makeFittingHandleMesh(studioCtx, piece, f, at, metal));
     }
     if (f.kind === 'rail' && !f.size?.includes('cargo')) return tag(railTubeMesh(at, size, rod, metal));
     const placed = (o: THREE.Object3D, p: THREE.Vector3) => { o.position.copy(p); return o; };

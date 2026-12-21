@@ -46,7 +46,7 @@ test('every gear is concealed: its tracks are let in flush, and its grooves leav
 
 test('the leaves close the front from the base to the top, with only their running gaps', () => {
   for (const set of SETS) {
-    const d = wardrobe(set), { y0, y1 } = slidingHeights(d, PLATFORM_KNOWN, slidingSetup(d, PLATFORM_KNOWN)), floor = interiorFloorOf(d, PLATFORM_KNOWN), top = d.h - PANEL;
+    const d = wardrobe(set), { y0, y1 } = slidingHeights(PLATFORM_KNOWN, d, slidingSetup(PLATFORM_KNOWN, d)), floor = interiorFloorOf(PLATFORM_KNOWN, d), top = d.h - PANEL;
     assert.ok(y0 - floor > 0 && y0 - floor <= .6, `${JSON.stringify(set)}: ${(y0 - floor) * 10} mm above the base`);
     assert.ok(top - y1 > 0 && top - y1 <= .6, `${JSON.stringify(set)}: ${(top - y1) * 10} mm under the top`);
   }
@@ -54,9 +54,9 @@ test('the leaves close the front from the base to the top, with only their runni
 
 test('one groove under the top and one in the base for each track, on its leaves\' plane', () => {
   for (const set of SETS) {
-    const d = wardrobe(set), { system } = slidingSetup(d, PLATFORM_KNOWN), cuts = trackGrooves(d, PLATFORM_KNOWN);
+    const d = wardrobe(set), { system } = slidingSetup(PLATFORM_KNOWN, d), cuts = trackGrooves(PLATFORM_KNOWN, d);
     assert.equal(cuts.length, 2 * system.tracks);
-    for (const leaf of slidingLeaves(d, PLATFORM_KNOWN)) for (const at of ['head', 'floor'] as const) {
+    for (const leaf of slidingLeaves(PLATFORM_KNOWN, d)) for (const at of ['head', 'floor'] as const) {
       const g = cuts.find(c => c.at === at && c.track === leaf.track)!;
       assert.ok(leaf.z > g.z0 && leaf.z < g.z1, `${JSON.stringify(set)}: leaf ${leaf.index} runs over its ${at} groove`);
     }
@@ -65,9 +65,9 @@ test('one groove under the top and one in the base for each track, on its leaves
 
 test('Make routes the track grooves, drills nothing into them and builds every gear in every joint system', () => {
   for (const set of SETS) for (const joints of JOINT_SYSTEMS) {
-    const d = wardrobe(set, { construction: { joints, back: 'grooved' } } as Partial<EditorState>), mp = makePiece(alone(d), 1, PLATFORM_KNOWN)!;
-    const name = `${JSON.stringify(set)} with ${joints}`, { system } = slidingSetup(d, PLATFORM_KNOWN);
-    assert.deepEqual(verifyPiece(mp, PLATFORM_KNOWN).map(f => f.what), [], name);
+    const d = wardrobe(set, { construction: { joints, back: 'grooved' } } as Partial<EditorState>), mp = makePiece(PLATFORM_KNOWN, alone(d), 1)!;
+    const name = `${JSON.stringify(set)} with ${joints}`, { system } = slidingSetup(PLATFORM_KNOWN, d);
+    assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp).map(f => f.what), [], name);
     const tracks = mp.grooves.filter(g => ['Top', 'Base'].includes(mp.boards[g.board]!.name) && g.lo[2] > d.d / 2);
     assert.equal(tracks.length, 2 * system.tracks, `${name}: a groove per track under the top and in the base`);
     for (const g of tracks) {
@@ -87,7 +87,7 @@ test('Make routes the track grooves, drills nothing into them and builds every g
 
 test('a drawer on the base passes over a flush track: nothing to catch', () => {
   const d = wardrobe({}, { secs: [[{ k: 'drawer', h: 22 }], [], [], [], [], []] } as Partial<EditorState>);
-  const a = slidingAccess(d, PLATFORM_KNOWN)!;
+  const a = slidingAccess(PLATFORM_KNOWN, d)!;
   assert.ok(a.pullouts.length > 0);
   assert.ok(a.pullouts.every(p => p.overTrack === 0), 'no track stands on the base');
 });
@@ -103,11 +103,11 @@ test('a drawer the doors keep shut gets a remedy that frees it', () => {
   let checked = 0;
   for (const n of [2, 3]) for (const leaves of [2, 3]) {
     const d = wardrobe({ leaves }, { n, secs: Array.from({ length: 6 }, (_, i) => i < n ? [{ k: 'drawer', h: 22 }] : []) } as Partial<EditorState>);
-    if (slidingProblem(d, PLATFORM_KNOWN)) continue;
-    for (const p of slidingAccess(d, PLATFORM_KNOWN)!.pullouts.filter(q => !q.opens)) {
-      const remedies = slidingRemedies(d, p, PLATFORM_KNOWN);
+    if (slidingProblem(PLATFORM_KNOWN, d)) continue;
+    for (const p of slidingAccess(PLATFORM_KNOWN, d)!.pullouts.filter(q => !q.opens)) {
+      const remedies = slidingRemedies(PLATFORM_KNOWN, d, p);
       assert.ok(remedies.length > 0, `${n} bays, ${leaves} leaves: bay ${p.bay} has no remedy`);
-      const after = slidingAccess(apply(d, remedies[0]!), PLATFORM_KNOWN)!.pullouts.find(q => q.bay === p.bay && q.item === p.item);
+      const after = slidingAccess(PLATFORM_KNOWN, apply(d, remedies[0]!))!.pullouts.find(q => q.bay === p.bay && q.item === p.item);
       assert.ok(after?.opens, `${n} bays, ${leaves} leaves: "${remedies[0]!.label}" leaves bay ${p.bay}'s drawer shut`);
       checked++;
     }
@@ -121,7 +121,7 @@ test('every system in the registry is offered', () => {
 
 test('normal Make runs the sliding mechanism stages after fixing the cabinet to the wall', () => {
   for (const carriage of ['top', 'bottom'] as const) {
-    const mp = makePiece(alone(wardrobe({ carriage, leaves: 2, build: 'aluminium', panels: { '0': { at: [50, 100, 150] } } })), 1, PLATFORM_KNOWN)!;
+    const mp = makePiece(PLATFORM_KNOWN, alone(wardrobe({ carriage, leaves: 2, build: 'aluminium', panels: { '0': { at: [50, 100, 150] } } })), 1)!;
     const stages = mp.steps.map(step => step.stage);
     assert.deepEqual(stages.slice(stages.indexOf('wall')), [
       'wall', 'sliding-tracks', 'sliding-leaves', 'sliding-hang', 'sliding-adjust', 'sliding-test',
@@ -135,7 +135,7 @@ test('normal Make runs the sliding mechanism stages after fixing the cabinet to 
 
 test('sliding leaves are preassembled, lifted rear first and move within the stops of their own lane', () => {
   for (const set of SETS) {
-    const mp = makePiece(alone(wardrobe(set)), 1, PLATFORM_KNOWN)!;
+    const mp = makePiece(PLATFORM_KNOWN, alone(wardrobe(set)), 1)!;
     const assembly = mp.sliding!;
     const afterTracks = slidingFilm(assembly, 'sliding-tracks', 1);
     assert.ok(afterTracks.rails.every(p => p === 1));
@@ -198,16 +198,16 @@ test('slidingStart: board on the bottom-running two tracks where offered, else w
   assert.equal(slidingStart([], SLIDING_SYSTEMS), undefined, 'no build');
   assert.equal(slidingStart(['board'], systems('triple-track', 'top-hung-triple')), undefined, 'no two-track system');
   const top = wardrobe(slidingStart(['board'], systems('top-hung-double'))!);
-  assert.equal(slidingSetup(top, PLATFORM_KNOWN).system.key, 'top-hung-double');
+  assert.equal(slidingSetup(PLATFORM_KNOWN, top).system.key, 'top-hung-double');
 });
 
 test('panelHeights gives a layout\'s transoms on the leaf; panelLayoutOf tells a split\'s layout by its heights', () => {
-  const d = wardrobe({ build: 'aluminium' }), { y0, y1 } = slidingHeights(d, PLATFORM_KNOWN);
-  assert.deepEqual(panelHeights(d, [.5], PLATFORM_KNOWN), [Math.round((y1 - y0) * 5) / 10]);
+  const d = wardrobe({ build: 'aluminium' }), { y0, y1 } = slidingHeights(PLATFORM_KNOWN, d);
+  assert.deepEqual(panelHeights(PLATFORM_KNOWN, d, [.5]), [Math.round((y1 - y0) * 5) / 10]);
   const own = { key: 'b:joinery:low-rail', shares: [.3] }, layouts = [...PANEL_LAYOUTS, own];
   const split = (at: number[]) => wardrobe({ build: 'aluminium', panels: { '0': { at }, '1': { at } } });
-  assert.equal(panelLayoutOf(d, 0, layouts, PLATFORM_KNOWN), 'one');
-  assert.equal(panelLayoutOf(split(panelHeights(d, [.5], PLATFORM_KNOWN)), 0, layouts, PLATFORM_KNOWN), 'two');
-  assert.equal(panelLayoutOf(split(panelHeights(d, [.3], PLATFORM_KNOWN)), 1, layouts, PLATFORM_KNOWN), own.key, 'one transom, told apart from Two by its height');
-  assert.equal(panelLayoutOf(split([33]), 0, layouts, PLATFORM_KNOWN), undefined, 'a split no layout gives');
+  assert.equal(panelLayoutOf(PLATFORM_KNOWN, d, 0, layouts), 'one');
+  assert.equal(panelLayoutOf(PLATFORM_KNOWN, split(panelHeights(PLATFORM_KNOWN, d, [.5])), 0, layouts), 'two');
+  assert.equal(panelLayoutOf(PLATFORM_KNOWN, split(panelHeights(PLATFORM_KNOWN, d, [.3])), 1, layouts), own.key, 'one transom, told apart from Two by its height');
+  assert.equal(panelLayoutOf(PLATFORM_KNOWN, split([33]), 0, layouts), undefined, 'a split no layout gives');
 });

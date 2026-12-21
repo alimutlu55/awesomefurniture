@@ -19,7 +19,7 @@ const camera: DirectorCamera = {
   },
 };
 function fixture() {
-  const piece = makePiece({ pieces: [{ id: 1, name: 'Drawers', x: 0, y: 0, z: 0, angle: 0, design: createKitchenDesign('base', PLATFORM_KNOWN, 'drawers') }] }, 1, PLATFORM_KNOWN)!;
+  const piece = makePiece(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Drawers', x: 0, y: 0, z: 0, angle: 0, design: createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers') }] }, 1)!;
   const tl = assemblyTimeline(piece), shots = planShots(camera, piece, tl, stagingLayout(piece), p => p, 0);
   return { piece, tl, shots };
 }

@@ -76,10 +76,10 @@ test('cabinets straddling extended wall seams retain full width in drawings', ()
     y: 0,
     z: 289.4,
     angle: 90,
-    design: { ...createKitchenDesign('base', PLATFORM_KNOWN, 'drawers'), w: 71.6, d: 58, h: 88, product: 'kitchen' as const },
+    design: { ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers'), w: 71.6, d: 58, h: 88, product: 'kitchen' as const },
   };
 
-  const sheets = technicalDrawings({ studio, pieces: [k21] }, PLATFORM_KNOWN, { preset: 'installation' });
+  const sheets = technicalDrawings(PLATFORM_KNOWN, { studio, pieces: [k21] }, { preset: 'installation' });
   const plan = sheets[0]!;
   const dims = plan.views.flatMap(v => v.items).filter(i => i.kind === 'dims');
   const frontChain = dims.find(d => d.stops.some(s => s === 716));

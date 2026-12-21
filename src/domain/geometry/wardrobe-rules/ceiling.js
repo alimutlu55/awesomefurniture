@@ -12,47 +12,47 @@ const TOUCHING = .005;
 export function createCeilingRules(ctx, deps) {
     const { getDesign, known } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
-    const floor = () => interiorFloorOf(getDesign(), known);
+    const floor = () => interiorFloorOf(known, getDesign());
     void deps;
 
     /** Resolved skeleton for the current design: every section's clear height comes
      * from the same top profile, whatever template created it. */
     function shapeInfo() {
-        const shape = resolveShape(getDesign(), known);
-        return { shape, pieces: ceilingPieces(shape, wardrobePanelThickness(getDesign(), known)), origins: sectionOrigins(getDesign(), known) };
+        const shape = resolveShape(known, getDesign());
+        return { shape, pieces: ceilingPieces(shape, wardrobePanelThickness(known, getDesign())), origins: sectionOrigins(known, getDesign()) };
     }
     const floor2 = v => Math.floor(v * 100 + 1e-6) / 100;
     /** Clear height above the base board over a section-local span (lowest point). */
     function ceilingIn(i, x0, x1) {
-        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign(), known);
+        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(known, getDesign());
         return floor2(ceilingMin(pieces, o + Math.min(x0, x1), o + Math.max(x0, x1)) - floor());
     }
     /** Highest clear point over a section-local span. */
     function ceilingTop(i, x0, x1) {
-        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign(), known);
+        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(known, getDesign());
         return floor2(ceilingMax(pieces, o + Math.min(x0, x1), o + Math.max(x0, x1)) - floor());
     }
     /** Section-local underside of the top, left to right, relative to the base board. */
     function ceilingOutline(i, x0, x1) {
-        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign(), known);
+        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(known, getDesign());
         return ceilingPolyline(pieces, o + x0, o + x1).map(p => ({ x: p.x - o, y: p.y - floor() }));
     }
     /** Section-local floor of the clear interior, left to right, relative to the base board: flat at 0, up a rounded
      * bottom corner's inner face (bottom-profile.ts). */
     function floorOutline(i, x0, x1) {
-        const o = shapeInfo().origins[i] ?? wardrobePanelThickness(getDesign(), known);
-        return floorPolyline(getDesign(), pieceSidesFrom(getDesign()), o + x0, o + x1, known).map(p => ({ x: p.x - o, y: p.y - floor() }));
+        const o = shapeInfo().origins[i] ?? wardrobePanelThickness(known, getDesign());
+        return floorPolyline(known, getDesign(), pieceSidesFrom(getDesign()), o + x0, o + x1).map(p => ({ x: p.x - o, y: p.y - floor() }));
     }
     /** Highest point of the floor over a section-local span, relative to the base board: 0, or up a rounded bottom
      * corner's inner face (bottom-profile.ts). */
     function floorIn(i, x0, x1) {
-        const o = shapeInfo().origins[i] ?? wardrobePanelThickness(getDesign(), known);
-        const line = floorPolyline(getDesign(), pieceSidesFrom(getDesign()), o + Math.min(x0, x1), o + Math.max(x0, x1), known);
+        const o = shapeInfo().origins[i] ?? wardrobePanelThickness(known, getDesign());
+        const line = floorPolyline(known, getDesign(), pieceSidesFrom(getDesign()), o + Math.min(x0, x1), o + Math.max(x0, x1));
         return line.length > 2 ? Math.max(0, ...line.map(p => p.y - floor())) : 0;
     }
     /** Parts of a section span with at least `top` cm of clear height. */
     function clearSpans(i, x0, x1, top) {
-        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign(), known);
+        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(known, getDesign());
         return fitSpans(pieces, o + x0, o + x1, top + floor() - 1e-6).map(q => ({ x0: q.x0 - o, x1: q.x1 - o }));
     }
     /** What is cut of a fitting's shelf that would meet the top: one that meets it by up to a millimetre lies whole millimetres
@@ -60,7 +60,7 @@ export function createCeilingRules(ctx, deps) {
      * visibleRect), or not at all where none is long enough.
      * @param {number} i @param {{ x0: number; x1: number; y0: number; y1: number }} board Section-local x, y from the piece's foot. */
     function boardUnder(i, board) {
-        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign(), known);
+        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(known, getDesign());
         const over = board.y1 - ceilingMin(pieces, o + board.x0, o + board.x1);
         if (over <= TOUCHING) return [board];
         if (over <= .1 + 1e-6) {
@@ -72,12 +72,12 @@ export function createCeilingRules(ctx, deps) {
     }
     /** Highest clear height (relative) that a window of width w inside a span reaches everywhere. */
     function windowClear(i, x0, x1, w) {
-        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign(), known);
+        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(known, getDesign());
         return floor2(bestWindowClear(pieces, o + x0, o + x1, w) - floor());
     }
     /** Outline of a section-local rectangle cut to the top; x section-local, y absolute. */
     function cutOutline(i, x0, x1, y0, y1) {
-        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(getDesign(), known);
+        const { pieces, origins } = shapeInfo(), o = origins[i] ?? wardrobePanelThickness(known, getDesign());
         return clipBelowTop(pieces, o + x0, o + x1, y0, y1).map(poly => poly.map(p => ({ x: p.x - o, y: p.y })));
     }
     return { shapeInfo, floor2, floorIn, floorOutline, ceilingIn, ceilingTop, ceilingOutline, clearSpans, boardUnder, windowClear, cutOutline };

@@ -15,7 +15,7 @@ import { keepFrontStock } from './front-stock';
 import { withBacking } from './backing-stock';
 import { ownStock, unsavedStock, updatePartDecors, type StockPart } from './part-stocks';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 export type BoardStockResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly reason: ParameterAssignRejectReason; readonly message: string };
@@ -49,8 +49,8 @@ export function resolveBoardStock(
 
 /** The range a piece's back may take: the back's platform range narrowed by the hardware fixing it (a nailed back's nail).
  * Read through `parameterRange(design, 'backThickness')` where the registry is in reach; this is the same rule. */
-export const backThicknessRange = (design: EditorDesign, known: KnownItems) =>
-  rangeForParameter({ boards: ['back'], platform: BACK_CONSTRUCTION_MM.backThicknessMm, unit: 'mm' }, design, known);
+export const backThicknessRange = (studioCtx: StudioContext, design: EditorDesign) =>
+  rangeForParameter(studioCtx, { boards: ['back'], platform: BACK_CONSTRUCTION_MM.backThicknessMm, unit: 'mm' }, design);
 
 /** A piece's back cut from `sku`: the backing material (with its drawer bottom stock among `items`, `withBacking`) and the
  * back's thickness saved together, as one stock-backed choice. The caller has checked the range. */
@@ -64,11 +64,11 @@ export function withBackStock<D extends EditorDesign>(design: D, sku: BoardDecor
 
 /** Choosing a backing finish keeps the back's thickness true: a backing of another thickness sets the back to it when its
  * range allows, else it is refused with the limit. An old whole-piece stock keeps its back, which follows the carcass. */
-function chooseBacking<D extends EditorDesign>(design: D, chosen: BoardDecorSKU, offered: readonly BoardDecorSKU[], known: KnownItems): BoardStockResult<D> {
-  const same = !hasCarcass(design) || hasLegacyWholePieceStock(design, known)
-    || chosen.thicknessMm === Math.round(wardrobeBackThickness(design, known) * 10);
+function chooseBacking<D extends EditorDesign>(studioCtx: StudioContext, design: D, chosen: BoardDecorSKU, offered: readonly BoardDecorSKU[]): BoardStockResult<D> {
+  const same = !hasCarcass(design) || hasLegacyWholePieceStock(studioCtx, design)
+    || chosen.thicknessMm === Math.round(wardrobeBackThickness(studioCtx, design) * 10);
   if (same) return { ok: true, value: { ...design, materials: withBacking(resolveMaterials(design), chosen, offered) } };
-  const { min, max, limitedBy } = backThicknessRange(design, known);
+  const { min, max, limitedBy } = backThicknessRange(studioCtx, design);
   if (chosen.thicknessMm < min || chosen.thicknessMm > max) {
     const by = chosen.thicknessMm > max ? limitedBy?.max : limitedBy?.min;
     return {
@@ -91,16 +91,16 @@ export interface InheritedDrawerResolution {
  * cannot serve them, resolves an offered drawer-compatible sibling at the existing drawer thickness or fails.
  */
 export function resolveInheritedDrawerStock(
+  studioCtx: StudioContext,
   design: EditorDesign,
   carcass: BoardDecorSKU,
   materials: ConfiguredMaterialsState,
-  offered: readonly BoardDecorSKU[],
-  known: KnownItems, options: { readonly requireForDrawers?: boolean } = {},
+  offered: readonly BoardDecorSKU[], options: { readonly requireForDrawers?: boolean } = {},
 ): BoardStockResult<InheritedDrawerResolution> {
   if (materials.drawerDecorId) {
     return { ok: true, value: { drawerDecorId: materials.drawerDecorId, addDrawerRole: false } };
   }
-  const drawerRange = rangeForParameter({ boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design, known);
+  const drawerRange = rangeForParameter(studioCtx, { boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design);
   const savedDrawerMm = savedDrawerThicknessMm(design);
   if (hasStockBackedRole(design, 'drawer') && savedDrawerMm !== undefined) {
     const drawerStock = resolveBoardStock(offered, carcass.id, savedDrawerMm, 'drawers');
@@ -127,7 +127,7 @@ export function resolveInheritedDrawerStock(
   if (!options.requireForDrawers && !hasDrawers(design)) {
     return { ok: true, value: { drawerDecorId: undefined, addDrawerRole: false } };
   }
-  const targetMm = drawerThicknessMm(design, known);
+  const targetMm = drawerThicknessMm(studioCtx, design);
   let sibling = resolveBoardStock(offered, carcass.id, targetMm, 'drawers');
   if (sibling.ok === false && targetMm !== DEFAULT_BOARD_MM) {
     sibling = resolveBoardStock(offered, carcass.id, DEFAULT_BOARD_MM, 'drawers');
@@ -159,15 +159,15 @@ export function resolveInheritedDrawerStock(
  * Returns the updated design (resolving an offered drawer sibling if carcass is carcass-only) or a rejection.
  */
 export function ensureDrawerStock<D extends EditorDesign>(
-  design: D,
-  offered: readonly BoardDecorSKU[], known: KnownItems,
+  studioCtx: StudioContext,
+  design: D, offered: readonly BoardDecorSKU[],
 ): BoardStockResult<D> {
   if (!hasCarcass(design)) return { ok: true, value: design };
   const materials = { ...resolveMaterials(design) };
   if (materials.drawerDecorId) return { ok: true, value: design };
   const carcass = offered.find(item => item.id === materials.carcassDecorId);
   if (!carcass) return { ok: true, value: design };
-  const res = resolveInheritedDrawerStock(design, carcass, materials, offered, known, { requireForDrawers: true });
+  const res = resolveInheritedDrawerStock(studioCtx, design, carcass, materials, offered, { requireForDrawers: true });
   if (res.ok === false) return res;
   if (!res.value.drawerDecorId) return { ok: true, value: design };
   materials.drawerDecorId = res.value.drawerDecorId;
@@ -196,21 +196,21 @@ interface CarcassFamilyResolution {
  * and carcass-inherited drawer box) together before any field is mutated.
  */
 function resolveCarcassFamilyUpdate(
+  studioCtx: StudioContext,
   design: EditorDesign,
   decorId: string,
   chosen: BoardDecorSKU,
-  materials: ConfiguredMaterialsState,
-  offered: readonly BoardDecorSKU[], known: KnownItems,
+  materials: ConfiguredMaterialsState, offered: readonly BoardDecorSKU[],
 ): BoardStockResult<CarcassFamilyResolution> {
   const carcassStockBacked = hasStockBackedRole(design, 'carcass');
   const shelfStockBacked = hasStockBackedRole(design, 'shelf');
 
   let carcass = chosen;
   if (carcassStockBacked) {
-    const targetCarcassMm = savedCarcassThicknessMm(design) ?? carcassThicknessMm(design, known);
+    const targetCarcassMm = savedCarcassThicknessMm(design) ?? carcassThicknessMm(studioCtx, design);
     const carcassStock = resolveBoardStock(offered, decorId, targetCarcassMm, 'carcass');
     if (carcassStock.ok === false) return carcassStock;
-    const carcassRange = rangeForParameter({ boards: ['side', 'partition', 'top', 'base'], platform: BOARD_MM, unit: 'mm' }, design, known);
+    const carcassRange = rangeForParameter(studioCtx, { boards: ['side', 'partition', 'top', 'base'], platform: BOARD_MM, unit: 'mm' }, design);
     if (carcassStock.value.thicknessMm < carcassRange.min || carcassStock.value.thicknessMm > carcassRange.max) {
       return {
         ok: false, reason: 'outside-range',
@@ -223,12 +223,12 @@ function resolveCarcassFamilyUpdate(
   const savedShelfMm = savedShelfThicknessMm(design);
   const needsShelfStock = (shelfStockBacked || !!materials.shelfDecorId)
     && (savedShelfMm !== undefined || !!materials.shelfDecorId);
-  const targetShelfMm = savedShelfMm ?? (materials.shelfDecorId ? shelfThicknessMm(design, known) : undefined);
+  const targetShelfMm = savedShelfMm ?? (materials.shelfDecorId ? shelfThicknessMm(studioCtx, design) : undefined);
   let shelfDecorId: string | undefined;
   if (needsShelfStock && targetShelfMm !== undefined && targetShelfMm !== carcass.thicknessMm) {
     const shelfStock = resolveBoardStock(offered, decorId, targetShelfMm, 'carcass');
     if (shelfStock.ok === false) return shelfStock;
-    const shelfRange = rangeForParameter({ boards: ['shelf'], platform: BOARD_MM, unit: 'mm' }, design, known);
+    const shelfRange = rangeForParameter(studioCtx, { boards: ['shelf'], platform: BOARD_MM, unit: 'mm' }, design);
     if (shelfStock.value.thicknessMm < shelfRange.min || shelfStock.value.thicknessMm > shelfRange.max) {
       return {
         ok: false, reason: 'outside-range',
@@ -238,7 +238,7 @@ function resolveCarcassFamilyUpdate(
     if (shelfStock.value.id !== carcass.id) shelfDecorId = shelfStock.value.id;
   }
 
-  const inheritedDrawer = resolveInheritedDrawerStock(design, carcass, materials, offered, known);
+  const inheritedDrawer = resolveInheritedDrawerStock(studioCtx, design, carcass, materials, offered);
   if (inheritedDrawer.ok === false) return inheritedDrawer;
   const { drawerDecorId, addDrawerRole } = inheritedDrawer.value;
 
@@ -264,10 +264,10 @@ function resolvePartStocks(
 
 /** B72: a part given its own thickness before its role was stock-backed saves the carcass family's stock at that thickness
  * among `offered`, as `setPanelThickness` does; a saved stock is kept. Refused when the family has none at that thickness. */
-export function withPartStocks<D extends EditorDesign>(design: D, offered: readonly BoardDecorSKU[], known: KnownItems): BoardStockResult<D> {
-  const parts = resolvePartStocks(design, unsavedStock, resolveMaterials(design).carcassDecorId, carcassThicknessMm(design, known), offered);
+export function withPartStocks<D extends EditorDesign>(studioCtx: StudioContext, design: D, offered: readonly BoardDecorSKU[]): BoardStockResult<D> {
+  const parts = resolvePartStocks(design, unsavedStock, resolveMaterials(design).carcassDecorId, carcassThicknessMm(studioCtx, design), offered);
   if (parts.ok === false) return parts;
-  return { ok: true, value: updatePartDecors(design, carcassThicknessMm(design, known), parts.value, unsavedStock) };
+  return { ok: true, value: updatePartDecors(design, carcassThicknessMm(studioCtx, design), parts.value, unsavedStock) };
 }
 
 /**
@@ -276,10 +276,10 @@ export function withPartStocks<D extends EditorDesign>(design: D, offered: reado
  * resolves and validates carcass, shelf and drawer stocks together before anything changes.
  */
 export function applyBoardMaterial<D extends EditorDesign>(
+  studioCtx: StudioContext,
   design: D,
   zone: TargetZone,
-  decorId: string,
-  offered: readonly BoardDecorSKU[], known: KnownItems,
+  decorId: string, offered: readonly BoardDecorSKU[],
 ): BoardStockResult<D> {
   if ((zone === 'worktop' || zone === 'backsplash') && !isKitchen(design)) {
     return { ok: false, reason: 'does-not-fit', message: `${zone} is only available on kitchen cabinets` };
@@ -291,7 +291,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
   const materials: ConfiguredMaterialsState = { ...resolveMaterials(design) };
 
   if (zone === 'carcass' && hasCarcass(design)) {
-    const resolved = resolveCarcassFamilyUpdate(design, decorId, chosen, materials, offered, known);
+    const resolved = resolveCarcassFamilyUpdate(studioCtx, design, decorId, chosen, materials, offered);
     if (resolved.ok === false) return resolved;
     const { carcass, shelfDecorId, drawerDecorId, addDrawerRole, partDecorByMm } = resolved.value;
     const linked = !!materials.linkedDecors;
@@ -319,7 +319,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
   }
 
   if (zone === 'drawers' && hasCarcass(design)) {
-    const drawerRange = rangeForParameter({ boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design, known);
+    const drawerRange = rangeForParameter(studioCtx, { boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design);
     if (hasStockBackedRole(design, 'drawer') && savedDrawerThicknessMm(design) !== undefined) {
       const targetDrawerMm = savedDrawerThicknessMm(design)!;
       const drawerStock = resolveBoardStock(offered, decorId, targetDrawerMm, 'drawers');
@@ -348,14 +348,14 @@ export function applyBoardMaterial<D extends EditorDesign>(
     return { ok: true, value: { ...design, materials, ...(nextConstruction ? { construction: nextConstruction } : {}) } };
   }
 
-  if (zone === 'backing') return chooseBacking({ ...design, materials }, chosen, offered, known);
+  if (zone === 'backing') return chooseBacking(studioCtx, { ...design, materials }, chosen, offered);
 
   // Other zones (fronts, worktop, backsplash).
   const next: D = { ...design, materials };
   if (zone === 'fronts') {
     const linked = !!materials.linkedDecors;
     if (linked && chosen.allowedZones.includes('carcass') && hasCarcass(design)) {
-      const resolved = resolveCarcassFamilyUpdate(design, decorId, chosen, materials, offered, known);
+      const resolved = resolveCarcassFamilyUpdate(studioCtx, design, decorId, chosen, materials, offered);
       if (resolved.ok === false) return resolved;
       const { carcass, shelfDecorId, drawerDecorId, addDrawerRole, partDecorByMm } = resolved.value;
       materials.carcassDecorId = carcass.id;
@@ -376,7 +376,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
       const glass = chosen.category === 'glass_mirror';
       if (design.doors !== 'none') updated.doors = glass ? 'glass' : 'hinged';
       if (glass) materials.frontProfile = 'slab';
-      return keepFrontStock(design, updated, chosen, known);
+      return keepFrontStock(studioCtx, design, updated, chosen);
     } else {
       materials.frontDecorId = chosen.id;
       if (linked && materials.carcassDecorId !== chosen.id) materials.linkedDecors = false;
@@ -384,7 +384,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
     const glass = chosen.category === 'glass_mirror';
     if (design.doors !== 'none') next.doors = glass ? 'glass' : 'hinged';
     if (glass) materials.frontProfile = 'slab';
-    return keepFrontStock(design, next, chosen, known);
+    return keepFrontStock(studioCtx, design, next, chosen);
   } else if (zone === 'worktop') materials.worktopDecorId = chosen.id;
   else if (zone === 'backsplash') materials.backsplashDecorId = chosen.id;
 
@@ -392,8 +392,8 @@ export function applyBoardMaterial<D extends EditorDesign>(
 }
 
 /** Resolved board thicknesses for one piece (mm): carcass, shelf, drawer. */
-export const resolvedBoardThicknessMm = (design: EditorDesign, known: KnownItems) => ({
-  carcass: carcassThicknessMm(design, known),
-  shelf: shelfThicknessMm(design, known),
-  drawer: drawerThicknessMm(design, known),
+export const resolvedBoardThicknessMm = (studioCtx: StudioContext, design: EditorDesign) => ({
+  carcass: carcassThicknessMm(studioCtx, design),
+  shelf: shelfThicknessMm(studioCtx, design),
+  drawer: drawerThicknessMm(studioCtx, design),
 });

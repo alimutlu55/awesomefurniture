@@ -15,7 +15,7 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 export const CORE_KITCHEN_PRESETS = (() => {
   const seen = new Set<string>();
   return KITCHEN_PRESETS.filter(p => {
-    const kinds = createKitchenDesign(p.unit, PLATFORM_KNOWN, p.key).secs.flat().map(item => item.k).filter(k => !seen.has(k));
+    const kinds = createKitchenDesign(PLATFORM_KNOWN, p.unit, p.key).secs.flat().map(item => item.k).filter(k => !seen.has(k));
     for (const k of kinds) seen.add(k);
     return kinds.length > 0;
   });
@@ -25,8 +25,8 @@ export const CORE_KITCHEN_PRESETS = (() => {
  * fitting, the storage piece the joint tests are written on (the drinks cabinet: drawers level either side of a partition), each shape of top, a golden design of each shape. */
 export const constructionCases: [string, EditorDesign][] = [
   ['wardrobe', createInitialDesign()],
-  ...KITCHEN_UNITS.map(u => [u.key, createKitchenDesign(u.key, PLATFORM_KNOWN)] as [string, EditorDesign]),
-  ...CORE_KITCHEN_PRESETS.map(p => ['preset-' + p.key, createKitchenDesign(p.unit, PLATFORM_KNOWN, p.key)] as [string, EditorDesign]),
+  ...KITCHEN_UNITS.map(u => [u.key, createKitchenDesign(PLATFORM_KNOWN, u.key)] as [string, EditorDesign]),
+  ...CORE_KITCHEN_PRESETS.map(p => ['preset-' + p.key, createKitchenDesign(PLATFORM_KNOWN, p.unit, p.key)] as [string, EditorDesign]),
   // A storage preset that opens with a layout (the dressings, B81), as a new one is laid out on the platform.
   ...PIECE_PRESETS.filter(p => 'layout' in p && p.id === 'drinks-cabinet').map(p => ['piece-preset-' + p.id, createEditorState(catalogPort(platformCatalog()), p.id)] as [string, EditorDesign]),
 ];

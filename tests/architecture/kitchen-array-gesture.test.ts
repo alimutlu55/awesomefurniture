@@ -16,7 +16,7 @@ const platform = catalogPort(platformCatalog());
 /** A kitchen unit selected in a model, seen square on at 2 px per centimetre, with the gesture wired to fakes. */
 function fixture(preset = 'oven-under') {
   const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [
-    { id: 1, name: 'Hob and oven 1', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign('base', PLATFORM_KNOWN, preset), sel: 0, item: -1, divider: -1, space: null, open: false } }] };
+    { id: 1, name: 'Hob and oven 1', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign(PLATFORM_KNOWN, 'base', preset), sel: 0, item: -1, divider: -1, space: null, open: false } }] };
   const model = createEditorModel(platform, scene), checkpoints: string[] = [], toasts: string[] = [], ticks: number[] = [];
   let rebuilt = 0, finished = 0, added = 0;
   const sceneCommands = createSceneCommands(() => model.scene, { catalog: platformPort });
@@ -53,7 +53,7 @@ test('pulling a grip adds copies as the pull passes most of a unit width, and le
   const copy = f.model.scene.wardrobes[1]!;
   assert.ok(Math.abs(copy.x - 60) < 1e-6, 'right beside it');
   assert.deepEqual(copy.state.secs, f.model.scene.wardrobes[0]!.state.secs, 'the hob and oven are copied');
-  assert.deepEqual(kitchenSpans(f.model.scene.wardrobes, PLATFORM_KNOWN).filter(s => s.kind === 'worktop').map(s => s.length), [120], 'one worktop over both');
+  assert.deepEqual(kitchenSpans(PLATFORM_KNOWN, f.model.scene.wardrobes).filter(s => s.kind === 'worktop').map(s => s.length), [120], 'one worktop over both');
 });
 
 test('a long press then a slide pulls copies towards the side it slides to; a cancelled pull leaves nothing', () => {

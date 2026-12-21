@@ -32,7 +32,7 @@ import { frontGrips } from '../wardrobe/made-fronts';
 import { withPieceItem } from '../hardware/piece-variants';
 import { pieceMethodFittings } from './method-parts';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** The System 32 line: holes for plates, runners and pins sit 37 mm in from a board's front edge. */
 export const SYSTEM_LINE = (RUNNER_ENTRY.rules.systemLineMm ?? 37) / 10;
 /** One System 32 step: runner slots and shelf pin rows are this far apart. A runner screw hole, mm. */
@@ -70,12 +70,12 @@ export const frontOf = (fronts: readonly Front[], b: Board) => fronts.find(f => 
 
 /** Hinges, runners, shelf pins and handles, with the holes each needs, and the rails, legs, hangers and wall brackets.
  * `drilled`: the holes the joints already have, which runner screws keep clear of. */
-export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], known: KnownItems, drilled: readonly Hole[] = []) {
+export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], drilled: readonly Hole[] = []) {
   const { design } = piece, holes: Hole[] = [], fittings: Fitting[] = [], h = design.h, kitchen = isKitchen(design);
-  const { fronts, inside } = piecefronts(design, known, cornerFaceWidths(piece, pieces, known)), handle = resolveHandle(resolveMaterials(design), known);
-  const hung = pieceHinges(design, boards, fronts, known, piece.sides, drilled);
+  const { fronts, inside } = piecefronts(studioCtx, design, cornerFaceWidths(studioCtx, piece, pieces)), handle = resolveHandle(studioCtx, resolveMaterials(design));
+  const hung = pieceHinges(studioCtx, design, boards, fronts, piece.sides, drilled);
   // A glass or mirror face takes no screw through it: no handle holes.
-  const glass = (b: Board, known: KnownItems) => { try { return getDecor(frontDecorOf(design, b), known).category === 'glass_mirror' || !!frontOf(fronts, b)?.glass; } catch { return false; } };
+  const glass = (studioCtx: StudioContext, b: Board) => { try { return getDecor(studioCtx, frontDecorOf(design, b)).category === 'glass_mirror' || !!frontOf(fronts, b)?.glass; } catch { return false; } };
   boards.forEach((b, i) => {
     if (b.stock !== 'door' && b.stock !== 'front') return;
     const f = frontOf(fronts, b);
@@ -96,8 +96,8 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     // A drawer's own front behind a door that covers it has a finger grip, not a handle (D4).
     const grip = !f && !!b.behindDoor;
     // A front made in a style that is its own grip (a handle rail; made-fronts.ts): no handle drilled.
-    const rail = (!!f || b.name === 'Drawer front') && !grip && frontGrips(design, { ...b, style: f?.style }, known);
-    const leafH = f?.handle ? resolveLeafHandle(resolveMaterials(design), known, f.handle) : handle;
+    const rail = (!!f || b.name === 'Drawer front') && !grip && frontGrips(studioCtx, design, { ...b, style: f?.style });
+    const leafH = f?.handle ? resolveLeafHandle(studioCtx, resolveMaterials(design), f.handle) : handle;
     // A sliding leaf has no handle that stands proud: it would catch the leaf passing in front of it (make-sliding.ts).
     const handleAt = f ? (f.type && !f.own ? FRONT_TYPES[f.type].handle : 'none') : b.name === 'Drawer front' ? FRONT_TYPES.drawer.handle : 'none';
     if (!leafH.none && !grip && !rail && handleAt !== 'none') {
@@ -105,7 +105,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
       const at = handlePlacement({ ...b, door: handleAt === 'door', bottom: handleAt === 'bottom', hinge: f?.hinge, centred }, leafH, doorHandleHeight(design));
       const back = at.back, z = back ? b.z0 : b.z1;
       const holeSpec = back ? HANDLE_BACK_HOLE : HANDLE_THROUGH_HOLE;
-      if (!glass(b, known)) for (const [x, y] of at.screws) holes.push({ board: i, kind: 'handle', at: [x, y, z], axis: 2, sign: back ? 1 : -1, d: holeSpec.dMm, depth: holeSpec.depthMm, of: fittings.length });
+      if (!glass(studioCtx, b)) for (const [x, y] of at.screws) holes.push({ board: i, kind: 'handle', at: [x, y, z], axis: 2, sign: back ? 1 : -1, d: holeSpec.dMm, depth: holeSpec.depthMm, of: fittings.length });
       fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [i], size: handleFittingSize(leafH), item: leafH.kind.key });
     }
   });
@@ -114,7 +114,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   boards.forEach((b, i) => {
     if (!onPulloutFrame(b)) return;
     const [cx, cy] = centre(b), { left, right } = uprightsAround(boards, cx, cy, h);
-    const { cargoPullouts } = piecefronts(design, known, cornerFaceWidths(piece, pieces, known));
+    const { cargoPullouts } = piecefronts(studioCtx, design, cornerFaceWidths(studioCtx, piece, pieces));
     const cargo = cargoPullouts.find(c => Math.abs(c.cx - cx) < 1 && Math.abs(c.y0 - b.y0) < 5)
       ?? cargoPulloutGeometry(cx, b.y0, b.x1 - b.x0, b.y1 - b.y0, design.d);
     const runner = cargo.runners.length * 10;
@@ -269,8 +269,8 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   // Sets bought whole and mounted by their maker's template (pull-down rails, trouser racks, baskets, flap lifts, corner
   // mechanisms): one for each fitting that names it, on the uprights of its bay, with its screws from the registry.
   // The layout's `y0` is already from the floor (wardrobe-rules/layout.js), in a wardrobe as in a kitchen unit.
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing, known);
-  const stock = wardrobePanelThickness(design, known);
+  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing);
+  const stock = wardrobePanelThickness(studioCtx, design);
   let bayLeft = stock;
   if (!installationKind(design) && !piece.fixture) geometry.widths().forEach((sw: number, i: number) => {
     geometry.computeLayout(i).forEach((pos: { off: number; w: number; y0: number }, j: number) => {
@@ -321,7 +321,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   // Standing, hanging and fixing: what the piece's base methods set out (method-parts.ts: legs and their clips), hangers
   // on a wall unit, brackets on tall pieces.
   const unit = kitchen ? kitchenUnit(design.unit) : null;
-  fittings.push(...pieceMethodFittings({ known, design, boards }));
+  fittings.push(...pieceMethodFittings({ known: studioCtx, design, boards }));
   const hangerDrop = (CABINET_HANGER_ENTRY.rules.clearanceMm.topDrop ?? 30) / 10;
   // A wall shelf stands on its brackets (below); only a cabinet hangs on hangers.
   // A pair of hangers over each bay, the weight of what it holds shared between them, as a maker hangs a wide piece (one
@@ -339,7 +339,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     if (roof >= 0) fittings.push({ kind: 'bracket', at: [x, heightsAt(boards[roof]!, x)[0], 0], axis: 2, boards: [roof] });
   }
   const grooves: Groove[] = []; // a sliding front's track grooves (make-sliding.ts)
-  slidingHardware(piece, boards, grooves, fittings, known);
+  slidingHardware(studioCtx, piece, boards, grooves, fittings);
   completeDrawerHardware(boards, fittings, holes);
-  return { holes, fittings: fittings.map(f => withPieceItem(design, f, known)), grooves };
+  return { holes, fittings: fittings.map(f => withPieceItem(studioCtx, design, f)), grooves };
 }

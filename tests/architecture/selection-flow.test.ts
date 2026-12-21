@@ -9,22 +9,22 @@ import {scoreLayout} from '../../src/domain/planner/layout-score';
 import {createProject} from '../../src/domain/project/project';
 import {sceneToProject,projectToScene} from '../../src/application/projects/editor-mapper';
 import {serializeProject,deserializeProject} from '../../src/infrastructure/serialization/project-codec';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platform = catalogPort(platformCatalog());
 
 test('selection preview applies existing items and divider cuts and persists with equal manual score',()=>{
- const state=createEditorState(platform),geometry=createWardrobeGeometry(()=>state, PLATFORM_KNOWN),before=structuredClone(state);
+ const state=createEditorState(platform),geometry=createWardrobeGeometry(PLATFORM_KNOWN, ()=>state),before=structuredClone(state);
  const p=createPlannerService(PLATFORM_KNOWN).generate(geometry.plannerConfig())[0]!;
  assert.ok(p&&p.breakdown);assert.deepEqual(state,before);
- createDesignCommands(()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN).applyProposal(p);
+ createDesignCommands(PLATFORM_KNOWN, ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p);
  assert.deepEqual(state.dividers,p.dividers);assert.deepEqual(state.secs.slice(0,state.n),p.sections.map(s=>s.items));
  for(let i=0;i<state.n;i++)assert.equal(geometry.sectionLayoutValid(i),true);
  const rating=scoreLayout(geometry.currentLayout().sections,geometry.plannerConfig(),state.dividers);
  assert.equal(rating.metrics.valid,true);assert.equal(rating.score,p.score);
  const scene={wardrobes:[{id:1,name:'Selection',x:0,y:0,z:0,angle:0,state}],activeWardrobe:1,nextWardrobeId:2};
- const restored=projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('selection','Selection'),scene, PLATFORM_KNOWN), platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN)!;
+ const restored=projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN,createProject('selection','Selection'), scene))))!;
  assert.deepEqual(restored.wardrobes[0]!.state.dividers,state.dividers);
  assert.deepEqual(restored.wardrobes[0]!.state.secs,state.secs);
 });
@@ -34,17 +34,17 @@ test('bay autofill selects around existing fixed items and boards without replac
  const divider={i:0,orientation:'horizontal' as const,x0:0,x1:60,y:120};
  state.secs[0]=[pinned];state.dividers=[divider];
  state.profile.needs={short:0,long:0,pants:0,folded:12,shoes:2,small:6};
- createDesignCommands(()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN).autofill(0);
+ createDesignCommands(PLATFORM_KNOWN, ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).autofill(0);
  assert.deepEqual(state.secs[0]!.find(it=>it.id==='pinned'),pinned);
  assert.ok(state.dividers.some(d=>JSON.stringify(d)===JSON.stringify(divider)));
- const geometry=createWardrobeGeometry(()=>state, PLATFORM_KNOWN);assert.equal(geometry.sectionLayoutValid(0),true);
+ const geometry=createWardrobeGeometry(PLATFORM_KNOWN, ()=>state);assert.equal(geometry.sectionLayoutValid(0),true);
 });
 
 test('whole-wardrobe Auto design ignores occupied fittings, dividers and current bay widths',()=>{
  const state=createEditorState(platform);state.w=63.6;state.n=1;state.proposal=null;
  state.profile.needs={short:0,long:0,pants:0,folded:12,shoes:0,small:0};
  state.profile.growth=0;state.profile.upper='none';state.secs=Array.from({length:6},()=>[]);
- const geometry=createWardrobeGeometry(()=>state, PLATFORM_KNOWN),service=createPlannerService(PLATFORM_KNOWN);
+ const geometry=createWardrobeGeometry(PLATFORM_KNOWN, ()=>state),service=createPlannerService(PLATFORM_KNOWN);
  const emptyConfig=geometry.plannerConfig(),emptyPlans=service.generate(emptyConfig);
  assert.ok(emptyPlans.length&&emptyPlans[0]!.complete);
  // Fully occupied, manually positioned storage contains no counted clothing.

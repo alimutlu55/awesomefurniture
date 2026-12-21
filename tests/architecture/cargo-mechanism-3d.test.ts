@@ -31,7 +31,7 @@ function drawn(design: EditorDesign) {
     return mesh;
   };
   const renderer = createKitchenFittingRenderer({ known: PLATFORM_KNOWN, box, group, d: design.d, rearFace: .6, unit: design.unit as never,
-    materials: { front: M('#fff'), inside: M('#eee'), M } as never, reveal: .3, shelfSpan: (x0, x1) => kitchenShelfSpan(design, x0, x1, PLATFORM_KNOWN) });
+    materials: { front: M('#fff'), inside: M('#eee'), M } as never, reveal: .3, shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_KNOWN, design, x0, x1) });
   // The fixed boards a frame brings for its runners are cut in its space and drawn with it (kitchen-seats.ts).
   const room = pulloutRoom(item, { y0: FLOOR, w: sw }, undefined, { floor: FLOOR, ceiling: top, stock: 1.8 });
   renderer.kitchenFitting(item, CX, FLOOR, sw, { bottom: FLOOR, top }, undefined, room.boards);
@@ -43,10 +43,10 @@ function drawn(design: EditorDesign) {
 }
 
 for (const [name, design] of [
-  ['narrow cargo', { ...createKitchenDesign('base', PLATFORM_KNOWN, 'cargo'), w: 20 }],
-  ['wide cargo', { ...createKitchenDesign('base', PLATFORM_KNOWN, 'cargo'), w: 40 }],
-  ['tall cargo', createKitchenDesign('tall', PLATFORM_KNOWN, 'cargo-tall')],
-  ['larder', createKitchenDesign('tall', PLATFORM_KNOWN, 'larder')],
+  ['narrow cargo', { ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo'), w: 20 }],
+  ['wide cargo', { ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'cargo'), w: 40 }],
+  ['tall cargo', createKitchenDesign(PLATFORM_KNOWN, 'tall', 'cargo-tall')],
+  ['larder', createKitchenDesign(PLATFORM_KNOWN, 'tall', 'larder')],
 ] as [string, EditorDesign][]) test(`${name}: opens on its runners, its cabinet members staying on the carcass`, () => {
   const { group, slide, fixed, moving, geo, sw, hung } = drawn(design);
   assert.ok(slide, 'something travels');

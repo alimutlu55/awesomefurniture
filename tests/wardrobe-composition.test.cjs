@@ -37,10 +37,10 @@ test('designed proposals are deterministic, feasible and expose composition trad
  const {generateDesignedLayouts}=require('../src/domain/planner/wardrobe-composer.ts');
  const {WardrobePlanner:p}=require('../src/domain/planner/wardrobe-planner.js');
  const supported={...config,needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}};
- const proposals=generateDesignedLayouts(supported, PLATFORM_KNOWN);
+ const proposals=generateDesignedLayouts(PLATFORM_KNOWN, supported);
  assert.ok(proposals.length>0);
  for(const proposal of proposals){assert.equal(p.analyze(proposal.sections,supported).valid,true);assert.ok(proposal.composition);}
- assert.deepEqual(generateDesignedLayouts(supported, PLATFORM_KNOWN),proposals);
+ assert.deepEqual(generateDesignedLayouts(PLATFORM_KNOWN, supported),proposals);
  assert.ok(proposals.every(p=>p.score>=0&&p.score<=100&&p.breakdown));
  assert.ok(proposals.length<=8);
 });
@@ -61,7 +61,7 @@ test('whole-cabinet planning stays feasible for narrow, shallow, seated and tall
  const {WardrobePlanner:p}=require('../src/domain/planner/wardrobe-planner.js');
  for(const options of [{w:140,h:200,d:40,reach:180},{accessible:true,reach:122,allowLift:true},{longDrop:185,reach:185},{upper:'none'},{boxWidth:80,boxHeight:50,boxDepth:80}]){
   const cfg={...config,...options};
-  for(const proposal of generateDesignedLayouts(cfg, PLATFORM_KNOWN))assert.equal(p.analyze(proposal.sections,cfg).valid,true);
+  for(const proposal of generateDesignedLayouts(PLATFORM_KNOWN, cfg))assert.equal(p.analyze(proposal.sections,cfg).valid,true);
  }
 });
 test('seasonal compartments without an explicit box count still require box-height clearance',()=>{
@@ -124,7 +124,7 @@ test('refinement preserves all requested capacities across mixed, shallow and se
 });
 test('capacity priority uses the shared selection algorithm with a utilisation weight preset',()=>{
  const {generateDesignedLayouts}=require('../src/domain/planner/wardrobe-composer.ts');
- const result=generateDesignedLayouts({...config,composition:'storage',needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}}, PLATFORM_KNOWN);
+ const result=generateDesignedLayouts(PLATFORM_KNOWN, {...config,composition:'storage',needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}});
  assert.ok(result.length>0&&result.length<=8);
  for(const p of result){assert.equal(p.breakdown.weights.utilisation,.30);assert.equal(p.metrics.valid,true);assert.ok(p.score<=100);}
 });

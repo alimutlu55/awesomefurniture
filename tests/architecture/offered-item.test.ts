@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { offeredItem } from '../../src/domain/catalog/offered-item';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
@@ -29,7 +29,7 @@ test('on the platform every known id of every collection is offered', () => {
 });
 
 test('minimal: slab is refused by its label, shaker is taken', () => {
-  for (const items of [catalogPort(minimal), knownItems(minimal)]) {
+  for (const items of [catalogPort(minimal), studioContext(minimal)]) {
     assert.deepEqual(offeredItem(items, 'front-styles', 'slab'), { ok: false, message: 'Slab is not offered here.' });
     const taken = offeredItem(items, 'front-styles', 'shaker');
     assert.equal(taken.ok, true);

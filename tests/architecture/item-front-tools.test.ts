@@ -33,7 +33,7 @@ type FittingShape = { kitchen?: object; fits: { maxWidth?: number; minWidth?: nu
 function holding(kind: string, decor?: string): EditorDesign {
   const def = FITTINGS.find(f => f.key === kind) as unknown as FittingShape, w = Math.min(def.fits.maxWidth ?? 60, Math.max(60, def.fits.minWidth ?? 0));
   // The first kitchen unit it fits (fitting-fit.ts), a tall one before a wall one.
-  const unit = def.kitchen ? (['base', 'tall', 'upper'] as const).find(u => fittingFit(closedKitchen(u, PLATFORM_KNOWN), kind, PLATFORM_KNOWN, 0, def.fits.minWidth ?? 0).ok) as KitchenUnitKey | undefined : undefined;
+  const unit = def.kitchen ? (['base', 'tall', 'upper'] as const).find(u => fittingFit(PLATFORM_KNOWN, closedKitchen(u, PLATFORM_KNOWN), kind, 0, def.fits.minWidth ?? 0).ok) as KitchenUnitKey | undefined : undefined;
   const base = unit ? { ...closedKitchen(unit, PLATFORM_KNOWN), w } : { ...createEditorState(platform), n: 1, w: 100, h: 230, d: 60, doors: 'none' as const, wt: [1] };
   const h = unit ? kitchenInside(base.h, unit) : def.height;
   return { ...base, item: -1, dividers: [], secs: [[{ k: kind, h, ...(decor ? { decor } : {}) }]] } as unknown as EditorDesign;
@@ -50,12 +50,12 @@ for (const { kind, product } of cases) {
   test(`${kind} (${product}): its own decor where its front is cut, and the cutting list cuts it from that decor`, () => {
     const design = holding(kind, DECOR);
     const tools = itemFrontTools(design, design.secs[0]![0]!);
-    const fronts = cabinetBoards(design, PLATFORM_KNOWN).filter(b => b.stock === 'front' && (b.name !== 'Corner installation strip'));
+    const fronts = cabinetBoards(PLATFORM_KNOWN, design).filter(b => b.stock === 'front' && (b.name !== 'Corner installation strip'));
     if (product === 'kitchen') {
       // A kitchen front the cutting list cuts takes the fitting's own decor; an appliance's own front or an open shelf is not cut.
       assert.equal(tools.ownDecor, fronts.length > 0, `${kind}: Material is offered exactly where a front is cut`);
       for (const b of fronts) assert.equal(b.decorId, DECOR, `${kind}: ${b.name} is cut from the fitting's own decor`);
-      assert.ok(piecefronts(design, PLATFORM_KNOWN).fronts.filter(f => f.item).every(f => !tools.ownDecor || f.decorId === DECOR), `${kind}: its fronts carry the decor`);
+      assert.ok(piecefronts(PLATFORM_KNOWN, design).fronts.filter(f => f.item).every(f => !tools.ownDecor || f.decorId === DECOR), `${kind}: its fronts carry the decor`);
     } else {
       // A wardrobe fitting's own front is its drawer's inner front.
       const drawerFronts = fronts.filter(b => b.name === 'Drawer front');
@@ -67,14 +67,14 @@ for (const { kind, product } of cases) {
     const design = holding(kind), tools = itemFrontTools(design, design.secs[0]![0]!);
     // A door of the unit is a leaf, with the leaf's tools: only a pull-out's own side is the fitting's.
     assert.equal(!!tools.side, hasTrait(kind, 'sideHandle') && hasTrait(kind, 'pullout'), `${kind}: side`);
-    if (tools.side === 'door') assert.ok(itemDoorLeaves(design, 0, 0, PLATFORM_KNOWN) >= 1, `${kind}: a side-hung fitting has a door`);
+    if (tools.side === 'door') assert.ok(itemDoorLeaves(PLATFORM_KNOWN, design, 0, 0) >= 1, `${kind}: a side-hung fitting has a door`);
   });
 }
 
 test('the kitchen doors the editor swings open are the ones Make swings', () => {
   for (const { kind } of cases.filter(c => c.product === 'kitchen')) {
-    const design = holding(kind), placed = placePieces(alone(design), PLATFORM_KNOWN), boards = pieceBoards(placed[0]!, PLATFORM_KNOWN, placed);
-    const motions = frontMotions(placed[0]!, placed, boards, PLATFORM_KNOWN);
+    const design = holding(kind), placed = placePieces(PLATFORM_KNOWN, alone(design)), boards = pieceBoards(PLATFORM_KNOWN, placed[0]!, placed);
+    const motions = frontMotions(PLATFORM_KNOWN, placed[0]!, placed, boards);
     const swings = boards.some((b, i) => b.stock === 'front' && motions[i]?.kind === 'swing');
     assert.equal(kitchenFrontSwings(kind), swings, `${kind}: swings in the editor as Make swings it`);
   }
@@ -83,7 +83,7 @@ test('the kitchen doors the editor swings open are the ones Make swings', () => 
 test('a kitchen front with no decor of its own is cut from the unit\'s fronts, as before', () => {
   // A drawer's own front, and the unit's door over a sink.
   for (const kind of ['drawer', 'sink']) {
-    const fronts = cabinetBoards(holding(kind), PLATFORM_KNOWN).filter(b => b.stock === 'front' || b.stock === 'door');
+    const fronts = cabinetBoards(PLATFORM_KNOWN, holding(kind)).filter(b => b.stock === 'front' || b.stock === 'door');
     assert.ok(fronts.length > 0, `${kind}: a front is cut`);
     assert.ok(fronts.every(b => b.decorId === undefined), `${kind}: from the unit's fronts`);
   }
@@ -92,7 +92,7 @@ test('a kitchen front with no decor of its own is cut from the unit\'s fronts, a
 test("a sink has no front tools: the unit's door over it is a leaf, one on a narrow unit, a pair on a wide one", () => {
   const narrow = holding('sink'), wide = { ...narrow, w: 100 }, tools = itemFrontTools(narrow, narrow.secs[0]![0]!);
   assert.deepEqual(tools, { ownDecor: false });
-  assert.equal(itemDoorLeaves(narrow, 0, 0, PLATFORM_KNOWN), 0, 'no door of its own');
-  assert.equal(cabinetDoorLeaves(narrow, sectionWidths(narrow, PLATFORM_KNOWN), PLATFORM_KNOWN).length, 1);
-  assert.equal(cabinetDoorLeaves(wide, sectionWidths(wide, PLATFORM_KNOWN), PLATFORM_KNOWN).length, 2);
+  assert.equal(itemDoorLeaves(PLATFORM_KNOWN, narrow, 0, 0), 0, 'no door of its own');
+  assert.equal(cabinetDoorLeaves(PLATFORM_KNOWN, narrow, sectionWidths(PLATFORM_KNOWN, narrow)).length, 1);
+  assert.equal(cabinetDoorLeaves(PLATFORM_KNOWN, wide, sectionWidths(PLATFORM_KNOWN, wide)).length, 2);
 });

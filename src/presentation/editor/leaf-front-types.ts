@@ -4,7 +4,7 @@ import { FRONT_TYPES, frontHangsOn, type FrontTypeKey } from '../../domain/wardr
 import { HUNG_FRONT_TYPES } from '../../domain/wardrobe/front-type-fit';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { esc } from './leaf-popover-cards';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** How each way of opening is drawn on its card: a door on hinges with its handle by the far edge, a flap that lifts with
  * its handle along the bottom, a panel screwed on with no handle. */
@@ -26,8 +26,8 @@ export interface LeafFrontType { readonly key: FrontTypeKey; readonly name: stri
  * now, and the reason the others cannot be where its opening does not fit their hardware. None for a front a fitting
  * hangs (a fridge's door keeps its fitting's type) or a front that takes no type (a sliding leaf).
  */
-export function leafFrontTypes(design: EditorDesign, key: string, known: KnownItems): LeafFrontType[] {
-  const front = hungFrontAt(design, key, known), can = frontCapabilities(design, key, known);
+export function leafFrontTypes(studioCtx: StudioContext, design: EditorDesign, key: string): LeafFrontType[] {
+  const front = hungFrontAt(studioCtx, design, key), can = frontCapabilities(studioCtx, design, key);
   if (!front?.type || front.item || !can.type) return [];
   return HUNG_FRONT_TYPES.filter(type => frontHangsOn(type, false)).flatMap(type => {
     const fits = can[`type-${type}`];

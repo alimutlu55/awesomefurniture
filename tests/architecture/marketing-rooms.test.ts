@@ -23,7 +23,7 @@ test('a piece opened from the site stands in a room, against its wall', () => {
   for (const [name, sketch] of pieces) {
     const href = wardrobePlannerHref('en', wardrobeSketchSpec(sketch)), opened = checkSpec(PLATFORM_CATALOG, specFromLink(new URL(href, 'https://furnidraw.com').hash));
     assert.ok(opened.result.ok && opened.project, `${name}: ${opened.result.ok ? '' : JSON.stringify(opened.result.problems)}`);
-    const scene = projectToScene(opened.project, PLATFORM_KNOWN);
+    const scene = projectToScene(PLATFORM_KNOWN, opened.project);
     assert.ok(scene, name);
     assert.ok(scene.studio && scene.studio.walls.length >= 4, `${name} has no room`);
     assert.equal(scene.wardrobes.length, 1, name);

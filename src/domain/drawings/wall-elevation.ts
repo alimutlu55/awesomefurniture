@@ -12,7 +12,7 @@ import { cornerFaceWidths, cornerWidthStops, installationWidthStops } from './co
 import { cornerChainLabels, cornerElevationSetout } from './corner-setout';
 import { installedCorners } from './corner-joints';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** How far the floor line runs past the wall's ends. Millimetres. */
 const FLOOR_RUN = 300;
 /** A piece on another wall this close to this wall's face is seen at its end, as a return. Centimetres. */
@@ -25,7 +25,7 @@ const RETURN = 5;
  * units and the openings. On the left, zone heights, installation datums and the outer floor-to-ceiling total; on the right each opening's sill and head. Millimetres from
  * the wall's left end and the floor.
  */
-export function wallElevation(studio: Studio, wallId: string, pieces: readonly PlacedPiece[], known: KnownItems): Item[] {
+export function wallElevation(studioCtx: StudioContext, studio: Studio, wallId: string, pieces: readonly PlacedPiece[]): Item[] {
   const w = studio.walls.find(x => x.id === wallId), g = w && wallGeometry(studio, w);
   if (!w || !g) return [];
   const { face, line: l } = g, length = face.length, height = w.height, x = (t: number) => t - face.start;
@@ -45,20 +45,20 @@ export function wallElevation(studio: Studio, wallId: string, pieces: readonly P
   // Worktops and plinths over the runs standing here, and the ends of runs along the walls beside it (returns).
   const ids = new Set(mine.map(p => p.id)), poses = pieces.map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, angle: p.angle, state: p.design }));
   const worktops: number[] = [];
-  for (const s of kitchenSpans(poses, known)) {
+  for (const s of kitchenSpans(studioCtx, poses)) {
     const r = reach(s.x, s.z, s.angle, s.length, s.depth);
     if (!s.units.some(id => ids.has(id as number)) && !r.near) continue;
     out.push(rect(mm(x(r.t0)), mm(s.y), mm(x(r.t1)), mm(s.y + s.height), s.kind === 'worktop' ? 'outline' : 'thin'));
     if (s.kind === 'worktop') worktops.push(s.y, s.y + s.height);
   }
-  for (const p of mine) out.push(...pieceFront(p, x(p.lo), known, { faceWidths: cornerFaceWidths(p, pieces, known) }));
-  for (const p of mine) for (const s of cabinetLighting(p.design, known))
+  for (const p of mine) out.push(...pieceFront(studioCtx, p, x(p.lo), { faceWidths: cornerFaceWidths(studioCtx, p, pieces) }));
+  for (const p of mine) for (const s of cabinetLighting(studioCtx, p.design))
     out.push(line({ x: mm(x(p.lo) + s.a.x), y: mm(p.y + s.a.y) }, { x: mm(x(p.lo) + s.b.x), y: mm(p.y + s.b.y) }, 'lighting'));
   // A piece on the next wall that comes into this wall's corner is seen from its side: its outline and mark.
   const returns = pieces.filter(p => p.wall !== wallId && !p.fixture).map(p => ({ p, ...reach(p.x, p.z, p.angle, p.design.w, p.design.d) })).filter(r => r.near);
-  const blindReturns = new Set(installedCorners(pieces, known).filter(j => j.blind && j.owner.wall === wallId).map(j => j.other.id));
+  const blindReturns = new Set(installedCorners(studioCtx, pieces).filter(j => j.blind && j.owner.wall === wallId).map(j => j.other.id));
   for (const { p, t0, t1 } of returns) {
-    const top = Math.max(...pieceHeights(p, known)), plinth = plinthOf(p.design);
+    const top = Math.max(...pieceHeights(studioCtx, p)), plinth = plinthOf(p.design);
     out.push(rect(mm(x(t0)), mm(p.y), mm(x(t1)), mm(top), 'outline'));
     if (blindReturns.has(p.id)) out.push(rect(mm(x(t0)), mm(p.y + plinth), mm(x(t1)), mm(top), 'outline', 'hatch'));
     if (plinth > 0) out.push(line({ x: mm(x(t0)), y: mm(p.y + plinth) }, { x: mm(x(t1)), y: mm(p.y + plinth) }, 'thin'));
@@ -75,18 +75,18 @@ export function wallElevation(studio: Studio, wallId: string, pieces: readonly P
   const across = (values: readonly number[], up: boolean, row: number) => {
     const d: Dimensions = { kind: 'dims', origin: { x: 0, y: up ? mm(height) : 0 }, dir: { x: 1, y: 0 }, side: up ? 1 : -1, clear: 0, row,
       stops: stops([0, mm(length), ...values.map(mm)]) };
-    out.push(!up && row === 0 ? cornerChainLabels(d, wallId, pieces,
-      (cx, cz) => (cx - face.from.x) * l.ux + (cz - face.from.z) * l.uz, known) : d);
+    out.push(!up && row === 0 ? cornerChainLabels(studioCtx, d, wallId,
+      pieces, (cx, cz) => (cx - face.from.x) * l.ux + (cz - face.from.z) * l.uz) : d);
   };
   let below = 0, above = 0;
-  const widthStops = (p: PlacedPiece) => installationWidthStops(p, pieces, known).map(s => x(p.lo + s));
+  const widthStops = (p: PlacedPiece) => installationWidthStops(studioCtx, p, pieces).map(s => x(p.lo + s));
   if (floor.length) across([...mine.filter(p => !p.raised && !p.fixture).flatMap(widthStops), ...side(false).flatMap(p => [x(p.lo), x(p.hi)])], false, below++);
   across([], false, below);
-  out.push(...cornerElevationSetout(studio, wallId, pieces, known));
+  out.push(...cornerElevationSetout(studioCtx, studio, wallId, pieces));
   if (hung.length) across([...upper.flatMap(widthStops), ...side(true).flatMap(p => [x(p.lo), x(p.hi)])], true, above++);
   if (g.openings.length) across(g.openings.flatMap(o => [x(o.offset - o.width / 2), x(o.offset + o.width / 2)]), true, above);
   const adjacent = studio.walls.filter(q => q.id !== w.id && (q.a === w.a || q.b === w.a));
-  out.push(...elevationDimensions(mine.length ? mine : returns.map(r => r.p), worktops, roomHeight(studio), known, Math.max(0, ...adjacent.map(q => q.thickness))));
+  out.push(...elevationDimensions(studioCtx, mine.length ? mine : returns.map(r => r.p), worktops, roomHeight(studio), Math.max(0, ...adjacent.map(q => q.thickness))));
   if (g.openings.length) {
     const right = studio.walls.filter(q => q.id !== w.id && (q.a === w.b || q.b === w.b));
     out.push({ kind: 'dims', origin: { x: mm(length), y: 0 }, dir: { x: 0, y: 1 }, side: -1,
@@ -98,12 +98,12 @@ export function wallElevation(studio: Studio, wallId: string, pieces: readonly P
 
 /** A piece standing free (or with no room around it) seen from the front: its width along the floor, its heights on
  * the left. Millimetres from its left face and the floor. */
-export function pieceElevation(p: PlacedPiece, known: KnownItems, studio?: Studio, pieces: readonly PlacedPiece[] = [p]): Item[] {
-  const out = pieceFront(p, 0, known, { faceWidths: cornerFaceWidths(p, pieces, known) });
+export function pieceElevation(studioCtx: StudioContext, p: PlacedPiece, studio?: Studio, pieces: readonly PlacedPiece[] = [p]): Item[] {
+  const out = pieceFront(studioCtx, p, 0, { faceWidths: cornerFaceWidths(studioCtx, p, pieces) });
   out.push(line({ x: -FLOOR_RUN, y: mm(p.y) }, { x: mm(p.design.w) + FLOOR_RUN, y: mm(p.y) }, p.y < .5 ? 'cut' : 'thin'));
-  const widths = cornerWidthStops(p, pieces, known);
+  const widths = cornerWidthStops(studioCtx, p, pieces);
   out.push({ kind: 'dims', origin: { x: 0, y: mm(p.y) }, dir: { x: 1, y: 0 }, side: -1, clear: 0, row: 0, stops: stops(widths.map(mm)) });
   if (widths.length > 2) out.push({ kind: 'dims', origin: { x: 0, y: mm(p.y) }, dir: { x: 1, y: 0 }, side: -1, clear: 0, row: 1, stops: [0, mm(p.design.w)] });
-  out.push(...elevationDimensions([p], [], studio ? roomHeight(studio) : Math.max(p.y + p.design.h, ...pieceHeights(p, known)), known));
+  out.push(...elevationDimensions(studioCtx, [p], [], studio ? roomHeight(studio) : Math.max(p.y + p.design.h, ...pieceHeights(studioCtx, p))));
   return out;
 }

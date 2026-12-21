@@ -52,17 +52,17 @@ type WithGap = EditorDesign & { wallGapMm?: number };
 const wallGap = defineParameter({
   key: 'wallGap', unit: 'mm', platform: { min: 2, max: 10, step: 1 }, levels: ['business', 'piece'], group: 'backs',
   label: 'Gap to the wall', help: 'How far the piece stands from the wall behind it.',
-  saved: d => (d as WithGap).wallGapMm,
+  saved: (_studioCtx, d) => (d as WithGap).wallGapMm,
   fallback: () => 4,
-  assign: (d, wallGapMm) => ({ ...d, wallGapMm }) as WithGap,
-  appliesTo: d => d.product !== 'kitchen',
+  assign: (_studioCtx, d, wallGapMm) => ({ ...d, wallGapMm }) as WithGap,
+  appliesTo: (_studioCtx, d) => d.product !== 'kitchen',
 });
 const registry = parameterRegistry([...PARAMETERS, wallGap] as const);
 
 test('a test-only parameter · the registry, its field and its group', () => {
   assert.equal(registry.parameter('wallGap'), wallGap);
-  assert.equal(registry.param(createInitialDesign(), 'wallGap', PLATFORM_KNOWN), 4);
-  assert.equal(registry.applies(createKitchenDesign('base', PLATFORM_KNOWN), 'wallGap', PLATFORM_KNOWN), false);
+  assert.equal(registry.param(PLATFORM_KNOWN, createInitialDesign(), 'wallGap'), 4);
+  assert.equal(registry.applies(PLATFORM_KNOWN, createKitchenDesign(PLATFORM_KNOWN, 'base'), 'wallGap'), false);
   assert.deepEqual(numberField(wallGap), {
     kind: 'number', key: 'wallGap', label: 'Gap to the wall', unit: 'mm', min: 2, max: 10, step: 1,
     help: 'How far the piece stands from the wall behind it.', measure: 'length',

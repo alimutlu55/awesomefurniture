@@ -5,7 +5,7 @@ import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { setSizes } from '../../src/application/spec/build-spec-sets';
 import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { makeReport } from '../../src/application/spec/make-report';
 import { describeScene } from '../../src/application/spec/describe-scene';
@@ -21,13 +21,13 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 
 /** Furniture sets: laid out in their own frame, placed whole with the editor's own commands, every piece built. */
 
-const build = (spec: object) => buildFromSpec(parseDesignSpec({ specVersion: 1, ...spec }, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
+const build = (spec: object) => buildFromSpec(parseDesignSpec(platformStudio(), { specVersion: 1, ...spec }), 'p', { offer: PLATFORM_OFFER });
 /** What the Design check finds in a scene that a ready-made design must not have, the room included: anything that
  * blocks (a shelf spanning too far, a clash), a load over its limit (a drawer, a rail), a bed or chair in front of a front.
  * A door swung past square into the wall beside it is left to the swing warning: it still opens, and a filler is the
  * installer's call on site. */
-const findings = (scene: EditorScene) => evaluate(buildModel({ studio: scene.studio,
-  pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) } as never, PLATFORM_KNOWN), PLATFORM_KNOWN, RULE_PACKS)
+const findings = (scene: EditorScene) => evaluate(PLATFORM_KNOWN, buildModel(PLATFORM_KNOWN, { studio: scene.studio,
+  pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) } as never), RULE_PACKS)
   .findings.filter(f => f.severity === 'blocking' || (f.severity === 'warning' && (f.pack === 'engineering' || f.pack === 'clearance'))).map(f => f.id + ': ' + f.title);
 /** A room large enough for any set, its first leg against wall 1. */
 const ROOM = { width: 520, depth: 420 };
@@ -57,10 +57,10 @@ const SETS = FURNITURE_SETS as readonly FurnitureSet[];
     for (const where of [{ room: ROOM, sets: [{ set: set.id, against: 1, from: 0 }] }, ]) {
       const built = build(where);
       assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
-      const scene = projectToScene(built.project, PLATFORM_KNOWN)!;
+      const scene = projectToScene(PLATFORM_KNOWN, built.project)!;
       const expected = set.legs.reduce((n, leg) => n + leg.floor.filter(isPieceSlot).length + (leg.tops?.length ?? 0) + (leg.wall?.length ?? 0), 0);
-      assert.equal(describeScene(scene, PLATFORM_KNOWN).wardrobes.length, expected, 'every piece stands');
-      const made = makeReport(scene, PLATFORM_KNOWN);
+      assert.equal(describeScene(PLATFORM_KNOWN, scene).wardrobes.length, expected, 'every piece stands');
+      const made = makeReport(PLATFORM_KNOWN, scene);
       for (const piece of made.pieces) assert.ok(piece.buildable, `${piece.name}: ${JSON.stringify(piece.defects)}`);
       assert.deepEqual(findings(scene), [], `${set.id}: the Design check finds nothing`);
     }
@@ -81,10 +81,10 @@ test('a leg takes a length within its pieces\' widths, flex pieces sharing it, a
 test('a set against a wall fills it, and a set at a place stands there', () => {
   const filled = build({ room: { width: 400, depth: 300 }, sets: [{ set: 'kitchen-straight', against: 1, from: 0, fill: true }] });
   assert.ok(filled.ok, JSON.stringify(!filled.ok && filled.problems));
-  const scene = projectToScene(filled.project, PLATFORM_KNOWN)!, units = scene.wardrobes.filter(p => p.state.unit === 'base' || p.state.unit === 'tall');
-  const run = describeScene(scene, PLATFORM_KNOWN).wardrobes.filter((_, at) => units.includes(scene.wardrobes[at]!));
+  const scene = projectToScene(PLATFORM_KNOWN, filled.project)!, units = scene.wardrobes.filter(p => p.state.unit === 'base' || p.state.unit === 'tall');
+  const run = describeScene(PLATFORM_KNOWN, scene).wardrobes.filter((_, at) => units.includes(scene.wardrobes[at]!));
   // The units and the end panels that close the run (at the wall, and where the fridge housing meets the worktop) fill it.
-  const panels = units.reduce((n, p) => n + sidePanelThickness(p.state, -1, PLATFORM_KNOWN) + sidePanelThickness(p.state, 1, PLATFORM_KNOWN), 0);
+  const panels = units.reduce((n, p) => n + sidePanelThickness(PLATFORM_KNOWN, p.state, -1) + sidePanelThickness(PLATFORM_KNOWN, p.state, 1), 0);
   assert.equal(panels, 3 * 1.8);
   assert.equal(Math.round(run.reduce((n, w) => n + w.width, 0) + panels), 400);
   const refused = build({ room: { width: 200, depth: 300 }, sets: [{ set: 'kitchen-straight', against: 1, from: 0 }] });
@@ -95,14 +95,14 @@ test('a set against a wall fills it, and a set at a place stands there', () => {
 test('a set stands on the open floor where no wall is given', () => {
   const built = build({ sets: [{ set: 'kitchen-l' }] });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
-  assert.ok(!projectToScene(built.project, PLATFORM_KNOWN)!.studio, 'no room');
+  assert.ok(!projectToScene(PLATFORM_KNOWN, built.project)!.studio, 'no room');
 });
 
 test('a room template builds: its room, and every set in it standing where it says, every piece buildable', async () => {
   for (const template of ROOM_TEMPLATES.slice(0, 1)) {
-    const built = buildFromSpec(parseDesignSpec(template.spec, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
+    const built = buildFromSpec(parseDesignSpec(platformStudio(), template.spec), 'p', { offer: PLATFORM_OFFER });
     assert.ok(built.ok, `${template.id}: ${JSON.stringify(!built.ok && built.problems)}`);
-    const scene = projectToScene(built.project, PLATFORM_KNOWN)!, made = makeReport(scene, PLATFORM_KNOWN);
+    const scene = projectToScene(PLATFORM_KNOWN, built.project)!, made = makeReport(PLATFORM_KNOWN, scene);
     for (const piece of made.pieces) assert.ok(piece.buildable, `${template.id} ${piece.name}: ${JSON.stringify(piece.defects)}`);
     assert.deepEqual(findings(scene), [], `${template.id}: the Design check finds nothing`);
   }
@@ -153,7 +153,7 @@ test('a set built the other way round hangs each door it hangs on one side on th
   // Built mirrored, it still builds and the Design check finds nothing.
   const built = build({ room: ROOM, sets: [{ set: set.id, against: 1, from: 0, mirrored: true }] });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
-  assert.deepEqual(findings(projectToScene(built.project, PLATFORM_KNOWN)!), []);
+  assert.deepEqual(findings(projectToScene(PLATFORM_KNOWN, built.project)!), []);
 });
 
 function setPiecesOf(set: FurnitureSet) {

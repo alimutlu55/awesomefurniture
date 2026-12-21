@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { reshareKitchenContents } from '../../src/domain/kitchen/kitchen-design';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,14 +18,14 @@ import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';
  * gate and the release all say so, naming the leg. */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 
 const wardrobeAt = (plinthHeight: number, changes: object = {}) => sceneWith(commands => {
   const added = commands.addCabinet();
   assert.ok(added);
   Object.assign(added.state, { w: 200, h: 230, plinthHeight, ...changes });
   assert.equal(pieceMethods(added.state).base, 'legs');
-  assert.equal(pieceVariant(added.state, LEG_ENTRY, testKnown).name, 'Sockel 120');
+  assert.equal(pieceVariant(testKnown, added.state, LEG_ENTRY).name, 'Sockel 120');
 }, testCatalog).input();
 
 const sixteen = (mark: string) => `${mark} Plinth height 16 cm cannot be built on Sockel 120 (10–15 cm; 0 for none)`;
@@ -52,7 +52,7 @@ test('joinery · a base unit at 16 cm is blocked the same way', () => {
     assert.ok(added);
     added.state.plinthHeight = 16;
     // Its Shelves (a plain unit holds them now) laid out for the lower inside, as the editor refits a unit's contents.
-    Object.assign(added.state, reshareKitchenContents(added.state, added.state.h, testKnown));
+    Object.assign(added.state, reshareKitchenContents(testKnown, added.state, added.state.h));
   }, testCatalog);
   const mark = liveCheck(input(), 1, testCatalog).blockers[0]?.split(':')[2] ?? '';
   assertBlocked(liveCheck(input(), 1, testCatalog), mark);
@@ -76,11 +76,11 @@ test('joinery · a wardrobe with hinged doors passes the release with no list fi
   const design = input.pieces[0]!.design;
   design.fronts = { ...design.fronts, style: 'b:joinery:shaker-80' };
   design.materials = { ...design.materials!, frontDecorId: 'egger-u702-st9' };
-  const doors = makePiece(input, 1, testKnown)!.parts.filter(part => part.stock === 'door');
+  const doors = makePiece(testKnown, input, 1)!.parts.filter(part => part.stock === 'door');
   assert.ok(doors.length && doors.every(part => part.name === 'Door, Shaker 80/8'), 'joinery\'s doors are styled: ' + doors.map(part => part.name).join(', '));
-  assert.deepEqual(validateForManufacture(input, testKnown).findings.filter(f => f.id.startsWith('list:')), [], 'joinery\'s styled fronts are counted as the cutting list names them');
+  assert.deepEqual(validateForManufacture(testKnown, input).findings.filter(f => f.id.startsWith('list:')), [], 'joinery\'s styled fronts are counted as the cutting list names them');
   assert.deepEqual(passes(liveCheck(input, 1, testCatalog)), PASSES);
-  const bought = makePiece(input, 1, testKnown)!.buy.map(line => hardwareDisplay(line, testKnown).name);
+  const bought = makePiece(testKnown, input, 1)!.buy.map(line => hardwareDisplay(testKnown, line).name);
   assert.ok(bought.includes('Atelier 110° · ADB-H110'), JSON.stringify(bought));
   assert.ok(bought.includes('Sockel 120 · SK120'), JSON.stringify(bought));
 });

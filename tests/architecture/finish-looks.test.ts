@@ -16,7 +16,7 @@ import { completeProfile } from '../helpers/complete-profile';
 
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
 const drawn = (handleFinish: string, internalAccessoryFinish = 'anodized_champagne') => {
-  const made = createCabinetMaterials({ M }, { fin: 'Oak', materials: { ...defaultMaterials(), handleFinish, internalAccessoryFinish } }, PLATFORM_KNOWN);
+  const made = createCabinetMaterials(PLATFORM_KNOWN, { M }, { fin: 'Oak', materials: { ...defaultMaterials(), handleFinish, internalAccessoryFinish } });
   const look = (m: THREE.Material) => {
     const s = m as THREE.MeshStandardMaterial;
     return { colour: '#' + s.color.getHexString(), metalness: s.metalness, roughness: s.roughness };
@@ -48,20 +48,20 @@ test('every platform accessory finish draws its old colour at the one sheen the 
 });
 
 test('an unknown finish id draws as the platform\'s first finish and never throws', () => {
-  assert.equal(findHandleFinish('b:gone:bronze', PLATFORM_KNOWN), undefined);
-  assert.equal(handleFinishDef('b:gone:bronze', PLATFORM_KNOWN), HANDLE_FINISH_DEFS[0]);
+  assert.equal(findHandleFinish(PLATFORM_KNOWN, 'b:gone:bronze'), undefined);
+  assert.equal(handleFinishDef(PLATFORM_KNOWN, 'b:gone:bronze'), HANDLE_FINISH_DEFS[0]);
   assert.deepEqual(drawn('b:gone:bronze', 'b:gone:steel'), { ...drawn('matte_black', 'matte_black') });
-  assert.equal(withHandleFinish({}, 'b:gone:bronze', PLATFORM_KNOWN), null, 'an unknown id is not set');
-  assert.equal(withAccessoryFinish({}, 'b:gone:steel', PLATFORM_KNOWN), null);
+  assert.equal(withHandleFinish(PLATFORM_KNOWN, {}, 'b:gone:bronze'), null, 'an unknown id is not set');
+  assert.equal(withAccessoryFinish(PLATFORM_KNOWN, {}, 'b:gone:steel'), null);
 });
 
 test('platform finishes keep their words in the hardware list, the material schedule and the image prompt', () => {
-  const label = (finish: string) => handleLabel(resolveHandle({ handleFinish: finish }, PLATFORM_KNOWN), PLATFORM_KNOWN).split(' · ').at(-1);
+  const label = (finish: string) => handleLabel(PLATFORM_KNOWN, resolveHandle(PLATFORM_KNOWN, { handleFinish: finish })).split(' · ').at(-1);
   assert.deepEqual(['matte_black', 'brushed_brass', 'anodized_champagne'].map(label), ['matte black', 'brushed brass', 'anodized champagne']);
-  assert.equal(hardwareDescription('brushed_brass', PLATFORM_KNOWN), 'brushed brass pulls; preserve configured positions and orientation');
-  assert.match(hardwareDescription(PUSH_TO_OPEN, PLATFORM_KNOWN), /^Flush handleless push-to-open fronts/);
-  assert.deepEqual(ACCESSORY_FINISH_CATALOG.map(f => accessoryDescription(f.key, PLATFORM_KNOWN)), ['matte black', 'brushed steel', 'anodized champagne']);
-  assert.ok(resolveHandle({ handleFinish: PUSH_TO_OPEN }, PLATFORM_KNOWN).none);
+  assert.equal(hardwareDescription(PLATFORM_KNOWN, 'brushed_brass'), 'brushed brass pulls; preserve configured positions and orientation');
+  assert.match(hardwareDescription(PLATFORM_KNOWN, PUSH_TO_OPEN), /^Flush handleless push-to-open fronts/);
+  assert.deepEqual(ACCESSORY_FINISH_CATALOG.map(f => accessoryDescription(PLATFORM_KNOWN, f.key)), ['matte black', 'brushed steel', 'anodized champagne']);
+  assert.ok(resolveHandle(PLATFORM_KNOWN, { handleFinish: PUSH_TO_OPEN }).none);
 });
 
 test('the trouser rack takes its colour from the catalog (steel is #b9bdc2) and keeps its wire\'s own sheen', () => {

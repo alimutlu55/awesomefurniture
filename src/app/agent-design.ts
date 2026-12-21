@@ -12,8 +12,7 @@ import type { SceneReport } from '../application/spec/describe-scene';
 import { projectToScene } from '../application/projects/editor-mapper';
 import { designInput } from '../application/engine/engine-service';
 import { type EngineReport, engineReport } from '../application/engine/engine-report';
-import { knownItems, type KnownItems } from '../domain/catalog/known-items';
-import type { Catalog } from '../domain/catalog/resolve-catalog';
+import { studioContext, type StudioContext } from '../domain/catalog/studio-context';import type { Catalog } from '../domain/catalog/resolve-catalog';
 import type { ProjectDocument } from '../domain/project/project';
 import type { DesignSpec, SpecProblem } from '../domain/spec/design-spec';
 import type { RoomTemplate } from '../domain/rooms/room-template';
@@ -69,8 +68,8 @@ export function specLinkMade(search: string, hash: string): 'site' | 'tool' | 'w
 
 /** The parts of the guide for what is not a wardrobe: storage pieces, kitchen units and the room's own, each with the
  * names the business offers (\`known\`) or the registry holds. A part with nothing offered is left out. */
-function piecesGuide(known: KnownItems): string {
-  const storage = known.offered('piece-presets'), kitchen = known.offered('kitchen-presets');
+function piecesGuide(studioCtx: StudioContext): string {
+  const storage = studioCtx.offered('piece-presets'), kitchen = studioCtx.offered('kitchen-presets');
   const ids = (items: readonly { id: string }[]) => items.map(item => `\`${item.id}\``).join(', ');
   const named = (items: readonly { id: string; label: string }[]) => items.map(item => `\`${item.id}\` (${item.label})`).join(', ');
   const finishes = <G extends string>(groups: readonly G[], all: Readonly<Record<G, readonly { id: string }[]>>) => groups.map(g => `${g}: ${all[g].map(f => f.id).join(', ')}`).join('; ');
@@ -113,8 +112,8 @@ ${FURNISHINGS.map(f => `  - \`${f.key}\` (${f.name}): types ${ids(f.types)}; fin
 /** A room template's spec as an agent writes it: its name (the business's for it) beside its version. */
 const roomSpec = ({ specVersion, ...rest }: RoomTemplate['spec'], name: string) => ({ specVersion, name, ...rest });
 
-function readyGuide(known: KnownItems, sets: boolean, rooms: boolean): string {
-  const offeredSets = sets ? known.offered('furniture-sets') : [], offeredRooms = sets && rooms ? known.offered('room-templates') : [];
+function readyGuide(studioCtx: StudioContext, sets: boolean, rooms: boolean): string {
+  const offeredSets = sets ? studioCtx.offered('furniture-sets') : [], offeredRooms = sets && rooms ? studioCtx.offered('room-templates') : [];
   if (!offeredSets.length) return '';
   const setLines = offeredSets.map(entry => `  - \`${entry.id}\` (${entry.label}): ${entry.item.description}`).join('\n');
   const roomLines = offeredRooms.map(entry => `- \`${entry.id}\` (${entry.label}): ${entry.item.description}. \`${JSON.stringify(roomSpec(entry.item.spec, entry.label))}\``).join('\n');
@@ -144,16 +143,16 @@ const list = (items: readonly { id: string; description: string }[]) => items.ma
 const LISTED_FRONT_DECORS = 40;
 
 /** The fronts part of the guide: what the business offers (`known`), in registry order, then its own. */
-function frontNames(known: KnownItems) {
-  const overlays = known.offered('front-overlays');
-  const styles = known.offered('front-styles').map(s => {
+function frontNames(studioCtx: StudioContext) {
+  const overlays = studioCtx.offered('front-overlays');
+  const styles = studioCtx.offered('front-styles').map(s => {
     const hung = styleOverlays(s.item, overlays.map(o => o.item)).map(o => o.key);
     return `\`${s.id}\` (${s.label}${hung.length ? `; hung ${hung.join(' or ')}` : ''})`;
   }).join(', ');
-  const hinges = known.offered('hinges').map(h => `  - \`${h.id}\`: ${h.item.use ? `${h.label}. ${h.item.use}.` : `${h.label} (${h.item.role} role).`}`).join('\n');
-  const handles = known.offered('handles').map(h => `\`${h.id}\` ${h.label}${h.item.sizes.length ? ': ' + (h.item.sizes as readonly (number | string)[]).join(', ') : ''}`).join('; ');
-  const finishes = known.offered('handle-finishes').map(f => `\`${f.id}\``).join(', ');
-  const decors = known.offered('materials').filter(m => m.item.allowedZones.includes('fronts'));
+  const hinges = studioCtx.offered('hinges').map(h => `  - \`${h.id}\`: ${h.item.use ? `${h.label}. ${h.item.use}.` : `${h.label} (${h.item.role} role).`}`).join('\n');
+  const handles = studioCtx.offered('handles').map(h => `\`${h.id}\` ${h.label}${h.item.sizes.length ? ': ' + (h.item.sizes as readonly (number | string)[]).join(', ') : ''}`).join('; ');
+  const finishes = studioCtx.offered('handle-finishes').map(f => `\`${f.id}\``).join(', ');
+  const decors = studioCtx.offered('materials').filter(m => m.item.allowedZones.includes('fronts'));
   const decorList = decors.length <= LISTED_FRONT_DECORS ? ': ' + decors.map(d => `\`${d.id}\` (${d.label})`).join(', ') : '';
   return { styles, overlays: overlays.map(o => `\`${o.id}\` (${o.label})`).join(', '), hinges, handles, finishes, decorList };
 }
@@ -162,10 +161,10 @@ function frontNames(known: KnownItems) {
  * catalog) offers, and the reveals from what `limits` (the same catalog) allows a new wardrobe (B69). */
 export function agentGuide({ priceEstimates = true, readySets = true, readyRooms = true, known, limits }: {
   readonly priceEstimates?: boolean; readonly readySets?: boolean; readonly readyRooms?: boolean;
-  readonly known: KnownItems; readonly limits: Pick<ParameterLimits, 'limitFor'>;
+  readonly known: StudioContext; readonly limits: Pick<ParameterLimits, 'limitFor'>;
 }): string {
   const fronts = frontNames(known);
-  const reveals = limitValues(limits.limitFor('frontReveal', FURNITURE[0]!.newDesign(known), known));
+  const reveals = limitValues(limits.limitFor(known, 'frontReveal', FURNITURE[0]!.newDesign(known)));
   const inspectLine = priceEstimates
     ? '- `inspect(spec?, currency?)`: the design check of a spec (or, without one, of the design shown now): `ready` to build or not,\n'
       + '  every finding (manufacturing, drilling, loads) with why and its fixes, the passport (parts, sheets, holes, hardware, weight,\n'
@@ -313,7 +312,7 @@ export function checkSpecFor(catalog: Catalog, value: unknown,
   // shape or drawn fitting it does not offer is refused by path, and Auto design keeps to it.
   const offer = specOffer(catalog);
   let spec: DesignSpec;
-  try { spec = parseDesignSpec(value, offer.known); } catch (e) {
+  try { spec = parseDesignSpec(offer.known, value); } catch (e) {
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
   const built = buildFromSpec(spec, id ?? 'agent-' + Date.now().toString(36), { ...options, offer });
@@ -325,17 +324,17 @@ export type InspectCurrency = 'pln' | 'eur' | 'usd';
 /** The engine's design check, passport and prices of a spec under `catalog`; the problems when it does not build. */
 export function inspectSpecFor(catalog: Catalog, value: unknown, currency: InspectCurrency,
   options: { readonly sketch?: boolean; readonly includePrices: boolean }): EngineReport | AgentProblems | null {
-  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? projectToScene(project, knownItems(catalog)) : null;
+  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? projectToScene(studioContext(catalog), project) : null;
   if (!result.ok) return result;
-  return scene ? engineReport(designInput(scene), knownItems(catalog), currency, { includePrices: options.includePrices }) : null;
+  return scene ? engineReport(studioContext(catalog), designInput(scene), currency, { includePrices: options.includePrices }) : null;
 }
 
 /** Make's report of a spec (make-report.ts): each piece's parts, whether it can be built and how it goes together, and
  * the hardware to buy; the spec's problems when it does not build; null when it has no piece. */
 export function makeSpecFor(catalog: Catalog, value: unknown, options: { readonly sketch?: boolean }): MakeReport | AgentProblems | null {
-  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? projectToScene(project, knownItems(catalog)) : null;
+  const { result, project } = checkSpecFor(catalog, value, { sketch: options.sketch ?? false }), scene = project ? projectToScene(studioContext(catalog), project) : null;
   if (!result.ok) return result;
-  return scene?.wardrobes.length ? makeReport(scene, knownItems(catalog)) : null;
+  return scene?.wardrobes.length ? makeReport(studioContext(catalog), scene) : null;
 }
 
 export const toBase64Url = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

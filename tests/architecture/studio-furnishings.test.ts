@@ -19,7 +19,7 @@ import { addFurnishing, moveFurnishing, removeFurnishing, setFurnishingLook, set
 import { furnishingPoint, steadyGap } from '../../src/domain/studio/furnishings/furnishing-place';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
@@ -48,7 +48,7 @@ test('a bed is added with its headboard flush against the chosen wall, square to
   assert.equal(bed.angle, Math.round(line.angle * 10) / 10 % 360);
   assert.ok(Math.abs(backFromWall(e.studio(), bed)) < .2, 'headboard against the wall');
   assert.deepEqual(e.history, [before]);
-  assert.deepEqual(studioProblems(e.studio(), PLATFORM_KNOWN), []);
+  assert.deepEqual(studioProblems(PLATFORM_KNOWN, e.studio()), []);
 });
 
 test('a bedside table goes beside the bed against the same wall; a rug goes under the bed and is in nobody\'s way', () => {
@@ -62,7 +62,7 @@ test('a bedside table goes beside the bed against the same wall; a rug goes unde
   assert.ok(Math.hypot(rug.x - bed.x, rug.z - bed.z) < bed.depth / 2, 'under the bed');
   assert.ok(!studioObstacles(e.studio()).some(o => o.id === 'furnishing:' + rug.id), 'a rug is never an obstacle');
   assert.ok(studioObstacles(e.studio()).some(o => o.id === 'furnishing:' + bed.id), 'a bed is');
-  assert.deepEqual(studioProblems(e.studio(), PLATFORM_KNOWN), []);
+  assert.deepEqual(studioProblems(PLATFORM_KNOWN, e.studio()), []);
 });
 
 test('every loose furnishing stops at the wall swept by a move that ends on the far side', () => {
@@ -70,11 +70,11 @@ test('every loose furnishing stops at the wall swept by a move that ends on the 
     const e = editor(addFurnishing(room(), kind.key, { x: 0, z: 175, angle: 0 })!);
     const initial = e.studio().furnishings![0]!, key = { family: 'furnishing', id: initial.id } as const;
     const destination = { x: 0, z: -175, angle: 0 };
-    assert.deepEqual(studioProblems(moveFurnishing(e.studio(), initial.id, destination)!, PLATFORM_KNOWN), [], 'the far end alone is clear');
+    assert.deepEqual(studioProblems(PLATFORM_KNOWN, moveFurnishing(e.studio(), initial.id, destination)!), [], 'the far end alone is clear');
     assert.ok(e.commands.commitPiece(key, { action: 'move', to: destination }));
     assert.ok(Math.abs(backFromWall(e.studio(), e.item(initial.id))) < .2, `${kind.name} stops at the inner wall face`);
     assert.equal(e.history.length, 1);
-    assert.deepEqual(studioProblems(e.studio(), PLATFORM_KNOWN), []);
+    assert.deepEqual(studioProblems(PLATFORM_KNOWN, e.studio()), []);
   }
 });
 
@@ -82,40 +82,40 @@ test('the furnishing sweep stops at other furniture and keeps rugs able to move 
   const base = addFurnishing(room(), 'bedside', { x: -116, z: 175, angle: 0 })!;
   const studio = addFurnishing(base, 'rug', { x: -116, z: 175, angle: 0 })!;
   const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 175, angle: 0, state: { ...createEditorState(platform), w: 70 } };
-  const scene = roomOf(studio, PLATFORM_KNOWN, [cabinet]), [table, rug] = studio.furnishings!;
-  const destination = { x: 116, z: 175, angle: 0 }, tableMove = furnishingPiece(table!, PLATFORM_KNOWN).move(scene, destination, { free: true });
+  const scene = roomOf(PLATFORM_KNOWN, studio, [cabinet]), [table, rug] = studio.furnishings!;
+  const destination = { x: 116, z: 175, angle: 0 }, tableMove = furnishingPiece(PLATFORM_KNOWN, table!).move(scene, destination, { free: true });
   assert.ok(Math.abs(tableMove.value!.x + cabinet.state.w / 2 + table!.width / 2) < .3);
   assert.match(tableMove.reason ?? '', /runs into the wardrobe/);
-  assert.equal(furnishingPiece(rug!, PLATFORM_KNOWN).move(scene, destination, { free: true }).value?.x, destination.x);
+  assert.equal(furnishingPiece(PLATFORM_KNOWN, rug!).move(scene, destination, { free: true }).value?.x, destination.x);
 });
 
 test('wardrobes stop at a bed, and a bed is refused where a wardrobe stands', () => {
   const e = editor(), bed = e.item(e.commands.addStudioFurnishing('bed', 'w1')!);
-  const solids = createCabinetGeometry(() => [], PLATFORM_KNOWN, () => studioObstacles(e.studio()));
+  const solids = createCabinetGeometry(PLATFORM_KNOWN, () => [], () => studioObstacles(e.studio()));
   assert.ok(solids.cabinetCollides({ x: bed.x, z: bed.z, y: 0, angle: 0, state: { w: 100, d: 60, h: 220 } }));
   const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 100, d: 60, h: 220 } };
   e.model.scene.wardrobes.push(cabinet);
   e.model.scene.activeWardrobe = cabinet.id;
   assert.match(e.commands.shapeEditProblem(regularShape(100, 220), { w: 100, x: bed.x, z: bed.z }) ?? '', /run into the bed/);
   const moved = moveFurnishing(e.studio(), bed.id, { x: bed.x, z: bed.z + 200, angle: bed.angle })!;
-  assert.ok(studioProblems(moved, PLATFORM_KNOWN).some(p => /runs into a wall/.test(p)), 'out through the front wall');
+  assert.ok(studioProblems(PLATFORM_KNOWN, moved).some(p => /runs into a wall/.test(p)), 'out through the front wall');
 });
 
 test('a wall pushed into a bed is refused with the reason', () => {
   const e = editor();
   e.commands.addStudioFurnishing('bed', 'w1');
-  const pushed = moveWall(e.studio(), 'w3', 200, PLATFORM_KNOWN);
-  assert.ok(!pushed || studioProblems(pushed, PLATFORM_KNOWN).length > 0);
+  const pushed = moveWall(PLATFORM_KNOWN, e.studio(), 'w3', 200);
+  assert.ok(!pushed || studioProblems(PLATFORM_KNOWN, pushed).length > 0);
 });
 
 test('a type or length change keeps the headboard against the wall; width grows from the middle', () => {
   const e = editor(), id = e.commands.addStudioFurnishing('bed', 'w1')!, before = e.item(id);
-  const single = setFurnishingType(e.studio(), id, 'single', PLATFORM_KNOWN)!, s = single.furnishings![0]!;
+  const single = setFurnishingType(PLATFORM_KNOWN, e.studio(), id, 'single')!, s = single.furnishings![0]!;
   assert.equal(s.width, 98);
   assert.ok(Math.abs(backFromWall(single, s)) < .2);
-  const longer = setFurnishingSize(e.studio(), id, { depth: 230 }, PLATFORM_KNOWN)!, l = longer.furnishings![0]!;
+  const longer = setFurnishingSize(PLATFORM_KNOWN, e.studio(), id, { depth: 230 })!, l = longer.furnishings![0]!;
   assert.ok(Math.abs(backFromWall(longer, l)) < .2);
-  const wider = setFurnishingSize(e.studio(), id, { width: 200 }, PLATFORM_KNOWN)!, w = wider.furnishings![0]!;
+  const wider = setFurnishingSize(PLATFORM_KNOWN, e.studio(), id, { width: 200 })!, w = wider.furnishings![0]!;
   assert.deepEqual([w.x, w.z], [before.x, before.z]);
 });
 
@@ -124,14 +124,14 @@ test('turning a bed against a wall slides it out of the wall rather than through
   assert.ok(e.commands.turnStudioFurnishing(id));
   const after = e.item(id);
   assert.equal((after.angle - before.angle + 360) % 360, 90);
-  assert.deepEqual(studioProblems(e.studio(), PLATFORM_KNOWN), []);
+  assert.deepEqual(studioProblems(PLATFORM_KNOWN, e.studio()), []);
 });
 
 test('duplicate puts a copy beside it; remove takes the list away when it is the last', () => {
   const e = editor(), id = e.commands.addStudioFurnishing('bedside', 'w1')!;
   const copy = e.commands.duplicateStudioFurnishing(id)!;
   assert.ok(copy && copy !== id);
-  assert.deepEqual(studioProblems(e.studio(), PLATFORM_KNOWN), []);
+  assert.deepEqual(studioProblems(PLATFORM_KNOWN, e.studio()), []);
   assert.ok(e.commands.removeStudioFurnishing(copy));
   const empty = removeFurnishing(e.studio(), id)!;
   assert.equal('furnishings' in empty, false);
@@ -148,16 +148,16 @@ test('every kind, type and finish can be added to a room, saved and read back un
     const studio = addFurnishing(room(), k.key, { x: 0, z: 175, angle: 0 }, t.id)!;
     let next = studio;
     for (const group of k.finishes) for (const finish of FURNISHING_FINISHES[group]) next = setFurnishingLook(next, next.furnishings![0]!.id, { [group]: finish.id })!;
-    assert.deepEqual(studioProblems(next, PLATFORM_KNOWN), [], `${k.key} ${t.id}`);
+    assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), [], `${k.key} ${t.id}`);
     const project = { ...createProject('furnished', 'Furnished'), studio: next };
-    const read = deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems());
+    const read = deserializeProject(platformStudio(), serializeProject(platformStudio(), project));
     assert.deepEqual(read.studio?.furnishings, next.furnishings, `${k.key} ${t.id} saved`);
   }
 });
 
 test('a project without furnishings saves no furnishings field', () => {
   const project = { ...createProject('plain', 'Plain'), studio: room() };
-  assert.equal(serializeProject(project, platformKnownItems()).includes('furnishings'), false);
+  assert.equal(serializeProject(platformStudio(), project).includes('furnishings'), false);
 });
 
 test('a furnishing\'s gap lines start from the middle of each side, so they slide with it rather than jump', () => {
@@ -170,14 +170,14 @@ test('a furnishing\'s gap lines start from the middle of each side, so they slid
 });
 
 test('furnishings follow the rules every piece shares: no doorways, turned out of walls, gaps read to cabinets', () => {
-  const e = editor(addOpening(room(), 'w3', 'door', PLATFORM_KNOWN)!), door = e.studio().openings[0]!;
+  const e = editor(addOpening(PLATFORM_KNOWN, room(), 'w3', 'door')!), door = e.studio().openings[0]!;
   const id = e.commands.addStudioFurnishing('armchair')!;
   const line = wallLine(e.studio(), e.studio().walls.find(w => w.id === 'w3')!)!;
   const inDoorway = moveFurnishing(e.studio(), id, { x: line.a.x + line.ux * door.offset + line.nx * 50, z: line.a.z + line.uz * door.offset + line.nz * 50, angle: line.angle })!;
-  assert.ok(studioProblems(inDoorway, PLATFORM_KNOWN).some(p => /doorway/.test(p)), 'an armchair may not stand in a doorway');
-  const piece = furnishingPiece(e.item(id), PLATFORM_KNOWN);
+  assert.ok(studioProblems(PLATFORM_KNOWN, inDoorway).some(p => /doorway/.test(p)), 'an armchair may not stand in a doorway');
+  const piece = furnishingPiece(PLATFORM_KNOWN, e.item(id));
   assert.deepEqual(piece.capabilities, { mobility: 'floor', turnable: true, typed: false, resizable: true, finishable: true, duplicable: true });
-  const rug = furnishingPiece({ ...e.item(id), kind: 'rug', type: 'medium' }, PLATFORM_KNOWN);
+  const rug = furnishingPiece(PLATFORM_KNOWN, { ...e.item(id), kind: 'rug', type: 'medium' });
   assert.equal(rug.blocks, false, 'a rug is in nobody\'s way');
   assert.equal(snapTurn(44), 45);
   assert.equal(snapTurn(87), 90, 'a quarter turn is caught within 5°');

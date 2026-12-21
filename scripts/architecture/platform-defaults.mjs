@@ -3,7 +3,7 @@
 // Reports each parameter default, destructuring default and right side of `??`, `??=`, `||` or `||=` that refers to
 // the platform's catalog, items or ports, called or named (`||` falls back just as `??` does). The caller holds the business's: pass it in.
 //
-// A function that defines a platform name (the memoized platformCatalog, platformKnownItems) is the framework, not a
+// A function that defines a platform name (the memoized platformCatalog, platformKnownItems, platformStudio) is the framework, not a
 // forgetful caller: a fallback in its own body is not reported, in the file PLATFORM_DEFINITIONS ties it to only.
 //
 // No catalog fallback (B87): a lookup on the items passed (`.get(<collection>, id)`) is never followed by `??`, `||` or a
@@ -19,7 +19,7 @@ import { lineAt, walk } from './source.mjs';
 export const PLATFORM_DEFAULT_FOLDERS = ['src/'];
 
 export const PLATFORM_NAMES = new Set([
-  'platformCatalog', 'platformKnownItems',
+  'platformCatalog', 'platformKnownItems', 'platformStudio',
   'decorCatalog', 'kitchenPreset',
 ]);
 
@@ -33,6 +33,7 @@ export const REGISTRY_NAMES = new Set([
 export const PLATFORM_DEFINITIONS = Object.freeze({
   platformCatalog: 'src/domain/catalog/platform-catalog.ts',
   platformKnownItems: 'src/domain/catalog/known-items.ts',
+  platformStudio: 'src/domain/catalog/studio-context.ts',
 });
 
 const FALLBACK_OPERATORS = new Set([

@@ -14,7 +14,7 @@ import { serializeProject, deserializeProject } from '../../src/infrastructure/s
 import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import type { PrismBuilder } from '../../src/presentation/viewport/frame-geometry';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -95,13 +95,13 @@ test('lowering the front preserves a lower rear ceiling contact until the front 
 });
 
 test('front and rear geometry are rendered separately, and fittings use the lower depth clearance', () => {
-  const f = fixture(), next = f.commands.frontShape(setPoint(resolveShape(f.state(), PLATFORM_KNOWN), 0, { y: 140 }));
+  const f = fixture(), next = f.commands.frontShape(setPoint(resolveShape(PLATFORM_KNOWN, f.state()), 0, { y: 140 }));
   assert.equal(f.commands.setShape(next), true);
-  const shape = resolveShape(f.state(), PLATFORM_KNOWN), pieces = ceilingPieces(shape);
+  const shape = resolveShape(PLATFORM_KNOWN, f.state()), pieces = ceilingPieces(shape);
   assert.ok(ceilingMin(pieces, 2, 158) < 100, 'fittings cannot occupy the raised front space through the low rear');
   const geometries: ReturnType<typeof loftGeometry>[] = [];
   const prism: PrismBuilder = (points, depth, z, _m, _g, rear) => { geometries.push(loftGeometry(points, depth, z, rear)); return {} as never; };
-  renderCabinetFrame(f.state(), () => ({} as never), prism, { panel: {} as never, back: {} as never }, PLATFORM_KNOWN);
+  renderCabinetFrame(PLATFORM_KNOWN, f.state(), () => ({} as never), prism, { panel: {} as never, back: {} as never });
   const top = geometries[0]!, positions = top.attributes.position!;
   let rearHeight = 0, frontHeight = 0;
   for (let i = 0; i < positions.count; i++) {
@@ -117,12 +117,12 @@ test('front and rear geometry are rendered separately, and fittings use the lowe
 });
 
 test('the independent rear survives topology edits and saving', () => {
-  const f = fixture(); assert.equal(f.commands.setShape(f.commands.frontShape(setPoint(resolveShape(f.state(), PLATFORM_KNOWN), 0, { y: 140 }))), true);
+  const f = fixture(); assert.equal(f.commands.setShape(f.commands.frontShape(setPoint(resolveShape(PLATFORM_KNOWN, f.state()), 0, { y: 140 }))), true);
   const split = splitPanel(f.state().shape!, 0);
   assert.deepEqual(split.back, [100, 100, 100]); assert.deepEqual(shapeProblems(split, 160), []);
   assert.deepEqual(removePoint(split, 1).back, [100, 100]);
-  const document = sceneToProject(createProject('front-shape', 'Front shape'), f.model.scene, PLATFORM_KNOWN);
-  const restored = projectToScene(deserializeProject(serializeProject(document, platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN)!;
+  const document = sceneToProject(PLATFORM_KNOWN, createProject('front-shape', 'Front shape'), f.model.scene);
+  const restored = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), document)))!;
   assert.deepEqual(restored.wardrobes[0]!.state.shape, f.state().shape);
 });
 

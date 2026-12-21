@@ -19,9 +19,9 @@ import { isKitchen } from '../../src/domain/furniture/furniture';
 
 const base = { w: 104, h: 220, d: 60, n: 1, wt: [1], doors: 'none' as const };
 const piece = (secs: EditorItem[], dividers: EditorDesign['dividers'] = []) => wardrobe({ ...base, secs: [secs], dividers });
-const rules = (design: EditorDesign) => createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null }), PLATFORM_KNOWN);
+const rules = (design: EditorDesign) => createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
 const key = (r: Rect) => [r.x0, r.x1, r.y0, r.y1].map(v => Math.round(v * 10) / 10).join(' ');
-const boards = (design: EditorDesign, bay = 0) => interiorOf(design, PLATFORM_KNOWN)[bay]!.boards;
+const boards = (design: EditorDesign, bay = 0) => interiorOf(PLATFORM_KNOWN, design)[bay]!.boards;
 const applied = (design: EditorDesign, ref: ShelfBoardRef, r: Extract<ReturnType<typeof removeShelfBoard>, { ok: true }>): EditorDesign =>
   ({ ...design, secs: design.secs.map((s, i) => i === ref.bay ? r.secs : s), dividers: r.dividers });
 const top = (item: number): ShelfBoardRef => ({ bay: 0, item, edge: 'top' });
@@ -32,7 +32,7 @@ const onLine = (a: Rect, b: Rect) => a.y0 <= b.y1 + .05 && b.y0 <= a.y1 + .05 &&
 test('the board between two open shelf rooms comes out and leaves one room, within the heights set for the piece', () => {
   const design = piece([{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }]), most = rules(design).effectiveMax('shelf');
   assert.ok(most >= 60, 'the platform takes an open shelf room of 60 cm');
-  const before = boards(design), r = removeShelfBoard(design, top(0), PLATFORM_KNOWN);
+  const before = boards(design), r = removeShelfBoard(PLATFORM_KNOWN, design, top(0));
   assert.ok(r.ok, r.ok ? '' : r.reason);
   assert.deepEqual(r.secs.map(it => [it.k, it.h, it.y]), [['shelf', 60, 0], ['shelf', 30, 60]], 'one room of 60 cm, the room over it where it stood');
   assert.equal(r.item, 0);
@@ -46,7 +46,7 @@ test('where no use fits the joined room, it is left free and says the height tha
   const design = piece([{ k: 'folded', h: 30, purpose: 'folded' }, { k: 'folded', h: 30, purpose: 'folded' }, { k: 'drawer', h: 22 }]);
   const most = rules(design).effectiveMax('folded');
   assert.ok(most < 60);
-  const before = boards(design), r = removeShelfBoard(design, top(0), PLATFORM_KNOWN);
+  const before = boards(design), r = removeShelfBoard(PLATFORM_KNOWN, design, top(0));
   assert.ok(r.ok, r.ok ? '' : r.reason);
   assert.deepEqual(r.secs.map(it => it.k), ['drawer'], 'the two rooms are free room now; the drawer stays');
   assert.equal(r.secs[0]!.y, 60, 'where it stood');
@@ -56,24 +56,24 @@ test('where no use fits the joined room, it is left free and says the height tha
   assert.equal(after.length, before.length - 1, 'only the one board is gone');
   assert.ok(!after.some(b => onLine(b, before.find(q => 'item' in q.owner && q.owner.item === 0)!)), 'nothing lies where it was');
   assert.ok(before.filter(b => !('item' in b.owner && b.owner.item === 0)).every(b => after.some(a => onLine(a, b))), 'the board the drawer stands on is still there');
-  const [room] = interiorOf(made, PLATFORM_KNOWN)[0]!.openings.filter(o => o.y0 < 20);
+  const [room] = interiorOf(PLATFORM_KNOWN, made)[0]!.openings.filter(o => o.y0 < 20);
   assert.ok(room && room.y1 - room.y0 > 55 && !room.uses.length, 'one free room of the two');
 });
 
 test('a board a drawer stands on stays, and the answer says so', () => {
-  const design = piece([{ k: 'shelf', h: 30 }, { k: 'drawer', h: 22 }]), r = removeShelfBoard(design, top(0), PLATFORM_KNOWN);
+  const design = piece([{ k: 'shelf', h: 30 }, { k: 'drawer', h: 22 }]), r = removeShelfBoard(PLATFORM_KNOWN, design, top(0));
   assert.ok(!r.ok);
   assert.match(r.reason, /Drawer stands on this shelf/);
 });
 
 test('under a rail the rail\'s room reaches down, as far as a rail\'s room may be', () => {
-  const low = piece([{ k: 'shoe', h: 24 }, { k: 'short', h: 92 }]), r = removeShelfBoard(low, top(0), PLATFORM_KNOWN);
+  const low = piece([{ k: 'shoe', h: 24 }, { k: 'short', h: 92 }]), r = removeShelfBoard(PLATFORM_KNOWN, low, top(0));
   assert.ok(r.ok, r.ok ? '' : r.reason);
   assert.deepEqual(r.secs.map(it => [it.k, it.h, it.y]), [['short', 116, 0]]);
   assert.ok(116 <= rules(low).effectiveMax('short'));
   const tall = piece([{ k: 'folded', h: 30, purpose: 'folded' }, { k: 'short', h: 106 }]), most = rules(tall).effectiveMax('short');
   assert.ok(136 > most);
-  const t = removeShelfBoard(tall, top(0), PLATFORM_KNOWN);
+  const t = removeShelfBoard(PLATFORM_KNOWN, tall, top(0));
   assert.ok(t.ok, t.ok ? '' : t.reason);
   assert.deepEqual(t.secs.map(it => [it.k, it.h, it.y]), [['short', 106, 30]], 'the rail keeps its height; the room under it is free');
   assert.match(t.note ?? '', new RegExp(`${most} cm at most`));
@@ -81,12 +81,12 @@ test('under a rail the rail\'s room reaches down, as far as a rail\'s room may b
 
 test('with free room over it, the room under the board takes it up to the next board', () => {
   const design = piece([{ k: 'shelf', h: 30 }], [{ i: 0, orientation: 'horizontal', x0: 0, x1: 100.4, y: horizontalDividerOrdinate(50) }]);
-  const r = removeShelfBoard(design, top(0), PLATFORM_KNOWN);
+  const r = removeShelfBoard(PLATFORM_KNOWN, design, top(0));
   assert.ok(r.ok, r.ok ? '' : r.reason);
   assert.deepEqual(r.secs.map(it => [it.k, it.h]), [['shelf', 50]], 'up to the loose board, which is now the board over it');
   assert.deepEqual(boards(applied(design, top(0), r)).map(b => 'divider' in b.owner), [true]);
   // Nothing over it but the top of the piece: an open shelf room may not be that tall, so the room is left free.
-  const open = piece([{ k: 'shelf', h: 30 }]), o = removeShelfBoard(open, top(0), PLATFORM_KNOWN);
+  const open = piece([{ k: 'shelf', h: 30 }]), o = removeShelfBoard(PLATFORM_KNOWN, open, top(0));
   assert.ok(o.ok, o.ok ? '' : o.reason);
   assert.deepEqual(o.secs, []);
   assert.deepEqual(boards(applied(open, top(0), o)), []);
@@ -96,12 +96,12 @@ test('the board a room stands on comes out too: the room reaches down, or its ot
   const design = piece([{ k: 'shelf', h: 30, y: 20 }]);
   const own = boards(design).filter(b => 'item' in b.owner).map(b => 'item' in b.owner ? b.owner.edge : '');
   assert.deepEqual(own.sort(), ['bottom', 'top']);
-  const r = removeShelfBoard(design, { bay: 0, item: 0, edge: 'bottom' }, PLATFORM_KNOWN);
+  const r = removeShelfBoard(PLATFORM_KNOWN, design, { bay: 0, item: 0, edge: 'bottom' });
   assert.ok(r.ok, r.ok ? '' : r.reason);
   assert.deepEqual(r.secs.map(it => [it.k, it.h, it.y]), [['shelf', 50, 0]]);
   // Too high over the base for one room: the room is left free and the board over it stays where it is.
   const high = piece([{ k: 'shelf', h: 30, y: 60 }]), lid = boards(high).find(b => 'item' in b.owner && b.owner.edge === 'top')!;
-  const h = removeShelfBoard(high, { bay: 0, item: 0, edge: 'bottom' }, PLATFORM_KNOWN);
+  const h = removeShelfBoard(PLATFORM_KNOWN, high, { bay: 0, item: 0, edge: 'bottom' });
   assert.ok(h.ok, h.ok ? '' : h.reason);
   assert.deepEqual(h.secs, []);
   const left = boards(applied(high, top(0), h));
@@ -112,12 +112,12 @@ test('the board a room stands on comes out too: the room reaches down, or its ot
 test('a tap finds an opening\'s board, and leaves a drawer\'s and a loose board to what they are', () => {
   const design = piece([{ k: 'shelf', h: 30 }, { k: 'drawer', h: 22 }], [{ i: 0, orientation: 'horizontal', x0: 0, x1: 100.4, y: horizontalDividerOrdinate(120) }]);
   const floor = rules(design).interiorFloor();
-  assert.deepEqual(shelfBoardAt(design, 0, 50, floor + 29, PLATFORM_KNOWN), top(0), 'on the board');
-  assert.deepEqual(shelfBoardAt(design, 0, 50, floor + 27, PLATFORM_KNOWN), top(0), 'a finger\'s width under it');
-  assert.equal(shelfBoardAt(design, 0, 50, floor + 15, PLATFORM_KNOWN), null, 'in the room');
-  assert.equal(shelfBoardAt(design, 0, 50, floor + 31, PLATFORM_KNOWN), null, 'a finger\'s width over it is the drawer standing on it');
-  assert.equal(shelfBoardAt(design, 0, 50, floor + 51, PLATFORM_KNOWN), null, 'the board over the drawer is the drawer\'s');
-  assert.equal(shelfBoardAt(design, 0, 50, floor + 121, PLATFORM_KNOWN), null, 'a loose board is chosen as a board already');
+  assert.deepEqual(shelfBoardAt(PLATFORM_KNOWN, design, 0, 50, floor + 29), top(0), 'on the board');
+  assert.deepEqual(shelfBoardAt(PLATFORM_KNOWN, design, 0, 50, floor + 27), top(0), 'a finger\'s width under it');
+  assert.equal(shelfBoardAt(PLATFORM_KNOWN, design, 0, 50, floor + 15), null, 'in the room');
+  assert.equal(shelfBoardAt(PLATFORM_KNOWN, design, 0, 50, floor + 31), null, 'a finger\'s width over it is the drawer standing on it');
+  assert.equal(shelfBoardAt(PLATFORM_KNOWN, design, 0, 50, floor + 51), null, 'the board over the drawer is the drawer\'s');
+  assert.equal(shelfBoardAt(PLATFORM_KNOWN, design, 0, 50, floor + 121), null, 'a loose board is chosen as a board already');
 });
 
 test('the Remove command joins the rooms in one undo step, chooses the joined room, and says why a board stays', () => {
@@ -126,8 +126,8 @@ test('the Remove command joins the rooms in one undo step, chooses the joined ro
     const state = Object.assign(piece(secs), { sel: 0, item: 0, divider: -1, space: null as { i: number; x: number; y: number } | null });
     const said: string[] = [], selected: unknown[] = [];
     let steps = 0;
-    const commands = createDesignCommands(() => state as never, { report: m => said.push(m), checkpoint: () => { steps++; }, selectionChanged: v => selected.push(v) },
-      { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN);
+    const commands = createDesignCommands(PLATFORM_KNOWN, () => state as never,
+      { report: m => said.push(m), checkpoint: () => { steps++; }, selectionChanged: v => selected.push(v) }, { fittings: undefined, items: platform, limits: platform.limits });
     return { state, said, selected, commands, steps: () => steps };
   };
   const joined = edit([{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }]);
@@ -154,19 +154,19 @@ test('in every design the app builds, a board comes out alone and nothing passes
   let out = 0, joined = 0, freed = 0, kept = 0;
   for (const [name, design] of everyDesign()) {
     if (isKitchen(design)) continue;
-    interiorOf(design, PLATFORM_KNOWN).forEach((bay, i) => {
-      const sec = design.secs[i] ?? [], g = createWardrobeGeometry(() => ({ ...design, sel: i, item: -1, divider: -1, space: null }), PLATFORM_KNOWN);
+    interiorOf(PLATFORM_KNOWN, design).forEach((bay, i) => {
+      const sec = design.secs[i] ?? [], g = createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...design, sel: i, item: -1, divider: -1, space: null }));
       const own = bay.boards.filter((b): b is InteriorBoard & { owner: { item: number; edge: 'top' | 'bottom' } } => 'item' in b.owner && hasTrait(sec[b.owner.item]!.k, 'opening'));
       for (const board of own) {
-        const ref = { bay: i, item: board.owner.item, edge: board.owner.edge }, r = removeShelfBoard(design, ref, PLATFORM_KNOWN), at = `${name}, bay ${i + 1}, ${sec[ref.item]!.k} ${ref.edge}`;
+        const ref = { bay: i, item: board.owner.item, edge: board.owner.edge }, r = removeShelfBoard(PLATFORM_KNOWN, design, ref), at = `${name}, bay ${i + 1}, ${sec[ref.item]!.k} ${ref.edge}`;
         if (!r.ok) { assert.ok(r.reason.length > 10, at); kept++; continue; }
         out++; if (r.item >= 0) joined++; else freed++;
-        const made = applied(design, ref, r), after = interiorOf(made, PLATFORM_KNOWN)[i]!.boards, rest = bay.boards.filter(b => b !== board);
+        const made = applied(design, ref, r), after = interiorOf(PLATFORM_KNOWN, made)[i]!.boards, rest = bay.boards.filter(b => b !== board);
         const alone = bay.boards.filter(b => 'item' in b.owner && b.owner.item === ref.item && b.owner.edge === ref.edge).length === 1;
         assert.ok(alone, at + ': a board in one stretch');
         assert.ok(rest.every(b => after.some(a => onLine(a, b))), at + ': every other board is still there');
         assert.ok(after.every(a => rest.some(b => onLine(a, b))), at + ': and no board is new');
-        const rulesAfter = createWardrobeGeometry(() => ({ ...made, sel: i, item: -1, divider: -1, space: null }), PLATFORM_KNOWN);
+        const rulesAfter = createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...made, sel: i, item: -1, divider: -1, space: null }));
         assert.ok(rulesAfter.sectionLayoutValid(i), at + ': the bay is still a valid one');
         // No fitting is taller than its most height unless it was already (a height it had is kept, never raised).
         const was = new Map(sec.map(it => [it.k + ' ' + it.h, true]));

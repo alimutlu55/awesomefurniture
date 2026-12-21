@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
@@ -32,7 +32,7 @@ const profile = completeProfile({
   } },
 });
 const testCatalog = catalogFromSource({ business: 'narrow', profile: profile as never });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 const catalog = catalogPort(testCatalog);
 
 const palette = (limits: ParameterLimits) => {
@@ -40,7 +40,7 @@ const palette = (limits: ParameterLimits) => {
   assert.ok(state.construction?.stockBacked?.includes('front'), 'the fronts are cut from the 22 mm oak');
   assert.equal(state.frontThickness, 2.2);
   const before = JSON.stringify(state);
-  const taken = createDesignCommands(() => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits }, testKnown)
+  const taken = createDesignCommands(testKnown, () => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits })
     .applyDesignerPalette('warm-japandi');
   return { state, said, taken, before };
 };
@@ -49,7 +49,7 @@ test('material limits · palette: on 22 mm stock-backed fronts the palette\'s 18
   const { state, said, taken } = palette(parameterLimits(platformCatalog()));
   assert.equal(taken, true, said.at(-1));
   assert.equal(state.materials?.frontDecorId, 'egger-h3157-st12');
-  assert.equal(getDecor(state.materials!.frontDecorId, testKnown).thicknessMm, 18);
+  assert.equal(getDecor(testKnown, state.materials!.frontDecorId).thicknessMm, 18);
   assert.equal(state.frontThickness, 1.8, 'the thickness follows the stock');
   assert.ok(state.construction?.stockBacked?.includes('front'));
 });

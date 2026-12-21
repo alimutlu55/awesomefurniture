@@ -24,7 +24,7 @@ export function bindCabinetDimensions(ports) {
     const previewLift = (value, tolerance) => {
         const c = model.activeCabinet();
         sceneCommands.previewTranslation(c.id, { x: c.x, y: value, z: c.z });
-        const d = autoGuideTranslation(cabinetSmartGuides(model.scene, c, catalog.items, 'y'), ['y'], tolerance);
+        const d = autoGuideTranslation(cabinetSmartGuides(catalog.items, model.scene, c, 'y'), ['y'], tolerance);
         if (Math.abs(d.y) > 1e-6) sceneCommands.previewTranslation(c.id, { x: c.x, y: (c.y || 0) + d.y, z: c.z });
     };
     /** @type {Array<[string,string,number,number]>} */ const dimensions = [
@@ -80,7 +80,7 @@ export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspec
     const body = dom.$('#left-body'), heading = dom.document.createElement('h2'), handles = dom.document.createElement('div');
     heading.dataset.wardrobeSection = 'handles'; heading.textContent = 'Doors & handles'; handles.id = 'hnds'; handles.className = 'handles-picker';
     if (body) { const reset = body.querySelector('.reset-row'); body.insertBefore(heading, reset); body.insertBefore(handles, reset); }
-    bindDecorPicker(dom.$('#fins'), commands, all, body ? handles : null, catalog);
+    bindDecorPicker(catalog, dom.$('#fins'), commands, all, body ? handles : null);
     return picker;
 }
 /** @param {import('./cabinet.ports').BindDoorChoicePorts} ports */

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { finishLibrary } from '../../src/presentation/editor/finish-library';
 import { getDecor } from '../../src/domain/materials/decor-catalog';
 
-const white = getDecor('egger-w1100-st9', PLATFORM_KNOWN), grey = getDecor('egger-u702-st9', PLATFORM_KNOWN);
+const white = getDecor(PLATFORM_KNOWN, 'egger-w1100-st9'), grey = getDecor(PLATFORM_KNOWN, 'egger-u702-st9');
 test('finish shelves survive reopening and only show available finishes, newest first', () => {
   const values = new Map<string,string>();
   const document = { defaultView: { localStorage: { getItem: values.get.bind(values), setItem: values.set.bind(values) } } } as unknown as Document;

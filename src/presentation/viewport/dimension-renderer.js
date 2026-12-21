@@ -8,7 +8,7 @@ export function createDimensionRenderer({ dom, renderState, resources }) {
         const el = document.createElement('div');
         el.className = cls;
         el.textContent = text;
-        decorateDimensionScrubber(el, renderState.renderCabinet?.state);
+        decorateDimensionScrubber(renderState.renderCabinet?.state, el);
         if (renderState.renderActive) {
             $('#labels').appendChild(el);
             renderState.labs.push({ p, el, owner: renderState.Gr });

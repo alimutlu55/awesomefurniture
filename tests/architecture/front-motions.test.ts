@@ -33,8 +33,8 @@ function holding(kind: string, unit: KitchenUnitKey): EditorDesign {
 
 /** The cut fronts of a piece (doors and fronts the cutting list cuts), each with the front it is and its motion. */
 function cutFronts(design: EditorDesign) {
-  const placed = placePieces(alone(design), PLATFORM_KNOWN), piece = placed[0]!, boards = pieceBoards(piece, PLATFORM_KNOWN, placed), motions = frontMotions(piece, placed, boards, PLATFORM_KNOWN);
-  const { fronts } = piecefronts(design, PLATFORM_KNOWN);
+  const placed = placePieces(PLATFORM_KNOWN, alone(design)), piece = placed[0]!, boards = pieceBoards(PLATFORM_KNOWN, piece, placed), motions = frontMotions(PLATFORM_KNOWN, piece, placed, boards);
+  const { fronts } = piecefronts(PLATFORM_KNOWN, design);
   return boards.flatMap((b, i) => b.stock === 'door' || b.stock === 'front' ? [{ b, front: frontOf(fronts, b), motion: motions[i] ?? null, piece }] : []);
 }
 
@@ -59,7 +59,7 @@ test('the walk covers the fronts of every kind of motion', () => {
   const seen = new Set(opening.map(f => kitchenFrontMotion(f.key)));
   for (const k of ['swing', 'tilt-top', 'tilt-bottom', 'slide'] as const) assert.ok(seen.has(k), k);
 });
-for (const def of opening) for (const unit of (['base', 'upper', 'tall'] as const).filter(u => fittingFit(closedKitchen(u, PLATFORM_KNOWN), def.key, PLATFORM_KNOWN, 0, def.fits.minWidth ?? 0).ok)) {
+for (const def of opening) for (const unit of (['base', 'upper', 'tall'] as const).filter(u => fittingFit(PLATFORM_KNOWN, closedKitchen(u, PLATFORM_KNOWN), def.key, 0, def.fits.minWidth ?? 0).ok)) {
   test(`${def.key} in a ${unit} unit: each of its cut fronts has a motion`, () => {
     const own = cutFronts(holding(def.key, unit)).filter(c => c.front?.item && c.front.opens === kitchenFrontOpening(def.key));
     assert.ok(own.length > 0, `${def.key}: a front is cut`);
@@ -73,14 +73,14 @@ for (const def of opening) for (const unit of (['base', 'upper', 'tall'] as cons
 
 test('appliances with their own face do not move: an oven, a microwave and a hood', () => {
   for (const [kind, unit] of [['oven', 'base'], ['microwave', 'upper'], ['hood', 'upper']] as const) {
-    const fronts = piecefronts(holding(kind, unit), PLATFORM_KNOWN).fronts.filter(f => f.item);
+    const fronts = piecefronts(PLATFORM_KNOWN, holding(kind, unit)).fronts.filter(f => f.item);
     assert.ok(fronts.length > 0 && fronts.every(f => frontMotionKind(f) === null), `${kind}: its own face stays`);
     assert.equal(kitchenFrontMotion(kind), null, kind);
   }
 });
 
 const preset = (key: string) => {
-  const p = (u: KitchenUnitKey, k?: string): EditorDesign => createKitchenDesign(u, PLATFORM_KNOWN, k);
+  const p = (u: KitchenUnitKey, k?: string): EditorDesign => createKitchenDesign(PLATFORM_KNOWN, u, k);
   const units: Record<string, KitchenUnitKey> = { fridge: 'tall', 'fridge-tall': 'tall', 'fridge-under': 'base', upper: 'upper', lift: 'upper',
     dishwasher: 'base', corner: 'base', drawers: 'base', cargo: 'base', 'cargo-tall': 'tall' };
   return p(units[key]!, key);
@@ -92,7 +92,7 @@ test('Fridge housing, Tall fridge-freezer and Under-counter fridge: their doors 
     assert.ok(doors.length >= 1, `${key}: a fridge door`);
     for (const c of doors) {
       assert.equal(c.motion?.kind, 'swing', `${key}: ${c.b.name} swings`);
-      const hinge = resolveHinge(c.front!, design, clampedFront(design, c.front!, c.b, PLATFORM_KNOWN), PLATFORM_KNOWN, c.piece.sides);
+      const hinge = resolveHinge(PLATFORM_KNOWN, c.front!, design, clampedFront(PLATFORM_KNOWN, design, c.front!, c.b), c.piece.sides);
       assert.ok(c.motion?.kind === 'swing' && Math.abs(c.motion.angle - hinge.angle * Math.PI / 180) < 1e-9, `${key}: the angle is its hinge's`);
     }
   }
@@ -166,13 +166,13 @@ test('a wide door by a wall opens to the same angle in the editor as in Make', (
   const design = { ...createEditorState(catalogPort(platformCatalog())), doors: 'hinged' as const, dividers: [], secs: [[], [], [], [], [], []] } as unknown as EditorDesign;
   const sides = { left: TIGHT_SIDE / 2, right: Infinity };
   const angles = (room?: typeof sides) => {
-    const placed = placePieces(alone(design), PLATFORM_KNOWN).map(p => room ? { ...p, sides: room } : p), boards = pieceBoards(placed[0]!, PLATFORM_KNOWN, placed);
-    const make = frontMotions(placed[0]!, placed, boards, PLATFORM_KNOWN).flatMap(m => m?.kind === 'swing' ? [m.angle] : []).sort();
+    const placed = placePieces(PLATFORM_KNOWN, alone(design)).map(p => room ? { ...p, sides: room } : p), boards = pieceBoards(PLATFORM_KNOWN, placed[0]!, placed);
+    const make = frontMotions(PLATFORM_KNOWN, placed[0]!, placed, boards).flatMap(m => m?.kind === 'swing' ? [m.angle] : []).sort();
     const mat = new THREE.MeshStandardMaterial(), box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, g?: THREE.Object3D) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); g?.add(mesh); return mesh;
     };
-    const pivots = renderCabinetDoors(design as never, createWardrobeGeometry(() => design as never, PLATFORM_KNOWN).widths(), new THREE.Group(), box as never,
-      (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat, PLATFORM_KNOWN, undefined, [], [], room);
+    const pivots = renderCabinetDoors(PLATFORM_KNOWN, design as never, createWardrobeGeometry(PLATFORM_KNOWN, () => design as never).widths(), new THREE.Group(),
+      box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat, undefined, [], [], room);
     const editor = pivots.map(p => (p.userData.frontMotion.motion as Motion)).flatMap(m => m.kind === 'swing' ? [m.angle] : []).sort();
     return { make, editor };
   };

@@ -102,7 +102,7 @@ test('cutting drawings omit rail bottom boards and retain an explicitly added sh
  const {createEditorState}=require('../src/application/projects/editor-state.ts');
  for(const k of ['short','long','lift']){
   const state={...createEditorState(platform),w:63.6,n:1,secs:[[{k,h:106,y:50,x:0,w:60}]],dividers:[]};
-  const shelves=()=>cabinetBoards(state, PLATFORM_KNOWN).filter(b=>b.name==='Shelf');
+  const shelves=()=>cabinetBoards(PLATFORM_KNOWN, state).filter(b=>b.name==='Shelf');
   assert.equal(shelves().length,1,k+' has only its top board in the cutting drawings');
   assert.ok(shelves()[0].y0>9.8+50+1.8);
   state.dividers.push({i:0,orientation:'horizontal',x0:0,x1:60,y:35});

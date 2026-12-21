@@ -6,7 +6,7 @@ import { furnitureModule, type FurnitureKind } from './furniture';
 import { platformPreset } from './piece-presets';
 import { camelCase, SIZE_AXES, SIZE_KINDS, sizeKindOf, type CamelCase, type SizeAxis, type SizeKind, type SizeKindKey } from './size-kinds';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * What size a new piece starts at, as business values (B51), generated from the size kinds and the kitchen presets:
  * - `<kind>DefaultWidth|Height|Depth`: each size kind's starting size, stamped on a new piece (catalog/stamp.ts) through
@@ -41,7 +41,7 @@ const presetSizeKey = (preset: SizedPreset, axis: PresetAxis) => `${camelCase(pr
 const elevationKey = (kind: SizeKind) => `${kind.key}Elevation` as ElevationKey;
 
 const platformOf = (kind: SizeKind, axis: SizeAxis) => ({ min: kind.platform[axis][0] * 10, max: kind.platform[axis][1] * 10, step: 1 });
-const appliesToKind = (kind: SizeKind) => (design: ParameterDesign, known: KnownItems) => sizeKindOf(design, known)?.key === kind.key;
+const appliesToKind = (kind: SizeKind) => (studioCtx: StudioContext, design: ParameterDesign) => sizeKindOf(studioCtx, design)?.key === kind.key;
 /** The size a new piece of the kind has today, in cm: a storage piece's preset's, a kitchen unit's, else a new wardrobe's. */
 const registryStart = (kind: SizeKind, axis: SizeAxis) =>
   kind.preset ? platformPreset(kind.preset)!.size[axis] : kind.unit ? kitchenUnit(kind.unit)[axis] : createInitialDesign()[axis];
@@ -52,9 +52,9 @@ const GROUP = 'startingSizes';
 
 function startingSizeParameter<const Kind extends SizeKindKey, const Axis extends SizeAxis>(kind: SizeKind<Kind>, axis: Axis) {
   const key = startingSizeKey(kind.key, axis), appliesTo = appliesToKind(kind), fallback = Math.round(registryStart(kind, axis) * 10);
-  const assign = (design: ParameterDesign, mm: number, known: KnownItems, context?: ParameterAssignContext): ParameterDesign | null => {
-    if (!appliesTo(design, known)) return null;
-    const started = furnitureModule(design).startAt(design, { [axis]: mm / 10 }, known);
+  const assign = (studioCtx: StudioContext, design: ParameterDesign, mm: number, context?: ParameterAssignContext): ParameterDesign | null => {
+    if (!appliesTo(studioCtx, design)) return null;
+    const started = furnitureModule(design).startAt(studioCtx, design, { [axis]: mm / 10 });
     if (!started) context?.onReject?.('does-not-fit', `${key} ${mm} mm: a new ${kind.name} cannot start ${mm / 10} cm ${AXIS_LABEL[axis]} with what it holds`);
     return started;
   };

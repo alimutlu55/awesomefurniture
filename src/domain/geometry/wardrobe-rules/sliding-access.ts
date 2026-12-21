@@ -21,7 +21,7 @@ import { fittingDepthOf } from '../../wardrobe/door-layout';
 import type { EditorDesign } from '../../wardrobe/editor-design';
 import { slides, slidingDepth, slidingLeafCounts, slidingLeaves, slidingSetup, slidingSpan, type SlidingLeaf } from '../../wardrobe/sliding-doors';
 
-import type { KnownItems } from '../../catalog/known-items';
+import type { StudioContext } from '../../catalog/studio-context';
 /** How far a pull-out's front keeps clear of a leaf's edge (or its handle profile) either side as it comes out. */
 export const SLIDE_CLEARANCE = .3;
 /** How far a pull-out's front keeps above the bottom track as it passes over it. */
@@ -90,13 +90,13 @@ export interface SlidingAccess {
 const editing = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null });
 
 /** What is reached behind a design's sliding doors; null when its doors do not slide. */
-export function slidingAccess(design: EditorDesign, known: KnownItems): SlidingAccess | null {
+export function slidingAccess(studioCtx: StudioContext, design: EditorDesign): SlidingAccess | null {
   if (!slides(design)) return null;
-  const stock = wardrobePanelThickness(design, known);
-  const leaves = slidingLeaves(design, known), span = slidingSpan(design, known), inner = { x0: stock, x1: design.w - stock }, gaps = clearGaps(leaves, span, inner);
-  const geometry = createWardrobeGeometry(() => editing(design), known), widths = geometry.widths(), setup = slidingSetup(design, known);
+  const stock = wardrobePanelThickness(studioCtx, design);
+  const leaves = slidingLeaves(studioCtx, design), span = slidingSpan(studioCtx, design), inner = { x0: stock, x1: design.w - stock }, gaps = clearGaps(leaves, span, inner);
+  const geometry = createWardrobeGeometry(studioCtx, () => editing(design)), widths = geometry.widths(), setup = slidingSetup(studioCtx, design);
   // A track let in flush (floor 0) has nothing a front could catch on; one standing on the base does.
-  const trackTop = setup.system.floor > 0 ? interiorFloorOf(design, known) + setup.system.floor : -Infinity;
+  const trackTop = setup.system.floor > 0 ? interiorFloorOf(studioCtx, design) + setup.system.floor : -Infinity;
   const bays: BayAccess[] = [], pullouts: PulloutAccess[] = [], fit = innerFrontFit(design);
   let bayL = stock;
   widths.forEach((sw, i) => {
@@ -115,7 +115,7 @@ export function slidingAccess(design: EditorDesign, known: KnownItems): SlidingA
     bayL += sw + stock;
   });
   const widest = gaps[0] ? gaps[0].x1 - gaps[0].x0 : 0;
-  return { leaves, gaps, bays, pullouts, trackDepth: slidingDepth(design, known), fittingDepth: fittingDepthOf(design, known).depth, widest };
+  return { leaves, gaps, bays, pullouts, trackDepth: slidingDepth(studioCtx, design), fittingDepth: fittingDepthOf(studioCtx, design).depth, widest };
 }
 
 /** A change that frees a pull-out behind sliding doors, as data the editor turns into a command. */
@@ -141,20 +141,20 @@ const withWidths = (design: EditorDesign, widths: readonly number[]): EditorDesi
 /** The changes that let pull-out `p` open all the way without closing off another one, best first: a partition moved
  * off the leaves' overlap, the whole bay moved along the front, another leaf count, or the pull-out raised over the
  * bottom track. Each is checked on the changed design. */
-export function slidingRemedies(design: EditorDesign, p: PulloutAccess, known: KnownItems): SlidingRemedy[] {
-  const before = slidingAccess(design, known);
+export function slidingRemedies(studioCtx: StudioContext, design: EditorDesign, p: PulloutAccess): SlidingRemedy[] {
+  const before = slidingAccess(studioCtx, design);
   if (!before) return [];
   // Counted by the leaves alone: raising a pull-out over the track is a remedy of its own.
   const stuck = (a: SlidingAccess | null) => a ? a.pullouts.filter(q => q.blocked >= .05).length : 0, now = stuck(before);
-  const frees = (next: EditorDesign, known: KnownItems) => {
-    const after = slidingAccess(next, known), q = after?.pullouts.find(r => r.bay === p.bay && r.item === p.item);
+  const frees = (studioCtx: StudioContext, next: EditorDesign) => {
+    const after = slidingAccess(studioCtx, next), q = after?.pullouts.find(r => r.bay === p.bay && r.item === p.item);
     return !!q && q.blocked < .05 && stuck(after) < now;
   };
-  const out: SlidingRemedy[] = [], widths = createWardrobeGeometry(() => editing(design), known).widths(), n = widths.length;
+  const out: SlidingRemedy[] = [], widths = createWardrobeGeometry(studioCtx, () => editing(design)).widths(), n = widths.length;
   if (p.blocked >= .05) {
     const tryWidths = (raw: number[], label: string) => {
       const next = raw.map(v => Math.round(v * 100) / 100);
-      if (widthsHold(design, next) && frees(withWidths(design, next), known)) out.push({ kind: 'bay-widths', widths: next, label });
+      if (widthsHold(design, next) && frees(studioCtx, withWidths(design, next))) out.push({ kind: 'bay-widths', widths: next, label });
     };
     // The leaves cover its left edge: the partition on its left moves right (the bay narrows), or the whole bay does.
     if (p.left > 0 && p.bay > 0) {
@@ -177,9 +177,9 @@ export function slidingRemedies(design: EditorDesign, p: PulloutAccess, known: K
       tryWidths(a, `Move the partitions in (${mmText(l)} from the left, ${mmText(r)} from the right)`);
     }
     // Another leaf count, the nearest first.
-    const current = slidingSetup(design, known).leaves;
-    for (const leaves of slidingLeafCounts(design, known).filter(c => c !== current).sort((a, b) => Math.abs(a - current) - Math.abs(b - current))) {
-      if (frees({ ...design, fronts: { ...design.fronts, sliding: { ...design.fronts?.sliding, leaves, ...(leaves !== 3 ? { tracks: 2 as const } : {}) } } }, known)) {
+    const current = slidingSetup(studioCtx, design).leaves;
+    for (const leaves of slidingLeafCounts(studioCtx, design).filter(c => c !== current).sort((a, b) => Math.abs(a - current) - Math.abs(b - current))) {
+      if (frees(studioCtx, { ...design, fronts: { ...design.fronts, sliding: { ...design.fronts?.sliding, leaves, ...(leaves !== 3 ? { tracks: 2 as const } : {}) } } })) {
         out.push({ kind: 'leaves', leaves, label: `Use ${leaves} leaves` });
         break;
       }
@@ -187,7 +187,7 @@ export function slidingRemedies(design: EditorDesign, p: PulloutAccess, known: K
   }
   if (p.overTrack >= .05) {
     const by = Math.ceil(p.overTrack * 2 - 1e-6) / 2, next = structuredClone(design), it = next.secs[p.bay]![p.item]!;
-    const geometry = createWardrobeGeometry(() => editing(next), known), pos = geometry.computeLayout(p.bay)[p.item];
+    const geometry = createWardrobeGeometry(studioCtx, () => editing(next)), pos = geometry.computeLayout(p.bay)[p.item];
     if (pos) {
       it.y = pos.relY0 + by;
       if (geometry.sectionLayoutValid(p.bay)) out.push({ kind: 'raise', bay: p.bay, item: p.item, by, label: `Raise it ${mmText(by)} over the track` });

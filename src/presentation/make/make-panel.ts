@@ -10,7 +10,7 @@ import { stockSheetOf } from '../../domain/make/stock-sheet';
 import { cuttingTab, hardwareDisplay, hardwareTab, fittingIcon, type OfferedMethods, type PanelTab, tabsHtml } from './make-panel-tabs';
 import { paxKitPicker } from './pax-assembly-studio';
 import { drillingSummary, holeSize, partDrilling, partSheetSvg, partTileSvg } from './make-sheet';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const BANDS = ['catalog', 0, .4, 1, 2] as const;
@@ -18,7 +18,7 @@ const BANDS = ['catalog', 0, .4, 1, 2] as const;
 /** What the panel shows: every part, or one part with its drawing. */
 export interface PanelView {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
   readonly piece: MakePiece;
   readonly selected: number | null;
   readonly band: number | 'catalog';
@@ -43,7 +43,7 @@ export function pieceTabs(view: PanelView) {
   const allowAssembly = view.assembly !== false, allowDrawings = view.drawings !== false;
   const hasMachining = view.piece.holes.length > 0 || view.piece.grooves.length > 0
     || view.piece.parts.some(p => partRoute(p.boards[0]!) === 'cnc' || !!p.boards[0]!.form);
-  const body = view.tab === 'hardware' ? hardwareTab(view.piece, view.known, allowAssembly, view.methods)
+  const body = view.tab === 'hardware' ? hardwareTab(view.known, view.piece, allowAssembly, view.methods)
     : view.tab === 'cutting' ? cuttingTab(view.cut(), stockSheetOf(view.piece.piece.design), view.material, allowDrawings, hasMachining) : partsList(view);
   const studioShortcut = allowAssembly
     ? '<button type="button" class="make-studio-shortcut" data-assembly><span class="make-studio-symbol">▷</span>'
@@ -62,7 +62,7 @@ function partsList({ piece, length, estimate, assembly = true, drawings = true, 
   const hardwareRows = piece.buy.length
     ? `<div class="make-line" style="margin-top:12px"><span>Hardware &amp; Components</span><span><b>${piece.buy.reduce((s, b) => s + b.qty, 0)} items</b></span></div>`
       + `<div class="make-rows">${piece.buy.map(b => {
-        const disp = hardwareDisplay(b, known);
+        const disp = hardwareDisplay(known, b);
         const inner = `${fittingIcon(b.kind)}<span class="make-name">${esc(disp.name)}`
           + `${disp.size ? ` <small translate="no">${esc(disp.size)}</small>` : ''}</span><b>×${b.qty}</b>`;
         return assembly
@@ -98,7 +98,7 @@ function estimateCard(quotes: readonly Quote[], designCheck = true) {
 export function partDetail({ piece, selected, band, length, material, assembly = true, known }: PanelView) {
   const part = piece.parts.find(p => p.n === selected);
   if (!part) return '';
-  const cut = cutWithBand(part, known, band), decor = material(part.decorId), banded = part.edges !== '—', drilling = partDrilling(piece, part);
+  const cut = cutWithBand(known, part, band), decor = material(part.decorId), banded = part.edges !== '—', drilling = partDrilling(piece, part);
   const deducted = cut.length !== part.cut.length || cut.width !== part.cut.width;
   const holes = drillingSummary(drilling);
   const studioShortcut = assembly
@@ -107,7 +107,7 @@ export function partDetail({ piece, selected, band, length, material, assembly =
   return studioShortcut
     + `<div class="make-size" translate="no">${length(part.cut.length)} × ${length(part.cut.width)} × ${length(part.cut.thickness)}</div>`
     + `<p class="make-sub">${part.boards.length > 1 ? `×${part.boards.length} · ` : ''}${esc(decor)}${banded && deducted ? ` · cut ${length(cut.length)} × ${length(cut.width)}` : ''}</p>`
-    + partSheetSvg(part, length, decor, band, known, true, drilling)
+    + partSheetSvg(known, part, length, decor, band, true, drilling)
     + (holes.length ? `<div class="make-chips" translate="no">${holes.map(h => `<span class="make-chip"><svg class="make-ico" viewBox="0 0 24 24" aria-hidden="true">`
       + (h.slot ? '<rect x="3" y="9" width="18" height="6" rx="3"/>' : `<circle cx="12" cy="12" r="6"${h.depth ? '' : ' class="through"'}/>`) + `</svg><span>${holeSize(h)} ×${h.qty}</span></span>`).join('')}</div>` : '')
     + (banded ? `<div class="make-line"><span>Edge banding</span><span class="unit-seg" role="group" aria-label="Edge banding taken off the cut size">`

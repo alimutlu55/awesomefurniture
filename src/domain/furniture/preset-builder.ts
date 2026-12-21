@@ -11,7 +11,7 @@ import { presetLayoutDesign, type LayoutPreset } from './preset-layout';
 import type { PiecePreset } from './piece-presets';
 import { presetDesign } from '../wardrobe/default-design';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** What a piece built from a preset may hold: the fittings the business offers, the materials a glass front takes. */
 export interface PresetTakes {
   readonly offersFitting: OffersFitting;
@@ -50,7 +50,7 @@ export function presetLayoutAt(form: CabinetPresetForm & Partial<LayoutPreset>, 
  * `takes` offers; then the way it stands and its drawer fronts. What is wrong with the layout on `base` is returned with
  * it, at the space it is in.
  */
-export function buildPreset(form: CabinetPresetForm & Partial<LayoutPreset>, base: EditorDesign, known: KnownItems, takes: PresetTakes = EVERYTHING): { design: EditorDesign; problems: FieldProblem[] } {
+export function buildPreset(studioCtx: StudioContext, form: CabinetPresetForm & Partial<LayoutPreset>, base: EditorDesign, takes: PresetTakes = EVERYTHING): { design: EditorDesign; problems: FieldProblem[] } {
   let design = base, problems: FieldProblem[] = [];
   // It stands as it will first (a desk on the floor, wall shelves on the wall) before anything is laid out in it, so its
   // layout fills the inside it will have.
@@ -62,13 +62,13 @@ export function buildPreset(form: CabinetPresetForm & Partial<LayoutPreset>, bas
     design = { ...design, secs: [shareHeight(form.parts, inside, registryHeights, form.keeps), ...design.secs.slice(1)] };
   }
   const layout = presetLayoutAt(form, design);
-  if (layout && form.fittings) ({ design, problems } = presetLayoutDesign({ name: form.name, fittings: form.fittings, ...(form.basedOn ? { basedOn: form.basedOn } : {}) }, layout, design, takes.offersFitting, takes.materials, known));
+  if (layout && form.fittings) ({ design, problems } = presetLayoutDesign(studioCtx, { name: form.name, fittings: form.fittings, ...(form.basedOn ? { basedOn: form.basedOn } : {}) }, layout, design, takes.offersFitting, takes.materials));
   if (form.drawerFronts) design = { ...design, drawerFronts: form.drawerFronts };
   return { design, problems };
 }
 
 /** A new piece of a storage preset as it opens, at `size` (the size it starts at; default its own), with every fitting
  * its layout names: what its card is drawn from. Its layout's problems are left out: a card shows the preset's intent. */
-export function presetPiece(preset: PiecePreset, known: KnownItems, size: { readonly w: number; readonly h: number; readonly d?: number } = preset.size): EditorDesign {
-  return buildPreset(preset, { ...presetDesign(preset), w: size.w, h: size.h, ...(size.d === undefined ? {} : { d: size.d }) }, known).design;
+export function presetPiece(studioCtx: StudioContext, preset: PiecePreset, size: { readonly w: number; readonly h: number; readonly d?: number } = preset.size): EditorDesign {
+  return buildPreset(studioCtx, preset, { ...presetDesign(preset), w: size.w, h: size.h, ...(size.d === undefined ? {} : { d: size.d }) }).design;
 }

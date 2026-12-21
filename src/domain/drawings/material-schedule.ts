@@ -14,22 +14,22 @@ import { pieceBoards } from './unit-detail';
 import { frontGeometry } from '../wardrobe/front-geometries';
 import { styleLabel } from '../wardrobe/made-fronts';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** The styles a piece's fronts are made in, one each: each front as Make cuts it carries its made style (made-fronts.ts
  * frontMadeStyle per front: its own style, its decor, its leaf), none for a plain slab. */
-function madeStyles(piece: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems): FrontStyleDef[] {
-  const keys = new Set(pieceBoards(piece, known, pieces).flatMap(b => b.styleKey ? [b.styleKey] : []));
-  return [...keys].flatMap(key => frontStyle(key, known) ?? []);
+function madeStyles(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly PlacedPiece[]): FrontStyleDef[] {
+  const keys = new Set(pieceBoards(studioCtx, piece, pieces).flatMap(b => b.styleKey ? [b.styleKey] : []));
+  return [...keys].flatMap(key => frontStyle(studioCtx, key) ?? []);
 }
 
 /** Shared table model is drawn by both the technical viewer and PDF writer. */
-export function materialSchedule(pieces: readonly PlacedPiece[], known: KnownItems): Table[] {
+export function materialSchedule(studioCtx: StudioContext, pieces: readonly PlacedPiece[]): Table[] {
   const rows: string[][] = [];
   for (const piece of pieces.filter(p => !p.fixture || p.fixture === 'shelf')) {
     const materials = resolveMaterials(piece.design);
-    const slab = singleBoardSpec(piece.design, known);
+    const slab = singleBoardSpec(studioCtx, piece.design);
     if (slab) {
-      const sku = getDecor(slab.stock === 'front' ? materials.frontDecorId : materials.carcassDecorId, known);
+      const sku = getDecor(studioCtx, slab.stock === 'front' ? materials.frontDecorId : materials.carcassDecorId);
       rows.push([piece.mark, slab.name, `${decorCode(sku)} (${sku.name})`, `${slab.cut.thickness * 10}mm`,
         `Grain: ${sku.grainDirection}; Edge: ${sku.edgeBandingSpec}; fixed solid part, exact installed size`]);
       continue;
@@ -38,27 +38,27 @@ export function materialSchedule(pieces: readonly PlacedPiece[], known: KnownIte
       ['Drawer interiors', materials.drawerDecorId], ['Backing', materials.backingDecorId],
       ['Worktop', materials.worktopDecorId], ['Backsplash', materials.backsplashDecorId]] as const) {
       if (!id) continue;
-      const sku = getDecor(id, known);
-      const thickness = zone === 'Fronts Board' && piece.design.product === 'kitchen' ? kitchenFrontThickness(piece.design, known) * 10
-        : zone === 'Worktop' ? worktopThickness(piece.design, known) * 10 : zone === 'Fronts Board' && !piece.design.product && piece.design.doors === 'hinged' ? doorThickness(piece.design, known) * 10 : sku.thicknessMm;
+      const sku = getDecor(studioCtx, id);
+      const thickness = zone === 'Fronts Board' && piece.design.product === 'kitchen' ? kitchenFrontThickness(studioCtx, piece.design) * 10
+        : zone === 'Worktop' ? worktopThickness(studioCtx, piece.design) * 10 : zone === 'Fronts Board' && !piece.design.product && piece.design.doors === 'hinged' ? doorThickness(studioCtx, piece.design) * 10 : sku.thicknessMm;
       rows.push([piece.mark, zone, `${decorCode(sku)} (${sku.name})`, `${thickness}mm`, `Grain: ${sku.grainDirection}; Edge: ${sku.edgeBandingSpec}`
         + (sku.construction ? `; ${sku.construction.replaceAll('_', ' ')}` : '')]);
     }
     if (piece.design.product === 'kitchen') rows.push([piece.mark, 'Installation', 'Plinth / corner strip', '—',
-      'Plinth ' + plinthOf(piece.design) * 10 + ' mm; corner strip allocation ' + cornerAllocation(piece, pieces, known) * 10 + ' mm. Finished thickness overrides require matching fabrication stock.']);
+      'Plinth ' + plinthOf(piece.design) * 10 + ' mm; corner strip allocation ' + cornerAllocation(studioCtx, piece, pieces) * 10 + ' mm. Finished thickness overrides require matching fabrication stock.']);
     const vent = ventilationGrille(piece.design);
     if (vent) rows.push([piece.mark, 'Ventilation grille', 'Purchased component', vent.width * 10 + ' × ' + vent.height * 10 + ' mm overall',
       'Centre in plinth. Free area, cut-out, duct continuity and manufacturer approval are unconfirmed.']);
     if (piece.fixture) continue;
-    const glazed = getDecor(materials.frontDecorId, known).category === 'glass_mirror';
-    if (piece.design.doors === 'glass' && !glazed) rows.push([piece.mark, 'Glazed outer doors', 'Glass as configured', `${doorThickness(piece.design, known) * 10}mm`,
+    const glazed = getDecor(studioCtx, materials.frontDecorId).category === 'glass_mirror';
+    if (piece.design.doors === 'glass' && !glazed) rows.push([piece.mark, 'Glazed outer doors', 'Glass as configured', `${doorThickness(studioCtx, piece.design) * 10}mm`,
       'Front board SKU applies to solid fronts and drawer panels; retain glazed outer doors.']);
-    rows.push([piece.mark, 'Hardware Spec', hardwareDescription(materials.handleFinish, known), '—',
+    rows.push([piece.mark, 'Hardware Spec', hardwareDescription(studioCtx, materials.handleFinish), '—',
       (glazed ? 'Frame/carrier-compatible glass or mirror door hinges; glazing rebates and safety backing confirmed by fabricator. '
         : 'Concealed hinges, 35mm cup, each door\'s kind on the hardware list; ') + 'Drawer runners where configured: bottom-mounted pairs with a rear hook and a front lock. '
-      + (resolveHandle(materials, known).none ? 'Use push-to-open compatible hinges and runners; confirm load rating and drilling with supplier.' : 'Confirm hinge/runner load rating and drilling with supplier.')]);
-    rows.push([piece.mark, 'Internal accessories', accessoryDescription(materials.internalAccessoryFinish, known), '—', 'Rails and internal metal fittings.']);
-    for (const style of madeStyles(piece, pieces, known)) rows.push([piece.mark, 'Front style', styleLabel(style), '—',
+      + (resolveHandle(studioCtx, materials).none ? 'Use push-to-open compatible hinges and runners; confirm load rating and drilling with supplier.' : 'Confirm hinge/runner load rating and drilling with supplier.')]);
+    rows.push([piece.mark, 'Internal accessories', accessoryDescription(studioCtx, materials.internalAccessoryFinish), '—', 'Rails and internal metal fittings.']);
+    for (const style of madeStyles(studioCtx, piece, pieces)) rows.push([piece.mark, 'Front style', styleLabel(style), '—',
       `${frontGeometry(style.geometry)?.describe(style.numbers) ?? style.name}; preserve the configured door outlines.`]);
     if (materials.integratedLed) rows.push([piece.mark, 'Lighting', 'Concealed warm LED, 2700K', '—', 'Under upper panels and above rails; driver and wiring by supplier.']);
   }

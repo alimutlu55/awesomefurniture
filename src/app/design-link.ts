@@ -1,9 +1,9 @@
 import { sceneToProject } from '../application/projects/editor-mapper';
 import type { EditorScene } from '../application/projects/editor-scene';
-import type { KnownItems } from '../domain/catalog/known-items';
 import { createProject, type ProjectDocument } from '../domain/project/project';
 import { mendedCode } from './link-code';
 import { deserializeProject, serializeProject } from '../infrastructure/serialization/project-codec';
+import type { StudioContext } from '../domain/catalog/studio-context';
 
 /**
  * Share links: the whole design travels in the link (`#design=`), so people share a design, or send it to
@@ -25,12 +25,12 @@ const fromBase64Url = (code: string) => Uint8Array.from(atob(code.replace(/-/g, 
 
 /** A link that opens this design: the page's address with the design in its `#`. */
 export async function designLink(
+  studioCtx: StudioContext,
   scene: EditorScene,
   href: string,
-  known: KnownItems,
   name = 'Shared design',
 ): Promise<string> {
-  return projectLink(serializeProject(sceneToProject(createProject('shared', name), scene, known), known), href);
+  return projectLink(serializeProject(studioCtx, sceneToProject(studioCtx, createProject('shared', name), scene)), href);
 }
 
 /** A link that opens a saved project (its text, as `serializeProject` writes it): the page's address with it in its `#`. */
@@ -47,8 +47,8 @@ export async function projectLink(text: string, href: string): Promise<string> {
 export const hasDesign = (hash: string) => new URLSearchParams(hash.replace(/^#/, '')).has(KEY);
 
 /** The design in a share link; throws when the link is damaged or cut short (some apps shorten long links). */
-export async function designFromLink(hash: string, known: KnownItems): Promise<ProjectDocument> {
-  return deserializeProject(await projectFromLink(hash), known);
+export async function designFromLink(studioCtx: StudioContext, hash: string): Promise<ProjectDocument> {
+  return deserializeProject(studioCtx, await projectFromLink(hash));
 }
 
 /** The project text a share link carries, unread; throws as `designFromLink` does. */

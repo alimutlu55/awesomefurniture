@@ -39,7 +39,7 @@ test('with open floor on one side there is no wall to fill to', () => {
 });
 
 test('a piece never grows past the widest its kind is made', () => {
-  const s = scene(piece(1, 300, 200), piece(2, 0, 100), piece(3, 900, 100)), max = furnitureModule(s.wardrobes[0]!.state).sizes(s.wardrobes[0]!.state, PLATFORM_KNOWN).w[1];
+  const s = scene(piece(1, 300, 200), piece(2, 0, 100), piece(3, 900, 100)), max = furnitureModule(s.wardrobes[0]!.state).sizes(PLATFORM_KNOWN, s.wardrobes[0]!.state).w[1];
   const commands = createSceneCommands(() => s, { catalog: platformPort });
   near(commands.fillableSpace(), max - 200, 'up to its widest');
   assert.equal(commands.fillSpace(), true);

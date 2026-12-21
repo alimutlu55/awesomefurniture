@@ -98,7 +98,7 @@ export function startMarketing({ track, loadCatalog, returning = false }: {
       void Promise.all([import('./wardrobe-planner'), loadCatalog()]).then(([{ mountWardrobePlanner }, catalog]) => {
         mounted = true;
         openLinks.forEach(link => link.removeEventListener('click', onUntouchedOpen));
-        mountWardrobePlanner(wardrobePlanner, catalog, track, returning);
+        mountWardrobePlanner(catalog, wardrobePlanner, track, returning);
       }).catch(() => {
         wardrobePlanner.querySelector<HTMLElement>('.wardrobe-planner-status')!.textContent = 'The live drawing could not load. Build it in 3D opens this wardrobe in the editor.';
       });

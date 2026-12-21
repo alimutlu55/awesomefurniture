@@ -7,12 +7,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { withMergedFittings } from '../../src/infrastructure/serialization/merged-fittings';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
 import { mergedKindsHash } from '../helpers/merged-kinds-built';
 
-const known = platformKnownItems();
+const known = platformStudio();
 const SAVED = JSON.parse(readFileSync('tests/fixtures/c4-merged-kinds.json', 'utf8')) as Record<string, { project: unknown; built: string }>;
 const cases = Object.entries(SAVED).filter(([name]) => !name.startsWith('_'));
 
@@ -25,12 +25,12 @@ test('the merged kinds name the kinds merged into them, which are gone from the 
 });
 
 for (const [name, saved] of cases) test(`${name}: saved before the merge, opens with what develop built; saves in the new form`, () => {
-  const scene = projectToScene(parseProject(structuredClone(saved.project), known), known)!;
+  const scene = projectToScene(known, parseProject(known, structuredClone(saved.project)))!;
   assert.doesNotMatch(JSON.stringify(scene.wardrobes.map(w => w.state.secs)), /"(cutlery|pan|niche)"/, 'opened as the kinds they are now');
   assert.equal(mergedKindsHash(scene), saved.built, 'boards, holes, fittings, steps, hardware list and fronts as develop built them');
-  const again = parseProject(JSON.parse(serializeProject(parseProject(structuredClone(saved.project), known), known)), known);
+  const again = parseProject(known, JSON.parse(serializeProject(known, parseProject(known, structuredClone(saved.project)))));
   assert.equal(withMergedFittings(again), again, 'saved in the new form: nothing left to read');
-  assert.equal(mergedKindsHash(projectToScene(again, known)!), saved.built, 'saved and opened again: the same');
+  assert.equal(mergedKindsHash(projectToScene(known, again)!), saved.built, 'saved and opened again: the same');
 });
 
 test('a piece\'s own heights for merged kinds join its kind\'s: the lowest least, the highest most', () => {

@@ -53,10 +53,10 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     // A redraw keeps the piece's own boards: it is built on the piece, whatever template is dropped.
     boardsOf: preset => {
       const base = mode === 'redraw' ? active().state : newSketchPiece(catalog, preset);
-      return { boardThickness: wardrobePanelThickness(base, catalog.items), plinthHeight: plinthOf(base) };
+      return { boardThickness: wardrobePanelThickness(catalog.items, base), plinthHeight: plinthOf(base) };
     },
     check: sketch => commands.check(sketch, mode === 'redraw' ? active().state : undefined),
-    cornerOffer: design => cornerOffer(catalog, design, catalog.items),
+    cornerOffer: design => cornerOffer(catalog.items, catalog, design),
     finish,
     // A new piece left unbuilt is kept as a draft: Draw your own opens on it again. The first time Sketch opens, it is
     // presented (its intro card); closed, the card goes too.
@@ -77,7 +77,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
       problems = commands.check(sketch).problems;
       if (!problems.length) {
         // A storage template's piece is made from its preset (B75); a redraw keeps the piece's own.
-        const piece = addPiece({ w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(sketch.preset, catalog.items) });
+        const piece = addPiece({ w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(catalog.items, sketch.preset) });
         if (!piece) return [{ path: 'frame', message: 'It does not fit in the room at that size. Make it smaller or move the furniture.' }];
         problems = commands.apply(piece, sketch).problems;
         draft = null;
@@ -87,8 +87,8 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     if (problems.length) return problems;
     refresh();
     const base = mode === 'redraw' ? active().state : newSketchPiece(catalog, sketch.preset);
-    const stock = wardrobePanelThickness(base, catalog.items);
-    const leaves = sketchToDesign(sketch, offer.offersFitting, base, catalog.offered('materials').map(entry => entry.item), catalog.items).leaves.length;
+    const stock = wardrobePanelThickness(catalog.items, base);
+    const leaves = sketchToDesign(catalog.items, sketch, offer.offersFitting, base, catalog.offered('materials').map(entry => entry.item)).leaves.length;
     track('sketch_built', { mode, bays: sketchBays(sketch, stock).length, spaces: layoutSketch(sketch, stock, stock, plinthOf(base)).cells.length, leaves, duration_ms: Math.round(performance.now() - opened) });
     return [];
   }
@@ -98,7 +98,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     built = false;
     opened = performance.now();
     const base = newSketchPiece(catalog);
-    sheet.open(draft ?? emptyDrawing(START_DEPTH, wardrobePanelThickness(base, catalog.items), plinthOf(base)), 'Build in 3D');
+    sheet.open(draft ?? emptyDrawing(START_DEPTH, wardrobePanelThickness(catalog.items, base), plinthOf(base)), 'Build in 3D');
     track('sketch_opened', { mode });
   }
   function openRedraw() {
@@ -107,7 +107,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     mode = 'redraw';
     opened = performance.now();
     const state = active().state;
-    sheet.open(drawingFromSketch(read.sketch, { x: 0 }, wardrobePanelThickness(state, catalog.items), plinthOf(state)), 'Update piece');
+    sheet.open(drawingFromSketch(read.sketch, { x: 0 }, wardrobePanelThickness(catalog.items, state), plinthOf(state)), 'Update piece');
     track('sketch_opened', { mode });
   }
   // "Draw your own" lives in sheets drawn by other presenters (Add furniture): one delegated listener finds it.

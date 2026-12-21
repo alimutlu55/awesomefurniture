@@ -18,7 +18,7 @@ import { slides } from './sliding-doors';
 import type { StorageLoad } from './storage-load';
 import { interiorOf, type InteriorBay, type Rect } from '../interior/interior';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 type Design = EditorDesign;
 /** A door opening, or one of the openings a door covers: its bay and its bounds on the front (door-layout.ts). */
 type Space = DoorArea & { readonly bay: number };
@@ -39,12 +39,12 @@ const holds = (load: StorageLoad | undefined) => !!load && ('kgPerMetre' in load
 const keepsThings = (kind: string) => hasTrait(kind, 'opening') && holds(purposeDef(fitting(kind)?.purpose)?.load);
 /** The least clear height that is room worth a door: the lowest height set for the piece among the uses that keep
  * things, less the board such a use brings. Free room lower than this is a gap, not a compartment. Centimetres. */
-export const leastRoom = (design: Design, known: KnownItems): number =>
-    Math.min(...FITTINGS.filter(f => keepsThings(f.key)).map(f => fittingMinHeightOf(design, f.key))) - wardrobeShelfThickness(design, known);
+export const leastRoom = (studioCtx: StudioContext, design: Design): number =>
+    Math.min(...FITTINGS.filter(f => keepsThings(f.key)).map(f => fittingMinHeightOf(design, f.key))) - wardrobeShelfThickness(studioCtx, design);
 
 /** What the spaces of one door hold, from the piece as built. `built` may be passed when several doors are read. */
-export function doorContents(design: Design, widths: readonly number[], spaces: readonly Space[], known: KnownItems, built: readonly InteriorBay[] = interiorOf(design, known)): DoorContents {
-    const stock = wardrobePanelThickness(design, known), least = leastRoom(design, known), ownFronts: [number, number][] = [], pullouts: [number, number][] = [];
+export function doorContents(studioCtx: StudioContext, design: Design, widths: readonly number[], spaces: readonly Space[], built: readonly InteriorBay[] = interiorOf(studioCtx, design)): DoorContents {
+    const stock = wardrobePanelThickness(studioCtx, design), least = leastRoom(studioCtx, design), ownFronts: [number, number][] = [], pullouts: [number, number][] = [];
     let others = 0, room = false;
     for (const bay of new Set(spaces.map(s => s.bay))) {
         const inside = built[bay];
@@ -66,8 +66,8 @@ export function doorContents(design: Design, widths: readonly number[], spaces: 
 export const closedByOwnFront = (contents: DoorContents) => contents.ownFronts.length > 0 && contents.others === 0 && !contents.room;
 
 /** Why no door goes over these spaces for what they hold, or nothing when one does. */
-export function coverProblem(design: Design, widths: readonly number[], spaces: readonly Space[], known: KnownItems, built?: readonly InteriorBay[]): string | undefined {
-    const contents = doorContents(design, widths, spaces, known, built), [at, more] = contents.ownFronts;
+export function coverProblem(studioCtx: StudioContext, design: Design, widths: readonly number[], spaces: readonly Space[], built?: readonly InteriorBay[]): string | undefined {
+    const contents = doorContents(studioCtx, design, widths, spaces, built), [at, more] = contents.ownFronts;
     if (!closedByOwnFront(contents) || !at) return undefined;
     const name = (fitting(design.secs[at[0]]?.[at[1]]?.k)?.name ?? 'Drawer').toLowerCase();
     return more ? 'Drawers alone take no door: their own fronts close the space.' : `A ${name} alone takes no door: its own front closes the space.`;
@@ -75,8 +75,8 @@ export function coverProblem(design: Design, widths: readonly number[], spaces: 
 
 /** Why a front over these spaces has to open: something behind it comes out, which nothing but an open door lets by.
  * Nothing when a panel that stays shut would do. */
-export function stayShutProblem(design: Design, widths: readonly number[], spaces: readonly Space[], known: KnownItems): string | undefined {
-    const [at] = doorContents(design, widths, spaces, known).pullouts, name = at && fitting(design.secs[at[0]]?.[at[1]]?.k)?.name.toLowerCase();
+export function stayShutProblem(studioCtx: StudioContext, design: Design, widths: readonly number[], spaces: readonly Space[]): string | undefined {
+    const [at] = doorContents(studioCtx, design, widths, spaces).pullouts, name = at && fitting(design.secs[at[0]]?.[at[1]]?.k)?.name.toLowerCase();
     return name && `the ${name} behind it could not come out`;
 }
 
@@ -86,16 +86,16 @@ export function stayShutProblem(design: Design, widths: readonly number[], space
  * show, whatever doors the rest of the piece has: it keeps its handle and its style. A kitchen unit's own fronts never
  * stand behind its doors: its door spaces leave them out (door-layout.ts doorSpaces).
  */
-export function frontsBehindDoors(design: Design, widths: readonly number[], known: KnownItems, built?: readonly InteriorBay[]): ReadonlySet<string> {
+export function frontsBehindDoors(studioCtx: StudioContext, design: Design, widths: readonly number[], built?: readonly InteriorBay[]): ReadonlySet<string> {
     const behind = new Set<string>();
     if (design.doors === 'none') return behind;
     if (slides(design)) {
         design.secs.forEach((items, bay) => items.forEach((item, index) => { if (fitting(item.k)?.innerFront) behind.add(bay + '.' + index); }));
         return behind;
     }
-    const doors = cabinetDoors(design, widths, known).filter(door => door.of > 0);
+    const doors = cabinetDoors(studioCtx, design, widths).filter(door => door.of > 0);
     if (!doors.length) return behind;
-    const inside = built ?? interiorOf(design, known);
-    for (const door of doors) for (const [bay, index] of doorContents(design, widths, door.openings, known, inside).ownFronts) behind.add(bay + '.' + index);
+    const inside = built ?? interiorOf(studioCtx, design);
+    for (const door of doors) for (const [bay, index] of doorContents(studioCtx, design, widths, door.openings, inside).ownFronts) behind.add(bay + '.' + index);
     return behind;
 }

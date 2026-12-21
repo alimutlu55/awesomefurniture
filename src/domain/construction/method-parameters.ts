@@ -2,7 +2,7 @@ import type { Parameter } from './parameter-registry';
 import type { MethodRegistry } from './method-registry';
 import { METHODS } from './methods';
 import { pieceMethods } from './piece-methods';
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 
 /**
  * A parameter a method declares applies to a piece only while that method is the piece's (B26). Applied where the
@@ -22,7 +22,7 @@ export function gateByMethods<const List extends readonly Parameter[]>(list: Lis
     const ungated = parameter.appliesTo;
     return Object.freeze({
       ...parameter,
-      appliesTo: (design: Parameters<typeof ungated>[0], known: KnownItems) => ungated(design, known)
+      appliesTo: (studioCtx: StudioContext, design: Parameters<typeof ungated>[1]) => ungated(studioCtx, design)
         && by.some(method => pieceMethods(design, registry)[method.family] === method.key),
     });
   }) as unknown as List;

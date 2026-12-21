@@ -21,10 +21,10 @@ import type { EditorProfile } from '../../domain/wardrobe/editor-design';
 import { boundedProfile } from '../../domain/wardrobe/profile-limits';
 import { resolveCabinetBoardDecor } from './board-finish-command';
 import { stockLimitRefusal } from './stock-limits';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'checkpoint' | 'changed'> & { report?: (message: string) => void };
     run(fn: () => void): void;
@@ -80,8 +80,8 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
     }
     const offeredMaterials = () => items.offered('materials').map(entry => entry.item);
     function setDecor(zone: TargetZone, id: string) {
-        assertDecorZone(id, zone, known);
-        const result = resolveCabinetBoardDecor(getDesign(), zone, id, items, limits, known);
+        assertDecorZone(known, id, zone);
+        const result = resolveCabinetBoardDecor(known, getDesign(), zone, id, items, limits);
         if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
         run(() => { Object.assign(getDesign(), result.state); });
         return true;
@@ -89,9 +89,9 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
     /** One part's decor on its own (fronts, inside, worktop...): fronts linked to the carcass are unlinked first, so
      * choosing for one part never changes another. One undo step; false when nothing changes. */
     function setOwnDecor(zone: TargetZone, id: string) {
-        assertDecorZone(id, zone, known);
+        assertDecorZone(known, id, zone);
         const design = getDesign();
-        const result = resolveCabinetBoardDecor(design, zone, id, items, limits, known, { own: true });
+        const result = resolveCabinetBoardDecor(known, design, zone, id, items, limits, { own: true });
         if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
         const next = result.state;
         if (JSON.stringify(next.materials) === JSON.stringify(design.materials)
@@ -110,10 +110,10 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         for (const zone of zones) {
             const choices = stocksOf(offered, id, zone);
             const current = zone === 'backing' ? original.backingDecorId : zone === 'drawers' ? original.drawerDecorId : id;
-            const mm = current && getDecor(current, known).thicknessMm;
+            const mm = current && getDecor(known, current).thicknessMm;
             const sku = choices.find(s => s.id === id && s.thicknessMm === mm) ?? choices.find(s => s.thicknessMm === mm);
             if (!sku) { effects.report?.('No matching board is available for '+zone+'.'); return false; }
-            const result = resolveCabinetBoardDecor(candidate, zone, sku.id, items, limits, known, { own: true });
+            const result = resolveCabinetBoardDecor(known, candidate, zone, sku.id, items, limits, { own: true });
             if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
             candidate = result.state;
         }
@@ -139,12 +139,12 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         const offered = offeredMaterials();
         /** The palette's backing, with its drawer bottom stock among the offered materials (B72). */
         const backed = (materials: ConfiguredMaterialsState, backingId: string | undefined) => backingId
-            ? withBacking(materials, offered.find(item => item.id === backingId) ?? getDecor(backingId, known), offered) : materials;
+            ? withBacking(materials, offered.find(item => item.id === backingId) ?? getDecor(known, backingId), offered) : materials;
         if (isStockBacked(design)) {
             let candidate: EditorState = { ...design, materials: { ...resolveMaterials(design), linkedDecors: false } };
             for (const [zone, decorId] of zoneEntries) {
                 if (!decorId) continue;
-                const result = applyBoardMaterial(candidate, zone, decorId, offered, known);
+                const result = applyBoardMaterial(known, candidate, zone, decorId, offered);
                 if (result.ok === false) { effects.report?.(result.message); return false; }
                 candidate = result.value;
             }
@@ -176,9 +176,9 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
      * person put none. */
     function dress(design: EditorState, changes: Pick<EditorState, 'materials'> & Partial<Pick<EditorState, 'secs' | 'dividers' | 'construction' | 'frontThickness'>>) {
         const doors = design.product !== 'kitchen' && design.doors !== 'none'
-            ? { doors: getDecor(changes.materials!.frontDecorId, known).category === 'glass_mirror' ? 'glass' as const : 'hinged' as const } : {};
+            ? { doors: getDecor(known, changes.materials!.frontDecorId).category === 'glass_mirror' ? 'glass' as const : 'hinged' as const } : {};
         const next = { ...changes, ...doors, open: false };
-        const refusal = stockLimitRefusal(limits, design, { ...design, ...next }, known);
+        const refusal = stockLimitRefusal(known, limits, design, { ...design, ...next });
         if (refusal) { effects.report?.(refusal.message); return false; }
         run(() => { Object.assign(getDesign(), next); });
         return true;
@@ -192,7 +192,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
     }
     function setHandleFinish(finish: HandleFinish) {
         if (!offers('handle-finishes', finish)) return false;
-        const next = withHandleFinish(getDesign(), finish, known);
+        const next = withHandleFinish(known, getDesign(), finish);
         if (next) run(() => { getDesign().materials = next.materials; });
         return !!next;
     }
@@ -200,14 +200,14 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
      * the 128 mm bar every design starts with is not written down. One undo step. */
     function setHandle(kind: string, size?: HandleSize) {
         if (!offers('handles', kind)) return false;
-        const next = withHandle(getDesign(), kind, known, size);
+        const next = withHandle(known, getDesign(), kind, size);
         if (!next) return false;
         run(() => { getDesign().materials = next.materials; });
         return true;
     }
     function setAccessoryFinish(finish: AccessoryFinish) {
         if (!offers('accessory-finishes', finish)) return false;
-        const next = withAccessoryFinish(getDesign(), finish, known);
+        const next = withAccessoryFinish(known, getDesign(), finish);
         if (next) run(() => { getDesign().materials = next.materials; });
         return !!next;
     }
@@ -218,7 +218,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
             const design = getDesign();
             // Every space that takes a door: one a drawer's own front closes, or too short to hinge, is left open.
             if (design.doors === 'none' && doors !== 'none') {
-                const fronts = doorsEverywhere(design, sectionWidths(design, known), known);
+                const fronts = doorsEverywhere(known, design, sectionWidths(known, design));
                 if (design.fronts || Object.keys(fronts.leaves ?? {}).length) design.fronts = fronts;
             }
             // Hinged or glass doors in place of sliding ones; None keeps the sliding settings for when they come back.
@@ -236,7 +236,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
             if (!doorHang) delete getDesign().doorHang;
             else getDesign().doorHang = doorHang;
             for (const sec of getDesign().secs) for (const it of sec) delete it.hinge;
-            clearFittingHinges(getDesign(), known);
+            clearFittingHinges(known, getDesign());
         });
     }
     function setReachLine(enabled: boolean) {

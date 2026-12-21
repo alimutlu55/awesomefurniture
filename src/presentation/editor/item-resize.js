@@ -101,7 +101,7 @@ export function createItemResize({ known, dom, geometry, model, picking, camera,
         if (!cancel && a.stopped) shell?.toast(a.stopped);
     }
     function buildSnapContext(a) {
-        const state = model.activeCabinet().state, stock = wardrobePanelThickness(state, known), ws = geometry.widths(), others = [];
+        const state = model.activeCabinet().state, stock = wardrobePanelThickness(known, state), ws = geometry.widths(), others = [];
         for (let i = 0; i < state.n; i++) {
             const bayL = stock + ws.slice(0, i).reduce((x, y) => x + y + stock, 0);
             // Every bay offers its fittings and then its boards, so an edge also lines up with a board in the bay beside it.

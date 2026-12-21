@@ -7,7 +7,8 @@ import { projectToScene, sceneToProject } from '../../src/application/projects/e
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
@@ -23,7 +24,7 @@ const installedPort = () => catalogPort(testCatalog);
  * file: it installs a catalog for the whole process. */
 const fixture = (name: string) => deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${name}.json`, import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'minimal', profile: fixture('minimal') });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 const catalog = catalogPort(testCatalog);
 const FRONT = 'kronospan-k7166-bs', NOT_OFFERED = 'egger-h3170-st12';
 
@@ -61,21 +62,21 @@ function door(): EditorState {
 const no = () => true;
 
 test('minimal · the Material popover lists its one front material, the drawer one its one drawer material', () => {
-  const html = drawn(leafMaterialPopover(fakeDocument(), door(), '0.0.0', no, catalog));
+  const html = drawn(leafMaterialPopover(catalog, fakeDocument(), door(), '0.0.0', no));
   assert.deepEqual(ids(html, 'data-leaf-decor-id'), [FRONT]);
-  const drawer = drawn(drawerMaterialPopover(fakeDocument(), door(), 0, 0, no, catalog));
+  const drawer = drawn(drawerMaterialPopover(catalog, fakeDocument(), door(), 0, 0, no));
   assert.deepEqual(ids(drawer, 'data-drawer-decor-id'), [FRONT]);
 });
 
 test('minimal · the Handle popover lists its one handle and one finish, and no Push to open', () => {
-  const html = drawn(leafHandlePopover(fakeDocument(), door(), '0.0.0', no, catalog));
+  const html = drawn(leafHandlePopover(catalog, fakeDocument(), door(), '0.0.0', no));
   assert.deepEqual(ids(html, 'data-leaf-handle-kind'), ['knob']);
   assert.deepEqual(ids(html, 'data-leaf-handle-finish'), ['matte_black']);
   assert.ok(!html.includes('data-leaf-handle-none'), 'push to open is not offered');
 });
 
 test('minimal · the Style popover shows one style card, and no glazing to choose', () => {
-  const html = drawn(leafStylePopover(fakeDocument(), door(), '0.0.0', no, no, catalog));
+  const html = drawn(leafStylePopover(catalog, fakeDocument(), door(), '0.0.0', no, no));
   assert.deepEqual(ids(html, 'data-style-key'), ['shaker']);
   assert.deepEqual(ids(html, 'data-leaf-glass-id'), []);
 });
@@ -85,15 +86,15 @@ test('minimal · a saved door holding a material it does not offer opens, draws,
   // Saved before the studio narrowed its fronts: slab doors (a shaker front is not made in this oak).
   saved.fronts = { leaves: { '0.0.0': { decor: NOT_OFFERED } } };
   const scene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: saved }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), scene as never, testKnown), platformKnownItems());
-  const opened = projectToScene(deserializeProject(json, knownItems(testCatalog)), testKnown)!, state = opened.wardrobes[0]!.state as EditorState;
+  const json = serializeProject(platformStudio(), sceneToProject(testKnown, createProject('saved', 'Saved'), scene as never));
+  const opened = projectToScene(testKnown, deserializeProject(studioContext(testCatalog), json))!, state = opened.wardrobes[0]!.state as EditorState;
   assert.equal(state.fronts?.leaves?.['0.0.0']?.decor, NOT_OFFERED, 'it opens with its own material');
-  assert.ok(JSON.stringify(placePieces(alone(state), testKnown)).includes(NOT_OFFERED), 'and draws in it');
-  const html = drawn(leafMaterialPopover(fakeDocument(), state, '0.0.0', no, catalog));
+  assert.ok(JSON.stringify(placePieces(testKnown, alone(state))).includes(NOT_OFFERED), 'and draws in it');
+  const html = drawn(leafMaterialPopover(catalog, fakeDocument(), state, '0.0.0', no));
   assert.deepEqual(ids(html, 'data-leaf-decor-id').sort(), [FRONT, NOT_OFFERED].sort());
   assert.deepEqual(chosen(html, 'data-leaf-decor-id'), [NOT_OFFERED]);
   // Setting it again is refused; clearing it is not.
-  const said: string[] = [], commands = createDesignCommands(() => state, { report: m => { said.push(m); } }, { fittings: undefined, items: catalog, limits: catalog.limits }, testKnown);
+  const said: string[] = [], commands = createDesignCommands(testKnown, () => state, { report: m => { said.push(m); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
   assert.equal(commands.setLeafDecor('0.0.1', NOT_OFFERED), false);
   assert.match(said.at(-1) ?? '', / is not offered here\.$/);
   assert.ok(commands.setLeafDecor('0.0.0', null));
@@ -104,6 +105,6 @@ test('joinery · the Handle popover shows its own handle', () => {
   assert.ok(resolved.ok);
   const joinery = catalogPort(resolved.catalog), state = createEditorState(installedPort());
   state.doors = 'hinged';
-  const html = drawn(leafHandlePopover(fakeDocument(), state, '0.0.0', no, joinery));
+  const html = drawn(leafHandlePopover(joinery, fakeDocument(), state, '0.0.0', no));
   assert.ok(ids(html, 'data-leaf-handle-kind').includes('b:joinery:oak-bar'));
 });

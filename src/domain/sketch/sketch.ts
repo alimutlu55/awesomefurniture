@@ -1,10 +1,10 @@
-import type { KnownItems } from '../catalog/known-items';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { DEFAULT_PLINTH_CM, horizontalDividerUnderside } from '../wardrobe/carcass';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import type { FrontOverlay, FrontStyle, LeafSettings } from '../wardrobe/front-styles';
 import type { PieceCorners } from '../wardrobe/shape/piece-corners';
+import type { StudioContext } from '../catalog/studio-context';
 
 /**
  * A sketch: a piece of furniture drawn from the front, as a person draws it on paper. The frame (the carcass's outer
@@ -115,7 +115,7 @@ export const EMPTY_CELL: SketchCell = { fill: 'empty', front: 'open' };
 export const SKETCH_BOARD = DEFAULT_BOARD_MM / 10;
 
 /** The editor's own geometry rules for a design (read afresh on every call, so it follows the design as it is filled). */
-export const sketchGeometry = (design: EditorDesign, known: KnownItems) => createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null }), known);
+export const sketchGeometry = (studioCtx: StudioContext, design: EditorDesign) => createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
 
 /** Rounded to whole millimetres. */
 export const mm = (cm: number) => Math.round(cm * 10) / 10 || 0;

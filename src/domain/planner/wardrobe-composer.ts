@@ -6,7 +6,7 @@ import { reportShelfPossessions } from './possession-report';
 import { MODS } from '../wardrobe/catalog.js';
 import { carcassOf, interiorHeightOf } from './planner-carcass';
 import { hasTrait, plannerMin } from '../wardrobe/fittings';
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 const round=(n:number)=>Math.round(n*100)/100;
 const copy=(sections:readonly PlannerSection[])=>sections.map(s=>({...s,items:s.items.map(it=>({...it}))}));
 const upper=(s:PlannerSection)=>s.items.findIndex(it=>it.k==='seasonal');
@@ -74,6 +74,6 @@ export function compositionOf(sections:readonly PlannerSection[],cfg:PlannerConf
  return {upperAligned,upperBayCount:levels.length,upperShelfHeight:levels.length?round(Math.min(...levels)+carcassOf(cfg).floor):null,alignmentSpread:round(spread),upperTopSpread:round(topSpread),balance:pairs?round(balance/pairs):1,score:round(score)};
 }
 /** Compatibility facade; Auto design now uses the space-selection beam and shared score. */
-export function generateDesignedLayouts(cfg:PlannerConfig, known: KnownItems):PlannerProposal[] {
- return selectStorageLayouts(cfg, known).map(p=>reportShelfPossessions(p,cfg)).map(p=>({...p,composition:{...compositionOf(p.sections,cfg),dailyQuality:dailyStorageQuality(p.sections,cfg)}}));
+export function generateDesignedLayouts(studioCtx: StudioContext, cfg:PlannerConfig):PlannerProposal[] {
+ return selectStorageLayouts(studioCtx, cfg).map(p=>reportShelfPossessions(p,cfg)).map(p=>({...p,composition:{...compositionOf(p.sections,cfg),dailyQuality:dailyStorageQuality(p.sections,cfg)}}));
 }

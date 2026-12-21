@@ -14,10 +14,10 @@ test('a drawer add publishes only its final selection and keeps one undo step', 
   const state = createEditorState(catalog);
   const seen: number[] = [];
   let checkpoints = 0;
-  const commands = createDesignCommands(() => state, {
+  const commands = createDesignCommands(PLATFORM_KNOWN, () => state, {
     checkpoint: () => checkpoints++,
     changed: () => seen.push(state.item),
-  }, { fittings: undefined, items: catalog, limits: catalog.limits }, PLATFORM_KNOWN);
+  }, { fittings: undefined, items: catalog, limits: catalog.limits });
   const count = state.secs[state.sel]!.length;
   commands.addMod('drawer');
   assert.equal(state.secs[state.sel]!.length, count + 1);

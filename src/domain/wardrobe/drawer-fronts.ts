@@ -5,7 +5,7 @@ import { doorFit } from './door-layout';
 import { leafRect, type FrontEdge, type FrontEdges } from './front-rect';
 import { wardrobePanelThickness } from '../make/board-values';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * How a drawer's front follows its opening (C5). Behind a door it is an inner front, set inside the carcass with a finger
  * grip (carcass.ts innerFront). With no door over it, it is an inner front with its handle, or, on a piece set to overlay
@@ -45,13 +45,13 @@ export interface DrawerSurround {
  * piece's edge as far as the piece's overlay covers it, to a partition's or a stack side's centre line, over the base and
  * the top board, to the centre of a board of its own under or over it, and to the seam with the next drawer of its stack;
  * each edge its share of the piece's reveal. Standing on the carcass edge, `thickness` thick (in it, on an inset piece). */
-export function overlayDrawerFront(design: EditorDesign, s: DrawerSurround, thickness: number, known: KnownItems) {
-  const fit = doorFit(design, known), board = (at: number): FrontEdge => ({ board: at, thickness: s.stock });
+export function overlayDrawerFront(studioCtx: StudioContext, design: EditorDesign, s: DrawerSurround, thickness: number) {
+  const fit = doorFit(studioCtx, design), board = (at: number): FrontEdge => ({ board: at, thickness: s.stock });
   const edges: FrontEdges = {
     left: s.atLeft ? { outer: true } : board(s.x0 - s.stock / 2),
     right: s.atRight ? { outer: true } : board(s.x1 + s.stock / 2),
     bottom: Math.abs(s.y0 - s.floor) < .05 ? { outer: true } : s.under ? board(s.y0 + s.stock / 2) : { seam: s.y0 },
-    top: Math.abs(s.y1 - s.ceiling) < .05 ? { over: s.y1, by: wardrobePanelThickness(design, known) - fit.showing } : s.over ? board(s.y1 - s.stock / 2) : { seam: s.y1 },
+    top: Math.abs(s.y1 - s.ceiling) < .05 ? { over: s.y1, by: wardrobePanelThickness(studioCtx, design) - fit.showing } : s.over ? board(s.y1 - s.stock / 2) : { seam: s.y1 },
   };
   const r = leafRect(design, fit, edges), z1 = fit.inset ? design.d : design.d + thickness;
   return { ...r, z0: z1 - thickness, z1 };

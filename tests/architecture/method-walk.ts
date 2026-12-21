@@ -9,7 +9,7 @@ import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture
 import { HARDWARE } from '../../src/domain/hardware/hardware-registry';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -65,7 +65,7 @@ export function walkMethodFamily(
       assert.ok(parsed.success, `${where}: 1. a profile offers it (${JSON.stringify(parsed.error?.issues)})`);
       const result = resolveCatalog(parsed.data as never, { business: name, registries, assets });
       assert.ok(result.ok, `${where}: 1. a profile offers it (${JSON.stringify(!result.ok && result.problems)})`);
-      const port = catalogPort(result.catalog), known = knownItems(result.catalog);
+      const port = catalogPort(result.catalog), known = studioContext(result.catalog);
       assert.deepEqual(port.offeredMethods(family).map(entry => entry.key),
         registry.methodsOf(family).map(entry => entry.key).filter(key => allow.includes(key)), `${where}: 1. a profile offers it`);
 
@@ -83,13 +83,13 @@ export function walkMethodFamily(
       // 3. The codec saves and reads it.
       const scene = startingScene();
       stamped.forEach((state, i) => scene.wardrobes.push({ id: i + 1, name: `Piece ${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state: state as EditorState }));
-      const read = deserializeProject(serializeProject(sceneToProject(createProject('walk', 'Walk'), scene, known), known, registry), known, registry);
+      const read = deserializeProject(known, serializeProject(known, sceneToProject(known, createProject('walk', 'Walk'), scene), registry), registry);
       read.wardrobes.forEach((wardrobe, i) => {
         assert.equal(savedMethod(wardrobe, registry.family(family)), savedMethod(stamped[i]!, registry.family(family)), `${where}: 3. the codec saves and reads it`);
       });
 
       // 4. pieceMethods reads it.
-      for (const { state } of projectToScene(read, known)!.wardrobes) {
+      for (const { state } of projectToScene(known, read)!.wardrobes) {
         assert.equal(pieceMethods(state, registry)[family], method.key, `${where}: 4. pieceMethods reads it`);
       }
     }
@@ -99,12 +99,12 @@ export function walkMethodFamily(
     for (const key of method.parameters) {
       const parameter = parameters.find(entry => entry.key === key);
       assert.ok(parameter, `${at}: 5. its parameter ${key} exists in the parameter registry`);
-      assert.ok(pieces.some(piece => parameter.appliesTo(piece, PLATFORM_KNOWN)), `${at}: 5. its parameter ${key} applies with it`);
+      assert.ok(pieces.some(piece => parameter.appliesTo(PLATFORM_KNOWN, piece)), `${at}: 5. its parameter ${key} applies with it`);
       for (const other of registry.methodsOf(family)) {
         if (other.key === method.key || other.parameters.includes(key)) continue;
         // Only on the kinds the other method builds: elsewhere a piece saved with it reads the default.
         const either = pieces.filter(piece => registry.applies(other, furnitureModule(piece)));
-        assert.ok(!either.some(piece => parameter.appliesTo(withMethod(piece, family, other.key, registry), PLATFORM_KNOWN)),
+        assert.ok(!either.some(piece => parameter.appliesTo(PLATFORM_KNOWN, withMethod(piece, family, other.key, registry))),
           `${at}: 5. its parameter ${key} does not apply with ${other.key}`);
       }
     }
@@ -118,7 +118,7 @@ export function walkMethodFamily(
     assert.ok(Object.hasOwn(models, method.model3d), `${at}: 7. its 3D model key ${method.model3d} has a builder`);
 
     // 8. certifyMethod passes.
-    const findings = certifyMethod(registry, family, method.key, designs, PLATFORM_KNOWN).map(defect => `${defect.kind}: ${defect.what}`);
+    const findings = certifyMethod(PLATFORM_KNOWN, registry, family, method.key, designs).map(defect => `${defect.kind}: ${defect.what}`);
     assert.deepEqual(findings, [], `${at}: 8. certifyMethod passes`);
   }
 }

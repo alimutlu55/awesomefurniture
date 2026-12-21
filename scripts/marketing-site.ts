@@ -14,7 +14,7 @@ import { seoHead, escapeHtml } from '../src/presentation/marketing/seo';
 import { agentGuide } from '../src/app/agent-api';
 import { specOffer } from '../src/application/spec/build-from-spec';
 import { siteEntry } from './lib/site-entry';
-import { knownItems } from '../src/domain/catalog/known-items';
+import { studioContext } from '../src/domain/catalog/studio-context';
 import { parameterLimits } from '../src/domain/catalog/parameter-limits-port';
 
 /** The marketing site is its entry's: its figures and /llms.txt are built under the directory record that agrees
@@ -86,7 +86,7 @@ export function marketingSite(): Plugin {
           return;
         }
         if (path === '/llms.txt') {
-          response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); response.end(agentGuide({ known: knownItems(siteCatalog), limits: parameterLimits(siteCatalog) })); return;
+          response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); response.end(agentGuide({ known: studioContext(siteCatalog), limits: parameterLimits(siteCatalog) })); return;
         }
         if (path === '/editor/' || path === '/editor') {
           request.url = '/editor.html' + (request.url?.slice(path.length) ?? ''); next(); return;
@@ -125,7 +125,7 @@ export function marketingSite(): Plugin {
           + `<link rel="canonical" href="${siteOrigin}/kitchen-cabinet-design-software/"></head>`
           + `<body><a href="/kitchen-cabinet-design-software/">Redirecting...</a></body></html>`);
         await writeFile(resolve(output, 'sitemap.xml'), sitemap());
-        await writeFile(resolve(output, 'llms.txt'), agentGuide({ known: knownItems(siteCatalog), limits: parameterLimits(siteCatalog) }));
+        await writeFile(resolve(output, 'llms.txt'), agentGuide({ known: studioContext(siteCatalog), limits: parameterLimits(siteCatalog) }));
         await writeFile(resolve(output, 'robots.txt'), isIndexableBuild()
           ? `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${siteOrigin}/sitemap.xml\n`
           : 'User-agent: *\nDisallow: /\n');

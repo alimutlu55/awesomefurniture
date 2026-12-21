@@ -19,7 +19,7 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { railsBehindDoors } from './interior-probe';
 import { alone } from './rule-fixtures';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
@@ -30,22 +30,22 @@ const platformPort = catalogPort(platformCatalog());
 const RAIL_KEYS = ['railDrop', 'minHangingDepth'] as const;
 const SHELF_KEYS = ['kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap'] as const;
 type Key = typeof RAIL_KEYS[number] | typeof SHELF_KEYS[number];
-const kitchen = (unit = 'base') => Object.assign(createEditorState(platformPort), createKitchenDesign(unit as never, PLATFORM_KNOWN)) as EditorState;
+const kitchen = (unit = 'base') => Object.assign(createEditorState(platformPort), createKitchenDesign(PLATFORM_KNOWN, unit as never)) as EditorState;
 const scene = (state: EditorState): EditorScene =>
   ({ wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const save = (state: EditorState) => serializeProject(sceneToProject(createProject('p', 'P'), scene(state), PLATFORM_KNOWN), platformKnownItems());
-const reopen = (json: string) => projectToScene(deserializeProject(json, platformKnownItems()), PLATFORM_KNOWN)!.wardrobes[0]!.state;
+const save = (state: EditorState) => serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), scene(state)));
+const reopen = (json: string) => projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), json))!.wardrobes[0]!.state;
 const assign = (design: EditorDesign, key: Key, value: number) => {
-  const next = parameter(key).assign!(design, value, PLATFORM_KNOWN);
+  const next = parameter(key).assign!(PLATFORM_KNOWN, design, value);
   assert.ok(next, `${key} ${value}`);
   return next as EditorDesign;
 };
 
 test('interior · the platform ranges, every one a saved setting in mm without a field, at today\'s values', () => {
   const wardrobe = createEditorState(platformPort), unit = kitchen();
-  assert.deepEqual(Object.fromEntries(RAIL_KEYS.map(key => [key, parameterRange(wardrobe, key, PLATFORM_KNOWN)])),
+  assert.deepEqual(Object.fromEntries(RAIL_KEYS.map(key => [key, parameterRange(PLATFORM_KNOWN, wardrobe, key)])),
     { railDrop: { min: 40, max: 100 }, minHangingDepth: { min: 450, max: 600 } });
-  assert.deepEqual(Object.fromEntries(SHELF_KEYS.map(key => [key, parameterRange(unit, key, PLATFORM_KNOWN)])),
+  assert.deepEqual(Object.fromEntries(SHELF_KEYS.map(key => [key, parameterRange(PLATFORM_KNOWN, unit, key)])),
     { kitchenShelfBackGap: { min: 0, max: 50 }, kitchenShelfFrontInset: { min: 0, max: 80 }, kitchenShelfSideGap: { min: 0, max: 10 } });
   assert.deepEqual([parameter('railDrop').platform.step, parameter('minHangingDepth').platform.step], [5, 10]);
   for (const key of [...RAIL_KEYS, ...SHELF_KEYS]) {
@@ -55,21 +55,21 @@ test('interior · the platform ranges, every one a saved setting in mm without a
     assert.equal(p.group, 'interior', key);
     assert.deepEqual(p.levels, ['business', 'piece'], key);
   }
-  assert.deepEqual(RAIL_KEYS.map(key => pieceConstruction(wardrobe, PLATFORM_KNOWN)[key]), [60, 530]);
-  assert.deepEqual(SHELF_KEYS.map(key => pieceConstruction(unit, PLATFORM_KNOWN)[key]), [14, 40, 5]);
+  assert.deepEqual(RAIL_KEYS.map(key => pieceConstruction(PLATFORM_KNOWN, wardrobe)[key]), [60, 530]);
+  assert.deepEqual(SHELF_KEYS.map(key => pieceConstruction(PLATFORM_KNOWN, unit)[key]), [14, 40, 5]);
 });
 
 test('interior · rails belong to wardrobes and storage pieces, shelf insets to kitchen units with a carcass', () => {
   const wardrobe = createEditorState(platformPort), unit = kitchen();
   for (const key of RAIL_KEYS) {
-    assert.equal(parameter(key).appliesTo(unit, PLATFORM_KNOWN), false, key);
-    assert.equal(parameter(key).assign!(unit, parameter(key).platform.min, PLATFORM_KNOWN), null, key);
+    assert.equal(parameter(key).appliesTo(PLATFORM_KNOWN, unit), false, key);
+    assert.equal(parameter(key).assign!(PLATFORM_KNOWN, unit, parameter(key).platform.min), null, key);
   }
   for (const key of SHELF_KEYS) {
-    assert.equal(parameter(key).appliesTo(wardrobe, PLATFORM_KNOWN), false, key);
-    assert.equal(parameter(key).assign!(wardrobe, parameter(key).platform.min, PLATFORM_KNOWN), null, key);
-    for (const u of ['sink-top', 'hob-top', 'filler', 'end-panel']) assert.equal(parameter(key).appliesTo(kitchen(u), PLATFORM_KNOWN), false, `${key} ${u}`);
-    for (const u of ['base', 'upper', 'tall']) assert.equal(parameter(key).appliesTo(kitchen(u), PLATFORM_KNOWN), true, `${key} ${u}`);
+    assert.equal(parameter(key).appliesTo(PLATFORM_KNOWN, wardrobe), false, key);
+    assert.equal(parameter(key).assign!(PLATFORM_KNOWN, wardrobe, parameter(key).platform.min), null, key);
+    for (const u of ['sink-top', 'hob-top', 'filler', 'end-panel']) assert.equal(parameter(key).appliesTo(PLATFORM_KNOWN, kitchen(u)), false, `${key} ${u}`);
+    for (const u of ['base', 'upper', 'tall']) assert.equal(parameter(key).appliesTo(PLATFORM_KNOWN, kitchen(u)), true, `${key} ${u}`);
   }
 });
 
@@ -79,7 +79,7 @@ test('interior · assign writes the piece, constructionOf keeps whole millimetre
   design = assign(design, 'minHangingDepth', 500);
   assert.equal(railDropOf(design), 8);
   assert.equal(minHangingDepthOf(design), 50);
-  assert.deepEqual(RAIL_KEYS.map(key => param(design, key, PLATFORM_KNOWN)), [80, 500]);
+  assert.deepEqual(RAIL_KEYS.map(key => param(PLATFORM_KNOWN, design, key)), [80, 500]);
   assert.equal(isDefaultConstruction(constructionOf(design)), false);
   let unit: EditorDesign = kitchen();
   unit = assign(unit, 'kitchenShelfBackGap', 0);
@@ -106,21 +106,21 @@ test('interior · the five values save and reopen; the codec refuses values off 
   for (const [field, value] of [['railDropMm', 62], ['railDropMm', 105], ['minHangingDepthMm', 535], ['minHangingDepthMm', 440]] as const) {
     const doc = JSON.parse(json);
     doc.wardrobes[0].construction[field] = value;
-    assert.throws(() => deserializeProject(JSON.stringify(doc), platformKnownItems()), Error, `${field} ${value}`);
+    assert.throws(() => deserializeProject(platformStudio(), JSON.stringify(doc)), Error, `${field} ${value}`);
   }
   for (const [field, value] of [['kitchenShelfBackGapMm', 51], ['kitchenShelfFrontInsetMm', 2.5], ['kitchenShelfSideGapMm', 11]] as const) {
     const doc = JSON.parse(unitJson);
     doc.wardrobes[0].construction[field] = value;
-    assert.throws(() => deserializeProject(JSON.stringify(doc), platformKnownItems()), Error, `${field} ${value}`);
+    assert.throws(() => deserializeProject(platformStudio(), JSON.stringify(doc)), Error, `${field} ${value}`);
   }
 });
 
 /** verifyPiece and the assembly gate on a piece with `key` at `value`. */
 function builds(design: EditorDesign, key: Key, value: number) {
   const next = assign(design, key, value);
-  assert.equal(param(next, key, PLATFORM_KNOWN), value, `${key} ${value}`);
-  assert.deepEqual(verifyPiece(makePiece(alone(next), 1, PLATFORM_KNOWN)!, PLATFORM_KNOWN).map(f => f.what), [], `${key} ${value}: verifyPiece`);
-  assert.deepEqual(assemblyGate(inspect(alone(next), PLATFORM_KNOWN, { profiles: [] }).evaluation, 1).blockers, [], `${key} ${value}: the gate is open`);
+  assert.equal(param(PLATFORM_KNOWN, next, key), value, `${key} ${value}`);
+  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, makePiece(PLATFORM_KNOWN, alone(next), 1)!).map(f => f.what), [], `${key} ${value}: verifyPiece`);
+  assert.deepEqual(assemblyGate(inspect(PLATFORM_KNOWN, alone(next), { profiles: [] }).evaluation, 1).blockers, [], `${key} ${value}: the gate is open`);
 }
 
 test('interior · both ends of the rail ranges build on a wardrobe with a short and a long hang behind hinged doors', () => {

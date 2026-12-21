@@ -7,7 +7,7 @@ import { ProjectConflictError } from '../../src/application/ports/project-reposi
 import type { SessionDraft } from '../../src/application/projects/session-autosave';
 import type { ProjectDocument } from '../../src/domain/project/project';
 import type { ProjectRepository } from '../../src/application/ports/project-repository';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 
 function deferred() {
   let resolve!: () => void;
@@ -16,7 +16,7 @@ function deferred() {
 }
 
 test('autosaves serialize concurrent flushes and preserve edits made during a network write', async () => {
-  const memory = new MemoryProjectRepository(platformKnownItems());
+  const memory = new MemoryProjectRepository(platformStudio());
   const gate = deferred(); const entered = deferred();
   let requests = 0;
   let active = 0; let maxActive = 0;
@@ -45,7 +45,7 @@ test('autosaves serialize concurrent flushes and preserve edits made during a ne
 });
 
 test('conflicts keep the local draft and stop writes without borrowing the remote revision', async () => {
-  const memory = new MemoryProjectRepository(platformKnownItems());
+  const memory = new MemoryProjectRepository(platformStudio());
   const document = createProject('session', 'Original');
   const initial = await memory.save(document, null);
   await memory.save({ ...document, name: 'Remote' }, 1);
@@ -63,7 +63,7 @@ test('conflicts keep the local draft and stop writes without borrowing the remot
 });
 
 test('a transient failure retries the current document and does not advance its expected revision', async () => {
-  const memory = new MemoryProjectRepository(platformKnownItems()); let fail = true;
+  const memory = new MemoryProjectRepository(platformStudio()); let fail = true;
   const repository = {
     ...memory, list: () => memory.list(), load: (id: string) => memory.load(id),
     delete: (id: string, revision: number) => memory.delete(id, revision),
@@ -82,7 +82,7 @@ test('a transient failure retries the current document and does not advance its 
 });
 
 test('recovery failure prevents the cloud write and disposal prevents later saves', async () => {
-  const repository = new MemoryProjectRepository(platformKnownItems());
+  const repository = new MemoryProjectRepository(platformStudio());
   const document = createProject('session', 'Safe');
   const saver = createSessionAutosave({ document, expectedRevision: null }, {
     repository, capture: base => base, recover: async () => { throw new Error('Quota exceeded'); }, status: () => undefined,

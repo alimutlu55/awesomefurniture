@@ -27,14 +27,14 @@ try {
         this.position.set(-190, 165, 280); return lookAt.call(this, 0, 45, 25);
       };
       setLengthUnit('mm');
-      const state = { ...createEditorState(platform), ...createKitchenDesign('base', platform.items, 'corner'), w: 102, leftPanelThickness: 1.8 };
+      const state = { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base', 'corner'), w: 102, leftPanelThickness: 1.8 };
       const scene = { wardrobes: [
         { id: 1, name: 'Corner cabinet', x: 0, z: 0, y: 0, angle: 0, state },
-        { id: 2, name: 'Cargo', x: 22, z: 48, y: 0, angle: 270, state: { ...createEditorState(platform), ...createKitchenDesign('base', platform.items, 'cargo'), rightPanelThickness: 1.8 } },
+        { id: 2, name: 'Cargo', x: 22, z: 48, y: 0, angle: 270, state: { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base', 'cargo'), rightPanelThickness: 1.8 } },
       ], activeWardrobe: 1, nextWardrobeId: 3 };
       const editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       window.installationEditor = editor;
-      const project = sceneToProject({ schemaVersion: 1, id: 'installation', name: 'Installation', units: 'mm', wardrobes: [] }, editor.scene(), pageKnown);
+      const project = sceneToProject(pageKnown, { schemaVersion: 1, id: 'installation', name: 'Installation', units: 'mm', wardrobes: [] }, editor.scene());
       const selected = project.wardrobes.find(w => w.editorLayout.cabinetId === 1);
       editor.viewport.render(project, { selection: { wardrobeId: selected.id, sectionId: null, itemId: null, dividerId: null }, tool: 'select', openPanel: null });
     });

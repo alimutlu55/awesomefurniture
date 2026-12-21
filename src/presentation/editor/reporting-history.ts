@@ -3,7 +3,7 @@ import { sceneDesignKey } from '../../application/projects/editor-mapper';
 import type { createEditorModel } from '../../application/projects/editor-model.js';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import { type Misfit, newMisfit } from '../../application/projects/misfit';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 type Model = Pick<ReturnType<typeof createEditorModel>, 'snapshot' | 'restore' | 'scene'>;
 
@@ -15,7 +15,7 @@ type Model = Pick<ReturnType<typeof createEditorModel>, 'snapshot' | 'restore' |
  *   - the first real design edit is reported once (`onDesignEdit`); a no-op, a rejected edit or a selection change is not one.
  * A whole design being opened is not an edit: `opened()` keeps it whatever it holds.
  */
-export function createReportingHistory(model: Model, known: KnownItems, onDesignEdit?: (pieceCount: number) => void, refused: (misfit: Misfit) => void = () => {}) {
+export function createReportingHistory(studioCtx: StudioContext, model: Model, onDesignEdit?: (pieceCount: number) => void, refused: (misfit: Misfit) => void = () => {}) {
     const sceneHistory = createSceneHistory(model.snapshot, model.restore);
     let reportedEdit = false;
     /** The edit being made: the design before it, and the undo steps it took. */
@@ -37,8 +37,8 @@ export function createReportingHistory(model: Model, known: KnownItems, onDesign
         if (done.steps < 1) return;
         model.snapshot();
         const before = JSON.parse(done.before) as EditorScene;
-        if (sceneDesignKey(before, known) === sceneDesignKey(model.scene, known)) return;
-        const misfit = done.opened ? null : newMisfit(before, model.scene, known);
+        if (sceneDesignKey(studioCtx, before) === sceneDesignKey(studioCtx, model.scene)) return;
+        const misfit = done.opened ? null : newMisfit(studioCtx, before, model.scene);
         if (misfit) {
             for (let k = 0; k < done.steps; k++) sceneHistory.discardCheckpoint();
             model.restore(done.before);

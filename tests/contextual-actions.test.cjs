@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {contextualActions,overflowActions,hasOwnMore,MAX_BAR_TOOLS,MAX_WIDE_BAR_TOOLS,removeTool,moreActionsFor,TOOL_ACTIONS,wardrobeMoreActions,itemMoreActions,furnitureMoreActions,furnitureMenus,furnitureMoreFor}=require('../src/domain/wardrobe/contextual-actions.js');
 const {fixturePiece,furnishingPiece}=require('../src/domain/pieces/pieces');
-const toilet=fixturePiece({id:'f1',kind:'toilet',type:'wall-hung'}, PLATFORM_KNOWN).capabilities;
+const toilet=fixturePiece(PLATFORM_KNOWN, {id:'f1',kind:'toilet',type:'wall-hung'}).capabilities;
 // Every bar is ranked by use: a wide bar holds eight tools, a phone's five, the rest lead More. Taking a selection out is
 // the bin beside its name (removeTool), not a tool of the bar. Auto design and Sketch are a wardrobe's, not a kitchen cabinet's.
 const FURNITURE_TOOLS=['add-item','resize','make','fronts','handles','open-fronts','more'];
@@ -72,8 +72,8 @@ test('a chosen door leaf offers its own Open, Handle, Style, Hinge side, Finish,
 });
 
 test('Studio pieces expose exactly the tools their capabilities support',()=>{
- const bed=furnishingPiece({id:'p1',kind:'bed'}, PLATFORM_KNOWN).capabilities;
- const armchair=furnishingPiece({id:'p2',kind:'armchair'}, PLATFORM_KNOWN).capabilities;
+ const bed=furnishingPiece(PLATFORM_KNOWN, {id:'p1',kind:'bed'}).capabilities;
+ const armchair=furnishingPiece(PLATFORM_KNOWN, {id:'p2',kind:'armchair'}).capabilities;
  const keys=actions=>actions.map(([key])=>key);
  assert.deepEqual(keys(contextualActions('room-furnishing',bed)),['furnishing-type','fixture-size','fixture-finish','turn','duplicate','undo','redo']);
  assert.deepEqual(keys(contextualActions('room-furnishing',armchair)),['fixture-size','fixture-finish','turn','duplicate','undo','redo']);

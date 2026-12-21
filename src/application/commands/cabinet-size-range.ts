@@ -2,13 +2,13 @@ import { sizeTargets } from './align-commands';
 import type { EditorScene } from '../projects/editor-scene';
 import { createSceneCommands } from './scene-commands';
 import { furnitureModule } from '../../domain/furniture/furniture';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 type Axis = 'w' | 'h' | 'd';
 type Ranges = Record<Axis, [number, number]>;
 /** Query reachable millimetre dimensions through the same placement, ceiling,
  * skeleton and fitting rules as a resize, under the business's catalog. Probes never touch the live model. */
-export function createCabinetSizeRange(getScene: () => EditorScene, catalog: CatalogPort) {
+export function createCabinetSizeRange(studioCtx: StudioContext, getScene: () => EditorScene) {
     let key = '', cached: Ranges | null = null;
     return () => {
         const scene = getScene(), cabinet = scene.wardrobes.find(c => c.id === scene.activeWardrobe);
@@ -18,7 +18,7 @@ export function createCabinetSizeRange(getScene: () => EditorScene, catalog: Cat
         if (cached && nextKey === key) return cached;
         const original = structuredClone(scene);
         let probe = original;
-        const commands = createSceneCommands(() => probe, { catalog }), catalogue = furnitureModule(cabinet.state).sizes(cabinet.state, catalog.items);
+        const commands = createSceneCommands(() => probe, { catalog: studioCtx }), catalogue = furnitureModule(cabinet.state).sizes(studioCtx.items, cabinet.state);
         const result = {} as Ranges;
         for (const axis of ['w', 'h', 'd'] as const) {
             const start = cabinet.state[axis];
@@ -34,7 +34,7 @@ export function createCabinetSizeRange(getScene: () => EditorScene, catalog: Cat
                 const direction = Math.sign(target - start);
                 // Contact can remove automatic finish panels between units, so a reachable exact contact
                 // may sit beyond an interval that those panels obstruct. Probe the shared alignment targets.
-                const stops = sizeTargets(original, cabinet, axis, catalog.items).map(t => t.v)
+                const stops = sizeTargets(studioCtx.items, original, cabinet, axis).map(t => t.v)
                     .filter(v => (v - start) * direction > 0 && (target - v) * direction >= 0)
                     .sort((a, b) => direction * (b - a));
                 const contact = stops.find(accepts) ?? start;

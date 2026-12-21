@@ -2,7 +2,7 @@ import type { LimitRefusal, ParameterLimits } from '../../domain/catalog/paramet
 import type { ParameterDesign } from '../../domain/construction/parameter-registry';
 import { applies, param, PARAMETERS } from '../../domain/construction/parameters';
 import { cutFromBoardStock } from '../../domain/make/stock-role-material';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 const TOLERANCE = 1e-9;
 
@@ -21,13 +21,13 @@ const STOCK_THICKNESSES = PARAMETERS.filter(entry => entry.stock);
  * piece saved outside the business's current limit still takes a new finish (D3).
  */
 export function stockLimitRefusal(
-  limits: Pick<ParameterLimits, 'refusal'>, before: ParameterDesign, after: ParameterDesign, known: KnownItems,
+  studioCtx: StudioContext, limits: Pick<ParameterLimits, 'refusal'>, before: ParameterDesign, after: ParameterDesign,
 ): LimitRefusal | undefined {
   for (const { key, stock } of STOCK_THICKNESSES) {
-    if (!applies(after, key, known) || !cutFromBoardStock(after, stock!, known)) continue;
-    const value = param(after, key, known);
-    if (applies(before, key, known) && Math.abs(value - param(before, key, known)) <= TOLERANCE) continue;
-    const refusal = limits.refusal(key, after, value, known);
+    if (!applies(studioCtx, after, key) || !cutFromBoardStock(studioCtx, after, stock!)) continue;
+    const value = param(studioCtx, after, key);
+    if (applies(studioCtx, before, key) && Math.abs(value - param(studioCtx, before, key)) <= TOLERANCE) continue;
+    const refusal = limits.refusal(studioCtx, key, after, value);
     if (refusal?.reason === 'not-offered') return refusal;
   }
   return undefined;

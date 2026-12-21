@@ -6,7 +6,7 @@ import type { MakePart } from '../make/make-parts';
 import type { BuildModel } from './build-model';
 import type { LoadCheck } from './physics/structure';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * The design passport: the numbers a workshop quotes a piece by, read from the build model. Everything here is
  * counted from the parts Make builds (boards, holes, hardware) or worked out from them (sheets, weight, time), so the
@@ -71,7 +71,7 @@ export function assemblyMinutes(model: BuildModel): number {
 /** The scene's cut layout: `parts` are the scene's parts as `allParts` numbers them, piece by piece in model order. They
  * are laid out in groups of pieces with an equal sheet (`stockSheetOf`), in model order, and joined. With one sheet size
  * it is one layout of every part. */
-export function sceneLayout(model: BuildModel, known: KnownItems, parts: readonly MakePart[] = allParts(model)): CutLayout {
+export function sceneLayout(studioCtx: StudioContext, model: BuildModel, parts: readonly MakePart[] = allParts(model)): CutLayout {
   const groups = new Map<string, { sheet: StockSheetSize; parts: MakePart[] }>();
   let at = 0;
   for (const p of model.pieces) {
@@ -80,11 +80,11 @@ export function sceneLayout(model: BuildModel, known: KnownItems, parts: readonl
     group.parts.push(...parts.slice(at, at += p.make.parts.length));
     groups.set(key, group);
   }
-  return joinLayouts([...groups.values()].map(g => cutLayout(g.parts, g.sheet, known)));
+  return joinLayouts([...groups.values()].map(g => cutLayout(studioCtx, g.parts, g.sheet)));
 }
 
-export function passport(model: BuildModel, known: KnownItems): Passport {
-  const parts = allParts(model), layout = sceneLayout(model, known, parts), lines = hardwareLines(model);
+export function passport(studioCtx: StudioContext, model: BuildModel): Passport {
+  const parts = allParts(model), layout = sceneLayout(studioCtx, model, parts), lines = hardwareLines(model);
   const partArea = parts.reduce((s, p) => s + p.boards.length * p.cut.length * p.cut.width * 100, 0);
   const sheetArea = layout.sheets.reduce((s, sheet) => s + sheet.stock.length * sheet.stock.width, 0);
   const loads = model.pieces.flatMap(p => p.loads).filter(l => l.kind !== 'tip-over');

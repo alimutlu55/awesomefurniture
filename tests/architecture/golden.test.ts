@@ -76,20 +76,20 @@ const proposal = (p: any) => ({
 
 for (const [name, c] of Object.entries(CASES)) {
   test(`golden · Auto design proposals · ${name}`, () => {
-    const state = design(c), geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN);
-    golden(`planner-${name}`, generateDesignedLayouts(geometry.plannerConfig(), PLATFORM_KNOWN).map(proposal));
+    const state = design(c), geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state);
+    golden(`planner-${name}`, generateDesignedLayouts(PLATFORM_KNOWN, geometry.plannerConfig()).map(proposal));
   });
 
   test(`golden · applied design: layout, cost, stats, Add item suggestions · ${name}`, () => {
-    const state = design(c), geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN), commands = createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }, PLATFORM_KNOWN);
-    const best = generateDesignedLayouts(geometry.plannerConfig(), PLATFORM_KNOWN)[0];
+    const state = design(c), geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state), commands = createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+    const best = generateDesignedLayouts(PLATFORM_KNOWN, geometry.plannerConfig())[0];
     if (best) commands.applyProposal(best as never);
     const sections = Array.from({ length: state.n }, (_, i) => i);
     golden(`design-${name}`, {
       n: state.n, wt: state.wt, secs: state.secs, dividers: state.dividers,
       layout: sections.map(i => geometry.computeLayout(i)),
       cost: geometry.cost(), stats: geometry.stats(),
-      suggestions: sections.map(i => { state.sel = i; state.space = null; return createAddSuggestions(() => state, geometry, PLATFORM_OFFER.offersFitting, PLATFORM_KNOWN).addSuggestions(); }),
+      suggestions: sections.map(i => { state.sel = i; state.space = null; return createAddSuggestions(PLATFORM_KNOWN, () => state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions(); }),
     });
   });
 }

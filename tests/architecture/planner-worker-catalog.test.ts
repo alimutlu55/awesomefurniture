@@ -18,7 +18,7 @@ test('the planner worker resolves its catalog from the page\'s source before acc
   t.after(() => { globals.onmessage = oldMessage; globals.postMessage = oldPost; });
   Object.assign(globals, scope);
   await import('../../src/presentation/editor/planner-worker');
-  const cfg = createWardrobeGeometry(() => createEditorState(PLATFORM_PORT), PLATFORM_KNOWN).plannerConfig();
+  const cfg = createWardrobeGeometry(PLATFORM_KNOWN, () => createEditorState(PLATFORM_PORT)).plannerConfig();
   const send = (data: unknown) => globals.onmessage({ data });
   // No source yet: the worker has no catalog and plans nothing.
   send({ id: 1, cfg });

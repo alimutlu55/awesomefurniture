@@ -16,7 +16,7 @@ import { hardwareDisplay } from './make-panel-tabs';
 import { stepPages } from './make-steps-pdf';
 import type { StepPicture } from './make-pictures';
 import { drillingSummary, holeSize, partDrilling } from './make-sheet';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * What Make saves: the piece's drawings as an A3 PDF (every part lying flat with its holes measured, the stock sheets
@@ -42,13 +42,13 @@ const csvCell = (v: string | number) => /[",\n]/.test(String(v)) ? '"' + String(
 /** The cut list: one line a part, sizes in millimetres; the cut size has the edge banding taken off. A piece with rounded
  * parts adds how each part is cut (saw or CNC) and, for a formed corner, how it is made: its length is its developed
  * length, cut flat before it is formed (D10). */
-export function cutListCsv(piece: MakePiece, material: (decorId: string) => string, bandMm: number | 'catalog', known: KnownItems): string {
+export function cutListCsv(studioCtx: StudioContext, piece: MakePiece, material: (decorId: string) => string, bandMm: number | 'catalog'): string {
   const rounded = piece.parts.some(p => partRoute(p.boards[0]!) === 'cnc' || p.boards[0]!.form);
   const head = ['Part', 'Name', 'Qty', 'Length mm', 'Width mm', 'Thickness mm', 'Material', 'Edge banding', 'Cut length mm', 'Cut width mm', 'Grain', 'Holes', 'Local machining mm',
     ...(rounded ? ['Route', 'Formed'] : [])];
   const rows = piece.parts.map(p => {
-    const cut = cutWithBand(p, known, bandMm), holes = drillingSummary(partDrilling(piece, p)).reduce((s, h) => s + h.qty, 0), b = p.boards[0]!;
-    const formed = b.form ? formedProduction(b, piece.piece.design, known)?.label ?? '' : '';
+    const cut = cutWithBand(studioCtx, p, bandMm), holes = drillingSummary(partDrilling(piece, p)).reduce((s, h) => s + h.qty, 0), b = p.boards[0]!;
+    const formed = b.form ? formedProduction(studioCtx, b, piece.piece.design)?.label ?? '' : '';
     return [p.n, p.name, p.boards.length, mm(p.cut.length), mm(p.cut.width), mm(p.cut.thickness), material(p.decorId), p.edges, mm(cut.length), mm(cut.width), 'length', holes, JSON.stringify(partOperations(piece, p)),
       ...(rounded ? [b.form ? 'formed' : partRoute(b), formed] : [])];
   });
@@ -80,8 +80,8 @@ function frame(info: ExportInfo, piece: MakePiece, page: number, pages: number, 
 
 /** One part lying flat in a cell: its face, banded edges heavy, holes (a dashed ring on the face under it), grooves,
  * its length and width, and every hole's distance from the corner. */
-function partCell(piece: MakePiece, part: MakePart, info: ExportInfo, x0: number, y0: number, cw: number, ch: number, known: KnownItems): Mark[] {
-  const out: Mark[] = [], L = part.cut.length, W = part.cut.width, drill = partDrilling(piece, part), cut = cutWithBand(part, known, info.band);
+function partCell(studioCtx: StudioContext, piece: MakePiece, part: MakePart, info: ExportInfo, x0: number, y0: number, cw: number, ch: number): Mark[] {
+  const out: Mark[] = [], L = part.cut.length, W = part.cut.width, drill = partDrilling(piece, part), cut = cutWithBand(studioCtx, part, info.band);
   out.push(words(P(x0, y0 + 5), `${part.n}  ${part.name}  ×${part.boards.length}`, 'caption'),
     words(P(x0, y0 + 10), `${mm(L)} × ${mm(W)} × ${mm(part.cut.thickness)}  ·  ${info.material(part.decorId)}  ·  ${part.edges}  ·  cut ${mm(cut.length)} × ${mm(cut.width)}`, 'small'));
   const s = Math.min((cw - 22) / L, (ch - 34) / W), fx = x0 + 14, fy = y0 + 20 + W * s, X = (u: number) => fx + u * s, Y = (v: number) => fy - v * s;
@@ -133,14 +133,14 @@ function wrapChars(text: string, width: number): string[] {
 
 /** The assembly plan written out, two columns to a page: how it is built and the tools, then every step with each
  * board going in, the joints that fix it with their set-out, the hardware and what to check. */
-function assemblyPages(plan: AssemblyPlan, known: KnownItems): { heading: string; marks: Mark[] }[] {
+function assemblyPages(studioCtx: StudioContext, plan: AssemblyPlan): { heading: string; marks: Mark[] }[] {
   const lines: { text: string; style: 'caption' | 'list' | 'small'; indent: number; gap: number }[] = [];
   const add = (text: string, style: 'caption' | 'list' | 'small', indent: number, gap = 0) => wrapChars(text, style === 'small' ? 150 - indent * 2 : 120 - indent * 2)
     .forEach((t, k) => lines.push({ text: t, style, indent: indent + (k ? 1 : 0), gap: k ? 0 : gap }));
   add(`Before you start  ·  ${plan.people === 1 ? '1 person' : plan.people + ' people'}  ·  about ${duration(plan.minutes)}`, 'caption', 0);
   add(plan.method.text, 'list', 0, 1);
   for (const tool of plan.tools) add('– ' + tool, 'small', 1);
-  for (const step of plan.steps) for (const l of stepLines(step, known)) add(l.text, l.level === 0 ? 'caption' : l.level === 1 ? 'list' : 'small', l.level === 2 ? 3 : l.level, l.level === 0 ? 3 : l.level === 1 ? 1 : 0);
+  for (const step of plan.steps) for (const l of stepLines(studioCtx, step)) add(l.text, l.level === 0 ? 'caption' : l.level === 1 ? 'list' : 'small', l.level === 2 ? 3 : l.level, l.level === 0 ? 3 : l.level === 1 ? 1 : 0);
   const pitch = 4.2, top = M + 9, room = PH - M - TITLE - 6 - top, width = (PW - 2 * M - 16) / 2, out: { heading: string; marks: Mark[] }[] = [];
   let marks: Mark[] = [], column = 0, y = 0;
   for (const l of lines) {
@@ -155,10 +155,10 @@ function assemblyPages(plan: AssemblyPlan, known: KnownItems): { heading: string
 
 /** The drawings: parts six to a page, the stock sheets two to a page, the hardware, the steps two to a page, then the
  * assembly plan written out with every joint's set-out. */
-export function makePdf(piece: MakePiece, info: ExportInfo, known: KnownItems): Uint8Array {
+export function makePdf(studioCtx: StudioContext, piece: MakePiece, info: ExportInfo): Uint8Array {
   const pages: { heading: string; marks: Mark[]; images?: PdfImage[] }[] = [], cols = 3, rows = 2, cw = (PW - 2 * M - 8) / cols, ch = (PH - 2 * M - TITLE - 8) / rows;
   for (let k = 0; k < piece.parts.length; k += cols * rows) {
-    const marks = piece.parts.slice(k, k + cols * rows).flatMap((part, i) => partCell(piece, part, info, M + 4 + (i % cols) * cw, M + 4 + Math.floor(i / cols) * ch, cw - 6, ch - 4, known));
+    const marks = piece.parts.slice(k, k + cols * rows).flatMap((part, i) => partCell(studioCtx, piece, part, info, M + 4 + (i % cols) * cw, M + 4 + Math.floor(i / cols) * ch, cw - 6, ch - 4));
     pages.push({ heading: 'Parts', marks });
   }
   // Each sheet drawn by its own size (`sheet.stock`), across the same column width.
@@ -185,15 +185,15 @@ export function makePdf(piece: MakePiece, info: ExportInfo, known: KnownItems): 
     pages.push({ heading: 'Cut layout', marks });
   }
   const marks: Mark[] = [words(P(M + 4, M + 10), 'Hardware', 'heading')];
-  piece.buy.forEach((b, i) => { const d = hardwareDisplay(b, known); marks.push(words(P(M + 4, M + 18 + i * 5.5), d.name + (d.size ? '  ' + d.size : ''), 'list'),
+  piece.buy.forEach((b, i) => { const d = hardwareDisplay(studioCtx, b); marks.push(words(P(M + 4, M + 18 + i * 5.5), d.name + (d.size ? '  ' + d.size : ''), 'list'),
     words(P(M + 150, M + 18 + i * 5.5), '×' + b.qty, 'listMark', 'end')); });
   const joints = METHODS.method('joints', piece.construction.joints).label, back = METHODS.method('back', piece.construction.back).label.toLowerCase();
   marks.push(words(P(M + 4, PH - M - TITLE - 6), `Joints: ${joints} · back: ${back} · holes in mm from the part's lower left corner, face up; dashed: from the face under it.`, 'small'));
   pages.push({ heading: 'Hardware', marks });
   // The steps, as the manual prints them: a drawing and the words for each.
-  pages.push(...stepPages(piece, { x: M + 2, y: M + 2, w: PW - 2 * M - 4, h: PH - 2 * M - TITLE - 4 }, known, info.pictures));
+  pages.push(...stepPages(studioCtx, piece, { x: M + 2, y: M + 2, w: PW - 2 * M - 4, h: PH - 2 * M - TITLE - 4 }, info.pictures));
   // Then the plan written out: each part's way in, each joint's set-out, what to check (assembly-plan.ts).
-  pages.push(...assemblyPages(info.plan ?? assemblyPlan(piece), known));
+  pages.push(...assemblyPages(studioCtx, info.plan ?? assemblyPlan(piece)));
   return marksToPdf(pages.map((p, i) => [...frame(info, piece, i + 1, pages.length, p.heading), ...p.marks]), { w: PW, h: PH }, info.title + ' - make',
     info.producer, pages.map(p => p.images));
 }

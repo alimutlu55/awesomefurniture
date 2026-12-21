@@ -13,7 +13,7 @@ import { signedArea } from '../../src/domain/geometry/profile-polygon';
 import { wallExtent, wallLine, type Studio, type StudioOpening } from '../../src/domain/studio/studio';
 import { cleanStudio } from '../../src/domain/studio/studio-clean';
 import { parseProject } from '../../src/infrastructure/serialization/project-codec';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 
 const WALL = { kind: 'wall' as const, id: 'w1' };
 const door = (offset: number, extra: Partial<StudioOpening> = {}): StudioOpening => ({ id: 'o1', wall: 'w1', kind: 'door', offset, width: 80, height: 208, sill: 0, ...extra });
@@ -46,13 +46,13 @@ test('a plain wall keeps the rule of its height', () => {
 
 test('a door may not stick out of its wall\'s shape (the reported room)', () => {
   const broken = slopedRoom([door(280)]);
-  assert.match(studioProblems(broken, PLATFORM_KNOWN).join(), /Keep the door inside its wall’s shape, with 7 cm of wall above and beside it/);
+  assert.match(studioProblems(PLATFORM_KNOWN, broken).join(), /Keep the door inside its wall’s shape, with 7 cm of wall above and beside it/);
   const fine = slopedRoom([door(60, { height: 160 })]);
-  assert.deepEqual(studioProblems(fine, PLATFORM_KNOWN), []);
+  assert.deepEqual(studioProblems(PLATFORM_KNOWN, fine), []);
   // The wall over a door is the slope at the door's far side, its trim's width beside it included.
   const w = fine.walls[0]!, o = fine.openings[0]!, [top, mid] = [w.outline![3]!, w.outline![2]!], right = o.offset + 40 + 7;
   assert.ok(Math.abs(wallTopOver(w, o) - (top.y + (right - top.t) * (mid.y - top.y) / (mid.t - top.t))) < 1e-6);
-  assert.match(studioProblems(slopedRoom([door(60, { height: 180 })]), PLATFORM_KNOWN).join(), /inside its wall’s shape/);
+  assert.match(studioProblems(PLATFORM_KNOWN, slopedRoom([door(60, { height: 180 })])).join(), /inside its wall’s shape/);
 });
 
 test('the gate refuses every edit that would push an opening out of its wall\'s shape', () => {
@@ -60,14 +60,14 @@ test('the gate refuses every edit that would push an opening out of its wall\'s 
   // Drawing the slope down through the door.
   const s = surfaceProfile(fine, WALL)!, at = (x: number) => s.bounds.minX + x;
   const cut = withSurfaceProfile(fine, WALL, [{ x: at(0), y: 0 }, { x: at(350), y: 0 }, { x: at(60), y: 150 }, { x: at(0), y: 260 }])!;
-  assert.ok(studioProblems(cut, PLATFORM_KNOWN).length, 'a slope through a door is refused');
+  assert.ok(studioProblems(PLATFORM_KNOWN, cut).length, 'a slope through a door is refused');
   // Sliding the door along under the slope, or lowering the wall over it.
-  assert.ok(studioProblems(moveOpening(fine, 'o1', offsetOf(fine, 250), PLATFORM_KNOWN)!, PLATFORM_KNOWN).length);
-  assert.ok(studioProblems(setWallSize(fine, 'w1', { height: 180 }, PLATFORM_KNOWN)!, PLATFORM_KNOWN).length);
+  assert.ok(studioProblems(PLATFORM_KNOWN, moveOpening(PLATFORM_KNOWN, fine, 'o1', offsetOf(fine, 250))!).length);
+  assert.ok(studioProblems(PLATFORM_KNOWN, setWallSize(PLATFORM_KNOWN, fine, 'w1', { height: 180 })!).length);
   // A window lifted into the slope stops under it.
   const win = slopedRoom([{ id: 'o2', wall: 'w1', kind: 'window', offset: 100, width: 60, height: 60, sill: 50 }]);
-  const lifted = moveOpening2D(win, 'o2', win.openings[0]!.offset, PLATFORM_KNOWN, 500)!, o = lifted.openings[0]!;
-  assert.deepEqual(studioProblems(lifted, PLATFORM_KNOWN), []);
+  const lifted = moveOpening2D(PLATFORM_KNOWN, win, 'o2', win.openings[0]!.offset, 500)!, o = lifted.openings[0]!;
+  assert.deepEqual(studioProblems(PLATFORM_KNOWN, lifted), []);
   const limit = openingTopLimit(lifted.walls[0]!, o);
   assert.ok(o.sill + o.height <= limit && o.sill + o.height > limit - .1, 'as high as it goes, to the millimetre below');
 });
@@ -77,11 +77,11 @@ test('a door added to a shaped wall goes where it fits', () => {
   const room = rectangleStudio(350, 300, 260), s = surfaceProfile(room, WALL)!, at = (x: number) => s.bounds.minX + x;
   const stepped = withSurfaceProfile(room, WALL, [{ x: at(0), y: 0 }, { x: at(350), y: 0 }, { x: at(350), y: 150 }, { x: at(200), y: 150 },
     { x: at(200), y: 260 }, { x: at(0), y: 260 }])!;
-  const next = addOpening(stepped, 'w1', 'door', PLATFORM_KNOWN)!, o = next.openings[0]!;
-  assert.deepEqual(studioProblems(next, PLATFORM_KNOWN), []);
+  const next = addOpening(PLATFORM_KNOWN, stepped, 'w1', 'door')!, o = next.openings[0]!;
+  assert.deepEqual(studioProblems(PLATFORM_KNOWN, next), []);
   assert.ok(o.offset + o.width / 2 + 7 <= at(200) + .01, 'clear of the step by its trim, as near the middle as it can be');
   assert.ok(o.offset + o.width / 2 + 7 > at(200) - 1.01);
-  assert.equal(addOpening(slopedRoom(), 'w1', 'door', PLATFORM_KNOWN), null, 'under the reported slope a door fits nowhere');
+  assert.equal(addOpening(PLATFORM_KNOWN, slopedRoom(), 'w1', 'door'), null, 'under the reported slope a door fits nowhere');
 });
 
 test('the face of a shaped wall is notched for its doors, never cut by a hole outside it', () => {
@@ -106,11 +106,11 @@ test('the face of a shaped wall is notched for its doors, never cut by a hole ou
 test('a room saved with a door through its wall\'s shape opens with the door back inside it', () => {
   // Moved along the wall where it fits as it is.
   const roomy = slopedRoom([door(280, { height: 150 })]), moved = fitOpenings(roomy);
-  assert.deepEqual(studioProblems(moved, PLATFORM_KNOWN), []);
+  assert.deepEqual(studioProblems(PLATFORM_KNOWN, moved), []);
   assert.equal(moved.openings[0]!.height, 150);
   // The reported room: a 208 cm door fits nowhere under that slope, so it stands where the wall is tallest, lowered.
   const reported = slopedRoom([door(280)]), lowered = fitOpenings(reported), o = lowered.openings[0]!;
-  assert.deepEqual(studioProblems(lowered, PLATFORM_KNOWN), []);
+  assert.deepEqual(studioProblems(PLATFORM_KNOWN, lowered), []);
   assert.ok(o.height < 208 && o.height > 150, `lowered to ${o.height}`);
   // No room anywhere: left out.
   const tiny = slopedRoom([door(280)]);
@@ -120,6 +120,6 @@ test('a room saved with a door through its wall\'s shape opens with the door bac
   const fine = slopedRoom([door(60, { height: 160 })]);
   assert.equal(cleanStudio(fine), fine);
   // Through the project codec, as a saved design is read.
-  const project = parseProject({ schemaVersion: 1, id: 'p1', name: 'Sloped wall', units: 'cm', wardrobes: [], studio: reported }, platformKnownItems());
+  const project = parseProject(platformStudio(), { schemaVersion: 1, id: 'p1', name: 'Sloped wall', units: 'cm', wardrobes: [], studio: reported });
   assert.deepEqual(project.studio!.openings, lowered.openings);
 });

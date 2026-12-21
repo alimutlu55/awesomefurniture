@@ -21,7 +21,7 @@ import { kitchenSuggestions } from '../../src/presentation/editor/kitchen-sugges
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { sceneToProject } from '../../src/application/projects/editor-mapper';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/domain/project/project';
 import { serializeProject } from '../../src/infrastructure/serialization/project-codec';
@@ -62,14 +62,14 @@ test('kitchen-studio offers no lift fitting, so no flap: not in offersFitting, f
   assert.ok(offerBefore.offersFitting('flap'), 'kitchen-studio offered the flap before B48');
   // Add item in a wall unit, where the flap goes: not there. A flap is a front of its own, never a card of Add item, on
   // the platform either (fitting-fit.ts goesInside): it is a door's Type (Doors & handles).
-  const wall = { ...createEditorState(port), ...createKitchenDesign('upper' as KitchenUnitKey, PLATFORM_KNOWN), sel: 0, item: -1, space: null } as EditorState;
-  const addItem = (offersFitting: (kind: string) => boolean) => kitchenSuggestions(wall as never, createWardrobeGeometry(() => wall, PLATFORM_KNOWN), offersFitting, PLATFORM_KNOWN).list.map(card => card.k);
+  const wall = { ...createEditorState(port), ...createKitchenDesign(PLATFORM_KNOWN, 'upper' as KitchenUnitKey), sel: 0, item: -1, space: null } as EditorState;
+  const addItem = (offersFitting: (kind: string) => boolean) => kitchenSuggestions(PLATFORM_KNOWN, wall as never, createWardrobeGeometry(PLATFORM_KNOWN, () => wall), offersFitting).list.map(card => card.k);
   assert.ok(!addItem(offer.offersFitting).includes('flap'), addItem(offer.offersFitting).join(', '));
   assert.ok(!addItem(furnitureOffer(catalogPort(platformCatalog())).offersFitting).includes('flap'));
   // Auto design is told the business's fittings and never takes the flap.
-  const config = createWardrobeGeometry(() => wall as never, PLATFORM_KNOWN, undefined, { fittings: offer.fittingLimit }).plannerConfig();
-  assert.ok(!plannerTakes(config, 'flap', PLATFORM_KNOWN));
-  assert.ok(!plannerTakes({ fittings: offer.fittingLimit }, 'flap', PLATFORM_KNOWN));
+  const config = createWardrobeGeometry(PLATFORM_KNOWN, () => wall as never, undefined, { fittings: offer.fittingLimit }).plannerConfig();
+  assert.ok(!plannerTakes(PLATFORM_KNOWN, config, 'flap'));
+  assert.ok(!plannerTakes(PLATFORM_KNOWN, { fittings: offer.fittingLimit }, 'flap'));
 });
 
 test('kitchen-studio offers every other fitting it offered before B48', () => {
@@ -119,16 +119,16 @@ test('a platform wardrobe and every kitchen preset save no hardware choice', () 
   assert.ok(commands.addCabinet());
   for (const preset of KITCHEN_PRESETS) assert.ok(commands.addKitchenUnit(preset.key), preset.key);
   for (const cabinet of scene.wardrobes) assert.equal(cabinet.state.construction?.hardware, undefined, cabinet.name);
-  assert.ok(!serializeProject(sceneToProject(createProject('p', 'P'), scene, PLATFORM_KNOWN), platformKnownItems()).includes('"hardware"'));
+  assert.ok(!serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('p', 'P'), scene)).includes('"hardware"'));
 });
 
 test('withHardwareVariant leaves a piece that already uses the id; pieceVariant reads an unknown id as the default', () => {
-  const design = createKitchenDesign('base' as KitchenUnitKey, PLATFORM_KNOWN);
-  assert.equal(withHardwareVariant(design, 'leg', 'adjustable-leg', PLATFORM_KNOWN), design, 'already the piece\'s: unchanged');
+  const design = createKitchenDesign(PLATFORM_KNOWN, 'base' as KitchenUnitKey);
+  assert.equal(withHardwareVariant(PLATFORM_KNOWN, design, 'leg', 'adjustable-leg'), design, 'already the piece\'s: unchanged');
   // An id only an installed catalog knows reads as the default here (the codec refuses unknown ids on load).
-  const unknown = withHardwareVariant(design, 'leg', 'b:x:leg', PLATFORM_KNOWN);
+  const unknown = withHardwareVariant(PLATFORM_KNOWN, design, 'leg', 'b:x:leg');
   assert.equal(unknown.construction?.hardware?.leg, 'b:x:leg');
-  assert.equal(pieceVariant(unknown, LEG_ENTRY, PLATFORM_KNOWN).key, 'adjustable-leg');
+  assert.equal(pieceVariant(PLATFORM_KNOWN, unknown, LEG_ENTRY).key, 'adjustable-leg');
 });
 
 test('the catalog checks ask the same offer: joinery without drawer runners refuses its own drawer chest', () => {

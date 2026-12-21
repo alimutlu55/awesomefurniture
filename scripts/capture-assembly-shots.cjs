@@ -59,7 +59,7 @@ const VIEWPORTS = { desktop: [960, 600], phone: [375, 812] };
     const { makePiece } = await import('/src/domain/make/make-parts.ts');
     const { drawingInputOf } = await import('/src/application/engine/scene-input.ts');
     const { assemblyTimeline } = await import('/src/domain/make/make-timeline.ts');
-    const scene = window.shotsEditor.scene(), piece = makePiece(drawingInputOf(scene), scene.activeWardrobe, pageKnown), tl = assemblyTimeline(piece);
+    const scene = window.shotsEditor.scene(), piece = makePiece(pageKnown, drawingInputOf(scene), scene.activeWardrobe), tl = assemblyTimeline(piece);
     return { duration: tl.duration, runners: piece.fittings.filter(f => f.runner).length, steps: tl.steps.map((s, k) => ({ stage: piece.steps[k].stage, start: s.start, drill: s.drill, place: s.place,
       fixes: s.fixes.map(f => f.at), hang: s.hang, adjust: s.adjust, end: s.end })) };
    });

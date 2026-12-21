@@ -8,7 +8,8 @@ import { createDesignCommands } from '../../src/application/commands/design-comm
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
@@ -23,7 +24,7 @@ import { renderCabinetDoors } from '../../src/presentation/viewport/door-rendere
  * file: it installs a catalog for the whole process. */
 const fixture = (name: string) => deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${name}.json`, import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile: fixture('joinery'), assets: 'https://assets.example/joinery/' });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 const port = catalogPort(testCatalog);
 const SHAKER_80 = 'b:joinery:shaker-80';
 
@@ -36,22 +37,22 @@ function wardrobe(): EditorState {
 test('joinery · its Shaker 80/8 is offered, in the picker, on the piece and on one leaf', () => {
   assert.ok(port.offered('front-styles').some(e => e.id === SHAKER_80));
   assert.ok(doorStyleHtml(port).includes(`data-front-style="${SHAKER_80}"`) && doorStyleHtml(port).includes('>Shaker 80/8<'));
-  const state = wardrobe(), commands = createDesignCommands(() => state, {}, { fittings: undefined, items: port, limits: port.limits }, testKnown);
+  const state = wardrobe(), commands = createDesignCommands(testKnown, () => state, {}, { fittings: undefined, items: port, limits: port.limits });
   assert.ok(commands.setFrontStyle(SHAKER_80));
-  assert.equal(resolveFronts(state, testKnown).style, SHAKER_80);
-  assert.equal(madeStyle(state, testKnown).name, 'Shaker 80/8');
-  assert.deepEqual(frontsProblems(state.fronts!, undefined, knownItems(testCatalog)), []);
+  assert.equal(resolveFronts(testKnown, state).style, SHAKER_80);
+  assert.equal(madeStyle(testKnown, state).name, 'Shaker 80/8');
+  assert.deepEqual(frontsProblems(studioContext(testCatalog), state.fronts!, undefined), []);
   assert.ok(commands.setLeafStyle('0.0.0', 'profiled'));
-  assert.equal(madeStyle(state, testKnown, undefined, state.fronts?.leaves?.['0.0.0']?.style).key, 'profiled', 'a leaf of its own style');
+  assert.equal(madeStyle(testKnown, state, undefined, state.fronts?.leaves?.['0.0.0']?.style).key, 'profiled', 'a leaf of its own style');
 });
 
 test('joinery · its own style is not known to the platform or to another studio', () => {
-  assert.equal(platformKnownItems().get('front-styles', SHAKER_80), undefined);
+  assert.equal(platformStudio().get('front-styles', SHAKER_80), undefined);
   const minimal = resolveCatalog(fixture('minimal') as never, { business: 'minimal' });
-  assert.ok(minimal.ok && knownItems(minimal.catalog).get('front-styles', SHAKER_80) === undefined);
+  assert.ok(minimal.ok && studioContext(minimal.catalog).get('front-styles', SHAKER_80) === undefined);
   const platform = catalogPort(platformCatalog()), state = { ...createEditorState(platform), doors: 'hinged' } as EditorState;
-  assert.equal(createDesignCommands(() => state, {}, { fittings: undefined, items: platform, limits: platform.limits }, testKnown).setFrontStyle(SHAKER_80), false);
-  assert.ok(frontsProblems({ style: SHAKER_80 }, undefined, platformKnownItems()).some(p => p.includes(SHAKER_80)));
+  assert.equal(createDesignCommands(testKnown, () => state, {}, { fittings: undefined, items: platform, limits: platform.limits }).setFrontStyle(SHAKER_80), false);
+  assert.ok(frontsProblems(platformStudio(), { style: SHAKER_80 }, undefined).some(p => p.includes(SHAKER_80)));
 });
 
 test('joinery · its leaves are drawn from its numbers: 80 mm stiles', () => {
@@ -61,8 +62,8 @@ test('joinery · its leaves are drawn from its numbers: 80 mm stiles', () => {
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent?: THREE.Object3D) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent?.add(mesh); return mesh;
   };
-  const materials = createCabinetMaterials({ M }, state, testKnown);
-  const pivots = renderCabinetDoors(state, createWardrobeGeometry(() => state, testKnown).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware, testKnown);
+  const materials = createCabinetMaterials(testKnown, { M }, state);
+  const pivots = renderCabinetDoors(testKnown, state, createWardrobeGeometry(testKnown, () => state).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
   assert.ok(pivots.length > 0);
   for (const pivot of pivots) {
     const mesh = pivot.children.find(c => c instanceof THREE.Mesh) as THREE.Mesh;
@@ -74,12 +75,12 @@ test('joinery · its leaves are drawn from its numbers: 80 mm stiles', () => {
 test('joinery · its Slatted oak is offered and drawn from its numbers: one rhythm along a row of doors', async () => {
   const { styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
   const { frontStyle } = await import('../../src/domain/wardrobe/front-styles');
-  const style = frontStyle('b:joinery:slatted-oak', testKnown)!;
+  const style = frontStyle(testKnown, 'b:joinery:slatted-oak')!;
   assert.ok(port.offered('front-styles').some(e => e.id === style.key) && doorStyleHtml(port).includes('>Slatted oak<'));
   const state = wardrobe();
   state.fronts = { style: style.key };
-  assert.equal(madeStyle(state, testKnown).key, 'slab', 'not in a matte: it is made in veneers');
-  assert.equal(madeStyle(state, testKnown, 'alpi-10-87-open-pore').key, style.key);
+  assert.equal(madeStyle(testKnown, state).key, 'slab', 'not in a matte: it is made in veneers');
+  assert.equal(madeStyle(testKnown, state, 'alpi-10-87-open-pore').key, style.key);
   const leaf = [{ x: 0, y: 0 }, { x: 49.7, y: 0 }, { x: 49.7, y: 200 }, { x: 0, y: 200 }];
   const gaps = (offsetCm: number) => styleLines(leaf, style, { offsetCm }).runs.map(r => Math.round((r[0]!.x + offsetCm) * 10));
   assert.ok([...gaps(1.9), ...gaps(52)].every(x => (x % 40 + 40) % 40 === 35), 'every gap on the row\'s 40 mm grid');
@@ -93,8 +94,8 @@ test('joinery · its Glazed frame holds the platform glass: each leaf a frame an
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent?: THREE.Object3D) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent?.add(mesh); return mesh;
   };
-  const materials = createCabinetMaterials({ M }, state, testKnown);
-  const pivots = renderCabinetDoors(state, createWardrobeGeometry(() => state, testKnown).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware, testKnown);
+  const materials = createCabinetMaterials(testKnown, { M }, state);
+  const pivots = renderCabinetDoors(testKnown, state, createWardrobeGeometry(testKnown, () => state).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
   assert.ok(pivots.length > 0);
   for (const pivot of pivots) {
     const meshes = pivot.children.filter(c => c instanceof THREE.Mesh) as THREE.Mesh[];
@@ -115,14 +116,14 @@ test('joinery · Make and the cut list name each front by its style and numbers:
     ['glazed-frame', 'Glazed frame 60', 'egger-u702-st9']] as const) {
     const state = { ...wardrobe(), fronts: { style: `b:joinery:${id}` } } as EditorState;
     state.materials = { ...state.materials!, frontDecorId: decor };
-    const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: state }] }, piece = makePiece(input, 1, testKnown)!;
+    const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: state }] }, piece = makePiece(testKnown, input, 1)!;
     const doors = piece.parts.filter(p => p.stock === 'door');
     assert.ok(doors.length && doors.every(p => p.name === `Door, ${label}`), `${id}: Make's parts (${doors.map(p => p.name)})`);
-    assert.ok(cuttingList(placePieces(input, testKnown), testKnown).flatMap(t => t.rows).some(r => r[1] === `Door, ${label}`), `${id}: the cutting list`);
-    assert.ok(cutListCsv(piece, d => d, 0, testKnown).includes(`Door, ${label}`) && partsListCsv(piece, d => d).includes(`Door, ${label}`), `${id}: Make's CSV`);
-    const pdf = Buffer.from(makePdf(piece, { title: 'W', material: d => d, band: 0, cut: cutLayout(piece.parts, PLATFORM_SHEET, testKnown), producer: 'Atelier du Bois' }, testKnown)).toString('latin1');
+    assert.ok(cuttingList(testKnown, placePieces(testKnown, input)).flatMap(t => t.rows).some(r => r[1] === `Door, ${label}`), `${id}: the cutting list`);
+    assert.ok(cutListCsv(testKnown, piece, d => d, 0).includes(`Door, ${label}`) && partsListCsv(piece, d => d).includes(`Door, ${label}`), `${id}: Make's CSV`);
+    const pdf = Buffer.from(makePdf(testKnown, piece, { title: 'W', material: d => d, band: 0, cut: cutLayout(testKnown, piece.parts, PLATFORM_SHEET), producer: 'Atelier du Bois' })).toString('latin1');
     assert.ok(pdf.toLowerCase().includes(Buffer.from(`Door, ${label}`, 'latin1').toString('hex')), `${id}: Make's PDF (its text, as the PDF writes it)`);
-    assert.ok(materialSchedule(placePieces(input, testKnown), testKnown).flatMap(t => t.rows).some(r => r[1] === 'Front style' && r[2] === label), `${id}: the material schedule`);
+    assert.ok(materialSchedule(testKnown, placePieces(testKnown, input)).flatMap(t => t.rows).some(r => r[1] === 'Front style' && r[2] === label), `${id}: the material schedule`);
   }
 });
 
@@ -133,7 +134,7 @@ test('joinery · a kitchen unit\'s two doors in Slatted oak keep one rhythm acro
   const { cabinetDoorLeaves } = await import('../../src/domain/wardrobe/door-layout');
   const { sectionWidths } = await import('../../src/domain/wardrobe/shape/wardrobe-shape');
   const { frontStyle } = await import('../../src/domain/wardrobe/front-styles');
-  const style = frontStyle('b:joinery:slatted-oak', testKnown)!, unit = closedKitchen('base', testKnown);
+  const style = frontStyle(testKnown, 'b:joinery:slatted-oak')!, unit = closedKitchen('base', testKnown);
   unit.w = 80;
   unit.fronts = { style: style.key };
   unit.materials = { ...unit.materials!, frontDecorId: 'alpi-10-87-open-pore' };
@@ -141,7 +142,7 @@ test('joinery · a kitchen unit\'s two doors in Slatted oak keep one rhythm acro
   FRONT_BUILDERS.slatted.parts = (outline, t, n, at) => { calls.push({ outline, offsetCm: at.offsetCm }); return parts(outline, t, n, at); };
   try { renderDoorHandles(unit, testKnown); } finally { FRONT_BUILDERS.slatted.parts = parts; }
   assert.equal(calls.length, 2, 'two doors drawn in it');
-  const lefts = cabinetDoorLeaves(unit, sectionWidths(unit, testKnown), testKnown).map(l => l.x0);
+  const lefts = cabinetDoorLeaves(testKnown, unit, sectionWidths(testKnown, unit)).map(l => l.x0);
   const gaps = calls.flatMap(({ outline, offsetCm }, n) => {
     const x0 = Math.min(...outline.map(p => p.x));
     assert.ok(Math.abs(offsetCm - lefts[n]!) < 1e-9, 'each measured from the unit\'s left face');

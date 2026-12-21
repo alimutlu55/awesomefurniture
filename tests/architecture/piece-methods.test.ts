@@ -7,7 +7,7 @@ import { constructionOf, isDefaultConstruction } from '../../src/domain/make/mak
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/domain/project/project';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { projectToScene, sceneToProject, startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
@@ -27,7 +27,7 @@ test('piece methods · the saved one, else the family default, for families that
   assert.deepEqual(pieceMethods(wardrobe, registry), { 'test-base': 'flat' });
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'raised'), registry), { 'test-base': 'raised' });
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'gone'), registry), { 'test-base': 'flat' }, 'an unknown key reads as the default');
-  assert.deepEqual(pieceMethods(createKitchenDesign('base', PLATFORM_KNOWN), registry), {}, 'the family does not apply to a kitchen unit');
+  assert.deepEqual(pieceMethods(createKitchenDesign(PLATFORM_KNOWN, 'base'), registry), {}, 'the family does not apply to a kitchen unit');
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'raised')), { base: 'plinth', corner: 'butt', carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed' },
     'the platform knows no test-base family');
   assert.deepEqual(methodHardware(withMethod(wardrobe, 'test-base', 'raised'), registry), ['leg']);
@@ -48,32 +48,32 @@ function savedWith(construction: object | undefined) {
   const scene = startingScene();
   const state = { ...createInitialDesign(), ...(construction ? { construction: constructionOf({ construction }) } : {}) } as EditorState;
   scene.wardrobes.push({ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state });
-  return sceneToProject(createProject('one', 'Bedroom'), scene, PLATFORM_KNOWN);
+  return sceneToProject(PLATFORM_KNOWN, createProject('one', 'Bedroom'), scene);
 }
 
 test('piece methods · the codec saves and reads them; an unknown pair is dropped and the piece kept', () => {
-  const known = platformKnownItems();
+  const known = platformStudio();
   const project = savedWith({ methods: { 'test-base': 'raised' } });
-  const read = deserializeProject(serializeProject(project, known, registry), known, registry);
+  const read = deserializeProject(known, serializeProject(known, project, registry), registry);
   assert.deepEqual(read.wardrobes[0]!.construction?.methods, { 'test-base': 'raised' });
-  const scene = projectToScene(read, known)!;
+  const scene = projectToScene(known, read)!;
   assert.deepEqual(pieceMethods(scene.wardrobes[0]!.state, registry), { 'test-base': 'raised' });
-  const copied = sceneToProject(read, scene, known);
+  const copied = sceneToProject(known, read, scene);
   assert.notEqual(copied.wardrobes[0]!.construction!.methods, scene.wardrobes[0]!.state.construction!.methods, 'the mapper copies the record');
 
   const mixed = savedWith({ methods: { 'test-base': 'raised', 'gone-family': 'x' } });
-  assert.deepEqual(parseProject(mixed, known, registry).wardrobes[0]!.construction?.methods, { 'test-base': 'raised' });
-  const platform = parseProject(project, known);
+  assert.deepEqual(parseProject(known, mixed, registry).wardrobes[0]!.construction?.methods, { 'test-base': 'raised' });
+  const platform = parseProject(known, project);
   assert.equal(platform.wardrobes.length, 1, 'the platform, which knows no family, keeps the piece');
   assert.equal(Object.hasOwn(platform.wardrobes[0]!.construction!, 'methods'), false, 'and keeps no methods key');
 });
 
 test('piece methods · a design saved before B26 round-trips byte for byte', () => {
-  const known = platformKnownItems();
+  const known = platformStudio();
   for (const project of [createProject('one', 'Bedroom'), savedWith(undefined), savedWith({ joints: 'cam', back: 'grooved' })]) {
-    const json = serializeProject(project, known);
+    const json = serializeProject(known, project);
     assert.equal(json.includes('"methods"'), false);
-    assert.equal(serializeProject(deserializeProject(json, known), known), json);
-    assert.equal(serializeProject(deserializeProject(json, known, registry), known, registry), json);
+    assert.equal(serializeProject(known, deserializeProject(known, json)), json);
+    assert.equal(serializeProject(known, deserializeProject(known, json, registry), registry), json);
   }
 });

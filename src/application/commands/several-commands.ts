@@ -1,9 +1,8 @@
-import type { KnownItems } from '../../domain/catalog/known-items';
-import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { createSceneCommands } from './scene-commands';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * What is done to several picked pieces together (the toolbar's Select several): lined up, or copied. Worked out on a
@@ -16,11 +15,11 @@ const front = (piece: EditorCabinet) => { const a = piece.angle * Math.PI / 180;
 /** Line up: the fronts of the picked pieces in one line, each slid along its own depth to the front that stands
  * furthest out, so none is pushed back into the wall behind it. A piece turned another way than the first one picked, or
  * one that would run into something there, stays where it is. */
-export function lineUpPieces(source: EditorScene, ids: readonly number[], known: KnownItems): SeveralResult {
+export function lineUpPieces(studioCtx: StudioContext, source: EditorScene, ids: readonly number[]): SeveralResult {
   const scene = structuredClone(source), picked = ids.map(id => scene.wardrobes.find(w => w.id === id)).filter((p): p is EditorCabinet => !!p);
   const anchor = picked[0];
   if (!anchor || picked.length < 2) return { ok: false, message: 'Select two or more pieces to line up.' };
-  const collision = createCabinetGeometry(() => scene.wardrobes, known, () => studioObstacles(scene.studio));
+  const collision = createCabinetGeometry(studioCtx, () => scene.wardrobes, () => studioObstacles(scene.studio));
   const f = front(anchor), frontAt = (piece: EditorCabinet) => piece.x * f.x + piece.z * f.z + piece.state.d / 2;
   const facing = (piece: EditorCabinet) => Math.abs(((piece.angle - anchor.angle) % 360 + 540) % 360 - 180) <= .5;
   const line = Math.max(...picked.filter(facing).map(frontAt));
@@ -39,8 +38,8 @@ export function lineUpPieces(source: EditorScene, ids: readonly number[], known:
 }
 
 /** A copy of each picked piece, placed as Duplicate places one. */
-export function duplicatePieces(source: EditorScene, ids: readonly number[], catalog: CatalogPort): SeveralResult {
-  const scene = structuredClone(source), commands = createSceneCommands(() => scene, { catalog }), active = scene.activeWardrobe;
+export function duplicatePieces(studioCtx: StudioContext, source: EditorScene, ids: readonly number[]): SeveralResult {
+  const scene = structuredClone(source), commands = createSceneCommands(() => scene, { catalog: studioCtx }), active = scene.activeWardrobe;
   let changed = 0;
   for (const id of ids) {
     if (!scene.wardrobes.some(w => w.id === id)) continue;

@@ -14,12 +14,12 @@ import { addCeiling } from '../../domain/studio/studio-ceiling';
 import { roomPartAction } from './room-part-actions';
 import { surfaceProfile } from '../../domain/studio/surface-profile';
 import type { StudioEditorPorts } from './studio-editor.ports';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 type Listenable = { addEventListener(event: string, handler: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void };
 interface RoomWiringPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
     readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
     readonly model: StudioEditorPorts['model'];
     readonly sceneCommands: StudioEditorPorts['sceneCommands'] & import('./room-piece-editor').RoomPieceEditorPorts['sceneCommands']
@@ -232,7 +232,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         const room = model.scene.studio, s = editor.selection(), view = late.viewed();
         if (!room?.walls.length) { late.report('Add walls first, then a toilet or a basin against one of them.'); return; }
         const own = s?.kind === 'wall' ? s.id : s?.kind === 'ceiling' ? room.ceilings?.find(c => c.id === s.id)?.wall
-            : s?.kind === 'opening' ? room.openings.find(o => o.id === s.id)?.wall : pieceWall(selectedPiece(room, s, known), room) ?? undefined;
+            : s?.kind === 'opening' ? room.openings.find(o => o.id === s.id)?.wall : pieceWall(selectedPiece(known, room, s), room) ?? undefined;
         const wallId = own ?? view.placementWall, near = wallId && wallId === view.placementWall && !own ? view.placementAlong : undefined;
         const id = sceneCommands.addPiece({ family: 'fixture', id: kind }, { wallId, near })?.id;
         if (!id) { refresh(); return; }

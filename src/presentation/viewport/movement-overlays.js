@@ -116,7 +116,7 @@ export function createMovementOverlays({ known, dom, geometry, callbacks, render
             m.visible = true;
             boxCount++;
         };
-        const d = getRenderDesign().d, stock = wardrobePanelThickness(getRenderDesign(), known);
+        const d = getRenderDesign().d, stock = wardrobePanelThickness(known, getRenderDesign());
         if (plan.valid) {
             for (const [iStr, lay] of Object.entries(plan.layouts)) {
                 const i = +iStr, old = geometry.computeLayout(i);
@@ -148,9 +148,9 @@ export function createMovementOverlays({ known, dom, geometry, callbacks, render
         if (!q) {
             return;
         }
-        const stock = wardrobePanelThickness(getRenderDesign(), known);
+        const stock = wardrobePanelThickness(known, getRenderDesign());
         const left = -getRenderDesign().w / 2 + stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0), bw = ws[i];
-        const zf = fittingDepthOf(getRenderDesign(), known).z1 - getRenderDesign().d / 2, f = measureNumber;
+        const zf = fittingDepthOf(known, getRenderDesign()).z1 - getRenderDesign().d / 2, f = measureNumber;
         const x0 = left + q.x0, x1 = left + q.x1, midY = (q.y0 + q.y1) / 2;
         const lab = (key, x, y, text, cls = 'lbl dim clearance preview') => {
             keep.add(key);
@@ -199,7 +199,7 @@ export function createMovementOverlays({ known, dom, geometry, callbacks, render
         ruler('width', vA, vB, 'W ' + f(q.w) + unitSuffix());
         vA.set(x1, q.y0, zf); vB.set(x1, q.y1, zf);
         ruler('height', vA, vB, 'H ' + f(it.h) + unitSuffix());
-        const fd = fittingDepthOf(getRenderDesign(), known), back = -getRenderDesign().d / 2;
+        const fd = fittingDepthOf(known, getRenderDesign()), back = -getRenderDesign().d / 2;
         vA.set(x0, q.y0, back + fd.z0); vB.set(x0, q.y0, back + fd.z1);
         ruler('depth', vA, vB, 'D ' + f(fd.depth) + unitSuffix());
     }

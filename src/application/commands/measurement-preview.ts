@@ -8,7 +8,7 @@ export function createMeasurementPreview({ model, checkpoint, catalog }: {
     /** The studio's catalog: the commands the measurements run keep to it (B68). */
     catalog: CatalogPort;
 }) {
-    const measurements = createSceneMeasurements(() => model.scene, catalog);
+    const measurements = createSceneMeasurements(catalog, () => model.scene);
     let session: { ref: SceneMeasurement; before: string; start: number } | null = null;
     return {
         active: () => session !== null, read: measurements.read,

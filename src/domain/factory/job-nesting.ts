@@ -9,7 +9,7 @@ import type { BuildModel } from '../engine/build-model';
 import { programFileName, type PartProgram } from './part-program';
 import type { FactoryJobTree, FactoryPart } from './product-tree';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * Job-level panel nesting optimizer, remnant tracker, CutRite/Ardis saw CSV, and shop-floor barcode labels.
  *
@@ -198,7 +198,7 @@ function tryPlaceUnit(sheet: OpenSheet, unit: PackUnit): boolean {
 }
 
 /** Batch-optimize ALL cuttable flat parts of a job across shared per-SKU stock sheets and available shop offcuts. */
-export function optimizeJobNesting(model: BuildModel, tree: FactoryJobTree, known: KnownItems, options: JobNestingOptions = {}): JobNesting {
+export function optimizeJobNesting(studioCtx: StudioContext, model: BuildModel, tree: FactoryJobTree, options: JobNestingOptions = {}): JobNesting {
   const designByUnit = new Map(model.pieces.map(built => [built.piece.mark, built.piece.design]));
   const fallbackDesign = model.pieces[0]?.piece.design;
   const groups = new Map<string, { decorId: string; thicknessMm: number; stock: StockSheetSize; items: FactoryPart[] }>();
@@ -219,7 +219,7 @@ export function optimizeJobNesting(model: BuildModel, tree: FactoryJobTree, know
 
   for (const g of groups.values()) {
     const L = g.stock.length - 2 * g.stock.trim, W = g.stock.width - 2 * g.stock.trim, kerf = g.stock.kerf;
-    const units = buildPackUnits(g.items, kerf, hasGrain(g.decorId, known), L, W);
+    const units = buildPackUnits(g.items, kerf, hasGrain(studioCtx, g.decorId), L, W);
     const matchingOffcuts: OpenSheet[] = (options.availableOffcuts ?? [])
       .filter(o => !usedOffcutIds.has(o.id) && o.decorId === g.decorId && Math.abs(o.thicknessMm - g.thicknessMm) < 0.2)
       .map(o => ({
@@ -319,10 +319,10 @@ const csvCell = (v: string | number) => (/[",\n]/.test(String(v)) ? `"${String(v
 /** Panel-saw & ERP job cut list CSV (CutRite / Ardis / OptiPlanning compatible). `CncFile` is the file the job's export
  *  in `format` writes for the part (`programFileName`, with the job's id before it). */
 export function jobCutListCsv(
+  studioCtx: StudioContext,
   parts: readonly FactoryPart[],
   programs: ReadonlyMap<string, PartProgram>,
-  materialName: (decorId: string) => string,
-  known: KnownItems, jobId = '',
+  materialName: (decorId: string) => string, jobId = '',
   format: 'dxf' | 'mpr' | 'cix' = 'dxf',
 ): string {
   const head = [
@@ -337,7 +337,7 @@ export function jobCutListCsv(
     return [
       p.code, p.unitMark, p.assemblyCode, p.name, p.qty, p.material ?? materialName(p.decorId), p.finishedMm.thickness,
       p.finishedMm.length, p.finishedMm.width, p.cutMm.length, p.cutMm.width,
-      hasGrain(p.decorId, known) ? 'length' : 'none', p.edgeMap, p.edgeCode, route, cncFile, p.note ?? '',
+      hasGrain(studioCtx, p.decorId) ? 'length' : 'none', p.edgeMap, p.edgeCode, route, cncFile, p.note ?? '',
     ];
   });
   return [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
@@ -345,17 +345,17 @@ export function jobCutListCsv(
 
 /** Generate printable shop-floor part barcode labels (1 per physical panel instance). */
 export function jobPartLabels(
+  studioCtx: StudioContext,
   jobId: string,
   parts: readonly FactoryPart[],
-  programs: ReadonlyMap<string, PartProgram>,
-  known: KnownItems, format: 'dxf' | 'mpr' | 'cix' = 'dxf',
+  programs: ReadonlyMap<string, PartProgram>, format: 'dxf' | 'mpr' | 'cix' = 'dxf',
 ): PartLabel[] {
   const out: PartLabel[] = [];
   for (const p of parts) {
     const prog = programs.get(p.code);
     const route = prog?.route ?? 'saw';
     const cncFile = prog && prog.route !== 'saw' ? programFileName(p.code, format, jobId.toLowerCase()) : '';
-    const grain = hasGrain(p.decorId, known) ? 'length' : 'none';
+    const grain = hasGrain(studioCtx, p.decorId) ? 'length' : 'none';
     for (let k = 1; k <= p.qty; k++) {
       out.push({
         barcode: `${jobId}-${p.code}-${k}`,

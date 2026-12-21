@@ -160,42 +160,42 @@ test('a back that slides into grooves goes in before the top closes them; a nail
 });
 
 test('legs go on with the base they are screwed under, never a step before it is there', () => {
-  const mp = make(createKitchenDesign('base', PLATFORM_KNOWN))!, base = mp.boards.findIndex(b => b.name === 'Base');
+  const mp = make(createKitchenDesign(PLATFORM_KNOWN, 'base'))!, base = mp.boards.findIndex(b => b.name === 'Base');
   const legs = mp.fittings.flatMap((f, i) => f.kind === 'leg' ? [i] : []);
   assert.equal(legs.length, 4);
   const step = (test: (s: MakePiece['steps'][number]) => boolean) => mp.steps.findIndex(test);
   for (const i of legs) assert.ok(step(s => s.items.includes(i)) >= step(s => s.boards.includes(base)));
-  assert.equal(make(createKitchenDesign('filler', PLATFORM_KNOWN))!.fittings.filter(f => f.kind === 'leg').length, 0, 'a filler strip, one board, stands on no legs');
+  assert.equal(make(createKitchenDesign(PLATFORM_KNOWN, 'filler'))!.fittings.filter(f => f.kind === 'leg').length, 0, 'a filler strip, one board, stands on no legs');
 });
 
 // ── The gate ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 test('the gate into assembly opens only when nothing blocks building the piece', () => {
-  const sound = inspect(alone(createInitialDesign()), PLATFORM_KNOWN, { profiles: [] });
+  const sound = inspect(PLATFORM_KNOWN, alone(createInitialDesign()), { profiles: [] });
   assert.deepEqual(assemblyGate(sound.evaluation, 1).blockers, []);
   assert.equal(assemblyGate(sound.evaluation, 1).open, true);
   // A pantry pull-out is carried by its frame on its own runners, like a cargo pull-out: a larder passes.
-  const larderPiece = make(createKitchenDesign('tall', PLATFORM_KNOWN, 'larder'))!, pantry = larderPiece.boards.findIndex(b => b.name === 'Pantry front');
+  const larderPiece = make(createKitchenDesign(PLATFORM_KNOWN, 'tall', 'larder'))!, pantry = larderPiece.boards.findIndex(b => b.name === 'Pantry front');
   assert.ok(larderPiece.fittings.some(f => f.kind === 'runner' && f.cargo && f.boards.includes(pantry)), 'the pantry front has its runners and frame');
-  assert.equal(assemblyGate(inspect(alone(createKitchenDesign('tall', PLATFORM_KNOWN, 'larder')), PLATFORM_KNOWN, { profiles: [] }).evaluation, 1).open, true);
+  assert.equal(assemblyGate(inspect(PLATFORM_KNOWN, alone(createKitchenDesign(PLATFORM_KNOWN, 'tall', 'larder')), { profiles: [] }).evaluation, 1).open, true);
   // Take the mechanism away and the same piece is refused, with the reason.
   const bare = { ...larderPiece, fittings: larderPiece.fittings.map(f => f.cargo ? { ...f, boards: [], cargo: undefined } as never : f) };
-  assert.ok(verifyPiece(bare, PLATFORM_KNOWN).some(d => d.kind === 'mechanism' && /Pantry front pulls out but has nothing to slide on/.test(d.what)));
+  assert.ok(verifyPiece(PLATFORM_KNOWN, bare).some(d => d.kind === 'mechanism' && /Pantry front pulls out but has nothing to slide on/.test(d.what)));
   // The manufacturing check's critical findings close it too: a door wider than a door can be.
-  const wideDoor = inspect(alone({ ...createInitialDesign(), w: 200, n: 1, wt: [1], doors: 'hinged' } as EditorDesign), PLATFORM_KNOWN, { profiles: [] });
+  const wideDoor = inspect(PLATFORM_KNOWN, alone({ ...createInitialDesign(), w: 200, n: 1, wt: [1], doors: 'hinged' } as EditorDesign), { profiles: [] });
   const refused = assemblyGate(wideDoor.evaluation, 1);
   assert.equal(refused.open, false);
   assert.ok(refused.blockers.some(f => f.pack === 'manufacturing'));
   // One piece's blockers do not close the gate of another.
   const two: DrawingInput = { pieces: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, design: createInitialDesign() },
     { id: 2, name: 'B', x: 400, y: 0, z: 0, angle: 0, design: { ...createInitialDesign(), w: 200, n: 1, wt: [1], doors: 'hinged' } as EditorDesign }] };
-  const both = inspect(two, PLATFORM_KNOWN, { profiles: [] }).evaluation;
+  const both = inspect(PLATFORM_KNOWN, two, { profiles: [] }).evaluation;
   assert.equal(assemblyGate(both, 1).open, true);
   assert.equal(assemblyGate(both, 2).open, false);
 });
 
 test('drilling that cannot be made blocks; a hole near an edge is advice', () => {
-  const e = inspect(alone(goldenWardrobes()[0]![1]), PLATFORM_KNOWN, { profiles: [] }).evaluation;
+  const e = inspect(PLATFORM_KNOWN, alone(goldenWardrobes()[0]![1]), { profiles: [] }).evaluation;
   assert.equal(e.findings.filter(f => f.pack === 'drilling' && f.severity !== 'advice').length, 0, 'a sound piece has none');
 });
 
@@ -205,7 +205,7 @@ test('a piece too tall to be stood up in its room is told so, with the numbers',
   assert.ok(standUpHeight(tallestToStandUp(250, 60), 60) - 250 < 1e-9, 'the tallest that stands up needs exactly the ceiling');
   const studio = createStudio('bedroom'), ceiling = roomHeight(studio);
   const at = (h: number): DrawingInput => ({ studio, pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: { ...createInitialDesign(), h } }] });
-  const advice = (h: number) => inspect(at(h), PLATFORM_KNOWN, { profiles: [] }).evaluation.findings.filter(f => f.id.startsWith('buildability:stand-up'));
+  const advice = (h: number) => inspect(PLATFORM_KNOWN, at(h), { profiles: [] }).evaluation.findings.filter(f => f.id.startsWith('buildability:stand-up'));
   const low = Math.floor(tallestToStandUp(ceiling, 60)) - 1, high = Math.min(Math.floor(ceiling), low + 12);
   assert.deepEqual(advice(low), []);
   const told = advice(high);

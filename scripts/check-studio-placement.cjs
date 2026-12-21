@@ -28,7 +28,7 @@ const roomSpec={specVersion:1,room:{width:150,depth:115,height:270,openings:[{wa
    // so it is built to fit, inside the walls and under the ceiling, rather than refused.
    const spec=tiny?{specVersion:1,room:{width:70,depth:60,height:150},wardrobes:[]}:withDoor?roomSpec:{...roomSpec,room:{...roomSpec.room,openings:[]}};
    const built=buildFromSpec(spec,'studio-regression',{offer});assert.ok(built.ok);
-   const studio=projectToScene(built.project, PLATFORM_KNOWN).studio;
+   const studio=projectToScene(PLATFORM_KNOWN, built.project).studio;
    await page.goto(baseURL+'/#spec='+encodeURIComponent(JSON.stringify(spec)));
    const el=id=>page.locator(`[data-editor-id="${id}"]`),report=()=>page.evaluate(()=>window.furnidraw.describe());
    await page.locator('[data-editor-id="add-furniture-btn"]').waitFor();await page.waitForTimeout(500);
@@ -43,7 +43,7 @@ const roomSpec={specVersion:1,room:{width:150,depth:115,height:270,openings:[{wa
      assert.ok(w.against!==null && w.from!==null,'The added wardrobe has a real place inside the studio');
      const pose=flushAgainst(studio,'w'+w.against,w.from,{w:w.width,d:w.depth});assert.ok(pose);
      const cabinet={...pose,id:1,y:0,state:{w:w.width,d:w.depth,h:w.height}};
-     assert.equal(createCabinetGeometry(()=>[cabinet], PLATFORM_KNOWN,()=>studioPlacementObstacles(studio)).cabinetCollides(cabinet),false);
+     assert.equal(createCabinetGeometry(PLATFORM_KNOWN, ()=>[cabinet],()=>studioPlacementObstacles(studio)).cabinetCollides(cabinet),false);
      const shape={template:'custom',top:w.top.map(([x,y])=>({x,y}))};
      assert.equal(ceilingClearance(studio,{...pose,w:w.width,d:w.depth})(shape),false,'Top stays under the real ceiling over the full footprint');
      return w;

@@ -15,11 +15,11 @@ import { createLoadingPlaceholder, createLoadingState, paintLoading } from '../c
 import { saveFile } from '../components/save-file';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
 import { sceneSummary } from '../../application/analytics/scene-summary';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface Ports {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
   /** The editor's controls, and the page it is mounted in (a download link belongs to the page). */
   dom: { $(selector: string): HTMLElement; document: { createElement: Document['createElement'] }; host: HTMLElement };
   lifetime: { listen(target: EventTarget, event: string, handler: (e: Event) => void): void; cleanup(callback: () => void): void };
@@ -91,7 +91,7 @@ export function bindDrawingsViewer({ known, dom, lifetime, scene, closeMenu, cre
   /** Makes the set from the scene as it is now, checked for manufacture (drawing-release.ts). */
   function build() {
     const s = scene();
-    current = releaseDrawings(s, project(s), new Date().toLocaleDateString(), known);
+    current = releaseDrawings(known, s, project(s), new Date().toLocaleDateString());
     const { pages, marks, validation } = current, blocking = validation.findings.filter(f => f.severity === 'critical');
     // Each sheet is its own SVG document, as it prints: its hatching and styles resolve inside it, not in the editor.
     list.innerHTML = pages.map((sheet, i) => '<figure class="drawings-sheet"><img alt="' + (sheet.number + ' ' + sheet.title).replace(/"/g, '') + '" src="data:image/svg+xml;charset=utf-8,'

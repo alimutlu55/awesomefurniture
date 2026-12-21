@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 import type { TargetZone } from '../../domain/materials/decor-types';
 import type { AccessoryFinish, ConfiguredMaterialsState } from '../../domain/materials/configured-materials';
 import { sameBoardStock } from '../../domain/materials/material-stocks';
@@ -7,7 +7,7 @@ import { handleSizeFits, type HandleFinish } from '../../domain/wardrobe/handles
 import { collectionId } from './collection-id';
 import { FRONT_STYLES, type FrontStyleDef } from '../../domain/wardrobe/front-styles';
 
-const cache = new WeakMap<KnownItems, z.ZodType<ConfiguredMaterialsState>>();
+const cache = new WeakMap<StudioContext, z.ZodType<ConfiguredMaterialsState>>();
 
 /** The legacy `frontProfile` a design saved before front styles names: a platform style's `materialProfile` (read only by
  * resolveFronts and material-items.ts). */
@@ -16,43 +16,43 @@ const legacyFrontProfile = z.custom<NonNullable<ConfiguredMaterialsState['frontP
   value => typeof value === 'string' && FRONT_PROFILES.has(value), { message: `A front profile is one of ${[...FRONT_PROFILES].join(', ')}` });
 
 /** Resolve manufacturer metadata server-side: clients send IDs, never arbitrary descriptors or texture URLs. */
-export function materialsSchemaFor(known: KnownItems): z.ZodType<ConfiguredMaterialsState> {
-  const existing = cache.get(known);
+export function materialsSchemaFor(studioCtx: StudioContext): z.ZodType<ConfiguredMaterialsState> {
+  const existing = cache.get(studioCtx);
   if (existing) return existing;
-  const decorId = (zone: TargetZone) => collectionId(known, 'materials', { zone });
+  const decorId = (zone: TargetZone) => collectionId(studioCtx, 'materials', { zone });
   const schema = z.strictObject({
     carcassDecorId: decorId('carcass'), frontDecorId: decorId('fronts'),
-    handleFinish: collectionId<HandleFinish>(known, 'handle-finishes'),
-    internalAccessoryFinish: collectionId<AccessoryFinish>(known, 'accessory-finishes'),
+    handleFinish: collectionId<HandleFinish>(studioCtx, 'handle-finishes'),
+    internalAccessoryFinish: collectionId<AccessoryFinish>(studioCtx, 'accessory-finishes'),
     worktopDecorId: decorId('worktop').optional(), linkedDecors: z.boolean().optional(),
     backingDecorId: decorId('backing').optional(), drawerDecorId: decorId('drawers').optional(),
     drawerBottomDecorId: decorId('backing').optional(),
     shelfDecorId: decorId('carcass').optional(), backsplashDecorId: decorId('backsplash').optional(),
     frontProfile: legacyFrontProfile.optional(), integratedLed: z.boolean().optional(),
-    handleKind: collectionId(known, 'handles').optional(),
+    handleKind: collectionId(studioCtx, 'handles').optional(),
     handleSize: z.union([z.number().int().positive(), z.literal('full')]).optional(),
   }).refine(m => !m.linkedDecors || m.carcassDecorId === m.frontDecorId, 'Linked board selections must match')
     .refine(m => {
       if (!m.shelfDecorId) return true;
-      const carcass = known.get('materials', m.carcassDecorId)?.item;
-      const shelf = known.get('materials', m.shelfDecorId)?.item;
+      const carcass = studioCtx.get('materials', m.carcassDecorId)?.item;
+      const shelf = studioCtx.get('materials', m.shelfDecorId)?.item;
       return !!carcass && !!shelf && sameBoardStock(carcass, shelf);
     }, 'Shelf stock must belong to the carcass material family')
     .refine(m => {
       if (!m.drawerBottomDecorId) return true;
-      const backing = m.backingDecorId ? known.get('materials', m.backingDecorId)?.item : undefined;
-      const bottom = known.get('materials', m.drawerBottomDecorId)?.item;
+      const backing = m.backingDecorId ? studioCtx.get('materials', m.backingDecorId)?.item : undefined;
+      const bottom = studioCtx.get('materials', m.drawerBottomDecorId)?.item;
       return !!backing && !!bottom && sameBoardStock(backing, bottom);
     }, 'Drawer bottom stock must belong to the backing material family')
     .refine(
       m => {
         if (m.handleKind === undefined) return m.handleSize === undefined;
         // A kind `known` does not know is refused by its own field (`collectionId`): no size to check here.
-        const kind = known.get('handles', m.handleKind)?.item;
-        return !kind || handleSizeFits(kind, m.handleSize, known);
+        const kind = studioCtx.get('handles', m.handleKind)?.item;
+        return !kind || handleSizeFits(studioCtx, kind, m.handleSize);
       },
       'The handle does not come in that size',
     ) as unknown as z.ZodType<ConfiguredMaterialsState>;
-  cache.set(known, schema);
+  cache.set(studioCtx, schema);
   return schema;
 }

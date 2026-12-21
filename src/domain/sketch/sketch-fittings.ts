@@ -6,7 +6,7 @@ import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor
 import { mm, sketchGeometry, type SketchBoard, type SketchCell, type SketchItem, type SketchRect } from './sketch';
 import { FILL_KIND, railKind } from './sketch-rules';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * What a sketch's spaces hold, as fittings: the quick fills (shelves and drawers spread evenly, a rail) and any other
  * fitting the piece takes, kept where it is placed. A space holds whatever a space in the editor can, so every piece reads
@@ -21,11 +21,11 @@ const own = (size: { readonly w: number; readonly h: number }): SketchRect => ({
  * height, or the fittings it keeps, each where it is placed. `rect` is the space in the sketch, for the rail's size.
  * Under a rounded corner both are the space's room (sketch.ts fillRoom) and `top` the space's own top: the room over
  * the highest shelf runs up to it, so no board is added where the room ends. */
-export function spaceItems(design: EditorDesign, rules: Rules, cell: SketchCell, rect: SketchRect, local: SketchRect, offersFitting: OffersFitting, known: KnownItems, top = local.y1): EditorItem[] {
+export function spaceItems(studioCtx: StudioContext, design: EditorDesign, rules: Rules, cell: SketchCell, rect: SketchRect, local: SketchRect, offersFitting: OffersFitting, top = local.y1): EditorItem[] {
   const h = mm(local.y1 - local.y0), place = { x: local.x0, w: mm(local.x1 - local.x0) };
   if (cell.fill === 'fittings') return (cell.items ?? []).map(it => placed(it, local));
   if (cell.fill === 'rail') {
-    const kind = railKind(design, rect, offersFitting, known);
+    const kind = railKind(studioCtx, design, rect, offersFitting);
     return kind ? [{ ...rules.newItem(kind, h), ...place, y: local.y0 }] : [];
   }
   if (cell.fill !== 'shelves' && cell.fill !== 'drawers') return [];
@@ -36,7 +36,7 @@ export function spaceItems(design: EditorDesign, rules: Rules, cell: SketchCell,
     return Array.from({ length: n }, (_, k) => ({ ...rules.newItem(kind, k === n - 1 ? mm(h - each * (n - 1)) : each), ...place, y: mm(local.y0 + k * each) }));
   }
   // Shelves: n boards with n + 1 equal gaps; each shelf's slot runs from its board to the next board or the top.
-  const shelf = wardrobeShelfThickness(design, known);
+  const shelf = wardrobeShelfThickness(studioCtx, design);
   const gap = Math.floor((h - n * shelf) * 10 / (n + 1)) / 10;
   return Array.from({ length: n }, (_, k) => {
     const y = mm(local.y0 + (k + 1) * gap + k * shelf), over = k === n - 1 ? top : mm(y + shelf + gap);
@@ -82,24 +82,24 @@ export const sameItems = (a: readonly SketchItem[], b: readonly SketchItem[]) =>
 };
 
 /** Every fitting a space holds, as kept fittings, whatever its fill. */
-export function fittingsIn(design: EditorDesign, cell: SketchCell, size: { readonly w: number; readonly h: number }, offersFitting: OffersFitting, known: KnownItems): SketchItem[] {
+export function fittingsIn(studioCtx: StudioContext, design: EditorDesign, cell: SketchCell, size: { readonly w: number; readonly h: number }, offersFitting: OffersFitting): SketchItem[] {
   if (cell.fill === 'fittings') return [...cell.items ?? []];
   const space = own(size);
-  return spaceItems(design, sketchGeometry(design, known), cell, space, space, offersFitting, known).map(it => keptItem(it, { x0: it.x ?? 0, x1: (it.x ?? 0) + (it.w ?? size.w), y0: it.y ?? 0 }, space));
+  return spaceItems(studioCtx, design, sketchGeometry(studioCtx, design), cell, space, space, offersFitting).map(it => keptItem(it, { x0: it.x ?? 0, x1: (it.x ?? 0) + (it.w ?? size.w), y0: it.y ?? 0 }, space));
 }
 
 /** The fittings dragged into a sketch one at a time, in the editor's own Add item order and wording: all the piece takes
  * that the business offers (B23). A shelf is not one of them: it is a board (`shelf`: whether the business offers it). */
-export function kitFittings(design: EditorDesign, offersFitting: OffersFitting, known: KnownItems): { readonly shelf: boolean; readonly kinds: readonly { readonly kind: FittingKind; readonly name: string }[] } {
-  const kinds = suitedKinds(design, known).filter(kind => kind !== FILL_KIND.shelves && offersFitting(kind));
+export function kitFittings(studioCtx: StudioContext, design: EditorDesign, offersFitting: OffersFitting): { readonly shelf: boolean; readonly kinds: readonly { readonly kind: FittingKind; readonly name: string }[] } {
+  const kinds = suitedKinds(studioCtx, design).filter(kind => kind !== FILL_KIND.shelves && offersFitting(kind));
   return { shelf: offersFitting(FILL_KIND.shelves), kinds: kinds.map(kind => ({ kind, name: fitting(kind)?.menu?.label ?? fitting(kind)?.name ?? kind })) };
 }
 
 /** The quick fills a space's Inside offers (B23): shelves when the business offers a shelf, drawers a drawer, and Hanging
  * when the rail the space would take is offered (`railKind`). Empty is always offered. */
 export type QuickFills = Readonly<Record<'shelves' | 'drawers' | 'rail', boolean>>;
-export function quickFills(design: EditorDesign, rect: SketchRect, offersFitting: OffersFitting, known: KnownItems): QuickFills {
-  const rail = railKind(design, rect, offersFitting, known);
+export function quickFills(studioCtx: StudioContext, design: EditorDesign, rect: SketchRect, offersFitting: OffersFitting): QuickFills {
+  const rail = railKind(studioCtx, design, rect, offersFitting);
   return { shelves: offersFitting(FILL_KIND.shelves), drawers: offersFitting(FILL_KIND.drawers), rail: rail !== undefined };
 }
 

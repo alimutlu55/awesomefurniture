@@ -2,7 +2,7 @@ import type { Board } from '../drawings/cabinet-boards';
 import { faceOutline, type Axis3 } from '../drawings/board-shape';
 import { findDecor } from '../materials/decor-catalog';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * Physical per-edge banding model for a furniture board.
  *
@@ -119,12 +119,12 @@ export function edgeCodeFromBanding(banding: EdgeBandMap): string {
  *  thickness is unset (`0`), or applying an explicit flat override (`number`) or role-based `EdgeBandPolicy`. A board
  *  with rounded corners (`contour`) takes no pre-milling on any edge. */
 export function resolveBanding(
-  board: Pick<Board, 'edges' | 'banding' | 'decorId'> & { readonly stock?: Board['stock'] | undefined; readonly contour?: Board['contour'] },
-  known: KnownItems, decorId?: string,
+  studioCtx: StudioContext,
+  board: Pick<Board, 'edges' | 'banding' | 'decorId'> & { readonly stock?: Board['stock'] | undefined; readonly contour?: Board['contour'] }, decorId?: string,
   overrideOrPolicy?: number | EdgeBandPolicy,
 ): EdgeBandMap {
   const effectiveDecor = decorId ?? board.decorId;
-  const catalogMm = effectiveDecor ? (findDecor(effectiveDecor, known)?.edgeBand.thicknessMm ?? 0) : 0;
+  const catalogMm = effectiveDecor ? (findDecor(studioCtx, effectiveDecor)?.edgeBand.thicknessMm ?? 0) : 0;
   const raw = board.banding ?? bandingFromCode(board.edges, catalogMm, effectiveDecor);
   const flatOverride = typeof overrideOrPolicy === 'number' ? overrideOrPolicy : undefined;
   const policy = typeof overrideOrPolicy === 'object' ? overrideOrPolicy : undefined;

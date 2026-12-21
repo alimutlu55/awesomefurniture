@@ -17,7 +17,7 @@ import { furnitureContexts } from '../../domain/wardrobe/contextual-actions.js';
 import type { ShelfHold } from '../../domain/interior/shelf-hold';
 import { pinsRefusal } from '../../domain/interior/shelf-hold';
 
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 type Model = Pick<ReturnType<typeof createEditorModel>, 'scene' | 'activeCabinet'>;
 type SelectionState = ReturnType<typeof createSelectionState>;
 export interface LeafActionPorts {
@@ -86,9 +86,9 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
                 if (was && next) { ports.selectionState.leaf = { ...was, key: next }; ports.redraw?.(); }
                 return next;
             };
-            const panel = key === 'leaf-style' ? leafStylePopover(doc, design, key0, ports.commands.setLeafStyle, ports.commands.setLeafDecor, ports.catalog, setType)
-                : key === 'leaf-handle' ? leafHandlePopover(doc, design, key0, ports.commands.setLeafHandle, ports.catalog)
-                : leafMaterialPopover(doc, design, key0, ports.commands.setLeafDecor, ports.catalog);
+            const panel = key === 'leaf-style' ? leafStylePopover(ports.catalog, doc, design, key0, ports.commands.setLeafStyle, ports.commands.setLeafDecor, setType)
+                : key === 'leaf-handle' ? leafHandlePopover(ports.catalog, doc, design, key0, ports.commands.setLeafHandle)
+                : leafMaterialPopover(ports.catalog, doc, design, key0, ports.commands.setLeafDecor);
             host.appendChild(panel);
         }
         ports.openControls(key);
@@ -123,12 +123,12 @@ export function doorToolAction(key: string, ports: LeafActionPorts): boolean {
         const item = state ? selectedItem(ports.model) : undefined;
         if (!state || !item) return false;
         const bay = state.sel, idx = state.item, tools = itemFrontTools(state, item);
-        if (key === 'item-hinge') return !!tools.side && !!ports.commands.editItem?.(bay, idx, { hinge: fittingHingeSide(state, bay, idx, ports.catalog.items) === 'left' ? 'right' : 'left' });
+        if (key === 'item-hinge') return !!tools.side && !!ports.commands.editItem?.(bay, idx, { hinge: fittingHingeSide(ports.catalog.items, state, bay, idx) === 'left' ? 'right' : 'left' });
         if (!tools.ownDecor) return false;
-        mountLeftPanel(ports, key, doc => drawerMaterialPopover(doc, state, bay, idx, (b, i, decor) => !!ports.commands.editItem?.(b, i, { decor }), ports.catalog));
+        mountLeftPanel(ports, key, doc => drawerMaterialPopover(ports.catalog, doc, state, bay, idx, (b, i, decor) => !!ports.commands.editItem?.(b, i, { decor })));
         return true;
     }
-    return leafAction(key, ports) || openAction(key, ports, ports.catalog.items);
+    return leafAction(key, ports) || openAction(ports.catalog.items, key, ports);
 }
 
 /** How the chosen loose shelf board is held, or undefined. */
@@ -158,13 +158,13 @@ function selectedFronts(model: Model, frontMotion: FrontMotionState) {
 
 /** Opens every front of the active piece, or closes them all when none is shut (More › Open / close, and the button in
  * Doors & handles): a preview in the view, never an undo step and never saved. False when nothing of it opens. */
-export function openPiece({ known, model, frontMotion }: Pick<LeafActionPorts, 'model' | 'frontMotion'> & { readonly known: KnownItems }): boolean {
-    return model.scene.wardrobes.length > 0 && opensAFront(model.activeCabinet().state, known) && frontMotion.toggleCabinet(model.scene.activeWardrobe);
+export function openPiece({ known, model, frontMotion }: Pick<LeafActionPorts, 'model' | 'frontMotion'> & { readonly known: StudioContext }): boolean {
+    return model.scene.wardrobes.length > 0 && opensAFront(known, model.activeCabinet().state) && frontMotion.toggleCabinet(model.scene.activeWardrobe);
 }
 
 /** Opens or closes the chosen fitting's front: its drawer, or its door's leaves together; or the whole piece (`open-fronts`). */
-export function openAction(key: string, { model, frontMotion }: Pick<LeafActionPorts, 'model' | 'frontMotion'>, known: KnownItems): boolean {
-    if (key === 'open-fronts') return openPiece({ known: known, model, frontMotion });
+export function openAction(studioCtx: StudioContext, key: string, { model, frontMotion }: Pick<LeafActionPorts, 'model' | 'frontMotion'>): boolean {
+    if (key === 'open-fronts') return openPiece({ known: studioCtx, model, frontMotion });
     if (key !== 'open-drawer') return false;
     const keys = selectedFronts(model, frontMotion);
     // Leaves move together: open when any is shut, else close them all.
@@ -173,29 +173,29 @@ export function openAction(key: string, { model, frontMotion }: Pick<LeafActionP
 
 /** What the selected part of the active piece can do (part-capabilities.ts, D7): the piece, its chosen front, fitting or
  * board. The toolbar builds its tools from it. Undefined for anything else (a room part, Make). */
-export function partCapabilitiesFor(selection: string, ports: Pick<LeafActionPorts, 'selectionState' | 'model'>, known: KnownItems): PartCapabilities | undefined {
+export function partCapabilitiesFor(studioCtx: StudioContext, selection: string, ports: Pick<LeafActionPorts, 'selectionState' | 'model'>): PartCapabilities | undefined {
     if (!ports.model.scene.wardrobes.length) return undefined;
     const state = ports.model.activeCabinet().state;
-    if ((furnitureContexts as readonly string[]).includes(selection) || selection === 'installation' || selection === 'fixture') return pieceCapabilities(state, known);
-    if (selection === 'leaf') { const key = chosen(ports); return key ? frontCapabilities(state, key, known) : undefined; }
-    if (selection === 'item') return fittingCapabilities(state, state.sel, state.item, known);
+    if ((furnitureContexts as readonly string[]).includes(selection) || selection === 'installation' || selection === 'fixture') return pieceCapabilities(studioCtx, state);
+    if (selection === 'leaf') { const key = chosen(ports); return key ? frontCapabilities(studioCtx, state, key) : undefined; }
+    if (selection === 'item') return fittingCapabilities(studioCtx, state, state.sel, state.item);
     if (selection === 'divider') {
         const shelf = state.dividers[state.divider]?.orientation === 'horizontal';
         // A fixed shelf with something standing on it stays fixed (shelf-hold.ts); one on pins can always be fixed.
-        return boardCapabilities('divider', shelf, shelf && state.dividers[state.divider]!.held !== 'pins' ? pinsRefusal(state, state.divider, known) : null);
+        return boardCapabilities('divider', shelf, shelf && state.dividers[state.divider]!.held !== 'pins' ? pinsRefusal(studioCtx, state, state.divider) : null);
     }
     return selection === 'shelf' ? boardCapabilities('shelf', false) : undefined;
 }
 
 /** Popover contents for the chosen door leaf's Details (`leaf-facts`). */
 export function leafControls(
-    key: string,
-    { selectionState, model, document }: Pick<LeafActionPorts, 'selectionState' | 'model'> & {
+    studioCtx: StudioContext,
+    key: string, { selectionState, model, document }: Pick<LeafActionPorts, 'selectionState' | 'model'> & {
         readonly document: Pick<Document, 'createElement'>;
-    }, known: KnownItems,
+    },
 ): HTMLElement[] {
     const key0 = key === 'leaf-facts' ? chosen({ selectionState, model }) : null;
-    const facts = key0 ? doorFacts(drawingInputOf(model.scene), model.scene.activeWardrobe, key0, known) : null;
+    const facts = key0 ? doorFacts(studioCtx, drawingInputOf(model.scene), model.scene.activeWardrobe, key0) : null;
     if (!facts) return [];
     const box = document.createElement('div');
     box.innerHTML = doorFactsHtml(facts);
@@ -206,10 +206,10 @@ export function leafControls(
  * What the chosen leaf's tools show now (the toolbar's `state`): the side it hangs on ("Hinged left"), how many doors its
  * opening has ("2 doors"), and that count checked in the Doors menu. Nothing when no leaf is chosen.
  */
-export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'model' | 'frontMotion'> & { readonly widths: () => readonly number[] }, known: KnownItems) {
+export function leafToolState(studioCtx: StudioContext, ports: Pick<LeafActionPorts, 'selectionState' | 'model' | 'frontMotion'> & { readonly widths: () => readonly number[] }) {
     /** The chosen front (a door leaf, a fitting's hung front) and how many leaves hang in its opening. */
     const leaf = () => {
-        const key = chosen(ports), front = key ? hungFrontAt(ports.model.activeCabinet().state, key, known) : undefined;
+        const key = chosen(ports), front = key ? hungFrontAt(studioCtx, ports.model.activeCabinet().state, key) : undefined;
         return front && key ? { hinge: front.hinge ?? 'left', of: frontLeafCount(front, key) } : undefined;
     };
     return {
@@ -224,7 +224,7 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
             if (key === 'item-hinge') {
                 const item = selectedItem(ports.model), side = item ? itemFrontTools(ports.model.activeCabinet().state, item).side : undefined;
                 if (!item || !side) return undefined;
-                const state = ports.model.activeCabinet().state, hinge = fittingHingeSide(state, state.sel, state.item, known);
+                const state = ports.model.activeCabinet().state, hinge = fittingHingeSide(studioCtx, state, state.sel, state.item);
                 // A door hangs on its hinges; a pull-out is pulled by its handle, on the side away from them.
                 return side === 'door' ? (hinge === 'left' ? 'Hinged left' : 'Hinged right') : (hinge === 'left' ? 'Handle right' : 'Handle left');
             }

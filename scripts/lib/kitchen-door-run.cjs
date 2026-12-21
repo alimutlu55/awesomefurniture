@@ -26,7 +26,7 @@ async function open(browser, width, height, touch, unit, preset, edit = '') {
   const read = () => page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
     const { piecefronts } = await import('/src/domain/drawings/fronts.ts');
     const s = window.kitchenFixture.editor.scene().wardrobes[0].state;
-    return { fronts: piecefronts(s, pageKnown).fronts.map(f => ({ x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.min(f.y1, s.h), type: f.type, leaf: f.leaf, hinge: f.hinge, item: f.item })),
+    return { fronts: piecefronts(pageKnown, s).fronts.map(f => ({ x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.min(f.y1, s.h), type: f.type, leaf: f.leaf, hinge: f.hinge, item: f.item })),
       items: s.secs.map(sec => sec.map(it => it.k)), sel: s.sel, item: s.item, w: s.w, h: s.h, doors: s.doors };
   });
   /** Presses a tool: on the bar, or in More where a phone's bar folded it. */
@@ -156,7 +156,7 @@ async function kitchenFrontType(browser, width, height, touch) {
   assert.equal(await panel.locator('[data-front-type][aria-pressed="true"]').getAttribute('data-front-type'), 'lift-up', `${width}: the panel shows it`);
   const kinds = await k.page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
     const { makePiece } = await import('/src/domain/make/make-parts.ts');
-    const s = window.kitchenFixture.editor.scene().wardrobes[0].state, m = makePiece({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design: s }] }, 1, pageKnown);
+    const s = window.kitchenFixture.editor.scene().wardrobes[0].state, m = makePiece(pageKnown, { pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design: s }] }, 1);
     return m.fittings.map(f => f.kind);
   });
   assert.ok(kinds.includes('liftFitting') && !kinds.includes('hinge'), `${width}: Make hangs it on a lift fitting, no hinges (${[...new Set(kinds)]})`);

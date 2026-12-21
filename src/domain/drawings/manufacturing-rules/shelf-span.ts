@@ -5,7 +5,7 @@ import type { Board } from '../cabinet-boards';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
-import type { KnownItems } from '../../catalog/known-items';
+import type { StudioContext } from '../../catalog/studio-context';
 /** Less than this is a touch: a board standing on another. Centimetres. */
 const TOUCH = .05;
 /** The board a shelf that is too long could be made of instead (D2). Centimetres. */
@@ -24,11 +24,11 @@ export function clearSpan(shelf: Board, boards: readonly Board[]): number {
  * Shelf span (D2): every shelf and fixed shelf, its clear run between the boards that carry it, at most the span its
  * board thickness takes (SHELF_SPAN). A wall shelf on its brackets is not a cabinet shelf and is not checked.
  */
-export const shelfSpan: Rule = (_input, pieces, known: KnownItems) => {
+export const shelfSpan: Rule = (studioCtx: StudioContext, _input, pieces) => {
   const out: ManufacturingFinding[] = [];
   for (const p of pieces) {
     if (p.fixture) continue;
-    const boards = pieceBoards(p, known, pieces);
+    const boards = pieceBoards(studioCtx, p, pieces);
     boards.forEach((b, board) => {
       if (b.name !== 'Shelf') return;
       const measured = mm(clearSpan(b, boards)), limit = mm(shelfSpanFor(b.cut.thickness)), thickness = mm(b.cut.thickness);

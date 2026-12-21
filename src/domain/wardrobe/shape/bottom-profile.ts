@@ -4,7 +4,7 @@ import { plinthOf } from '../plinth-values';
 import { cornerLine, leastCornerLeg, type ShapeCorner } from './corners';
 import { CORNER_SIDES, type CornerSide, shapeCornersOf } from './piece-corners';
 
-import type { KnownItems } from '../../catalog/known-items';
+import type { StudioContext } from '../../catalog/studio-context';
 /**
  * The bottom of a piece as one profile, the mirror of the top's: where each side
  * starts, what the base spans, the formed board at each rounded bottom corner, the floor inside and the underside
@@ -21,8 +21,8 @@ const EPS = 1e-6, LEAST_BASE = 5;
 type Pt = { x: number; y: number };
 
 /** The bottom corners built, by side. */
-export function bottomCorners(design: EditorDesign, sidesFrom: number, known: KnownItems): Partial<Record<CornerSide, ShapeCorner>> {
-  const asked = shapeCornersOf(design), lift = plinthOf(design), t = wardrobePanelThickness(design, known);
+export function bottomCorners(studioCtx: StudioContext, design: EditorDesign, sidesFrom: number): Partial<Record<CornerSide, ShapeCorner>> {
+  const asked = shapeCornersOf(design), lift = plinthOf(design), t = wardrobePanelThickness(studioCtx, design);
   if (!asked || sidesFrom < lift - EPS) return {};
   const fits = (c: ShapeCorner | undefined) => !!c && c.r >= leastCornerLeg(c.curve, t) - EPS;
   const left = fits(asked.bottomLeft) ? asked.bottomLeft : undefined, right = fits(asked.bottomRight) ? asked.bottomRight : undefined;
@@ -32,19 +32,19 @@ export function bottomCorners(design: EditorDesign, sidesFrom: number, known: Kn
 }
 
 /** Where the side on `side` starts: where the methods start it, or a leg above it at a rounded corner. */
-export const sideFrom = (design: EditorDesign, sidesFrom: number, side: CornerSide, known: KnownItems): number =>
-  sidesFrom + (bottomCorners(design, sidesFrom, known)[side]?.r ?? 0);
+export const sideFrom = (studioCtx: StudioContext, design: EditorDesign, sidesFrom: number, side: CornerSide): number =>
+  sidesFrom + (bottomCorners(studioCtx, design, sidesFrom)[side]?.r ?? 0);
 
 /** What the base board spans: between the sides, or from each rounded corner's leg. */
-export function baseSpan(design: EditorDesign, sidesFrom: number, known: KnownItems): { x0: number; x1: number } {
-  const built = bottomCorners(design, sidesFrom, known), t = wardrobePanelThickness(design, known);
+export function baseSpan(studioCtx: StudioContext, design: EditorDesign, sidesFrom: number): { x0: number; x1: number } {
+  const built = bottomCorners(studioCtx, design, sidesFrom), t = wardrobePanelThickness(studioCtx, design);
   return { x0: built.left?.r ?? t, x1: design.w - (built.right?.r ?? t) };
 }
 
 /** Where the underside is flat: the whole width, or between the rounded corners' legs (legs and a plinth board stand
  * under it). */
-export function flatBottom(design: EditorDesign, sidesFrom: number, known: KnownItems): { x0: number; x1: number } {
-  const built = bottomCorners(design, sidesFrom, known);
+export function flatBottom(studioCtx: StudioContext, design: EditorDesign, sidesFrom: number): { x0: number; x1: number } {
+  const built = bottomCorners(studioCtx, design, sidesFrom);
   return { x0: built.left?.r ?? 0, x1: design.w - (built.right?.r ?? 0) };
 }
 
@@ -56,8 +56,8 @@ function line(design: EditorDesign, side: CornerSide, corner: ShapeCorner, inset
 
 /** Each rounded bottom corner's formed board: its band (outer line from the side to the base, then the inner line back)
  * and the corner it rounds. */
-export function bottomCornerBands(design: EditorDesign, sidesFrom: number, known: KnownItems): { side: CornerSide; corner: ShapeCorner; points: Pt[] }[] {
-  const built = bottomCorners(design, sidesFrom, known), t = wardrobePanelThickness(design, known);
+export function bottomCornerBands(studioCtx: StudioContext, design: EditorDesign, sidesFrom: number): { side: CornerSide; corner: ShapeCorner; points: Pt[] }[] {
+  const built = bottomCorners(studioCtx, design, sidesFrom), t = wardrobePanelThickness(studioCtx, design);
   return CORNER_SIDES.flatMap(side => {
     const corner = built[side];
     return corner ? [{ side, corner, points: [...line(design, side, corner, 0), ...line(design, side, corner, t).reverse()] }] : [];
@@ -66,8 +66,8 @@ export function bottomCornerBands(design: EditorDesign, sidesFrom: number, known
 
 /** A profile across [x0, x1] following `flat` where no corner curves and each rounded corner's line `inset` in where
  * one does, left to right. */
-function profile(design: EditorDesign, sidesFrom: number, x0: number, x1: number, flat: number, inset: number, known: KnownItems): Pt[] {
-  const built = bottomCorners(design, sidesFrom, known);
+function profile(studioCtx: StudioContext, design: EditorDesign, sidesFrom: number, x0: number, x1: number, flat: number, inset: number): Pt[] {
+  const built = bottomCorners(studioCtx, design, sidesFrom);
   let out: Pt[] = [{ x: x0, y: flat }, { x: x1, y: flat }];
   for (const side of CORNER_SIDES) {
     const corner = built[side];
@@ -89,8 +89,8 @@ function profile(design: EditorDesign, sidesFrom: number, x0: number, x1: number
 }
 
 /** The floor inside across [x0, x1]: the base's upper face, up each rounded corner's inner face beside it. */
-export const floorPolyline = (design: EditorDesign, sidesFrom: number, x0: number, x1: number, known: KnownItems): Pt[] =>
-  profile(design, sidesFrom, x0, x1, plinthOf(design) + wardrobePanelThickness(design, known), wardrobePanelThickness(design, known), known);
+export const floorPolyline = (studioCtx: StudioContext, design: EditorDesign, sidesFrom: number, x0: number, x1: number): Pt[] =>
+  profile(studioCtx, design, sidesFrom, x0, x1, plinthOf(design) + wardrobePanelThickness(studioCtx, design), wardrobePanelThickness(studioCtx, design));
 /** The underside outside across [x0, x1]: the base's lower face, up each rounded corner's outer line beside it. */
-export const outerBottomPolyline = (design: EditorDesign, sidesFrom: number, x0: number, x1: number, known: KnownItems): Pt[] =>
-  profile(design, sidesFrom, x0, x1, plinthOf(design), 0, known);
+export const outerBottomPolyline = (studioCtx: StudioContext, design: EditorDesign, sidesFrom: number, x0: number, x1: number): Pt[] =>
+  profile(studioCtx, design, sidesFrom, x0, x1, plinthOf(design), 0);

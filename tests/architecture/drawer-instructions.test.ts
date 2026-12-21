@@ -23,7 +23,7 @@ import { assemblyTimeline } from '../../src/domain/make/make-timeline';
 // hinged doors; a made wardrobe moves the hinges.
 const wardrobe: EditorDesign = { ...createInitialDesign(), w: 100, h: 220, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
   secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [{ k: 'long', h: 160 }]] };
-const made = (design: EditorDesign) => makePiece(alone(design), 1, PLATFORM_KNOWN)!;
+const made = (design: EditorDesign) => makePiece(PLATFORM_KNOWN, alone(design), 1)!;
 
 test('hinges move out of what slides past them, keeping their number, inset and spread', () => {
   assert.deepEqual(hingeStationsClear(211, []), hingeStations(211));
@@ -45,14 +45,14 @@ test('no hinge plate sits beside a drawer behind its door', () => {
   });
   for (const [name, design] of goldenWardrobes().filter(([n]) => n.startsWith('regular'))) {
     const input = alone({ ...design, doors: 'hinged' });
-    assert.deepEqual(hingeDrawer(input, placePieces(input, PLATFORM_KNOWN), PLATFORM_KNOWN), [], name);
+    assert.deepEqual(hingeDrawer(PLATFORM_KNOWN, input, placePieces(PLATFORM_KNOWN, input)), [], name);
   }
 });
 
 test('a door too short to move its hinges past the drawers gets 26 mm hinge spacers and clears every hinge', () => {
   const [, design] = goldenWardrobes().find(([n]) => n === 'stepped-default')!;
-  const input = alone({ ...design, doors: 'hinged' }), pieces = placePieces(input, PLATFORM_KNOWN);
-  const found = hingeDrawer(input, pieces, PLATFORM_KNOWN);
+  const input = alone({ ...design, doors: 'hinged' }), pieces = placePieces(PLATFORM_KNOWN, input);
+  const found = hingeDrawer(PLATFORM_KNOWN, input, pieces);
   assert.deepEqual(found, [], 'uniform 26 mm hinge-side spacers clear every drawer behind the stepped door');
   const mp = made({ ...design, doors: 'hinged' });
   assert.ok(mp.boards.some(b => b.name === 'Hinge spacer'), 'Hinge spacer boards are generated for the stepped door');
@@ -82,7 +82,7 @@ test('runner holes: Ø2.5 pilots for the front screws, a Ø5 hole for the rear p
 });
 
 test('runners are called what they are: no full extension or soft close they do not have', () => {
-  const shown = hardwareDisplay({ kind: 'runner', size: '450' }, PLATFORM_KNOWN);
+  const shown = hardwareDisplay(PLATFORM_KNOWN, { kind: 'runner', size: '450' });
   assert.doesNotMatch(shown.name + shown.size, /soft|full/i);
   assert.match(shown.name, /left and right/);
 });
@@ -115,12 +115,12 @@ test('the runners step says where each runner goes; box sides are named left and
   for (const p of places) { assert.deepEqual(p.screws, [37, 69]); assert.ok(p.peg > p.screws[1]!); }
   const hands = mp.parts.map(p => drawerHand(mp, p)).filter(h => h);
   assert.ok(hands.includes('left') && hands.includes('right'));
-  assert.equal(hardwareDisplay({ kind: 'dowel', size: '8 × 30 expanding' }, PLATFORM_KNOWN).name, 'Expanding dowel');
-  assert.equal(hardwareDisplay({ kind: 'drawerLock', size: 'lever' }, PLATFORM_KNOWN).name, 'Locking lever');
+  assert.equal(hardwareDisplay(PLATFORM_KNOWN, { kind: 'dowel', size: '8 × 30 expanding' }).name, 'Expanding dowel');
+  assert.equal(hardwareDisplay(PLATFORM_KNOWN, { kind: 'drawerLock', size: 'lever' }).name, 'Locking lever');
 });
 
 test('the saved drawings print every step with its drawing, instruction, tools, drawer kit and what not to do', () => {
-  const mp = made(wardrobe), pages = stepPages(mp, { x: 0, y: 0, w: 400, h: 260 }, PLATFORM_KNOWN);
+  const mp = made(wardrobe), pages = stepPages(PLATFORM_KNOWN, mp, { x: 0, y: 0, w: 400, h: 260 });
   assert.equal(pages.length, Math.ceil(mp.steps.length / 2));
   const text = pages.flatMap(p => p.marks).flatMap(m => m.kind === 'text' ? [m.text] : []), all = text.join(' ');
   for (const s of mp.steps) assert.ok(text.includes(String(s.n)), `step ${s.n} numbered`);
@@ -134,7 +134,7 @@ test('the saved drawings print every step with its drawing, instruction, tools, 
 test('step pictures go on their page as JPEGs, the close-up framed with each fastener\'s way in', () => {
   const mp = made(wardrobe), jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
   const pictures = mp.steps.map(() => ({ whole: { jpeg, width: 1500, height: 1000 }, detail: { jpeg, width: 900, height: 900, ways: [{ from: [.2, .2] as const, to: [.5, .5] as const }] } }));
-  const pages = stepPages(mp, { x: 0, y: 0, w: 400, h: 260 }, PLATFORM_KNOWN, pictures);
+  const pages = stepPages(PLATFORM_KNOWN, mp, { x: 0, y: 0, w: 400, h: 260 }, pictures);
   assert.ok(pages.every(p => p.images.length >= 2));
   const pdf = marksToPdf(pages.map(p => p.marks), { w: 420, h: 297 }, 'Steps', 'FurniDraw', pages.map(p => p.images));
   const text = new TextDecoder('latin1').decode(pdf);

@@ -35,6 +35,7 @@ import type { SlidingSystem } from '../wardrobe/sliding-doors';
 import { newDesignOf, newDesignsOf } from './new-designs';
 
 import type { KnownItems } from './known-items';
+import { resolvingContext } from './studio-context';
 /**
  * Checks across sections, run by `resolveCatalog` once every section has resolved: what one section offers must agree
  * with what another sets. Each returns the profile's problems, with paths from the profile's root. A new one is one entry
@@ -71,7 +72,7 @@ function limitsOf(parameters: ResolvedParameters, kind: SizeKind, axis: SizeAxis
 /** The new piece a size kind starts as, and the furniture kind its business defaults are kept under. */
 function newPieceOf(kind: SizeKind, registries: Required<ProfileRegistries>, known: KnownItems) {
   for (const module of registries.kinds) {
-    const piece = newDesignsOf(module, known).find(design => sizeKindOf(design, known)?.key === kind.key);
+    const piece = newDesignsOf(module, known).find(design => sizeKindOf(resolvingContext(known), design)?.key === kind.key);
     if (piece) return { piece, furniture: furnitureModule(piece).key };
   }
   return undefined;
@@ -115,7 +116,7 @@ export const offeredPresetsFitSizeLimits: CatalogCheck = ({ parameters, collecti
   return offered.flatMap(preset => {
     const unit = kitchenUnit(preset.unit), kind = SIZE_KINDS.find(kind => kind.unit === unit.key);
     if (!kind) return [];
-    const furniture = furnitureModule(createKitchenDesign(preset.unit, known)).key, size = presetStartingSize(preset, params, known);
+    const furniture = furnitureModule(createKitchenDesign(resolvingContext(known), preset.unit)).key, size = presetStartingSize(preset, params, known);
     return SIZE_AXES.flatMap(axis => {
       const unitStart = params.get(startingSizeKeyOf(kind.key, axis)).defaultFor(furniture) ?? Math.round(unit[axis] * 10);
       const mm = Math.round(size[axis] * 10);
@@ -224,7 +225,7 @@ export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ parameters, col
       return id === undefined || !registered(key) || collections.get(key).isOffered(id) ? []
         : [{ path: `${at}.${field}`, message: `"${id}" is not offered by ${key}: offer it or choose another` }];
     });
-    const layout = preset.layout ? presetLayoutProblems(preset, offersFitting, offeredMaterials, known, newPiece(preset, known)) : [];
+    const layout = preset.layout ? presetLayoutProblems(resolvingContext(known), preset, offersFitting, offeredMaterials, newPiece(preset, known)) : [];
     return [...layout.map(p => ({ path: `${at}.${p.path}`, message: p.message })), ...fronts];
   });
 };
@@ -326,8 +327,8 @@ export const parameterDefaultsBuildOnMethods: CatalogCheck = ({ parameters, coll
     const piece = withDefaultHardware(stamped, collections, module.key, registries, known);
     return params.list.flatMap(({ key, parameter }) => {
       const value = params.get(key).defaultFor(module.key);
-      if (value === undefined || !parameter.appliesTo(piece, known)) return [];
-      const breach = methodLimitBreach(piece, parameter, value, known, registries.methods, variantOf);
+      if (value === undefined || !parameter.appliesTo(resolvingContext(known), piece)) return [];
+      const breach = methodLimitBreach(resolvingContext(known), piece, parameter, value, registries.methods, variantOf);
       return breach ? [{ path: `parameters.${key}.defaults.${module.key}`, message: breach.text }] : [];
     });
   });
@@ -342,17 +343,17 @@ function withDefaultHardware(piece: EditorDesign, collections: ResolvedCollectio
     const entry = hardware(key), collection = entry && hardwareCollectionKey(entry);
     // A test's own registries may hold no such collection.
     const id = collection !== undefined && collections.keys.includes(collection) ? collections.get(collection).defaultFor(HARDWARE_PIECES_SLOT, kind) : undefined;
-    return id === undefined ? design : withHardwareVariant(design, key, id, known);
+    return id === undefined ? design : withHardwareVariant(resolvingContext(known), design, key, id);
   }, piece);
 }
 
 /** A piece's variant of a hardware entry, from the profile being checked: its collection's item, else `pieceVariant`. */
 function profileVariantOf(collections: ResolvedCollections | undefined): VariantOf {
-  return (design, entry, known) => {
+  return (studioCtx, design, entry) => {
     const collection = hardwareCollectionKey(entry), id = design.construction?.hardware?.[entry.key];
     const item = collections && collection !== undefined && id !== undefined && collections.keys.includes(collection)
       ? collections.get(collection).get(id)?.item : undefined;
-    return (item as HardwareVariantSpec | undefined) ?? pieceVariant(design, entry, known);
+    return (item as HardwareVariantSpec | undefined) ?? pieceVariant(studioCtx, design, entry);
   };
 }
 

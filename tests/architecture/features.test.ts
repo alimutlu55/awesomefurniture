@@ -30,7 +30,7 @@ import { businessProfileSchema, parseBusinessProfile } from '../../src/infrastru
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { actionKeyIssues, panelIssues, readDeclaredSurfaces } from '../../scripts/architecture/features.mjs';
 import { parseSource } from '../../scripts/architecture/source.mjs';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { completeProfile } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
 const platformFeatures = featuresPort(platformCatalog(), 'clients');
@@ -308,7 +308,7 @@ test('designs keep switched-off feature data (room, sketch, stored revision) byt
     wardrobes: [{ width: 110, height: 220, depth: 60, layout: { fill: 'empty', front: 'open' } }],
   }, 'drawn', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const original = serializeProject(built.project, platformKnownItems());
+  const original = serializeProject(platformStudio(), built.project);
 
   const minimalProfile = parseBusinessProfile(JSON.parse(readFileSync('tests/fixtures/businesses/minimal.json', 'utf8')));
   // minimal turned the room on in B81 (its sessions start in the walk-in): here it is switched off again, as a business may,
@@ -321,11 +321,11 @@ test('designs keep switched-off feature data (room, sketch, stored revision) byt
   assert.equal(port.on('sketch'), false);
   assert.equal(port.on('studio'), false);
 
-  const reopened = deserializeProject(original, platformKnownItems());
-  const scene = projectToScene(reopened, PLATFORM_KNOWN);
+  const reopened = deserializeProject(platformStudio(), original);
+  const scene = projectToScene(PLATFORM_KNOWN, reopened);
   assert.ok(scene && scene.studio && scene.wardrobes[0]);
-  assert.equal(designToSketch(scene.wardrobes[0].state, PLATFORM_OFFER.offersFitting, PLATFORM_KNOWN).ok, true);
-  const resaved = serializeProject(sceneToProject(reopened, scene, PLATFORM_KNOWN), platformKnownItems());
+  assert.equal(designToSketch(PLATFORM_KNOWN, scene.wardrobes[0].state, PLATFORM_OFFER.offersFitting).ok, true);
+  const resaved = serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, reopened, scene));
   assert.equal(resaved, original);
 });
 

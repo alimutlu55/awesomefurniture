@@ -3,7 +3,7 @@ import { PIECE_STANDS, STAND_LABELS, standOf, type PieceStand } from '../../doma
 import { DRAWER_FRONT_LABELS, drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { BindPieceStandPorts } from './piece-stand-fields.ports';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 const mounted = new WeakMap<BindPieceStandPorts['dom'], HTMLElement>();
 
@@ -50,10 +50,10 @@ function syncRow(group: HTMLElement, attribute: string, values: readonly string[
 }
 
 /** Shows the rows for the chosen piece (resize-fields.js calls it with the Size panel's other fields). */
-export function syncPieceStandFields(dom: BindPieceStandPorts['dom'], d: EditorDesign, known: KnownItems) {
+export function syncPieceStandFields(studioCtx: StudioContext, dom: BindPieceStandPorts['dom'], d: EditorDesign) {
   const root = mounted.get(dom);
   if (!root) return;
-  const stands = PIECE_STANDS.filter(s => furnitureModule(d).stands(d, known).includes(s)), fronts = drawerFrontChoices(d);
+  const stands = PIECE_STANDS.filter(s => furnitureModule(d).stands(studioCtx, d).includes(s)), fronts = drawerFrontChoices(d);
   syncRow(root.querySelector<HTMLElement>('[data-stand-row]')!, 'stand', stands, STAND_LABELS, standOf(d));
   syncRow(root.querySelector<HTMLElement>('[data-drawer-fronts-row]')!, 'drawer-fronts', fronts, DRAWER_FRONT_LABELS, d.drawerFronts ?? 'inner');
   root.hidden = stands.length < 2 && fronts.length < 2;

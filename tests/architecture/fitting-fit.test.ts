@@ -29,10 +29,10 @@ const state = (d: EditorDesign) => ({ ...d, sel: 0, item: -1, divider: -1, space
 /** Every kind of piece: a wardrobe, each storage preset, each kitchen unit with an inside. */
 function pieces(): [string, EditorDesign][] {
   const wardrobe = { ...createInitialDesign(), w: 100, n: 1, wt: [1, 1, 1, 1, 1, 1] } as EditorDesign;
-  const storage = PIECE_PRESETS.filter(p => p.category !== 'dressings').map(p => [p.id, createPresetDesign(p.id, PLATFORM_KNOWN)!] as [string, EditorDesign]);
-  const kitchen = (['base', 'upper', 'tall'] as KitchenUnitKey[]).map(u => [`kitchen ${u}`, createKitchenDesign(u, PLATFORM_KNOWN)] as [string, EditorDesign]);
+  const storage = PIECE_PRESETS.filter(p => p.category !== 'dressings').map(p => [p.id, createPresetDesign(PLATFORM_KNOWN, p.id)!] as [string, EditorDesign]);
+  const kitchen = (['base', 'upper', 'tall'] as KitchenUnitKey[]).map(u => [`kitchen ${u}`, createKitchenDesign(PLATFORM_KNOWN, u)] as [string, EditorDesign]);
   // A sideboard of four 43 cm bays: a cargo pull-out fits one (D4).
-  const sideboard = createPresetDesign('sideboard', PLATFORM_KNOWN)!, four = ['sideboard of four bays', { ...sideboard, n: 4 }] as [string, EditorDesign];
+  const sideboard = createPresetDesign(PLATFORM_KNOWN, 'sideboard')!, four = ['sideboard of four bays', { ...sideboard, n: 4 }] as [string, EditorDesign];
   // A 60 cm wardrobe: an oven, a fridge or a washer is made for its bay, and still refused behind its doors.
   return [['wardrobe', wardrobe], ['narrow wardrobe', { ...wardrobe, w: 60 }], ...storage, four, ...kitchen];
 }
@@ -40,11 +40,11 @@ function pieces(): [string, EditorDesign][] {
  * wide as the bay; a kitchen unit's fitting is put in as Add item puts it in (the rest of the unit left empty). */
 function holding(design: EditorDesign, kind: string): EditorDesign | null {
   const s = state({ ...design, secs: design.secs.map(() => []) as EditorDesign['secs'], dividers: [] });
-  const inside = s.unit ? kitchenInside(s.h, s.unit as KitchenUnitKey) : createWardrobeGeometry(() => s, PLATFORM_KNOWN).ih(0) as number;
+  const inside = s.unit ? kitchenInside(s.h, s.unit as KitchenUnitKey) : createWardrobeGeometry(PLATFORM_KNOWN, () => s).ih(0) as number;
   const { min } = fittingHeightsOf(s, kind);
   if (min > inside + .01) return null;
   if (s.unit) {
-    createDesignCommands(() => s, { report: () => {} }, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN).addMod(kind as never);
+    createDesignCommands(PLATFORM_KNOWN, () => s, { report: () => {} }, { fittings: undefined, items: platform, limits: platform.limits }).addMod(kind as never);
     return s.secs[0]!.some(it => it.k === kind) ? s : null;
   }
   s.secs[0] = [{ k: kind as never, h: Math.min(fittingUsualHeightOf(s, kind), inside), purpose: (FITTINGS as readonly FittingDef[]).find(f => f.key === kind)!.purpose }];
@@ -53,27 +53,27 @@ function holding(design: EditorDesign, kind: string): EditorDesign | null {
 
 test('every fitting is walked through its fit on every kind of piece; a sink or hob needs a worktop, a hood a hung unit', () => {
   for (const [name, design] of pieces()) for (const def of defs) {
-    const fit = fittingFit(design, def.key, PLATFORM_KNOWN);
+    const fit = fittingFit(PLATFORM_KNOWN, design, def.key);
     if (def.fits.stands === 'worktop') assert.equal(fit.ok, name === 'kitchen base', `${def.key} in ${name}`);
     if (def.fits.stands === 'hung') assert.equal(fit.ok, name === 'kitchen upper', `${def.key} in ${name}`);
     if (fit.ok === false) assert.match(fit.reason, /^(Needs|Made up to)/, `${def.key} in ${name}: says why`);
     else assert.ok(design.d >= def.fits.minDepth, `${def.key} in ${name}: deep enough`);
   }
   const wardrobe = pieces()[0]![1];
-  assert.deepEqual(fittingFit(wardrobe, 'sink', PLATFORM_KNOWN), { ok: false, reason: 'Needs a worktop over it' }, 'a sink in a wardrobe');
+  assert.deepEqual(fittingFit(PLATFORM_KNOWN, wardrobe, 'sink'), { ok: false, reason: 'Needs a worktop over it' }, 'a sink in a wardrobe');
 });
 
 test('fittings by fit: a sideboard fits a cargo pull-out, a tall kitchen unit a rail and a basket, a chest any drawer', () => {
-  const sideboard = createPresetDesign('sideboard', PLATFORM_KNOWN)!, chest = createPresetDesign('chest', PLATFORM_KNOWN)!, tall = createKitchenDesign('tall', PLATFORM_KNOWN);
-  assert.ok(fittingFit({ ...sideboard, n: 4 }, 'cargo', PLATFORM_KNOWN).ok, 'a sideboard bay 45 cm wide and 45 cm deep');
-  assert.deepEqual(fittingFit({ ...sideboard, n: 4, d: 35 }, 'cargo', PLATFORM_KNOWN), { ok: false, reason: 'Needs 40 cm of depth' });
-  for (const k of ['short', 'long', 'basket'] as const) assert.ok(fittingFit(tall, k, PLATFORM_KNOWN).ok, `a tall unit fits a ${k}`);
-  for (const k of defs.filter(f => f.traits.includes('drawerBox')).map(f => f.key)) assert.ok(fitsPiece(chest, k, PLATFORM_KNOWN), `a chest takes a ${k}`);
+  const sideboard = createPresetDesign(PLATFORM_KNOWN, 'sideboard')!, chest = createPresetDesign(PLATFORM_KNOWN, 'chest')!, tall = createKitchenDesign(PLATFORM_KNOWN, 'tall');
+  assert.ok(fittingFit(PLATFORM_KNOWN, { ...sideboard, n: 4 }, 'cargo').ok, 'a sideboard bay 45 cm wide and 45 cm deep');
+  assert.deepEqual(fittingFit(PLATFORM_KNOWN, { ...sideboard, n: 4, d: 35 }, 'cargo'), { ok: false, reason: 'Needs 40 cm of depth' });
+  for (const k of ['short', 'long', 'basket'] as const) assert.ok(fittingFit(PLATFORM_KNOWN, tall, k).ok, `a tall unit fits a ${k}`);
+  for (const k of defs.filter(f => f.traits.includes('drawerBox')).map(f => f.key)) assert.ok(fitsPiece(PLATFORM_KNOWN, chest, k), `a chest takes a ${k}`);
   // Add fitting offers only what goes inside a piece of its kind, nothing under More: a tall kitchen unit a basket, not a
   // wardrobe rail; a sideboard its own fittings, not a kitchen cargo pull-out.
-  assert.ok(addKinds(tall, PLATFORM_KNOWN).some(a => a.kind === 'basket'), 'a tall unit is offered a basket');
-  for (const k of ['short', 'long'] as const) assert.ok(!addKinds(tall, PLATFORM_KNOWN).some(a => a.kind === k), `a tall unit is not offered a ${k}`);
-  const kinds = addKinds({ ...sideboard, n: 4 }, PLATFORM_KNOWN);
+  assert.ok(addKinds(PLATFORM_KNOWN, tall).some(a => a.kind === 'basket'), 'a tall unit is offered a basket');
+  for (const k of ['short', 'long'] as const) assert.ok(!addKinds(PLATFORM_KNOWN, tall).some(a => a.kind === k), `a tall unit is not offered a ${k}`);
+  const kinds = addKinds(PLATFORM_KNOWN, { ...sideboard, n: 4 });
   assert.ok(kinds.length > 0 && kinds.every(a => !a.more && goesInside(a.kind) && suits(a.kind, 'wardrobe')), kinds.map(a => a.kind).join());
   assert.ok(!kinds.some(a => a.kind === 'cargo'), 'no kitchen cargo pull-out in a sideboard');
 });
@@ -83,14 +83,14 @@ test('every fitting that fits a kind of piece is built there, and verifyPiece is
   let built = 0;
   const seen = new Set<string>();
   for (const [name, design] of pieces()) for (const def of defs) {
-    if (!fitsPiece(design, def.key, PLATFORM_KNOWN)) continue;
+    if (!fitsPiece(PLATFORM_KNOWN, design, def.key)) continue;
     const piece = holding(design, def.key);
     if (!piece) continue;
     built++;
     seen.add(`${def.key} in ${name}`);
     for (const joints of JOINT_SYSTEMS) {
-      const mp = makePiece(alone({ ...piece, construction: { back: 'nailed', ...piece.construction, joints } }), 1, PLATFORM_KNOWN)!;
-      for (const d of verifyPiece(mp, PLATFORM_KNOWN)) bad.push(`${def.key} in ${name}, ${joints}: ${d.kind}: ${d.what}`);
+      const mp = makePiece(PLATFORM_KNOWN, alone({ ...piece, construction: { back: 'nailed', ...piece.construction, joints } }), 1)!;
+      for (const d of verifyPiece(PLATFORM_KNOWN, mp)) bad.push(`${def.key} in ${name}, ${joints}: ${d.kind}: ${d.what}`);
     }
   }
   assert.ok(built > 100, `built ${built}`);
@@ -109,20 +109,20 @@ test('a built-in appliance or a fitting that hangs its own front needs its own f
     assert.ok(def.fits.ownFront || def.fits.stands, `${def.key}: its fits say where it can go`);
     if (hangsItsFront(def.key)) assert.ok(def.fits.ownFront, `${def.key}: hangs its own front`);
     for (const [name, design] of behindDoors) {
-      const fit = fittingFit(design, def.key, PLATFORM_KNOWN);
+      const fit = fittingFit(PLATFORM_KNOWN, design, def.key);
       assert.equal(fit.ok, false, `${def.key} in ${name}`);
       if (def.fits.ownFront) assert.deepEqual(fit, { ok: false, reason: 'Needs its own front, not a door over it' }, `${def.key} in ${name}`);
-      assert.ok(!addKinds(design, PLATFORM_KNOWN).some(a => a.kind === def.key), `${def.key}: not offered in ${name}, not even under More`);
+      assert.ok(!addKinds(PLATFORM_KNOWN, design).some(a => a.kind === def.key), `${def.key}: not offered in ${name}, not even under More`);
     }
     // In a kitchen unit, or the kitchen preset made for it (a corner pull-out's 100 cm base).
-    const kitchen = [...(['base', 'upper', 'tall'] as KitchenUnitKey[]).map(u => createKitchenDesign(u, PLATFORM_KNOWN)),
-      ...KITCHEN_PRESETS.filter(p => p.parts.some(([k]) => k === def.key)).map(p => createKitchenDesign(p.unit as KitchenUnitKey, PLATFORM_KNOWN, p.key))];
-    assert.ok(kitchen.some(d => fittingFit(d, def.key, PLATFORM_KNOWN).ok), `${def.key}: fits a kitchen unit`);
+    const kitchen = [...(['base', 'upper', 'tall'] as KitchenUnitKey[]).map(u => createKitchenDesign(PLATFORM_KNOWN, u)),
+      ...KITCHEN_PRESETS.filter(p => p.parts.some(([k]) => k === def.key)).map(p => createKitchenDesign(PLATFORM_KNOWN, p.unit as KitchenUnitKey, p.key))];
+    assert.ok(kitchen.some(d => fittingFit(PLATFORM_KNOWN, d, def.key).ok), `${def.key}: fits a kitchen unit`);
   }
   for (const key of ['oven', 'fridge', 'dishwasher', 'microwave']) {
-    assert.ok(['base', 'tall'].some(u => fittingFit(createKitchenDesign(u as KitchenUnitKey, PLATFORM_KNOWN), key, PLATFORM_KNOWN).ok), `${key} in a kitchen base or tall unit`);
+    assert.ok(['base', 'tall'].some(u => fittingFit(PLATFORM_KNOWN, createKitchenDesign(PLATFORM_KNOWN, u as KitchenUnitKey), key).ok), `${key} in a kitchen base or tall unit`);
     // An appliance makes the unit what it is: it is chosen as the cabinet (its preset), never added inside one.
-    assert.ok(!['base', 'upper', 'tall'].some(u => addKinds(createKitchenDesign(u as KitchenUnitKey, PLATFORM_KNOWN), PLATFORM_KNOWN).some(a => a.kind === key)), `${key}: Add fitting does not offer it`);
+    assert.ok(!['base', 'upper', 'tall'].some(u => addKinds(PLATFORM_KNOWN, createKitchenDesign(PLATFORM_KNOWN, u as KitchenUnitKey)).some(a => a.kind === key)), `${key}: Add fitting does not offer it`);
     assert.ok(KITCHEN_PRESETS.some(p => p.parts.some(([k]) => k === key)), `${key}: a kitchen preset holds it`);
   }
 });

@@ -47,9 +47,9 @@ const state = (design: EditorDesign): EditorState => ({ ...structuredClone(desig
 /** A piece `kind` goes in, emptied: the first kitchen unit that takes it, as wide as the kind is made, else a wardrobe. */
 function pieceFor(def: FittingDef): EditorState {
   for (const unit of ['base', 'tall', 'upper'] as const) {
-    const base = createKitchenDesign(unit, PLATFORM_KNOWN), w = Math.max(Math.min(base.w, def.fits.maxWidth ?? Infinity), def.fits.minWidth + 4);
+    const base = createKitchenDesign(PLATFORM_KNOWN, unit), w = Math.max(Math.min(base.w, def.fits.maxWidth ?? Infinity), def.fits.minWidth + 4);
     const design = { ...base, w, doors: 'none' as const, secs: base.secs.map(() => []) };
-    if (def.kitchen && !def.kitchen.inWardrobes && fittingFit(design, def.key, PLATFORM_KNOWN).ok) return state(design);
+    if (def.kitchen && !def.kitchen.inWardrobes && fittingFit(PLATFORM_KNOWN, design, def.key).ok) return state(design);
   }
   const base = createInitialDesign();
   return state({ ...base, w: 120, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'none', secs: base.secs.map(() => []), profile: { ...base.profile, allowLift: true } });
@@ -58,7 +58,7 @@ function pieceFor(def: FittingDef): EditorState {
 const one = (def: FittingDef): EditorItem => ({ k: def.key, h: def.height }) as EditorItem;
 /** What Make sets out for a piece: every board cut (by name and size), and the hardware placed and bought (by kind). */
 function setOut(design: EditorDesign): { boards: string[]; hardware: string[] } {
-  const mp = makePiece(alone(design), 1, PLATFORM_KNOWN);
+  const mp = makePiece(PLATFORM_KNOWN, alone(design), 1);
   assert.ok(mp, 'Make sets the piece out');
   return { boards: mp.boards.map(b => `${b.name} ${b.cut.length}x${b.cut.width}x${b.cut.thickness}`).sort(),
     hardware: [...mp.fittings.map(f => `${f.kind} ${f.size ?? ''} ${f.item ?? ''}`), ...mp.buy.map(l => `buy ${l.kind} ${l.size ?? ''} ${l.item ?? ''} x${l.qty}`)].sort() };

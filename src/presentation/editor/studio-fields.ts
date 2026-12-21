@@ -25,11 +25,11 @@ import type { PieceKey, Size } from '../../domain/pieces/piece-model';
 import type { PieceEdit } from '../../application/commands/piece-commands';
 import { alignRoomField } from './room-field-alignment';
 import { AUTO_ALIGN_CM, resolveAlignment } from '../../domain/geometry/alignment';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface StudioFieldsPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
     readonly document: { createElement: Document['createElement']; activeElement?: Element | null };
     readonly getStudio: () => Studio | undefined;
     readonly getSelection: () => RoomSelection;
@@ -89,7 +89,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         if (s.kind === 'fixture') {
             const f = studio.fixtures?.find(x => x.id === s.id), k = f && fixtureKind(f.kind), place = f && fixturePlace(studio, f);
             if (!f || !k || !place) return [];
-            const face = place.face, limits = pieceOf(f, known).limits();
+            const face = place.face, limits = pieceOf(known, f).limits();
             return [
                 { key: 'width', label: 'Width', value: f.width, min: limits.width[0], max: limits.width[1] },
                 { key: 'depth', label: 'Depth', value: f.depth, min: limits.depth[0], max: limits.depth[1], hint: place.back > 0 ? 'From the boxing' : 'From the wall' },
@@ -101,7 +101,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         if (s.kind === 'furnishing') {
             const f = studio.furnishings?.find(x => x.id === s.id), k = f && furnishingKind(f.kind);
             if (!f || !k) return [];
-            const limits = pieceOf(f, known).limits();
+            const limits = pieceOf(known, f).limits();
             return [
                 ...sizeAxes.map(key => ({ key, label: k.labels[key], value: f[key], min: limits[key][0], max: limits[key][1] })),
                 { key: 'angle', label: 'Turn', value: f.angle, min: 0, max: 359 },
@@ -146,8 +146,8 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         const button = (event.target as Element).closest<HTMLElement>('[data-room-door]'), selection = getSelection();
         const key = button?.dataset.roomDoor, value = button?.dataset.value;
         if (!button || selection?.kind !== 'opening') return;
-        if (key === 'hinge' && (value === 'left' || value === 'right')) editStudio(r => setDoorOperation(r, selection.id, { hinge: value }, known));
-        if (key === 'swing' && (value === 'in' || value === 'out')) editStudio(r => setDoorOperation(r, selection.id, { swing: value }, known));
+        if (key === 'hinge' && (value === 'left' || value === 'right')) editStudio(r => setDoorOperation(known, r, selection.id, { hinge: value }));
+        if (key === 'swing' && (value === 'in' || value === 'out')) editStudio(r => setDoorOperation(known, r, selection.id, { swing: value }));
         refresh(); render();
     });
     function render() {
@@ -194,13 +194,13 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         if (!Number.isFinite(value)) return;
         const write = preview && resize ? resize.preview : editStudio;
         if (key.startsWith('room-')) {
-            write(r => { const plan = rectangleRoom(r); return key === 'room-height' ? setRoomHeight(r, value, known) : plan ? setInsideLength(r, key === 'room-length' ? plan.along : plan.across, value, known) : null; });
+            write(r => { const plan = rectangleRoom(r); return key === 'room-height' ? setRoomHeight(known, r, value) : plan ? setInsideLength(known, r, key === 'room-length' ? plan.along : plan.across, value) : null; });
             if (!preview) { refresh(); render(); }
             return;
         }
         if (!s) return;
         const update = (edit: (r: Studio, v: number) => Studio | null) => write(r => alignRoomField(r, s, key, value, edit, valid));
-        const piece = selectedPiece(getStudio(), s, known);
+        const piece = selectedPiece(known, getStudio(), s);
         if (piece) {
             // Any piece: its size; a turnable one, its angle; one along a wall, where it stands from either end.
             const axis = sizeAxes.find(axis => axis === key) as keyof Size | undefined;
@@ -220,20 +220,20 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
             if (key === 'length') {
                 const room = getStudio(), targets = room?.walls.filter(w => w.id !== s.id).map(w => ({ v: wallFace(room, w)?.length ?? NaN, label: '' })) ?? [];
                 resizeWallLength(s.id, resolveAlignment(value, targets, { tolerance: AUTO_ALIGN_CM })?.v ?? value, preview);
-            } else update((r, v) => setWallSize(r, s.id, { [key]: v }, known));
+            } else update((r, v) => setWallSize(known, r, s.id, { [key]: v }));
         } else if (key === 'left' || key === 'right') {
             update((r, v) => {
                 const o = r.openings.find(x => x.id === s.id)!, w = r.walls.find(x => x.id === o.wall)!, face = wallFace(r, w);
                 if (!face || !wallLine(r, w)) return null;
-                return moveOpening(r, s.id, key === 'left' ? face.start + v + o.width / 2 : face.end - v - o.width / 2, known);
+                return moveOpening(known, r, s.id, key === 'left' ? face.start + v + o.width / 2 : face.end - v - o.width / 2);
             });
         } else if (key === 'sill' || key === 'top') {
             update((r, v) => {
                 const o = r.openings.find(x => x.id === s.id)!, w = r.walls.find(x => x.id === o.wall)!;
                 // From the wall's top over the opening: its height on a plain wall, its outline above it on a shaped one.
-                return o && w ? moveOpening2D(r, s.id, o.offset, known, key === 'sill' ? v : wallTopOver(w, { ...o, sill: 0 }) - o.height - v) : null;
+                return o && w ? moveOpening2D(known, r, s.id, o.offset, key === 'sill' ? v : wallTopOver(w, { ...o, sill: 0 }) - o.height - v) : null;
             });
-        } else update((r, v) => setOpeningSize(r, s.id, { [key]: v }, known));
+        } else update((r, v) => setOpeningSize(known, r, s.id, { [key]: v }));
         if (!preview) { refresh(); render(); }
     }
 

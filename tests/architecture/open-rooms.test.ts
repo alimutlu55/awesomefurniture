@@ -72,6 +72,6 @@ test('a space beside a stack reaches from the board under it to the shelf over i
   assert.equal(added.k, 'long');
   assert.ok(added.h >= 100 && added.h <= 133.2 + .01, `long hang ${added.h} cm in the 133.2 cm space`);
   // The interior reads the same room.
-  const bay = interiorOf(reportedBay(), PLATFORM_KNOWN)[0]!, opening = openingAt(bay, 90, floor + 130)!;
+  const bay = interiorOf(PLATFORM_KNOWN, reportedBay())[0]!, opening = openingAt(bay, 90, floor + 130)!;
   assert.deepEqual([r1(opening.x0), r1(opening.x1), r1(opening.y0 - floor), r1(opening.y1 - floor)], [45.9, 131.4, 40.9, 174.1]);
 });

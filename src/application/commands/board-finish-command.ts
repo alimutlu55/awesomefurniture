@@ -9,7 +9,7 @@ import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { wardrobeBackThickness } from '../../domain/wardrobe/carcass';
 import type { EditorState } from '../projects/editor-scene';
 import { stockLimitRefusal } from './stock-limits';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 export type BoardDecorCommandResult =
   | { readonly ok: true; readonly state: EditorState }
@@ -22,21 +22,21 @@ export type BoardDecorCommandResult =
  * result keeps to the business's limit on every stock thickness it changes (`stockLimitRefusal`, B77).
  */
 export function resolveCabinetBoardDecor(
+  studioCtx: StudioContext,
   design: EditorState,
   group: string,
   id: string,
   items: ItemOffer,
-  limits: Pick<ParameterLimits, 'refusal'>,
-  known: KnownItems, options: { readonly own?: boolean } = {},
+  limits: Pick<ParameterLimits, 'refusal'>, options: { readonly own?: boolean } = {},
 ): BoardDecorCommandResult {
-  const result = chooseBoardDecor(design, group, id, items, options, known);
+  const result = chooseBoardDecor(studioCtx, design, group, id, items, options);
   if (result.ok === false) return result;
-  const refusal = stockLimitRefusal(limits, design, result.state, known);
+  const refusal = stockLimitRefusal(studioCtx, limits, design, result.state);
   return refusal ? { ok: false, message: refusal.message } : result;
 }
 
 function chooseBoardDecor(
-  design: EditorState, group: string, id: string, items: ItemOffer, options: { readonly own?: boolean }, known: KnownItems,
+  studioCtx: StudioContext, design: EditorState, group: string, id: string, items: ItemOffer, options: { readonly own?: boolean },
 ): BoardDecorCommandResult {
   const zone = boardFinishZones(design).find(z => z === group);
   if (!zone) return { ok: false };
@@ -47,26 +47,26 @@ function chooseBoardDecor(
   const offered = items.offered('materials').map(entry => entry.item);
   const needsDrawerValidation = zone === 'drawers' && hasCarcass(design);
   if (needsDrawerValidation) {
-    const { min, max } = parameterRange(design, 'drawerThickness', known);
+    const { min, max } = parameterRange(studioCtx, design, 'drawerThickness');
     if (chosen.thicknessMm < min || chosen.thicknessMm > max) {
       return { ok: false, message: `drawerThickness ${chosen.thicknessMm} mm is outside ${min}–${max} mm` };
     }
   }
   const needsStockFlow = isStockBacked(design)
-    || (zone === 'backing' && hasCarcass(design) && chosen.thicknessMm !== Math.round(wardrobeBackThickness(design, known) * 10))
+    || (zone === 'backing' && hasCarcass(design) && chosen.thicknessMm !== Math.round(wardrobeBackThickness(studioCtx, design) * 10))
     || (needsDrawerValidation && chosen.thicknessMm !== DEFAULT_BOARD_MM)
     || (zone === 'carcass' && hasCarcass(design) && hasDrawers(design)
       && !resolveMaterials(design).drawerDecorId && !chosen.allowedZones.includes('drawers'));
   if (!needsStockFlow) {
     const next = options.own
-      ? withOwnBoardFinish(design, zone, id, known, chosen)
-      : withBoardFinish(design, zone, id, known, chosen);
+      ? withOwnBoardFinish(studioCtx, design, zone, id, chosen)
+      : withBoardFinish(studioCtx, design, zone, id, chosen);
     return next ? { ok: true, state: next } : { ok: false };
   }
   const base = options.own
     ? { ...design, materials: { ...resolveMaterials(design), linkedDecors: false } }
     : design;
-  const result = applyBoardMaterial(base, zone, id, offered, known);
+  const result = applyBoardMaterial(studioCtx, base, zone, id, offered);
   if (result.ok === false) return { ok: false, message: result.message };
   return { ok: true, state: result.value };
 }
@@ -78,19 +78,19 @@ function chooseBoardDecor(
  * materials the business offers, from the caller (B78), as `applyBoardMaterial` takes them.
  */
 export function resolveDrawerStockForFitting(
-  design: EditorState, kind: string, limits: Pick<ParameterLimits, 'refusal'>, offered: readonly BoardDecorSKU[], known: KnownItems,
+  studioCtx: StudioContext, design: EditorState, kind: string, limits: Pick<ParameterLimits, 'refusal'>, offered: readonly BoardDecorSKU[],
 ): BoardDecorCommandResult {
   if (!isDrawerBoxFitting(kind) || !isStockBacked(design)) return { ok: true, state: design };
-  const check = ensureDrawerStock(design, offered, known);
+  const check = ensureDrawerStock(studioCtx, design, offered);
   if (check.ok === false) return { ok: false, message: check.message };
-  const refusal = stockLimitRefusal(limits, design, check.value, known);
+  const refusal = stockLimitRefusal(studioCtx, limits, design, check.value);
   return refusal ? { ok: false, message: refusal.message } : { ok: true, state: check.value };
 }
 
 /** Validate drawer stock when replacing a section or applying a layout proposal that may introduce drawers. */
 export function resolveDrawerStockForItems(
-  design: EditorState, items: readonly { readonly k: string }[], limits: Pick<ParameterLimits, 'refusal'>, offered: readonly BoardDecorSKU[], known: KnownItems,
+  studioCtx: StudioContext, design: EditorState, items: readonly { readonly k: string }[], limits: Pick<ParameterLimits, 'refusal'>, offered: readonly BoardDecorSKU[],
 ): BoardDecorCommandResult {
   const drawer = items.find(it => isDrawerBoxFitting(it.k));
-  return drawer ? resolveDrawerStockForFitting(design, drawer.k, limits, offered, known) : { ok: true, state: design };
+  return drawer ? resolveDrawerStockForFitting(studioCtx, design, drawer.k, limits, offered) : { ok: true, state: design };
 }

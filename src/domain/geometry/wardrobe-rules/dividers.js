@@ -14,7 +14,7 @@ export function createDividersRules(ctx, deps) {
     const { getDesign, known } = ctx;
     const { ceilingIn, ceilingTop, clearSpans, computeLayout, widths } = deps;
 
-    const dividerRect = (d) => dividerBoardRect(getDesign(), d, known);
+    const dividerRect = (d) => dividerBoardRect(known, getDesign(), d);
     /** The part of a board that is built: a shelf under a sloped top is cut to the longest stretch that clears
      * it, a divider to the top above it. Its outline, handle and measurements follow this, not the stored extent. */
     function visibleRect(d) {
@@ -69,7 +69,7 @@ export function createDividersRules(ctx, deps) {
                 }
             }
         });
-        return { ...r, hor, low, high, before: Math.max(0, (hor ? r.y0 : r.x0) - low), after: Math.max(0, high - (hor ? r.y1 : r.x1)), width: r.x1 - r.x0, height: r.y1 - r.y0, depth: fittingDepthOf(getDesign(), known).depth };
+        return { ...r, hor, low, high, before: Math.max(0, (hor ? r.y0 : r.x0) - low), after: Math.max(0, high - (hor ? r.y1 : r.x1)), width: r.x1 - r.x0, height: r.y1 - r.y0, depth: fittingDepthOf(known, getDesign()).depth };
     }
     function dividerBounds(d) {
         return d.area || { x0: 0, x1: widths()[d.i], y0: d.y0, y1: d.y1 };
@@ -122,14 +122,14 @@ export function createDividersRules(ctx, deps) {
         }
         const a = dividerBounds(d), next = { ...d, roofFit: false, area: { ...a }, orientation };
         if (orientation === 'horizontal') {
-            const thickness = wardrobeShelfThickness(getDesign(), known, next);
+            const thickness = wardrobeShelfThickness(known, getDesign(), next);
             if (a.y1 - a.y0 < thickness + 30) {
                 return null;
             }
             Object.assign(next, { x0: a.x0, x1: a.x1, y: horizontalDividerOrdinate((a.y0 + a.y1 - thickness) / 2) });
         }
         else {
-            if (a.x1 - a.x0 < wardrobeDividerThickness(getDesign(), next, known) + 50) {
+            if (a.x1 - a.x0 < wardrobeDividerThickness(known, getDesign(), next) + 50) {
                 return null;
             }
             Object.assign(next, { x: (a.x0 + a.x1) / 2, y0: a.y0, y1: a.y1 });

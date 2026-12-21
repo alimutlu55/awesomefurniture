@@ -5,7 +5,8 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
@@ -99,8 +100,8 @@ test('the add command refuses a Sink unit the business does not offer, and a sav
 
   const platform: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   assert.ok(createSceneCommands(() => platform, { catalog: platformPort }).addKitchenUnit('sink-top'));
-  const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), platform, PLATFORM_KNOWN), platformKnownItems());
-  const opened = projectToScene(deserializeProject(json, knownItems(catalog)), PLATFORM_KNOWN)!;
+  const json = serializeProject(platformStudio(), sceneToProject(PLATFORM_KNOWN, createProject('saved', 'Saved'), platform));
+  const opened = projectToScene(PLATFORM_KNOWN, deserializeProject(studioContext(catalog), json))!;
   assert.equal(opened.wardrobes.length, 1);
   assert.equal(opened.wardrobes[0]!.state.unit, 'sink-top', 'it keeps its sink');
   // Duplicating is an edit, not adding a preset (B23).
@@ -111,8 +112,8 @@ test('the add command refuses a Sink unit the business does not offer, and a sav
 /** Add item's intent line in a unit of `unit`, under a business that retires `retired`. */
 const intentOf = (unit: KitchenUnitKey, retired: string[]) => {
   const offer = furnitureOffer(retired.length ? catalogPort(resolved({ collections: { fittings: { retired } } })) : platformPort);
-  const state = { ...createEditorState(platformPort), ...createKitchenDesign(unit, PLATFORM_KNOWN), sel: 0, item: -1, space: null } as never;
-  return kitchenSuggestions(state, createWardrobeGeometry(() => state, PLATFORM_KNOWN), offer.offersFitting, PLATFORM_KNOWN).intent;
+  const state = { ...createEditorState(platformPort), ...createKitchenDesign(PLATFORM_KNOWN, unit), sel: 0, item: -1, space: null } as never;
+  return kitchenSuggestions(PLATFORM_KNOWN, state, createWardrobeGeometry(PLATFORM_KNOWN, () => state), offer.offersFitting).intent;
 };
 
 test('Add item\'s intent line names no worktop appliance: a sink or hob is set in the worktop as its own unit, never added inside', () => {
@@ -148,7 +149,7 @@ test('a test-only appliance is offered, retired and counted by the preset rule w
   const retired = withToaster({ retired: ['toaster'] });
   assert.ok(!appliances(retired.offer).includes('toaster') && !retired.offer.offersFitting('toaster'));
   assert.ok(!presetOffered(retired.offer), 'a preset holding it is not');
-  assert.ok(knownItems(retired.catalog).has('fittings', 'toaster'), 'known');
+  assert.ok(studioContext(retired.catalog).has('fittings', 'toaster'), 'known');
   // Allowed alone among the appliances: the pure rule answers the same from the offered and known entries.
   const alone = withToaster({ allow: [...FITTINGS.filter(f => !hasTrait(f.key, 'appliance')).map(f => f.key), 'toaster'] });
   assert.deepEqual(appliances(alone.offer), ['toaster']);

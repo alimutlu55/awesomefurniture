@@ -10,23 +10,23 @@ import { HANDLES, handleFromVariant, resolveHandle, variantFromHandle, type Hand
 import { HINGES, HINGE_RULES, hingeFromVariant, variantFromHinge, type HingeDef } from './hinges';
 import { PANEL_LAYOUTS, SLIDING_LEAF_BUILDS, SLIDING_SYSTEMS, panelLayoutProblems, type PanelLayoutDef } from './sliding-doors';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** The libraries of a piece's fronts and fittings, each reading the registry that owns it. */
 export const FRONT_STYLES_COLLECTION = defineCollection<FrontStyleDef, 'front-styles'>({
   key: 'front-styles', label: 'Front styles',
   items: () => FRONT_STYLES,
   idOf: style => style.key, labelOf: style => style.name,
   pictureOf: style => style.picture ? { image: style.picture } : undefined,
-  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: (design, known) => resolveFronts(design, known).style, assign: withFrontStyle }],
+  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: (studioCtx, design) => resolveFronts(studioCtx, design).style, assign: withFrontStyle }],
   // A business's own style: a geometry and its numbers within the platform's limits (front-style-items.ts).
-  ownItem: { fields: ownFrontStyleFields(), build: buildFrontStyle, check: frontStyleProblems },
+  ownItem: { fields: ownFrontStyleFields(), build: buildFrontStyle, check: (_studioCtx, ...args) => frontStyleProblems(...args) },
 });
 
 export const FRONT_OVERLAYS_COLLECTION = defineCollection({
   key: 'front-overlays', label: 'Front overlays',
   items: () => FRONT_OVERLAYS,
   idOf: overlay => overlay.key, labelOf: overlay => overlay.name,
-  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: (design, known) => resolveFronts(design, known).overlay, assign: withFrontOverlay }],
+  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: (studioCtx, design) => resolveFronts(studioCtx, design).overlay, assign: withFrontOverlay }],
 });
 
 export const HANDLES_COLLECTION = defineCollection<HandleDef, 'handles'>({
@@ -34,8 +34,8 @@ export const HANDLES_COLLECTION = defineCollection<HandleDef, 'handles'>({
   items: () => HANDLES,
   idOf: handle => handle.key, labelOf: handle => handle.name,
   pictureOf: handle => handle.picture ? { image: handle.picture } : undefined,
-  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: (design, known) => resolveHandle(resolveMaterials(design), known).kind.key,
-    assign: (design, id, known: KnownItems) => resolveHandle(resolveMaterials(design), known).kind.key === id ? design : withHandle(design, id, known) ?? design }],
+  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: (studioCtx, design) => resolveHandle(studioCtx, resolveMaterials(design)).kind.key,
+    assign: (studioCtx: StudioContext, design, id) => resolveHandle(studioCtx, resolveMaterials(design)).kind.key === id ? design : withHandle(studioCtx, design, id) ?? design }],
   ownItem: ownProductItem(HANDLE_ENTRY, handleFromVariant, variantFromHandle),
 });
 
@@ -49,8 +49,8 @@ export const HINGES_COLLECTION = defineCollection<HingeDef, 'hinges'>({
     label: rule.label,
     kinds: rule.kinds,
     accepts: hinge => hinge.role === rule.role,
-    platformDefault: design => design.fronts?.hinges?.[rule.role] ?? rule.role,
-    assign: (design, id) => (design.fronts?.hinges?.[rule.role] ?? rule.role) === id ? design : withFrontHinge(design, rule.role, id),
+    platformDefault: (_studioCtx, design) => design.fronts?.hinges?.[rule.role] ?? rule.role,
+    assign: (_studioCtx, design, id) => (design.fronts?.hinges?.[rule.role] ?? rule.role) === id ? design : withFrontHinge(design, rule.role, id),
   })),
   ownItem: ownProductItem(HINGE_ENTRY, hingeFromVariant, variantFromHinge),
 });
@@ -96,6 +96,6 @@ export const PANEL_LAYOUTS_COLLECTION = defineCollection<PanelLayoutDef, 'panel-
       key: id, name: values.name as string,
       shares: (values.transoms as readonly { heightPercent: number }[]).map(row => row.heightPercent / 100).sort((a, b) => a - b),
     }),
-    check: panelLayoutProblems,
+    check: (_studioCtx, ...args) => panelLayoutProblems(...args),
   },
 });

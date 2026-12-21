@@ -7,7 +7,7 @@ const {storageHeightLimits}=require('../src/domain/planner/storage-fitting-limit
 const cfg={w:200,h:230,d:60,reach:185,longDrop:160,growth:15,upper:'fill',drawers:'auto',density:'comfort',jackets:6,coats:2,needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}};
 test('screenshot inventory has practical drawer heights and daily contents within max reach',()=>{
  for(const reach of [185,160]){
-  const config={...cfg,reach},plans=designAll(config, PLATFORM_KNOWN).plans;
+  const config={...cfg,reach},plans=designAll(PLATFORM_KNOWN, config).plans;
   assert.ok(plans.length);
   for(const p of plans)for(const s of p.sections)for(const it of s.items){
    const limits=storageHeightLimits(it,config);

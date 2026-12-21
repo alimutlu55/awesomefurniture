@@ -30,13 +30,13 @@ const shots = process.env.SHOT_DIR || '/tmp';
     try { f.editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: {
      wardrobes: [{ id: 1, name: 'Shelves', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2,
     } }); } finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
-    f.rules = createWardrobeGeometry(() => f.editor.scene().wardrobes[0].state, (/** @type {any} */ (window)).platformKnown);
+    f.rules = createWardrobeGeometry((/** @type {any} */ (window)).platformKnown, () => f.editor.scene().wardrobes[0].state);
    });
    await page.waitForTimeout(300);
    const read = () => page.evaluate(() => {
     const { editor, rules, interiorOf } = window.boardFixture, state = editor.scene().wardrobes[0].state, round = v => Math.round(v * 100) / 100;
     return { items: state.secs[0].map(({ id, ...it }) => structuredClone(it)), kinds: state.secs[0].map(it => it.k), spans: rules.computeLayout(0).map(q => [round(q.relY0), round(q.relY1)]),
-     boards: interiorOf(state, (/** @type {any} */ (window)).platformKnown)[0].boards.map(b => round(b.y1 - rules.interiorFloor())).sort((a, b) => a - b), loose: (state.dividers || []).length, selected: state.item,
+     boards: interiorOf((/** @type {any} */ (window)).platformKnown, state)[0].boards.map(b => round(b.y1 - rules.interiorFloor())).sort((a, b) => a - b), loose: (state.dividers || []).length, selected: state.item,
      mostFolded: rules.effectiveMax('folded') };
    });
    /** A point on the piece's front, `y` cm above the base board, as a place on the screen: a quarter of the way in from

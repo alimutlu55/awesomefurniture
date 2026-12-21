@@ -11,7 +11,7 @@ import { glassKind } from './sketch-design';
 import { byPlace, keptBoard, keptItem, sameItems, spaceItems } from './sketch-fittings';
 import { SKETCH_VERSION, sketchGeometry, fillRoom, layoutSketch, mm, replaceAt, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchRect } from './sketch';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * A design read back as a sketch, so a piece can be redrawn: its bays, the boards that cross a whole space, and what
  * each space holds: shelves, drawers or a rail when they are exactly what the sketch would make, and otherwise every
@@ -24,15 +24,15 @@ const E = .05;
 
 /** `offersFitting`: what the business offers, so a space reads as a Hanging fill only when that fill would build its rail
  * again (B23); otherwise it keeps its fittings as they are. */
-export function designToSketch(design: EditorDesign, offersFitting: OffersFitting, known: KnownItems): SketchRead {
+export function designToSketch(studioCtx: StudioContext, design: EditorDesign, offersFitting: OffersFitting): SketchRead {
   if (design.product || design.unit) return { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
   if (!isRegularShape(design.shape)) return { ok: false, message: 'A shaped wardrobe cannot be redrawn as a sketch yet.' };
-  const panel = wardrobePanelThickness(design, known), shelf = wardrobeShelfThickness(design, known);
-  const rules = sketchGeometry(design, known), widths = sectionWidths(design, known), { H } = sketchInterior(design, panel, plinthOf(design));
+  const panel = wardrobePanelThickness(studioCtx, design), shelf = wardrobeShelfThickness(studioCtx, design);
+  const rules = sketchGeometry(studioCtx, design), widths = sectionWidths(studioCtx, design), { H } = sketchInterior(design, panel, plinthOf(design));
   const bays: SketchNode[] = [];
   let origin = 0;
   for (let i = 0; i < design.n; i++) {
-    bays.push(readBay(design, rules, { i, width: widths[i]!, origin, H }, offersFitting, known));
+    bays.push(readBay(studioCtx, design, rules, { i, width: widths[i]!, origin, H }, offersFitting));
     origin = mm(origin + widths[i]! + panel);
   }
   // The bays as a run of full-height uprights, left to right.
@@ -43,18 +43,18 @@ export function designToSketch(design: EditorDesign, offersFitting: OffersFittin
   }
   // Its rounded corners, by frame corner, as the piece has them (D13).
   const sketch: Sketch = { version: SKETCH_VERSION, w: design.w, h: design.h, d: design.d, root, ...(design.corners ? { corners: design.corners } : {}) };
-  return { ok: true, sketch: readFronts(design, sketch, widths, panel, shelf, known) };
+  return { ok: true, sketch: readFronts(studioCtx, design, sketch, widths, panel, shelf) };
 }
 
 type Rules = ReturnType<typeof sketchGeometry>;
 
-function readBay(design: EditorDesign, rules: Rules, bay: { i: number; width: number; origin: number; H: number }, offersFitting: OffersFitting, known: KnownItems): SketchNode {
+function readBay(studioCtx: StudioContext, design: EditorDesign, rules: Rules, bay: { i: number; width: number; origin: number; H: number }, offersFitting: OffersFitting): SketchNode {
   const { i, width, origin, H } = bay, layout = rules.computeLayout(i), items = design.secs[i] ?? [];
-  const visit = (rect: SketchRect, boards: readonly EditorDivider[], known: KnownItems): SketchNode => {
+  const visit = (studioCtx: StudioContext, rect: SketchRect, boards: readonly EditorDivider[]): SketchNode => {
     const spans = (d: EditorDivider) => {
       if (d.orientation === 'horizontal') {
         if (d.y === undefined) return false;
-        const r = dividerBoardRect(design, d, known), cy = (r.y0 + r.y1) / 2;
+        const r = dividerBoardRect(studioCtx, design, d), cy = (r.y0 + r.y1) / 2;
         return (d.x0 ?? 0) <= rect.x0 + E && (d.x1 ?? width) >= rect.x1 - E && cy > rect.y0 && cy < rect.y1;
       }
       return d.x !== undefined && (d.y0 ?? 0) <= rect.y0 + E && (d.want ?? d.y1 ?? H) >= rect.y1 - E && d.x > rect.x0 && d.x < rect.x1;
@@ -63,24 +63,24 @@ function readBay(design: EditorDesign, rules: Rules, bay: { i: number; width: nu
     // No board crosses the whole space: it is one space, keeping any boards that stand in it as they are.
     if (k < 0) {
       // Its fills are those its room takes (fillRoom): read in the sketch's x, as the sketch sets them out.
-      const room = fillRoom(design, { ...rect, x0: mm(origin + rect.x0), x1: mm(origin + rect.x1) }, wardrobePanelThickness(design, known), plinthOf(design));
-      return readCell(design, rules, { items, layout, boards: boards.filter(d => inRect(design, d, rect, known)) }, rect, { ...rect, y1: room.y1 }, offersFitting, known);
+      const room = fillRoom(design, { ...rect, x0: mm(origin + rect.x0), x1: mm(origin + rect.x1) }, wardrobePanelThickness(studioCtx, design), plinthOf(design));
+      return readCell(studioCtx, design, rules, { items, layout, boards: boards.filter(d => inRect(studioCtx, design, d, rect)) }, rect, { ...rect, y1: room.y1 }, offersFitting);
     }
-    const d = boards[k]!, rest = boards.filter((_, n) => n !== k), r = dividerBoardRect(design, d, known);
+    const d = boards[k]!, rest = boards.filter((_, n) => n !== k), r = dividerBoardRect(studioCtx, design, d);
     const axis = d.orientation === 'horizontal' ? 'h' : 'v', at = axis === 'h' ? (r.y0 + r.y1) / 2 : d.x!;
     const [ra, rb] = axis === 'h' ? [{ ...rect, y1: r.y0 }, { ...rect, y0: r.y1 }] : [{ ...rect, x1: r.x0 }, { ...rect, x0: r.x1 }];
     // A board across of its own thickness (sketch.ts thicknessMm) keeps it; its centre line is then on a half millimetre.
     const own = axis === 'h' && d.thicknessMm !== undefined ? { thicknessMm: d.thicknessMm } : {}, line = own.thicknessMm ? Math.round(at * 20) / 20 : mm(axis === 'v' ? origin + at : at);
-    return { axis, at: line, ...own, a: visit(ra, rest.filter(o => inRect(design, o, ra, known)), known), b: visit(rb, rest.filter(o => inRect(design, o, rb, known)), known) };
+    return { axis, at: line, ...own, a: visit(studioCtx, ra, rest.filter(o => inRect(studioCtx, design, o, ra))), b: visit(studioCtx, rb, rest.filter(o => inRect(studioCtx, design, o, rb))) };
   };
   // Uprights are read in the sketch's x (origin + the bay's own); everything else in the bay's coordinates.
-  return visit({ x0: 0, x1: width, y0: 0, y1: H }, design.dividers.filter(d => d.i === i), known);
+  return visit(studioCtx, { x0: 0, x1: width, y0: 0, y1: H }, design.dividers.filter(d => d.i === i));
 }
 
-const inRect = (design: EditorDesign, d: EditorDivider, r: SketchRect, known: KnownItems) => {
+const inRect = (studioCtx: StudioContext, design: EditorDesign, d: EditorDivider, r: SketchRect) => {
   if (d.orientation === 'horizontal') {
     if (d.y === undefined) return false;
-    const b = dividerBoardRect(design, d, known), cy = (b.y0 + b.y1) / 2;
+    const b = dividerBoardRect(studioCtx, design, d), cy = (b.y0 + b.y1) / 2;
     return cy > r.y0 && cy < r.y1 && (d.x0 ?? 0) < r.x1 - E && (d.x1 ?? Infinity) > r.x0 + E;
   }
   return d.x !== undefined && d.x > r.x0 && d.x < r.x1 && (d.y0 ?? 0) < r.y1 - E && (d.y1 ?? Infinity) > r.y0 + E;
@@ -89,7 +89,7 @@ const inRect = (design: EditorDesign, d: EditorDivider, r: SketchRect, known: Kn
 /** What one space holds, from the fittings and boards standing in it: shelves, drawers or a rail when they are exactly
  * what that fill makes, and otherwise each fitting and board kept where it is. */
 type BayContents = { items: EditorDesign['secs'][number]; layout: ReturnType<Rules['computeLayout']>; boards: readonly EditorDivider[] };
-function readCell(design: EditorDesign, rules: Rules, { items, layout, boards }: BayContents, rect: SketchRect, room: SketchRect, offersFitting: OffersFitting, known: KnownItems): SketchCell {
+function readCell(studioCtx: StudioContext, design: EditorDesign, rules: Rules, { items, layout, boards }: BayContents, rect: SketchRect, room: SketchRect, offersFitting: OffersFitting): SketchCell {
   const kept = boards.map(d => keptBoard(d, rect)), withBoards = kept.length ? { boards: kept } : {};
   const here = items.flatMap((it, k) => {
     const p = layout[k];
@@ -101,24 +101,24 @@ function readCell(design: EditorDesign, rules: Rules, { items, layout, boards }:
   const quick: SketchCell | undefined = kinds.length === 1 && kinds[0] === FILL_KIND.shelves ? { fill: 'shelves', count: here.length, front: 'open' }
     : kinds.length === 1 && kinds[0] === FILL_KIND.drawers ? { fill: 'drawers', count: here.length, front: 'open' }
       : here.length === 1 && hasTrait(kinds[0], 'fixedRail') ? { fill: 'rail', front: 'open' } : undefined;
-  const made = quick && spaceItems(design, rules, quick, room, room, offersFitting, known, rect.y1).map(it => keptItem(it, { x0: it.x!, x1: it.x! + it.w!, y0: it.y! }, rect));
+  const made = quick && spaceItems(studioCtx, design, rules, quick, room, room, offersFitting, rect.y1).map(it => keptItem(it, { x0: it.x!, x1: it.x! + it.w!, y0: it.y! }, rect));
   return quick && made && !kept.length && sameItems(made, here) ? quick : { fill: 'fittings', items: here, ...withBoards, front: 'open' };
 }
 
 /** Each space's door, from the opening that covers it. */
-function readFronts(design: EditorDesign, sketch: Sketch, widths: readonly number[], panel: number, shelf: number, known: KnownItems): Sketch {
+function readFronts(studioCtx: StudioContext, design: EditorDesign, sketch: Sketch, widths: readonly number[], panel: number, shelf: number): Sketch {
   if (design.doors === 'none') return sketch;
   const plinth = plinthOf(design), cells = layoutSketch(sketch, panel, shelf, plinth).cells, interior = sketchInterior(sketch, panel, plinth);
-  const floor = interior.floor + panel, { leaves } = resolveFronts(design, known);
+  const floor = interior.floor + panel, { leaves } = resolveFronts(studioCtx, design);
   let root = sketch.root;
   // A door over several spaces is one door in each of them, under the same name.
-  const openings = groupOpenings(cabinetOpenings(design, widths, known), leaves, doorJoinAcross(design, known)).flatMap((door, k) => door.openings.map(o => ({ ...o, door, shared: door.openings.length > 1 ? `d${k}` : undefined })));
+  const openings = groupOpenings(cabinetOpenings(studioCtx, design, widths), leaves, doorJoinAcross(studioCtx, design)).flatMap((door, k) => door.openings.map(o => ({ ...o, door, shared: door.openings.length > 1 ? `d${k}` : undefined })));
   for (const { door, shared, ...o } of openings) {
     const x = (o.x0 + o.x1) / 2 - panel, y0 = o.y0 - floor, y1 = Math.min(o.y1 - floor, interior.H);
     const cell = cells.filter(c => x > c.rect.x0 && x < c.rect.x1).sort((a, b) => overlap(b.rect, y0, y1) - overlap(a.rect, y0, y1))[0];
     if (!cell) continue;
-    const set = leaves[leafKey(door.bay, door.row)], n = doorLeafCount(design, door, known);
-    const front = n === 0 ? 'open' : n === 1 ? 'door' : 'pair', hinge = n === 1 ? set?.hinge : undefined, glass = n ? glassKind(set?.decor, known) : undefined;
+    const set = leaves[leafKey(door.bay, door.row)], n = doorLeafCount(studioCtx, design, door);
+    const front = n === 0 ? 'open' : n === 1 ? 'door' : 'pair', hinge = n === 1 ? set?.hinge : undefined, glass = n ? glassKind(studioCtx, set?.decor) : undefined;
     const hung = n ? keptDoor(leaves, leafKey(door.bay, door.row), glass !== undefined) : undefined;
     root = replaceAt(root, cell.path, { ...cell.cell, front, ...(hinge ? { hinge } : {}), ...(glass ? { glass } : {}), ...(n && shared ? { shared } : {}), ...(hung ? { hung } : {}) });
   }

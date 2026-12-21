@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { roomOf, type CabinetData } from '../../domain/pieces/pieces';
 import type { Studio } from '../../domain/studio/studio';
 import { samePiece, viewCutaway, type PieceRef, type ViewBody } from '../../domain/studio/view-cutaway';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** How long a piece stays aside after it stops being in the way, so orbiting past the edge of one does not make it
  * flicker. Seconds. */
@@ -36,7 +36,7 @@ export interface ViewCutawayPorts {
  * plan draws what is above the cut. It comes back as soon as it is out of the way. Hidden pieces take no clicks and show
  * no labels (scene picking and label placement skip what is not drawn).
  */
-export function createViewCutaway(ports: ViewCutawayPorts, known: KnownItems) {
+export function createViewCutaway(studioCtx: StudioContext, ports: ViewCutawayPorts) {
   const { scene } = ports;
   const outlines = new THREE.Group();
   outlines.name = 'stepped-aside';
@@ -51,7 +51,7 @@ export function createViewCutaway(ports: ViewCutawayPorts, known: KnownItems) {
     const { studio, cabinets } = ports.room();
     let next = '';
     for (const c of cabinets) next += [c.id, c.x, c.y || 0, c.z, c.angle, c.state.w, c.state.d, c.state.h, c.state.stands, c.state.unit].join() + ';';
-    if (studio !== of || next !== stamp) { of = studio; stamp = next; bodies = roomOf(studio, known, cabinets).bodies; }
+    if (studio !== of || next !== stamp) { of = studio; stamp = next; bodies = roomOf(studioCtx, studio, cabinets).bodies; }
     return { studio, cabinets };
   }
 

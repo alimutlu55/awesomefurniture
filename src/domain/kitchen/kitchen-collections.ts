@@ -1,4 +1,4 @@
-import type { CatalogPort } from '../catalog/catalog-port';
+import type { StudioContext } from '../catalog/studio-context';
 import { defineCollection } from '../catalog/collection-registry';
 import type { FieldDescriptor, FieldProblem } from '../construction/field-descriptors';
 import { SIZE_AXES, SIZE_KINDS, type SizeAxis } from '../furniture/size-kinds';
@@ -59,7 +59,7 @@ export const KITCHEN_UNITS_COLLECTION = defineCollection<KitchenUnitType, 'kitch
   key: 'kitchen-units', label: 'Kitchen unit types',
   items: () => KITCHEN_UNIT_TYPES,
   idOf: type => type.id, labelOf: type => type.name,
-  ownItem: { fields: OWN_UNIT_FIELDS, build: buildOwnUnitType, check: checkOwnUnitType },
+  ownItem: { fields: OWN_UNIT_FIELDS, build: buildOwnUnitType, check: (_studioCtx, ...args) => checkOwnUnitType(...args) },
 });
 
 /** The slot of the preset a kitchen starts from (B91): a session that starts with a kitchen, a kitchen starter link and the
@@ -77,6 +77,6 @@ export const KITCHEN_PRESETS_COLLECTION = defineCollection({
 });
 
 /** The preset a kitchen starts from under a business's catalog: its `starting` default (B91). */
-export function startingKitchenPreset(catalog: Pick<CatalogPort, 'stamp'>): string | undefined {
-  return catalog.stamp.collections.get('kitchen-presets').defaultFor(STARTING_KITCHEN_SLOT, KITCHEN_MODULE.key);
+export function startingKitchenPreset(studioCtx: Pick<StudioContext, 'stamp'>): string | undefined {
+  return studioCtx.stamp.collections.get('kitchen-presets').defaultFor(STARTING_KITCHEN_SLOT, KITCHEN_MODULE.key);
 }

@@ -12,14 +12,14 @@ import type { createDesignCommands } from '../../application/commands/design-com
 import type { PickLoad } from './piece-picker.ports';
 import { handleFinishDef } from '../../domain/wardrobe/handles';
 import { appendSlidingDoors, syncSlidingDoors, type SlidingPanelCommands } from './sliding-doors-panel';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'finishCabinet' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
   | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'> & SlidingPanelCommands;
 /** Select in the panels: the pieces a person picks take the shown finish (piece-picker.ts). */
 export interface AllPorts { pick(load: PickLoad): void; pieces(): number }
-const decorPick = (zone: TargetZone, id: string, known: KnownItems): PickLoad => {
-  const sku = getDecor(id, known);
+const decorPick = (studioCtx: StudioContext, zone: TargetZone, id: string): PickLoad => {
+  const sku = getDecor(studioCtx, id);
   return { change: { kind: 'decor', zone, id }, colour: sku.pbr.baseHex, image: sku.pbr.swatchUrl ?? sku.pbr.textureUrl, name: sku.name };
 };
 const panels = new WeakMap<HTMLElement, ReturnType<typeof createMaterialPanel>>();
@@ -32,19 +32,19 @@ const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createH
  * (handles-panel.ts) is mounted there: the doors' style, the handle, its colour and size, the fittings' metal. A finish
  * chosen goes on the selected piece; All puts it on every piece.
  */
-export function bindDecorPicker(root: HTMLElement, piece: Commands, all: AllPorts | undefined, handles: HTMLElement | null | undefined, catalog: CatalogPort) {
+export function bindDecorPicker(studioCtx: StudioContext, root: HTMLElement, piece: Commands, all: AllPorts | undefined, handles: HTMLElement | null | undefined) {
   const document = root.ownerDocument;
   root.classList.add('decor-picker');
   root.replaceChildren();
   const commands = piece;
-  const materials = catalog.offered('materials').map(entry => entry.item);
-  const panel = createMaterialPanel(document, {
+  const materials = studioCtx.offered('materials').map(entry => entry.item);
+  const panel = createMaterialPanel(studioCtx.items, document, {
     decor: (zone, id) => commands.setOwnDecor(zone, id),
     whole: id => commands.finishCabinet(id),
     pieces: () => all?.pieces() ?? 1,
     materials,
-    ...(all ? { pick: part => all.pick(decorPick(part.zone, part.id, catalog.items)) } : {}),
-  }, catalog.items);
+    ...(all ? { pick: part => all.pick(decorPick(studioCtx.items, part.zone, part.id)) } : {}),
+  });
   panels.set(root, panel);
   root.append(panel.element);
   // More: what is chosen less often.
@@ -69,21 +69,21 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, all: AllPort
   }
   if (!handles) return;
   const doors = createHandlesPanel(document, {
-    catalog,
+    catalog: studioCtx,
     handleFinish: finish => commands.setHandleFinish(finish),
     handle: (kind, size) => commands.setHandle(kind, size),
     accessory: finish => commands.setAccessoryFinish(finish),
     pieces: () => all?.pieces() ?? 1,
     ...(all ? { pick: h => all.pick({ change: { kind: 'handles', ...h },
-      colour: handleFinishDef(h.finish, catalog.items).colour, name: 'these handles' }) } : {}),
+      colour: handleFinishDef(studioCtx.items, h.finish).colour, name: 'these handles' }) } : {}),
   });
   handles.replaceChildren(doors.element);
-  appendDoorStyle(doors.doors, commands, catalog);
-  appendSlidingDoors(doors.doors, commands, catalog);
-  handlePanels.set(root, { panel: doors, root: handles, limits: catalog.limits });
+  appendDoorStyle(doors.doors, commands, studioCtx);
+  appendSlidingDoors(studioCtx, doors.doors, commands);
+  handlePanels.set(root, { panel: doors, root: handles, limits: studioCtx.limits });
 }
 
-export function syncDecorPicker(root: HTMLElement, design: EditorDesign, known: KnownItems) {
+export function syncDecorPicker(studioCtx: StudioContext, root: HTMLElement, design: EditorDesign) {
   panels.get(root)?.sync(design);
   const materials = resolveMaterials(design), zones = boardFinishZones(design), single = isSingleBoardUnit(design);
   const more = root.querySelector<HTMLElement>('.mp-more-section');
@@ -100,10 +100,10 @@ export function syncDecorPicker(root: HTMLElement, design: EditorDesign, known: 
   }
   for (const summary of root.querySelectorAll<HTMLElement>('[data-decor-summary]')) {
     const id = ids[summary.dataset.decorSummary as keyof typeof ids];
-    summary.textContent = id ? decorBadge(getDecor(id, known)) : 'Same as the inside';
+    summary.textContent = id ? decorBadge(getDecor(studioCtx, id)) : 'Same as the inside';
   }
   const doors = handlePanels.get(root);
-  if (doors) { doors.panel.sync(design); syncDoorStyle(doors.root, design, doors.limits, known); syncSlidingDoors(doors.panel.doors, design); }
+  if (doors) { doors.panel.sync(design); syncDoorStyle(studioCtx, doors.root, design, doors.limits); syncSlidingDoors(doors.panel.doors, design); }
 }
 
 export function enterFinish(root: HTMLElement) { panels.get(root)?.enter(); }

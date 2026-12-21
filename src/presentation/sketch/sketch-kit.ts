@@ -7,7 +7,7 @@ import { pickerPreview } from '../editor/picker-preview';
 import { productArt } from '../editor/product-art.js';
 import { esc } from '../editor/editor-format.js';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * What goes inside, beside the drawing: a shelf, an upright and every fitting the piece takes, each dragged in one at a
@@ -18,7 +18,7 @@ import type { KnownItems } from '../../domain/catalog/known-items';
 export type KitThing = { readonly board: 'h' | 'v' } | { readonly fitting: FittingKind };
 export interface SketchKitPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
   readonly root: HTMLElement;
   readonly lifetime: SketchSheetPorts['lifetime'];
   /** A thing held over the sheet at a screen point, let go there, or given up. */
@@ -32,8 +32,8 @@ export interface SketchKitPorts {
 }
 
 const art = (key: string) => pickerPreview(key, () => productArt(key));
-const things = (design: EditorDesign, offers: OffersFitting, known: KnownItems): { key: string; name: string; art: string }[] => {
-  const { shelf, kinds } = kitFittings(design, offers, known);
+const things = (studioCtx: StudioContext, design: EditorDesign, offers: OffersFitting): { key: string; name: string; art: string }[] => {
+  const { shelf, kinds } = kitFittings(studioCtx, design, offers);
   return [...(shelf ? [{ key: 'h', name: 'Shelf', art: art(FILL_KIND.shelves) }] : []), { key: 'v', name: 'Upright', art: art('divider') }, ...kinds.map(k => ({ key: k.kind, name: k.name, art: art(k.kind) }))];
 };
 const thingOf = (key: string): KitThing => key === 'h' || key === 'v' ? { board: key } : { fitting: key as FittingKind };
@@ -90,7 +90,7 @@ export function createSketchKit({ root, lifetime, hold, drop, cancel, armed, tak
       root.classList.toggle('has-piece', !waiting);
       add.disabled = waiting;
       if (waiting && inHand !== null) arm(null);
-      const all = things(design, offers, known);
+      const all = things(known, design, offers);
       names = new Map(all.map(t => [t.key, t.name]));
       const next = all.map(t => `<button type="button" class="sk-card" data-kit="${esc(t.key)}" aria-pressed="false">${t.art}<span>${esc(t.name)}</span></button>`).join('');
       if (next !== markup) { list.querySelector('.sk-cards')!.innerHTML = markup = next; mark(); }

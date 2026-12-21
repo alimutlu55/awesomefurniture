@@ -19,7 +19,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
  * an appliance's kit, runners, a track. One with none does not open, and the engine blocks the piece.
  */
 
-const make = (design: EditorDesign) => makePiece(alone(design), 1, PLATFORM_KNOWN)!;
+const make = (design: EditorDesign) => makePiece(PLATFORM_KNOWN, alone(design), 1)!;
 const isFront = (mp: MakePiece, i: number) => mp.boards[i]!.stock === 'door' || mp.boards[i]!.stock === 'front';
 /** The piece with the fittings `drop` picks unhooked from every board, as if Make had not set them out (the list keeps
  * its places: the steps and holes name fittings by place). */
@@ -38,9 +38,9 @@ test('what moves each kind of front is read from the front types, not listed', (
 
 test('every front that opens, on every kitchen unit, preset, storage piece, shape, golden and welcome design, opens on its mechanism', () => {
   const pieces: [string, MakePiece][] = [
-    ...constructionCases.flatMap(([name, d]) => { const mp = makePiece(alone(d), 1, PLATFORM_KNOWN); return mp ? [[name, mp] as [string, MakePiece]] : []; }),
+    ...constructionCases.flatMap(([name, d]) => { const mp = makePiece(PLATFORM_KNOWN, alone(d), 1); return mp ? [[name, mp] as [string, MakePiece]] : []; }),
     ...goldenWardrobes().map(([name, d]) => [name, make({ ...d, doors: 'hinged' })] as [string, MakePiece]),
-    ...welcomeSpaces().flatMap(([name, input]) => placePieces(input, PLATFORM_KNOWN).flatMap(p => { const mp = makePiece(input, p.id, PLATFORM_KNOWN); return mp ? [[name + ' ' + p.mark, mp] as [string, MakePiece]] : []; })),
+    ...welcomeSpaces().flatMap(([name, input]) => placePieces(PLATFORM_KNOWN, input).flatMap(p => { const mp = makePiece(PLATFORM_KNOWN, input, p.id); return mp ? [[name + ' ' + p.mark, mp] as [string, MakePiece]] : []; })),
   ];
   let opening = 0;
   for (const [name, mp] of pieces) mp.opens.forEach((m, i) => {
@@ -57,10 +57,10 @@ test('a door with its hinges taken away does not open, and the engine blocks the
   assert.ok(door >= 0 && mp.motions[door]?.kind === 'swing');
   const bare = without(mp, f => f.kind === 'hinge' && f.boards[0] === door);
   assert.equal(bare.motions[door], null, 'it stays shut');
-  assert.ok(verifyPiece(bare, PLATFORM_KNOWN).some(d => d.kind === 'mechanism' && d.board === door && /swings open but hangs on no hinges/.test(d.what)));
+  assert.ok(verifyPiece(PLATFORM_KNOWN, bare).some(d => d.kind === 'mechanism' && d.board === door && /swings open but hangs on no hinges/.test(d.what)));
   // The engine turns it into a blocking finding: the piece is not issued.
-  const model = buildModel(alone({ ...createInitialDesign(), doors: 'hinged' }), PLATFORM_KNOWN);
-  const findings = buildabilityPack.evaluate({ ...model, pieces: model.pieces.map(p => ({ ...p, make: bare })) }, PLATFORM_KNOWN);
+  const model = buildModel(PLATFORM_KNOWN, alone({ ...createInitialDesign(), doors: 'hinged' }));
+  const findings = buildabilityPack.evaluate(PLATFORM_KNOWN, { ...model, pieces: model.pieces.map(p => ({ ...p, make: bare })) });
   assert.ok(findings.some(f => f.severity === 'blocking' && /hangs on no hinges/.test(f.title)));
 });
 
@@ -69,7 +69,7 @@ test('screws are not a mechanism: a door screwed on but meant to swing still doe
   const screwed = without(mp, f => f.kind === 'hinge' && f.boards[0] === door);
   const shut = { ...screwed, fittings: [...screwed.fittings, ...[0, 1].map(k => ({ kind: 'screw', at: [0, k, 0], axis: 2, boards: [door], purpose: 'front-fixing' }) as Fitting)] };
   assert.equal(workingMotions(shut.boards, shut.opens, shut.fittings, shut.drawers).motions[door], null);
-  assert.ok(verifyPiece(shut, PLATFORM_KNOWN).some(d => d.kind === 'mechanism' && d.board === door));
+  assert.ok(verifyPiece(PLATFORM_KNOWN, shut).some(d => d.kind === 'mechanism' && d.board === door));
 });
 
 test('a hinge screwed to no upright holds nothing', () => {
@@ -79,19 +79,19 @@ test('a hinge screwed to no upright holds nothing', () => {
 });
 
 test('a flap, a drawer and an appliance door each stop opening without their own mechanism', () => {
-  const flap = make(createKitchenDesign('upper', PLATFORM_KNOWN, 'lift')), f = flap.boards.findIndex(b => b.name === 'Flap front');
+  const flap = make(createKitchenDesign(PLATFORM_KNOWN, 'upper', 'lift')), f = flap.boards.findIndex(b => b.name === 'Flap front');
   assert.equal(without(flap, x => x.kind === 'liftFitting').motions[f], null);
-  const drawers = make(createKitchenDesign('base', PLATFORM_KNOWN, 'drawers')), d = drawers.drawers[0]!, front = d.applied ?? d.front;
+  const drawers = make(createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers')), d = drawers.drawers[0]!, front = d.applied ?? d.front;
   const noRunners = without(drawers, x => !!x.runner?.moving.some(s => d.sides.includes(s)));
   assert.equal(noRunners.motions[front], null);
   for (const k of [d.front, ...d.sides, d.back, d.bottom]) assert.equal(noRunners.motions[k], null, 'its box stays in with it');
-  const dish = make(createKitchenDesign('base', PLATFORM_KNOWN, 'dishwasher')), door = dish.boards.findIndex(b => b.name === 'Dishwasher front');
+  const dish = make(createKitchenDesign(PLATFORM_KNOWN, 'base', 'dishwasher')), door = dish.boards.findIndex(b => b.name === 'Dishwasher front');
   assert.equal(dish.motions[door]?.kind, 'tilt');
   assert.equal(without(dish, x => x.kind === 'applianceKit').motions[door], null);
 });
 
 test('a blind corner door hinged against its blind panel hangs on a hinge post set there', () => {
-  const mp = make(createKitchenDesign('base', PLATFORM_KNOWN, 'corner'));
+  const mp = make(createKitchenDesign(PLATFORM_KNOWN, 'base', 'corner'));
   const door = mp.boards.findIndex(b => b.name === 'Corner pull-out door'), post = mp.boards.findIndex(b => b.name === 'Hinge post');
   assert.ok(post >= 0, 'a hinge post is cut');
   const p = mp.boards[post]!, d = mp.boards[door]!;
@@ -99,5 +99,5 @@ test('a blind corner door hinged against its blind panel hangs on a hinge post s
   const hinges = mp.fittings.filter(f => f.kind === 'hinge' && f.boards[0] === door);
   assert.ok(hinges.length >= 2 && hinges.every(f => f.boards[1] === post), 'its hinges are screwed to the post, not to the far side');
   assert.equal(mp.motions[door]?.kind, 'swing');
-  assert.deepEqual(verifyPiece(mp, PLATFORM_KNOWN).map(x => x.what), [], 'the post is joined and drilled like any upright');
+  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp).map(x => x.what), [], 'the post is joined and drilled like any upright');
 });

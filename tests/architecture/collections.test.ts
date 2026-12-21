@@ -1,6 +1,6 @@
 import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import test from 'node:test';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import { COLLECTIONS as REAL, collection } from '../../src/domain/catalog/collections';
 import { collectionRegistry, defineCollection, everyKind, type AnyCollection } from '../../src/domain/catalog/collection-registry';
@@ -108,12 +108,12 @@ test('no copies: each collection reads its registry, the very objects in its ord
 });
 
 // What today's creators give a new piece, read through today's resolvers.
-const newPieces: Record<string, EditorDesign> = { wardrobe: createInitialDesign(), kitchen: createKitchenDesign(KITCHEN_UNITS[0].key, PLATFORM_KNOWN) };
+const newPieces: Record<string, EditorDesign> = { wardrobe: createInitialDesign(), kitchen: createKitchenDesign(PLATFORM_KNOWN, KITCHEN_UNITS[0].key) };
 const expected = (design: EditorDesign) => {
-  const materials = resolveMaterials(design), fronts = resolveFronts(design, PLATFORM_KNOWN);
+  const materials = resolveMaterials(design), fronts = resolveFronts(PLATFORM_KNOWN, design);
   return { ...Object.fromEntries(Object.entries(materialZoneFields).map(([zone, field]) => [zone, materials[field]])),
     handles: materials.handleFinish, accessories: materials.internalAccessoryFinish, front: fronts.style, overlay: fronts.overlay,
-    handle: resolveHandle(materials, PLATFORM_KNOWN).kind.key, hinge: DEFAULT_HINGE };
+    handle: resolveHandle(PLATFORM_KNOWN, materials).kind.key, hinge: DEFAULT_HINGE };
 };
 
 test('platform defaults are today\'s: read from a new piece of each kind', () => {
@@ -123,7 +123,7 @@ test('platform defaults are today\'s: read from a new piece of each kind', () =>
     for (const slot of c.slots) {
       for (const kind of FURNITURE) {
         if (!slot.kinds(kind.key)) continue;
-        const id = slot.platformDefault(kind.newDesign(PLATFORM_KNOWN), platformKnownItems());
+        const id = slot.platformDefault(platformStudio(), kind.newDesign(PLATFORM_KNOWN));
         if (id === undefined) continue;
         const entry = resolved(c).get(id);
         assert.ok(entry, `${c.key}.${slot.key}.${kind.key}: ${id} is an item`);
@@ -158,9 +158,9 @@ test('zones follow the kind: a worktop and backsplash only for kitchens; backing
 });
 
 test('every kitchen unit type starts with the same materials, handles and fronts as the first', () => {
-  const first = expected(createKitchenDesign(KITCHEN_UNITS[0].key, PLATFORM_KNOWN));
-  for (const unit of KITCHEN_UNITS) assert.deepEqual(expected(createKitchenDesign(unit.key, PLATFORM_KNOWN)), first, unit.key);
-  for (const preset of KITCHEN_PRESETS) assert.deepEqual(expected(createKitchenDesign(preset.unit, PLATFORM_KNOWN, preset.key)), first, preset.key);
+  const first = expected(createKitchenDesign(PLATFORM_KNOWN, KITCHEN_UNITS[0].key));
+  for (const unit of KITCHEN_UNITS) assert.deepEqual(expected(createKitchenDesign(PLATFORM_KNOWN, unit.key)), first, unit.key);
+  for (const preset of KITCHEN_PRESETS) assert.deepEqual(expected(createKitchenDesign(PLATFORM_KNOWN, preset.unit, preset.key)), first, preset.key);
 });
 
 test('the real collections resolve unchanged: everything offered, known and defaulted as today', () => {
@@ -170,7 +170,7 @@ test('the real collections resolve unchanged: everything offered, known and defa
     assert.equal(r.known.length, all.length, c.key);
     r.offered.forEach((e, i) => assert.equal(e.item, all[i]));
     for (const slot of c.slots) for (const kind of FURNITURE) {
-      assert.equal(r.defaultFor(slot.key, kind.key), slot.kinds(kind.key) ? slot.platformDefault(kind.newDesign(PLATFORM_KNOWN), platformKnownItems()) : undefined, `${c.key}.${slot.key}.${kind.key}`);
+      assert.equal(r.defaultFor(slot.key, kind.key), slot.kinds(kind.key) ? slot.platformDefault(platformStudio(), kind.newDesign(PLATFORM_KNOWN)) : undefined, `${c.key}.${slot.key}.${kind.key}`);
     }
     if (c.key === 'materials' || c.key === 'handles' || c.key === 'hinges' || c.key === 'piece-presets' || c.key === 'kitchen-units' || c.key === 'front-styles' || c.key === 'material-families' || c.key === 'handle-finishes' || c.key === 'accessory-finishes' || c.key === 'panel-layouts' || c.key === 'furniture-sets' || c.key === 'room-templates' || HARDWARE.some(entry => entry.collection?.key === c.key && entry.ownVariant)) assert.ok(c.ownItem && c.ownItem.fields.length > 0, `${c.key}: declares ownItem fields`);
     else assert.equal(c.ownItem, undefined, `${c.key}: no other real collection declares own items yet`);
@@ -202,15 +202,15 @@ const things = defineCollection<Thing, 'things'>({
   layerOf: t => t.layer,
   slots: [
     // Wardrobes start with Alpha, kitchens with Beta; Gamma fills no slot.
-    { key: 'main', label: 'Main', kinds: everyKind, accepts: t => t.tag === 'ok', platformDefault: d => d.product === 'kitchen' ? 'egger-b' : 'egger-a', assign: d => d },
-    { key: 'trim', label: 'Trim', kinds: kind => kind === 'kitchen', platformDefault: () => undefined, assign: d => d },
+    { key: 'main', label: 'Main', kinds: everyKind, accepts: t => t.tag === 'ok', platformDefault: (_studioCtx, d) => d.product === 'kitchen' ? 'egger-b' : 'egger-a', assign: (_studioCtx, d) => d },
+    { key: 'trim', label: 'Trim', kinds: kind => kind === 'kitchen', platformDefault: () => undefined, assign: (_studioCtx, d) => d },
   ],
   ownItem: {
     fields: OWN_FIELDS,
     build: (v, id) => ({ id, name: v['name'] as string, colour: v['colour'] as string, tag: 'ok', layer: 'platform',
       source: THINGS[0]!, grain: v['grain'] as string, code: v['code'] as string, material: v['material'] as string, thickness: v['thickness'] as number,
       ...(v['texture'] ? { texture: v['texture'] as string } : {}) }),
-    check: item => item.thickness === 33 ? [{ path: 'thickness', message: 'is not a stock thickness' }] : [],
+    check: (_studioCtx, item) => item.thickness === 33 ? [{ path: 'thickness', message: 'is not a stock thickness' }] : [],
   },
 });
 const lookup = (name: string, id: string, slot?: string) => name === 'things' && THINGS.some(t => t.id === id && (slot !== 'main' || t.tag === 'ok'));

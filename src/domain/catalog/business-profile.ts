@@ -14,6 +14,7 @@ import { STUDIO_TEMPLATES, type BuiltInStudioId } from '../studio/studio-templat
 import { firstNewDesignFor, newDesignsOf } from './new-designs';
 
 import type { KnownItems } from './known-items';
+import { resolvingContext } from './studio-context';
 export const CURRENT_PROFILE_VERSION = 1;
 
 export type BusinessProfile = { readonly schemaVersion: typeof CURRENT_PROFILE_VERSION } & ProfileChoices;
@@ -146,8 +147,8 @@ export function checkParameterChoice(
   for (const module of limitProblems ? [] : kinds) {
     // "unsaved" is no number: the piece follows its own rule, which must then fit the limit as an absent default does.
     if (typeof defaults?.[module.key] === 'number') continue;
-    const outside = newDesignsOf(module, known).filter(piece => parameter.appliesTo(piece, known))
-      .map(piece => parameter.saved(piece, known) ?? parameter.fallback(piece, known))
+    const outside = newDesignsOf(module, known).filter(piece => parameter.appliesTo(resolvingContext(known), piece))
+      .map(piece => parameter.saved(resolvingContext(known), piece) ?? parameter.fallback(resolvingContext(known), piece))
       .find(outsideLimit);
     if (outside !== undefined) {
       problems.push({

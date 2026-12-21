@@ -46,7 +46,7 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
                 const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
                 const { projectToScene } = await import('/src/application/projects/editor-mapper.ts');
                 const built = buildFromSpec(spec, 'landing-wardrobe', { offer: specOffer(platformCatalog()) });
-                mountEditor({ ...platformMount(), root: document.querySelector('main'), initialScene: projectToScene(built.project, pageKnown) });
+                mountEditor({ ...platformMount(), root: document.querySelector('main'), initialScene: projectToScene(pageKnown, built.project) });
             }, spec);
         }
         else

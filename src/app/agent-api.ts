@@ -3,7 +3,7 @@ import type { EditorScene } from '../application/projects/editor-scene';
 import { designInput } from '../application/engine/engine-service';
 import { type EngineReport, engineReport } from '../application/engine/engine-report';
 import type { Catalog } from '../domain/catalog/resolve-catalog';
-import { knownItems } from '../domain/catalog/known-items';
+import { studioContext } from '../domain/catalog/studio-context';
 import type { ProjectDocument } from '../domain/project/project';
 import type { SpecProblem } from '../domain/spec/design-spec';
 import { designSpecJsonSchema } from '../infrastructure/serialization/design-spec-codec';
@@ -61,7 +61,7 @@ export function createAgentApi(
   shareDesign: () => Promise<string> = () => Promise.reject(new Error('Sharing is not ready.')),
 ) {
   let last: SceneReport | null = null;
-  const known = knownItems(catalog);
+  const known = studioContext(catalog);
   // Each kind of call is counted once per page: agents call check() in loops while they adjust a spec.
   const counted = new Set<string>();
   const once = (method: 'help' | 'check' | 'build' | 'change' | 'save' | 'share' | 'link' | 'describe' | 'inspect' | 'make', ok = true) => {
@@ -139,7 +139,7 @@ export function createAgentApi(
         return { ok: true, link };
       } catch {
         once('share', false);
-        const link = await designLink(editor.scene(), location.href, known);
+        const link = await designLink(known, editor.scene(), location.href);
         return { ok: true, link, note: 'The design could not be saved here, so this link carries the whole design. Give it whole: a link cut short does not open.' };
       }
     },
@@ -148,7 +148,7 @@ export function createAgentApi(
       if (blocked) { once('describe', false); return blocked; }
       const editor = current();
       once('describe');
-      return editor ? describeScene(editor.scene(), known) : last;
+      return editor ? describeScene(known, editor.scene()) : last;
     },
     /** The engine's design check, passport and prices of a spec, or of the design shown now; null when there is none. */
     inspect(spec?: unknown, currency: 'pln' | 'eur' | 'usd' = 'eur'): EngineReport | { ok: false; problems: readonly SpecProblem[] } | null {
@@ -160,7 +160,7 @@ export function createAgentApi(
         return inspectSpecFor(catalog, spec, currency, { sketch: getFeatures().on('sketch'), includePrices });
       }
       const editor = current();
-      return editor && editor.scene().wardrobes.length ? engineReport(designInput(editor.scene()), known, currency, { includePrices }) : null;
+      return editor && editor.scene().wardrobes.length ? engineReport(known, designInput(editor.scene()), currency, { includePrices }) : null;
     },
     /** Make's report of a spec, or of the design shown now: each piece's parts, the hardware to buy, whether it can be
      * built and how it goes together; null when there is none. */
@@ -170,7 +170,7 @@ export function createAgentApi(
       once('make');
       if (spec !== undefined && spec !== null) return makeSpecFor(catalog, spec, { sketch: getFeatures().on('sketch') });
       const editor = current();
-      return editor && editor.scene().wardrobes.length ? makeReport(editor.scene(), known) : null;
+      return editor && editor.scene().wardrobes.length ? makeReport(known, editor.scene()) : null;
     },
     link(spec: unknown): string | { ok: false; problems: readonly SpecProblem[] } {
       const blocked = refused('design_link');

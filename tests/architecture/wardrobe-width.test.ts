@@ -12,14 +12,14 @@ import { parseDesignSpec } from '../../src/infrastructure/serialization/design-s
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
 
 test('an empty wardrobe resizes to 20 cm and clamps smaller requests, with a 600 cm maximum', () => {
     const model = createEditorModel(platformPort), commands = createSceneCommands(() => model.scene, { catalog: platformPort });
-    assert.equal(createCabinetSizeRange(() => model.scene, platformPort)()!.w[0], 20);
+    assert.equal(createCabinetSizeRange(platformPort, () => model.scene)()!.w[0], 20);
     assert.equal(commands.setCabinetSize('w', 20), true); assert.equal(model.activeCabinet().state.w, 20);
     assert.equal(commands.setCabinetSize('w', 19), false); assert.equal(model.activeCabinet().state.w, 20);
     commands.setCabinetSize('w', 700); assert.equal(model.activeCabinet().state.w, 600);
@@ -43,9 +43,9 @@ test('existing fittings keep their minimum clear width when the carcass minimum 
 });
 
 test('20 cm specifications import and survive save/reload; undersized specifications are rejected', () => {
-    const spec = (width: number) => parseDesignSpec({ specVersion: 1, wardrobes: [{ width }] }, platformKnownItems());
+    const spec = (width: number) => parseDesignSpec(platformStudio(), { specVersion: 1, wardrobes: [{ width }] });
     const built = buildFromSpec(spec(20), 'narrow', { offer: PLATFORM_OFFER }); assert.ok(built.ok);
-    const reopened = projectToScene(deserializeProject(serializeProject(built.project, platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN);
+    const reopened = projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), built.project)));
     assert.ok(reopened); assert.equal(reopened.wardrobes[0]!.state.w, 20); assert.equal(reopened.wardrobes[0]!.state.n, 1);
     assert.equal(buildFromSpec(spec(19.9), 'too-narrow', { offer: PLATFORM_OFFER }).ok, false);
 });

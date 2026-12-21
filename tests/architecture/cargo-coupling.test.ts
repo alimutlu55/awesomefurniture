@@ -6,7 +6,7 @@ import {makePiece} from '../../src/domain/make/make-parts';
 import {assemblyTimeline,playhead} from '../../src/domain/make/make-timeline';
 import {drawerBoardOffset} from '../../src/domain/make/drawer-installation';
 for(const [unit,preset] of [['base','cargo'],['tall','cargo-tall']] as const) test(`${unit}: cargo door and frame use one runner and one coupling geometry`,()=>{
- const m=makePiece({pieces:[{id:1,name:'x',x:0,y:0,z:0,angle:0,design:createKitchenDesign(unit,PLATFORM_KNOWN, preset)}]},1, PLATFORM_KNOWN)!;
+ const m=makePiece(PLATFORM_KNOWN,{pieces:[{id:1,name:'x',x:0,y:0,z:0,angle:0,design:createKitchenDesign(PLATFORM_KNOWN,unit, preset)}]}, 1)!;
  const front=m.boards.findIndex(b=>b.name==='Cargo front'),motion=m.motions[front]!;
  assert.deepEqual(motion,{kind:'slide',by:35},'500 mm cargo runner gives 350 mm demonstration travel; no 390 mm door travel');
  const frame=m.fittings.find(f=>f.size?.startsWith('cargo frame:'))!;
@@ -28,11 +28,11 @@ for(const [unit,preset] of [['base','cargo'],['tall','cargo-tall']] as const) te
 import * as THREE from 'three';
 import {createMakeFittings} from '../../src/presentation/make/make-fittings-3d';
 for(const [unit,preset] of [['base','cargo'],['tall','cargo-tall']] as const) test(`${unit}: rendered receivers contact frame tongues closed and open`,()=>{
- const m=makePiece({pieces:[{id:1,name:'x',x:0,y:0,z:0,angle:0,design:createKitchenDesign(unit,PLATFORM_KNOWN, preset)}]},1, PLATFORM_KNOWN)!;
+ const m=makePiece(PLATFORM_KNOWN,{pieces:[{id:1,name:'x',x:0,y:0,z:0,angle:0,design:createKitchenDesign(PLATFORM_KNOWN,unit, preset)}]}, 1)!;
  const root=new THREE.Group(),hosts=m.boards.map(()=>new THREE.Group());
  const rest=(i:number)=>{const b=m.boards[i]!;return new THREE.Vector3((b.x0+b.x1-m.size.w)/2,(b.y0+b.y1)/2,(b.z0+b.z1-m.size.d)/2);};
  hosts.forEach((h,i)=>{h.position.copy(rest(i));root.add(h);});
- const layer=createMakeFittings(0, PLATFORM_KNOWN);layer.build(m,i=>hosts[i],rest,root);
+ const layer=createMakeFittings(PLATFORM_KNOWN, 0);layer.build(m,i=>hosts[i],rest,root);
  const front=m.boards.findIndex(b=>b.name==='Cargo front'),geo=m.fittings.find(f=>f.size?.startsWith('cargo frame:'))!.cargo!;
  const frame=root.children.find(o=>!hosts.includes(o as THREE.Group) && o.children.length===geo.frame.uprights.length+geo.frame.crossbars.length)!;
  assert.ok(frame);

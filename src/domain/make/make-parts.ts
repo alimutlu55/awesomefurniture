@@ -20,7 +20,7 @@ import { type BuildSequence, buildSequence, chooseConnectors, type JointChoice }
 import { cutSizeFromBanding, pieceBanding, resolveBanding, type EdgeBandMap } from '../factory/part-edges';
 import { edgePreMillOf } from './stock-sheet';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * Make: one piece of furniture taken down to the boards it is cut from. Every board comes from `cabinetBoards` (through
  * `pieceBoards`), the same list the cutting list and the manufacturing check use, so a part on screen is a line on paper.
@@ -98,7 +98,7 @@ function sameness(b: Board, decor: string, drilling: string): string {
 
 /** The boards of a piece as numbered parts. Numbers follow the order the boards are built in (`cabinetBoards`); boards
  * drilled differently (a left and a right side) are different parts. */
-export function makeParts(boards: readonly Board[], design: EditorDesign, known: KnownItems, holes: readonly Hole[] = []): MakePart[] {
+export function makeParts(studioCtx: StudioContext, boards: readonly Board[], design: EditorDesign, holes: readonly Hole[] = []): MakePart[] {
   const groups = new Map<string, { decor: string; boards: Board[]; ids: number[] }>();
   boards.forEach((b, i) => {
     const decor = decorOf(b, design), key = sameness(b, decor, drillingSignature(b, holes.filter(h => h.board === i))), group = groups.get(key);
@@ -110,45 +110,45 @@ export function makeParts(boards: readonly Board[], design: EditorDesign, known:
     const b = g.boards[0]!;
     return {
       n: i + 1, name: b.styleLabel ? `${b.name}, ${b.styleLabel}` : b.name, stock: b.stock, cut: b.cut, edges: b.edges,
-      banding: resolveBanding(b, known, g.decor, preMill), decorId: g.decor, note: b.note, boards: g.boards, ids: g.ids,
+      banding: resolveBanding(studioCtx, b, g.decor, preMill), decorId: g.decor, note: b.note, boards: g.boards, ids: g.ids,
     };
   });
 }
 
 /** The piece with id `id` in a design, taken apart; null when it has no boards (a sink or hob) or does not exist. */
-export function makePiece(input: DrawingInput, id: number, known: KnownItems): MakePiece | null {
-  const pieces = placePieces(input, known), piece = pieces.find(p => p.id === id);
+export function makePiece(studioCtx: StudioContext, input: DrawingInput, id: number): MakePiece | null {
+  const pieces = placePieces(studioCtx, input), piece = pieces.find(p => p.id === id);
   if (!piece) return null;
-  return makePlacedPiece(piece, known, pieces);
+  return makePlacedPiece(studioCtx, piece, pieces);
 }
 
-export function makePlacedPiece(piece: PlacedPiece, known: KnownItems, pieces?: readonly PlacedPiece[]): MakePiece | null {
+export function makePlacedPiece(studioCtx: StudioContext, piece: PlacedPiece, pieces?: readonly PlacedPiece[]): MakePiece | null {
   // Once in a pass over the scene (derive-once.ts): the cutting list, the check's rules and the engine read one Make.
-  return pieces ? derivedFor('make', piece, pieces, () => makeOf(piece, pieces, known)) : makeOf(piece, [piece], known);
+  return pieces ? derivedFor('make', piece, pieces, () => makeOf(studioCtx, piece, pieces)) : makeOf(studioCtx, piece, [piece]);
 }
 
-function makeOf(piece: PlacedPiece, pieces: readonly PlacedPiece[], known: KnownItems): MakePiece | null {
-  const cut = pieceBoards(piece, known, pieces);
+function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly PlacedPiece[]): MakePiece | null {
+  const cut = pieceBoards(studioCtx, piece, pieces);
   if (!cut.length) return null;
-  const boards = [...cut, ...drawerBoxes(piece, cut, known)], construction = constructionOf(piece.design);
+  const boards = [...cut, ...drawerBoxes(studioCtx, piece, cut)], construction = constructionOf(piece.design);
   // A drawer box is joined its own way (drawer-box.ts), whatever joints the carcass has.
   const box = drawerBoxJoints(boards), members = new Set(box.drawers.flatMap(d => [d.front, ...d.sides, d.back, d.bottom]));
   const carcass = findJoints(boards).filter(j => !(members.has(j.face) && members.has(j.edge)));
   // The order it is built in, and the connector each joint can be made with in that order (make-sequence.ts).
-  const sliding = slidingAssembly(piece.design, boards, known);
+  const sliding = slidingAssembly(studioCtx, piece.design, boards);
   const slidingBoards = new Set(sliding?.leaves.flatMap(l => l.boards));
   const sequence = buildSequence(boards, carcass, box.drawers, construction, slidingBoards), choices = chooseConnectors(boards, carcass, sequence, construction);
   const chosen = new Map(choices.map(c => [c.joint, c.system]));
   // A sliding front's tracks are let into grooves in the top and base: the connectors there keep clear of them.
-  const tracks = slidingTrackGrooves(piece, boards, known);
+  const tracks = slidingTrackGrooves(studioCtx, piece, boards);
   // Where the hardware goes with no joint in its way, worked out only when a slot asks.
   let free: readonly Hole[] | undefined;
-  const hardwarePlaces = () => free ??= frontHardware(piece, pieces, boards, known, box.holes).holes;
+  const hardwarePlaces = () => free ??= frontHardware(studioCtx, piece, pieces, boards, box.holes).holes;
   const joints = jointFittings(boards, carcass, construction, j => chosen.get(j), tracks, hardwarePlaces);
   const back = backFixing(boards, construction);
   // The fittings in one list: the carcass joints, the back's, the drawer boxes', then the hardware; holes name them by place.
   const before = joints.fittings.length + back.fittings.length, shift = before + box.fittings.length;
-  const hardware = frontHardware(piece, pieces, boards, known, [...joints.holes, ...box.holes]);
+  const hardware = frontHardware(studioCtx, piece, pieces, boards, [...joints.holes, ...box.holes]);
   const held = [...joints.fittings, ...back.fittings, ...box.fittings, ...hardware.fittings];
   const drilled = [...joints.holes, ...box.holes.map(h => h.of === undefined ? h : { ...h, of: h.of + before }), ...hardware.holes.map(h => h.of === undefined ? h : { ...h, of: h.of + shift })];
   // The screws each piece of hardware is held by, after the hardware itself (make-fixings.ts).
@@ -163,11 +163,11 @@ function makeOf(piece: PlacedPiece, pieces: readonly PlacedPiece[], known: Known
     ...hardware.holes.map(h => h.of === undefined ? h : { ...h, of: h.of + shift })];
   const { w, h, d } = piece.design;
   return {
-    piece, parts: makeParts(boards, piece.design, known, holes), size: { w, h, d }, boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,
+    piece, parts: makeParts(studioCtx, boards, piece.design, holes), size: { w, h, d }, boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,
     steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings),
     // A bore is checked against what can be bored: a mirror door's carrier, not its glass (substrate.ts boreableCm).
-    findings: drillingChecks(boards, holes, tracks, b => boreableCm(decorOf(b, piece.design), b.cut.thickness, known) * 10),
-    ...(opens => ({ opens, motions: workingMotions(boards, opens, fittings, box.drawers).motions }))(frontMotions(piece, pieces, boards, known, box.drawers)),
+    findings: drillingChecks(boards, holes, tracks, b => boreableCm(studioCtx, decorOf(b, piece.design), b.cut.thickness) * 10),
+    ...(opens => ({ opens, motions: workingMotions(boards, opens, fittings, box.drawers).motions }))(frontMotions(studioCtx, piece, pieces, boards, box.drawers)),
     drawers: box.drawers, sequence, joints: choices, sliding,
   };
 }
@@ -182,13 +182,13 @@ export function bandedEdges(code: string): { long: number; short: number } {
  *  Pass a number `bandMm` to override every banded edge with that thickness; pass `'catalog'` (or omit) to use each
  *  edge's resolved catalog `EdgeBandSpec` (thickness and pre-milling allowance). Centimetres. */
 export function cutWithBand(
-  part: Pick<MakePart, 'cut' | 'edges'> & { readonly banding?: EdgeBandMap | undefined; readonly decorId?: string | undefined },
-  known: KnownItems, bandMm?: number | 'catalog',
+  studioCtx: StudioContext,
+  part: Pick<MakePart, 'cut' | 'edges'> & { readonly banding?: EdgeBandMap | undefined; readonly decorId?: string | undefined }, bandMm?: number | 'catalog',
 ): Board['cut'] {
   if (typeof bandMm === 'number') {
-    const banding = resolveBanding(part, known, part.decorId, bandMm);
+    const banding = resolveBanding(studioCtx, part, part.decorId, bandMm);
     return cutSizeFromBanding(part.cut, banding);
   }
-  const banding = part.banding ?? resolveBanding(part, known, part.decorId);
+  const banding = part.banding ?? resolveBanding(studioCtx, part, part.decorId);
   return cutSizeFromBanding(part.cut, banding);
 }

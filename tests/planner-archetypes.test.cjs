@@ -33,7 +33,7 @@ test('standard inventory envelopes produce eight designs; constrained cabinets r
   {...config,w:350,h:280,reach:210},
  ];
  let specialists=0;
- for(const cfg of fixtures){const {plans,pool}=designAll(cfg, PLATFORM_KNOWN);
+ for(const cfg of fixtures){const {plans,pool}=designAll(PLATFORM_KNOWN, cfg);
   // The new full-assignment rule rejects this cabinet's 28.2 cm upper gap:
   // its measured boxes require 34 cm, and it is above daily reach.
   if(!plans.length){assert.equal(pool.length,0);assert.match(require('../src/domain/planner/selection-planner.ts').noPlanExplanation(cfg),/compartment|listed storage needs|reach|clear hanging height/);continue;}

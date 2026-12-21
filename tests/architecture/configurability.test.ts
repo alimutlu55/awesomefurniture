@@ -78,10 +78,10 @@ test('no catalog is kept in module state outside a runtime\'s start (B87)', () =
   const issues = (file: string, text: string) => catalogStateIssues(parseSource(file, text));
   for (const text of [
     'let catalog: Catalog | null = null;',
-    'let known: KnownItems | undefined;',
+    'let known: StudioContext | undefined;',
     'var port: CatalogPort;',
     'let offer = specOffer(catalog);',
-    'let current = knownItems(catalogFromSource(source));',
+    'let current = studioContext(catalogFromSource(source));',
     'let page: PageCatalog | null = null;',
   ]) {
     const found = issues('src/application/commands/scene-commands.ts', text);
@@ -181,16 +181,16 @@ test('infrastructure and the app take no platform default', () => {
   const link = 'src/app/design-link.ts';
   const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
   for (const [text, name] of [
-    ['function parse(value: unknown, known = platformKnownItems()) {}', 'platformKnownItems'],
-    ['function link({ known = knownItems(platformCatalog()) }: Options) {}', 'platformCatalog'],
+    ['function parse(value: unknown, known = platformStudio()) {}', 'platformStudio'],
+    ['function link({ known = studioContext(platformCatalog()) }: Options) {}', 'platformCatalog'],
     ["const ports = given ?? featuresPort(platformCatalog(), 'clients');", 'platformCatalog'],
-    ['const known = given ?? platformKnownItems;', 'platformKnownItems'],
+    ['const known = given ?? platformStudio;', 'platformStudio'],
     ["const ports = given || featuresPort(platformCatalog(), 'clients');", 'platformCatalog'],
     ['let catalog; catalog ||= platformCatalog();', 'platformCatalog'],
     ['function offer(materials = decorCatalog) {}', 'decorCatalog'],
     ['class Repo { constructor(private readonly catalog = catalogPort(platformCatalog())) {} }', 'platformCatalog'],
     ['const run = (catalog = platformCatalog) => catalog;', 'platformCatalog'],
-    ['function from(hash: string, known = knownItems(platformCatalog())) {}', 'platformCatalog'],
+    ['function from(hash: string, known = studioContext(platformCatalog())) {}', 'platformCatalog'],
   ] as const) {
     for (const file of [codec, link]) {
       const found = issues(file, text);
@@ -199,7 +199,7 @@ test('infrastructure and the app take no platform default', () => {
     }
   }
   assert.deepEqual(issues('src/app/main.ts', 'const offer = furnitureOffer(catalogPort(platformCatalog()));'), []);
-  assert.deepEqual(issues(link, 'function link(known: KnownItems, name = "Shared design") {}'), []);
+  assert.deepEqual(issues(link, 'function link(known: StudioContext, name = "Shared design") {}'), []);
   assert.deepEqual(PLATFORM_DEFAULT_FOLDERS, ['src/']);
 });
 
@@ -221,7 +221,7 @@ test('the domain and the application take no platform default (B78)', () => {
   // The memoized platform names are definitions, and a value that names the platform is not a default.
   assert.deepEqual(issues('src/domain/catalog/platform-catalog.ts', 'export function platformCatalog(): Catalog { return cached ?? resolveCatalog(); }'), []);
   // B87: a lookup is no definition: a platform fallback in one is reported.
-  assert.equal(issues('src/domain/materials/decor-catalog.ts', 'export function decors(known: KnownItems) { return known.all("materials") ?? decorCatalog; }').length, 1);
+  assert.equal(issues('src/domain/materials/decor-catalog.ts', 'export function decors(known: StudioContext) { return known.all("materials") ?? decorCatalog; }').length, 1);
   // The same definitions anywhere else are checked like any function.
   assert.equal(issues('src/domain/catalog/stamp.ts', 'export function platformCatalog(): Catalog { return given ?? platformCatalog(); }').length, 1);
   assert.deepEqual(issues(scene, 'const platform = catalogPort(platformCatalog());'), []);

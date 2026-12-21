@@ -52,7 +52,7 @@ export const goldenWardrobes = (): [string, EditorDesign][] => builtOnce('golden
 function planGoldenWardrobes(): [string, EditorDesign][] {
   return Object.entries(GOLDEN).map(([name, c]) => {
     const state = goldenBlank(c);
-    const commands = createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }, PLATFORM_KNOWN), best = generateDesignedLayouts(createWardrobeGeometry(() => state, PLATFORM_KNOWN).plannerConfig(), PLATFORM_KNOWN)[0];
+    const commands = createDesignCommands(PLATFORM_KNOWN, () => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }), best = generateDesignedLayouts(PLATFORM_KNOWN, createWardrobeGeometry(PLATFORM_KNOWN, () => state).plannerConfig())[0];
     if (best) commands.applyProposal(best as never);
     return [name, state];
   });
@@ -64,7 +64,7 @@ function buildWelcomeSpaces(): [string, DrawingInput][] {
   return SPACES.map(s => {
     const built = buildFromSpec(spaceSpec(s, personaBelongings('everyday')), 'welcome-' + s.id, { offer: PLATFORM_OFFER });
     if (!built.ok) throw new Error(s.id + ': ' + JSON.stringify(built.problems));
-    const scene = projectToScene(built.project, PLATFORM_KNOWN)!;
+    const scene = projectToScene(PLATFORM_KNOWN, built.project)!;
     return [s.name, { studio: scene.studio, pieces: scene.wardrobes.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y || 0, z: c.z, angle: c.angle, design: c.state })) }];
   });
 }

@@ -6,7 +6,7 @@ import { byPlace } from './sketch-fittings';
 import { boardsOfSpace, isRail, isShelf, itemRect, itemsOf, sizeOf, type SketchPiece } from './sketch-objects';
 import { fillRange, railKind } from './sketch-rules';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * Boards change; what stands between them stays where it is. A shelf drawn over a stack of drawers leaves the drawers
  * standing, a side pulled out widens them, a board pressed down on them pushes them together as far as they go and no
@@ -25,29 +25,29 @@ const nameOf = (it: SketchItem) => (fitting(it.k)?.itemName ?? fitting(it.k)?.na
 
 /** A drawing's boards changed by `edit`, keeping what stands between them. `edit` may be run twice: where a space spreads
  * its shelves evenly and the change is more than a new size for it, those shelves are boards from then on, where they are. */
-export function editBoards(piece: SketchPiece, edit: (drawing: SketchDrawing) => SketchDrawing, known: KnownItems): Kept {
+export function editBoards(studioCtx: StudioContext, piece: SketchPiece, edit: (drawing: SketchDrawing) => SketchDrawing): Kept {
   const first = edit(piece.drawing);
   if (first === piece.drawing) return { ok: true, drawing: first };
-  const kept = keep(piece, tidyFrame(first), known);
+  const kept = keep(studioCtx, piece, tidyFrame(first));
   if (!('open' in kept)) return kept;
-  const opened = openSpaces(piece, kept.open, known);
+  const opened = openSpaces(studioCtx, piece, kept.open);
   if (!opened.ok) return opened;
-  const again = keep({ ...piece, drawing: opened.drawing, seen: recognize(opened.drawing) }, tidyFrame(edit(opened.drawing)), known);
+  const again = keep(studioCtx, { ...piece, drawing: opened.drawing, seen: recognize(opened.drawing) }, tidyFrame(edit(opened.drawing)));
   return 'open' in again ? { ok: false, message: 'There is no room for that here.' } : again;
 }
 
 /** Spaces whose shelves become boards of the drawing, each where it stands; what else they hold stays. `ids` gives each
  * board its new place in the drawing, by the name it had in its space. */
-export function openSpaces(piece: SketchPiece, paths: readonly SketchPath[], known: KnownItems): Kept & { readonly ids?: ReadonlyMap<string, string> } {
+export function openSpaces(studioCtx: StudioContext, piece: SketchPiece, paths: readonly SketchPath[]): Kept & { readonly ids?: ReadonlyMap<string, string> } {
   let now = piece;
   const ids = new Map<string, string>();
   for (const path of paths) {
     const was = piece.seen.cells.find(c => c.path === path), cell = was && now.seen.cells.find(c => close(c.rect, was.rect));
     if (!cell) continue;
-    const { rest, panels } = boardsOfSpace(now, cell, known);
+    const { rest, panels } = boardsOfSpace(studioCtx, now, cell);
     if (!panels.length) continue;
     for (const p of panels) ids.set(`${path}:${p.ref}`, p.panel.id);
-    const kept = keep({ ...now, drawing: rest, seen: recognize(rest) }, { ...rest, panels: [...rest.panels, ...panels.map(p => p.panel)] }, known);
+    const kept = keep(studioCtx, { ...now, drawing: rest, seen: recognize(rest) }, { ...rest, panels: [...rest.panels, ...panels.map(p => p.panel)] });
     if ('open' in kept) return { ok: false, message: 'There is no room for that here.' };
     if (!kept.ok) return kept;
     now = { ...now, drawing: kept.drawing, seen: recognize(kept.drawing) };
@@ -58,7 +58,7 @@ export function openSpaces(piece: SketchPiece, paths: readonly SketchPath[], kno
 /** A fitting as it stood, and the space it stays in when its board only moved. */
 interface Standing { readonly item: SketchItem; readonly rect: SketchRect; readonly home?: RecognizedCell | undefined }
 
-function keep(piece: SketchPiece, after: SketchDrawing, known: KnownItems): Kept | { readonly open: readonly SketchPath[] } {
+function keep(studioCtx: StudioContext, piece: SketchPiece, after: SketchDrawing): Kept | { readonly open: readonly SketchPath[] } {
   const before = piece.seen, now = recognize(after), t = boardOf(after);
   // No piece before or after (its top taken away, its sides drawn one by one): what was inside waits where it was.
   if (!before.sketch || !now.sketch) return { ok: true, drawing: after };
@@ -80,18 +80,18 @@ function keep(piece: SketchPiece, after: SketchDrawing, known: KnownItems): Kept
     const from = gone.filter(b => shared(b.rect, c.rect) > 0);
     if (from.length === 1 && !now.cells.some(o => o !== c && shared(o.rect, from[0]!.rect) > 0)) resized.set(c, from[0]!);
   }
-  const rules = sketchGeometry(piece.design, known), standing: Standing[] = [], open: SketchPath[] = [];
+  const rules = sketchGeometry(studioCtx, piece.design), standing: Standing[] = [], open: SketchPath[] = [];
   for (const b of gone) {
     const to = [...resized].find(([, from]) => from === b)?.[0], size = to && sizeOf(to.room);
     // Spread evenly, or a rail over the whole space: so again at its new size, where as many still fit.
     if (to && size && !b.cell.boards?.length) {
       const { fill, count } = b.cell, range = fillRange(fill, size.h, t);
-      if (fill === 'empty' || (range && count !== undefined && count >= range[0] && count <= range[1]) || (fill === 'rail' && railKind(piece.design, to.room, piece.offers, known))) {
+      if (fill === 'empty' || (range && count !== undefined && count >= range[0] && count <= range[1]) || (fill === 'rail' && railKind(studioCtx, piece.design, to.room, piece.offers))) {
         held.set(to, contents(b.cell));
         continue;
       }
     }
-    const items = itemsOf(piece, b, known);
+    const items = itemsOf(studioCtx, piece, b);
     if (items.some(isShelf) || b.cell.boards?.length) { open.push(b.path); continue; }
     standing.push(...items.map(item => ({ item, rect: itemRect(b, item), home: to })));
   }
@@ -106,7 +106,7 @@ function keep(piece: SketchPiece, after: SketchDrawing, known: KnownItems): Kept
   for (const c of fresh) {
     const here = into.get(c);
     if (!here) { if (!held.has(c)) held.set(c, { fill: 'empty' }); continue; }
-    const fitted = fitInto(piece, rules, c, here, known);
+    const fitted = fitInto(studioCtx, piece, rules, c, here);
     if ('message' in fitted) return { ok: false, message: fitted.message };
     held.set(c, fitted);
   }
@@ -119,7 +119,7 @@ const away = (a: SketchRect, b: SketchRect) => { const p = middle(a), q = middle
 
 /** The fittings a space now holds, from where they stood: each where it was if it can be, moved no further than it must,
  * and made lower (never under its least) only when there is nowhere left to move. */
-function fitInto(piece: SketchPiece, rules: Rules, cell: RecognizedCell, here: readonly Standing[], known: KnownItems): Partial<SketchCell> | { readonly message: string } {
+function fitInto(studioCtx: StudioContext, piece: SketchPiece, rules: Rules, cell: RecognizedCell, here: readonly Standing[]): Partial<SketchCell> | { readonly message: string } {
   const { w, h } = sizeOf(cell.room), { x0, y0 } = cell.room;
   const box = here.map(({ item, rect }) => {
     const narrow = item.w !== undefined && item.w < w - E, width = narrow ? item.w! : w;
@@ -148,7 +148,7 @@ function fitInto(piece: SketchPiece, rules: Rules, cell: RecognizedCell, here: r
   const out = box.find(o => o.y + o.h > h + E);
   // A rail alone where its long garments no longer reach: the rail the space takes, as a Hanging space has.
   if (box.length === 1 && isRail(box[0]!.item) && (out || box[0]!.h < rules.holdsMin(box[0]!.item.k) - E)) {
-    if (railKind(piece.design, cell.room, piece.offers, known)) return { fill: 'rail' };
+    if (railKind(studioCtx, piece.design, cell.room, piece.offers)) return { fill: 'rail' };
   }
   if (out) return { message: `The ${nameOf(out.item)} is in the way: there is no room left for it.` };
   const items = box.map(({ item: { x: _x, w: _w, ...item }, ...b }): SketchItem => ({ ...item, h: b.h, y: b.y, ...(b.narrow ? { x: b.x, w: b.w } : {}) })).sort(byPlace);

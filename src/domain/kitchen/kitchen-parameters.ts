@@ -17,7 +17,7 @@ import { installationKind, isFixture, kitchenUnit, WORKTOP } from './kitchen-uni
 import { saveField, savedField } from '../make/construction-fields';
 import { KITCHEN_CONSTRUCTION_MM, VENT_GRILLE_WIDTH_MM } from '../make/make-construction';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * The kitchen construction settings as parameters, in centimetres, saved on the unit's own state. Each says what the
  * setting can physically be (`platform`), how a unit narrows it (`range`), whether the unit has it (`appliesTo`), and
@@ -46,9 +46,9 @@ export const PLINTH_HEIGHT = defineParameter({
   platform: { min: 0, max: 30, step: CM },
   /** No plinth: buildable on every piece with one, whatever its base method's lowest height (B28). */
   off: 0,
-  saved: savedPlinthHeight,
-  fallback: d => plinthOf({ ...d, plinthHeight: undefined }),
-  assign: (design, plinthHeight) => {
+  saved: (_studioCtx, ...args) => savedPlinthHeight(...args),
+  fallback: (_studioCtx, d) => plinthOf({ ...d, plinthHeight: undefined }),
+  assign: (_studioCtx, design, plinthHeight) => {
     if (!hasPlinth(design)) return null;
     const h = round2(design.h + plinthHeight - plinthOf(design)), [lowest, tallest] = plinthHeights(design);
     if (h < lowest - 1e-6 || h > tallest + 1e-6) return null;
@@ -62,11 +62,11 @@ export const PLINTH_HEIGHT = defineParameter({
     };
   },
   // The plinth is part of the piece's height, so it may only change as far as keeps the piece a height it is made in.
-  range: (d, platform) => {
+  range: (_studioCtx, d, platform) => {
     const [lowest, tallest] = plinthHeights(d), plinth = plinthOf(d);
     return { min: Math.max(platform.min, round(plinth - (d.h - lowest))), max: Math.min(platform.max, round(plinth + (tallest - d.h))) };
   },
-  appliesTo: hasPlinth,
+  appliesTo: (_studioCtx, ...args) => hasPlinth(...args),
 });
 
 export const PLINTH_SETBACK = defineParameter({
@@ -74,12 +74,12 @@ export const PLINTH_SETBACK = defineParameter({
   help: 'How far the plinth\'s front board stands back from the front of the unit.',
   /** 0 is a plinth flush with the fronts; 15 cm is a deep toe-kick. Never past half the unit's depth. */
   platform: { min: 0, max: 15, step: CM },
-  saved: savedPlinthSetback,
-  fallback: d => plinthSetbackOf({ ...d, plinthSetback: undefined }),
-  assign: (design, plinthSetback) => hasPlinthSetback(design) ? { ...design, plinthSetback } : null,
-  range: (d, platform) => ({ min: platform.min, max: Math.min(platform.max, round(d.d / 2)) }),
+  saved: (_studioCtx, ...args) => savedPlinthSetback(...args),
+  fallback: (_studioCtx, d) => plinthSetbackOf({ ...d, plinthSetback: undefined }),
+  assign: (_studioCtx, design, plinthSetback) => hasPlinthSetback(design) ? { ...design, plinthSetback } : null,
+  range: (_studioCtx, d, platform) => ({ min: platform.min, max: Math.min(platform.max, round(d.d / 2)) }),
   // The legs method's own parameter (base-methods.ts): `gateByMethods` makes it apply only on legs.
-  appliesTo: hasPlinth,
+  appliesTo: (_studioCtx, ...args) => hasPlinth(...args),
 });
 
 export const CORNER_STRIP = defineParameter({
@@ -88,10 +88,10 @@ export const CORNER_STRIP = defineParameter({
   /** The corner allowance: at least a millimetre of strip, at most a 30 cm blind corner. A saved 0 is "not set". A corner is
    * never built narrower than its fronts and handles need, whatever is set (cornerLeast). */
   platform: { min: .1, max: 30, step: CM },
-  assign: (design, cornerStrip) => ({ ...design, cornerStrip }),
-  saved: d => d.cornerStrip && d.cornerStrip > 0 ? d.cornerStrip : undefined,
-  fallback: (_design, known: KnownItems) => cornerStripWidth({}, known),
-  appliesTo: isKitchenCarcass,
+  assign: (_studioCtx, design, cornerStrip) => ({ ...design, cornerStrip }),
+  saved: (_studioCtx, d) => d.cornerStrip && d.cornerStrip > 0 ? d.cornerStrip : undefined,
+  fallback: (studioCtx: StudioContext, _design) => cornerStripWidth(studioCtx, {}),
+  appliesTo: (_studioCtx, ...args) => isKitchenCarcass(...args),
 });
 
 /** End panels: 0 is none; 10 cm is a thick decorative or mitred panel. */
@@ -100,26 +100,26 @@ const END_PANEL = { min: 0, max: 10, step: CM } as const;
 export const LEFT_PANEL_THICKNESS = defineParameter({
   key: 'leftPanelThickness', unit: 'cm', levels: ['piece'], group: 'kitchenUnits', label: 'Left panel', belowMin: 'raise', platform: END_PANEL,
   help: 'How thick the end panel on the unit\'s left side is; 0 means no panel.',
-  saved: d => d.leftPanelThickness,
-  fallback: (d, known: KnownItems) => sidePanelThickness({ ...d, leftPanelThickness: undefined }, -1, known),
-  appliesTo: isKitchenCarcass,
+  saved: (_studioCtx, d) => d.leftPanelThickness,
+  fallback: (studioCtx: StudioContext, d) => sidePanelThickness(studioCtx, { ...d, leftPanelThickness: undefined }, -1),
+  appliesTo: (_studioCtx, ...args) => isKitchenCarcass(...args),
 });
 
 export const RIGHT_PANEL_THICKNESS = defineParameter({
   key: 'rightPanelThickness', unit: 'cm', levels: ['piece'], group: 'kitchenUnits', label: 'Right panel', belowMin: 'raise', platform: END_PANEL,
   help: 'How thick the end panel on the unit\'s right side is; 0 means no panel.',
-  saved: d => d.rightPanelThickness,
-  fallback: (d, known: KnownItems) => sidePanelThickness({ ...d, rightPanelThickness: undefined }, 1, known),
-  appliesTo: isKitchenCarcass,
+  saved: (_studioCtx, d) => d.rightPanelThickness,
+  fallback: (studioCtx: StudioContext, d) => sidePanelThickness(studioCtx, { ...d, rightPanelThickness: undefined }, 1),
+  appliesTo: (_studioCtx, ...args) => isKitchenCarcass(...args),
 });
 
 /** The older "both sides" panel: still saved, loaded and accepted by the command, but the Size panel has no field for it. */
 export const END_PANEL_THICKNESS = defineParameter({
   key: 'endPanelThickness', unit: 'cm', levels: ['piece'], group: 'kitchenUnits', label: 'End panels', belowMin: 'raise', platform: END_PANEL, field: false,
   help: 'The older setting for the end panels on both sides of the unit at once; 0 means none.',
-  saved: d => d.endPanelThickness,
-  fallback: d => endPanelThickness({ ...d, endPanelThickness: undefined }),
-  appliesTo: isKitchenCarcass,
+  saved: (_studioCtx, d) => d.endPanelThickness,
+  fallback: (_studioCtx, d) => endPanelThickness({ ...d, endPanelThickness: undefined }),
+  appliesTo: (_studioCtx, ...args) => isKitchenCarcass(...args),
 });
 
 /** A unit whose end panels take a default thickness: a kitchen carcass, or an End/Separator pane itself. */
@@ -141,15 +141,15 @@ export const END_PANEL_DEFAULT_THICKNESS = defineParameter({
   group: 'kitchenUnits', label: 'End panel thickness', field: false,
   /** Board stock, shown in whole mm (D4), but not yet checked against its material's stocks: it names no stock role. */
   measure: 'stock',
-  saved: d => isEndPane(d) ? Math.round(d.w * 10) : savedEndPanelMm(d),
+  saved: (studioCtx, d) => isEndPane(d) ? Math.round(d.w * 10) : savedEndPanelMm(studioCtx, d),
   unsaved: 'The unit\'s own carcass board.',
-  fallback: (d, known: KnownItems) => Math.round(wardrobePanelThickness(d, known) * 10),
-  assign: (design, mm) => isEndPane(design) ? { ...structuredClone(design), w: mm / 10 } : saveEndPanelMm(design, mm),
-  appliesTo: hasEndPanels,
+  fallback: (studioCtx: StudioContext, d) => Math.round(wardrobePanelThickness(studioCtx, d) * 10),
+  assign: (studioCtx, design, mm) => isEndPane(design) ? { ...structuredClone(design), w: mm / 10 } : saveEndPanelMm(studioCtx, design, mm),
+  appliesTo: (_studioCtx, ...args) => hasEndPanels(...args),
 });
 
 /** Every piece with fronts (board-values.ts hasFronts), not an old whole-piece stock, whose doors follow its carcass. */
-const hasThickFronts = (d: ParameterDesign, known: KnownItems) => hasFronts(d, { legacy: false }, known);
+const hasThickFronts = (studioCtx: StudioContext, d: ParameterDesign) => hasFronts(studioCtx, d, { legacy: false });
 
 /** The fronts' thickness is the front material's stock (D4). With offered materials (stamping, a business's choice) it
  * picks the front material of the same board at that thickness and marks the fronts stock-backed; without them (the
@@ -161,8 +161,8 @@ export const FRONT_THICKNESS = defineParameter({
   /** The thinnest front is 4 mm glass; 5 cm is a framed or solid-wood door. */
   platform: FRONT_THICKNESS_CM,
   boards: ['front', 'door'], stock: 'front',
-  assign: (design, frontThickness, known: KnownItems, context?: ParameterAssignContext) => {
-    if (hasLegacyWholePieceStock(design, known)) {
+  assign: (studioCtx: StudioContext, design, frontThickness, context?: ParameterAssignContext) => {
+    if (hasLegacyWholePieceStock(studioCtx, design)) {
       context?.onReject?.('does-not-fit', 'frontThickness follows the carcass stock on this piece');
       return null;
     }
@@ -175,7 +175,7 @@ export const FRONT_THICKNESS = defineParameter({
       }
       return withFrontStock(structuredClone(design), stock.value);
     }
-    const matches = findDecor(resolveMaterials(design).frontDecorId, known)?.thicknessMm === mm;
+    const matches = findDecor(studioCtx, resolveMaterials(design).frontDecorId)?.thicknessMm === mm;
     const next = { ...structuredClone(design), frontThickness };
     return matches ? next : withoutFrontStock(next);
   },
@@ -190,11 +190,11 @@ export const WORKTOP_THICKNESS = defineParameter({
   help: 'How thick the worktop over the base units is.',
   /** The thinnest worktop is 10 mm compact laminate; 15 cm is a mitred stone apron. */
   platform: { min: 1, max: 15, step: CM },
-  assign: (design, worktopThickness) => ({ ...design, worktopThickness }),
-  saved: d => d.worktopThickness,
+  assign: (_studioCtx, design, worktopThickness) => ({ ...design, worktopThickness }),
+  saved: (_studioCtx, d) => d.worktopThickness,
   unsaved: 'The worktop material\'s thickness.',
-  fallback: (d, known: KnownItems) => worktopThickness({ ...d, worktopThickness: undefined }, known),
-  appliesTo: hasWorktop,
+  fallback: (studioCtx: StudioContext, d) => worktopThickness(studioCtx, { ...d, worktopThickness: undefined }),
+  appliesTo: (_studioCtx, ...args) => hasWorktop(...args),
 });
 
 /** How far the worktop stands out past the carcass front (B52), saved on the unit in whole mm (worktop-values.ts reads
@@ -206,7 +206,7 @@ export const WORKTOP_OVERHANG = defineParameter({
   saved: savedField('worktopOverhangMm', hasWorktop),
   fallback: () => WORKTOP.overhang * 10,
   assign: saveField('worktopOverhangMm', hasWorktop),
-  appliesTo: hasWorktop,
+  appliesTo: (_studioCtx, ...args) => hasWorktop(...args),
 });
 
 export const VENTILATION_WIDTH = defineParameter({
@@ -214,10 +214,10 @@ export const VENTILATION_WIDTH = defineParameter({
   help: 'How wide the vent grille in a fridge unit\'s plinth is; 0 means none.',
   /** A grille no wider than the unit. */
   platform: { min: 0, max: 150, step: CM },
-  saved: d => d.ventilationWidth,
+  saved: (_studioCtx, d) => d.ventilationWidth,
   fallback: () => 0,
-  range: (d, platform) => ({ min: platform.min, max: Math.min(platform.max, d.w) }),
-  appliesTo: d => cabinet(d) && hasFridge(d),
+  range: (_studioCtx, d, platform) => ({ min: platform.min, max: Math.min(platform.max, d.w) }),
+  appliesTo: (_studioCtx, d) => cabinet(d) && hasFridge(d),
 });
 
 export const VENTILATION_HEIGHT = defineParameter({
@@ -225,10 +225,10 @@ export const VENTILATION_HEIGHT = defineParameter({
   help: 'How tall the vent grille in a fridge unit\'s plinth is; 0 means none.',
   /** A grille no taller than the plinth it sits in. */
   platform: { min: 0, max: 30, step: CM },
-  saved: d => d.ventilationHeight,
+  saved: (_studioCtx, d) => d.ventilationHeight,
   fallback: () => 0,
-  range: (d, platform) => ({ min: platform.min, max: Math.min(platform.max, plinthOf(d)) }),
-  appliesTo: d => cabinet(d) && hasFridge(d),
+  range: (_studioCtx, d, platform) => ({ min: platform.min, max: Math.min(platform.max, plinthOf(d)) }),
+  appliesTo: (_studioCtx, d) => cabinet(d) && hasFridge(d),
 });
 
 /** The size a vent grille takes when a person switches it on (B54), in whole mm: saved on every kitchen carcass, so a unit
@@ -243,7 +243,7 @@ export const VENT_GRILLE_WIDTH = defineParameter({
   unsaved: 'No size: auto-sizing stays off, and a grille switched on takes the size typed.',
   fallback: () => VENT_GRILLE_WIDTH_MM.max,
   assign: saveField('ventGrilleWidthMm', isKitchenCarcass),
-  appliesTo: isKitchenCarcass,
+  appliesTo: (_studioCtx, ...args) => isKitchenCarcass(...args),
 });
 
 export const VENT_GRILLE_HEIGHT = defineParameter({
@@ -255,7 +255,7 @@ export const VENT_GRILLE_HEIGHT = defineParameter({
   /** A 10 cm slot: a common plinth grille's height. */
   fallback: () => 100,
   assign: saveField('ventGrilleHeightMm', isKitchenCarcass),
-  appliesTo: isKitchenCarcass,
+  appliesTo: (_studioCtx, ...args) => isKitchenCarcass(...args),
 });
 
 export const FRIDGE_SPLIT = defineParameter({
@@ -263,10 +263,10 @@ export const FRIDGE_SPLIT = defineParameter({
   help: 'How tall the lower door of a two-door fridge unit is; 0 means one door.',
   /** The lower fridge door: 0 is one door; never taller than the unit. */
   platform: { min: 0, max: 270, step: CM },
-  saved: d => d.fridgeSplit,
+  saved: (_studioCtx, d) => d.fridgeSplit,
   fallback: () => 0,
-  range: (d, platform) => ({ min: platform.min, max: Math.min(platform.max, d.h) }),
-  appliesTo: d => cabinet(d) && hasFridge(d),
+  range: (_studioCtx, d, platform) => ({ min: platform.min, max: Math.min(platform.max, d.h) }),
+  appliesTo: (_studioCtx, d) => cabinet(d) && hasFridge(d),
 });
 
 /** In the order the Size panel lists them. */

@@ -1,8 +1,8 @@
-import type { KnownItems } from '../../../domain/catalog/known-items';
+import type { StudioContext } from '../../../domain/catalog/studio-context';
 /** Explicit dependencies consumed by ./keyboard.js. */
 export interface BindEscapeKeyPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
 readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;
 readonly interactions: Readonly<Pick<ReturnType<typeof import('../editor-gestures.js').createEditorGestures>, 'cancelMovement' | 'keyboardMove'>>;
 readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'clearFocus' | 'goUp' | 'hidePop' | 'itemAction' | 'update'>>;

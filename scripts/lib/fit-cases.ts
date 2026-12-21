@@ -47,7 +47,7 @@ function resized(make: () => EditorDesign, axis: 'w' | 'h' | 'd', to: number): D
 const steps = (lo: number, hi: number, step: number) => Array.from({ length: Math.floor((hi - lo) / step + 1e-9) + 1 }, (_, k) => Math.round((lo + k * step) * 10) / 10);
 
 function sized(group: string, name: string, make: () => EditorDesign, fine: number | undefined): FitCase[] {
-  const start = make(), sizes = furnitureModule(start).sizes(start, known);
+  const start = make(), sizes = furnitureModule(start).sizes(known, start);
   const along = (axis: 'w' | 'h' | 'd', step: number | undefined) => [...new Set([...(step === undefined ? [sizes[axis][0]] : steps(sizes[axis][0], sizes[axis][1], step)), sizes[axis][1], start[axis]])]
     .map(to => ({ group, name: `${name}, ${{ w: 'width', h: 'height', d: 'depth' }[axis]} ${to} cm`, input: () => resized(make, axis, to) }));
   return fine === undefined ? [...along('w', fine), ...along('d', fine), ...along('h', fine)] : [...along('w', fine), ...along('d', 5), ...along('h', 10)];
@@ -65,23 +65,23 @@ function shaped(id: ShapeTemplateId): FitCase[] {
  * meet the slope, and its doors stop at the step beside them. */
 const shapedWith = (id: ShapeTemplateId): FitCase[] => [100, 160, 220, 300].flatMap(width => [220, 240].flatMap(height => [1, 2].flatMap(bay => ['long', 'drawer', 'pants'].map(kind => ({
   group: 'shapes', name: `${id} top, wardrobe ${width} × ${height} cm, ${kind} in bay ${bay}`, input: () => {
-    const built = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width, height, shape: id, doors: 'hinged', steps: [{ do: 'add-fitting', bay, kind }] }] }, known), 'fit', { offer: PLATFORM_OFFER, opening: true });
-    return built.ok ? inputOf(projectToScene(built.project, known)!) : null;
+    const built = buildFromSpec(parseDesignSpec(known, { specVersion: 1, wardrobes: [{ width, height, shape: id, doors: 'hinged', steps: [{ do: 'add-fitting', bay, kind }] }] }), 'fit', { offer: PLATFORM_OFFER, opening: true });
+    return built.ok ? inputOf(projectToScene(known, built.project)!) : null;
   } })))));
 
 /** The doors a wardrobe can have: how each is set on it. */
 const DOORS: Record<string, (state: EditorDesign) => EditorDesign> = {
   '': state => state,
   'glass ': state => ({ ...state, doors: 'glass' }),
-  'inset ': state => withFrontOverlay(state, 'inset', known),
-  'half overlay ': state => withFrontOverlay(state, 'half', known),
+  'inset ': state => withFrontOverlay(known, state, 'inset'),
+  'half overlay ': state => withFrontOverlay(known, state, 'half'),
   'sliding ': state => ({ ...state, fronts: { ...state.fronts, sliding: {} } }),
 };
 /** One fitting in every bay behind a wardrobe's doors, at every width it goes in. */
 function behindDoors(f: FittingDef, w: number, d: number, doors: keyof typeof DOORS = '', n = 1): FitCase {
   return { group: 'fittings', name: `${f.name} behind ${doors}doors, wardrobe ${w} × ${d} cm${n > 1 ? `, ${n} bays` : ''}`, input: () => {
     const state = DOORS[doors]!({ ...createEditorState(platform), w, d, n, doors: 'hinged' as const, secs: [[], [], [], [], [], []] } as unknown as EditorDesign);
-    if (!fittingFit(state, f.key, known).ok || state.fronts?.sliding && slidingProblem(state, known)) return null;
+    if (!fittingFit(known, state, f.key).ok || state.fronts?.sliding && slidingProblem(known, state)) return null;
     const bay = () => [{ k: f.key, h: f.height, purpose: startingPurpose(f.key, false) }];
     return inputOf(sceneOf({ ...state, secs: Array.from({ length: 6 }, (_, i) => i < n ? bay() : []) } as never));
   } };
@@ -89,15 +89,15 @@ function behindDoors(f: FittingDef, w: number, d: number, doors: keyof typeof DO
 /** Sliding doors on an empty wardrobe, by how many leaves. */
 const sliding = (w: number, leaves: number): FitCase => ({ group: 'wardrobes', name: `wardrobe ${w} cm with ${leaves} sliding doors`, input: () => {
   const state = { ...createEditorState(platform), w, doors: 'hinged', fronts: { sliding: { leaves } } } as EditorDesign;
-  return slidingProblem(state, known) ? null : inputOf(sceneOf(state));
+  return slidingProblem(known, state) ? null : inputOf(sceneOf(state));
 } });
 
 const fromSpec = (group: string, name: string, spec: object): FitCase => ({ group, name, input: () => {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, ...spec }, known), 'fit', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(parseDesignSpec(known, { specVersion: 1, ...spec }), 'fit', { offer: PLATFORM_OFFER });
   // Auto design with no room for what was asked says so, and builds nothing.
   if (!built.ok && built.problems.every(p => p.path.endsWith('.for'))) return null;
   if (!built.ok) throw new Error(name + ' cannot be built: ' + JSON.stringify(built));
-  return inputOf(projectToScene(built.project, known)!);
+  return inputOf(projectToScene(known, built.project)!);
 } });
 
 /** `fine` is the step the widths are walked at, cm; without one, each piece is taken at the ends of its sizes and where it
@@ -106,7 +106,7 @@ const fromSpec = (group: string, name: string, spec: object): FitCase => ({ grou
 export function fitCases(fine?: number): FitCase[] {
   const coarse = fine === undefined ? fine : Math.max(fine, 1);
   return [
-    ...KITCHEN_PRESETS.flatMap(p => sized('kitchen', p.key, () => createKitchenDesign(p.unit, known, p.key), fine)),
+    ...KITCHEN_PRESETS.flatMap(p => sized('kitchen', p.key, () => createKitchenDesign(known, p.unit, p.key), fine)),
     ...sized('wardrobes', 'wardrobe with doors', () => ({ ...createEditorState(platform), doors: 'hinged' }), coarse),
     ...[140, 180, 220, 240, 260, 280, 300].flatMap(w => [2, 3, 4].map(leaves => sliding(w, leaves))),
     ...SHAPE_TEMPLATES.flatMap(t => [...shaped(t.id), ...shapedWith(t.id)]),

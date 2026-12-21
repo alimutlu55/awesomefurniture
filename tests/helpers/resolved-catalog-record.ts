@@ -14,8 +14,7 @@ import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { catalogFromSource, type CatalogSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems, type KnownItems } from '../../src/domain/catalog/known-items';
-import { registryProfile } from '../../src/domain/catalog/registry-profile';
+import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';import { registryProfile } from '../../src/domain/catalog/registry-profile';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
@@ -66,14 +65,14 @@ export function leaves(value: unknown, at = '', into: Record<string, unknown> = 
 
 /** The value a new piece of `module` reads for `parameter` when its business states nothing: the first of its new pieces
  * (with any of its methods) the parameter applies to. */
-function registryStart(parameter: Parameter, module: FurnitureModule, known: KnownItems): number | undefined {
-  const piece = module.newDesigns(known).flatMap(design => withEachMethod(design, METHODS)).find(design => parameter.appliesTo(design, known));
-  return piece === undefined ? undefined : parameter.saved(piece, known) ?? parameter.fallback(piece, known);
+function registryStart(parameter: Parameter, module: FurnitureModule, known: StudioContext): number | undefined {
+  const piece = module.newDesigns(known).flatMap(design => withEachMethod(design, METHODS)).find(design => parameter.appliesTo(known, design));
+  return piece === undefined ? undefined : parameter.saved(known, piece) ?? parameter.fallback(known, piece);
 }
 
 export async function recordSource(name: GateSource) {
   const catalog = catalogFromSource(await gateSource(name));
-  const port = catalogPort(catalog), known = knownItems(catalog);
+  const port = catalogPort(catalog), known = studioContext(catalog);
   const kinds = FURNITURE.map(module => module.key);
 
   const collections = Object.fromEntries(COLLECTIONS.map(({ key, slots }) => {
@@ -126,7 +125,7 @@ export async function recordSource(name: GateSource) {
   }
   for (const preset of KITCHEN_PRESETS) {
     const start = kitchenUnitStart(preset, port.stamp, known);
-    const { design, skipped } = stampNewPiece(createKitchenDesign(preset.unit, known, preset.key), port.stamp, known, start.own);
+    const { design, skipped } = stampNewPiece(createKitchenDesign(known, preset.unit, preset.key), port.stamp, known, start.own);
     pieces[`kitchen:${preset.key}`] = leaves({ elevation: start.elevation, design, skipped });
   }
   for (const id of PIECE_PRESET_IDS) pieces[`piece:${id}`] = leaves(createEditorState(port, id));

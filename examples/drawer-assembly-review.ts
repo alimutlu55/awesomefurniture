@@ -12,7 +12,7 @@ import { featuresPort } from '../src/domain/features/feature-on';
 const platform = catalogPort(platformCatalog());
 
 const kitchen = new URLSearchParams(location.search).get('cabinet') === 'kitchen-drawers';
-const state = kitchen ? { ...createEditorState(platform), ...createKitchenDesign('base', platform.items, 'drawers'), fin: 'Oak' as const, materials: defaultMaterials('Oak') }
+const state = kitchen ? { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base', 'drawers'), fin: 'Oak' as const, materials: defaultMaterials('Oak') }
   : { ...createEditorState(platform), w: 80, h: 220, d: 60, n: 1, wt: [1], doors: 'none' as const,
     secs: [[{ k: 'drawer' as const, h: 30 }, { k: 'drawer' as const, h: 30 }, { k: 'drawer' as const, h: 30 }, { k: 'shelf' as const, h: 70 }]] };
 

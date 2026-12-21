@@ -10,7 +10,7 @@ import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures
 
 /** A side-facing hanging rail needs 530 mm of clear fitting depth (D3): critical behind doors, a warning without. */
 
-const hanging = (input: Parameters<typeof validateForManufacture>[0]) => validateForManufacture(input, PLATFORM_KNOWN).findings.filter(f => f.id.startsWith('hanging-depth:'));
+const hanging = (input: Parameters<typeof validateForManufacture>[1]) => validateForManufacture(PLATFORM_KNOWN, input).findings.filter(f => f.id.startsWith('hanging-depth:'));
 const rail = (d: number, item: EditorItem, doors: EditorDesign['doors'] = 'hinged') => alone(wardrobe({ w: 80, d, n: 1, doors, secs: [[item], [], [], [], [], []] }));
 
 test('a long hang 45 cm deep behind doors is critical, with the fix', () => {

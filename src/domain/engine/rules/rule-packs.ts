@@ -6,7 +6,7 @@ import { type Evaluation, type RulePack, evaluateRules } from './engine-rules';
 import { engineeringPack } from './engineering-pack';
 import { manufacturingPack } from './manufacturing-pack';
 
-import type { KnownItems } from '../../catalog/known-items';
+import type { StudioContext } from '../../catalog/studio-context';
 /**
  * Every rule pack the engine runs, in the order their findings are listed within a severity. TO ADD A PACK (a country's
  * standard, a hardware maker's rules, a workshop's limits): write one module in this folder that returns EngineFindings
@@ -15,4 +15,4 @@ import type { KnownItems } from '../../catalog/known-items';
 export const RULE_PACKS: readonly RulePack[] = [manufacturingPack, drillingPack, buildabilityPack, engineeringPack, clearancePack];
 
 /** Every finding on the model, from every pack. */
-export const evaluate = (model: BuildModel, known: KnownItems, packs: readonly RulePack[] = RULE_PACKS): Evaluation => evaluateRules(model, packs, known);
+export const evaluate = (studioCtx: StudioContext, model: BuildModel, packs: readonly RulePack[] = RULE_PACKS): Evaluation => evaluateRules(studioCtx, model, packs);

@@ -1,10 +1,10 @@
 import type { ProjectDocument } from '../../domain/project/project';
 import { getDecor } from '../../domain/materials/decor-catalog';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 const finishes = { Oak: '#c5a477', White: '#ece9e1', Walnut: '#76553b', Graphite: '#555a59', Sage: '#9ba58c' };
 /** A document-derived elevation is available even before this browser has a 3D capture. */
-export function designPreview(document: ProjectDocument, known: KnownItems): string {
+export function designPreview(studioCtx: StudioContext, document: ProjectDocument): string {
   const pieces: string[] = ['<rect width="256" height="192" fill="#e5dfd4"/>'];
   pieces.push('<path d="M20 35H236V162H20Z" fill="#f1ece4"/><path d="M0 162H256V192H0Z" fill="#d0b58f"/>');
   const wardrobes = document.wardrobes.slice(0, 8);
@@ -17,7 +17,7 @@ export function designPreview(document: ProjectDocument, known: KnownItems): str
     const top = wardrobe.shape?.top ?? [{ x: 0, y: height }, { x: width, y: height }];
     const points = [{ x: 0, y: 0 }, ...top, { x: width, y: 0 }];
     const path = points.map(p => `${left + p.x * scale},${162 - p.y * scale}`).join(' ');
-    const color = wardrobe.materials ? getDecor(wardrobe.doors === 'none' ? wardrobe.materials.carcassDecorId : wardrobe.materials.frontDecorId, known).pbr.baseHex : finishes[wardrobe.finish];
+    const color = wardrobe.materials ? getDecor(studioCtx, wardrobe.doors === 'none' ? wardrobe.materials.carcassDecorId : wardrobe.materials.frontDecorId).pbr.baseHex : finishes[wardrobe.finish];
     pieces.push(`<polygon points="${path}" fill="${color}" stroke="#8d765a" stroke-width="2"/>`);
     if (wardrobe.doors === 'none') {
       let sectionLeft = left + 2;

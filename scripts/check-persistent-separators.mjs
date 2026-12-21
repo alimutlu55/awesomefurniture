@@ -22,21 +22,21 @@ try {
       const { technicalDrawings } = await import('/src/domain/drawings/technical-drawings.ts');
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
       setLengthUnit('mm');
-      const scene = projectToScene(project, pageKnown); scene.activeWardrobe = 29;
+      const scene = projectToScene(pageKnown, project); scene.activeWardrobe = 29;
       window.separatorEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       window.selectSeparatorCabinet = id => {
-        const current = sceneToProject(project, window.separatorEditor.scene(), pageKnown);
+        const current = sceneToProject(pageKnown, project, window.separatorEditor.scene());
         window.separatorEditor.viewport.render(current, { selection: { wardrobeId: current.wardrobes.find(p => p.editorLayout.cabinetId === id).id,
           sectionId: null, itemId: null, dividerId: null }, tool: 'select', openPanel: null });
       };
       window.selectSeparatorCabinet(29);
-      const current = window.separatorEditor.scene(), parts = automaticInstallationParts(current.wardrobes, pageKnown);
+      const current = window.separatorEditor.scene(), parts = automaticInstallationParts(pageKnown, current.wardrobes);
       const common = parts.filter(p => 'sources' in p && p.sources.some(s => s.ownerId === 23 && s.side === 1));
       const input = { studio: current.studio, pieces: current.wardrobes.map(p => ({ ...p, design: p.state })) };
-      const chains = technicalDrawings(input, pageKnown)[0].views.flatMap(v => v.items).filter(p => p.kind === 'dims')
+      const chains = technicalDrawings(pageKnown, input)[0].views.flatMap(v => v.items).filter(p => p.kind === 'dims')
         .map(p => p.stops.slice(1).map((s, i) => s - p.stops[i]));
       return { common: common.map(p => [Math.round(p.state.w * 10), Math.round(p.state.h * 10), Math.round(p.state.d * 10)]),
-        critical: validateForManufacture(input, pageKnown).findings.filter(f => f.severity === 'critical'), chains };
+        critical: validateForManufacture(pageKnown, input).findings.filter(f => f.severity === 'critical'), chains };
     }, project);
     assert.deepEqual(audit.common, [[18, 2700, 580]]); assert.deepEqual(audit.critical, []);
     assert.ok(audit.chains.every(row => !row.some((n, i) => n === 599 && row[i + 1] === 1)));
@@ -63,8 +63,8 @@ try {
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts'); const known = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
       const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
       const scene = { wardrobes: [{ id: 1, name: 'Persistent separator test', x: 0, y: 0, z: 0, angle: 0,
-        state: { ...createKitchenDesign('base', known), sel: 0, item: -1, divider: -1, space: null, open: false } }], activeWardrobe: 1, nextWardrobeId: 2 };
-      window.separatorEditor.replaceDesign(sceneToProject({ schemaVersion: 1, id: 'pane-qa', name: 'Pane QA', units: 'cm', wardrobes: [] }, scene, pageKnown));
+        state: { ...createKitchenDesign(known, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false } }], activeWardrobe: 1, nextWardrobeId: 2 };
+      window.separatorEditor.replaceDesign(sceneToProject(pageKnown, { schemaVersion: 1, id: 'pane-qa', name: 'Pane QA', units: 'cm', wardrobes: [] }, scene));
       window.selectSeparatorCabinet(1);
     });
     await page.locator('.contextual-actions [data-action="more"]').click();
@@ -72,7 +72,7 @@ try {
     const duplicated = await page.evaluate(async () => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
       const { automaticInstallationParts } = await import('/src/domain/kitchen/automatic-installation.ts');
       const scene = window.separatorEditor.scene();
-      return { bodies: scene.wardrobes.length, x: scene.wardrobes[1]?.x, parts: automaticInstallationParts(scene.wardrobes, pageKnown).length,
+      return { bodies: scene.wardrobes.length, x: scene.wardrobes[1]?.x, parts: automaticInstallationParts(pageKnown, scene.wardrobes).length,
         intent: scene.wardrobes.map(p => p.state.endPanelSides) };
     });
     assert.equal(duplicated.bodies, 2); assert.ok(Math.abs(duplicated.x - 61.8) < 1e-7); assert.equal(duplicated.parts, 3);
@@ -85,9 +85,9 @@ try {
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts'); const known = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
       const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
       const box = (id, x, unit) => ({ id, name: unit, x, y: 0, z: 0, angle: 0,
-        state: { ...createKitchenDesign(unit, known), sel: 0, item: -1, divider: -1, space: null, open: false } });
+        state: { ...createKitchenDesign(known, unit), sel: 0, item: -1, divider: -1, space: null, open: false } });
       const scene = { wardrobes: [box(1, 0, 'base'), box(2, 30.9, 'end-panel')], activeWardrobe: 1, nextWardrobeId: 3 };
-      window.separatorEditor.replaceDesign(sceneToProject({ schemaVersion: 1, id: 'explicit-qa', name: 'Explicit pane', units: 'cm', wardrobes: [] }, scene, pageKnown));
+      window.separatorEditor.replaceDesign(sceneToProject(pageKnown, { schemaVersion: 1, id: 'explicit-qa', name: 'Explicit pane', units: 'cm', wardrobes: [] }, scene));
       window.selectSeparatorCabinet(1);
     });
     await page.locator('.contextual-actions [data-action="new"]').click();

@@ -5,7 +5,7 @@ import { piecePreset } from './piece-presets';
 import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import { furnitureModule } from './furniture';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * Whether a fitting goes in a piece (D4: fit rules, not product). One rule for every kind of piece, read from the fitting's
  * `fits` (fittings.ts): the opening's width (the least, and the most where it is made in set widths), the piece's depth,
@@ -26,7 +26,7 @@ function standing(design: Pick<FitDesign, 'unit' | 'stands'>) {
 
 /** Why fitting `kind` cannot go in bay `bay` of the piece (its whole width; `width` when a narrower opening is meant), or
  * that it can. */
-export function fittingFit(design: FitDesign, kind: string, known: KnownItems, bay = 0, width?: number): Fit {
+export function fittingFit(studioCtx: StudioContext, design: FitDesign, kind: string, bay = 0, width?: number): Fit {
   const def = fitting(kind);
   if (!def) return no('Not a fitting');
   const fits = def.fits, stands = standing(design);
@@ -35,20 +35,20 @@ export function fittingFit(design: FitDesign, kind: string, known: KnownItems, b
   // A built-in appliance shows its own front in the piece's face: a piece whose doors stand in front of its fittings
   // (fittingFronts 'inner', a wardrobe's) would cover it.
   if (fits.ownFront && furnitureModule(design).fittingFronts !== 'overlay') return no('Needs its own front, not a door over it');
-  const wide = width ?? sectionWidths(design as EditorDesign, known)[bay] ?? design.w;
+  const wide = width ?? sectionWidths(studioCtx, design as EditorDesign)[bay] ?? design.w;
   if (wide < fits.minWidth - .01) return no(`Needs ${cm(fits.minWidth)} of width`);
   if (fits.maxWidth !== undefined && wide > fits.maxWidth + .01) return no(`Made up to ${cm(fits.maxWidth)} wide`);
   if (design.d < fits.minDepth - .01) return no(`Needs ${cm(fits.minDepth)} of depth`);
   return YES;
 }
 /** Whether fitting `kind` goes in the piece at all: in some bay of it. */
-export const fitsPiece = (design: FitDesign, kind: string, known: KnownItems): boolean =>
-  Array.from({ length: Math.max(1, design.n) }, (_, bay) => bay).some(bay => fittingFit(design, kind, known, bay).ok);
+export const fitsPiece = (studioCtx: StudioContext, design: FitDesign, kind: string): boolean =>
+  Array.from({ length: Math.max(1, design.n) }, (_, bay) => bay).some(bay => fittingFit(studioCtx, design, kind, bay).ok);
 
 /** What suits a piece first in Add item: its storage preset's fittings in their order, else its kind's (a kitchen unit's
  * kitchen fittings, a wardrobe's own). */
-export function suitedKinds(design: FitDesign, known: KnownItems): readonly FittingKind[] {
-  const preset = piecePreset(design.piecePreset, known);
+export function suitedKinds(studioCtx: StudioContext, design: FitDesign): readonly FittingKind[] {
+  const preset = piecePreset(studioCtx, design.piecePreset);
   if (preset) return preset.fittings;
   const kitchen = furnitureModule(design).fittingFronts === 'overlay';
   return (kitchen ? KITCHEN_MENU_KINDS : MENU_KINDS).filter(k => suits(k, kitchen ? 'kitchen' : 'wardrobe'));
@@ -61,8 +61,8 @@ export const goesInside = (kind: string): boolean => !hasTrait(kind, 'appliance'
 
 /** Add fitting's kinds for the piece, in order: what goes inside a piece of its kind (its preset's list, its kind's fittings).
  * Nothing from another kind of furniture: a kitchen unit takes no wardrobe rail, a wardrobe no kitchen pull-out. */
-export function addKinds(design: FitDesign, known: KnownItems): { readonly kind: FittingKind; readonly more: boolean }[] {
-  return suitedKinds(design, known).filter(goesInside).map(kind => ({ kind, more: false }));
+export function addKinds(studioCtx: StudioContext, design: FitDesign): { readonly kind: FittingKind; readonly more: boolean }[] {
+  return suitedKinds(studioCtx, design).filter(goesInside).map(kind => ({ kind, more: false }));
 }
 
 /** Every kind a fitting could be (the fitting registry), for walking every entry. */

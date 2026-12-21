@@ -44,13 +44,13 @@ const LAUNDRY = ['washer', 'dryer'] as const;
 /** An empty unit of `unitKey` with Add item's commands, as the editor holds it. */
 function unit(unitKey: KitchenUnitKey) {
   // The plain unit: it starts empty.
-  const state = { ...createKitchenDesign(unitKey, PLATFORM_KNOWN, unitKey), sel: 0, item: -1, divider: -1, space: null, open: false }, said: string[] = [];
-  const commands = createDesignCommands(() => state, { report: message => said.push(message) }, { fittings: undefined, items: platformPort, limits: platformPort.limits }, PLATFORM_KNOWN);
-  const cards = () => createAddSuggestions(() => state as never, createWardrobeGeometry(() => state as never, PLATFORM_KNOWN, () => 0) as never, PLATFORM_OFFER.offersFitting, PLATFORM_KNOWN).addSuggestions().list;
+  const state = { ...createKitchenDesign(PLATFORM_KNOWN, unitKey, unitKey), sel: 0, item: -1, divider: -1, space: null, open: false }, said: string[] = [];
+  const commands = createDesignCommands(PLATFORM_KNOWN, () => state, { report: message => said.push(message) }, { fittings: undefined, items: platformPort, limits: platformPort.limits });
+  const cards = () => createAddSuggestions(PLATFORM_KNOWN, () => state as never, createWardrobeGeometry(PLATFORM_KNOWN, () => state as never, () => 0) as never, PLATFORM_OFFER.offersFitting).addSuggestions().list;
   return { state, commands, cards, said, inside: kitchenInside(state.h, unitKey) };
 }
 const contents = (design: Pick<EditorDesign, 'secs'>) => design.secs[0]!.map(it => [it.k, it.h] as const);
-const placed = (design: EditorDesign) => placePieces({ pieces: [{ id: 1, name: 'Laundry', x: 0, y: 0, z: 0, angle: 0, design } satisfies DrawingPiece] }, PLATFORM_KNOWN)[0]!;
+const placed = (design: EditorDesign) => placePieces(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Laundry', x: 0, y: 0, z: 0, angle: 0, design } satisfies DrawingPiece] })[0]!;
 /** A base unit whose whole front is `kind`, and a tall unit holding a washer, a pull-out and a dryer, made with Add item. */
 const underWorktop = (kind: ItemKind) => { const u = unit('base'); u.commands.addMod(kind); return u.state as unknown as EditorDesign; };
 const tower = () => { const u = unit('tall'); for (const k of ['washer', 'dryer', 'drawer'] as const) u.commands.addMod(k); return u.state as unknown as EditorDesign; };
@@ -60,7 +60,7 @@ test('laundry · both are appliances in the kitchen Add item menu, after the dis
     const def = fitting(kind)!;
     assert.ok(def.traits.includes('appliance') && def.ownFront && def.purpose === 'laundry', kind);
     assert.deepEqual(def.kitchen!.whole, ['base'], kind);
-    for (const unit of ['base', 'tall', 'upper'] as const) assert.equal(fittingFit(createKitchenDesign(unit, PLATFORM_KNOWN), kind, PLATFORM_KNOWN).ok, unit !== 'upper', `${kind} in a ${unit} unit by its fit`);
+    for (const unit of ['base', 'tall', 'upper'] as const) assert.equal(fittingFit(PLATFORM_KNOWN, createKitchenDesign(PLATFORM_KNOWN, unit), kind).ok, unit !== 'upper', `${kind} in a ${unit} unit by its fit`);
   }
   const menu = KITCHEN_MENU_KINDS as readonly string[], after = menu.indexOf('dishwasher');
   assert.deepEqual(menu.slice(after, after + 3), ['dishwasher', 'washer', 'dryer']);
@@ -97,9 +97,9 @@ test('laundry · a washer and a dryer stack in a tall unit with Add item, a pull
 });
 
 test('laundry · a tall unit holding a washer, a pull-out and a dryer shares its height with each inside its range', () => {
-  const start = { ...createKitchenDesign('tall', PLATFORM_KNOWN), secs: [([['washer', 85], ['drawer', 33.4], ['dryer', 85]] as const).map(([k, h]) => ({ k, h, purpose: fitting(k)!.purpose })), [], [], [], [], []] } as EditorDesign;
+  const start = { ...createKitchenDesign(PLATFORM_KNOWN, 'tall'), secs: [([['washer', 85], ['drawer', 33.4], ['dryer', 85]] as const).map(([k, h]) => ({ k, h, purpose: fitting(k)!.purpose })), [], [], [], [], []] } as EditorDesign;
   for (const h of [200, 210, kitchenUnit('tall').h]) {
-    const shared = reshareKitchenContents(start, h, PLATFORM_KNOWN)!, inside = kitchenInside(h, 'tall');
+    const shared = reshareKitchenContents(PLATFORM_KNOWN, start, h)!, inside = kitchenInside(h, 'tall');
     assert.ok(shared, `${h} cm`);
     assert.ok(Math.abs(shared.secs[0]!.reduce((s, it) => s + it.h, 0) - inside) < .01, `${h} cm: the parts fill ${inside} cm`);
     for (const it of shared.secs[0]!) {
@@ -111,22 +111,22 @@ test('laundry · a tall unit holding a washer, a pull-out and a dryer shares its
 
 test('laundry · the plan draws each as an appliance and the allocation sheet lists both', () => {
   for (const kind of LAUNDRY) {
-    const symbols = pieceSymbols(placed(underWorktop(kind)), PLATFORM_KNOWN);
+    const symbols = pieceSymbols(PLATFORM_KNOWN, placed(underWorktop(kind)));
     assert.equal(symbols.filter(s => s.kind === 'line' && s.stroke === 'hidden').length, 2, `${kind}: a dashed cross over the base unit`);
-    assert.deepEqual(applianceAllocations(placed(underWorktop(kind)), PLATFORM_KNOWN).map(a => a.name), [fitting(kind)!.zone.label]);
+    assert.deepEqual(applianceAllocations(PLATFORM_KNOWN, placed(underWorktop(kind))).map(a => a.name), [fitting(kind)!.zone.label]);
   }
-  const p = placed(tower()), allocations = applianceAllocations(p, PLATFORM_KNOWN);
+  const p = placed(tower()), allocations = applianceAllocations(PLATFORM_KNOWN, p);
   // The washer stands on the unit's base; the dryer on a fixed shelf of its own (kitchen-seats.ts), one board of its 85 cm.
   assert.deepEqual(allocations.map(a => [a.name, Math.round(a.height * 100) / 100]), [['Washer', 85], ['Dryer', 83.2]]);
   assert.ok(allocations[1]!.y >= allocations[0]!.y + 85, 'the dryer sits on the washer');
-  const rows = applianceSchedule(undefined, [p], PLATFORM_KNOWN)!.rows.map(r => r[0]);
+  const rows = applianceSchedule(PLATFORM_KNOWN, undefined, [p])!.rows.map(r => r[0]);
   assert.deepEqual(rows, [p.mark + '.1 Washer', p.mark + '.2 Dryer']);
 });
 
 test('laundry · Make sets out the housing with no front board and no shelf behind either', () => {
   for (const design of [underWorktop('washer'), underWorktop('dryer'), tower()]) {
-    const p = placed(design), boards = pieceBoards(p, PLATFORM_KNOWN, [p]), label = contents(design).map(([k]) => k).join('+');
-    const appliances = piecefronts(design, PLATFORM_KNOWN).fronts.filter(f => f.own);
+    const p = placed(design), boards = pieceBoards(PLATFORM_KNOWN, p, [p]), label = contents(design).map(([k]) => k).join('+');
+    const appliances = piecefronts(PLATFORM_KNOWN, design).fronts.filter(f => f.own);
     assert.equal(appliances.length, design.secs[0]!.filter(it => fitting(it.k)!.ownFront).length, `${label}: each shows its own front`);
     // No front is cut where an appliance shows its own, and no shelf stands behind it.
     for (const f of appliances) {
@@ -134,13 +134,13 @@ test('laundry · Make sets out the housing with no front board and no shelf behi
     }
     assert.ok(!boards.some(b => b.stock === 'shelf'), `${label}: no shelf`);
     assert.ok(boards.some(b => b.stock === 'carcass'), `${label}: the housing is set out`);
-    const mp = makePlacedPiece(p, PLATFORM_KNOWN, [p])!;
+    const mp = makePlacedPiece(PLATFORM_KNOWN, p, [p])!;
     assert.ok(mp, `${label}: Make takes it apart`);
-    assert.deepEqual(verifyPiece(mp, PLATFORM_KNOWN).map(d => d.kind + ': ' + d.what), [], `${label}: buildable`);
+    assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp).map(d => d.kind + ': ' + d.what), [], `${label}: buildable`);
   }
   // The tower's pull-out keeps its own front.
   const p = placed(tower());
-  assert.equal(pieceBoards(p, PLATFORM_KNOWN, [p]).filter(b => b.stock === 'front').length, 1, 'the pull-out\'s front only');
+  assert.equal(pieceBoards(PLATFORM_KNOWN, p, [p]).filter(b => b.stock === 'front').length, 1, 'the pull-out\'s front only');
 });
 
 /**
@@ -213,9 +213,9 @@ test('laundry · a laundry room with a stacked tower and a washer under a workto
 });
 
 test('laundry · the tower shares its height at 200, 210 and 215 cm with each part inside its range', () => {
-  const tower = createKitchenDesign('tall', PLATFORM_KNOWN, 'laundry-tower');
+  const tower = createKitchenDesign(PLATFORM_KNOWN, 'tall', 'laundry-tower');
   for (const h of [200, 210, 215]) {
-    const shared = reshareKitchenContents(tower, h, PLATFORM_KNOWN)!, inside = kitchenInside(h, 'tall');
+    const shared = reshareKitchenContents(PLATFORM_KNOWN, tower, h)!, inside = kitchenInside(h, 'tall');
     assert.ok(shared, `${h} cm`);
     assert.deepEqual(shared.secs[0]!.map(it => it.k), ['washer', 'basket', 'dryer']);
     assert.ok(Math.abs(shared.secs[0]!.reduce((s, it) => s + it.h, 0) - inside) < .01, `${h} cm: the parts fill ${inside} cm`);
@@ -237,10 +237,10 @@ test('laundry · the basket goes in kitchen base and tall units, and stays in wa
   assert.deepEqual(wardrobe.slice(at - 1, at + 2), ['sdrawer', 'basket', 'lift'], 'the wardrobe menu keeps it at its place');
   // It suits both (D4): its height parameters apply to wardrobes, storage pieces and kitchen units, each kind with its own
   // default, at its entry's 25–45 cm.
-  const wardrobeDesign = createEditorState(platformPort), kitchenDesign = createKitchenDesign('tall', PLATFORM_KNOWN, 'laundry-tower');
+  const wardrobeDesign = createEditorState(platformPort), kitchenDesign = createKitchenDesign(PLATFORM_KNOWN, 'tall', 'laundry-tower');
   for (const key of ['basketMinHeight', 'basketMaxHeight'] as const) {
-    assert.ok(parameter(key).appliesTo(wardrobeDesign, PLATFORM_KNOWN), `${key} applies to a wardrobe`);
-    assert.ok(parameter(key).appliesTo(kitchenDesign, PLATFORM_KNOWN), `${key} applies to a kitchen unit`);
+    assert.ok(parameter(key).appliesTo(PLATFORM_KNOWN, wardrobeDesign), `${key} applies to a wardrobe`);
+    assert.ok(parameter(key).appliesTo(PLATFORM_KNOWN, kitchenDesign), `${key} applies to a kitchen unit`);
   }
   assert.deepEqual(fittingHeightsOf(kitchenDesign, 'basket'), { min: fitting('basket')!.min, max: fitting('basket')!.max });
 });
@@ -266,10 +266,10 @@ test('laundry · a kitchen preset filed under another category gets that categor
 });
 
 test('laundry · a basket in a kitchen unit has a pull-out front that Make cuts, as the 3D draws it', () => {
-  const design = createKitchenDesign('base', PLATFORM_KNOWN, 'laundry-baskets'), p = placed(design), gap = frontRevealOf(design) / 2;
-  const fronts = piecefronts(design, PLATFORM_KNOWN).fronts;
+  const design = createKitchenDesign(PLATFORM_KNOWN, 'base', 'laundry-baskets'), p = placed(design), gap = frontRevealOf(design) / 2;
+  const fronts = piecefronts(PLATFORM_KNOWN, design).fronts;
   assert.deepEqual(fronts.map(f => [f.name, f.opens]), [['Basket front', 'pull'], ['Basket front', 'pull']]);
-  const boards = pieceBoards(p, PLATFORM_KNOWN, [p]).filter(b => b.stock === 'front');
+  const boards = pieceBoards(PLATFORM_KNOWN, p, [p]).filter(b => b.stock === 'front');
   assert.equal(boards.length, 2, 'one front board per basket');
   boards.forEach((b, i) => {
     const f = fronts[i]!, near = (a: number, e: number, what: string) => assert.ok(Math.abs(a - e) < 1e-6, `basket ${i + 1} ${what}: ${a} is not ${e}`);
@@ -277,6 +277,6 @@ test('laundry · a basket in a kitchen unit has a pull-out front that Make cuts,
     near(b.x0, f.x0 + gap, 'left'); near(b.x1, f.x1 - gap, 'right'); near(b.y0, f.y0 + gap, 'bottom'); near(b.y1, f.y1 - gap, 'top');
   });
   // The plan shows its fronts pull out; a wardrobe's basket keeps its entry's unset opening, so wardrobe plans are unchanged.
-  assert.ok(pieceSymbols(p, PLATFORM_KNOWN).some(s => s.kind === 'arrow'), 'a pull-out arrow on the plan');
+  assert.ok(pieceSymbols(PLATFORM_KNOWN, p).some(s => s.kind === 'arrow'), 'a pull-out arrow on the plan');
   assert.equal(fitting('basket')!.opens, undefined);
 });

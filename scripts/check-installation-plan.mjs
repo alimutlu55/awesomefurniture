@@ -2,7 +2,7 @@
 // node --import tsx scripts/check-installation-plan.mjs [project.json] [output/directory]
 import { PLATFORM_KNOWN } from '../tests/helpers/platform-catalog.ts';
 import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
-import { knownItems } from '../src/domain/catalog/known-items.ts';
+import { studioContext } from '../src/domain/catalog/studio-context.ts';
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -14,7 +14,7 @@ import { marketingSitePageEntry } from './business-directory.ts';
 import { withPageEntry } from '../src/infrastructure/business/business-page.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 // The fixture page carries the site's entry, stamped by the writer the build and the dev server use (B86), so the page
 // installs what it serves (platform-mount.mjs).
 const fixturePage = withPageEntry('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -22,11 +22,11 @@ const fixturePage = withPageEntry('<!doctype html><html><head><meta name="viewpo
   await marketingSitePageEntry(['businesses']));
 const [source, output = 'output/installation-plan'] = process.argv.slice(2), base = 'http://127.0.0.1:5177';
 const sourceBytes = source ? await readFile(source, 'utf8') : null;
-const scene = sourceBytes ? projectToScene(JSON.parse(sourceBytes), PLATFORM_KNOWN) : installationDrawingFixture();
+const scene = sourceBytes ? projectToScene(PLATFORM_KNOWN, JSON.parse(sourceBytes)) : installationDrawingFixture();
 const selected = scene.wardrobes.find(p => p.state.secs.flat().some(i => i.k === 'corner'));
 assert.ok(selected, 'The test design needs a corner cabinet.'); scene.activeWardrobe = selected.id;
 const originalStrip = selected.state.cornerStrip ?? 0;
-const labels = boxes => cornerCabinetWidths(boxes.find(p => p.id === selected.id), boxes, testKnown)
+const labels = boxes => cornerCabinetWidths(testKnown, boxes.find(p => p.id === selected.id), boxes)
   .map(s => (s.strip ? 'Strip ' : s.covered ? 'To edge ' : 'W ') + Math.round((s.to - s.from) * 10) + ' mm');
 const expected = labels(scene.wardrobes);
 await mkdir(output, { recursive: true });
@@ -46,7 +46,7 @@ try {
       setLengthUnit('mm');
       window.fixtureEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       window.renderFixture = (id = selectedId) => {
-        const e = window.fixtureEditor, project = sceneToProject({ id: 'local-qa', schemaVersion: 1, name: 'Drawing QA', units: 'cm', wardrobes: [] }, e.scene(), pageKnown);
+        const e = window.fixtureEditor, project = sceneToProject(pageKnown, { id: 'local-qa', schemaVersion: 1, name: 'Drawing QA', units: 'cm', wardrobes: [] }, e.scene());
         e.viewport.render(project, { selection: { wardrobeId: project.wardrobes.find(w => w.editorLayout.cabinetId === id).id,
           sectionId: null, itemId: null, dividerId: null }, tool: 'select', openPanel: null });
       };
@@ -74,7 +74,7 @@ try {
     const dialog = page.getByRole('dialog', { name: 'Technical drawings', exact: true });
     await dialog.locator('img').first().evaluate(i => i.decode());
     const plan = decodeURIComponent(await dialog.locator('img[alt="1 Plan"]').getAttribute('src'));
-    for (const s of cornerCabinetWidths(selected, scene.wardrobes, testKnown)) assert.ok(plan.includes('>' + Math.round((s.to - s.from) * 10) + '<'));
+    for (const s of cornerCabinetWidths(testKnown, selected, scene.wardrobes)) assert.ok(plan.includes('>' + Math.round((s.to - s.from) * 10) + '<'));
     assert.ok(await dialog.locator('img[alt$=" Service & lighting schedule"]').count());
     const cornerDetail = dialog.locator('img[alt*=" Corner K"]');
     assert.ok(await cornerDetail.count(), 'installed corner has an enlarged detail');

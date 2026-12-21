@@ -9,13 +9,13 @@ import { interiorFloorOf } from '../../wardrobe/carcass';
 export function createLayoutRules(ctx, deps) {
     const { getDesign, known } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
-    const floor = () => interiorFloorOf(getDesign(), known);
+    const floor = () => interiorFloorOf(known, getDesign());
     const { ceilingIn, ceilingTop } = deps;
 
     /** Net bay widths in whole millimetres; they close exactly on the outer width (sectionWidths). */
     /** Where the clear interior starts: the top of the base board over its plinth (a wall unit has none). */
     const interiorFloor = floor;
-    const widths = () => sectionWidths(getDesign(), known);
+    const widths = () => sectionWidths(known, getDesign());
     function computeLayout(i, secArg, bwArg) {
         const bw = bwArg !== undefined ? bwArg : widths()[i], sec = secArg !== undefined ? secArg : getDesign().secs[i];
         if (!sec || !sec.length) {

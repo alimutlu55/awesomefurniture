@@ -19,13 +19,13 @@ import { createPlannerConfigRules } from './wardrobe-rules/planner-config.js';
  * may only use the modules created before it. This facade composes them and returns the same API.
  * To add a rule, put it in the module that owns its concern and add it to that module's return.
  * @param {import('./wardrobe-rules/context.js').GeometryContext['getDesign']} getDesign
- * @param {import('../catalog/known-items').KnownItems} known The studio's items, given once: every rule looks things up in them.
+ * @param {import('../catalog/studio-context').StudioContext} studioCtx The studio's items, given once: every rule looks things up in them.
  * @param {() => number} [getBudget]
  * @param {{ fittings?: readonly import('../wardrobe/fittings').FittingKind[] | undefined }} [options] `fittings`: the kinds
  * Auto design may place (a business's offer, B23); absent, every kind. */
-export function createWardrobeGeometry(getDesign, known, getBudget = () => 900, options = {}) {
-    if (!known) throw new Error('createWardrobeGeometry needs the studio\'s items.');
-    const ctx = { getDesign, known, getBudget, fittings: options.fittings };
+export function createWardrobeGeometry(studioCtx, getDesign, getBudget = () => 900, options = {}) {
+    if (!studioCtx) throw new Error('createWardrobeGeometry needs the studio\'s items.');
+    const ctx = { getDesign, known: studioCtx, getBudget, fittings: options.fittings };
     const sizesRules = createSizesRules(ctx, {});
     const ceilingRules = createCeilingRules(ctx, {});
     const layoutRules = createLayoutRules(ctx, { ...ceilingRules });

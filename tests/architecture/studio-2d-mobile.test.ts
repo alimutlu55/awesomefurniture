@@ -16,7 +16,7 @@ import { layoutPlanLabels, renderPlanLabels } from '../../src/presentation/edito
 for (const zoom of [.2, .6, 2.5]) {
   test(`wall assets have a finger-sized target at zoom ${zoom}`, () => {
     for (const kind of OPENING_KINDS) {
-      const studio = addOpening(rectangleStudio(600, 500), 'w1', kind, PLATFORM_KNOWN)!;
+      const studio = addOpening(PLATFORM_KNOWN, rectangleStudio(600, 500), 'w1', kind)!;
       assert.ok(studio, kind);
       const o = studio.openings[0]!, line = wallLine(studio, studio.walls[0]!)!;
       const at = { x: line.a.x + line.ux * o.offset, z: line.a.z + line.uz * o.offset + 6 };
@@ -56,10 +56,10 @@ test('the door swing area is selectable without hitting its thin leaf or arc', (
 
 test('edge grabs slide openings and fixtures by pointer travel without jumping their centres', () => {
   const studio = createStudio('bedroom'), o = studio.openings[0]!;
-  const next = slideWallAsset(studio, studio, { kind: 'opening', id: o.id }, { x: 220, z: 260 }, { x: 240, z: 240 }, PLATFORM_KNOWN)!;
+  const next = slideWallAsset(PLATFORM_KNOWN, studio, studio, { kind: 'opening', id: o.id }, { x: 220, z: 260 }, { x: 240, z: 240 })!;
   assert.equal(next.openings[0]!.offset, o.offset - 20);
   const room = addFixture(rectangleStudio(600, 500), 'w1', FIXTURES[0]!.key, 200)!;
-  const moved = slideWallAsset(room, room, { kind: 'fixture', id: room.fixtures![0]!.id }, { x: 0, z: 20 }, { x: 25, z: 50 }, PLATFORM_KNOWN)!;
+  const moved = slideWallAsset(PLATFORM_KNOWN, room, room, { kind: 'fixture', id: room.fixtures![0]!.id }, { x: 0, z: 20 }, { x: 25, z: 50 })!;
   assert.equal(moved.fixtures![0]!.offset, 225);
 });
 

@@ -17,7 +17,7 @@ import { cargoPullout3d } from './cargo-pullout-3d';
 import { tiltedFront } from './front-swing';
 import { hasTrait, ownsFront } from '../../domain/wardrobe/fittings';
 import { hangsItsFront } from '../../domain/kitchen/fitting-fronts';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** A drawer this high or more takes pots and pans: its pull goes near its top, where a hand finds it (as Make drills it). */
 const DEEP_DRAWER = 25;
@@ -63,7 +63,7 @@ export function createKitchenFittingRenderer({ known, box, group, d, rearFace, u
   styleMaterials?: Parameters<typeof createFrontParts>[0]['styleMaterials'];
   box: BoxBuilder; group: THREE.Group; d: number; rearFace: number; unit: KitchenUnitKey | undefined; doorHang?: 'left' | 'right' | undefined; materials: KitchenFrontMaterials;
   faceWidths?: readonly FaceWidth[]; cabinetWidth?: number; cabinetHeight?: number; plinthHeight?: number;
-} & { readonly known: KnownItems }) {
+} & { readonly known: StudioContext }) {
   const steel = materials.M('#b9bdc2', { metalness: .85, roughness: .32 });
   const glass = materials.M('#1b1e22', { metalness: .3, roughness: .12 });
   const owned: THREE.Material[] = [steel, glass];

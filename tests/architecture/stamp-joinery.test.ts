@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { readFileSync } from 'node:fs';
@@ -32,7 +32,7 @@ const installedPort = () => catalogPort(testCatalog);
 const business = 'joinery';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business, profile, assets: `/businesses/${business}/` });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 
 test('new joinery wardrobes use buildable 19 mm stock and kitchens keep their own construction', () => {
   const model = createEditorModel(installedPort());
@@ -40,7 +40,7 @@ test('new joinery wardrobes use buildable 19 mm stock and kitchens keep their ow
   assert.equal(model.activeCabinet().state.materials?.carcassDecorId, 'b:joinery:oak-19');
   assert.equal(model.activeCabinet().state.materials?.frontDecorId, 'egger-h3170-st12');
   // B13: the wardrobe's 1.8 default resolves its 18 mm front to itself and makes the fronts stock-backed.
-  assert.equal(param(model.activeCabinet().state, 'frontThickness', testKnown), 1.8);
+  assert.equal(param(testKnown, model.activeCabinet().state, 'frontThickness'), 1.8);
   assert.ok(model.activeCabinet().state.construction?.stockBacked?.includes('front'));
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const commands = createSceneCommands(() => scene, { catalog: installedPort() });
@@ -48,13 +48,13 @@ test('new joinery wardrobes use buildable 19 mm stock and kitchens keep their ow
   assert.ok(wardrobe);
   assert.equal(wardrobe.state.construction?.panelThicknessMm, 19);
   assert.equal(wardrobe.state.materials?.carcassDecorId, 'b:joinery:oak-19');
-  const built = makePiece(alone(wardrobe.state), 1, testKnown);
+  const built = makePiece(testKnown, alone(wardrobe.state), 1);
   assert.ok(built);
-  assert.deepEqual(verifyPiece(built, testKnown), []);
+  assert.deepEqual(verifyPiece(testKnown, built), []);
   const kitchen = commands.addKitchenUnit('base');
   assert.ok(kitchen);
-  assert.equal(param(kitchen.state, 'plinthHeight', testKnown), 12);
-  assert.equal(param(kitchen.state, 'frontThickness', testKnown), 2.2);
+  assert.equal(param(testKnown, kitchen.state, 'plinthHeight'), 12);
+  assert.equal(param(testKnown, kitchen.state, 'frontThickness'), 2.2);
   // B13: 2.2 is the front material's stock, so the oak front is its 22 mm board; the carcass keeps its own construction.
   assert.equal(kitchen.state.materials?.frontDecorId, 'b:joinery:oak-22');
   assert.deepEqual(kitchen.state.construction?.stockBacked, ['front']);
@@ -102,16 +102,16 @@ test('B49: a joinery kitchen is stamped with a 2 mm reveal that survives a save,
   assert.ok(kitchen);
   assert.equal(kitchen.state.fronts?.reveal, 2);
   const known = testKnown!;
-  const reopened = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), scene, known), known), known), known)!;
+  const reopened = projectToScene(known, deserializeProject(known, serializeProject(known, sceneToProject(known, createProject('p', 'P'), scene))))!;
   const back = reopened.wardrobes.find(w => w.id === kitchen.id)!.state;
   assert.equal(back.fronts?.reveal, 2);
   assert.equal(frontRevealOf(back), .2);
   const wardrobe = createSceneCommands(() => scene, { catalog: installedPort() }).addCabinet();
   assert.equal(wardrobe?.state.fronts?.reveal, undefined, 'a joinery wardrobe keeps the platform\'s 2 mm unwritten');
-  const pub = { ...createKitchenDesign('base', known) };
-  const titles = constructionDetails(placePieces({ pieces: [
+  const pub = { ...createKitchenDesign(known, 'base') };
+  const titles = constructionDetails(known, placePieces(known, { pieces: [
     { id: 1, name: 'J', x: 0, y: 0, z: 0, angle: 0, design: kitchen.state }, { id: 2, name: 'P', x: 80, y: 0, z: 0, angle: 0, design: pub },
-  ] }, known), known).flat().map(v => v.title).filter(t => t.startsWith('D1'));
+  ] })).flat().map(v => v.title).filter(t => t.startsWith('D1'));
   assert.equal(titles.length, 2, titles.join(' | '));
   assert.ok(titles.some(t => t.endsWith('· 2 mm reveal')) && titles.some(t => t.endsWith('· 3 mm reveal')), titles.join(' | '));
 });
@@ -121,9 +121,9 @@ test('B14: a joinery wardrobe 53 cm deep behind hinged doors keeps side-facing r
   const stamped = createSceneCommands(() => scene, { catalog: installedPort() }).addCabinet()!.state;
   assert.equal(stamped.construction?.minHangingDepthMm, 500, 'stamped with the joinery\'s slim-hanger depth');
   Object.assign(stamped, { d: 53, n: 1, doors: 'hinged', secs: [[], [], [], [], [], []] });
-  assert.ok(Math.abs(fittingDepthOf(stamped, testKnown).depth - 51) < 1e-9, 'clear fitting depth 51 cm');
+  assert.ok(Math.abs(fittingDepthOf(testKnown, stamped).depth - 51) < 1e-9, 'clear fitting depth 51 cm');
   const hangingFindings = (state: typeof stamped) =>
-    validateForManufacture(alone(state), testKnown).findings.filter(f => f.id.startsWith('hanging-depth:'));
+    validateForManufacture(testKnown, alone(state)).findings.filter(f => f.id.startsWith('hanging-depth:'));
   // The same piece without the business's hanging depth: the platform's 530 mm, as on the public app.
   const { minHangingDepthMm: _, ...platform } = stamped.construction!;
   for (const k of ['short', 'long'] as const) {

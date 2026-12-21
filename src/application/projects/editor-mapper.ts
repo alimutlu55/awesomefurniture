@@ -13,7 +13,7 @@ import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { horizontalDividerOrdinate, horizontalDividerUnderside, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { savedFronts } from '../../domain/wardrobe/front-styles';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** A piece's construction copied, with its own methods record (B26), so the saved and the editor's never share it. */
 const copyConstruction = <C extends { readonly methods?: Readonly<Record<string, string>> | undefined }>(construction: C): C =>
@@ -34,12 +34,12 @@ const fromCanonical = (it: any) => it.editorItem ? structuredClone(it.editorItem
   ...(it.cargoMount ? { cargoMount: it.cargoMount } : {}),
 });
 
-export function sceneToProject(project: ProjectDocument, scene: EditorScene, known: KnownItems): ProjectDocument {
+export function sceneToProject(studioCtx: StudioContext, project: ProjectDocument, scene: EditorScene): ProjectDocument {
  const {studio: _previousStudio,maxReach: _previousReach,...base}=project;
  return {...base, ...(scene.studio?{studio:structuredClone(scene.studio)}:{}), ...(scene.maxReach===undefined?{}:{maxReach:scene.maxReach}), wardrobes: scene.wardrobes.map(cabinet=>{
   // A fitting's hung front is saved with its type (fitting-fronts.ts).
-  const s=withFrontTypesPlaced(cabinet.state, known), weights=s.wt.slice(0,s.n), total=weights.reduce((a,b)=>a+b,0);
-  const widths=installationKind(s)?[s.w]:weights.map(w=>(s.w-(s.n+1)*wardrobePanelThickness(s, known))*w/total);
+  const s=withFrontTypesPlaced(studioCtx, cabinet.state), weights=s.wt.slice(0,s.n), total=weights.reduce((a,b)=>a+b,0);
+  const widths=installationKind(s)?[s.w]:weights.map(w=>(s.w-(s.n+1)*wardrobePanelThickness(studioCtx, s))*w/total);
   const prefix=`${project.id}/cabinet/${cabinet.id}`;
   const {reachStd,engaged,...preferences}=s.profile;
   return {
@@ -48,7 +48,7 @@ export function sceneToProject(project: ProjectDocument, scene: EditorScene, kno
    doors:s.doors==='hinged'?'solid' as const:s.doors,
    ...(s.materials?{materials:structuredClone(s.materials)}:{}),
    ...(s.construction?{construction:copyConstruction(s.construction)}:{}),
-   ...(savedFronts(s.fronts,s, known)?{fronts:savedFronts(s.fronts,s, known)!}:{}),
+   ...(savedFronts(studioCtx,s.fronts, s)?{fronts:savedFronts(studioCtx,s.fronts, s)!}:{}),
    ...(s.plinthHeight===undefined?{}:{plinthHeight:s.plinthHeight}), ...(s.cornerStrip===undefined?{}:{cornerStrip:s.cornerStrip}),
    ...(s.plinthSetback===undefined?{}:{plinthSetback:s.plinthSetback}),
    ...(s.stands===undefined?{}:{stands:s.stands}), ...(s.drawerFronts===undefined?{}:{drawerFronts:s.drawerFronts}),
@@ -71,10 +71,10 @@ export function sceneToProject(project: ProjectDocument, scene: EditorScene, kno
      items:s.secs[i]!.map((it,j)=>toCanonical(it,positions[j]!,it.id??`${prefix}/section/${i}/item/${j}`)),
      dividers:s.dividers.filter(d=>d.i===i).map((d,j)=>({
       id:d.id??`${prefix}/section/${i}/divider/${j}`,orientation:d.orientation,
-      x:d.orientation==='horizontal'?d.x0!:d.x!-wardrobeDividerThickness(s,d, known)/2,
+      x:d.orientation==='horizontal'?d.x0!:d.x!-wardrobeDividerThickness(studioCtx,s, d)/2,
       y:d.orientation==='horizontal'?horizontalDividerUnderside(d.y!):d.y0!,
       length:d.orientation==='horizontal'?d.x1!-d.x0!:d.y1!-d.y0!,
-      thickness:wardrobeDividerThickness(s,d, known),
+      thickness:wardrobeDividerThickness(studioCtx,s, d),
       editorDivider:structuredClone(d),
      })),
     };
@@ -90,7 +90,7 @@ export function startingScene(room: BuiltInStudioId = DEFAULT_STARTING_ROOM): Ed
 }
 /** `startingRoom`: the business's (B81). With one, a project with nothing in it (no piece, no room, no reach) is no scene:
  * the editor model starts it in that room with its first piece (createEditorModel). */
-export function projectToScene(project: ProjectDocument, known: KnownItems, startingRoom?: BuiltInStudioId): EditorScene | undefined {
+export function projectToScene(studioCtx: StudioContext, project: ProjectDocument, startingRoom?: BuiltInStudioId): EditorScene | undefined {
  // A room whose wardrobes were all removed stays empty. An empty project with no room starts with the default room, so the user picks furniture to add.
  const reach = project.maxReach===undefined?{}:{maxReach:project.maxReach};
  if (!project.wardrobes.length) {
@@ -134,15 +134,15 @@ export function projectToScene(project: ProjectDocument, known: KnownItems, star
    sel:0,item:-1,divider:-1,space:null,open:false,
   };
   // A hung front's type that is its fitting's follows its fitting again.
-  return {id:layout?.cabinetId??index+1,name:w.name,x:w.position.x,y:w.position.y,z:w.position.z,angle:w.rotation,state:withPlacedFrontTypesUnset(state, known)};
+  return {id:layout?.cabinetId??index+1,name:w.name,x:w.position.x,y:w.position.y,z:w.position.z,angle:w.rotation,state:withPlacedFrontTypesUnset(studioCtx, state)};
  });
  const scene = {wardrobes,activeWardrobe:wardrobes[0]!.id,nextWardrobeId:Math.max(...wardrobes.map(w=>w.id))+1,...(project.studio?{studio:structuredClone(project.studio)}:{}),...reach};
- reconcileInstallation(scene, known);
- rememberEndPanels(scene.wardrobes, known);
+ reconcileInstallation(studioCtx, scene);
+ rememberEndPanels(studioCtx, scene.wardrobes);
  return scene;
 }
 
 /** Selection, open doors, and the next ID counter are transient UI state. */
-export function sceneDesignKey(scene: EditorScene, known: KnownItems): string {
- return JSON.stringify(sceneToProject({schemaVersion:1,id:'comparison',name:'Comparison',units:'cm',wardrobes:[]},scene, known));
+export function sceneDesignKey(studioCtx: StudioContext, scene: EditorScene): string {
+ return JSON.stringify(sceneToProject(studioCtx,{schemaVersion:1,id:'comparison',name:'Comparison',units:'cm',wardrobes:[]}, scene));
 }

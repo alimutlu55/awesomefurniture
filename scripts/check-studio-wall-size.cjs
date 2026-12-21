@@ -8,13 +8,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const { buildFromSpec, specOffer } = require('../src/application/spec/build-from-spec.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const { serializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
-const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
+const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 const base = process.env.WALL_SIZE_URL || 'http://127.0.0.1:5173';
 const shots = process.env.SHOT || require('node:path').join(__dirname, '../docs/verification/studio-wall-size');
 const built = buildFromSpec({ specVersion: 1, room: { width: 400, depth: 300 }, wardrobes: [{ against: 1, width: 108, height: 200, autoDesign: false }] },
   'wall-size', { offer: specOffer(platformCatalog()) });
 assert.ok(built.ok);
-const packed = deflateRawSync(serializeProject(built.project, platformKnownItems())).toString('base64url');
+const packed = deflateRawSync(serializeProject(platformStudio(), built.project)).toString('base64url');
 
 (async () => {
   const browser = await chromium.launch({ headless: true });

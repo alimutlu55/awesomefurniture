@@ -4,7 +4,7 @@ import { KITCHEN_UNIT_KEYS } from '../../src/domain/kitchen/kitchen-units';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import type { Catalog } from '../../src/domain/catalog/resolve-catalog';
 import { PLATFORM_CATALOG } from '../helpers/platform-catalog';
 
@@ -22,14 +22,14 @@ function savedBefore(design: EditorDesign, plain = false): EditorDesign {
 }
 
 export function parameterDesigns(catalog: Catalog = PLATFORM_CATALOG): Record<string, EditorDesign> {
-  const known = knownItems(catalog), port = catalogPort(catalog);
+  const known = studioContext(catalog), port = catalogPort(catalog);
   const designs: Record<string, EditorDesign> = {};
-  for (const unit of KITCHEN_UNIT_KEYS) designs['unit:' + unit] = savedBefore(createKitchenDesign(unit, known));
-  for (const preset of KITCHEN_PRESETS) designs['kitchen-preset:' + preset.key] = savedBefore(createKitchenDesign(preset.unit, known, preset.key), preset.key === preset.unit);
+  for (const unit of KITCHEN_UNIT_KEYS) designs['unit:' + unit] = savedBefore(createKitchenDesign(known, unit));
+  for (const preset of KITCHEN_PRESETS) designs['kitchen-preset:' + preset.key] = savedBefore(createKitchenDesign(known, preset.unit, preset.key), preset.key === preset.unit);
   for (const preset of PIECE_PRESETS) {
     designs['piece-preset:' + preset.id] = { ...createEditorState(port), ...preset.size, piecePreset: preset.id, doors: preset.doors } as EditorDesign;
   }
-  const base = savedBefore(createKitchenDesign('base', known)), tall = savedBefore(createKitchenDesign('tall', known, 'fridge')), upper = savedBefore(createKitchenDesign('upper', known));
+  const base = savedBefore(createKitchenDesign(known, 'base')), tall = savedBefore(createKitchenDesign(known, 'tall', 'fridge')), upper = savedBefore(createKitchenDesign(known, 'upper'));
   const wardrobe: EditorDesign = { ...createEditorState(port), w: 200, n: 2, wt: [100, 100, 100, 100, 100, 100],
     secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [{ k: 'long', h: 160 }], [], [], [], []],
     dividers: [{ i: 0, orientation: 'vertical', x: 100, y0: 0, y1: 200 }] };

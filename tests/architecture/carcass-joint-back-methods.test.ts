@@ -29,7 +29,7 @@ import { walkMethodFamily } from './method-walk';
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
 import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createMakeCommands } from '../../src/application/commands/make-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
@@ -40,7 +40,7 @@ const mm = (b: { x0: number; x1: number; y0: number; y1: number; z0: number; z1:
 const cutMm = (b: { cut: { length: number; width: number; thickness: number } }) =>
   [b.cut.length, b.cut.width, b.cut.thickness].map(v => Math.round(v * 100) / 10);
 const named = (mp: MakePiece, name: string) => mp.boards.filter(b => b.name === name);
-const made = (design: EditorDesign) => makePiece(alone(design), 1, PLATFORM_KNOWN)!;
+const made = (design: EditorDesign) => makePiece(PLATFORM_KNOWN, alone(design), 1)!;
 const designs = () => [...constructionCases.map(([, design]) => design), ...goldenWardrobes().map(([, design]) => design)];
 const sloped = (): EditorDesign => {
   const base = createInitialDesign();
@@ -101,7 +101,7 @@ test('method registry · a method needing another family\'s method is built only
 // The carcass family.
 
 test('carcass · the public app: every piece is built top over the sides and nothing is stamped', () => {
-  for (const design of [createInitialDesign(), createKitchenDesign('base', PLATFORM_KNOWN), createKitchenDesign('upper', PLATFORM_KNOWN)]) {
+  for (const design of [createInitialDesign(), createKitchenDesign(PLATFORM_KNOWN, 'base'), createKitchenDesign(PLATFORM_KNOWN, 'upper')]) {
     assert.equal(builtMethodKeys(design)['carcass'], 'top-over-sides');
     assert.equal(design.construction?.methods?.['carcass'], undefined);
   }
@@ -110,7 +110,7 @@ test('carcass · the public app: every piece is built top over the sides and not
 });
 
 test('carcass · rails under a worktop: a base unit\'s top is a 100 mm front and rear rail between full-height sides', () => {
-  const unit = withMethod(createKitchenDesign('base', PLATFORM_KNOWN), 'carcass', 'rail-top'), mp = made(unit);
+  const unit = withMethod(createKitchenDesign(PLATFORM_KNOWN, 'base'), 'carcass', 'rail-top'), mp = made(unit);
   assert.equal(methodRefusal(unit, 'carcass'), undefined);
   // 600 × 860 × 580 mm on 80 mm legs, 18 mm carcass: the rails run between the sides (600 − 2 × 18 = 564 mm).
   assert.deepEqual(named(mp, 'Top').length, 0, 'no full top');
@@ -122,25 +122,25 @@ test('carcass · rails under a worktop: a base unit\'s top is a 100 mm front and
   // Each rail's two ends are joined into the sides' faces.
   const ends = mp.joints.filter(c => mp.boards[c.joint.edge]!.name === 'Top rail' && mp.boards[c.joint.face]!.name === 'Side');
   assert.equal(ends.length, 4);
-  assert.deepEqual(verifyPiece(mp, PLATFORM_KNOWN), []);
+  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp), []);
 });
 
 test('carcass · the top rail depth is a parameter of the rail top only, limited short of the middle of the piece', () => {
-  const unit = withMethod(createKitchenDesign('base', PLATFORM_KNOWN), 'carcass', 'rail-top');
-  const narrow = parameter('topRailDepth').assign!(unit, 80, PLATFORM_KNOWN)!, rails = named(made(narrow), 'Top rail');
+  const unit = withMethod(createKitchenDesign(PLATFORM_KNOWN, 'base'), 'carcass', 'rail-top');
+  const narrow = parameter('topRailDepth').assign!(PLATFORM_KNOWN, unit, 80)!, rails = named(made(narrow), 'Top rail');
   assert.deepEqual(rails.map(b => mm(b).slice(4)), [[500, 580], [0, 80]]);
-  assert.deepEqual(parameterRange(unit, 'topRailDepth', PLATFORM_KNOWN), { min: 50, max: 200 });
-  assert.equal(parameter('topRailDepth').appliesTo(createKitchenDesign('base', PLATFORM_KNOWN), PLATFORM_KNOWN), false, 'not on a unit built top over the sides');
-  assert.equal(parameter('topRailDepth').appliesTo(unit, PLATFORM_KNOWN), true);
-  assert.deepEqual(verifyPiece(made(narrow), PLATFORM_KNOWN), []);
+  assert.deepEqual(parameterRange(PLATFORM_KNOWN, unit, 'topRailDepth'), { min: 50, max: 200 });
+  assert.equal(parameter('topRailDepth').appliesTo(PLATFORM_KNOWN, createKitchenDesign(PLATFORM_KNOWN, 'base')), false, 'not on a unit built top over the sides');
+  assert.equal(parameter('topRailDepth').appliesTo(PLATFORM_KNOWN, unit), true);
+  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, made(narrow)), []);
 });
 
 test('carcass · a rail top refused where nothing covers it: a wall unit or a wardrobe keeps its full top, and says why', () => {
-  for (const design of [withMethod(createKitchenDesign('upper', PLATFORM_KNOWN), 'carcass', 'rail-top'), withMethod(createInitialDesign(), 'carcass', 'rail-top')]) {
+  for (const design of [withMethod(createKitchenDesign(PLATFORM_KNOWN, 'upper'), 'carcass', 'rail-top'), withMethod(createInitialDesign(), 'carcass', 'rail-top')]) {
     assert.equal(methodRefusal(design, 'carcass'), 'Needs a worktop over it');
     assert.equal(builtMethodKeys(design)['carcass'], 'top-over-sides');
     assert.equal(pieceMethods(design)['carcass'], 'rail-top', 'the choice is kept');
-    assert.deepEqual(cabinetBoards(design, PLATFORM_KNOWN), cabinetBoards({ ...design, construction: { ...design.construction!, methods: {} } }, PLATFORM_KNOWN));
+    assert.deepEqual(cabinetBoards(PLATFORM_KNOWN, design), cabinetBoards(PLATFORM_KNOWN, { ...design, construction: { ...design.construction!, methods: {} } }));
   }
 });
 
@@ -155,7 +155,7 @@ test('carcass · sides through: the top stands between the sides, which run the 
   assert.ok(Math.abs(length(before) - length(top) - 2 * t) < 1e-6, `${length(before)} → ${length(top)}`);
   assert.deepEqual(named(mp, 'Side').map(b => Math.round(b.y1 * 100) / 10), [h, h]);
   assert.ok(mp.joints.some(c => mp.boards[c.joint.face]!.name === 'Side' && mp.boards[c.joint.edge]!.name === 'Top'), 'the top is joined into the sides');
-  assert.deepEqual(verifyPiece(mp, PLATFORM_KNOWN), []);
+  assert.deepEqual(verifyPiece(PLATFORM_KNOWN, mp), []);
 });
 
 test('carcass · a stepped, sloped or rounded top keeps the top over the sides: sides through and rails need a level top', () => {
@@ -169,7 +169,7 @@ test('carcass · a stepped, sloped or rounded top keeps the top over the sides: 
 
 test('carcass · certified and walked on the buildability designs', () => {
   const all = designs();
-  assert.deepEqual(certifyFamily(METHODS, 'carcass', all, PLATFORM_KNOWN), { 'top-over-sides': [], 'rail-top': [], 'sides-through': [] });
+  assert.deepEqual(certifyFamily(PLATFORM_KNOWN, METHODS, 'carcass', all), { 'top-over-sides': [], 'rail-top': [], 'sides-through': [] });
   walkMethodFamily(METHODS, 'carcass', METHOD_MODELS, { designs: all });
 });
 
@@ -200,8 +200,8 @@ test('joints and back · every method says what it is to Make, and every joint m
 
 test('joints and back · certified and walked on the buildability designs', () => {
   const all = designs();
-  assert.deepEqual(certifyFamily(METHODS, 'joints', all, PLATFORM_KNOWN), { confirmat: [], cam: [], dowel: [], domino: [], biscuit: [], cabineo: [], clamex: [] });
-  assert.deepEqual(certifyFamily(METHODS, 'back', all, PLATFORM_KNOWN), { nailed: [], grooved: [] });
+  assert.deepEqual(certifyFamily(PLATFORM_KNOWN, METHODS, 'joints', all), { confirmat: [], cam: [], dowel: [], domino: [], biscuit: [], cabineo: [], clamex: [] });
+  assert.deepEqual(certifyFamily(PLATFORM_KNOWN, METHODS, 'back', all), { nailed: [], grooved: [] });
   walkMethodFamily(METHODS, 'joints', METHOD_MODELS, { designs: all });
   walkMethodFamily(METHODS, 'back', METHOD_MODELS, { designs: all });
 });
@@ -244,8 +244,8 @@ const oneKitchenUnit = (catalog: ReturnType<typeof catalogOf>) => {
   const said: string[] = [], port = catalogPort(catalog);
   const added = createSceneCommands(() => scene, { catalog: port }).addKitchenUnit('base');
   assert.ok(added);
-  const make = createMakeCommands(() => scene, { materials: port.offered('materials').map(entry => entry.item), checkpoint: () => {},
-    limits: port.limits, methods: port, report: message => { said.push(message); } }, PLATFORM_KNOWN);
+  const make = createMakeCommands(PLATFORM_KNOWN, () => scene, { materials: port.offered('materials').map(entry => entry.item), checkpoint: () => {},
+    limits: port.limits, methods: port, report: message => { said.push(message); } });
   return { scene, said, make, unit: scene.wardrobes.at(-1)! };
 };
 
@@ -273,18 +273,18 @@ test('Make · a method the business does not offer is refused with the reason', 
 
 test('spec · an agent sets how a piece is built with `methods`, refused at its path where it cannot be', () => {
   const room = { width: 400, depth: 300 };
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room, wardrobes: [{ against: 1, width: 200, methods: { joints: 'cam', back: 'grooved', carcass: 'sides-through' } }] },
-    platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(parseDesignSpec(platformStudio(),
+    { specVersion: 1, room, wardrobes: [{ against: 1, width: 200, methods: { joints: 'cam', back: 'grooved', carcass: 'sides-through' } }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   const saved = built.project.wardrobes[0]!.construction!;
   assert.deepEqual([saved.joints, saved.back, saved.methods?.['carcass']], ['cam', 'grooved', 'sides-through']);
-  const railed = buildFromSpec(parseDesignSpec({ specVersion: 1, room, wardrobes: [{ against: 1, width: 200, methods: { carcass: 'rail-top' } }] },
-    platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
+  const railed = buildFromSpec(parseDesignSpec(platformStudio(),
+    { specVersion: 1, room, wardrobes: [{ against: 1, width: 200, methods: { carcass: 'rail-top' } }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(!railed.ok);
   assert.deepEqual(railed.problems, [{ path: 'wardrobes[0].methods.carcass', message: 'Rails under the worktop: Needs a worktop over it' }]);
-  const notOffered = buildFromSpec(parseDesignSpec({ specVersion: 1, room, wardrobes: [{ against: 1, width: 200, methods: { carcass: 'sides-through' } }] },
-    platformKnownItems()), 'p', { offer: specOffer(catalogOf(furnidraw(), 'furnidraw')) });
+  const notOffered = buildFromSpec(parseDesignSpec(platformStudio(),
+    { specVersion: 1, room, wardrobes: [{ against: 1, width: 200, methods: { carcass: 'sides-through' } }] }), 'p', { offer: specOffer(catalogOf(furnidraw(), 'furnidraw')) });
   assert.ok(!notOffered.ok);
   assert.deepEqual(notOffered.problems, [{ path: 'wardrobes[0].methods.carcass', message: 'Sides through, top between is not offered here' }]);
-  assert.throws(() => parseDesignSpec({ specVersion: 1, room, wardrobes: [{ against: 1, methods: { carcass: 'glued-air' } }] }, platformKnownItems()));
+  assert.throws(() => parseDesignSpec(platformStudio(), { specVersion: 1, room, wardrobes: [{ against: 1, methods: { carcass: 'glued-air' } }] }));
 });

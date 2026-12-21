@@ -33,12 +33,12 @@ function fixture({ x = 0, y = 0, z = 30, angle = 0, w = 200, h = 230, d = 60, ro
     const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => history.checkpoint(model.snapshot()),
         discardCheckpoint: () => history.discardCheckpoint(), report: message => messages.push(message) });
     const cabinet = () => model.activeCabinet();
-    const collision = createCabinetGeometry(() => model.scene.wardrobes, PLATFORM_KNOWN, () => studioObstacles(model.scene.studio));
+    const collision = createCabinetGeometry(PLATFORM_KNOWN, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
     const local = () => ({ x: c * cabinet().x - s * cabinet().z, z: s * cabinet().x + c * cabinet().z });
     const fits = () => {
         assert.equal(collision.cabinetCollides(cabinet()), false);
         const b = cabinet();
-        assert.equal(ceilingClearance(model.scene.studio, { ...b, w: b.state.w, d: b.state.d })(resolveShape(b.state, PLATFORM_KNOWN)), false);
+        assert.equal(ceilingClearance(model.scene.studio, { ...b, w: b.state.w, d: b.state.d })(resolveShape(PLATFORM_KNOWN, b.state)), false);
     };
     return { model, history, commands, messages, cabinet, collision, local, fits };
 }
@@ -46,7 +46,7 @@ const close = (a, b, text) => assert.ok(Math.abs(a - b) < 1e-6, `${text}: ${a} v
 
 for (const angle of [0, 17, 90, 180]) test(`Size drawer ranges agree with exact room boundaries at ${angle} degrees`, () => {
     const f = fixture({ angle, roomWidth: 218.2, roomDepth: 60.8 }), before = f.model.snapshot();
-    const range = createCabinetSizeRange(() => f.model.scene, platformPort), limits = range();
+    const range = createCabinetSizeRange(platformPort, () => f.model.scene), limits = range();
     assert.equal(f.model.snapshot(), before, 'querying limits cannot change the live scene');
     assert.equal(f.history.undoCount, 0);
     assert.equal(limits.w[1], 218.2); assert.equal(limits.d[1], 60.8); assert.equal(limits.h[1], 300);
@@ -60,12 +60,12 @@ for (const angle of [0, 17, 90, 180]) test(`Size drawer ranges agree with exact 
 test('Size drawer height limits include a neighboring upper cabinet and a sloped rear ceiling', () => {
     const f = fixture();
     f.model.scene.wardrobes.push({ id: 2, name: 'Upper', x: 0, y: 230.8, z: 30, angle: 0, state: { ...createEditorState(platformPort), h: 60 } });
-    assert.equal(createCabinetSizeRange(() => f.model.scene, platformPort)().h[1], 230.8);
+    assert.equal(createCabinetSizeRange(platformPort, () => f.model.scene)().h[1], 230.8);
     f.model.scene.wardrobes.pop();
     f.model.scene.studio.ceilings = [{ id: 'k1', wall: 'w1', run: 'across', depth: 160,
         profile: [{ t: 0, y: 100 }, { t: 160, y: 260 }] }];
     f.commands.followCeilings();
-    const before = f.model.snapshot(), limits = createCabinetSizeRange(() => f.model.scene, platformPort)();
+    const before = f.model.snapshot(), limits = createCabinetSizeRange(platformPort, () => f.model.scene)();
     assert.equal(f.model.snapshot(), before);
     assert.ok(limits.h[1] < 200 && limits.h[1] >= f.cabinet().state.h);
     assert.equal(f.commands.setCabinetSize('h', limits.h[1], false), true); f.fits();
@@ -75,11 +75,11 @@ test('Size drawer height limits include a neighboring upper cabinet and a sloped
 
 for (const preset of KITCHEN_PRESETS) test(`${preset.key}: ranges use the furniture rules and stop between neighboring units`, () => {
     const f = fixture({ room: false });
-    f.cabinet().state = createKitchenDesign(preset.unit, PLATFORM_KNOWN, preset.key);
+    f.cabinet().state = createKitchenDesign(PLATFORM_KNOWN, preset.unit, preset.key);
     const initial = f.cabinet().state.w;
     f.model.scene.wardrobes.push(...[-1, 1].map((side, i) => ({ id: i + 2, name: 'Neighbor', x: side * (initial / 2 + 50.4), y: 0,
         z: 30, angle: 0, state: { ...createEditorState(platformPort), w: 100 } })));
-    const before = f.model.snapshot(), limits = createCabinetSizeRange(() => f.model.scene, platformPort)();
+    const before = f.model.snapshot(), limits = createCabinetSizeRange(platformPort, () => f.model.scene)();
     // An appliance housing grows no wider than the appliance it is made for (kitchen-fit-commands.ts).
     const made = Math.min(...f.cabinet().state.secs[0].map(it => fitting(it.k).fits.maxWidth ?? Infinity));
     close(limits.w[1], Math.min(initial + .8, Math.floor((made + 2 * PANEL) * 10) / 10), 'the range consumes both gaps exactly, up to the appliance');
@@ -195,7 +195,7 @@ test('height grows only at the free front under an across-depth slope; rear cont
     f.model.scene.studio.ceilings = [{ id: 'k1', wall: 'w1', run: 'across', depth: 160,
         profile: [{ t: 0, y: 100 }, { t: 160, y: 260 }] }];
     f.commands.followCeilings();
-    const rear = resolveShape(f.cabinet().state, PLATFORM_KNOWN).top.map(p => p.y), before = f.model.snapshot();
+    const rear = resolveShape(PLATFORM_KNOWN, f.cabinet().state).top.map(p => p.y), before = f.model.snapshot();
     assert.ok(f.cabinet().state.h < 180);
     assert.equal(resizeHeightMinimum(f.cabinet().state), 60);
     assert.equal(f.commands.setCabinetSize('h', 140), true);
@@ -260,14 +260,14 @@ test('height slider bounds stay fixed during growth under a slope, then refresh 
     f.model.scene.studio.ceilings = [{ id: 'k1', wall: 'w1', run: 'across', depth: 160,
         profile: [{ t: 0, y: 100 }, { t: 160, y: 260 }] }];
     f.commands.followCeilings();
-    syncCabinetSizeLimits(dom, f.cabinet().state, false, PLATFORM_KNOWN);
+    syncCabinetSizeLimits(PLATFORM_KNOWN, dom, f.cabinet().state, false);
     assert.equal(range().min, '60');
     for (const value of [120, 140, 150]) {
         assert.equal(f.commands.setCabinetSize('h', value, false), true);
-        syncCabinetSizeLimits(dom, f.cabinet().state, 'h', PLATFORM_KNOWN);
+        syncCabinetSizeLimits(PLATFORM_KNOWN, dom, f.cabinet().state, 'h');
         assert.equal(range().min, '60', 'the thumb does not change scale under the pointer'); f.fits();
     }
-    syncCabinetSizeLimits(dom, f.cabinet().state, false, PLATFORM_KNOWN);
+    syncCabinetSizeLimits(PLATFORM_KNOWN, dom, f.cabinet().state, false);
     assert.equal(range().min, number().min);
     assert.ok(Number(range().min) > 60, 'after release the scale reflects the newly shaped wardrobe');
     assert.deepEqual([fields['#w'].min, fields['#w'].max, fields['#d'].min, fields['#d'].max, number().max], ['20', '600', '15', '90', '300'], 'wardrobe limits');

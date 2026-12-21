@@ -106,7 +106,7 @@ export function createCameraController({ known, dom, clock = performance, inspec
         const room = availableRoom(), r = $('#view').getBoundingClientRect(), scale = r.height / room.h;
         return { az: angle, el: elevation, x: bounds.x, y: bounds.y ?? bounds.h / 2, z: bounds.z, dist: cameraFitDistance(bounds, angle, elevation, room.w / room.h) * scale * padding };
     }
-    const selectionFocusBox = () => calculateFocusBox({ model, inspector, geometry }, known);
+    const selectionFocusBox = () => calculateFocusBox(known, { model, inspector, geometry });
     /** Pans the view by screen pixels, so the scene follows the fingers or pointer: across the screen, and
      * vertically either up and down (from eye level) or along the floor away and towards you (from above),
      * blended by elevation. The target stays over the room (or near the wardrobes), so the view cannot be lost. */

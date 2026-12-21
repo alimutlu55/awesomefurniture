@@ -23,10 +23,10 @@ type Box = { x0: number; x1: number; z0: number; z1: number; thickness: number }
 const rounded = (b: Box) => ({ x0: r(b.x0), x1: r(b.x1), z0: r(b.z0), z1: r(b.z1), thickness: r(b.thickness) });
 /** An empty base unit with two shelf boards put in by Add fitting, held as `held`. */
 const unit = (construction: Partial<Construction> = {}, held: 'pins' | 'fixed' = 'pins') => {
-  const state = Object.assign(createEditorState(platform), createKitchenDesign('base', PLATFORM_KNOWN), { sel: 0, item: -1, divider: -1, space: null }) as EditorState;
+  const state = Object.assign(createEditorState(platform), createKitchenDesign(PLATFORM_KNOWN, 'base'), { sel: 0, item: -1, divider: -1, space: null }) as EditorState;
   state.construction = constructionOf({ construction: { ...constructionOf(state), ...construction } });
   const said: string[] = [];
-  const commands = createDesignCommands(() => state, { report: (message: string) => said.push(message) }, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN);
+  const commands = createDesignCommands(PLATFORM_KNOWN, () => state, { report: (message: string) => said.push(message) }, { fittings: undefined, items: platform, limits: platform.limits });
   commands.addMod('shelf'); commands.addMod('shelf');
   assert.equal(state.dividers.length, 2, `two shelves: ${said.join('; ')}`);
   if (held === 'pins') for (const i of [0, 1]) assert.ok(commands.setDividerHold(i, 'pins'), `shelf ${i} on pins: ${said.join('; ')}`);
@@ -35,11 +35,11 @@ const unit = (construction: Partial<Construction> = {}, held: 'pins' | 'fixed' =
 
 /** The shelves as the drawings cut them (cabinetBoards through pieceBoards), from the left face and the rear. */
 function cutShelves(state: EditorState): (Box & { note?: string })[] {
-  const placed = placePieces(alone(state), PLATFORM_KNOWN);
-  return pieceBoards(placed[0]!, PLATFORM_KNOWN, placed).filter(b => b.name === 'Shelf').map(b => ({ ...rounded({ ...b, thickness: b.y1 - b.y0 }), ...(b.note ? { note: b.note } : {}) }));
+  const placed = placePieces(PLATFORM_KNOWN, alone(state));
+  return pieceBoards(PLATFORM_KNOWN, placed[0]!, placed).filter(b => b.name === 'Shelf').map(b => ({ ...rounded({ ...b, thickness: b.y1 - b.y0 }), ...(b.note ? { note: b.note } : {}) }));
 }
 /** The shelves Make sets out. */
-const madeShelves = (state: EditorState): Box[] => makePiece(alone(state), 1, PLATFORM_KNOWN)!.boards.filter(b => b.name === 'Shelf')
+const madeShelves = (state: EditorState): Box[] => makePiece(PLATFORM_KNOWN, alone(state), 1)!.boards.filter(b => b.name === 'Shelf')
   .map(b => rounded({ ...b, thickness: b.y1 - b.y0 }));
 
 test('kitchen shelves · a shelf on pins in the default base unit is 55.4 × 52 × 1.8 at x 2.3–57.7, z 2–54, cut and made', () => {
@@ -60,7 +60,7 @@ test('bug 2 · a 25 mm back: a shelf on pins starts 1.4 cm in front of the back\
   const shelf = { x0: 2.3, x1: 57.7, z0: 3.9, z1: 54, thickness: 1.8 };
   assert.deepEqual(cutShelves(state), [{ ...shelf, note: 'adjustable' }, { ...shelf, note: 'adjustable' }], 'the drawings');
   assert.deepEqual(madeShelves(state), [shelf, shelf], 'Make');
-  const back = placePieces(alone(state), PLATFORM_KNOWN), backBoard = pieceBoards(back[0]!, PLATFORM_KNOWN, back).find(b => b.name === 'Back')!;
+  const back = placePieces(PLATFORM_KNOWN, alone(state)), backBoard = pieceBoards(PLATFORM_KNOWN, back[0]!, back).find(b => b.name === 'Back')!;
   assert.ok(backBoard.z1 <= shelf.z0 - 1.4 + 1e-9, `the back (z ${backBoard.z0}–${backBoard.z1}) stays behind the shelf`);
 });
 

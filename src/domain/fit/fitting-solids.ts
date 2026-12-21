@@ -8,7 +8,7 @@ import type { FittingKind } from '../wardrobe/fittings';
 import { fittingBody, type BodyOpening } from './fitting-bodies';
 import type { BodySolids } from './solid';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** The clear height between the boards under and over an opening, from `y0` to `y1` as laid out. */
 function between(boards: readonly Board[], x0: number, x1: number, y0: number, y1: number): { y0: number; y1: number } {
   const mid = (y0 + y1) / 2, lying = boards.filter(b => b.stock === 'carcass' && !b.form && b.y1 - b.y0 < 5 && b.z1 - b.z0 > 10
@@ -25,10 +25,10 @@ export interface FittingSolids {
 
 /** The body of every fitting of a piece, in the opening its boards really leave it (fitting-bodies.ts). What needs to keep
  * clear of a fitting (a door's hinges, the fit proof) reads it here. */
-export function fittingSolids(design: EditorDesign, boards: readonly Board[], known: KnownItems): FittingSolids[] {
+export function fittingSolids(studioCtx: StudioContext, design: EditorDesign, boards: readonly Board[]): FittingSolids[] {
   if (installationKind(design) || !design.secs?.length) return [];
-  const geometry = createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null }) as never, known), stock = wardrobePanelThickness(design, known);
-  const floor = interiorFloorOf(design, known), showsFront = fittingsShowFronts(design), out: FittingSolids[] = [];
+  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }) as never), stock = wardrobePanelThickness(studioCtx, design);
+  const floor = interiorFloorOf(studioCtx, design), showsFront = fittingsShowFronts(design), out: FittingSolids[] = [];
   const front = Math.min(design.d + .2, ...boards.filter(b => b.stock === 'front' && b.z0 >= design.d - .01).map(b => b.z0));
   let left = stock;
   geometry.widths().forEach((width, i) => {
@@ -41,7 +41,7 @@ export function fittingSolids(design: EditorDesign, boards: readonly Board[], kn
       const x0 = Math.max(left + core.x0, ...strips.filter(b => b.x1 < mid && b.x1 > left + core.x0).map(b => b.x1)), x1 = Math.min(left + core.x1, ...strips.filter(b => b.x0 > mid && b.x0 < left + core.x1).map(b => b.x0));
       // The room it really has: between the shelf it stands on and the one over it, where the piece has them.
       const { y0, y1 } = between(boards, x0, x1, floor + core.y0, floor + core.y1);
-      const opening: BodyOpening = { x0, x1, y0, y1, depth: design.d, rear: backFaceOf(design, known), front, item, design, showsFront, known };
+      const opening: BodyOpening = { x0, x1, y0, y1, depth: design.d, rear: backFaceOf(studioCtx, design), front, item, design, showsFront, known: studioCtx };
       out.push({ item: i + '.' + j, opening, body: body.solids(opening) });
     });
     left += width + stock;

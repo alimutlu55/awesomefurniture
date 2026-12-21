@@ -15,7 +15,7 @@ import { AGENT_MCP_PATH, entryRoute } from '../../src/infrastructure/business/en
 import { MCP_STATELESS_VERSION, MCP_VERSIONS } from '../../src/infrastructure/mcp/mcp-http';
 import { protectRequest } from '../../src/infrastructure/http/request-security';
 import { FURNIDRAW_BUSINESS } from './furnidraw-business';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { deserializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { agentDesignsFor } from '../../src/infrastructure/supabase/agent-designs';
 import { memoryDesignStore, type AgentDesignStore } from '../../src/application/spec/agent-design-store';
@@ -42,7 +42,7 @@ async function post(body: unknown, { headers = {}, business = FURNIDRAW_BUSINESS
 }
 const call = (name: string, args: unknown, options?: Parameters<typeof post>[1]) =>
   post({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name, arguments: args } }, options);
-const known = () => knownItems(FURNIDRAW_BUSINESS.catalog);
+const known = () => studioContext(FURNIDRAW_BUSINESS.catalog);
 const BEDROOM = { specVersion: 1, room: { template: 'bedroom' }, wardrobes: [{ against: 1, width: 240, for: { short: 30, shoes: 10 } }] };
 /** The designs this file's calls keep: in memory, as the dev server keeps them. */
 const kept = memoryDesignStore();
@@ -124,7 +124,7 @@ test('guide is one page on how to work; with "spec" it is the design spec in ful
 test('catalog lists every item the studio offers, in every collection, with its id and name', async () => {
   const topics = (await answer('catalog', {})).value.topics as { topic: string; items: number }[];
   assert.deepEqual(topics.map(t => t.topic), CATALOG_TOPICS.map(t => t.key));
-  const known = knownItems(FURNIDRAW_BUSINESS.catalog), listed = new Map<string, Set<string>>();
+  const known = studioContext(FURNIDRAW_BUSINESS.catalog), listed = new Map<string, Set<string>>();
   for (const topic of CATALOG_TOPICS) {
     const ids = new Set<string>();
     for (let page = 1; ; page++) {
@@ -242,7 +242,7 @@ test('the server keeps designs as the editor saves them: one agent identity per 
     if (request.method === 'POST') sent = body.document;
     return Response.json({ document: sent, revision: 1, updated_at: '2026-12-20T00:00:00Z', id: 'x' }, { status: request.method === 'POST' ? 201 : 200 });
   }) as typeof fetch;
-  const known = knownItems(FURNIDRAW_BUSINESS.catalog);
+  const known = studioContext(FURNIDRAW_BUSINESS.catalog);
   const store = agentDesignsFor({ SUPABASE_URL: 'https://db.test', SUPABASE_SECRET_KEY: 'sb_secret_test' }, fetcher)!;
   assert.equal(agentDesignsFor({}), null, 'without the secret key nothing is kept in the database');
   // A kitchen unit's fronts look items up as the design is written and read: with the request's items, as on furnidraw.com.
@@ -258,7 +258,7 @@ test('the server keeps designs as the editor saves them: one agent identity per 
   assert.deepEqual(prune!.body, { deleted_at: prune!.body.deleted_at }, 'what was left unshared too long goes as a new design starts');
   assert.equal(save!.bearer, 'agent-token', 'the design is saved as the agent, under the rules every person\'s is');
   assert.deepEqual([save!.body.owner_id, save!.body.business_id, save!.body.id], [user.id, FURNIDRAW_BUSINESS.entry.id, design]);
-  assert.equal(deserializeProject(JSON.stringify(save!.body.document), known).wardrobes.length, 2);
+  assert.equal(deserializeProject(known, JSON.stringify(save!.body.document)).wardrobes.length, 2);
 });
 
 test('check gives the design check, the passport and the price; make takes a design down to its parts', async () => {

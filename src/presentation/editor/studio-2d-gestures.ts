@@ -8,7 +8,7 @@ import { attachPlanPoint, snapPlanCorner } from './studio-2d-snap';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
 import type { RoomSelection } from '../viewport/studio-renderer';
 import { createTransform, type Point2D, type ViewportTransform } from './studio-2d-canvas';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 export type ToolMode = 'select' | 'wall';
 interface DragState {
   kind: 'pan' | 'corner' | 'wall' | 'opening' | 'fixture' | 'furniture' | 'pinch';
@@ -44,7 +44,7 @@ export interface Studio2DGesturesPorts {
   readonly standingAgainst: (wallId: string) => import('../../application/commands/studio-commands').Carried;
 }
 
-export function createStudio2DGestures(ports: Studio2DGesturesPorts, known: KnownItems) {
+export function createStudio2DGestures(studioCtx: StudioContext, ports: Studio2DGesturesPorts) {
   let activeTool: ToolMode = 'select';
   let wallActionTarget: { wallId: string; at: number } | null = null;
   let drag: DragState | null = null;
@@ -67,7 +67,7 @@ export function createStudio2DGestures(ports: Studio2DGesturesPorts, known: Know
     let addedWall = '';
     cancelDrawing();
     const added = ports.editStudio(studio => {
-      const next = extendToFit(studio, cornerId, room => !ports.studioProblem(room), known);
+      const next = extendToFit(studioCtx, studio, cornerId, room => !ports.studioProblem(room));
       if (next) addedWall = next.walls.at(-1)!.id;
       return next;
     }, true);
@@ -133,8 +133,8 @@ export function createStudio2DGestures(ports: Studio2DGesturesPorts, known: Know
       const p1 = wallDrawStart, p2 = snappedPt;
       if (Math.hypot(p2.x - p1.x, p2.z - p1.z) > 15 && studio) {
         const added = ports.editStudio(s => {
-          const first = attachPlanPoint(s, p1, t.zoom, known);
-          const second = attachPlanPoint(first.room, p2, t.zoom, known);
+          const first = attachPlanPoint(studioCtx, s, p1, t.zoom);
+          const second = attachPlanPoint(studioCtx, first.room, p2, t.zoom);
           const s1 = second.room, cA = first.corner, cB = second.corner;
           if (cA.id === cB.id) return null;
           const wid = nextId('w', s1.walls);
@@ -286,7 +286,7 @@ export function createStudio2DGestures(ports: Studio2DGesturesPorts, known: Know
       const from = original.corners.find(c => c.id === cid);
       if (!from) return;
       const raw = { x: from.x + currentScene.x - drag.startScene.x, z: from.z + currentScene.z - drag.startScene.z };
-      const snap = snapPlanCorner(original, cid, raw, t.zoom, known);
+      const snap = snapPlanCorner(studioCtx, original, cid, raw, t.zoom);
       const accepted = snap.room && !ports.studioProblem(snap.room);
       if (accepted) ports.previewStudio(snap.room!);
       drag.guides = accepted ? snap.guides : [];
@@ -307,7 +307,7 @@ export function createStudio2DGestures(ports: Studio2DGesturesPorts, known: Know
       const now = studio.walls.find(w => w.id === wid);
       const currentLine = now && wallLine(studio, now);
       const before = currentLine ? (currentLine.a.x - line.a.x) * line.nx + (currentLine.a.z - line.a.z) * line.nz : 0;
-      const result = furthestValid(f => moveWall(initialStudio, wid, before + (proj - before) * f, known),
+      const result = furthestValid(f => moveWall(studioCtx, initialStudio, wid, before + (proj - before) * f),
         s => !ports.studioProblem(s, drag!.carry));
       if (result.room) ports.previewStudio(result.room, drag.carry);
       scheduleRefresh();
@@ -316,7 +316,7 @@ export function createStudio2DGestures(ports: Studio2DGesturesPorts, known: Know
 
     if (drag.kind === 'opening' || drag.kind === 'fixture') {
       const asset = { kind: drag.kind, id: String(drag.id) };
-      ports.editStudio(s => slideWallAsset(s, drag!.originalStudio!, asset, drag!.startScene, currentScene, known), false, true);
+      ports.editStudio(s => slideWallAsset(studioCtx, s, drag!.originalStudio!, asset, drag!.startScene, currentScene), false, true);
       scheduleRefresh();
     }
   }

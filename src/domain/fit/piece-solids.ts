@@ -8,7 +8,7 @@ import { isTrayFront } from '../wardrobe/shoe-tray';
 import { fittingSolids } from './fitting-solids';
 import type { Solid } from './solid';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * Everything solid in a piece, from one place: the boards Make cuts, the hinges and runners it hangs them on, and the body
  * of every fitting (fitting-bodies.ts). Each solid says what it travels with (`motion`, null when it stays).
@@ -39,21 +39,21 @@ function runners(mp: MakePiece): PieceSolid[] {
 }
 
 /** Every handle, on the front it is fitted to: upright on a door, level on a drawer or along a flap's edge. */
-function handles(mp: MakePiece, known: KnownItems): PieceSolid[] {
+function handles(studioCtx: StudioContext, mp: MakePiece): PieceSolid[] {
   return mp.fittings.flatMap((f, n): PieceSolid[] => {
     const host = f.kind === 'handle' ? f.boards[0] : undefined, b = host === undefined ? undefined : mp.boards[host];
     if (host === undefined || !b) return [];
     const screws = mp.holes.filter(h => h.of === n).map(h => h.at[1]), motion = mp.opens[host] ?? null;
     const upright = screws.length > 1 ? Math.max(...screws) - Math.min(...screws) > 1 : motion?.kind === 'swing' || b.stock === 'door' && motion?.kind !== 'tilt';
-    const { along, across, proud } = handleExtent(handleOfFitting(f, known), upright ? b.y1 - b.y0 : b.x1 - b.x0), [x, y, z] = f.at;
+    const { along, across, proud } = handleExtent(handleOfFitting(studioCtx, f), upright ? b.y1 - b.y0 : b.x1 - b.x0), [x, y, z] = f.at;
     const w = (upright ? across : along) / 2, h = (upright ? along : across) / 2;
     return [{ name: 'Handle', motion, item: 'handle of ' + host, on: host, x0: x - w, x1: x + w, y0: y - h, y1: y + h, z0: z, z1: z + proud }];
   });
 }
 
 /** Every fitting's own parts, each with the front that carries it. */
-function bodies(mp: MakePiece, known: KnownItems): PieceSolid[] {
-  return (mp.piece.fixture ? [] : fittingSolids(mp.piece.design, mp.boards, known)).flatMap(({ item, opening: o, body }): PieceSolid[] => {
+function bodies(studioCtx: StudioContext, mp: MakePiece): PieceSolid[] {
+  return (mp.piece.fixture ? [] : fittingSolids(studioCtx, mp.piece.design, mp.boards)).flatMap(({ item, opening: o, body }): PieceSolid[] => {
     const x = (o.x0 + o.x1) / 2, y = (o.y0 + o.y1) / 2, low = o.y0 + 2;
     // The front cut for it carries it; without one (a basket behind a wardrobe's doors) it comes out on its own runners.
     const carries = mp.boards.findIndex((b, k) => (b.stock === 'front' || isTrayFront(b)) && mp.opens[k]?.kind === 'slide' && b.x0 < x && b.x1 > x && (b.y0 < y && b.y1 > y || b.y0 < low && b.y1 > low));
@@ -63,13 +63,13 @@ function bodies(mp: MakePiece, known: KnownItems): PieceSolid[] {
 }
 
 /** The piece's solids: its boards, its hinges, its runners and its fittings' bodies. */
-export function pieceSolids(mp: MakePiece, known: KnownItems): PieceSolid[] {
+export function pieceSolids(studioCtx: StudioContext, mp: MakePiece): PieceSolid[] {
   return [
     ...mp.boards.map((b, i): PieceSolid => ({ name: b.name, x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, z0: b.z0, z1: b.z1, motion: mp.opens[i] ?? null, board: i, cut: b })),
     ...mp.fittings.flatMap((f): PieceSolid[] => {
       const door = f.boards[0], m = f.kind === 'hinge' && door !== undefined ? mp.opens[door] : null;
       return m?.kind === 'swing' && m.hinge ? [{ name: 'Hinge', motion: null, hinges: door!, ...hingeFixedBox(m.hinge, m.dir, f.at[1]) }] : [];
     }),
-    ...handles(mp, known), ...runners(mp), ...bodies(mp, known),
+    ...handles(studioCtx, mp), ...runners(mp), ...bodies(studioCtx, mp),
   ];
 }

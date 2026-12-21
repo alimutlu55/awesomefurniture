@@ -2,7 +2,7 @@ import { flatFrame, flatHoles, flatOutline, type FlatHole } from '../../domain/m
 import { bandedEdges, cutWithBand, type MakePart, type MakePiece } from '../../domain/make/make-parts';
 import { bandingFromCode } from '../../domain/factory/part-edges';
 import type { LengthText } from './make-marks';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** A part's face as it lies flat, in centimetres: length across, width up. A back or front cut to a slope keeps its
  * outline (seen from the front); every other board is its cutting rectangle. */
@@ -45,7 +45,7 @@ const NONE: SheetDrilling = { holes: [], grooves: [] };
 
 /** A part lying flat, drawn to scale: its face with banded edges and grain, its two edges seen end on, its overall
  * sizes, and a title strip with what to cut. `bandMm` is the edge banding taken off the cut size. */
-export function partSheetSvg(part: MakePart, length: LengthText, material: string, bandMm: number | 'catalog', known: KnownItems, compact = false, drilling = NONE) {
+export function partSheetSvg(studioCtx: StudioContext, part: MakePart, length: LengthText, material: string, bandMm: number | 'catalog', compact = false, drilling = NONE) {
   const pts = faceOutline(part), L = Math.max(...pts.map(p => p.x)), Wd = Math.max(...pts.map(p => p.y)), T = part.cut.thickness;
   // Compact (in a panel): a narrower sheet, so its figures read at the panel's width.
   // Holes are measured from the corner along the top and down the left: room for those figures.
@@ -78,7 +78,7 @@ export function partSheetSvg(part: MakePart, length: LengthText, material: strin
     for (const x of [0, L]) if (at(x) > 0 && Math.abs(at(x) - Wd) > .05) g += tx(X(x) + (x ? -14 : 14), Y(at(x) / 2), length(at(x)), 'mk-ps-tx', -90);
   }
   if (!compact) {
-    const cut = cutWithBand(part, known, bandMm), ty = VH - 34;
+    const cut = cutWithBand(studioCtx, part, bandMm), ty = VH - 34;
     const cells: [string, number][] = [[String(part.n), 30], [esc(part.name), 130], ['×' + part.boards.length, 44],
       [`${length(part.cut.length)} × ${length(part.cut.width)} × ${length(T)}`, 160], [esc(material), 120], [part.edges, 50],
       [`✂ ${length(cut.length)} × ${length(cut.width)}`, 122]];

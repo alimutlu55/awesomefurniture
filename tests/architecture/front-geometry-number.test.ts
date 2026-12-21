@@ -18,7 +18,7 @@ const OWN = { id: 'nib', name: 'Nibbed slats', code: 'N-1', supplier: 'Acme', ge
 test('a test-only geometry number reaches the own-item fields, their check, the codec, styleLabel and the 3D builder', async () => {
   const { FRONT_STYLES_COLLECTION } = await import('../../src/domain/wardrobe/front-collections');
   const { resolveCatalog } = await import('../../src/domain/catalog/resolve-catalog');
-  const { knownItems } = await import('../../src/domain/catalog/known-items');
+  const { studioContext } = await import('../../src/domain/catalog/studio-context');
   const { deserializeBusinessProfile } = await import('../../src/infrastructure/serialization/business-profile-codec');
   const { styleLabel } = await import('../../src/domain/wardrobe/made-fronts');
   const { FRONT_BUILDERS, styledFront } = await import('../../src/presentation/viewport/front-style-geometry');
@@ -34,7 +34,7 @@ test('a test-only geometry number reaches the own-item fields, their check, the 
   const parsed = deserializeBusinessProfile(JSON.stringify(profile(OWN)));
   const resolved = resolveCatalog(parsed, { business: 'acme' });
   assert.ok(resolved.ok, JSON.stringify(!resolved.ok && resolved.problems));
-  const style = knownItems(resolved.catalog).get('front-styles', 'b:acme:nib')!.item;
+  const style = studioContext(resolved.catalog).get('front-styles', 'b:acme:nib')!.item;
   assert.equal(style.numbers['testNibMm'], 4);
   const refused = (own: Record<string, unknown>) => { const r = resolveCatalog(profile(own) as never, { business: 'acme' }); return r.ok ? [] : r.problems.map(p => p.message); };
   assert.deepEqual(refused({ ...OWN, testNibMm: 12 }), ['must be between 1 and 9']);

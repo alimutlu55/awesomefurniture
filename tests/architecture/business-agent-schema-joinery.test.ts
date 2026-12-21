@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { z } from 'zod';
 import { createAgentApi, registerWebMcpTools } from '../../src/app/agent-api';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { featuresPort } from '../../src/domain/features/feature-on';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { designSpecSchemaFor } from '../../src/infrastructure/serialization/design-spec-codec';
@@ -24,7 +24,7 @@ const toolSchemas = () => {
 };
 
 // The public app's schema, from its items.
-const platformSchema = JSON.stringify(z.toJSONSchema(designSpecSchemaFor(platformKnownItems())));
+const platformSchema = JSON.stringify(z.toJSONSchema(designSpecSchemaFor(platformStudio())));
 
 test('the platform\'s schema names no own hinge', () => {
   assert.ok(!platformSchema.includes(OWN_HINGE));

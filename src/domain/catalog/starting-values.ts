@@ -10,6 +10,7 @@ import { basePresetOf, piecePreset, type PiecePreset } from '../furniture/piece-
 import type { ResolvedParameters } from './parameters-section';
 
 import type { KnownItems } from './known-items';
+import { resolvingContext } from './studio-context';
 /**
  * What a new kitchen unit (B51) or storage piece (B53) starts at under a business, for its creator (the kitchen command,
  * `createEditorState`) and the catalog checks. A preset's own size wins over its unit's starting size: the creator hands it to the stamp as the piece's own
@@ -24,7 +25,7 @@ export type OwnStartingValues = Readonly<Partial<Record<ParameterKey, number>>>;
 
 const kindOfUnit = (unit: string) => SIZE_KINDS.find(kind => kind.unit === unit);
 /** The furniture kind a kitchen unit's business defaults are kept under, asked of its new design. */
-const furnitureOf = (unit: KitchenUnitKey, known: KnownItems) => furnitureModule(createKitchenDesign(unit, known)).key;
+const furnitureOf = (unit: KitchenUnitKey, known: KnownItems) => furnitureModule(createKitchenDesign(resolvingContext(known), unit)).key;
 
 /** For each axis on which a preset declares its own size: its unit kind's starting-size key, and the business's preset
  * size for kitchens, else the preset's own (mm). A plain preset gives none. */
@@ -57,7 +58,7 @@ export function unitTypeStartingValues(type: Pick<KitchenUnitType, 'unit' | 'own
  * for its base, as a kitchen preset's does. A storage piece's size is exact, as a kitchen preset's is: the stamp's plinth
  * raises a piece, and its starting size, stamped after the plinth, brings it back to the size it starts at. */
 export function storageStartingValues(preset: string, parameters: ResolvedParameters, known: KnownItems): OwnStartingValues {
-  const found = piecePreset(preset, known);
+  const found = piecePreset(resolvingContext(known), preset);
   return found ? presetStorageStartingValues(found, parameters) : {};
 }
 
@@ -76,7 +77,7 @@ export function presetStorageStartingValues(preset: PiecePreset, parameters: Res
  * catalogue's storage templates; B63, the Add sheet's cards), so a template, a card and a piece from the Add sheet start
  * the same size. A preset nothing knows starts as a plain wardrobe (`createEditorState`). */
 export function storageStartingSize(preset: string, parameters: ResolvedParameters, known: KnownItems): Record<SizeAxis, number> {
-  const found = piecePreset(preset, known);
+  const found = piecePreset(resolvingContext(known), preset);
   if (!found) { const { w, h, d } = createInitialDesign(); return { w, h, d }; }
   return presetStorageStartingSize(found, parameters);
 }
@@ -100,8 +101,8 @@ export function startingElevation(unitKey: KitchenUnitKey, parameters: ResolvedP
 
 /** How high a piece hangs when it is hung on a wall (cm, to its underside): its size kind's hanging height under the
  * business, none for a piece whose kind does not hang (a kitchen wall unit hangs where it was added). */
-export function hangingHeight(design: Parameters<typeof sizeKindOf>[0], parameters: ResolvedParameters, known: KnownItems): number | undefined {
-  const kind = sizeKindOf(design, known), key = kind ? hangHeightKeyOf(kind) : undefined;
+export function hangingHeight(design: Parameters<typeof sizeKindOf>[1], parameters: ResolvedParameters, known: KnownItems): number | undefined {
+  const kind = sizeKindOf(resolvingContext(known), design), key = kind ? hangHeightKeyOf(kind) : undefined;
   const mm = key ? parameters.get(key).defaultFor(furnitureModule(design as never).key) : undefined;
   return mm === undefined ? undefined : mm / 10;
 }
@@ -110,13 +111,13 @@ export function hangingHeight(design: Parameters<typeof sizeKindOf>[0], paramete
  * preset's own from `presetStartingValues`, else the business's unit default) through the module's `startAt`. An axis
  * the piece refuses keeps its size. */
 export function presetStartingSize(preset: KitchenPreset, parameters: ResolvedParameters, known: KnownItems): { w: number; h: number; d: number } {
-  let design = createKitchenDesign(preset.unit, known, preset.key);
+  let design = createKitchenDesign(resolvingContext(known), preset.unit, preset.key);
   const kind = kindOfUnit(preset.unit), own = presetStartingValues(preset, parameters, known), module = furnitureModule(design);
   for (const axis of kind ? SIZE_AXES : []) {
     const key = startingSizeKeyOf(kind!.key, axis);
     const mm = Object.hasOwn(own, key) ? own[key] : parameters.get(key).defaultFor(module.key);
     if (mm === undefined) continue;
-    design = module.startAt(design, { [axis]: mm / 10 }, known) ?? design;
+    design = module.startAt(resolvingContext(known), design, { [axis]: mm / 10 }) ?? design;
   }
   return { w: design.w, h: design.h, d: design.d };
 }

@@ -41,7 +41,7 @@ const REMOVED_STATE = new Set(['installCatalog', 'activeCatalog', 'installedCata
   'whileAnswering', 'whileResolving', 'CodecScope']);
 const REMOVED_MODULES = /(^|\/)(active-catalog|installed-items)(\.ts)?$/;
 /** Types and calls that hold a catalog or its items. */
-const CATALOG_TYPE = /\b(Catalog|CatalogForPort|KnownItems|CatalogPort|CatalogSource|SpecOffer|PageCatalog)\b/;
+const CATALOG_TYPE = /\b(Catalog|CatalogForPort|KnownItems|StudioContext|CatalogPort|CatalogSource|SpecOffer|PageCatalog)\b/;
 const CATALOG_CALLS = new Set(['catalogFromSource', 'resolveCatalog', 'knownItems', 'catalogPort', 'specOffer', 'specOfferOf', 'readPageCatalog']);
 /**
  * Module scopes that hold a catalog on purpose, each the start of its own runtime or a constant:

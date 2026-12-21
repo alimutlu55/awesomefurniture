@@ -22,8 +22,8 @@ function piece(n: number, secs: EditorItem[][] = [], over: Partial<EditorState> 
   const s: EditorState = Object.assign(createEditorState(port), { w: n * 90, h: 230, n, wt: Array(n).fill(1), secs: Array.from({ length: n }, (_, i) => secs[i] ?? []),
     dividers: [], doors: 'none' as const, open: true, sel: 0, item: -1, divider: -1, space: null }, over);
   const said: string[] = [];
-  const commands = createDesignCommands(() => s, { report: (m: string) => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits }, PLATFORM_KNOWN);
-  const g = createWardrobeGeometry(() => s, PLATFORM_KNOWN);
+  const commands = createDesignCommands(PLATFORM_KNOWN, () => s, { report: (m: string) => { said.push(m); } }, { fittings: undefined, items: port, limits: port.limits });
+  const g = createWardrobeGeometry(PLATFORM_KNOWN, () => s);
   const shelf = (i: number, y: number, more: Partial<EditorDivider> = {}) => {
     const w = g.widths()[i]!;
     s.dividers.push({ i, orientation: 'horizontal', x0: 0, x1: w, y, area: { x0: 0, x1: w, y0: 0, y1: 200 }, ...more });
@@ -36,7 +36,7 @@ function piece(n: number, secs: EditorItem[][] = [], over: Partial<EditorState> 
 }
 /** One bay, three bays, and a piece of every shape (a sloped, stepped or under-stairs top). */
 const LAYOUTS: (() => ReturnType<typeof piece>)[] = [() => piece(1), () => piece(3), ...SHAPE_TEMPLATES.map(q => q.id).filter(id => id !== 'regular').map(template => () => {
-  const s = createEditorState(port), made = createFromTemplate(template, { known: PLATFORM_KNOWN, w: 270, h: 230, maxN: 6, thickness: wardrobePanelThickness(s, PLATFORM_KNOWN), plinth: plinthOf(s) });
+  const s = createEditorState(port), made = createFromTemplate(template, { known: PLATFORM_KNOWN, w: 270, h: 230, maxN: 6, thickness: wardrobePanelThickness(PLATFORM_KNOWN, s), plinth: plinthOf(s) });
   return piece(made.n, [], { w: 270, shape: made.shape, n: made.n, wt: made.wt });
 })];
 const near = (a: number, b: number, what = '') => assert.ok(Math.abs(a - b) < .06, `${what} ${a} ≈ ${b}`);

@@ -49,7 +49,7 @@ export function withRunFitOffer<P extends { render(): void }>(panel: P, { dom, m
   }
   listen(button, 'click', () => {
     // The suggestion over the toolbar presses this button too, and says so first.
-    const from = button.dataset.from === 'suggestion' ? 'suggestion' : 'size', result = fitRunToWall(model.scene, catalog);
+    const from = button.dataset.from === 'suggestion' ? 'suggestion' : 'size', result = fitRunToWall(catalog, model.scene);
     delete button.dataset.from;
     if (!apply(result)) return;
     track('kitchen_fitted_to_wall', { from, cabinets_resized: result.resized, cabinets_added: result.added });
@@ -57,13 +57,13 @@ export function withRunFitOffer<P extends { render(): void }>(panel: P, { dom, m
   });
   /** The whole kitchen made `length` long: its cabinets share the change. */
   function setLength(length: number) {
-    const result = Number.isFinite(length) ? fitRunToLength(model.scene, catalog, length) : null;
+    const result = Number.isFinite(length) ? fitRunToLength(catalog, model.scene, length) : null;
     if (result && apply(result)) track('kitchen_length_set', { cabinets_resized: result.resized });
     render();
   }
   listen(field, 'change', () => setLength(field.valueAsNumber));
   // − and +: a centimetre at a time.
-  for (const step of width.querySelectorAll<HTMLElement>('[data-run-step]')) listen(step, 'click', () => { const run = runLength(model.scene, catalog.items); if (run) setLength(Math.round(run.length + Number(step.dataset.runStep))); });
+  for (const step of width.querySelectorAll<HTMLElement>('[data-run-step]')) listen(step, 'click', () => { const run = runLength(catalog.items, model.scene); if (run) setLength(Math.round(run.length + Number(step.dataset.runStep))); });
   listen(field, 'keydown', event => { if ((event as KeyboardEvent).key === 'Enter') field.blur(); });
 
   function render() {
@@ -71,10 +71,10 @@ export function withRunFitOffer<P extends { render(): void }>(panel: P, { dom, m
     // Beside the sliders, not among them: every field there is one of the selected piece's own sizes.
     if (!width.isConnected) sliders.before(width);
     if (!button.isConnected && fill) { fill.after(button); button.after(note); }
-    const furniture = selectionState.viewMode !== 'studio' && !selectionState.room, run = furniture ? runLength(model.scene, catalog.items) : null;
+    const furniture = selectionState.viewMode !== 'studio' && !selectionState.room, run = furniture ? runLength(catalog.items, model.scene) : null;
     // The panel is the kitchen's while no unit is selected; a unit selected, it is that unit's Size again.
     if (left.dataset.runSize !== undefined && (!run || selectionState.focusOn || left.dataset.contextSection !== 'resize')) delete left.dataset.runSize;
-    const gap = furniture ? fittableGap(model.scene, catalog) : null;
+    const gap = furniture ? fittableGap(catalog, model.scene) : null;
     button.hidden = !gap;
     if (gap && run?.wall) button.textContent = 'Fit to wall · ' + lengthWithUnit(run.wall);
     // The app decides: where the whole kitchen can be fitted, that is the one thing offered, not widening this one unit.

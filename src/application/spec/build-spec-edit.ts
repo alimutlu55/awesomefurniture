@@ -27,7 +27,7 @@ export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefi
       build.listen();
       commands.setCabinetSize(key, value, false, cabinet);
       if (cabinet.state[key] !== value) {
-        const range = pieceOf(cabinet, offer.known).limits()[name], outside = range && (value < range[0]! || value > range[1]!);
+        const range = pieceOf(offer.known, cabinet).limits()[name], outside = range && (value < range[0]! || value > range[1]!);
         return problems.push({ path: `${path}.${name}`, message: outside ? `Its ${name} is ${range[0]}–${range[1]} cm.` : build.heard() ?? `It cannot be ${value} cm in ${name} there.` });
       }
     }

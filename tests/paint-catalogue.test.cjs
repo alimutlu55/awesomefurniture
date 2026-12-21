@@ -12,7 +12,7 @@ const { createEditorModel } = require('../src/application/projects/editor-model.
 const { createProject } = require('../src/domain/project/project.ts');
 const { sceneToProject, projectToScene } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
-const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
+const { platformStudio } = require('../src/domain/catalog/studio-context.ts');
 
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
@@ -85,10 +85,10 @@ test('a maker\'s paint is stored with its colour; a plain colour clears it; vali
   assert.equal(paintWalls(room, 'w1', { color: '#e3ded7', paint: 'not an id' }), null);
   const all = paintWalls(room, 'w1', { color: '#e9e4db', paint: 'flugger:FL0801' }, true);
   assert.ok(all.walls.every(w => w.paint === 'flugger:FL0801'));
-  assert.deepEqual(studioProblems(painted, PLATFORM_KNOWN), studioProblems(room, PLATFORM_KNOWN));
-  assert.ok(studioProblems({ ...room, walls: [{ ...room.walls[0], paint: 'flugger:S1002-Y50R' }, ...room.walls.slice(1)] }, PLATFORM_KNOWN)
+  assert.deepEqual(studioProblems(PLATFORM_KNOWN, painted), studioProblems(PLATFORM_KNOWN, room));
+  assert.ok(studioProblems(PLATFORM_KNOWN, { ...room, walls: [{ ...room.walls[0], paint: 'flugger:S1002-Y50R' }, ...room.walls.slice(1)] })
     .includes('Choose a valid wall paint.'), 'a paint without its colour is refused');
   const model = createEditorModel(platform); model.scene.studio = painted;
-  const project = sceneToProject(createProject('paint', 'Paint'), model.scene, PLATFORM_KNOWN);
-  assert.deepEqual(projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()), PLATFORM_KNOWN).studio, painted);
+  const project = sceneToProject(PLATFORM_KNOWN, createProject('paint', 'Paint'), model.scene);
+  assert.deepEqual(projectToScene(PLATFORM_KNOWN, deserializeProject(platformStudio(), serializeProject(platformStudio(), project))).studio, painted);
 });

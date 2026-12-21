@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
@@ -47,14 +47,14 @@ const profile = completeProfile({
   } },
 });
 const testCatalog = catalogFromSource({ business: 'bench', profile: profile as never });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 const catalog = catalogPort(testCatalog);
 const FRONTS = 'Bench and Board: Front thickness is 1.8–2.2 cm here.';
 const DRAWERS = 'Bench and Board: Drawer box thickness is 19–22 mm here.';
 const BACKS = 'Bench and Board: Back thickness is 6–8 mm here.';
 
 const commands = (state: EditorState, said: string[]) =>
-  createDesignCommands(() => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits }, testKnown);
+  createDesignCommands(testKnown, () => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
 /** A new wardrobe under the studio (stamped: its fronts are cut from the 18 mm oak), with hinged doors. */
 const wardrobe = () => ({ ...createEditorState(installedPort()), doors: 'hinged' }) as EditorState;
 /** A wardrobe saved before the business limited its drawer boxes: no saved construction, two drawers, 18 mm boxes. */
@@ -93,30 +93,30 @@ test('material limits · a kitchen base unit\'s stock-backed fronts: 25 mm refus
 
 test('material limits · drawer boxes: a 25 mm drawer material is refused with the studio\'s name, a 22 mm one taken', () => {
   const state = savedWithDrawers(), said: string[] = [];
-  assert.equal(param(state, 'drawerThickness', testKnown), 18, 'saved before the limit: 18 mm boxes open and stay (D3)');
+  assert.equal(param(testKnown, state, 'drawerThickness'), 18, 'saved before the limit: 18 mm boxes open and stay (D3)');
   const before = snapshot(state);
   assert.equal(commands(state, said).setDecor('drawers', 'b:bench:birch-25'), false);
   assert.deepEqual(said, [DRAWERS]);
   assert.equal(snapshot(state), before);
   assert.equal(commands(state, said).setDecor('drawers', 'b:bench:birch-22'), true, said.at(-1));
-  assert.equal(param(state, 'drawerThickness', testKnown), 22);
+  assert.equal(param(testKnown, state, 'drawerThickness'), 22);
 });
 
 test('material limits · the back: a 4 mm backing is refused with the studio\'s name, an 8 mm one taken', () => {
   const state = wardrobe(), said: string[] = [];
-  assert.equal(param(state, 'backThickness', testKnown), 6);
+  assert.equal(param(testKnown, state, 'backThickness'), 6);
   const before = snapshot(state);
   assert.equal(commands(state, said).setDecor('backing', 'b:bench:backing-4'), false);
   assert.deepEqual(said, [BACKS]);
   assert.equal(snapshot(state), before);
   assert.equal(commands(state, said).setDecor('backing', 'b:bench:backing-8'), true, said.at(-1));
-  assert.equal(param(state, 'backThickness', testKnown), 8);
+  assert.equal(param(testKnown, state, 'backThickness'), 8);
 });
 
 test('material limits · a palette whose drawer stock falls outside is refused whole, with one message', () => {
   const state = savedWithDrawers(), said: string[] = [];
   assert.equal(commands(state, said).setDecor('drawers', 'b:bench:birch-22'), true, said.at(-1));
-  assert.equal(param(state, 'drawerThickness', testKnown), 22);
+  assert.equal(param(testKnown, state, 'drawerThickness'), 22);
   // Warm japandi's drawers are its 18 mm oak: the boxes would become 18 mm.
   const before = snapshot(state);
   assert.equal(commands(state, said).applyDesignerPalette('warm-japandi'), false);
@@ -133,12 +133,12 @@ const thickCarcass = () => ({
 
 test('material limits · giving a piece drawers can change its drawer box thickness (ensureDrawerStock)', () => {
   const state = thickCarcass(), offered = catalog.offered('materials').map(entry => entry.item);
-  assert.equal(param(state, 'drawerThickness', testKnown), 25, 'the boxes follow the 25 mm carcass');
-  const drawn = ensureDrawerStock(state, offered, testKnown);
+  assert.equal(param(testKnown, state, 'drawerThickness'), 25, 'the boxes follow the 25 mm carcass');
+  const drawn = ensureDrawerStock(testKnown, state, offered);
   assert.ok(drawn.ok);
   // The 25 mm pine is not made for drawers, and its family has no 25 mm drawer stock: the boxes take its 18 mm one.
   assert.equal(drawn.value.materials?.drawerDecorId, 'b:bench:pine');
-  assert.equal(param(drawn.value, 'drawerThickness', testKnown), 18);
+  assert.equal(param(testKnown, drawn.value, 'drawerThickness'), 18);
 });
 
 test('material limits · adding a drawer that would cut 18 mm boxes is refused with the studio\'s name', () => {
@@ -175,13 +175,13 @@ test('material limits · glass keeps its own thickness: a glass front is taken o
   // Saved with no front thickness of its own: the fronts are as thick as their material.
   const plain = () => ({ ...wardrobe(), frontThickness: undefined, construction: undefined }) as EditorState;
   const state = plain(), said: string[] = [];
-  assert.equal(param(state, 'frontThickness', testKnown), 1.8);
+  assert.equal(param(testKnown, state, 'frontThickness'), 1.8);
   assert.equal(commands(state, said).setDecor('fronts', 'agc-glass-planibel-grey-float'), true, said.at(-1));
-  assert.equal(param(state, 'frontThickness', testKnown), 0.6, 'the glass\'s own 6 mm, outside the board limit and not asked');
+  assert.equal(param(testKnown, state, 'frontThickness'), 0.6, 'the glass\'s own 6 mm, outside the board limit and not asked');
   assert.deepEqual(said, []);
   // A board front is still asked.
   const board = plain();
   assert.equal(commands(board, said).setDecor('fronts', 'b:bench:oak-25'), false);
   assert.deepEqual(said, [FRONTS]);
-  assert.equal(param(board, 'frontThickness', testKnown), 1.8);
+  assert.equal(param(testKnown, board, 'frontThickness'), 1.8);
 });

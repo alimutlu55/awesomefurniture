@@ -27,7 +27,7 @@ import { countBelongings, spaceSpec, type Belongings, type Space } from './space
 import { createStageFraming } from './stage-framing';
 import type { ExperienceDocument, ExperienceLifetime } from './lifetime.ports';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 export interface ExperiencePorts {
   readonly dom: {
@@ -80,7 +80,7 @@ const KNOCKS: Record<AssemblyPhase, 'board' | 'fitting' | 'door'> = { base: 'boa
  * Everything here draws over the editor and changes how the scene looks, never the design itself, except when
  * the person builds a design, which is one undo step.
  */
-export function mountExperience(ports: ExperiencePorts, known: KnownItems) {
+export function mountExperience(studioCtx: StudioContext, ports: ExperiencePorts) {
   const moodsOn = ports.moods !== false, welcomeOn = ports.welcome !== false;
   const drawingsOn = ports.drawingsOn ?? !!ports.drawings, autoDesignOn = ports.autoDesignOn ?? !!ports.autoDesign;
   const { dom, lifetime, resources, renderState, cameraState } = ports, doc = dom.document, page = dom.host.ownerDocument, view = page.defaultView;
@@ -93,7 +93,7 @@ export function mountExperience(ports: ExperiencePorts, known: KnownItems) {
   const looks = createSceneLooks({ scene: resources.scene, skip: o => o === resources.ground || !!o.userData.make || !!o.userData.backdrop,
     shading: m => !!resources.aoTexture && (m as THREE.MeshBasicMaterial).map === resources.aoTexture,
     version: () => renderState.buildStamp * 1e6 + resources.R.info.memory.geometries });
-  const lamps = createWardrobeLamps(resources.scene, known);
+  const lamps = createWardrobeLamps(studioCtx, resources.scene);
   const lens = createWorkshopLens(resources.scene);
   const sounds = createWoodSounds(view as unknown as { AudioContext?: typeof AudioContext });
   const isDoor = (o: THREE.Object3D) => renderState.pivots.includes(o);
@@ -173,7 +173,7 @@ export function mountExperience(ports: ExperiencePorts, known: KnownItems) {
       autoDesign: () => {
         track('fit_reveal_action_clicked', { action: 'adjust_layout' });
         const scene = ports.scene();
-        const shortage = describeScene(scene, known).wardrobes.findIndex(wardrobe => Object.values(wardrobe.holds).some(item => item.holds < item.asked));
+        const shortage = describeScene(studioCtx, scene).wardrobes.findIndex(wardrobe => Object.values(wardrobe.holds).some(item => item.holds < item.asked));
         ports.autoDesign!(scene.wardrobes[shortage]?.id);
       },
     } : {}),
@@ -242,7 +242,7 @@ export function mountExperience(ports: ExperiencePorts, known: KnownItems) {
         const installed = ports.scene();
         void play().then(() => {
           if (installed !== ports.scene()) return;
-          const focused = doc.activeElement as HTMLElement | null, report = describeScene(ports.scene(), known);
+          const focused = doc.activeElement as HTMLElement | null, report = describeScene(studioCtx, ports.scene());
           reveal?.show(report);
           const fit = fitSummary(report);
           if (fit.rows.length) track('fit_reveal_shown', { everything_fits: fit.all, placed_count: fit.placed, missing_count: fit.asked - fit.placed });
@@ -339,7 +339,7 @@ export function mountExperience(ports: ExperiencePorts, known: KnownItems) {
     // Nothing here yet: no piece, and no room or the starting room untouched (the business's, B81, else the bedroom).
     const fresh = () => {
       const s = ports.scene(), start = ports.start;
-      if (start && isUntouchedStart(sceneToProject(start, s, known), start)) return true;
+      if (start && isUntouchedStart(sceneToProject(studioCtx, start, s), start)) return true;
       return !s.wardrobes.length && (!s.studio || JSON.stringify(s.studio) === JSON.stringify(createStudio(ports.startingRoom ?? DEFAULT_STARTING_ROOM)));
     };
     const params = new URLSearchParams(view?.location.search ?? ''), hash = view?.location.hash ?? '';

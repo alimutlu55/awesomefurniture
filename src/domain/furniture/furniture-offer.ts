@@ -1,4 +1,4 @@
-import type { CatalogPort } from '../catalog/catalog-port';
+import type { StudioContext } from '../catalog/studio-context';
 import type { CollectionEntry } from '../catalog/collection-registry';
 import { presetDesign } from '../wardrobe/default-design';
 import type { ShapeTemplate } from '../wardrobe/shape/shape-templates';
@@ -83,31 +83,31 @@ const presetKind = (preset: PiecePreset): FurnitureKind => furnitureKind(presetD
 
 const idsOf = (entries: readonly { readonly id: string }[]) => new Set<string>(entries.map(entry => entry.id));
 
-export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'all'>): FurnitureOffer {
-  const kinds = port.offered('furniture-kinds'), categories = port.offered('furniture-categories');
-  const rooms = port.offered('rooms'), shapes = port.offered('wardrobe-shapes');
+export function furnitureOffer(studioCtx: Pick<StudioContext, 'offered' | 'all'>): FurnitureOffer {
+  const kinds = studioCtx.offered('furniture-kinds'), categories = studioCtx.offered('furniture-categories');
+  const rooms = studioCtx.offered('rooms'), shapes = studioCtx.offered('wardrobe-shapes');
   const kindIds = idsOf(kinds), shapeIds = idsOf(shapes);
   const offersKind = (kind: string) => kindIds.has(kind);
-  const storagePresets = Object.freeze(port.offered('piece-presets').map(entry => entry.item).filter(preset => offersKind(presetKind(preset))));
+  const storagePresets = Object.freeze(studioCtx.offered('piece-presets').map(entry => entry.item).filter(preset => offersKind(presetKind(preset))));
   const storageIds = idsOf(storagePresets);
   const offersPreset = (id: string) => storageIds.has(id);
   // A fitting whose hardware the business offers none of is not offered either (B48): the flap without a lift fitting.
-  const fittings = offeredFittings(port.offered('fittings'), collection => port.offered(collection));
-  const fittingLimit = fittingLimitOf(fittings, port.all('fittings'));
+  const fittings = offeredFittings(studioCtx.offered('fittings'), collection => studioCtx.offered(collection));
+  const fittingLimit = fittingLimitOf(fittings, studioCtx.all('fittings'));
   // Its own offered entries, never the static registry: a fitting the business's collection holds is offered whether or
   // not it narrows them (B47). Free space is never refused.
   const fittingIds = idsOf(fittings);
   const offersFitting = (kind: string) => kind === 'void' || fittingIds.has(kind);
-  const presetIds = idsOf(port.offered('kitchen-presets')), unitIds = idsOf(port.offered('kitchen-units'));
+  const presetIds = idsOf(studioCtx.offered('kitchen-presets')), unitIds = idsOf(studioCtx.offered('kitchen-units'));
   const choices = { presets: (key: string) => presetIds.has(key), units: (key: string) => unitIds.has(key), fittings: offersFitting, appliance: unitAppliance };
-  const platformPresets = port.offered('kitchen-presets').filter(entry => kitchenPresetOffered(entry.item, choices));
+  const platformPresets = studioCtx.offered('kitchen-presets').filter(entry => kitchenPresetOffered(entry.item, choices));
   const platformPresetIds = idsOf(platformPresets);
   // A unit's plain preset is named as its unit (kitchen-design.ts): an own unit type is offered where its unit's is.
   const plainOffered = (unit: string) => KITCHEN_PRESETS.some(preset => preset.unit === unit && preset.key === unit && platformPresetIds.has(preset.key));
-  const ownUnitCards = port.offered('kitchen-units').filter(entry => entry.item.id !== entry.item.unit && unitIds.has(entry.item.unit) && plainOffered(entry.item.unit))
+  const ownUnitCards = studioCtx.offered('kitchen-units').filter(entry => entry.item.id !== entry.item.unit && unitIds.has(entry.item.unit) && plainOffered(entry.item.unit))
     .map((entry): CollectionEntry<CabinetPreset> => Object.freeze({ ...entry, item: ownUnitPreset(entry.item) }));
   const kitchenPresets: readonly CollectionEntry<CabinetPreset>[] = Object.freeze([...platformPresets, ...ownUnitCards]);
-  const kitchenPresetIds = idsOf(kitchenPresets), sketchIds = idsOf(port.offered('sketch-templates'));
+  const kitchenPresetIds = idsOf(kitchenPresets), sketchIds = idsOf(studioCtx.offered('sketch-templates'));
   const held = new Set<string>([
     ...kinds.map(entry => entry.item.category),
     ...storagePresets.map(preset => preset.category),
@@ -115,16 +115,16 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'all'>): Furn
   ]);
   const tiles = Object.freeze(categories.filter(entry => held.has(entry.id)));
   // Known, not offered: a parent the business does not offer still carries its name.
-  const labels = new Map(port.all('furniture-categories').map(entry => [entry.id, entry.label] as const));
+  const labels = new Map(studioCtx.all('furniture-categories').map(entry => [entry.id, entry.label] as const));
   const categoryLabel = (id: string) => labels.get(id) ?? furnitureCategory(id)?.label ?? id;
   const firstModule = kinds[0]?.item ?? FURNITURE[0]!, categoryIds = idsOf(categories);
   // A set or a room is offered only where everything in it is: nothing in it is built as a fallback (B91). What each piece
   // needs is one list, read by the build too (set-requirements.ts). A kitchen preset needs kitchens offered as well.
   const offersKitchenPreset = (key: string) => offersKind(KITCHEN_MODULE.key) && kitchenPresetIds.has(key);
   const setOffers: SetOffers = { offersKind, offersKitchenPreset, offersPreset, offersShape: (id: string) => shapeIds.has(id), offersFitting };
-  const furnitureSets = Object.freeze(port.offered('furniture-sets').filter(entry => !setRefusals(entry.item, setOffers).length));
+  const furnitureSets = Object.freeze(studioCtx.offered('furniture-sets').filter(entry => !setRefusals(entry.item, setOffers).length));
   const setIds = idsOf(furnitureSets), roomIds = idsOf(rooms);
-  const roomTemplates = Object.freeze(port.offered('room-templates').filter(({ item }) => roomIds.has(item.room)
+  const roomTemplates = Object.freeze(studioCtx.offered('room-templates').filter(({ item }) => roomIds.has(item.room)
     && (item.spec.sets ?? []).every(placed => setIds.has(placed.set))
     && (item.spec.kitchen ?? []).every(u => offersKitchenPreset(u.unit))
     && (item.spec.storage ?? []).every(p => offersPreset(p.piece))

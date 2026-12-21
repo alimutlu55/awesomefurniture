@@ -15,7 +15,7 @@ import { piecefronts } from '../drawings/fronts';
 import { fittingsShowFronts } from '../furniture/furniture';
 import type { FactoryJobTree } from './product-tree';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * Single authoritative Job Hardware BOM & Cabinet Kitting List.
  *
@@ -58,7 +58,7 @@ function categoryOf(kind: string): JobHardwareLine['category'] {
 }
 
 /** Compile the complete unified purchasing & kitting hardware BOM for a factory job. */
-export function compileJobHardware(model: BuildModel, tree: FactoryJobTree, known: KnownItems): JobHardwareBom {
+export function compileJobHardware(studioCtx: StudioContext, model: BuildModel, tree: FactoryJobTree): JobHardwareBom {
   const purchasingMap = new Map<string, {
     key: string; name: string; size: string; unit: string; qty: number; marks: Set<string>; category: JobHardwareLine['category'];
   }>();
@@ -112,11 +112,11 @@ export function compileJobHardware(model: BuildModel, tree: FactoryJobTree, know
     }
 
     // Push-to-open latches for handleless fronts & non-J-pull gripping fronts.
-    const handle = resolveHandle(resolveMaterials(d), known);
-    const fronts = piecefronts(d, known, cornerFaceWidths(p, model.placed, known)).fronts;
+    const handle = resolveHandle(studioCtx, resolveMaterials(d));
+    const fronts = piecefronts(studioCtx, d, cornerFaceWidths(studioCtx, p, model.placed)).fronts;
     for (const f of fronts) {
       if (f.own || !f.type || FRONT_TYPES[f.type].handle === 'none') continue;
-      if (frontGrips(d, pieceFront(d, f, known), known)) {
+      if (frontGrips(studioCtx, d, pieceFront(studioCtx, d, f))) {
         add(mark, 'front-grip-profile', 'Handle rail profile', `${mm(f.x1 - f.x0)} mm`, 1, 'pc', 'front');
         continue;
       }
@@ -125,8 +125,8 @@ export function compileJobHardware(model: BuildModel, tree: FactoryJobTree, know
       }
     }
     if (!fittingsShowFronts(d)) {
-      for (const df of drawerFronts(d, known).filter(b => !b.behindDoor)) {
-        if (frontGrips(d, df, known)) {
+      for (const df of drawerFronts(studioCtx, d).filter(b => !b.behindDoor)) {
+        if (frontGrips(studioCtx, d, df)) {
           add(mark, 'front-grip-profile', 'Handle rail profile', `${mm(df.x1 - df.x0)} mm`, 1, 'pc', 'front');
         } else if (handle.none) {
           add(mark, PUSH_TO_OPEN_ENTRY.key, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1, 'pc', 'front');

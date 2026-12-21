@@ -4,7 +4,7 @@ import type { HardwareEntry, HardwareVariantSpec } from './hardware-types';
 import { OWN_PRODUCT_FIELDS } from './own-product-fields';
 import { pieceVariant, withHardwareVariant } from './piece-variants';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * The ownItem of a hardware collection, from its entry's ownVariant: the shared identity fields, then the entry's;
  * built and checked through the collection's item mapper. One place for hinges, handles and every generated
@@ -18,7 +18,7 @@ export function ownProductItem<T>(
   return {
     fields: [...OWN_PRODUCT_FIELDS, ...own.fields],
     build: (values, id, context) => toItem(own.build(values, id, context)),
-    check: item => own.check(toVariant(item)),
+    check: (_studioCtx, item) => own.check(toVariant(item)),
   };
 }
 
@@ -50,8 +50,8 @@ function hardwareCollection(entry: CollectedEntry): Collection<HardwareVariantSp
     // built with the entry are not offered (`fittingHardwareOffered`).
     slots: [{
       key: HARDWARE_PIECES_SLOT, label: entry.collection.label, kinds: everyKind, optional: true,
-      platformDefault: (design, known: KnownItems) => pieceVariant(design, entry, known).key,
-      assign: (design, id, known: KnownItems) => withHardwareVariant(design, entry.key, id, known),
+      platformDefault: (studioCtx: StudioContext, design) => pieceVariant(studioCtx, design, entry).key,
+      assign: (studioCtx: StudioContext, design, id) => withHardwareVariant(studioCtx, design, entry.key, id),
     }],
     ownItem: ownProductItem(entry, sameVariant, sameVariant),
   });

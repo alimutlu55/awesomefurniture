@@ -15,7 +15,7 @@ import { dxfText } from './dxf-writer';
 import { gateView } from './make-panel';
 import type { StepPicture } from './make-pictures';
 import type { MakeViewPorts } from './make-view.ports';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /**
  * What leaves Make: the assembly film and the paper. Both pass one gate (domain/engine/assembly-gate.ts): while
@@ -37,7 +37,7 @@ interface Host {
   assemble(): void;
 }
 
-export function createMakeGate(host: Host, known: KnownItems) {
+export function createMakeGate(studioCtx: StudioContext, host: Host) {
   let shut: { gate: AssemblyGate; wanted: Wanted } | null = null;
   /** True when nothing blocks building the piece; otherwise the panel shows what does. */
   function passes(wanted: Wanted): boolean {
@@ -80,7 +80,7 @@ export function createMakeGate(host: Host, known: KnownItems) {
       if (!passes('drawings')) { note('gate_blocked'); return; }
       // The job cut list is every piece's: it is refused, before anything is charged, while any of them is blocked.
       const job = kind === 'job-csv'
-        ? compileFactoryJob(drawingInputOf(host.ports.scene()), known, typeof band === 'number' ? { bandOverrideMm: band } : {})
+        ? compileFactoryJob(studioCtx, drawingInputOf(host.ports.scene()), typeof band === 'number' ? { bandOverrideMm: band } : {})
         : null;
       if (job && !job.ready) {
         shut = { gate: { open: false, blockers: job.blockers, notes: [] }, wanted: 'drawings' };
@@ -90,10 +90,10 @@ export function createMakeGate(host: Host, known: KnownItems) {
       if (host.piece()?.piece !== open.piece) { note('piece_changed'); return; }
       const { piece, id } = open, title = host.ports.scene().wardrobes.find(c => c.id === id)?.name || 'Piece';
       const name = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'piece';
-      const tapeFn = (decorId: string) => (typeof band === 'number' ? band : tapeMmOf(decorId, known));
+      const tapeFn = (decorId: string) => (typeof band === 'number' ? band : tapeMmOf(studioCtx, decorId));
       try {
         if (kind === 'dxf') {
-          for (const drawing of pieceAllPartDxf(piece, name, known, tapeFn)) {
+          for (const drawing of pieceAllPartDxf(studioCtx, piece, name, tapeFn)) {
             await saveFile(doc, drawing.file, new Blob([dxfText(drawing)], { type: 'application/dxf' }));
           }
           note('saved');
@@ -102,7 +102,7 @@ export function createMakeGate(host: Host, known: KnownItems) {
         if (kind === 'mpr' || kind === 'cix') {
           const translate = kind === 'mpr' ? partProgramToMpr : partProgramToCix;
           for (const part of piece.parts) {
-            const prog = compilePartProgram(piece, part, known, {
+            const prog = compilePartProgram(studioCtx, piece, part, {
               partCode: `${piece.piece.mark}-P${part.n}`, datum: 'pre-edge',
               ...(typeof band === 'number' ? { bandOverrideMm: band } : {}),
             });
@@ -114,13 +114,13 @@ export function createMakeGate(host: Host, known: KnownItems) {
           return;
         }
         if (job) {
-          await saveFile(doc, `${job.jobId.toLowerCase()}-job-cut-list.csv`, new Blob([exportJobCutListCsv(job, material, known)], { type: 'text/csv' }));
+          await saveFile(doc, `${job.jobId.toLowerCase()}-job-cut-list.csv`, new Blob([exportJobCutListCsv(studioCtx, job, material)], { type: 'text/csv' }));
           note('saved');
           return;
         }
         const blob = kind === 'pdf'
-          ? new Blob([makePdf(piece, { title, material, band, cut: cut(), pictures: pictures(), plan: planFor(piece, host.ports.scene()), producer: host.ports.producer }, known).buffer as ArrayBuffer], { type: 'application/pdf' })
-          : new Blob([kind === 'parts' ? partsListCsv(piece, material) : cutListCsv(piece, material, band, known)], { type: 'text/csv' });
+          ? new Blob([makePdf(studioCtx, piece, { title, material, band, cut: cut(), pictures: pictures(), plan: planFor(piece, host.ports.scene()), producer: host.ports.producer }).buffer as ArrayBuffer], { type: 'application/pdf' })
+          : new Blob([kind === 'parts' ? partsListCsv(piece, material) : cutListCsv(studioCtx, piece, material, band)], { type: 'text/csv' });
         await saveFile(doc, `${name}-${kind === 'pdf' ? 'make.pdf' : kind === 'parts' ? 'parts.csv' : 'cut-list.csv'}`, blob);
       } catch (e) { note('failed'); throw e; }
       note('saved');

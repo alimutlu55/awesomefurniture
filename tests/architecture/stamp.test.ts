@@ -7,7 +7,7 @@ import { startingScene } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
@@ -28,7 +28,7 @@ test('the public catalog resolved from its source leaves fresh pieces and neighb
     const extend = (x: number, z = 0, angle = 0) => {
       const unit = (id: number, x: number, z: number, angle: number): EditorCabinet => ({
         id, name: 'Base ' + id, x, y: 0, z, angle,
-        state: { ...createKitchenDesign('base', port().items), sel: 0, item: -1, divider: -1, space: null, open: false },
+        state: { ...createKitchenDesign(port().items, 'base'), sel: 0, item: -1, divider: -1, space: null, open: false },
       });
       const scene = { wardrobes: [unit(1, 0, 0, 0), unit(2, x, z, angle)], activeWardrobe: 1, nextWardrobeId: 3 };
       return createSceneCommands(() => scene, { catalog: port() }).extendKitchenRun(1);
@@ -69,8 +69,8 @@ test('defaults that do not fit are skipped without changing the piece', () => {
     },
   }), { business: 'test-shop' });
   assert.ok(result.ok);
-  const known = knownItems(result.catalog);
-  const kitchen = createKitchenDesign('base', known);
+  const known = studioContext(result.catalog);
+  const kitchen = createKitchenDesign(known, 'base');
   kitchen.h = 103;
   assert.deepEqual(stampNewPiece(kitchen, result.catalog, known), {
     design: kitchen, skipped: [{ key: 'plinthHeight', value: 30, reason: 'outside-range' }],

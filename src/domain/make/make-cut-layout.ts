@@ -2,7 +2,7 @@ import { cutWithBand, bandedEdges, type MakePart } from './make-parts';
 import { tapeLength } from './contour-parts';
 import { hasGrain, stockSheetOf, type StockSheetSize, type StockSheetDesign } from './stock-sheet';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * The cut layout: every part placed on stock boards, as a panel saw cuts them. Boards of one decor and thickness share
  * stock sheets of the piece's size (`stockSheetOf`: 2800 × 2070 mm, trimmed 10 mm all round, with a 4 mm saw kerf
@@ -28,12 +28,12 @@ interface Piece { n: number; l: number; w: number; grain: boolean }
 interface Strip { y: number; h: number; x: number }
 interface Open { decorId: string; thickness: number; strips: Strip[]; parts: Placed[]; y: number }
 
-export function cutLayout(parts: readonly MakePart[], stock: StockSheetSize, known: KnownItems, bandMm: number | 'catalog' = 0): CutLayout {
+export function cutLayout(studioCtx: StudioContext, parts: readonly MakePart[], stock: StockSheetSize, bandMm: number | 'catalog' = 0): CutLayout {
   const L = stock.length - 2 * stock.trim, W = stock.width - 2 * stock.trim, k = stock.kerf, sheets: Open[] = [], oversize: number[] = [];
   const groups = new Map<string, { decorId: string; thickness: number; pieces: Piece[] }>();
   for (const p of parts) {
     const thickness = Number((p.cut.thickness * 10).toPrecision(12)), key = p.decorId + '|' + thickness, g = groups.get(key) ?? { decorId: p.decorId, thickness, pieces: [] };
-    const grain = hasGrain(p.decorId, known), cut = cutWithBand(p, known, bandMm);
+    const grain = hasGrain(studioCtx, p.decorId), cut = cutWithBand(studioCtx, p, bandMm);
     for (let i = 0; i < p.boards.length; i++) g.pieces.push({ n: p.n, l: cut.length * 10, w: cut.width * 10, grain });
     groups.set(key, g);
   }
@@ -75,9 +75,9 @@ export function cutLayout(parts: readonly MakePart[], stock: StockSheetSize, kno
 
 /** One piece's parts laid on its own sheet (`stockSheetOf`), as Make's Cutting tab and saved files show them. */
 export const pieceCutLayout = (
-  piece: { readonly parts: readonly MakePart[]; readonly piece: { readonly design: StockSheetDesign } },
-  known: KnownItems, bandMm: number | 'catalog' = 0,
-) => cutLayout(piece.parts, stockSheetOf(piece.piece.design), known, bandMm);
+  studioCtx: StudioContext,
+  piece: { readonly parts: readonly MakePart[]; readonly piece: { readonly design: StockSheetDesign } }, bandMm: number | 'catalog' = 0,
+) => cutLayout(studioCtx, piece.parts, stockSheetOf(piece.piece.design), bandMm);
 
 /** Layouts of several sheet sizes as one: their sheets and oversize parts in order, the banding summed per decor (in the
  * order each decor first appears). One layout comes back as it is. */

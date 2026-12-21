@@ -5,9 +5,9 @@
  * Saved materials, the Fronts panel, the 3D view, the hardware list and Make ask it; never copy its keys or sizes into
  * another file.
  */
-import type { KnownItems } from '../catalog/known-items';
 import { HANDLE_ENTRY, HANDLE_FINISH_CATALOG, type HandleFinishDef } from '../hardware/handles-hardware';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
+import type { StudioContext } from '../catalog/studio-context';
 
 export const HANDLE_SOURCE = HANDLE_ENTRY.source;
 
@@ -19,11 +19,11 @@ export type HandleFinish = string;
 export const PUSH_TO_OPEN: HandleFinish = 'handleless_tip_on';
 /** A handle finish by its id: `known`'s when given (a server request's catalog, B90), else the installed catalog's (own
  * finishes too); undefined when unknown. */
-export const findHandleFinish = (key: string | undefined, known: KnownItems): HandleFinishDef | undefined =>
-  key === undefined ? undefined : known.get('handle-finishes', key)?.item;
+export const findHandleFinish = (studioCtx: StudioContext, key: string | undefined): HandleFinishDef | undefined =>
+  key === undefined ? undefined : studioCtx.get('handle-finishes', key)?.item;
 /** A handle finish to draw: an unknown id draws as the platform's first finish, never throws. */
-export const handleFinishDef = (key: string | undefined, known: KnownItems): HandleFinishDef =>
-  findHandleFinish(key, known) ?? HANDLE_FINISH_DEFS[0]!;
+export const handleFinishDef = (studioCtx: StudioContext, key: string | undefined): HandleFinishDef =>
+  findHandleFinish(studioCtx, key) ?? HANDLE_FINISH_DEFS[0]!;
 
 export type HandleSize = number | 'full';
 /** How a handle is fixed: two screws through the front, one, two into the back of the front near its edge, or none (a
@@ -84,11 +84,11 @@ export const HANDLES: readonly (HandleDef & { readonly key: HandleKind })[] = (H
 
 export const HANDLE_KINDS = HANDLES.map(h => h.key) as readonly HandleKind[];
 /** A handle by id: `known`'s when given (a server request's catalog, B90), else the installed catalog's. */
-export const findHandleKind = (key: string | undefined, known: KnownItems): HandleDef | undefined =>
-  key === undefined ? undefined : known.get('handles', key)?.item;
+export const findHandleKind = (studioCtx: StudioContext, key: string | undefined): HandleDef | undefined =>
+  key === undefined ? undefined : studioCtx.get('handles', key)?.item;
 /** A handle by id; throws for an id the catalog does not know (B87: never the first handle instead). */
-export const handleKind = (key: string | undefined, known: KnownItems): HandleDef => {
-  const def = findHandleKind(key, known);
+export const handleKind = (studioCtx: StudioContext, key: string | undefined): HandleDef => {
+  const def = findHandleKind(studioCtx, key);
   if (!def) throw new Error(`Unknown handle: ${key}`);
   return def;
 };
@@ -98,16 +98,16 @@ export const handleDisplayName = (def: HandleDef): string => def.code ? `${def.n
 export const DEFAULT_HANDLE = Object.freeze({ kind: 'bar', size: 128 } as const satisfies { kind: HandleKind; size: HandleSize });
 
 /** Whether `size` is one `kind` comes in (a knob takes none). */
-export const handleSizeFits = (kind: string | HandleDef, size: HandleSize | undefined, known: KnownItems) => {
-  const sizes = (typeof kind === 'string' ? handleKind(kind, known) : kind).sizes as readonly HandleSize[];
+export const handleSizeFits = (studioCtx: StudioContext, kind: string | HandleDef, size: HandleSize | undefined) => {
+  const sizes = (typeof kind === 'string' ? handleKind(studioCtx, kind) : kind).sizes as readonly HandleSize[];
   return sizes.length === 0 ? size === undefined : size !== undefined && sizes.includes(size);
 };
 
 /** A design's handle: its kind, size and finish, with the defaults (128 mm bar) for designs saved before handles had a
  * kind. A size the kind does not come in falls back to the kind's nearest. */
-export function resolveHandle(materials: { handleKind?: string | undefined; handleSize?: HandleSize | undefined; handleFinish: HandleFinish } | undefined,
-  known: KnownItems) {
-  const kind = handleKind(materials?.handleKind ?? DEFAULT_HANDLE.kind, known), sizes = kind.sizes as readonly HandleSize[];
+export function resolveHandle(studioCtx: StudioContext,
+  materials: { handleKind?: string | undefined; handleSize?: HandleSize | undefined; handleFinish: HandleFinish } | undefined) {
+  const kind = handleKind(studioCtx, materials?.handleKind ?? DEFAULT_HANDLE.kind), sizes = kind.sizes as readonly HandleSize[];
   const asked = materials?.handleKind ? materials.handleSize : DEFAULT_HANDLE.size;
   const size: HandleSize | undefined = sizes.length === 0 ? undefined : asked !== undefined && sizes.includes(asked) ? asked : sizes[0];
   const finish = materials?.handleFinish ?? 'brushed_brass';
@@ -116,17 +116,18 @@ export function resolveHandle(materials: { handleKind?: string | undefined; hand
 
 /** Resolve a single door leaf's handle, merging any per-leaf override over the cabinet's default handle. */
 export function resolveLeafHandle(
+  studioCtx: StudioContext,
   materials: { handleKind?: string | undefined; handleSize?: HandleSize | undefined; handleFinish: HandleFinish } | undefined,
-  known: KnownItems, override?: { readonly kind?: string | undefined; readonly size?: HandleSize | undefined; readonly finish?: HandleFinish | undefined } | undefined,
+  override?: { readonly kind?: string | undefined; readonly size?: HandleSize | undefined; readonly finish?: HandleFinish | undefined } | undefined,
 ) {
-  if (!override) return resolveHandle(materials, known);
+  if (!override) return resolveHandle(studioCtx, materials);
   const kind = override.kind ?? materials?.handleKind;
   const sameKind = !override.kind || override.kind === materials?.handleKind;
-  return resolveHandle({
+  return resolveHandle(studioCtx, {
     handleKind: kind,
     handleSize: override.size ?? (sameKind ? materials?.handleSize : undefined),
     handleFinish: override.finish ?? materials?.handleFinish ?? 'brushed_brass',
-  }, known);
+  });
 }
 
 const FULL_END_SHORT_CM = (HANDLE_ENTRY.rules.clearanceMm.endCutShort ?? 100) / 10;
@@ -146,9 +147,9 @@ export function handleCentres(kind: HandleDef, size: HandleSize | undefined, len
 export const handleFittingSize = (handle: Pick<ReturnType<typeof resolveHandle>, 'kind' | 'size'>) => handle.kind.role === 'bar' ? String(handle.size)
   : handle.kind.name + (handle.size === undefined ? '' : handle.size === 'full' ? ' full height' : ' ' + handle.size);
 
-export function handleLabel(handle: ReturnType<typeof resolveHandle>, known: KnownItems): string {
+export function handleLabel(studioCtx: StudioContext, handle: ReturnType<typeof resolveHandle>): string {
   const size = handle.size === undefined ? '' : handle.size === 'full' ? ' full height' : ` ${handle.size} mm`;
-  return handleDisplayName(handle.kind) + size + ' · ' + finishWords(handleFinishDef(handle.finish, known));
+  return handleDisplayName(handle.kind) + size + ' · ' + finishWords(handleFinishDef(studioCtx, handle.finish));
 }
 
 /** How a finish is named in a line of text: its name in lower case ("brushed brass"), with an own finish's code. */
@@ -179,8 +180,8 @@ export function handleExtent(handle: { readonly kind: HandleDef; readonly size: 
   return { along: kind.role === 'profile' ? run : span + 2, across: EDGE_LIP_CM, proud: Math.max(.2, kind.projectionMm / 10) };
 }
 /** The handle a Make fitting is, read back from its kind and how it is listed (handleFittingSize). */
-export function handleOfFitting(f: { readonly item?: string | undefined; readonly size?: string | undefined }, known: KnownItems): { readonly kind: HandleDef; readonly size: HandleSize | undefined } {
-  const raw = f.size ?? '128', kind = f.item ? handleKind(f.item, known) : HANDLES.find(h => raw.startsWith(h.name)) ?? handleKind('bar', known), end = /(\d+)$/.exec(raw);
+export function handleOfFitting(studioCtx: StudioContext, f: { readonly item?: string | undefined; readonly size?: string | undefined }): { readonly kind: HandleDef; readonly size: HandleSize | undefined } {
+  const raw = f.size ?? '128', kind = f.item ? handleKind(studioCtx, f.item) : HANDLES.find(h => raw.startsWith(h.name)) ?? handleKind(studioCtx, 'bar'), end = /(\d+)$/.exec(raw);
   return { kind, size: raw.includes('full height') ? 'full' : end ? Number(end[1]) : kind.sizes[0] };
 }
 

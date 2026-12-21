@@ -1,11 +1,11 @@
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { furnitureModule, standsInRuns } from '../../domain/furniture/furniture';
 import { FILL_REACH, measureAround } from './align-commands';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface Ports {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
   getScene(): EditorScene;
   active(): EditorCabinet | undefined;
   checkpoint(): void;
@@ -24,7 +24,7 @@ export function createFillCommands({ getScene, active, checkpoint, discardCheckp
   // out a fraction of a millimetre wider than the room there is.
   const exact = (g: { from: { x: number; z: number }; to: { x: number; z: number } }) => Math.hypot(g.to.x - g.from.x, g.to.z - g.from.z);
   const near = (cabinet: EditorCabinet) => {
-    const all = measureAround(getScene(), cabinet, ['left', 'right'], known).gaps.map(g => ({ ...g, distance: exact(g) })), gaps = all.filter(g => g.distance > .05);
+    const all = measureAround(known, getScene(), cabinet, ['left', 'right']).gaps.map(g => ({ ...g, distance: exact(g) })), gaps = all.filter(g => g.distance > .05);
     // A unit in a run slides and widens a little either side, to close a gap in its run.
     if (standsInRuns(cabinet.state)) return gaps.filter(g => g.distance <= FILL_REACH);
     // A built-in fills only between two things: with open floor on one side there is no wall to fill to.
@@ -35,7 +35,7 @@ export function createFillCommands({ getScene, active, checkpoint, discardCheckp
     if (!cabinet) return 0;
     // Whole millimetres, rounded down: rounded up, a 29.996 cm gap would be offered as 30 and the piece refused for overlapping.
     const gaps = Math.floor(near(cabinet).reduce((sum, g) => sum + g.distance, 0) * 10 + 1e-6) / 10;
-    return Math.max(0, Math.min(gaps, furnitureModule(cabinet.state).sizes(cabinet.state, known).w[1] - cabinet.state.w));
+    return Math.max(0, Math.min(gaps, furnitureModule(cabinet.state).sizes(known, cabinet.state).w[1] - cabinet.state.w));
   };
   return {
     /** How much room beside the selected piece it could grow to fill (0 when none). */

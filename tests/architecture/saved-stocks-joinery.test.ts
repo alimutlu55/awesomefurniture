@@ -8,8 +8,7 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { knownItems, type KnownItems } from '../../src/domain/catalog/known-items';
-import { cabinetBoards, legacyPartStock } from '../../src/domain/drawings/cabinet-boards';
+import { studioContext, type StudioContext } from '../../src/domain/catalog/studio-context';import { cabinetBoards, legacyPartStock } from '../../src/domain/drawings/cabinet-boards';
 import { BACK_THICKNESS } from '../../src/domain/make/back-parameters';
 import { CARCASS_THICKNESS, SHELF_THICKNESS } from '../../src/domain/make/board-parameters';
 import { legacyDrawerBottomStock } from '../../src/domain/make/drawer-box';
@@ -60,14 +59,14 @@ const RETIRED = profileWith({ own: [...own, backing6, oak25, walnutBacking],
   retired: [...joinery.collections.materials.retired, 'b:joinery:oak-backing-6', 'b:joinery:oak-25'] });
 const ASSETS = 'https://assets.example/joinery/';
 const testCatalog = catalogFromSource({ business: 'joinery', profile: FIRST, assets: ASSETS });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 /** The items of the profile version the page was opened with: a later visit reads designs under a later version. */
-let current: KnownItems = testKnown;
+let current: StudioContext = testKnown;
 /** Opens the page under a version of the profile: its catalog's items are the ones designs are read and built with. */
 function install(profile: BusinessProfile) {
   const resolved = resolveCatalog(profile, { business: 'joinery', assets: ASSETS });
   assert.ok(resolved.ok);
-  current = knownItems(resolved.catalog);
+  current = studioContext(resolved.catalog);
   return current;
 }
 
@@ -76,15 +75,15 @@ const PALETTE_BACKING = 'egger-f416-st10-backing-6';
 const drawers = { w: 160, h: 220, n: 2, secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }], [{ k: 'shelf', h: 40 }], [], [], [], []] };
 const commands = (state: EditorState) => {
   const items = catalogPort(testCatalog);
-  return createDesignCommands(() => state, { report: message => assert.fail(message) }, { fittings: undefined, items, limits: items.limits }, current);
+  return createDesignCommands(current, () => state, { report: message => assert.fail(message) }, { fittings: undefined, items, limits: items.limits });
 };
-const bottoms = (design: EditorState) => makePiece(alone(design), 1, current)!.boards.filter(b => b.name === 'Box bottom').map(b => b.decorId);
+const bottoms = (design: EditorState) => makePiece(current, alone(design), 1)!.boards.filter(b => b.name === 'Box bottom').map(b => b.decorId);
 /** Saved under the first profile, reopened under `profile` (installed), as a later visit opens it. */
 function reopen(design: EditorState, profile: BusinessProfile): EditorState {
-  const json = serializeProject(sceneToProject(createProject('b72', 'Saved stocks'), {
+  const json = serializeProject(install(FIRST), sceneToProject(current, createProject('b72', 'Saved stocks'), {
     activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: design }],
-  }, current), install(FIRST));
-  return projectToScene(deserializeProject(json, install(profile)), current)!.wardrobes[0]!.state;
+  }));
+  return projectToScene(current, deserializeProject(install(profile), json))!.wardrobes[0]!.state;
 }
 /** The saved bottom stays under a profile that adds a 6 mm stock before it and under one that retires it. */
 function keepsBottom(design: EditorState, saved: string) {
@@ -107,7 +106,7 @@ test('saved stocks · the backing chosen in the Finish panel saves its 6 mm bott
   assert.deepEqual(new Set(bottoms(state)), new Set([BACKING_6]));
   // Today's read-time pick would move to the stock added before it: the saved one does not.
   install(ADDED);
-  assert.equal(legacyDrawerBottomStock(BACKING_8, current), BACKING_6_NEW);
+  assert.equal(legacyDrawerBottomStock(current, BACKING_8), BACKING_6_NEW);
   keepsBottom(state, BACKING_6);
 });
 
@@ -118,7 +117,7 @@ test('saved stocks · a backing with no 6 mm stock saves itself as the bottom, w
   assert.equal(commands(state).setDecor('backing', WALNUT), true);
   assert.deepEqual(new Set(bottoms(state)), new Set([WALNUT]), 'cut from the 8 mm backing, as the read-time pick did');
   install(ADDED);
-  assert.equal(legacyDrawerBottomStock(WALNUT, current), 'b:joinery:walnut-backing-6', 'today’s read-time pick would move');
+  assert.equal(legacyDrawerBottomStock(current, WALNUT), 'b:joinery:walnut-backing-6', 'today’s read-time pick would move');
   keepsBottom(state, WALNUT);
 });
 
@@ -144,7 +143,7 @@ test('saved stocks · the back thickness saves the new backing with its bottom',
   assert.equal(commands(state).setDecor('backing', BACKING_6), true);
   assert.equal(state.materials?.drawerBottomDecorId, BACKING_6);
   const offered = catalogPort(testCatalog).offered('materials').map(entry => entry.item);
-  const thicker = BACK_THICKNESS.assign!(state, 8, current, { materials: offered }) as EditorState;
+  const thicker = BACK_THICKNESS.assign!(current, state, 8, { materials: offered }) as EditorState;
   assert.equal(thicker.materials?.backingDecorId, BACKING_8);
   assert.equal(thicker.construction?.backThicknessMm, 8);
   keepsBottom(thicker, BACKING_6);
@@ -158,8 +157,8 @@ test('saved stocks · a design saved before B72 opens and keeps today’s pick (
   const old = { ...state, materials: before };
   const reopened = reopen(old, FIRST);
   assert.equal(reopened.materials?.drawerBottomDecorId, undefined);
-  assert.equal(legacyDrawerBottomStock(BACKING_8, current), BACKING_6);
-  assert.deepEqual(new Set(bottoms(reopened)), new Set([legacyDrawerBottomStock(BACKING_8, current)]));
+  assert.equal(legacyDrawerBottomStock(current, BACKING_8), BACKING_6);
+  assert.deepEqual(new Set(bottoms(reopened)), new Set([legacyDrawerBottomStock(current, BACKING_8)]));
   // The legacy path reads the installed catalog as the design is read: a stock added before it moves it, as before B72.
   const moved = reopen(old, ADDED);
   assert.deepEqual(new Set(bottoms(moved)), new Set([BACKING_6_NEW]));
@@ -184,20 +183,20 @@ const thickShelf = (): EditorState => {
   design.secs[0]![0]!.thicknessMm = 25;
   return design;
 };
-const shelf25 = (design: EditorState) => cabinetBoards(design, current).filter(b => Math.abs(b.cut.thickness - 2.5) < 1e-6).map(b => b.decorId);
+const shelf25 = (design: EditorState) => cabinetBoards(current, design).filter(b => Math.abs(b.cut.thickness - 2.5) < 1e-6).map(b => b.decorId);
 
 test('saved stocks · a part set before its role was stock-backed saves its stock, which no later stock moves', () => {
   install(FIRST);
   const offered = catalogPort(testCatalog).offered('materials').map(entry => entry.item);
-  const backed = CARCASS_THICKNESS.assign!(thickShelf(), 18, current, { materials: offered, onReject: (_, message) => assert.fail(message) }) as EditorState;
+  const backed = CARCASS_THICKNESS.assign!(current, thickShelf(), 18, { materials: offered, onReject: (_, message) => assert.fail(message) }) as EditorState;
   assert.ok(backed.construction?.stockBacked?.includes('carcass'));
   assert.equal(backed.secs[0]![0]!.decorId, OAK_25, 'the shelf saves the oak’s 25 mm stock');
   assert.equal(backed.secs[0]![1]!.decorId, undefined, 'a shelf at the carcass thickness saves nothing');
   assert.deepEqual(shelf25(backed), [OAK_25]);
-  const shelves = SHELF_THICKNESS.assign!(thickShelf(), 18, current, { materials: offered, onReject: (_, message) => assert.fail(message) }) as EditorState;
+  const shelves = SHELF_THICKNESS.assign!(current, thickShelf(), 18, { materials: offered, onReject: (_, message) => assert.fail(message) }) as EditorState;
   assert.equal(shelves.secs[0]![0]!.decorId, OAK_25, 'the shelf thickness saves it too');
   install(ADDED);
-  assert.equal(legacyPartStock(OAK, 25, current), OAK_25_NEW, 'today’s read-time pick would move');
+  assert.equal(legacyPartStock(current, OAK, 25), OAK_25_NEW, 'today’s read-time pick would move');
   for (const [name, profile] of [['added', ADDED], ['retired', RETIRED]] as const) {
     const reopened = reopen(backed, profile);
     assert.equal(reopened.secs[0]![0]!.decorId, OAK_25, `${name}: opens with the shelf's saved stock`);
@@ -210,7 +209,7 @@ test('saved stocks · a part with no stock to save refuses the assign', () => {
   install(FIRST);
   const offered = catalogPort(testCatalog).offered('materials').map(entry => entry.item).filter(item => item.id !== OAK_25);
   let reason: string | undefined;
-  assert.equal(CARCASS_THICKNESS.assign!(thickShelf(), 18, current, { materials: offered, onReject: r => { reason = r; } }), null);
+  assert.equal(CARCASS_THICKNESS.assign!(current, thickShelf(), 18, { materials: offered, onReject: r => { reason = r; } }), null);
   assert.equal(reason, 'missing-stock');
 });
 
@@ -219,7 +218,7 @@ test('saved stocks · a part saved before B72 opens and keeps today’s pick (le
   const old = { ...thickShelf(), construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 18, stockBacked: ['carcass'] } } as EditorState;
   const reopened = reopen(old, FIRST);
   assert.equal(reopened.secs[0]![0]!.decorId, undefined);
-  assert.equal(legacyPartStock(OAK, 25, current), OAK_25);
+  assert.equal(legacyPartStock(current, OAK, 25), OAK_25);
   assert.deepEqual(shelf25(reopened), [OAK_25]);
   assert.deepEqual(shelf25(reopen(old, ADDED)), [OAK_25_NEW], 'the legacy pick reads the installed catalog, as before B72');
   install(FIRST);

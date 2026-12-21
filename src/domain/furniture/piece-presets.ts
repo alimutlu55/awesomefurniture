@@ -3,7 +3,6 @@ import { POSSESSION_KEYS } from '../wardrobe/possessions';
 import type { EditorProfile } from '../wardrobe/editor-design';
 import type { FittingKind } from '../wardrobe/fittings';
 import type { FurnitureCategoryId } from './furniture-taxonomy';
-import type { KnownItems } from '../catalog/known-items';
 import type { SketchNode } from '../sketch/sketch';
 import { STUDIO_DEFAULTS } from '../studio/studio';
 import { tallestToStandUp } from '../make/stand-up';
@@ -11,6 +10,7 @@ import { SHELF_SPAN } from '../wardrobe/carcass';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import type { PieceStand } from './piece-stand';
 import type { CabinetPresetForm } from './cabinet-preset';
+import type { StudioContext } from '../catalog/studio-context';
 
 /**
  * Storage furniture, in the one preset form (cabinet-preset.ts): a factory default, built as a workshop delivers it (its
@@ -254,9 +254,9 @@ const PRESET_BY_ID: ReadonlyMap<string, PiecePreset> = new Map(PIECE_PRESETS.map
 /** A platform preset by id (the registry's own, never a business's): for what is built from the registry alone. */
 export const platformPreset = (id: string): PiecePreset | undefined => PRESET_BY_ID.get(id);
 
-export function piecePreset(id: string | undefined, known: KnownItems): PiecePreset | undefined {
+export function piecePreset(studioCtx: StudioContext, id: string | undefined): PiecePreset | undefined {
   if (id === undefined) return undefined;
-  return PRESET_BY_ID.get(id) ?? known.get('piece-presets', id)?.item;
+  return PRESET_BY_ID.get(id) ?? studioCtx.get('piece-presets', id)?.item;
 }
 
 /** The platform preset a preset is, or is based on: whose size kind sizes it. */
@@ -277,8 +277,8 @@ export function allowsPresetFitting(preset: PiecePreset | undefined, kind: strin
 
 /** The preset to add a piece from, so the new piece is made that kind at its own starting size; empty for no preset.
  * `empty`: its empty carcass (every category offers one, C5). */
-export function presetChoice(id: string | undefined, known: KnownItems, empty = false): { preset?: string; empty?: true } {
-  const preset = id ? piecePreset(id, known) : undefined;
+export function presetChoice(studioCtx: StudioContext, id: string | undefined, empty = false): { preset?: string; empty?: true } {
+  const preset = id ? piecePreset(studioCtx, id) : undefined;
   return preset ? { preset: preset.id, ...(empty ? { empty: true as const } : {}) } : {};
 }
 

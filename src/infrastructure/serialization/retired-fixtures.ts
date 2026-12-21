@@ -11,7 +11,7 @@ import type { Studio, StudioCeiling, StudioFixture } from '../../domain/studio/s
 import { nextId, wall, wallLine } from '../../domain/studio/studio';
 import { fixtureType } from '../../domain/studio/fixtures/fixture-kinds';
 import { studioProblems } from '../../domain/studio/studio-validation';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 type Raw = Record<string, unknown>;
 const object = (v: unknown): v is Raw => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -50,13 +50,13 @@ function place(anchor: unknown, enclosures: Raw[], fixtures: Raw[], seen = new S
 const within = (v: number, [min, max]: readonly [number, number]) => round(Math.min(max, Math.max(min, v)));
 
 /** The document as version 1, with what this editor can build of its retired fixtures (see above). */
-export function withoutRetiredFixtures(document: unknown, known: KnownItems): unknown {
+export function withoutRetiredFixtures(studioCtx: StudioContext, document: unknown): unknown {
   if (!isRetiredFixtureDocument(document)) return document;
   const doc = document as Raw, raw = doc.studio as Raw;
   const enclosures = (Array.isArray(raw.enclosures) ? raw.enclosures : []).filter(object), fixtures = (Array.isArray(raw.fixtures) ? raw.fixtures : []).filter(object);
   const { enclosures: _e, fixtures: _f, ...rest } = raw;
   let studio = rest as unknown as Studio;
-  const keep = (next: Studio) => { if (studioProblems(next, known).length <= studioProblems(studio, known).length) studio = next; };
+  const keep = (next: Studio) => { if (studioProblems(studioCtx, next).length <= studioProblems(studioCtx, studio).length) studio = next; };
   // Enclosures on a wall become boxings: the same span along it, height and depth out from its face.
   for (const e of enclosures) {
     const at = place(e.anchor, [], []), w = at && wall(studio, at.wall);

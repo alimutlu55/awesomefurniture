@@ -1,7 +1,7 @@
 // Run with Vite on 5177: node --import tsx scripts/check-ai-design-images.mjs
 // No provider calls: generation is mocked at the browser boundary; reference capture is real WebGL.
 import { catalogFromSource } from '../src/domain/catalog/catalog-source.ts';
-import { knownItems } from '../src/domain/catalog/known-items.ts';
+import { studioContext } from '../src/domain/catalog/studio-context.ts';
 import assert from 'node:assert/strict';
 import { writeFile, mkdir, unlink } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -11,7 +11,7 @@ import { drawingFixture } from './professional-drawing-fixtures.mjs';
 import { siteEntry } from './lib/site-entry.ts';
 // The entry the site serves: building and drawing designs reads the installed catalog (B87).
 const testCatalog = catalogFromSource((await siteEntry()).source);
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 
 const output = process.env.AI_IMAGE_OUTPUT ?? '/tmp/wardrobe-ai-verification';
 const baseUrl = process.env.AI_IMAGE_BASE_URL ?? 'http://127.0.0.1:5177';
@@ -131,7 +131,7 @@ try {
       const visibility = await page.evaluate(async references => { const pageKnown = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.known;
         const THREE = await import('/node_modules/.vite/deps/three.js');
         const { createStudioRenderer } = await import('/src/presentation/viewport/studio-renderer.ts');
-        const scene = new THREE.Scene(), studio = createStudioRenderer(scene, pageKnown);
+        const scene = new THREE.Scene(), studio = createStudioRenderer(pageKnown, scene);
         try {
           studio.sync(window.fixtureScene.studio);
           const ceiling = scene.getObjectByName('studio-ceilings');

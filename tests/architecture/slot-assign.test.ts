@@ -1,7 +1,7 @@
 import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import type { AnyCollection } from '../../src/domain/catalog/collection-registry';
 import type { ResolvedCollection } from '../../src/domain/catalog/resolve-collection';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
@@ -19,11 +19,11 @@ test('settable slots round-trip offered items and preserve new pieces at the pla
       for (const module of FURNITURE.filter(module => slot.kinds(module.key))) {
         const design = module.newDesign(PLATFORM_KNOWN), before = structuredClone(design);
         const label = `${collection.key}.${slot.key}.${module.key}`;
-        const platformId = slot.platformDefault(design, platformKnownItems());
+        const platformId = slot.platformDefault(platformStudio(), design);
         for (const { id, item } of offered) {
           if (slot.accepts && !slot.accepts(item)) continue;
-          const changed = slot.assign(design, id, PLATFORM_KNOWN);
-          assert.equal(slot.platformDefault(changed, platformKnownItems()), id, label);
+          const changed = slot.assign(PLATFORM_KNOWN, design, id);
+          assert.equal(slot.platformDefault(platformStudio(), changed), id, label);
           if (id === platformId) assert.deepEqual(changed, before, label);
         }
         assert.deepEqual(design, before, label);

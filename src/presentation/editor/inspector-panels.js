@@ -18,7 +18,7 @@ export function createInspectorPanels({ known, dom, geometry, model, resources, 
             y = (g.y0 + g.y1) / 2;
         }
         else {
-            const stock = wardrobePanelThickness(model.activeCabinet().state, known);
+            const stock = wardrobePanelThickness(known, model.activeCabinet().state);
             x = stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0) + ws[i] / 2;
             y = model.activeCabinet().state.h / 2;
         }

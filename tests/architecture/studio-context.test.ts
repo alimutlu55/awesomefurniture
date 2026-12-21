@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { knownItems } from '../../src/domain/catalog/known-items';
-import { requireStudioCtx, studioContext } from '../../src/domain/catalog/studio-context';
+import { platformStudio, requireStudioCtx, resolvingContext, studioContext } from '../../src/domain/catalog/studio-context';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { PLATFORM_CATALOG, PLATFORM_SOURCE, PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
@@ -39,4 +40,32 @@ test('requireStudioCtx refuses what is not a context', () => {
   assert.throws(() => requireStudioCtx(undefined, 'createX'), /createX needs the studio context\./);
   assert.throws(() => requireStudioCtx(knownItems(PLATFORM_CATALOG), 'createX'), /needs the studio context/);
   assert.equal(requireStudioCtx(PLATFORM_STUDIO, 'createX'), PLATFORM_STUDIO);
+});
+
+test('while a catalog resolves, its items are a context that refuses what is not resolved yet', () => {
+  const items = knownItems(PLATFORM_CATALOG), ctx = resolvingContext(items);
+  assert.equal(ctx.has('front-styles', 'slab'), items.has('front-styles', 'slab'));
+  assert.equal(ctx.get('front-styles', 'slab'), items.get('front-styles', 'slab'));
+  assert.throws(() => ctx.limits, /still being resolved: limits/);
+  assert.throws(() => ctx.stamp, /still being resolved: stamp/);
+  assert.throws(() => ctx.defaultMethod('base', 'wardrobe'), /still being resolved: defaultMethod/);
+  assert.equal(resolvingContext(items), ctx, 'one per items');
+  assert.equal(resolvingContext(PLATFORM_STUDIO), PLATFORM_STUDIO, 'a context is already one');
+  assert.throws(() => requireStudioCtx(ctx, 'createX'), /createX needs the studio context/);
+});
+
+test('the platform\'s context is one object, the context of the platform catalog', () => {
+  assert.equal(platformStudio(), studioContext(platformCatalog()));
+  assert.equal(platformStudio(), platformStudio());
+  assert.equal(requireStudioCtx(platformStudio(), 'createX'), platformStudio());
+});
+
+test('a piece moved keeps its studio context and its data apart', async () => {
+  const { pieceOf } = await import('../../src/domain/pieces/pieces');
+  const { createEditorState } = await import('../../src/application/projects/editor-state');
+  const cabinet = pieceOf(PLATFORM_STUDIO, { id: 1, x: 0, y: 0, z: 0, angle: 0, state: createEditorState(PLATFORM_STUDIO) });
+  const moved = cabinet.at({ x: 40, y: 0, z: 0, angle: 0 });
+  assert.equal(moved.studioCtx, PLATFORM_STUDIO);
+  assert.equal(moved.data.x, 40);
+  assert.equal(moved.data.state, cabinet.data.state);
 });

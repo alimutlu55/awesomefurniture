@@ -14,27 +14,27 @@ import { measureNumber, unitSuffix } from './editor-format.js';
  * @param {import('../../domain/geometry/wardrobe-rules/context.js').GeometryContext['getDesign']} getDesign
  * @param {Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'chosenSpace' | 'edgeGap' | 'effectiveMin' | 'itemFeasible' | 'fitShortfall' | 'sectionSpaceMeasurements' | 'spaceSpan'>} rules
  * @param {(kind: string) => boolean} offersFitting Whether the business offers a fitting (`FurnitureOffer.offersFitting`).
- * @param {import('../../domain/catalog/known-items').KnownItems} known The studio's items, by id.
+ * @param {import('../../domain/catalog/studio-context').StudioContext} studioCtx The studio's items, by id.
  * @param {() => boolean} [open] Whether the piece's fronts are open, so what is behind its doors is in reach. */
-export function createAddSuggestions(getDesign, rules, offersFitting, known, open = () => false) {
+export function createAddSuggestions(studioCtx, getDesign, rules, offersFitting, open = () => false) {
     const { edgeGap, effectiveMin, itemFeasible, fitShortfall, sectionSpaceMeasurements, spaceSpan } = rules;
     /** The cards for what suits the piece (`more` false), or for every other kind that fits it, under More (fitting-fit.ts,
      * D4). @param {boolean} [more] */
     function suggestions(more = false) {
         // A kitchen unit offers kitchen fittings, ranked by the registry.
         const design = getDesign();
-        if (isKitchen(design)) return kitchenSuggestions(design, rules, offersFitting, known, more);
+        if (isKitchen(design)) return kitchenSuggestions(studioCtx, design, rules, offersFitting, more);
         // A rail hangs the piece's rail drop under the top of its space (interior-values.ts): it must be within reach.
         const railDrop = railDropOf(design);
-        const preset = piecePreset(design.piecePreset, known);
-        const sp = sectionSpaceMeasurements(getDesign().sel), w = sp.w, H = sp.h, b = sp.y0, t = sp.y1, reach = getDesign().profile.reach, dMax = getDesign().profile.accessible ? 105 : Math.max(100, Math.min(135, Math.round(reach * .7))), onFloor = b - interiorFloorOf(design, known) <= 1, high = b >= reach - 1, above = Math.max(0, t - Math.max(b, reach)), eng = !!getDesign().profile.engaged, need = { short: 'short', long: 'long', pants: 'pants', folded: 'folded', drawer: 'folded', shoe: 'shoes', sdrawer: 'small' }, list = [];
+        const preset = piecePreset(studioCtx, design.piecePreset);
+        const sp = sectionSpaceMeasurements(getDesign().sel), w = sp.w, H = sp.h, b = sp.y0, t = sp.y1, reach = getDesign().profile.reach, dMax = getDesign().profile.accessible ? 105 : Math.max(100, Math.min(135, Math.round(reach * .7))), onFloor = b - interiorFloorOf(studioCtx, design) <= 1, high = b >= reach - 1, above = Math.max(0, t - Math.max(b, reach)), eng = !!getDesign().profile.engaged, need = { short: 'short', long: 'long', pants: 'pants', folded: 'folded', drawer: 'folded', shoe: 'shoes', sdrawer: 'small' }, list = [];
         // What suits the piece, or what else fits it under More (fitting-fit.ts, D4). The Divider is a board, not a fitting:
         // it stays with what suits.
-        const kinds = addKinds(design, known).filter(a => offersFitting(a.kind) && a.more === more).map(a => /** @type {string} */ (a.kind));
+        const kinds = addKinds(studioCtx, design).filter(a => offersFitting(a.kind) && a.more === more).map(a => /** @type {string} */ (a.kind));
         [...kinds, ...(more ? [] : ['divider'])].forEach((k, o) => {
             let fit = true, s = 0, why = '', hint = '', warn = false;
             if (k === 'divider') {
-                fit = (w - wardrobePanelThickness(design, known)) / 2 >= 25;
+                fit = (w - wardrobePanelThickness(studioCtx, design)) / 2 >= 25;
                 s = (w >= 100 ? 45 : 30) + (H >= 100 ? 8 : 0) - (high ? 15 : 0);
                 why = 'Splits this space side by side';
                 if (!fit) {
@@ -42,7 +42,7 @@ export function createAddSuggestions(getDesign, rules, offersFitting, known, ope
                 }
             }
             else {
-                const m = MODS[k], mn = effectiveMin(k), front = railFacesFront(design, k, known);
+                const m = MODS[k], mn = effectiveMin(k), front = railFacesFront(studioCtx, design, k);
                 fit = itemFeasible(k, w) && ((mn <= H + .01 && !!spaceSpan(getDesign().sel, sp, mn, front ? frontRailNeeds().width : m.w)) || !!edgeGap(k));
                 if (!fit) {
                     const needs = (cm, what) => 'Needs ' + measureNumber(cm) + unitSuffix() + ' ' + what;

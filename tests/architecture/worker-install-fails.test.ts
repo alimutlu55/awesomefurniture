@@ -53,7 +53,7 @@ test('the page plans and builds in place once its worker fails', async t => {
     else Reflect.deleteProperty(globalThis, 'Worker');
   });
 
-  const cfg = createWardrobeGeometry(() => createEditorState(PLATFORM_PORT), PLATFORM_KNOWN).plannerConfig();
+  const cfg = createWardrobeGeometry(PLATFORM_KNOWN, () => createEditorState(PLATFORM_PORT)).plannerConfig();
   const planned = planInBackground(cfg, PLATFORM_PORT.source);
   assert.ok(planned, 'a worker is started with the page catalog\'s source');
   assert.equal(await planned, null, 'the waiting plan is answered null: the caller plans in place');

@@ -5,7 +5,7 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { horizontalDividerOrdinate } from '../make/board-values';
 import { interiorOf, type InteriorBay, type InteriorBoard, type InteriorUpright, type Rect } from './interior';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * A shelf board that an opening brings with it (the board over a room of folded clothes, the board a room stands on
  * where nothing else carries it), taken as the board it is: found under a point, and taken out.
@@ -40,7 +40,7 @@ export const shelfBoardsOf = (bay: InteriorBay | undefined, ref: ShelfBoardRef):
 /** The shelf board of an opening under a point of bay `bay` (x from the bay's left inside face, y from the piece's
  * bottom): the nearest within reach. A product's own boards and loose boards are not answered here. `built` is the bay
  * as built, when the caller has it already. */
-export function shelfBoardAt(design: EditorDesign, bay: number, x: number, y: number, known: KnownItems, built = interiorOf(design, known)[bay]): ShelfBoardRef | null {
+export function shelfBoardAt(studioCtx: StudioContext, design: EditorDesign, bay: number, x: number, y: number, built = interiorOf(studioCtx, design)[bay]): ShelfBoardRef | null {
   const items = design.secs[bay] ?? [];
   let best: ShelfBoardRef | null = null, off = Infinity;
   for (const b of built?.boards ?? []) {
@@ -69,11 +69,11 @@ const alike = (a: readonly Rect[], b: readonly Rect[], flip = false) => a.every(
 
 /** Take the shelf board `ref` out of a design. The design is not changed: the answer carries the bay's fittings and the
  * loose boards as they would be. */
-export function removeShelfBoard(design: EditorDesign, ref: ShelfBoardRef, known: KnownItems): ShelfBoardRemoval {
-  const before = interiorOf(design, known)[ref.bay], sec = design.secs[ref.bay] ?? [], me = sec[ref.item], own = shelfBoardsOf(before, ref);
+export function removeShelfBoard(studioCtx: StudioContext, design: EditorDesign, ref: ShelfBoardRef): ShelfBoardRemoval {
+  const before = interiorOf(studioCtx, design)[ref.bay], sec = design.secs[ref.bay] ?? [], me = sec[ref.item], own = shelfBoardsOf(before, ref);
   if (!before || !me || !hasTrait(me.k, 'opening') || own.length !== 1) return { ok: false, reason: 'This shelf is part of the fitting it belongs to.' };
   const board = own[0]!, kept = before.boards.filter(b => b !== board);
-  const geometry = createWardrobeGeometry(() => neutral(design, ref.bay), known), floor: number = geometry.interiorFloor();
+  const geometry = createWardrobeGeometry(studioCtx, () => neutral(design, ref.bay)), floor: number = geometry.interiorFloor();
   const lay = geometry.computeLayout(ref.bay) as (Rect & { relY0: number; relY1: number })[], at = lay[ref.item]!;
   // Every fitting stays where it stands: taking a board out must not let a stack close up.
   const pinned = sec.map((it, j) => ({ ...it, y: fine(lay[j]!.relY0) }));
@@ -118,15 +118,15 @@ export function removeShelfBoard(design: EditorDesign, ref: ShelfBoardRef, known
     candidates.push(without(ref.item));
   }
 
-  const built = (secs: EditorItem[], dividers: EditorDivider[], known: KnownItems) => {
+  const built = (studioCtx: StudioContext, secs: EditorItem[], dividers: EditorDivider[]) => {
     const made = { ...neutral(design, ref.bay), secs: design.secs.map((s, i) => i === ref.bay ? secs : s), dividers };
-    const rules = createWardrobeGeometry(() => made, known);
-    return { made, rules, bay: interiorOf(made, known)[ref.bay]! };
+    const rules = createWardrobeGeometry(studioCtx, () => made);
+    return { made, rules, bay: interiorOf(studioCtx, made)[ref.bay]! };
   };
   const uprights = (bay: InteriorBay): InteriorUpright[] => [...bay.uprights];
   let limit = '';
   for (const c of candidates) {
-    let dividers = [...(design.dividers ?? [])], after = built(c.secs, dividers, known);
+    let dividers = [...(design.dividers ?? [])], after = built(studioCtx, c.secs, dividers);
     if (c.grown !== undefined) {
       const it = c.secs[c.grown]!, most: number = after.rules.effectiveMax(it.k);
       if (it.h > most + EPS) { limit ||= `${itemName(it)}: ${tenth(most)} cm at most, so the room is left free.`; continue; }
@@ -143,7 +143,7 @@ export function removeShelfBoard(design: EditorDesign, ref: ShelfBoardRef, known
           area: { x0: fine(b.x0), x1: fine(b.x1), y0: fine((under?.y0 ?? b.y0) - floor), y1: fine((over?.y1 ?? b.y1) - floor) },
           ...(from.thicknessMm !== undefined ? { thicknessMm: from.thicknessMm } : {}), ...(from.decorId !== undefined ? { decorId: from.decorId } : {}) };
       }));
-      if (lost.length) after = built(c.secs, dividers, known);
+      if (lost.length) after = built(studioCtx, c.secs, dividers);
     }
     if (!after.rules.sectionLayoutValid(ref.bay) || !alike(kept, after.bay.boards) || !alike(uprights(before), uprights(after.bay), true)) continue;
     return { ok: true, secs: c.secs, dividers, item: c.item, at: { x: (board.x0 + board.x1) / 2, y: (board.y0 + board.y1) / 2 }, ...(c.freed && limit ? { note: limit } : {}) };

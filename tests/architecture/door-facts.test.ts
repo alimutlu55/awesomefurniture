@@ -13,15 +13,15 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
 // A chosen door's facts (P1-11) say what the hardware list says for that leaf, and what the rules say about it.
 const input = (design: EditorDesign) => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
-const keys = (design: EditorDesign) => cabinetDoorLeaves(design, createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null }), PLATFORM_KNOWN).widths(), PLATFORM_KNOWN).map(l => leafKey(l.bay, l.row, l.leaf));
-const rows = (design: EditorDesign) => hardwareList(placePieces(input(design), PLATFORM_KNOWN), PLATFORM_KNOWN).flatMap(t => t.rows);
+const keys = (design: EditorDesign) => cabinetDoorLeaves(PLATFORM_KNOWN, design, createWardrobeGeometry(PLATFORM_KNOWN, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths()).map(l => leafKey(l.bay, l.row, l.leaf));
+const rows = (design: EditorDesign) => hardwareList(PLATFORM_KNOWN, placePieces(PLATFORM_KNOWN, input(design))).flatMap(t => t.rows);
 
 for (const [name, design] of [
   ['one 50 cm door', { ...createInitialDesign(), w: 50, doors: 'hinged' }],
   ['a pair of doors', { ...createInitialDesign(), w: 100, doors: 'hinged' }],
   ['a tall wide wardrobe', { ...createInitialDesign(), w: 200, h: 240, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged' }],
 ] as const) test(`door facts · ${name}: hinges and handles as the hardware list has them`, () => {
-  const all = keys(design as EditorDesign).map(k => doorFacts(input(design as EditorDesign), 1, k, PLATFORM_KNOWN)!);
+  const all = keys(design as EditorDesign).map(k => doorFacts(PLATFORM_KNOWN, input(design as EditorDesign), 1, k)!);
   assert.ok(all.length && all.every(Boolean), 'every leaf has its facts');
   const list = rows(design as EditorDesign);
   for (const name of new Set(all.map(f => f.hinges.name))) {
@@ -44,10 +44,10 @@ for (const [name, design] of [
 
 test('door facts · a leaf over the size limit carries the rule\'s finding; none for a leaf that is not there', () => {
   const tall = { ...createInitialDesign(), w: 60, h: 290, doors: 'hinged' } as EditorDesign, [key] = keys(tall);
-  const f = doorFacts(input(tall), 1, key!, PLATFORM_KNOWN)!;
+  const f = doorFacts(PLATFORM_KNOWN, input(tall), 1, key!)!;
   assert.equal(f.status.severity, 'critical');
   assert.match(f.status.rule ?? '', /at most/);
-  assert.equal(doorFacts(input(tall), 1, '9.0.0', PLATFORM_KNOWN), null);
-  assert.equal(doorFacts(input({ ...tall, doors: 'none' }), 1, key!, PLATFORM_KNOWN), null);
-  assert.equal(doorFacts(input({ ...createInitialDesign(), w: 50, doors: 'hinged' } as EditorDesign), 1, '0.0.0', PLATFORM_KNOWN)!.status.severity, 'ok');
+  assert.equal(doorFacts(PLATFORM_KNOWN, input(tall), 1, '9.0.0'), null);
+  assert.equal(doorFacts(PLATFORM_KNOWN, input({ ...tall, doors: 'none' }), 1, key!), null);
+  assert.equal(doorFacts(PLATFORM_KNOWN, input({ ...createInitialDesign(), w: 50, doors: 'hinged' } as EditorDesign), 1, '0.0.0')!.status.severity, 'ok');
 });

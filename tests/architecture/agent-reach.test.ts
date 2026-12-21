@@ -9,7 +9,7 @@ import { makeReport } from '../../src/application/spec/make-report';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { CREDIT_FEATURES } from '../../src/domain/credits/credit-catalog';
 import { designSpecJsonSchema, parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { agentGuide } from '../../src/app/agent-design';
 import { readFileSync } from 'node:fs';
@@ -22,9 +22,9 @@ import { readFileSync } from 'node:fs';
  */
 const NOT_REACHED_AT_MOST = 3;
 
-const known = platformKnownItems();
+const known = platformStudio();
 const build = (steps: readonly object[], wardrobe: object = { width: 200, height: 240, depth: 60 }) =>
-  buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ ...wardrobe, steps }] }, known), 'p', { offer: PLATFORM_OFFER });
+  buildFromSpec(parseDesignSpec(known, { specVersion: 1, wardrobes: [{ ...wardrobe, steps }] }), 'p', { offer: PLATFORM_OFFER });
 const built = (steps: readonly object[], wardrobe?: object) => {
   const result = build(steps, wardrobe);
   if (result.ok === false) throw new Error(JSON.stringify(result.problems));
@@ -149,13 +149,13 @@ test('steps follow Auto design and a drawn layout, and the same spec builds the 
   assert.deepEqual(after.sections.slice(1), before.sections.slice(1));
   const steps = [{ do: 'bays', count: 2 }, { do: 'add-fitting', bay: 1, kind: 'drawer' }, { do: 'add-shelf', bay: 2 }, { do: 'doors', layout: 'bay' }];
   const one = built(steps).project, two = built(steps).project;
-  assert.equal(serializeProject(one, known), serializeProject(two, known));
+  assert.equal(serializeProject(known, one), serializeProject(known, two));
   // What steps build is saved and read like any design: no selection of a step's is left in it.
-  assert.deepEqual(deserializeProject(serializeProject(one, known), known), one);
+  assert.deepEqual(deserializeProject(known, serializeProject(known, one)), one);
 });
 
 /** A whole spec built on the platform's offer, or onto a design already there. */
-const design = (spec: object, onto?: Parameters<typeof buildFromSpec>[2]['onto']) => buildFromSpec(parseDesignSpec({ specVersion: 1, ...spec }, known), 'p', { offer: PLATFORM_OFFER, onto });
+const design = (spec: object, onto?: Parameters<typeof buildFromSpec>[2]['onto']) => buildFromSpec(parseDesignSpec(known, { specVersion: 1, ...spec }), 'p', { offer: PLATFORM_OFFER, onto });
 const made = (spec: object, onto?: Parameters<typeof buildFromSpec>[2]['onto']) => {
   const result = design(spec, onto);
   if (result.ok === false) throw new Error(JSON.stringify(result.problems));
@@ -198,7 +198,7 @@ test('kitchen units stand on their wall, join the run before them, take sizes, f
   assert.ok(report.wardrobes[0]!.doors.every(d => Number.isFinite(d.height) && d.height > 0), 'a door to the top has its height');
   assert.deepEqual(report.wardrobes[5]!.sections[0]!.fittings.map(f => f.kind), ['fridge']);
   // Make gives each door's details, as a person reads them on a door's Details.
-  const fridge = makeReport(projectToScene(project, known)!, known).pieces.find(p => /Fridge/.test(p.name))!;
+  const fridge = makeReport(known, projectToScene(known, project)!).pieces.find(p => /Fridge/.test(p.name))!;
   assert.ok(fridge.doors.length > 0);
   for (const door of fridge.doors) assert.ok(door.width > 0 && door.height > 0 && door.hinges.count >= 2 && door.hinges.at.length === door.hinges.count, JSON.stringify(door));
 
@@ -212,7 +212,7 @@ test('a kitchen unit takes its end panels as Size sets them, outside its width, 
   const { report, project } = made({ room: ROOM, kitchen: [
     { unit: 'tall', against: 1, from: 1.8, panels: { left: 1.8, right: 1.8 } }, { unit: 'base' },
   ] });
-  const [tall, base] = projectToScene(project, known)!.wardrobes;
+  const [tall, base] = projectToScene(known, project)!.wardrobes;
   assert.deepEqual([tall!.state.leftPanelThickness, tall!.state.rightPanelThickness], [1.8, 1.8]);
   assert.equal(base!.state.leftPanelThickness ?? 0, 0);
   assert.deepEqual(report.wardrobes.map(w => [w.from, w.width]), [[1.8, 60], [63.6, 60]], 'the base unit stands past the tall unit\'s panel');
@@ -257,7 +257,7 @@ test('fixtures go on a wall and furnishings on the floor: kind, type, setup, siz
 
 test('a design already there is changed in place: pieces edited, removed and added, its room kept, the original untouched', () => {
   const first = made({ room: ROOM, wardrobes: [{ against: 1, width: 200, for: { short: 10 } }], storage: [{ piece: 'chest', against: 3, from: 10 }] });
-  const scene = projectToScene(first.project, known)!, before = JSON.stringify(scene);
+  const scene = projectToScene(known, first.project)!, before = JSON.stringify(scene);
   const { report } = made({
     edit: [{ piece: 1, width: 220, steps: [{ do: 'clear-bay', bay: 1 }] }, { piece: 2, remove: true }],
     kitchen: [{ unit: 'base', against: 2, from: 150 }], room: { paint: [{ color: '#223344' }], furnishings: [{ kind: 'rug' }] },
@@ -276,7 +276,7 @@ test('a design already there is changed in place: pieces edited, removed and add
   assert.equal(problemsOf({ edit: [{ piece: 2, steps: [{ do: 'add-fitting', bay: 1, kind: 'oven' }] }] }, scene)[0]!.path, 'edit[0].steps[0].kind');
 
   // A piece moved to another wall, a window added, and what stands in the room changed or taken out by its number.
-  const furnished = projectToScene(made({ room: { fixtures: [{ kind: 'basin', wall: 2, at: 100 }], furnishings: [{ kind: 'rug' }, { kind: 'armchair' }] } }, scene).project, known)!;
+  const furnished = projectToScene(known, made({ room: { fixtures: [{ kind: 'basin', wall: 2, at: 100 }], furnishings: [{ kind: 'rug' }, { kind: 'armchair' }] } }, scene).project)!;
   const moved = made({ edit: [{ piece: 2, against: 4, from: 30 }], room: {
     openings: [{ wall: 2, kind: 'window', width: 90, from: 200 }],
     fixtures: [{ change: 1, type: 'pedestal' }], furnishings: [{ change: 1, remove: true }, { change: 2, finish: { fabric: 'sage' } }, { kind: 'bedside' }] } }, furnished).report;

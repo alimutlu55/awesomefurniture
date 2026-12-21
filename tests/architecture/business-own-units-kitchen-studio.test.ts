@@ -6,7 +6,7 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import type { CollectionChoice } from '../../src/domain/catalog/resolve-collection';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
@@ -30,7 +30,7 @@ const OWN_ID = 'b:kitchen-studio:b45';
 const text = readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8');
 const profile = deserializeBusinessProfile(text);
 const testCatalog = catalogFromSource({ business: 'kitchen-studio', profile });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 const catalog = catalogPort(testCatalog), offer = furnitureOffer(catalog);
 
 const kitchen = () => {
@@ -101,7 +101,7 @@ test('kitchen-studio · adding Base 45 makes a base unit 45 cm wide with unitTyp
 
 test('kitchen-studio · its schedule row on the technical drawings reads "B45 Base 45"', () => {
   const { scene } = addB45();
-  const rows = technicalDrawings({ pieces: scene.wardrobes.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y, z: c.z, angle: c.angle, design: c.state })) }, testKnown)
+  const rows = technicalDrawings(testKnown, { pieces: scene.wardrobes.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y, z: c.z, angle: c.angle, design: c.state })) })
     .flatMap(sheet => sheet.pieces);
   assert.ok(rows.length > 0);
   for (const row of rows) assert.equal(row.name, 'B45 Base 45');
@@ -109,21 +109,21 @@ test('kitchen-studio · its schedule row on the technical drawings reads "B45 Ba
 
 test('kitchen-studio · Base 45 takes exactly the fittings a platform base unit takes', () => {
   const { state } = addB45(), base = { ...state, unitType: undefined };
-  for (const def of FITTINGS) assert.deepEqual(fittingFit(state, def.key, testKnown), fittingFit(base, def.key, testKnown), def.key);
-  assert.deepEqual(addKinds(state, testKnown), addKinds(base, testKnown));
-  assert.ok(FITTINGS.some(def => fittingFit(state, def.key, testKnown).ok), 'a base unit takes some fittings');
+  for (const def of FITTINGS) assert.deepEqual(fittingFit(testKnown, state, def.key), fittingFit(testKnown, base, def.key), def.key);
+  assert.deepEqual(addKinds(testKnown, state), addKinds(testKnown, base));
+  assert.ok(FITTINGS.some(def => fittingFit(testKnown, state, def.key).ok), 'a base unit takes some fittings');
 });
 
 test('kitchen-studio · a saved Base 45 reopens, and still opens with its name after the business retires it', () => {
   const { scene } = addB45();
-  const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), scene, testKnown), knownItems(testCatalog));
-  const reopened = projectToScene(deserializeProject(json, knownItems(testCatalog)), testKnown)!.wardrobes[0]!;
+  const json = serializeProject(studioContext(testCatalog), sceneToProject(testKnown, createProject('saved', 'Saved'), scene));
+  const reopened = projectToScene(testKnown, deserializeProject(studioContext(testCatalog), json))!.wardrobes[0]!;
   assert.equal(reopened.state.unitType, OWN_ID);
   assert.equal(reopened.state.w, 45);
   const retired = resolveCatalog({ ...profile, collections: { ...profile.collections,
     'kitchen-units': { ...profile.collections!['kitchen-units'], retired: [OWN_ID] } } }, { business: 'kitchen-studio' });
   assert.ok(retired.ok);
-  const later = projectToScene(deserializeProject(json, knownItems(retired.catalog)), testKnown)!.wardrobes[0]!;
+  const later = projectToScene(testKnown, deserializeProject(studioContext(retired.catalog), json))!.wardrobes[0]!;
   assert.equal(later.state.unitType, OWN_ID);
   assert.equal(later.name, 'B45 Base 45 1');
 });

@@ -40,7 +40,7 @@ function withExtraDecor<T>(extra: BoardDecorSKU, run: (known: typeof PLATFORM_KN
 }
 
 test('grain orientation · horizontal-grain decor orients door, drawer front, and side cut lengths horizontally while keeping front-edge banding', () => {
-  const baseOak = getDecor('egger-h3309-st28', PLATFORM_KNOWN);
+  const baseOak = getDecor(PLATFORM_KNOWN, 'egger-h3309-st28');
   const horizOak: BoardDecorSKU = {
     ...baseOak,
     id: 'b:test:horiz-oak',
@@ -58,7 +58,7 @@ test('grain orientation · horizontal-grain decor orients door, drawer front, an
       },
       secs: [[{ k: 'drawer', h: 20 }, { k: 'shelf', h: 35 }], [{ k: 'long', h: 160 }]],
     };
-    const boards = cabinetBoards(design, known);
+    const boards = cabinetBoards(known, design);
 
     // Door is ~49.7 cm wide × ~191.8 cm tall: horizontal grain means cut.length ≈ 49.7 (x), cut.width ≈ 191.8 (y).
     const door = boards.find(b => b.stock === 'door')!;
@@ -80,14 +80,14 @@ test('grain orientation · horizontal-grain decor orients door, drawer front, an
     assert.ok(side.banding?.u1 && !side.banding.v1 && !side.banding.v0 && !side.banding.u0,
       'horizontal-grain side bands physical front edge u1 (z1), not top edge v1 (y1)');
     assert.equal(side.edges, 'W1', 'the cutting list names its banded edge as a short one');
-    const carcass = assemblyPlan(makePiece(asInput(design), 1, known)!).steps.find(st => st.stage === 'carcass')!;
+    const carcass = assemblyPlan(makePiece(known, asInput(design), 1)!).steps.find(st => st.stage === 'carcass')!;
     assert.match(carcass.places[0]!.text, /Side: .*banded edge to the front\.$/, 'the plan still turns its banded edge to the front');
   });
 });
 
 test('facade grain continuity · stacked vertical-grain drawer fronts pack contiguously bottom-to-top on the same sheet and strip', () => {
   const oakDrawerUnit: EditorDesign = {
-    ...createKitchenDesign('base', PLATFORM_KNOWN, 'drawers'),
+    ...createKitchenDesign(PLATFORM_KNOWN, 'base', 'drawers'),
     w: 80,
     materials: {
       ...defaultMaterials('White'),
@@ -95,7 +95,7 @@ test('facade grain continuity · stacked vertical-grain drawer fronts pack conti
       frontDecorId: 'egger-h3309-st28',
     },
   };
-  const job = compileFactoryJob(asInput(oakDrawerUnit, 'Drawer Base'), PLATFORM_KNOWN, { matchFacadeGrain: true });
+  const job = compileFactoryJob(PLATFORM_KNOWN, asInput(oakDrawerUnit, 'Drawer Base'), { matchFacadeGrain: true });
 
   const drawerFrontParts = job.tree.allParts.filter(p => p.name.startsWith('Drawer front'));
   assert.ok(drawerFrontParts.length >= 2, `expected stacked drawer fronts, got ${drawerFrontParts.length}`);
@@ -140,7 +140,7 @@ test('nesting · per-SKU stock sheets, non-overlap invariants, right-hand strip 
   assert.equal(resolvedFenix.width, 1300);
   assert.deepEqual(stockSheetForDecor(design, 'fenix-0724-ntm'), stockSheetOf(design), 'with no size for the job, the sheet the business sets');
 
-  const job = compileFactoryJob(asInput(design), PLATFORM_KNOWN, { sheetByDecor });
+  const job = compileFactoryJob(PLATFORM_KNOWN, asInput(design), { sheetByDecor });
   const fenixSheets = job.nesting.sheets.filter(s => s.decorId === 'fenix-0724-ntm');
   assert.ok(fenixSheets.length > 0, 'Fenix parts nested onto Fenix sheets');
   for (const s of fenixSheets) {
@@ -175,7 +175,7 @@ test('nesting · per-SKU stock sheets, non-overlap invariants, right-hand strip 
   const doorParts = job.tree.allParts.filter(p => p.decorId === 'fenix-0724-ntm');
   const maxDoorL = Math.max(...doorParts.map(p => p.cutMm.length));
   const maxDoorW = Math.max(...doorParts.map(p => p.cutMm.width));
-  const jobWithOffcuts = compileFactoryJob(asInput(design), PLATFORM_KNOWN, {
+  const jobWithOffcuts = compileFactoryJob(PLATFORM_KNOWN, asInput(design), {
     sheetByDecor,
     availableOffcuts: [
       { id: 'OFF-1', decorId: 'fenix-0724-ntm', thicknessMm: doorParts[0]!.cutMm.thickness, lengthMm: Math.ceil(maxDoorL + 50), widthMm: Math.ceil(maxDoorW + 50) },
@@ -197,7 +197,7 @@ test('facade grain continuity · vertical-grain paired doors pack side-by-side a
     },
     secs: [[{ k: 'shelf', h: 35 }], [{ k: 'long', h: 160 }]],
   };
-  const job = compileFactoryJob(asInput(oakWardrobe), PLATFORM_KNOWN, { matchFacadeGrain: true });
+  const job = compileFactoryJob(PLATFORM_KNOWN, asInput(oakWardrobe), { matchFacadeGrain: true });
   const doors = job.tree.allParts.filter(p => p.assemblyKind === 'front' && p.name === 'Door');
   assert.equal(doors.length, 2, 'two doors');
   assert.ok(doors.every(d => d.grainGroup?.axis === 'across'), 'vertical-grain paired doors match across the sheet');

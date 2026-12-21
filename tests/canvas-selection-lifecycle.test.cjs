@@ -53,9 +53,9 @@ function fixture(width = 375) {
         selectSpaceAt: (i, p) => { state().space = { i, x: p.x, y: p.y }; },
         selectCabinet: () => { reset(); selectionState.focusOn = true; }, clearFocus: () => { reset(); selectionState.focusOn = false; } };
     const rendering = { holdOverlay() {}, clearPreview() {}, wallGuide() {}, assist() {}, build() {}, refreshDividerVisual() {} };
-    const geometry = createWardrobeGeometry(state, PLATFORM_KNOWN), checkpoints = [];
+    const geometry = createWardrobeGeometry(PLATFORM_KNOWN, state), checkpoints = [];
     const interactions = createEditorGestures({ dom, camera, rendering, inspector, picking, model, cameraState, interactionState, renderState, selectionState,
-        geometry, cabinetGeometry: createCabinetGeometry(() => model.scene.wardrobes, PLATFORM_KNOWN), commands: createDesignCommands(state, {}, { fittings: undefined, items: platform, limits: platform.limits }, PLATFORM_KNOWN),
+        geometry, cabinetGeometry: createCabinetGeometry(PLATFORM_KNOWN, () => model.scene.wardrobes), commands: createDesignCommands(PLATFORM_KNOWN, state, {}, { fittings: undefined, items: platform, limits: platform.limits }),
         sceneCommands: createSceneCommands(() => model.scene, { catalog: platformPort }), resources: { cv }, history: { checkpoint: s => checkpoints.push(s) } });
     const ports = { dom, camera, rendering, inspector, picking, model, geometry, cameraState, interactionState, renderState, selectionState, interactions,
         resources: { cv }, lifetime, touch: { release() {}, stopFollowing() {}, followEdge() {}, pinch() {}, turn() {} }, shell: { toast() {} } };

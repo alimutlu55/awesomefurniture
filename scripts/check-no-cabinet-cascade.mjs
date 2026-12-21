@@ -19,12 +19,12 @@ try {
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
       setLengthUnit('mm');
       const unit = (id, x, z, angle, preset) => ({ id, name: preset, x, y: 0, z, angle,
-        state: { ...createEditorState(platform), ...createKitchenDesign('base', platform.items, preset) } });
+        state: { ...createEditorState(platform), ...createKitchenDesign(platform.items, 'base', preset) } });
       const blind = unit(1, 0, 0, 0, 'corner'); blind.state.w = 102;
       const scene = { wardrobes: [blind, unit(2, 22, 49.8, 270, 'cargo'), unit(3, 22, 94.8, 270, 'base')], activeWardrobe: 2, nextWardrobeId: 4 };
       window.noCascadeEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       window.noCascadeRender = () => {
-        const project = sceneToProject({ schemaVersion: 1, id: 'no-cascade', name: 'No cascade', units: 'cm', wardrobes: [] }, window.noCascadeEditor.scene(), pageKnown);
+        const project = sceneToProject(pageKnown, { schemaVersion: 1, id: 'no-cascade', name: 'No cascade', units: 'cm', wardrobes: [] }, window.noCascadeEditor.scene());
         window.noCascadeEditor.viewport.render(project, { selection: { wardrobeId: project.wardrobes.find(p => p.editorLayout.cabinetId === 2).id,
           sectionId: null, itemId: null, dividerId: null }, tool: 'select', openPanel: null });
       };

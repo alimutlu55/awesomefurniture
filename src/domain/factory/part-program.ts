@@ -19,7 +19,7 @@ import {
 } from './part-edges';
 import { offsetEdges } from '../geometry/polygon-offset';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /**
  * Unified 6-sided manufacturing operation IR (`PartProgram`) in part-local millimetres.
  *
@@ -230,13 +230,13 @@ function rectOutline(L: number, W: number): Point2Mm[] {
 
 /** Compile one `MakePart` of a `MakePiece` into its unified 6-sided factory `PartProgram`. */
 export function compilePartProgram(
+  studioCtx: StudioContext,
   piece: MakePiece,
-  part: MakePart,
-  known: KnownItems, options: CompileProgramOptions = {},
+  part: MakePart, options: CompileProgramOptions = {},
 ): PartProgram {
   const b = part.boards[0]!, boardIdx = part.ids[0]!;
   const datum: ProgramDatum = options.datum ?? 'pre-edge';
-  const banding = resolveBanding(b, known, part.decorId, pieceBanding(edgePreMillOf(piece.piece.design), options));
+  const banding = resolveBanding(studioCtx, b, part.decorId, pieceBanding(edgePreMillOf(piece.piece.design), options));
   const deductions = edgeDeductionsMm(banding);
   const offset = datum === 'pre-edge' ? { u: deductions.u0, v: deductions.v0 } : { u: 0, v: 0 };
   const finishedMm = { length: round1(mm(part.cut.length)), width: round1(mm(part.cut.width)), thickness: round1(mm(part.cut.thickness)) };
@@ -315,7 +315,7 @@ export function compilePartProgram(
 
   // 3. Formed corner kerf slots (when bent by kerfing).
   if (b.form) {
-    const made = formedProduction(b, piece.piece.design, known);
+    const made = formedProduction(studioCtx, b, piece.piece.design);
     if (made) {
       for (const s of made.slots) {
         const at = round1(mm(s.at) - offset.u);
@@ -331,7 +331,7 @@ export function compilePartProgram(
 
   // 4. Front-style CNC face milling (routed Shaker pocket, fluted grooves, J-pull/routed finger grip).
   if ((b.stock === 'door' || b.stock === 'front') && !b.behindDoor) {
-    const { spec } = frontManufacturingSpec(piece.piece.design, b, b.cut.thickness, known, round1(mm(b.x0)));
+    const { spec } = frontManufacturingSpec(studioCtx, piece.piece.design, b, b.cut.thickness, round1(mm(b.x0)));
     for (const faceOp of spec.faceOps) operations.push(mapFrontFaceOp(faceOp, b, offset));
   }
 
@@ -360,7 +360,7 @@ export function compilePartProgram(
     decorId: part.decorId,
     datum,
     route,
-    grain: hasGrain(part.decorId, known) ? 'length' : 'none',
+    grain: hasGrain(studioCtx, part.decorId) ? 'length' : 'none',
     finishedMm,
     cutMm,
     datumOffsetMm: offset,

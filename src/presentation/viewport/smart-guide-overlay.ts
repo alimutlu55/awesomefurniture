@@ -5,7 +5,7 @@ import { cabinetFrame, cabinetSmartGuides, rotationSmartGuides, outlineSmartGuid
 import { roomSmartGuides } from '../editor/room-smart-guides';
 import { isAligned, selectSmartGuides, type GuidePoint, type SmartGuide } from '../editor/smart-guides';
 import type { CreateCabinetRendererPorts } from './cabinet-renderer.ports';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface GuideInteraction {
     rotationGesture?: { moved: boolean } | null;
@@ -23,7 +23,7 @@ interface GuideField { key: string; room: boolean; outline?: { index: number; si
 
 /** One editor-scoped overlay for every spatial interaction. It never intercepts a pointer or writes the model. */
 export function createSmartGuideOverlay({ known, dom, model, resources, interactionState: interaction, selectionState: selection,
-    shapeInspector, studioEditor }: Ports & { readonly known: KnownItems }) {
+    shapeInspector, studioEditor }: Ports & { readonly known: StudioContext }) {
     const host = dom.$('#view'), owner = host?.ownerDocument;
     if (!host || !owner?.createElementNS) return { draw() {}, dispose() {} };
     const scope = host.getRootNode() as Document | ShadowRoot;
@@ -61,27 +61,27 @@ export function createSmartGuideOverlay({ known, dom, model, resources, interact
         }
         if (!c) return { key: '', guides: [] };
         if (control?.outline) return { key: `outline-field:${c.id}:${control.outline.index}:${control.outline.side}:${control.outline.axis}`,
-            guides: outlineSmartGuides(model.scene, c, control.outline.index, control.outline.side, known, control.outline.axis) };
+            guides: outlineSmartGuides(known, model.scene, c, control.outline.index, control.outline.side, control.outline.axis) };
         if (interaction.rotationGesture?.moved) return { key: `rotation:${c.id}`, guides: rotationSmartGuides(model.scene, c) };
         if (interaction.wardrobeGesture?.moved || selection.editingSize) return { key: `cabinet:${c.id}:${selection.editingSize || interaction.wardrobeGesture?.guides}`,
-            guides: cabinetSmartGuides(model.scene, c, known, selection.editingSize || interaction.wardrobeGesture?.guides) };
+            guides: cabinetSmartGuides(known, model.scene, c, selection.editingSize || interaction.wardrobeGesture?.guides) };
         const drag = shapeInspector?.drag(), plan = interaction.previewPlan, a = interaction.itemEdgeGesture;
         const fittingControl = control && (control.key === 'iw' || control.key === 'ih');
         const boardControl = control && /^dgap/.test(control.key), boardEnd = control && (control.key === 'dheight' || control.key === 'dwidth');
         if (!interaction.dividerGesture?.moved && !boardControl && !boardEnd && !a?.moved && !fittingControl && !plan?.valid && !drag?.moved) {
             return { key: '', guides: [] };
         }
-        const geometry = createWardrobeGeometry(() => c.state, known), s = c.state;
+        const geometry = createWardrobeGeometry(known, () => c.state), s = c.state;
         const frame = (x: number, y: number) => cabinetFrame(c)(x - s.w / 2, y);
         if (boardEnd && s.dividers?.[s.divider]) {
             // The end the slider moves: a divider's top; a shelf's open end (its right one while it is whole).
             const d = s.dividers[s.divider]!, run = geometry.boardRun(s.divider), r = geometry.dividerRect(d);
             const edge = control!.key === 'dheight' ? 'top' : run && d.x0 !== undefined && r.x0 > run.lo + .05 ? 'left' : 'right';
-            return { key: `board-end:${c.id}:${s.divider}:${edge}`, guides: boardEndSmartGuides(s, geometry, s.divider, frame, edge, known) };
+            return { key: `board-end:${c.id}:${s.divider}:${edge}`, guides: boardEndSmartGuides(known, s, geometry, s.divider, frame, edge) };
         }
         if (interaction.dividerGesture?.moved || boardControl) {
             const index = interaction.dividerGesture?.index ?? s.divider;
-            return { key: `board:${c.id}:${index}`, guides: boardSmartGuides(s, geometry, index, frame, known) };
+            return { key: `board:${c.id}:${index}`, guides: boardSmartGuides(known, s, geometry, index, frame) };
         }
         if (a?.moved || fittingControl) {
             const section = a?.section ?? s.sel, index = a?.index ?? s.item, g = geometry.itemGeom(section, index);
@@ -89,15 +89,15 @@ export function createSmartGuideOverlay({ known, dom, model, resources, interact
             const edge = a?.edge ?? (control?.key === 'ih' ? 'top' : geometry.widthEdgeFor(g));
             const rect = { ...g, x0: g.x0 - g.bayL, x1: g.x1 - g.bayL };
             return { key: `item:${c.id}:${section}:${index}:${edge}`,
-                guides: fittingSmartGuides(s, geometry, section, index, rect, frame, known, edge === 'top' || edge === 'bottom' ? 'y' : 'x', edge) };
+                guides: fittingSmartGuides(known, s, geometry, section, index, rect, frame, edge === 'top' || edge === 'bottom' ? 'y' : 'x', edge) };
         }
         if (plan?.valid && !plan.swap && plan.layouts?.[plan.to]?.[plan.index]) {
             const from = plan.from ?? interaction.drag?.from;
-            return { key: `move:${c.id}:${plan.to}`, guides: fittingSmartGuides(s, geometry, plan.to,
-                from?.i === plan.to ? from.j : -1, plan.layouts[plan.to]![plan.index]!, frame, known) };
+            return { key: `move:${c.id}:${plan.to}`, guides: fittingSmartGuides(known, s, geometry,
+                plan.to, from?.i === plan.to ? from.j : -1, plan.layouts[plan.to]![plan.index]!, frame) };
         }
         if (drag?.moved) {
-            return { key: `outline:${c.id}:${drag.side}:${drag.index}`, guides: outlineSmartGuides(model.scene, c, drag.index, drag.side, known) };
+            return { key: `outline:${c.id}:${drag.side}:${drag.index}`, guides: outlineSmartGuides(known, model.scene, c, drag.index, drag.side) };
         }
         return { key: '', guides: [] };
     }

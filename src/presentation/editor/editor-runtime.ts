@@ -99,7 +99,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
     try {
         const resources = createViewportResources($('#c'));
         lifetime.cleanup(() => resources.dispose());
-        const { sceneHistory, history, reportedEdit, opened } = createReportingHistory(model, specOffered.known, onDesignEdit, misfit => {
+        const { sceneHistory, history, reportedEdit, opened } = createReportingHistory(specOffered.known, model, onDesignEdit, misfit => {
             selectionState.pendingStudioAction = null;
             inspector.update(true); inspector.histUI();
             shell.toast(editRefused(misfit), undefined, 8000, true);
@@ -108,8 +108,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const fittings = { fittings: offer.fittingLimit };
         // The size a new storage piece starts at under this business (B53), for the Add sheet's cards and Sketch.
         const startOf = (preset: string) => storagePieceSize(preset, catalog.stamp, catalog.items);
-        const geometry = createWardrobeGeometry(() => model.activeCabinet().state, specOffered.known, () => settings.budget, fittings);
-        const cabinetGeometry = createCabinetGeometry(() => model.scene.wardrobes, specOffered.known, () => studioObstacles(model.scene.studio));
+        const geometry = createWardrobeGeometry(specOffered.known, () => model.activeCabinet().state, () => settings.budget, fittings);
+        const cabinetGeometry = createCabinetGeometry(specOffered.known, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
         const plannerService = createPlannerService(specOffered.known);
         // Each explicit controller port is connected exactly once before events can run.
         const picking = createScenePicking({ known: specOffered.known, dom, interactionState, renderState, resources, model });
@@ -133,7 +133,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             } };
         const sceneCommands = withDesignAnalytics(createSceneCommands(() => model.scene, { checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
             report: message => shell.toast(message), track, catalog, startingRoom }), track);
-        const commands = createDesignCommands(() => model.activeCabinet().state, {
+        const commands = createDesignCommands(specOffered.known, () => model.activeCabinet().state, {
             getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), changed: keep => inspector.update(keep),
             checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
             closeInspector: () => inspector.hidePop(), milestone: key => shellState.G[key] = 1,
@@ -142,10 +142,10 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 if (value.pillOn !== undefined) selectionState.pillOn = value.pillOn;
             }, requestUndo: () => inspector.undo(),
             resizeCabinet: (axis, value) => { const done = sceneCommands.setCabinetSize(axis, value, true); if (done) { rendering.build(); inspector.update(true); } return !!done; }
-        }, { ...fittings, items: catalog, limits: catalog.limits }, specOffered.known);
+        }, { ...fittings, items: catalog, limits: catalog.limits });
         const viewport = createThreeViewport({
             renderModel: (project, session) => {
-                const next = projectToScene(project, specOffered.known, startingRoom) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind, startingRoom).scene;
+                const next = projectToScene(specOffered.known, project, startingRoom) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind, startingRoom).scene;
                 const flags = applyViewportSession(project, next, session);
                 model.restore(JSON.stringify(next));
                 renderState.frontMotion.reset();
@@ -205,8 +205,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             resources, model, commands, settings, lifetime, shapeInspector, ...(room ? { studioEditor: room.editor } : {}), kitchenArray }));
         interactionsPort.connect(createEditorGestures({ known, dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState,
             geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, ...(room ? { room: room.room } : {}) }));
-        const makeCommands = createMakeCommands(() => model.scene, { checkpoint: historyActions.checkpoint, limits: catalog.limits, report: message => shell.toast(message),
-            materials: catalog.offered('materials').map(entry => entry.item), methods: catalog }, specOffered.known);
+        const makeCommands = createMakeCommands(specOffered.known, () => model.scene, { checkpoint: historyActions.checkpoint, limits: catalog.limits, report: message => shell.toast(message),
+            materials: catalog.offered('materials').map(entry => entry.item), methods: catalog });
         // A chosen board's own size (a divider's height, a shelf's width) slides as every size does.
         const boardSize = mountBoardSizeFields({ dom, lifetime, model, history, geometry, commands, refresh: () => inspector.update(true) });
         inspectorPort.connect(createInspectorPresenter({ known: specOffered.known, dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState,
@@ -225,7 +225,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         // is the paid one (bound below).
         const closePanels = () => { shell.closeDD(); inspector.hidePop(); elements.app.classList.remove('props-open'); elements.app.classList.add('props-hidden'); };
         const pieceQuotes = createPieceQuotes(specOffered.known), priceEstimatesOn = features.on('price-estimates');
-        const make = makeOn ? createMakeView({ dom, lifetime, resources, camera, scene: () => model.scene,
+        const make = makeOn ? createMakeView(specOffered.known, { dom, lifetime, resources, camera, scene: () => model.scene,
             ...(drawingsOn ? { openDrawings: () => drawings?.open() } : {}), toast: message => shell.toast(message),
             offeredMethods: family => catalog.offeredMethods(family), setMethod: (id, family, method) => { const changed = makeCommands.setMethod(id, family, method); if (changed) rendering.build(); return changed; },
             setConstruction: (id, change) => { const changed = makeCommands.setConstruction(id, change); if (changed) rendering.build(); return changed; },
@@ -235,7 +235,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             // The gate into assembly: the engine's own check of the design as it is now, for the piece Make has open.
             gate: id => { engine.refresh(model.scene); const checked = engine.current(); return checked ? assemblyGate(checked.evaluation, id) : { open: true, blockers: [], notes: [] }; },
             openCheck: () => { make?.act('make-done'); insight?.open(); }, refreshToolbar: () => refreshContextualToolbar(dom.$('#toolbar')), closePanels,
-            assembly: features.on('assembly'), drawings: drawingsOn, designCheck: designCheckOn, producer: studio.name }, specOffered.known) : undefined;
+            assembly: features.on('assembly'), drawings: drawingsOn, designCheck: designCheckOn, producer: studio.name }) : undefined;
         // Sketch: a piece drawn from the front (Draw your own in Add furniture), or the selected one redrawn (its Sketch tool).
         const sketch = sketchOn ? createSketchWiring({ dom, lifetime, active: () => model.activeCabinet(), checkpoint: historyActions.checkpoint, toast: message => shell.toast(message), track,
             catalog, offer, startOf,
@@ -271,12 +271,12 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.neutral(() => {
             const design = structuredClone(model.scene);
             if (!design.wardrobes.length) throw new DesignImageUserError('EMPTY_DESIGN');
-            const specification = imageDesignSpecification(design, specOffered.known);
-            const references = captureDesignReferences({
+            const specification = imageDesignSpecification(specOffered.known, design);
+            const references = captureDesignReferences(specOffered.known, {
                 renderer: resources.R, scene: resources.scene, document: dom.host.ownerDocument,
                 groups: renderState.wardrobeGroups, ground: resources.ground, settling: renderState.settling,
                 design,
-            }, specOffered.known);
+            });
             return { specification, references };
         }) });
         function editWardrobe(size = false) {
@@ -288,11 +288,11 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const onboarding = mountOnboarding({ dom, lifetime, offer, features, room, account, designId,
             spec: specOffered, studio, snapshot: model.snapshot, sketch: sketch?.openNew,
             replace: project => showDesign(project, history.checkpoint), toast: message => shell.toast(message) });
-        const experience = mountExperience({ firstVisit: onboarding?.open, dom, lifetime, resources, renderState, cameraState, camera, scene: () => model.scene,
+        const experience = mountExperience(specOffered.known, { firstVisit: onboarding?.open, dom, lifetime, resources, renderState, cameraState, camera, scene: () => model.scene,
             editWardrobe, design: { preview: project => showDesign(project), replace: project => showDesign(project, history.checkpoint), snapshot: model.snapshot, restore: snapshot => showScene(snapshot, true) },
             ...(drawingsOn ? { drawings: () => drawings?.open() } : {}),
             ...(autoDesignOn ? { autoDesign: (cabinetId?: number) => { if (cabinetId !== undefined && model.select(cabinetId)) inspector.update(false); planner.openWizard(); } } : {}),
-            welcome: features.on('welcome') && offer.offersKind('wardrobe'), moods: features.on('moods'), autoDesignOn, drawingsOn, closeMenu: () => shell.closeDD(), track, offer: specOffered, startingRoom, start: untouched }, specOffered.known);
+            welcome: features.on('welcome') && offer.offersKind('wardrobe'), moods: features.on('moods'), autoDesignOn, drawingsOn, closeMenu: () => shell.closeDD(), track, offer: specOffered, startingRoom, start: untouched });
         const startStep = (step: NextStep) => {
             if (step === 'add-furniture') dom.$('#add-furniture-btn').click();
             else if (step === 'fix-findings') insight?.open();
@@ -338,14 +338,14 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         /** Shows a design, framed whole: as one undo step, or as a preview that leaves the history and the open
          * panel (the welcome showing it) alone. */
         function showDesign(project: ProjectDocument, checkpoint?: () => void) {
-            const next = projectToScene(project, specOffered.known, startingRoom) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind, startingRoom).scene;
+            const next = projectToScene(specOffered.known, project, startingRoom) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind, startingRoom).scene;
             checkpoint?.();
             showScene(JSON.stringify(next), !checkpoint);
             opened();
             checkInstallation();
         }
         function checkInstallation() {
-            const notice = openedNotice(model.scene, specOffered.known);
+            const notice = openedNotice(specOffered.known, model.scene);
             if (notice) shell.toast(notice, undefined, 12000, true);
         }
         function showScene(snapshot: string, keepPanel = false) {

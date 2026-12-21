@@ -28,7 +28,7 @@ const catalogOf = (business: string): Catalog => {
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
   return result.catalog;
 };
-const shown = (catalog: Catalog) => offeredSketchTemplates(furnitureOffer(catalogPort(catalog)), sketchCatalog(preset => storageStartingSize(preset, catalog.parameters, PLATFORM_KNOWN)), PLATFORM_KNOWN);
+const shown = (catalog: Catalog) => offeredSketchTemplates(PLATFORM_KNOWN, furnitureOffer(catalogPort(catalog)), sketchCatalog(preset => storageStartingSize(preset, catalog.parameters, PLATFORM_KNOWN)));
 const ids = (templates: readonly { id: string }[]) => templates.map(t => t.id);
 
 test('ready-made sketches are the seventeenth collection, the catalogue\'s own templates under their names', () => {
@@ -39,7 +39,7 @@ test('ready-made sketches are the seventeenth collection, the catalogue\'s own t
 });
 
 test('the platform shows every template at today\'s sizes', () => {
-  const platform = offeredSketchTemplates(furnitureOffer(platformPort), SKETCH_CATALOG, PLATFORM_KNOWN);
+  const platform = offeredSketchTemplates(PLATFORM_KNOWN, furnitureOffer(platformPort), SKETCH_CATALOG);
   assert.deepEqual(platform, SKETCH_CATALOG);
   // A walk-in dressing unit (B81) is no template; every other storage preset is, drawn with its own layout (C5).
   for (const preset of PIECE_PRESETS.filter(p => !('sketched' in p))) {
@@ -74,8 +74,8 @@ test('a template needs its kind, its storage preset and every fitting of its pie
     assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
     return furnitureOffer(catalogPort(result.catalog));
   };
-  assert.ok(!ids(offeredSketchTemplates(offerOf({ 'piece-presets': { retired: ['chest'] } }), SKETCH_CATALOG, PLATFORM_KNOWN)).includes('chest'));
-  const noDrawers = ids(offeredSketchTemplates(offerOf({ fittings: { retired: ['drawer'] } }), SKETCH_CATALOG, PLATFORM_KNOWN));
+  assert.ok(!ids(offeredSketchTemplates(PLATFORM_KNOWN, offerOf({ 'piece-presets': { retired: ['chest'] } }), SKETCH_CATALOG)).includes('chest'));
+  const noDrawers = ids(offeredSketchTemplates(PLATFORM_KNOWN, offerOf({ fittings: { retired: ['drawer'] } }), SKETCH_CATALOG));
   assert.deepEqual(noDrawers, ['wardrobe-2', 'wardrobe-2-mirror', 'wardrobe-3', 'rail-shelf', 'two-rails', 'shelves', 'shoe-cabinet',
     'bookcase', 'bookcase-cupboard', 'wall-shelves', 'wall-cupboard', 'display-cabinet', 'lockers', 'tall-cupboard', 'toy-storage',
     'bathroom-tall', 'mirror-cabinet']);
@@ -86,12 +86,12 @@ test('joinery: the chest template is 100 cm wide and the TV unit 55 cm high, as 
   const chest = templates.find(t => t.id === 'chest')!, tv = templates.find(t => t.id === 'tv-unit')!;
   assert.equal(chest.sketch.w, 100);
   assert.equal(tv.sketch.h, 55);
-  assert.equal(chest.sketch.h, piecePreset('chest', PLATFORM_KNOWN)!.size.h, 'what joinery does not set keeps the preset\'s');
+  assert.equal(chest.sketch.h, piecePreset(PLATFORM_KNOWN, 'chest')!.size.h, 'what joinery does not set keeps the preset\'s');
   // Every storage template starts the size the stamp gives a new piece of its preset.
   // A walk-in dressing unit (B81) is no template; every other storage preset is, drawn with its own layout (C5).
   for (const preset of PIECE_PRESETS.filter(p => !('sketched' in p))) {
     const t = templates.find(t => t.preset === preset.id)!;
-    const stamped = stampNewPiece(createPresetDesign(preset.id, PLATFORM_KNOWN)!, catalog, PLATFORM_KNOWN, storagePieceStart(preset.id, catalog, PLATFORM_KNOWN)).design;
+    const stamped = stampNewPiece(createPresetDesign(PLATFORM_KNOWN, preset.id)!, catalog, PLATFORM_KNOWN, storagePieceStart(preset.id, catalog, PLATFORM_KNOWN)).design;
     assert.deepEqual({ w: t.sketch.w, h: t.sketch.h, d: t.sketch.d }, { w: stamped.w, h: stamped.h, d: stamped.d }, preset.id);
     assert.deepEqual(storagePieceSize(preset.id, catalog, PLATFORM_KNOWN), { w: stamped.w, h: stamped.h, d: stamped.d });
   }

@@ -31,7 +31,7 @@ test('item gap badges stop at valid positions and reject missing targets', () =>
     const ref = { kind: 'item-gap', section: 0, index: 0, side: 'bottom' } as const;
     edit.begin(ref); assert.equal(edit.preview(20), 20); edit.finish(false);
     edit.begin(ref); assert.ok(edit.preview(1000)! < 1000); edit.finish(false);
-    const rules = createWardrobeGeometry(() => model.activeCabinet().state, PLATFORM_KNOWN);
+    const rules = createWardrobeGeometry(PLATFORM_KNOWN, () => model.activeCabinet().state);
     assert.equal(rules.sectionLayoutValid(0), true);
     assert.equal(edit.read({ ...ref, index: 999 }), null);
 });
@@ -43,7 +43,7 @@ test('shelf size and clearance use the same transaction and preserve fittings', 
     const gap = { kind: 'board-gap', index: 0, side: 'before' } as const, old = edit.read(gap)!;
     edit.begin(gap); assert.equal(edit.preview(10), old + 10); edit.finish(false);
     assert.equal(history.undoCount, 2);
-    assert.ok(createWardrobeGeometry(() => model.activeCabinet().state, PLATFORM_KNOWN).dividerValid(model.activeCabinet().state.dividers[0]!, 0));
+    assert.ok(createWardrobeGeometry(PLATFORM_KNOWN, () => model.activeCabinet().state).dividerValid(model.activeCabinet().state.dividers[0]!, 0));
 });
 test('wall badge works with an empty Studio, including cancel and undo', () => {
     const { model, edit, history } = fixture();
@@ -58,7 +58,7 @@ test('opening badges share width and wall-clearance validation without overlappi
     const { addOpening } = await import('../../src/domain/studio/studio-edit');
     const { model, edit } = fixture();
     model.scene.wardrobes = []; model.scene.activeWardrobe = 0;
-    model.scene.studio = addOpening(rectangleStudio(300, 250), 'w1', 'door', PLATFORM_KNOWN)!;
+    model.scene.studio = addOpening(PLATFORM_KNOWN, rectangleStudio(300, 250), 'w1', 'door')!;
     const id = model.scene.studio.openings[0]!.id;
     const width = { kind: 'studio', selection: 'opening', id, field: 'width' } as const, start = edit.read(width)!;
     edit.begin(width); assert.equal(edit.preview(10), start + 10); edit.finish(false);

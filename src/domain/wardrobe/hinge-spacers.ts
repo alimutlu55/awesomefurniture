@@ -23,7 +23,7 @@ import type { EditorDesign } from './editor-design';
 import { hingeBehind } from './hinge-kinematics';
 import { hingeClashes } from './hinges';
 
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 /** Width of a hinge-side drawer packer strip: derived from HINGE_ENTRY (default 26 mm); wider where the hinges or the open
  * door reach further (`HingesInTheWay.wide`). Cm. */
 export const HINGE_SPACER_CM = (HINGE_ENTRY.rules.clearanceMm.spacer ?? 26) / 10;
@@ -44,9 +44,9 @@ export interface HingesInTheWay extends Span {
 }
 
 /** The doors of a piece, as cut without strips, whose hinges something behind them would meet. */
-export function hingesInTheWay(design: EditorDesign, boards: readonly Board[], fronts: readonly Front[], known: KnownItems): HingesInTheWay[] {
+export function hingesInTheWay(studioCtx: StudioContext, design: EditorDesign, boards: readonly Board[], fronts: readonly Front[]): HingesInTheWay[] {
   if (!boards.some(b => b.kind)) return [];
-  return [...pieceHinges(design, boards, fronts, known)].flatMap(([door, { post, pullouts, stations, hinge, faceX, foot, plateZ, past, standsIn }]): HingesInTheWay[] =>
+  return [...pieceHinges(studioCtx, design, boards, fronts)].flatMap(([door, { post, pullouts, stations, hinge, faceX, foot, plateZ, past, standsIn }]): HingesInTheWay[] =>
     post && (standsIn > 0 && pullouts.length || hingeClashes(stations.map(y => y - foot), pullouts.map(([a, b]): [number, number] => [a + door.y0 - foot, b + door.y0 - foot])).length)
       ? [{ side: hinge, faceX, y0: door.y0, y1: door.y1, z1: post.b.z1 - hingeBehind((post.b.z1 - plateZ) * 10) - BEHIND_PLATE, wide: Math.max(HINGE_SPACER_CM, past, standsIn) }] : []);
 }

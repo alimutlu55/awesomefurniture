@@ -6,7 +6,7 @@ import { Box3, Matrix4, type Material, type Mesh, type Object3D } from 'three';
 import { bendFormedBoard } from './formed-board-3d';
 import { backLipOf, baseDepthOf, isGroovedBack, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../../domain/wardrobe/shape/wardrobe-shape';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 export type BoxBuilder = (w: number, h: number, d: number, x: number, y: number, z: number, material: Material, group?: Object3D) => Object3D;
 export interface Point2 { x: number; y: number }
 /** Extrudes a front-elevation polygon (cabinet-local x, floor-relative y) through
@@ -35,8 +35,8 @@ export function dedupe(points: readonly Point2[]): Point2[] {
 
 /** Front-elevation outline of a vertical board from `y0` up to the underside of
  * the top, over cabinet-width coordinates [x0, x1] (left outer face = 0). */
-export function boardUnderTop(design: Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' | 'shape' | 'construction' | 'product'>, x0: number, x1: number, y0: number, known: KnownItems): Point2[] {
-    const shape = resolveShape(design, known), pieces = ceilingPieces({ ...shape, back: undefined }, wardrobePanelThickness(design, known)), top = ceilingPolyline(pieces, x0, x1);
+export function boardUnderTop(studioCtx: StudioContext, design: Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' | 'shape' | 'construction' | 'product'>, x0: number, x1: number, y0: number): Point2[] {
+    const shape = resolveShape(studioCtx, design), pieces = ceilingPieces({ ...shape, back: undefined }, wardrobePanelThickness(studioCtx, design)), top = ceilingPolyline(pieces, x0, x1);
     return [{ x: x0, y: y0 }, { x: x1, y: y0 }, ...top.reverse()].map(p => ({ x: p.x - design.w / 2, y: p.y }));
 }
 
@@ -44,11 +44,11 @@ export function boardUnderTop(design: Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' 
  * (`pieceSidesFrom`: the floor beside a frame, the plinth over legs); the base itself (a plinth frame, legs and their
  * board) is drawn by the methods' models (`renderPieceMethods`, method-models.ts). `boards`: the piece's `cabinetBoards`,
  * when the caller has them already (the renderer builds them once for the frame and the models). */
-export function renderCabinetFrame(design: EditorDesign, box: BoxBuilder, prism: PrismBuilder, materials: {
+export function renderCabinetFrame(studioCtx: StudioContext, design: EditorDesign, box: BoxBuilder, prism: PrismBuilder, materials: {
     panel: Material;
     back: Material;
-}, known: KnownItems, boards: readonly MountedBoard[] = cabinetBoards(design, known)): void {
-    const { w, d } = design, panel = panelBuilder(box, prism), shape = resolveShape(design, known), sidesFrom = pieceSidesFrom(design), lift = plinthOf(design);
+}, boards: readonly MountedBoard[] = cabinetBoards(studioCtx, design)): void {
+    const { w, d } = design, panel = panelBuilder(box, prism), shape = resolveShape(studioCtx, design), sidesFrom = pieceSidesFrom(design), lift = plinthOf(design);
     if (!shape.back) {
         // A rounded corner's formed board is drawn from its band and bent (formed-board-3d.ts).
         // A hinge post (hinge-posts.ts) is an upright of the frame: the door beside it hangs on it.
@@ -64,28 +64,28 @@ export function renderCabinetFrame(design: EditorDesign, box: BoxBuilder, prism:
         }
         return;
     }
-    const stock = wardrobePanelThickness(design, known), backStock = wardrobeBackThickness(design, known);
+    const stock = wardrobePanelThickness(studioCtx, design), backStock = wardrobeBackThickness(studioCtx, design);
     const back = rearShape(shape), tops = shapeBoards(shape, stock), rearTops = shapeBoards(back, stock);
     tops.forEach((board, i) => {
         const points = board.points.map(p => ({ x: p.x - w / 2, y: p.y }));
         if (shape.back) prism(points, d, 0, materials.panel, undefined, rearTops[i]!.points.map(p => ({ x: p.x - w / 2, y: p.y })));
         else panel(points, d, 0, materials.panel);
     });
-    renderUpright(design, 0, stock, sidesFrom, d, materials.panel, box, prism, known);
-    renderUpright(design, w - stock, w, sidesFrom, d, materials.panel, box, prism, known);
+    renderUpright(studioCtx, design, 0, stock, sidesFrom, d, materials.panel, box, prism);
+    renderUpright(studioCtx, design, w - stock, w, sidesFrom, d, materials.panel, box, prism);
     // The base board stops at the back's thickness (Make grooves it on to the rear for a grooved back); the back sits
     // between the sides, a grooved one its lip in from the rear (carcass.ts, back-values.ts).
-    const base = baseDepthOf(design, known), lip = isGroovedBack(design) ? backLipOf(design) : 0;
+    const base = baseDepthOf(studioCtx, design), lip = isGroovedBack(design) ? backLipOf(design) : 0;
     box(w - 2 * stock, stock, base.depth, 0, lift + stock / 2, base.centre, materials.panel);
-    panel(boardUnderTop({ ...design, shape: back }, stock, w - stock, lift, known), backStock, -d / 2 + lip + backStock / 2, materials.back);
+    panel(boardUnderTop(studioCtx, { ...design, shape: back }, stock, w - stock, lift), backStock, -d / 2 + lip + backStock / 2, materials.back);
 }
 
 /** Side panels and partitions join the independently edited front and rear. */
-export function renderUpright(design: Pick<EditorDesign, 'w' | 'h' | 'd' | 'n' | 'wt' | 'shape' | 'construction' | 'product'>,
-    x0: number, x1: number, y0: number, depth: number, material: Material, box: BoxBuilder, prism: PrismBuilder, known: KnownItems, z = 0) {
-    const shape = resolveShape(design, known), points = boardUnderTop(design, x0, x1, y0, known);
+export function renderUpright(studioCtx: StudioContext,
+    design: Pick<EditorDesign, 'w' | 'h' | 'd' | 'n' | 'wt' | 'shape' | 'construction' | 'product'>, x0: number, x1: number, y0: number, depth: number, material: Material, box: BoxBuilder, prism: PrismBuilder, z = 0) {
+    const shape = resolveShape(studioCtx, design), points = boardUnderTop(studioCtx, design, x0, x1, y0);
     if (!shape.back) return panelBuilder(box, prism)(points, depth, z, material);
-    const pieces = ceilingPieces(rearShape(shape), wardrobePanelThickness(design, known));
+    const pieces = ceilingPieces(rearShape(shape), wardrobePanelThickness(studioCtx, design));
     const back = points.map((p, i) => i < 2 ? p : { x: p.x, y: ceilingMin(pieces, p.x + design.w / 2, p.x + design.w / 2) });
     return prism(points, depth, z, material, undefined, back);
 }

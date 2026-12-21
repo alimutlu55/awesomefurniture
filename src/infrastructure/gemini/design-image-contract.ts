@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { materialsSchemaFor } from '../serialization/materials-schema';
 import { frontsSchemaFor } from '../serialization/fronts-schema';
 import { fixtureSchema, furnishingSchema } from '../serialization/fixture-schema';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 import { selectedDecors } from '../../application/projects/selected-decors';
 import { IMAGE_VIEWS, RENDER_STYLES, DESIGN_REFERENCE_WIDTH, DESIGN_REFERENCE_HEIGHT } from '../../application/projects/design-image.ts';
 import { renderCategory } from '../../application/projects/configuration-summary.ts';
@@ -22,15 +22,15 @@ const finish = z.enum(Object.keys(FIN) as [Wardrobe['finish'], ...Wardrobe['fini
 const coordinate = z.number().finite();
 const dimensions = z.object({ width: z.number().positive(), height: z.number().positive(), depth: z.number().positive() });
 /** The request contract for one catalog's items (B90): its materials, fronts and swatches are the request business's
- * known items, so a business's own are accepted on its host and refused on another. Built once per `KnownItems`. */
-function contractFor(known: KnownItems) {
+ * known items, so a business's own are accepted on its host and refused on another. Built once per `StudioContext`. */
+function contractFor(studioCtx: StudioContext) {
   const specification = z.looseObject({
     schemaVersion: z.literal(1), units: z.literal('cm'),
     design: z.looseObject({ furniture: z.array(z.looseObject({
       name: z.string().max(200), product: z.literal('kitchen').optional(), finish, doors: z.enum(['none', 'solid', 'glass']),
-      materials: materialsSchemaFor(known).optional(),
+      materials: materialsSchemaFor(studioCtx).optional(),
       // Leaf decors are checked against the catalogue below, so only registry values ever reach the prompt.
-      fronts: frontsSchemaFor(known).optional(),
+      fronts: frontsSchemaFor(studioCtx).optional(),
       dimensions, position: z.object({ x: coordinate, y: coordinate, z: coordinate }), rotation: coordinate,
       sections: z.array(z.looseObject({
         width: z.number().positive(),
@@ -51,7 +51,7 @@ function contractFor(known: KnownItems) {
     technicalDrawings: z.array(z.json()).max(1000),
   }).refine(value => JSON.stringify(value).length <= 2 * 1024 * 1024, 'Design specification is too large')
     .refine(value => value.design.furniture.every(piece => Object.values(piece.fronts?.leaves ?? {})
-      .every(leaf => leaf.decor === undefined || !!known.get('materials', leaf.decor)?.item.allowedZones.includes('fronts'))),
+      .every(leaf => leaf.decor === undefined || !!studioCtx.get('materials', leaf.decor)?.item.allowedZones.includes('fronts'))),
     'Door leaf decors must be catalog front decors');
   return z.strictObject({
     specification,
@@ -68,22 +68,22 @@ function contractFor(known: KnownItems) {
       data: base64(1400000) })).max(8).optional(),
   }).refine(input => !input.renderConfig || input.renderConfig.category === renderCategory(input.specification), 'Render category must match the configured furniture')
     .refine(input => {
-      const selected = new Set(selectedDecors(input.specification, known).filter(({ sku }) => sku.pbr.textureUrl).map(({ sku }) => sku.id));
+      const selected = new Set(selectedDecors(studioCtx, input.specification).filter(({ sku }) => sku.pbr.textureUrl).map(({ sku }) => sku.id));
       const ids = input.decorSwatches?.map(swatch => swatch.decorId) ?? [];
       return new Set(ids).size === ids.length && ids.every(id => selected.has(id));
     // Zod runs a refinement after an earlier one failed; this one looks decors up, so it waits for a valid request.
     }, { message: 'Swatches must reference distinct selected catalog decors with verified textures', when: payload => payload.issues.length === 0 });
 }
 
-const contracts = new WeakMap<KnownItems, ReturnType<typeof contractFor>>();
-/** The image request schema for a request's known items (`knownItems(catalog)`), cached per lookup. */
-export function designImageRequestSchemaFor(known: KnownItems): ReturnType<typeof contractFor> {
-  let schema = contracts.get(known);
-  if (!schema) { schema = contractFor(known); contracts.set(known, schema); }
+const contracts = new WeakMap<StudioContext, ReturnType<typeof contractFor>>();
+/** The image request schema for a request's known items (`studioContext(catalog)`), cached per lookup. */
+export function designImageRequestSchemaFor(studioCtx: StudioContext): ReturnType<typeof contractFor> {
+  let schema = contracts.get(studioCtx);
+  if (!schema) { schema = contractFor(studioCtx); contracts.set(studioCtx, schema); }
   return schema;
 }
 /** The request, checked against the request business's items (B90); null when it is not one. */
-export function parseDesignImageRequest(value: unknown, known: KnownItems) {
-  const parsed = designImageRequestSchemaFor(known).safeParse(value);
+export function parseDesignImageRequest(studioCtx: StudioContext, value: unknown) {
+  const parsed = designImageRequestSchemaFor(studioCtx).safeParse(value);
   return parsed.success ? parsed.data : null;
 }

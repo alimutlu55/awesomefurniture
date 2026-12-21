@@ -4,7 +4,7 @@ import { renderCategory, serializeConfigurationSummary, type ConfigurationForIma
 import { generatedImageData } from './design-image-contract.ts';
 import { stylePrompt } from './design-image-styles.ts';
 import { ImageGenerationError } from './image-generation-error.ts';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 export { ImageGenerationError };
 export const GEMINI_IMAGE_MODEL = 'gemini-nano-banana-2.1';
@@ -57,11 +57,12 @@ function tokenUsage(usage: Record<string, unknown> | undefined): Record<string, 
 }
 
 export async function generateDesignImage(
+  studioCtx: StudioContext,
   input: { references: DesignReferenceImage[]; specification: ConfigurationForImage; renderConfig?: RenderPromptConfig | undefined; decorSwatches?: DecorSwatchReference[] | undefined },
-  apiKey: string, signal: AbortSignal, fetcher: typeof fetch, logLevel: string | undefined,
+  apiKey: string, signal: AbortSignal, fetcher: typeof fetch,
   /** The request business's items (B90), required: the server never describes an image with the platform's items. Its
    * own materials, front styles, handles and finishes are described. */
-  known: KnownItems,
+  logLevel: string | undefined,
 ): Promise<DesignImageResponse & { usage: Record<string, number> }> {
   // Validation accepts views in any order. Keep the numbered image roles stable at the provider boundary.
   const references = [...input.references].sort((a, b) => IMAGE_VIEWS.indexOf(a.view) - IMAGE_VIEWS.indexOf(b.view));
@@ -77,8 +78,8 @@ export async function generateDesignImage(
         { type: 'text', text: prompt.referenceLabels[image.view] },
         { type: 'image', mime_type: image.mimeType, data: image.data },
       ]),
-      ...decorSwatchInputs(input.specification, input.decorSwatches, known),
-      { type: 'text', text: `${prompt.request}\n${serializeConfigurationSummary(input.specification, known)}\n${prompt.completion}` },
+      ...decorSwatchInputs(studioCtx, input.specification, input.decorSwatches),
+      { type: 'text', text: `${prompt.request}\n${serializeConfigurationSummary(studioCtx, input.specification)}\n${prompt.completion}` },
     ],
     // ImageResponseFormat accepts JPEG output; PNG remains valid as an input image format.
     // Do not send `delivery`: Nano Banana 2.1 rejects it and returns inline data by default.

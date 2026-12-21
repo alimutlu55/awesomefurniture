@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -13,7 +13,7 @@ import { liveCheck, PASSES, passes, sceneWith } from './live-check-fixtures';
 const OWN_ID = 'b:kitchen-studio:b45';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'kitchen-studio', profile });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 
 /** The unit B45, at `w`, with `shelves` shelf boards on pins put in as Add fitting › Shelf puts them. */
 const b45 = (w?: number, shelves = 0) => sceneWith(commands => {
@@ -22,7 +22,7 @@ const b45 = (w?: number, shelves = 0) => sceneWith(commands => {
   assert.equal(added.state.w, 45);
   if (w !== undefined) added.state.w = w;
   const port = catalogPort(testCatalog), said: string[] = [];
-  const design = createDesignCommands(() => added.state, { report: (message: string) => said.push(message) }, { fittings: undefined, items: port, limits: port.limits }, testKnown);
+  const design = createDesignCommands(testKnown, () => added.state, { report: (message: string) => said.push(message) }, { fittings: undefined, items: port, limits: port.limits });
   for (let i = 0; i < shelves; i++) { design.addMod('shelf'); assert.ok(design.setDividerHold(i, 'pins'), said.join('; ')); }
   assert.equal(added.state.dividers.length, shelves, said.join('; '));
 }, testCatalog).input();

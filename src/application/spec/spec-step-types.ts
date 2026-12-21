@@ -1,7 +1,7 @@
 import type { createDesignCommands } from '../commands/design-commands';
 import type { createSceneCommands } from '../commands/scene-commands';
 import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor-scene';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import type { FittingKind } from '../../domain/wardrobe/fittings';
 import type { FieldChoices } from '../../domain/construction/field-choices';
@@ -14,7 +14,7 @@ import type { CatalogPort } from '../../domain/catalog/catalog-port';
 export interface StepOffer {
   readonly offersFitting: (kind: string) => boolean;
   readonly fittingLimit: readonly FittingKind[] | undefined;
-  readonly known: KnownItems;
+  readonly known: StudioContext;
   readonly limits: ParameterLimits;
   /** The catalog's port, for a step that chooses how the piece is built (`build-method`). */
   readonly port?: Pick<CatalogPort, 'offeredMethods' | 'stamp'>;

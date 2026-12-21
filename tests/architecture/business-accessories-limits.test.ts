@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -60,7 +60,7 @@ const profile: BusinessProfile = completeProfile({
 });
 
 const testCatalog = catalogFromSource({ business: 'limits-biz', profile });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 
 test('pieceHardwareLimits includes by-a-wall hinge for end leaves and keeps distinct same-name own hinges separate', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
@@ -68,7 +68,7 @@ test('pieceHardwareLimits includes by-a-wall hinge for end leaves and keeps dist
   assert.ok(wardrobe);
   wardrobe.state.doors = 'hinged';
 
-  const records = pieceHardwareLimits(wardrobe.state, testKnown);
+  const records = pieceHardwareLimits(testKnown, wardrobe.state);
   const hingeRecords = records.filter(r => r.key === 'Studio Hinge');
   assert.equal(hingeRecords.length, 2, 'two own hinges sharing a name must not merge into one record');
 

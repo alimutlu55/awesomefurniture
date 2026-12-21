@@ -14,13 +14,13 @@ import { createLoadingState } from '../components/loading-state';
 import { bindLoadingImage } from '../components/loading-image';
 import { imageFunnel, type DesignImageAnalytics } from './design-image-analytics';
 import { bindEmptyDesign, isEmptyDesign } from './design-image-empty';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 export { IMAGE_STYLES, type ImageStyle } from './generate-image-dialog';
 
 interface Ports {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
   dom: ReturnType<typeof createEditorDom>;
   lifetime: ReturnType<typeof createEditorLifetime>;
   capture(): DesignImageRequest;
@@ -113,7 +113,7 @@ export function bindDesignImageViewer({ known, dom, lifetime, capture, credits =
   });
   dialog.append(loading.element);
 
-  const references = createDesignImageReferences(page, debugPreviewEnabled, known);
+  const references = createDesignImageReferences(known, page, debugPreviewEnabled);
   radioGroup.after(references.element);
 
   const pay = bindImageCredits({ credits, dialog, lifetime, reopen: () => { if (phase === 'closed') openModal('select'); } });
@@ -227,7 +227,7 @@ export function bindDesignImageViewer({ known, dom, lifetime, capture, credits =
     if (disposed || phase === 'closed' || current !== preparation) return;
     try {
       const captured = capture();
-      const swatches = await loadDecorSwatches(captured.specification, AbortSignal.timeout(5000), known);
+      const swatches = await loadDecorSwatches(known, captured.specification, AbortSignal.timeout(5000));
       if (current !== preparation || disposed || (phase as Phase) === 'closed') return;
       prepared = { ...captured, ...(swatches.length ? { decorSwatches: swatches } : {}) };
       references.update(prepared);

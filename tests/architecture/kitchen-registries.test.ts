@@ -15,7 +15,7 @@ import { HINGE_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
 import { hinge } from '../../src/domain/wardrobe/hinges';
 import type { EditorState } from '../../src/application/projects/editor-scene';
-import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
@@ -41,27 +41,27 @@ test('the kitchen reveal is the registry\'s 3 mm, and the fronts can set another
   wide.fronts = { reveal: 4 };
   assert.equal(frontRevealOf(plain), .3);
   assert.equal(frontRevealOf(wide), .4);
-  const width = (s: EditorState) => { const pieces = placePieces(input(s), PLATFORM_KNOWN); const b = pieceBoards(pieces[0]!, PLATFORM_KNOWN, pieces).find(x => x.stock === 'front' || x.stock === 'door')!; return b.x1 - b.x0; };
+  const width = (s: EditorState) => { const pieces = placePieces(PLATFORM_KNOWN, input(s)); const b = pieceBoards(PLATFORM_KNOWN, pieces[0]!, pieces).find(x => x.stock === 'front' || x.stock === 'door')!; return b.x1 - b.x0; };
   assert.ok(Math.abs(width(plain) - width(wide) - .1) < 1e-9, 'a 4 mm reveal cuts the front 1 mm narrower');
 });
 
 test('a corner pull-out door hangs on blind-corner hinges; other kitchen doors as before', () => {
   for (const p of KITCHEN_PRESETS) {
-    const design = kitchen(p.unit, p.key), rows = hardwareList(placePieces(input(design), PLATFORM_KNOWN), PLATFORM_KNOWN).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!));
+    const design = kitchen(p.unit, p.key), rows = hardwareList(PLATFORM_KNOWN, placePieces(PLATFORM_KNOWN, input(design))).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!));
     const corner = design.secs.flat().some(it => it.k === 'corner');
-    for (const r of rows) assert.equal(r[0], corner ? hinge('corner', PLATFORM_KNOWN).name : hinge('standard', PLATFORM_KNOWN).name, `${p.key}: ${r[0]}`);
-    const bought = makePiece(input(design), 1, PLATFORM_KNOWN)?.buy.filter(b => b.kind === 'hinge') ?? [];
-    for (const b of bought) assert.equal(b.size, corner ? hinge('corner', PLATFORM_KNOWN).size : hinge('standard', PLATFORM_KNOWN).size, `${p.key}: Make buys ${b.size}`);
+    for (const r of rows) assert.equal(r[0], corner ? hinge(PLATFORM_KNOWN, 'corner').name : hinge(PLATFORM_KNOWN, 'standard').name, `${p.key}: ${r[0]}`);
+    const bought = makePiece(PLATFORM_KNOWN, input(design), 1)?.buy.filter(b => b.kind === 'hinge') ?? [];
+    for (const b of bought) assert.equal(b.size, corner ? hinge(PLATFORM_KNOWN, 'corner').size : hinge(PLATFORM_KNOWN, 'standard').size, `${p.key}: Make buys ${b.size}`);
   }
 });
 
 test('a kitchen unit can take Shaker fronts', () => {
   const unit = kitchen('base', 'base');
   unit.fronts = { style: 'shaker' };
-  assert.deepEqual(frontsProblems(unit.fronts, unit.n, platformKnownItems()), []);
-  assert.equal(resolveFronts(unit, PLATFORM_KNOWN).style, 'shaker');
-  assert.equal(madeStyle(unit, PLATFORM_KNOWN).key, 'shaker', 'its fronts are made (and drawn) as Shaker');
-  assert.equal(madeStyle(kitchen('base', 'base'), PLATFORM_KNOWN).key, 'slab');
+  assert.deepEqual(frontsProblems(platformStudio(), unit.fronts, unit.n), []);
+  assert.equal(resolveFronts(PLATFORM_KNOWN, unit).style, 'shaker');
+  assert.equal(madeStyle(PLATFORM_KNOWN, unit).key, 'shaker', 'its fronts are made (and drawn) as Shaker');
+  assert.equal(madeStyle(PLATFORM_KNOWN, kitchen('base', 'base')).key, 'slab');
   // In a decor Shaker is not made in (a wood melamine), the fronts are made as slabs, as Make and the hardware list have them.
-  assert.equal(madeStyle({ ...unit, materials: { ...resolveMaterials(unit), frontDecorId: 'egger-h1318-st10' } }, PLATFORM_KNOWN).key, 'slab');
+  assert.equal(madeStyle(PLATFORM_KNOWN, { ...unit, materials: { ...resolveMaterials(unit), frontDecorId: 'egger-h1318-st10' } }).key, 'slab');
 });

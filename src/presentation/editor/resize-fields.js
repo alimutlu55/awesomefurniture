@@ -8,16 +8,16 @@ import { createCabinetSizeRange } from '../../application/commands/cabinet-size-
  * Hidden controls must not run boundary searches during an item drag.
  * @param {ReturnType<typeof import('./editor-dom.js').createEditorDom>} dom
  * @param {Pick<ReturnType<typeof import('../../application/projects/editor-model').createEditorModel>, 'scene'>} model
- * @param {import('../../domain/catalog/catalog-port').CatalogPort} catalog the business's, which the probed resizes keep to (B78) */
-export function createCabinetSizeSync(dom, model, catalog) {
-    const query = createCabinetSizeRange(() => model.scene, catalog);
+ * @param {import('../../domain/catalog/studio-context').StudioContext} studioCtx the business's, which the probed resizes keep to (B78) */
+export function createCabinetSizeSync(studioCtx, dom, model) {
+    const query = createCabinetSizeRange(studioCtx, () => model.scene);
     /** @type {Record<'w' | 'h' | 'd', [number, number]> | undefined} */
     let bounds;
     return (design, editingSize) => {
         const panel = dom.$('#left'), open = dom.$('#app').classList.contains('props-open')
             && panel.dataset.contextSection === 'resize' && panel.dataset.roomResize === undefined;
         if (!bounds || (open && !editingSize)) bounds = query() ?? undefined;
-        syncCabinetSizeLimits(dom, design, editingSize, catalog.items, bounds);
+        syncCabinetSizeLimits(studioCtx.items, dom, design, editingSize, bounds);
     };
 }
 
@@ -26,9 +26,9 @@ export function createCabinetSizeSync(dom, model, catalog) {
  * @param {ReturnType<typeof import('./editor-dom.js').createEditorDom>} dom
  * @param {import('../../domain/wardrobe/editor-design').EditorDesign} design
  * @param {false | 'w' | 'h' | 'd'} editingSize */
-export function syncCabinetSizeLimits(dom, design, editingSize, known, sizes = furnitureModule(design).sizes(design, known)) {
-    syncKitchenConstruction(dom, design, known);
-    syncPieceStandFields(dom, design, known);
+export function syncCabinetSizeLimits(studioCtx, dom, design, editingSize, sizes = furnitureModule(design).sizes(studioCtx, design)) {
+    syncKitchenConstruction(studioCtx, dom, design);
+    syncPieceStandFields(studioCtx, dom, design);
     for (const axis of /** @type {const} */ (['w', 'h', 'd'])) {
         const min = String(Math.min(sizes[axis][0], design[axis])), max = String(Math.max(sizes[axis][1], design[axis]));
         const input = /** @type {HTMLInputElement} */ (dom.$('#' + axis));

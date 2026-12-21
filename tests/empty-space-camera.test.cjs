@@ -39,7 +39,7 @@ function fixture(t, width, studio = true) {
         clearFocus() { selectionState.focusOn = selectionState.deep = selectionState.pillOn = false; state.item = state.divider = -1; height = 812; }
     };
     const camera = createCameraController({ dom, inspector, picking, cameraState, interactionState, renderState,
-        geometry: createWardrobeGeometry(() => state, PLATFORM_KNOWN), cabinetGeometry: createCabinetGeometry(() => wardrobes, PLATFORM_KNOWN), resources, model,
+        geometry: createWardrobeGeometry(PLATFORM_KNOWN, () => state), cabinetGeometry: createCabinetGeometry(PLATFORM_KNOWN, () => wardrobes), resources, model,
         viewport: { resize() {} }, clock: { now: () => 0 } });
     const frameScene = camera.frameScene;
     camera.frameScene = options => { overviewCalls++; frameScene(options); };

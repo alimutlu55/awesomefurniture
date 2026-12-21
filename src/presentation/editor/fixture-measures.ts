@@ -7,17 +7,17 @@ import type { PieceGap, Room } from '../../domain/pieces/piece-model';
 import { fixturePiece } from '../../domain/pieces/pieces';
 import { measureNumber, unitSuffix } from './editor-format.js';
 import type { RoomMeasure } from './studio-editor.ports';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 export const fixtureMeasureText = (cm: number) => measureNumber(Math.round(cm * 10) / 10) + unitSuffix();
 
 /** What a carpenter reads for a selected or dragged fixture: the gaps to its sides along the wall (to the wall's end,
  * or to the door, fixture, boxing or pillar beside it), how far it stands out from the wall in all (boxing and bowl), and the
  * free floor in front of it, amber when it is less than a person needs to use it. Tap a gap to the wall's end to type it. */
-export function fixtureMeasures(room: Room, f: StudioFixture, dragging: boolean, known: KnownItems): RoomMeasure[] {
+export function fixtureMeasures(studioCtx: StudioContext, room: Room, f: StudioFixture, dragging: boolean): RoomMeasure[] {
   const studio = room.studio, place = studio && fixturePlace(studio, f);
   if (!studio || !place) return [];
-  const piece = fixturePiece(f, known);
+  const piece = fixturePiece(studioCtx, f);
   const furniture = { studio, bodies: room.bodies.filter(body => body.key.family !== 'fixture') };
   const furnitureGaps = piece.gaps(furniture, { includeWalls: false, includeContact: true });
   const nearby = (side: PieceGap['side']) => furnitureGaps.find(gap => gap.side === side)?.distance ?? Infinity;

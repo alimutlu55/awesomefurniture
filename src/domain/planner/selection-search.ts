@@ -18,7 +18,7 @@ import { selectConcepts,strategyModules,candidateKey,conceptRoleOptions,conceptA
 import type { DesignArchetype,CandidateCache,ConceptRole } from './design-archetypes';
 import { purposeName,PURPOSE } from '../wardrobe/catalog.js';
 import { plannerTakes } from './planner-fittings';
-import type { KnownItems } from '../catalog/known-items';
+import type { StudioContext } from '../catalog/studio-context';
 export {scoreLayout} from './layout-score';
 interface Ranked {inventory?:PlannerProposal['inventory'];complete:boolean;score:number;partCount:number;positionSum:number;id:string;metrics?:{coverage:Record<string,number>}}
 export function rankStoragePlans<T extends Ranked>(plans:readonly T[]):T[] {
@@ -35,7 +35,7 @@ export function structureKey(sections:readonly PlannerSection[],dividers:readonl
 /** Select a fitting for each clear remainder, with a bounded deterministic beam. */
 /** `headroom`: also keep a layout that leaves open only strips no fitting can take under a top or a board (the planner
  * asks for these only when furnished layouts lose something asked for: selection-planner.ts). */
-export function searchStorageLayouts(cfg:PlannerConfig,known: KnownItems, strategy?:DesignArchetype,cache:CandidateCache=new Map(),limit=R.candidateCount,compact=true,headroom=false):SelectionProposal[] {
+export function searchStorageLayouts(studioCtx: StudioContext,cfg:PlannerConfig, strategy?:DesignArchetype,cache:CandidateCache=new Map(),limit=R.candidateCount,compact=true,headroom=false):SelectionProposal[] {
  const c=selectionContext(cfg),targetBoxes=physical.seasonalAllowance(cfg),finished:State[]=[];
  // Low pieces (chests, sideboards, TV units) are planned too: only a space too small for any fitting is not.
  if(c.height<R.minHeight||c.depth<R.minDepth)return[];
@@ -91,7 +91,7 @@ export function searchStorageLayouts(cfg:PlannerConfig,known: KnownItems, strate
    if(!state.spaces.length||state.parts>=R.maxParts){finished.push({...state,spaces:[]});continue;}
    const unmet=Object.fromEntries(CATEGORIES.map(k=>[k,Math.max(0,c.demand[k]-state.capacity[k])])) as Demand;
    const options=state.spaces.map(sp=>{const seasonal=Math.max(0,targetBoxes-state.boxes),key=JSON.stringify([compact,candidateKey(sp,unmet,seasonal)]);
-    let candidates=cache.get(key);if(!candidates){candidates=modulesFor(sp,unmet,cfg,seasonal,known, compact);cache.set(key,candidates);}
+    let candidates=cache.get(key);if(!candidates){candidates=modulesFor(studioCtx,sp,unmet,cfg,seasonal, compact);cache.set(key,candidates);}
     return {sp,modules:strategyModules(candidates,strategy,cfg).filter(m=>conceptAllows(m.items,state.roles[sp.bay]))};});
    options.sort((a,b)=>a.modules.length-b.modules.length||b.sp.h-a.sp.h||a.sp.bay-b.sp.bay||a.sp.y-b.sp.y||a.sp.x-b.sp.x);
    const choice=options[0]!,remaining=state.spaces.filter(sp=>sp!==choice.sp);
@@ -137,12 +137,12 @@ export function searchStorageLayouts(cfg:PlannerConfig,known: KnownItems, strate
  for(const [index,source] of finished.entries()){
   const state={...source,sections:source.sections.map(s=>({...s,items:s.items.map(it=>({...it}))})),dividers:structuredClone(source.dividers)};
   if(!state.parts&&CATEGORIES.some(k=>c.demand[k]))continue;
-  const recovered=recoverStorageSpace(state.sections,state.dividers,cfg,known, strategy,state.roles,compact);
+  const recovered=recoverStorageSpace(studioCtx,state.sections,state.dividers,cfg, strategy,state.roles,compact);
   state.dividers=recovered.dividers;
   state.sections=finishStorageCompartments(finalizeSelection(recovered.sections,state.dividers,cfg),state.dividers,cfg);
   const envelope=completeStorageEnvelope(state.sections,state.dividers,cfg);
   state.sections=envelope.sections;state.dividers=envelope.dividers;
-  if(!state.sections.every(s=>s.items.every(it=>plannerTakes(cfg,it.k, known))))continue;
+  if(!state.sections.every(s=>s.items.every(it=>plannerTakes(studioCtx,cfg, it.k))))continue;
   const open=hasUnassignedCompartment(state.sections,state.dividers,cfg)?(headroom?headroomOnly(state.sections,state.dividers,cfg):null):[];
   if(!open)continue;
   if(!state.sections.every((s,i)=>conceptAllows(s.items,state.roles[i])))continue;

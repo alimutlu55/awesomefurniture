@@ -9,22 +9,22 @@ import { pieceBoards } from '../unit-detail';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
-import type { KnownItems } from '../../catalog/known-items';
+import type { StudioContext } from '../../catalog/studio-context';
 /**
  * A door over drawers alone: every opening is closed once, and a space that holds only drawers is closed by their own
  * fronts (wardrobe/door-contents.ts). The editor hangs no door there; this reports one a design already has (an older
  * design, or a door whose space was later given to drawers). Advice, not a defect: the piece builds, with a front too
  * many. A kitchen unit's doors are its fittings' own fronts, one to an opening by construction.
  */
-export const doorCover: Rule = (_input, pieces, known: KnownItems) => {
+export const doorCover: Rule = (studioCtx: StudioContext, _input, pieces) => {
   const out: ManufacturingFinding[] = [];
   for (const p of pieces) {
     if (p.fixture || fittingsShowFronts(p.design) || p.design.doors === 'none') continue;
-    const widths = sectionWidths(p.design, known), doors = cabinetDoors(p.design, widths, known).filter(d => d.of > 0);
+    const widths = sectionWidths(studioCtx, p.design), doors = cabinetDoors(studioCtx, p.design, widths).filter(d => d.of > 0);
     if (!doors.length) continue;
-    const built = interiorOf(p.design, known), leaves = cabinetDoorLeaves(p.design, widths, known), boards = pieceBoards(p, known, pieces);
+    const built = interiorOf(studioCtx, p.design), leaves = cabinetDoorLeaves(studioCtx, p.design, widths), boards = pieceBoards(studioCtx, p, pieces);
     for (const door of doors) {
-      const contents = doorContents(p.design, widths, door.openings, known, built), [at] = contents.ownFronts;
+      const contents = doorContents(studioCtx, p.design, widths, door.openings, built), [at] = contents.ownFronts;
       if (!closedByOwnFront(contents) || !at) continue;
       const leaf = leaves.find(l => l.bay === door.bay && l.row === door.row);
       const board = leaf ? boards.findIndex(b => b.stock === 'door' && isFrontBoard(leaf, b)) : -1;

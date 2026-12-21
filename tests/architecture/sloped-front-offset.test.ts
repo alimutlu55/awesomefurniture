@@ -128,7 +128,7 @@ test('flap load check · the lift fitting carries no invented rating: a flap is 
   // Lift fittings are sold by the leaf's weight and height together (a maker's power factor), not by one weight: the
   // platform entry states none, so no flap is passed or failed against a guess.
   assert.equal(LIFT_FITTING_ENTRY.rules.ratedLoadKg, undefined, 'no single weight rating on the platform lift fitting');
-  const flap: EditorDesign = { ...createKitchenDesign('upper', PLATFORM_KNOWN, 'lift'), w: 80, h: 45, d: 35 };
-  const model = buildModel({ pieces: [{ id: 1, name: 'Wall flap', x: 0, y: 142, z: 0, angle: 0, design: flap }] }, PLATFORM_KNOWN);
+  const flap: EditorDesign = { ...createKitchenDesign(PLATFORM_KNOWN, 'upper', 'lift'), w: 80, h: 45, d: 35 };
+  const model = buildModel(PLATFORM_KNOWN, { pieces: [{ id: 1, name: 'Wall flap', x: 0, y: 142, z: 0, angle: 0, design: flap }] });
   assert.equal(model.pieces[0]!.loads.some(l => l.kind === 'flap-load'), false, 'no flap check without a rating');
 });

@@ -1,4 +1,4 @@
-import type { KnownItems } from '../../src/domain/catalog/known-items';
+import type { StudioContext } from '../../src/domain/catalog/studio-context';
 import { PLATFORM_KNOWN } from '../helpers/platform-catalog';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -28,18 +28,18 @@ const round = (v: number) => Math.round(v * 1000) / 1000;
 
 /** How far each hanging rail hangs below the top of its fitting's space, as the drawings draw it, the wardrobe rules'
  * clearances measure it, Make sets it out and the 3D view draws it, in bay order (cm). `radius` is the 3D rail's. */
-export function railDrops(state: EditorState, known: KnownItems = PLATFORM_KNOWN) {
-  const geometry = createWardrobeGeometry(() => state, known), stock = wardrobePanelThickness(state, known);
+export function railDrops(state: EditorState, known: StudioContext = PLATFORM_KNOWN) {
+  const geometry = createWardrobeGeometry(known, () => state), stock = wardrobePanelThickness(known, state);
   const spaces: { i: number; j: number; top: number }[] = [];
   geometry.widths().forEach((_, i) => geometry.computeLayout(i).forEach((pos, j) => {
     if (hasTrait(state.secs[i]![j]!.k, 'hanging')) spaces.push({ i, j, top: pos.y1 });
   }));
-  const drawn = piecefronts(state, known).inside.filter(r => r.kind === 'rail');
-  const make = makePiece(alone(state), 1, known)!.fittings.filter(f => f.kind === 'rail');
+  const drawn = piecefronts(known, state).inside.filter(r => r.kind === 'rail');
+  const make = makePiece(known, alone(state), 1)!.fittings.filter(f => f.kind === 'rail');
   const clearances = spaces.map(s => s.top - geometry.railDrop(s.i, s.j)!.y);
   // The 3D view: the cylinders the fitting renderer draws for each hanging fitting.
   const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
-  const materials = createCabinetMaterials({ M }, state, known), group = new THREE.Group();
+  const materials = createCabinetMaterials(known, { M }, state), group = new THREE.Group();
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, parent?: THREE.Object3D) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
     mesh.position.set(x, y, z);
@@ -78,8 +78,8 @@ export function railDrops(state: EditorState, known: KnownItems = PLATFORM_KNOWN
 }
 
 /** What Add item puts in the first bay when `k` is chosen. */
-export function addItem(design: EditorDesign, k: 'short' | 'long', known: KnownItems = PLATFORM_KNOWN): EditorItem {
-  const rules = createWardrobeGeometry(() => design as never, known);
+export function addItem(design: EditorDesign, k: 'short' | 'long', known: StudioContext = PLATFORM_KNOWN): EditorItem {
+  const rules = createWardrobeGeometry(known, () => design as never);
   const effects = { changed: () => {}, report: () => {} };
   const commands = createItemCommands({ known, materials: () => platform.offered('materials').map(entry => entry.item), getDesign: () => design as never, run: fn => fn(), effects: effects as never, rules: rules as never,
     callbacks: { addShelfBoard: () => {} } as never, limits: platform.limits });

@@ -158,9 +158,9 @@ test('the day starts from the editor’s own light, and each section gets a ligh
   assert.equal(new Set(TIMES_OF_DAY.map(t => t.id)).size, TIMES_OF_DAY.length);
   const built = buildFromSpec(spaceSpec(SPACES.find(s => s.id === 'attic')!), 'lamps', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const scene = projectToScene(built.ok ? built.project : null as never, PLATFORM_KNOWN)!;
+  const scene = projectToScene(PLATFORM_KNOWN, built.ok ? built.project : null as never)!;
   for (const cabinet of scene.wardrobes) {
-    const spots = lampSpots(cabinet, PLATFORM_KNOWN), state = cabinet.state;
+    const spots = lampSpots(PLATFORM_KNOWN, cabinet), state = cabinet.state;
     assert.ok(spots.length >= 1);
     for (const s of spots) {
       assert.ok(Math.abs(s.x) + s.width / 2 <= state.w / 2 + .01, 'inside the width');

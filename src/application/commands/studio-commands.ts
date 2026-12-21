@@ -16,7 +16,7 @@ import type { OpeningKind, Studio } from '../../domain/studio/studio';
 import { isWallUtility, openingNoun } from '../../domain/studio/wall-utilities';
 import { MIN_WARDROBE_WIDTH } from '../../domain/wardrobe/cabinet-limits';
 import { cabinetBox } from '../../domain/pieces/pieces';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /** Wardrobes that go with a moving wall: where they stood, and the room before the move. */
 export interface Carried { readonly from: Studio; readonly wall: string; readonly list: readonly { id: number; x: number; z: number }[] }
@@ -29,9 +29,9 @@ interface StudioCommandOptions {
 
 /** Room commands: place a built-in studio, edit its walls, and keep wardrobes out of the walls.
  * Every change is checked before it is committed and refused with a reason. */
-export function createStudioCommands(getScene: () => EditorScene, { checkpoint, report }: StudioCommandOptions, known: KnownItems) {
+export function createStudioCommands(studioCtx: StudioContext, getScene: () => EditorScene, { checkpoint, report }: StudioCommandOptions) {
   /** Collision against a given room (the current one, or one being considered). */
-  const collisionWith = (room: Studio | undefined, others: () => readonly EditorCabinet[]) => createCabinetGeometry(others, known, () => studioObstacles(room));
+  const collisionWith = (room: Studio | undefined, others: () => readonly EditorCabinet[]) => createCabinetGeometry(studioCtx, others, () => studioObstacles(room));
   /** Wardrobes that a room's walls would cut through. */
   const blockedBy = (room: Studio) => {
     const walls = collisionWith(room, () => []);
@@ -49,13 +49,13 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
       return true;
     }
     if (id === 'custom' || !studioTemplate(id)) return false;
-    const bounds = createCabinetGeometry(() => scene.wardrobes, known).sceneBounds();
+    const bounds = createCabinetGeometry(studioCtx, () => scene.wardrobes).sceneBounds();
     const room = translateStudio(createStudio(id), Math.round(bounds.x * 10) / 10, Math.round((bounds.z - bounds.d / 2) * 10) / 10);
     const poses = new Map<number, Pose>();
     for (const cabinet of scene.wardrobes) {
       const others = () => scene.wardrobes.filter(o => o.id !== cabinet.id).map(o => ({ ...o, ...poses.get(o.id) }));
       const collision = collisionWith(room, others);
-      const freed = pushOutOfWalls(room, cabinet, cabinetBox(cabinet, known), pose => collision.cabinetCollides({ ...cabinet, ...pose }));
+      const freed = pushOutOfWalls(room, cabinet, cabinetBox(studioCtx, cabinet), pose => collision.cabinetCollides({ ...cabinet, ...pose }));
       if (!freed) {
         report('Your wardrobes do not fit in this room. Choose a bigger room, or move them apart first.');
         return false;
@@ -85,11 +85,11 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
    * the room allows. Wardrobes `carried` with a moving wall are checked where they would stand. */
   function studioProblem(next: Studio, carried?: Carried): string | null {
     // Walls are solid: none may run into another (compared with the room as it is, so an old room stays editable).
-    const first = studioProblems(next, known)[0] ?? newWallClash(getScene().studio, next);
+    const first = studioProblems(studioCtx, next)[0] ?? newWallClash(getScene().studio, next);
     if (first) return first;
     if (!carried?.list.length) return blockedBy(next).length ? 'A wardrobe is in the way. Move it before moving this wall.' : null;
     const poses = carriedPoses(carried, next), moved = (c: EditorCabinet) => ({ ...c, ...poses.get(c.id) });
-    const all = createCabinetGeometry(() => getScene().wardrobes.map(moved), known, () => studioObstacles(next));
+    const all = createCabinetGeometry(studioCtx, () => getScene().wardrobes.map(moved), () => studioObstacles(next));
     return getScene().wardrobes.some(c => all.cabinetCollides(moved(c))) ? 'A wardrobe is in the way. Move it before moving this wall.' : null;
   }
 
@@ -125,7 +125,7 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
     if (!scene.studio) return false;
     const next = edit(scene.studio);
     if (!next) return false;
-    const problem = sameStudioStructure(scene.studio, next) ? studioProblems(next, known)[0] : studioProblem(next);
+    const problem = sameStudioStructure(scene.studio, next) ? studioProblems(studioCtx, next)[0] : studioProblem(next);
     if (problem) { if (!quiet) report(problem); return false; }
     if (JSON.stringify(next) === JSON.stringify(scene.studio)) return false;
     if (recordHistory) checkpoint();
@@ -143,7 +143,7 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
     const ends = cornerDegree(room, wall.a) < cornerDegree(room, wall.b) ? [true, false] : [false, true];
     let reason: string | null = null;
     for (const fromEnd of ends) {
-      const next = setInsideLength(room, id, length, known, fromEnd);
+      const next = setInsideLength(studioCtx, room, id, length, fromEnd);
       if (!next) continue;
       const problem = studioProblem(next);
       if (!problem) return editStudio(() => next, recordHistory, quiet);
@@ -160,7 +160,7 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
     if (!room?.walls.length) return placeStudio('wall') ? getScene().studio!.walls[0]!.id : null;
     // Prefer a spot that leaves the wardrobes room to open: no new wall within 70 cm of one.
     const clear = (next: Studio) => { const w = next.walls.at(-1)!; return !crowds(next, w.id) && !studioProblem(next); };
-    const found = suggestWall(room, clear, known, prefer) ?? suggestWall(room, next => !studioProblem(next), known, prefer);
+    const found = suggestWall(studioCtx, room, clear, prefer) ?? suggestWall(studioCtx, room, next => !studioProblem(next), prefer);
     if (!found) { report('There is no free space for another wall. Move a wall or a wardrobe first.'); return null; }
     checkpoint();
     getScene().studio = found.studio;
@@ -195,7 +195,7 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
     const walls = wallId ? room.walls.filter(w => w.id === wallId) : room.walls.slice().sort((p, q) => (wallLine(room, q)?.length ?? 0) - (wallLine(room, p)?.length ?? 0));
     let fallback: Studio | null = null;
     for (const w of walls) {
-      const next = addOpening(room, w.id, kind, known);
+      const next = addOpening(studioCtx, room, w.id, kind);
       if (!next || studioProblem(next)) continue;
       if (utility || !inFrontOfOpening(next, next.openings.at(-1)!.id)) return commitOpening(next);
       fallback ??= next;
@@ -214,7 +214,7 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
   function crowds(room: Studio, id: string) {
     const box = studioObstacles(room).find(o => o.id === 'wall:' + id);
     if (!box) return false;
-    const space = createCabinetGeometry(() => [], known, () => [{ ...box, state: { ...box.state, d: box.state.d + 140, w: box.state.w + 40 } }]);
+    const space = createCabinetGeometry(studioCtx, () => [], () => [{ ...box, state: { ...box.state, d: box.state.d + 140, w: box.state.w + 40 } }]);
     return getScene().wardrobes.some(c => space.cabinetCollides(c));
   }
   /** Whether a wardrobe stands in the half metre in front of an opening, where a person walks or looks. */
@@ -222,7 +222,7 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
     const o = room.openings.find(x => x.id === id), w = o && room.walls.find(x => x.id === o.wall), line = w && wallLine(room, w);
     if (!o || !w || !line) return false;
     const off = w.thickness / 2 + 26, x = line.a.x + line.ux * o.offset + line.nx * off, z = line.a.z + line.uz * o.offset + line.nz * off;
-    const space = createCabinetGeometry(() => [], known, () => [{ id: 'opening', x, y: 0, z, angle: line.angle, state: { w: o.width, d: 50, h: 400 } }]);
+    const space = createCabinetGeometry(studioCtx, () => [], () => [{ id: 'opening', x, y: 0, z, angle: line.angle, state: { w: o.width, d: 50, h: 400 } }]);
     return getScene().wardrobes.some(c => space.cabinetCollides(c));
   }
 
@@ -232,7 +232,7 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
     const room = getScene().studio;
     if (!room) return null;
     const collision = collisionWith(room, () => getScene().wardrobes);
-    return placeAgainstWall(room, cabinetBox(cabinet, known), pose => collision.cabinetCollides({ ...cabinet, ...pose }));
+    return placeAgainstWall(room, cabinetBox(studioCtx, cabinet), pose => collision.cabinetCollides({ ...cabinet, ...pose }));
   }
 
   /** A new wardrobe against a wall: filling its free stretch (studio-placement.ts `wallSpot`), exactly `width`
@@ -240,7 +240,7 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
    * depth, or null with the reason. */
   function fillWall(cabinet: EditorCabinet, wallId: string, width?: number, from?: number) {
     const room = getScene().studio, others = getScene().wardrobes.filter(c => c !== cabinet);
-    const standing = others.map(c => cabinetBox(c, known));
+    const standing = others.map(c => cabinetBox(studioCtx, c));
     const at = room && from !== undefined ? flushAgainst(room, wallId, from, { w: width ?? cabinet.state.w, d: cabinet.state.d }) : null;
     const spot = at ? { pose: at, w: width ?? cabinet.state.w, d: cabinet.state.d }
       : room && from === undefined ? wallSpot(room, wallId, standing, { min: width ?? MIN_WARDROBE_WIDTH, max: width ?? 400, depth: cabinet.state.d }) : null;
@@ -254,7 +254,7 @@ export function createStudioCommands(getScene: () => EditorScene, { checkpoint, 
   function wallSnap(cabinet: EditorCabinet, pose: Pose, distance = 10, maxTurn = 20): Pose | null {
     const room = getScene().studio;
     if (!room) return null;
-    const snapped = snapToWall(room, pose, cabinetBox(cabinet, known), distance, maxTurn);
+    const snapped = snapToWall(room, pose, cabinetBox(studioCtx, cabinet), distance, maxTurn);
     if (!snapped) return null;
     const collision = collisionWith(room, () => getScene().wardrobes);
     return collision.cabinetCollides({ ...cabinet, ...snapped }) ? null : snapped;

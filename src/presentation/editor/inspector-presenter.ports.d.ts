@@ -1,8 +1,8 @@
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 /** Explicit dependencies consumed by this module. */
 export interface CreateInspectorPresenterPorts {
   /** The studio's items, by id: what the lookups read. */
-  readonly known: KnownItems;
+  readonly known: StudioContext;
 readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
 readonly elements: Pick<ReturnType<typeof import('./editor-dom.js').getEditorElements>, 'app'>;
 readonly camera: Readonly<Pick<ReturnType<typeof import('../viewport/camera-controller.js').createCameraController>, 'baseShift' | 'camRelease'>>;

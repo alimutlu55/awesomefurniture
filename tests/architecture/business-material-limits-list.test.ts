@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
@@ -29,12 +29,12 @@ const profile = completeProfile({
   } },
 });
 const testCatalog = catalogFromSource({ business: 'listed', profile: profile as never });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 const catalog = catalogPort(testCatalog);
 
 test('material limits · list: fronts 1.8 or 2.5 cm refuse a 22 mm front material and take a 25 mm one', () => {
   const state = { ...createEditorState(installedPort()), doors: 'hinged' } as EditorState, said: string[] = [];
-  const commands = createDesignCommands(() => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits }, testKnown);
+  const commands = createDesignCommands(testKnown, () => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
   assert.ok(state.construction?.stockBacked?.includes('front'));
   assert.equal(commands.setDecor('fronts', 'b:listed:oak-22'), false);
   assert.deepEqual(said, ['Listed Joinery: Front thickness is 1.8 or 2.5 cm here.']);

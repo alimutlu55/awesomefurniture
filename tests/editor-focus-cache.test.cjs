@@ -56,7 +56,7 @@ test('divider slider values remain centimetres when measurement badges use milli
     const f = roomRenderFixture(t), state = f.model.activeCabinet().state;
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 156.4, y: 90 }]; state.divider = 0;
     const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
-    const geometry = createWardrobeGeometry(() => state, PLATFORM_KNOWN), Node = f.nodes.app.constructor;
+    const geometry = createWardrobeGeometry(PLATFORM_KNOWN, () => state), Node = f.nodes.app.constructor;
     const dom = { $: selector => f.nodes[selector.slice(1)] ??= new Node(), document: { querySelector: () => null } };
     const unit = currentLengthUnit(); t.after(() => setLengthUnit(unit)); setLengthUnit('mm');
     createMeasurementInspector({ known: PLATFORM_KNOWN, dom, model: f.model, geometry, callbacks: { divWord: () => 'shelf' } }).dividerUI(true);

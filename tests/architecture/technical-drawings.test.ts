@@ -12,7 +12,7 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { drawingsPdf } from '../../src/presentation/drawings/drawings-viewer';
 
-const technicalDrawings = (input: DrawingInput, options = {}) => createDrawings(input, PLATFORM_KNOWN, { preset: 'installation', upperPlan: false, ...options });
+const technicalDrawings = (input: DrawingInput, options = {}) => createDrawings(PLATFORM_KNOWN, input, { preset: 'installation', upperPlan: false, ...options });
 
 /** Technical drawings: what a carpenter builds and fits from, every figure in whole millimetres. */
 
@@ -20,7 +20,7 @@ const technicalDrawings = (input: DrawingInput, options = {}) => createDrawings(
 const room = () => ({ template: 'custom' as const, corners: [{ id: 'c1', x: 0, z: 0 }, { id: 'c2', x: 300, z: 0 }],
   walls: [{ id: 'w1', a: 'c1', b: 'c2', thickness: 10, height: 260 }],
   openings: [{ id: 'o1', wall: 'w1', kind: 'window' as const, offset: 220, width: 100, height: 120, sill: 100 }] });
-const against = (id: number, unit: Parameters<typeof createKitchenDesign>[0], preset: string, x: number, y = 0): DrawingPiece => {
+const against = (id: number, unit: Parameters<typeof createKitchenDesign>[1], preset: string, x: number, y = 0): DrawingPiece => {
   const design = closedKitchen(unit, PLATFORM_KNOWN, preset);
   return { id, name: preset, x, y, z: 5 + design.d / 2, angle: 0, design };
 };

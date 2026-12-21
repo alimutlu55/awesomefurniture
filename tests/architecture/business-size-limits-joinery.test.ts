@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { readFileSync } from 'node:fs';
@@ -21,10 +21,10 @@ const installedPort = () => catalogPort(testCatalog);
  * catalog for the whole process). */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 
 const sizes = (design: EditorDesign) => {
-  const { w, h, d } = furnitureModule(design).sizes(design, testKnown);
+  const { w, h, d } = furnitureModule(design).sizes(testKnown, design);
   return { w, h, d };
 };
 const room = () => {
@@ -67,7 +67,7 @@ test('joinery · a sketch 320 cm wide has the problem with the business numbers'
 
 test('joinery · a new chest is held to its own limits, never the wardrobe\'s', () => {
   const { commands } = room();
-  const chest = commands.addCabinet(false, 'regular', undefined, presetChoice('chest', testKnown));
+  const chest = commands.addCabinet(false, 'regular', undefined, presetChoice(testKnown, 'chest'));
   assert.ok(chest);
   assert.equal(chest.state.piecePreset, 'chest');
   // A chest starts at its own size kind's starting size (B53), which joinery's plinth does not raise, and takes the

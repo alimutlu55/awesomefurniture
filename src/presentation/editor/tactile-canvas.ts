@@ -10,7 +10,7 @@ type TactilePorts = Omit<MountEditorBindingsPorts, 'features' | 'studio'>;
 
 export function bindTactileCanvas(ports: TactilePorts) {
     const edits = createTactileEdits({ model: ports.model, checkpoint: ports.history.checkpoint, catalog: ports.catalog });
-    bindAccordionGestures({ ...ports, edits }, ports.catalog.items);
+    bindAccordionGestures(ports.catalog.items, { ...ports, edits });
     bindMeasurementEditing(ports, edits);
 }
 

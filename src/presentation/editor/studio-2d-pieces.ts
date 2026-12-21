@@ -6,7 +6,7 @@ import { pieceAxes, piecePoint } from '../../domain/pieces/piece-motion';
 import type { RoomSelection } from '../viewport/studio-renderer';
 import { createTransform, type Point2D, type ViewportTransform } from './studio-2d-canvas';
 import type { Guide } from './studio-drag';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface PlanPiecePorts {
   readonly model: { scene: { studio?: Studio | undefined; wardrobes: readonly CabinetData[] }; snapshot(): string; restore(snapshot: string): void };
@@ -28,7 +28,7 @@ function planPieceKey(target: Element): PieceKey | null {
 /** Dragging a room piece on the plan by its footprint, with the same rules as on the model: a bed across the floor,
  * flush and lined up against a wall it comes near, a toilet along its wall; as far as the room allows, one undo step.
  * Shift moves freely; a tap only selects it. */
-export function createPlanPieces(ports: PlanPiecePorts, known: KnownItems) {
+export function createPlanPieces(studioCtx: StudioContext, ports: PlanPiecePorts) {
   let drag: { key: PieceKey; pointer: number; start: Point2D; client: Point2D; original: Studio; snapshot: string; moved: boolean; lock: PieceTarget | null; guides: Guide[] } | null = null;
   const point = (e: PointerEvent, svg: Element) => {
     const r = svg.getBoundingClientRect();
@@ -48,7 +48,7 @@ export function createPlanPieces(ports: PlanPiecePorts, known: KnownItems) {
     guides: () => drag?.guides ?? [],
     down(e: PointerEvent, svg: Element) {
       const key = planPieceKey(e.target as Element), studio = ports.model.scene.studio;
-      if (!key || e.button !== 0 || !studioPiece(studio, key, known)) return false;
+      if (!key || e.button !== 0 || !studioPiece(studioCtx, studio, key)) return false;
       const now = roomPieceKey(ports.selection());
       if (now?.family !== key.family || now.id !== key.id) ports.select({ kind: key.family, id: key.id } as RoomSelection);
       drag = { key, pointer: e.pointerId, start: point(e, svg), client: { x: e.clientX, z: e.clientY }, original: studio!, snapshot: ports.model.snapshot(), moved: false, lock: null, guides: [] };
@@ -60,7 +60,7 @@ export function createPlanPieces(ports: PlanPiecePorts, known: KnownItems) {
       if (!g || e.pointerId !== g.pointer) return;
       if (!g.moved && Math.hypot(e.clientX - g.client.x, e.clientY - g.client.z) < 4) return;
       g.moved = true;
-      const piece = studioPiece(g.original, g.key, known), p = point(e, svg);
+      const piece = studioPiece(studioCtx, g.original, g.key), p = point(e, svg);
       if (!piece) return;
       const b = piece.body(g.original), dx = p.x - g.start.x, dz = p.z - g.start.z, { u } = pieceAxes(b.angle);
       // Across the floor, or along its wall: the pointer's travel along the piece's own width.

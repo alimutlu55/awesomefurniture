@@ -11,6 +11,7 @@ import { createSceneCommands } from '../commands/scene-commands';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { createProject, type ProjectDocument } from '../../domain/project/project';
 import { sceneToProject } from './editor-mapper';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 /** Working model shared by commands and the viewport. Snapshots are detached;
  * replacing one restores every cabinet and the active editing context together. */
 
@@ -34,25 +35,25 @@ const FIRST_PIECES: Record<FurnitureKind, (catalog: CatalogPort, room?: BuiltInS
 /** What a session with nothing in it opens as under a business's starting room (B81), as a document: its room with the
  * first piece in it, untouched (`isUntouchedStart`, guest-work.ts). None without a starting room: an empty project then
  * opens as the empty starting room, which the fresh checks know already. */
-export function untouchedStart(catalog: CatalogPort, startingRoom: BuiltInStudioId | undefined): ProjectDocument | undefined {
+export function untouchedStart(studioCtx: StudioContext, startingRoom: BuiltInStudioId | undefined): ProjectDocument | undefined {
     if (!startingRoom) return undefined;
-    return sceneToProject(createProject('start', 'Untitled design'), createEditorModel(catalog, undefined, undefined, furnitureOffer(catalog).firstKind, startingRoom).scene, catalog.items);
+    return sceneToProject(studioCtx.items, createProject('start', 'Untitled design'), createEditorModel(studioCtx, undefined, undefined, furnitureOffer(studioCtx).firstKind, startingRoom).scene);
 }
 
 /** `catalog`: the business's, which a first piece and the spare shown with none are made under (B78). `startingRoom`: the
  * business's (B81), which a session with nothing in it starts in. */
-export function createEditorModel(catalog: CatalogPort, initialScene?:EditorScene, newId = () => crypto.randomUUID(), firstKind: FurnitureKind = 'wardrobe',
+export function createEditorModel(studioCtx: StudioContext, initialScene?:EditorScene, newId = () => crypto.randomUUID(), firstKind: FurnitureKind = 'wardrobe',
     startingRoom?: BuiltInStudioId) {
-    let scene:EditorScene = initialScene ? structuredClone(initialScene) : FIRST_PIECES[firstKind](catalog, startingRoom) ?? FIRST_PIECES.wardrobe(catalog, startingRoom)!;
-    reconcileInstallation(scene, catalog.items);
-    rememberEndPanels(scene.wardrobes, catalog.items);
+    let scene:EditorScene = initialScene ? structuredClone(initialScene) : FIRST_PIECES[firstKind](studioCtx, startingRoom) ?? FIRST_PIECES.wardrobe(studioCtx, startingRoom)!;
+    reconcileInstallation(studioCtx.items, scene);
+    rememberEndPanels(studioCtx.items, scene.wardrobes);
     let spare: EditorCabinet | null = null;
     return {
         get scene() {
             return scene;
         },
         activeCabinet() {
-            if (!scene.wardrobes.length) return spare ??= emptyCabinet(catalog);
+            if (!scene.wardrobes.length) return spare ??= emptyCabinet(studioCtx);
             const cabinet=scene.wardrobes.find(w => w.id === scene.activeWardrobe);
             if(!cabinet)throw new Error('Active wardrobe is missing.');
             return cabinet;

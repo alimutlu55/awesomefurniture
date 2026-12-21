@@ -1,5 +1,5 @@
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -23,11 +23,11 @@ const profile = completeProfile({
   } },
 });
 const testCatalog = catalogFromSource({ business: 'listed', profile: profile as never });
-const testKnown = knownItems(testCatalog);
+const testKnown = studioContext(testCatalog);
 const { limits } = catalogPort(testCatalog);
 
 test('list · a kitchen unit\'s front thickness field is two buttons, and a saved 2.0 cm shows as a third', () => {
-  const base = createKitchenDesign('base', testKnown);
-  assert.deepEqual(fieldChoices(limits.limitFor('frontThickness', base, testKnown), 1.8), { kind: 'list', values: [1.8, 2.5], title: '', disabled: false });
-  assert.deepEqual(fieldChoices(limits.limitFor('frontThickness', base, testKnown), 2.0), { kind: 'list', values: [1.8, 2.0, 2.5], title: '', disabled: false });
+  const base = createKitchenDesign(testKnown, 'base');
+  assert.deepEqual(fieldChoices(limits.limitFor(testKnown, 'frontThickness', base), 1.8), { kind: 'list', values: [1.8, 2.5], title: '', disabled: false });
+  assert.deepEqual(fieldChoices(limits.limitFor(testKnown, 'frontThickness', base), 2.0), { kind: 'list', values: [1.8, 2.0, 2.5], title: '', disabled: false });
 });

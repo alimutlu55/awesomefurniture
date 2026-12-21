@@ -7,6 +7,7 @@ import type { ResolvedMethods } from '../construction/methods-section';
 import type { CollectionKey, ResolvedCollections } from './collections-section';
 import { knownItems, type KnownItems } from './known-items';
 import type { CatalogSource } from './catalog-source';
+import { platformCatalog } from './platform-catalog';
 
 /**
  * What a business's profile resolves to, for code that reads it: its items by collection, its limits, the stamp for a
@@ -65,10 +66,38 @@ export function studioContext(catalog: CatalogForStudio, source?: CatalogSource)
   return frozen;
 }
 
+/** The public catalog's context (one object: the catalog and its context are memoized). */
+export function platformStudio(): StudioContext {
+  return studioContext(platformCatalog());
+}
+
+const RESOLVING = Symbol('resolving');
+const resolving = new WeakMap<KnownItems, StudioContext>();
+
+/** The items of a catalog still being resolved, as a context for the domain rules resolution runs (a parameter's
+ * fallback, a stamp default): its items answer, and what the catalog has not resolved yet (limits, stamp, methods)
+ * refuses to be read. A context passed in is returned as it is. */
+export function resolvingContext(known: KnownItems): StudioContext {
+  if ('limits' in known && !(RESOLVING in known)) return known as StudioContext;
+  const existing = resolving.get(known);
+  if (existing) return existing;
+  const notYet = (member: string) => () => { throw new Error(`The catalog is still being resolved: ${member} is not known yet.`); };
+  const ctx = Object.freeze(Object.defineProperties({
+    business: known.business, has: known.has, get: known.get, all: known.all, offered: known.offered,
+    offeredMethods: notYet('offeredMethods'), defaultMethod: notYet('defaultMethod'), [RESOLVING]: true,
+  }, {
+    limits: { get: notYet('limits'), enumerable: true },
+    stamp: { get: notYet('stamp'), enumerable: true },
+    items: { get: () => ctx, enumerable: false },
+  })) as unknown as StudioContext;
+  resolving.set(known, ctx);
+  return ctx;
+}
+
 /** The context a factory was given, or a throw naming the factory: a missing context fails where it is handed over. */
 export function requireStudioCtx(studioCtx: unknown, who: string): StudioContext {
   const ctx = studioCtx as Partial<StudioContext> | null | undefined;
-  if (!ctx || typeof ctx.get !== 'function' || typeof ctx.has !== 'function' || !ctx.limits || !ctx.stamp) {
+  if (!ctx || RESOLVING in ctx || typeof ctx.get !== 'function' || typeof ctx.has !== 'function' || !ctx.limits || !ctx.stamp) {
     throw new Error(`${who} needs the studio context.`);
   }
   return ctx as StudioContext;

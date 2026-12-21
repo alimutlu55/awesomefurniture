@@ -2,16 +2,16 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, Json } from './database.types';
 import { ProjectConflictError } from '../../application/ports/project-repository';
 import type { ProjectRepository, StoredProject } from '../../application/ports/project-repository';
-import type { KnownItems } from '../../domain/catalog/known-items';
 import type { ProjectDocument } from '../../domain/project/project';
 import { parseProject, parseStoredProject } from '../serialization/project-codec';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 const fields = 'document,revision,updated_at';
-function record(row: { document: unknown; revision: number; updated_at: string }, known: KnownItems): StoredProject {
-  return parseStoredProject({ document: row.document, revision: row.revision, updatedAt: new Date(row.updated_at).toISOString() }, known);
+function record(studioCtx: StudioContext, row: { document: unknown; revision: number; updated_at: string }): StoredProject {
+  return parseStoredProject(studioCtx, { document: row.document, revision: row.revision, updatedAt: new Date(row.updated_at).toISOString() });
 }
-function payload(document: ProjectDocument, known: KnownItems): Json {
-  const value = JSON.stringify(parseProject(document, known));
+function payload(studioCtx: StudioContext, document: ProjectDocument): Json {
+  const value = JSON.stringify(parseProject(studioCtx, document));
   if (new TextEncoder().encode(value).length > 2 * 1024 * 1024) throw new Error('Design exceeds the 2 MiB save limit.');
   return JSON.parse(value) as Json;
 }
@@ -25,10 +25,10 @@ export const STUDIO_CLOSED_MESSAGE = 'This studio is not taking new designs righ
  */
 export class SupabaseProjectRepository implements ProjectRepository {
   constructor(
+    private readonly studioCtx: StudioContext,
     private readonly client: SupabaseClient<Database>,
     private readonly ownerId: string,
     private readonly business: string,
-    private readonly known: KnownItems,
   ) {}
 
   async list() {
@@ -48,10 +48,10 @@ export class SupabaseProjectRepository implements ProjectRepository {
     const { data, error } = await this.client.from('design_sessions').select(fields)
       .eq('id', id).eq('owner_id', this.ownerId).eq('business_id', this.business).is('deleted_at', null).maybeSingle();
     if (error) throw new Error(error.message);
-    return data ? record(data, this.known) : null;
+    return data ? record(this.studioCtx, data) : null;
   }
   async save(document: ProjectDocument, expectedRevision: number | null) {
-    const body = payload(document, this.known);
+    const body = payload(this.studioCtx, document);
     const query = expectedRevision === null
       ? this.client.from('design_sessions').insert({
         id: document.id, owner_id: this.ownerId, business_id: this.business, document: body,
@@ -64,7 +64,7 @@ export class SupabaseProjectRepository implements ProjectRepository {
     if (error?.code === '42501' && expectedRevision === null) throw new Error(STUDIO_CLOSED_MESSAGE);
     if (error) throw new Error(error.message);
     if (!data) throw new ProjectConflictError();
-    return record(data, this.known);
+    return record(this.studioCtx, data);
   }
   async delete(id: string, expectedRevision: number) {
     const { data, error } = await this.client.from('design_sessions').update({ deleted_at: new Date().toISOString() })
@@ -79,7 +79,7 @@ export class SupabaseProjectRepository implements ProjectRepository {
       .is('deleted_at', null).select(fields).maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) throw new ProjectConflictError();
-    return record(data, this.known);
+    return record(this.studioCtx, data);
   }
 }
 
@@ -88,12 +88,12 @@ export class SupabaseProjectRepository implements ProjectRepository {
  * design reads as missing, like a private, removed or unknown one.
  */
 export async function loadPublicSession(
-  client: SupabaseClient<Database>, id: string, business: string, known: KnownItems,
+  studioCtx: StudioContext, client: SupabaseClient<Database>, id: string, business: string,
 ) {
   const { data, error } = await client.rpc('open_shared_session', { p_id: id, p_business: business }).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('This shared session is private, removed, or unavailable.');
-  return { ...record(data, known), ownerId: data.owner_id };
+  return { ...record(studioCtx, data), ownerId: data.owner_id };
 }
 
 /** What a person sees when a shared link (`?session=`) does not open here (B38). */

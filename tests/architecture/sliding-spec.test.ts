@@ -49,7 +49,7 @@ test('{} starts on what the business offers: top-hung where it offers only top-h
   assert.ok(result.ok, JSON.stringify(result));
   const piece = result.project.wardrobes[0]!;
   assert.equal(piece.fronts?.sliding?.carriage, 'top');
-  assert.equal(slidingSetup(piece as never, PLATFORM_KNOWN).system.key, 'top-hung-double');
+  assert.equal(slidingSetup(PLATFORM_KNOWN, piece as never).system.key, 'top-hung-double');
   const board = build({}, BOARD_ONLY);
   assert.ok(board.ok);
   assert.deepEqual(board.project.wardrobes[0]!.fronts?.sliding, {}, 'the platform start: board leaves, bottom-running');

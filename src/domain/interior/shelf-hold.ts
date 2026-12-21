@@ -1,7 +1,7 @@
-import type { KnownItems } from '../catalog/known-items';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { SHELF_PIN_ENTRY } from '../hardware/rails-supports-hardware';
+import type { StudioContext } from '../catalog/studio-context';
 
 /** How a shelf board is held: on four pins, adjusted up and down, or fixed, a structural board joined between the sides. */
 export type ShelfHold = 'pins' | 'fixed';
@@ -16,10 +16,10 @@ type Rect = { x0: number; x1: number; y0: number; y1: number };
 const NEAR = .6;
 
 /** Why loose shelf board `index` cannot rest on pins, or null when it can. */
-export function pinsRefusal(design: EditorDesign, index: number, known: KnownItems): string | null {
+export function pinsRefusal(studioCtx: StudioContext, design: EditorDesign, index: number): string | null {
   const d = design.dividers?.[index];
   if (!d || d.orientation !== 'horizontal') return 'Only a shelf rests on pins';
-  const editing = { ...design, sel: d.i, item: -1, divider: -1, space: null }, g = createWardrobeGeometry(() => editing, known);
+  const editing = { ...design, sel: d.i, item: -1, divider: -1, space: null }, g = createWardrobeGeometry(studioCtx, () => editing);
   const r = g.dividerRect(d) as Rect, width = (g.widths() as number[])[d.i] ?? 0;
   const reach = Math.max(...(SHELF_PIN_ENTRY.drilling[0]?.stationsMm ?? [64]).map(Math.abs)) / 10 + 1;
   const across = (q: Pick<Rect, 'x0' | 'x1'>) => q.x0 < r.x1 - NEAR && q.x1 > r.x0 + NEAR;

@@ -16,7 +16,7 @@ const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const unit = (id: number, x: number, z = 0, angle = 0, preset = 'base') => ({ id, name: 'Cabinet ' + id, x, y: 0, z, angle,
-  state: { ...createEditorState(platform), ...createKitchenDesign('base', PLATFORM_KNOWN, preset) } });
+  state: { ...createEditorState(platform), ...createKitchenDesign(PLATFORM_KNOWN, 'base', preset) } });
 const sceneOf = (wardrobes: ReturnType<typeof unit>[], activeWardrobe = 1): EditorScene => ({ wardrobes, activeWardrobe, nextWardrobeId: 10 });
 const poses = (scene: EditorScene) => scene.wardrobes.map(p => [p.id, p.x, p.y, p.z, p.angle]);
 const corner = () => {
@@ -58,14 +58,14 @@ test('opening or rendering a saved layout never relocates cabinets to repair ins
   const source = corner(); source.wardrobes[1]!.z = 46.5; source.wardrobes[2]!.z = 91.5;
   const before = poses(source), model = createEditorModel(platform, source);
   assert.deepEqual(poses(model.scene), before);
-  const project = sceneToProject(createProject('fixed-positions', 'Fixed positions'), model.scene, PLATFORM_KNOWN);
-  const reopened = projectToScene(project, PLATFORM_KNOWN)!;
+  const project = sceneToProject(PLATFORM_KNOWN, createProject('fixed-positions', 'Fixed positions'), model.scene);
+  const reopened = projectToScene(PLATFORM_KNOWN, project)!;
   assert.deepEqual(poses(reopened), before);
   assert.deepEqual(poses(createEditorModel(platform, reopened).scene), before);
 });
 
 test('the installation planner preserves furniture positions unless repositioning was explicitly requested', () => {
   const source = corner(); source.wardrobes[1]!.z = 46.5;
-  const planned = planInstallationLayout(source.wardrobes, PLATFORM_KNOWN);
+  const planned = planInstallationLayout(PLATFORM_KNOWN, source.wardrobes);
   assert.deepEqual(poses({ ...source, wardrobes: planned.boxes }), poses(source));
 });

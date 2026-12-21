@@ -8,7 +8,7 @@ import { serializeConfiguredDecorManifest } from './decor-prompt-manifest';
 import { paintIdTitle } from '../../domain/studio/paints/paint-catalogue';
 import type { DesignFronts } from '../../domain/wardrobe/front-styles';
 import { fixtureDescriptions, furnishingDescriptions, type FixtureForImage, type FurnishingForImage } from './room-items-summary';
-import type { KnownItems } from '../../domain/catalog/known-items';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 
 type Finish = Wardrobe['finish'];
 export interface ConfigurationForImage {
@@ -46,8 +46,8 @@ export function renderCategory(specification: ConfigurationForImage): RenderProm
 }
 
 const cm = (n: number) => Math.round(n * 10) / 10;
-const finishDescription = (finish: Finish, known: KnownItems) => {
-  const sku = getDecor(defaultMaterials(finish).carcassDecorId, known);
+const finishDescription = (studioCtx: StudioContext, finish: Finish) => {
+  const sku = getDecor(studioCtx, defaultMaterials(finish).carcassDecorId);
   return `${decorCode(sku)} (${sku.name}, Grain: ${sku.grainDirection}; ${sku.aiPromptDescriptor})`;
 };
 const label = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -58,7 +58,7 @@ const fittingName = (kind: FittingKind) => {
 
 /** Serialize selected values only; palette entries, drawing primitives and editing metadata never enter the prompt.
  * `known` is a server request's catalog (B90); without it the installed catalog's. */
-export function serializeConfigurationSummary(specification: ConfigurationForImage, known: KnownItems): string {
+export function serializeConfigurationSummary(studioCtx: StudioContext, specification: ConfigurationForImage): string {
   const finishes: string[] = [], modules: string[] = [];
   for (const [index, piece] of specification.design.furniture.entries()) {
     // Use the configured name and pose rather than guessing left/right from a supporting camera.
@@ -66,13 +66,13 @@ export function serializeConfigurationSummary(specification: ConfigurationForIma
     const overrides = new Set(piece.sections.flatMap(section => section.items.flatMap(item => item.editorItem?.f ? [item.editorItem.f] : [])));
     const accessories = new Set(piece.sections.flatMap(section => section.items
       .filter(item => item.kind !== 'void').map(item => fittingName(item.kind))));
-    finishes.push(serializeConfiguredDecorManifest(piece, wing, known) + '\n- '
-      + `Fitting finish overrides: ${[...overrides].map(finish => finishDescription(finish, known)).join(', ') || 'none'}; `
+    finishes.push(serializeConfiguredDecorManifest(studioCtx, piece, wing) + '\n- '
+      + `Fitting finish overrides: ${[...overrides].map(finish => finishDescription(studioCtx, finish)).join(', ') || 'none'}; `
       + `Internal accessories: ${[...accessories].join(', ') || 'none'}.`);
     const bays = piece.sections.map((section, bay) => {
       const items = [...section.items].sort((a, b) => b.y - a.y || a.x - b.x).map(item => {
         const boxes = item.boxes === null ? '' : ` with ${item.boxes} storage boxes`;
-        const finish = item.editorItem?.f ? `, finish ${finishDescription(item.editorItem.f, known)}` : '';
+        const finish = item.editorItem?.f ? `, finish ${finishDescription(studioCtx, item.editorItem.f)}` : '';
         const purpose = item.purpose ? `, purpose ${item.purpose}` : '';
         const orientation = item.frontFacing ? ', front-facing' : '';
         return `${fittingName(item.kind)}${boxes} [${cm(item.width)}×${cm(item.height)}cm `

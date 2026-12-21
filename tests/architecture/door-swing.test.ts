@@ -29,13 +29,13 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number, m
 function renderDoors(change: Partial<ReturnType<typeof createEditorState>>) {
   const design = createEditorState(platform);
   Object.assign(design, { doors: 'hinged', dividers: [], secs: [[], [], [], [], [], []] }, change);
-  const widths = createWardrobeGeometry(() => design, PLATFORM_KNOWN).widths();
+  const widths = createWardrobeGeometry(PLATFORM_KNOWN, () => design).widths();
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial();
-  const pivots = renderCabinetDoors(design, widths, group, box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat, PLATFORM_KNOWN);
+  const pivots = renderCabinetDoors(PLATFORM_KNOWN, design, widths, group, box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat);
   const scene = { poseKey: '', pieces: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, design }] };
   pivots.forEach(pivot => Object.assign(pivot.userData, { state: design, wardrobe: 1 }));
-  const fronts = createFrontMotionState(), animate = createFrontAnimation(fronts, PLATFORM_KNOWN);
+  const fronts = createFrontMotionState(), animate = createFrontAnimation(PLATFORM_KNOWN, fronts);
   animate(pivots, scene, 1);
   fronts.start(pivots.map(pivot => doorFrontKey(1, pivot.userData.leaf)), 1);
   animate(pivots, scene, 1);
@@ -91,9 +91,9 @@ test('handleless (push-to-open) back-to-back doors open up to ~90° without coll
 
 test('Make opens the same six doors up to contact with their actual mounted handles', () => {
   const { scene, pivots } = renderDoors({ w: 240, h: 240, d: 60, n: 3, wt: [1, 1, 1, 1, 1, 1] });
-  const piece = makePiece(scene, 1, PLATFORM_KNOWN)!;
+  const piece = makePiece(PLATFORM_KNOWN, scene, 1)!;
   const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());
-  const renderer = createMake3d({ contact } as unknown as Parameters<typeof createMake3d>[0], new THREE.Scene(), PLATFORM_KNOWN);
+  const renderer = createMake3d(PLATFORM_KNOWN, { contact } as unknown as Parameters<typeof createMake3d>[1], new THREE.Scene());
   try {
     renderer.show(piece, { x: 0, y: 0, z: 0, angle: 0 });
     const partNumbers = new Set(piece.parts.filter(p => p.stock === 'door').map(p => p.n));
