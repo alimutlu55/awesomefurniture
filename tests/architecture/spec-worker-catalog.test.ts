@@ -8,6 +8,7 @@ import type { SpecBuild } from '../../src/application/spec/build-from-spec';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/domain/spec/design-spec';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { buildInBackground } from '../../src/presentation/experience/spec-worker-client';
+import { PLATFORM_OFFER } from './platform-offer';
 
 test('the spec worker refuses jobs before it has a source and builds with the catalog it resolves from the page’s', async t => {
   const replies: { id: number; result: SpecBuild | null }[] = [];
@@ -57,4 +58,14 @@ test('the spec worker refuses jobs before it has a source and builds with the ca
   const page = createSpecOffer(studioContext(catalogFromSource(catalog), catalog));
   assert.strictEqual(await buildInBackground(spec, page), result);
   assert.deepEqual(messages, [{ catalog }, { id: 1, spec }]);
+});
+
+test('a spec built in the background for one studio is never the answer for another', async () => {
+  // In place (no worker, as in tests): each studio's own build, though the spec is the same.
+  const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8'));
+  const minimal = createSpecOffer(studioContext(catalogFromSource({ business: 'minimal', profile })));
+  const attic = { specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200, shape: 'attic' }] } as DesignSpec;
+  assert.equal((await buildInBackground(attic, PLATFORM_OFFER))?.ok, true, 'the platform builds an attic wardrobe');
+  assert.equal((await buildInBackground(attic, minimal))?.ok, false, 'minimal does not offer the attic shape');
+  assert.equal((await buildInBackground(attic, PLATFORM_OFFER))?.ok, true, 'the platform\'s build is still its own');
 });
