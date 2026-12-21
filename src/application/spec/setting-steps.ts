@@ -4,7 +4,7 @@ import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/f
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { PIECE_STANDS, type PieceStand } from '../../domain/furniture/piece-stand';
 import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
-import { DEFAULT_FRONT, MAX_SLIDING_LEAVES, SLIDING_TRACKS, madeStyle, styleOverlays, type FrontOverlay, type FrontStyle, type SlidingFronts } from '../../domain/wardrobe/front-styles';
+import { DEFAULT_FRONT, MAX_SLIDING_LEAVES, SLIDING_TRACKS, leafKey, parseLeafKey, madeStyle, styleOverlays, type FrontOverlay, type FrontStyle, type SlidingFronts } from '../../domain/wardrobe/front-styles';
 import { resolveHandle, type HandleFinish, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import { resolveMaterials, type AccessoryFinish } from '../../domain/materials/configured-materials';
 import { PARAMETERS, applies, param } from '../../domain/construction/parameters';
@@ -24,10 +24,15 @@ import type { GivenFields, SpecStepDef, StepOffer } from './spec-step-types';
  */
 const ids = (offer: StepOffer, collection: Parameters<StepOffer['studioCtx']['offered']>[0]) => offer.studioCtx.offered(collection).map(entry => entry.id);
 const currentStyle = (design: EditorState) => design.fronts?.style ?? DEFAULT_FRONT.style;
-const handleKind = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorState, given: GivenFields) => typeof given.kind === 'string' ? given.kind : resolveHandle(offer.studioCtx, resolveMaterials(design)).kind.key;
+const handleKind = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorState, given: GivenFields) => {
+  if (typeof given.kind === 'string') return given.kind;
+  const own = typeof given.door === 'string' ? design.fronts?.leaves?.[given.door]?.handle : undefined;
+  return own?.kind ?? resolveHandle(offer.studioCtx, resolveMaterials(design)).kind.key;
+};
 /** A handle's sizes as names: centre-to-centre millimetres, or "full". */
 const handleSizes = (design: EditorState, offer: StepOffer, _bay: number, given: GivenFields) =>
   ((offer.studioCtx.get('handles', handleKind(offer, design, given))?.item.sizes ?? []) as readonly HandleSize[]).map(String);
+const handleSize = { is: 'choice', what: 'Its size: centre-to-centre mm, or "full"', of: handleSizes, optional: true, acceptNumber: true } as const;
 const sizeOf = (value: string | number | undefined): HandleSize | undefined => value === undefined ? undefined : value === 'full' ? 'full' : Number(value);
 /** A piece whose doors hang on it: a door style, overlay and reveal mean something only there. */
 const hasFronts = (design: EditorState, offer: StepOffer): true | string => pieceCapabilities(offer.studioCtx, design).doors === true ? true : 'It has no doors of its own.';
@@ -37,11 +42,13 @@ const slides = (design: EditorState) => !!design.fronts?.sliding;
 const leafKeyOf = (at: { door: string; leaf: string; leafGiven: boolean }) => at.leafGiven ? at.leaf : at.door;
 const kebab = (key: string) => key.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
 /** The door styles the piece's fronts are not made in as they are finished now (madeStyle), each with what they would be made as. */
-const stylesNotMade = (design: EditorState, offer: StepOffer) => {
+const stylesNotMade = (design: EditorState, offer: StepOffer, door?: string) => {
   const styled = { ...design, materials: resolveMaterials(design) };
+  const at = door ? parseLeafKey(door) : undefined, leaves = design.fronts?.leaves;
+  const own = door && at ? leaves?.[door]?.decor ?? leaves?.[leafKey(at.bay, at.row)]?.decor : undefined;
   return Object.fromEntries(ids(offer, 'front-styles').flatMap(style => {
-    const made = madeStyle(offer.studioCtx, styled, undefined, style).key;
-    return made === style ? [] : [[style, `Not made in its fronts' finish (${styled.materials.frontDecorId}): made as "${made}" until the fronts take a finish it is made in (catalog topic door-styles, finishTypes).`]];
+    const made = madeStyle(offer.studioCtx, styled, own, style).key;
+    return made === style ? [] : [[style, `Not made in this finish (${own ?? styled.materials.frontDecorId}). The front uses "${made}" until you choose a compatible finish (catalog topic door-styles, finishTypes).`]];
   }));
 };
 const methodFamilies = METHODS.families.filter(family => family.inMake);
@@ -50,13 +57,13 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
   { key: 'handle', sets: true, does: 'Sets the handles of every door and drawer front of the piece: the handle, its size (centre-to-centre mm, or "full") and its colour, as Doors & handles does.',
     fields: {
       kind: { is: 'choice', what: 'The handle', of: (_d, offer) => ids(offer, 'handles'), optional: true, topic: 'handles' },
-      size: { is: 'choice', what: 'Its size: centre-to-centre mm, or "full"', of: handleSizes, optional: true },
+      size: handleSize,
       finish: { is: 'choice', what: 'Its colour', of: (_d, offer) => ids(offer, 'handle-finishes'), optional: true, topic: 'handle-colours' },
     }, tools: ['piece:handles'],
     run: ({ design, commands, value, offer }) => {
       if (value.kind === undefined && value.size === undefined && value.finish === undefined) throw new Error('Give the handle\'s "kind", "size" or "finish".');
-      if (value.kind !== undefined || value.size !== undefined) commands.setHandle(handleKind(offer, design, value), sizeOf(value.size));
-      if (value.finish !== undefined) commands.setHandleFinish(value.finish as HandleFinish);
+      if (value.kind !== undefined || value.size !== undefined) commands.setHandle(handleKind(offer, design, value), sizeOf(value.size), value.finish as HandleFinish | undefined);
+      else if (value.finish !== undefined) commands.setHandleFinish(value.finish as HandleFinish);
     } },
   { key: 'fittings-metal', sets: true, does: 'Sets the colour of the metal fittings inside the piece (rails, hinges, runners), as Doors & handles does.',
     fields: { finish: { is: 'choice', what: 'The colour', of: (_d, offer) => ids(offer, 'accessory-finishes'), topic: 'metal-colours' } }, tools: ['piece:handles'],
@@ -100,14 +107,14 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       commands.setSlidingDoors(change);
     } },
   { key: 'leaf-style', sets: true, does: 'Gives one door (an opening, "bay.row", or one leaf, "bay.row.leaf") its own door style, or "piece" to follow the piece\'s.',
-    fields: { door: { is: 'door' }, style: { is: 'choice', what: 'Its style', of: (_d, offer) => ['piece', ...ids(offer, 'front-styles')], topic: 'door-styles' } },
+    fields: { door: { is: 'door' }, style: { is: 'choice', what: 'Its style', of: (_d, offer) => ['piece', ...ids(offer, 'front-styles')], topic: 'door-styles', notes: stylesNotMade } },
     tools: ['front:leaf-style'], applies: hasFronts,
     run: ({ commands, at, value }) => { commands.setLeafStyle(leafKeyOf(at), value.style === 'piece' ? null : value.style as FrontStyle); } },
   { key: 'leaf-handle', sets: true, does: 'Gives one door its own handle: the handle, its size or its colour; or "piece" as kind to follow the piece\'s.',
     fields: {
       door: { is: 'door' },
       kind: { is: 'choice', what: 'Its handle', of: (_d, offer) => ['piece', ...ids(offer, 'handles')], optional: true, topic: 'handles' },
-      size: { is: 'choice', what: 'Its size: centre-to-centre mm, or "full"', of: handleSizes, optional: true },
+      size: handleSize,
       finish: { is: 'choice', what: 'Its colour', of: (_d, offer) => ids(offer, 'handle-finishes'), optional: true, topic: 'handle-colours' },
     }, tools: ['front:leaf-handle'], applies: hasFronts,
     run: ({ commands, at, value }) => {

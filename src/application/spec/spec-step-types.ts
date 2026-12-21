@@ -36,13 +36,15 @@ export type StepField =
     /** What this piece takes, where it is narrower than min–max: a range, or a list of the values allowed (B76). */
     readonly range?: (design: EditorState, offer: StepOffer) => FieldChoices }
   | { readonly is: 'choice'; readonly what: string; readonly of: (design: EditorState, offer: StepOffer, bay: number, given: GivenFields) => readonly string[];
+    /** Also accept numeric catalog values for choices that mix numbers and names, such as handle centres and "full". */
+    readonly acceptNumber?: true;
     /** The names it takes on every piece, for the guide; left out where they depend on the piece (answered when wrong). */
     readonly names?: readonly string[]; readonly optional?: true;
     /** The catalog topic that describes its names (a finish, a handle), for an agent to read what each is. */
     readonly topic?: string;
     /** What choosing a name leads to on this piece where it is not what the name says (a door style its fronts' finish
      * is not made in): by name, for the actions tool to say before it is chosen. */
-    readonly notes?: (design: EditorState, offer: StepOffer) => Readonly<Record<string, string>>;
+    readonly notes?: (design: EditorState, offer: StepOffer, door?: string) => Readonly<Record<string, string>>;
     /** The names it does not offer on this piece now, each with why (a door layout no space takes): said by the
      * actions tool beside the values, and in the refusal of one. */
     readonly refused?: (design: EditorState, offer: StepOffer) => Readonly<Record<string, string>> };

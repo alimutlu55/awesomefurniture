@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { handleAgentMcp } from '../../src/app/agent-mcp';
 import { AGENT_MCP_PATH } from '../../src/infrastructure/business/entry-serving';
@@ -99,6 +100,73 @@ test('the catalog says what each door style is, in its own words', async () => {
   for (const [id, description] of said) assert.ok(description.length > 10, `${id} is described`);
   assert.notEqual(said.get('profiled'), said.get('slab'), 'a profiled edge is not described as a plain slab');
   assert.equal(new Set(said.values()).size, said.size, 'no two styles share a description');
+});
+
+test('the studio lists the editor previews, compatible finishes and selectable sizes for new fronts and pulls', async () => {
+  const { design } = await wardrobeIn({ width: 100 });
+  const { actions } = await ok('actions', { design, piece: 1 });
+  const fields = (key: string) => actions.find((a: any) => a.do === key).fields;
+  const board = (await ok('catalog', { topic: 'finishes', part: 'fronts', search: 'egger-u963-st9' })).items[0];
+  for (const [topic, keys, choices] of [
+    ['door-styles', ['slim', 'fluted', 'slatted', 'arched'], fields('door-style').style.values],
+    ['handles', ['bridge', 'bow', 'tbar'], fields('handle').kind.values],
+    ['handle-colours', ['satin_nickel', 'dark_bronze'], fields('handle').finish.values],
+  ] as const) {
+    const { items } = await ok('catalog', { topic });
+    for (const key of keys) {
+      const item = items.find((i: any) => i.id === key);
+      assert.ok(item && choices.includes(key), key);
+      if (topic === 'handle-colours') { assert.match(item.hex, /^#[0-9a-f]{6}$/i); continue; }
+      if (topic === 'handles') assert.deepEqual(fields('handle').size.by.kind[key], item.sizes.map(String));
+      else assert.ok(board.doorStyles.includes(key) && item.finishTypes.includes(board.type), key);
+      assert.ok(item.picture?.startsWith(ORIGIN + '/'), key);
+      assert.ok(existsSync('public' + new URL(item.picture).pathname), item.picture);
+    }
+  }
+});
+
+test('apply takes catalog handle sizes and round-trips the new styles through view_design and make', async () => {
+  const { design, revision } = await wardrobeIn({ width: 100 });
+  const changed = await ok('apply', { design, revision, actions: [
+    { do: 'finish', piece: 1, part: 'fronts', decor: 'egger-u963-st9' }, { do: 'doors', piece: 1, layout: 'bay' },
+    { do: 'door-style', piece: 1, style: 'fluted' }, { do: 'handle', piece: 1, kind: 'bridge', size: 192, finish: 'dark_bronze' }] });
+  const piece = await ok('view_design', { design, piece: 1 });
+  assert.equal(piece.fronts.style, 'fluted');
+  assert.equal(piece.fronts.madeAs, undefined);
+  assert.deepEqual(piece.handle, { kind: 'bridge', size: 192, finish: 'dark_bronze' });
+  assert.match(JSON.stringify((await ok('make', { design, piece: 1 })).hardware), /bridge pull 192 mm .*dark bronze/i);
+  const ref = { piece: 1, door: '0.0.0' };
+  const styled = await ok('apply', { design, revision: changed.revision, actions: [
+    { do: 'door-style', piece: 1, style: 'slim' }, { do: 'leaf-style', ...ref, style: 'arched' },
+    { do: 'leaf-handle', ...ref, kind: 'bow', size: '128', finish: 'satin_nickel' }] });
+  const own = (await ok('view_design', { design, piece: 1 })).fronts;
+  assert.equal(own.style, 'slim');
+  assert.deepEqual(own.own[ref.door], { style: 'arched', handle: 'bow 128 satin_nickel' });
+  await ok('apply', { design, revision: styled.revision, actions: [
+    { do: 'leaf-style', piece: 1, door: '0.0', style: 'slatted' }, { do: 'leaf-handle', ...ref, kind: 'tbar' }] });
+  const after = await ok('view_design', { design, piece: 1 });
+  assert.equal(after.fronts.own['0.0'].style, 'slatted');
+  assert.equal(after.fronts.own[ref.door].handle, 'tbar satin_nickel');
+  assert.equal(after.finishes.fronts, 'egger-u963-st9');
+});
+
+test('one door’s finish determines its style notes and its own pull determines which sizes it accepts', async () => {
+  const { design, revision } = await wardrobeIn({ width: 100 });
+  const ref = { piece: 1, door: '0.0.0' }, wood = frontDecor('wood_melamine');
+  const set = await ok('apply', { design, revision, actions: [
+    { do: 'finish', piece: 1, part: 'fronts', decor: 'egger-u963-st9' }, { do: 'doors', piece: 1, layout: 'bay' },
+    { do: 'leaf-finish', ...ref, decor: wood }, { do: 'handle', piece: 1, kind: 'tbar' },
+    { do: 'leaf-handle', ...ref, kind: 'bridge' }, { do: 'leaf-handle', ...ref, size: 320 }] });
+  const { actions } = await ok('actions', { design, ...ref });
+  const styles = actions.find((a: any) => a.do === 'leaf-style').fields.style;
+  assert.ok(styles.notes.fluted.includes(wood));
+  assert.equal(styles.notes.slim, undefined);
+  const own = (await ok('view_design', { design, piece: 1 })).fronts.own[ref.door];
+  assert.deepEqual(own, { handle: 'bridge 320', finish: wood });
+  for (const action of [{ do: 'leaf-handle', ...ref, size: 999 }, { do: 'leaf-style', piece: 1, door: '8.0.0', style: 'arched' }]) {
+    const refused = await answer('apply', { design, revision: set.revision, actions: [action] });
+    assert.equal(refused.failed, true, JSON.stringify(action));
+  }
 });
 
 test('a set too long for its wall is refused with the wall\'s length, and the catalog says the floor each set takes', async () => {

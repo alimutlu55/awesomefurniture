@@ -1,5 +1,6 @@
 import { findDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
+import { handleSizeFits } from '../../domain/wardrobe/handles';
 import { frontMotionKind, hungFrontAt } from '../../domain/drawings/fronts';
 import { frontCapabilities, frontLeafCount } from '../../domain/furniture/part-capabilities';
 import { setFittingHinge } from '../../domain/kitchen/fitting-fronts';
@@ -164,9 +165,17 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         }
         return editFronts(design => withFrontSettings(studioCtx, design, { reveal }));
     }
+    /** Appearance can be set on an entire opening or a single leaf. Keep the opening key so its leaves
+     * inherit the setting unless they already have their own override. */
+    const hasFront = (key: string) => {
+        const at = parseLeafKey(key);
+        if (leafOf(key) || (at && at.leaf === undefined && leafOf(leafKey(at.bay, at.row, 0)))) return true;
+        report?.(`There is no door at "${key}".`);
+        return false;
+    };
     /** Sets or clears the style on one leaf without touching its finish. */
     function setLeafStyle(key: string, style: FrontStyle | null) {
-        if (!leafOf(key)) return false;
+        if (!hasFront(key)) return false;
         if (style === null) {
             // A leaf with its own board can only inherit a style that works on that board.
             const fronts = resolveFronts(studioCtx, getDesign()), id = fronts.leaves[key]?.decor;
@@ -183,19 +192,24 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
     }
     /** Sets or clears (null) one door leaf's own handle override (kind, size, finish, or push-to-open). */
     function setLeafHandle(key: string, handle: LeafHandleOverride | null) {
-        if (!leafOf(key)) return false;
+        if (!hasFront(key)) return false;
         if (handle?.kind !== undefined && !offers('handles', handle.kind)) return false;
         if (handle?.finish !== undefined && !offers('handle-finishes', handle.finish)) return false;
         write(leaves => {
             const next = { ...leaves[key] };
-            if (handle === null) delete next.handle; else next.handle = { ...next.handle, ...handle };
+            if (handle === null) delete next.handle;
+            else {
+                const merged = { ...next.handle, ...handle };
+                if (merged.kind && merged.size !== undefined && !handleSizeFits(studioCtx, merged.kind, merged.size)) delete merged.size;
+                next.handle = merged;
+            }
             leaves[key] = next;
         });
         return true;
     }
     /** Sets or clears (null) one door leaf's own decor/material. */
     function setLeafDecor(key: string, decorId: string | null, fitStyle = false) {
-        if (!leafOf(key)) return false;
+        if (!hasFront(key)) return false;
         if (decorId !== null && !offers('materials', decorId)) return false;
         // Only an explicit finish edit may change the board. Keep the leaf valid if it needs a flat face.
         const { style, leaves } = resolveFronts(studioCtx, getDesign());

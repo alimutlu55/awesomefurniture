@@ -30,7 +30,7 @@ const metals = new Map(finishes.map(f => [f.key, mat(f.colour, f.sheen === 'matt
   ? { metalness: .34, roughness: .52 } : { metalness: .83, roughness: .26 })]));
 const panelKinds = ['none', 'glass', 'mirror', 'hinged', 'sliding', 'lift-up', 'fixed'];
 export const keys = [...FRONT_STYLES.map(s => 'door-' + s.key), ...panelKinds.map(k => 'panel-' + k),
-  ...finishes.map(f => 'handles-' + f.key)];
+  ...finishes.map(f => 'handles-' + f.key), ...HANDLES.map(h => 'handle-' + h.key)];
 function box(parent, material, w, h, d, x, y, z, radius = .14) {
   const mesh = new T.Mesh(new RoundedBoxGeometry(w, h, d, 2, radius), material);
   mesh.position.set(x, y, z);
@@ -165,6 +165,11 @@ function hardware(kind, finish) {
   return photograph(group, kind.fixing === 'none' ? .92 : .59, 360, 252);
 }
 export function render(key) {
+  // The catalog links to one pull at a time. The editor loads a single sheet per metal.
+  if (key.startsWith('handle-')) {
+    const kind = HANDLES.find(h => h.key === key.slice(7));
+    return hardware(kind, 'matte_black').toDataURL('image/webp', .9);
+  }
   if (key.startsWith('handles-')) {
     const sheet = document.createElement('canvas'), ctx = sheet.getContext('2d');
     sheet.width = 3 * 360;

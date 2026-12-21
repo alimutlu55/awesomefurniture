@@ -194,7 +194,8 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
       else problems.push({ path: at, message: `${field.what}: ${range.kind === 'list' ? 'one of ' + range.values.join(', ') : `a number from ${range.min} to ${range.max}`}${range.title ? ` (${range.title})` : ''}.` });
     } else {
       const allowed = field.of(design, offer, bay, { ...step, ...value });
-      if (typeof given === 'string' && allowed.includes(given)) value[name] = given;
+      const choice = field.acceptNumber && typeof given === 'number' && Number.isFinite(given) ? String(given) : given;
+      if (typeof choice === 'string' && allowed.includes(choice)) value[name] = choice;
       else {
         const why = typeof given === 'string' ? field.refused?.(design, offer)[given] : undefined;
         problems.push({ path: at, message: createStepValues({ studioCtx: offer.studioCtx }).choiceProblem(name, field, step, allowed, design, offer, bay) + (why ? ` "${given}": ${why}` : '') });

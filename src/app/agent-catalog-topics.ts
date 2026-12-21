@@ -42,6 +42,9 @@ export async function loadTopicData(): Promise<void> { if (!paints.length) paint
 const pictureOf = (entry: CollectionEntry<unknown>) => entry.picture && 'image' in entry.picture ? { picture: entry.picture.image }
   : entry.picture && 'colour' in entry.picture ? { hex: entry.picture.colour } : {};
 const base = (entry: CollectionEntry<unknown>) => ({ id: entry.id, name: entry.label, ...pictureOf(entry), ...(entry.layer === 'own' ? { own: true } : {}) });
+/** Only platform items have a studio render. A business's own product supplies its own picture. */
+const frontItem = (entry: CollectionEntry<unknown>, kind: 'door' | 'handle') => entry.layer === 'platform' && !entry.picture
+  ? { ...base(entry), picture: `/assets/picker/fronts/${kind}-${encodeURIComponent(entry.id)}.webp` } : base(entry);
 const offered = (studioCtx: StudioContext, key: string) => studioCtx.offered(key) as readonly CollectionEntry<any>[];
 const plain = (key: string) => (studioCtx: StudioContext) => offered(studioCtx, key).map(base);
 
@@ -56,7 +59,7 @@ const doorStyle = (studioCtx: StudioContext) => (entry: CollectionEntry<FrontSty
   const style = entry.item, geometry = frontGeometry(style.geometry);
   // What this style is, from its own numbers (a profiled edge is a slab with a moulded edge, not a plain slab).
   const said = geometry?.describe(style.numbers) ?? '';
-  return { ...base(entry), description: said ? said[0]!.toUpperCase() + said.slice(1) + '.' : '', made: geometry?.name ?? style.geometry,
+  return { ...frontItem(entry, 'door'), description: said ? said[0]!.toUpperCase() + said.slice(1) + '.' : '', made: geometry?.name ?? style.geometry,
     overlays: styleOverlays(style, offered(studioCtx, 'front-overlays').map(o => o.item)).map(o => o.key), finishTypes: style.decors };
 };
 
@@ -80,7 +83,7 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
     items: studioCtx => [...offered(studioCtx, 'front-styles').map(doorStyle(studioCtx)),
       ...offered(studioCtx, 'front-overlays').map(entry => ({ ...base(entry), type: 'overlay', description: 'How doors sit on the carcass (`door-overlay`).' }))] },
   { key: 'handles', title: 'Handles and the sizes each comes in (centre-to-centre mm)', collections: ['handles'],
-    items: studioCtx => offered(studioCtx, 'handles').map(entry => ({ ...base(entry), sizes: entry.item.sizes, fixing: entry.item.fixing, projectionMm: entry.item.projectionMm })) },
+    items: studioCtx => offered(studioCtx, 'handles').map(entry => ({ ...frontItem(entry, 'handle'), sizes: entry.item.sizes, fixing: entry.item.fixing, projectionMm: entry.item.projectionMm })) },
   { key: 'handle-colours', title: 'Handle colours', collections: ['handle-finishes'],
     items: studioCtx => offered(studioCtx, 'handle-finishes').map(entry => ({ ...base(entry), hex: entry.item.colour, sheen: entry.item.sheen })) },
   { key: 'metal-colours', title: 'Colours of the metal fittings inside a piece (rails, hinges, runners)', collections: ['accessory-finishes'],
