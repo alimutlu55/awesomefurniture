@@ -4,7 +4,7 @@ import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { SPEC_STEPS, MAX_SPEC_STEPS } from '../../src/application/spec/spec-steps';
 import { NOT_REACHED, agentReach, personCan, reachNames } from '../../src/application/spec/agent-reach';
-import { ROOM_STEPS } from '../../src/application/spec/build-spec-room';
+import { ROOM_STEPS } from '../../src/application/spec/room-steps';
 import { createMakeReport } from '../../src/application/spec/make-report';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { CREDIT_FEATURES } from '../../src/domain/credits/credit-catalog';
@@ -70,7 +70,8 @@ test('a way names something that exists: a step, a field of the spec, a tool of 
     if (way.by === 'spec') assert.ok(field(way.field), `${name}: the spec has no field ${way.field}`);
     if (way.by === 'tool') assert.ok(tools.includes(`name: '${way.tool}'`), `${name}: the server has no tool ${way.tool}`);
   }
-  for (const step of [...SPEC_STEPS, ...ROOM_STEPS]) assert.ok(step.tools.length, `${step.key} stands for no tool of a person's`);
+  // A step stands for a tool a person taps, or for what their hand does where no tool does (a drag, a typed size).
+  for (const step of [...SPEC_STEPS, ...ROOM_STEPS]) assert.ok(step.tools.length || step.hand, `${step.key} stands for no tool of a person's and no hand`);
   assert.equal(new Set(SPEC_STEPS.map(step => step.key)).size, SPEC_STEPS.length);
 });
 
@@ -228,7 +229,7 @@ test('a kitchen unit takes its end panels as Size sets them, outside its width, 
 test('the room is painted, its walls split and taken out, its ceiling flipped, by the room\'s own edits', () => {
   const { report } = made({ room: { ...ROOM, steps: [{ do: 'split-wall', wall: 1, at: 150 }, { do: 'remove-wall', wall: 3 }],
     paint: [{ color: '#637380' }, { wall: 2, color: '#ffffff', finish: 'satin' }] } });
-  assert.deepEqual(report.room!.walls.map(w => [w.wall, w.length, w.color]), [[1, 150, '#637380'], [5, 250, '#637380'], [2, 356, '#ffffff'], [4, 356, '#637380']]);
+  assert.deepEqual(report.room!.walls.map(w => [w.wall, w.length, w.color]), [[1, 150, '#637380'], [2, 356, '#ffffff'], [4, 356, '#637380'], [5, 250, '#637380']]);
   assert.deepEqual(problemsOf({ room: { ...ROOM, steps: [{ do: 'split-wall', wall: 9 }] } }).map(p => p.path), ['room.steps[0].wall']);
   assert.deepEqual(problemsOf({ room: { ...ROOM, steps: [{ do: 'split-wall', wall: 1, at: 399 }] } }).map(p => p.path), ['room.steps[0]']);
   assert.deepEqual(problemsOf({ room: { ...ROOM, paint: [{ wall: 7, color: '#ffffff' }] } }).map(p => p.path), ['room.paint[0].wall']);
@@ -289,6 +290,6 @@ test('a design already there is changed in place: pieces edited, removed and add
   assert.deepEqual(moved.room!.fixtures.map(f => [f.kind, f.type]), [['basin', 'pedestal']]);
   assert.deepEqual(moved.room!.furnishings.map(f => f.kind), ['armchair', 'bedside'], 'numbers are the report\'s, whatever was taken out before');
   assert.deepEqual(problemsOf({ room: { furnishings: [{ change: 7, remove: true }] } }, furnished).map(p => p.path), ['room.furnishings[0].change']);
-  assert.deepEqual(problemsOf({ room: { fixtures: [{ change: 1, wall: 3 }] } }, furnished).map(p => p.path), ['room.fixtures[0]']);
+  assert.deepEqual(problemsOf({ room: { fixtures: [{ change: 1, wall: 3 }] } }, furnished).map(p => p.path), ['room.fixtures[0].wall'], 'a fixture moves along its own wall');
   assert.deepEqual(problemsOf({ edit: [{ piece: 1, against: 9 }] }, furnished).map(p => p.path), ['edit[0].against']);
 });

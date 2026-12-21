@@ -1,6 +1,6 @@
 import { mendedCode } from './link-code';
 import { buildFromSpec, createSpecOffer } from '../application/spec/build-from-spec';
-import { ROOM_STEPS } from '../application/spec/build-spec-room';
+import { ROOM_STEPS } from '../application/spec/room-steps';
 import { WALL_FINISHES } from '../domain/studio/studio-paint';
 import { FINISHES, FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS, FURNISHING_FINISHES } from '../domain/studio/furnishings/furnishing-kinds';
@@ -90,15 +90,29 @@ the end of a run (against a wall, in the open, or where a tall unit meets the wo
 start a unit with a left panel against a wall that far from it; units beside it stand past it. Never an installation strip
 or an End/Separator pane for this.
 - \`unit\`: ${named(kitchen)}.` : '',
-    `## The room's own (\`room\`, \`ceilings\`)
-- \`room.steps\`, before anything stands in it: ${ROOM_STEPS.map(step => `\`${step.key}\` (${step.fields.join(', ')}): ${step.does}`).join(' ')}
+    `## A plan drawn by its measurements (\`room.outline\`, \`room.walls\`)
+Instead of \`width\` and \`depth\`: \`{ "height": 260, "thickness": 20, "outline": [[0, 0], [900, 0], [900, 600], [0, 600]],
+"walls": [{ "from": [500, 0], "to": [500, 600], "thickness": 10 }] }\`. Points are \`[x, z]\` on the floor in centimetres, x to
+the right and z down the page of a floor plan. \`outline\` is the corners of the outer walls in order, each on its wall's
+centre line: wall 1 runs from the first corner to the second, and so on round. \`walls\` are drawn from point to point at
+any angle, numbered after the outline's, each with its own \`thickness\` and \`height\`: the walls between rooms, or a whole
+plan without an outline. A wall that ends on another joins it there, and walls that close a loop make a room: the report
+lists the corners, every wall with its two corners, and the rooms with their area.
+- A wall has two faces: its front, which \`from\` is measured on, and its back. \`"side": "back"\` on a wardrobe, storage
+  piece, kitchen unit or \`edit\` stands it on the back face, in the room behind the wall.
+- \`openings[]\` take \`wall\` and \`from\`, or \`"at": [x, z]\`: the wall under that point.
+- \`place\` (\`x\`, \`z\`, \`turn\` in degrees, 0 facing +z) stands a wardrobe, a storage piece or a furnishing anywhere on the
+  floor at any angle; on an \`edit\` it moves the piece there. The report gives every piece's \`x\`, \`z\` and \`turn\`.
+
+## The room's own (\`room\`, \`ceilings\`)
+- \`room.steps\`, run in order before anything is added: ${ROOM_STEPS.map(step => `\`${step.key}\` (${Object.keys(step.fields).join(', ')}): ${step.does}`).join(' ')}
   Walls keep their numbers; a new one takes the next number (the report lists them).
 - \`room.paint\`: \`{ "wall": 2, "color": "#637380", "finish": "satin" }\`; without \`wall\`, every wall. Finishes: ${WALL_FINISHES.map(f => `\`${f.id}\``).join(', ')}.
 - \`room.fixtures\`, on a wall (\`wall\`, \`at\` its middle from the wall's left end; left out, the free place nearest the wall's
   middle): \`kind\`, \`type\`, \`setup\`, \`width\`, \`depth\`, \`height\`, \`finish\` by group.
 ${FIXTURES.map(f => `  - \`${f.key}\` (${f.name}): types ${ids(f.types)}${'setups' in f && f.setups ? `; setups ${ids(f.setups)}` : ''}; finishes ${finishes(f.finishes, FINISHES)}.`).join('\n')}
-- \`room.furnishings\`, on the floor, placed after the furniture where there is room (\`wall\` to put its back against one):
-  \`kind\`, \`type\`, \`width\`, \`depth\`, \`height\`, \`turn\` (degrees), \`finish\` by group.
+- \`room.furnishings\`, on the floor, placed after the furniture where there is room (\`wall\` to put its back against one,
+  or \`place\` for its own x, z and turn): \`kind\`, \`type\`, \`width\`, \`depth\`, \`height\`, \`turn\` (degrees), \`finish\` by group.
 ${FURNISHINGS.map(f => `  - \`${f.key}\` (${f.name}): types ${ids(f.types)}; finishes ${finishes(f.finishes, FURNISHING_FINISHES)}.`).join('\n')}
 - \`ceilings[].flip\`: \`true\` turns it end for end along its wall.
 - The report lists every piece under \`wardrobes\` with its \`kind\` (a wardrobe, a storage preset, \`kitchen:\` and its unit), and the

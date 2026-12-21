@@ -15,7 +15,9 @@
 export const DESIGN_SPEC_VERSION = 1;
 
 export interface SpecOpening {
-  readonly wall: number;
+  /** The wall it is in, by number; or `at`, the point of the plan its middle is at (`[x, z]`): the wall under it. */
+  readonly wall?: number | undefined;
+  readonly at?: readonly [number, number] | undefined;
   readonly kind: 'door' | 'window' | 'archway';
   readonly width?: number | undefined;
   readonly height?: number | undefined;
@@ -33,13 +35,18 @@ export interface SpecRoom {
   readonly template?: string | undefined;
   readonly width?: number | undefined;
   readonly depth?: number | undefined;
+  /** Or a plan drawn by its measurements (studio-draw.ts): its outer walls' corners in order, each `[x, z]` on its wall's
+   * centre line, and further walls from point to point (the walls between rooms), each with a thickness and height of
+   * its own where given. */
+  readonly outline?: readonly (readonly [number, number])[] | undefined;
+  readonly walls?: readonly { readonly from: readonly [number, number]; readonly to: readonly [number, number]; readonly thickness?: number | undefined; readonly height?: number | undefined }[] | undefined;
   /** Wall height (the flat ceiling), and wall thickness. */
   readonly height?: number | undefined;
   readonly thickness?: number | undefined;
   readonly openings?: readonly SpecOpening[] | undefined;
   /** Its walls changed one action at a time, in order, before anything stands in it (ROOM_STEPS): a wall split in two or
    * taken out. */
-  readonly steps?: readonly SpecStep[] | undefined;
+  readonly steps?: readonly SpecRoomStep[] | undefined;
   /** Wall paint: a colour (and a maker's paint id with it) and a finish, on one wall or, with no wall, on all. */
   readonly paint?: readonly SpecPaint[] | undefined;
   /** What is fitted to its walls (FIXTURES): toilets, basins, baths, radiators. */
@@ -69,6 +76,8 @@ export interface SpecRoomPiece {
   readonly wall?: number | undefined;
   /** From the wall's left end inside to its middle. */
   readonly at?: number | undefined;
+  /** A furnishing's own place on the floor instead of a wall: its middle, and the way it is turned. */
+  readonly place?: SpecPlace | undefined;
   /** Its type, of its kind's types (a bed's size, a basin's form). */
   readonly type?: string | undefined;
   /** A fixture fitted the way one of its kind's setups says (wall-hung in a boxing...). */
@@ -98,6 +107,10 @@ export interface SpecCeiling {
  * `do` names the step, the other fields are that step's own. Run in order, each by the editor's own command. */
 export interface SpecStep { readonly do: string; readonly [field: string]: string | number | undefined }
 
+/** One thing done to the room's own parts (application/spec/room-steps.ts): as a piece's step, and a point on the floor
+ * as `[x, z]` in centimetres. */
+export interface SpecRoomStep { readonly do: string; readonly [field: string]: string | number | readonly [number, number] | undefined }
+
 /** Where a piece stands on the floor instead of against a wall: the middle of its footprint (x along wall 1, z out
  * from wall 1's room face, as the built-in rooms lay out) and the way it faces (0: out from wall 1, into the room). */
 export interface SpecPlace {
@@ -112,6 +125,8 @@ export interface SpecWardrobe {
   readonly openingStops?: readonly string[] | undefined;
   /** The wall it stands against; without a room (or a wall) it stands on the open floor beside the others. */
   readonly against?: number | undefined;
+  /** Which face of that wall: its front (its room side, the default) or its back, for a wall between two rooms. */
+  readonly side?: 'front' | 'back' | undefined;
   /** Fill the wall's free stretch, as wide as it allows. The default when no width is given. */
   readonly fill?: boolean | undefined;
   /** From the wall's left end inside to the wardrobe's left side. */
@@ -150,7 +165,7 @@ export interface SpecWardrobe {
 
 /** A storage piece that is not a wardrobe (PIECE_PRESETS: a chest of drawers, a sideboard, a TV unit...), built as its
  * preset builds it at the size asked; its fronts, handles and steps as a wardrobe's. */
-export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'methods' | 'steps'> {
+export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'methods' | 'steps'> {
   /** The preset by id. */
   readonly piece: string;
   /** Its empty carcass, not the piece as the preset builds it. */
@@ -162,7 +177,7 @@ export type SpecPanel = number | true;
 
 /** A kitchen unit from a preset (base, wall and tall cabinets, sink and hob units, appliances housed, end panels). With a
  * wall it stands against it; without one it joins the run of the unit before it, as Add cabinet does. */
-export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'against' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'methods' | 'steps'> {
+export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'methods' | 'steps'> {
   /** The kitchen preset by id. */
   readonly unit: string;
   /** Empty: without the fittings its preset comes with. */
@@ -174,7 +189,7 @@ export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'ag
 }
 
 /** A change to a piece the design already has, by its number in the report. */
-export interface SpecEdit extends Pick<SpecWardrobe, 'against' | 'from' | 'width' | 'height' | 'depth' | 'steps'> {
+export interface SpecEdit extends Pick<SpecWardrobe, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'steps'> {
   readonly piece: number;
   /** Takes the piece out. */
   readonly remove?: boolean | undefined;

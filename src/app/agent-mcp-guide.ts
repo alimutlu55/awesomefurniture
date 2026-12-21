@@ -46,6 +46,9 @@ in the editor's own rules: what these tools build is what the person's editor op
   and \`limit\`, a part's sizes): divide by 10 before you give one to an action.
 - Walls are numbered from 1 round the room. A place along a wall is measured inside the room from the wall's left end as
   you face it: \`from\` to a piece's left side, \`at\` to a fixture's or furnishing's middle.
+- The plan has its own measure: \`x\` to the right and \`z\` down the page of a floor plan (view_design \`{"part": "room"}\`
+  gives every corner, wall and enclosed room in it). A wall has two faces: its front, which \`from\` is measured on, and its
+  back, where another room is behind it. Walls, corners and openings keep their numbers when others come and go.
 - Pieces are numbered from 1 as view_design lists them. Inside a piece, bays, fittings (within their bay) and loose boards
   are numbered from 1; a door is named by the space it is on, "bay.row" counted from 0 ("0.0" is the left bay's lowest), or
   one leaf, "bay.row.leaf". An action that adds or removes something renumbers what comes after it: read the answer.
@@ -54,16 +57,25 @@ in the editor's own rules: what these tools build is what the person's editor op
 1. **catalog**: what this studio offers, by topic (${CATALOG_TOPICS.map(t => t.key).join(', ')}). Each item has the id the
    other tools take, its name, picture or colour, and what it fits. Ask for a part (\`"part": "fronts"\`), a type, words,
    or the colour nearest a hex (\`"colour": "#1f3a5f"\`).
-2. **start_design**: from an empty room (\`{"room": {"width": 400, "depth": 350, "height": 250}}\`), ${template},
+2. **start_design**: from an empty room (\`{"room": {"width": 400, "depth": 350, "height": 250}}\`), a plan drawn by its
+   measurements (below), ${template},
    a whole design spec (\`{"spec": ...}\`) or the person's link (\`{"from": url}\`). Keep the \`design\` id and its \`revision\`.
 3. **actions**: what can be done now to a part, each action with its fields and every value it may take there, and what
-   cannot be done now with the reason. \`{"design"}\` is the room (adding pieces, walls, paint); \`{"design", "piece": 1}\` a
-   piece; add \`"bay"\`, \`"fitting"\`, \`"board"\` or \`"door"\` to go inside it. \`guide {"topic": "actions"}\` lists every action there is.
-4. **apply** \`{"design", "revision", "actions": [{"do": ..., ...}]}\`: all the actions or none, in the order given.
+   cannot be done now with the reason. \`{"design"}\` is the room (adding pieces, walls, paint); \`"wall"\`, \`"corner"\`,
+   \`"opening"\` or \`"ceiling"\` one part of it; \`{"design", "piece": 1}\` a piece; add \`"bay"\`, \`"fitting"\`, \`"board"\` or
+   \`"door"\` to go inside it. Each example is one this part takes as it stands now. \`guide {"topic": "actions"}\` lists every action there is.
+4. **apply** \`{"design", "revision", "actions": [{"do": ..., ...}]}\`: all the actions or none. The room's own actions are
+   done first, then changes to pieces already there, then what is added, each in the order given.
    One apply at a time: each answer gives the new \`revision\`, which the next apply names, so a second apply sent before the
    first is answered is refused. \`[{"do": "undo"}]\`, alone, takes back the whole last apply (every action in it); sent
    again, it puts that apply back.
-5. **view_design**: the design as it is: a summary, or \`"piece": n\` / \`"part": "room"\` in full.${checking}${sharing}
+5. **view_design**: the design as it is: a summary, or \`"piece": n\` / \`"part": "room"\` in full; \`"drawing": "plan"\` or
+   \`"piece": n, "drawing": "front"\` draws it (SVG), to see what the numbers made.${checking}${sharing}
+
+## Building from measurements
+Nothing here needs a ready-made shape. A plan is drawn wall by wall between any two points, each wall with its own length,
+thickness, height and paint; a piece is built board by board and fitting by fitting at exact places and sizes; anything
+stands anywhere at any angle; and every part is read back in the numbers it was given. \`guide {"topic": "measurements"}\` says how.
 
 ## Reading the answers
 - Every apply answers with the design's summary. Read each piece's \`warnings\`: an action can be done and still not give
@@ -79,8 +91,9 @@ in the editor's own rules: what these tools build is what the person's editor op
 ${fixing}
 ## What these tools do not do
 ${notReached().map(reason => `- ${reason}`).join('\n')}
-- A door or window already in a wall cannot be moved or taken out (taking the wall out takes it too), and a fixture or
-  furnishing keeps its place: take it out and add it again where it should be.
+- One loose board cannot have a finish of its own: a piece's boards take their finish by part (\`finish\`: the carcass
+  with its shelves and partitions, the back, the drawers, the fronts); a door leaf and a drawer front can each have their own.
+- A fixture moves along its own wall (\`change-fixture\` with \`at\`): to put it on another wall, take it out and add one there.
 - A kitchen unit's settings (plinth height, worktop thickness) are its own: set them on each unit of a run. A run turns a
   corner only as a ready-made set does (catalog topic \`sets\`).
 - The person's own saved designs are not reached from here: \`{"from": link}\` starts a copy of one they share.
@@ -93,12 +106,52 @@ one piece of it.
 
 const PARTS = [
   ['room', 'The room: `{"do": ...}` with no "piece"'],
+  ['wall', 'A wall of the room: with "wall"'],
+  ['corner', 'A corner of the plan: with "corner"'],
+  ['opening', 'A door, window or archway: with "opening"'],
+  ['ceiling', 'A ceiling shape: with "ceiling"'],
   ['piece', 'A piece: with "piece"'],
   ['bay', 'A bay: with "piece" and "bay"'],
   ['fitting', 'A fitting: with "piece", "bay" and "fitting"'],
   ['board', 'A loose board: with "piece" and "board"'],
   ['door', 'A door: with "piece" and "door"'],
 ] as const;
+
+/** Building from measurements, in full: a plan wall by wall, a piece board by board, where anything stands. The guide's
+ * own page points here, so it stays one page. */
+export function agentMeasurementsGuide(): string {
+  return `# Building from measurements
+
+Nothing here needs a ready-made shape: the same actions a ready-made room or piece is made of are yours one at a time.
+The plan has its own measure: \`x\` to the right and \`z\` down the page of a floor plan, in centimetres, from one origin.
+view_design \`{"part": "room"}\` gives every corner's x and z, each wall's two corners, thickness, height and the way it faces,
+each opening's middle, and the enclosed rooms the walls make with their area. A wall is drawn on its centre line; its
+\`length\` is its front face inside the room. \`"drawing": "plan"\` draws all of it.
+
+- **A plan.** start_design takes \`{"room": {"height": 260, "thickness": 20, "outline": [[0, 0], [900, 0], [900, 600], [0, 600]],
+  "walls": [{"from": [500, 0], "to": [500, 600], "thickness": 10}]}}\`: the outer walls corner to corner in order (wall 1 from
+  the first corner to the second), then walls from point to point at any angle, each with its own thickness and height. A
+  wall that ends on another joins it there; walls that close a loop make a room. Afterwards: \`add-wall\` between any two
+  points, \`move-corner\`, \`join-corners\`, \`move-wall\`, \`wall-length\`, \`wall-size\`, \`split-wall\`, \`remove-wall\`, and \`paint\`
+  with \`wall\` for one wall's own colour. An opening goes in by its wall and \`from\`, or by the point it is at (\`"at": [x, z]\`).
+- **A piece's inside.** \`place-shelf\`, \`place-partition\` and \`place-fitting\` put a board or a fitting at an exact place;
+  \`move-fitting\`, \`fitting-edge\`, \`fitting-width\`, \`board-width\`, \`board-height\` and \`move-board\` set where each one is and
+  how long; \`carcass-thickness\`, \`board-thickness\` and \`fitting-thickness\` set the board each is cut from. Heights inside a
+  piece are measured from its inside floor (\`insideFloor\` above the room's floor), widths from the bay's left side inside:
+  view_design gives every fitting and board in those numbers. \`door-across\`, \`door-leaves\` and \`door-hinge\` hang a door
+  over exactly the spaces named, with as many leaves, on the side named.
+- **Exact, or refused.** These actions do what was asked to the millimetre or change nothing and say why, with the
+  nearest place or size that can be taken. Nothing is moved to somewhere else without saying so.
+- **Where anything stands.** A piece, a fixture and a furnishing each report their \`x\`, \`z\` and \`turn\`; \`move\` takes a
+  wall and \`from\`, or \`place\` anywhere on the floor at any angle.
+- **Order in one apply.** The room's own actions (walls, corners, openings, ceilings, then paint) are done first, then the
+  changes to pieces already there, then what is added, each group in the order given: where the order between groups
+  matters, send two applies.
+- **Numbers.** Walls, corners, openings and ceiling shapes keep their numbers when others are added or taken out, and a
+  new one takes the next number; rooms are numbered by the walls round them. Pieces, fixtures, furnishings, fittings and
+  boards are renumbered when one is taken out: read the answer.
+`;
+}
 
 /** Every action there is, by the part it is done to: what an agent can do here, in one list. */
 export function agentActionsGuide(): string {

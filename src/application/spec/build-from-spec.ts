@@ -18,6 +18,7 @@ import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { newWallClash } from '../../domain/studio/wall-solids';
+import { drawPlan, wallAt } from '../../domain/studio/studio-draw';
 import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
 import { POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
 import { DEFAULT_FRONT, frontsProblems, madeIn, offeredIds, savedFronts, type DesignFronts, type SlidingFronts } from '../../domain/wardrobe/front-styles';
@@ -41,7 +42,8 @@ import { furnitureModule } from '../../domain/furniture/furniture';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 import { createSpecSteps, runSpecSteps } from './spec-steps';
-import { type RoomBuild, buildPaint, buildRoomPieces, buildRoomSteps } from './build-spec-room';
+import { type RoomBuild, buildPaint, buildRoomPieces } from './build-spec-room';
+import { buildRoomSteps } from './room-steps';
 import { createSpecKitchen, placePose, standAt } from './build-spec-kitchen';
 import { setEntries } from './build-spec-sets';
 import { buildEdits } from './build-spec-edit';
@@ -123,7 +125,7 @@ export function buildFromSpec(
     const path = `ceilings[${k}]`, room = scene.studio;
     if (!room) return problems.push({ path, message: 'A ceiling needs a room: add one under "room".' });
     const wall = room.walls.find(w => w.id === wallId(c.wall));
-    if (!wall) return problems.push({ path: path + '.wall', message: `The room has no wall ${c.wall}; its walls are 1 to ${room.walls.length}.` });
+    if (!wall) return problems.push({ path: path + '.wall', message: `The room has no wall ${c.wall}; its walls are ${room.walls.map(x => x.id.slice(1)).join(', ')}.` });
     let next = addCeiling(room, wall.id, c.shape);
     if (!next) return problems.push({ path: path + '.shape', message: `Wall ${c.wall} is too short for that ceiling.` });
     const added = next.ceilings!.at(-1)!, face = wallFace(next, wall)!;
@@ -180,14 +182,17 @@ export function buildFromSpec(
       if (v !== undefined && (v < lo! || v > hi!)) problems.push({ path: `${path}.${key}`, message: `A ${noun}'s ${key} must be ${lo}–${hi} cm.` });
     }
     if (w.against !== undefined && !scene.studio?.walls.some(x => x.id === wallId(w.against!))) {
-      problems.push({ path: path + '.against', message: scene.studio ? `The room has no wall ${w.against}; its walls are 1 to ${scene.studio.walls.length}.` : 'A wardrobe against a wall needs a room: add one under "room".' });
+      const walls = scene.studio?.walls.map(x => x.id.slice(1)).join(', ');
+      problems.push({ path: path + '.against', message: scene.studio ? `The room has no wall ${w.against}; its walls are ${walls}.` : 'A wardrobe against a wall needs a room: add one under "room".' });
     }
     if (w.place && (w.against !== undefined || w.from !== undefined || w.fill)) problems.push({ path: path + '.place', message: 'A piece stands either against a wall or at a place: give one.' });
+    if (w.side !== undefined && w.against === undefined) problems.push({ path: path + '.side', message: '"side" is a face of the wall it stands against: give "against" with it.' });
     if (problems.some(p => p.path.startsWith(path))) return;
     said = [];
     const fill = !preset && !w.place && (w.fill ?? w.width === undefined);
     const cabinet = commands.addCabinet(false, w.shape as ShapeTemplateId | undefined, w.against !== undefined ? wallId(w.against) : undefined,
-      { ...(w.width !== undefined && !fill ? { w: w.width } : {}), ...(w.height !== undefined ? { h: w.height } : {}), ...(w.depth !== undefined ? { d: w.depth } : {}), ...(w.from !== undefined ? { from: w.from } : {}),
+      { ...(w.width !== undefined && !fill ? { w: w.width } : {}), ...(w.height !== undefined ? { h: w.height } : {}), ...(w.depth !== undefined ? { d: w.depth } : {}),
+        ...(w.from !== undefined ? { from: w.from } : {}), ...(w.side ? { side: w.side } : {}),
         ...(preset ? { preset: preset.id, ...(w.empty ? { empty: true } : {}) } : {}) });
     const refused = said.find(m => /does not fit|no free stretch|too low/.test(m));
     if (!cabinet) return problems.push({ path, message: refused ?? said.at(-1) ?? 'The wardrobe does not fit in this studio.' });
@@ -335,8 +340,15 @@ export function buildRoom(offer: Pick<SpecOffer, 'studioCtx'>, spec: DesignSpec,
     room = createStudio(r.template as never);
   } else if (r.width !== undefined && r.depth !== undefined) {
     room = rectangleStudio(r.width, r.depth);
+  } else if (r.outline?.length || r.walls?.length) {
+    // A plan drawn by its measurements: every wall from point to point, with its own size where given.
+    const point = (p: readonly [number, number]) => ({ x: p[0], z: p[1] });
+    const drawn = drawPlan(studioCtx, r.outline?.map(point), (r.walls ?? []).map(w => ({ ...w, from: point(w.from), to: point(w.to) })),
+      { thickness: r.thickness ?? STUDIO_DEFAULTS.thickness, height: r.height ?? STUDIO_DEFAULTS.height }, next => studioProblems(studioCtx, next)[0] ?? newWallClash(undefined, next));
+    if (drawn.refused) { problems.push({ path: `room.${drawn.refused.list}[${drawn.refused.index}]`, message: drawn.refused.reason }); return null; }
+    return withOpenings(offer, drawn.studio, r.openings, problems);
   } else {
-    problems.push({ path: 'room', message: 'A room needs a "template", or a "width" and a "depth".' });
+    problems.push({ path: 'room', message: 'A room needs a "template", a "width" and a "depth", or its walls drawn ("outline", "walls").' });
     return null;
   }
   const size: Partial<Pick<StudioWall, 'height' | 'thickness'>> = { ...(r.height !== undefined ? { height: r.height } : {}), ...(r.thickness !== undefined ? { thickness: r.thickness } : {}) };
@@ -350,16 +362,19 @@ export function buildRoom(offer: Pick<SpecOffer, 'studioCtx'>, spec: DesignSpec,
 function withOpenings(offer: Pick<SpecOffer, 'studioCtx'>, room: Studio, openings: NonNullable<DesignSpec['room']>['openings'], problems: SpecProblem[]): Studio {
   const { studioCtx } = offer;
   openings?.forEach((o, k) => {
-    const path = `room.openings[${k}]`, wall = room.walls.find(w => w.id === 'w' + o.wall);
-    if (!wall) return problems.push({ path: path + '.wall', message: `The room has no wall ${o.wall}; its walls are 1 to ${room.walls.length}.` });
+    // By its wall and how far along it, or by where its middle is on the plan (`at`): the wall under that point.
+    const path = `room.openings[${k}]`, under = o.at ? wallAt(room, { x: o.at[0], z: o.at[1] }) : null, wall = under?.wall ?? (o.at ? undefined : room.walls.find(w => w.id === 'w' + o.wall));
+    if (o.at && o.wall !== undefined) return problems.push({ path: path + '.at', message: 'An opening goes on a wall by number ("wall", "from") or at a point of the plan ("at"): give one.' });
+    if (o.at && !wall) return problems.push({ path: path + '.at', message: `No wall runs through [${o.at.join(', ')}]: give a point on a wall, as view_design gives each wall's corners.` });
+    if (!wall) return problems.push({ path: path + '.wall', message: `The room has no wall ${String(o.wall)}; its walls are ${room.walls.map(w => w.id.slice(1)).join(', ')}.` });
     let next = addOpening(studioCtx, room, wall.id, o.kind);
-    if (!next) return problems.push({ path, message: `Wall ${o.wall} has no room for a ${o.kind} there.` });
+    if (!next) return problems.push({ path, message: `Wall ${wall.id.slice(1)} has no room for a ${o.kind} there.` });
     const added = next.openings.at(-1)!, d = STUDIO_DEFAULTS[o.kind], width = o.width ?? d.width;
     next = setOpeningSize(studioCtx, next, added.id, { width, height: o.height ?? d.height, sill: o.sill ?? d.sill }) ?? next;
     if (o.kind === 'door' && (o.hinge || o.swing)) next = setDoorOperation(studioCtx, next, added.id, { hinge: o.hinge, swing: o.swing }) ?? next;
-    if (o.from !== undefined) {
-      const face = wallFace(next, wall)!;
-      next = { ...next, openings: next.openings.map(x => x.id === added.id ? { ...x, offset: Math.round((face.start + o.from! + width / 2) * 10) / 10 } : x) };
+    if (o.from !== undefined || under) {
+      const face = wallFace(next, wall)!, offset = under ? under.along : face.start + o.from! + width / 2;
+      next = { ...next, openings: next.openings.map(x => x.id === added.id ? { ...x, offset: Math.round(offset * 10) / 10 } : x) };
     }
     const wrong = studioProblems(studioCtx, next);
     if (wrong.length) return problems.push({ path, message: wrong[0]! });

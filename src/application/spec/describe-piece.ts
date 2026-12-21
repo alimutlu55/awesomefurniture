@@ -30,7 +30,10 @@ export interface PieceDress {
     /** The style the fronts are made in where it is not the one set: a style its fronts' finish is not made in falls
      * back to the plain one (madeStyle), as the editor shows it. Left out where they are made as set. */
     readonly madeAs?: string;
-    readonly sliding?: { readonly leaves: number | null; readonly tracks: number | null; readonly carriage: string | null; readonly build: string | null; readonly softClose: boolean };
+    /** Its sliding doors. `own` lists each leaf that differs from the piece's fronts: its own finish, and where it is
+     * split, how many panels it has with each panel's own finish from the bottom (null: its leaf's). */
+    readonly sliding?: { readonly leaves: number | null; readonly tracks: number | null; readonly carriage: string | null; readonly build: string | null; readonly softClose: boolean;
+      readonly own: readonly { readonly leaf: number; readonly decor?: string; readonly panels?: readonly (string | null)[] }[] };
     /** The doors that are not as the piece is: their own style, handle or finish, by the door's key. */
     readonly own: Readonly<Record<string, { style?: string; handle?: string; finish?: string; madeAs?: string }>>;
   };
@@ -85,7 +88,11 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       fronts: doors ? {
         kind: sliding ? 'sliding' : !hung ? 'none' : state.doors === 'glass' ? 'glass' : 'hinged',
         style: set, ...(sliding ? {} : madeAs(set)), overlay: fronts?.overlay ?? null, reveal: fronts?.reveal ?? null,
-        ...(sliding ? { sliding: { leaves: sliding.leaves ?? null, tracks: sliding.tracks ?? null, carriage: sliding.carriage ?? null, build: sliding.build ?? null, softClose: !!sliding.softClose } } : {}),
+        ...(sliding ? { sliding: { leaves: sliding.leaves ?? null, tracks: sliding.tracks ?? null, carriage: sliding.carriage ?? null, build: sliding.build ?? null, softClose: !!sliding.softClose,
+          own: [...new Set([...Object.keys(sliding.decors ?? {}), ...Object.keys(sliding.panels ?? {})])].map(Number).sort((a, b) => a - b).map(k => {
+            const split = sliding.panels?.[String(k)], decor = sliding.decors?.[String(k)];
+            return { leaf: k + 1, ...(decor ? { decor } : {}), ...(split ? { panels: Array.from({ length: split.at.length + 1 }, (_, p) => split.decors?.[p] ?? null) } : {}) };
+          }) } } : {}),
         own,
       } : null,
       stand: standOf(state),

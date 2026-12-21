@@ -8,7 +8,7 @@ import { handleMcp, type McpCall, type McpServer, type McpTool } from '../infras
 import { agentDesignsFor } from '../infrastructure/supabase/agent-designs';
 import { memoryDesignStores, type AgentDesignStores } from '../application/spec/agent-design-store';
 import { agentGuide, type InspectCurrency } from './agent-design';
-import { agentActionsGuide, agentToolGuide } from './agent-mcp-guide';
+import { agentActionsGuide, agentToolGuide, agentMeasurementsGuide } from './agent-mcp-guide';
 import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import { agentCatalog, type CatalogQuery } from './agent-catalog';
 import { CATALOG_TOPICS } from './agent-catalog-topics';
@@ -45,7 +45,10 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     fitting: { type: 'integer', minimum: 1, description: 'A fitting of that bay, from 1.' },
     board: { type: 'integer', minimum: 1, description: 'A loose board of that piece, from 1.' },
     door: { type: 'string', description: 'A door of that piece by its opening, "bay.row" from 0, or one leaf, "bay.row.leaf".' },
-    wall: { type: 'integer', minimum: 1, description: 'A wall of the room.' },
+    wall: { type: 'integer', minimum: 1, description: 'A wall of the room, by its number in view_design.' },
+    corner: { type: 'integer', minimum: 1, description: 'A corner of the plan, where walls meet.' },
+    opening: { type: 'integer', minimum: 1, description: 'A door, window or archway in a wall.' },
+    ceiling: { type: 'integer', minimum: 1, description: 'A ceiling shape (stairs, a slope, a box coming down).' },
   };
   // A design tool reads and writes the design store between the steps it builds with the request's own items (B06, B90).
   const run = (go: (args: Record<string, unknown>) => Promise<{ value: unknown; failed?: true }>) =>
@@ -57,11 +60,13 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       name: 'guide', title: 'How to design here', reads: true,
       description: 'How to work with these tools, in one page: read it first. It says the units, how changes are made and taken back, how to read warnings and '
         + 'fix findings, and what these tools do not do. With {"topic": "actions"}, every action there is, by the part it is done to. '
+        + 'With {"topic": "measurements"}, building from measurements: a plan drawn wall by wall, a piece built board by board, where anything stands. '
         + 'With {"topic": "spec"}, the design spec in full, for writing a whole design at once.',
-      inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['actions', 'spec'], description: '"actions": every action there is. "spec": the design spec in full.' } } },
+      inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['actions', 'measurements', 'spec'],
+        description: '"actions": every action there is. "measurements": building a plan and a piece from measurements. "spec": the design spec in full.' } } },
       run: args => ({ value: args.topic === 'spec'
         ? agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), studioCtx })
-        : args.topic === 'actions' ? agentActionsGuide()
+        : args.topic === 'actions' ? agentActionsGuide() : args.topic === 'measurements' ? agentMeasurementsGuide()
         : agentToolGuide(entry.studio.name, { share: !features.agentTool('share') ? null : shares ? 'short' : 'long', check: features.agentTool('check'), readyRooms }) }),
     },
     {
@@ -85,10 +90,13 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     },
     {
       name: 'start_design', title: 'Start a design',
-      description: 'Starts a design and keeps it, private, for the other tools: from a room\'s size, a template, a whole design spec, or a link the person has. '
-        + 'Give one of them; with none, an empty 400 × 350 cm room. Answers with its id, revision and summary.',
+      description: 'Starts a design and keeps it, private, for the other tools: from a room\'s size, a plan drawn wall by wall (any shape, one room or several), '
+        + 'a template, a whole design spec, or a link the person has. Give one of them; with none, an empty 400 × 350 cm room. Answers with its id, revision and summary.',
       inputSchema: { type: 'object', properties: {
-        room: { type: 'object', description: 'An empty room: {"width", "depth", "height"} in cm.', properties: { width: { type: 'number' }, depth: { type: 'number' }, height: { type: 'number' } } },
+        room: { type: 'object', description: 'An empty room: {"width", "depth", "height"} in cm; or a plan by its measurements: {"outline": [[x, z], ...]} the corners of its outer walls in order, '
+          + '{"walls": [{"from": [x, z], "to": [x, z], "thickness"}]} walls from point to point at any angle (the walls between rooms), "height", "thickness".',
+          properties: { width: { type: 'number' }, depth: { type: 'number' }, height: { type: 'number' }, thickness: { type: 'number' },
+            outline: { type: 'array', items: { type: 'array', items: { type: 'number' } } }, walls: { type: 'array', items: { type: 'object' } } } },
         template: { type: 'string', description: `${readyRooms ? 'A ready-made room with its furniture in it, by its id in catalog topic rooms; or an' : 'An'} empty room by its shape: ${STUDIO_TEMPLATES.map(t => t.id).join(', ')}.` },
         spec: { type: 'object', description: 'A whole design spec (guide {"topic": "spec"}).' },
         from: { type: 'string', description: 'A link to a design the person has.' },
@@ -99,13 +107,15 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       name: 'view_design', title: 'View a design', reads: true,
       description: 'A design as it is now: a summary of the room and every piece, or one piece ("piece") or the room ("part": "room") in full, '
         + 'with every bay, fitting, board and door space numbered, finishes, handles, doors, how it stands and its warnings; '
-        + 'the room with its walls, openings, and each fixture and furnishing numbered with where it stands. Sizes in cm.',
-      inputSchema: { type: 'object', required: ['design'], properties: { design, piece: partFields.piece, part: { type: 'string', enum: ['room'] } } },
+        + 'the room with its corners, walls (ends, length, thickness, the rooms each side looks into), openings, enclosed rooms with their area, and each fixture and '
+        + 'furnishing numbered with where it stands. Sizes in cm. With "drawing": the plan from above ("plan") or one piece from the front ("front", with "piece"), as SVG.',
+      inputSchema: { type: 'object', required: ['design'], properties: { design, piece: partFields.piece, part: { type: 'string', enum: ['room'] },
+        drawing: { type: 'string', enum: ['plan', 'front'], description: 'Drawn instead of listed: "plan" the room from above, "front" a piece from the front (give "piece").' } } },
       run: run(args => viewDesign(ctx, args)),
     },
     {
       name: 'actions', title: 'What can be done to a part', reads: true,
-      description: 'Every action possible now on the room, a piece, or a bay, fitting, board or door of a piece: its fields, what each number may be and every value '
+      description: 'Every action possible now on the room, a wall, corner, opening or ceiling shape of it, a piece, or a bay, fitting, board or door of a piece: its fields, what each number may be and every value '
         + 'each choice takes there (or the catalog query for a long list), with an example; a choice\'s notes where a value would not come out as named; '
         + 'and the actions not possible now with the reason. With "piece": what is inside it to name next (bays, fittings per bay, boards, door spaces).',
       inputSchema: { type: 'object', required: ['design'], properties: { design, ...partFields } },

@@ -74,6 +74,14 @@ export interface SpecStepDef {
   readonly fields: Readonly<Record<string, StepField>>;
   /** The person's tools this step stands for, as `part:tool` (`PART_TOOLS` in contextual-actions.js). */
   readonly tools: readonly string[];
+  /** What a person does with their hands where no tool stands for it: a drag, a typed size on the part itself. */
+  readonly hand?: string;
+  /** Whether it is done to the part it names (a width, to a shelf board and not a partition): true, or why not. Checked
+   * before it runs, and said by the actions tool for that part. */
+  readonly fits?: (design: EditorState, at: StepRun['at'], offer: StepOffer) => true | string;
+  /** An example's values for this part as it stands (where it is, the size it has), for the actions tool: real numbers
+   * of this piece, never a field's least. */
+  readonly sample?: (design: EditorState, at: StepRun['at'], offer: StepOffer) => Readonly<Record<string, string | number>>;
   /** Whether it is done to this piece at all: true, or why not (a kitchen setting on a wardrobe). Left out: every piece. */
   readonly applies?: (design: EditorState, offer: StepOffer) => true | string;
   /** Whether a piece of this kind ever takes it (a kitchen setting, on a kitchen unit): left out, every kind. The actions

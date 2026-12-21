@@ -5,7 +5,7 @@ import { AGENT_MCP_PATH } from '../../src/infrastructure/business/entry-serving'
 import { memoryDesignStores } from '../../src/application/spec/agent-design-store';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { SPEC_STEPS } from '../../src/application/spec/spec-steps';
-import { ROOM_STEPS } from '../../src/application/spec/build-spec-room';
+import { ROOM_STEPS } from '../../src/application/spec/room-steps';
 import { fixAsActions } from '../../src/application/spec/fix-actions';
 import { STUDIO_TEMPLATES } from '../../src/domain/studio/studio-templates';
 import type { BoardDecorSKU } from '../../src/domain/materials/decor-types';
@@ -182,7 +182,7 @@ test('each thing the room can add is offered with its own fields, so the whole s
   const design = await ok('start_design', { room: ROOM });
   const adds = (await ok('actions', { design: design.design })).actions.filter((a: { do: string }) => a.do === 'add');
   assert.deepEqual(adds.map((a: { example: Record<string, unknown> }) => Object.keys(a.example).find(k => k !== 'do')),
-    ['wardrobe', 'storage', 'kitchen', 'set', 'fixture', 'furnishing', 'opening']);
+    ['wardrobe', 'storage', 'kitchen', 'set', 'fixture', 'furnishing', 'opening', 'ceiling']);
   for (const add of adds) {
     const what = Object.keys(add.example).find(k => k !== 'do')!, fields = add.fields[what].fields;
     assert.ok(fields && Object.keys(fields).length > 3, `${what} lists its fields`);

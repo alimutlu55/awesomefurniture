@@ -1,3 +1,4 @@
+import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createAlignTargets } from '../commands/align-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -5,7 +6,10 @@ import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { roomHeight, wallFace, wallLine } from '../../domain/studio/studio';
 import type { Studio } from '../../domain/studio/studio';
 import { ceilingFrame } from '../../domain/studio/studio-ceiling';
-import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { areaOf, insideOutline, planRooms } from '../../domain/studio/room-polygons';
+import { wallSides } from '../../domain/studio/studio-draw';
+import { resolveShape, sectionOrigins } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { fixturePlace } from '../../domain/studio/fixtures/fixture-place';
 import { cabinetDoors, doorTop } from '../../domain/wardrobe/door-layout';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 import { furnitureModule } from '../../domain/furniture/furniture';
@@ -29,22 +33,39 @@ export const SCENE_REPORT_VERSION = 1;
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const wallNumber = (id: string) => Number(id.replace(/^w/, '')) || id;
+/** An angle as a piece's turn is given: more than -180, up to 180. */
+const turned = (angle: number) => { const a = r1(((angle % 360) + 540) % 360 - 180); return a === -180 ? 180 : a; };
+/** A corner, opening or ceiling shape by its number: its id without the letter. */
+const partNumber = (id: string) => Number(id.slice(1)) || id;
 
 export interface SceneReport {
   readonly reportVersion: typeof SCENE_REPORT_VERSION;
   readonly room: null | {
     readonly height: number;
-    readonly walls: readonly { wall: number | string; length: number; height: number; thickness: number; color: string; openings: readonly { kind: string; from: number; width: number; height: number; sill: number }[] }[];
-    /** What is fitted to the walls, numbered as a change names one (`fixture`): its kind and type, the wall, its middle
-     * from the wall's left end inside, and its size. */
-    readonly fixtures: readonly { fixture: number; kind: string; type: string; wall: number | string; at: number; width: number; depth: number; height: number }[];
+    /** The plan's corners, numbered as an action names one: where each is on the floor (cm; x to the right, z down the
+     * page of a floor plan, towards the viewer in 3D). A piece's `place` and a wall's ends use the same x and z. */
+    readonly corners: readonly { corner: number | string; x: number; z: number }[];
+    /** Each wall from one corner to another on its centre line. `length` is its front face inside the room, `faces` the
+     * way that face looks (degrees, as a piece's turn: 0 towards +z, 90 towards +x); `front` and `back` are the enclosed
+     * rooms each face looks into (null: none), `backLength` its back face where a room is behind it. An opening's
+     * `from` is its left edge from the left end of the front face. */
+    readonly walls: readonly { wall: number | string; from: number | string; to: number | string; length: number; faces: number; height: number; thickness: number; color: string;
+      front: number | null; back: number | null; backLength?: number;
+      openings: readonly { opening: number | string; kind: string; from: number; width: number; height: number; sill: number; x: number; z: number; hinge?: string; swing?: string }[] }[];
+    /** The enclosed rooms the walls make, numbered by the lowest wall numbers round each (a room keeps its number while
+     * its walls keep theirs): each one's floor area inside its walls (m²), the walls round it and its corners in order.
+     * Empty where the walls close no room. */
+    readonly rooms: readonly { room: number; area: number; walls: readonly (number | string)[]; corners: readonly (number | string)[] }[];
+    /** What stands on a wall, numbered as a change names one (`fixture`): its kind and type, its wall, its middle along the
+     * wall from the wall's left end inside (`at`), its size, and the middle of its footprint on the plan. */
+    readonly fixtures: readonly { fixture: number; kind: string; type: string; wall: number | string; at: number; width: number; depth: number; height: number; x: number; z: number; turn: number }[];
     /** What stands on the floor, numbered as a change names one (`furnishing`): its kind and type, its size, the angle it
-     * is turned to, and where it stands: the wall nearest one of its sides, its middle along that wall from the wall's
-     * left end inside (as `at` places one) and how far that side is off the wall; null with no wall beside it. */
-    readonly furnishings: readonly { furnishing: number; kind: string; type: string; width: number; depth: number; height: number; angle: number;
+     * is turned to, where its middle is on the floor (`x`, `z`), and the wall nearest one of its sides, its middle along
+     * that wall from the wall's left end inside, and how far that side is off it. */
+    readonly furnishings: readonly { furnishing: number; kind: string; type: string; width: number; depth: number; height: number; angle: number; x: number; z: number;
       wall: number | string | null; at: number | null; off: number | null }[];
   };
-  readonly ceilings: readonly { wall: number | string; run: 'along' | 'across'; depth: number; points: readonly (readonly [number, number])[] }[];
+  readonly ceilings: readonly { ceiling: number | string; wall: number | string; run: 'along' | 'across'; depth: number; points: readonly (readonly [number, number])[] }[];
   readonly wardrobes: readonly WardrobeReport[];
 }
 export interface WardrobeReport extends PieceDress {
@@ -54,13 +75,29 @@ export interface WardrobeReport extends PieceDress {
   readonly kind: string;
   readonly against: number | string | null;
   readonly from: number | null;
+  /** With `against`: the wall's back face, where the piece stands behind the wall (in the room at its back). */
+  readonly side?: 'back';
+  /** Where it stands on the floor, whatever it is against: the middle of its footprint (the plan's x and z, cm) and the
+   * way it faces (degrees: 0 towards +z, 90 towards +x). What a `place` takes. */
+  readonly x: number; readonly z: number; readonly turn: number;
   readonly width: number; readonly height: number; readonly depth: number;
   /** The top across the width, [from the left side, height] (two points when flat). */
   readonly top: readonly (readonly [number, number])[];
-  readonly sections: readonly { width: number; fittings: readonly { kind: string; purpose: string | null; width: number; height: number; from: number }[] }[];
+  /** Its bays, left to right: each one's clear width and where its inside starts from the piece's left side (`left`),
+   * with its fittings as they stand: `from` is a fitting's underside above the inside floor, `left` its left edge from
+   * the bay's left side inside (what `move-fitting` and `place-fitting` take). */
+  readonly sections: readonly { width: number; left: number; fittings: readonly { kind: string; purpose: string | null; width: number; height: number; from: number; left: number }[] }[];
+  /** The inside floor above the floor the piece stands on (its plinth and bottom board): what every height inside the
+   * piece is measured from. */
+  readonly insideFloor: number;
+  /** The thickness of its carcass boards, in millimetres (`carcass-thickness`). */
+  readonly boardThicknessMm: number;
   /** Its loose boards, numbered as a step names them (`board`): a shelf board or a partition, the bay it is in, and
-   * where it is (a shelf board's height above the inside floor, a partition's distance from the left: `move-board`'s `to`). */
-  readonly boards: readonly { board: number; kind: 'shelf' | 'partition'; bay: number; at: number; held: 'pins' | 'fixed' | null }[];
+   * where it is (a shelf board's height above the inside floor, a partition's distance from the left: `move-board`'s `to`).
+   * Its extent as it is cut: `left` and `width` along the bay, `bottom` and `height` above the inside floor (a shelf
+   * board's height is its thickness, a partition's width is), and its own thickness in millimetres. */
+  readonly boards: readonly { board: number; kind: 'shelf' | 'partition'; bay: number; at: number; held: 'pins' | 'fixed' | null;
+    left: number; width: number; bottom: number; height: number; thicknessMm: number }[];
   /** Its door spaces, named as a step and `fronts.leaves` name them (`door`: "bay.row" from 0): how many leaves hang
    * there (0: an open space a door can go on), how the door there opens (null with none), and its place on the front,
    * from the left side and the floor. */
@@ -72,15 +109,21 @@ export interface WardrobeReport extends PieceDress {
   readonly warnings: readonly string[];
 }
 
-/** The wall a wardrobe stands flush and square against, and where along it. */
-function placeOnWall(studio: Studio | undefined, c: EditorCabinet) {
+/** The wall a piece stands flush and square against, and where along it: on its front face, or on its back (`side`),
+ * where `from` is measured from that face's left end as someone facing it sees it. */
+function placeOnWall(studio: Studio | undefined, c: EditorCabinet): { against: number | string | null; from: number | null; side?: 'back' } {
   for (const w of studio?.walls ?? []) {
-    const line = wallLine(studio!, w), face = wallFace(studio!, w);
-    if (!line || !face) continue;
+    const line = wallLine(studio!, w);
+    if (!line) continue;
     const turn = ((c.angle - line.angle) % 360 + 360) % 360, a = c.angle * Math.PI / 180;
     const bx = c.x - Math.sin(a) * c.state.d / 2 - line.a.x, bz = c.z - Math.cos(a) * c.state.d / 2 - line.a.z;
-    const along = bx * line.ux + bz * line.uz, out = bx * line.nx + bz * line.nz - w.thickness / 2;
-    if ((turn < .5 || turn > 359.5) && Math.abs(out) < 2 && along > face.start - 1 && along < face.end + 1) return { against: wallNumber(w.id), from: r1(along - c.state.w / 2 - face.start) };
+    const along = bx * line.ux + bz * line.uz, across = bx * line.nx + bz * line.nz;
+    for (const side of ['front', 'back'] as const) {
+      const face = wallFace(studio!, w, side), back = side === 'back';
+      const square = back ? Math.abs(turn - 180) < .5 : turn < .5 || turn > 359.5, flush = Math.abs(across - (back ? -1 : 1) * w.thickness / 2) < 2;
+      if (!face || !square || !flush || along < face.start - 1 || along > face.end + 1) continue;
+      return { against: wallNumber(w.id), from: r1(back ? face.end - along - c.state.w / 2 : along - c.state.w / 2 - face.start), ...(back ? { side } : {}) };
+    }
   }
   return { against: null, from: null };
 }
@@ -150,9 +193,10 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
 
   function describeWardrobe(scene: EditorScene, c: EditorCabinet, k: number): WardrobeReport {
     const state = c.state, geometry = createWardrobeGeometry(studioCtx, () => state), widths = geometry.widths();
+    const origins = sectionOrigins(studioCtx, state);
     const sections = widths.map((width, i) => ({
-      width: r1(width),
-      fittings: geometry.computeLayout(i).map((q, j) => ({ kind: state.secs[i]![j]!.k, purpose: state.secs[i]![j]!.purpose ?? null, width: r1(q.w), height: r1(q.h), from: r1(q.relY0) })),
+      width: r1(width), left: r1(origins[i] ?? 0),
+      fittings: geometry.computeLayout(i).map((q, j) => ({ kind: state.secs[i]![j]!.k, purpose: state.secs[i]![j]!.purpose ?? null, width: r1(q.w), height: r1(q.h), from: r1(q.relY0), left: r1(q.x0) })),
     }));
     const { gaps } = measureAround(scene, c, ['left', 'right', 'back', 'front', 'top']), gap = (side: string) => {
       const g = gaps.find(x => x.side === side);
@@ -178,13 +222,16 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     const doors = cabinetDoors(studioCtx, state, widths), dress = describeDress(state, doors.some(d => d.of > 0));
     warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c));
     return {
-      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, c),
+      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, c), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
       top: resolveShape(studioCtx, state).top.map(p => [r1(p.x), r1(p.y)] as const),
-      sections,
-      boards: (state.dividers ?? []).map((d, n) => d.orientation === 'horizontal'
-        ? { board: n + 1, kind: 'shelf' as const, bay: d.i + 1, at: r1(d.y ?? 0), held: d.held ?? 'fixed' }
-        : { board: n + 1, kind: 'partition' as const, bay: d.i + 1, at: r1(d.x ?? 0), held: null }),
+      sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10),
+      boards: (state.dividers ?? []).map((d, n) => {
+        const r = geometry.visibleRect(d), cut = { left: r1(r.x0), width: r1(r.x1 - r.x0), bottom: r1(r.y0), height: r1(r.y1 - r.y0), thicknessMm: Math.round(wardrobeDividerThickness(studioCtx, state, d) * 10) };
+        return d.orientation === 'horizontal'
+          ? { board: n + 1, kind: 'shelf' as const, bay: d.i + 1, at: r1(d.y ?? 0), held: d.held ?? 'fixed', ...cut }
+          : { board: n + 1, kind: 'partition' as const, bay: d.i + 1, at: r1(d.x ?? 0), held: null, ...cut };
+      }),
       doors: doors.map(d => ({ door: leafKey(d.bay, d.row), leaves: d.of, type: d.of ? state.fronts?.leaves?.[leafKey(d.bay, d.row)]?.type ?? 'hinged' : null,
         // An opening that runs to the piece's top has no top of its own: the door's top edge binds, at its highest.
         from: r1(d.x0), bottom: r1(d.y0), width: r1(d.x1 - d.x0),
@@ -198,25 +245,42 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
   /** The report for a scene (the editor's or one built from a spec). */
   function describeScene(scene: EditorScene): SceneReport {
     const studio = scene.studio;
+    const found = studio ? planRooms(studio) : [], faced = studio ? wallSides(studio, found) : new Map<string, { front: number | null; back: number | null }>();
+    const byNumber = <T extends { id: string }>(parts: readonly T[]) => [...parts].sort((p, q) => (Number(p.id.slice(1)) || 0) - (Number(q.id.slice(1)) || 0));
+    // A room keeps its number while its walls keep theirs: rooms are numbered by the lowest wall numbers round them, not by size.
+    const round = found.map((_, i) => byNumber((studio?.walls ?? []).filter(w => { const s = faced.get(w.id); return s?.front === i || s?.back === i; })));
+    const order = found.map((_, i) => i).sort((p, q) => {
+      const a = round[p]!.map(w => Number(w.id.slice(1))), b = round[q]!.map(w => Number(w.id.slice(1)));
+      for (let k = 0; k < Math.min(a.length, b.length); k++) if (a[k] !== b[k]) return a[k]! - b[k]!;
+      return a.length - b.length;
+    });
+    const numbered = (index: number | null | undefined) => index === null || index === undefined ? null : order.indexOf(index) + 1;
     const room = studio ? {
       height: roomHeight(studio),
-      walls: studio.walls.map(w => {
-        const face = wallFace(studio, w);
+      corners: byNumber(studio.corners).map(c => ({ corner: partNumber(c.id), x: r1(c.x), z: r1(c.z) })),
+      walls: byNumber(studio.walls).map(w => {
+        const face = wallFace(studio, w), behind = numbered(faced.get(w.id)?.back), line = wallLine(studio, w);
         return {
-          wall: wallNumber(w.id), length: r1(face?.length ?? 0), height: w.height, thickness: w.thickness, color: wallAppearance(w).color,
-          openings: studio.openings.filter(o => o.wall === w.id).map(o => ({ kind: o.kind, from: r1(o.offset - o.width / 2 - (face?.start ?? 0)), width: o.width, height: o.height, sill: o.sill })),
+          wall: wallNumber(w.id), from: partNumber(w.a), to: partNumber(w.b), length: r1(face?.length ?? 0), faces: turned(line?.angle ?? 0), height: w.height, thickness: w.thickness,
+          color: wallAppearance(w).color, front: numbered(faced.get(w.id)?.front), back: behind, ...(behind === null ? {} : { backLength: r1(wallFace(studio, w, 'back')?.length ?? 0) }),
+          openings: studio.openings.filter(o => o.wall === w.id).map(o => ({ opening: partNumber(o.id), kind: o.kind, from: r1(o.offset - o.width / 2 - (face?.start ?? 0)), width: o.width, height: o.height,
+            sill: o.sill, x: r1((line?.a.x ?? 0) + (line?.ux ?? 0) * o.offset), z: r1((line?.a.z ?? 0) + (line?.uz ?? 0) * o.offset), ...(o.kind === 'door' ? { hinge: o.hinge ?? 'left', swing: o.swing ?? 'in' } : {}) })),
         };
       }),
+      rooms: order.map((i, n) => ({ room: n + 1, area: Math.round(areaOf(insideOutline(studio, found[i]!.floor)) / 100) / 100,
+        walls: round[i]!.map(w => wallNumber(w.id)), corners: [...new Set(found[i]!.floor.map(c => partNumber(c.id)))] })),
       fixtures: (studio.fixtures ?? []).map((f, n) => {
         const wall = studio.walls.find(w => w.id === f.wall), face = wall && wallFace(studio, wall);
-        return { fixture: n + 1, kind: f.kind, type: f.type, wall: wallNumber(f.wall), at: r1(f.offset - (face?.start ?? 0)), width: f.width, depth: f.depth, height: f.height };
+        const solid = fixturePlace(studio, f)?.solid;
+        return { fixture: n + 1, kind: f.kind, type: f.type, wall: wallNumber(f.wall), at: r1(f.offset - (face?.start ?? 0)), width: f.width, depth: f.depth, height: f.height,
+          x: r1(solid?.x ?? 0), z: r1(solid?.z ?? 0), turn: turned(solid?.angle ?? 0) };
       }),
-      furnishings: (studio.furnishings ?? []).map((f, n) => ({ furnishing: n + 1, kind: f.kind, type: f.type, width: f.width, depth: f.depth, height: f.height, angle: f.angle,
+      furnishings: (studio.furnishings ?? []).map((f, n) => ({ furnishing: n + 1, kind: f.kind, type: f.type, width: f.width, depth: f.depth, height: f.height, angle: f.angle, x: r1(f.x), z: r1(f.z),
         ...besideWall(studio, f) })),
     } : null;
     const ceilings = (studio?.ceilings ?? []).map(c => {
       const fr = ceilingFrame(studio!, c), start = c.run === 'along' ? fr?.face.start ?? 0 : 0;
-      return { wall: wallNumber(c.wall), run: c.run, depth: r1(c.depth), points: c.profile.map(p => [r1(p.t - start), r1(p.y)] as const) };
+      return { ceiling: partNumber(c.id), wall: wallNumber(c.wall), run: c.run, depth: r1(c.depth), points: c.profile.map(p => [r1(p.t - start), r1(p.y)] as const) };
     });
     return { reportVersion: SCENE_REPORT_VERSION, room, ceilings, wardrobes: scene.wardrobes.map((c, k) => describeWardrobe(scene, c, k)) };
   }

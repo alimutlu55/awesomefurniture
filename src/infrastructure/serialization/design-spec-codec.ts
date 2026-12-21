@@ -15,7 +15,7 @@ import { sketchNodeSchema } from './sketch-schema';
 import { handleSizeFits, type HandleDef, type HandleSize } from '../../domain/wardrobe/handles';
 import { createCollectionIds } from './collection-id';
 import { MAX_SPEC_STEPS, SPEC_STEPS } from '../../application/spec/spec-steps';
-import { ROOM_STEPS } from '../../application/spec/build-spec-room';
+import { ROOM_STEPS } from '../../application/spec/room-steps';
 import { WALL_FINISHES } from '../../domain/studio/studio-paint';
 import { FIXTURES } from '../../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS } from '../../domain/studio/furnishings/furnishing-kinds';
@@ -34,14 +34,19 @@ const names = <T extends { id: string; name: string; description: string }>(list
 const described = (list: readonly { id: string; name: string; description: string }[]) => list.map(t => `"${t.id}" (${t.description})`).join(', ');
 const cm = (what: string) => z.number().finite().describe(what + ', in centimetres');
 const wall = z.number().int().min(1).describe('A wall by number: 1 is the back (the wardrobe wall), then 2 right, 3 front, 4 left');
+/** The face of a wall a piece stands against: a wall between two rooms has one on each side. */
+const wallSide = z.enum(['front', 'back']).describe('Which face of that wall: its front (its room side, the default) or its back, where the wall stands between two rooms').optional();
 const place = z.strictObject({
   x: cm('Along wall 1, from the middle of the room (left is negative)'),
   z: cm("Out from wall 1's room face"),
   turn: z.number().finite().describe('The way it faces, degrees: 0 out from wall 1, 90 out from wall 4 (the left), 180 towards wall 1, -90 out from wall 2').optional(),
 }).describe('Where it stands on the floor instead of against a wall: the middle of its footprint, and the way it faces (an island, a piece in the open)');
 
+/** A point on the floor: `[x, z]`, the same x and z a piece's `place` and the report's corners use. */
+const point = z.tuple([z.number().finite(), z.number().finite()]).describe('[x, z] on the floor, in centimetres');
 const opening = z.strictObject({
-  wall,
+  wall: wall.optional(),
+  at: point.describe("Instead of \"wall\" and \"from\": where its middle is on the plan, [x, z]; it goes in the wall under that point").optional(),
   kind: z.enum(['door', 'window', 'archway']).describe('What it is: a door, a window, or an archway (an opening with no door in it)'),
   width: cm('Width').positive().optional(),
   height: cm('Height').positive().optional(),
@@ -54,10 +59,11 @@ const opening = z.strictObject({
 /** A fixture or a furnishing: its kind's names are checked where it is built, which answers with the kinds there are. */
 const roomPiece = (placed: string) => z.strictObject({
   kind: z.string().max(40).describe('Its kind; left out only with "change"').optional(),
-  change: z.number().int().min(1).describe('One already in the room (the design shown, with change_design), by its number in the report\'s list: changed as the other fields say, not added').optional(),
+  change: z.number().int().min(1).describe('One already in the room (the design shown, with change_design), by its number in the report\'s list: changed or moved as the other fields say, not added').optional(),
   remove: z.boolean().describe('With "change": taken out').optional(),
   wall: wall.describe('The wall it is on; a furnishing without one goes ' + placed).optional(),
   at: cm("From the wall's left end inside to its middle; left out, the free place nearest the wall's middle").min(0).optional(),
+  place: place.describe('A furnishing anywhere on the floor instead of by a wall: its middle (x, z) and the way it is turned').optional(),
   type: z.string().max(40).describe("One of its kind's types").optional(),
   setup: z.string().max(40).describe("A fixture fitted as one of its kind's setups says").optional(),
   width: cm('Width').positive().optional(),
@@ -71,12 +77,17 @@ const room = z.strictObject({
   template: z.enum(names(STUDIO_TEMPLATES)).describe('A built-in room: ' + described(STUDIO_TEMPLATES)).optional(),
   width: cm('Inside width of a rectangular room (along walls 1 and 3)').positive().optional(),
   depth: cm('Inside depth of a rectangular room (along walls 2 and 4)').positive().optional(),
+  outline: z.array(point).min(3).max(60).describe('A plan drawn by its measurements: the corners of its outer walls in order round it, each on its wall\'s centre line; '
+    + 'the walls close the outline and are numbered 1, 2, 3... as it goes').optional(),
+  walls: z.array(z.strictObject({ from: point, to: point, thickness: cm('This wall\'s thickness').positive().optional(), height: cm('This wall\'s height').positive().optional() })).max(120)
+    .describe('Walls drawn from point to point, at any angle, numbered after the outline\'s: the walls between rooms, or a whole plan without "outline". '
+    + 'An end on a corner joins it; an end on a wall (its face or its middle) splits that wall there and joins it, so the rooms close').optional(),
   height: cm('Wall height, where the flat ceiling is').positive().optional(),
   thickness: cm('Wall thickness').positive().optional(),
   openings: z.array(opening).optional(),
-  steps: z.array(z.object({ do: z.enum(ROOM_STEPS.map(s => s.key) as [string, ...string[]]) }).catchall(z.union([z.string().max(80), z.number().finite()])))
-    .max(MAX_SPEC_STEPS).describe('Its walls changed one action at a time, in order, before anything stands in it: '
-    + ROOM_STEPS.map(s => `"${s.key}" (${s.fields.join(', ')})`).join(', ')).optional(),
+  steps: z.array(z.object({ do: z.enum(ROOM_STEPS.map(s => s.key) as [string, ...string[]]) }).catchall(z.union([z.string().max(80), z.number().finite(), point])))
+    .max(MAX_SPEC_STEPS).describe('Its walls, corners, doors and windows changed one action at a time, in order, before anything stands in it: '
+    + ROOM_STEPS.map(s => `"${s.key}" (${Object.keys(s.fields).join(', ')})`).join(', ')).optional(),
   paint: z.array(z.strictObject({
     wall: wall.describe('The wall painted; left out, every wall').optional(),
     color: z.string().regex(/^#[0-9a-fA-F]{6}$/).describe('The colour, #rrggbb'),
@@ -87,7 +98,7 @@ const room = z.strictObject({
     + `${'setups' in f && f.setups ? '; setups ' + f.setups.map(x => x.id).join(', ') : ''}; finishes ${f.finishes.join(', ')})`).join(', ')).optional(),
   furnishings: z.array(roomPiece('where its kind goes, after the furniture')).max(40).describe('What stands on its floor: '
     + FURNISHINGS.map(f => `"${f.key}" (${f.name}; types ${f.types.map(t => t.id).join(', ')}; finishes ${f.finishes.join(', ')})`).join(', ')).optional(),
-}).describe('The room: a built-in one by name, or a rectangle by width and depth');
+}).describe('The room: a built-in one by name, a rectangle by width and depth, or any plan drawn wall by wall ("outline", "walls"), of one room or several');
 
 const ceiling = z.strictObject({
   wall,
@@ -138,6 +149,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     piece: collectionId('piece-presets').describe('The storage piece: ' + studioCtx.offered('piece-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
     empty: z.boolean().describe('Its empty carcass, not the piece as its preset builds it').optional(),
     against: wall.describe('The wall it stands against; without it, it stands on the open floor beside the others').optional(),
+    side: wallSide,
     from: cm("From the wall's left end inside to its left side").min(0).optional(),
     place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
@@ -147,6 +159,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     unit: collectionId('kitchen-presets').describe('The kitchen unit: ' + studioCtx.offered('kitchen-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
     empty: z.boolean().describe('Without the fittings its preset comes with').optional(),
     against: wall.describe('The wall it stands against; without it, it joins the run of the unit before it').optional(),
+    side: wallSide,
     from: cm("From the wall's left end inside to its left side").min(0).optional(),
     place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
@@ -160,6 +173,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
   const wardrobe = z.strictObject({
     openingStops,
     against: wall.describe('The wall it stands against; without it, it stands on the open floor beside the others').optional(),
+    side: wallSide,
     fill: z.boolean().describe("Fill the wall's free stretch, as wide as it allows (the default when no width is given)").optional(),
     from: cm("From the wall's left end inside to the wardrobe's left side").min(0).optional(),
     place: place.optional(),
@@ -185,7 +199,9 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
       piece: z.number().int().min(1).describe('The piece, by its number in the report'),
       remove: z.boolean().describe('Takes the piece out').optional(),
       against: wall.describe('Moves it to stand against this wall').optional(),
+      side: wallSide,
       from: cm("From the wall's left end inside to its left side").min(0).optional(),
+      place: place.describe('Moves it to stand here on the floor instead: the middle of its footprint and the way it faces').optional(),
       width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
       steps: stepsOf,
     })).max(40).describe('Changes to pieces the design already has (the design shown, with change_design), before this spec\'s own pieces are added').optional(),

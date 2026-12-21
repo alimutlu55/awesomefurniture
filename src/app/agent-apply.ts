@@ -1,4 +1,4 @@
-import { ROOM_STEPS } from '../application/spec/build-spec-room';
+import { ROOM_STEPS } from '../application/spec/room-steps';
 import { SPEC_STEPS } from '../application/spec/spec-steps';
 import type { SpecProblem } from '../domain/spec/design-spec';
 import { ADD_LISTS, ROOM_ADD_LISTS } from './agent-add-fields';
@@ -71,7 +71,8 @@ export function changeSpec(actions: readonly AgentAction[]): ChangeSpec | { read
 export function actionProblem(problem: SpecProblem, origins: ChangeSpec['origins']): SpecProblem {
   const found = origins.filter(([path]) => problem.path === path || problem.path.startsWith(path + '.') || problem.path.startsWith(path + '['))
     .sort((a, b) => b[0].length - a[0].length)[0];
-  if (!found) return problem;
+  // A problem of the whole design (a piece that would not stand shut or open) is the whole apply's.
+  if (!found) return problem.path ? problem : { path: 'actions', message: problem.message };
   const rest = problem.path.slice(found[0].length);
   return { path: `actions[${found[1]}]${rest}`, message: problem.message };
 }

@@ -14,6 +14,7 @@ import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
 import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-step-types';
 import { SETTING_STEPS } from './setting-steps';
+import { BLOCK_STEPS } from './block-steps';
 import { allowedRange, createStepValues } from './step-values';
 
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -63,6 +64,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     } },
   { key: 'bay-width', does: 'Sets one bay\'s inside width; the others share what is left.',
     fields: { bay: { is: 'bay' }, width: { is: 'number', what: 'Its inside width in cm', min: 25, max: 300 } }, tools: ['piece:resize'],
+    sample: (design, at, offer) => ({ width: Math.round((widths(offer, design)[at.bay] ?? 25) * 10) / 10 }),
     run: ({ commands, at, value }) => { commands.setWidth(at.bay, Number(value.width)); } },
   { key: 'add-fitting', does: 'Adds a fitting to a bay\'s free space, as Fittings does: it goes in at its usual height where it fits.',
     fields: { bay: { is: 'bay' }, kind: { is: 'choice', what: 'The fitting', of: kinds, topic: 'fittings' } }, tools: ['piece:add-item'],
@@ -96,6 +98,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     } },
   { key: 'fitting-height', does: 'Sets a fitting\'s height; what stops it short is said, as when its edge is dragged.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' }, height: { is: 'number', what: 'Its height in cm', min: 5, max: 260 } }, tools: ['fitting:resize'],
+    sample: (design, at) => ({ height: Math.round((design.secs[at.bay]?.[at.fitting]?.h ?? 30) * 10) / 10 }),
     run: ({ commands, value }) => { commands.setItemH(Number(value.height)); } },
   { key: 'duplicate-fitting', does: 'Adds a copy of a fitting that stands as it does: over it with the same clear distance under it, beside it, or at the same height in the next bay.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' } }, tools: ['fitting:duplicate'],
@@ -136,6 +139,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     run: ({ commands }) => { commands.addSpaceDivider(); } },
   { key: 'move-board', does: 'Moves a loose board: a shelf board to a height above the inside floor, a partition to a distance from the left, as the report gives `at`. Fittings beside it give way where they can.',
     fields: { board: { is: 'board' }, to: { is: 'number', what: 'Where it goes, in cm', min: 0, max: 400 } }, tools: ['board:resize'],
+    sample: (design, at) => { const d = design.dividers?.[at.board]; return { to: Math.round(((d?.orientation === 'horizontal' ? d.y : d?.x) ?? 0) * 10) / 10 }; },
     run: ({ commands, at, value }) => { commands.moveDividerTo(at.board, Number(value.to)); } },
   { key: 'board-held', sets: true, does: 'Holds a shelf board on pins (it can be moved later) or fixes it.',
     fields: { board: { is: 'board' }, held: { is: 'choice', what: 'How it is held', of: () => SHELF_HOLDS, names: SHELF_HOLDS } }, tools: ['board:shelf-held'],
@@ -148,8 +152,9 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     run: ({ design, commands, at }) => { design.divider = at.board; commands.removeDivider(); } },
 ];
 
-/** Every step: what is done inside a piece, then how the whole piece is dressed, stood and built (setting-steps.ts). */
-export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...SETTING_STEPS];
+/** Every step: what is done inside a piece, its parts put and sized exactly (block-steps.ts), then how the whole piece
+ * is dressed, stood and built (setting-steps.ts). */
+export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...SETTING_STEPS];
 
 /** The most steps one piece takes: more than a person does to one, few enough that a spec stays quick to build. */
 export const MAX_SPEC_STEPS = 60;
@@ -220,6 +225,8 @@ export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], of
       Object.assign(design, { sel: read.at.board >= 0 ? design.dividers[read.at.board]!.i : read.at.bay, item: read.at.fitting, divider: -1, space: null });
       const before = JSON.stringify({ ...design, ...chosen }), heard = said.length;
       if (def.room && !piece) return [{ path: at, message: `"${def.key}" is set on a piece standing in its room: give it in the piece's steps.` }];
+      const fits = def.fits?.(design, read.at, offer) ?? true;
+      if (fits !== true) return [{ path: at, message: fits }];
       if (piece) piece.scene.activeWardrobe = piece.cabinet.id;
       try { def.run({ design, commands, offer, at: read.at, value: read.value, piece }); } catch (error) {
         return [{ path: at, message: (error as Error).message }];

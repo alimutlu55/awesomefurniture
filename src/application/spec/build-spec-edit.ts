@@ -2,7 +2,7 @@ import type { SpecEdit } from '../../domain/spec/design-spec';
 import { pieceOf } from '../../domain/pieces/pieces';
 import { roomHeight } from '../../domain/studio/studio';
 import type { RoomBuild } from './build-spec-room';
-import { standOnWall } from './build-spec-kitchen';
+import { placePose, standAt, standOnWall } from './build-spec-kitchen';
 import { runSpecSteps, type StepOffer } from './spec-steps';
 
 /**
@@ -37,8 +37,14 @@ export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefi
     if (e.against !== undefined || e.from !== undefined) {
       const wall = scene.studio?.walls.find(w => w.id === 'w' + e.against);
       if (!wall) return problems.push({ path: path + '.against', message: e.against === undefined ? '"from" is measured along a wall: give "against" with it.' : `The room has no wall ${e.against}.` });
-      const refused = standOnWall(build, cabinet, wall.id, e.from);
+      const refused = standOnWall(build, cabinet, wall.id, e.from, e.side);
       if (refused) return problems.push({ path: e.from !== undefined ? path + '.from' : path + '.against', message: `It does not fit there on wall ${e.against}: ${refused}` });
+    }
+    if (e.place) {
+      // Anywhere on the floor, turned any way, as a person drags and turns it there.
+      if (e.against !== undefined || e.from !== undefined) return problems.push({ path: path + '.place', message: 'A piece stands either against a wall or at a place: give one.' });
+      const refused = standAt(build, cabinet, placePose(e.place));
+      if (refused) return problems.push({ path: path + '.place', message: `It does not fit there: ${refused}` });
     }
     if (e.steps?.length) problems.push(...runSpecSteps(cabinet.state, e.steps, offer, path + '.steps', { scene, cabinet, commands }));
   });

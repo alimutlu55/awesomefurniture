@@ -2,7 +2,7 @@ import { personTools } from '../../domain/wardrobe/contextual-actions.js';
 import { FURNITURE } from '../../domain/furniture/furniture';
 import { FEATURES } from '../../domain/features/feature-registry';
 import { SPEC_STEPS } from './spec-steps';
-import { ROOM_STEPS } from './build-spec-room';
+import { ROOM_STEPS } from './room-steps';
 
 /**
  * What a person can do, and how an agent does the same (the agents' parity map). The list of what a person can do is
@@ -11,7 +11,8 @@ import { ROOM_STEPS } from './build-spec-room';
  * `NOT_REACHED` with what is missing. A new tool, kind or feature fails `tests/architecture/agent-reach.test.ts` until
  * it is given a way here; `NOT_REACHED` may only shrink.
  *
- * - a step: the editor's own command, run from a spec's `steps` (`SPEC_STEPS`, which name the tools they stand for);
+ * - a step: the editor's own command, run from a spec's `steps` (`SPEC_STEPS`, which name the tools they stand for, or
+ *   the `hand` that does it where no tool does: a drag, a typed size);
  * - a field of the design spec, written as the result wanted;
  * - a tool of the agents' server and page (`design_guide`, `check_design`, `inspect_design`, `make_design`, `share_design`, `design_link`);
  * - nothing to do: it changes only what a person sees (a door swung open, a camera turned), never the design;
@@ -115,6 +116,41 @@ export function agentReach(can: string): readonly AgentReach[] {
     ...(NOT_REACHED[can] ? [{ by: 'nothing' as const, missing: MISSING[NOT_REACHED[can]] }] : []),
   ];
 }
+
+/**
+ * The editor's own edit functions that no step runs: the second half of the parity map. The tools above are what a
+ * person taps; these are what their hands do (a drag, a typed size), read from the code and never written here: every
+ * function of a piece's commands (`createDesignCommands`) and every edit of the room (`studio-edit.ts`,
+ * `studio-rooms.ts`). Each is run by a step (`commands.<name>` or the edit's name in `src/application/spec/`), or is
+ * named here with why it needs none. A new command fails `agent-fundamentals.test.ts` until it has a step or a line
+ * here; `open` (what a person does and an agent cannot yet) may only shrink.
+ *
+ * - `inner`: the editor's own housekeeping after another command, a question it asks, or a redraw: never a person's action;
+ * - `other`: the same result by the step or field named;
+ * - `open`: not reached.
+ */
+export interface Unstepped { readonly why: 'inner' | 'other' | 'open'; readonly by: string }
+const inner = (by: string): Unstepped => ({ why: 'inner', by }), other = (by: string): Unstepped => ({ why: 'other', by });
+export const COMMANDS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
+  run: inner('one undo step round another command'), watching: inner('says what sliding doors newly close off'),
+  normalizeSelection: inner('what is chosen, never the design'), restoreSection: inner('a drag put back when it is let go nowhere'),
+  clampWidths: inner('bays kept within their limits after a size change'), fitColumns: inner('fittings kept in their bay after a size change'),
+  compressBay: inner('a bay made to fit after a size change'), fitToShape: inner('fittings kept under a shaped top'), refitAfterSize: inner('the inside refitted after a size change'),
+  limitWidth: inner('the widest a kitchen unit can be for what it holds'), shelfOpenEnd: inner('which end of a shelf board is open'),
+  slidingAccess: inner('which pull-outs sliding doors close off'), slidingRemedies: inner('what would free a pull-out'),
+  alignDividerTo: inner('a board snapping to a line while it is dragged: a step gives its exact place'), setReachLine: inner('a line drawn in the view, never the design'),
+  applyProposal: other('wardrobes.for, fill-bay'), setPreferences: other('wardrobes.for'),
+  setDecor: other('finish'), finishCabinet: other('finish'), setFinish: other('finish'), setLinkedDecors: other('finish'), applyDesignerPalette: other('finish'),
+  setBayWidths: other('bay-width'), splitBay: other('bays, bay-width'), removeTop: other('remove-fitting'),
+  addPossessionShelf: other('place-fitting, change-fitting'), removeShelfBoard: other('remove-fitting, fitting-height'),
+  raiseItem: other('move-fitting'), applyRemedy: other('move-fitting, bay-width'),
+  setWardrobeReach: { why: 'open', by: 'How high the person reaches, which Auto design plans by, is set in the editor only.' },
+};
+export const ROOM_EDITS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
+  setWallLength: other('wall-length'), setInsideLength: other('wall-length'), addWall: other('add-wall'), extendFromCorner: other('add-wall'),
+  suggestWall: inner('where a wall being drawn would go'), singleWallStudio: other('room.walls'), moveOpening: other('move-opening'),
+  translateStudio: inner('the whole plan shifted on the floor: every measurement between its parts stays'), mergeStudioRoom: other('add-room'),
+};
 
 /** Every name the map holds, for the test that none is stale. */
 export const reachNames = (): readonly string[] => [...Object.keys(BY_SPEC), ...Object.keys(BY_TOOL), ...VIEW_ONLY, ...PERSONS_OWN, ...Object.keys(NOT_REACHED),

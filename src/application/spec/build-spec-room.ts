@@ -1,16 +1,17 @@
 import type { createSceneCommands } from '../commands/scene-commands';
 import type { EditorScene } from '../projects/editor-scene';
-import type { SpecProblem, SpecRoom, SpecRoomPiece, SpecStep } from '../../domain/spec/design-spec';
+import type { SpecProblem, SpecRoom, SpecRoomPiece } from '../../domain/spec/design-spec';
 import { wallFace } from '../../domain/studio/studio';
-import { removeWall, splitWall } from '../../domain/studio/studio-edit';
 import { paintWalls } from '../../domain/studio/studio-paint';
+import { moveFixture } from '../../domain/studio/fixtures/fixture-edit';
+import { moveFurnishing } from '../../domain/studio/furnishings/furnishing-edit';
 import { FINISHES, FIXTURES, fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS, FURNISHING_FINISHES, furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
 /**
- * The parts of a spec's room that a person adds and changes in Studio, built by the editor's own room commands: walls
- * split or taken out (`room.steps`), wall paint, fixtures on the walls and furnishings on the floor. Each is refused
+ * The parts of a spec's room that a person adds and changes in Studio, built by the editor's own room commands: wall
+ * paint, fixtures on the walls and furnishings on the floor (its walls, corners and openings: room-steps.ts). Each is refused
  * where the editor refuses it, with its reason, at its path in the spec.
  */
 type Commands = ReturnType<typeof createSceneCommands>;
@@ -34,35 +35,6 @@ function wallOf({ scene, problems }: RoomBuild, n: number | undefined, path: str
   if (scene.studio?.walls.some(w => w.id === wallId(n))) return wallId(n);
   problems.push({ path, message: scene.studio ? `The room has no wall ${n}; its walls are ${numbers(scene)}.` : 'This needs a room: add one under "room".' });
   return undefined;
-}
-
-/** What a person does to a room's walls, one action each: the step, its fields and the room edit it runs. */
-export const ROOM_STEPS: readonly { readonly key: string; readonly does: string; readonly fields: readonly string[]; readonly tools: readonly string[];
-  run(build: RoomBuild, room: NonNullable<EditorScene['studio']>, wall: string, step: SpecStep): NonNullable<EditorScene['studio']> | null }[] = [
-  { key: 'split-wall', does: 'Splits a wall in two at a point along it (`at` cm from its left end inside; its middle when left out), so each part is its own wall, numbered after the others.',
-    fields: ['wall', 'at'], tools: ['wall:split'], run: (build, room, wall, step) => {
-      // Along a wall is measured inside the room, as everywhere in a spec; the wall itself is split along its own line.
-      const face = wallFace(room, room.walls.find(w => w.id === wall)!);
-      return splitWall(build.studioCtx, room, wall, typeof step.at === 'number' && face ? face.start + step.at : undefined);
-    } },
-  { key: 'remove-wall', does: 'Takes a wall out, with its doors and windows.',
-    fields: ['wall'], tools: ['wall:remove'], run: (build, room, wall, _step) => removeWall(build.studioCtx, room, wall) },
-];
-
-/** The room's own steps, before anything stands in it. Stops at the first that fails. */
-export function buildRoomSteps(build: RoomBuild, steps: readonly SpecStep[] | undefined): void {
-  for (const [k, step] of (steps ?? []).entries()) {
-    const path = `room.steps[${k}]`, def = ROOM_STEPS.find(s => s.key === step.do);
-    if (!def) return void build.problems.push({ path: path + '.do', message: `There is no room step "${String(step.do)}". The room's steps are: ${ROOM_STEPS.map(s => s.key).join(', ')}.` });
-    const extra = Object.keys(step).find(key => key !== 'do' && !def.fields.includes(key));
-    if (extra) return void build.problems.push({ path: `${path}.${extra}`, message: `"${def.key}" takes ${def.fields.map(f => `"${f}"`).join(', ')}.` });
-    const before = build.problems.length, wall = wallOf(build, typeof step.wall === 'number' ? step.wall : -1, path + '.wall');
-    if (build.problems.length > before || !wall) return;
-    build.listen();
-    if (!build.commands.editStudio(room => def.run(build, room, wall, step))) {
-      return void build.problems.push({ path, message: build.heard() ?? (def.key === 'split-wall' ? 'The wall cannot be split there: each part must keep its least length.' : 'That wall cannot be taken out.') });
-    }
-  }
 }
 
 /** Wall paint, on one wall or on all. */
@@ -100,12 +72,19 @@ export function buildRoomPieces(build: RoomBuild, family: Family, pieces: readon
     const name = existing?.kind ?? p.kind, kind = name === undefined ? undefined : registry.of(name);
     if (!kind || !name) return problems.push({ path: path + '.kind', message: `There is no ${family} "${p.kind}": use ${registry.list.map(x => `"${x.key}" (${x.name})`).join(', ')}.` });
     if (!room) return problems.push({ path, message: `A ${kind.name.toLowerCase()} needs a room: add one under "room".` });
-    if (existing && (p.wall !== undefined || p.at !== undefined || (p.kind !== undefined && p.kind !== existing.kind))) {
-      return problems.push({ path, message: 'One already in the room keeps its kind and its place: give its "type", "setup", sizes, "turn", "finish", or "remove".' });
+    if (existing && p.kind !== undefined && p.kind !== existing.kind) return problems.push({ path: path + '.kind', message: 'One already in the room keeps its kind: take it out and add the other.' });
+    // One already there moves as a person moves it: a fixture along its own wall, a furnishing anywhere on the floor.
+    if (existing && family === 'fixture' && p.wall !== undefined && wallId(p.wall) !== (existing as { wall?: string }).wall) {
+      return problems.push({ path: path + '.wall', message: 'A fixture moves along its own wall ("at"): to put it on another wall, take it out and add one there.' });
     }
+    if (existing && family === 'furnishing' && (p.wall !== undefined || p.at !== undefined)) {
+      return problems.push({ path: path + (p.wall !== undefined ? '.wall' : '.at'), message: 'A furnishing already in the room is moved with "place": its middle on the floor (x, z) and its turn.' });
+    }
+    if (p.place && family === 'fixture') return problems.push({ path: path + '.place', message: 'A fixture is fitted to a wall: give "wall" and "at".' });
+    if (p.place && (p.wall !== undefined || p.at !== undefined)) return problems.push({ path: path + '.place', message: 'A furnishing goes by a wall or at a place: give one.' });
     if (existing && p.remove) return void (family === 'fixture' ? commands.removeStudioFixture(existing.id) : commands.removeStudioFurnishing(existing.id));
     if (!existing && family === 'fixture' && p.wall === undefined) return problems.push({ path: path + '.wall', message: `A ${kind.name.toLowerCase()} is fitted to a wall: give "wall".` });
-    const before = problems.length, wall = wallOf(build, p.wall, path + '.wall');
+    const before = problems.length, wall = existing && family === 'fixture' ? (existing as { wall: string }).wall : wallOf(build, p.wall, path + '.wall');
     if (problems.length > before) return;
     const types = kind.types.map(t => t.id);
     if (p.type !== undefined && !types.includes(p.type)) return problems.push({ path: path + '.type', message: `A ${kind.name.toLowerCase()} comes as ${types.map(t => `"${t}"`).join(', ')}.` });
@@ -137,6 +116,20 @@ export function buildRoomPieces(build: RoomBuild, family: Family, pieces: readon
       if (family !== 'furnishing') return problems.push({ path: path + '.turn', message: 'A fixture stays square to its wall: only a furnishing is turned.' });
       build.listen();
       commands.turnStudioFurnishing(id, p.turn);
+    }
+    // Moved: a fixture already there along its wall, a furnishing to its place on the floor.
+    if (existing && family === 'fixture' && near !== undefined) {
+      build.listen();
+      commands.editFixture(id, studio => moveFixture(studio, id, near));
+      const now = scene.studio?.fixtures?.find(f => f.id === id);
+      if (!edit('.at', !!now && Math.abs(now.offset - near) < .1, 'It does not fit there on its wall.')) return;
+    }
+    if (p.place) {
+      const to = { x: p.place.x, z: p.place.z, angle: p.place.turn ?? scene.studio?.furnishings?.find(f => f.id === id)?.angle ?? 0 };
+      build.listen();
+      commands.editFurnishing(id, studio => moveFurnishing(studio, id, to));
+      const now = scene.studio?.furnishings?.find(f => f.id === id);
+      if (!edit('.place', !!now && Math.abs(now.x - to.x) < .1 && Math.abs(now.z - to.z) < .1, 'It does not fit there: a wall or another piece is in the way.')) return;
     }
     for (const [group, choice] of Object.entries(p.finish ?? {})) {
       const groups = kind.finishes as readonly string[];

@@ -25,7 +25,7 @@ interface SchemaNode {
 }
 
 /** Where the spec keeps each thing `add` takes: at its top, or in `room`. */
-export const ADD_LISTS: Readonly<Record<string, string>> = { wardrobe: 'wardrobes', storage: 'storage', kitchen: 'kitchen', set: 'sets' };
+export const ADD_LISTS: Readonly<Record<string, string>> = { wardrobe: 'wardrobes', storage: 'storage', kitchen: 'kitchen', set: 'sets', ceiling: 'ceilings' };
 export const ROOM_ADD_LISTS: Readonly<Record<string, string>> = { fixture: 'fixtures', furnishing: 'furnishings', opening: 'openings' };
 /** Fields of a spec entry that change one already there: `change-fixture` and `change-furnishing` are the actions for that. */
 const NOT_ADDING = new Set(['change', 'remove']);

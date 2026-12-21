@@ -61,7 +61,7 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
           return problems.push({ path: `${path}.${name}`, message: outside ? `A ${preset.label.toLowerCase()}'s ${name} is ${range[0]}–${range[1]} cm.` : build.heard() ?? `It cannot be ${value} cm in ${name} there.` });
         }
       }
-      const refused = wall ? standOnWall(build, cabinet, wall.id, u.from) : u.place ? standAt(build, cabinet, placePose(u.place)) : null;
+      const refused = wall ? standOnWall(build, cabinet, wall.id, u.from, u.side) : u.place ? standAt(build, cabinet, placePose(u.place)) : null;
       if (refused && u.place) return problems.push({ path: path + '.place', message: `The ${preset.label.toLowerCase()} does not fit there: ${refused}` });
       if (refused) return problems.push({ path: u.from !== undefined ? path + '.from' : path + '.against', message: `The ${preset.label.toLowerCase()} does not fit there on wall ${u.against}: ${refused}` });
       scene.activeWardrobe = cabinet.id;
@@ -90,12 +90,13 @@ const CLASH = 'it would run into a wall, a door, a fixture or another piece.';
 export const placePose = (place: SpecPlace) => ({ x: place.x, z: place.z, angle: place.turn ?? 0 });
 
 /** Stands a piece against a wall as a person does: turned to face out of it and moved flush, its left side `from` cm
- * from the wall's left end inside (left out, the wall's free stretch). Null when it stands there, else why it does not. */
-export function standOnWall(build: RoomBuild, cabinet: EditorCabinet, wall: string, from: number | undefined): string | null {
+ * from the wall's left end inside (left out, the wall's free stretch); on the wall's back with `side`. Null when it
+ * stands there, else why it does not. */
+export function standOnWall(build: RoomBuild, cabinet: EditorCabinet, wall: string, from: number | undefined, side: 'front' | 'back' = 'front'): string | null {
   const { scene, commands, listen, heard } = build;
   const size = { w: cabinet.state.w, d: cabinet.state.d };
   listen();
-  const pose = from !== undefined ? flushAgainst(scene.studio!, wall, from, size) : commands.fillWall(cabinet, wall, size.w)?.pose;
+  const pose = from !== undefined ? flushAgainst(scene.studio!, wall, from, size, side) : commands.fillWall(cabinet, wall, size.w, undefined, side)?.pose;
   if (!pose) return heard() ?? CLASH;
   return standAt(build, cabinet, pose);
 }

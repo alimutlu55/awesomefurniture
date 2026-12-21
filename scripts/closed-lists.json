@@ -364,6 +364,9 @@
     },
     "swing": {
       "platform": "A room door opens into the room or out of it: a fact of the door, not a product a business offers."
+    },
+    "wallSide": {
+      "platform": "A wall has two faces, its front and its back: room geometry, not something a business offers."
     }
   },
   "src/infrastructure/serialization/fixture-schema.ts": {
