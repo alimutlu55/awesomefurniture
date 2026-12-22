@@ -12,6 +12,7 @@ import {
 } from './board-values';
 import { constructionOf, withStockBackedRole } from './make-construction';
 import { fitPanelThickness } from './panel-thickness';
+import { keepDoorsEqual } from '../wardrobe/equal-doors';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -145,7 +146,8 @@ export const CARCASS_THICKNESS = defineParameter({
       ? fitKitchenCarcassThickness(studioCtx, design, candidate, panelThicknessMm)
       : fitPanelThickness(studioCtx, design, candidate);
     if (!fitted) context?.onReject?.('does-not-fit', `carcassThickness ${panelThicknessMm} mm does not fit the piece`);
-    return fitted;
+    // Boards of another thickness move an end door by more than a middle one: doors that were equal are set out again.
+    return fitted && { ...fitted, ...keepDoorsEqual(studioCtx, design, fitted) };
   },
   appliesTo: hasCarcass,
 });

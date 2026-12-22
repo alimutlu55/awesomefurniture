@@ -14,6 +14,7 @@ import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { sectionsUnder } from '../../domain/studio/studio-fit';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { keepDoorsEqual } from '../../domain/wardrobe/equal-doors';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { friendlyProblem, isRegularShape, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -297,8 +298,11 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             if (recordHistory) discardCheckpoint();
             return false;
         }
+        // Doors that were equal stay so: the bays and the boards behind are set out for them, then refitted as at any width.
+        const equal = key === 'w' ? keepDoorsEqual(studioCtx, previous, state) : null;
+        if (equal) Object.assign(state, equal);
         let tight: readonly number[] = [];
-        const refit = () => { tight = design.refitAfterSize(key === 'h' ? state.h - previous.h : 0, widthsBefore); };
+        const refit = () => { tight = design.refitAfterSize(key === 'h' ? state.h - previous.h : 0, equal ? undefined : widthsBefore); };
         if (key === 'h' && isRegularShape(state.shape)) refitDrawers(previous, state, refit); else refit();
         const conflict = tight[0] ?? state.dividers.find((d, j) => !geometry.dividerValid(d, j))?.i;
         if (conflict !== undefined) {
