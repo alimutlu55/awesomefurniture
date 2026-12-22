@@ -2,6 +2,7 @@ import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import type { DoorSide } from '../../domain/wardrobe/door-groups';
 import type { FrontTypeKey } from '../../domain/wardrobe/front-types';
 import { hungFrontAt, itemFrontTools, opensAFront } from '../../domain/drawings/fronts';
+import { slidingLeaves, slidingOpener } from '../../domain/wardrobe/sliding-doors';
 import { fittingHingeSide } from '../../domain/kitchen/fitting-fronts';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import { chosenLeaf, type createSelectionState } from './selection-state.js';
@@ -39,6 +40,10 @@ export interface LeafActionPorts {
 /** The chosen leaf's key in the active wardrobe, or null. */
 const chosen = ({ selectionState, model }: Pick<LeafActionPorts, 'selectionState' | 'model'>) =>
     model.scene.wardrobes.length ? chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().state) : null;
+/** The front that moves when the chosen leaf is opened: its own, or the sliding leaf that slides over one that stays. */
+const opensWith = ({ model, studioCtx }: Pick<LeafActionPorts, 'model' | 'studioCtx'>, key: string) =>
+    doorFrontKey(model.scene.activeWardrobe, parseLeafKey(key) ? key
+        : 'sliding:' + slidingOpener(slidingLeaves(studioCtx, model.activeCabinet().state), Number(key.split(':')[1])));
 /** The toolbar's context while a door leaf is chosen ('leaf'), else undefined. */
 export const leafContext = (selectionState: SelectionState, model: Model) => chosen({ selectionState, model }) ? 'leaf' as const : undefined;
 
@@ -49,7 +54,7 @@ export const leafContext = (selectionState: SelectionState, model: Model) => cho
  */
 export function leafAction(key: string, ports: LeafActionPorts): boolean {
     const key0 = chosen(ports);
-    if (key === 'leaf-open' && key0) return ports.frontMotion.start([doorFrontKey(ports.model.scene.activeWardrobe, key0)]);
+    if (key === 'leaf-open' && key0) return ports.frontMotion.start([opensWith(ports, key0)]);
     const leaf = key0 ? parseLeafKey(key0) : undefined;
     // A sliding leaf's style and finish are its piece's, in Fronts; Finish opens with this leaf picked there.
     if (key0 && !leaf && (key === 'leaf-front' || key === 'leaf-material')) {
@@ -239,7 +244,7 @@ export function createFrontActions({ studioCtx }: { readonly studioCtx: StudioCo
               }
               if (key === 'leaf-open') {
                   const leaf = chosen(ports);
-                  return leaf ? ports.frontMotion.label(doorFrontKey(cabinet, leaf)) : undefined;
+                  return leaf ? ports.frontMotion.label(opensWith({ model: ports.model, studioCtx }, leaf)) : undefined;
               }
               return undefined;
           },

@@ -32,9 +32,10 @@ export function createSlidingDoorRenderer({ studioCtx }: { readonly studioCtx: S
    * into the top and base and do not show), drawn with the parts a hinged door is: its board as panelBuilder makes it, a
    * glass or mirror decor as decorateFront and the mirror (mirror-surface.ts) draw it, the pull from the handle registry
    * (handleMesh, where handlePlacement puts it) and an aluminium leaf's frame in the handles' metal (its upright profiles are its pull).
-   * Each leaf runs along x as far as slidingOpenShift says it goes.
+   * Each leaf runs along x as far as slidingOpenShift says it goes. The one whose key is `chosen` gets `chosenLook`.
    */
-  function renderSlidingDoors(design: EditorState, group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Resources, panel: Material, hardware: Material): Object3D[] {
+  function renderSlidingDoors(design: EditorState, group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Resources, panel: Material, hardware: Material,
+      chosen: string | null, chosenLook: (outline: readonly { x: number; y: number }[], on: Object3D, z: number) => void): Object3D[] {
       const setup = slidingSetup(studioCtx, design), leaves = slidingLeaves(studioCtx, design), shift = slidingOpenShift(leaves), build = panelBuilder(box, prism);
       const { y0: leafBottom, y1: leafTop } = slidingHeights(studioCtx, design, setup), pull = slidingPull(studioCtx, design);
       const owned = ((group.userData.ownedMaterials ??= []) as Material[]);
@@ -85,7 +86,9 @@ export function createSlidingDoorRenderer({ studioCtx }: { readonly studioCtx: S
               if (grip) { grip.position.set(at(place.x), place.y, leaf.depth / 2); pivot.add(grip); }
           }
           pivot.userData.sliding = leaf.index;
-          if (shift[k]) pivot.userData.leaf = slidingLeafKey(leaf.index);
+          // Every leaf is chosen by a tap, one that stays where it closes too (slidingOpener says what its Open slides).
+          const key = pivot.userData.leaf = slidingLeafKey(leaf.index);
+          if (key === chosen) chosenLook(rect(-w / 2, w / 2, leafBottom, leafTop), pivot, leaf.depth / 2 + .25);
           group.add(pivot);
           registerFront(pivot, group, { kind: 'glide', by: shift[k] ?? 0 }, [{
               x0: leaf.x0 - design.w / 2, x1: leaf.x1 - design.w / 2, y0: leafBottom, y1: leafTop,

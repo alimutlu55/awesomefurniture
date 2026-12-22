@@ -372,3 +372,9 @@ export function slidingOpenShift(leaves: readonly SlidingLeaf[]): number[] {
   if (tracks === 3) return leaves.map(l => leaves[0]!.x0 - l.x0);
   return leaves.map((l, i) => l.track === 0 && i > 0 ? leaves[i - 1]!.x0 - l.x0 : 0);
 }
+/** The leaf that slides when leaf `index` is opened: itself, or for one that stays where it closes, the leaf beside it that
+ * slides over it (slidingOpenShift). */
+export function slidingOpener(leaves: readonly SlidingLeaf[], index: number): number {
+  const shift = slidingOpenShift(leaves);
+  return [index, index + 1, index - 1].find(k => shift[k]) ?? index;
+}

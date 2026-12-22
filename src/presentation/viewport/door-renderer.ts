@@ -82,9 +82,10 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       const hung = hungFittingLeaves(design, faceWidths);
       if (design.doors === 'none' && !hung.length)
           return pivots;
+      const chosen = picked ? chosenLeaf(picked.selection, picked.wardrobe, design) : null;
       // Sliding doors run across the whole front on their tracks (sliding-door-renderer.ts).
-      if (design.doors !== 'none' && slides(design)) return [...pivots, ...renderSlidingDoors(design, group, box, prism, resources, panel, hardware)];
-      const build = panelBuilder(box, prism), fit = doorFit(studioCtx, design), chosen = picked ? chosenLeaf(picked.selection, picked.wardrobe, design) : null;
+      if (design.doors !== 'none' && slides(design)) return [...pivots, ...renderSlidingDoors(design, group, box, prism, resources, panel, hardware, chosen, chosenLook)];
+      const build = panelBuilder(box, prism), fit = doorFit(studioCtx, design);
       const material = design.doors === 'glass' && !panel.userData.glassStyle ? resources.M('#a9d4f0', { transparent: true, opacity: .28, roughness: .1 }) : panel;
       // A leaf in its own decor (a glass or mirror leaf among wood ones): one material per decor, owned by the group.
       const own = new Map<string, Material>();
@@ -150,14 +151,14 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       };
       /** The chosen front's look (cabinet-layout-renderer's for a fitting), laid over its face so it moves with it, and framed:
        * a border just inside its edge, so which front is chosen reads at a glance, on a phone too. */
-      function chosenLook(outline: readonly { x: number; y: number }[], on: Object3D) {
+      function chosenLook(outline: readonly { x: number; y: number }[], on: Object3D, z = .25) {
           // A wide band and a translucent slab used to hide the very profile being edited.
           const ring = new Shape(outline.map(p => new Vector2(p.x, p.y)));
           ring.holes.push(new Path(inset(outline, .65, .65).reverse()));
           const frameLook = new MeshBasicMaterial({ color: 0x5279a1, transparent: true, opacity: .9, depthWrite: false, toneMapped: false });
           ((group.userData.ownedMaterials ??= []) as Material[]).push(frameLook);
           const frame = new Mesh(new ShapeGeometry(ring), frameLook);
-          frame.position.z = .25; frame.renderOrder = 10;
+          frame.position.z = z; frame.renderOrder = 10;
           on.add(frame);
       }
       /** A lift-up front: hung by its top edge, it tilts up as far as its lift fitting opens (tiltAngle), its handle along its
