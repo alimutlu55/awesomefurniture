@@ -45,7 +45,7 @@ import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings(ports) {
-    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track} = ports;
+    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track, heights} = ports;
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
     const { chosenBoard } = createBoardFocus({ studioCtx });
@@ -333,7 +333,7 @@ export function mountEditorBindings(ports) {
     const title = createSelectionTitle({ studioCtx, model, selectionState, inspector, geometry, tools });
     /** The selected piece's bar: its furniture kind, or what a loose board or an appliance on the worktop offers. */
     const pieceContext = () => { const state = model.activeCabinet().state, form = pieceForm(state); return form === 'board' ? 'installation' : form === 'appliance' ? 'fixture' : furnitureKind(state); };
-    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: tools.tools, suggest: createNextSteps({ model, studioCtx }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
+    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: tools.tools, suggest: createNextSteps({ model, studioCtx, heights }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
         used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState({ selectionState, model, widths: () => geometry.widths(), frontMotion }),
         allowed: key => features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined),
         getSelection: () => {

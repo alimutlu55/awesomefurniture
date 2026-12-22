@@ -5,6 +5,7 @@ import { createHeightFit, heightRefusal } from '../../src/application/commands/h
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
+import { createHeightOffer } from '../../src/presentation/editor/height-offer';
 import { buildFromSpec, createSpecOffer } from '../../src/application/spec/build-from-spec';
 import { kitchenInside } from '../../src/domain/kitchen/kitchen-fill';
 import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
@@ -99,4 +100,42 @@ test('under a low ceiling the wall cabinets rise together as far as it lets them
   commands.setPersonHeight(190);
   const now = fitted(scene), upper = now.wardrobes.find(({ state }) => state.unit === 'upper')!;
   assert.deepEqual([top(now.wardrobes[0]!), upper.y + upper.state.h], [110, 220]);
+});
+
+/** The offer over the toolbar, with the editor's model and history stood in for. */
+function offering() {
+  const { scene, commands } = kitchen('kitchen-l'), undo: string[] = [], said: string[] = [];
+  const model = { scene, snapshot: () => JSON.stringify(model.scene), restore: (raw: string) => { model.scene = JSON.parse(raw) as EditorScene; } };
+  const offer = createHeightOffer({ model, studioCtx: PLATFORM_STUDIO, history: { checkpoint: raw => undo.push(raw) },
+    inspector: { update() { /* nothing is drawn here */ }, histUI() { /* nor here */ } }, shell: { toast: message => said.push(message) } });
+  return { model, commands, offer, undo, said };
+}
+
+test('setting the height offers the kitchen there at the worktop that suits, taken in one tap and one undo step', () => {
+  const { model, commands, offer, undo, said } = offering();
+  assert.deepEqual(offer.offers(), []);
+  commands.setPersonHeight(160);
+  assert.deepEqual(offer.offers(), [], 'a design opened with a height in it is offered nothing');
+  offer.heightSet();
+  const [first, ...more] = offer.offers();
+  assert.deepEqual([first!.action, more.length], ['Set the worktop to 91 cm', 0]);
+  const before = model.snapshot();
+  first!.run!();
+  assert.deepEqual([...new Set(under(model.scene).map(top))], [91]);
+  assert.deepEqual(undo, [before]);
+  assert.deepEqual(offer.offers(), []);
+  model.restore(undo[0]!);
+  delete model.scene.personHeight;
+  assert.deepEqual(offer.offers(), [], 'the height undone, nothing is offered for it');
+  assert.equal(said.length, 1);
+});
+
+test('a height the kitchen cannot take is said, and nothing changes', () => {
+  const { model, commands, offer, undo, said } = offering();
+  commands.setPersonHeight(150);
+  offer.heightSet();
+  const before = model.snapshot();
+  offer.offers()[0]!.run!();
+  assert.match(said[0]!, /Dishwasher \d+ needs the worktop at 86 cm to 104 cm\. Nothing was changed\./);
+  assert.deepEqual([model.snapshot(), undo.length], [before, 0]);
 });

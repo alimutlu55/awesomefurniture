@@ -1,8 +1,9 @@
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 /** A next step offered over the bar: what is said, the button's word and the tool it runs. `key` is what a close is
- * remembered by: the same suggestion for the same state of the same thing stays closed. */
-export interface Suggestion { readonly key: string; readonly step: string; readonly text: string; readonly action: string; readonly tool: string }
+ * remembered by: the same suggestion for the same state of the same thing stays closed. `run`: what a tap does where no
+ * tool of the selection does it (a step for the whole project). */
+export interface Suggestion { readonly key: string; readonly step: string; readonly text: string; readonly action: string; readonly tool: string; readonly run?: (() => void) | undefined }
 
 /**
  * The line over the toolbar that offers the next thing to do: one at a time, with a close button, in the piece picker's
