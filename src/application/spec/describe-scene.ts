@@ -17,7 +17,9 @@ import { unitAxes, worktopSteps } from '../../domain/kitchen/kitchen-runs';
 import { cornerReturnJoints } from '../../domain/kitchen/corner-widths';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { wallAppearance } from '../../domain/studio/studio-paint';
-import { type FrontOwnDress, createPieceDescriber, pieceKind, type PieceDress } from './describe-piece';
+import { pieceKind } from '../../domain/furniture/piece-kind';
+import { placeOnWall, r1, wallNumber } from '../../domain/practice/wall-place';
+import { type FrontOwnDress, createPieceDescriber, type PieceDress } from './describe-piece';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
@@ -31,8 +33,6 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
  */
 export const SCENE_REPORT_VERSION = 1;
 
-const r1 = (v: number) => Math.round(v * 10) / 10;
-const wallNumber = (id: string) => Number(id.replace(/^w/, '')) || id;
 /** An angle as a piece's turn is given: more than -180, up to 180. */
 const turned = (angle: number) => { const a = r1(((angle % 360) + 540) % 360 - 180); return a === -180 ? 180 : a; };
 /** A corner, opening or ceiling shape by its number: its id without the letter. */
@@ -108,25 +108,6 @@ export interface WardrobeReport extends PieceDress {
   /** For each possession it was planned for: how many it holds of how many asked. */
   readonly holds: Readonly<Record<string, { asked: number; holds: number }>>;
   readonly warnings: readonly string[];
-}
-
-/** The wall a piece stands flush and square against, and where along it: on its front face, or on its back (`side`),
- * where `from` is measured from that face's left end as someone facing it sees it. */
-function placeOnWall(studio: Studio | undefined, c: EditorCabinet): { against: number | string | null; from: number | null; side?: 'back' } {
-  for (const w of studio?.walls ?? []) {
-    const line = wallLine(studio!, w);
-    if (!line) continue;
-    const turn = ((c.angle - line.angle) % 360 + 360) % 360, a = c.angle * Math.PI / 180;
-    const bx = c.x - Math.sin(a) * c.state.d / 2 - line.a.x, bz = c.z - Math.cos(a) * c.state.d / 2 - line.a.z;
-    const along = bx * line.ux + bz * line.uz, across = bx * line.nx + bz * line.nz;
-    for (const side of ['front', 'back'] as const) {
-      const face = wallFace(studio!, w, side), back = side === 'back';
-      const square = back ? Math.abs(turn - 180) < .5 : turn < .5 || turn > 359.5, flush = Math.abs(across - (back ? -1 : 1) * w.thickness / 2) < 2;
-      if (!face || !square || !flush || along < face.start - 1 || along > face.end + 1) continue;
-      return { against: wallNumber(w.id), from: r1(back ? face.end - along - c.state.w / 2 : along - c.state.w / 2 - face.start), ...(back ? { side } : {}) };
-    }
-  }
-  return { against: null, from: null };
 }
 
 /** The wall nearest one side of something standing on the floor, its middle along that wall and how far that side is off it. */
@@ -226,7 +207,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     const doors = cabinetDoors(studioCtx, state, widths), dress = describeDress(state, doors.some(d => d.of > 0));
     warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c));
     return {
-      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, c), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
+      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, { x: c.x, z: c.z, angle: c.angle, w: state.w, d: state.d }), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
       top: resolveShape(studioCtx, state).top.map(p => [r1(p.x), r1(p.y)] as const),
       sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10),

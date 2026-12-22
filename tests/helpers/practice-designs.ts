@@ -1,0 +1,51 @@
+/**
+ * The designs the agents' text and the practice rules are held to (tests/fixtures/practice): three an agent made on
+ * 2026-12-21 and got wrong, replayed call by call, and a U kitchen designed well for the same request as the bad one.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { handleAgentMcp } from '../../src/app/agent-mcp';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { designInput } from '../../src/application/engine/engine-service';
+import { memoryDesignStores } from '../../src/application/spec/agent-design-store';
+import type { ProjectDocument } from '../../src/domain/project/project';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { FURNIDRAW_BUSINESS } from '../architecture/furnidraw-business';
+import { PLATFORM_STUDIO } from './platform-catalog';
+
+export type PracticeDesign = 'l-kitchen' | 'u-kitchen' | 'bedroom-wall' | 'good-u-kitchen';
+export const PRACTICE_DESIGNS: readonly PracticeDesign[] = ['l-kitchen', 'u-kitchen', 'bedroom-wall', 'good-u-kitchen'];
+export const practiceFixture = (name: PracticeDesign) => JSON.parse(readFileSync(join(import.meta.dirname, '../fixtures/practice', name + '.json'), 'utf8'));
+
+/** An agent at work on its own server: its tool calls, and the design as it is kept. `open` puts a design there. */
+export function practiceAgent() {
+  const stores = memoryDesignStores();
+  let kept: ProjectDocument | null = null;
+  const store = (studio: Parameters<typeof stores>[0]) => {
+    const at = stores(studio), keep = <T extends { document: ProjectDocument }>(k: T) => { kept = k.document; return k; };
+    return { ...at, create: async (d: ProjectDocument) => keep(await at.create(d)), save: async (d: ProjectDocument, r: number) => keep(await at.save(d, r)) };
+  };
+  const call = async (name: string, args: unknown) => {
+    const response = await handleAgentMcp(new Request('http://127.0.0.1/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }), {}, { business: FURNIDRAW_BUSINESS, designs: store, allowTest: true } as never);
+    return (await response.json() as { result: { structuredContent: any } }).result.structuredContent;
+  };
+  return { call, document: () => kept! };
+}
+
+const sceneOf = (document: ProjectDocument) => createEditorMapper({ studioCtx: PLATFORM_STUDIO }).projectToScene(document)!;
+const made = new Map<PracticeDesign, Promise<ProjectDocument>>();
+async function make(name: PracticeDesign): Promise<ProjectDocument> {
+  const saved = practiceFixture(name);
+  if (name === 'good-u-kitchen') return createProjectCodec({ studioCtx: PLATFORM_STUDIO }).deserializeProject(JSON.stringify(saved));
+  const agent = practiceAgent();
+  let design = await agent.call('start_design', saved.start);
+  for (const step of saved.applies) design = await agent.call('apply', { ...step, design: design.design, revision: design.revision });
+  return agent.document();
+}
+/** A saved design: its scene as the editor opens it and the input the drawings, the engine and the practice reading take. */
+export async function practiceDesign(name: PracticeDesign) {
+  if (!made.has(name)) made.set(name, make(name));
+  const scene = sceneOf(structuredClone(await made.get(name)!));
+  return { scene, input: designInput(scene) };
+}
