@@ -2,7 +2,7 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 import { unitAxes, type Pose, type UnitPose } from '../../domain/kitchen/kitchen-runs';
 import { isWorktopFixture, kitchenUnit } from '../../domain/kitchen/kitchen-units';
-import { hasBoardRound, nearestPlace, onWorktop, turnOn, unitUnder, worktopStand, worktopsOf } from '../../domain/kitchen/on-worktop';
+import { hasBoardRound, nearestPlace, onWorktop, turnOn, unitUnder, type WorktopStand, worktopStand, worktopsOf } from '../../domain/kitchen/on-worktop';
 import type { EditorCabinet, EditorScene } from './editor-scene';
 import { createHoodFollowing, samePlace } from './hood-following';
 
@@ -17,7 +17,10 @@ export const worktopSettled = ({ piece, how }: SettledOnWorktop): string | null 
     : how === 'moved' ? `The ${noun} moved to the nearest place on a worktop.` : null;
 };
 
+const SAME = .01;
 const moved = (a: UnitPose, b: UnitPose) => !samePlace(a, b);
+/** How high the worktop is that a sink or hob stands on. */
+const surfaceOf = ({ top }: WorktopStand): number | null => top && top.y + top.height;
 
 /** Where a piece on a cabinet goes when the cabinet is moved, turned or made deeper: the same way along it from its
  * middle, the same way out from its back. */
@@ -53,12 +56,13 @@ export function createWorktopSettling({ studioCtx }: { readonly studioCtx: Studi
       if (!was || !stood || !onWorktop(stood)) return [];
       const under = unitUnder(oldTops, before.wardrobes, was), now = under && after.wardrobes.find(unit => unit.id === under.id);
       const goes = under && now && !moved(was, piece) && (moved(under, now) || under.state.d !== now.state.d);
-      return [{ piece, under, from: { x: piece.x, y: piece.y, z: piece.z, angle: piece.angle }, fine: hasBoardRound(stood), aim: goes ? carried(piece, under, now) : null }];
+      return [{ piece, under, from: { x: piece.x, y: piece.y, z: piece.z, angle: piece.angle }, was: surfaceOf(stood)!, fine: hasBoardRound(stood), aim: goes ? carried(piece, under, now) : null }];
     });
     // All of them go along first, so two on one cabinet are not in each other's way.
     for (const { piece, aim } of looked) if (aim) Object.assign(piece, aim);
-    for (const { piece, under, from, fine } of looked) {
-      const { top } = worktopStand(tops, piece), level = top ? { ...piece, y: top.y + top.height } : piece, stands = worktopStand(tops, level);
+    for (const { piece, under, from, was, fine } of looked) {
+      // A worktop no higher and no lower than before leaves it as it was saved, a hair off the top or not.
+      const now = surfaceOf(worktopStand(tops, piece)), level = now === null || Math.abs(now - was) < SAME ? piece : { ...piece, y: now }, stands = worktopStand(tops, level);
       // As well as it stood: with board all round, or on the worktop where it had less.
       if (fine ? hasBoardRound(stands) : onWorktop(stands)) Object.assign(piece, { y: level.y });
       else {

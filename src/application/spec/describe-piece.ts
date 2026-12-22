@@ -1,16 +1,18 @@
 import type { EditorState } from '../projects/editor-scene';
 import { boardFinishZones, materialZoneFields, resolveMaterials } from '../../domain/materials/configured-materials';
+import { chosenBoard } from '../../domain/materials/material-stocks';
 import { resolveHandle } from '../../domain/wardrobe/handles';
 import { DEFAULT_FRONT, madeStyle, type LeafSettings } from '../../domain/wardrobe/front-styles';
 import { carriesFront } from '../../domain/drawings/fronts';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
-import { furnitureModule, standsInRuns } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { standOf, type PieceStand } from '../../domain/furniture/piece-stand';
 import { drawerFrontChoices } from '../../domain/wardrobe/drawer-fronts';
 import { frontStacks, sizingOf, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
+import { runnerProduct } from '../../domain/hardware/piece-runner';
+import { hasDrawers } from '../../domain/make/board-values';
 import { PARAMETERS, applies, param } from '../../domain/construction/parameters';
-import { KITCHEN_PRESETS } from '../../domain/kitchen/kitchen-design';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
@@ -21,7 +23,7 @@ export interface FrontOwnDress { style?: string; handle?: string; finish?: strin
 /**
  * How a piece is dressed and built, as the report gives it beside its inside: what each part is finished in, its handles,
  * its doors (none, hinged, glass, sliding; their style, how they sit, the gap round them, and each door that differs),
- * how it stands, how its drawers show their fronts, and a kitchen unit's own settings, each by the key its step sets.
+ * how it stands, how its drawers show their fronts and what they run on, and a kitchen unit's own settings, each by the key its step sets.
  * Every value is an id the catalog and the steps name, so a report can be read back into steps.
  */
 export interface PieceDress {
@@ -48,22 +50,15 @@ export interface PieceDress {
   /** How the fronts of its drawers standing one over another share their height (drawer-stacks.ts): every stack equal, or
    * growing towards the floor. Null where they are neither, or no such fronts show. */
   readonly drawerSizing: DrawerSizing | null;
+  /** The runner its drawers run on (a step's `drawer-runner`): whether it shuts them softly, and the kilograms a pair
+   * carries. Null without drawers. */
+  readonly drawerRunner: { readonly id: string; readonly softClose: boolean; readonly loadKg: number | null } | null;
   /** A kitchen unit's settings, by the step that sets each (`plinth-height`...), in the parameter's unit. */
   readonly settings: Readonly<Record<string, number>>;
 }
 
 const kebab = (key: string) => key.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
 const KITCHEN_FIELDS = PARAMETERS.filter(p => p.field && p.measure === 'length');
-
-/** What a piece is: a storage piece by its preset, a kitchen unit by the preset its unit and fittings are (a corner pull-out
- * is `kitchen:corner`, not the base unit it is made from), else its kind of furniture. */
-export function pieceKind(state: EditorState): string {
-  if (state.piecePreset) return state.piecePreset;
-  if (!standsInRuns(state)) return furnitureModule(state).key;
-  const kinds = (parts: readonly (readonly [string, ...unknown[]])[]) => parts.map(p => p[0]).filter(Boolean).sort().join(',');
-  const has = kinds((state.secs ?? []).flat().map(item => [item.k] as const));
-  return 'kitchen:' + (KITCHEN_PRESETS.find(p => p.unit === state.unit && kinds(p.parts) === has)?.key ?? state.unit ?? '');
-}
 
 /** A piece described for an agent under the studio's items. */
 export function createPieceDescriber({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -95,7 +90,11 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
     const materials = resolveMaterials(state), zones = boardFinishZones(state);
     // The back and the drawers follow the carcass until they are given their own.
     const follows = (zone: string) => zone === 'backing' || zone === 'drawers' ? materials.carcassDecorId : null;
-    const finishes = Object.fromEntries(zones.map(zone => [zone, materials[materialZoneFields[zone as keyof typeof materialZoneFields]] ?? follows(zone)]));
+    // The board, as the finish step takes it, whatever thickness of it the piece is cut from.
+    const finishes = Object.fromEntries(zones.map(zone => {
+      const id = materials[materialZoneFields[zone as keyof typeof materialZoneFields]] ?? follows(zone);
+      return [zone, id && chosenBoard(studioCtx, id)];
+    }));
     const doors = pieceCapabilities(studioCtx, state).doors === true, handle = resolveHandle(studioCtx, materials), fronts = state.fronts, sliding = fronts?.sliding;
     const set = fronts?.style ?? DEFAULT_FRONT.style, ownOf = ownDress(state);
     const own: Record<string, FrontOwnDress> = {};
@@ -103,7 +102,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       const entry = ownOf(leaf);
       if (Object.keys(entry).length) own[key] = entry;
     }
-    const kitchen = standsInRuns(state) && !isFixture(state);
+    const kitchen = standsInRuns(state) && !isFixture(state), runner = hasDrawers(state) ? runnerProduct(studioCtx, state) : null;
     return {
       finishes,
       handle: doors || (state.secs ?? []).flat().length ? { kind: handle.kind.key, size: handle.size ?? null, finish: handle.finish } : null,
@@ -121,6 +120,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       stand: standOf(state),
       drawerFronts: drawerFrontChoices(state).length ? state.drawerFronts ?? 'inner' : null,
       drawerSizing: sizingOf(state, frontStacks(studioCtx, state)),
+      drawerRunner: runner && { id: runner.key, softClose: !!runner.softClose, loadKg: runner.loadKg ?? null },
       settings: kitchen ? Object.fromEntries(KITCHEN_FIELDS.filter(p => applies(studioCtx, state, p.key)).map(p => [kebab(p.key), Math.round(param(studioCtx, state, p.key) * 10) / 10])) : {},
     };
   }

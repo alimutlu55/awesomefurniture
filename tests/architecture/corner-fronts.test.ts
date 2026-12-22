@@ -2,6 +2,7 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { pieceRunner } from '../../src/domain/hardware/piece-runner';
 import * as THREE from 'three';
 import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
 import { cornerCabinetWidths } from '../../src/domain/kitchen/corner-widths';
@@ -41,7 +42,7 @@ function render(d: EditorDesign, neighbours: Neighbours, handleless = false) {
     mesh.position.z = z - t / 2; parent.add(mesh); return mesh;
   };
   const widths = cornerCabinetWidths(PLATFORM_STUDIO, { ...subject, state: d }, neighbours);
-  const renderer = createKitchenFittingRenderer({ studioCtx: PLATFORM_STUDIO, box, group, d: d.d, rearFace: .6, unit: d.unit, faceWidths: widths, cabinetWidth: d.w, handleless, reveal: frontRevealOf(d),
+  const renderer = createKitchenFittingRenderer({ studioCtx: PLATFORM_STUDIO, runner: pieceRunner(PLATFORM_STUDIO, {}), box, group, d: d.d, rearFace: .6, unit: d.unit, faceWidths: widths, cabinetWidth: d.w, handleless, reveal: frontRevealOf(d),
     shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_STUDIO, d, x0, x1), materials: { front: material, inside: material, M: () => material } });
   const editing = { ...d, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => editing);
   for (const [j, pos] of geometry.computeLayout(0).entries()) renderer.kitchenFitting(d.secs[0]![j]!, -d.w / 2 + PANEL + pos.off + pos.w / 2,
@@ -91,8 +92,9 @@ test('installed drawings and hardware reserve the strip and leave only the expos
   const before = piecefronts(PLATFORM_STUDIO, design).fronts, after = piecefronts(PLATFORM_STUDIO, design, widths).fronts;
   assert.equal(before.length, 2);
   // The doors are leaves of the unit (door-layout.ts): their widths are the leaves' own, the reveals between them taken.
-  // The strip is the 50 mm its bar handles need to be passed (cornerLeast).
-  assert.deepEqual(after.map(f => Math.round((f.x1 - f.x0) * 10)), [548, 578, 50]);
+  // The strip is the 50 mm its bar handles need to be passed (cornerLeast); the door beside it keeps its half of the 3 mm
+  // joint there too, as a corner unit's own door does, or it could not open.
+  assert.deepEqual(after.map(f => Math.round((f.x1 - f.x0) * 10)), [546, 578, 50]);
   assert.deepEqual(after.map(f => f.opens), ['side', 'fixed', 'fixed']);
   const pieces = placePieces(PLATFORM_STUDIO, { pieces: [subject, right].map(p => ({ ...p, name: 'Cabinet', design: p.state })) });
   const hardware = hardwareList(PLATFORM_STUDIO, pieces).flatMap(t => t.rows);

@@ -1,5 +1,6 @@
 import type { EditorState } from '../projects/editor-scene';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
+import { createKeepFronts } from './keep-fronts';
 import { horizontalDividerCenterOffset, interiorFloorOf, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
@@ -44,5 +45,6 @@ export function createAccordionShelves({ studioCtx }: { readonly studioCtx: Stud
       }
       return false;
   }
-  return { changeAccordionShelf };
+  return { changeAccordionShelf: (state: EditorState, section: number, x: number, y: number, direction: number): boolean =>
+      createKeepFronts({ studioCtx, getDesign: () => state })(() => changeAccordionShelf(state, section, x, y, direction)) };
 }

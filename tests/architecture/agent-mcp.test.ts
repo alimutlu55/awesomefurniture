@@ -23,6 +23,7 @@ import { CATALOG_TOPICS } from '../../src/app/agent-catalog-topics';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { editorEntry } from '../../src/presentation/marketing/entry-route';
 import { siteAssets } from './site-assets';
+import type { BoardDecorSKU } from '../../src/domain/materials/decor-types';
 
 /**
  * The agents' MCP server (`/mcp`). No catalog is installed in this file: the server answers from the request's business
@@ -43,7 +44,7 @@ async function post(body: unknown, { headers = {}, business = FURNIDRAW_BUSINESS
 const call = (name: string, args: unknown, options?: Parameters<typeof post>[1]) =>
   post({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name, arguments: args } }, options);
 const known = () => studioContext(FURNIDRAW_BUSINESS.catalog);
-const BEDROOM = { specVersion: 1, room: { template: 'bedroom' }, wardrobes: [{ against: 1, width: 240, for: { short: 30, shoes: 10 } }] };
+const BEDROOM = { specVersion: 1, room: { template: 'bedroom' }, wardrobes: [{ against: 1, width: 240, steps: [{ do: 'bays', count: 2 }, { do: 'place-fitting', bay: 1, kind: 'short', from: 0, height: 90 }, { do: 'place-fitting', bay: 2, kind: 'shoe', from: 0, height: 20 }] }] };
 /** The designs this file's calls keep: in memory, as the dev server keeps them. */
 const kept = memoryDesignStores();
 const answer = async (name: string, args: unknown, options?: Parameters<typeof post>[1]) => {
@@ -117,8 +118,9 @@ test('guide is one page on how to work; with "spec" it is the design spec in ful
   // One page still, now with what an agent had to find out by trying: the units, one apply at a time, what undo takes
   // back, how to read warnings and fix findings, and what the tools do not do (agent-mcp-clarity.test.ts).
   // Building from measurements (a plan's own x and z, a wall's two faces, the drawings) added a few lines; the rest of it
-  // is its own topic, so the page stays one page.
-  assert.ok(short.length < 7200, `${short.length} characters`);
+  // is its own topic, so the page stays one page. How to read an answer in numbers (what changed, what is free, what is
+  // inside) added a few more: they save an agent a whole view of the design after every change.
+  assert.ok(short.length < 7800, `${short.length} characters`);
   const measured = (await call('guide', { topic: 'measurements' })).body!.result!.content[0].text as string;
   assert.match(measured, /^# Building from measurements/);
   for (const action of ['add-wall', 'move-corner', 'place-shelf', 'place-fitting', 'door-across']) assert.ok(measured.includes('`' + action + '`'), `it names ${action}`);
@@ -146,7 +148,9 @@ test('catalog lists every item the studio offers, in every collection, with its 
     assert.ok(listed.has(key), `no catalog topic lists ${key}`);
     for (const entry of known.offered(key as never)) {
       if (key === 'fittings' && entry.id === 'void') continue;
-      assert.ok(listed.get(key)!.has(entry.id), `catalog does not list ${key} ${entry.id}`);
+      // A board's other thickness is listed as the board: the part takes the thickness it is cut in (thicker-boards.test.ts).
+      const board = key === 'materials' ? (entry.item as unknown as BoardDecorSKU).stockOf : undefined;
+      assert.ok(listed.get(key)!.has(board ?? entry.id), `catalog does not list ${key} ${entry.id}`);
     }
   }
 });
@@ -169,7 +173,7 @@ test('a design is started, changed by actions all or none, refused with the acti
   assert.ok(room.actions.some((a: { do: string }) => a.do === 'add'));
   let changed = await answer('apply', { design, revision, actions: [{ do: 'add', wardrobe: { against: 1, from: 20, width: 200, height: 240, depth: 60 } }] });
   assert.equal(changed.failed, false, JSON.stringify(changed.value));
-  assert.deepEqual([changed.value.revision, changed.value.pieces[0].kind], [2, 'wardrobe']);
+  assert.deepEqual([changed.value.revision, changed.value.changed.pieces[0].kind], [2, 'wardrobe']);
 
   // A piece's actions: every value a choice takes there, and what cannot be done now with the reason.
   const piece = (await answer('actions', { design, piece: 1 })).value;
@@ -188,12 +192,12 @@ test('a design is started, changed by actions all or none, refused with the acti
     { do: 'finish', piece: 1, part: 'fronts', decor: 'egger-u560-st9' }, { do: 'handle', piece: 1, kind: 'knob', finish: 'matte_black' }] });
   assert.equal(changed.failed, false, JSON.stringify(changed.value));
   const viewed = (await answer('view_design', { design, piece: 1 })).value;
-  assert.deepEqual([viewed.fronts.kind, viewed.fronts.style, viewed.finishes.fronts, viewed.handle.kind, viewed.handle.finish], ['hinged', 'shaker', 'egger-u560-st9', 'knob', 'matte_black']);
+  assert.deepEqual([viewed.dress.fronts.kind, viewed.dress.fronts.style, viewed.dress.finishes.fronts, viewed.dress.handle.kind, viewed.dress.handle.finish], ['hinged', 'shaker', 'egger-u560-st9', 'knob', 'matte_black']);
 
   // A change made from an older look is refused, not written over the newer one.
   assert.match((await answer('apply', { design, revision: 2, actions: [{ do: 'remove', piece: 1 }] })).value.problems[0].message, /revision 3/);
   const undone = await answer('apply', { design, revision: 3, actions: [{ do: 'undo' }] });
-  assert.deepEqual([undone.value.revision, undone.value.pieces[0].doors.kind], [4, 'none']);
+  assert.deepEqual([undone.value.revision, undone.value.changed.pieces[0].dress.fronts.kind], [4, 'none']);
 
   const shared = (await answer('share', { design })).value;
   assert.equal(shared.link, `${ORIGIN}/editor/?session=${design}`);
@@ -209,9 +213,9 @@ test('steps run on the server as in the editor: a fitting, a board and a door by
   const steps = [{ do: 'bays', count: 2 }, { do: 'add-fitting', bay: 1, kind: 'drawer' }, { do: 'add-shelf', bay: 2 }, { do: 'doors', layout: 'bay' }, { do: 'door-off', door: '1.0' }];
   const { design } = await started({ spec: { specVersion: 1, wardrobes: [{ ...wardrobe, steps }] } });
   const made = (await answer('view_design', { design, piece: 1 })).value;
-  assert.deepEqual(made.sections.map((section: { fittings: { kind: string }[] }) => section.fittings.map(f => f.kind)), [['drawer'], []]);
-  assert.deepEqual(made.boards.map((board: { kind: string; bay: number }) => [board.kind, board.bay]), [['shelf', 2]]);
-  assert.deepEqual(made.doors.filter((door: { leaves: number }) => door.leaves > 0).map((door: { door: string }) => door.door), ['0.0']);
+  assert.deepEqual([made.bays.length, made.inside.map((f: { bay: number; what: string }) => [f.bay, f.what])], [2, [[1, 'drawer']]]);
+  assert.deepEqual(made.boards.filter((b: { board?: number }) => b.board).map((board: { kind: string; bay: number }) => [board.kind, board.bay]), [['shelf', 2]]);
+  assert.deepEqual([...new Set(made.fronts.filter((f: { opens: string }) => f.opens === 'side').map((f: { door: string }) => f.door.slice(0, 3)))], ['0.0']);
   const fitting = (await answer('actions', { design, piece: 1, bay: 1, fitting: 1 })).value;
   assert.ok(fitting.actions.some((a: { do: string }) => a.do === 'remove-fitting'));
 
@@ -301,7 +305,7 @@ test('a kitchen, a storage piece and what stands in the room are kept and change
   assert.ok(unit.actions.some((a: { do: string }) => a.do === 'plinth-height'), 'a kitchen unit\'s own settings are actions');
   const changed = await answer('apply', { design, revision: 1, actions: [{ do: 'plinth-height', piece: 2, value: 12 }, { do: 'handle', piece: 2, kind: 'knob' }] });
   assert.equal(changed.failed, false, JSON.stringify(changed.value));
-  assert.equal((await answer('view_design', { design, piece: 2 })).value.settings['plinth-height'], 12);
+  assert.equal((await answer('view_design', { design, piece: 2 })).value.dress.settings['plinth-height'], 12);
   const room = (await answer('view_design', { design, part: 'room' })).value.room;
   assert.deepEqual([room.fixtures.length, room.furnishings.length, room.walls[0].color], [1, 1, '#637380']);
   const refused = await answer('apply', { design, revision: 2, actions: [{ do: 'plinth-height', piece: 2, value: 40 }] });

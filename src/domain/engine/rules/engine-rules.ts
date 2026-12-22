@@ -16,7 +16,7 @@ import type { StudioContext } from '../../catalog/studio-context';
 export type Severity = 'blocking' | 'warning' | 'advice';
 export const SEVERITIES: readonly Severity[] = ['blocking', 'warning', 'advice'];
 
-export type RulePackKey = 'manufacturing' | 'drilling' | 'buildability' | 'engineering' | 'clearance' | 'comfort';
+export type RulePackKey = 'manufacturing' | 'drilling' | 'buildability' | 'engineering' | 'clearance' | 'comfort' | 'practice';
 
 /** A change the editor can make for a finding. */
 export type FixAction =
@@ -75,6 +75,8 @@ export interface EngineFinding {
   readonly why: string;
   /** The piece (scene id) and its mark on the drawings; the board in its Make board list. */
   readonly piece?: number | undefined;
+  /** Every piece it is about, where that is more than one. */
+  readonly pieces?: readonly number[] | undefined;
   readonly mark?: string | undefined;
   readonly board?: number | undefined;
   readonly measured?: Measure | undefined;

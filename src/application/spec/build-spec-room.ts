@@ -4,7 +4,7 @@ import type { SpecProblem, SpecRoom, SpecRoomPiece } from '../../domain/spec/des
 import { wallFace } from '../../domain/studio/studio';
 import { paintWalls } from '../../domain/studio/studio-paint';
 import { moveFixture } from '../../domain/studio/fixtures/fixture-edit';
-import { moveFurnishing } from '../../domain/studio/furnishings/furnishing-edit';
+import { moveFurnishing, setFurnishingSize } from '../../domain/studio/furnishings/furnishing-edit';
 import { FINISHES, FIXTURES, fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS, FURNISHING_FINISHES, furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -28,6 +28,10 @@ export interface RoomBuild {
   readonly notes: PieceNote[];
   /** A design given before, being opened: what cannot be built in it stays as it was given. */
   readonly opening: boolean;
+  /** A piece's number in the design this change is made to (view_design's), by its id; one the change adds has none. */
+  readonly numberOf: (id: number) => number | undefined;
+  /** Where in the spec each piece it adds was asked for, by its id. */
+  readonly askedAt: Map<number, string>;
 }
 export interface PieceNote { readonly piece: EditorCabinet; readonly said: string }
 
@@ -109,6 +113,14 @@ export function buildRoomPieces(build: RoomBuild, family: Family, pieces: readon
       }
       commands.setFixtureSetup(id, p.setup);
     }
+    // One that is given a place goes there at the size it is given, in one edit: where it was first set down has no say in either.
+    const to = p.place && { x: p.place.x, z: p.place.z, angle: p.place.turn ?? scene.studio?.furnishings?.find(f => f.id === id)?.angle ?? 0 };
+    if (to && !existing) {
+      const size = Object.fromEntries((['width', 'depth', 'height'] as const).filter(axis => p[axis] !== undefined).map(axis => [axis, p[axis]]));
+      commands.editFurnishing(id, studio => { const sized = Object.keys(size).length ? setFurnishingSize(build.studioCtx, studio, id, size) : studio; return sized && moveFurnishing(sized, id, to); });
+      const now = scene.studio?.furnishings?.find(f => f.id === id);
+      if (!edit('.place', !!now && Math.abs(now.x - to.x) < .1 && Math.abs(now.z - to.z) < .1, 'It does not fit there: a wall or another piece is in the way.')) return;
+    }
     const list = () => (family === 'fixture' ? scene.studio?.fixtures : scene.studio?.furnishings)?.find(x => x.id === id);
     for (const axis of ['width', 'depth', 'height'] as const) {
       const value = p[axis];
@@ -129,8 +141,7 @@ export function buildRoomPieces(build: RoomBuild, family: Family, pieces: readon
       const now = scene.studio?.fixtures?.find(f => f.id === id);
       if (!edit('.at', !!now && Math.abs(now.offset - near) < .1, 'It does not fit there on its wall.')) return;
     }
-    if (p.place) {
-      const to = { x: p.place.x, z: p.place.z, angle: p.place.turn ?? scene.studio?.furnishings?.find(f => f.id === id)?.angle ?? 0 };
+    if (to) {
       build.listen();
       commands.editFurnishing(id, studio => moveFurnishing(studio, id, to));
       const now = scene.studio?.furnishings?.find(f => f.id === id);

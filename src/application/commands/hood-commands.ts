@@ -1,4 +1,5 @@
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import { furnitureModule } from '../../domain/furniture/furniture';
 import { type HobKind, holdsHood, hasHob, hobKindOf, withHobKind } from '../../domain/kitchen/hob-kinds';
 import { type Hob, hobUnder, hobsOf, leastHoodGap } from '../../domain/kitchen/hood-over-hob';
 import { centredOver, hobFor, hobsWithoutHood, hoodWidth, placeOver, raisedOver } from '../../domain/kitchen/hood-places';
@@ -57,14 +58,15 @@ export function createHoodCommands(getScene: () => EditorScene, { studioCtx, che
       if (next.hobKind === undefined) delete piece.state.hobKind; else piece.state.hobKind = next.hobKind;
       return true;
     },
-    /** Hangs a new hood over a hob that has none: as wide as it, or `size` where that is given; `usual`: how high a wall
+    /** Hangs a new hood over a hob that has none: as wide as it, or `size` where a hood is made so wide; `usual`: how high a wall
      * unit hangs over a worktop that high. Undefined with no such hob; null, and why, where the wall over it is taken. */
     addOverHob(hood: EditorCabinet, near: EditorCabinet | null, usual: (worktop: number) => number, size: { readonly w?: number | undefined } = {}): EditorCabinet | null | undefined {
       const free = hobsWithoutHood(room(), hobs(), near);
       if (!free.length) return undefined;
+      const [least, most] = furnitureModule(hood.state).sizes(studioCtx, hood.state).w, own = size.w !== undefined && size.w >= least! && size.w <= most! ? size.w : null;
       let blocked: string | null = null;
       for (const hob of free) {
-        const fresh = { ...hood, state: { ...hood.state, w: size.w ?? hoodWidth(studioCtx, hood.state, hob) } };
+        const fresh = { ...hood, state: { ...hood.state, w: own ?? hoodWidth(studioCtx, hood.state, hob) } };
         const { pose, inWay, ...place } = placeOver(studioCtx, room(), hob, fresh, usual(hob.at.y));
         if (!pose) { blocked ??= named(inWay) ?? ''; continue; }
         const added = add({ ...fresh, ...pose });

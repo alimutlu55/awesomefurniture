@@ -19,6 +19,12 @@ import { worktopsOf } from '../../src/domain/kitchen/on-worktop';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { createWorktopSettling } from '../../src/application/projects/worktop-settling';
 import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
+import { setSizes } from '../../src/application/spec/build-spec-sets';
+import { practiceFindings } from '../../src/domain/practice/practice-rules';
+import { outlineRoom } from '../../src/domain/practice/read-room';
+import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
+import type { FurnitureSet, SetPiece } from '../../src/domain/sets/furniture-set';
+import { layoutSet } from '../../src/domain/sets/set-layout';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
 /**
@@ -215,6 +221,9 @@ test('Design check: a hood over no hob, or off its middle, is advice, and one ta
   hood.x = x + 200;
   assert.deepEqual(said(k), [['advice', 'K5: the hood hangs over no hob', 'Centre it over the hob']], 'an old project\'s, 2 m away');
   assert.deepEqual(fixAsActions(found(k)[0]!.fixes[0]!.action, 5), [{ do: 'move', piece: 5, place: { x: Math.round(x * 10) / 10, z: hood.z, turn: 0 } }]);
+  hood.y = 120;
+  assert.deepEqual(fixAsActions(found(k)[0]!.fixes[0]!.action, 5), [{ do: 'move', piece: 5, place: { x: Math.round(x * 10) / 10, z: hood.z, turn: 0 }, bottom: 140 }], 'and higher in the same action, where it hangs too low');
+  hood.y = 142;
   assert.ok(fix(k));
   near(hood.x, x); near(over(k, hood)!.gap, 52);
   k.commands.removeCabinet(k.units[3]!.id);
@@ -308,6 +317,10 @@ test('a spec\'s hood with no place goes over its hob, as high as the kind of hob
   assert.equal(wide.hood.state.w, 80); near(wide.at!.off, 0);
   const own = built({ kitchen: RUN_SPEC.map(u => u.unit === 'hood' ? { ...u, against: 1, from: 300 } : u) });
   assert.equal(own.at, null, 'a place it is given is its place');
+  const high = built({ kitchen: RUN_SPEC.map(u => u.unit === 'hood' ? { ...u, bottom: 160 } : u) });
+  near(high.hood.y, 160); near(high.at!.off, 0);
+  const refused = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 500, depth: 400 }, kitchen: RUN_SPEC.map(u => u.unit === 'hood' ? { ...u, width: 200 } : u) }), 't', { offer: createSpecOffer(studioCtx) });
+  assert.deepEqual(!refused.ok && refused.problems.map(p => p.path), ['kitchen[5].width'], 'a width no hood has is refused, not built');
 });
 
 test('wall units listed with no place are hung round the hood, not over the hob', () => {
@@ -326,4 +339,34 @@ test('an agent sets the kind of hob, moves the hob, and the hood goes along unle
   near(along.at!.off, 0); near(along.hood.x, along.scene.wardrobes[2]!.x);
   const kept = built({ edit: [{ piece: 3, against: 1, from: 70 }, { piece: 4, against: 1, from: 300 }] }, wide.scene);
   assert.equal(kept.at, null);
+});
+
+test('a hob without its hood is said once: by the hood that hangs beside it, or by the planning rule where there is none', () => {
+  const titles = (k: Kitchen) => evaluate(studioCtx, buildModel(studioCtx, input(k.scene))).findings.map(f => f.id).filter(id => /hood|practice:over-hob/.test(id));
+  const k = kitchen(['base', 'base', 'base', 'base', 'hob-top', 'hood'], { room: true }), hob = k.units[4]!, hood = k.units[5]!;
+  assert.deepEqual(titles(k), []);
+  Object.assign(hood, { x: hob.x + (hob.x > 0 ? -1 : 1) * 150 });
+  assert.deepEqual(titles(k), ['clearance:hood-no-hob:K6']);
+  const told = practiceFindings(outlineRoom(studioCtx, input(k.scene))).filter(f => f.rule === 'hood');
+  assert.deepEqual(told.map(f => [f.pieces, f.toldBy]), [[[5], 'clearance']], 'the review an agent reads alone still has it');
+  assert.match(told[0]!.fix, /piece 6/);
+  k.commands.removeCabinet(hood.id);
+  assert.deepEqual(titles(k), ['practice:hood:K5']);
+});
+
+test('every ready-made kitchen has its hood over the middle of its hob, as wide as it or wider', () => {
+  const sizes = setSizes(createSpecOffer(studioCtx)), unitOf = (piece: SetPiece) => 'kitchen' in piece ? piece.kitchen.unit : '';
+  let hoods = 0;
+  for (const set of FURNITURE_SETS as readonly FurnitureSet[]) {
+    const layout = layoutSet(set, sizes);
+    assert.ok(layout.ok, set.id);
+    const tops = layout.pieces.filter(p => unitOf(p.piece) === 'hob-top'), over = layout.pieces.filter(p => unitOf(p.piece) === 'hood');
+    assert.equal(over.length, tops.length, set.id);
+    for (const hob of tops) {
+      const hood = over.find(p => p.turn === hob.turn && (hob.turn % 180 === 0 ? Math.abs(p.x - hob.x) : Math.abs(p.z - hob.z)) < .1);
+      assert.ok(hood && hood.w >= hob.w, `${set.id}: the hood is not over the hob`);
+      hoods++;
+    }
+  }
+  assert.ok(hoods >= 9);
 });

@@ -10,6 +10,7 @@ import { furnitureModule } from '../domain/furniture/furniture';
 import { frontGeometry } from '../domain/wardrobe/front-geometries';
 import { madeIn, styleOverlays, type FrontStyleDef } from '../domain/wardrobe/front-styles';
 import type { BoardDecorSKU } from '../domain/materials/decor-types';
+import { boardChoices } from '../domain/materials/material-stocks';
 import { METHODS } from '../domain/construction/methods';
 import { FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS } from '../domain/studio/furnishings/furnishing-kinds';
@@ -55,6 +56,13 @@ function pieceSizes(catalog: Catalog, preset: string) {
   return { width: axis('w'), height: axis('h'), depth: axis('d'), stands: furnitureModule(design).stands(design, known) };
 }
 
+/** The sizes a new piece can be in this studio: a wardrobe's, and how low its lowest storage piece is (one that stands is
+ * asked as a low one: a tall one is not made low by resizing it). */
+export function studioSizes(studioCtx: StudioContext) {
+  const range = (preset?: string) => { const design = { ...createEditorState(studioCtx, preset), h: 0 }; return furnitureModule(design).sizes(studioCtx, design); };
+  return { tall: range(), low: Math.min(...offered(studioCtx, 'piece-presets').map(e => range(e.id).h[0])) };
+}
+
 const doorStyle = (studioCtx: StudioContext) => (entry: CollectionEntry<FrontStyleDef>) => {
   const style = entry.item, geometry = frontGeometry(style.geometry);
   // What this style is, from its own numbers (a profiled edge is a slab with a moulded edge, not a plain slab).
@@ -70,8 +78,10 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
   { key: 'finishes', title: 'Board finishes (decors) for carcass, fronts, back, drawers, worktop and backsplash', collections: ['materials'],
     filters: ['part', 'type', 'colour'],
     items: studioCtx => {
-      const styles = offered(studioCtx, 'front-styles');
-      return offered(studioCtx, 'materials').map(entry => {
+      const styles = offered(studioCtx, 'front-styles'), materials = offered(studioCtx, 'materials');
+      // Each board once: a part takes the thickness it is cut in.
+      const boards = new Set(boardChoices(materials.map(entry => entry.item as BoardDecorSKU)));
+      return materials.filter(entry => boards.has(entry.item)).map(entry => {
         const decor = entry.item as BoardDecorSKU;
         return { ...base(entry), maker: decor.manufacturer, code: decor.code, type: decor.category, hex: decor.pbr.baseHex,
           ...(decor.pbr.textureUrl ? { picture: decor.pbr.textureUrl } : {}), parts: decor.allowedZones, thicknessMm: decor.thicknessMm,
@@ -134,7 +144,7 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
       setups: 'setups' in f ? (f.setups as readonly { id: string; name: string }[]).map(s => s.id) : [], finishes: f.finishes })) },
   { key: 'furnishings', title: 'Beds, rugs and other loose furniture: `room.furnishings`', collections: [],
     items: () => FURNISHINGS.map(f => ({ id: f.key, name: f.name, description: f.description, types: f.types.map(t => ({ id: t.id, name: t.name, size: t.size })), finishes: f.finishes })) },
-  { key: 'stored-items', title: 'What a wardrobe is planned for (`for`) and what a fitting stores (`purpose`)', collections: [],
+  { key: 'stored-items', title: 'What a wardrobe is asked to hold (`roomFor`) and what a fitting stores (`purpose`)', collections: [],
     items: () => [...POSSESSIONS.map(p => ({ id: p.key, name: p.label, type: 'possession', usual: p.need.default, most: p.need.max })),
       ...PURPOSES.filter(p => !POSSESSIONS.some(x => x.key === p.key)).map(p => ({ id: p.key, name: p.label, type: 'purpose' }))] },
 ];

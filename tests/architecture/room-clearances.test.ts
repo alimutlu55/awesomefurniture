@@ -117,14 +117,22 @@ test('walking space: a bed in the way counts, a stool a person moves aside does 
   assert.deepEqual(ways(at('stools', 70, 40)), []);
 });
 
+/** What Design check says of the room in front of pieces, from every pack that speaks of it. */
+const inFront = (s: EditorScene) => evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, drawingInputOf(s))).findings.filter(f => f.pack === 'clearance' || /^practice:(access|passage)/.test(f.id));
 test('room clearances: a drawer another piece stands in the way of is a warning, said once with its fix; a door\'s swing is left to the manufacturing check', () => {
-  const drawers = found(facing(15));
-  assert.deepEqual(drawers.map(f => f.severity), ['warning', 'warning'], 'one for each chest, and no note on the way between them as well');
-  assert.match(drawers[0]!.title, /^W1 A drawer can't open: W2 stands in its way$/);
+  const drawers = inFront(facing(15));
+  assert.deepEqual(drawers.map(f => [f.pack, f.severity, f.title, f.pieces?.length]), [['practice', 'warning', 'W1, W2: its drawers come out 40 cm and have 15', 2]], 'both chests at once, and no note on the way between them as well');
   assert.deepEqual(drawers[0]!.fixes.map(f => f.label), ['Move W2 back 75 cm', 'Show']);
+  // Once the drawers open and someone can stand there, only the way past is narrow.
+  assert.deepEqual(inFront(facing(60)).map(f => [f.pack, f.severity]), [['clearance', 'advice']]);
+  // What stands loose is named, by one pack alone.
+  const bed = scene({ room: { width: 500, depth: 500, furnishings: [{ kind: 'bed', type: 'single', wall: 3, at: 130 }] }, storage: [CHEST] }), chest = bed.wardrobes[0]!;
+  const blocked = inFront(moved(bed, 'bed', { x: chest.x, z: chest.z + 142, angle: 0 }));
+  assert.deepEqual(blocked.map(f => f.pack), ['clearance'], blocked.map(f => f.title).join('\n'));
+  assert.match(blocked[0]!.title, /^W1 A drawer can't open: the .*bed/i);
   const doors = scene({ room: { width: 500, depth: 500 }, wardrobes: [{ against: 1, from: 100, width: 100, doors: 'hinged' }, { place: { x: -100, z: 120, turn: 180 }, width: 100, doors: 'hinged' }] });
   const all = evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, drawingInputOf(doors))).findings;
-  assert.ok(all.some(f => f.pack === 'manufacturing' && /door swung to/.test(f.title)), all.map(f => f.title).join('\n'));
+  assert.ok(all.some(f => f.pack === 'manufacturing' && /door opens .* then meets/.test(f.title)), all.map(f => f.title).join('\n'));
   assert.deepEqual(all.filter(f => f.pack === 'clearance').map(f => f.severity), ['advice']);
 });
 

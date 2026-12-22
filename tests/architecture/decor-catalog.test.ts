@@ -1,6 +1,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { pieceRunner } from '../../src/domain/hardware/piece-runner';
 import * as THREE from 'three';
 import { decorCatalog, getDecor } from '../../src/domain/materials/decor-catalog';
 import { defaultMaterials } from '../../src/domain/materials/configured-materials';
@@ -104,7 +105,7 @@ test('two-tone viewport uses separate SKU colors and roughness, and removes ward
     assert.equal(panel.material, materials.front); assert.ok(Math.abs(panel.geometry.parameters.depth - 1.8) < .001);
   }
   const fronts = new THREE.Group();
-  const parts = createFrontParts({ studioCtx: PLATFORM_STUDIO, box, group: fronts, face: 32, depth: 60, rearFace: .6, front: materials.front, inside: materials.panel, metal: materials.hardware, handleless: true, reveal: .3,
+  const parts = createFrontParts({ studioCtx: PLATFORM_STUDIO, runner: pieceRunner(PLATFORM_STUDIO, {}), box, group: fronts, face: 32, depth: 60, rearFace: .6, front: materials.front, inside: materials.panel, metal: materials.hardware, handleless: true, reveal: .3,
     shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_STUDIO, { d: 60 }, x0, x1) });
   parts.pull(16, 0, 40); assert.equal(fronts.children.length, 0);
   materials.owned.forEach(m => m.dispose());

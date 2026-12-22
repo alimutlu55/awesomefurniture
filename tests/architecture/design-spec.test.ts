@@ -13,7 +13,6 @@ import { createDesignSpecJsonSchema, createDesignSpecCodec } from '../../src/inf
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { STUDIO_TEMPLATES } from '../../src/domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../src/domain/studio/studio-ceiling';
-import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { completeProfile } from '../helpers/complete-profile';
 const { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_STUDIO });
@@ -44,7 +43,7 @@ test('the photographed space under the stairs is built from its description', ()
   assert.ok(w.top.some((p, k) => k > 0 && w.top[k - 1]![0] === p[0]), 'its top steps under the landing');
   assert.equal(w.gaps.top, 0, 'fitted under the stairs');
   assert.ok(w.holds.short!.holds >= 20 && w.holds.pants!.holds >= 10, 'holds what it was planned for: ' + JSON.stringify(w.holds));
-  assert.match(w.warnings.join(), /hinged doors need 60/, 'the 55 cm left in front is too little for hinged doors');
+  assert.deepEqual([w.gaps.front, w.warnings], [55, []], 'the 55 cm left in front is given; it has no doors yet to need more');
 });
 
 test('a design built from a spec saves and reopens as the same design: a backend stores ordinary projects', () => {
@@ -63,7 +62,7 @@ test('a spec that cannot be built returns every problem with where it is, and no
   assert.deepEqual(!built.ok && built.problems.map(p => p.path), ['ceilings[0].wall']);
   const wardrobes = buildFromSpec(createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, room: { width: 300, depth: 200 }, wardrobes: [{ against: 7 }, { against: 1, width: 700 }, { against: 1, width: 250, from: 100 }] }), 'p', { offer: PLATFORM_OFFER });
   assert.equal(wardrobes.ok, false);
-  assert.deepEqual(!wardrobes.ok && wardrobes.problems.map(p => p.path), ['wardrobes[0].against', 'wardrobes[1].width', 'wardrobes[2]']);
+  assert.deepEqual(!wardrobes.ok && wardrobes.problems.map(p => p.path), ['wardrobes[0].against', 'wardrobes[1].width', 'wardrobes[2].from']);
   assert.match(!wardrobes.ok ? wardrobes.problems[0]!.message : '', /walls are 1, 2, 3, 4/);
   assert.throws(() => createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 1, wardrobes: [{ for: { socks: 3 } }] }), /wardrobes\.0\.for/);
   assert.throws(() => createDesignSpecCodec({ studioCtx: platformStudio() }).parseDesignSpec({ specVersion: 2 }), /specVersion/);
@@ -94,9 +93,9 @@ for (const c of CEILING_SHAPES) {
   });
 }
 
-test('the published JSON Schema names every room, ceiling shape and possession, with descriptions', () => {
+test('the published JSON Schema names every room and ceiling shape, with descriptions', () => {
   const text = JSON.stringify(createDesignSpecJsonSchema(platformStudio()));
-  for (const name of [...STUDIO_TEMPLATES.map(t => t.id), ...CEILING_SHAPES.map(c => c.id), ...POSSESSION_KEYS]) assert.ok(text.includes(`"${name}"`), name);
+  for (const name of [...STUDIO_TEMPLATES.map(t => t.id), ...CEILING_SHAPES.map(c => c.id)]) assert.ok(text.includes(`"${name}"`), name);
   assert.match(text, /left end/, 'fields are described for agents');
 });
 

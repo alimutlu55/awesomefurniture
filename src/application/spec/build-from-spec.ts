@@ -5,7 +5,6 @@ import { createSceneCommands } from '../commands/scene-commands';
 import { createDesignCommands } from '../commands/design-commands';
 import { createEditorMapper } from '../projects/editor-mapper';
 import { cableHoleLost, createCableSettling } from '../projects/cable-settling';
-import { createMisfit } from '../projects/misfit';
 import { createSceneDescriber, type SceneReport } from './describe-scene';
 import { createProject, type ProjectDocument } from '../../domain/project/project';
 import type { DesignSpec, SpecProblem, SpecStorage, SpecWardrobe } from '../../domain/spec/design-spec';
@@ -38,14 +37,18 @@ import { furnitureOffer, type FurnitureOffer } from '../../domain/furniture/furn
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
-import { createSpecSteps, runSpecSteps } from './spec-steps';
+import { createSpecSteps, hangWhereTooTall, runSpecSteps } from './spec-steps';
 import { buildRoom, withOpenings } from './build-spec-plan';
 import { type RoomBuild, buildPaint, buildRoomPieces } from './build-spec-room';
 import { buildRoomSteps } from './room-steps';
-import { createSpecKitchen, placePose, standAt } from './build-spec-kitchen';
+import { createSpecKitchen } from './build-spec-kitchen';
+import { createPiecePlacing, placePose, standAt } from './place-piece';
+import { createPlaceRefusal } from './place-refusal';
 import { buildPerson } from './build-spec-person';
 import { atUsualHeights, setEntries } from './build-spec-sets';
 import { buildEdits } from './build-spec-edit';
+import { createSpecCornerDoors } from './build-spec-corner-doors';
+import { createSpecFit } from './build-spec-fit';
 import { createSpecMethods } from './spec-methods';
 
 /** What a business offers that a spec is held to (B23), and the items it knows (B67): its own hinges, styles and decors
@@ -77,7 +80,10 @@ export function createSpecOffer(studioCtx: StudioContext): SpecOffer {
   return offer;
 }
 
-export type SpecBuild = { ok: true; project: ProjectDocument; report: SceneReport } | { ok: false; problems: SpecProblem[] };
+/** What building a spec did that it did not ask for (a cabinet brought with a sink, a cable hole with no place left), by the
+ * piece's number: in the report among the piece's warnings, and told in the answer to a change. */
+export interface AlsoDone { readonly piece: number; readonly said: string }
+export type SpecBuild = { ok: true; project: ProjectDocument; report: SceneReport; also: readonly AlsoDone[] } | { ok: false; problems: SpecProblem[] };
 
 /** Sizes a wardrobe can be, as the editor's own size controls allow. */
 export const WARDROBE_SPEC_DIMENSIONS = {
@@ -117,7 +123,9 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   const scene: EditorScene = options.onto ? structuredClone(options.onto) : { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   let said: string[] = [];
   const commands = createSceneCommands(() => scene, { report: m => said.push(m), studioCtx: offer.studioCtx });
-  const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, heard: () => said.at(-1), listen: () => { said = []; }, notes: [], opening: !!options.opening };
+  const numbers = new Map(options.onto?.wardrobes.map((c, i) => [c.id, i + 1]));
+  const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, numberOf: id => numbers.get(id), heard: () => said.at(-1), listen: () => { said = []; }, notes: [], opening: !!options.opening, askedAt: new Map() };
+  const { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx }), { whyNotAdded } = createPlaceRefusal({ studioCtx: offer.studioCtx });
   const wallId = (n: number) => 'w' + n;
   buildPerson(build, spec);
 
@@ -171,7 +179,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   const dimensions = { width: narrowed.w, height: narrowed.h, depth: narrowed.d };
   const wardrobeModule = furnitureModule(createEditorState(offer.studioCtx));
   // A storage piece (`storage`) goes the same way from its preset: built as the preset builds it, at its own sizes.
-  type Entry = SpecWardrobe & Partial<Pick<SpecStorage, 'piece' | 'empty' | 'keeps'>>;
+  type Entry = SpecWardrobe & Partial<Pick<SpecStorage, 'piece' | 'empty' | 'keeps' | 'bottom'>>;
   const makePiece = ({ w, path }: { readonly w: Entry; readonly path: string }) => {
     const preset = w.piece === undefined ? undefined : offer.storagePresets.find(p => p.id === w.piece);
     if (w.piece !== undefined && (!preset || !offer.offersPreset(w.piece))) {
@@ -199,13 +207,20 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
     said = [];
     const fill = !preset && !w.place && (w.fill ?? w.width === undefined);
     const cabinet = commands.addCabinet(false, w.shape as ShapeTemplateId | undefined, w.against !== undefined ? wallId(w.against) : undefined,
-      { ...(w.width !== undefined && !fill ? { w: w.width } : {}), ...(w.height !== undefined ? { h: w.height } : {}), ...(w.depth !== undefined ? { d: w.depth } : {}),
+      { ...(w.bottom !== undefined ? { bottom: w.bottom } : {}), ...(w.width !== undefined && !fill ? { w: w.width } : {}), ...(w.height !== undefined ? { h: w.height } : {}), ...(w.depth !== undefined ? { d: w.depth } : {}),
         ...(w.from !== undefined ? { from: w.from } : {}), ...(w.side ? { side: w.side } : {}),
         ...(preset ? { preset: preset.id, ...(w.empty ? { empty: true } : {}), ...(w.keeps ? { keeps: w.keeps } : {}) } : {}) });
     const refused = said.find(m => /does not fit|no free stretch|too low/.test(m));
-    if (!cabinet) return problems.push({ path, message: refused ?? said.at(-1) ?? 'The wardrobe does not fit in this studio.' });
-    if (refused) return problems.push({ path, message: refused.replace(' It went where there is room.', '') });
+    if (!cabinet || refused) {
+      const why = (refused ?? said.at(-1) ?? 'It does not fit in this studio.').replace(' It went where there is room.', '');
+      if (w.against === undefined) return problems.push({ path, message: why });
+      const there = whyNotAdded(build, { ...w, against: w.against, width: w.width ?? fresh?.w ?? dimensions.width[0]! }, why, { cabinet, state: fresh ?? createEditorState(offer.studioCtx) });
+      return problems.push({ path: path + (w.from === undefined ? '.against' : '.from'), message: `The ${noun} does not fit there on wall ${w.against}: ${there}` });
+    }
+    build.askedAt.set(cabinet.id, path);
     if (w.keeps && !cabinet.state.secs.flat().some(it => hasTrait(it.k, 'openShelf'))) return problems.push({ path: path + '.keeps', message: `This ${noun} opens with no shelves: leave out "keeps".` });
+    const unhung = w.bottom === undefined ? null : placePiece(build, cabinet, { bottom: w.bottom }, path, { its: 'Its', it: `The ${noun}` });
+    if (unhung) return problems.push(unhung);
     const misplaced = w.place ? standAt(build, cabinet, placePose(w.place)) : null;
     if (misplaced) return problems.push({ path: path + '.place', message: `The ${noun} does not fit there: ${misplaced}` });
     const collides = createCabinetGeometry(offer.studioCtx, () => scene.wardrobes, () => studioObstacles(scene.studio)).cabinetCollides(cabinet);
@@ -280,10 +295,10 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
       if (corners) cabinet.state.corners = corners;
       if (construction) cabinet.state.construction = construction;
     }
-    // What is done to it afterwards, one action each, by the editor's own commands (spec-steps.ts).
-    // How it is built (its carcass, joints, back), as Make's switches set it.
+    // How it is built, as Make's switches set it; then what is done to it, one action each, by the editor's own commands (spec-steps.ts).
     problems.push(...createSpecMethods({ studioCtx: offer.studioCtx }).runSpecMethods(cabinet.state, w.methods, path));
     if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands }));
+    if (w.doors === 'hinged' || w.doors === 'glass') hangWhereTooTall(cabinet.state, offer);
     if (w.openingStops?.length) problems.push(...createSpecSteps({ studioCtx: offer.studioCtx }).fitOpeningStops(cabinet.state, w.openingStops, path));
   };
   spec.wardrobes?.forEach((w, k) => makePiece({ w, path: `wardrobes[${k}]` }));
@@ -293,15 +308,21 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   if (!problems.length) asSets(() => createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen));
   if (!problems.length) edits?.onWorktops();
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
+  if (!problems.length) createSpecFit({ studioCtx: offer.studioCtx }).buildFits(build, spec.fit, [...numbers.keys()]);
   if (problems.length) return { ok: false, problems };
+  const corners = createSpecCornerDoors({ studioCtx: offer.studioCtx }), before = options.onto ?? null;
+  corners.hangAwayFromCorners(before, scene);
   // Nothing an agent builds may be a piece that cannot stand shut, open or shut again: the editor keeps no such edit either.
-  const misfit = options.opening ? null : createMisfit({ studioCtx: offer.studioCtx }).newMisfit(options.onto ?? null, scene);
-  if (misfit) return { ok: false, problems: [{ path: '', message: `${misfit.piece.name} would not work that way: ${misfit.what}. Change its size or what is in it.` }] };
-
+  const misfit = options.opening ? null : corners.misfitProblem(before, scene, build.askedAt);
+  if (misfit) return { ok: false, problems: [misfit] };
   // A cable hole something built after it left no room for is taken out, as in the editor, and the report says so.
-  const lost = options.opening ? [] : createCableSettling({ studioCtx: offer.studioCtx }).settleCableHoles(options.onto ?? null, scene);
+  const lost = options.opening ? [] : createCableSettling({ studioCtx: offer.studioCtx }).settleCableHoles(before, scene);
+  const notes = [...build.notes, ...lost.map(one => ({ piece: one.piece, said: cableHoleLost(one) }))];
   const project = createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, spec.name?.trim() || 'Design'), scene);
-  return { ok: true, project, report: createSceneDescriber({ studioCtx: offer.studioCtx }).describeScene(scene, [...build.notes, ...lost.map(one => ({ piece: one.piece, said: cableHoleLost(one) }))]) };
+  // Worked out when it is read, once: an agent's change is answered with what it changed (change-reading.ts), not with this.
+  let report: SceneReport | undefined;
+  const also = notes.filter(one => one.said).map(one => ({ piece: scene.wardrobes.findIndex(c => c.id === one.piece.id) + 1, said: one.said }));
+  return { ok: true, project, also, get report() { return report ??= createSceneDescriber({ studioCtx: offer.studioCtx }).describeScene(scene, notes); } };
 }
 
 /** One item id a spec sets, at its path below the wardrobe's; `keep` narrows the "use …" list (hinges by role). */

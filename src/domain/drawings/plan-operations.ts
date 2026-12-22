@@ -1,7 +1,8 @@
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { hasTrait } from '../wardrobe/fittings';
 import { backFaceOf, wardrobePanelThickness } from '../wardrobe/carcass';
-import { drawerExtension } from '../wardrobe/drawer-runners';
+import { isDrawerBoxFitting } from '../make/board-values';
+import { drawerExtension, pullOutSlides } from '../wardrobe/drawer-runners';
 import { isKitchen } from '../furniture/furniture';
 import { type Item, type P, line } from './drawing';
 import { piecefronts, type Front } from './fronts';
@@ -32,7 +33,16 @@ export function leafSwing(studioCtx: StudioContext, p: PlacedPiece, f: Front) {
   // An appliance's door opens on the appliance's own hinges: drawn square.
   const glass = f.glass ?? isPane(studioCtx, resolveMaterials(d).frontDecorId), angle = f.label ? 90 : resolveHinge(studioCtx, f, d, glass, p.sides).angle;
   const arc = swingArc(at, hingeX, 0, f.x1 - f.x0, right ? -1 : 1, angle), pivot = at(hingeX, 0);
-  return { pivot, arc, angle, points: [pivot, ...arc] as readonly P[] };
+  /** What it has swept once it is `degrees` open. */
+  const swept = (degrees: number): readonly P[] => [pivot, ...swingArc(at, hingeX, 0, f.x1 - f.x0, right ? -1 : 1, degrees)];
+  return { pivot, arc, angle, swept, points: [pivot, ...arc] as readonly P[] };
+}
+
+/** How far what pulls out of a piece comes out when it is wholly open: as far as its runners do, the piece's drawer runners
+ * under a box, or a set's own slides. */
+export function pullOutReach(studioCtx: StudioContext, d: PlacedPiece['design'], onBox: boolean): number {
+  const slides = pullOutSlides(studioCtx, d, onBox);
+  return drawerExtension(slides, d.d, backFaceOf(studioCtx, d)) * slides.opens;
 }
 
 /** An opening's swept footprint in drawing millimetres, used for both drawing and clash checks. */
@@ -48,6 +58,7 @@ export function pieceOperations(studioCtx: StudioContext, p: PlacedPiece, pieces
     const { pivot, arc, points } = leafSwing(studioCtx, p, f);
     out.push({ points, bottom, top, items: visible ? [line(pivot, arc.at(-1)!, 'swing'), { kind: 'line', stroke: 'swing', points: arc }] : [] });
   };
+  const pullsOut = (onBox: boolean) => pullOutReach(studioCtx, d, onBox);
   const extend = (x0: number, x1: number, reach: number) => {
     if (reach <= 0) return;
     const points = [at(x0, 0), at(x1, 0), at(x1, reach), at(x0, reach)];
@@ -59,7 +70,7 @@ export function pieceOperations(studioCtx: StudioContext, p: PlacedPiece, pieces
     seen.add(key);
     bottom = p.y + f.y0; top = p.y + Math.min(f.y1, Math.max(topAt(studioCtx, d, f.x0), topAt(studioCtx, d, f.x1)));
     if (f.opens === 'side') side(studioCtx, f);
-    else if (f.opens === 'pull') extend(f.x0, f.x1, drawerExtension(d.d, backFaceOf(studioCtx, d)));
+    else if (f.opens === 'pull') extend(f.x0, f.x1, pullsOut(f.drawerBox !== false));
     else if (f.opens === 'down') extend(f.x0, f.x1, f.y1 - f.y0);
   }
   // Wardrobe pull-outs have no external kitchen front; their bay layout supplies their real width.
@@ -74,7 +85,7 @@ export function pieceOperations(studioCtx: StudioContext, p: PlacedPiece, pieces
         if (seen.has(key)) return;
         seen.add(key);
         visible = true; bottom = p.y + pos.y0; top = p.y + pos.y1;
-        extend(x0, x1, drawerExtension(d.d, backFaceOf(studioCtx, d)));
+        extend(x0, x1, pullsOut(isDrawerBoxFitting(d.secs[i]![j]!.k)));
       });
       left += width + stock;
     });

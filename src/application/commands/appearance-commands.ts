@@ -5,6 +5,7 @@ import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port
 import { materialItemIds, paletteMaterials } from '../../domain/catalog/material-items';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
 import { applyBoardMaterial } from '../../domain/make/board-stock-selection';
+import { unlistedThickness } from '../../domain/make/unlisted-thickness';
 import { withBacking } from '../../domain/make/backing-stock';
 import { hasCarcass, hasDrawers, hasStockBackedRole, isStockBacked } from '../../domain/make/board-values';
 import { ownsFront } from '../../domain/wardrobe/fittings';
@@ -27,7 +28,7 @@ type Ports = {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
     getDesign(): import('../projects/editor-scene').EditorState;
-    effects: Pick<Required<import('./command-effects').CommandEffects>, 'checkpoint' | 'changed'> & { report?: (message: string) => void };
+    effects: Pick<Required<import('./command-effects').CommandEffects>, 'checkpoint' | 'changed' | 'announce'> & { report?: (message: string) => void };
     run(fn: () => void): void;
     /** What the business offers: a decor, palette decor, handle, handle finish or accessory finish it does not offer is
      * refused (B68). */
@@ -81,12 +82,19 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         run(() => { getDesign().fin = finish; getDesign().materials = materials; });
         return true;
     }
+    /** Puts a finish on the piece in one undo step, and says so when it has boards in a thickness that finish is not
+     * listed in: the finish is taken, the person knows to ask. */
+    function putFinish(next: Partial<EditorState>) {
+        const design = getDesign(), unlisted = unlistedThickness(studioCtx, design, { ...design, ...next });
+        run(() => { Object.assign(getDesign(), next); });
+        if (unlisted) effects.announce(unlisted);
+    }
     const offeredMaterials = () => items.offered('materials').map(entry => entry.item);
     function setDecor(zone: TargetZone, id: string) {
         assertDecorZone(studioCtx, id, zone);
         const result = resolveCabinetBoardDecor(getDesign(), zone, id, items, limits);
         if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
-        run(() => { Object.assign(getDesign(), result.state); });
+        putFinish(result.state);
         return true;
     }
     /** A finish on one part leaves the other visible parts alone. */
@@ -111,7 +119,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         if (JSON.stringify(next.materials) === JSON.stringify(design.materials)
             && JSON.stringify(next.construction) === JSON.stringify(design.construction)
             && next.doors === design.doors) return false;
-        run(() => { Object.assign(getDesign(), next); });
+        putFinish(next);
         return true;
     }
     /** Resolve all cabinet boards before committing. Keep countertop, hardware and individual part overrides. */
@@ -131,7 +139,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
             if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
             candidate = result.state;
         }
-        if (JSON.stringify(candidate) !== JSON.stringify(design)) run(() => { Object.assign(design,candidate); });
+        if (JSON.stringify(candidate) !== JSON.stringify(design)) putFinish(candidate);
         return true;
     }
     function applyDesignerPalette(id: string) {
@@ -194,7 +202,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         const next = { ...changes, ...doors, open: false };
         const refusal = stockLimitRefusal(limits, design, { ...design, ...next });
         if (refusal) { effects.report?.(refusal.message); return false; }
-        run(() => { Object.assign(getDesign(), next); });
+        putFinish(next);
         return true;
     }
     function setLinkedDecors(linked: boolean) {
@@ -252,6 +260,8 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
             else getDesign().doorHang = doorHang;
             for (const sec of getDesign().secs) for (const it of sec) delete it.hinge;
             clearFittingHinges(studioCtx, getDesign());
+            // Every door of the piece: one turned on its own turns with the rest.
+            for (const leaf of Object.values(getDesign().fronts?.leaves ?? {})) delete (leaf as { hinge?: string }).hinge;
         });
     }
     function setReachLine(enabled: boolean) {

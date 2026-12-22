@@ -8,7 +8,6 @@ import {
   HARDWARE_KEYS,
   HINGE_ENTRY,
   RAIL_ENTRY,
-  RUNNER_ENTRY,
   hardware,
   hardwareByCategory,
   requireHardware,
@@ -18,7 +17,6 @@ import type { AssemblyStage } from '../../src/domain/hardware/hardware-types';
 import { minHangingDepthOf, railDropOf, railRadius } from '../../src/domain/wardrobe/interior-values';
 import { doorStandoff } from '../../src/domain/wardrobe/front-values';
 import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
-import { RUNNER_CLEARANCE, RUNNER_LENGTHS, RUNNER_REAR_GAP } from '../../src/domain/wardrobe/drawer-runners';
 import { FITTINGS, FITTING_HARDWARE_KEYS, type FittingDef } from '../../src/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { HANDLES, handleCentres } from '../../src/domain/wardrobe/handles';
@@ -246,9 +244,6 @@ test('hardware registry · fittings, studio fixtures, planner limits, exclusions
   }
 
   // 9. planner & domain limits match the hardware registry
-  assert.deepEqual([...RUNNER_LENGTHS], RUNNER_ENTRY.sizesMm.map(mm => mm / 10), 'runner: RUNNER_LENGTHS matches RUNNER_ENTRY.sizesMm');
-  assert.equal(RUNNER_CLEARANCE * 10, RUNNER_ENTRY.rules.clearanceMm.side, 'runner: side clearance matches registry');
-  assert.equal(RUNNER_REAR_GAP * 10, RUNNER_ENTRY.rules.clearanceMm.rearGap, 'runner: rear gap matches registry');
   assert.equal(HINGES[0]!.plate.line, HINGE_ENTRY.rules.systemLineMm, 'hinge: System 32 line matches registry');
   assert.equal(TIGHT_SIDE * 10, HINGE_ENTRY.rules.clearanceMm.side, 'hinge: tight side clearance matches registry');
   assert.equal(hingesFor(1800), 4, 'hinge: hingesFor quantityByHeightMm matches registry');
