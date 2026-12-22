@@ -22,6 +22,7 @@ import { cutWithBand, makeParts, makePiece, type MakePart, type MakePiece } from
 import { stockSheetOf } from '../../src/domain/make/stock-sheet';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createMakeSheet, partDrilling } from '../../src/presentation/make/make-sheet';
 import { constructionCases } from './construction-cases';
 import { alone, wardrobe } from './rule-fixtures';
 
@@ -140,6 +141,22 @@ test('outer ends · two boards banded at opposite ends are one part only when a 
   assert.equal(drillingSignature(left, [hole(5, 1)]), drillingSignature(right, [hole(95, -1)]), 'the same board turned over');
   const design = createInitialDesign(), parts = (boards: Board[], holes: Hole[]) => makeParts(PLATFORM_STUDIO, boards, design, holes).length;
   assert.equal(parts([left, right], [hole(5, 1), { ...hole(5, 1), board: 1 }]), 2);
+});
+
+test('outer ends · a part drawn turned over has its band and its holes turned together', () => {
+  // A wall cupboard's sides are banded at the foot, where the base is screwed on 9 mm up. The one whose hinge plates are on
+  // the face lying down is drawn turned over.
+  const piece = made(createEditorState(PLATFORM_STUDIO, 'wall-cupboard')), { partSheetSvg } = createMakeSheet({ studioCtx: PLATFORM_STUDIO });
+  const sides = piece.parts.filter(p => p.name === 'Side');
+  assert.deepEqual(sides.map(side => partDrilling(piece, side).turned).sort(), [false, true]);
+  for (const side of sides) {
+    const drilling = partDrilling(piece, side), svg = partSheetSvg(side, v => String(v), 'White', 1, false, drilling), L = side.cut.length * 10;
+    const face = /class="mk-ps-face" points="([^"]+)"/.exec(svg)![1]!.split(' ').map(p => Number(p.split(',')[0])), at = [Math.min(...face), Math.max(...face)];
+    const ends = [...svg.matchAll(/class="mk-ps-band" x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)"/g)].filter(m => m[1] === m[2]).map(m => at.indexOf(Number(m[1])));
+    assert.equal(ends.length, 1, 'one end banded');
+    assert.equal([...svg.matchAll(/class="mk-ps-edge( banded)?"/g)][1]![1] !== undefined, ends[0] === 1, 'the end seen beside the face is the right one');
+    assert.equal(Math.min(...drilling.holes.map(h => ends[0] ? L - h.u : h.u)), 9, 'the base is screwed on at the banded end');
+  }
 });
 
 test('outer ends · the assembly plan turns a top by the edge left raw, now that three are banded', () => {
