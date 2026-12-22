@@ -27,6 +27,7 @@ import { createDesignCommands } from './design-commands.js';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { friendlyProblem, resolveShape, maxHeight, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { keepDoorsEqual } from '../../domain/wardrobe/equal-doors';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -206,6 +207,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             }
             const h = maxHeight(shape), widthChanged = frame && frame.w !== state.w;
             if (JSON.stringify(shape) === JSON.stringify(state.shape) && (!frame || (frame.w === state.w && frame.x === cabinet.x && frame.z === cabinet.z))) return false;
+            const previous = { ...state };
             if (recordHistory) checkpoint();
             if (frame) { state.w = frame.w; cabinet.x = frame.x; cabinet.z = frame.z; }
             state.shape = structuredClone(shape);
@@ -215,7 +217,10 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             // Live previews skip refitting so a drag never destroys fittings; the
             // final commit refits once.
             if (refit) {
-                if (widthChanged) design.refitAfterSize();
+                if (widthChanged) {
+                    Object.assign(state, keepDoorsEqual(studioCtx, previous, state));
+                    design.refitAfterSize();
+                }
                 design.fitToShape();
             }
             return true;
