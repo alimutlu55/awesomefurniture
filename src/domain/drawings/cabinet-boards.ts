@@ -43,13 +43,12 @@ import type { P } from './drawing';
 import { withContour, type BoardContour, type BoardForm } from './board-shape';
 import { bandBox, formedCorner } from './formed-corner';
 import { pieceRunner } from '../hardware/piece-runner';
-import { insertHeld, type DrawerInsertKey } from '../wardrobe/drawer-inserts';
 import { frontOwn, frontStyleMark, pieceFront, type FrontOwn } from '../wardrobe/made-fronts';
 import { bandingFromCode, edgeCodeFromBanding, type EdgeBandMap } from '../factory/part-edges';
 import type { StudioContext } from '../catalog/studio-context';
 import type { CutFor } from './cut-for';
 /** What a board is cut from. */
-export type BoardStock = 'carcass' | 'back' | 'front' | 'door' | 'shelf' | 'plinth' | 'insert';
+export type BoardStock = 'carcass' | 'back' | 'front' | 'door' | 'shelf' | 'plinth';
 
 /**
  * One board of a cabinet as it is built, centimetres: across its width from the left face (`x`), up from its bottom
@@ -74,8 +73,8 @@ export interface Board extends FrontOwn {
   /** Its edges are shaped: a top with a rounded or slanted edge (wardrobe/top-edge.ts). Its box is the board uncut. */
   readonly profile?: BoardProfile | undefined;
   readonly cut: { readonly length: number; readonly width: number; readonly thickness: number };
-  /** Material removed from the stock envelope, in board/world-local coordinates; a `slot` in its edge by `slotsCut` (board-shape.ts). */
-  readonly machining?: readonly { readonly outline: readonly P[]; readonly z0: number; readonly z1: number; readonly kind: 'rebate' | 'groove' | 'slot' }[];
+  /** Material removed from the stock envelope, in board/world-local coordinates. */
+  readonly machining?: readonly { readonly outline: readonly P[]; readonly z0: number; readonly z1: number; readonly kind: 'rebate' | 'groove' }[];
   readonly edges: string;
   /** Physical per-edge banding map in the board's local `(u, v)` grain/across frame (factory/part-edges.ts). */
   readonly banding?: EdgeBandMap | undefined;
@@ -87,13 +86,12 @@ export interface Board extends FrontOwn {
   readonly behindDoor?: boolean | undefined;
   /** A drawer front over the carcass, where no door covers it on a piece set to overlay (wardrobe/drawer-fronts.ts). */
   readonly overlay?: boolean | undefined;
-  /** A front's made style (made-fronts.ts frontStyleMark): its id, and its label in Make (Shaker 80/8); none on a plain slab. */
+  /** A front's made style (made-fronts.ts frontStyleMark): its id, and its label as Make and the cut list name it (Shaker
+   * 80/8); absent on a plain slab and on every other board. */
   readonly styleKey?: string | undefined;
   readonly styleLabel?: string | undefined;
-  /** The insert in the drawer this is the front of, set out in its box by Make (make/drawer-insert-boards.ts). */
-  readonly insert?: DrawerInsertKey | undefined;
-  /** Held by its own fittings (a plinth board clipped onto legs, B28) or loose (a drawer insert's dividers): Make sets out no
-   * connector between it and the boards it touches, and puts it in in this stage. */
+  /** Held by its own fittings, joined to no board (a plinth board clipped onto legs, B28): Make sets out no connector
+   * between it and the boards it touches, and puts it in in the stage those fittings go in (their entry's). */
   readonly clipped?: AssemblyStage | undefined;
   /** A loose shelf made shorter: the ends that stand on no board (attachments.js boardRun). The back is nailed into its
    * edge to hold it there (make-joints.ts backFixing); with no back it is held by nothing (make-verify.ts). */
@@ -110,7 +108,7 @@ const span = (pts: readonly P[], axis: 'x' | 'y') => Math.max(...pts.map(p => p[
  * the cabinet for a horizontal board (`x`), upright for a side, partition, back or front (`y`), front to back for a bearer (`z`). */
 /** The board's function in the assembly, independent of its stock and display name. */
 export type BoardRole = Exclude<MountTarget, 'wall' | 'floor' | 'worktop'>
-  | 'fixed-front' | 'end-panel' | 'drawer-bottom' | 'drawer-insert' | 'sliding-door' | 'sliding-infill' | 'filler' | 'batten';
+  | 'fixed-front' | 'end-panel' | 'drawer-bottom' | 'sliding-door' | 'sliding-infill' | 'filler' | 'batten';
 export interface MountedBoard extends Board { readonly role: BoardRole }
 
 /** Makes one board, its cutting size from its extent (`board`): what a method's parts builder is given (method-parts.ts). */

@@ -59,7 +59,7 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
     const head = ['Part', 'Name', 'Qty', 'Length mm', 'Width mm', 'Thickness mm', 'Material', 'Edge banding', 'Cut length mm', 'Cut width mm', 'Grain', 'Holes', 'Local machining mm',
       ...(rounded ? ['Route', 'Formed'] : []), ...(shaped ? ['Edge shape'] : []), ...onSiteHead(piece)];
     const rows = piece.parts.map(p => {
-      const cut = cutWithBand(studioCtx, p, bandMm), holes = partDrilling(piece, p).holes.length, b = p.boards[0]!;
+      const cut = cutWithBand(studioCtx, p, bandMm), holes = drillingSummary(partDrilling(piece, p)).reduce((s, h) => s + h.qty, 0), b = p.boards[0]!;
       const formed = b.form ? formedProduction(studioCtx, b, piece.piece.design)?.label ?? '' : '';
       return [p.n, p.name, p.boards.length, mm(p.cut.length), mm(p.cut.width), mm(p.cut.thickness), material(p.decorId), p.edges, mm(cut.length), mm(cut.width), 'length', holes, JSON.stringify(partOperations(piece, p)),
         ...(rounded ? [b.form ? 'formed' : partRoute(b), formed] : []), ...(shaped ? [b.profile?.note ?? ''] : []), ...onSiteCell(piece, p)];
@@ -74,7 +74,7 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
     out.push(words(P(x0, y0 + 5), `${part.n}  ${part.name}  ×${part.boards.length}`, 'caption'),
       words(P(x0, y0 + 10), `${mm(L)} × ${mm(W)} × ${mm(part.cut.thickness)}  ·  ${info.material(part.decorId)}  ·  ${part.edges}  ·  cut ${mm(cut.length)} × ${mm(cut.width)}`, 'small'));
     const s = Math.min((cw - 22) / L, (ch - 34) / W), fx = x0 + 14, fy = y0 + 20 + W * s, X = (u: number) => fx + u * s, Y = (v: number) => fy - v * s;
-    const b = part.boards[0]!, outlined = drill.slots.length > 0 || b.outline && thinAxis(b) === 'z';
+    const b = part.boards[0]!, outlined = b.outline && thinAxis(b) === 'z';
     if (outlined) {
       out.push(shape(flatOutline(b).map(p => P(X(p.x), Y(p.y))), 'outline', true, 'white'));
     } else out.push(box(X(0), Y(W), X(L), Y(0), 'outline', 'white'));
@@ -98,8 +98,6 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
       out.push({ kind: 'circle', c: P(X(h.u / 10), Y(h.v / 10)), r: Math.max(.5, h.d / 20 * s), pen: h.face === '-' ? 'hidden' : 'ring', fill: h.depth === 0 && h.face === '+' ? 'black' : 'white' });
       us.add(h.u); vs.add(h.v);
     }
-    // A slot in from an edge is in the outline: where its nearer side is, and how far up its end.
-    for (const { u0, v0, v1 } of drill.slots) { us.add(Math.round(u0 * 100) / 10); vs.add(Math.round((v0 > 0 ? v0 : v1) * 100) / 10); }
     let last = -Infinity;
     for (const u of [...us].sort((a, c) => a - c)) { const x = X(u / 10); if (x - last < 2.6) continue; last = x; out.push(line(P(x, Y(W) - 1), P(x, Y(W) - 2.5), 'dim'), words(P(x + .8, Y(W) - 3), String(u), 'key', 'start', -90)); }
     last = Infinity;

@@ -1,16 +1,12 @@
 import * as THREE from 'three';
-import { slotsCut } from '../../domain/drawings/board-shape';
 import type { Board } from '../../domain/drawings/cabinet-boards';
 import type { MakePiece } from '../../domain/make/make-parts';
 import { boardBox } from './board-geometry';
 import { profiledBoardGeometry } from './profiled-board-3d';
 import { twoViewGeometry } from './two-view-geometry';
 
-/** Whether a board's solid is drawn from an outline, in place, and not as a box about its middle. */
-export const isCutOut = (b: Board) => { const cut = slotsCut(b); return !!(cut.outline || cut.sideOutline); };
 /** A board's solid in the piece group's frame (centred across and through the piece, up from the floor). */
-export function boardGeometry(board: Board, size: MakePiece['size']) {
-  const b = slotsCut(board);
+export function boardGeometry(b: Board, size: MakePiece['size']) {
   if (b.notch) {
     // Cut round the skirting: what its front and its side profile both allow, a sloped top and the notch in one solid.
     const front = b.outline ?? [{ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, { x: b.x0, y: b.y1 }];

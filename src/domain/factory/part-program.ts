@@ -317,8 +317,6 @@ export function compilePartProgram(
     operations.push(op);
   }
   for (const m of b.machining ?? []) {
-    // A slot from the board's edge is in its cut outline (flatOutline).
-    if (m.kind === 'slot') continue;
     const xs = m.outline.map(p => p.x), ys = m.outline.map(p => p.y);
     const g: Groove = {
       board: boardIdx, kind: m.kind,

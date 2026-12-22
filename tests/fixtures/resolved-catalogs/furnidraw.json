@@ -600,8 +600,7 @@
         "fenix-0748-ntm-compact-12 | Beige Arizona | platform",
         "fenix-0750-ntm-compact-12 | Verde Comodoro | platform",
         "riga-wood-riga-lacquer | Birch plywood | platform",
-        "riga-wood-riga-lacquer-board-12 | Birch plywood | platform",
-        "riga-wood-riga-lacquer-board-9 | Birch plywood | platform"
+        "riga-wood-riga-lacquer-board-12 | Birch plywood | platform"
       ],
       "offered": [
         "egger-h1318-st10",
@@ -1191,10 +1190,7 @@
         "egger-f800-st9-backsplash-12",
         "fenix-0724-ntm-compact-12",
         "fenix-0748-ntm-compact-12",
-        "fenix-0750-ntm-compact-12",
-        "riga-wood-riga-lacquer",
-        "riga-wood-riga-lacquer-board-12",
-        "riga-wood-riga-lacquer-board-9"
+        "fenix-0750-ntm-compact-12"
       ],
       "retired": [],
       "defaults": {
@@ -1846,9 +1842,7 @@
         "hidden-mount-60 | Drawer runners, hidden, soft close, 60 kg | platform"
       ],
       "offered": [
-        "bottom-mount",
-        "hidden-mount",
-        "hidden-mount-60"
+        "bottom-mount"
       ],
       "retired": [],
       "defaults": {
@@ -2412,22 +2406,6 @@
           "kitchen": "induction"
         }
       }
-    },
-    "drawer-inserts": {
-      "known": [
-        "cutlery | Cutlery | platform",
-        "spices | Spices | platform",
-        "socks | Socks and underwear | platform",
-        "jewellery | Jewellery | platform"
-      ],
-      "offered": [
-        "cutlery",
-        "spices",
-        "socks",
-        "jewellery"
-      ],
-      "retired": [],
-      "defaults": {}
     }
   },
   "parameters": {

@@ -71,7 +71,7 @@ export function hardwareThicknessFindings(studioCtx: StudioContext, piece: Place
       : entries;
     const target = trayFront ? 'front' : role === 'drawer-bottom' ? 'drawer-box'
       : role === 'sliding-door' || role === 'sliding-infill' ? 'door'
-      : role === 'fixed-front' ? 'front' : role === 'end-panel' || role === 'filler' || role === 'batten' || role === 'drawer-insert' ? undefined : role;
+      : role === 'fixed-front' ? 'front' : role === 'end-panel' || role === 'filler' || role === 'batten' ? undefined : role;
     const limits = hardwareThicknessLimits(mounted, target ? [target] : [], role === 'fixed-front' || role === 'end-panel' ? fixedPanelThroughMm(studioCtx, design) : undefined);
     // A top of its own, thicker than the boards it lies on and than the screw is made for, is set on dowels from below, as
     // Make joins it (make-connectors.ts): only what goes right through it says how thick it may be at most.

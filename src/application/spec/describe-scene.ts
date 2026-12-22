@@ -45,7 +45,6 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { topReach } from '../../domain/wardrobe/top-reach';
 import { hasOwnTop, topThicknessMm } from '../../domain/wardrobe/top-values';
 import { type TopLoadKey, topLoadOf } from '../../domain/engine/physics/top-loads';
-import { insertHeld, type DrawerInsertKey } from '../../domain/wardrobe/drawer-inserts';
 import { setChoiceIn, type SetChoice } from '../../domain/wardrobe/fitting-sets';
 import { hasHob, hobKindOf } from '../../domain/kitchen/hob-kinds';
 import type { StudioContext } from '../../domain/catalog/studio-context';

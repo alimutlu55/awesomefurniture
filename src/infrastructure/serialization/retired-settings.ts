@@ -11,18 +11,23 @@ const DESIGN = ['personHeight'] as const;
 const PIECE = ['usedBy'] as const;
 /** Saved with how a piece is built (`construction`): a thicker tape on the edges people touch, which only the quality levels set. */
 const CONSTRUCTION = ['edgeTapeMm'] as const;
+/** Saved with a fitting (`editorItem`): the insert that stood in a drawer. */
+const FITTING = ['insert'] as const;
+const NAMED = new RegExp(`"(${[...PIECE, ...CONSTRUCTION, ...FITTING].join('|')})":`);
 
-const without = (from: Raw, keys: readonly string[]): Raw => keys.some(k => k in from) ? Object.fromEntries(Object.entries(from).filter(([k]) => !keys.includes(k))) : from;
+const without = (from: unknown, keys: readonly string[]): unknown =>
+  object(from) && keys.some(k => k in from) ? Object.fromEntries(Object.entries(from).filter(([k]) => !keys.includes(k))) : from;
 
 function piece(w: unknown): unknown {
   if (!object(w)) return w;
-  const kept = without(w, PIECE);
-  return object(kept.construction) ? { ...kept, construction: without(kept.construction, CONSTRUCTION) } : kept;
+  const sections = Array.isArray(w.sections) ? w.sections.map(s => !object(s) || !Array.isArray(s.items) ? s
+    : { ...s, items: s.items.map(it => object(it) && object(it.editorItem) ? { ...it, editorItem: without(it.editorItem, FITTING) } : it) }) : w.sections;
+  return { ...without(w, PIECE) as Raw, ...(sections !== undefined ? { sections } : {}), ...(w.construction !== undefined ? { construction: without(w.construction, CONSTRUCTION) } : {}) };
 }
 
 /** The document without the settings that are gone. */
 export function withoutRetiredSettings(document: unknown): unknown {
   if (!object(document) || !Array.isArray(document.wardrobes)) return document;
-  const kept = without(document, DESIGN), saved = JSON.stringify(document.wardrobes);
-  return [...PIECE, ...CONSTRUCTION].some(k => saved.includes(`"${k}"`)) ? { ...kept, wardrobes: document.wardrobes.map(piece) } : kept;
+  const kept = without(document, DESIGN) as Raw;
+  return NAMED.test(JSON.stringify(document.wardrobes)) ? { ...kept, wardrobes: document.wardrobes.map(piece) } : kept;
 }

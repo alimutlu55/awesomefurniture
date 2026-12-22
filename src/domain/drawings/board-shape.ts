@@ -93,21 +93,3 @@ export function withContour<B extends ShapedBoard>(board: B, contour: BoardConto
   const shaped = { ...board, contour };
   return thin === 'z' ? { ...shaped, outline: faceOutline({ ...shaped, outline: undefined }, thin).points } : shaped;
 }
-
-/** A board whose upper or lower edge is slotted, with the slots cut out of its outline: what is cut, drawn and routed. Any
- * other board as it is. */
-export function slotsCut<B extends ShapedBoard & { readonly sideOutline?: readonly P[] | undefined;
-  readonly machining?: readonly { readonly outline: readonly P[]; readonly z0: number; readonly z1: number; readonly kind: string }[] | undefined }>(b: B): B {
-  const slots = (b.machining ?? []).filter(m => m.kind === 'slot');
-  if (!slots.length) return b;
-  // It runs front to back where it is thinner across; its outline then is (z, y).
-  const deep = b.x1 - b.x0 < b.z1 - b.z0, [a0, a1] = deep ? [b.z0, b.z1] : [b.x0, b.x1], y0 = b.y0, y1 = b.y1, near = (p: number, q: number) => Math.abs(p - q) < 1e-6;
-  const cuts = slots.map(({ outline, z0, z1 }) => {
-    const xs = outline.map(p => p.x), ys = outline.map(p => p.y);
-    return { from: deep ? z0 : Math.min(...xs), to: deep ? z1 : Math.max(...xs), low: Math.min(...ys), up: Math.max(...ys) };
-  }).sort((p, q) => p.from - q.from);
-  const points = [{ x: a0, y: y0 }, ...cuts.filter(s => near(s.low, y0)).flatMap(s => [{ x: s.from, y: y0 }, { x: s.from, y: s.up }, { x: s.to, y: s.up }, { x: s.to, y: y0 }]),
-    { x: a1, y: y0 }, { x: a1, y: y1 }, ...cuts.filter(s => near(s.up, y1)).reverse().flatMap(s => [{ x: s.to, y: y1 }, { x: s.to, y: s.low }, { x: s.from, y: s.low }, { x: s.from, y: y1 }]),
-    { x: a0, y: y1 }];
-  return { ...b, ...(deep ? { sideOutline: points } : { outline: points }) };
-}

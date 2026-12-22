@@ -30,19 +30,9 @@ function bandedSides(part: MakePart, pts: readonly { x: number; y: number }[], d
     (banding.v1 && onY(s, Wd)) || (banding.v0 && onY(s, 0)) || (banding.u0 && onX(s, 0)) || (banding.u1 && onX(s, L)));
 }
 
-interface Band { readonly u0: number; readonly u1: number; readonly v0: number; readonly v1: number }
-/** What is drilled, grooved and slotted in a part, as it lies flat on the sheet: holes in millimetres from its corner (the face
- * with the most blind holes turned up), grooves and the slots cut in from an edge as bands in centimetres, and whether it is
- * drawn turned over for them. */
-export interface SheetDrilling { readonly holes: readonly FlatHole[]; readonly grooves: readonly Band[]; readonly slots: readonly Band[]; readonly turned: boolean }
-/** The slots in a board's edge on its flat face: part of its outline already (`flatOutline`), measured here. */
-function edgeSlots(b: MakePart['boards'][number]): Band[] {
-  const { along, across } = flatFrame(b), from = [b.x0, b.y0, b.z0];
-  return (b.machining ?? []).filter(m => m.kind === 'slot').map(m => {
-    const xs = m.outline.map(p => p.x), ys = m.outline.map(p => p.y), lo = [Math.min(...xs), Math.min(...ys), m.z0], hi = [Math.max(...xs), Math.max(...ys), m.z1];
-    return { u0: lo[along]! - from[along]!, u1: hi[along]! - from[along]!, v0: lo[across]! - from[across]!, v1: hi[across]! - from[across]! };
-  });
-}
+/** What is drilled and grooved in a part, as it lies flat on the sheet: holes in millimetres from its corner (the face
+ * with the most blind holes turned up), grooves as bands in centimetres, and whether it is drawn turned over for them. */
+export interface SheetDrilling { readonly holes: readonly FlatHole[]; readonly grooves: readonly { u0: number; u1: number; v0: number; v1: number }[]; readonly turned: boolean }
 export function partDrilling(piece: MakePiece, part: MakePart): SheetDrilling {
   const b = part.boards[0]!, i = part.ids[0]!;
   const flat = flatHoles(b, piece.holes.filter(h => h.board === i)), L = b.cut.length * 10;
@@ -55,9 +45,9 @@ export function partDrilling(piece: MakePiece, part: MakePart): SheetDrilling {
     const u0 = g.lo[along] - lo[along]!, u1 = g.hi[along] - lo[along]!;
     return { u0: over ? len - u1 : u0, u1: over ? len - u0 : u1, v0: g.lo[across] - lo[across]!, v1: g.hi[across] - lo[across]! };
   });
-  return { holes, grooves, slots: edgeSlots(b), turned: over };
+  return { holes, grooves, turned: over };
 }
-const NONE: SheetDrilling = { holes: [], grooves: [], slots: [], turned: false };
+const NONE: SheetDrilling = { holes: [], grooves: [], turned: false };
 
 /** One part's sheet in Make, under the studio's items. */
 export function createMakeSheet({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -69,7 +59,7 @@ export function createMakeSheet({ studioCtx }: { readonly studioCtx: StudioConte
     const pts = faceOutline(part), L = Math.max(...pts.map(p => p.x)), Wd = Math.max(...pts.map(p => p.y)), T = part.cut.thickness;
     // Compact (in a panel): a narrower sheet, so its figures read at the panel's width.
     // Holes are measured from the corner along the top and down the left: room for those figures.
-    const drilled = drilling.slots.length > 0 || drilling.holes.some(h => h.face === '+' || h.face === '-'), VW = compact ? 400 : 680, VH = compact ? 230 : 360;
+    const drilled = drilling.holes.some(h => h.face === '+' || h.face === '-'), VW = compact ? 400 : 680, VH = compact ? 230 : 360;
     const x0 = compact ? (drilled ? 48 : 24) : (drilled ? 90 : 70), base = compact ? (drilled ? 160 : 150) : 230;
     const s = Math.min((compact ? (drilled ? 266 : 290) : 460) / L, (compact ? (drilled ? 110 : 115) : 160) / Wd);
     const X = (x: number) => x0 + x * s, Y = (y: number) => base - y * s, w = L * s, h = Wd * s, te = Math.max(T * s, 6);
@@ -79,9 +69,7 @@ export function createMakeSheet({ studioCtx }: { readonly studioCtx: StudioConte
     let g = `<svg class="mk-ps${compact ? ' compact' : ''}" viewBox="0 0 ${VW} ${VH}" role="img" translate="no" aria-label="${esc(part.name)}, ${length(part.cut.length)} by ${length(part.cut.width)} by ${length(T)}">`;
     g += `<polygon class="mk-ps-face" points="${pts.map(p => n2(X(p.x)) + ',' + n2(Y(p.y))).join(' ')}"/>`;
     for (const [a, b] of bandedSides(part, pts, drilling)) g += ln(X(a.x), Y(a.y), X(b.x), Y(b.y), 'mk-ps-band');
-    // Slots reach half way in from one edge: the grain, and the slots' size, stand in the half they leave whole.
-    const slot = drilling.slots[0], gy = Y(slot ? (slot.v0 > 0 ? slot.v0 : Wd + slot.v1) / 2 : Wd / 2), gx = X(L / 2);
-    if (slot && !compact) g += `<text class="mk-ps-ord" x="${n2(x0 + 5)}" y="${n2(gy + 3)}">${drillingSummary(drilling).filter(h => h.edge).map(h => `${holeSize(h)} ×${h.qty}`).join(' ')}</text>`;
+    const gy = Y(Wd / 2), gx = X(L / 2);
     g += `<path class="mk-ps-grain" d="M${n2(gx - 34)} ${n2(gy)}h68m-8 -3.5l8 3.5-8 3.5"/>`;
     // The front edge seen end on, under the face, and beside it the end it is next to: how thick, and whether banded.
     const ey = base + 14, ex = X(L) + 14, longBand = bandedEdges(part.edges).long > 0, shortBand = !!drawnBanding(part, drilling).u1;
@@ -138,8 +126,6 @@ function drillingSvg(d: SheetDrilling, X: (x: number) => number, Y: (y: number) 
     } else if (h.face === 'v0' || h.face === 'v1') g += `<line class="mk-ps-hole-edge" x1="${n2(x)}" y1="${n2(base + 14)}" x2="${n2(x)}" y2="${n2(base + 14 + te)}"/>`;
     else g += `<line class="mk-ps-hole-edge" x1="${n2(X(L) + 14)}" y1="${n2(y)}" x2="${n2(X(L) + 14 + te)}" y2="${n2(y)}"/>`;
   }
-  // A slot by its nearer side and its end: the board's edge is its other end.
-  for (const { u0, v0, v1 } of d.slots) { us.add(u0 * 10); vs.add((v0 > 0 ? v0 : v1) * 10); }
   // Ordinates: a short tick and the distance from the corner, skipping any that would touch the one before.
   const fs = compact ? 13 : 9, gap = fs + 2, top = Y(Wd) - 4, left = X(0) - 4;
   let last = -Infinity;
@@ -161,8 +147,8 @@ function drillingSvg(d: SheetDrilling, X: (x: number) => number, Y: (y: number) 
 const mmText = (v: number) => String(Math.round(v * 10) / 10);
 
 /** A line of the drilling summary: a hole's diameter (a slot's width, with its length; a pocket's bores, with how many),
- * its depth and how many. `edge`: a slot cut in from the board's edge, right through its thickness. */
-interface SummaryLine { d: number; depth: number; qty: number; slot?: number; bores?: number; edge?: boolean }
+ * its depth and how many. */
+interface SummaryLine { d: number; depth: number; qty: number; slot?: number; bores?: number }
 
 /** Holes counted by size: diameter (a slot's width, with its length), depth (⟂ right through) and how many, for the line
  * under a part's drawing. */
@@ -171,11 +157,6 @@ export function drillingSummary(d: SheetDrilling): SummaryLine[] {
   for (const h of d.holes) {
     const key = h.d + '|' + h.depth + '|' + (h.slot?.length ?? '') + '|' + (h.slot?.bores?.length ?? '');
     const line = lines.get(key) ?? { d: h.d, depth: h.depth, qty: 0, ...(h.slot ? { slot: h.slot.length } : {}), ...(h.slot?.bores ? { bores: h.slot.bores.length } : {}) };
-    line.qty++; lines.set(key, line);
-  }
-  for (const { u0, u1, v0, v1 } of d.slots) {
-    const [wide, deep] = [u1 - u0, v1 - v0].map(cm => Math.round(cm * 100) / 10) as [number, number], key = `edge|${wide}|${deep}`;
-    const line = lines.get(key) ?? { d: wide, depth: 0, qty: 0, slot: deep, edge: true };
     line.qty++; lines.set(key, line);
   }
   return [...lines.values()].sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0) || b.d - a.d || b.depth - a.depth);
