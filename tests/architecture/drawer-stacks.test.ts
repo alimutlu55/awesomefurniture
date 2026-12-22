@@ -27,6 +27,8 @@ import { frontStacks, sizeFronts, sizingOf, type DrawerSizing } from '../../src/
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { fittingHeightsOf } from '../../src/domain/wardrobe/fitting-size-values';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { doorStyleHtml } from '../../src/presentation/editor/door-style-picker';
+import { createDrawerSizingReader, showDrawerSizing } from '../../src/presentation/editor/drawer-sizing-row';
 import { PLATFORM_OFFER } from './platform-offer';
 import { alone } from './rule-fixtures';
 
@@ -269,4 +271,31 @@ test('drawer stacks · a new piece asked for at another height keeps its fronts 
     sound(state, `${id} ${h}`);
     if (id === 'chest' && h >= 80) assert.equal(state.secs[0]!.length, was.secs[0]!.length, `${h}: no drawer lost`);
   }
+});
+
+/** A row of the Fronts panel as showDrawerSizing uses it: its two buttons and what each shows. */
+function row() {
+  const button = (way: DrawerSizing) => {
+    const classes = new Set<string>(), attributes: Record<string, string> = {};
+    return { dataset: { drawerSizing: way }, classList: { toggle: (name: string, on: boolean) => on ? classes.add(name) : classes.delete(name) }, setAttribute: (name: string, value: string) => { attributes[name] = value; }, attributes, classes };
+  };
+  const buttons = [button('equal'), button('growing')], el = { hidden: false, querySelectorAll: () => buttons };
+  return { el, pressed: () => buttons.filter(b => b.attributes['aria-pressed'] === 'true' && b.classes.has('on')).map(b => b.dataset.drawerSizing) };
+}
+test('drawer stacks · Fronts shows Equal and Growing only where such a stack shows its fronts, the way it stands pressed', () => {
+  const html = doorStyleHtml(S);
+  assert.match(html, /aria-label="Drawer fronts"/);
+  assert.match(html, /data-drawer-sizing="equal"[^>]*>Equal</);
+  assert.match(html, /data-drawer-sizing="growing"[^>]*>Growing</);
+  const { sizingShown } = createDrawerSizingReader({ studioCtx: S }), { el, pressed } = row();
+  const sync = (design: EditorDesign, chosen?: { bay: number; item: number }) => { showDrawerSizing(el as unknown as HTMLElement, sizingShown(design, chosen)); return el.hidden ? 'hidden' : pressed().join(); };
+  const { state, design } = piece('desk');
+  assert.equal(sync(state), 'equal');
+  design.setDrawerSizing('growing', { bay: 2 });
+  assert.equal(sync(state), '', 'one side grows, the other is equal: neither');
+  assert.equal(sync(state, { bay: 2, item: 1 }), 'growing', 'a chosen drawer: its own stack');
+  assert.equal(sync(state, { bay: 0, item: 1 }), 'equal');
+  assert.equal(sync(piece('bookcase').state), 'hidden');
+  assert.equal(sync(piece('dressing-drawers').state), 'hidden', 'fronts set inside the carcass');
+  assert.equal(sync(createKitchenDesign(S, 'base', 'drawers')), '', 'two pan drawers alike and a shallower one over them');
 });
