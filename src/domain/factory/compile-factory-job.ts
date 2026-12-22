@@ -115,12 +115,13 @@ export function compileFactoryJob(studioCtx: StudioContext, input: DrawingInput,
         && Math.abs(Math.round((mp.cut.width - over) * 10) - Math.round(part.finishedMm.width)) <= 1;
 
       const prog = matchesMakePart
-        ? compilePartProgram(studioCtx, built.make, mp, {
+        // One Make part may be a line in several assemblies (the sides of every drawer alike): each runs its own number.
+        ? { ...compilePartProgram(studioCtx, built.make, mp, {
             partCode: part.code,
             datum,
             ...(options.bandOverrideMm !== undefined ? { bandOverrideMm: options.bandOverrideMm } : {}),
             ...(options.edgePolicy !== undefined ? { edgePolicy: options.edgePolicy } : {}),
-          })
+          }), qty: part.qty }
         : standaloneProgram(studioCtx, part, datum);
       if (mp && !matchesMakePart) exploded.add(part.code);
       programs.push(prog);
