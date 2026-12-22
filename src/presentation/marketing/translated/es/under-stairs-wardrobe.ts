@@ -57,8 +57,8 @@ export const page: Guide = {
     {
       title: 'Ajuste a la inclinación y obstáculos de la zanca.',
       body: 'La parte inferior de las escaleras suele tener zancas de madera que sobresalen, guardavivos de yeso '
-        + 'y cableado eléctrico. El planificador incluye rellenos de ajuste y paneles de remate superiores, que dan '
-        + 'a los instaladores la tolerancia necesaria para ajustar los tableros al perfil de la escalera en obra.',
+        + 'y cableado eléctrico. El planificador añade rellenos de ajuste en las paredes laterales, cortados más anchos que el hueco '
+        + 'para que el instalador los adapte en obra. El techo del armario sigue la pendiente sin relleno: mide la escalera en varios puntos.',
     },
   ],
   faqs: [
@@ -84,8 +84,8 @@ export const page: Guide = {
     ],
     [
       '¿Qué tolerancia hay que dejar en escaleras irregulares?',
-      'Te recomendamos dejar un relleno de ajuste de 25–40 mm a lo largo del techo inclinado y de las paredes '
-        + 'laterales para absorber las irregularidades del yeso.',
+      'Deja un relleno de ajuste de 30–50 mm en cada pared lateral, que se recorta en obra según el yeso. En la pendiente no hay relleno: '
+        + 'mide la altura en varios puntos, diseña con la más baja y pregunta a tu carpintero cuánto espacio dejar ahí.',
     ],
   ],
 };

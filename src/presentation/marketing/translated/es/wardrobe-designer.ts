@@ -105,7 +105,7 @@ export const page: Guide = {
     ],
     [
       '¿Cómo resuelve FurniDraw las paredes y los techos irregulares?',
-      'Puedes configurar rellenos de ajuste perimetrales (normalmente de 25–40 mm de ancho) en los lados izquierdo '
+      'Puedes configurar rellenos de ajuste perimetrales (normalmente de 30–50 mm de ancho) en los lados izquierdo '
         + 'y derecho y en la parte superior. Tu carpintero los recorta en obra para adaptarlos a las irregularidades '
         + 'de la pared y a los rodapiés.',
     ],

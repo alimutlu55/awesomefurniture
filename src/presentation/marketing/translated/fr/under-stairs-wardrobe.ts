@@ -57,9 +57,9 @@ export const page: Guide = {
     {
       title: 'Ajustage à la pente et obstacles sous le limon.',
       body: 'Le dessous d’un escalier présente souvent des limons en saillie, des baguettes d’angle en plâtre '
-        + 'et des câbles électriques. Le planificateur prévoit des fileurs d’ajustement et des panneaux de remplissage '
-        + 'en haut, qui laissent aux poseurs la tolérance nécessaire pour ajuster proprement les panneaux au profil '
-        + 'de l’escalier, sur place.',
+        + 'et des câbles électriques. Le planificateur prévoit des fileurs d’ajustement contre les murs latéraux, '
+        + 'coupés plus larges que l’écart pour que le poseur les recoupe sur place. Le dessus du meuble suit la pente sans fileur : '
+        + 'mesurez l’escalier en plusieurs points.',
     },
   ],
   faqs: [
@@ -86,8 +86,8 @@ export const page: Guide = {
     ],
     [
       'Quelle tolérance prévoir pour un escalier irrégulier ?',
-      'Nous recommandons de prévoir un fileur d’ajustement de 25 à 40 mm le long de la pente et des murs latéraux, '
-        + 'pour absorber les irrégularités du plâtre.',
+      'Prévoyez un fileur d’ajustement de 30 à 50 mm contre chaque mur latéral, à recouper sur place selon le plâtre. La pente n’a pas de fileur : '
+        + 'mesurez la hauteur en plusieurs points, retenez la plus basse et demandez à votre menuisier quel jeu y laisser.',
     ],
   ],
 };

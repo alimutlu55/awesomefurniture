@@ -44,7 +44,8 @@ export const guideArticles: readonly Guide[] = [
         title: '03. Enter dimensions into the 3D studio and verify tolerances.',
         body: 'Enter your room measurements into FurniDraw in your preferred units: the studio supports centimetres, '
           + 'millimetres, and inches (1 inch = 2.54 cm). Use the 3D model to test clearances and bay widths. '
-          + 'Always allow a 25–40 mm scribing fillet along the sides and top to allow your joiner to fit the wardrobe '
+          + 'A wall can take the three widths you measured: it is drawn at the smallest, and the filler strips are cut wider by the difference. '
+          + 'Always allow a 30–50 mm scribing fillet along the sides and top to allow your joiner to fit the wardrobe '
           + 'flush against irregular walls. Check our [standard wardrobe dimensions](/guides/standard-wardrobe-dimensions/) for internal sizing.',
       },
       {
@@ -77,7 +78,7 @@ export const guideArticles: readonly Guide[] = [
       ],
       [
         'How much should I allow for uneven walls?',
-        'Allow a 25–40 mm scribing fillet along each side and the top, so your joiner can cut it to the wall on site.',
+        'Allow a 30–50 mm scribing fillet along each side and the top, so your joiner can cut it to the wall on site.',
       ],
       [
         'Do I measure from the skirting board or the wall?',

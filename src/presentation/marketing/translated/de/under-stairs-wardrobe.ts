@@ -58,8 +58,8 @@ export const page: Guide = {
     {
       title: 'Anpassen an den Treppenwinkel und an Hindernisse unter der Treppe.',
       body: 'Unter Treppen stehen oft Wangen oder Tragbalken vor, dazu kommen Putzkanten aus dem Trockenbau '
-        + 'und Elektroleitungen. Der Planer sieht Passleisten und obere Füllblenden vor, damit die Monteure '
-        + 'genug Spielraum haben, die Platten vor Ort sauber an das Treppenprofil anzupassen.',
+        + 'und Elektroleitungen. An den Seitenwänden sieht der Planer Passleisten vor, breiter zugeschnitten als der Spalt, '
+        + 'damit die Monteure sie vor Ort anpassen können. Die Decke des Schranks folgt der Schräge ohne Leiste: Messen Sie die Treppe an mehreren Stellen.',
     },
   ],
   faqs: [
@@ -84,8 +84,8 @@ export const page: Guide = {
     ],
     [
       'Welche Toleranz sollte ich bei unebenen Treppen einplanen?',
-      'Wir empfehlen eine Passleiste von 25–40 mm entlang der Schräge und an den Seitenwänden, '
-        + 'um Unebenheiten im Putz auszugleichen.',
+      'Planen Sie an jeder Seitenwand eine Passleiste von 30–50 mm ein, die vor Ort an den Putz angepasst wird. Unter der Schräge gibt es keine Leiste: '
+        + 'Messen Sie die Höhe an mehreren Stellen, planen Sie mit der niedrigsten und fragen Sie Ihren Tischler, wie viel Luft dort bleiben soll.',
     ],
   ],
 };
