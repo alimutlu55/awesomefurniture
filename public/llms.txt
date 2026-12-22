@@ -348,6 +348,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `"do": "add-fitting"`: `bay`, `kind` (the fitting). Adds a fitting to a bay's free space, as Fittings does: it goes in at its usual height where it fits.
 - `"do": "add-shelf"`: `bay`. Adds a loose shelf board in a bay's open space.
 - `"do": "fill-bay"`: `bay`. Plans one bay with Auto design, for what the wardrobe should hold.
+- `"do": "fill"`: `bay`, `purpose` (what it keeps: "dishes", "utensils", "cookware", "food", "cleaning"). Fits an empty bay out for what it keeps, in one go: drawers, shelves or a pull-out, at the heights that suit it, up to the top. It reads where the piece stands: no drawer high up, the corner pull-out in a cabinet that turns the corner.
 - `"do": "clear-bay"`: `bay`. Takes every fitting and board out of a bay.
 - `"do": "change-fitting"`: `bay`, `fitting`, `kind`? (its new type), `purpose`? (what it stores), `tiers`? (how many tiers), `hinge`? (the side its door hangs on: "left", "right"), `decor`? (its front's finish, a decor id), `tray`? (how a shoe pull-out's tray lies: flat, or angled down towards the front: "flat", "angled"). Changes a fitting: its type, what it stores, how many tiers it has, the side its door hangs on, its front's finish, or how a shoe pull-out's tray lies.
 - `"do": "fitting-height"`: `bay`, `fitting`, `height` (its height in cm). Sets a fitting's height; what stops it short is said, as when its edge is dragged.

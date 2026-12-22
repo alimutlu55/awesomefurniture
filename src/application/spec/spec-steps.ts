@@ -15,6 +15,7 @@ import { SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tra
 import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-step-types';
 import { SETTING_STEPS } from './setting-steps';
 import { BLOCK_STEPS } from './block-steps';
+import { FILL_STEP } from './fill-step';
 import { allowedRange, createStepValues } from './step-values';
 
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -75,6 +76,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'fill-bay', does: 'Plans one bay with Auto design, for what the wardrobe should hold.',
     fields: { bay: { is: 'bay' } }, tools: ['piece:auto'],
     run: ({ commands, at }) => { commands.autofill(at.bay); } },
+  FILL_STEP,
   { key: 'clear-bay', does: 'Takes every fitting and board out of a bay.',
     fields: { bay: { is: 'bay' } }, tools: ['fitting:remove'],
     run: ({ commands, at }) => { commands.clearSection(at.bay); } },

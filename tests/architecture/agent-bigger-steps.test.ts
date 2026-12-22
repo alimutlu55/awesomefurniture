@@ -17,7 +17,7 @@ async function design(spec: object) {
   const view = async (what: object = {}) => agent.call('view_design', { design: made.design, ...what });
   /** Where every piece stands along its wall. */
   const spans = async (...pieces: number[]) => { const out: number[][] = []; for (const piece of pieces) { const p = await view({ piece }); out.push([p.from, p.to]); } return out; };
-  return { apply, view, spans };
+  return { apply, view, spans, check: () => agent.call('check', { design: made.design }) };
 }
 const unit = (kind: string, from: number, width: number, against = 1) => ({ unit: kind, against, from, width });
 
@@ -67,4 +67,106 @@ test('the actions tool offers it where it can be done, and says why where it can
   assert.ok(!fixed.actions.some(a => a.do === 'fit-to-wall'));
   assert.match(fixed.notNow.find(a => a.do === 'fit-to-wall')!.why, /can make a kitchen from/);
   assert.ok(everyAction().some(a => a.do === 'fit-to-wall' && a.part === 'piece'), 'the guide lists it');
+});
+
+/** `fill`: a cabinet fitted out for what it keeps. */
+type Inside = { fittings: { kind: string; from: number; height: number }[]; shelves: number[] };
+async function filled(kitchen: object[], piece: number, purpose: string, bay = 1) {
+  const at = await design({ kitchen }), said = await at.apply({ do: 'fill', piece, bay, purpose });
+  return { ...at, said, inside: async (): Promise<Inside> => {
+      const p = await at.view({ piece }), of = <T extends { bay: number }>(list: T[]) => list.filter(q => q.bay === bay);
+      return { fittings: of<{ bay: number; what: string; from: number; up: number[] }>(p.inside).map(q => ({ kind: q.what, from: q.from, height: q.up[1]! - q.up[0]! })), shelves: of<{ bay: number; at: number }>(p.boards).map(b => b.at) };
+    },
+    review: async () => ((await at.view()).review?.found ?? []).filter((f: { pieces?: number[] }) => f.pieces?.includes(piece)) };
+}
+test('pots in a base cabinet go in drawers that fill it, the lowest the deepest', async () => {
+  const { said, inside, review } = await filled([unit('base', 100, 80)], 1, 'cookware');
+  assert.equal(said.ok, true, JSON.stringify(said));
+  const { fittings, shelves } = await inside();
+  assert.equal(shelves.length, 0);
+  assert.ok(fittings.length >= 2 && fittings.every(f => f.kind === 'drawer'), JSON.stringify(fittings));
+  assert.ok(fittings[0]!.from === 0 && fittings[0]!.height >= 25);
+  assert.ok(Math.abs(fittings.reduce((sum, f) => sum + f.height, 0) - 72.4) < 2.5, 'floor to top');
+  assert.ok(!(await review()).some((f: { says: string }) => /nothing in/.test(f.says)));
+});
+test('plates in a wall cabinet stand on shelves, evenly apart', async () => {
+  const { said, inside, view } = await filled([unit('upper', 100, 60)], 1, 'dishes');
+  assert.equal(said.ok, true, JSON.stringify(said));
+  const { fittings, shelves: at } = await inside();
+  assert.equal(fittings.length, 0);
+  assert.equal(at.length, 2);
+  assert.ok(Math.abs(at[1]! - 2 * at[0]!) < 1.2, JSON.stringify(at));
+  assert.deepEqual((await view({ piece: 1 })).boards.map((b: { held: string }) => b.held), ['pins', 'pins'], 'they can be moved');
+});
+test('one door closes a cabinet filled with shelves, hung before it is filled or after', async () => {
+  const steps = [{ do: 'doors', layout: 'bay' }, { do: 'fill', bay: 1, purpose: 'dishes' }];
+  for (const order of [steps, [...steps].reverse()]) {
+    const { view } = await design({ kitchen: [{ ...unit('upper', 100, 45), steps: order }] }), p = await view({ piece: 1 });
+    assert.equal(p.fronts.length, 1, JSON.stringify(p.fronts));
+    assert.deepEqual(p.fronts[0].up, [142.15, 211.85]);
+    assert.equal(p.noDoor, undefined);
+  }
+  // A pair stays a pair, and over drawers it closes what is above them.
+  const { view } = await design({ kitchen: [{ ...unit('tall', 100, 80), steps: [{ do: 'doors', layout: 'bay' }, { do: 'door-leaves', door: '0.0', leaves: 2 }, { do: 'fill', bay: 1, purpose: 'cookware' }] }] });
+  const p = await view({ piece: 1 }), doors = p.fronts.filter((f: { opens: string }) => f.opens === 'side');
+  assert.equal(doors.length, 2, JSON.stringify(p.fronts));
+  assert.ok(doors.every((d: { up: number[] }) => Math.abs(d.up[0]! - 100.2) < .5 && Math.abs(d.up[1]! - 214.85) < .1), JSON.stringify(doors));
+});
+test('a shelf too long for its board is made of a thicker one, and one no board carries is refused with the way out', async () => {
+  const wide = await filled([unit('upper', 100, 90)], 1, 'dishes');
+  assert.equal(wide.said.ok, true, JSON.stringify(wide.said));
+  assert.equal((await wide.check()).ready, true);
+  const long = await filled([unit('base', 100, 120)], 1, 'cleaning');
+  assert.match(long.said.problems[0].message, /116\.4 cm.*two bays.*bays/);
+  assert.equal((await long.apply({ do: 'bays', piece: 1, count: 2 }, { do: 'fill', piece: 1, bay: 1, purpose: 'cleaning' }, { do: 'fill', piece: 1, bay: 2, purpose: 'cleaning' })).ok, true);
+  assert.equal((await long.check()).ready, true);
+});
+test('a kitchen shelf takes the thickness the check asks for, and what cannot be set is refused, never "ok"', async () => {
+  const { apply, check } = await design({ kitchen: [{ ...unit('upper', 100, 90), steps: [{ do: 'place-shelf', bay: 1, at: 33 }] }] });
+  assert.equal((await check()).ready, false);
+  assert.equal((await apply({ do: 'board-thickness', piece: 1, board: 1, mm: 25 })).ok, true);
+  assert.equal((await check()).ready, true);
+  assert.equal((await apply({ do: 'carcass-thickness', piece: 1, mm: 25 })).ok, false);
+});
+test('food in a narrow base cabinet takes the pull-out made for it, in a tall one the larder', async () => {
+  const slim = await filled([unit('base', 100, 30)], 1, 'food');
+  assert.equal(slim.said.ok, true, JSON.stringify(slim.said));
+  assert.deepEqual((await slim.inside()).fittings.map(f => f.kind), ['cargo']);
+  const tall = await filled([unit('tall', 100, 60)], 1, 'food');
+  assert.equal(tall.said.ok, true, JSON.stringify(tall.said));
+  assert.deepEqual((await tall.inside()).fittings.map(f => f.kind), ['pantry']);
+});
+test('the cabinet that turns the corner takes the corner pull-out, not drawers that cannot come out', async () => {
+  const { said, inside } = await filled([unit('base', 0, 100), unit('base', 217, 60, 4)], 1, 'cookware');
+  assert.equal(said.ok, true, JSON.stringify(said));
+  assert.deepEqual((await inside()).fittings.map(f => f.kind), ['corner']);
+});
+test('what cannot be kept there is refused with why', async () => {
+  const cutlery = await filled([unit('upper', 100, 60)], 1, 'utensils');
+  assert.equal(cutlery.said.problems[0].path, 'actions[0]');
+  assert.match(cutlery.said.problems[0].message, /drawers.*stands on the floor/);
+  const full = await filled([unit('drawers', 100, 60)], 1, 'dishes');
+  assert.match(full.said.problems[0].message, /Bay 1 holds something already.*clear-bay/);
+  const sink = await filled([unit('base', 100, 60), { unit: 'sink-top', against: 1, from: 102, width: 56 }], 1, 'cleaning');
+  assert.match(sink.said.problems[0].message, /under the sink/);
+});
+test('a cabinet is added and filled in one action', async () => {
+  const { apply, view } = await design({ kitchen: [] });
+  const said = await apply({ do: 'add', kitchen: { ...unit('base', 100, 80), steps: [{ do: 'fill', bay: 1, purpose: 'cookware' }] } });
+  assert.equal(said.ok, true, JSON.stringify(said));
+  assert.ok((await view({ piece: 1 })).inside.length >= 2);
+});
+test('whatever is kept wherever: it can be built and nothing is found wrong with it, or it is refused with a reason', async () => {
+  let built = 0;
+  for (const [kind, widths] of [['base', [30, 45, 60, 90, 120]], ['upper', [30, 60, 90]], ['tall', [40, 60, 90]], ['bar-counter', [60]]] as const) for (const width of widths) {
+    for (const purpose of ['dishes', 'utensils', 'cookware', 'food', 'cleaning']) {
+      const { said, view, review, check } = await filled([unit(kind, 100, width)], 1, purpose), what = `${purpose} in ${kind} ${width}`;
+      if (!said.ok) { assert.ok(said.problems[0].message.length > 30, what + ': ' + JSON.stringify(said)); continue; }
+      built++;
+      assert.deepEqual((await review()).map((f: { says: string }) => f.says), [], what);
+      assert.equal((await view({ piece: 1 })).warnings, undefined, what);
+      assert.equal((await check()).ready, true, what);
+    }
+  }
+  assert.ok(built > 45, String(built));
 });
