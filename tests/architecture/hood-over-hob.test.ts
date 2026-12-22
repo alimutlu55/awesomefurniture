@@ -246,6 +246,25 @@ test('Design check: a hood over no hob, or off its middle, is advice, and one ta
   assert.deepEqual(said(k), [['advice', 'K5: the hood hangs over no hob', 'Show']]);
 });
 
+test('one tap hangs the hood against the cabinet beside it where that is as good as the middle: no strip is left between them', () => {
+  const placed = (gap: number) => {
+    const k = kitchen(['tall', 'base', 'base'], { room: true }), tall = k.units[0]!, side = tall.x + tall.state.w / 2, hob = k.add('hob-top'), hood = k.add('hood');
+    hob.x = side + gap + hob.state.w / 2;
+    hood.x = hob.x + 27;
+    const strips = () => practiceFindings(outlineRoom(studioCtx, input(k.scene))).filter(f => f.rule === 'left-over').map(f => f.says);
+    return { k, hood, hob, side, strips };
+  };
+  const { k, hood, side, strips } = placed(3);
+  assert.deepEqual(said(k).map(f => f[2]), ['Centre it over the hob']);
+  const wide = hood.state.w;
+  assert.ok(fix(k));
+  near(hood.x - wide / 2, side, 'its side on the tall cabinet\'s');
+  assert.deepEqual([found(k), strips()], [[], []]);
+  const far = placed(8);
+  assert.ok(fix(far.k));
+  near(far.hood.x, far.hob.x, 'too far to be as good: in the middle');
+});
+
 test('Design check: too low is a warning over gas and advice over the others, and one tap raises it', () => {
   const k = kitchen(['base', 'base', 'hob-top', 'hood']), hob = k.units[2]!, hood = k.units[3]!;
   hood.y = 135;
