@@ -1652,7 +1652,7 @@
     "ventGrilleHeight": {"before":{"min":10,"max":300},"after":{"min":10,"max":300}},
     "carcassThickness": {"before":{"min":18,"max":25},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":25},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
-    "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}},
+    "drawerThickness": {"before":{"min":12,"max":40},"after":{"min":12,"max":25,"limitedBy":{"max":"screw"}}},
     "backThickness": {"before":{"min":3,"max":40},"after":{"min":3,"max":8,"limitedBy":{"max":"nail"}}},
     "backGrooveLip": {"before":{"min":4,"max":20},"after":{"min":4,"max":20}},
     "partitionSetback": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
