@@ -1192,8 +1192,6 @@
         "fenix-0724-ntm-compact-12",
         "fenix-0748-ntm-compact-12",
         "fenix-0750-ntm-compact-12",
-        "riga-wood-riga-lacquer",
-        "riga-wood-riga-lacquer-board-12",
         "riga-wood-riga-lacquer-board-9"
       ],
       "retired": [],
@@ -1846,9 +1844,7 @@
         "hidden-mount-60 | Drawer runners, hidden, soft close, 60 kg | platform"
       ],
       "offered": [
-        "bottom-mount",
-        "hidden-mount",
-        "hidden-mount-60"
+        "bottom-mount"
       ],
       "retired": [],
       "defaults": {

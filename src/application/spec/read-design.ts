@@ -36,7 +36,7 @@ export interface DesignReading extends Omit<RoomReading, 'pieces'> { readonly pi
  * `dressedPiece`. A field the report gains does not compile here until it says which: what an action sets, an agent sees. */
 const TOLD = {
   finishes: 'dress', handle: 'dress', metal: 'dress', fronts: 'dress', stand: 'dress', drawerFronts: 'dress', strips: 'dress', drawerSizing: 'dress',
-  equalDoors: 'dress', drawerRunner: 'dress', settings: 'dress',
+  equalDoors: 'dress', drawerBoxes: 'dress', settings: 'dress',
   hob: 'kept', usedBy: 'kept', topBoard: 'kept', onTop: 'kept', legs: 'kept', skirting: 'kept', holds: 'kept', warnings: 'kept',
   wardrobe: 'read', name: 'read', kind: 'read', against: 'read', from: 'read', side: 'read', x: 'read', z: 'read', turn: 'read', width: 'read', height: 'read', depth: 'read',
   top: 'read', sections: 'read', insideFloor: 'read', boardThicknessMm: 'read', boards: 'read', doors: 'read', gaps: 'read',

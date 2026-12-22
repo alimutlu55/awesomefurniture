@@ -7,7 +7,6 @@ import { createLayoutCommands } from './layout-commands';
 import { createAppearanceCommands } from './appearance-commands';
 import { createFrontCommands } from './front-commands';
 import { createSlidingCommands } from './sliding-commands';
-import { createDrawerRunnerCommands } from './drawer-runner-commands';
 import { createDrawerSizingCommands } from './drawer-sizing-commands';
 import { createEqualDoorsCommands } from './equal-doors-commands';
 import { createBaySplitCommands } from './bay-split-commands';
@@ -83,7 +82,6 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     const drawerSizing = createDrawerSizingCommands({ studioCtx, getDesign, run, effects });
     // Its rule hangs the doors itself: a set count may change with the bays (equal-doors.ts), so theirs are not put back.
     const equalDoors = createEqualDoorsCommands({ studioCtx, getDesign, run: step, effects });
-    const drawerRunner = createDrawerRunnerCommands({ studioCtx, getDesign, run, effects });
     const baySplit = createBaySplitCommands({ studioCtx, getDesign, effects });
     const bayFloor = createBayFloorCommands({ studioCtx, getDesign, effects }), cableHole = createCableHoleCommands({ studioCtx, getDesign, effects });
     const openingBoards = createOpeningBoardCommands({ studioCtx, getDesign, effects });
@@ -162,6 +160,6 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     // afterward could compact or remove the very fittings the command preserves.
     const changeSections: typeof layouts.changeSections = delta => layouts.changeSections(delta);
     return { run, ...dividers, addShelfBoard, ...dividerAlign, setDividerClearance, ...sizing, ...items, addMod, editItem, addPossessionShelf,
-        ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...drawerSizing, ...equalDoors, ...drawerRunner,
+        ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...drawerSizing, ...equalDoors,
         ...baySplit, ...openingBoards, ...bayFloor, ...cableHole, ...comfort, refitAfterSize, limitWidth: kitchenFit.limitWidth };
 }

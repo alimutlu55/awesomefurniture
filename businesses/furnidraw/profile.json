@@ -3059,11 +3059,12 @@
         "fenix-0724-ntm-compact-12",
         "fenix-0748-ntm-compact-12",
         "fenix-0750-ntm-compact-12",
-        "riga-wood-riga-lacquer",
-        "riga-wood-riga-lacquer-board-12",
         "riga-wood-riga-lacquer-board-9"
       ],
-      "declined": [],
+      "declined": [
+        "riga-wood-riga-lacquer",
+        "riga-wood-riga-lacquer-board-12"
+      ],
       "defaults": {
         "carcass": {
           "wardrobe": "egger-h1318-st10",
@@ -3432,11 +3433,12 @@
     },
     "drawer-runners": {
       "allow": [
-        "bottom-mount",
+        "bottom-mount"
+      ],
+      "declined": [
         "hidden-mount",
         "hidden-mount-60"
       ],
-      "declined": [],
       "defaults": {
         "pieces": {
           "wardrobe": "bottom-mount",

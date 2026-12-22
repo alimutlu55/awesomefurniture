@@ -14,9 +14,6 @@ import { STRIP_SIDES, WALL_STRIP_MM, stripProblem, takesWallStrips, type StripSi
 import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
 import { DRAWER_SIZINGS, frontStacks, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
 import { equalDoors } from '../../domain/wardrobe/equal-doors';
-import { offeredRunners, runnerProduct } from '../../domain/hardware/piece-runner';
-import { hasDrawers } from '../../domain/make/board-values';
-import { runnerChoices } from '../../domain/make/runner-fit';
 import { carriedFronts, showsFronts } from '../../domain/drawings/drawer-fronts';
 import { DEFAULT_FRONT, MAX_SLIDING_LEAVES, SLIDING_TRACKS, leafKey, parseLeafKey, madeStyle, styleOverlays, type FrontOverlay, type FrontStyle, type LeafHandleOverride, type SlidingFronts } from '../../domain/wardrobe/front-styles';
 import { resolveHandle, type HandleFinish, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
@@ -40,7 +37,7 @@ import type { GivenFields, SpecStepDef, StepOffer } from './spec-step-types';
 /**
  * The steps that set how a whole piece is dressed and built, as Fronts, Size and Make set it: its handles and
  * their colour, its door style, overlay, reveal and kind of doors, sliding doors, one door's own style, handle and finish,
- * the metal of its fittings, how it stands, how its drawers show their fronts and what runners they are on, how it is built, and each kitchen setting
+ * the metal of its fittings, how it stands, how its drawers show their fronts, how it is built, and each kitchen setting
  * the Size panel shows (one step per length parameter with a field, read from the registry). Each runs the editor's own
  * command, so it is refused where the editor refuses it, with the editor's reason.
  */
@@ -65,9 +62,6 @@ const doorKinds = (design: EditorState, offer: StepOffer) =>
 const hasStyledFronts = (design: EditorState, offer: StepOffer): true | string => showsFronts(design) ? true : hasFronts(design, offer);
 /** A piece with a fitting that carries its own front: a drawer, a pull-out, a dishwasher. */
 const hasCarriedFronts = (design: EditorState): true | string => carriedFronts(design) ? true : 'Nothing in it has a front of its own.';
-/** A piece with drawers, where the business offers another runner than the one they run on. */
-const hasRunnerChoice = (design: EditorState, offer: StepOffer): true | string => !hasDrawers(design) ? 'This piece has no drawers.'
-  : offeredRunners(offer.studioCtx).some(r => r.key !== runnerProduct(offer.studioCtx, design).key) ? true : 'Its drawers are on the only drawer runner offered here.';
 const slides = (design: EditorState) => !!design.fronts?.sliding;
 /** A handle's settings are each left out where they stay: an example names the handle. */
 const handleSample: SpecStepDef['sample'] = (_design, _at, offer) => { const kind = ids(offer, 'handles')[0]; return kind === undefined ? {} : { kind }; };
@@ -301,13 +295,6 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       return !made ? 'No two hinged doors stand side by side across it.' : 'refused' in made ? made.refused : true;
     },
     run: ({ commands }) => { commands.makeDoorsEqual(); } },
-  { key: 'drawer-runner', sets: true, does: 'Puts every drawer of the piece on one runner, of those the studio offers: the boxes are cut and the sides drilled for it. '
-      + 'Where it does not carry the drawer walls the piece has, the boxes change with it (its note says to what).',
-    fields: { runner: { is: 'choice', what: 'Which runner', topic: 'hardware',
-      of: (design, offer) => { const { refused } = runnerChoices(offer.studioCtx, design); return offeredRunners(offer.studioCtx).map(r => r.key).filter(id => !(id in refused)); },
-      notes: (design, offer) => runnerChoices(offer.studioCtx, design).said,
-      refused: (design, offer) => runnerChoices(offer.studioCtx, design).refused } }, tools: ['piece:handles'], applies: hasRunnerChoice,
-    run: ({ commands, value }) => { commands.setDrawerRunner(String(value.runner)); } },
   { key: 'build-method', sets: true, does: 'Sets how the piece is built, for one family of methods (its carcass, joints, back or drawer boxes), as Make\'s switches do.',
     fields: {
       family: { is: 'choice', what: 'Which', of: () => methodFamilies.map(f => f.key), names: methodFamilies.map(f => f.key), topic: 'building-methods' },

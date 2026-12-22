@@ -67,7 +67,8 @@ export function boxesCarried<D extends EditorDesign>(studioCtx: StudioContext, d
   return cut?.ok ? cut.value : undefined;
 }
 
-/** A new piece with boxes its own runner carries: as they are where it does, else as a person choosing that runner gets them.
+/** A new piece with boxes its own runner carries: as they are where it does, else the business's usual ones or, where it takes
+ * thinner walls alone, ones of a board it offers for that.
  * A business may start its pieces on a runner for thin walls and say nothing of the boxes. */
 export function boxesForRunner<D extends EditorDesign>(studioCtx: StudioContext, design: D): D {
   if (!hasCarcass(design)) return design;
