@@ -59,6 +59,21 @@ export function withTop(studioCtx: StudioContext, design: EditorDesign, change: 
   return covered && !topOverFrontsProblem(studioCtx, design) ? { refusal: covered[0]!.toUpperCase() + covered.slice(1) + '.' } : { design: whole };
 }
 
+/**
+ * The piece under a top as thick as its carcass's boards, for what sets the inside out by the carcass alone (Sketch), and
+ * `back`, which puts its own top on what came of it, or says why it does not go on.
+ */
+export function underCarcassTop(studioCtx: StudioContext, design: EditorDesign): { readonly design: EditorDesign; readonly back: (next: EditorDesign) => TopChanged } {
+  const thicknessMm = design.construction?.topThicknessMm;
+  if (thicknessMm === undefined) return { design, back: next => ({ design: next }) };
+  const set = (d: EditorDesign, mm?: number): EditorDesign => {
+    const { topThicknessMm: _own, ...rest } = constructionOf(d);
+    return { ...d, construction: mm === undefined ? rest : { ...rest, topThicknessMm: mm } };
+  };
+  const plain = hasOwnTop(design) ? withTop(studioCtx, design, { thicknessMm: null }) : { design: set(design) };
+  return { design: 'design' in plain ? plain.design : set(design), back: next => hasOwnTop(next) ? withTop(studioCtx, next, { thicknessMm }) : { design: set(next, thicknessMm) } };
+}
+
 /** The piece's fittings under the top as `next` has it: what stands to the old top's underside follows it, and what stands
  * just short of it gives up only what the new top takes of its room. Null where the inside cannot give it. */
 function insideOf(studioCtx: StudioContext, design: EditorDesign, next: EditorDesign): EditorDesign['secs'] | null {

@@ -7,6 +7,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { withFrontStyle } from '../wardrobe/front-styles';
 import type { Purpose } from '../wardrobe/purposes';
+import { underCarcassTop } from '../wardrobe/top-change';
 import { emptyCarcass, type PiecePreset } from './piece-presets';
 import { buildPreset, presetLayoutAt, type PresetTakes } from './preset-builder';
 import { strongPiece } from './preset-strength';
@@ -17,8 +18,15 @@ import type { StudioContext } from '../catalog/studio-context';
  * stays out of their way. */
 
 /** A new piece of `preset` on `base`, laid out across its width with the uprights or thicker shelves what it keeps needs
- * there (preset-strength.ts), and the layout it was built with (none on an empty carcass). */
+ * there (preset-strength.ts), and the layout it was built with (none on an empty carcass). One whose top starts thicker than
+ * its sides is laid out under a plain one, in the layout's own proportions, and then takes its top as a piece does whose
+ * top is changed; one the top does not go on keeps the plain one. */
 export function buildStoragePiece(studioCtx: StudioContext, preset: PiecePreset, base: EditorDesign, takes: PresetTakes): { design: EditorDesign; problems: FieldProblem[]; layout?: SketchNode } {
+  const plain = underCarcassTop(studioCtx, base), built = laidOut(studioCtx, preset, plain.design, takes), topped = plain.back(built.design);
+  return 'design' in topped ? { ...built, design: topped.design } : built;
+}
+
+function laidOut(studioCtx: StudioContext, preset: PiecePreset, base: EditorDesign, takes: PresetTakes): ReturnType<typeof buildStoragePiece> {
   const layout = presetLayoutAt(preset, base);
   if (!layout) return buildPreset(studioCtx, preset, base, takes);
   // Laid out for the width already, so the builder takes it as it is.

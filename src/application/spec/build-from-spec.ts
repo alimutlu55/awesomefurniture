@@ -33,6 +33,7 @@ import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { isRegularShape, type ShapeTemplateId } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { SKETCH_VERSION, type Sketch } from '../../domain/sketch/sketch';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
+import { underCarcassTop } from '../../domain/wardrobe/top-change';
 import { createCornerChanges } from '../commands/corner-commands';
 import { sketchProblems } from '../../domain/sketch/sketch-rules';
 import { narrowSizes } from '../../domain/furniture/size-limit-values';
@@ -210,12 +211,15 @@ export function buildFromSpec(
       if (!isRegularShape(cabinet.state.shape)) return problems.push({ path: path + '.layout', message: 'A drawn layout needs a regular wardrobe: leave out "shape", or the ceiling over it.' });
       const sketch: Sketch = { version: SKETCH_VERSION, w: cabinet.state.w, h: cabinet.state.h, d: cabinet.state.d, root: w.layout };
       const materials = offer.studioCtx.offered('materials').map(entry => entry.item);
-      const { design, leaves } = sketchToDesign(offer.studioCtx, sketch, offer.offersFitting, cabinet.state, materials);
+      // Drawn under a top as thick as the sides; a studio's own thickness is put back on it (sketch-commands.ts does the same).
+      const plain = underCarcassTop(offer.studioCtx, cabinet.state), { design, leaves } = sketchToDesign(offer.studioCtx, sketch, offer.offersFitting, plain.design, materials);
       const wrong = sketchProblems(offer.studioCtx, sketch, design, offer.offersFitting, leaves);
       if (wrong.length) return problems.push(...wrong.map(p => ({ path: path + '.layout' + (p.path === 'frame' ? '' : [...p.path].map(step => '.' + step).join('')), message: p.message })));
       const unoffered = design.secs.slice(0, design.n).flat().find(item => !offer.offersFitting(item.k));
       if (unoffered) return problems.push({ path: path + '.layout', message: `${fitting(unoffered.k)?.name ?? unoffered.k} is not offered here.` });
-      Object.assign(cabinet.state, design);
+      const topped = plain.back(design);
+      if ('refusal' in topped) return problems.push({ path: path + '.layout', message: topped.refusal });
+      Object.assign(cabinet.state, topped.design);
     } else if (w.autoDesign ?? !!w.for) {
       const geometry = createWardrobeGeometry(offer.studioCtx, () => cabinet.state, undefined, fittings), best = generateDesignedLayouts(offer.studioCtx, geometry.plannerConfig())[0];
       if (!best) return problems.push({ path: path + '.for', message: 'Auto design found no layout for this wardrobe. Make it larger or ask for less.' });
