@@ -123,7 +123,7 @@ export function mountEditorBindings(ports) {
     bindMovePreviewKeyup({ dom, interactions, interactionState, lifetime });
     bindItemDimensions({ dom, camera, interactions, inspector, lifetime });
     bindItemPanelClose({ dom, inspector });
-    bindItemPanel({ dom, interactions, inspector, selectionState, geometry, model, commands, lifetime, lookIntoDrawer: () => lookIntoDrawer(model.scene, renderState.frontMotion) });
+    bindItemPanel({ dom, interactions, inspector, selectionState, geometry, model, commands, lifetime, lookIntoDrawer: () => lookIntoDrawer(model, renderState.frontMotion) });
     populateStoragePurposes({ dom, });
     bindItemPurpose({ dom, model, commands });
     bindEmptySceneDismiss({ dom, plannerState });

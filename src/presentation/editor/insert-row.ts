@@ -3,7 +3,6 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
 import { fittingBehindDoor } from '../../domain/furniture/part-capabilities';
 import { insertChoices, type DrawerAt, type InsertChoice } from '../../domain/make/insert-fit';
 import { insertIn } from '../../domain/wardrobe/drawer-inserts';
-import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { FrontMotionState } from '../viewport/front-motion-state';
 
 /** The row Insert in a chosen drawer's Size: None, those that suit the drawer with the best first, and More for the rest. */
@@ -37,12 +36,12 @@ export function showEveryInsert(button: HTMLElement): void {
 /** The row in the item settings popover, and the drawer coming out while one is chosen. */
 export function createInsertRow({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createInsertRow');
-  let drawer: EditorItem | undefined;
+  let shownFor: { readonly design: EditorState; readonly bay: number; readonly item: number } | undefined;
 
   function updateInsertRow(popover: HTMLElement, design: EditorState, at: DrawerAt): void {
     const row = popover.querySelector<HTMLElement>('[data-editor-id="iinsert"], #iinsert'), item = design.secs[at.bay]?.[at.item];
     if (!row || !item) return;
-    if (drawer !== item) { drawer = item; delete row.dataset.every; }
+    if (shownFor?.design !== design || shownFor.bay !== at.bay || shownFor.item !== at.item) { shownFor = { design, ...at }; delete row.dataset.every; }
     const model = insertRowOf(insertChoices(studioCtx, design, at), insertIn(item), !!row.dataset.every);
     row.hidden = !model;
     if (!model) return;
@@ -61,12 +60,12 @@ export function createInsertRow({ studioCtx }: { readonly studioCtx: StudioConte
 
   /** The chosen drawer comes out, from behind its doors where it has them, and goes back once it is no longer the one
    * chosen (front-motion-state.ts lookInto): the view can be turned to look into it meanwhile. */
-  function lookIntoDrawer(scene: Pick<EditorScene, 'wardrobes' | 'activeWardrobe'>, fronts: Pick<FrontMotionState, 'lookInto'>): void {
-    const design = scene.wardrobes.find(w => w.id === scene.activeWardrobe)?.state;
+  function lookIntoDrawer(model: { readonly scene: Pick<EditorScene, 'wardrobes' | 'activeWardrobe'> }, fronts: Pick<FrontMotionState, 'lookInto'>): void {
+    const cabinet = model.scene.activeWardrobe, now = () => model.scene.wardrobes.find(w => w.id === cabinet)?.state, design = now();
     if (!design) return;
     // By its place: an edit may put a new object there.
-    const { sel, item } = design;
-    fronts.lookInto(scene.activeWardrobe, () => design.sel === sel && design.item === item ? design.secs[sel]?.[item] : undefined, fittingBehindDoor(studioCtx, design, sel, item));
+    const { sel, item } = design, chosen = () => { const it = now(); return it?.sel === sel && it.item === item ? it.secs[sel]?.[item] : undefined; };
+    fronts.lookInto(cabinet, chosen, fittingBehindDoor(studioCtx, design, sel, item));
   }
   return { updateInsertRow, lookIntoDrawer };
 }
