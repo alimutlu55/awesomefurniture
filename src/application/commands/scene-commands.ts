@@ -241,8 +241,8 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             }
             checkpoint();
             Object.assign(cabinet.state, state);
-            // Whoever uses it still does.
-            applyMaxReach(cabinet.state, getScene().maxReach);
+            // Whoever it was said uses it still does.
+            if (cabinet.state.usedBy) applyMaxReach(cabinet.state, getScene().maxReach);
             return true;
         },
     };

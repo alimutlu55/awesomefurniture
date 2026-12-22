@@ -334,4 +334,5 @@ svg.kitchen-art{filter:none}
 #app #left .piece-user-height small{font-size:11px;color:var(--mute)}
 #left .piece-user :is(.piece-user-height,.piece-user-note,button)[hidden]{display:none!important}
 .piece-user-note{margin:10px 0 0;font-size:13px;line-height:1.4;color:#57534c}
-#left[data-used-by] [data-wardrobe-controls]>:not(.piece-user){display:none!important}
+#app #left[data-used-by][data-context-section] [data-wardrobe-controls]>:not(.piece-user){display:none!important}
+#left[data-used-by] .piece-user .door-hang>span{display:none}

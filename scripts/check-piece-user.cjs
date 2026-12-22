@@ -54,12 +54,15 @@ const at = (page, height, across = 0, piece = 0) => page.evaluate(({ height, acr
 const tap = async (page, height, across, piece) => { const spot = await at(page, height, across, piece); await (page.viewportSize().width < 600 ? page.touchscreen.tap(spot.x, spot.y) : page.mouse.click(spot.x, spot.y)); await page.waitForTimeout(900); };
 /** Taps a control by its event: a software-drawn view at twice the pixels is too slow for the mouse. */
 const press = locator => locator.dispatchEvent('click');
-const tool = (page, key) => press(page.locator(`[data-editor-id="toolbar"] [data-action="${key}"]`).first());
+// On the bar, or in the drawer More opens over it.
+const tool = (page, key) => press(page.locator(`[data-action="${key}"]:visible`).first());
 const pieces = page => page.evaluate(() => window.furnidraw.describe().wardrobes.map(w => ({ usedBy: w.usedBy, height: w.height, fittings: w.sections.flatMap(s => s.fittings) })));
 const user = (page, key) => press(page.locator(`[data-piece-user="${key}"]`));
 const close = page => page.keyboard.press('Escape');
-/** The line over the toolbar, once an edit has settled: what it says and its button; null where none is shown. */
-const offer = async page => { await page.waitForTimeout(1200); return page.locator('.contextual-suggestion').evaluate(e => e.hidden || !e.checkVisibility() ? null : [e.querySelector('.pp-count').textContent, e.querySelector('.pp-apply').textContent]); };
+/** The line over the toolbar: what it says and its button; null where none is shown. */
+const shown = page => page.locator('.contextual-suggestion').evaluate(e => e.hidden || !e.checkVisibility() ? null : [e.querySelector('.pp-count').textContent, e.querySelector('.pp-apply').textContent]);
+/** The same, once an edit has settled. */
+const offer = async page => { await page.waitForTimeout(1200); return shown(page); };
 const picture = (page, name) => page.screenshot({ path: path.join(shots, name + '.png') });
 
 (async () => {
@@ -125,7 +128,7 @@ const picture = (page, name) => page.screenshot({ path: path.join(shots, name + 
         const a = await at(page, from), b = await at(page, to);
         await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 12 });
         await page.waitForTimeout(900);
-        assert.ok(!/drawer/.test((await page.locator('.contextual-suggestion .pp-count').textContent()) ?? ''), 'nothing is said while it is dragged');
+        assert.ok(!/drawer/.test((await shown(page))?.[0] ?? ''), 'nothing is said while it is dragged');
         await page.mouse.up();
       };
       const drawer = async () => (await pieces(page))[0].fittings[0], first = await drawer();
@@ -160,6 +163,7 @@ const picture = (page, name) => page.screenshot({ path: path.join(shots, name + 
       const phone = await open(browser, 375, 812, 'de-DE');
       await build(phone, desk);
       await tool(phone, 'resize'); await user(phone, 'child'); await phone.waitForTimeout(900);
+      await phone.locator('#piece-user, [data-editor-id="piece-user"]').first().scrollIntoViewIfNeeded(); await phone.waitForTimeout(400);
       await picture(phone, 'phone-size-panel-german');
       await close(phone); console.log('phone', JSON.stringify(await offer(phone)));
       await picture(phone, 'phone-offer-german');

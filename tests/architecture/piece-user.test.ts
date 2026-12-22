@@ -143,6 +143,13 @@ test('a kitchen is the whole home\'s; of several pieces, those that can have a u
   assert.deepEqual(scene.wardrobes.map(({ state }) => pieceUser(state)?.key), [undefined, 'child', 'child']);
 });
 
+test('a piece put back to empty is still for who it was said to be for', () => {
+  const { scenes, piece } = hanging();
+  scenes.setPieceUser({ key: 'seated' });
+  assert.equal(scenes.resetCabinet(), true);
+  assert.deepEqual([pieceUser(piece.state)?.key, piece.state.profile.reach, piece.state.profile.accessible], ['seated', 122, true]);
+});
+
 test('an older project opens unchanged; one planned for a seated reach is for someone seated', () => {
   const { scene, scenes, piece } = hanging();
   assert.equal('usedBy' in (JSON.parse(saved(scene)).project?.wardrobes ?? JSON.parse(saved(scene)).wardrobes ?? [{}])[0], false);
