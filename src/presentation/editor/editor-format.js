@@ -44,6 +44,8 @@ Object.assign(ICONP, { back: 'M15 5l-7 7 7 7', measure: 'M3 16 16 3l5 5L8 21zM7 
     hinge: 'M12 3v18M12 7h5v4h-5M12 13H7v4h5', held: 'M12 3v10M8 7l4-4 4 4M5 17h14M5 21h14', close: 'M6 6l12 12M18 6 6 18', built: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5' });
 export const icon = n => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONP[n] + '"/></svg>';
 export const RANKS = ['Apprentice', 'Joiner', 'Carpenter', 'Cabinetmaker', 'Master Builder', 'Legend'];
+/** Legs & top: a top board on its frame and legs. */
+ICONP['legs-top'] = 'M3 5h18M5 8h14v5H5zM7 13l-1 7M17 13l1 7';
 ICONP.plus = "M12 5v14M5 12h14";
 /** Sketch: a pencil over the line it draws. */
 ICONP.sketch = "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4";

@@ -59,6 +59,7 @@ import { createRenderState } from '../viewport/render-state.js';
 import { createSelectionState } from './selection-state.js';
 import { createPlannerState } from './planner-state.js';
 import { createShellState } from './shell-state.js';
+import { createLegsTopPanel } from './legs-top-panel';
 import { createShapeInspector } from './shape-inspector';
 import { createWardrobeSizeEditor } from './wardrobe-size-editor';
 import { mountOnboarding } from './onboarding';
@@ -209,9 +210,10 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             materials: catalog.offered('materials').map(entry => entry.item), methods: catalog });
         // A chosen board's own size (a divider's height, a shelf's width) slides as every size does.
         const boardSize = mountBoardSizeFields({ dom, lifetime, model, history, geometry, commands, refresh: () => inspector.update(true) });
+        const legsTop = createLegsTopPanel({ studioCtx: catalog, dom, model, sceneCommands, lifetime, refresh: () => inspector.update(true) });
         inspectorPort.connect(createInspectorPresenter({ studioCtx: specOffered.studioCtx, dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState,
             renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history,
-            shapeInspector: { render() { shapeInspector.render(); sizeDrawing.render(); boardSize.render(); } },
+            shapeInspector: { render() { shapeInspector.render(); sizeDrawing.render(); boardSize.render(); legsTop.render(); } },
             // A room part's fields and, for a wall or ceiling, its Size drawing: both follow undo and redo.
             ...(studioPanel ? { studioPanel } : {}), kitchenPanel,
             ...(room ? { roomFields: { render() { room.fields.render(); if (room.shape.active() && !room.shape.dragging()) room.shape.render(); } } } : {}),

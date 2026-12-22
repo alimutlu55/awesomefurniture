@@ -3,6 +3,7 @@ import type { createSceneCommands } from '../../application/commands/scene-comma
 import { resolveShape, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { constrainWardrobeDrawing } from '../../domain/wardrobe/shape/size-drawing-constraints';
 import { withRear } from '../../domain/wardrobe/shape/depth-shape';
+import { hangsOnWall } from '../../domain/furniture/piece-stand';
 import { wardrobeDrawingProfile, wardrobeDrawingRoof } from '../../domain/wardrobe/shape/size-drawing-profile';
 import type { ShapeEditorBackend } from './shape-editor-backend';
 import { shapeFields } from './surface-shape-fields';
@@ -41,7 +42,8 @@ export function createWardrobeSizeBackend({ studioCtx, model, sceneCommands, his
     primary: () => 'front',
     neighbours: () => model.scene.wardrobes.filter(c => c.id !== model.activeCabinet().id).map(c => ({ x: 0, y: (c.y || 0) + c.state.h })),
     fields(s, points, pick) {
-      const fields = shapeFields(s, points, pick).filter(f => pick || f.key !== 'left')
+      const hung = hangsOnWall(model.activeCabinet().state);
+      const fields = shapeFields(s, points, pick).filter(f => pick || (f.key !== 'left' && (hung || f.key !== 'floor')))
         .map(f => !pick && f.key === 'width' ? { ...f, label: s.view === 'front' ? 'Width' : 'Depth' } : f);
       if (!pick) {
         if (s.view === 'front') fields.splice(2, 0, { key: 'depth', label: 'Depth', value: model.activeCabinet().state.d });

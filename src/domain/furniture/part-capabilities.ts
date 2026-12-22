@@ -26,6 +26,8 @@ export type Can = true | { readonly blocked: string };
 const blocked = (reason: string): Can => ({ blocked: reason });
 
 export interface PieceCapabilities {
+  /** Legs & top: what it stands on, its top board and the strips that close the gap to a wall. */
+  readonly legsTop?: Can;
   readonly autoDesign?: Can; readonly addInside?: Can; readonly size: Can; readonly sketch?: Can; readonly make?: Can; readonly drawings?: Can;
   readonly open?: Can; readonly finish?: Can; readonly doors?: Can; readonly duplicate: Can; readonly reset?: Can; readonly remove: Can;
 }
@@ -53,9 +55,10 @@ export interface FittingCapabilities {
 export interface BoardCapabilities { readonly size: Can; readonly duplicate?: Can; readonly held?: Can; readonly remove: Can }
 export type PartCapabilities = PieceCapabilities | FrontCapabilities | FittingCapabilities | BoardCapabilities;
 
-/** What every piece of a kind can do, before its design is read: the kind states only Auto design and Sketch. */
-export function moduleCapabilities(module: Pick<FurnitureModule, 'autoDesign' | 'sketch'>): PieceCapabilities {
-  return { ...(module.autoDesign ? { autoDesign: true } : {}), addInside: true, size: true, ...(module.sketch ? { sketch: true } : {}), make: true, drawings: true,
+/** What every piece of a kind can do, before its design is read: the kind states Auto design and Sketch, and a kind whose base and top are
+ * its run's (a kitchen unit's plinth and worktop) has no Legs & top. */
+export function moduleCapabilities(module: Pick<FurnitureModule, 'autoDesign' | 'sketch' | 'sharedPlinth'>): PieceCapabilities {
+  return { ...(module.autoDesign ? { autoDesign: true } : {}), ...(module.sharedPlinth ? {} : { legsTop: true }), addInside: true, size: true, ...(module.sketch ? { sketch: true } : {}), make: true, drawings: true,
     open: true, finish: true, doors: true, duplicate: true, reset: true, remove: true };
 }
 
