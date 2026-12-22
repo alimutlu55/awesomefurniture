@@ -6331,7 +6331,7 @@
           {"do": "change-fitting", "bay": 3, "fitting": 2, "kind": "shelf"},
           {"do": "change-fitting", "bay": 3, "fitting": 1, "kind": "shelf"}
         ],
-        "openingStops": ["2.1.0"]
+        "openingStops": ["2.0.1"]
       }
     ]
   },

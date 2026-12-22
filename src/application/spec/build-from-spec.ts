@@ -39,7 +39,7 @@ import { furnitureOffer, type FurnitureOffer } from '../../domain/furniture/furn
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
-import { createSpecSteps, hangWhereTooTall, runSpecSteps } from './spec-steps';
+import { createSpecSteps, hangOverPlan, hangWhereTooTall, runSpecSteps } from './spec-steps';
 import { buildRoom, withOpenings } from './build-spec-plan';
 import { type RoomBuild, buildPaint, buildRoomPieces, buildSkirting } from './build-spec-room';
 import { buildRoomSteps } from './room-steps';
@@ -286,7 +286,10 @@ export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions
       if (fronts) cabinet.state.fronts = fronts;
     }
     // Planned by the app, not set out by hand: its doors are as wide as each other, as a workshop would make them.
-    if (!w.layout && (w.autoDesign ?? !!w.for)) Object.assign(cabinet.state, laidOutEqual(offer.studioCtx, cabinet.state));
+    if (!w.layout && (w.autoDesign ?? !!w.for)) {
+      hangOverPlan(cabinet.state, offer);
+      Object.assign(cabinet.state, laidOutEqual(offer.studioCtx, cabinet.state));
+    }
     // Rounded corners, last: what they leave a door's hinges is read on the piece as built (corner-commands.ts).
     if (w.corners) {
       const rounded = createCornerChanges({ studioCtx: offer.studioCtx }).cornerChange(cabinet.state, w.corners);

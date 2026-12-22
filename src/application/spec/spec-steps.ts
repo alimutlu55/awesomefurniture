@@ -266,6 +266,16 @@ export function hangWhereTooTall(design: EditorState, offer: StepOffer): void {
     if (!runSpecSteps(trial, [{ do: 'doors', layout }], offer, '').length && !doorTooTall(trial, offer)) return void Object.assign(design, trial);
   }
 }
+/** Doors asked for with a wardrobe the app plans itself: hung on its bays while they are empty and kept as the plan's boards
+ * go in behind them, as they are for a person who hangs doors before Auto design. Read from the boards they would be parted
+ * at a divider that ends halfway up, which holds no hinge over it. In rows where that is too tall; doors set one by one stay. */
+export function hangOverPlan(design: EditorState, offer: StepOffer): void {
+  const { doors, fronts } = design;
+  if (doors === 'none' || fronts?.sliding || Object.keys(fronts?.leaves ?? {}).length) return;
+  const bare = { ...design, secs: design.secs.map(() => []), dividers: [] };
+  if (doorsReadAnew(offer.studioCtx, bare, design)) design.fronts = frontsKept(offer.studioCtx, bare, design).fronts;
+  hangWhereTooTall(design, offer);
+}
 /** Every step: what is done inside a piece, its parts put and sized exactly (block-steps.ts), then how the whole piece
  * is dressed, stood and built (setting-steps.ts). */
 export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...COMFORT_STEPS, ...SETTING_STEPS];
