@@ -9,6 +9,7 @@ export function createCommandWorkflow(getDesign: () => EditorState, supplied: Co
     const effects: Required<CommandEffects> = {
         getBudget: supplied.getBudget ?? (() => 900),
         report: supplied.report ?? (() => { }),
+        refused: supplied.refused ?? (reason => supplied.report?.(reason)),
         changed(keep) {
             if (!batching) return supplied.changed?.(keep);
             if (!pending || !keep) pending = { keep };

@@ -88,7 +88,9 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         // A kitchen unit is copied along its run, without its appliances.
         if (copy && standsInRuns(source.state)) return duplicateKitchenUnit(source.id);
         const scene = getScene(), original = source, bounds = collision.sceneBounds(), id = scene.nextWardrobeId;
-        const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty, size);
+        // As high as suits the person, unless a height is asked for.
+        const person = size.h === undefined ? scene.personHeight : undefined;
+        const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty, { ...size, person });
         const built = structuredClone(state);
         // A storage piece's stamped size is exact, as an asked size is: never shrunk to the room. An axis asked for wins
         // (a sketch of a storage template is drawn at its own size, B75); the stamped size fills the rest.
@@ -118,6 +120,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             const geometry = createWardrobeGeometry(studioCtx, () => cabinet.state);
             Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(studioCtx, cabinet.state)));
             delete cabinet.state.openFloors;
+            delete cabinet.state.cableHoles;
             cabinet.state.sel = Math.min(cabinet.state.sel, cabinet.state.n - 1);
         }
         const fit = createDesignCommands(studioCtx, () => cabinet.state, { report }, { fittings, items, limits }).fitToShape;

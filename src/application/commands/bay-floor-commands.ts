@@ -4,7 +4,7 @@ import { openFloorsOf, setOpenFloors, withOpenFloors } from '../../domain/wardro
 import { openFloorProblem } from '../../domain/wardrobe/open-floor-rules';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
-type BayFloorEffects = Required<Pick<CommandEffects, 'checkpoint' | 'changed' | 'report'>>;
+type BayFloorEffects = Required<Pick<CommandEffects, 'checkpoint' | 'changed' | 'refused'>>;
 
 /** The chosen bay's floor board: there, or left out so the bay is open to the room's floor (open-floor.ts). One undo step;
  * what cannot be open is refused with the reason (open-floor-rules.ts). */
@@ -15,7 +15,7 @@ export function createBayFloorCommands({ studioCtx, getDesign, effects }: { read
     const design = getDesign(), was = openFloorsOf(design);
     if (bay < 0 || bay >= design.n || was.has(bay) === open) return false;
     const problem = open ? openFloorProblem(studioCtx, design, bay) : undefined;
-    if (problem) { effects.report(`Section ${bay + 1} cannot be open to the floor: ${problem}.`); return false; }
+    if (problem) { effects.refused(`Section ${bay + 1} cannot be open to the floor: ${problem}.`); return false; }
     effects.checkpoint();
     design.proposal = null;
     setOpenFloors(design, withOpenFloors(design, open ? [...was, bay] : [...was].filter(i => i !== bay)).openFloors);

@@ -53,7 +53,7 @@ test('every hardware entry has a variant and declares variantChoice; each altern
     assert.ok(entry.variantChoice, entry.key);
     if (entry.collection) assert.equal(entry.variantChoice, 'alternatives', entry.key);
   }
-  assert.equal(HARDWARE.filter(entry => entry.collection).length, 12);
+  assert.equal(HARDWARE.filter(entry => entry.collection).length, 13);
 });
 
 test('kitchen-studio offers no lift fitting, so no flap: not in offersFitting, fittingLimit, Add item or Auto design', () => {

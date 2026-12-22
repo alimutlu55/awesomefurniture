@@ -48,7 +48,7 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "unit:base": {
-    "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -196,7 +196,7 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:base": {
-    "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -226,7 +226,7 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:drawers": {
-    "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -256,7 +256,7 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:oven-under": {
-    "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -292,7 +292,7 @@
 
   },
   "kitchen-preset:dishwasher": {
-    "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -322,7 +322,7 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:fridge-under": {
-    "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -467,7 +467,7 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:cargo": {
-    "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -497,7 +497,7 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:corner": {
-    "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -701,7 +701,7 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:laundry-washer": {
-    "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -731,7 +731,7 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:laundry-dryer": {
-    "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -817,7 +817,7 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:laundry-baskets": {
-    "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -1428,7 +1428,7 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:wine-cooler": {
-    "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -1458,7 +1458,7 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}}
   },
   "kitchen-preset:bar-counter": {
-    "plinthHeight": {"before":{"min":0,"max":8},"after":{"min":0,"max":8}},
+    "plinthHeight": {"before":{"min":0,"max":18},"after":{"min":0,"max":18}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},

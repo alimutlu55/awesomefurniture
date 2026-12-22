@@ -9,6 +9,8 @@
  * Centimetres. `h` is the carcass height with its plinth (wall units: their light rail); the worktop
  * sits on top of base units and is not part of `h`.
  */
+import type { HeightFor } from '../ergonomics/working-heights';
+
 export interface KitchenUnitDef {
   readonly key: string;
   readonly name: string;
@@ -21,6 +23,9 @@ export interface KitchenUnitDef {
   readonly sizes: { readonly w: readonly [number, number]; readonly h: readonly [number, number]; readonly d: readonly [number, number] };
   /** It stands under the worktop that runs along neighbouring base units. */
   readonly worktop: boolean;
+  /** What its height follows once the project says how tall the person is (catalog/suited-height.ts): the top of the
+   * worktop on it. */
+  readonly heightFor?: HeightFor;
   /** It stands on a plinth that runs along neighbouring units on the floor. */
   readonly plinth: boolean;
   /** A sink or hob that stands on its own on a worktop, or a shelf on the wall: placed, moved and sized by itself, with no cabinet. */
@@ -33,15 +38,15 @@ export interface KitchenUnitDef {
 
 export const KITCHEN_UNITS = [
   { key: 'base', name: 'Base cabinet', description: 'Stands on the floor under the worktop', w: 60, h: 86, d: 58, elevation: 0,
-    sizes: { w: [15, 150], h: [70, 100], d: [30, 80] }, worktop: true, plinth: true, storage: [] },
+    sizes: { w: [15, 150], h: [70, 110], d: [30, 80] }, worktop: true, heightFor: 'worktop', plinth: true, storage: [] },
   { key: 'upper', name: 'Wall cabinet', description: 'Hangs on the wall above the worktop', w: 60, h: 70, d: 35, elevation: 142,
     sizes: { w: [30, 150], h: [35, 130], d: [25, 70] }, worktop: false, plinth: false, storage: [] },
   { key: 'tall', name: 'Tall cabinet', description: 'Floor to top: larder, fridge or ovens', w: 60, h: 215, d: 58, elevation: 0,
     sizes: { w: [30, 100], h: [150, 270], d: [30, 80] }, worktop: false, plinth: true, storage: [] },
   { key: 'filler', name: 'Installation strip', description: 'A fixed front strip reserving its exact width along the run', w: 4, h: 86, d: 58, elevation: 0,
-    sizes: { w: [.1, 30], h: [10, 300], d: [2, 90] }, worktop: true, plinth: true, installation: 'filler', storage: [] },
+    sizes: { w: [.1, 30], h: [10, 300], d: [2, 90] }, worktop: true, heightFor: 'worktop', plinth: true, installation: 'filler', storage: [] },
   { key: 'end-panel', name: 'End/Separator pane', description: 'A solid full-depth end panel; width is its actual thickness', w: 1.8, h: 86, d: 58, elevation: 0,
-    sizes: { w: [.1, 10], h: [10, 300], d: [2, 90] }, worktop: true, plinth: false, installation: 'end-panel', storage: [] },
+    sizes: { w: [.1, 10], h: [10, 300], d: [2, 90] }, worktop: true, heightFor: 'worktop', plinth: false, installation: 'end-panel', storage: [] },
   // A sink or hob is placed by itself on the worktop (its underside is the worktop's top), never part of a cabinet.
   { key: 'sink-top', name: 'Sink', description: 'A sink and tap, placed on any worktop', w: 80, h: 30, d: 50, elevation: 90,
     sizes: { w: [40, 200], h: [30, 30], d: [35, 70] }, worktop: false, plinth: false, fixture: 'sink', storage: [] },

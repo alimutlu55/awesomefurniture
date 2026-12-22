@@ -4,13 +4,14 @@ import { cabinetOpenings, doorJoinAcross, doorLeafCount } from '../wardrobe/door
 import { groupOpenings } from '../wardrobe/door-groups';
 import { leafKey, resolveFronts, type LeafSettings } from '../wardrobe/front-styles';
 import { hasTrait } from '../wardrobe/fittings';
+import { cableHolesOf } from '../wardrobe/cable-hole';
 import { openFloorsOf } from '../wardrobe/open-floor';
 import { isRegularShape, sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import { FILL_KIND } from './sketch-rules';
 import { glassKind } from './sketch-design';
 import { byPlace, evenFills, keptBoard, keptItem, sameItems, spaceItems, standsIn } from './sketch-fittings';
-import { SKETCH_VERSION, sketchGeometry, fillRoom, isSplit, layoutSketch, mm, replaceAt, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchRect } from './sketch';
+import { SKETCH_VERSION, sketchGeometry, fillRoom, isSplit, layoutSketch, mm, replaceAt, sketchInterior, withSketchCables, type Sketch, type SketchCell, type SketchNode, type SketchRect } from './sketch';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -45,7 +46,8 @@ export function designToSketch(studioCtx: StudioContext, design: EditorDesign, o
     root = { axis: 'v', at: edge, a: bays[i]!, b: root };
   }
   // Its rounded corners, by frame corner, as the piece has them (D13).
-  const sketch: Sketch = { version: SKETCH_VERSION, w: design.w, h: design.h, d: design.d, root, ...(design.corners ? { corners: design.corners } : {}) };
+  const drawn: Sketch = { version: SKETCH_VERSION, w: design.w, h: design.h, d: design.d, root, ...(design.corners ? { corners: design.corners } : {}) };
+  const sketch = { ...drawn, root: withSketchCables(drawn, cableHolesOf(design)) };
   return { ok: true, sketch: readFronts(studioCtx, design, sketch, widths, panel, shelf) };
 }
 

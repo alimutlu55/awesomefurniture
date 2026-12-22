@@ -6,6 +6,7 @@ import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.
 import { toMm } from '../../domain/geometry/millimetres';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fitting } from '../../domain/wardrobe/fittings';
+import { carriedCableHoles, setCableHoles } from '../../domain/wardrobe/cable-hole';
 import { openFloorsSplit, setOpenFloors } from '../../domain/wardrobe/open-floor';
 import { leafKey, type LeafSettings, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -96,6 +97,7 @@ export function createBaySplitCommands({ studioCtx, getDesign, effects }: { read
       ...(state.fronts?.leaves ? { fronts: { ...structuredClone(state.fronts), leaves: splitLeaves(state.fronts.leaves, i) } } : {}),
       sel: i, item: -1, divider: -1, space: null, proposal: null };
     setOpenFloors(candidate, openFloorsSplit(state, i));
+    setCableHoles(candidate, carriedCableHoles(state, widths, nextWidths, stock));
     const geometry = createWardrobeGeometry(studioCtx, () => candidate);
     for (let k = 0; k < candidate.n; k++) if (!geometry.sectionLayoutValid(k)) return { ok: false, reason: 'The fittings would not fit the bays once split' };
     if (!candidate.dividers.every((d, k) => geometry.dividerValid(d, k))) return { ok: false, reason: 'The dividers would not fit the bays once split' };
@@ -108,6 +110,7 @@ export function createBaySplitCommands({ studioCtx, getDesign, effects }: { read
     if ('reason' in plan) { effects.report(plan.reason); return false; }
     effects.checkpoint();
     Object.assign(getDesign(), plan.state);
+    setCableHoles(getDesign(), plan.state.cableHoles);
     effects.changed();
     return true;
   }

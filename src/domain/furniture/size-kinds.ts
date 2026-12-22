@@ -2,7 +2,7 @@ import { KITCHEN_UNITS, kitchenUnit, type KitchenUnitDef } from '../kitchen/kitc
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
 import { MIN_FITTED_HEIGHT, resizeHeightMinimum } from '../wardrobe/cabinet-size-limits';
 import { MAX_OUTER_HEIGHT, type ShapedDesign } from '../wardrobe/shape/wardrobe-shape';
-import { basePresetOf, PIECE_PRESETS, piecePreset, type PiecePresetId } from './piece-presets';
+import { basePresetOf, PIECE_PRESETS, piecePreset, type PiecePreset, type PiecePresetId } from './piece-presets';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -46,10 +46,11 @@ const WARDROBE_KIND: SizeKind<'wardrobe'> = {
   platform: { w: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], h: [MIN_FITTED_HEIGHT, MAX_OUTER_HEIGHT], d: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH] },
 };
 
-/** A storage piece's platform is the wardrobe's, except that it may be as low as it is made (a 50 cm TV unit). */
-const storageKind = (preset: typeof PIECE_PRESETS[number]): SizeKind => ({
+/** A storage piece's platform is the wardrobe's, except that it may be as low as it is made (a 50 cm TV unit), or lower
+ * where its preset says so (a bench's seat). */
+const storageKind = (preset: PiecePreset & { readonly id: PiecePresetId }): SizeKind => ({
   key: `${camelCase(preset.id)}Piece`, name: preset.name, preset: preset.id,
-  platform: { ...WARDROBE_KIND.platform, h: [Math.min(MIN_FITTED_HEIGHT, preset.size.h), MAX_OUTER_HEIGHT] },
+  platform: { ...WARDROBE_KIND.platform, h: [Math.min(MIN_FITTED_HEIGHT, preset.leastHeight ?? preset.size.h), MAX_OUTER_HEIGHT] },
 });
 
 /** Every size kind: the wardrobe first, then the kitchen cabinet units in `KITCHEN_UNITS` order, then the storage pieces
