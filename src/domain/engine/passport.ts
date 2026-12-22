@@ -1,5 +1,6 @@
 import { BOARD_MINUTES, FIT_MINUTES, fitMinutes } from '../hardware/fit-time';
 import { hardware } from '../hardware/hardware-registry';
+import { hardwareVariantName, listedProduct } from '../hardware/piece-variants';
 import { type CutLayout, cutLayout, joinLayouts } from '../make/make-cut-layout';
 import { stockSheetOf, type StockSheetSize } from '../make/stock-sheet';
 import type { MakePart } from '../make/make-parts';
@@ -15,7 +16,15 @@ import type { StudioContext } from '../catalog/studio-context';
 
 export { BOARD_MINUTES, FIT_MINUTES, fitMinutes };
 
-export interface HardwareLine { readonly key: string; readonly name: string; readonly size: string | undefined; readonly qty: number; readonly unit: string }
+export interface HardwareLine {
+  readonly key: string;
+  /** The product, where it has a line of its own (`listedProduct`). */
+  readonly item?: string | undefined;
+  readonly name: string;
+  readonly size: string | undefined;
+  readonly qty: number;
+  readonly unit: string;
+}
 
 export interface Passport {
   readonly pieces: number;
@@ -48,12 +57,13 @@ export function allParts(model: BuildModel): MakePart[] {
   return model.pieces.flatMap(p => p.make.parts.map(part => ({ ...part, n: ++n })));
 }
 
-/** One line per hardware item and size across the scene. */
-export function hardwareLines(model: BuildModel): HardwareLine[] {
+/** One line per hardware item and size across the scene, a business's own product by its own name. */
+export function hardwareLines(studioCtx: StudioContext, model: BuildModel): HardwareLine[] {
   const lines = new Map<string, HardwareLine>();
   for (const p of model.pieces) for (const b of p.make.buy) {
-    const entry = hardware(b.kind), key = b.kind + '|' + (b.size ?? ''), line = lines.get(key);
-    lines.set(key, { key: b.kind, name: entry?.name ?? b.kind, size: b.size, unit: entry?.unit ?? 'pc', qty: (line?.qty ?? 0) + b.qty });
+    const entry = hardware(b.kind), own = listedProduct(studioCtx, b.kind, b.item), item = own && b.item;
+    const key = [b.kind, b.size ?? '', item ?? ''].join('|'), line = lines.get(key);
+    lines.set(key, { key: b.kind, ...(item ? { item } : {}), name: own ? hardwareVariantName(own) : entry?.name ?? b.kind, size: b.size, unit: entry?.unit ?? 'pc', qty: (line?.qty ?? 0) + b.qty });
   }
   return [...lines.values()].sort((a, b) => a.name.localeCompare(b.name) || (a.size ?? '').localeCompare(b.size ?? ''));
 }
@@ -84,7 +94,7 @@ export function sceneLayout(studioCtx: StudioContext, model: BuildModel, parts: 
 }
 
 export function passport(studioCtx: StudioContext, model: BuildModel): Passport {
-  const parts = allParts(model), layout = sceneLayout(studioCtx, model, parts), lines = hardwareLines(model);
+  const parts = allParts(model), layout = sceneLayout(studioCtx, model, parts), lines = hardwareLines(studioCtx, model);
   const partArea = parts.reduce((s, p) => s + p.boards.length * p.cut.length * p.cut.width * 100, 0);
   const sheetArea = layout.sheets.reduce((s, sheet) => s + sheet.stock.length * sheet.stock.width, 0);
   const loads = model.pieces.flatMap(p => p.loads).filter(l => l.kind !== 'tip-over');

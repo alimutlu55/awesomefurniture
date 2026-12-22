@@ -4,6 +4,7 @@ import {
   VENT_GRILLE_ENTRY,
   hardware as hardwareEntry,
 } from '../hardware/hardware-registry';
+import { hardwareVariantName, listedProduct } from '../hardware/piece-variants';
 import { ventilationGrille } from '../kitchen/ventilation';
 import { resolveMaterials } from '../materials/configured-materials';
 import { FRONT_TYPES } from '../wardrobe/front-types';
@@ -93,8 +94,8 @@ export function compileJobHardware(studioCtx: StudioContext, model: BuildModel, 
   for (const built of model.pieces) {
     const p = built.piece, d = p.design, mark = p.mark, materials = resolveMaterials(d);
     for (const line of built.make.buy) {
-      const entry = hardwareEntry(line.kind);
-      const name = entry?.display.listLine.label ?? entry?.name ?? line.kind;
+      const entry = hardwareEntry(line.kind), own = listedProduct(studioCtx, line.kind, line.item);
+      const name = own ? hardwareVariantName(own) : entry?.display.listLine.label ?? entry?.name ?? line.kind;
       const size = line.kind === 'handle' ? handlePurchaseLabel(studioCtx, line, materials.handleFinish) : line.size ?? '';
       const unit = entry?.unit ?? 'pc';
       add(mark, line.kind, name, size, line.qty, unit, categoryOf(line.kind));

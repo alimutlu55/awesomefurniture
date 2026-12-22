@@ -23,6 +23,7 @@ import { CATALOG_TOPICS } from '../../src/app/agent-catalog-topics';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { editorEntry } from '../../src/presentation/marketing/entry-route';
 import { siteAssets } from './site-assets';
+import type { BoardDecorSKU } from '../../src/domain/materials/decor-types';
 
 /**
  * The agents' MCP server (`/mcp`). No catalog is installed in this file: the server answers from the request's business
@@ -147,7 +148,9 @@ test('catalog lists every item the studio offers, in every collection, with its 
     assert.ok(listed.has(key), `no catalog topic lists ${key}`);
     for (const entry of known.offered(key as never)) {
       if (key === 'fittings' && entry.id === 'void') continue;
-      assert.ok(listed.get(key)!.has(entry.id), `catalog does not list ${key} ${entry.id}`);
+      // A board's other thickness is listed as the board: the part takes the thickness it is cut in (thicker-boards.test.ts).
+      const board = key === 'materials' ? (entry.item as unknown as BoardDecorSKU).stockOf : undefined;
+      assert.ok(listed.get(key)!.has(board ?? entry.id), `catalog does not list ${key} ${entry.id}`);
     }
   }
 });

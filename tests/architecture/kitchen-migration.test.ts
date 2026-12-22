@@ -117,7 +117,8 @@ function built(scene: EditorScene) {
     const m = makePlacedPiece(known, p, pieces);
     if (!m) return null;
     // `opens` (new with front mechanisms) is each front's motion as designed; `motions` keeps what actually moves.
-    const { piece: _piece, opens: _opens, ...rest } = m;
+    // `runner` (new with own drawer runners) is the product its drawers run on, looked up from the design.
+    const { piece: _piece, opens: _opens, runner: _runner, ...rest } = m;
     return withoutBanding(rest);
   });
   const fronts = pieces.map(p => piecefronts(known, p.design, cornerFaceWidths(known, p, pieces)).fronts.map(({ type: _type, leaf: _leaf, ...f }) => f));

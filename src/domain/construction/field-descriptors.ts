@@ -5,8 +5,8 @@ import { sketchNodeShapeProblems } from '../sketch/sketch-shape';
 import { SET_PIECE_COLLECTIONS, setLegsShapeProblems } from '../sets/set-shape';
 
 import type { StudioContext } from '../catalog/studio-context';
-/** Units a number field can carry: parameter lengths (`cm` | `mm`) plus hardware datasheet units (`deg` | `kg`). */
-export type FieldUnit = ParameterUnit | 'deg' | 'kg' | '%';
+/** Units a number field can carry: parameter lengths (`cm` | `mm`), hardware datasheet units (`deg` | `kg`) and euros (`eur`). */
+export type FieldUnit = ParameterUnit | 'deg' | 'kg' | '%' | 'eur';
 
 /** A field that belongs only to some values of another field of the same item (a geometry's numbers, only for that
  * geometry): `key` names the other field, `values` the values it applies to (on a multiple choice: any of them chosen). */

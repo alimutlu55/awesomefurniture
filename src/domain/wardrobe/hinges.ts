@@ -31,6 +31,8 @@ export interface HingeDef {
   readonly code?: string;
   readonly supplier?: string;
   readonly picture?: string;
+  /** What one costs, euros before VAT, where it states a price. */
+  readonly priceEur?: number;
   /** How Make's buy list sizes it (a hinge "110°"). */
   readonly size: string;
   /** How far the door opens, degrees. */
@@ -66,6 +68,7 @@ export function hingeFromVariant(v: HardwareVariantSpec): HingeDef {
     ...(v.code ? { code: v.code } : {}),
     ...(v.supplier ? { supplier: v.supplier } : {}),
     ...(v.picture ? { picture: v.picture } : {}),
+    ...(v.priceEur !== undefined ? { priceEur: v.priceEur } : {}),
     size: v.sizeLabel,
     angle: v.angleDeg ?? 110,
     use: v.use ?? '',
@@ -85,6 +88,7 @@ export function variantFromHinge(h: HingeDef): HardwareVariantSpec {
     ...(h.code ? { code: h.code } : {}),
     ...(h.supplier ? { supplier: h.supplier } : {}),
     ...(h.picture ? { picture: h.picture } : {}),
+    ...(h.priceEur !== undefined ? { priceEur: h.priceEur } : {}),
     sizeLabel: h.size,
     angleDeg: h.angle,
     use: h.use,

@@ -78,7 +78,7 @@ export const weightOf = (studioCtx: StudioContext, b: Board, decorId: string) =>
   (b.contour ? polygonArea(faceOutline(b, thinAxis(b)).points) : b.cut.length * b.cut.width) * b.cut.thickness);
 const weightAt = (studioCtx: StudioContext, make: MakePiece, board: number | null | undefined) => {
   const b = board === null || board === undefined ? undefined : make.boards[board];
-  return b ? weightOf(studioCtx, b, decorOf(b, make.piece.design)) : 0;
+  return b ? weightOf(studioCtx, b, decorOf(studioCtx, b, make.piece.design)) : 0;
 };
 
 /** A drawer's own weight: its box and its front or fronts, as Make cuts them. Kilograms. */
@@ -109,7 +109,7 @@ function railSpanMm(entry: HardwareEntry, kgPerMetre: number): number | undefine
 function shelfChecks(studioCtx: StudioContext, make: MakePiece, contents: readonly Content[]): LoadCheck[] {
   const design = make.piece.design, pinKg = ratedKg(studioCtx, design, SHELF_PIN_ENTRY);
   return shelfLoads(studioCtx, design, make.boards, contents).flatMap(({ board, span, sag, limit, kept, fixed, onShow }) => {
-    const b = make.boards[board]!, decor = decorOf(b, design), kg = kept + fixed;
+    const b = make.boards[board]!, decor = decorOf(studioCtx, b, design), kg = kept + fixed;
     // What is certain of it: the shelf's own weight and an appliance standing on it. It blocks when the shelf bends too far
     // wherever it is, not when it only shows.
     const sure = fixed > 0 ? shelfSag(studioCtx, b, span, 0, decor, fixed) / (span * 10 * SAG_LIMIT.hidden) : undefined;

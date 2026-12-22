@@ -19,7 +19,7 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { completeProfile } from '../helpers/complete-profile';
 const platformPort = studioContext(platformCatalog());
 
-const DERIVED_SUFFIX = /-(worktop-38|backing-6|backsplash-12|compact-12)$/;
+const DERIVED_SUFFIX = /-(worktop-38|board-25|backing-6|backsplash-12|compact-12)$/;
 const ALL_ZONES: readonly TargetZone[] = ['carcass', 'fronts', 'worktop', 'backing', 'drawers', 'backsplash'];
 
 const validOwnOak = () => ({
@@ -82,6 +82,11 @@ test('every derived platform id resolves with expected stock, zones, edge bandin
       assert.equal(sku.thicknessMm, 38);
       assert.deepEqual(sku.allowedZones, ['worktop']);
       assert.ok(sku.edgeBandingSpec.length > 0);
+      assert.equal(substrateOf(PLATFORM_STUDIO, sku.id, sku.thicknessMm / 10).key, substrateOf(PLATFORM_STUDIO, panel.id, panel.thicknessMm / 10).key);
+    } else if (sku.id.endsWith('-board-25')) {
+      assert.equal(sku.thicknessMm, 25);
+      assert.deepEqual(sku.allowedZones, ['carcass']);
+      assert.deepEqual([sku.stockOf, sku.edgeBand], [baseId, panel.edgeBand]);
       assert.equal(substrateOf(PLATFORM_STUDIO, sku.id, sku.thicknessMm / 10).key, substrateOf(PLATFORM_STUDIO, panel.id, panel.thicknessMm / 10).key);
     } else if (sku.id.endsWith('-backing-6')) {
       assert.equal(sku.thicknessMm, 6);

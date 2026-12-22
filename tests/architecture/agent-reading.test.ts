@@ -33,7 +33,7 @@ test('the summary shows an empty cabinet as empty, and is no longer than the who
   assert.deepEqual(bad.pieces.filter((p: any) => p.empty).map((p: any) => p.piece), [2, 13, 15, 16, 17, 19, 20, 21, 22]);
   assert.deepEqual(good.pieces.filter((p: any) => p.empty).map((p: any) => p.piece), [2]);
   assert.deepEqual([good.pieces[20].has, good.pieces[6].has], [{ shelf: 3 }, { drawer: 3 }]);
-  assert.ok(good.walls.length === 4 && good.work.passage === 174);
+  assert.ok(good.walls.length === 4 && good.work.passage === 170);
   assert.ok(letters(good) < letters(await (await opened('good-u-kitchen')).view({ part: 'all' })) / 2);
 });
 test('one piece alone has everything of it: its inside in the numbers an action takes, and its dress whole', async () => {

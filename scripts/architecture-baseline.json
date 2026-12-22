@@ -97,7 +97,6 @@
       "BOTTOM_THICKNESS"
     ],
     "src/domain/make/drawer-box.ts": [
-      "BOTTOM_GROOVE",
       "BOTTOM_PLAY",
       "GROOVE_WIDTH"
     ],

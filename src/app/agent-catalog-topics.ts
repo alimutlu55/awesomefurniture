@@ -10,6 +10,7 @@ import { furnitureModule } from '../domain/furniture/furniture';
 import { frontGeometry } from '../domain/wardrobe/front-geometries';
 import { madeIn, styleOverlays, type FrontStyleDef } from '../domain/wardrobe/front-styles';
 import type { BoardDecorSKU } from '../domain/materials/decor-types';
+import { boardChoices } from '../domain/materials/material-stocks';
 import { METHODS } from '../domain/construction/methods';
 import { FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS } from '../domain/studio/furnishings/furnishing-kinds';
@@ -77,8 +78,10 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
   { key: 'finishes', title: 'Board finishes (decors) for carcass, fronts, back, drawers, worktop and backsplash', collections: ['materials'],
     filters: ['part', 'type', 'colour'],
     items: studioCtx => {
-      const styles = offered(studioCtx, 'front-styles');
-      return offered(studioCtx, 'materials').map(entry => {
+      const styles = offered(studioCtx, 'front-styles'), materials = offered(studioCtx, 'materials');
+      // Each board once: a part takes the thickness it is cut in.
+      const boards = new Set(boardChoices(materials.map(entry => entry.item as BoardDecorSKU)));
+      return materials.filter(entry => boards.has(entry.item)).map(entry => {
         const decor = entry.item as BoardDecorSKU;
         return { ...base(entry), maker: decor.manufacturer, code: decor.code, type: decor.category, hex: decor.pbr.baseHex,
           ...(decor.pbr.textureUrl ? { picture: decor.pbr.textureUrl } : {}), parts: decor.allowedZones, thicknessMm: decor.thicknessMm,
