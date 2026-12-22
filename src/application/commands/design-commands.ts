@@ -25,6 +25,7 @@ import type { CollectionKey } from '../../domain/catalog/collections-section';
 import { isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { topThickness } from '../../domain/wardrobe/top-values';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { fittingFit } from '../../domain/furniture/fitting-fit';
 import type { ItemKind } from '../../domain/wardrobe/wardrobe';
@@ -89,7 +90,7 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     const kitchenFit = createKitchenFitCommands({ studioCtx, getDesign, rules, report: effects.report });
     const shaped = () => !isRegularShape(getDesign().shape);
     /** Outer height a bay planner should assume: the lowest clear point across the bay. */
-    const bayHeight = (i: number) => Math.floor(rules.ceilingIn(i, 0, rules.widths()[i]!) + plinthOf(getDesign()) + 2 * wardrobePanelThickness(studioCtx, getDesign()));
+    const bayHeight = (i: number) => Math.floor(rules.ceilingIn(i, 0, rules.widths()[i]!) + plinthOf(getDesign()) + (wardrobePanelThickness(studioCtx, getDesign()) + topThickness(studioCtx, getDesign())));
     /** Auto design plans under the wardrobe's top (see planner/bay-ceilings.ts) and keeps bays that
      * steps are anchored to, so the chosen idea is applied as it is. The fit is a safety net: it says
      * so if anything still had to change. */

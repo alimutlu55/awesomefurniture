@@ -5,6 +5,7 @@ import { partRoute } from '../../domain/make/contour-parts';
 import { formedProduction } from '../../domain/make/formed-parts';
 import { flatOutline } from '../../domain/make/make-assembly';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
+import { overallOf } from '../../domain/drawings/overall-size';
 import { cutOnSite, cutWithBand, type MakePart, type MakePiece } from '../../domain/make/make-parts';
 import { thinAxis } from '../../domain/make/make-measures';
 import { box, type Mark, type Pt, shape, words } from '../drawings/paper-marks';
@@ -51,16 +52,17 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
 
   /** The cut list: one line a part, sizes in millimetres; the cut size has the edge banding taken off. A piece with rounded
    * parts adds how each part is cut (saw or CNC) and, for a formed corner, how it is made: its length is its developed
-   * length, cut flat before it is formed (D10). One with filler strips adds what is cut away from them on site. */
+   * length, cut flat before it is formed (D10). A piece with a shaped edge adds how that edge is cut, one with filler strips
+   * what is cut away from them on site. */
   function cutListCsv(piece: MakePiece, material: (decorId: string) => string, bandMm: number | 'catalog'): string {
-    const rounded = piece.parts.some(p => partRoute(p.boards[0]!) === 'cnc' || p.boards[0]!.form);
+    const rounded = piece.parts.some(p => partRoute(p.boards[0]!) === 'cnc' || p.boards[0]!.form), shaped = piece.parts.some(p => p.boards[0]!.profile);
     const head = ['Part', 'Name', 'Qty', 'Length mm', 'Width mm', 'Thickness mm', 'Material', 'Edge banding', 'Cut length mm', 'Cut width mm', 'Grain', 'Holes', 'Local machining mm',
-      ...(rounded ? ['Route', 'Formed'] : []), ...onSiteHead(piece)];
+      ...(rounded ? ['Route', 'Formed'] : []), ...(shaped ? ['Edge shape'] : []), ...onSiteHead(piece)];
     const rows = piece.parts.map(p => {
       const cut = cutWithBand(studioCtx, p, bandMm), holes = drillingSummary(partDrilling(piece, p)).reduce((s, h) => s + h.qty, 0), b = p.boards[0]!;
       const formed = b.form ? formedProduction(studioCtx, b, piece.piece.design)?.label ?? '' : '';
       return [p.n, p.name, p.boards.length, mm(p.cut.length), mm(p.cut.width), mm(p.cut.thickness), material(p.decorId), p.edges, mm(cut.length), mm(cut.width), 'length', holes, JSON.stringify(partOperations(piece, p)),
-        ...(rounded ? [b.form ? 'formed' : partRoute(b), formed] : []), ...onSiteCell(piece, p)];
+        ...(rounded ? [b.form ? 'formed' : partRoute(b), formed] : []), ...(shaped ? [b.profile?.note ?? ''] : []), ...onSiteCell(piece, p)];
     });
     return [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
   }
@@ -107,6 +109,7 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
     if (summary) out.push(words(P(x0, fy + 10), summary, 'small'));
     const onSite = cutOnSite(part);
     if (onSite) out.push(words(P(x0, fy + (summary ? 14.5 : 10)), onSite, 'small'));
+    else if (b.profile) out.push(words(P(x0, fy + (summary ? 14 : 10)), b.profile.note, 'small'));
     return out;
   }
 
@@ -197,7 +200,7 @@ const line = (a: Pt, b: Pt, pen: Parameters<typeof shape>[1] = 'thin') => shape(
 
 /** The frame and title strip every page has. */
 function frame(info: ExportInfo, piece: MakePiece, page: number, pages: number, heading: string): Mark[] {
-  const y = PH - M - TITLE, { w, h, d } = piece.size;
+  const y = PH - M - TITLE, { w, h, d } = overallOf(piece);
   return [box(M, M, PW - M, PH - M, 'frame'), line(P(M, y), P(PW - M, y), 'outline'),
     words(P(M + 4, y + 9), info.title, 'project'), words(P(150, y + 9), heading, 'heading'),
     words(P(270, y + 9), `${mm(w)} × ${mm(h)} × ${mm(d)} mm`, 'value'), words(P(PW - M - 4, y + 9), `${page} / ${pages}`, 'value', 'end')];

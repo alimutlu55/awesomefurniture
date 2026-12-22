@@ -20,6 +20,7 @@ import { settledUser, userPerson } from '../../domain/ergonomics/piece-users';
 import { homePerson } from '../engine/scene-input';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { friendlyProblem, isRegularShape, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { savedShape, toppedShape } from '../../domain/wardrobe/shape/own-top';
 import { createPiecePresetCommands } from './piece-preset-commands';
 import { createBoardFinishes } from './board-finish-command';
 import type { ItemOffer } from '../../domain/catalog/offered-item';

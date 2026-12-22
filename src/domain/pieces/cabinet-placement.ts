@@ -8,6 +8,7 @@ import { wallAgainst } from '../studio/scene-gaps';
 import { piecePoint } from './piece-motion';
 import type { CabinetData } from './cabinet-piece';
 import type { Placement, PlaceHint, Pose, Room, Size, SizeLimits } from './piece-model';
+import { outerWidthOf } from '../wardrobe/top-reach';
 import type { StudioContext } from '../catalog/studio-context';
 
 /** How far apart two pieces stand where there is no room around them, cm. */
@@ -42,7 +43,7 @@ export function placeCabinet(studioCtx: StudioContext, room: Room, original: Cab
   const { w: ownW, d: ownD } = original.state, source = copy ? hint.beside : undefined;
   if (source) {
     // Against its side in a room, as a run of wardrobes stands; with no room, a little apart. Right first, then left.
-    const step = ownW + (studio ? 0 : OPEN_GAP);
+    const step = outerWidthOf(studioCtx, original.state as never) + (studio ? 0 : OPEN_GAP);
     for (const aside of [step, -step]) {
       const result = prepare({ ...piecePoint(source, aside, 0), angle: source.angle }, ownW, ownD);
       if (result) return result;

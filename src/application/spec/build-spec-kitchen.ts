@@ -88,7 +88,7 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
     }
     // How it is built (its carcass, joints, back), before what is done to it.
     problems.push(...runSpecMethods(cabinet.state, u.methods, path));
-    if (u.steps?.length) problems.push(...runSpecSteps(cabinet.state, u.steps, offer, path + '.steps', { scene, cabinet, commands }));
+    if (u.steps?.length) problems.push(...runSpecSteps(cabinet.state, u.steps, offer, path + '.steps', { scene, cabinet, commands, heard: build.heard, listen: build.listen }));
     if (u.openingStops?.length) problems.push(...fitOpeningStops(cabinet.state, u.openingStops, path));
     return cabinet;
   }

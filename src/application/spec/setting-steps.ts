@@ -1,5 +1,6 @@
 import type { EditorState } from '../projects/editor-scene';
 import { createMethodChoices } from '../commands/method-commands';
+import { createTopChanges, type TopOffer } from '../commands/top-commands';
 import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { STAND_CHOICES, STAND_CHOICE_LABELS, offeredLegs, onFurnitureLegs, standChoices, type StandChoice } from '../../domain/furniture/stand-choice';
@@ -23,6 +24,8 @@ import { fieldChoices } from '../../domain/construction/field-choices';
 import { frontRevealChoices } from '../../domain/construction/front-reveal-choices';
 import { METHODS } from '../../domain/construction/methods';
 import { HOB_KINDS, type HobKind, hasHob } from '../../domain/kitchen/hob-kinds';
+import { isCabinetPiece } from '../../domain/make/board-values';
+import { hasOwnTop } from '../../domain/wardrobe/top-values';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
 import { createSpecStrips } from './spec-strips';

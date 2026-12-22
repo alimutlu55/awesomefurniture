@@ -6,6 +6,7 @@ import { createCabinetDrag } from './cabinet-drag.js';
 import { createDividerDrag } from './divider-drag.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { interiorFloorOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { topThickness } from '../../domain/wardrobe/top-values';
 import { createInteriorSmartGuides } from './interior-smart-guides';
 import { autoGuideTranslation } from './smart-guides';
 import { INTERIOR_SNAP_CM, snapToleranceCm } from '../../domain/geometry/alignment';
@@ -85,7 +86,7 @@ export function createEditorGestures({ studioCtx, dom, camera, rendering, inspec
         let to = -1, bayL = -state.w / 2 + stock;
         // The pointer is held inside the wardrobe interior, so the item stops at the borders instead of following the pointer out.
         // More than 30 cm outside is the cancel zone. The gaps between sections snap to the nearest section.
-        const xL = -state.w / 2 + stock, xR = state.w / 2 - stock, yB = interiorFloorOf(studioCtx, state), yT = state.h - stock, cancelZone = !p || Math.max(xL - p.x, p.x - xR, yB - p.y, p.y - yT) > 30, px = p ? Math.max(xL, Math.min(xR, p.x)) : 0, py = p ? Math.max(yB, Math.min(yT, p.y)) : 0;
+        const xL = -state.w / 2 + stock, xR = state.w / 2 - stock, yB = interiorFloorOf(studioCtx, state), yT = state.h - topThickness(studioCtx, state), cancelZone = !p || Math.max(xL - p.x, p.x - xR, yB - p.y, p.y - yT) > 30, px = p ? Math.max(xL, Math.min(xR, p.x)) : 0, py = p ? Math.max(yB, Math.min(yT, p.y)) : 0;
         if (!cancelZone) {
             let best = Infinity;
             for (let i = 0, l = xL; i < state.n; l += ws[i] + stock, i++) {

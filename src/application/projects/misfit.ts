@@ -3,6 +3,7 @@ import { placedOnce } from '../../domain/drawings/room-pieces';
 import { fitDefects } from '../../domain/fit/fit-proof';
 import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
 import { openFloorRefusal, openFloorsProblem } from '../../domain/wardrobe/open-floor-rules';
+import { topOverFrontsProblem } from '../../domain/wardrobe/top-over-fronts';
 import { makePlacedPiece, type MakePiece } from '../../domain/make/make-parts';
 import { stripDefects } from '../../domain/make/strip-verify';
 import { drawingInputOf } from '../engine/scene-input';
@@ -16,6 +17,8 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
  * an agent's design with one is refused (spec/build-from-spec.ts). A bay open to the floor is held here too: an edit that
  * puts what needs a floor board in it, or a piece on a wall or on sliding doors with one, is not kept (open-floor-rules.ts).
  * So is a filler strip nothing can screw on from inside (make/strip-verify.ts).
+ * So is a top standing out over the fronts: one it would cover the grip of, or stop from lifting, is not chosen
+ * (top-over-fronts.ts).
  *
  * Only what the edit brings counts: a design saved before the proof opens, and can be changed, with what it already had.
  */
@@ -50,8 +53,11 @@ export function createMisfit({ studioCtx }: { readonly studioCtx: StudioContext 
     });
   }
 
-  /** Why a bay open to the floor cannot be, as the piece stands. */
-  const floorFault = (c: EditorCabinet | undefined) => { const problem = c && openFloorsProblem(studioCtx, c.state); return problem && openFloorRefusal(problem); };
+  /** Why a bay open to the floor, or a top over the fronts, cannot be, as the piece stands. */
+  const builtFault = (c: EditorCabinet | undefined) => {
+    const problem = c && openFloorsProblem(studioCtx, c.state);
+    return problem ? openFloorRefusal(problem) : c && topOverFrontsProblem(studioCtx, c.state);
+  };
 
   /** The first fault `after` has that `before` had not, in a piece that was added or changed, or whose front another now
    * covers differently at a corner; null when all is well. With no `before`, any fault at all (a design being opened). */
@@ -59,7 +65,7 @@ export function createMisfit({ studioCtx }: { readonly studioCtx: StudioContext 
     const old = new Map(before?.wardrobes.map(c => [c.id, c]) ?? []);
     const changed = after.wardrobes.filter(c => { const was = old.get(c.id); return !was || designKey(was) !== designKey(c) || frontKey(was, before!) !== frontKey(c, after); });
     if (!changed.length) return null;
-    for (const piece of changed) { const what = floorFault(piece); if (what && !floorFault(old.get(piece.id))) return { piece, what }; }
+    for (const piece of changed) { const what = builtFault(piece); if (what && !builtFault(old.get(piece.id))) return { piece, what }; }
     const now = faults(after, new Set(changed.map(c => c.id))), wrong = changed.filter(c => now.get(c.id)?.length);
     if (!wrong.length) return null;
     const then = before ? faults(before, new Set(wrong.filter(c => old.has(c.id)).map(c => c.id))) : new Map<number, Fault[]>();

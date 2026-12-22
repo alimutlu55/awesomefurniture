@@ -67,3 +67,17 @@ test('a cable hole in the top and a strip under the ceiling stand clear of each 
     assert.match(JSON.stringify(hardware), /grommet/i, `${width} x ${depth}`);
   }
 });
+
+test('a top of the piece\'s own beside its strips: one that stands out in front leaves them, one that stands out at the sides takes theirs, with the reason', () => {
+  const start = (steps: unknown[]) => check({ room: alcove, wardrobes: [{ against: 1, doors: 'hinged', height: 245, strips: { left: true, right: true, top: true }, steps }] });
+  for (const thickness of [18, 25, 38]) for (const front of [0, 20]) for (const edge of ['square', 'rounded', 'slanted']) {
+    const name = `${thickness} mm, ${front} out, ${edge}`, made = start([{ do: 'top', thickness, front }]);
+    const shaped = check({ edit: [{ piece: 1, steps: [{ do: 'top', edge }] }] }, sceneOf(made)), kept = shaped.result.ok ? shaped : made;
+    assert.deepEqual(built(kept).wardrobes[0].strips, { left: 5, right: 5, top: 5 }, name);
+    const piece = createMakeReport({ studioCtx: S }).makeReport(sceneOf(kept)).pieces[0]!;
+    assert.ok(piece.buildable, `${name}: ${JSON.stringify(piece.defects)}`);
+  }
+  const out = built(check({ edit: [{ piece: 1, steps: [{ do: 'top', sides: 20 }] }] }, sceneOf(start([])))).wardrobes[0];
+  assert.deepEqual([out.strips, out.topBoard.pastSidesMm], [{ top: 5 }, 20]);
+  assert.match(out.warnings.join(' '), /left wall is gone\. The top stands out past the sides here.*right wall is gone\. The top stands/);
+});

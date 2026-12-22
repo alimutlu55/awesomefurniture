@@ -1,7 +1,7 @@
 import type { Board } from '../drawings/cabinet-boards';
 import { cutWithBand, bandedEdges, type MakePart, type MakePiece } from './make-parts';
 import { pieceGrain } from './running-grain';
-import { tapeLength } from './contour-parts';
+import { retapedLength, tapeLength } from './contour-parts';
 import { findDecor } from '../materials/decor-catalog';
 import { hasGrain, stockSheetOf, type StockSheetSize } from './stock-sheet';
 
@@ -87,7 +87,9 @@ export function cutLayout(studioCtx: StudioContext, parts: readonly MakePart[], 
   for (const p of parts) {
     // A part with rounded corners takes its tape along its outline (contour-parts.ts), with the same 2 cm over a side.
     const e = bandedEdges(p.edges), shaped = p.boards?.[0]?.contour ? p.boards[0] : undefined;
-    const metres = p.boards.length * (shaped ? tapeLength(shaped) + 4 * (e.long + e.short) : e.long * (p.cut.length + 4) + e.short * (p.cut.width + 4)) / 100;
+    // A slanted edge is two faces, each with its own tape: the edge's, and one along the cut under it.
+    const more = retapedLength(p.boards[0]);
+    const metres = p.boards.length * (more + (shaped ? tapeLength(shaped) + 4 * (e.long + e.short) : e.long * (p.cut.length + 4) + e.short * (p.cut.width + 4))) / 100;
     if (metres <= 0) continue;
     const decor = findDecor(studioCtx, p.decorId);
     band.set(p.decorId, { decorId: p.decorId, metres: (band.get(p.decorId)?.metres ?? 0) + metres, ...(decor?.stockOf ? { boardMm: decor.thicknessMm } : {}) });

@@ -1,7 +1,8 @@
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { kindStand, standOf, STAND_LABELS, type PieceStand } from '../../domain/furniture/piece-stand';
-import { interiorFloorOf, plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { interiorFloorOf, plinthOf } from '../../domain/wardrobe/carcass';
+import { topThickness } from '../../domain/wardrobe/top-values';
 import { refitToInterior } from '../../domain/furniture/stand-refit';
 import { wallAgainst } from '../../domain/studio/scene-gaps';
 import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
@@ -42,7 +43,7 @@ export function createPieceStandCommands(studioCtx: StudioContext, getScene: () 
         report(`Move the ${module.noun} against a wall to hang it.`);
         return false;
       }
-      const top = state.h - interiorFloorOf(studioCtx, state) - wardrobePanelThickness(studioCtx, state), plinth = plinthOf(state);
+      const top = state.h - interiorFloorOf(studioCtx, state) - topThickness(studioCtx, state), plinth = plinthOf(state);
       const stood = { ...state, stands: stand === kindStand(state) ? undefined : stand }, change = plinth - plinthOf(stood);
       // Drawers whose fronts were set out equal or growing take the change so again; what is left of it is shared as ever.
       const next = { ...stood, secs: stretchStacks(studioCtx, state, highest => Math.abs((highest.y ?? NaN) + highest.h - top) < .05 ? change : 0) };

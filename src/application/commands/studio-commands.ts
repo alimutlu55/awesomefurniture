@@ -242,10 +242,12 @@ export function createStudioCommands(studioCtx: StudioContext, getScene: () => E
    * depth, or null with the reason. */
   function fillWall(cabinet: EditorCabinet, wallId: string, width?: number, from?: number, side: 'front' | 'back' = 'front') {
     const room = getScene().studio, others = getScene().wardrobes.filter(c => c !== cabinet);
-    const standing = others.map(c => cabinetBox(studioCtx, c));
+    // As wide as it stands on the wall: a copy's top may stand out past its sides.
+    const standing = others.map(c => cabinetBox(studioCtx, c)), ends = cabinetBox(studioCtx, cabinet).w - cabinet.state.w;
     const at = room && from !== undefined ? flushAgainst(room, wallId, from, { w: width ?? cabinet.state.w, d: cabinet.state.d }, side) : null;
     const spot = at ? { pose: at, w: width ?? cabinet.state.w, d: cabinet.state.d }
-      : room && from === undefined ? wallSpot(room, wallId, standing, { min: width ?? MIN_WARDROBE_WIDTH, max: width ?? 400, depth: cabinet.state.d }, side) : null;
+      : room && from === undefined ? wallSpot(room, wallId, standing, { min: (width ?? MIN_WARDROBE_WIDTH) + ends, max: (width ?? 400) + ends, depth: cabinet.state.d }, side) : null;
+    if (spot && !at) spot.w -= ends;
     const fits = spot && !collisionWith(room, () => others).cabinetCollides({ ...cabinet, ...spot.pose, state: { ...cabinet.state, w: spot.w, d: spot.d } });
     if (!fits) report(from !== undefined ? 'The wardrobe does not fit there on that wall: it would run into a wall, a door, a fixture or another wardrobe.'
       : 'This wall has no free stretch of ' + (width ?? MIN_WARDROBE_WIDTH) + ' cm for a wardrobe. It went where there is room.');

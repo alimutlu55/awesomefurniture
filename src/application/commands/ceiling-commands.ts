@@ -1,4 +1,4 @@
-import { cabinetBox } from '../../domain/pieces/pieces';
+import { carcassBox } from '../../domain/pieces/pieces';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createDesignCommands } from './design-commands';
 import { createKeepFronts } from './keep-fronts';
@@ -51,7 +51,7 @@ export function createCeilingCommands(studioCtx: StudioContext, getScene: () => 
     if (fit && 'problem' in fit) return fit.problem;
     const under = fit && 'shape' in fit ? fit.shape : null;
     let next: WardrobeShape | null | undefined;
-    if (under) next = state.shape?.template === 'room' || ceilingClearance(getScene().studio, cabinetBox(studioCtx, cabinet))(current(cabinet)) ? under : undefined;
+    if (under) next = state.shape?.template === 'room' || ceilingClearance(getScene().studio, carcassBox(studioCtx, cabinet))(current(cabinet)) ? under : undefined;
     // Out from under it: a fitted wardrobe stands regular at its tallest point.
     else if (state.shape?.template === 'room') next = null;
     const changed = next !== undefined && JSON.stringify(next) !== JSON.stringify(state.shape ?? null);
@@ -76,7 +76,7 @@ export function createCeilingCommands(studioCtx: StudioContext, getScene: () => 
   /** Why a shape someone picks does not fit under the ceiling over the wardrobe, or null. */
   let clearanceKey: string | undefined, clearance: ReturnType<typeof ceilingClearance> = () => false;
   function shapeBlocked(cabinet: EditorCabinet, shape: WardrobeShape): string | null {
-    const room = getScene().studio, pose = cabinetBox(studioCtx, cabinet), key = JSON.stringify([room, pose]);
+    const room = getScene().studio, pose = carcassBox(studioCtx, cabinet), key = JSON.stringify([room, pose]);
     // A handle's boundary search checks many shapes in the same space. Prepare
     // its ceiling planes once; any room, pose or footprint change invalidates them.
     if (key !== clearanceKey) {

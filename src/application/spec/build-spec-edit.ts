@@ -50,7 +50,7 @@ export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefi
       }
       const wrong = placePiece(build, cabinet, e, path, { its: 'Its', it: 'It' });
       if (wrong) return problems.push(wrong);
-      if (e.steps?.length) problems.push(...runSpecSteps(cabinet.state, e.steps, offer, path + '.steps', { scene, cabinet, commands }));
+      if (e.steps?.length) problems.push(...runSpecSteps(cabinet.state, e.steps, offer, path + '.steps', { scene, cabinet, commands, heard: build.heard, listen: build.listen }));
     });
   };
   const onTop = (c: EditorCabinet) => isWorktopFixture(c.state), placed = [...lifted].filter(c => onTop(c) && !gone.has(c));

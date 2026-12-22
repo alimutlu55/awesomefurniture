@@ -14,6 +14,8 @@ import { handleOnEdge, resolveLeafHandle } from './handles';
 import { groupOpenings, type OpeningGroup } from './door-groups';
 import { uprightsOf, type Clear, type DoorColumns } from './door-columns';
 import { slides, slidingDepth } from './sliding-doors';
+import { topReach } from './top-reach';
+import { topThickness } from './top-values';
 import { doorStandoff, frontThicknessFallback, frontThicknessOf } from './front-values';
 import { ownsFront } from './fittings';
 
@@ -88,17 +90,23 @@ export interface DoorFit {
     readonly inside: number;
     /** Depth partitions between bays stop short of the front: sliding doors run past them. */
     readonly partitions: number;
+    /** The fronts reaching the top end under it: it stands out over them (top-reach.ts). */
+    readonly underTop: boolean;
 }
-export function doorFit(studioCtx: StudioContext, design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }): DoorFit {
+/** What the fit reads; whether the fronts end under the top is read of a whole piece (its top's shape and its carcass). */
+type FitDesign = Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> 
+    & { readonly [K in 'w' | 'h' | 'd' | 'n' | 'shape' | 'corners']?: EditorDesign[K] | undefined };
+export function doorFit(studioCtx: StudioContext, design: FitDesign): DoorFit {
     const fronts = resolveFronts(studioCtx, design), overlay = frontOverlay(fronts.overlay)!, t = doorThickness(studioCtx, design);
     if (slides(design)) {
         const track = slidingDepth(studioCtx, { ...design, w: design.w ?? 200 });
-        return { reveal: fronts.reveal / 10, ends: fronts.reveal / 10, inset: false, showing: 0, standoff: -track / 2, inside: track, partitions: track };
+        return { reveal: fronts.reveal / 10, ends: fronts.reveal / 10, inset: false, showing: 0, standoff: -track / 2, inside: track, partitions: track, underTop: false };
     }
     const module = furnitureModule(design).doorFit, inset = overlay.inset && design.doors !== 'none' && !module.onEdge;
     const stock = wardrobePanelThickness(studioCtx, design);
     return { reveal: fronts.reveal / 10, ends: fronts.reveal / 10 * module.ends, inset, showing: inset ? stock : stock * (1 - overlay.cover),
-        standoff: module.onEdge ? t / 2 : doorStandoff(t, inset), inside: inset ? t : 0, partitions: 0 };
+        standoff: module.onEdge ? t / 2 : doorStandoff(t, inset), inside: inset ? t : 0, partitions: 0,
+        underTop: !inset && design.construction?.topFrontReachMm !== undefined && topReach(studioCtx, design as EditorDesign).front !== undefined };
 }
 /** Depth a design's closed doors take from inside its carcass (see DoorFit.inside). */
 export const frontInside = (studioCtx: StudioContext, design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }) => doorFit(studioCtx, design).inside;
@@ -120,10 +128,13 @@ function besideRisers(line: readonly { x: number; y: number }[], stock: number):
 }
 
 /** A door leaf's top edge between x0 and x1 (from the left outer face), left to right: one reveal under the outer top
- * plus any board an overlay leaves showing, or for an inset leaf one reveal under the top boards' underside. It follows a
+ * plus any board an overlay leaves showing, or for an inset leaf one reveal under the top boards' underside, as under a
+ * top that stands out over the fronts. It follows a
  * sloped or stepped top. */
 export function doorTop(studioCtx: StudioContext, design: EditorDesign, x0: number, x1: number): { x: number; y: number }[] {
     const fit = doorFit(studioCtx, design), shape = resolveShape(studioCtx, design), stock = wardrobePanelThickness(studioCtx, design);
+    // Under a level top standing out over it: as far below its underside as below its upper face where it covers it.
+    if (fit.underTop) return [x0, x1].map(x => ({ x, y: design.h - topThickness(studioCtx, design) - fit.ends }));
     return fit.inset ? ceilingPolyline(ceilingPieces(shape, stock), x0, x1).map(p => ({ x: p.x, y: p.y - fit.reveal }))
         : besideRisers(outerPolyline(shape, x0, x1, stock), stock).map(p => ({ x: p.x, y: p.y - fit.showing - fit.ends }));
 }

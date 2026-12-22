@@ -22,6 +22,7 @@ import { boardKgM2 } from '../materials/substrate';
 import { resolveMaterials } from '../materials/configured-materials';
 import { hasLegacyWholePieceStock } from '../make/board-values';
 import { interiorFloorOf, wardrobePanelThickness, type PanelStockDesign } from './carcass';
+import { topThickness } from './top-values';
 import { HANDLE_FINISH_DEFS, HANDLES, resolveHandle, type HandleSize } from './handles';
 import { MAX_SLIDING_LEAVES, type SlidingFronts, type SlidingTracks } from './front-styles';
 import { isRegularShape } from './shape/wardrobe-shape';
@@ -230,8 +231,8 @@ export const trackOf = (index: number, tracks: number) => tracks === 3 ? 2 - ind
 
 /** Where the leaves' faces start and end up the front: their running gaps above the base and under the top, the tracks
  * being let into both. */
-export function slidingHeights(studioCtx: StudioContext, design: Pick<EditorDesign, 'h' | 'w' | 'fronts' | 'product' | 'construction'>, setup = slidingSetup(studioCtx, design)) {
-  const floor = interiorFloorOf(studioCtx, design), top = design.h - wardrobePanelThickness(studioCtx, design);
+export function slidingHeights(studioCtx: StudioContext, design: Pick<EditorDesign, 'h' | 'w' | 'fronts' | 'product' | 'construction' | 'shape' | 'corners'>, setup = slidingSetup(studioCtx, design)) {
+  const floor = interiorFloorOf(studioCtx, design), top = design.h - topThickness(studioCtx, design);
   return { y0: floor + setup.system.leafBottom, y1: top - setup.system.leafTop, floor, top };
 }
 
@@ -350,7 +351,8 @@ export function slidingProblem(studioCtx: StudioContext, design: SlidingDesign, 
   if (y1 - y0 > SLIDING_LIMITS.leafHeight + 1e-9) return `A sliding leaf is ${SLIDING_LIMITS.leafHeight} cm tall at most; these would be ${round(y1 - y0)} cm. Make the piece lower.`;
   if (y1 - y0 < 30) return 'This piece is too low for sliding doors.';
   const g = setup.system.grooves, deepest = Math.max(g.head.depth, g.floor.depth);
-  if (wardrobePanelThickness(studioCtx, design) - deepest < g.minBoard - 1e-9)
+  // The head track is let into the top, which may be a board of its own; the floor track into the base.
+  if (topThickness(studioCtx, design) - g.head.depth < g.minBoard - 1e-9 || wardrobePanelThickness(studioCtx, design) - g.floor.depth < g.minBoard - 1e-9)
     return `The tracks are let into ${round(deepest * 10)} mm grooves in the top and base: they need boards at least ${round((deepest + g.minBoard) * 10)} mm thick.`;
   const leaves = change.leaves ?? design.fronts?.sliding?.leaves;
   if (leaves !== undefined && !counts.includes(leaves)) {

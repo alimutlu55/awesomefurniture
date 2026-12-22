@@ -75,6 +75,9 @@ export interface PieceContext {
   readonly scene: EditorScene;
   readonly cabinet: EditorCabinet;
   readonly commands: ReturnType<typeof createSceneCommands>;
+  /** Forgets what the room's commands said, and what they said last since: why one refused. */
+  readonly listen: () => void;
+  readonly heard: () => string | undefined;
 }
 
 export interface StepRun {

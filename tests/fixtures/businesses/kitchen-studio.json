@@ -338,6 +338,41 @@
         "wardrobe": 15
       }
     },
+    "topThickness": {
+      "min": 18,
+      "max": 40,
+      "defaults": {
+        "wardrobe": "unsaved"
+      }
+    },
+    "topFrontReach": {
+      "min": 0,
+      "max": 30,
+      "defaults": {
+        "wardrobe": "unsaved"
+      }
+    },
+    "topSideReach": {
+      "min": 0,
+      "max": 30,
+      "defaults": {
+        "wardrobe": "unsaved"
+      }
+    },
+    "topEdgeRadius": {
+      "min": 2,
+      "max": 20,
+      "defaults": {
+        "wardrobe": 8
+      }
+    },
+    "topSlantEdge": {
+      "min": 6,
+      "max": 30,
+      "defaults": {
+        "wardrobe": 12
+      }
+    },
     "drawerMinHeight": {
       "min": 100,
       "max": 400,
@@ -3867,6 +3902,17 @@
       "defaults": {
         "wardrobe": "nailed",
         "kitchen": "nailed"
+      }
+    },
+    "top-edge": {
+      "allow": [
+        "square",
+        "rounded",
+        "slanted"
+      ],
+      "declined": [],
+      "defaults": {
+        "wardrobe": "square"
       }
     }
   }
