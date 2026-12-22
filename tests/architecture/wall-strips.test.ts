@@ -17,6 +17,11 @@ import { methodRefusal, withMethod } from '../../src/domain/construction/piece-m
 import { buildProductTree } from '../../src/domain/factory/product-tree';
 import { compilePartProgram } from '../../src/domain/factory/part-program';
 import { buildModel } from '../../src/domain/engine/build-model';
+import type { Dimensions, Item, Line } from '../../src/domain/drawings/drawing';
+import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
+import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
+import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
+import { drawPlan } from '../../src/domain/studio/studio-draw';
 import { HINGE_ENTRY } from '../../src/domain/hardware/hinges-hardware';
 import { flatHoles, flatOutline } from '../../src/domain/make/make-assembly';
 import { unheldBattens } from '../../src/domain/make/strip-joints';
@@ -170,4 +175,54 @@ test('strips · saved with the piece and read back; a design saved before has no
   assert.deepEqual(reopened(wardrobe({ wallStrips })).wallStrips, wallStrips);
   assert.ok(!text(wardrobe()).includes('wallStrips') && !('wallStrips' in reopened(wardrobe())));
   assert.throws(() => deserializeProject(text(wardrobe({ wallStrips: { left: 20 } }))));
+});
+
+/** The wardrobe between two walls 220 cm apart, under a ceiling 15 cm over it, its back against the wall behind it. */
+const alcove = (wallStrips?: WallStrips): DrawingInput => {
+  const x = 115, plan = drawPlan(S, [{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 245 }, () => null);
+  return { studio: plan.studio, pieces: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 30, angle: 0, design: wardrobe(wallStrips ? { wallStrips } : {}) }] };
+};
+const sheetOf = (input: DrawingInput, title: string, preset: 'installation' | 'layout' = 'installation') => technicalDrawings(S, input, { preset }).find(s => s.title === title)!;
+const dimsOf = (items: readonly Item[], vertical = false) => items.filter((i): i is Dimensions => i.kind === 'dims' && !!i.dir.y === vertical).map(d => [...d.stops]);
+/** The closed outlines among `items` as [x0, y0, x1, y1]. */
+const outlines = (items: readonly Item[]) => items.filter((i): i is Line => i.kind === 'line' && !!i.closed)
+  .map(l => { const xs = l.points.map(q => q.x), ys = l.points.map(q => q.y); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].join(); });
+
+test('strips · the elevation draws each strip where it ends up and dimensions strips and carcass to the space between the walls, as the cutting list has them', () => {
+  const input = alcove({ ...both, top: 15 }), items = sheetOf(input, 'Elevation A').views[0]!.items, seen = outlines(items);
+  assert.ok(seen.includes('0,0,49,2450') && seen.includes('2151,0,2200,2450'), 'floor to ceiling either side, a door gap clear of the doors');
+  assert.ok(seen.includes('49,2300,2151,2450'), 'the top one between them');
+  assert.deepEqual(dimsOf(items)[0], [0, 50, 2150, 2200]);
+  assert.deepEqual(dimsOf(items, true)[0], [0, 80, 2300, 2450]);
+  const listed = sheetOf(input, 'Cutting list').table!.rows.filter(row => row[1] === 'Filler strip').map(row => row.slice(2, 5).join(' '));
+  assert.deepEqual(listed, ['1 2450 65', '1 2450 65', '1 2102 165']);
+});
+
+test('strips · the plan draws them at the front and dimensions them with the carcass; the shop sheet keeps the fronts\' own sizes and adds the strips outside', () => {
+  const input = alcove({ ...both, top: 15 });
+  for (const preset of ['installation', 'layout'] as const) {
+    const items = sheetOf(input, 'Plan', preset).views[0]!.items, seen = outlines(items);
+    assert.ok(seen.includes('-1100,-621,-1051,-603') && seen.includes('1051,-621,1100,-603'), preset);
+    assert.ok(dimsOf(items).some(d => d.join() === '0,50,2150,2200'), preset);
+  }
+  const fronts = (given: DrawingInput) => technicalDrawings(S, given).find(s => s.title.startsWith('W1  '))!.views;
+  const [front, inside] = fronts(input), [plain, bare] = fronts(alcove());
+  assert.deepEqual(dimsOf(front!.items)[0], dimsOf(plain!.items)[0], 'where the doors are is told from the carcass');
+  assert.deepEqual(dimsOf(front!.items)[1], [-50, 0, 2100, 2150]);
+  assert.deepEqual(dimsOf(front!.items, true)[1], [0, 2300, 2450]);
+  assert.deepEqual(inside!.items, bare!.items);
+  // Standing clear of the wall behind it, on a sheet of its own.
+  const free = { ...input, pieces: input.pieces.map(p => ({ ...p, z: 150 })) }, own = sheetOf(free, 'Front elevation W1').views[0]!.items;
+  assert.deepEqual(dimsOf(own).slice(0, 2), [[-50, 0, 2100, 2150], [-50, 2150]]);
+  assert.ok(outlines(own).includes('-50,0,-1,2450') && dimsOf(sheetOf(free, 'Plan').views[0]!.items).some(d => d.join() === '-50,0,2100,2150'));
+});
+
+test('strips · a wall seen with the piece coming into its corner shows the piece as it closes to that wall', () => {
+  const side = (wallStrips?: WallStrips) => outlines(sheetOf(alcove(wallStrips), 'Elevation D').views[0]!.items);
+  assert.ok(!side().some(o => o.endsWith(',2300')) && side(both).includes('3300,0,3900,2300'), side(both).join(' '));
+});
+
+test('strips · the drawings can be issued with them: nothing reaches outside the piece but its own strips, no further than their gaps', () => {
+  const critical = (input: DrawingInput) => validateForManufacture(S, input).findings.filter(f => f.severity === 'critical').map(f => f.message);
+  assert.deepEqual(critical(alcove({ ...both, top: 15 })), critical(alcove()));
 });
