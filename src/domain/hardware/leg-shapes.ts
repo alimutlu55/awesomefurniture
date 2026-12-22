@@ -23,7 +23,7 @@ export interface LegForm {
   readonly outMm: number;
   /** A frame under the whole piece: the tube it is welded from. Absent: four legs, one near each corner. */
   readonly tubeMm?: number;
-  /** The longest stretch of the piece between two of its legs before a plain leg helps in the middle (`leg-places.ts`). */
+  /** The longest stretch of the piece between two of its legs before another stands between them (`leg-places.ts`). */
   readonly stretchMm: number;
   /** The nylon or felt glide it stands on: how tall, and half its width. */
   readonly glide: { readonly tallMm: number; readonly half: number };
@@ -107,9 +107,10 @@ export function legSilhouette(form: LegForm, heightMm: number, toward: number): 
   return [...(form.plateThickMm ? [rect(-half, half, tall / 10, heightMm / 10)] : []),
     [...line.map(p => at(p, 1)), ...[...line].reverse().map(p => at(p, -1))], rect(foot - g.half / 10, foot + g.half / 10, 0, g.tallMm / 10)];
 }
-/** A frame seen from the front (`wide`) or the side: its two legs, the rail over them and the glides, from its middle. */
-export function frameSilhouette(form: LegForm, heightMm: number, wide: number): LegShape[] {
+/** A frame seen from the front (`wide`) or the side: its two legs, the rail over them and the glides, from its middle, and its
+ * legs `between` them behind. */
+export function frameSilhouette(form: LegForm, heightMm: number, wide: number, between: readonly number[] = []): LegShape[] {
   const t = (form.tubeMm ?? 0) / 10, x = wide / 2, h = heightMm / 10, low = form.glide.tallMm / 10, g = form.glide.half / 10;
   return [[{ x: -x, y: low }, { x: t - x, y: low }, { x: t - x, y: h - t }, { x: x - t, y: h - t }, { x: x - t, y: low }, { x, y: low }, { x, y: h }, { x: -x, y: h }],
-    ...[-1, 1].map(side => rect(side * (x - t / 2) - g, side * (x - t / 2) + g, 0, low))];
+    ...between.map(at => rect(at - t / 2, at + t / 2, low, h - t)), ...[-1, 1].map(side => side * (x - t / 2)).concat(between).map(at => rect(at - g, at + g, 0, low))];
 }

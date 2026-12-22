@@ -4,7 +4,7 @@ import { footHalf, legFeet } from '../../make/leg-places';
 import type { Fitting } from '../../make/make-joints';
 
 /** One leg as the load checks read it: its hardware, how many feet it stands on, and how far forward the foremost reaches (cm
- * from the piece's back). A frame stands on four. */
+ * from the piece's back). A frame stands on four and those between. */
 export interface StandingLeg { readonly entry: HardwareEntry; readonly feet: number; readonly front: number }
 
 /** Every leg under a piece, plain or in sight. */

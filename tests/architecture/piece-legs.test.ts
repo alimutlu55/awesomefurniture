@@ -43,13 +43,13 @@ for (const w of [60, 120, 180, 240]) test(`legs · a wardrobe ${w} cm wide: a le
   assert.ok(commands.setCabinetSize('w', w) !== null);
   assert.ok(commands.setPieceStand('legs'), said.join('; '));
   assert.equal(piece.state.w, w);
-  const { boards } = make(), { legs, helpers } = legPlaces(S, piece.state, boards), feet = legs.flatMap(l => legFeet(l.x, l.z, l.leg)), half = footHalf(legs[0]!.leg.form);
-  assert.equal(legs.length, 4);
+  const { boards } = make(), legs = legPlaces(S, piece.state, boards), feet = legs.flatMap(l => legFeet(l.x, l.z, l.leg)), half = footHalf(legs[0]!.leg.form);
+  assert.ok(legs.length >= 4 && legs.slice(4).every(l => l.leg.form === legs[0]!.leg.form && l.leg.finish === legs[0]!.leg.finish && l.leg.lean.every(x => x === 0)), 'those between are the same leg, upright');
   for (const [x, z] of feet) assert.ok(x - half > 1 && x + half < w - 1 && z - half > 1 && z + half < piece.state.d - 1, `a foot at ${x}, ${z}`);
-  const line = [...new Set([...legs, ...helpers].map(l => l.x))].sort((a, b) => a - b);
+  const line = [...new Set(legs.map(l => l.x))].sort((a, b) => a - b);
   assert.ok(line.slice(1).every((x, i) => x - line[i]! <= 80.01), line.join(', '));
   // Each on a base board, its plate wholly under it.
-  for (const l of [...legs, ...helpers]) { const b = boards[l.base]!; assert.equal(b.name, 'Base'); assert.ok(l.x - 2 >= b.x0 - .01 && l.x + 2 <= b.x1 + .01, `${l.x} on ${b.x0}–${b.x1}`); }
+  for (const l of legs) { const b = boards[l.base]!; assert.equal(b.name, 'Base'); assert.ok(l.x - 2 >= b.x0 - .01 && l.x + 2 <= b.x1 + .01, `${l.x} on ${b.x0}–${b.x1}`); }
 });
 
 const CASES = ['sideboard', 'chest-of-drawers', 'storage-bench', undefined] as const;
@@ -64,7 +64,8 @@ for (const preset of CASES) test(`legs · a ${preset ?? 'wardrobe'} on every leg
     assert.deepEqual([piece.state.w, piece.state.h, piece.state.d, plinthOf(piece.state) * 10], [w, h, d, heightMm], at);
     assert.equal(standChoiceOf(piece.state), 'legs');
     const mp = make(), on = mp.fittings.filter(f => f.kind === FURNITURE_LEG_ENTRY.key);
-    assert.equal(on.length, legForm(leg).tubeMm ? 1 : 4, at);
+    // A frame is one part; legs stand at the corners and between them where the base is long.
+    assert.ok(legForm(leg).tubeMm ? on.length === 1 : on.length >= 4, at);
     assert.ok(!mp.boards.some(b => b.stock === 'plinth'), `${at}: no plinth`);
     assert.deepEqual(verifyPiece(S, mp).map(x => x.kind + ' ' + JSON.stringify(x)), [], at);
     // Screwed on after the back, while it lies down; nothing of the inside goes in before.
@@ -73,9 +74,9 @@ for (const preset of CASES) test(`legs · a ${preset ?? 'wardrobe'} on every leg
     const plan = assemblyPlan(mp);
     assert.match(plan.method.text, /legs/);
     assert.equal(plan.steps[legs]!.people, 2, at + ': two people stand it up on its legs');
-    for (const f of plan.steps[legs]!.fixes) assert.match(f.how, f.kind === 'leg' ? /between the legs that show/ : /drive its screws up into the base/, at);
+    for (const f of plan.steps[legs]!.fixes) assert.match(f.how, /drive its screws up into the base/, at);
     // In the film they are screwed to the lying piece and stand up with it.
-    assert.ok(mp.fittings.filter(f => f.kind === 'furnitureLeg' || f.kind === 'leg').every(f => ridesOnBoard(mp, f)), at);
+    assert.ok(mp.fittings.filter(f => f.kind === 'furnitureLeg').every(f => ridesOnBoard(mp, f)), at);
   }
   assert.ok(commands.setPieceStand('plinth'), said.join('; '));
   assert.deepEqual(structuredClone(piece.state), before);
@@ -92,14 +93,14 @@ test('legs · every storage piece that stands on a plinth takes legs, or says wh
   }
 });
 
-test('legs · the hardware list names them: the leg, its colour, height and count, the screws, and the plain legs that help', () => {
+test('legs · the hardware list names them: the leg, its colour, height and count, and the screws', () => {
   const { commands, piece, scene } = room('sideboard');
   commands.setLegs({ style: 'turned-leg', heightMm: 200, finish: 'walnut' });
   const input = inputOf(scene), rows = hardwareList(S, placePieces(S, input).filter(p => p.id === piece.id)).flatMap(t => t.rows);
   const row = (name: string, size: string) => rows.find(r => r[0] === name && r[1] === size)?.[2];
-  assert.equal(row('Turned leg, walnut', '200'), '4');
-  assert.equal(row('Adjustable leg', '200'), '2');
-  assert.ok(Number(row('Screw', '4 × 16')) >= 16, 'four screws to a leg');
+  assert.equal(row('Turned leg, walnut', '200'), '6', 'one at each corner and two between');
+  assert.equal(row('Adjustable leg', '200'), undefined);
+  assert.ok(Number(row('Screw', '4 × 16')) >= 24, 'four screws to a leg');
 });
 
 test('legs · a filler strip beside a piece on legs ends where the piece does, so the floor is seen past the feet', () => {

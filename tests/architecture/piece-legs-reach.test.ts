@@ -131,8 +131,8 @@ test('legs · an agent sets them as a person does and reads them back; the piece
   const done = build('sideboard', { stand: 'legs', legs: 'turned-leg', height: 20, colour: 'walnut' });
   assert.ok(done.ok, JSON.stringify(done));
   const { legs } = done.report.wardrobes[0]!;
-  assert.deepEqual(legs, { style: 'turned-leg', height: 20, colour: 'walnut', feet: [[8, 8], [172, 8], [8, 37], [172, 37]] });
-  assert.equal((frontSvg(done.report.wardrobes[0]!).match(/fill="#e9e4da" stroke="#2b2b2b"\/>/g) ?? []).length, 2, 'the two legs seen from the front');
+  assert.deepEqual(legs, { style: 'turned-leg', height: 20, colour: 'walnut', feet: [[8, 8], [172, 8], [8, 37], [172, 37], [60.3, 18], [119.7, 18]] });
+  assert.equal((frontSvg(done.report.wardrobes[0]!).match(/fill="#e9e4da" stroke="#2b2b2b"\/>/g) ?? []).length, 4, 'the two legs seen from the front, and two between');
   const plain = build('sideboard', { stand: 'legs' }, { stand: 'legs', colour: 'black' }, { stand: 'legs', height: 10 });
   assert.ok(plain.ok); assert.deepEqual([plain.report.wardrobes[0]!.legs?.style, plain.report.wardrobes[0]!.legs?.height, plain.report.wardrobes[0]!.legs?.colour], ['tapered-leg', 10, 'black']);
   const back = build('sideboard', { stand: 'legs' }, { stand: 'plinth' });
@@ -149,17 +149,17 @@ test('legs · every drawing shows them: the front and the side their profile, th
   assert.deepEqual([outlineFrom(plinth), legsFromFront(S, plinth, at), legsFromSide(S, plinth, at), legsFromAbove(S, plinth, at)], [0, [], [], []], 'nothing for a piece on its plinth');
   commands.setLegs({ style: 'tapered-leg', heightMm: 150 });
   const d = piece.state, front = points(legsFromFront(S, d, at)), side = points(legsFromSide(S, d, at)), above = points(legsFromAbove(S, d, at));
-  // Two helpers, and for each of two legs its plate, the leg and its glide: the rear pair stands behind the front one.
-  assert.equal(front.length, 2 + 2 * 3);
+  // For each leg its plate, the leg and its glide: two at the front, the rear pair behind them, and two between.
+  assert.equal(front.length, 4 * 3);
   assert.ok(front.flat().every(p => p.y >= -1e-9 && p.y <= 15 + 1e-9 && p.x > 0 && p.x < d.w));
   assert.ok(side.flat().every(p => p.x > 0 && p.x < d.d));
   assert.equal(above.length, 4 + 2);
   assert.equal(outlineFrom(d), 15);
   const input = { studio: scene.studio, pieces: scene.wardrobes.map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y, z: p.z, angle: p.angle, design: p.state })) };
   const sheets = technicalDrawings(S, input as never, { preset: 'installation' } as never), sheet = sheets.find(s => s.title.startsWith('W1  '))! as unknown as { legend: readonly string[] };
-  assert.match(sheet.legend.join(' '), /on 4 legs \(tapered leg\) 150 mm high, 2 adjustable legs between them/);
+  assert.match(sheet.legend.join(' '), /on 6 legs \(tapered leg\) 150 mm high/);
   commands.setLegs({ style: 'metal-frame' });
-  assert.equal(points(legsFromFront(S, piece.state, at)).length, 2 + 1 + 2, 'two helpers, the frame in one line and its two glides');
+  assert.equal(points(legsFromFront(S, piece.state, at)).length, 1 + 2 + 4, 'the frame in one line, its two legs between and four glides');
 });
 
 test('legs · the feet a load and a tip-over check stand the piece on are the ones it is made with', () => {
@@ -167,9 +167,9 @@ test('legs · the feet a load and a tip-over check stand the piece on are the on
   const made = () => makePiece(S, { pieces: [{ id: 1, name: '', x: 0, y: 0, z: 0, angle: 0, design: piece.state }] } as never, 1)!;
   const feet = (fittings: Parameters<typeof standingLegs>[0]) => { const legs = standingLegs(fittings); return { feet: legs.reduce((sum, l) => sum + l.feet, 0), front: Math.max(...legs.map(l => l.front)) }; };
   commands.setLegs({ style: 'square-leg' });
-  const four = feet(made().fittings.filter(f => f.kind !== 'leg'));
+  const legs = feet(made().fittings);
   commands.setLegs({ style: 'metal-frame' });
-  const frame = feet(made().fittings.filter(f => f.kind !== 'leg'));
-  assert.equal(four.feet, 4); assert.equal(frame.feet, 4);
-  assert.ok(frame.front > four.front, 'a frame\'s feet stand further out than legs set in from the edge');
+  const frame = feet(made().fittings);
+  assert.ok(legs.feet >= 4); assert.equal(frame.feet, 4 + made().fittings.find(f => f.leg)!.leg!.frame!.between.length);
+  assert.ok(frame.front > legs.front, 'a frame\'s feet stand further out than legs set in from the edge');
 });

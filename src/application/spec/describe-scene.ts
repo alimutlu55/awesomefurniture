@@ -311,7 +311,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
   /** The legs in sight it stands on. */
   function legsUnder(state: EditorDesign): Pick<WardrobeReport, 'legs'> {
     if (!onFurnitureLegs(state)) return {};
-    const leg = pieceVariant(studioCtx, state, FURNITURE_LEG_ENTRY), feet = legPlaces(studioCtx, state, cabinetBoards(studioCtx, state)).legs.flatMap(place => legFeet(place.x, place.z, place.leg));
+    const leg = pieceVariant(studioCtx, state, FURNITURE_LEG_ENTRY), feet = legPlaces(studioCtx, state, cabinetBoards(studioCtx, state)).flatMap(place => legFeet(place.x, place.z, place.leg));
     return { legs: { style: leg.key, height: r1(plinthOf(state)), ...(legForm(leg).material === 'wood' ? { colour: state.construction?.legFinish ?? DEFAULT_LEG_FINISH } : {}), feet: feet.map(([x, z]) => [r1(x), r1(z)] as const) } };
   }
 

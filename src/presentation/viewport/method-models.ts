@@ -21,7 +21,7 @@ export interface MethodMaterials {
   readonly hardware: THREE.Material;
   /** The materials made for this piece alone, disposed with it. */
   readonly owned?: THREE.Material[];
-  readonly legs?: (LegMaterials & { readonly helper: THREE.Material }) | undefined;
+  readonly legs?: LegMaterials | undefined;
 }
 
 /** The builders a method's model is drawn with: the same as the cabinet frame's (`renderCabinetFrame`), and the piece's
@@ -86,14 +86,13 @@ export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freez
     }
     return group;
   },
-  /** Legs in sight where Make sets them out, and the plain legs that help under the middle, dark in the shadow. */
+  /** Legs in sight where Make sets them out. */
   'furniture-legs': context => {
-    const group = new THREE.Group(), { design, boards, materials } = context, plain = { leg: materials.hardware, plate: materials.hardware, glide: materials.hardware, helper: materials.hardware }, legs = materials.legs ?? plain;
+    const group = new THREE.Group(), { design, boards, materials } = context, plain = { leg: materials.hardware, plate: materials.hardware, glide: materials.hardware }, legs = materials.legs ?? plain;
     for (const f of pieceMethodFittings({ studioCtx: context.studioCtx, design, boards })) {
-      const at = new THREE.Vector3(f.at[0] - design.w / 2, f.at[1], f.at[2] - design.d / 2);
-      if (!f.leg) { group.add(cabinetLegMesh(at, plinthOf(design), LEG_ROD, legs.helper)); continue; }
+      if (!f.leg) continue;
       const leg = furnitureLegModel(f.leg, legs);
-      leg.position.copy(at); group.add(leg);
+      leg.position.set(f.at[0] - design.w / 2, f.at[1], f.at[2] - design.d / 2); group.add(leg);
     }
     return group;
   },

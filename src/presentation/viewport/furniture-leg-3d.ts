@@ -126,6 +126,10 @@ function frameModel(form: LegForm, leg: PlacedLeg, materials: LegMaterials): THR
     add(rail, materials.leg, side * (w - t) / 2, h - t / 2, 0);
     for (const end of [-1, 1]) add(glide, materials.glide, end * (w - t) / 2, low / 2, side * (d - t) / 2);
   }
+  // Its legs between the corners stand under a rail across, a tube like the two at the ends.
+  const { between } = leg.frame!, post = new THREE.BoxGeometry(t, h - t - low, t);
+  for (const x of new Set(between.map(p => p[0]))) add(rail, materials.leg, x, h - t / 2, 0);
+  for (const [x, z] of between) { add(post, materials.leg, x, (h - t + low) / 2, z); add(glide, materials.glide, x, low / 2, z); }
   for (const [x, z] of leg.screws) add(tab, materials.leg, x, h - TAB.thick / 2, z + Math.sign(z) * (TAB.d / 2 - 1.1));
   return group;
 }

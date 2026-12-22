@@ -48,7 +48,7 @@ export const FURNITURE_LEG_ENTRY: HardwareEntry = withOwnProducts({
     // Hettich's steel foot 49 × 49 × 150 mm carries 150 kg; this bar is slimmer and bends when knocked: 100 kg, to confirm
     // with a workshop.
     leg('slim-metal-leg', 'Slim metal leg', 'slim', 100, 6),
-    // The whole frame, on its four legs: to confirm with a workshop.
+    // The whole frame, on its four corner legs: to confirm with a workshop.
     leg('metal-frame', 'Metal frame', 'frame', 300, 95),
   ],
   defaultVariant: 'tapered-leg',
@@ -73,7 +73,7 @@ export const FURNITURE_LEG_ENTRY: HardwareEntry = withOwnProducts({
     instructions: {
       title: 'Screw on the legs',
       summary: 'With the carcass still lying down, screw each leg to the base by its plate, leaning ones with the foot out to the corner.',
-      fix: 'Set the leg or the frame where it is marked, a leaning leg with its foot out to the corner, and drive its screws up into the base.',
+      fix: 'Set the leg or the frame where it is marked, a leaning leg with its foot out to the corner, and drive its screws up into the base. When the piece stands, a felt pad takes up the gap under a leg in the middle that does not reach the floor.',
     },
   },
   display: {

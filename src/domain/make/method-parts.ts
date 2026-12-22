@@ -181,10 +181,9 @@ const FURNITURE_LEGS: MethodParts = {
   sidesFrom: plinthOf,
   boards: () => [],
   fittings({ design, boards, studioCtx }) {
-    const { legs, helpers } = legPlaces(studioCtx, design, boards), size = String(Math.round(plinthOf(design) * 10));
-    return [...legs.map(({ x, z, base, leg }): Fitting => ({ kind: 'furnitureLeg', at: [x, 0, z], axis: 1, boards: [base],
-      size: leg.frame ? `${Math.round(leg.frame.w * 10)} × ${Math.round(leg.frame.d * 10)} × ${size}` : size, item: pieceVariant(studioCtx, design, FURNITURE_LEG_ENTRY).key, leg })),
-      ...helpers.map(({ x, z, base }): Fitting => ({ kind: 'leg', at: [x, 0, z], axis: 1, boards: [base], size }))];
+    const size = String(Math.round(plinthOf(design) * 10));
+    return legPlaces(studioCtx, design, boards).map(({ x, z, base, leg }): Fitting => ({ kind: 'furnitureLeg', at: [x, 0, z], axis: 1, boards: [base],
+      size: leg.frame ? `${Math.round(leg.frame.w * 10)} × ${Math.round(leg.frame.d * 10)} × ${size}` : size, item: pieceVariant(studioCtx, design, FURNITURE_LEG_ENTRY).key, leg }));
   },
 };
 
