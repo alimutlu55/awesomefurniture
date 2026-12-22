@@ -18,7 +18,7 @@ import { pieceFront } from './piece-front';
 import type { PlacedPiece } from './room-pieces';
 import { cornerFaceWidths, cornerWidthStops, withStripStops } from './corner-widths';
 import { stripFronts } from './strip-marks';
-import { STRIP_SIDES, stripOverOf, wallStripsOf } from '../wardrobe/wall-strips';
+import { stripOverOf, wallStripsOf } from '../wardrobe/wall-strips';
 import { cornerCallouts, cornerSections } from './corner-callouts';
 import { legsFromFront, legsFromSide, legsNote } from './leg-drawing';
 import { acrossTop, topFace, topNote, topSection } from './top-drawing';
@@ -274,9 +274,7 @@ export function unitDetailLegend(studioCtx: StudioContext, p: PlacedPiece, piece
   const joined = joints.length ? ' · joints between fronts ' + joints.join(' / ') + ' mm, not dimensioned' : '';
   const installation = cornerWidthStops(studioCtx, p, pieces).length > 2
     ? ' · Installation: exposed + covered carcass widths, not front cutting sizes; covered door leaves are fixed return panels, without handles or hinges' : '';
-  const wider = STRIP_SIDES.filter(side => wallStripsOf(d)[side] !== undefined).map(side => ({ side, over: mm(stripOverOf(d, side)) }));
-  const cut = wider.every(one => one.over === wider[0]!.over) ? `cut ${wider[0]?.over} mm wider` : 'cut wider by ' + wider.map(one => `${one.over} mm ${one.side}`).join(', ');
-  const strips = wider.length ? ` · Filler strips: as wide as the gap; ${cut}, to fit on site` : '';
+  const strips = Object.keys(wallStripsOf(d)).length ? ' · Filler strips: as wide as the gap; cut ' + mm(stripOverOf(d)) + ' mm wider, to fit on site' : '';
   const notch = boards.find(b => b.notch)?.notch, skirting = notch ? ` · Skirting: the bottom back corner of the sides is notched ${mm(notch.height)} × ${mm(notch.depth)} mm round it` : '';
   const depth = isKitchen(d) ? 'back board, shelf depth, carcass depth, then front, worktop and plinth setbacks' : lip + back + ' back board + ' + shelf + ' shelf depth + ' + setback + ' shelf setback';
   return [

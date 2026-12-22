@@ -63,7 +63,7 @@ function pieceChanges(a: DrawingPiece, b: DrawingPiece): SceneChange[] {
   if (d0.fin !== d1.fin || !same(d0.materials, d1.materials)) out.push({ kind: 'finish', ...at, text: b.name + ': finish changed' });
   if (d0.doors !== d1.doors || !same(d0.fronts, d1.fronts)) out.push({ kind: 'doors', ...at, text: b.name + ': doors ' + (d0.doors === d1.doors ? 'changed' : d0.doors + ' → ' + d1.doors) });
   if (!same(d0.construction, d1.construction)) out.push({ kind: 'construction', ...at, text: b.name + ': construction changed' });
-  if (!same([wallStripsOf(d0), d0.stripsWider], [wallStripsOf(d1), d1.stripsWider])) out.push({ kind: 'construction', ...at, text: b.name + ': filler strips changed' });
+  if (!same(wallStripsOf(d0), wallStripsOf(d1))) out.push({ kind: 'construction', ...at, text: b.name + ': filler strips changed' });
   if (!same(skirtingNotchOf(d0), skirtingNotchOf(d1))) out.push({ kind: 'construction', ...at, text: b.name + ': cut round the skirting changed' });
   if (!same(d0.shape, d1.shape)) out.push({ kind: 'shape', ...at, text: b.name + ': shape changed' });
   return out;

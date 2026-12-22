@@ -376,14 +376,5 @@ svg.kitchen-art{filter:none}
 #app .strip-switch[aria-checked="true"]{background:var(--ink,#3d3528)}
 .strip-switch[aria-checked="true"] i{transform:translateX(18px)}
 #app .strip-switch:focus-visible{outline:2px solid var(--ink,#3d3528);outline-offset:2px}
-/* A wall measured at three heights, under its Length and under a piece's filler strips (wall-widths-fields.ts): a quiet way in, then three rows. */
-.wall-widths{margin-top:6px;font-size:13px}
-.surface-shape-fields>.wall-widths{grid-column:1/-1;margin:-6px 0 2px}
-.wall-widths[hidden],.wall-widths [hidden]{display:none!important}
-#app .wall-widths>button,#app .wall-widths-one{display:block;width:auto;min-height:44px;margin:0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--mute,#66625b);font:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-#app .wall-widths button:focus-visible{outline:2px solid var(--ink,#3d3528);outline-offset:1px}
-#app .wall-widths .strip-row>.strip-width{flex:none;width:104px;color:inherit}
-.wall-widths-rows>b{display:block;margin-top:8px;font-weight:600}
-.wall-widths-rows>p{margin:6px 0 0;font-size:12px;line-height:1.4;color:var(--mute,#66625b)}
 @media (max-width:900px){#app .strip-width input{font-size:16px!important}.strip-width{height:42px}}
 @media (prefers-reduced-motion:reduce){#app .strip-switch,.strip-switch i{transition:none}}

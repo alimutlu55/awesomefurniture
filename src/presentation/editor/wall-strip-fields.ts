@@ -7,10 +7,9 @@ import { furnitureKind } from '../../domain/furniture/furniture';
 import { lengthWithUnit } from './length-unit-state';
 import { bindSizeNumber } from './size-control';
 import { syncValueButtons } from './value-buttons';
-import { createWallWidthsFields, type WallWidthsFields } from './wall-widths-fields';
 import type { BindWallStripPorts } from './wall-strip-fields.ports';
 
-const mounted = new WeakMap<BindWallStripPorts['dom'], Pick<BindWallStripPorts, 'model' | 'sceneCommands'> & { readonly root: HTMLElement; readonly widths: WallWidthsFields }>();
+const mounted = new WeakMap<BindWallStripPorts['dom'], Pick<BindWallStripPorts, 'model' | 'sceneCommands'> & { readonly root: HTMLElement }>();
 const cm = (mm: number) => mm / 10;
 
 /** One side: its wall, the strip's width while it is on, and the switch. */
@@ -23,8 +22,7 @@ const row = (side: StripSide) => `<div class="strip-row" data-strip="${side}" hi
  * The Size panel's filler strips (wall-strips.ts), and the two taps that fit the piece with them (wall-fit.ts): between its
  * walls, and up to the ceiling. Under them a switch for each wall beside the chosen piece and for the ceiling, where one is
  * within reach or has a strip, and the strip's width while it is on. Each press or typed width is one command, one undo
- * step; what refuses it says why. Last, the wall behind the piece measured at three heights (wall-widths-fields.ts), which
- * the strips beside it are cut wider for. The suggestion over the toolbar (next-steps.ts) presses the same button.
+ * step; what refuses it says why. The suggestion over the toolbar (next-steps.ts) presses the same button.
  */
 export function bindWallStripFields({ dom, model, inspector, sceneCommands, lifetime, shell, track }: BindWallStripPorts) {
   const root = dom.document.createElement('div');
@@ -32,11 +30,8 @@ export function bindWallStripFields({ dom, model, inspector, sceneCommands, life
   root.setAttribute('role', 'group'); root.setAttribute('aria-label', 'Filler strips');
   root.innerHTML = '<b>Filler strips</b><p>Closes the gap to the wall. Cut on site to follow it.</p>'
     + '<button type="button" class="fill-gap" id="fit-walls" hidden></button><button type="button" class="fill-gap" id="fit-ceiling" hidden></button>' + STRIP_SIDES.map(row).join('');
-  const widths = createWallWidthsFields({ document: dom.document, getStudio: () => model.scene.studio, measureWall: sceneCommands.measureWall, refresh: () => { inspector.update(true); },
-    listen: (target, type, handler) => { lifetime.listen(target, type, handler); }, ask: 'Walls not straight? Measure at three heights', of: 'The wall behind this piece' });
-  root.append(widths.root);
   dom.$('#sliders').after(root);
-  mounted.set(dom, { root, widths, model, sceneCommands });
+  mounted.set(dom, { root, model, sceneCommands });
   const set = (side: StripSide, width?: number | null) => { sceneCommands.setWallStrip(side, width); inspector.update(true); };
   /** One tap: the piece fitted, said and counted. */
   const fit = (button: HTMLElement, to: 'walls' | 'ceiling', run: () => boolean, said: string | undefined) => {
@@ -81,9 +76,8 @@ export function createWallStripFields({ studioCtx }: { readonly studioCtx: Studi
   function syncWallStripFields(dom: BindWallStripPorts['dom']) {
     const held = mounted.get(dom);
     if (!held) return;
-    const { root, widths, model, sceneCommands } = held, offers = sceneCommands.wallStripOffers(), design = model.activeCabinet().state;
+    const { root, model, sceneCommands } = held, offers = sceneCommands.wallStripOffers(), design = model.activeCabinet().state;
     root.hidden = !syncFits(dom, sceneCommands) && !offers.length;
-    widths.show(root.hidden ? null : sceneCommands.wallToMeasure());
     for (const words of root.querySelectorAll<HTMLElement>(':scope>b,:scope>p')) words.hidden = !offers.length;
     for (const side of STRIP_SIDES) {
       const line = root.querySelector<HTMLElement>(`[data-strip="${side}"]`)!, offer = offers.find(o => o.side === side), width = offer?.width;

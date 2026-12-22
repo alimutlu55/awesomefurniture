@@ -56,7 +56,6 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 /** A wall's front face, by the wall's id. */
 const faceOf = (room: Studio, id: string | undefined) => { const w = room.walls.find(x => x.id === id); return w ? wallFace(room, w) : null; };
 const THICK = { is: 'number', what: 'Its thickness, cm', min: L.minThickness, max: L.maxThickness, optional: true } as const;
-const LONG = { is: 'number', min: L.minWallLength, max: L.maxWallLength, optional: true } as const;
 const HIGH = { is: 'number', what: 'Its height, cm', min: L.minHeight, max: L.maxHeight, optional: true } as const;
 const size = (value: RoomStepRun['value']) => ({ ...(num(value.thickness) === undefined ? {} : { thickness: num(value.thickness)! }), ...(num(value.height) === undefined ? {} : { height: num(value.height)! }) });
 
@@ -102,17 +101,12 @@ export const ROOM_STEPS: readonly RoomStepDef[] = [
       commands.carryWardrobes(carried, next);
       return true;
     } },
-  { key: 'wall-length', does: 'Sets a wall\'s length inside the room, as its Length field does: a free end moves; else the wall joined to its end moves, so the room stays square. '
-      + 'Or give the three widths a wall that is not straight was measured at: it is drawn at the narrowest, and filler strips to the walls at its ends are cut wider by as much as the widest is over it.',
-    fields: { wall: { is: 'wall' }, length: { ...LONG, what: 'Its length inside the room, cm' }, top: { ...LONG, what: 'Instead of `length`, with `middle` and `bottom`: its width near the ceiling, cm' },
-      middle: { ...LONG, what: 'Its width halfway up, cm' }, bottom: { ...LONG, what: 'Its width at the floor, cm' } }, tools: ['studio:room-size'],
+  { key: 'wall-length', does: 'Sets a wall\'s length inside the room, as its Length field does: a free end moves; else the wall joined to its end moves, so the room stays square.',
+    fields: { wall: { is: 'wall' }, length: { is: 'number', what: 'Its length inside the room, cm', min: L.minWallLength, max: L.maxWallLength } }, tools: ['studio:room-size'],
     sample: (room, at) => ({ length: r1((faceOf(room, at.wall)?.length ?? 380) + 20) }), refusal: 'The wall cannot be that long there.',
     run: ({ build, room, at, value }) => {
-      const face = wallFace(room, room.walls.find(w => w.id === at.wall)!), length = num(value.length), top = num(value.top), middle = num(value.middle), bottom = num(value.bottom);
-      if (length === undefined && top !== undefined && middle !== undefined && bottom !== undefined) return build.commands.measureWall(at.wall, { top, middle, bottom }) || null;
-      if (length === undefined || (top ?? middle ?? bottom) !== undefined) return 'Give the wall its "length", or "top", "middle" and "bottom" together.';
-      // As long already, it is a wall measured once again.
-      return (face && Math.abs(face.length - length) < .05 ? build.commands.measureWall(at.wall, null) : build.commands.resizeWallLength(at.wall, length)) || null;
+      const face = wallFace(room, room.walls.find(w => w.id === at.wall)!);
+      return (face && Math.abs(face.length - num(value.length)!) < .05) || build.commands.resizeWallLength(at.wall, num(value.length)!) ? true : null;
     } },
   { key: 'wall-size', does: 'Sets one wall\'s thickness or height.', fields: { wall: { is: 'wall' }, thickness: THICK, height: HIGH }, tools: ['wall:wall-size'],
     sample: () => ({ thickness: 10 }), refusal: 'The wall cannot be that size.', run: ({ build, room, at, value }) => setWallSize(build.studioCtx, room, at.wall, size(value)) },

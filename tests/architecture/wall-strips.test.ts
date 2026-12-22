@@ -180,33 +180,32 @@ test('strips · the part lying flat, the machine program and the factory job all
   assert.equal(made.reduce((n, p) => n + p.qty, 0), 2);
 });
 
-/** A wardrobe under a slope with a strip at both sides, its wall measured at three heights where `wider` says how far they lean. */
-const underSlope = (wider?: number): EditorDesign => {
+/** A wardrobe under a slope with a strip at both sides. */
+const underSlope = (): EditorDesign => {
   const [, d] = constructionCases.find(([name]) => name === 'shape-sloped-hinged')!;
-  return { ...d, wallStrips: both, ...(wider === undefined ? {} : { stripsWider: { left: wider, right: wider } }) } as EditorDesign;
+  return { ...d, wallStrips: both } as EditorDesign;
 };
 
 // The job's cut list sent a strip with a sloped top to the saw as a rectangle: it was not known for the board Make has, which
 // is wider by what is cut away on site, and no list said its top is not square.
-for (const [wall, wider, over] of [['', undefined, 15], [' on a wall measured at three heights', 1.2, 27]] as const)
-  test(`strips · under a slope${wall} the factory job cuts a strip to it as Make does, and every list says so`, () => {
-    const design = underSlope(wider), input = alone(design), job = compileFactoryJob(S, input), mp = make(design)!;
-    const sloped = mp.parts.filter(p => p.boards[0]!.strip?.part === 'face' && p.boards[0]!.outline), site = `${over} mm over, to cut to the wall on site`, says = `top cut to the slope, see Front; ${site}`;
-    assert.ok(sloped.length);
-    const lines = exportJobCutListCsv(S, job, () => 'Oak').split('\r\n'), listed = cuttingList(S, buildModel(S, input).placed).flatMap(t => t.rows);
-    for (const part of sloped) {
-      const row = job.tree.allParts.find(p => p.makePartNumber === part.n)!, program = job.programByCode.get(row.code)!, whole = compilePartProgram(S, mp, part, { partCode: row.code, datum: program.datum });
-      assert.deepEqual([program.route, program.outlineCutMm, program.operations], ['cnc', whole.outlineCutMm, whole.operations]);
-      assert.equal(new Set(program.outlineCutMm.map(p => p.u)).size > 2, true, 'its top is not square');
-      assert.deepEqual([row.finishedMm.width, row.cutMm.width, row.scribeAllowanceMm], [50, program.cutMm.width, over]);
-      const line = lines.find(l => l.startsWith(row.code + ','))!;
-      assert.match(line, /,cnc,[^,]+\.dxf,/);
-      assert.ok(line.includes(says), line);
-      assert.ok(exportJobDxf(job).some(d => d.file.toLowerCase().includes(row.code.toLowerCase())), 'and it has a file for the machine');
-      assert.equal(cutOnSite(part), site, 'the slope is cut in the workshop, not on site');
-      assert.ok(listed.some(r => r[1] === 'Filler strip' && r.at(-1) === says), JSON.stringify(listed.filter(r => r[1] === 'Filler strip')));
-    }
-  });
+test('strips · under a slope the factory job cuts a strip to it as Make does, and every list says so', () => {
+  const over = 15, design = underSlope(), input = alone(design), job = compileFactoryJob(S, input), mp = make(design)!;
+  const sloped = mp.parts.filter(p => p.boards[0]!.strip?.part === 'face' && p.boards[0]!.outline), site = `${over} mm over, to cut to the wall on site`, says = `top cut to the slope, see Front; ${site}`;
+  assert.ok(sloped.length);
+  const lines = exportJobCutListCsv(S, job, () => 'Oak').split('\r\n'), listed = cuttingList(S, buildModel(S, input).placed).flatMap(t => t.rows);
+  for (const part of sloped) {
+    const row = job.tree.allParts.find(p => p.makePartNumber === part.n)!, program = job.programByCode.get(row.code)!, whole = compilePartProgram(S, mp, part, { partCode: row.code, datum: program.datum });
+    assert.deepEqual([program.route, program.outlineCutMm, program.operations], ['cnc', whole.outlineCutMm, whole.operations]);
+    assert.equal(new Set(program.outlineCutMm.map(p => p.u)).size > 2, true, 'its top is not square');
+    assert.deepEqual([row.finishedMm.width, row.cutMm.width, row.scribeAllowanceMm], [50, program.cutMm.width, over]);
+    const line = lines.find(l => l.startsWith(row.code + ','))!;
+    assert.match(line, /,cnc,[^,]+\.dxf,/);
+    assert.ok(line.includes(says), line);
+    assert.ok(exportJobDxf(job).some(d => d.file.toLowerCase().includes(row.code.toLowerCase())), 'and it has a file for the machine');
+    assert.equal(cutOnSite(part), site, 'the slope is cut in the workshop, not on site');
+    assert.ok(listed.some(r => r[1] === 'Filler strip' && r.at(-1) === says), JSON.stringify(listed.filter(r => r[1] === 'Filler strip')));
+  }
+});
 
 test('strips · the factory job bores a straight strip for its batten as Make does, its note as it was', () => {
   const design = wardrobe({ wallStrips: both }), job = compileFactoryJob(S, alone(design)), rows = job.tree.allParts.filter(p => p.name === 'Filler strip');

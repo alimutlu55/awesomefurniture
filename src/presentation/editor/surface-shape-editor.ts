@@ -26,7 +26,7 @@ const HINT = 'Drag to reshape. Tap an edge for options.';
  * edges; the solid is what both sides allow. A drag previews live in the room and takes one undo step when it ends;
  * a second finger, Escape or a cancelled pointer puts it back (two fingers then pinch the drawing). Exact sizes are
  * typed below the drawing. */
-export function createSurfaceShapeEditor({ studioCtx, document, model, sceneCommands, history, listen, callbacks, backend: givenBackend, underWall }: SurfaceShapeEditorPorts) {
+export function createSurfaceShapeEditor({ studioCtx, document, model, sceneCommands, history, listen, callbacks, backend: givenBackend }: SurfaceShapeEditorPorts) {
   requireStudioCtx(studioCtx, 'createSurfaceShapeEditor');
   const backend = givenBackend ?? createSurfaceShapeBackend({ studioCtx, model, sceneCommands, callbacks });
   const root = document.createElement('div');
@@ -93,9 +93,6 @@ export function createSurfaceShapeEditor({ studioCtx, document, model, sceneComm
     renderPill(points);
     renderBadge();
     renderShapeInputs(root, fieldsRoot, backend.fields(s, points, pick));
-    // Right under the first row, the wall's Length. A picked edge's Length is that edge's own.
-    if (underWall && underWall.root.parentElement !== fieldsRoot) fieldsRoot.children[1]?.after(underWall.root);
-    underWall?.show(s.ref.kind === 'wall' && s.view === 'front' && !pick ? s.ref.id : null);
     if (fitNext && !drag) { fitNext = false; if (backend.autoFocusNarrow !== false) focusNarrow(s); }
   }
   /** A part narrower on screen than a fingertip's reach (a wall's 12 cm cross-section) opens zoomed on its top,
