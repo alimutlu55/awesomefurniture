@@ -125,3 +125,16 @@ function openAndShut(f, name, scene) {
   }
   return bad;
 }
+
+test('one flat face as drawn: a sideboard\'s drawer fronts stand on its doors\' plane, each on the front of its own box, as they are cut', t => {
+  const f = roomRenderFixture(t, { wardrobes: 1 }), at = createEditorState(port, 'sideboard'), mm = n => Math.round(n * 1000) / 100;
+  f.selectionState.room = null;
+  f.model.restore(JSON.stringify(single(at)));
+  f.renderer.build();
+  // Each moving part's boards seen from above, from the carcass's front edge: what is thicker than a handle's bar and wide.
+  const boards = p => p.userData.frontMotion.boxes.filter(b => b.x1 - b.x0 > 20 && b.y1 - b.y0 > 10 && b.z1 - b.z0 < 3).map(b => [mm(b.z0 - at.d / 2), mm(b.z1 - at.d / 2)]).filter(b => b[1] > -30);
+  const drawers = f.renderState.pivots.filter(p => p.userData.item?.k === 'drawer'), doors = f.renderState.pivots.filter(p => p.userData.leaf);
+  assert.ok(drawers.length === 3 && doors.length === 4);
+  for (const d of doors) assert.deepEqual(boards(d), [[3, 21]]);
+  for (const d of drawers) assert.deepEqual(boards(d).sort((a, b) => a[0] - b[0]), [[-15, 3], [3, 21]], 'its box front, then its front');
+});

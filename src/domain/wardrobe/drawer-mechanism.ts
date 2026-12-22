@@ -41,7 +41,7 @@ export const drawerTravel = (length: number) => Math.round(length * OPEN_PULL);
  * The drawer behind a front: `x0`..`x1` between the faces the runners are screwed to, the board under it at `floor`
  * and the one over it at `ceiling`, its front's top edge at `frontY1` with its inner face at `frontBack`, and the
  * carcass's rear face (the back board's front) at `rear`. A wardrobe drawer's own front is its box front; an `applied`
- * front (a kitchen drawer's, over the carcass) has a box front of its own behind it, ending at `frontBack`.
+ * front (over the carcass: a kitchen drawer's, an overlay one) has a box front of its own behind it, ending at `frontBack`.
  */
 export function drawerMechanism({ x0, x1, floor, ceiling, frontY1, frontBack, rear, applied = false, thickness = DEFAULT_BOARD_MM / 10 }: {
   x0: number; x1: number; floor: number; ceiling: number; frontY1: number; frontBack: number; rear: number; applied?: boolean; thickness?: number;

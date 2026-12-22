@@ -7,15 +7,15 @@ import type { DoorArea, DoorFit } from './door-layout';
  * overlay and reveal (door-layout.ts doorFit: its fronts' overlay, its kind's share of the reveal at the ends and how its
  * fronts stand). A wardrobe's doors (cabinetOpenings) and a kitchen unit's fronts (kitchen/owned-fronts.ts) both read it.
  *
- * Each edge of an opening is one of: the piece's `outer` side, base or top (its outer `face`, the right side's being the
- * piece's width unless given); a `board` it meets, centred `board` cm from the left face or the floor, `thickness` thick
+ * Each edge of an opening is one of: the piece's `outer` side, base or top (its outer `face`: the right side's is the
+ * piece's width unless given, the top's open unless given); a `board` it meets, centred `board` cm from the left face or the floor, `thickness` thick
  * (a partition, a fixed shelf or a divider); a board the front runs `over`, from the opening's clear edge `over` by `by`
  * (a kitchen unit's: the whole side panel at its edge, half a partition, the bottom and top boards); or a `seam` with the
  * front beside it, at `seam`. Centimetres from the piece's left outer face and the floor.
  *
  * - `frontRect`: the line each edge of the front runs to. An overlay front covers what its overlay says of an outer board
- *   and meets its neighbour on a board's centre line; an inset one stops at the board's face. An outer top is open
- *   (Infinity): the front follows the piece's top (doorTop).
+ *   and meets its neighbour on a board's centre line; an inset one stops at the board's face. An outer top with no face is
+ *   open (Infinity): the front follows the piece's top (doorTop).
  * - `leafRect`: the leaf hung there, its reveal taken off each edge: half a reveal at a seam or an overlay board, a whole
  *   one from an inset board, and the kind's share at the base and the top (DoorFit.ends).
  */
@@ -32,7 +32,7 @@ function outerLine(design: Design, fit: DoorFit, side: Side, face: number | unde
   if (side === 'left') return extra ? fit.showing + extra : fit.showing;
   if (side === 'right') return (face ?? design.w) - (extra ? fit.showing + extra : fit.showing);
   if (side === 'bottom') return extra ? plinthOf(design) + fit.showing + extra : plinthOf(design) + fit.showing;
-  return Infinity;
+  return face === undefined ? Infinity : face - (extra ? fit.showing + extra : fit.showing);
 }
 
 /** The line an edge runs to, `extra` (a reveal share) further into the opening. */
