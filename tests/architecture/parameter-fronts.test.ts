@@ -129,7 +129,7 @@ test('fronts · a 26 mm door hangs on the thick-door hinge; 25 mm and glass do n
   assert.equal(hingeFor(PLATFORM_STUDIO, { x0: 0, x1: 50, decorId: 'egger-h3170-st12' }, thick, false), 'standard', 'a leaf of its own 18 mm decor');
 });
 
-test('fronts · a 26 mm door over a pull-out or at a wall keeps its zero or wide hinge; in open floor it takes thick', () => {
+test('fronts · a 26 mm door over a pull-out or beside another cabinet keeps its zero or wide hinge; by a wall and in open floor it takes thick', () => {
   const overBasket = assign(base({ w: 60, n: 1, secs: [[{ k: 'basket', y: 32, h: 20 }]] as never }), 2.6);
   assert.ok(leaves(overBasket).every(f => hingeFor(PLATFORM_STUDIO, f, overBasket, false) === 'zero'), 'the basket clears the door');
   // At 26 mm the leaf weighs more than five 4 kg hinges carry (hinges.ts hingesCarrying): six, where 18 mm takes five.
@@ -141,8 +141,9 @@ test('fronts · a 26 mm door over a pull-out or at a wall keeps its zero or wide
   const thick = assign(base({ w: 60, n: 1 }), 2.6);
   const [leaf] = leaves(thick);
   assert.ok(leaf);
-  const tight = { left: 2, right: 2 }, open = { left: 200, right: 200 };
-  assert.equal(hingeFor(PLATFORM_STUDIO, leaf, thick, false, tight), 'wide', 'a door hinged against a wall opens wider');
+  const both = (piece: number, wall: number) => ({ left: { piece, wall }, right: { piece, wall } }), tight = both(2, Infinity), open = both(200, 200);
+  assert.equal(hingeFor(PLATFORM_STUDIO, leaf, thick, false, tight), 'wide', 'a door hinged beside another cabinet opens wider');
+  assert.equal(hingeFor(PLATFORM_STUDIO, leaf, thick, false, both(Infinity, 2)), 'thick', 'by a wall it is the hinge it has anywhere else, stopped square');
   assert.equal(resolveHinge(PLATFORM_STUDIO, leaf, thick, false, tight).key, hinge(PLATFORM_STUDIO, 'wide').key);
   assert.equal(hingeFor(PLATFORM_STUDIO, leaf, thick, false, open), 'thick', 'with room beside it, the thick-door hinge');
   assert.equal(hingeFor(PLATFORM_STUDIO, leaf, thick, false), 'thick', 'in open floor');

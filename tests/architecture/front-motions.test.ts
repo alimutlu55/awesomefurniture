@@ -153,7 +153,7 @@ test('a tilting front is held as boxes round its slanted board, closed exactly w
 });
 
 // The editor and Make open a door to one angle: the hinge resolveHinge chooses with the room beside the piece (a door at
-// an end by a wall takes the wide hinge), in both.
+// an end beside another cabinet takes the wide hinge, one by a wall is stopped square), in both.
 import * as THREE from 'three';
 import { createDoorRenderer } from '../../src/presentation/viewport/door-renderer';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -161,12 +161,13 @@ import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { TIGHT_SIDE } from '../../src/domain/wardrobe/hinges';
+import { NOTHING_BESIDE, type SideRoom } from '../../src/domain/wardrobe/door-room';
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: PLATFORM_STUDIO });
 
-test('a wide door by a wall opens to the same angle in the editor as in Make', () => {
+test('a door beside another cabinet, or by a wall, opens to the same angle in the editor as in Make', () => {
   const design = { ...createEditorState(studioContext(platformCatalog())), doors: 'hinged' as const, dividers: [], secs: [[], [], [], [], [], []] } as unknown as EditorDesign;
-  const sides = { left: TIGHT_SIDE / 2, right: Infinity };
-  const angles = (room?: typeof sides) => {
+  const cabinet = { left: { piece: TIGHT_SIDE / 2, wall: Infinity }, right: NOTHING_BESIDE }, wall = { left: { piece: Infinity, wall: TIGHT_SIDE / 2 }, right: NOTHING_BESIDE };
+  const angles = (room?: SideRoom) => {
     const placed = placePieces(PLATFORM_STUDIO, alone(design)).map(p => room ? { ...p, sides: room } : p), boards = pieceBoards(PLATFORM_STUDIO, placed[0]!, placed);
     const make = frontMotions(PLATFORM_STUDIO, placed[0]!, placed, boards).flatMap(m => m?.kind === 'swing' ? [m.angle] : []).sort();
     const mat = new THREE.MeshStandardMaterial(), box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, g?: THREE.Object3D) => {
@@ -177,9 +178,11 @@ test('a wide door by a wall opens to the same angle in the editor as in Make', (
     const editor = pivots.map(p => (p.userData.frontMotion.motion as Motion)).flatMap(m => m.kind === 'swing' ? [m.angle] : []).sort();
     return { make, editor };
   };
-  const open = angles(), byWall = angles(sides);
+  const open = angles(), beside = angles(cabinet), byWall = angles(wall);
   assert.ok(byWall.make.length > 0);
-  assert.deepEqual(byWall.editor, byWall.make, 'by a wall: the editor opens each door as far as Make does');
+  assert.deepEqual(beside.editor, beside.make, 'beside a cabinet: the editor opens each door as far as Make does');
+  assert.deepEqual(byWall.editor, byWall.make, 'by a wall: the same');
   assert.deepEqual(open.editor, open.make, 'in the open: the same');
-  assert.notDeepEqual(byWall.make, open.make, 'the wall changes the hinge at that end');
+  assert.ok(Math.max(...beside.make) > Math.max(...open.make), 'a cabinet changes the hinge at that end');
+  assert.ok(Math.min(...byWall.make) < Math.min(...open.make), 'a wall stops the door at that end');
 });

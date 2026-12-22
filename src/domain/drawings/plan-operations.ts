@@ -27,11 +27,14 @@ export function swingArc(at: (s: number, t: number) => P, hinge: number, front: 
 /** A quarter circle (a room door's swing). */
 export const quarterArc = (at: (s: number, t: number) => P, hinge: number, front: number, radius: number, sign: 1 | -1) => swingArc(at, hinge, front, radius, sign, 90);
 
-/** A hinged front's swing in plan: from its hinge edge, as far as its hinge opens (hingeFor), in drawing millimetres. */
+/** The hinge a front hangs on where its piece stands, and with it how far it opens (resolveHinge). */
+export const leafHinge = (studioCtx: StudioContext, p: Pick<PlacedPiece, 'design' | 'sides'>, f: Front) =>
+  resolveHinge(studioCtx, f, p.design, f.glass ?? isPane(studioCtx, resolveMaterials(p.design).frontDecorId), p.sides);
+/** A hinged front's swing in plan: from its hinge edge, as far as it opens there, in drawing millimetres. */
 export function leafSwing(studioCtx: StudioContext, p: PlacedPiece, f: Front) {
   const d = p.design, at = (s: number, t: number) => local(p, s - d.w / 2, t + d.d / 2), right = f.hinge === 'right', hingeX = right ? f.x1 : f.x0;
   // An appliance's door opens on the appliance's own hinges: drawn square.
-  const glass = f.glass ?? isPane(studioCtx, resolveMaterials(d).frontDecorId), angle = f.label ? 90 : resolveHinge(studioCtx, f, d, glass, p.sides).angle;
+  const angle = f.label ? 90 : leafHinge(studioCtx, p, f).angle;
   const arc = swingArc(at, hingeX, 0, f.x1 - f.x0, right ? -1 : 1, angle), pivot = at(hingeX, 0);
   /** What it has swept once it is `degrees` open. */
   const swept = (degrees: number): readonly P[] => [pivot, ...swingArc(at, hingeX, 0, f.x1 - f.x0, right ? -1 : 1, degrees)];

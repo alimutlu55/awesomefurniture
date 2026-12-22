@@ -1,5 +1,5 @@
 import { poseFronts } from './front-animation';
-import { placePieces } from '../../domain/drawings/room-pieces';
+import { createRoomBeside } from './room-beside';
 import { drawingInputOf } from '../../application/engine/scene-input';
 import { loftGeometry } from './loft-geometry';
 import { createRoomLayers } from './room-layers';
@@ -223,33 +223,30 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         inspector.dividerUI();
     }
     const widthSegments = () => cornerCabinetWidths(studioCtx, renderState.renderCabinet ?? model.activeCabinet(), model.scene.wardrobes);
-    // The room beside the piece being built as it stands, which its doors' hinges are chosen with (as Make's are). Laying
-    // the room out walks every piece (placePieces), so it is done at most once per rebuild of the scene, not for each
-    // piece built: build() clears it.
-    let roomSides = null;
-    const sideRoom = () => {
-        roomSides ??= new Map(placePieces(studioCtx, drawingInputOf(model.scene)).map(p => [p.id, p.sides]));
-        return roomSides.get((renderState.renderCabinet ?? model.activeCabinet()).id);
-    };
+    // What stands beside the piece being built, which its doors hang and open by (as Make's do): read when the scene changes.
+    const beside = createRoomBeside({ studioCtx }), sideRoom = () => beside.sidesOf((renderState.renderCabinet ?? model.activeCabinet()).id);
+    /** @type {ReadonlyMap<number, string>} */
+    let doorsBeside = new Map();
     const { buildCabinet, moveSplitHandles } = createCabinetLayoutRenderer({ studioCtx, maxReach: () => ownReach(renderDesign) ?? model.scene.maxReach, getWidthSegments: widthSegments, getSideRoom: sideRoom, dom, createDividerClearances, renderState,
         geometry, resources, getRenderDesign: () => renderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
         trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState });
 
-    let frontSceneKey;
+    let frontSceneKey, designsKey;
     function build() {
-        roomSides = null;
         if (!model.scene.wardrobes.length) selectionState.shapeEditing = false;
         syncStudio();
         fitLight();
         studio?.select(studioEditor?.valid() ?? null);
         const selected = model.activeCabinet(), widths = new Map(model.scene.wardrobes.map(w => [w.id, cornerCabinetWidths(studioCtx, w, model.scene.wardrobes)])),
             widthKey = JSON.stringify([[...widths], !!selectionState.editingSize]),
-            currentFingerprint = sceneGeometryFingerprint(model.scene, selectionState, interactionState) + widthKey, activeId = model.scene.activeWardrobe;
+            designs = sceneGeometryFingerprint(model.scene, selectionState, interactionState) + widthKey, activeId = model.scene.activeWardrobe;
         const poseKey = JSON.stringify([model.scene.studio, model.scene.wardrobes.map(w => [w.id, w.x, w.y, w.z, w.angle])]);
-        if (poseKey !== frontSceneKey || currentFingerprint !== lastSceneFingerprint) {
-            frontSceneKey = poseKey;
+        if (poseKey !== frontSceneKey || designs !== designsKey) {
+            frontSceneKey = poseKey; designsKey = designs;
             renderState.frontScene = { ...drawingInputOf(model.scene), poseKey };
+            doorsBeside = beside.read(model.scene);
         }
+        const currentFingerprint = designs + JSON.stringify([...doorsBeside]);
 
         if (currentFingerprint && currentFingerprint === lastSceneFingerprint && buildCache.get(selected.id)) {
             for (const wardrobe of model.scene.wardrobes) {
@@ -313,7 +310,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         for (const wardrobe of model.scene.wardrobes) {
             // Fixed return panels and their handles depend on neighbours even when this cabinet is not selected.
             const wKey = wardrobeDesignFingerprint(wardrobe, model.scene.activeWardrobe, selectionState, interactionState)
-                + JSON.stringify([widths.get(wardrobe.id), wardrobe.id === activeId && !!selectionState.editingSize]);
+                + JSON.stringify([widths.get(wardrobe.id), wardrobe.id === activeId && !!selectionState.editingSize, doorsBeside.get(wardrobe.id)]);
             let cached = buildCache.get(wardrobe.id);
             if (!cached || cached.key !== wKey) {
                 if (cached) buildCache.disposeWardrobe(wardrobe.id, sharedMaterials(), sharedGeometries());

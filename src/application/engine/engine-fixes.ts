@@ -28,6 +28,8 @@ export interface FixPorts {
   /** On the active piece: what the Comfort check's buttons run (comfort-commands.ts, bay-floor-commands.ts), and how high it
    * hangs over the floor. */
   readonly comfort?: Pick<ReturnType<typeof createDesignCommands>, 'lowerFittings' | 'toPullDownRail' | 'setBayFloor'> & { readonly hangAt: (y: number) => boolean };
+  /** Puts a filler strip on the active piece (wall-strip-commands.ts); false, with the reason said, where it cannot go on. */
+  readonly setWallStrip?: (side: 'left' | 'right', width: number) => boolean;
   /** Makes the piece, or the whole kitchen it is part of, `to` cm high (height-fit.ts). */
   readonly fitHeight?: (piece: number, to: number) => boolean;
   /** Stands pieces at other places on the floor, together (cabinet-piece-commands.ts movePieces); false, with the reason said, where one cannot. */
@@ -95,6 +97,9 @@ export function applyFix(action: FixAction, ports: FixPorts): boolean {
     case 'bay-floor':
       ports.select(piece.id);
       return ports.comfort?.setBayFloor(action.bay, true) ?? false;
+    case 'wall-strip':
+      ports.select(piece.id);
+      return ports.setWallStrip?.(action.side, action.width) ?? false;
     case 'fit-height':
       ports.select(piece.id);
       return ports.fitHeight?.(piece.id, action.to) ?? false;

@@ -2,6 +2,7 @@ import type { StudioContext } from '../catalog/studio-context';
 import type { MountedBoard } from '../drawings/cabinet-boards';
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import { type Front, piecefronts } from '../drawings/fronts';
+import { leafHinge } from '../drawings/plan-operations';
 import { type PlacedPiece, pieceName } from '../drawings/room-pieces';
 import { pieceBoards } from '../drawings/unit-detail';
 import { standsInRuns } from '../furniture/furniture';
@@ -102,7 +103,7 @@ export function readPiece(studioCtx: StudioContext, piece: PlacedPiece, all: rea
   const readFront = (b: MountedBoard): FrontReading => {
     const f = hung.filter(q => !q.own && holds(q, middle(b))).sort((p, q) => (p.x1 - p.x0) - (q.x1 - q.x0))[0];
     const type = b.kind ? fittingFrontType(b.kind) : null, opens = f?.opens ?? (type && FRONT_TYPES[type].opens) ?? 'fixed';
-    return { ...frontWords(f), opens, ...(opens === 'side' && f?.hinge ? { hinges: f.hinge } : {}), ...(f?.leaf && design.fronts?.leaves?.[f.leaf]?.stop90 ? { stopsAt90: true as const } : {}), ...span(b) };
+    return { ...frontWords(f), opens, ...(opens === 'side' && f?.hinge ? { hinges: f.hinge } : {}), ...(f?.leaf && opens === 'side' && leafHinge(studioCtx, piece, f).angle === 90 ? { stopsAt90: true as const } : {}), ...span(b) };
   };
   const fronts = [...boards.filter(b => b.stock === 'front' || b.stock === 'door').map(readFront), ...hung.filter(f => f.own).map(f => ({ ...frontWords(f), opens: f.opens, own: true as const, ...span(f) }))];
   const hidden = faces.filter(s => s.covered).map(s => [r1(s.from), r1(s.to)] as const);
