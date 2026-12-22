@@ -2,7 +2,8 @@ import { fitting } from '../../wardrobe/fittings';
 import { purposeDef } from '../../wardrobe/purposes';
 import type { BuildModel, BuiltPiece } from '../build-model';
 import { bayAt } from '../physics/contents';
-import { type LoadCheck, type LoadCheckKind, SAG_LIMIT } from '../physics/structure';
+import { SAG_LIMIT } from '../physics/shelf-sag';
+import type { LoadCheck, LoadCheckKind } from '../physics/structure';
 import { type EngineFinding, type Fix, type RulePack, type Severity, showPiece } from './engine-rules';
 
 import type { StudioContext } from '../../catalog/studio-context';
