@@ -13,6 +13,7 @@ import { cornerStripWidth } from './corner-widths';
 import { endPanelThickness, sidePanelThickness } from './panel-values';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { worktopThickness } from '../materials/configured-materials';
+import { HOB_KINDS, type HobKind, hasHob } from './hob-kinds';
 import { installationKind, isFixture, kitchenUnit, WORKTOP } from './kitchen-units';
 import { saveField, savedField } from '../make/construction-fields';
 import { KITCHEN_CONSTRUCTION_MM, VENT_GRILLE_WIDTH_MM } from '../make/make-construction';
@@ -267,6 +268,19 @@ export const FRIDGE_SPLIT = defineParameter({
   range: (d, platform) => ({ min: platform.min, max: Math.min(platform.max, d.h) }),
   appliesTo: (d) => cabinet(d) && hasFridge(d),
 });
+
+/** How far over each kind of hob a cooker hood hangs at the least (hob-kinds.ts): one for each kind, read by the hood's rules
+ * (hood-over-hob.ts leastHoodGap). A business's own, nothing saved on a piece: a hood is held to it wherever it hangs. From
+ * the least any hood is hung over any hob (45 cm, Teka) to 1 m. */
+const HOOD_GAP_MM = { min: 450, max: 1000, step: 1 } as const;
+export const hobHoodGapKey = <const Kind extends HobKind>(kind: Kind) => `${kind}HoodGap` as const;
+const hoodGapParameter = (kind: typeof HOB_KINDS[number]) => defineParameter({
+  key: hobHoodGapKey(kind.key), unit: 'mm', platform: HOOD_GAP_MM, levels: ['business'], group: 'kitchenUnits', field: false, readAtCreation: true,
+  label: `Hood over a hob: ${kind.label.toLowerCase()}`,
+  help: `The least clear height between the worktop and a cooker hood over a hob of this kind (${kind.label.toLowerCase()}).`,
+  saved: () => undefined, fallback: () => kind.hood * 10, appliesTo: d => hasHob(d),
+});
+export const HOOD_GAP_PARAMETERS = HOB_KINDS.map(hoodGapParameter);
 
 /** In the order the Size panel lists them. */
 export const KITCHEN_PARAMETERS = [PLINTH_HEIGHT, PLINTH_SETBACK, CORNER_STRIP, LEFT_PANEL_THICKNESS, RIGHT_PANEL_THICKNESS, END_PANEL_THICKNESS,

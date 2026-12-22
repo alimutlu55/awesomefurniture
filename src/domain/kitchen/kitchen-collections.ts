@@ -3,6 +3,7 @@ import { defineCollection } from '../catalog/collection-registry';
 import type { FieldDescriptor, FieldProblem } from '../construction/field-descriptors';
 import { SIZE_AXES, SIZE_KINDS, type SizeAxis } from '../furniture/size-kinds';
 import { KITCHEN_PRESETS, STARTING_KITCHEN_PRESET } from './kitchen-design';
+import { HOB_KINDS, type HobKind, UNSAVED_HOB_KIND, hobKindOf, withHobKind } from './hob-kinds';
 import { KITCHEN_MODULE } from './kitchen-module';
 import { KITCHEN_UNIT_TYPES, type KitchenUnitType } from './kitchen-unit-types';
 import { KITCHEN_UNITS, kitchenUnit } from './kitchen-units';
@@ -80,3 +81,20 @@ export const KITCHEN_PRESETS_COLLECTION = defineCollection({
 export function startingKitchenPreset(studioCtx: Pick<StudioContext, 'stamp'>): string | undefined {
   return studioCtx.stamp.collections.get('kitchen-presets').defaultFor(STARTING_KITCHEN_SLOT, KITCHEN_MODULE.key);
 }
+
+/** The slot of the kind of hob a new hob is. */
+const STARTING_HOB_SLOT = 'starting';
+/** The kinds of hob a person may choose (hob-kinds.ts); a new hob is the slot's default. */
+export const HOB_KINDS_COLLECTION = defineCollection({
+  key: 'hob-kinds', label: 'Kinds of hob',
+  items: () => HOB_KINDS,
+  idOf: kind => kind.key, labelOf: kind => kind.label,
+  slots: [{
+    key: STARTING_HOB_SLOT, label: 'New hob', kinds: kind => kind === KITCHEN_MODULE.key,
+    platformDefault: () => UNSAVED_HOB_KIND,
+    assign: (design, id) => hobKindOf(design).key === id ? design : withHobKind(design, id as HobKind),
+  }],
+});
+/** The kind of hob a new one is here, read at creation from the studio's catalog. */
+export const startingHobKind = (studioCtx: Pick<StudioContext, 'stamp'>): HobKind =>
+  (studioCtx.stamp.collections.get('hob-kinds').defaultFor(STARTING_HOB_SLOT, KITCHEN_MODULE.key) ?? UNSAVED_HOB_KIND) as HobKind;

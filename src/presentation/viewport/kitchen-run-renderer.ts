@@ -2,7 +2,9 @@ import { automaticInstallationParts } from '../../domain/kitchen/automatic-insta
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import * as THREE from 'three';
 import { kitchenSpans, type UnitPose } from '../../domain/kitchen/kitchen-runs';
-import { hob, sinkWithTap, spanSlab } from './furniture-parts';
+import { sinkWithTap, spanSlab } from './furniture-parts';
+import { HOB_MODELS } from './hob-models';
+import { hobKindOf } from '../../domain/kitchen/hob-kinds';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { worktopOverhangOf } from '../../domain/kitchen/worktop-values';
 import { hasTrait } from '../../domain/wardrobe/fittings';
@@ -18,7 +20,7 @@ import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
-type UnitStatePick = Pick<EditorDesign, 'n' | 'wt' | 'fin' | 'materials' | 'leftPanelThickness' | 'rightPanelThickness' | 'endPanelThickness' | 'endPanelSides' | 'cornerStrip' | 'shape'>;
+type UnitStatePick = Pick<EditorDesign, 'n' | 'wt' | 'fin' | 'materials' | 'leftPanelThickness' | 'rightPanelThickness' | 'endPanelThickness' | 'endPanelSides' | 'cornerStrip' | 'shape' | 'hobKind'>;
 type Unit = UnitPose & { readonly state: UnitPose['state'] & UnitStatePick & { readonly secs: readonly (readonly EditorItem[])[] } };
 interface RunResources {
   M: (color: string, options?: THREE.MeshStandardMaterialParameters) => THREE.MeshStandardMaterial;
@@ -92,7 +94,7 @@ export function createKitchenRunRenderer(studioCtx: StudioContext, scene: THREE.
           if (!hasTrait(it.k, 'worktop')) return;
           const at = places[j]!, c = centres[i]!.left + at.x0 + at.w / 2, z = worktopOverhangOf(unit.state) / 2, start = frame.children.length;
           if (it.k === 'sink') sinkWithTap(frame, c, top, at.w, unit.state.d, z, { steel, basin, drain: glass });
-          else hob(frame, c, top, at.w, unit.state.d, z, { glass, ring });
+          else HOB_MODELS[hobKindOf(unit.state).look](frame, c, top, at.w, unit.state.d, z, { glass, ring, steel });
           // What the fitting draws in the worktop is its drawing: a tap on it reaches the fitting (scene-picking.js drawnUnder).
           for (const o of frame.children.slice(start)) o.userData.fittingOf = { piece: unit.id, i, j };
         });
@@ -117,7 +119,7 @@ export function createKitchenRunRenderer(studioCtx: StudioContext, scene: THREE.
       const pose = [u.x, u.y || 0, u.z, u.angle],
         size = [u.state.w, u.state.h, u.state.d, u.state.plinthHeight, plinthSetbackOf(u.state), wardrobePanelThickness(studioCtx, u.state),
           u.state.leftPanelThickness, u.state.rightPanelThickness, u.state.endPanelThickness, u.state.endPanelSides?.join(':'), u.state.cornerStrip,
-          JSON.stringify(u.state.shape), u.state.worktopThickness, worktopOverhangOf(u.state), u.state.n, u.state.wt.join(':')];
+          JSON.stringify(u.state.shape), u.state.worktopThickness, u.state.hobKind, worktopOverhangOf(u.state), u.state.n, u.state.wt.join(':')];
       next += [u.id, ...pose, ...size, u.state.fin, JSON.stringify(u.state.materials), u.state.unit, u.state.secs.map(s => s.map(it => [it.k, it.w, it.x, it.ax, it.h].join(':')).join('.')).join('/')].join(',') + ';';
     }
     if (next === key) return;
