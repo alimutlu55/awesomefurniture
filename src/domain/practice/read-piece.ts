@@ -11,7 +11,7 @@ import { installationKind } from '../kitchen/kitchen-units';
 import type { Studio } from '../studio/studio';
 import { fittingFrontType, FRONT_TYPES } from '../wardrobe/front-types';
 import { sectionOrigins } from '../wardrobe/shape/wardrobe-shape';
-import { placeOnWall, r1 } from './wall-place';
+import { placeOnWall, r1, turned } from './wall-place';
 
 /**
  * A piece of furniture as text: everything built in it and where, for someone who cannot see it (an agent). Read from the
@@ -26,6 +26,8 @@ export interface PieceReading {
   readonly name: string; readonly kind: string;
   /** The wall it stands or hangs on, on that wall's front face unless `side` says its back, and where along it. */
   readonly wall: number | string | null; readonly side?: 'back'; readonly from: number | null; readonly to: number | null;
+  /** The middle of its footprint on the floor and the way it faces, whatever it is against (what a `place` takes). */
+  readonly x: number; readonly z: number; readonly turn: number;
   readonly bottom: number; readonly top: number; readonly width: number; readonly depth: number;
   readonly insideFloor: number;
   /** What it is where it is no cabinet: a sink or a hob in the worktop, a shelf on the wall. */
@@ -94,7 +96,7 @@ export function readPiece(studioCtx: StudioContext, piece: PlacedPiece, all: rea
   const panes = all.filter(p => p.attachedTo === piece.id).map(p => [p.mark.endsWith('L') ? 'left' : 'right', r1(p.design.w)] as const);
   return {
     name: pieceName(studioCtx, piece), kind: pieceKind(design), wall: place.against, ...(place.side ? { side: place.side } : {}), from: place.from, to: place.from === null ? null : r1(place.from + design.w),
-    bottom: r1(y), top: r1(y + design.h), width: r1(design.w), depth: r1(design.d), insideFloor: r1(y + floor), ...(piece.fixture ? { fixture: piece.fixture } : {}),
+    x: r1(piece.x), z: r1(piece.z), turn: turned(piece.angle), bottom: r1(y), top: r1(y + design.h), width: r1(design.w), depth: r1(design.d), insideFloor: r1(y + floor), ...(piece.fixture ? { fixture: piece.fixture } : {}),
     bays: cabinet ? widths.map((w, i) => ({ from: r1(origins[i]!), to: r1(origins[i]! + w) })) : [],
     inside: layout.flatMap((bay, i) => bay.map((q, j) => ({ bay: i + 1, fitting: j + 1, what: design.secs[i]![j]!.k, keeps: design.secs[i]![j]!.purpose ?? null,
       ...span({ x0: origins[i]! + q.x0, x1: origins[i]! + q.x1, y0: q.y0, y1: q.y1 }) }))),

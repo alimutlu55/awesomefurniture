@@ -18,7 +18,7 @@ import { cornerReturnJoints } from '../../domain/kitchen/corner-widths';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { wallAppearance } from '../../domain/studio/studio-paint';
 import { pieceKind } from '../../domain/furniture/piece-kind';
-import { placeOnWall, r1, wallNumber } from '../../domain/practice/wall-place';
+import { placeOnWall, r1, turned, wallNumber } from '../../domain/practice/wall-place';
 import { type FrontOwnDress, createPieceDescriber, type PieceDress } from './describe-piece';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
@@ -33,8 +33,6 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
  */
 export const SCENE_REPORT_VERSION = 1;
 
-/** An angle as a piece's turn is given: more than -180, up to 180. */
-const turned = (angle: number) => { const a = r1(((angle % 360) + 540) % 360 - 180); return a === -180 ? 180 : a; };
 /** A corner, opening or ceiling shape by its number: its id without the letter. */
 const partNumber = (id: string) => Number(id.slice(1)) || id;
 

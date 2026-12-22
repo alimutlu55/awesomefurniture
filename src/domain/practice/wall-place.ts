@@ -4,6 +4,8 @@ import { type Studio, wallFace, wallLine } from '../studio/studio';
 export interface Footing { readonly x: number; readonly z: number; readonly angle: number; readonly w: number; readonly d: number }
 
 export const r1 = (v: number) => Math.round(v * 10) / 10;
+/** An angle as a piece's turn is given: more than -180, up to 180. */
+export const turned = (angle: number) => { const a = r1(((angle % 360) + 540) % 360 - 180); return a === -180 ? 180 : a; };
 /** A wall by the number an action names it by: its id without the letter. */
 export const wallNumber = (id: string): number | string => Number(id.replace(/^w/, '')) || id;
 
