@@ -1,7 +1,8 @@
 import { withoutFittingFrontSettings } from '../../domain/kitchen/fitting-fronts';
 import { stampNewPiece, storagePieceStart } from '../../domain/catalog/stamp';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
-import { presetLayoutDesign, withPresetLayout } from '../../domain/furniture/preset-layout';
+import { withPresetLayout } from '../../domain/furniture/new-storage-piece';
+import { presetLayoutDesign } from '../../domain/furniture/preset-layout';
 import { isCoverUnit } from '../../domain/kitchen/kitchen-design';
 import { installationKind } from '../../domain/kitchen/kitchen-units';
 import { isStockBacked } from '../../domain/make/board-values';
@@ -59,7 +60,7 @@ export function createEditorState(studioCtx: StudioContext, preset?: string, emp
   const stamped = stampNewPiece(studioCtx, fresh, piece ? storagePieceStart(studioCtx, preset!) : {}).design;
   const own = piece && piecePreset(studioCtx, preset);
   // Every preset opens built as the one preset builder makes it (its layout, stand and drawer fronts), then its own front
-  // style and handle (preset-layout.ts withPresetLayout).
+  // style and handle (new-storage-piece.ts withPresetLayout).
   // `empty`: its empty carcass, which every category offers, standing as its preset does, with nothing in it.
   const opened = own ? withPresetLayout(studioCtx, stamped, empty ? emptyCarcass(own) : own, furnitureOffer(studioCtx).offersFitting, offeredMaterials()) : stamped;
   return { ...opened, ...initialSelection };

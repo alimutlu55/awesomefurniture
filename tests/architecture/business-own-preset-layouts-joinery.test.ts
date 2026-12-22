@@ -13,7 +13,7 @@ import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { piecePreset, presetChoice } from '../../src/domain/furniture/piece-presets';
-import { withPresetLayout } from '../../src/domain/furniture/preset-layout';
+import { withPresetLayout } from '../../src/domain/furniture/new-storage-piece';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';

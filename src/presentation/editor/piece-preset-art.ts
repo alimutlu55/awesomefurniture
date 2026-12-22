@@ -1,5 +1,5 @@
 import { emptyCarcass, type PiecePreset } from '../../domain/furniture/piece-presets';
-import { presetPiece } from '../../domain/furniture/preset-builder';
+import { presetPiece } from '../../domain/furniture/new-storage-piece';
 import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
 import { esc } from './editor-format.js';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
@@ -11,7 +11,7 @@ export function createPiecePresetArt({ studioCtx }: { readonly studioCtx: Studio
   requireStudioCtx(studioCtx, 'createPiecePresetArt');
 
   /** A preset's card: the front of a new piece of it to scale, drawn from the piece as it opens (the one preset builder,
-   * preset-builder.ts `presetPiece`): its carcass boards, then its doors and drawer fronts over them, each front with its
+   * new-storage-piece.ts `presetPiece`): its carcass boards, then its doors and drawer fronts over them, each front with its
    * handle (a drawer's across its middle, a door's on the edge nearer the piece's middle), in the Add sheet's product style,
    * at `size` (the size it starts at; default: the preset's own). Pieces up to 130 cm tall share one scale, so a chest reads
    * lower than a cabinet; a taller one (a dressing unit) is drawn to the card's height, never past it. */
