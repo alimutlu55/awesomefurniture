@@ -2421,7 +2421,9 @@
         "calm-modern",
         "scandinavian",
         "classic"
-      ]
+      ],
+      "retired": [],
+      "defaults": {}
     },
     "drawer-inserts": {
       "known": [
