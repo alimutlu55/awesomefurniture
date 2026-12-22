@@ -122,7 +122,8 @@ export async function viewDesign(ctx: DesignContext, args: Readonly<Record<strin
   }
   if (args.part === 'room') return { value: { design: kept.id, revision: kept.revision, room: report.room, ceilings: report.ceilings } };
   if (args.part === 'all') return { value: { design: kept.id, revision: kept.revision, ...wholeDesign(createDesignReader({ studioCtx: ctx.studioCtx }).readDesign(scene!)) } };
-  if (piece) return { value: { design: kept.id, revision: kept.revision, ...dressedPiece(readPieces(ctx.studioCtx, designInput(scene!), undefined, new Set([piece.wardrobe]))[0]!, piece) } };
+  const roomFor = piece ? createSceneDescriber({ studioCtx: ctx.studioCtx }).roomFor(scene!.wardrobes[Number(args.piece) - 1]!) : null;
+  if (piece) return { value: { design: kept.id, revision: kept.revision, ...(roomFor ? { roomFor } : {}), ...dressedPiece(readPieces(ctx.studioCtx, designInput(scene!), undefined, new Set([piece.wardrobe]))[0]!, piece) } };
   return { value: summed(ctx, kept) };
 }
 

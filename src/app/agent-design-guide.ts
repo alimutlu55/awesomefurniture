@@ -1,5 +1,7 @@
 import { PRACTICE_RULES } from '../domain/practice/practice-rules';
 import { shelfSpanFor } from '../domain/wardrobe/carcass';
+import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
+import { SLIDING_LIMITS } from '../domain/wardrobe/sliding-doors';
 import { KEPT_PURPOSES, purposeDef } from '../domain/wardrobe/purposes';
 
 /**
@@ -55,8 +57,9 @@ start_design, read what comes back, mend it in one or two applies.
    across a window, one in the corner, tops level with the tall cabinets (\`height\`).
 6. **What each one keeps**: \`fill\` every bay for it (below). Plates by the dishwasher, pots by the hob, cutlery between
    them, food by the fridge. A cabinet with nothing in it is not finished. The one under the sink stays empty.
-7. **Doors** on what has shelves: \`{"do": "doors", "layout": "bay"}\`. Drawers and pull-outs have their own fronts.
-8. **Read \`review\`** and each piece's \`warnings\`, mend them, then \`check\`.
+7. **Doors** on what has shelves: \`{"do": "doors", "layout": "bay"}\`. Drawers and pull-outs have their own fronts: no doors step.
+8. **Read \`review\`** and each piece's \`warnings\`, mend them, then \`check\`. No \`review\` in an answer means
+   nothing below was found. A door that opens 90° before it meets something is good enough.
 
 ## What fill keeps
 \`{"do": "fill", "bay": 1, "purpose": ...}\` puts in the drawers, pull-out or shelves the bay takes, at the heights the things
@@ -66,7 +69,11 @@ ${example}
 Ask what they own and hang. \`for\` with the counts (\`{"short": 30, "long": 8, "shoes": 12}\`) sets out its rails, shelves and
 drawers; a warning says what it has no room for. Make it as wide and as high as its wall allows (\`fit-to-wall\` for the
 width), no bay wider than its shelves carry (${shelfSpanFor(1.8)} cm in 18 mm board), drawers where they are looked down into, no higher than
-about a metre off the floor.
+about a metre off the floor. Fitted out by hand, view_design of the piece counts what it takes (\`roomFor\`).
+
+A hinged door reaches ${DOOR_LIMITS.height} cm, sliding doors ${SLIDING_LIMITS.span} cm across and ${SLIDING_LIMITS.leafHeight} up. On a taller wardrobe put a shelf board at one
+height in every bay before anything else (\`place-shelf\`): \`doors\` then hangs two rows, the upper one over what is seldom used.
+A wider one with sliding doors is two pieces side by side.
 
 ## Why, rule by rule
 What \`review\` looks for:

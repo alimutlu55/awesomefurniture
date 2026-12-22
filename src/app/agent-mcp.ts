@@ -68,7 +68,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['design', 'actions', 'measurements', 'spec'],
         description: '"design": planning a kitchen or a wardrobe well. "actions": every action there is. "measurements": building a plan and a piece from measurements. "spec": the design spec in full.' } } },
       run: args => ({ value: args.topic === 'spec'
-        ? agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), studioCtx })
+        ? agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), readyLists: false, studioCtx })
         : args.topic === 'design' ? agentDesignGuide({ units: furnitureOffer(studioCtx).kitchenPresets.map(p => p.id) })
         : args.topic === 'actions' ? agentActionsGuide() : args.topic === 'measurements' ? agentMeasurementsGuide()
         : agentToolGuide(entry.studio.name, { share: !features.agentTool('share') ? null : shares ? 'short' : 'long', check: features.agentTool('check'), readyRooms }) }),

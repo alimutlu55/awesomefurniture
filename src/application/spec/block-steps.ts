@@ -48,6 +48,16 @@ const stood = (design: EditorState, offer: StepOffer, at: StepRun['at']) => rule
 const isShelf = (design: EditorState, at: StepRun['at']) => design.dividers?.[at.board]?.orientation === 'horizontal';
 const shelfOnly = (design: EditorState, at: StepRun['at']) => isShelf(design, at) ? true : 'Only a shelf board has a width: a partition has a height (board-height).';
 const partitionOnly = (design: EditorState, at: StepRun['at']) => !isShelf(design, at) ? true : 'Only a partition has a height: a shelf board has a width (board-width).';
+/** What keeps a loose board from going towards `to`: the fitting right beside it that way, or the end of the space. */
+export function boardHeld(design: EditorState, offer: StepOffer, at: StepRun['at'], to: number): string {
+  const d = design.dividers[at.board]!, shelf = isShelf(design, at), now = (shelf ? d.y : d.x) ?? 0, on = to > now, half = wardrobeDividerThickness(offer.studioCtx, design, d) / 2;
+  const edges = rulesOf(offer, design).computeLayout(d.i).map((q, n) => ({ n: n + 1, q, gap: shelf ? on ? q.relY0 - now - half : now - half - q.relY1 : on ? q.x0 - now - half : now - half - (q.x0 + q.w) }));
+  const next = edges.filter(e => e.gap > -.3).sort((a, b) => a.gap - b.gap)[0], where = shelf ? on ? 'above' : 'under' : on ? 'right of' : 'left of';
+  const stays = `Board ${at.board + 1} stays at ${r1(now)}`, size = next && r1(shelf ? next.q.h : next.q.w);
+  if (!next || next.gap > Math.abs(to - now)) return `${stays}: the top, the base or another board stops it ${where} it.`;
+  const kind = FITTINGS.find(f => f.key === design.secs[d.i]![next.n - 1]!.k);
+  return `${stays}: fitting ${next.n} (${kind?.name.toLowerCase()}), right ${where} it, is as ${shelf ? 'low' : 'narrow'} as it goes (${size} cm). Take that out, or put a lower one there, then move the board.`;
+}
 const boardRect = (design: EditorState, offer: StepOffer, at: StepRun['at']) => rulesOf(offer, design).visibleRect(design.dividers[at.board]!);
 
 /** Fitting `j` of bay `i` stood with its left edge `left` cm from the bay's left and its underside `from` cm above the

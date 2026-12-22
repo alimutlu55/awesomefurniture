@@ -113,7 +113,7 @@ export function buildFromSpec(
   let said: string[] = [];
   const commands = createSceneCommands(() => scene, { report: m => said.push(m), studioCtx: offer.studioCtx });
   const numbers = new Map(options.onto?.wardrobes.map((c, i) => [c.id, i + 1]));
-  const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, numberOf: id => numbers.get(id), heard: () => said.at(-1), listen: () => { said = []; } };
+  const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, numberOf: id => numbers.get(id), heard: () => said.at(-1), listen: () => { said = []; }, askedAt: new Map() };
   const { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx }), { whyNotAdded } = createPlaceRefusal({ studioCtx: offer.studioCtx });
   const wallId = (n: number) => 'w' + n;
 
@@ -206,6 +206,7 @@ export function buildFromSpec(
       const there = whyNotAdded(build, { ...w, against: w.against, width: w.width ?? fresh?.w ?? dimensions.width[0]! }, why, { cabinet, state: fresh ?? createEditorState(offer.studioCtx) });
       return problems.push({ path: path + (w.from === undefined ? '.against' : '.from'), message: `The ${noun} does not fit there on wall ${w.against}: ${there}` });
     }
+    build.askedAt.set(cabinet.id, path);
     const unhung = w.bottom === undefined ? null : placePiece(build, cabinet, { bottom: w.bottom }, path, { its: 'Its', it: `The ${noun}` });
     if (unhung) return problems.push(unhung);
     const misplaced = w.place ? standAt(build, cabinet, placePose(w.place)) : null;
@@ -281,8 +282,7 @@ export function buildFromSpec(
       if (corners) cabinet.state.corners = corners;
       if (construction) cabinet.state.construction = construction;
     }
-    // What is done to it afterwards, one action each, by the editor's own commands (spec-steps.ts).
-    // How it is built (its carcass, joints, back), as Make's switches set it.
+    // How it is built, as Make's switches set it; then what is done to it, one action each, by the editor's own commands (spec-steps.ts).
     problems.push(...createSpecMethods({ studioCtx: offer.studioCtx }).runSpecMethods(cabinet.state, w.methods, path));
     if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands }));
     if (w.openingStops?.length) problems.push(...createSpecSteps({ studioCtx: offer.studioCtx }).fitOpeningStops(cabinet.state, w.openingStops, path));
@@ -295,7 +295,7 @@ export function buildFromSpec(
   const corners = createSpecCornerDoors({ studioCtx: offer.studioCtx }), before = options.onto ?? null;
   corners.hangAwayFromCorners(before, scene);
   // Nothing an agent builds may be a piece that cannot stand shut, open or shut again: the editor keeps no such edit either.
-  const misfit = options.opening ? null : corners.misfitProblem(before, scene);
+  const misfit = options.opening ? null : corners.misfitProblem(before, scene, build.askedAt);
   if (misfit) return { ok: false, problems: [misfit] };
   const project = createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, spec.name?.trim() || 'Design'), scene);
   // Worked out when it is read, once: an agent's change is answered with what it changed (change-reading.ts), not with this.

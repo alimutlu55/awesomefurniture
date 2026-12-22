@@ -14,7 +14,6 @@ import { cabinetDoors, doorTop } from '../../domain/wardrobe/door-layout';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { unitAxes, worktopSteps } from '../../domain/kitchen/kitchen-runs';
-import { cornerReturnJoints } from '../../domain/kitchen/corner-widths';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { wallAppearance } from '../../domain/studio/studio-paint';
 import { pieceKind } from '../../domain/furniture/piece-kind';
@@ -147,31 +146,46 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     return out;
   }
 
-  /** What is read of a scene's kitchen runs once for all its pieces: where the worktop steps, and for each corner unit
-   * the units of the run that turns at its blind side. */
-  const runsRead = new WeakMap<EditorScene, { steps: ReturnType<typeof worktopSteps>; turning: Map<number | string, EditorCabinet[]> }>();
-  function runsOf(scene: EditorScene) {
-    let read = runsRead.get(scene);
-    if (!read) {
-      const turning = new Map<number | string, EditorCabinet[]>();
-      for (const unit of scene.wardrobes) {
-        for (const joint of cornerReturnJoints(studioCtx, unit, scene.wardrobes)) turning.set(joint.otherId, [...(turning.get(joint.otherId) ?? []), unit]);
-      }
-      runsRead.set(scene, read = { steps: worktopSteps(studioCtx, scene.wardrobes), turning });
-    }
+  /** Where the worktop steps in a scene, read once for all its pieces. */
+  const stepsRead = new WeakMap<EditorScene, ReturnType<typeof worktopSteps>>();
+  function stepsOf(scene: EditorScene) {
+    const read = stepsRead.get(scene) ?? worktopSteps(studioCtx, scene.wardrobes);
+    stepsRead.set(scene, read);
     return read;
   }
 
   /** A base unit standing higher or lower than the one it touches: the worktop steps there. */
   function stepWarnings(scene: EditorScene, c: EditorCabinet): string[] {
     const byRise = new Map<number, number[]>();
-    for (const step of runsOf(scene).steps) {
+    for (const step of stepsOf(scene)) {
       if (step.unit !== c.id) continue;
       byRise.set(step.by, [...(byRise.get(step.by) ?? []), scene.wardrobes.findIndex(o => o.id === step.beside) + 1]);
     }
     return [...byRise].map(([by, pieces]) => `It stands ${Math.abs(by)} cm ${by > 0 ? 'higher' : 'lower'} than piece ${pieces.join(' and piece ')} beside it: the worktop steps there. `
       + 'Give the units of a run the same height and plinth-height.');
   }
+
+  /** The room in front of the part of a corner cabinet that opens; null where nothing is near, or none of it opens. */
+  function roomBeforeOpen(scene: EditorScene, c: EditorCabinet, face: ReturnType<typeof cornerCabinetWidths>): number | null {
+    const open = face.filter(s => !s.covered && !s.strip), from = Math.min(...open.map(s => s.from)), to = Math.max(...open.map(s => s.to));
+    if (!open.length) return null;
+    const { u } = unitAxes(c.angle), by = (from + to - c.state.w) / 2, part = { ...c, x: c.x + u.x * by, z: c.z + u.z * by, state: { ...c.state, w: to - from } };
+    const gap = measureAround(scene, part, ['front']).gaps[0];
+    return gap ? r1(gap.distance) : null;
+  }
+
+  /** How many of each thing a wardrobe has room for as it is fitted out, counted as Auto design counts; null for a piece not planned so. */
+  function roomFor(c: EditorCabinet): Readonly<Record<string, number>> | null {
+    if (!furnitureModule(c.state).autoDesign) return null;
+    const geometry = createWardrobeGeometry(studioCtx, () => c.state), { capacities } = WardrobePlanner.analyze(geometry.currentLayout(), geometry.plannerConfig());
+    return Object.fromEntries(Object.entries(capacities).map(([key, n]) => [key, Math.floor(Number(n))] as const).filter(([, n]) => n > 0));
+  }
+
+  /** A side set for doors that all hang in pairs, one left and one right: nothing shows of it. */
+  const pairWarnings = (state: EditorCabinet['state'], doors: readonly { readonly of: number }[]) => {
+    const hung = doors.filter(d => d.of > 0);
+    return state.doorHang && hung.length && hung.every(d => d.of > 1) ? ['Its doors hang in pairs, one on the left and one on the right: door-hang changes nothing until they are one leaf each (door-leaves 1).'] : [];
+  };
 
   function describeWardrobe(scene: EditorScene, c: EditorCabinet, k: number): WardrobeReport {
     const state = c.state, geometry = createWardrobeGeometry(studioCtx, () => state), widths = geometry.widths();
@@ -197,19 +211,17 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     }
     const warnings: string[] = [];
     const front = gap('front');
-    // The run that turns at a corner unit's blind side stands in front of it by design: the room is read past it.
-    const turning = (runsOf(scene).turning.get(c.id) ?? []).filter(o => o.id !== c.id);
-    const meets = gaps.find(x => x.side === 'front')?.other, clear = meets !== undefined && turning.some(o => o.id === meets)
-      ? r1(measureAround({ ...scene, wardrobes: scene.wardrobes.filter(o => !turning.includes(o)) }, c, ['front']).gaps.find(x => x.side === 'front')?.distance ?? 600) : front;
+    // The run that turns at a corner unit's blind side stands in front of it by design: the room is read where it opens.
+    const face = cornerCabinetWidths(studioCtx, c, scene.wardrobes), clear = face.some(s => s.covered) ? roomBeforeOpen(scene, c, face) : front;
     // What each door sweeps: its own width where it hangs at its side, its own height where it drops down.
     // A drawer and a drop-down door that something stops are the practice rules' (practice-rules.ts `access`).
     // At a corner only the part the other row leaves free opens.
-    const swept = frontsComeOut(studioCtx, state, cornerCabinetWidths(studioCtx, c, scene.wardrobes)).door;
+    const swept = frontsComeOut(studioCtx, state, face).door;
     if (clear !== null && clear < swept - .5) warnings.push(`${clear} cm in front: its ${swept} cm door cannot open.`);
     for (const [key, h] of Object.entries(holds)) if (h.holds < h.asked) warnings.push(`Room for ${h.holds} of ${h.asked} ${key}.`);
     if (widths.some((_, i) => !geometry.sectionFits(i))) warnings.push('Some fittings rise into the top.');
     const doors = cabinetDoors(studioCtx, state, widths), dress = describeDress(state, doors.some(d => d.of > 0));
-    warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c));
+    warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c), ...pairWarnings(state, doors));
     return {
       wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, { x: c.x, z: c.z, angle: c.angle, w: state.w, d: state.d }), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
@@ -276,5 +288,5 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
   /** The report for a scene (the editor's or one built from a spec). */
   const describeScene = (scene: EditorScene): SceneReport =>
     ({ reportVersion: SCENE_REPORT_VERSION, ...describeRoom(scene), wardrobes: scene.wardrobes.map((c, k) => describeWardrobe(scene, c, k)) });
-  return { describeScene, describeRoom, describePiece: describeWardrobe };
+  return { describeScene, describeRoom, describePiece: describeWardrobe, roomFor };
 }

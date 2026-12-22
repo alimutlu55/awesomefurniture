@@ -9,7 +9,7 @@ import { pieceOf } from '../../domain/pieces/pieces';
 import { unitAxes } from '../../domain/kitchen/kitchen-runs';
 import { worktopTopAt } from '../../domain/kitchen/worktop-solids';
 import { type FreeStretch, rowBetween, type RowPiece } from '../../domain/practice/read-room';
-import { placeOnWall, r1 } from '../../domain/practice/wall-place';
+import { placeOnWall, r1, wallNumber } from '../../domain/practice/wall-place';
 import { designInput } from '../engine/engine-service';
 import type { SpecStorage } from '../../domain/spec/design-spec';
 import type { EditorCabinet, EditorState } from '../projects/editor-scene';
@@ -134,6 +134,13 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
     return `${upper(at.called(c))} is in the way, ${said(own.span)} on wall ${own.wall}.`;
   }
 
+  /** The door or window of another wall whose room it would stand in: near a corner a deep piece is in front of it. */
+  function whatOpensThere({ scene, numberOf }: Room, asked: AskedPlace, at: Row, [from]: Span, itself: EditorCabinet): string | null {
+    const studio = scene.studio!, own = 'w' + asked.wall;
+    const o = studio.openings.find(q => q.wall !== own && fitsOn({ scene: { ...scene, studio: { ...studio, openings: studio.openings.filter(x => x !== q) } }, numberOf }, asked, itself, at.others)(from, asked.width));
+    return o ? `The ${o.kind} on wall ${wallNumber(o.wall)} is in the way: this would stand in front of it.` : null;
+  }
+
   /** What is in the way of a piece on a wall, and where it would be free. */
   function whyNotThere(room: Room, asked: AskedPlace, refused: string, itself?: EditorCabinet): string {
     const at = rowFor(room, asked, itself);
@@ -144,7 +151,7 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
     const span: Span | undefined = asked.from === undefined ? undefined : [asked.from, asked.from + asked.width];
     const inWay = span ? at.row.filter(q => shares(spanOf(q), span)).map(q => `${at.name(q.piece)} is in the way, ${said(spanOf(q))} on wall ${at.wall}.`) : [];
     const by = span && fits && !inWay.length ? [room, asked, at, span, fits] as const : null;
-    const corner = by && (whereItTurns(...by) ?? besideTheTurn(...by) ?? whatStopsIt(...by));
+    const corner = by && (whereItTurns(...by) ?? besideTheTurn(...by) ?? whatStopsIt(...by) ?? whatOpensThere(room, asked, at, span!, itself!));
     const openings = span && !inWay.length && !corner ? at.openings.filter(o => shares(spanOf(o), span)).map(o => `The ${o.kind} is there, ${said(spanOf(o))}.`) : [];
     const widest = r1(Math.max(0, ...spans.map(([a, b]) => b - a)));
     return [

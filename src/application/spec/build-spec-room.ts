@@ -26,6 +26,8 @@ export interface RoomBuild {
   readonly problems: SpecProblem[];
   /** A piece's number in the design this change is made to (view_design's), by its id; one the change adds has none. */
   readonly numberOf: (id: number) => number | undefined;
+  /** Where in the spec each piece it adds was asked for, by its id. */
+  readonly askedAt: Map<number, string>;
 }
 
 const wallId = (n: number) => 'w' + n;

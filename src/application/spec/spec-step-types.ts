@@ -40,6 +40,8 @@ export type StepField =
     readonly acceptNumber?: true;
     /** The names it takes on every piece, for the guide; left out where they depend on the piece (answered when wrong). */
     readonly names?: readonly string[]; readonly optional?: true;
+    /** Said where a piece has nothing of this to choose from, in place of a list of nothing. */
+    readonly none?: string;
     /** The catalog topic that describes its names (a finish, a handle), for an agent to read what each is. */
     readonly topic?: string;
     /** What choosing a name leads to on this piece where it is not what the name says (a door style its fronts' finish
@@ -91,6 +93,8 @@ export interface SpecStepDef {
   readonly offeredOn?: (design: EditorState) => boolean;
   /** It sets a value (a finish, a style, how it stands): asked for what the piece already is, it is done, not refused. */
   readonly sets?: true;
+  /** Whether the piece already is what this step asks for: then it is done too, not refused. */
+  readonly already?: (step: Pick<StepRun, 'design' | 'at' | 'value'>) => boolean;
   /** It is a command on the piece in its room (how it stands, a kitchen setting): run only with the piece's room. */
   readonly room?: true;
   run(step: StepRun): void;

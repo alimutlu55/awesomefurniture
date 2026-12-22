@@ -14,7 +14,7 @@ import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
 import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-step-types';
 import { SETTING_STEPS } from './setting-steps';
-import { BLOCK_STEPS } from './block-steps';
+import { BLOCK_STEPS, boardHeld } from './block-steps';
 import { FILL_STEP } from './fill-step';
 import { allowedRange, createStepValues } from './step-values';
 
@@ -90,6 +90,10 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
       decor: { is: 'choice', what: 'Its front\'s finish, a decor id', of: decors(() => ['fronts', 'drawers']), optional: true, topic: 'finishes' },
       tray: { is: 'choice', what: 'How a shoe pull-out\'s tray lies: flat, or angled down towards the front', of: () => SHOE_TRAY_LIES, names: SHOE_TRAY_LIES, optional: true },
     }, tools: ['fitting:stores', 'fitting:item-hinge', 'fitting:drawer-material'],
+    already: ({ design, at, value }) => {
+      const it = design.secs[at.bay]?.[at.fitting], is: Record<string, unknown> = { kind: it?.k, purpose: it?.purpose };
+      return !!it && Object.entries(value).every(([name, v]) => is[name] === v);
+    },
     run: ({ commands, at, value }) => {
       const { kind, purpose, tiers, hinge, decor, tray } = value;
       commands.editItem(at.bay, at.fitting, {
@@ -110,7 +114,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     run: ({ commands, at }) => { commands.deleteItem(at.bay, at.fitting); } },
   { key: 'finish', sets: true, does: 'Sets the finish of one part of the piece (its carcass, fronts, back or drawers; a kitchen unit\'s worktop and backsplash too) to a decor.',
     fields: {
-      part: { is: 'choice', what: 'The part', of: design => boardFinishZones(design) },
+      part: { is: 'choice', what: 'The part', of: design => boardFinishZones(design), none: 'It has no finish of its own: leave this out.' },
       decor: { is: 'choice', what: 'The decor id', of: decors(design => boardFinishZones(design)), topic: 'finishes' },
     }, tools: ['piece:fronts', 'installation:fronts'],
     run: ({ commands, value }) => { commands.setOwnDecor(value.part as never, String(value.decor)); } },
@@ -142,7 +146,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'move-board', does: 'Moves a loose board: a shelf board to a height above the inside floor, a partition to a distance from the left, as the report gives `at`. Fittings beside it give way where they can.',
     fields: { board: { is: 'board' }, to: { is: 'number', what: 'Where it goes, in cm', min: 0, max: 400 } }, tools: ['board:resize'],
     sample: (design, at) => { const d = design.dividers?.[at.board]; return { to: Math.round(((d?.orientation === 'horizontal' ? d.y : d?.x) ?? 0) * 10) / 10 }; },
-    run: ({ commands, at, value }) => { commands.moveDividerTo(at.board, Number(value.to)); } },
+    run: ({ commands, at, value, design, offer }) => { if (!commands.moveDividerTo(at.board, Number(value.to))) throw new Error(boardHeld(design, offer, at, Number(value.to))); } },
   { key: 'board-held', sets: true, does: 'Holds a shelf board on pins (it can be moved later) or fixes it.',
     fields: { board: { is: 'board' }, held: { is: 'choice', what: 'How it is held', of: () => SHELF_HOLDS, names: SHELF_HOLDS } }, tools: ['board:shelf-held'],
     run: ({ commands, at, value }) => { commands.setDividerHold(at.board, value.held as never); } },
@@ -201,6 +205,8 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
       else {
         const why = typeof given === 'string' ? field.refused?.(design, offer)[given] : undefined;
         problems.push({ path: at, message: createStepValues({ studioCtx: offer.studioCtx }).choiceProblem(name, field, step, allowed, design, offer, bay) + (why ? ` "${given}": ${why}` : '') });
+        // With no such part there is nothing to say of the rest.
+        if (!allowed.length && field.none) break;
       }
     }
   }
@@ -236,7 +242,7 @@ export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], of
       }
       // A room command may give the piece a new design (kitchen settings do): the steps go on with it, in the same object.
       if (piece && piece.cabinet.state !== design) keepDesign(design, piece);
-      if (JSON.stringify({ ...design, ...chosen }) === before && !(def.sets && said.length === heard)) {
+      if (JSON.stringify({ ...design, ...chosen }) === before && !(def.sets && said.length === heard) && !def.already?.({ design, at: read.at, value: read.value })) {
         return [{ path: at, message: said.slice(heard).at(-1) ?? 'Nothing changed: the piece already is this way, or there is no room for it.' }];
       }
     }

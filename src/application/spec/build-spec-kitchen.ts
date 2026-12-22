@@ -44,6 +44,7 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
       if (u.place && (wall || u.from !== undefined)) return problems.push({ path: path + '.place', message: 'A unit stands either against a wall or at a place: give one.' });
       const cabinet: EditorCabinet | null = commands.addKitchenUnit(u.unit, { ...(wall || u.place || !k ? { beside: false } : {}), ...(u.empty ? { empty: true } : {}) });
       if (!cabinet) return problems.push({ path, message: build.heard() ?? `There is no room for the ${preset.label.toLowerCase()}.` });
+      build.askedAt.set(cabinet.id, path);
       const label = preset.label.toLowerCase(), wrong = placePiece(build, cabinet, u, path, { its: `A ${label}'s`, it: `The ${label}` });
       if (wrong) return problems.push(wrong);
       scene.activeWardrobe = cabinet.id;
