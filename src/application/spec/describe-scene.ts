@@ -7,6 +7,7 @@ import { createAlignTargets } from '../commands/align-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { roomHeight, wallFace, wallLine } from '../../domain/studio/studio';
+import { skirtingOf, type Skirting } from '../../domain/studio/skirting';
 import type { Studio } from '../../domain/studio/studio';
 import { ceilingFrame } from '../../domain/studio/studio-ceiling';
 import { areaOf, insideOutline, planRooms } from '../../domain/studio/room-polygons';
@@ -57,6 +58,8 @@ export interface SceneReport {
   readonly person?: { readonly height?: number; readonly maxReach?: number; readonly heights?: Readonly<Record<WorkingHeightKey, number>> };
   readonly room: null | {
     readonly height: number;
+    /** The skirting board along the foot of the walls; null where there is none. */
+    readonly skirting: Skirting | null;
     /** The plan's corners, numbered as an action names one: where each is on the floor (cm; x to the right, z down the
      * page of a floor plan, towards the viewer in 3D). A piece's `place` and a wall's ends use the same x and z. */
     readonly corners: readonly { corner: number | string; x: number; z: number }[];
@@ -284,7 +287,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     });
     const numbered = (index: number | null | undefined) => index === null || index === undefined ? null : order.indexOf(index) + 1;
     const room = studio ? {
-      height: roomHeight(studio),
+      height: roomHeight(studio), skirting: skirtingOf(studio) ?? null,
       corners: byNumber(studio.corners).map(c => ({ corner: partNumber(c.id), x: r1(c.x), z: r1(c.z) })),
       walls: byNumber(studio.walls).map(w => {
         const face = wallFace(studio, w), behind = numbered(faced.get(w.id)?.back), line = wallLine(studio, w);

@@ -270,6 +270,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
     ceilings: z.array(z.strictObject({ id, wall: id, run: z.enum(['along', 'across']), depth: positive, ...boundary, edgeRise: finite.optional(), profile: z.array(z.strictObject({ t: finite, y: nonnegative })) })).optional(),
     fixtures: z.array(fixtureSchema).optional(),
     furnishings: z.array(furnishingSchema).optional(),
+    skirting: z.union([z.literal('none'), z.strictObject({ height: positive, thickness: positive })]).optional(),
   }).transform(room => cleanStudio(room as Studio)).superRefine((room, context) => {
     // Saved rooms may hold points that meet (from rounding in an earlier edit): they are cleaned above, then checked.
     for (const message of studioProblems(studioCtx, room)) context.addIssue({ code: 'custom', message: `Studio: ${message}` });

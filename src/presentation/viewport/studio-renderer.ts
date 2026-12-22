@@ -13,7 +13,8 @@ import { createFixtureViews } from './fixture-views';
 import { createFurnishingViews } from './furnishing-views';
 import { createLightShell } from './room-light-shell';
 import { wallFaceShape, type FacePoint } from '../../domain/studio/wall-face';
-import { CASING, LEAF, LOOK, SKIRTING, linear, stubFor } from './studio-look';
+import { CASING, LEAF, LOOK, linear, stubFor } from './studio-look';
+import { skirtingOf } from '../../domain/studio/skirting';
 import { viewCutaway } from '../../domain/studio/view-cutaway';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
@@ -176,8 +177,10 @@ export function createStudioRenderer(studioCtx: StudioContext, scene: THREE.Scen
       parent.add(mesh);
     };
     // Skirting on the room side, interrupted by doors and archways. It stays on a lowered wall.
-    const floorCuts = openings.filter(o => !isWallUtility(o.kind) && o.sill < 1);
-    for (const [s, e] of gaps(start, end, floorCuts)) if (e - s > 1) box(e - s, SKIRTING.height, SKIRTING.depth, (s + e) / 2, SKIRTING.height / 2, face + SKIRTING.depth / 2, material(LOOK.skirting), group);
+    const floorCuts = openings.filter(o => !isWallUtility(o.kind) && o.sill < 1), skirting = skirtingOf(studio);
+    if (skirting) for (const [s, e] of gaps(start, end, floorCuts)) {
+      if (e - s > 1) box(e - s, skirting.height, skirting.thickness, (s + e) / 2, skirting.height / 2, face + skirting.thickness / 2, material(LOOK.skirting), group);
+    }
     // Contact shading: on the floor along the wall's foot, up the foot of the wall, and into joined corners.
     const inside = wallFace(studio, w), fs = inside?.start ?? start, fe = inside?.end ?? end, z = face + .25;
     group.add(shadeQuad([fs, .2, face], [fe, .2, face], [fe, .2, face + 30], [fs, .2, face + 30]));

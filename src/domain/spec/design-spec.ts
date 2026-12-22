@@ -43,6 +43,8 @@ export interface SpecRoom {
   /** Wall height (the flat ceiling), and wall thickness. */
   readonly height?: number | undefined;
   readonly thickness?: number | undefined;
+  /** The skirting board along the foot of its walls: its size where it is not the usual one, or none. */
+  readonly skirting?: 'none' | { readonly height?: number | undefined; readonly thickness?: number | undefined } | undefined;
   readonly openings?: readonly SpecOpening[] | undefined;
   /** Its walls changed one action at a time, in order, before anything stands in it (ROOM_STEPS): a wall split in two or
    * taken out. */
