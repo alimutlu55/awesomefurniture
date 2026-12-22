@@ -7,6 +7,8 @@ import { applyFix, type FixPorts } from '../../src/application/engine/engine-fix
 import { drawingInputOf as input } from '../../src/application/engine/scene-input';
 import { fixAsActions } from '../../src/application/spec/fix-actions';
 import { buildFromSpec, createSpecOffer } from '../../src/application/spec/build-from-spec';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { studioContext } from '../../src/domain/catalog/studio-context';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { evaluate } from '../../src/domain/engine/rules/rule-packs';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
@@ -27,6 +29,7 @@ import { outlineRoom } from '../../src/domain/practice/read-room';
 import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
 import type { FurnitureSet, SetPiece } from '../../src/domain/sets/furniture-set';
 import { layoutSet } from '../../src/domain/sets/set-layout';
+import { completeProfile } from '../helpers/complete-profile';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
 /**
@@ -59,6 +62,17 @@ test('a hob is induction until it is set: the kind it starts as leaves nothing s
   assert.ok(!Object.hasOwn(withHobKind(withHobKind(hob.state, 'gas'), 'induction'), 'hobKind'));
   assert.ok(!Object.hasOwn(withHobKind(k.units[0]!.state, 'gas'), 'hobKind'), 'only what has a hob has a kind of one');
   assert.deepEqual((['induction', 'ceramic', 'gas'] as const).map(kind => leastHoodGap(studioCtx, kind)), [50, 55, 65]);
+});
+
+test('a business that starts with gas: a new hob is gas, and nothing without a hob has a kind of one', () => {
+  const result = resolveCatalog(completeProfile({ collections: { 'hob-kinds': { defaults: { starting: { kitchen: 'gas' } } } } }), { business: 'test-shop' });
+  assert.ok(result.ok, JSON.stringify(result));
+  const scene: EditorScene = { ...startingScene(), wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
+  delete scene.studio;
+  const commands = createSceneCommands(() => scene, { studioCtx: studioContext(result.catalog), checkpoint: () => {} });
+  const [base, , hob] = ['base', 'base', 'hob-top'].map((key, k) => commands.addKitchenUnit(key, { beside: k > 0 })!) as [EditorCabinet, EditorCabinet, EditorCabinet];
+  assert.equal(hobKindOf(hob.state).key, 'gas');
+  assert.ok(!Object.hasOwn(base.state, 'hobKind'));
 });
 
 for (const beside of [true, false]) test(`a new hood goes over the hob, centred, as high as wall cabinets hang (${beside ? 'a cabinet\'s own Add' : 'Add furniture'})`, () => {

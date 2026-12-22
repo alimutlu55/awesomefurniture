@@ -23,6 +23,7 @@ import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { roomHeight } from '../../domain/studio/studio';
 import { CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
 import { holdsHood } from '../../domain/kitchen/hob-kinds';
+import { withStartingHob } from '../../domain/kitchen/kitchen-collections';
 import { createHoodCommands } from './hood-commands';
 import { createWorktopCommands } from './worktop-commands';
 
@@ -148,7 +149,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     // A standalone board (such as a wall shelf) added to an existing kitchen inherits its materials so it matches the fronts right away.
     const design = isSingleBoardUnit(stamped) && !installationKind(raw) && anchor && isKitchenUnit(anchor) && anchor.state.materials
       ? { ...stamped, fin: anchor.state.fin, materials: structuredClone(anchor.state.materials) } : stamped;
-    return { id, name, x: 0, y: elevation, z: 0, angle: 0, state: { ...design, ...typed, ...unselected } };
+    return { id, name, x: 0, y: elevation, z: 0, angle: 0, state: { ...withStartingHob(studioCtx, design), ...typed, ...unselected } };
   }
   const onWorktop = createWorktopCommands(getScene, { studioCtx, checkpoint, report: announce, add, placeNear, placeAlone: cabinet => placeAlone(cabinet),
     fresh: (preset, id) => freshUnit(preset, id, { joins: null }), presets: offered });
