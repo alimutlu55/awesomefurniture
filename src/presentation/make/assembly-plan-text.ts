@@ -1,7 +1,7 @@
 import type { EditorScene } from '../../application/projects/editor-scene';
 import { type AssemblyPlan, assemblyPlan, standsUpOnLegs, type PlanCheck, type PlanFix, type PlanStep } from '../../domain/make/assembly-plan';
 import type { MakePiece } from '../../domain/make/make-parts';
-import { skirtingInPlan } from '../../domain/pieces/piece-skirting';
+import { skirtingTakenOff } from '../../domain/pieces/piece-skirting';
 import { roomHeight } from '../../domain/studio/studio';
 import { createMakePanelTabs } from './make-panel-tabs';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
@@ -22,7 +22,7 @@ export function createScenePlan({ studioCtx }: { readonly studioCtx: StudioConte
   requireStudioCtx(studioCtx, 'createScenePlan');
   /** The plan for a piece as it stands in the scene: under its room's ceiling and by its walls' skirting, when it is in a room. */
   const planFor = (piece: MakePiece, scene: EditorScene): AssemblyPlan =>
-    assemblyPlan(piece, { ceiling: ceilingOver(piece, scene), ...skirtingInPlan(studioCtx, scene.studio, piece.piece) });
+    assemblyPlan(piece, { ceiling: ceilingOver(piece, scene), skirting: skirtingTakenOff(studioCtx, scene.studio, piece.piece) });
   return { planFor };
 }
 

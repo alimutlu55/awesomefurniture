@@ -161,7 +161,6 @@
      "back": null,
      "drawer-box": null,
      "top-edge": null,
-     "skirting": null,
      "base": {
       "allow": [
        "plinth",
@@ -1352,7 +1351,6 @@
      "back": null,
      "drawer-box": null,
      "top-edge": null,
-     "skirting": null,
      "base": {
       "allow": [
        "plinth",
@@ -2369,7 +2367,6 @@
      "back": null,
      "drawer-box": null,
      "top-edge": null,
-     "skirting": null,
      "base": {
       "allow": [
        "plinth",
@@ -3390,7 +3387,6 @@
      "back": null,
      "drawer-box": null,
      "top-edge": null,
-     "skirting": null,
      "base": {
       "allow": [
        "plinth",

@@ -66,8 +66,6 @@ export interface EditorDesign {
   /** How its drawers show their fronts where no door covers them (drawer-fronts.ts): over the carcass in the piece's overlay
    * and reveal; absent: set inside the carcass (every design saved before C5). */
   drawerFronts?: 'overlay' | undefined;
-  /** What stands or sits on its top (engine/physics/top-loads.ts), where it is not what its preset is for; absent: that. */
-  onTop?: import('../engine/physics/top-loads').TopLoadKey | undefined;
   /** Specified finished assembly thicknesses (cm); absent uses selected stock or legacy construction. */
   frontThickness?: number | undefined;
   worktopThickness?: number | undefined;
@@ -97,8 +95,6 @@ export interface EditorDesign {
   /** Its filler strips against the walls beside it and the ceiling, each as wide as the gap it closes, centimetres
    * (wall-strips.ts); absent: none. */
   wallStrips?: import('./wall-strips').WallStrips | undefined;
-  /** The room's skirting board behind it that its sides are cut round, as it now stands (skirting-cut.ts); absent: none. */
-  skirtingCut?: import('./skirting-cut').SkirtingCut | undefined;
   /** The sections with a cable hole, and the board each is in (cable-hole.ts); absent: none. */
   cableHoles?: CableHole[] | undefined;
   fin: 'Oak' | 'White' | 'Walnut' | 'Graphite' | 'Sage'; doors: 'none' | 'hinged' | 'glass';

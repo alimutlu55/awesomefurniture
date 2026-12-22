@@ -3,7 +3,6 @@ import { pieceSidesFrom } from '../../domain/make/method-parts';
 import { rearShape } from '../../domain/wardrobe/shape/depth-shape';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { Box3, Matrix4, type Material, type Mesh, type Object3D } from 'three';
-import { notchBoard } from './notched-board-3d';
 import { bendFormedBoard } from './formed-board-3d';
 import { profileBoard } from './profiled-board-3d';
 import { backLipOf, baseDepthOf, isGroovedBack, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
@@ -66,12 +65,10 @@ export function createFrameGeometry({ studioCtx }: { readonly studioCtx: StudioC
               const material = b.stock === 'back' ? materials.back : materials.panel;
               if (b.outline) {
                   const drawn = panel(b.outline.map(p=>({x:p.x-w/2,y:p.y})), b.z1-b.z0, (b.z0+b.z1-d)/2, material);
-                  notchBoard(drawn, b, design);
                   if (b.form) bendFormedBoard(drawn as Mesh, b.form.line.map(p => ({ x: p.x - w / 2, y: p.y })));
               }
               else {
                   const drawn = box(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0,(b.x0+b.x1-w)/2,(b.y0+b.y1)/2,(b.z0+b.z1-d)/2,material);
-                  notchBoard(drawn, b, design);
                   if (b.profile) profileBoard(drawn as Mesh, b);
                   // Opened where the bowl of a sink in the worktop over it hangs (kitchen-run-renderer.ts).
                   else if (b.role === 'top') drawn.userData.carcassTop = true;
@@ -86,9 +83,8 @@ export function createFrameGeometry({ studioCtx }: { readonly studioCtx: StudioC
           if (shape.back) prism(points, d, 0, materials.panel, undefined, rearTops[i]!.points.map(p => ({ x: p.x - w / 2, y: p.y })));
           else panel(points, d, 0, materials.panel);
       });
-      const sides = boards.filter(b => b.name === 'Side');
-      for (const [x0, x1] of [[0, stock], [w - stock, w]] as const)
-          notchBoard(renderUpright(design, x0, x1, sidesFrom, d, materials.panel, box, prism), sides.find(b => Math.abs(b.x0 - x0) < .05), design);
+      renderUpright(design, 0, stock, sidesFrom, d, materials.panel, box, prism);
+      renderUpright(design, w - stock, w, sidesFrom, d, materials.panel, box, prism);
       // The base board stops at the back's thickness (Make grooves it on to the rear for a grooved back); the back sits
       // between the sides, a grooved one its lip in from the rear (carcass.ts, back-values.ts).
       const base = baseDepthOf(studioCtx, design), lip = isGroovedBack(design) ? backLipOf(design) : 0;

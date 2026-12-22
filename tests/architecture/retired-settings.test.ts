@@ -24,6 +24,14 @@ test('who a piece is used by and how tall the person is are left out of a design
   assert.deepEqual(parseProject(older), parseProject(plain));
 });
 
+test('what a piece said stands on its top, and its sides cut round the skirting board, are left out', () => {
+  const plain = saved(), older = saved();
+  older.wardrobes[0].onTop = 'aquarium-60';
+  older.wardrobes[0].skirtingCut = { height: 80, thickness: 15 };
+  older.wardrobes[0].construction.methods = { skirting: 'cut-round' };
+  assert.deepEqual(parseProject(older), parseProject(plain));
+});
+
 test('a piece saved with a thicker tape on its edges opens with the rest of how it is built', () => {
   const plain = saved(), taped = saved();
   taped.wardrobes[0].construction.edgeTapeMm = 2;

@@ -8,8 +8,6 @@ import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { roomHeight, wallFace, wallLine } from '../../domain/studio/studio';
 import { skirtingOf, type Skirting } from '../../domain/studio/skirting';
-import { skirtingTakenOff } from '../../domain/pieces/piece-skirting';
-import { skirtingNotchOf } from '../../domain/wardrobe/skirting-cut';
 import type { Studio } from '../../domain/studio/studio';
 import { ceilingFrame } from '../../domain/studio/studio-ceiling';
 import { areaOf, insideOutline, planRooms } from '../../domain/studio/room-polygons';
@@ -44,7 +42,6 @@ import { carcassThicknessMm } from '../../domain/make/board-values';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { topReach } from '../../domain/wardrobe/top-reach';
 import { hasOwnTop, topThicknessMm } from '../../domain/wardrobe/top-values';
-import { type TopLoadKey, topLoadOf } from '../../domain/engine/physics/top-loads';
 import { setChoiceIn, type SetChoice } from '../../domain/wardrobe/fitting-sets';
 import { hasHob, hobKindOf } from '../../domain/kitchen/hob-kinds';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -134,9 +131,6 @@ export interface WardrobeReport extends PieceDress {
   /** Its top board, where it is not one more carcass board (`top` step): how thick, how far past the fronts (0 level with
    * them, null behind them) and past each side, its edge, and the piece's overall width and depth with it. */
   readonly topBoard?: { thicknessMm: number; pastFrontsMm: number | null; pastSidesMm: number; edge: string; overallWidth: number; overallDepth: number };
-  /** What stands or sits on its top (`on-top` step), which Design check counts the top, the legs or the hangers for; left out where
-   * nothing is put on it (a tall piece, a shaped top, a kitchen unit). */
-  readonly onTop?: TopLoadKey;
   /** The legs in sight it stands on (`stand` step), left out where it stands on none: which, how tall (cm), a wooden one's
    * colour, and where their feet stand (`feet`: from the piece's left side and back, cm). */
   readonly legs?: { style: string; height: number; colour?: string; feet: readonly (readonly [number, number])[] };
@@ -155,9 +149,6 @@ export interface WardrobeReport extends PieceDress {
   /** For each possession it was planned for: how many it holds of how many asked. */
   readonly holds: Readonly<Record<string, { asked: number; holds: number }>>;
   readonly warnings: readonly string[];
-  /** What is done with the skirting board it stands in (`skirting-behind`): taken off along it, or its sides cut round it,
-   * with how high and deep the cut in each is (cm). Null where it stands in none. */
-  readonly skirting: { readonly behind: 'taken-off' } | { readonly behind: 'cut-round'; readonly height: number; readonly depth: number } | null;
 }
 
 /** Where a piece stands on the floor plan. */
@@ -185,12 +176,6 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
   requireStudioCtx(studioCtx, 'createSceneDescriber');
   const { describeDress, ownFront } = createPieceDescriber({ studioCtx });
   const { measureAround } = createAlignTargets({ studioCtx });
-  /** What is done with the skirting board a piece stands in. */
-  const skirtingDone = (scene: EditorScene, c: EditorCabinet): WardrobeReport['skirting'] => {
-    const notch = skirtingNotchOf(c.state);
-    return notch ? { behind: 'cut-round', height: notch.height, depth: notch.depth } : skirtingTakenOff(studioCtx, scene.studio, { ...c, design: c.state }).length ? { behind: 'taken-off' } : null;
-  };
-
   /** A door style its fronts' finish is not made in: said, with what the fronts are made as and the finishes it is made in. */
   function styleWarnings(state: EditorCabinet['state'], dress: PieceDress): string[] {
     const fronts = dress.fronts, out: string[] = [];
@@ -291,7 +276,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       ...placeOnWall(scene.studio, standing(c), under && standing(under)), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
       top: resolveShape(studioCtx, state).top.map(p => [r1(p.x), r1(p.y)] as const),
-      sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10), ...ownTop(state), ...legsUnder(state), ...onTop(state, c.y || 0),
+      sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10), ...ownTop(state), ...legsUnder(state),
       boards: (state.dividers ?? []).map((d, n) => {
         const r = geometry.visibleRect(d), cut = { left: r1(r.x0), width: r1(r.x1 - r.x0), bottom: r1(r.y0), height: r1(r.y1 - r.y0), thicknessMm: Math.round(wardrobeDividerThickness(studioCtx, state, d) * 10) };
         return d.orientation === 'horizontal'
@@ -304,7 +289,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
         height: r1((Number.isFinite(d.y1) ? d.y1 : Math.max(...doorTop(studioCtx, state, d.x0, d.x1).map(p => p.y))) - d.y0) })),
       // Fitted under a ceiling that comes down, it meets the ceiling: no gap above.
       gaps: { left: gap('left'), right: gap('right'), back: gap('back'), front, top: state.shape?.template === 'room' ? 0 : gap('top') },
-      holds, warnings, skirting: skirtingDone(scene, c), ...dress,
+      holds, warnings, ...dress,
     };
   }
 
@@ -318,10 +303,6 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
   }
 
   /** What is on the piece's top, where something may be. */
-  function onTop(state: EditorDesign, y: number): Pick<WardrobeReport, 'onTop'> {
-    const load = topLoadOf(studioCtx, state, y);
-    return load ? { onTop: load.key } : {};
-  }
 
   /** The legs in sight it stands on. */
   function legsUnder(state: EditorDesign): Pick<WardrobeReport, 'legs'> {

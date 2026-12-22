@@ -2,7 +2,6 @@ import type { P } from '../drawings/drawing';
 import type { Motion } from '../make/front-motions';
 import { common, rectangle, signedArea } from '../geometry/outline-overlap';
 import type { MakePiece } from '../make/make-parts';
-import { depthTiltOf, profileAt } from '../make/make-measures';
 import { isSlidingLeaf } from '../make/make-sliding';
 import { frontSolids, type MovingFront, solveFrontTravel } from '../wardrobe/front-travel';
 import { pieceSolids, type PieceSolid } from './piece-solids';
@@ -50,11 +49,9 @@ const CLOSES = 'Whatever opens goes all the way back.';
 
 const extent = (q: readonly P[]) => Math.min(Math.max(...q.map(p => p.x)) - Math.min(...q.map(p => p.x)), Math.max(...q.map(p => p.y)) - Math.min(...q.map(p => p.y)));
 const shape = (s: PieceSolid): readonly P[] => s.cut?.outline ?? rectangle(s);
-/** Whether a board is cut to a front-to-back slope; one only cut round the skirting (skirting-notch.ts) counts as whole. */
-const slopesBack = ({ cut: b }: PieceSolid) => !!b?.sideOutline && (depthTiltOf(b) !== 0 || Math.abs(profileAt(b, b.z0)[1] - profileAt(b, b.z1)[1]) > TOUCH);
 /** How deep a board and another part really stand in each other: their true outlines, less what is machined for a joint. */
 function trueDepth(mp: MakePiece, a: PieceSolid, b: PieceSolid, deep: number): number {
-  if (a.cut?.form || b.cut?.form || slopesBack(a) || slopesBack(b)) return 0;
+  if (a.cut?.form || b.cut?.form || a.cut?.sideOutline || b.cut?.sideOutline) return 0;
   // The plain box clips the shaped board: a clipping outline has no hollow in it.
   const q = b.cut?.outline && !a.cut?.outline ? common(shape(b), shape(a)) : common(shape(a), shape(b));
   if (q.length < 3) return 0;

@@ -25,7 +25,7 @@ export function createCabinetSizeSync(studioCtx, dom, model) {
         const panel = dom.$('#left'), open = dom.$('#app').classList.contains('props-open')
             && panel.dataset.contextSection === 'resize' && panel.dataset.roomResize === undefined;
         if (!bounds || (open && !editingSize)) bounds = query() ?? undefined;
-        syncCabinetSizeLimits(dom, design, editingSize, bounds, model.scene.wardrobes.find(piece => piece.state === design)?.y || 0);
+        syncCabinetSizeLimits(dom, design, editingSize, bounds);
     };
 }
 
@@ -43,11 +43,10 @@ export function createResizeFields({ studioCtx }) {
    * @param {ReturnType<typeof import('./editor-dom.js').createEditorDom>} dom
    * @param {import('../../domain/wardrobe/editor-design').EditorDesign} design
    * @param {false | 'w' | 'h' | 'd'} editingSize
-   * @param {Record<'w' | 'h' | 'd', readonly [number, number]>} [sizes]
-   * @param {number} [y] how high the piece is over the floor */
-  function syncCabinetSizeLimits(dom, design, editingSize, sizes = furnitureModule(design).sizes(studioCtx, design), y = 0) {
+   * @param {Record<'w' | 'h' | 'd', readonly [number, number]>} [sizes] */
+  function syncCabinetSizeLimits(dom, design, editingSize, sizes = furnitureModule(design).sizes(studioCtx, design)) {
       syncKitchenConstruction(dom, design);
-      syncPieceStandFields(dom, design, y);
+      syncPieceStandFields(dom, design);
       syncHobKindField(dom, design);
       syncWallStripFields(dom);
       for (const axis of /** @type {const} */ (['w', 'h', 'd'])) {

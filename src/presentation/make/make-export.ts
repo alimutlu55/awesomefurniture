@@ -6,7 +6,7 @@ import { formedProduction } from '../../domain/make/formed-parts';
 import { flatOutline } from '../../domain/make/make-assembly';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
 import { overallOf } from '../../domain/drawings/overall-size';
-import { cutOnSite, cutWithBand, partSays, type MakePart, type MakePiece } from '../../domain/make/make-parts';
+import { cutOnSite, cutWithBand, type MakePart, type MakePiece } from '../../domain/make/make-parts';
 import { thinAxis } from '../../domain/make/make-measures';
 import { box, type Mark, type Pt, shape, words } from '../drawings/paper-marks';
 import { marksToPdf, type PdfImage } from '../drawings/pdf-writer';
@@ -107,7 +107,7 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
       line(P(X(L) + 4, Y(W)), P(X(L) + 4, Y(0)), 'dim'), words(P(X(L) + 3, (Y(W) + Y(0)) / 2), mm(W), 'figure', 'middle', -90));
     const summary = drillingSummary(drill).map(h => `${holeSize(h, '×', ' through')} ×${h.qty}`).join('   ');
     if (summary) out.push(words(P(x0, fy + 10), summary, 'small'));
-    const says = partSays(part);
+    const says = cutOnSite(part);
     if (says) out.push(words(P(x0, fy + (summary ? 14.5 : 10)), says, 'small'));
     else if (b.profile) out.push(words(P(x0, fy + (summary ? 14 : 10)), b.profile.note, 'small'));
     return out;

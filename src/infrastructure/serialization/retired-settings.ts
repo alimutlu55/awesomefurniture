@@ -7,8 +7,8 @@ const object = (v: unknown): v is Raw => v !== null && typeof v === 'object' && 
 
 /** Saved with the whole design: how tall the person it is for is. */
 const DESIGN = ['personHeight'] as const;
-/** Saved with a piece: who uses it. */
-const PIECE = ['usedBy'] as const;
+/** Saved with a piece: who uses it, what stands on its top, and the skirting board its sides were cut round. */
+const PIECE = ['usedBy', 'onTop', 'skirtingCut'] as const;
 /** Saved with how a piece is built (`construction`): a thicker tape on the edges people touch, which only the quality levels set. */
 const CONSTRUCTION = ['edgeTapeMm'] as const;
 /** Saved with a fitting (`editorItem`): the insert that stood in a drawer. */

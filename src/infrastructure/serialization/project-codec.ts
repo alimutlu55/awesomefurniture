@@ -17,14 +17,12 @@ import { PIECE_ENVELOPE, withinPieceEnvelope } from '../../domain/furniture/piec
 import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { isDrawerBoxFitting } from '../../domain/make/board-values';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
-import { TOP_LOAD_KEYS } from '../../domain/engine/physics/top-loads';
 import { LEG_FINISH_KEYS } from '../../domain/hardware/leg-finishes';
 import { horizontalDividerUnderside, PIECE_STANDS, plinthOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { CABLE_BOARDS } from '../../domain/wardrobe/cable-hole';
 import { createFrontsSchema, createHandleOverrideSchema } from './fronts-schema';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { STUDIO_TEMPLATES, type StudioTemplateId } from '../../domain/studio/studio-templates';
-import { SKIRTING_LIMITS } from '../../domain/studio/skirting';
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { cleanStudio } from '../../domain/studio/studio-clean';
 import type { Studio } from '../../domain/studio/studio';
@@ -126,9 +124,8 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
         stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional(),
         methods: methodsSchema(methods).optional(), hardware: createHardwareSchema(studioCtx).optional() }).transform(withoutDroppedMethods).optional(),
       materials: createMaterialsSchema(studioCtx).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
-      plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(), onTop: z.enum(TOP_LOAD_KEYS).optional(),
+      plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(),
       dividersPartDoors: z.literal(true).optional(), wallStrips: wallStripsSchema.optional(),
-      skirtingCut: z.strictObject({ height: z.number().finite().min(SKIRTING_LIMITS.minHeight).max(SKIRTING_LIMITS.maxHeight), reach: z.number().finite().min(0).max(SKIRTING_LIMITS.maxThickness) }).optional(),
       fridgeSplit: construction('fridgeSplit'),
       leftPanelThickness: construction('leftPanelThickness'),
       rightPanelThickness: construction('rightPanelThickness'),

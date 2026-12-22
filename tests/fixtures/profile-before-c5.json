@@ -3919,16 +3919,6 @@
       "defaults": {
         "wardrobe": "square"
       }
-    },
-    "skirting": {
-      "allow": [
-        "taken-off",
-        "cut-round"
-      ],
-      "declined": [],
-      "defaults": {
-        "wardrobe": "taken-off"
-      }
     }
   }
 }
