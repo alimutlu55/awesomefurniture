@@ -54,7 +54,7 @@ export const OFFICE_KIDS_SETS = [
   {
     id: 'kids-wardrobe-desk', name: 'Kids\' wardrobe and desk', description: 'A wardrobe, a desk and a bookcase along one wall',
     category: 'kids-storage', rooms: ['kids'], shape: 'straight',
-    legs: [{ floor: [slot(wardrobe(110, KID), true), slot(storage('desk', { width: 120 })), slot(storageHung('bookcase', 'right'))] }],
+    legs: [{ floor: [slot(wardrobe(110, KID), true), slot(storage('desk', { width: 140 })), slot(storageHung('bookcase', 'right'))] }],
   },
   {
     id: 'kids-shared', name: 'Shared kids\' wardrobes', description: 'A wardrobe for each child with toy storage between them',
@@ -74,7 +74,7 @@ export const OFFICE_KIDS_SETS = [
   {
     id: 'kids-study', name: 'Study corner', description: 'A desk and a bookcase, shelves over the desk',
     category: 'desks', rooms: ['kids', 'office'], shape: 'straight',
-    legs: [{ floor: [slot(storage('desk', { width: 120 })), slot(storage('bookcase'))], wall: [{ piece: storage('wall-shelves'), at: 20 }] }],
+    legs: [{ floor: [slot(storage('desk', { width: 140 })), slot(storage('bookcase'))], wall: [{ piece: storage('wall-shelves'), at: 30 }] }],
   },
   {
     id: 'nursery', name: 'Nursery', description: 'A changing unit with shelves over it, a small wardrobe beside',
