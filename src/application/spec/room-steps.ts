@@ -3,6 +3,7 @@ import { STUDIO_LIMITS as L, wallFace, wallLine, type Studio } from '../../domai
 import { mergeCorners, moveCorner, moveOpening2D, moveWall, removeOpening, removeWall, setDoorOperation, setOpeningSize, setWallSize, splitWall } from '../../domain/studio/studio-edit';
 import { removeStudioCorner, stepStudioWall } from '../../domain/studio/studio-plan';
 import { flipCeiling, removeCeiling, setCeilingDepth } from '../../domain/studio/studio-ceiling';
+import { DEFAULT_SKIRTING, SKIRTING_LIMITS, setSkirting } from '../../domain/studio/skirting';
 import { addRoomBeside } from '../../domain/studio/studio-rooms';
 import { STUDIO_TEMPLATES, createStudio, rectangleStudio } from '../../domain/studio/studio-templates';
 import { drawWall, faceRooms, joinFreeEnd, planPoint } from '../../domain/studio/studio-draw';

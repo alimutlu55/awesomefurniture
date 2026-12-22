@@ -125,7 +125,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      ...(w.plinthHeight===undefined?{}:{plinthHeight:w.plinthHeight}), ...(w.cornerStrip===undefined?{}:{cornerStrip:w.cornerStrip}),
      ...(w.plinthSetback===undefined?{}:{plinthSetback:w.plinthSetback}),
      ...(w.stands===undefined?{}:{stands:w.stands}), ...(w.drawerFronts===undefined?{}:{drawerFronts:w.drawerFronts}), ...(w.onTop===undefined?{}:{onTop:w.onTop}),
-     ...(w.wallStrips===undefined?{}:{wallStrips:{...w.wallStrips}}),
+     ...(w.wallStrips===undefined?{}:{wallStrips:{...w.wallStrips}}), ...(w.skirtingCut===undefined?{}:{skirtingCut:{...w.skirtingCut}}),
      ...(w.leftPanelThickness===undefined?{}:{leftPanelThickness:w.leftPanelThickness}),
      ...(w.rightPanelThickness===undefined?{}:{rightPanelThickness:w.rightPanelThickness}),
      ...(w.endPanelSides===undefined?{}:{endPanelSides:[...w.endPanelSides]}),

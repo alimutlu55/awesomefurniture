@@ -31,6 +31,8 @@ import { hasOwnTop } from '../../domain/wardrobe/top-values';
 import { takesTopLoad, TOP_LOAD_HEIGHT, TOP_LOAD_KEYS, type TopLoadKey } from '../../domain/engine/physics/top-loads';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
+import { cutRoundProblem } from '../../domain/pieces/piece-skirting';
+import { SKIRTING } from '../../domain/construction/skirting-methods';
 import { createSpecStrips } from './spec-strips';
 import { oneOf, type GivenFields, type Means, type SpecStepDef, type StepOffer } from './spec-step-types';
 

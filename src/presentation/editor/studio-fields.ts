@@ -4,6 +4,7 @@ import { surfaceBoundary, boundaryControlHeight, setBoundaryControlHeight } from
 import { STUDIO_LIMITS as L, roomHeight, wallFace, wallLine } from '../../domain/studio/studio';
 import type { Studio } from '../../domain/studio/studio';
 import { setDoorOperation, moveOpening, moveOpening2D, setInsideLength, setOpeningSize, setWallSize } from '../../domain/studio/studio-edit';
+import { DEFAULT_SKIRTING, SKIRTING_LIMITS, setSkirting, skirtingOf } from '../../domain/studio/skirting';
 import { rectangleRoom, setRoomHeight } from '../../domain/studio/room-part-tools';
 import { isWallUtility, openingLimits } from '../../domain/studio/wall-utilities';
 import { wallTopOver } from '../../domain/studio/opening-fit';
@@ -13,6 +14,7 @@ import { measureNumber, unitSuffix } from './editor-format.js';
 import type { RoomSelection } from '../viewport/studio-renderer';
 import { mountResizeFields, syncResizeFields } from './resize-fields.js';
 import type { StudioEditorPorts } from './studio-editor.ports';
+import { choiceRow, syncChoiceRow } from './choice-row';
 import { sizeControlMarkup, bindSizeNumber } from './size-control';
 import { fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
 import { fixturePlace } from '../../domain/studio/fixtures/fixture-place';
@@ -45,6 +47,7 @@ interface StudioFieldsPorts {
 }
 type Field = { key: string; label: string; value: number; min: number; max: number; hint?: string };
 
+const SKIRTING_LABELS = { board: 'On the walls', none: 'None' } as const;
 const round = (v: number) => Math.round(v * 10) / 10;
 
 /** Shared sizing rows for walls, ceilings and openings. Lengths are inside the room. */
@@ -66,11 +69,13 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
     function fields(): Field[] {
         const studio = getStudio(), s = getSelection();
         if (studio && view === 'room') {
-            const plan = rectangleRoom(studio);
+            const plan = rectangleRoom(studio), skirting = skirtingOf(studio);
             return [
                 ...(plan ? [{ key: 'room-length', label: 'Length', value: plan.length, min: L.minWallLength, max: L.maxWallLength },
                     { key: 'room-width', label: 'Width', value: plan.width, min: L.minWallLength, max: L.maxWallLength }] : []),
                 { key: 'room-height', label: 'Ceiling height', value: roomHeight(studio), min: L.minHeight, max: L.maxHeight },
+                ...(skirting ? [{ key: 'room-skirting-height', label: 'Skirting height', value: skirting.height, min: SKIRTING_LIMITS.minHeight, max: SKIRTING_LIMITS.maxHeight },
+                    { key: 'room-skirting-thickness', label: 'Skirting thickness', value: skirting.thickness, min: SKIRTING_LIMITS.minThickness, max: SKIRTING_LIMITS.maxThickness }] : []),
             ];
         }
         if (!studio || !s || view === 'opens') return [];
@@ -142,6 +147,13 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
             refresh(); render(); return;
         }
     });
+    // The room's skirting: on the walls, or none.
+    listen(root, 'click', event => {
+        const to = (event.target as Element).closest<HTMLElement>('[data-room-skirting]')?.dataset.roomSkirting;
+        if (!to || (to === 'none') === !skirtingOf(getStudio())) return;
+        editStudio(r => setSkirting(r, to === 'none' ? to : DEFAULT_SKIRTING));
+        refresh(); render();
+    });
     // How a door opens: one tap on a side or a direction.
     listen(root, 'click', event => {
         const button = (event.target as Element).closest<HTMLElement>('[data-room-door]'), selection = getSelection();
@@ -156,6 +168,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         const selection = getSelection(), opening = selection?.kind === 'opening' ? getStudio()?.openings.find(o => o.id === selection.id) : undefined;
         const door = opening?.kind === 'door' && view === 'opens' && resize?.active() ? opening : undefined;
         const service = opening && isWallUtility(opening.kind) && view === 'size' ? opening : undefined;
+        const wholeRoom = view === 'room' && list.length > 0;
         const shape = JSON.stringify([getSelection(), view, list.map(x => x.key), !!door, !!service]);
         if (root.dataset.shape !== shape) {
             root.dataset.shape = shape;
@@ -167,6 +180,11 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
             if (door) root.innerHTML = HANDING.map(([key, label, options]) => '<div class="door-hang" role="group" aria-label="' + label + '"><span>' + label
                 + '</span><div class="door-hang-seg">' + options.map(([value, name]) => '<button type="button" data-room-door="' + key + '" data-value="' + value + '">' + name + '</button>').join('')
                 + '</div></div>').join('');
+            // Over its two sizes, which go when there is none.
+            if (wholeRoom) {
+                const row = choiceRow('room-skirting', 'Skirting board'), sizes = root.querySelector('[data-room-field="room-skirting-height"]')?.closest('.size-control');
+                if (sizes) sizes.insertAdjacentHTML('beforebegin', row); else root.insertAdjacentHTML('beforeend', row);
+            }
             if (resize && list.length) {
                 mountResizeFields({ dom: { document }, lifetime: { listen }, model: resize.model, history: resize.history, commit: resize.commit,
                     fields: list.map(x => ({ input: root.querySelector<HTMLInputElement>('[data-room-field="' + x.key + '"]')!, axis: x.key })),
@@ -185,6 +203,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         if (serviceSelect) serviceSelect.value = service?.status ?? '';
         if (door) for (const button of root.querySelectorAll<HTMLElement>('[data-room-door]'))
             button.setAttribute('aria-pressed', String(door[button.dataset.roomDoor as 'hinge' | 'swing'] === button.dataset.value));
+        if (wholeRoom) syncChoiceRow(root.querySelector<HTMLElement>('[data-room-skirting-row]')!, 'room-skirting', ['board', 'none'], SKIRTING_LABELS, skirtingOf(getStudio()) ? 'board' : 'none');
         if (list.length) syncResizeFields(root);
         rendered?.();
     }
@@ -195,7 +214,12 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         if (!Number.isFinite(value)) return;
         const write = preview && resize ? resize.preview : editStudio;
         if (key.startsWith('room-')) {
-            write(r => { const plan = rectangleRoom(r); return key === 'room-height' ? setRoomHeight(studioCtx, r, value) : plan ? setInsideLength(studioCtx, r, key === 'room-length' ? plan.along : plan.across, value) : null; });
+            const skirting = key === 'room-skirting-height' ? { height: value } : key === 'room-skirting-thickness' ? { thickness: value } : null;
+            write(r => {
+                if (skirting) return setSkirting(r, skirting);
+                const plan = rectangleRoom(r);
+                return key === 'room-height' ? setRoomHeight(studioCtx, r, value) : plan ? setInsideLength(studioCtx, r, key === 'room-length' ? plan.along : plan.across, value) : null;
+            });
             if (!preview) { refresh(); render(); }
             return;
         }

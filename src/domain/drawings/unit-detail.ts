@@ -273,9 +273,10 @@ export function unitDetailLegend(studioCtx: StudioContext, p: PlacedPiece, piece
   const installation = cornerWidthStops(studioCtx, p, pieces).length > 2
     ? ' · Installation: exposed + covered carcass widths, not front cutting sizes; covered door leaves are fixed return panels, without handles or hinges' : '';
   const strips = Object.keys(wallStripsOf(d)).length ? ' · Filler strips: as wide as the gap; cut ' + mm(stripOverOf(d)) + ' mm wider, to fit on site' : '';
+  const notch = boards.find(b => b.notch)?.notch, skirting = notch ? ` · Skirting: the bottom back corner of the sides is notched ${mm(notch.height)} × ${mm(notch.depth)} mm round it` : '';
   const depth = isKitchen(d) ? 'back board, shelf depth, carcass depth, then front, worktop and plinth setbacks' : lip + back + ' back board + ' + shelf + ' shelf depth + ' + setback + ' shelf setback';
   return [
-    stated + joined + ' · clear = between board faces' + installation + strips,
+    stated + joined + ' · clear = between board faces' + installation + strips + skirting,
     'Front: sizes of each front, from the floor up and across · Inside: clear width of each section (below), clear height between boards (in the section), overall at the outer string'
       + ' · Section A–A: clear heights as Inside; depth, back to front: ' + depth,
   ];

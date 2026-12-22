@@ -84,7 +84,8 @@ export function drillingSignature(b: Board, holes: readonly Hole[]): string {
       const u = Number((flipU ? L - h.u : h.u).toPrecision(12)), v = Number((flipV ? W - h.v : h.v).toPrecision(12));
       return `${h.kind}${h.depth === 0 && (face === '+' || face === '-') ? '±' : face}${h.d}/${h.depth}${h.slot ? `~${h.slot.length}${h.slot.dir}` : ''}@${u},${v}`;
     }).sort()].join(' ');
-  return turns.map(([u, v, over]) => sign(u, v, over)).sort()[0]!;
+  // A board with a corner cut out round the skirting (skirting-notch.ts) goes one way up only.
+  return (b.notch ? turns.slice(0, 1) : turns).map(([u, v, over]) => sign(u, v, over)).sort()[0]!;
 }
 
 /** What a step does, in the order resolved from each stage's prerequisites in the hardware registry. */

@@ -12,5 +12,5 @@ export const LOOK = Object.freeze({
 const STUB = 14;
 /** Stub height for how steeply the camera looks down: a line on the floor near eye level, the full stub from above. */
 export const stubFor = (downward: number) => Math.max(1, Math.min(STUB, STUB * (downward - .1) / .3));
-export const SKIRTING = { height: 8, depth: 1.5 }, CASING = { width: CASING_WIDTH, depth: 2 }, LEAF = 4;
+export const CASING = { width: CASING_WIDTH, depth: 2 }, LEAF = 4;
 export const linear = (hex: string) => new THREE.Color(hex).convertSRGBToLinear();

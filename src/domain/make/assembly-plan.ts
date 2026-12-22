@@ -14,6 +14,8 @@ import { backMaking } from '../construction/back-methods';
 import { jointMaking } from '../construction/joint-methods';
 import { METHODS } from '../construction/methods';
 import type { StripSide } from '../wardrobe/wall-strips';
+import type { SkirtingStretch } from '../studio/skirting';
+import { skirtingOff, type PlanBefore } from './skirting-off';
 
 /**
  * The assembly plan: a piece's steps written out the way someone at a bench needs them, worked out from the piece and
@@ -93,6 +95,7 @@ export interface PlanMethod {
 }
 export interface AssemblyPlan {
   readonly method: PlanMethod;
+  readonly before: readonly PlanBefore[];
   readonly people: 1 | 2;
   readonly minutes: number;
   readonly tools: readonly string[];
@@ -101,6 +104,10 @@ export interface AssemblyPlan {
 export interface PlanOptions {
   /** The ceiling over the piece, centimetres; absent when it stands in no room. */
   readonly ceiling?: number | undefined;
+  /** The skirting board taken off for the piece, wall by wall (pieces/piece-skirting.ts); absent when it stands in no room. */
+  readonly skirting?: readonly SkirtingStretch[] | undefined;
+  /** The sides of a piece cut round the skirting whose filler strip ends in the skirting of the wall it closes to. */
+  readonly stripsCut?: readonly ('left' | 'right')[] | undefined;
 }
 
 /** A piece from this height is built lying on the floor; a lower one on a bench. Two people from here, too. Centimetres. */
@@ -120,9 +127,10 @@ const STRIP_GAPS = { left: 'at the left end', right: 'at the right end', top: 'u
 
 /** How a filler strip, an L by now, is cut to the wall and screwed on: the block draws the wall's line as far into the
  * strip as it was cut over. The strip is one of the boards the screws join to the carcass through its batten. */
-function stripNote(mp: MakePiece, side: StripSide): string {
+function stripNote(mp: MakePiece, side: StripSide, stripsCut: PlanOptions['stripsCut']): string {
   const line = side === 'top' ? 'ceiling' : 'wall', over = mm(mp.boards.find(b => b.strip?.side === side && b.strip.over)?.strip?.over ?? 0), doors = mp.boards.some(b => b.stock === 'door');
-  return `Once the glue holds, hold the strip in front of its gap, its raw edge against the ${line}, and draw the line of the ${line} on it with a ${over} mm block. Cut to the line, try it `
+  return `Once the glue holds, hold the strip in front of its gap, its raw edge against the ${line}, and draw the line of the ${line} on it with a ${over} mm block`
+    + `${stripsCut?.some(cut => cut === side) ? ', and round the skirting board at its foot' : ''}. Cut to the line, try it `
     + `and push it back into the gap, level with the ${doors ? 'doors' : 'front of the piece'}. Then screw it on from inside the piece into the batten, ${doors ? 'the doors open and ' : ''}any drawer beside it taken out.`;
 }
 
@@ -176,7 +184,7 @@ function place(mp: MakePiece, board: number, stage: Stage, partOf: (i: number) =
 }
 
 /** The fittings of a step gathered as someone fits them: one joint, or one kind of hardware on one part. */
-function fixes(mp: MakePiece, step: Step, partOf: (i: number) => number): PlanFix[] {
+function fixes(mp: MakePiece, step: Step, partOf: (i: number) => number, stripsCut: PlanOptions['stripsCut']): PlanFix[] {
   const groups = new Map<string, number[]>();
   for (const i of step.items) {
     const f = mp.fittings[i]!;
@@ -196,7 +204,7 @@ function fixes(mp: MakePiece, step: Step, partOf: (i: number) => number): PlanFi
     const choice = boards.length === 2 ? mp.joints.find(c => c.joint.face === boards[0] && c.joint.edge === boards[1]) : undefined;
     const note = choice?.instead ? NOTES[choice.instead] : choice?.access === 'closed' ? 'Push the part onto them as it goes in.'
       : choice?.access === 'inside' ? 'Bring the parts together first, then tighten each from inside.'
-      : first.purpose === 'strip-fixing' ? stripNote(mp, first.boards.flatMap(b => mp.boards[b]!.strip?.side ?? [])[0]!)
+      : first.purpose === 'strip-fixing' ? stripNote(mp, first.boards.flatMap(b => mp.boards[b]!.strip?.side ?? [])[0]!, stripsCut)
       : first.kind === 'nail' ? 'Into every board behind the back: the sides, the base, the top, the partitions and the fixed shelves.' : undefined;
     const after = first.boards.filter(b => step.boards.includes(b)).sort((p, q) => mp.sequence.rank[q]! - mp.sequence.rank[p]!)[0];
     return {
@@ -373,9 +381,9 @@ export function assemblyPlan(mp: MakePiece, options: PlanOptions = {}): Assembly
     return {
       n: step.n, stage: step.stage, title: spec?.title ?? step.stage, summary: slidingInstruction(mp, step.stage) ?? drawerStepWords(mp, step.stage)?.summary ?? spec?.summary ?? '',
       parts: partsOf(mp, step),
-      places: step.boards.map(i => place(mp, i, step.stage, partOf)), fixes: fixes(mp, step, partOf), checks: checks(mp, step),
+      places: step.boards.map(i => place(mp, i, step.stage, partOf)), fixes: fixes(mp, step, partOf, options.stripsCut), checks: checks(mp, step),
       minutes: Math.max(1, Math.round(step.boards.length * BOARD_MINUTES + fitted)), people: heavy(step) || step.stage === 'sliding-hang' || step.stage === 'legs' || step.stage === 'wall' && tall ? 2 : 1,
     };
   });
-  return { method: method(mp, options), people: tall || steps.some(s => s.people === 2) ? 2 : 1, minutes: steps.reduce((s, x) => s + x.minutes, 0), tools: tools(mp), steps };
+  return { method: method(mp, options), before: skirtingOff(options.skirting ?? []), people: tall || steps.some(s => s.people === 2) ? 2 : 1, minutes: steps.reduce((s, x) => s + x.minutes, 0), tools: tools(mp), steps };
 }

@@ -41,7 +41,7 @@ import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 import { createSpecSteps, hangWhereTooTall, runSpecSteps } from './spec-steps';
 import { buildRoom, withOpenings } from './build-spec-plan';
-import { type RoomBuild, buildPaint, buildRoomPieces } from './build-spec-room';
+import { type RoomBuild, buildPaint, buildRoomPieces, buildSkirting } from './build-spec-room';
 import { buildRoomSteps } from './room-steps';
 import { createSpecKitchen } from './build-spec-kitchen';
 import { createPiecePlacing, placePose, standAt } from './place-piece';
@@ -136,9 +136,10 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   if (spec.room) {
     // A design that has its room keeps it: the spec gives only what changes in it (steps, paint, fixtures, furnishings).
     const given = spec.room.template !== undefined || spec.room.width !== undefined || spec.room.depth !== undefined;
-    if (scene.studio && given) problems.push({ path: 'room', message: 'This design has its room already: give only what changes in it ("openings" to add, "steps", "paint", "fixtures", "furnishings").' });
+    if (scene.studio && given) problems.push({ path: 'room', message: 'This design has its room already: give only what changes in it ("openings" to add, "steps", "skirting", "paint", "fixtures", "furnishings").' });
     const room = scene.studio ? withOpenings(offer, scene.studio, spec.room.openings, problems) : buildRoom(offer, spec, problems);
     if (room) scene.studio = room;
+    if (!problems.length) buildSkirting(build, spec.room.skirting);
     if (scene.studio && !problems.length) buildRoomSteps(build, spec.room.steps);
   }
   spec.ceilings?.forEach((c, k) => {
