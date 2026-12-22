@@ -214,7 +214,7 @@ test('every command of a piece is run by a step, or named with why it needs none
   const commands = createDesignCommands(ctx, () => design, { report() { /* nothing is said to anyone here */ } }, { fittings: offer.fittingLimit, items: ctx, limits: offer.limits });
   held(Object.keys(commands), name => new RegExp(`commands\\.${name}\\b`).test(specSource), COMMANDS_WITHOUT_STEP, 'the command');
   const open = Object.entries(COMMANDS_WITHOUT_STEP).filter(([, entry]) => entry.why === 'open').map(([name]) => name);
-  assert.deepEqual(open, ['setWardrobeReach'], 'what agents do not reach of a piece\'s commands may only shrink');
+  assert.deepEqual(open, [], 'what agents do not reach of a piece\'s commands may only shrink');
 });
 
 test('every edit of the room is run by a step, or named with why it needs none', () => {

@@ -102,11 +102,11 @@ test('the add command refuses a Sink unit the business does not offer, and a sav
   assert.ok(createSceneCommands(() => platform, { studioCtx: platformPort }).addKitchenUnit('sink-top'));
   const json = createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('saved', 'Saved'), platform));
   const opened = projectToScene(createProjectCodec({ studioCtx: studioContext(catalog) }).deserializeProject(json))!;
-  assert.equal(opened.wardrobes.length, 1);
-  assert.equal(opened.wardrobes[0]!.state.unit, 'sink-top', 'it keeps its sink');
+  assert.deepEqual(opened.wardrobes.map(w => w.state.unit), ['base', 'sink-top'], 'it keeps its sink, on the cabinet that came with it');
   // Duplicating is an edit, not adding a preset (B23).
+  opened.activeWardrobe = opened.wardrobes[1]!.id;
   assert.ok(createSceneCommands(() => opened, { studioCtx: port }).addCabinet(true), 'it duplicates');
-  assert.equal(opened.wardrobes[1]!.state.unit, 'sink-top');
+  assert.equal(opened.wardrobes.at(-1)!.state.unit, 'sink-top');
 });
 
 /** Add item's intent line in a unit of `unit`, under a business that retires `retired`. */

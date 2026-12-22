@@ -7,7 +7,8 @@ import { addFurnitureSet, roomPlan, setCandidates, setPlacements, setPlan } from
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
-import { buildFromSpec, buildRoom } from '../../src/application/spec/build-from-spec';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { buildRoom } from '../../src/application/spec/build-spec-plan';
 import { DESIGN_SPEC_VERSION } from '../../src/domain/spec/design-spec';
 import { coveredOpenings } from '../../src/domain/studio/opening-cover';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });

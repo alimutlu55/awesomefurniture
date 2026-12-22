@@ -8,6 +8,7 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { doubledBoards } from '../helpers/doubled-boards';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 
 /** B53 with joinery installed: chests start 100 cm wide and are held to 120, TV units start 55 cm high; the other storage
@@ -56,4 +57,15 @@ test('joinery storage · Reset keeps a chest 100 wide with its chestPiece record
   assert.equal(chest.state.piecePreset, 'chest');
   assert.equal(chest.state.profile.needs.folded, 24);
   assert.deepEqual(chest.state.construction?.sizeLimitsMm, { kind: 'chestPiece', w: { max: 1200 } });
+});
+
+test('joinery storage · on its own 12 cm legs and 19 mm boards, what stands to the top of a shoe cabinet and lockers still does', () => {
+  const { add } = room();
+  for (const [id, kinds] of [['shoe-cabinet', ['shoe', 'shoe', 'shoe', 'shoe']], ['lockers', ['long', 'shelf']]] as const) {
+    const { state } = add(id), items = state.secs[0]!;
+    assert.deepEqual(items.map(it => it.k), kinds, `${id} opens built, not empty`);
+    // 4.2 cm lower inside than the platform's: the highest gives it up, so nothing lies right under the top.
+    assert.ok(Math.abs(Math.max(...items.map(it => it.y! + it.h)) - (state.h - 12 - 3.8)) < .05, id);
+    assert.deepEqual(doubledBoards(testStudio, state), [], id);
+  }
 });

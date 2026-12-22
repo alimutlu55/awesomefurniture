@@ -53,7 +53,7 @@ export const WORKSHOP = { hourEur: 35, margin: .25 } as const;
 /** What one item of hardware costs when its registry entry gives no `costEur`, by kind of hardware. */
 export const HARDWARE_FALLBACK_EUR: Readonly<Record<HardwareCategory, number>> = {
   connector: .15, fixing: .03, support: .1, hinge: 6, runner: 18, handle: 6, rail: 12, leg: 2, bracket: 3, lift: 90, mechanism: 120,
-  plinth: 1, track: 80, lighting: 25,
+  plinth: 1, track: 80, lighting: 25, cable: 2,
 };
 
 /** Units of `currency` for one euro. */

@@ -9,7 +9,7 @@ import { onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
 import { hardwareStagingLayout, stagingLayout } from '../../domain/make/make-staging';
 import { cabinetLegMesh, cargoFrontBracketMesh, createHardware, railEndSupportMesh, railTubeMesh, wallBracketOrHangerMesh } from '../viewport/hardware';
 import { buildMakeHinges, syncMakeHingeVisibility, type MakeHingeBinding } from '../viewport/hinge-3d';
-import { buildEntryPrimitivesGroup } from '../viewport/hardware-models';
+import { buildEntryPrimitivesGroup, cableGrommetMesh } from '../viewport/hardware-models';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /**
@@ -44,7 +44,7 @@ export interface FittingsLayer {
 export function createMakeFittings(studioCtx: StudioContext, layer: number): FittingsLayer {
   requireStudioCtx(studioCtx, 'createMakeFittings');
   const { makeFittingHandleMesh } = createHardware({ studioCtx });
-  const ring = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true), disc = new THREE.CylinderGeometry(1, 1, 1, 18);
+  const ring = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true), disc = new THREE.CylinderGeometry(1, 1, 1, 18), round = new THREE.CylinderGeometry(1, 1, 1, 40);
   const bar = new THREE.BoxGeometry(1, 1, 1), rod = new THREE.CylinderGeometry(1, 1, 1, 14);
   const holeMaterial = new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide });
   const metal = new THREE.MeshLambertMaterial({ color: METAL, emissive: 0x3a3c40, emissiveIntensity: .4 });
@@ -176,6 +176,7 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
       return tag(cargoFrontBracketMesh(at, bar, ring, disc, metal));
     }
     if (f.kind === 'hanger' || f.kind === 'bracket') return tag(wallBracketOrHangerMesh(f.kind, at, bar, metal));
+    if (f.kind === 'cableGrommet') return tag(placed(cableGrommetMesh(size * 10, AXES[f.axis]!, round, darkMetal, holeMaterial), at));
     if (f.kind === 'support') return tag(railEndSupportMesh(at, disc, metal));
     if (f.kind === 'drawerLock') {
       const g = new THREE.Group();
@@ -356,12 +357,13 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
             }
           }
         } else {
-          const board = f.kind === 'handle' ? f.boards[0] ?? null : null, host = board === null ? undefined : meshOf(board);
+          // A handle and a cable grommet ride on their board; a grommet goes in square to its face.
+          const grommet = f.kind === 'cableGrommet', board = f.kind === 'handle' || grommet ? f.boards[0] ?? null : null, host = board === null ? undefined : meshOf(board);
           if (host && board !== null) {
             mesh.position.sub(rest(board)); host.add(mesh);
-            handleBuilt?.(board, mesh);
+            if (!grommet) handleBuilt?.(board, mesh);
           } else root.add(mesh);
-          fittings.push({ mesh, index, board: host ? board : null, home: mesh.position.clone(), from: fromFor(f.kind), size: mesh.scale.clone() });
+          fittings.push({ mesh, index, board: host ? board : null, home: mesh.position.clone(), from: grommet ? AXES[f.axis]! : fromFor(f.kind), size: mesh.scale.clone() });
           // A drawer's locking plate and lever sit on its runner's front pin: out with the runner, in with the drawer.
           const under = f.kind === 'drawerLock' ? f.boards[0] : undefined, moving = under === undefined ? undefined : meshOf(under);
           if (moving && under !== undefined) slides.push({ mesh, moving, movingBoard: under, rest: rest(under).z, home: mesh.position.z, max: Infinity, ratio: 1, drawer: true });
@@ -388,7 +390,7 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
     },
     dispose() {
       this.clear();
-      for (const g of [ring, disc, bar, rod, halo]) g.dispose();
+      for (const g of [ring, disc, round, bar, rod, halo]) g.dispose();
       holeMaterial.dispose(); metal.dispose(); darkMetal.dispose(); highlight.dispose(); ringed.dispose();
     },
   };

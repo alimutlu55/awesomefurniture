@@ -1,8 +1,8 @@
 import type { FurnitureSet } from './furniture-set';
 import { closed, ends, hung, over, slot, storage, storageHung, unit, wardrobe } from './set-pieces';
 
-/** The laundry sink on the worktop of floor slot `on`, as wide as the cabinet under it. */
-const sinkOn = (on: number, width?: number) => ({ piece: unit('laundry-sink', width ? { width } : {}), on });
+/** The laundry sink on the worktop of floor slot `on`, with worktop left beside it where that ends at a tall cupboard. */
+const sinkOn = (on: number, width: number) => ({ piece: unit('laundry-sink', { width }), on });
 
 /**
  * The platform's laundries (stacked, side by side, L-shaped, a cupboard, with coats), garages (workbench, a tall wall,
@@ -17,7 +17,7 @@ export const UTILITY_SETS = [
     legs: [{
       floor: [slot(unit('laundry-tower', ends('left', 'right'))), slot(hung('base', 'right', { width: 80 })), slot(unit('laundry-baskets'), true),
         slot(hung('laundry-cleaning', 'right', ends('left', 'right')))],
-      tops: [sinkOn(1)],
+      tops: [sinkOn(1, 70)],
       wall: [over(hung('laundry-wall', 'right', { width: 60 }), 1), over(hung('laundry-wall', 'left', { width: 60 }), 2)],
     }],
   },
@@ -53,7 +53,7 @@ export const UTILITY_SETS = [
     category: 'laundry', rooms: ['laundry', 'hallway'], shape: 'straight',
     legs: [{
       floor: [slot(unit('laundry-washer', ends('left'))), slot(unit('laundry-dryer')), slot(hung('base', 'left')), slot(wardrobe(100, { long: 6, shoes: 8 }), true)],
-      tops: [sinkOn(2, 60)],
+      tops: [sinkOn(2, 50)],
       wall: [over(hung('laundry-wall', 'right', ends('left')), 0), over(closed('laundry-wall', ends('right')), 1)],
     }],
   },
@@ -86,7 +86,7 @@ export const UTILITY_SETS = [
   {
     id: 'garage-lockers', name: 'Garage lockers', description: 'Lockers for coats and kit beside a tall cupboard for tools',
     category: 'cupboards', rooms: ['garage', 'hallway'], shape: 'straight',
-    legs: [{ floor: [slot(storage('lockers'), true), slot(storage('tall-cupboard', { depth: 50 }))] }],
+    legs: [{ floor: [slot(storage('lockers'), true), slot(storage('tall-cupboard', { depth: 55 }))] }],
   },
   {
     id: 'garage-drop', name: 'Garage drop zone', description: 'Lockers, a bench to sit on and a tall cupboard, by the door into the house',

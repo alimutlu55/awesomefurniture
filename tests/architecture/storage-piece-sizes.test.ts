@@ -9,7 +9,7 @@ import type { EditorCabinet } from '../../src/application/projects/editor-scene'
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { PARAMETERS, param, type ParameterKey } from '../../src/domain/construction/parameters';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
-import { PIECE_PRESETS, piecePreset, presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
+import { PIECE_PRESETS, piecePreset, presetChoice, type PiecePreset, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
 import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
 import { createPiecePresetArt } from '../../src/presentation/editor/piece-preset-art';
 import { constructionOf } from '../../src/domain/make/make-construction';
@@ -173,4 +173,15 @@ test('storage pieces · a chest\'s own record survives save and load; a project 
 test('storage pieces · the Add sheet says what a piece is for, not a size a business may change', () => {
   for (const preset of PIECE_PRESETS) assert.doesNotMatch(preset.description, /\d|×|\bcm\b/, preset.id);
   assert.match(piecePresetButtons(PIECE_PRESETS, id => piecePreset(PLATFORM_STUDIO, id)!.size), /title="Chest of drawers · Drawers for a bedroom"/);
+});
+
+test('storage pieces · a preset made lower than it starts still opens with everything it holds', () => {
+  for (const preset of PIECE_PRESETS as readonly PiecePreset[]) {
+    if (preset.leastHeight === undefined) continue;
+    const scene = startingScene(), said: string[] = [], commands = createSceneCommands(() => scene, { studioCtx: platformPort, report: m => said.push(m) });
+    const usual = commands.addCabinet(false, 'regular', undefined, { preset: preset.id })!, count = usual.state.secs.map(items => items.length);
+    const low = commands.addCabinet(false, 'regular', undefined, { preset: preset.id, h: preset.leastHeight })!;
+    assert.equal(low.state.h, preset.leastHeight, preset.id);
+    assert.deepEqual(low.state.secs.map(items => items.length), count, `${preset.id}: ${said.join('; ')}`);
+  }
 });

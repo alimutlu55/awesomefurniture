@@ -17,6 +17,8 @@ export interface ChangeSpec {
 }
 
 const ADDS = ADD_LISTS, ROOM_ADDS = ROOM_ADD_LISTS;
+/** What `person` takes, and the spec's name for each. */
+const PERSON: Readonly<Record<string, string>> = { height: 'personHeight', reach: 'maxReach', fit: 'fitHeights' };
 
 export function changeSpec(actions: readonly AgentAction[]): ChangeSpec | { readonly problems: SpecProblem[] } {
   const spec: Record<string, any> = { specVersion: 1 }, origins: [string, number][] = [], edits = new Map<number, Record<string, any>>();
@@ -32,7 +34,11 @@ export function changeSpec(actions: readonly AgentAction[]): ChangeSpec | { read
     const piece = typeof fields.piece === 'number' ? fields.piece : undefined;
     const needsPiece = () => ({ problems: [{ path: at + '.piece', message: `"${key}" is done to a piece: give "piece", its number in view_design.` }] });
     if (key === 'undo') return { problems: [{ path: at, message: '"undo" goes alone: it takes the design back to before the last change.' }] };
-    if (key === 'add') {
+    if (key === 'person') {
+      const given = Object.keys(fields);
+      if (!given.length || given.some(field => !Object.hasOwn(PERSON, field))) return { problems: [{ path: at, message: `"person" takes ${Object.keys(PERSON).map(k => `"${k}"`).join(', ')}.` }] };
+      for (const field of given) { spec[PERSON[field]!] = fields[field]; origins.push([PERSON[field]!, index]); }
+    } else if (key === 'add') {
       const what = Object.keys(fields).find(k => k in ADDS || k in ROOM_ADDS);
       if (!what || typeof fields[what] !== 'object') return { problems: [{ path: at, message: `"add" takes one of ${[...Object.keys(ADDS), ...Object.keys(ROOM_ADDS)].map(k => `"${k}"`).join(', ')}, as the design spec gives one.` }] };
       const holder = what in ADDS ? spec : room(), field = ADDS[what] ?? ROOM_ADDS[what]!, items = list(holder, field);
