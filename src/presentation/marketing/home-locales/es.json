@@ -92,7 +92,7 @@
     "invalid": "Introduce un {name} entre {min} y {max} cm.",
     "caption": "Fig. 01 — Tu armario, dibujado de frente. Cada línea se ajusta a los tableros que toca.",
     "more": "Mira qué más hace",
-    "drawingLabel": "02 — El plano",
+    "drawingLabel": "03 — El plano",
     "drawingTitle": "Cada tablero,",
     "drawingEm": "al milímetro.",
     "drawingLede": "El estudio lleva los grosores, el zócalo y cada hueco en milímetros enteros, para que el plano que lee tu carpintero cuadre.",
@@ -103,7 +103,7 @@
     "rail": "Eje de la barra bajo el tablero superior",
     "figure": "Fig. 02 — Alzado frontal, a escala, en milímetros",
     "built": "El mismo armario en el estudio 3D",
-    "doorLabel": "03 — La puerta",
+    "doorLabel": "04 — La puerta",
     "doorTitle": "Cuánto entra una puerta",
     "doorEm": "en la habitación.",
     "doorModel": "Una hoja de {w} mm con bisagras de cazoleta que abren hasta {a}°. Su canto recorre un círculo de {w} mm de radio y sobresale {w} × sen θ delante del armario.",
@@ -111,18 +111,42 @@
     "into": "Delante",
     "travel": "Recorrido del canto",
     "clear": "Suelo libre necesario",
-    "practiceLabel": "04 — El estudio",
+    "practiceLabel": "05 — El estudio",
     "practiceTitle": "Un estudio, de la habitación",
     "practiceEm": "a la lista de corte.",
-    "workLabel": "05 — Para empezar",
+    "workLabel": "06 — Para empezar",
     "workTitle": "Diseños de interiores",
     "workEm": "listos para adaptar.",
     "piece": "Mueble",
     "type": "Tipo",
     "size": "An × Al × F, cm",
     "openLink": "Editar en 3D",
-    "guidesLabel": "06 — Guías",
-    "faqLabel": "07 — Preguntas"
+    "guidesLabel": "07 — Guías",
+    "faqLabel": "08 — Preguntas",
+    "ask": {
+      "hero": "O pide a Claude o ChatGPT que diseñe toda la habitación",
+      "label": "02 — Pídelo",
+      "title": "O dile a tu asistente de IA",
+      "em": "lo que necesitas.",
+      "lede": "Conecta FurniDraw a tu asistente y describe la habitación y lo que va dentro. Diseña ambas cosas con medidas reales y te da un enlace para abrirlo en 3D y cambiarlo a mano.",
+      "pick": "Lo que dices",
+      "says": [
+        [
+          "Con FurniDraw, dibuja mi dormitorio: 400 por 420 cm, una ventana a la derecha, una cama doble a la izquierda y una alfombra.",
+          "Un dormitorio con una ventana a la derecha, una cama doble a la izquierda y una alfombra"
+        ],
+        [
+          "Llena la pared del fondo con armarios empotrados para dos. Sin puertas, para que vea el interior.",
+          "El mismo dormitorio con armarios de roble abiertos de pared a pared, llenos de ropa y zapatos"
+        ],
+        [
+          "Pinta las paredes de verde salvia. Puertas shaker blancas con tiradores negros.",
+          "El mismo dormitorio con paredes verde salvia y puertas de armario blancas con tiradores negros"
+        ]
+      ],
+      "connect": "Conectar tu asistente",
+      "plans": "Claude con cualquier plan. ChatGPT Business, Enterprise o Edu."
+    }
   },
   "page": {
     "home": "Inicio",

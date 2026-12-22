@@ -92,7 +92,7 @@
     "invalid": "Indique uma {name} entre {min} e {max} cm.",
     "caption": "Fig. 01 — O seu roupeiro, desenhado de frente. Cada linha encaixa nas placas que encontra.",
     "more": "Veja o que mais faz",
-    "drawingLabel": "02 — O desenho",
+    "drawingLabel": "03 — O desenho",
     "drawingTitle": "Cada placa,",
     "drawingEm": "ao milímetro.",
     "drawingLede": "O estúdio mantém espessuras, rodapé e cada espaço em milímetros inteiros, para que o desenho que o seu marceneiro lê bata certo.",
@@ -103,7 +103,7 @@
     "rail": "Eixo do varão sob a placa de cima",
     "figure": "Fig. 02 — Alçado frontal, à escala, em milímetros",
     "built": "O mesmo roupeiro no estúdio 3D",
-    "doorLabel": "03 — A porta",
+    "doorLabel": "04 — A porta",
     "doorTitle": "Quanto uma porta",
     "doorEm": "entra no quarto.",
     "doorModel": "Uma folha de {w} mm em dobradiças de copo que abrem até {a}°. A sua orla percorre um círculo de {w} mm de raio e fica {w} × sen θ à frente do roupeiro.",
@@ -111,18 +111,42 @@
     "into": "À frente",
     "travel": "Percurso da orla",
     "clear": "Chão livre necessário",
-    "practiceLabel": "04 — O estúdio",
+    "practiceLabel": "05 — O estúdio",
     "practiceTitle": "Um estúdio, do quarto",
     "practiceEm": "à lista de corte.",
-    "workLabel": "05 — Para começar",
+    "workLabel": "06 — Para começar",
     "workTitle": "Projetos de interiores",
     "workEm": "para personalizar.",
     "piece": "Peça",
     "type": "Tipo",
     "size": "L × A × P, cm",
     "openLink": "Editar em 3D",
-    "guidesLabel": "06 — Guias",
-    "faqLabel": "07 — Perguntas"
+    "guidesLabel": "07 — Guias",
+    "faqLabel": "08 — Perguntas",
+    "ask": {
+      "hero": "Ou peça ao Claude ou ao ChatGPT que desenhe o quarto todo",
+      "label": "02 — Peça",
+      "title": "Ou diga ao seu assistente de IA",
+      "em": "do que precisa.",
+      "lede": "Ligue o FurniDraw ao seu assistente e descreva a divisão e o que vai lá dentro. Ele desenha tudo com medidas reais e dá-lhe um link para abrir em 3D e alterar à mão.",
+      "pick": "O que diz",
+      "says": [
+        [
+          "Com o FurniDraw, desenha o meu quarto: 400 por 420 cm, uma janela à direita, uma cama de casal à esquerda e um tapete.",
+          "Um quarto com uma janela à direita, uma cama de casal à esquerda e um tapete"
+        ],
+        [
+          "Preenche a parede do fundo com roupeiros embutidos para duas pessoas. Sem portas, para eu ver o interior.",
+          "O mesmo quarto com roupeiros de carvalho abertos de parede a parede, cheios de roupa e sapatos"
+        ],
+        [
+          "Pinta as paredes de verde-salva. Portas shaker brancas com puxadores pretos.",
+          "O mesmo quarto com paredes verde-salva e portas de roupeiro brancas com puxadores pretos"
+        ]
+      ],
+      "connect": "Ligar o seu assistente",
+      "plans": "Claude em qualquer plano. ChatGPT Business, Enterprise ou Edu."
+    }
   },
   "page": {
     "home": "Início",

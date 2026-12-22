@@ -1,0 +1,33 @@
+/* The home page: designing a room by asking an AI assistant (home-ask.ts). */
+.hero-ask { margin: 6px 0 0; padding-top: 20px; border-top: 1px solid var(--rule-strong); font: 500 17px/1.5 var(--sans); text-wrap: balance; }
+.hero-ask a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--pigment); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.hero-ask a:hover { color: var(--pigment); }
+/* Room for the caption at the foot of the first screen, which stands out of the flow there. */
+@media (min-width: 861px) { .hero { padding-bottom: 112px; } }
+
+.ask .split { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(32px, 4.5vw, 64px); align-items: center; }
+.ask-says { display: grid; min-width: 0; margin: 8px 0 0; padding: 0; border: 0; border-top: 1px solid var(--rule-strong); }
+.ask-says label { position: relative; display: block; padding: 16px 0 16px 20px; border-bottom: 1px solid var(--rule); color: var(--ink-2); font: 400 17px/1.45 var(--sans); cursor: pointer; }
+.ask-says label::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; }
+.ask-says input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.ask-says span { quotes: auto; }
+.ask-says span::before { content: open-quote; }
+.ask-says span::after { content: close-quote; }
+.ask-says label:hover, .ask-says label:has(:checked) { color: var(--ink); }
+.ask-says label:has(:checked)::before { background: var(--pigment); }
+.ask-says label:has(:focus-visible) { outline: 2px solid var(--pigment); outline-offset: 2px; }
+.ask-go { display: grid; gap: 12px; justify-items: start; }
+.ask-go p { margin: 0; color: var(--ink-2); font: 400 15px/1.5 var(--sans); }
+.ask-view { display: grid; margin: 0; border: 1px solid var(--rule-strong); }
+.ask-view img { grid-area: 1 / 1; display: block; width: 100%; height: auto; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+.ask:has([value="room"]:checked) [data-ask="room"], .ask:has([value="wardrobe"]:checked) [data-ask="wardrobe"],
+.ask:has([value="finish"]:checked) [data-ask="finish"] { opacity: 1; visibility: visible; }
+
+/* On a phone the picture stands under the messages that change it, and the button after both. */
+@media (max-width: 960px) {
+  .ask .split { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .ask .split-copy { display: contents; }
+  .ask-view { order: 1; }
+  .ask-go { order: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .ask-view img { transition: none; } }

@@ -3,6 +3,7 @@ import type { MarketingCopy } from './copy';
 import { guides } from './guides';
 import { escapeHtml as e } from './seo';
 import { assistantsPath } from './assistants-copy';
+import { askLine, askSection } from './home-ask';
 import { homeCopy, type HomeCopy } from './home-copy';
 import { languageMenu } from './language-menu';
 import { FEATURES, footerHtml, stageHtml } from './page';
@@ -13,9 +14,10 @@ import { FIGURE_FACTS, doorSvg, elevationSvg, figureSize } from './home-figures'
 import type { SpecOffer } from '../../application/spec/build-from-spec';
 
 /**
- * The home page: the Sketch drawing as its one hook (type a size, draw, Build it in 3D), then what the studio does, set
- * out as an editorial studio sheet: a to-scale drawing, a door study computed as it turns, the studio's features, the
- * ready-made rooms to start from, guides and questions. Styles: marketing.css; motion: home-motion.ts.
+ * The home page: the Sketch drawing as its one hook (type a size, draw, Build it in 3D), then the same by asking an AI
+ * assistant (home-ask.ts), then what the studio does, set out as an editorial studio sheet: a to-scale drawing, a door
+ * study computed as it turns, the studio's features, the ready-made rooms to start from, guides and questions. Styles:
+ * marketing.css, home-ask.css; motion: home-motion.ts.
  */
 type Studio = HomeCopy['studio'];
 const arrow = '<span aria-hidden="true">↗</span>';
@@ -39,6 +41,7 @@ function hero(c: MarketingCopy, h: HomeCopy): string {
         <a class="btn" data-wardrobe-open rel="nofollow" href="${e(wardrobeStartHref(c.lang))}">${e(s.build)} <span aria-hidden="true">→</span></a>
         <a class="btn ghost" href="#drawing">${e(s.more)}</a>
       </div>
+      ${askLine(c.lang)}
     </div>
     <div class="wordmark wordmark-upper" aria-hidden="true" data-part="up"><span>Furni</span></div>
     <figure class="hero-subject" data-part="subject">${hookSketch(s)}</figure>
@@ -125,7 +128,7 @@ export function homeBody(c: MarketingCopy, offer: SpecOffer): string {
     + `<a class="l guides-nav" href="/guides/">${e(h.guidesLabel)}</a>${languageMenu(c)}`
     + `<a class="btn sm" rel="nofollow" href="/editor/?lang=${c.lang}">${e(c.start)} ↗</a></nav></div></header>`
     + `<main id="top" class="home">`
-    + hero(c, h) + drawingSection(h.studio, offer) + doorSection(c, h.studio) + practiceSection(c, h) + roomGallery(c.lang, h.studio, offer)
+    + hero(c, h) + askSection(c.lang) + drawingSection(h.studio, offer) + doorSection(c, h.studio) + practiceSection(c, h) + roomGallery(c.lang, h.studio, offer)
     + guidesSection(c, h) + faqSection(c, h) + closeSection(c, h)
     + `<div class="fitting-room" data-nosnippet hidden><span class="sr-only">${e(c.headline.join(' '))}</span></div>`
     + `</main>${footerHtml(c)}`;

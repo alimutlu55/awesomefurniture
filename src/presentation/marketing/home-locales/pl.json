@@ -92,7 +92,7 @@
     "invalid": "Wpisz wartość ({name}) od {min} do {max} cm.",
     "caption": "Rys. 01 — Twoja szafa narysowana od frontu. Każda linia przyciąga się do płyt, które napotyka.",
     "more": "Zobacz, co jeszcze potrafi",
-    "drawingLabel": "02 — Rysunek",
+    "drawingLabel": "03 — Rysunek",
     "drawingTitle": "Każda płyta,",
     "drawingEm": "co do milimetra.",
     "drawingLede": "Studio prowadzi grubości płyt, cokół i każdą przestrzeń w pełnych milimetrach, więc rysunek dla stolarza się zgadza.",
@@ -103,7 +103,7 @@
     "rail": "Oś drążka pod płytą powyżej",
     "figure": "Rys. 02 — Widok z przodu, w skali, w milimetrach",
     "built": "Ta sama szafa w studiu 3D",
-    "doorLabel": "03 — Drzwi",
+    "doorLabel": "04 — Drzwi",
     "doorTitle": "Jak daleko drzwi",
     "doorEm": "wchodzą w pokój.",
     "doorModel": "Skrzydło o szerokości {w} mm na zawiasach puszkowych otwieranych do {a}°. Jego krawędź zatacza okrąg o promieniu {w} mm i wystaje {w} × sin θ przed szafę.",
@@ -111,18 +111,42 @@
     "into": "Przed szafą",
     "travel": "Droga krawędzi",
     "clear": "Wolna podłoga",
-    "practiceLabel": "04 — Studio",
+    "practiceLabel": "05 — Studio",
     "practiceTitle": "Jedno studio, od pokoju",
     "practiceEm": "po listę rozkroju.",
-    "workLabel": "05 — Na start",
+    "workLabel": "06 — Na start",
     "workTitle": "Gotowe projekty",
     "workEm": "wnętrz.",
     "piece": "Mebel",
     "type": "Rodzaj",
     "size": "Szer. × wys. × gł., cm",
     "openLink": "Edytuj w 3D",
-    "guidesLabel": "06 — Poradniki",
-    "faqLabel": "07 — Pytania"
+    "guidesLabel": "07 — Poradniki",
+    "faqLabel": "08 — Pytania",
+    "ask": {
+      "hero": "Albo poproś Claude lub ChatGPT o projekt całego pokoju",
+      "label": "02 — Poproś",
+      "title": "Albo powiedz asystentowi AI,",
+      "em": "czego potrzebujesz.",
+      "lede": "Połącz FurniDraw ze swoim asystentem i opisz pokój oraz to, co ma w nim stać. Asystent zaprojektuje jedno i drugie w prawdziwych wymiarach i da Ci link, który otworzysz w 3D i zmienisz ręcznie.",
+      "pick": "Co mówisz",
+      "says": [
+        [
+          "W FurniDraw narysuj moją sypialnię: 400 na 420 cm, okno po prawej, podwójne łóżko po lewej i dywan.",
+          "Sypialnia z oknem po prawej, podwójnym łóżkiem po lewej i dywanem"
+        ],
+        [
+          "Zabuduj tylną ścianę szafami dla dwóch osób. Bez drzwi, chcę zobaczyć wnętrze.",
+          "Ta sama sypialnia z otwartymi dębowymi szafami od ściany do ściany, pełnymi ubrań i butów"
+        ],
+        [
+          "Pomaluj ściany na szałwiową zieleń. Białe drzwi shaker z czarnymi uchwytami.",
+          "Ta sama sypialnia ze ścianami w szałwiowej zieleni i białymi drzwiami szaf z czarnymi uchwytami"
+        ]
+      ],
+      "connect": "Połącz asystenta",
+      "plans": "Claude w każdym planie. ChatGPT Business, Enterprise lub Edu."
+    }
   },
   "page": {
     "home": "Strona główna",

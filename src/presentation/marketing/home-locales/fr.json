@@ -92,7 +92,7 @@
     "invalid": "Saisissez une {name} entre {min} et {max} cm.",
     "caption": "Fig. 01 — Votre armoire, dessinée de face. Chaque ligne s’accroche aux panneaux qu’elle rencontre.",
     "more": "Voir ce que fait encore le studio",
-    "drawingLabel": "02 — Le dessin",
+    "drawingLabel": "03 — Le dessin",
     "drawingTitle": "Chaque panneau,",
     "drawingEm": "au millimètre.",
     "drawingLede": "Le studio tient les épaisseurs, le socle et chaque espace en millimètres entiers : le plan que lit votre menuisier tombe juste.",
@@ -103,7 +103,7 @@
     "rail": "Axe de la tringle sous le panneau du dessus",
     "figure": "Fig. 02 — Élévation de face, à l’échelle, en millimètres",
     "built": "La même armoire dans le studio 3D",
-    "doorLabel": "03 — La porte",
+    "doorLabel": "04 — La porte",
     "doorTitle": "Jusqu’où une porte",
     "doorEm": "entre dans la pièce.",
     "doorModel": "Un vantail de {w} mm sur charnières invisibles qui s’ouvrent à {a}°. Son chant décrit un cercle de {w} mm de rayon et avance de {w} × sin θ devant l’armoire.",
@@ -111,18 +111,42 @@
     "into": "Devant",
     "travel": "Course du chant",
     "clear": "Sol à dégager",
-    "practiceLabel": "04 — Le studio",
+    "practiceLabel": "05 — Le studio",
     "practiceTitle": "Un seul studio, de la pièce",
     "practiceEm": "à la liste de débit.",
-    "workLabel": "05 — Point de départ",
+    "workLabel": "06 — Point de départ",
     "workTitle": "Des plans de pièces",
     "workEm": "à personnaliser.",
     "piece": "Meuble",
     "type": "Type",
     "size": "L × H × P, cm",
     "openLink": "Modifier en 3D",
-    "guidesLabel": "06 — Guides",
-    "faqLabel": "07 — Questions"
+    "guidesLabel": "07 — Guides",
+    "faqLabel": "08 — Questions",
+    "ask": {
+      "hero": "Ou demandez à Claude ou ChatGPT de concevoir toute la pièce",
+      "label": "02 — Demandez",
+      "title": "Ou dites à votre assistant IA",
+      "em": "ce qu’il vous faut.",
+      "lede": "Connectez FurniDraw à votre assistant, puis décrivez la pièce et ce qu’elle contient. Il conçoit le tout aux dimensions réelles et vous donne un lien à ouvrir en 3D, pour tout modifier vous-même.",
+      "pick": "Ce que vous dites",
+      "says": [
+        [
+          "Avec FurniDraw, dessine ma chambre : 400 sur 420 cm, une fenêtre à droite, un lit double à gauche et un tapis.",
+          "Une chambre avec une fenêtre à droite, un lit double à gauche et un tapis"
+        ],
+        [
+          "Remplis le mur du fond d’armoires encastrées pour deux personnes. Sans portes, pour que je voie l’intérieur.",
+          "La même chambre avec des armoires en chêne ouvertes d’un mur à l’autre, remplies de vêtements et de chaussures"
+        ],
+        [
+          "Peins les murs en vert sauge. Portes shaker blanches avec des poignées noires.",
+          "La même chambre avec des murs vert sauge et des portes d’armoire blanches à poignées noires"
+        ]
+      ],
+      "connect": "Connecter votre assistant",
+      "plans": "Claude, toutes les offres. ChatGPT Business, Enterprise ou Edu."
+    }
   },
   "page": {
     "home": "Accueil",

@@ -92,7 +92,7 @@
     "invalid": "Geben Sie für {name} einen Wert zwischen {min} und {max} cm ein.",
     "caption": "Abb. 01 — Ihr Schrank, von vorn gezeichnet. Jede Linie rastet an den Platten ein, die sie trifft.",
     "more": "Was das Studio noch kann",
-    "drawingLabel": "02 — Die Zeichnung",
+    "drawingLabel": "03 — Die Zeichnung",
     "drawingTitle": "Jede Platte,",
     "drawingEm": "auf den Millimeter.",
     "drawingLede": "Das Studio führt Plattenstärken, Sockel und jedes Fach in ganzen Millimetern, damit die Zeichnung für Ihren Tischler aufgeht.",
@@ -103,7 +103,7 @@
     "rail": "Stangenmitte unter dem Boden darüber",
     "figure": "Abb. 02 — Vorderansicht, maßstäblich, in Millimetern",
     "built": "Derselbe Schrank im 3D-Studio",
-    "doorLabel": "03 — Die Tür",
+    "doorLabel": "04 — Die Tür",
     "doorTitle": "Wie weit eine Tür",
     "doorEm": "in den Raum ragt.",
     "doorModel": "Ein {w} mm breiter Flügel an Topfscharnieren, die bis {a}° öffnen. Seine Kante beschreibt einen Kreis mit {w} mm Radius und steht {w} × sin θ vor dem Schrank.",
@@ -111,18 +111,42 @@
     "into": "Davor",
     "travel": "Weg der Kante",
     "clear": "Frei zu halten",
-    "practiceLabel": "04 — Das Studio",
+    "practiceLabel": "05 — Das Studio",
     "practiceTitle": "Ein Studio, vom Raum",
     "practiceEm": "bis zur Zuschnittliste.",
-    "workLabel": "05 — Vorlagen",
+    "workLabel": "06 — Vorlagen",
     "workTitle": "Fertige Raumideen",
     "workEm": "zum Anpassen.",
     "piece": "Stück",
     "type": "Art",
     "size": "B × H × T, cm",
     "openLink": "In 3D bearbeiten",
-    "guidesLabel": "06 — Ratgeber",
-    "faqLabel": "07 — Fragen"
+    "guidesLabel": "07 — Ratgeber",
+    "faqLabel": "08 — Fragen",
+    "ask": {
+      "hero": "Oder Claude oder ChatGPT den ganzen Raum planen lassen",
+      "label": "02 — Beschreiben",
+      "title": "Oder sagen Sie Ihrem KI-Assistenten,",
+      "em": "was Sie brauchen.",
+      "lede": "Verbinden Sie FurniDraw mit Ihrem Assistenten und beschreiben Sie den Raum und die Möbel darin. Er plant beides in echten Maßen und gibt Ihnen einen Link, den Sie in 3D öffnen und von Hand ändern können.",
+      "pick": "Was Sie sagen",
+      "says": [
+        [
+          "Zeichne mit FurniDraw mein Schlafzimmer: 400 mal 420 cm, rechts ein Fenster, links ein Doppelbett und ein Teppich.",
+          "Ein Schlafzimmer mit Fenster rechts, Doppelbett links und Teppich"
+        ],
+        [
+          "Fülle die Rückwand mit Einbauschränken für zwei Personen. Lass die Türen weg, damit ich hineinsehen kann.",
+          "Dasselbe Schlafzimmer mit offenen Eichenschränken von Wand zu Wand, voller Kleidung und Schuhe"
+        ],
+        [
+          "Streiche die Wände salbeigrün. Weiße Shaker-Türen mit schwarzen Griffen.",
+          "Dasselbe Schlafzimmer mit salbeigrünen Wänden und weißen Schranktüren mit schwarzen Griffen"
+        ]
+      ],
+      "connect": "Assistenten verbinden",
+      "plans": "Claude mit jedem Tarif. ChatGPT Business, Enterprise oder Edu."
+    }
   },
   "page": {
     "home": "Startseite",

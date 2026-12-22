@@ -92,7 +92,7 @@
     "invalid": "{name} için {min} ile {max} cm arasında bir değer girin.",
     "caption": "Şekil 01 — Dolabınız, önden çizilmiş. Her çizgi değdiği panellere oturur.",
     "more": "Başka neler yaptığını görün",
-    "drawingLabel": "02 — Çizim",
+    "drawingLabel": "03 — Çizim",
     "drawingTitle": "Her panel,",
     "drawingEm": "milimetresi milimetresine.",
     "drawingLede": "Stüdyo panel kalınlıklarını, bazayı ve her bölmeyi tam milimetre olarak tutar; böylece ustanızın okuduğu çizim tutar.",
@@ -103,7 +103,7 @@
     "rail": "Askı borusu ekseni, üstteki panelin altında",
     "figure": "Şekil 02 — Ön görünüş, ölçekli, milimetre",
     "built": "Aynı dolap 3D stüdyoda",
-    "doorLabel": "03 — Kapak",
+    "doorLabel": "04 — Kapak",
     "doorTitle": "Bir kapak odaya",
     "doorEm": "ne kadar girer.",
     "doorModel": "{a}°'ye kadar açılan gizli menteşelerde {w} mm'lik bir kanat. Kenarı {w} mm yarıçaplı bir yay çizer ve dolabın önüne {w} × sin θ kadar çıkar.",
@@ -111,18 +111,42 @@
     "into": "Önde",
     "travel": "Kenarın yolu",
     "clear": "Boş kalacak zemin",
-    "practiceLabel": "04 — Stüdyo",
+    "practiceLabel": "05 — Stüdyo",
     "practiceTitle": "Tek stüdyo: odadan",
     "practiceEm": "kesim listesine.",
-    "workLabel": "05 — Başlangıç",
+    "workLabel": "06 — Başlangıç",
     "workTitle": "Hazır oda",
     "workEm": "tasarımları.",
     "piece": "Parça",
     "type": "Tür",
     "size": "G × Y × D, cm",
     "openLink": "3B düzenle",
-    "guidesLabel": "06 — Rehberler",
-    "faqLabel": "07 — Sorular"
+    "guidesLabel": "07 — Rehberler",
+    "faqLabel": "08 — Sorular",
+    "ask": {
+      "hero": "Ya da tüm odayı Claude veya ChatGPT tasarlasın",
+      "label": "02 — Anlat",
+      "title": "Ya da yapay zekâ asistanına",
+      "em": "ne istediğini söyle.",
+      "lede": "FurniDraw’u asistanına bağla, odayı ve içine ne koymak istediğini anlat. İkisini de gerçek ölçülerle tasarlar ve sana bir bağlantı verir. Tasarımı 3D’de açar, istediğin gibi değiştirirsin.",
+      "pick": "Ne diyorsun",
+      "says": [
+        [
+          "FurniDraw ile yatak odamı çiz: 400’e 420 cm, sağda pencere, solda çift kişilik yatak ve bir halı.",
+          "Sağda penceresi, solda çift kişilik yatağı ve halısı olan bir yatak odası"
+        ],
+        [
+          "Arka duvarı iki kişilik gömme gardıropla doldur. İçini görmem için kapak koyma.",
+          "Aynı yatak odası, duvardan duvara açık meşe gardıroplar kıyafet ve ayakkabılarla dolu"
+        ],
+        [
+          "Duvarları adaçayı yeşiline boya. Beyaz shaker kapak ve siyah kulp olsun.",
+          "Aynı yatak odası, adaçayı yeşili duvarlar ve siyah kulplu beyaz gardırop kapakları"
+        ]
+      ],
+      "connect": "Asistanını bağla",
+      "plans": "Claude her planda. ChatGPT Business, Enterprise veya Edu."
+    }
   },
   "page": {
     "home": "Ana sayfa",

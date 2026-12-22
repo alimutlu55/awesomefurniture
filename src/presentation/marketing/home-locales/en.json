@@ -92,7 +92,7 @@
     "invalid": "Enter a {name} between {min} and {max} cm.",
     "caption": "Fig. 01 — Your wardrobe, drawn from the front. Each line snaps to the boards it meets.",
     "more": "See what else it does",
-    "drawingLabel": "02 — The drawing",
+    "drawingLabel": "03 — The drawing",
     "drawingTitle": "Every board,",
     "drawingEm": "to the millimetre.",
     "drawingLede": "The studio keeps board thicknesses, the plinth and every space in whole millimetres, so the drawing your joiner reads adds up.",
@@ -103,7 +103,7 @@
     "rail": "Rail centre below the board above",
     "figure": "Fig. 02 — Front elevation, to scale, in millimetres",
     "built": "The same wardrobe in the 3D studio",
-    "doorLabel": "03 — The door",
+    "doorLabel": "04 — The door",
     "doorTitle": "How far a door",
     "doorEm": "comes into the room.",
     "doorModel": "A {w} mm leaf on concealed hinges that open to {a}°. Its edge travels a circle of radius {w} mm and stands {w} × sin θ in front of the wardrobe.",
@@ -111,18 +111,42 @@
     "into": "In front",
     "travel": "Edge travelled",
     "clear": "Floor kept clear",
-    "practiceLabel": "04 — The studio",
+    "practiceLabel": "05 — The studio",
     "practiceTitle": "One studio, from the room",
     "practiceEm": "to the cut list.",
-    "workLabel": "05 — Start from",
+    "workLabel": "06 — Start from",
     "workTitle": "Ready-made rooms",
     "workEm": "to make your own.",
     "piece": "Piece",
     "type": "Type",
     "size": "W × H × D, cm",
     "openLink": "Edit in 3D",
-    "guidesLabel": "06 — Guides",
-    "faqLabel": "07 — Questions"
+    "guidesLabel": "07 — Guides",
+    "faqLabel": "08 — Questions",
+    "ask": {
+      "hero": "Or ask Claude or ChatGPT to design the whole room",
+      "label": "02 — Ask for it",
+      "title": "Or tell your AI assistant",
+      "em": "what you need.",
+      "lede": "Connect FurniDraw to your assistant and describe the room and what goes in it. It designs both at real sizes and gives you a link, so you can open it in 3D and change it by hand.",
+      "pick": "What you say",
+      "says": [
+        [
+          "With FurniDraw, draw my bedroom: 400 by 420 cm, a window on the right, a double bed on the left and a rug.",
+          "A bedroom with a window on the right, a double bed on the left and a rug"
+        ],
+        [
+          "Fill the back wall with fitted wardrobes for two. Leave the doors off so I can see inside.",
+          "The same bedroom with open oak wardrobes from wall to wall, full of clothes and shoes"
+        ],
+        [
+          "Paint the walls sage green. White shaker doors with black handles.",
+          "The same bedroom with sage green walls and white wardrobe doors with black handles"
+        ]
+      ],
+      "connect": "Connect your assistant",
+      "plans": "Claude on any plan. ChatGPT Business, Enterprise or Edu."
+    }
   },
   "page": {
     "home": "Home",
