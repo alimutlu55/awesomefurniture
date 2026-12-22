@@ -24,6 +24,10 @@ export interface RoomBuild {
   readonly heard: () => string | undefined;
   readonly listen: () => void;
   readonly problems: SpecProblem[];
+  /** What was done to a piece that the spec did not ask for, for the report's warnings. */
+  readonly notes: PieceNote[];
+  /** A design given before, being opened: what cannot be built in it stays as it was given. */
+  readonly opening: boolean;
   /** A piece's number in the design this change is made to (view_design's), by its id; one the change adds has none. */
   readonly numberOf: (id: number) => number | undefined;
   /** Where in the spec each piece it adds was asked for, by its id. */

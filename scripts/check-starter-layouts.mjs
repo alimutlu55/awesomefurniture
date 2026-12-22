@@ -36,7 +36,8 @@ for (const { id, label, item } of rooms) {
     assert.ok(report.pieces.length, id);
     pieces += report.pieces.length;
     const { findings } = evaluate(studioCtx, buildModel(studioCtx, designInput(scene)), RULE_PACKS);
-    const issues = findings.filter(f => f.severity === 'blocking' || f.severity === 'warning');
+    // Comfort is advice, and a room the app lays out itself gives none for the usual person.
+    const issues = findings.filter(f => f.severity === 'blocking' || f.severity === 'warning' || f.pack === 'comfort');
     const planning = issues.filter(f => f.pack === 'practice');
     assert.deepEqual(issues.filter(f => f.pack !== 'practice').map(f => f.title), [], id);
     assert.equal(planning.length, PLANNING_DEBT[id] ?? 0, id + ': ' + planning.map(f => f.title).join('; '));

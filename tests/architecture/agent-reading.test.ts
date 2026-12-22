@@ -69,7 +69,7 @@ test('an installation strip has no bays, and an opening with no door is given as
 test('one piece says what is round it by number, the size of each part, how far it can go, and its finishes by name', async () => {
   const { view } = await opened('u-kitchen'), base = await view({ piece: 2 });
   assert.deepEqual([base.around.left, base.around.right], [{ piece: 1, what: 'kitchen:corner', away: 0 }, { piece: 4, what: 'kitchen:cargo', away: 0 }]);
-  assert.deepEqual(base.around.above.map((o: any) => [o.piece ?? o.opening, o.what, o.away]), [[3, 'sink', 4], [1, 'window', 9], [16, 'kitchen:upper', 56]]);
+  assert.deepEqual(base.around.above.map((o: any) => [o.piece ?? o.opening, o.what, o.away]), [[3, 'sink', 3.8], [1, 'window', 9], [16, 'kitchen:upper', 56]]);
   assert.deepEqual([base.fronts[0].width, base.fronts[0].height, base.leafCanBe.width], [49.7, 77.7, { most: 60 }]);
   assert.deepEqual(base.canBe.width, [15, 150]);
   assert.equal(base.colours[base.dress.finishes.fronts].hex, '#16402b');

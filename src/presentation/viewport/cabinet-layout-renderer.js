@@ -316,16 +316,16 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
                 placeSpaceAddButton({ dom, geometry, getRenderDesign, inspector, renderState, V, i, x, d, iy,
                     covered: (px, py) => !!cabinet && (picking.frontBlocks(cabinet, px, py) || picking.slidingCovers(cabinet, px, py)), seam: doorFit(studioCtx, getRenderDesign()).reveal });
             if (chosenSpace) {
-                let glow;
+                const from = chosenSpace.y0 - chosenSpace.foot; let glow;
                 if (chosenSpace.sloped) {
                     // A space under a slope glows only where it is actually clear.
-                    const y0 = chosenSpace.y0 - iy + .4, top = geometry.ceilingOutline(i, chosenSpace.x0 + .4, chosenSpace.x1 - .4).map(p => ({ x: x + p.x, y: iy + Math.min(p.y, chosenSpace.y1 - iy) - .4 })).reverse();
+                    const y0 = from - iy + .4, top = geometry.ceilingOutline(i, chosenSpace.x0 + .4, chosenSpace.x1 - .4).map(p => ({ x: x + p.x, y: iy + Math.min(p.y, chosenSpace.y1 - iy) - .4 })).reverse();
                     glow = flatShape([{ x: x + chosenSpace.x0 + .4, y: iy + y0 }, { x: x + chosenSpace.x1 - .4, y: iy + y0 }, ...top], new THREE.MeshBasicMaterial({ color: 0xfff3d9, transparent: true, opacity: .075, depthWrite: false }));
                     glow.position.z = d / 2 + .15;
                 }
                 else {
-                    glow = resources.softArea(Math.max(.1, chosenSpace.w - .8), Math.max(.1, chosenSpace.h - .8), .1, .075);
-                    glow.position.set(x + (chosenSpace.x0 + chosenSpace.x1) / 2, (chosenSpace.y0 + chosenSpace.y1) / 2, d / 2 + .15);
+                    glow = resources.softArea(Math.max(.1, chosenSpace.w - .8), Math.max(.1, chosenSpace.y1 - from - .8), .1, .075);
+                    glow.position.set(x + (chosenSpace.x0 + chosenSpace.x1) / 2, (from + chosenSpace.y1) / 2, d / 2 + .15);
                 }
                 glow.userData.highlight = true;
                 renderState.Gr.add(glow);
@@ -368,8 +368,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             // The wardrobe depth remains available on the model alongside width and height.
             dimLine(new V(w / 2, 0, -d / 2), new V(w / 2, 0, d / 2), 'D ' + measureNumber(d) + unitSuffix(), 'lbl dim dimension-scrubber scrub-d', 'depth');
         }
-        // The project's max reach, where it matters: on the selected piece when it rises to that height (a wall unit's floor
-        // may be above it; a base unit never reaches it).
+        // The project's max reach, or its own user's (nothing to type), on the selected piece when it rises to that height.
         const reach = maxReach(), cabinetY = renderState.renderCabinet?.y || 0;
         if (renderState.renderActive && selectionState.focusOn && reach !== undefined && cabinetY + h >= reach - 25) {
             const ry = reach - cabinetY, reachGeo = new THREE.BufferGeometry().setFromPoints([new V(-w / 2 - 5, ry, d / 2 + 5), new V(w / 2 + 5, ry, d / 2 + 5)]), reachLine = new THREE.Line(reachGeo, new THREE.LineDashedMaterial({ color: new THREE.Color('#75664f').convertSRGBToLinear(), toneMapped: false, dashSize: 3, gapSize: 2, transparent: true, opacity: .9, depthTest: false }));

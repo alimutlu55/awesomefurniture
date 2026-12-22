@@ -47,7 +47,7 @@ export function createCeilingCommands(studioCtx: StudioContext, getScene: () => 
     return refit ? createKeepFronts({ studioCtx, getDesign: () => cabinet.state })(() => takeCeiling(cabinet, true)) : takeCeiling(cabinet, false);
   }
   function takeCeiling(cabinet: EditorCabinet, refit: boolean): string | null {
-    const fit = ceilingTop(getScene().studio, cabinetBox(studioCtx, cabinet), wardrobePanelThickness(studioCtx, cabinet.state), plinthOf(cabinet.state)), state = cabinet.state;
+    const fit = ceilingTop(getScene().studio, carcassBox(studioCtx, cabinet), wardrobePanelThickness(studioCtx, cabinet.state), plinthOf(cabinet.state)), state = cabinet.state;
     if (fit && 'problem' in fit) return fit.problem;
     const under = fit && 'shape' in fit ? fit.shape : null;
     let next: WardrobeShape | null | undefined;

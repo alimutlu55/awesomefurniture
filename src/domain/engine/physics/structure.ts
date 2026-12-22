@@ -145,15 +145,13 @@ function kgByBoard(contents: readonly Content[]): Map<number, { kept: number; fi
 }
 
 function shelfChecks(studioCtx: StudioContext, make: MakePiece, contents: readonly Content[]): LoadCheck[] {
-  const out: LoadCheck[] = [], pinKg = ratedKg(studioCtx, make.piece.design, SHELF_PIN_ENTRY);
-  for (const [board, on] of kgByBoard(contents)) {
-    const b = make.boards[board], kg = on.kept + on.fixed;
-    if (!b || b.name !== 'Shelf' || kg <= 0) continue;
-    const decor = decorOf(b, make.piece.design);
-    const span = clearSpan(b, make.boards), sag = shelfSag(studioCtx, b, span, on.kept, decor, on.fixed), limit = span * 10 * SAG_LIMIT;
-    // What is certain of it: the shelf's own weight and an appliance standing on it.
-    const sure = on.fixed > 0 ? shelfSag(studioCtx, b, span, 0, decor, on.fixed) / limit : undefined;
-    out.push({ kind: 'shelf-sag', board, utilisation: sag / limit, measured: sag, limit, unit: 'mm', kg, sure });
+  const design = make.piece.design, pinKg = ratedKg(studioCtx, design, SHELF_PIN_ENTRY);
+  return shelfLoads(studioCtx, design, make.boards, contents).flatMap(({ board, span, sag, limit, kept, fixed, onShow }) => {
+    const b = make.boards[board]!, decor = decorOf(b, design), kg = kept + fixed;
+    // What is certain of it: the shelf's own weight and an appliance standing on it. It blocks when the shelf bends too far
+    // wherever it is, not when it only shows.
+    const sure = fixed > 0 ? shelfSag(studioCtx, b, span, 0, decor, fixed) / (span * 10 * SAG_LIMIT.hidden) : undefined;
+    const out: LoadCheck[] = [{ kind: 'shelf-sag', board, utilisation: sag / limit, measured: sag, limit, unit: 'mm', kg, sure, onShow }];
     // A shelf on supports with a rating: its weight and what stands on it, shared by them.
     const pins = make.fittings.filter(f => f.kind === SHELF_PIN_ENTRY.key && f.boards[0] === board).length;
     if (pinKg && pins) {

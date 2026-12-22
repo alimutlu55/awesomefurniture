@@ -79,7 +79,7 @@ const actions = {
         ['all-doors', 'Fronts', 'Fronts for every cabinet'], ['drawings', 'Drawings'], ['more', 'More']],
     // Several pieces picked with Select several: lined up, copied, finished or given fronts together.
     several: [['line-up', 'Line up', 'Line them up along the wall'], ['several-duplicate', 'Duplicate'], ['all-finish', 'Finish', 'Finish for these pieces'],
-        ['all-doors', 'Fronts', 'Fronts for these pieces']],
+        ['all-doors', 'Fronts', 'Fronts for these pieces'], ['all-quality', 'Quality', 'Quality for these pieces'], ['all-user', 'Used by', 'Who uses these pieces']],
     // A divider or shelf being placed (editor/door-mode.ts): its own row holds Cancel, Middle and Place.
     placing: [],
     // Nothing selected in Studio: the room as a whole. Add opens one sheet with a tab per part of the room; Size is its

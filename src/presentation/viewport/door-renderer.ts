@@ -46,6 +46,7 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
 export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createDoorRenderer');
   const { renderSlidingDoors } = createSlidingDoorRenderer({ studioCtx });
+  const { runningFigure } = createRunningFigure({ studioCtx });
   /** Render door leaves and identify each moving front in its cabinet's closed frame. */
   function renderCabinetDoors(design: EditorState, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
       picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined },
@@ -84,7 +85,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
           return pivots;
       const chosen = picked ? chosenLeaf(picked.selection, picked.wardrobe, design) : null;
       // Sliding doors run across the whole front on their tracks (sliding-door-renderer.ts).
-      if (design.doors !== 'none' && slides(design)) return [...pivots, ...renderSlidingDoors(design, group, box, prism, resources, panel, hardware, chosen, chosenLook)];
+      if (design.doors !== 'none' && slides(design)) return [...pivots, ...renderSlidingDoors(design, group, box, prism, resources, panel, hardware, chosen, chosenLook, runningFigure(design, boards))];
       const build = panelBuilder(box, prism), fit = doorFit(studioCtx, design);
       const material = design.doors === 'glass' && !panel.userData.glassStyle ? resources.M('#a9d4f0', { transparent: true, opacity: .28, roughness: .1 }) : panel;
       // A leaf in its own decor (a glass or mirror leaf among wood ones): one material per decor, owned by the group.

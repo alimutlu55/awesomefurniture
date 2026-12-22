@@ -8,7 +8,7 @@ import { type PracticeReview, practiceReview } from '../../domain/practice/pract
 import { outlineRoom, readPieces, type RoomPiece, type RoomReading } from '../../domain/practice/read-room';
 import { r1 } from '../../domain/practice/wall-place';
 import { createSceneDescriber, type SceneReport, type WardrobeReport } from './describe-scene';
-import type { FittingOwn, PieceDress } from './describe-piece';
+import type { PieceDress } from './describe-piece';
 import { createRoomCounter, type RoomFor } from './room-for';
 
 /**
@@ -16,8 +16,7 @@ import { createRoomCounter, type RoomFor } from './room-for';
  * piece is dressed, what the scene's report warns of, and the places a door could still go. One reading, told at three
  * lengths: the whole in short, one piece in full, or everything at once.
  */
-export interface DesignPiece extends Omit<RoomPiece, 'inside'>, RoomFor {
-  readonly inside: readonly (FittingReading & FittingOwn)[];
+export interface DesignPiece extends RoomPiece, RoomFor {
   readonly dress: PieceDress;
   /** The openings no door hangs on, as an action names each. */
   readonly noDoor?: readonly (Extent & { readonly door: string })[];
@@ -30,9 +29,23 @@ export interface DesignReading extends Omit<RoomReading, 'pieces'> { readonly pi
   /** What is badly planned in it (practice-rules.ts). */
   readonly review?: PracticeReview }
 
-const DRESS = ['finishes', 'handle', 'metal', 'fronts', 'stand', 'drawerFronts', 'settings'] as const satisfies readonly (keyof PieceDress)[];
+/** Where the text tells each field of a piece's report: `dress`, in its dress; `kept`, as the report has it, left out where
+ * there is nothing of it; `read`, in what is read of the piece as it is built (domain/practice/read-piece.ts) or in
+ * `dressedPiece`. A field the report gains does not compile here until it says which: what an action sets, an agent sees. */
+const TOLD = {
+  finishes: 'dress', handle: 'dress', metal: 'dress', fronts: 'dress', stand: 'dress', drawerFronts: 'dress', strips: 'dress', drawerSizing: 'dress',
+  equalDoors: 'dress', drawerRunner: 'dress', quality: 'dress', settings: 'dress',
+  hob: 'kept', usedBy: 'kept', topBoard: 'kept', onTop: 'kept', legs: 'kept', skirting: 'kept', holds: 'kept', warnings: 'kept',
+  wardrobe: 'read', name: 'read', kind: 'read', against: 'read', from: 'read', side: 'read', x: 'read', z: 'read', turn: 'read', width: 'read', height: 'read', depth: 'read',
+  top: 'read', sections: 'read', insideFloor: 'read', boardThicknessMm: 'read', boards: 'read', doors: 'read', gaps: 'read',
+} as const satisfies Readonly<Record<keyof PieceDress, 'dress'>> & Readonly<Record<Exclude<keyof WardrobeReport, keyof PieceDress>, 'kept' | 'read'>>;
+type Kept = { [K in keyof typeof TOLD]: (typeof TOLD)[K] extends 'kept' ? K : never }[keyof typeof TOLD];
+const told = <K extends keyof WardrobeReport>(as: 'dress' | 'kept') => (Object.keys(TOLD) as K[]).filter(k => TOLD[k] === as);
+const DRESS = told<keyof PieceDress>('dress'), KEPT = told<Kept>('kept');
+const nothing = (value: unknown) => value == null || typeof value === 'object' && !Object.keys(value).length;
 
-/** What a fitting has of its own, from the report's own list of it. */
+/** What a fitting has of its own beside its kind and place, from the report's own list of it. */
+type FittingOwn = Omit<WardrobeReport['sections'][number]['fittings'][number], 'kind' | 'purpose' | 'width' | 'height' | 'from' | 'left'>;
 function ownOf(w: WardrobeReport, { bay, fitting }: FittingReading): FittingOwn {
   const { kind: _k, purpose: _p, width: _w, height: _h, from: _f, left: _l, ...own } = w.sections[bay - 1]!.fittings[fitting - 1]!;
   return own;
@@ -41,7 +54,9 @@ function ownOf(w: WardrobeReport, { bay, fitting }: FittingReading): FittingOwn 
 export function dressedPiece(read: RoomPiece, w: WardrobeReport): DesignPiece {
   const open = read.bays ? w.doors.filter(d => d.leaves === 0) : [], y = read.bottom;
   return {
-    ...read, inside: read.inside.map(f => ({ ...f, ...ownOf(w, f) })), dress: Object.fromEntries(DRESS.map(k => [k, w[k]])) as unknown as PieceDress,
+    ...read, dress: Object.fromEntries(DRESS.map(k => [k, w[k]])) as unknown as PieceDress, ...Object.fromEntries(KEPT.flatMap(k => nothing(w[k]) ? [] : [[k, w[k]]])),
+    inside: read.inside.map(f => ({ ...f, ...ownOf(w, f) })),
+    ...(openFloor.length ? { openFloor } : {}),
     ...(open.length ? { noDoor: open.map(d => ({ door: d.door, across: [d.from, r1(d.from + d.width)] as const, up: [r1(y + d.bottom), r1(y + d.bottom + d.height)] as const })) } : {}),
     gaps: { left: w.gaps.left, right: w.gaps.right, back: w.gaps.back, top: w.gaps.top },
     ...(Object.keys(w.holds).length ? { holds: w.holds } : {}), ...(w.warnings.length ? { warnings: w.warnings } : {}),

@@ -74,6 +74,11 @@ export interface Wardrobe {
   /** How its drawers show their fronts where no door covers them (drawer-fronts.ts): over the carcass in the piece's overlay
    * and reveal; absent: set inside the carcass (every design saved before C5). */
   drawerFronts?: 'overlay' | undefined;
+  /** The filler strips that close the gap beside a wall or under the ceiling, each as wide as its gap in centimetres
+   * (wall-strips.ts); absent: none. */
+  wallStrips?: import('./wall-strips').WallStrips | undefined;
+  /** The skirting board behind it that its sides are cut round (skirting-cut.ts); absent: none. */
+  skirtingCut?: import('./skirting-cut').SkirtingCut | undefined;
   /** Its doors were hung reading every upright, one standing on a drawer or stopping short too (fronts-kept.ts). Saved only
    * where that makes a difference; without it such a piece was saved before, and its doors are carried over. */
   dividersPartDoors?: true | undefined;

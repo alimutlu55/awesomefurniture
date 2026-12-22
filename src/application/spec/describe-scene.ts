@@ -13,14 +13,22 @@ import { fixturePlace } from '../../domain/studio/fixtures/fixture-place';
 import { cabinetDoors, doorTop } from '../../domain/wardrobe/door-layout';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 import { furnitureModule } from '../../domain/furniture/furniture';
-import { unitAxes, worktopSteps } from '../../domain/kitchen/kitchen-runs';
+import { type KitchenSpan, unitAxes, worktopSteps } from '../../domain/kitchen/kitchen-runs';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { wallAppearance } from '../../domain/studio/studio-paint';
 import { pieceKind } from '../../domain/furniture/piece-kind';
 import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
 import { piecefronts } from '../../domain/drawings/fronts';
-import { placeOnWall, r1, turned, wallNumber } from '../../domain/practice/wall-place';
+import { type Footing, placeOnWall, r1, turned, wallNumber } from '../../domain/practice/wall-place';
 import { type FittingOwn, createPieceDescriber, type PieceDress } from './describe-piece';
+import { builtMethodKeys } from '../../domain/construction/piece-methods';
+import { TOP_EDGE } from '../../domain/construction/top-edge-methods';
+import { overallSize } from '../../domain/drawings/overall-size';
+import { carcassThicknessMm } from '../../domain/make/board-values';
+import type { EditorDesign } from '../../domain/wardrobe/editor-design';
+import { topReach } from '../../domain/wardrobe/top-reach';
+import { hasOwnTop, topThicknessMm } from '../../domain/wardrobe/top-values';
+import { heightsFor, type WorkingHeightKey } from '../../domain/ergonomics/working-heights';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
@@ -36,6 +44,12 @@ export const SCENE_REPORT_VERSION = 1;
 
 /** A corner, opening or ceiling shape by its number: its id without the letter. */
 const partNumber = (id: string) => Number(id.slice(1)) || id;
+
+/** A section's cable hole, centimetres. */
+export interface CableHoleReport { readonly in: CableBoard; readonly across: number; readonly left: number; readonly behind?: number; readonly from?: number }
+/** The person of the project, none where neither their height nor their reach is set. */
+export const personOf = ({ personHeight, maxReach }: EditorScene): Pick<SceneReport, 'person'> => personHeight === undefined && maxReach === undefined ? {}
+  : { person: { ...(personHeight === undefined ? {} : { height: personHeight }), ...(maxReach === undefined ? {} : { maxReach }), ...(personHeight === undefined ? {} : { heights: heightsFor(personHeight) }) } };
 
 export interface SceneReport {
   readonly reportVersion: typeof SCENE_REPORT_VERSION;
@@ -85,8 +99,11 @@ export interface WardrobeReport extends PieceDress {
   /** Its bays, left to right: each one's clear width and where its inside starts from the piece's left side (`left`),
    * with its fittings as they stand: `from` is a fitting's underside above the inside floor, `left` its left edge from
    * the bay's left side inside (what `move-fitting` and `place-fitting` take); `front` what its own front has of its own
-   * (`fitting-style`, `fitting-handle`, `change-fitting` decor), left out where it follows the piece. */
-  readonly sections: readonly { width: number; left: number; fittings: readonly ({ kind: string; purpose: string | null; width: number; height: number; from: number; left: number } & FittingOwn)[] }[];
+   * (`fitting-style`, `fitting-handle`, `change-fitting` decor), left out where it follows the piece; `set` which set of
+   * waste bins it is (`change-fitting` set). `floor` is "open"
+   * where the bay has no floor board (`bay-floor`), left out where it has one. */
+  readonly sections: readonly { width: number; left: number; floor?: 'open';
+    fittings: readonly ({ kind: string; purpose: string | null; width: number; height: number; from: number; left: number; set?: SetChoice } & FittingOwn)[] }[];
   /** The inside floor above the floor the piece stands on (its plinth and bottom board): what every height inside the
    * piece is measured from. */
   readonly insideFloor: number;
@@ -108,6 +125,9 @@ export interface WardrobeReport extends PieceDress {
   readonly holds: Readonly<Record<string, { asked: number; holds: number }>>;
   readonly warnings: readonly string[];
 }
+
+/** Where a piece stands on the floor plan. */
+const standing = ({ x, z, angle, state }: { readonly x: number; readonly z: number; readonly angle: number; readonly state: { readonly w: number; readonly d: number } }): Footing => ({ x, z, angle, w: state.w, d: state.d });
 
 /** The wall nearest one side of something standing on the floor, its middle along that wall and how far that side is off it. */
 function besideWall(studio: Studio, f: { readonly x: number; readonly z: number; readonly angle: number; readonly width: number; readonly depth: number }) {
@@ -146,23 +166,35 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     return out;
   }
 
-  /** Where the worktop steps in a scene, read once for all its pieces. */
-  const stepsRead = new WeakMap<EditorScene, ReturnType<typeof worktopSteps>>();
-  function stepsOf(scene: EditorScene) {
-    const read = stepsRead.get(scene) ?? worktopSteps(studioCtx, scene.wardrobes);
-    stepsRead.set(scene, read);
+  /** What is read of a scene's kitchen runs once for all its pieces: its worktops, and where they step. */
+  const runsRead = new WeakMap<EditorScene, { readonly tops: readonly KitchenSpan[]; readonly steps: ReturnType<typeof worktopSteps> }>();
+  function runsOf(scene: EditorScene) {
+    const read = runsRead.get(scene) ?? { tops: worktopsOf(studioCtx, scene.wardrobes), steps: worktopSteps(studioCtx, scene.wardrobes) };
+    runsRead.set(scene, read);
     return read;
   }
 
   /** A base unit standing higher or lower than the one it touches: the worktop steps there. */
   function stepWarnings(scene: EditorScene, c: EditorCabinet): string[] {
     const byRise = new Map<number, number[]>();
-    for (const step of stepsOf(scene)) {
+    for (const step of runsOf(scene).steps) {
       if (step.unit !== c.id) continue;
       byRise.set(step.by, [...(byRise.get(step.by) ?? []), scene.wardrobes.findIndex(o => o.id === step.beside) + 1]);
     }
     return [...byRise].map(([by, pieces]) => `It stands ${Math.abs(by)} cm ${by > 0 ? 'higher' : 'lower'} than piece ${pieces.join(' and piece ')} beside it: the worktop steps there. `
       + 'Give the units of a run the same height and plinth-height.');
+  }
+
+  /** Section `i`'s cable holes, as they are made. */
+  function cables(state: EditorState, i: number, left: number): { cable?: CableHoleReport[] } {
+    const floor = interiorFloorOf(studioCtx, state);
+    const cable = cableHolesOf(state).filter(hole => hole.bay === i).flatMap((hole): CableHoleReport[] => {
+      const answer = cablePlace(studioCtx, state, hole);
+      if (!('place' in answer)) return [];
+      const { at: [x, y, z], d } = answer.place;
+      return [{ in: hole.in, across: d / 10, left: r1(x - left), ...(hole.in === 'top' ? { behind: r1(z) } : { from: r1(y - floor) }) }];
+    });
+    return cable.length ? { cable } : {};
   }
 
   /** What a door hung at its side has in front of it where that is less than it sweeps, its own width: the door it is worst
@@ -184,14 +216,15 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     return state.doorHang && hung.length && hung.every(d => d.of > 1) ? ['Its doors hang in pairs, one on the left and one on the right: door-hang changes nothing until they are one leaf each (door-leaves 1).'] : [];
   };
 
-  function describeWardrobe(scene: EditorScene, c: EditorCabinet, k: number): WardrobeReport {
+  /** `notes`: what building the change did to a piece that was not asked for. */
+  function describeWardrobe(scene: EditorScene, c: EditorCabinet, k: number, notes: readonly PieceNote[] = []): WardrobeReport {
     const state = c.state, geometry = createWardrobeGeometry(studioCtx, () => state), widths = geometry.widths();
     const origins = sectionOrigins(studioCtx, state);
     const sections = widths.map((width, i) => ({
       width: r1(width), left: r1(origins[i] ?? 0),
       fittings: geometry.computeLayout(i).map((q, j) => {
-        const it = state.secs[i]![j]!;
-        return { kind: it.k, purpose: it.purpose ?? null, width: r1(q.w), height: r1(q.h), from: r1(q.relY0), left: r1(q.x0), ...ownSettings(state, it) };
+        const it = state.secs[i]![j]!, set = setChoiceIn(studioCtx, state, it, q.w, it.h);
+        return { kind: it.k, purpose: it.purpose ?? null, width: r1(q.w), height: r1(q.h), from: r1(q.relY0), left: r1(q.x0), ...ownSettings(state, it), ...(set ? { set } : {}) };
       }),
     }));
     const { gaps } = measureAround(scene, c, ['left', 'right', 'back', 'front', 'top']), gap = (side: string) => {
@@ -207,12 +240,14 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       for (const [key, n] of asked) holds[key] = { asked: n, holds: Math.floor(metrics.capacities[key] ?? 0) };
     }
     const front = gap('front'), warnings: string[] = blockedDoor(scene, c, front);
+    // A sink or hob stands in the middle of its worktop: its wall is the wall of the cabinet it stands on.
+    const under = isWorktopFixture(state) ? unitUnder(runsOf(scene).tops, scene.wardrobes, c) : undefined;
     for (const [key, h] of Object.entries(holds)) if (h.holds < h.asked) warnings.push(`Room for ${h.holds} of ${h.asked} ${key}.`);
     if (widths.some((_, i) => !geometry.sectionFits(i))) warnings.push('Some fittings rise into the top.');
     const doors = cabinetDoors(studioCtx, state, widths), dress = describeDress(state, doors.some(d => d.of > 0));
-    warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c), ...pairWarnings(state, doors));
+    warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c), ...pairWarnings(state, doors), ...notes.filter(one => one.piece.id === c.id).map(one => one.said));
     return {
-      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, { x: c.x, z: c.z, angle: c.angle, w: state.w, d: state.d }), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
+      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, standing(c), under && standing(under)), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
       top: resolveShape(studioCtx, state).top.map(p => [r1(p.x), r1(p.y)] as const),
       sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10),
@@ -274,8 +309,8 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     });
     return { room, ceilings };
   }
-  /** The report for a scene (the editor's or one built from a spec). */
-  const describeScene = (scene: EditorScene): SceneReport =>
-    ({ reportVersion: SCENE_REPORT_VERSION, ...describeRoom(scene), wardrobes: scene.wardrobes.map((c, k) => describeWardrobe(scene, c, k)) });
+  /** The report for a scene (the editor's or one built from a spec), with what building it did that was not asked for. */
+  const describeScene = (scene: EditorScene, notes: readonly PieceNote[] = []): SceneReport =>
+    ({ reportVersion: SCENE_REPORT_VERSION, ...personOf(scene), ...describeRoom(scene), wardrobes: scene.wardrobes.map((c, k) => describeWardrobe(scene, c, k, notes)) });
   return { describeScene, describeRoom, describePiece: describeWardrobe };
 }

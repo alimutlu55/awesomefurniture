@@ -110,7 +110,7 @@ export function readPiece(studioCtx: StudioContext, piece: PlacedPiece, all: rea
     const spaces = f?.bay === undefined ? [] : doors.find(d => leafKey(d.bay, d.row) === openingOf(f.leaf))?.openings ?? [];
     const named = f?.leaf || f?.sliding || f?.installation || f?.item || item;
     return { ...(named ? {} : { name: b.name }), ...frontWords(f, item), ...(panel === undefined ? {} : { panel: panel + 1 }), opens, ...(opens === 'side' && f?.hinge ? { hinges: f.hinge } : {}),
-      ...(f?.leaf && design.fronts?.leaves?.[f.leaf]?.stop90 ? { stopsAt90: true as const } : {}),
+      ...(f?.leaf && opens === 'side' && leafHinge(studioCtx, piece, f).angle === 90 ? { stopsAt90: true as const } : {}),
       ...(spaces.length > 1 ? { closes: spaces.map(o => leafKey(o.bay, o.row)) } : {}), ...(behind ? { behind } : {}), ...span(b) };
   };
   const fronts = [...boards.filter(b => b.stock === 'front' || b.stock === 'door').map(readFront), ...hung.filter(f => f.own).map(f => ({ ...frontWords(f), opens: f.opens, own: true as const, ...span(f) }))];

@@ -13,7 +13,7 @@ import type { StudioContext } from '../../catalog/studio-context';
  * standard, a hardware maker's rules, a workshop's limits): write one module in this folder that returns EngineFindings
  * from the build model, and add it here. tests/architecture/engine-rules.test.ts runs every pack over the fixtures.
  */
-export const RULE_PACKS: readonly RulePack[] = [manufacturingPack, drillingPack, buildabilityPack, engineeringPack, clearancePack, practicePack];
+export const RULE_PACKS: readonly RulePack[] = [manufacturingPack, drillingPack, buildabilityPack, engineeringPack, clearancePack, comfortPack, practicePack];
 
 /** Every finding on the model, from every pack. */
 export const evaluate = (studioCtx: StudioContext, model: BuildModel, packs: readonly RulePack[] = RULE_PACKS): Evaluation => evaluateRules(studioCtx, model, packs);

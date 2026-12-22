@@ -2,8 +2,18 @@ import type { EditorState } from '../projects/editor-scene';
 import { createMethodChoices } from '../commands/method-commands';
 import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
-import { PIECE_STANDS, STAND_LABELS, type PieceStand } from '../../domain/furniture/piece-stand';
+import { STAND_CHOICES, STAND_CHOICE_LABELS, offeredLegs, onFurnitureLegs, standChoices, type StandChoice } from '../../domain/furniture/stand-choice';
+import { FURNITURE_LEG_ENTRY } from '../../domain/hardware/furniture-legs-hardware';
+import { LEG_FINISHES, type LegFinishKey } from '../../domain/hardware/leg-finishes';
+import { pieceVariant } from '../../domain/hardware/piece-variants';
+import { legHeights, withLegs } from '../../domain/wardrobe/legs-change';
+import { STRIP_SIDES, WALL_STRIP_MM, stripProblem, takesWallStrips, type StripSide } from '../../domain/wardrobe/wall-strips';
 import { DRAWER_FRONT_MEANS, drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
+import { shownStacks, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
+import { equalDoors } from '../../domain/wardrobe/equal-doors';
+import { offeredRunners, runnerProduct } from '../../domain/hardware/piece-runner';
+import { hasDrawers } from '../../domain/make/board-values';
+import { runnerRefusals } from '../../domain/make/runner-fit';
 import { carriedFronts, showsFronts } from '../../domain/drawings/drawer-fronts';
 import { DEFAULT_FRONT, MAX_SLIDING_LEAVES, SLIDING_TRACKS, leafKey, parseLeafKey, madeStyle, styleOverlays, type FrontOverlay, type FrontStyle, type LeafHandleOverride, type SlidingFronts } from '../../domain/wardrobe/front-styles';
 import { resolveHandle, type HandleFinish, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
@@ -14,7 +24,8 @@ import { frontRevealChoices } from '../../domain/construction/front-reveal-choic
 import { METHODS } from '../../domain/construction/methods';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
-import { oneOf, type GivenFields, type SpecStepDef, type StepOffer } from './spec-step-types';
+import { createSpecStrips } from './spec-strips';
+import { oneOf, type GivenFields, type Means, type SpecStepDef, type StepOffer } from './spec-step-types';
 
 /**
  * The steps that set how a whole piece is dressed and built, as Fronts, Size and Make set it: its handles and
@@ -64,6 +75,18 @@ const stylesNotMade = (design: EditorState, offer: StepOffer, door?: string) => 
   }));
 };
 const TRACKS: Readonly<Record<`${typeof SLIDING_TRACKS[number]}`, string>> = { 2: 'Two tracks: the leaves alternate back and front.', 3: 'Three tracks, one leaf on each: two leaves can be pushed behind the third.' };
+/** What the names of the choices below mean. The names of LENGTHS are lengths: the field says what of. */
+const LENGTHS: Means = {};
+const LEG_COLOURS = Object.fromEntries(LEG_FINISHES.map(({ key, label, colour }) => [key, `${label}, ${colour}.`]));
+const HOB_MEANS = Object.fromEntries(HOB_KINDS.map(({ key, label, hood }) => [key, `${label}: a hood hangs at least ${hood} cm over the worktop, unless the studio says otherwise.`]));
+const STRIP_MEANS: Readonly<Record<StripSide, string>> = { left: 'To the wall on its left.', right: 'To the wall on its right.', top: 'To the ceiling.' };
+const TOP_EDGE_MEANS = { square: 'As it is cut.', rounded: 'Rounded over at the top, and underneath too where it stands out.', slanted: 'Cut away underneath, so a thick top looks thin; it has to stand out.' };
+const SIZING_MEANS: Readonly<Record<DrawerSizing, string>> = { equal: 'All of one height.', growing: 'Each a little taller than the one over it.' };
+/** What a piece's top may be, as Legs & top offers it (commands/top-commands.ts), in the words a step takes. */
+const topOptions = (design: EditorState, offer: StepOffer, row: keyof TopOffer) => createTopChanges({ studioCtx: offer.studioCtx }).topOffer(design)[row];
+const topValues = (row: keyof TopOffer) => (design: EditorState, offer: StepOffer) => topOptions(design, offer, row).map(o => o.key);
+const topRefused = (row: keyof TopOffer) => (design: EditorState, offer: StepOffer) =>
+  Object.fromEntries(topOptions(design, offer, row).flatMap(o => o.blocked ? [[o.key, o.blocked]] : []));
 const methodFamilies = METHODS.families.filter(family => family.inMake);
 
 const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
@@ -151,14 +174,77 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       of: (_d, offer) => ['piece', ...offer.studioCtx.offered('materials').filter(m => (m.item.allowedZones as readonly string[]).includes('fronts')).map(m => m.id)] } },
     tools: ['front:leaf-material'], applies: hasFronts,
     run: ({ commands, at, value }) => { commands.setLeafDecor(leafKeyOf(at), value.decor === 'piece' ? null : String(value.decor)); } },
-  { key: 'stand', sets: true, does: 'Sets how the piece stands: on a plinth, on the floor (on legs or its own base), or hung on the wall, as Size offers for its kind.',
-    fields: { stand: { is: 'choice', what: 'How it stands', means: STAND_LABELS, of: (design, offer) => furnitureModule(design).stands(design, offer.studioCtx), names: PIECE_STANDS } }, tools: ['piece:resize'], room: true,
-    applies: (design, offer) => furnitureModule(design).stands(design, offer.studioCtx).length > 1 ? true : `A ${furnitureModule(design).noun} stands one way only.`,
-    run: ({ piece, value }) => { piece!.commands.setPieceStand(value.stand as PieceStand); } },
-  { key: 'drawer-fronts', sets: true, does: 'Sets how the drawers show their fronts where no door covers them: set inside the carcass (inner) or over its edges (overlay).',
-    fields: { form: { is: 'choice', what: 'How they show', means: DRAWER_FRONT_MEANS, of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:resize'], room: true,
+  { key: 'stand', sets: true, does: 'Sets how the piece stands: on a plinth, on legs in sight, on the floor, or hung on the wall, as Size offers for its kind. On legs, `legs` is which ones, `height` how tall '
+      + '(the piece keeps its height: the inside gives up the difference) and `colour` a wooden leg\'s; metal legs take the handles\' colour. Give only what changes: a piece already on legs keeps the rest.',
+    fields: {
+      stand: { is: 'choice', what: 'How it stands', means: STAND_CHOICE_LABELS, of: (design, offer) => standChoices(offer.studioCtx, design), names: STAND_CHOICES },
+      legs: { is: 'choice', what: 'Which legs, with "legs"', of: (_d, offer) => offeredLegs(offer.studioCtx).map(leg => leg.key), optional: true, topic: 'hardware' },
+      height: { is: 'choice', what: 'How tall the legs are, in cm', means: LENGTHS, of: (design, offer, _bay, given) => stoodHeights(design, offer, given.legs), refused: legsRefused, acceptNumber: true, optional: true },
+      colour: { ...oneOf('A wooden leg\'s colour', LEG_COLOURS), optional: true },
+    }, tools: ['piece:legs-top'], room: true,
+    applies: (design, offer) => standChoices(offer.studioCtx, design).length > 1 ? true : `A ${furnitureModule(design).noun} stands one way only.`,
+    run: ({ piece, value }) => {
+      const { legs: style, height, colour } = value, chosen = style !== undefined || height !== undefined || colour !== undefined;
+      if (value.stand !== 'legs') {
+        if (chosen) throw new Error('"legs", "height" and "colour" are for a piece on legs: give "stand": "legs" with them.');
+        piece!.commands.setPieceStand(value.stand as StandChoice);
+        return;
+      }
+      if (chosen) piece!.commands.setLegs({ style: style === undefined ? undefined : String(style), heightMm: height === undefined ? undefined : Math.round(Number(height) * 10), finish: colour as LegFinishKey | undefined });
+      else piece!.commands.setPieceStand('legs');
+    } },
+  { key: 'hob-kind', sets: true, does: 'Sets the kind of hob, on a hob or a cabinet with one built in. A hood over it may then hang too low: check names it with the height it needs.',
+    fields: { kind: { is: 'choice', what: 'The kind of hob', means: HOB_MEANS, of: (_d, offer) => ids(offer, 'hob-kinds'), names: HOB_KINDS.map(kind => kind.key) } }, tools: ['piece:resize'], room: true,
+    offeredOn: design => hasHob(design), applies: design => hasHob(design) ? true : 'It has no hob.',
+    run: ({ piece, value }) => { piece!.commands.setHobKind(value.kind as HobKind, piece!.cabinet); } },
+  { key: 'filler-strip', sets: true, does: 'Puts a filler strip on one side of the piece, sets how wide it is, or takes it off, as Size does: a narrow board in the fronts\' colour that closes the gap to '
+    + 'the wall beside it or to the ceiling. Where the gap is another one, the carcass gives way on that side and its other side stays.',
+    fields: {
+      side: { is: 'choice', what: 'Which side', means: STRIP_MEANS, of: design => STRIP_SIDES.filter(side => !stripProblem(design, side)), names: STRIP_SIDES,
+        refused: design => Object.fromEntries(STRIP_SIDES.flatMap(side => { const why = stripProblem(design, side); return why ? [[side, why]] : []; })) },
+      width: { is: 'number', what: 'Its width in cm; left out, the gap there is, else the usual width', min: WALL_STRIP_MM.min / 10, max: WALL_STRIP_MM.max / 10, optional: true },
+      strip: { ...oneOf('Put it on (left out) or take it off', { on: 'It is put on, or keeps its place at the width given.', off: 'It is taken off.' }), optional: true },
+    }, tools: ['piece:legs-top'], room: true, offeredOn: takesWallStrips,
+    applies: design => STRIP_SIDES.map(side => stripProblem(design, side)).every(why => why !== null) ? stripProblem(design, 'left')! : true,
+    run: ({ piece, offer, value }) => {
+      const refused = createSpecStrips({ studioCtx: offer.studioCtx }).putStrip(piece!, value.side as StripSide, value.strip === 'off' ? null : value.width as number | undefined);
+      if (refused) throw new Error(refused);
+    } },
+  { key: 'up-to-ceiling', sets: true, does: 'Makes the piece as high as it can still be stood up under the ceiling, and closes the rest with a filler strip in the fronts\' colour, as Size does. Refused '
+    + 'where the ceiling is not level over it, or is out of its reach.',
+    fields: {}, tools: ['piece:resize'], room: true, offeredOn: takesWallStrips, applies: design => stripProblem(design, 'top') ?? true,
+    run: ({ piece, offer }) => {
+      const refused = createSpecStrips({ studioCtx: offer.studioCtx }).fitCeiling(piece!);
+      if (refused) throw new Error(refused);
+    } },
+  { key: 'drawer-fronts', sets: true, does: 'Sets how the drawers show their fronts where no door covers them, as Fronts › Drawers does: inside the frame (inner) or over its edges (overlay).',
+    fields: { form: { is: 'choice', what: 'How they show', means: DRAWER_FRONT_MEANS, of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:handles'],
     applies: design => drawerFrontChoices(design).length ? true : 'Its drawer fronts are set one way only.',
     run: ({ piece, value }) => { piece!.commands.setDrawerFronts(value.form as DrawerFrontForm); } },
+  { key: 'top', sets: true, does: 'Sets the piece\'s top board, as Size does: cut thicker than the sides (the piece keeps its height, the inside gives up the difference), standing out past the '
+      + 'fronts, which then end under it (`flush` is behind them, 0 level with them), and past both sides, and its edge where it is seen (`slanted` is cut away underneath, so a thick top looks thin). '
+      + 'Give any of them; the piece\'s width and depth stay its carcass\'s, and the report\'s `topBoard` gives the size over all.',
+    fields: {
+      thickness: { is: 'choice', what: 'How thick, in mm (the thickness of the piece\'s boards gives it back to them)', means: LENGTHS, of: topValues('thickness'), acceptNumber: true, optional: true },
+      front: { is: 'choice', what: 'How far past the fronts, in mm, or "flush"', means: { flush: 'Behind the fronts, as every other board of the carcass.' }, of: topValues('front'), refused: topRefused('front'), acceptNumber: true, optional: true },
+      sides: { is: 'choice', what: 'How far past each side, in mm', means: LENGTHS, of: topValues('side'), refused: topRefused('side'), acceptNumber: true, optional: true },
+      edge: { is: 'choice', what: 'Its edge', means: TOP_EDGE_MEANS, of: (_d, offer) => offer.studioCtx.offeredMethods('top-edge').map(m => m.key), names: METHODS.methodsOf('top-edge').map(m => m.key), optional: true },
+    }, tools: ['piece:legs-top'], room: true, offeredOn: isCabinetPiece,
+    applies: design => hasOwnTop(design) ? true : 'Only a wardrobe or a storage piece with one level top has a top of its own.',
+    run: ({ piece, value }) => {
+      const mm = (field: string) => value[field] === undefined ? undefined : value[field] === 'flush' ? null : Number(value[field]);
+      if (Object.keys(value).length === 0) throw new Error('Give the top\'s "thickness", "front", "sides" or "edge".');
+      piece!.commands.setTop({ thicknessMm: mm('thickness'), frontMm: mm('front'), sideMm: mm('sides') ?? undefined, edge: value.edge === undefined ? undefined : String(value.edge) });
+    } },
+  { key: 'drawer-sizing', sets: true, does: 'Sets out the fronts of drawers standing one over another, where they show over the carcass: all equal, or growing towards '
+    + 'the floor (each a little taller than the one over it). The drawers follow their fronts. For the whole piece, or one bay.',
+    fields: {
+      way: oneOf('How the fronts share their height', SIZING_MEANS),
+      bay: { is: 'number', what: 'One bay only, by number, 1 the left one; left out, the whole piece', min: 1, max: 6, optional: true,
+        range: design => ({ kind: 'list', values: Array.from({ length: design.n }, (_, i) => i + 1), title: '', disabled: false }) },
+    }, tools: ['piece:handles'],
+    applies: (design, offer) => frontStacks(offer.studioCtx, design).length ? true : 'No drawers stand one over another in it with their fronts over the carcass.',
+    run: ({ commands, value }) => { commands.setDrawerSizing(value.way as DrawerSizing, value.bay === undefined ? {} : { bay: Number(value.bay) - 1 }); } },
   { key: 'build-method', sets: true, does: 'Sets how the piece is built, for one family of methods (its carcass, joints or back), as Make\'s switches do.',
     fields: {
       family: { is: 'choice', what: 'Which', of: () => methodFamilies.map(f => f.key), names: methodFamilies.map(f => f.key), topic: 'building-methods' },

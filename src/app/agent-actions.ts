@@ -182,6 +182,7 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
     actions.push(found);
   }
   if (kind === 'piece') {
+    const at = (value: number) => Math.round(value * 10) / 10, onTop = isWorktopFixture(design);
     const walls = (scene.studio?.walls ?? []).map(w => Number(w.id.replace(/^w/, '')));
     const bottom = { type: 'number' as const, min: 0, optional: true, what: 'How high its underside hangs off the floor', ...(scene.studio ? { max: Math.round((roomHeight(scene.studio) - design.h) * 10) / 10 } : {}) };
     const unfit = createSpecFit({ studioCtx: offer.studioCtx }).whyNotFitted(scene, cabinet);
@@ -190,7 +191,8 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
       { do: 'resize', does: OWN.resize,
         example: { do: 'resize', piece: ref.piece, width: design.w },
         fields: Object.fromEntries(Object.entries(createPieceView({ studioCtx: offer.studioCtx }).pieceSizes(scene, cabinet)).map(([side, [min, max]]) => [side, { type: 'number', min, max, optional: true }])) },
-      { do: 'move', does: OWN.move, example: { do: 'move', piece: ref.piece, against: walls[0] ?? 1, from: 0 },
+      { do: 'move', does: OWN.move + (onTop ? ' It stays on a worktop: off one it is refused with the nearest place that works.' : ''),
+        example: { do: 'move', piece: ref.piece, ...(onTop ? { place: { x: at(cabinet.x), z: at(cabinet.z), turn: at(cabinet.angle) } } : { against: walls[0] ?? 1, from: 0 }) },
         fields: { against: { type: 'choice', values: walls, optional: true }, side: { type: 'choice', values: ['front', 'back'], means: WALL_SIDE_MEANS, optional: true, what: 'The wall\'s face' },
           from: { type: 'number', min: 0, optional: true },
           ...(hangsOnWall(design) ? { bottom } : {}),
@@ -272,7 +274,7 @@ export function everyAction(): readonly { readonly part: ActionPart; readonly do
   return [
     ...ADDS.map(a => ({ part: 'room' as const, do: 'add', does: `with "${a.what}": ${a.does}` })),
     ...ROOM_STEPS.map(step => ({ part: roomStepPart(step), do: step.key, does: step.does })),
-    ...(['paint', 'change-fixture', 'change-furnishing'] as const).map(key => ({ part: 'room' as const, do: key, does: OWN[key] })),
+    ...(['person', 'paint', 'change-fixture', 'change-furnishing'] as const).map(key => ({ part: 'room' as const, do: key, does: OWN[key] })),
     ...(['resize', 'move', 'fit-to-wall', 'remove'] as const).map(key => ({ part: 'piece' as const, do: key, does: OWN[key] })),
     ...AGENT_STEPS.map(step => ({ part: stepPart(step), do: step.key, does: step.does })),
   ];

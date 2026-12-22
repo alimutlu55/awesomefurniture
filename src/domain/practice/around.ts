@@ -27,8 +27,9 @@ export interface Around {
 interface Thing { readonly ref: Ref; readonly what: string; readonly box: PlacedBox; /** The part that opens into the room, past a corner. */ readonly opens?: PlacedBox | null }
 
 const TOUCH = .5;
-/** A door or window as a box: this deep from the wall's face, enough to be before whatever stands there. */
-const PANE = 4;
+/** A door or window as a box: this deep from the wall's face, enough to be before whatever stands there, a sink let into the
+ * middle of its worktop too. */
+const PANE = 10;
 const top = (b: PlacedBox) => (b.y ?? 0) + b.h;
 
 function thingsOf(studioCtx: StudioContext, { pieces, studio }: DrawingInput): Thing[] {

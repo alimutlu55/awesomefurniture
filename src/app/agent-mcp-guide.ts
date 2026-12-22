@@ -90,7 +90,7 @@ A plan is drawn wall by wall, a piece built board by board at exact places, anyt
 - A piece: \`across\` is from its left side, \`up\` off the room's floor. Heights in actions are above its inside floor
   (\`insideFloor\`), and so are a fitting's \`from\` and a shelf's \`at\`. \`open\` is each empty space inside, \`noDoor\` each
   opening without a door, \`hidden\` the front behind the row that turns at the corner, \`empty\` nothing inside; \`dress\` is
-  finishes, fronts and handles, each said once with its pieces. \`colours\` names each finish.
+  finishes, fronts, handles, each said once with its pieces. \`colours\` names each finish.
 - A front or board says what it belongs to: \`door\`, \`board\`, or the \`bay\` and \`fitting\` it came with; \`behind\` is the door over
   it, \`closes\` the openings one door covers. A fitting's own \`front\`, \`hinge\`, \`tiers\`, \`tray\` and \`mm\` are told where it has them.
 - \`"piece": n\` adds \`around\` (what is beside, before, over, under and behind it, by number, and how far \`away\`) and the sizes

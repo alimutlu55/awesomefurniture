@@ -1,5 +1,5 @@
 import { mm, type P } from '../drawing';
-import { piecefronts, isFrontBoard } from '../fronts';
+import { piecefronts, isFrontBoard, type Front } from '../fronts';
 import { cornerFaceWidths } from '../corner-widths';
 import { pieceBoards } from '../unit-detail';
 import { leafSwing, quarterArc } from '../plan-operations';
@@ -10,6 +10,9 @@ import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
 import type { StudioContext } from '../../catalog/studio-context';
+/** The doors this rule answers for: hung on the carcass, not an appliance's own or a fixed face. Design check's room
+ * clearances (engine/rules/clearance-pack.ts) say nothing of these against a wall or a piece, so it is never said twice. */
+export const swungHere = (f: Front) => f.opens === 'side' && !f.label && !f.own;
 /** The whole degrees a leaf opens before it meets something. */
 const opensBefore = (swept: (degrees: number) => readonly P[], full: number, solid: readonly P[]) => {
   let clear = 0, stopped = full;

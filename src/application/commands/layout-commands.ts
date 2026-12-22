@@ -43,6 +43,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         keepFronts(() => {
             getDesign().secs[i] = structuredClone(proposal.sections[0]!.items);
             getDesign().dividers = getDesign().dividers.filter(d => d.i !== i).concat(proposal.dividers.map(d => ({ ...d, i })));
+            Object.assign(getDesign(), withStrongShelves(studioCtx, getDesign(), i));
         });
         getDesign().space = null;
         getDesign().proposal = null;
@@ -56,11 +57,15 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         // An idea planned for the wardrobe's own bays keeps their exact weights, so steps anchored to
         // bay boundaries do not shift by floating-point noise.
         const current = rules.widths(), sameBays = p.sections.length === getDesign().n && p.sections.every((s, i) => Math.abs(s.width - current[i]!) < .01);
+        const opened = openFloorsOf(getDesign()).size, cables = cablesAt(p.sections.map(s => s.width));
         keepFronts(() => {
             getDesign().n = p.sections.length;
+            setCableHoles(getDesign(), cables);
             if (!sameBays) getDesign().wt = p.sections.map(s => s.width).concat([100, 100, 100, 100, 100, 100]).slice(0, 6);
             getDesign().secs = p.sections.map(s => structuredClone(s.items)).concat([[], [], [], [], [], []]).slice(0, 6);
             getDesign().dividers = structuredClone(p.dividers ?? []);
+            // The plan is drawn in the piece's own boards: a bay whose things bend them gets thicker ones, as a workshop gives it.
+            Object.assign(getDesign(), withStrongShelves(studioCtx, getDesign()));
         });
         getDesign().sel = selected;
         getDesign().item = -1;

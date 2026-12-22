@@ -33,11 +33,10 @@ import { MODS } from '../../domain/wardrobe/catalog.js';
 import { renderKeyboardHelp } from './keyboard-help.js';
 import { edgeStopMessage } from '../../application/commands/item-edge-resize';
 import { furnitureKind, furnitureModule } from '../../domain/furniture/furniture';
-import { pieceForm } from '../../domain/kitchen/kitchen-units';
 import { selectedPiece } from '../../domain/pieces/pieces';
 import { roomPartContext } from '../../domain/studio/room-part-tools';
 import { createItemTypeChoices } from './item-type-choices';
-import { createBoardFocus } from './board-focus';
+import { createPieceContext } from './piece-context';
 import { createSelectionTitle } from './selection-title';
 import { createEditorTools } from './editor-tools';
 import { createPanelCloseUp } from './panel-close-up';
@@ -48,7 +47,7 @@ export function mountEditorBindings(ports) {
     const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track} = ports;
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
-    const { chosenBoard } = createBoardFocus({ studioCtx });
+    const { partContext } = createPieceContext({ studioCtx, selectionState, model, renderState }), { lookIntoDrawer } = createInsertRow({ studioCtx });
     const { $, document } = dom;
     bindTactileCanvas({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState,
         renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, offer, studioCtx });
@@ -331,14 +330,10 @@ export function mountEditorBindings(ports) {
         },
     });
     const frontMotion = renderState.frontMotion;
-    /** A chosen fitting's tools, or a shelf board's where the board an opening brings with it is what is chosen. */
-    const itemContext = state => chosenBoard(selectionState, model.scene.activeWardrobe, state, renderState.buildStamp) ? 'shelf' : 'item';
     const title = createSelectionTitle({ studioCtx, model, selectionState, inspector, geometry, tools, doors });
-    /** The selected piece's bar: its furniture kind, or what a loose board or an appliance on the worktop offers. */
-    const pieceContext = () => { const state = model.activeCabinet().state, form = pieceForm(state); return form === 'board' ? 'installation' : form === 'appliance' ? 'fixture' : furnitureKind(state); };
-    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), suggest: createNextSteps({ model, studioCtx }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
+    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), suggest: createNextSteps({ model, studioCtx, hood: hood.offers, heights: heights.offers, comfort }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
         used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState({ selectionState, model, frontMotion }),
-        allowed: key => features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined),
+        allowed: key => tools.offers(key) && features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined),
         getSelection: () => {
             viewModes.sync();
             if (make?.active) return 'make';
@@ -347,8 +342,7 @@ export function mountEditorBindings(ports) {
             }
             if (allowStudio && selectionState.viewMode === 'studio') return roomPartContext(model.scene.studio, selectionState.room);
             if (!selectionState.focusOn || !model.scene.wardrobes.length) return title.unselected();
-            const state = model.activeCabinet().state;
-            return leafContext(selectionState, model) ?? (doors.placing() ? 'placing' : state.divider >= 0 ? 'divider' : state.item >= 0 ? itemContext(state) : pieceContext());
+            return leafContext(selectionState, model) ?? (doors.placing() ? 'placing' : partContext(model.activeCabinet().state));
         },
         getRoomPiece: () => allowStudio && selectionState.viewMode === 'studio' && !make?.active ? selectedPiece(studioCtx, model.scene.studio, selectionState.room) : undefined,
         getCapabilities: selection => partCapabilitiesFor(selection, { selectionState, model }),

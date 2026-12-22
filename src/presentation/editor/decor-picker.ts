@@ -79,7 +79,9 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
         colour: handleFinishDef(studioCtx, h.finish).colour, name: 'these handles' }) } : {}),
     });
     handles.replaceChildren(doors.element);
+    appendEqualDoors(doors.doors, commands);
     appendDoorStyle(doors.style, commands, studioCtx);
+    appendDrawerRunners(doors.style, id => commands.setDrawerRunner(id));
     appendSlidingDoors(doors.doors, commands);
     handlePanels.set(root, { panel: doors, root: handles, limits: studioCtx.limits });
   }

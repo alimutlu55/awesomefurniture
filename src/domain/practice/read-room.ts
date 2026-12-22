@@ -177,7 +177,10 @@ export function reachedBox(studioCtx: StudioContext, p: PlacedPiece, all: readon
 }
 /** The clear floor in front of where a piece opens: past the part of it the other row stands in front of. */
 function roomInFront(studioCtx: StudioContext, p: PlacedPiece, all: readonly PlacedPiece[], boxes: readonly PlacedBox[], studio: Studio | undefined): number | null {
-  const box = reachedBox(studioCtx, p, all), gap = box && gapsAround(box, boxes, studio, ['front'])[0];
+  const box = boxOf(p), [from, to] = reachedOf(studioCtx, p, all);
+  if (to <= from) return null;
+  const { u } = unitAxes(p.angle), shift = (from + to) / 2 - box.w / 2;
+  const gap = gapsAround({ ...box, x: box.x + u.x * shift, z: box.z + u.z * shift, w: to - from }, boxes, studio, ['front'])[0];
   return gap ? r1(gap.distance) : null;
 }
 

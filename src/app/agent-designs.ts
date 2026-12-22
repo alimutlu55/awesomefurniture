@@ -3,7 +3,7 @@ import type { StudioContext } from '../domain/catalog/studio-context';
 import type { ProjectDocument } from '../domain/project/project';
 import type { SpecProblem } from '../domain/spec/design-spec';
 import { createEditorMapper } from '../application/projects/editor-mapper';
-import { createSpecOffer } from '../application/spec/build-from-spec';
+import { type AlsoDone, createSpecOffer } from '../application/spec/build-from-spec';
 import { createSceneDescriber } from '../application/spec/describe-scene';
 import { createPieceView } from '../application/spec/piece-view';
 import type { EditorScene } from '../application/projects/editor-scene';
@@ -61,10 +61,10 @@ const isRefusal = (value: unknown): value is Answer => !!value && typeof value =
 
 /** Builds `spec` as a new design and keeps it. `planned`: a design a person already has (a link, a ready-made room). */
 async function keep(ctx: DesignContext, spec: unknown, planned = false): Promise<Answer> {
-  const id = keptDesignId(), { result, project } = checkSpecFor(ctx.studioCtx, spec, { sketch: ctx.sketch, id, planned });
+  const id = keptDesignId(), { result, project, also } = checkSpecFor(ctx.studioCtx, spec, { sketch: ctx.sketch, id, planned });
   if (!result.ok || !project) return refused(result.ok ? [{ path: '', message: 'The design did not build.' }] : result.problems);
   const kept = await ctx.store.create(project);
-  return { value: { ok: true, ...summed(ctx, kept), next: `actions {"design":"${kept.id}"} lists what can be done to the room; {"design":"${kept.id}","piece":1} to a piece.` } };
+  return { value: { ok: true, ...summed(ctx, kept), ...(also?.length ? { also } : {}), next: `actions {"design":"${kept.id}"} lists what can be done to the room; {"design":"${kept.id}","piece":1} to a piece.` } };
 }
 
 /** The spec a `template` starts from: a ready-made room the business offers (the room with its furniture, as its spec
@@ -154,23 +154,24 @@ export async function applyActions(ctx: DesignContext, args: Readonly<Record<str
     return problem('actions', 'Give "actions": a list of {"do": ..., ...its fields}, as the actions tool lists them.');
   }
   const reader = createChangeReader({ studioCtx: ctx.studioCtx }), was = sceneOf(ctx.studioCtx, kept.document), before = was && reader.look(was);
-  let document: ProjectDocument | null;
+  let document: ProjectDocument | null, also: readonly AlsoDone[] | undefined;
   if (actions.length === 1 && (actions[0] as AgentAction).do === 'undo') {
     document = await ctx.store.previous(kept.id, kept.revision);
     if (!document) return problem('actions[0]', 'There is nothing to undo: this is the design as it was started.');
   } else {
     const change = changeSpec(actions as AgentAction[]);
     if ('problems' in change) return refused(change.problems);
-    const { result, project } = checkSpecFor(ctx.studioCtx, change.spec, { sketch: ctx.sketch, onto: was ?? undefined, id: kept.id });
+    const { result, project, also: done } = checkSpecFor(ctx.studioCtx, change.spec, { sketch: ctx.sketch, onto: was ?? undefined, id: kept.id });
     if (!result.ok || !project) return refused(result.ok ? [] : result.problems.map(p => actionProblem(p, change.origins)));
     document = project;
+    also = done;
   }
   try {
     const saved = await ctx.store.save({ ...document, id: kept.id }, kept.revision), is = sceneOf(ctx.studioCtx, saved.document);
     const after = is && reader.look(is), review = before && after ? practiceReview(after.outline, before.outline) : undefined;
     const changed = before && after ? reader.changeBetween(before, after) : {};
     return { value: { ok: true, design: saved.id, revision: saved.revision, changed, ...createPieceView({ studioCtx: ctx.studioCtx }).finishesNamed(changed),
-      ...(review ? { review } : {}) } };
+      ...(also?.length ? { also } : {}), ...(review ? { review } : {}) } };
   } catch (error) {
     if (error instanceof KeptDesignConflict) return problem('revision', error.message);
     throw error;

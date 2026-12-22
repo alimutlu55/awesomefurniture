@@ -1,5 +1,7 @@
 import type { SpecEdit } from '../../domain/spec/design-spec';
-import type { EditorCabinet } from '../projects/editor-scene';
+import { isWorktopFixture, kitchenUnit } from '../../domain/kitchen/kitchen-units';
+import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
+import { createWorktopSettling, worktopSettled } from '../projects/worktop-settling';
 import type { RoomBuild } from './build-spec-room';
 import { createPiecePlacing } from './place-piece';
 import { runSpecSteps, type StepOffer } from './spec-steps';
@@ -9,12 +11,14 @@ import { runSpecSteps, type StepOffer } from './spec-steps';
  * hangs (place-piece.ts), steps (what a person does to it with its tools), or the piece taken out (Remove). Run by the
  * editor's own commands, so each is refused where the editor refuses it. They are one change: what is taken out is gone
  * first and what goes somewhere else is lifted before anything is set down, so a row moves along whichever piece is named
- * first. The numbers a spec gives stay the ones the report listed.
+ * first. The numbers a spec gives stay the ones the report listed. A sink or hob is changed after everything else, the
+ * cabinets this change adds too (`onWorktops`): it goes with its worktop first (projects/worktop-settling.ts), and its new
+ * place is held to the kitchen as it then stands.
  */
-export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefined, offer: StepOffer): void {
-  const { scene, commands, problems } = build, pieces = [...scene.wardrobes], { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx });
+export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefined, offer: StepOffer, before: EditorScene | null): { readonly onWorktops: () => void } {
+  const { scene, commands, problems } = build, pieces = [...scene.wardrobes], none = { onWorktops: () => {} };
+  const { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx }), { settleOnWorktops } = createWorktopSettling({ studioCtx: offer.studioCtx });
   const lifted = new Set<EditorCabinet>(), gone = new Set((edits ?? []).filter(e => e.remove).map(e => pieces[e.piece - 1]!));
-  const stand = () => { scene.wardrobes = pieces.filter(c => !lifted.has(c)); };
   for (const [k, e] of (edits ?? []).entries()) {
     const path = `edit[${k}]`, cabinet = pieces[e.piece - 1];
     if (!cabinet) {
@@ -29,16 +33,33 @@ export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefi
       problems.push({ path: path + '.place', message: 'A piece stands either against a wall or at a place: give one.' });
     } else if (e.remove || e.place || e.against !== undefined) lifted.add(cabinet);
   }
-  if (problems.length) return;
+  if (problems.length) return none;
+  /** The pieces asked to change, one by one: what is in `lifted` is out of the room until its turn, then stands at its own
+   * number among `all` again. What a step brings with it (a cabinet under a sink) stays. */
+  const change = (which: (cabinet: EditorCabinet) => boolean, all: readonly EditorCabinet[]) => {
+    scene.wardrobes = scene.wardrobes.filter(c => !lifted.has(c));
+    edits?.forEach((e, k) => {
+      const path = `edit[${k}]`, cabinet = pieces[e.piece - 1]!, after = new Set(all.slice(all.indexOf(cabinet) + 1));
+      if (e.remove || !which(cabinet)) return;
+      if (!all.includes(cabinet)) return problems.push({ path: path + '.piece', message: `The ${kitchenUnit(cabinet.state.unit).name.toLowerCase()} went with its worktop: add one again on another.` });
+      if (lifted.delete(cabinet)) {
+        const at = scene.wardrobes.findIndex(c => after.has(c));
+        scene.wardrobes.splice(at < 0 ? scene.wardrobes.length : at, 0, cabinet);
+      }
+      const wrong = placePiece(build, cabinet, e, path, { its: 'Its', it: 'It' });
+      if (wrong) return problems.push(wrong);
+      if (e.steps?.length) problems.push(...runSpecSteps(cabinet.state, e.steps, offer, path + '.steps', { scene, cabinet, commands }));
+    });
+  };
+  const onTop = (c: EditorCabinet) => isWorktopFixture(c.state), placed = [...lifted].filter(c => onTop(c) && !gone.has(c));
   for (const cabinet of gone) commands.removeCabinet(cabinet.id);
-  stand();
-  edits?.forEach((e, k) => {
-    const path = `edit[${k}]`, cabinet = pieces[e.piece - 1]!;
-    if (e.remove) return;
-    lifted.delete(cabinet);
-    stand();
-    const wrong = placePiece(build, cabinet, e, path, { its: 'Its', it: 'It' });
-    if (wrong) return problems.push(wrong);
-    if (e.steps?.length) problems.push(...runSpecSteps(cabinet.state, e.steps, offer, path + '.steps', { scene, cabinet, commands }));
-  });
+  change(c => !onTop(c), pieces);
+  if (problems.length) return none;
+  // What stood on a cabinet that was changed goes along with it, as in the editor; one given a place waits where it was.
+  scene.wardrobes = [...pieces.filter(c => !gone.has(c)), ...scene.wardrobes.filter(c => !pieces.includes(c))];
+  for (const one of settleOnWorktops(before, scene, placed)) {
+    const said = worktopSettled(one), piece = one.how === 'removed' ? scene.wardrobes[0] : one.piece;
+    if (said && piece) build.notes.push({ piece, said });
+  }
+  return { onWorktops: () => { for (const c of placed) lifted.add(c); change(onTop, [...scene.wardrobes]); } };
 }

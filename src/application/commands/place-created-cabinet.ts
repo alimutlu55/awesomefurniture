@@ -23,6 +23,8 @@ export interface CreationSize { w?: number; h?: number; d?: number; from?: numbe
   preset?: string;
   /** Its preset's empty carcass, not the piece as the preset builds it (C5: every category offers one). */
   empty?: boolean;
+  /** What its preset's shelves are for, where that is not their usual (cabinet-preset.ts `keeps`). */
+  keeps?: Purpose;
   /** How high a piece that hangs is hung, to its underside, cm; left out, where the business hangs one. It is placed at that height. */
   bottom?: number;
   /** A copy: where its original stands, to be put beside it. */

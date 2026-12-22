@@ -1,11 +1,12 @@
 import type { EditorState } from '../projects/editor-scene';
-import type { EditorDivider, EditorItem } from '../../domain/wardrobe/editor-design';
+import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { CommandEffects } from './command-effects';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { toMm } from '../../domain/geometry/millimetres';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fitting } from '../../domain/wardrobe/fittings';
+import { openFloorsSplit, setOpenFloors } from '../../domain/wardrobe/open-floor';
 import { leavesOfSplitBay } from '../../domain/wardrobe/fronts-kept';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
@@ -58,8 +59,9 @@ export function createBaySplitPlan({ studioCtx }: { readonly studioCtx: StudioCo
     const i = state.sel, items = state.secs[i] ?? [];
     if (i < 0 || i >= state.n) return { ok: false, reason: 'Select a bay to split' };
     if (state.n >= MAX_BAYS) return { ok: false, reason: 'A piece has at most ' + MAX_BAYS + ' bays' };
-    if (at === undefined && state.dividers.some(d => d.i === i)) return { ok: false, reason: 'Remove the dividers in this bay first, then split it' };
     const stock = wardrobePanelThickness(studioCtx, state), widths = sectionWidths(studioCtx, state), bw = widths[i]!, inner = toMm(bw - stock);
+    const across = ({ orientation, x0, x1 }: EditorDivider) => orientation === 'horizontal' && x0! <= WHOLE && x1! >= bw - WHOLE;
+    if (at === undefined && state.dividers.some(d => d.i === i && !across(d))) return { ok: false, reason: 'Remove the dividers in this bay first, then split it' };
     const first = at === undefined ? Math.floor(inner / 2) : toMm(at - stock / 2), left = first / 10, right = (inner - first) / 10;
     const boards = boardsOfSplitBay(state.dividers, i, left, left + stock, bw);
     if (!boards) return { ok: false, reason: 'A divider is in the way here.' };
@@ -84,6 +86,8 @@ export function createBaySplitPlan({ studioCtx }: { readonly studioCtx: StudioCo
       secs: [...state.secs.slice(0, i), ...halves, ...state.secs.slice(i + 1)].map(s => structuredClone(s ?? [])).concat([[], [], [], [], [], []]).slice(0, MAX_BAYS),
       dividers: boards,
       sel: i, item: -1, divider: -1, space: null, proposal: null };
+    setOpenFloors(candidate, openFloorsSplit(state, i));
+    setCableHoles(candidate, carriedCableHoles(state, widths, nextWidths, stock));
     if (state.fronts?.leaves) candidate.fronts = { ...candidate.fronts, leaves: leavesOfSplitBay(studioCtx, state, candidate, i) };
     const geometry = createWardrobeGeometry(studioCtx, () => candidate);
     for (let k = 0; k < candidate.n; k++) if (!geometry.sectionLayoutValid(k)) return { ok: false, reason: 'The fittings would not fit the bays once split' };
