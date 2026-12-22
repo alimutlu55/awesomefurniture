@@ -13,8 +13,9 @@ export interface HookAndCatch {
 /** The rail's holes repeat this many times towards the front from the one its sheet dimensions. */
 const NEXT_HOLES = 2;
 /** What of the runner is only drawn, millimetres, read off the drawing of its section (no sheet dimensions it): the web on
- * the cabinet's side, the foot under the box's side, and the member under the bottom, across from the side's inner face. */
-const WEB = 1.5, FOOT = { across: 57, up: 10 }, MEMBER = { from: 1, to: 41, up: 10 };
+ * the cabinet's side, the foot under the box's side (this far clear of it), and the member under the bottom, across from the
+ * side's inner face. */
+const WEB = 1.5, FOOT = { across: 57, up: 10, clear: 2 }, MEMBER = { from: 1, to: 41 };
 /** The locking device stands about here, in from the side's inner face and up from its lower edge, centimetres: over the
  * front end of the runner. It is only drawn; it is screwed on where its maker's template says. */
 const CATCH = { inside: 2.4, up: .5 };
@@ -31,11 +32,11 @@ export const UNDER_BOTTOM: RunnerMounting<'under-bottom'> = {
   bottomSeat: 'rebated',
   sideGapMm: (runner, wallMm) => runner.widthLessMm / 2 - wallMm,
   rails(runner) {
-    const inside = runner.widthLessMm / 2, top = runner.underMm + runner.bottomUpMm;
+    const inside = runner.widthLessMm / 2, top = runner.underMm + runner.bottomUpMm, foot = Math.min(FOOT.up, runner.underMm - FOOT.clear);
     return [
       { role: 'cabinet', acrossMm: [0, WEB], upMm: [0, runner.railMm], lengthRatio: 1 },
-      { role: 'cabinet', acrossMm: [WEB, FOOT.across], upMm: [0, FOOT.up], lengthRatio: 1 },
-      { role: 'drawer', acrossMm: [inside + MEMBER.from, inside + MEMBER.to], upMm: [MEMBER.up, top - .5], lengthRatio: 1 },
+      { role: 'cabinet', acrossMm: [WEB, FOOT.across], upMm: [0, foot], lengthRatio: 1 },
+      { role: 'drawer', acrossMm: [inside + MEMBER.from, inside + MEMBER.to], upMm: [foot, top - .5], lengthRatio: 1 },
     ];
   },
   startsAt: ({ edge, front }) => Math.min(edge, front),
