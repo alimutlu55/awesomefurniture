@@ -172,6 +172,8 @@ export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'side' | 'fr
   readonly bottom?: number | undefined;
   /** Its empty carcass, not the piece as the preset builds it. */
   readonly empty?: boolean | undefined;
+  /** What its shelves are for, where that is not what its preset's are (a bookcase for sports kit): built strong enough for it. */
+  readonly keeps?: import('../wardrobe/purposes').Purpose | undefined;
 }
 
 /** An end panel's thickness in cm, or `true`: the unit's own. */

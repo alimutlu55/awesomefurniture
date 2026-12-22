@@ -24,7 +24,8 @@ import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { derivingOnce, derivedOf } from '../../src/domain/drawings/derive-once';
 import { passport, allParts } from '../../src/domain/engine/passport';
-import { shelfSag, drawerSelfKg, weightOf, SAG_LIMIT, STAYS, CLIMB_KG, FEET_INSET } from '../../src/domain/engine/physics/structure';
+import { FEET_INSET, SAG_LIMIT, STAYS, shelfSag } from '../../src/domain/engine/physics/shelf-sag';
+import { CLIMB_KG, drawerSelfKg, weightOf } from '../../src/domain/engine/physics/structure';
 import { type StorageLoad, lyingLoad, storedMass, stackShare, STACK_MOST } from '../../src/domain/wardrobe/storage-load';
 import { substrateOf, boardKgM2, SUBSTRATES, MIRROR_GLASS } from '../../src/domain/materials/substrate';
 import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
@@ -166,7 +167,7 @@ test('engine · shelf sag is a beam on two supports: it grows with the fourth po
   assert.equal(substrateOf(PLATFORM_STUDIO, 'unknown-decor', 1.8).key, 'chipboard');
   assert.equal(substrateOf(PLATFORM_STUDIO, 'unknown-decor', .3).key, 'hdf');
   // An 80 cm, 18 mm chipboard shelf under folded clothes stays inside the limit; at 120 cm it does not.
-  const folded = (span: number) => sag(span, 1.8, 30 * span / 100 * .5) / (span * 10 * SAG_LIMIT);
+  const folded = (span: number) => sag(span, 1.8, 30 * span / 100 * .5) / (span * 10 * SAG_LIMIT.hidden);
   assert.ok(folded(80) < 1 && folded(120) > 1);
   // Creep: the board's own weight stays for good and grows by (1 + kDef); what is kept grows by (1 + STAYS · kDef).
   const chip = SUBSTRATES.chipboard, L = 800, t = 18, first = (pressure: number) => 5 * pressure * L ** 4 / (32 * chip.bendingModulusMpa * t ** 3);

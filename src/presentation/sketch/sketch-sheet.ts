@@ -25,6 +25,7 @@ import { createSketchRulers, panelSpan, pathSpan } from './sketch-rulers';
 import { onLengthUnitChange } from '../editor/length-unit-state';
 import { SHEET_MARKUP } from './sketch-sheet-markup';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
+import { createCabinetStates } from '../../application/projects/editor-state';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 import type { InkFrameLimits } from '../../domain/sketch/ink/ink-frame';
 
@@ -46,7 +47,7 @@ const HINTS: Readonly<Record<SketchTool, string>> = {
  */
 export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, startOf, boardsOf, cornerOffer, studioCtx }: SketchSheetPorts) {
   requireStudioCtx(studioCtx, 'createSketchSheet');
-  const { frameLimits } = createInkLimits({ studioCtx });
+  const { frameLimits } = createInkLimits({ studioCtx }), { openingLayout } = createCabinetStates({ studioCtx });
   const root = dom.document.createElement('div');
   root.className = 'sketch-sheet';
   root.hidden = true;
@@ -58,7 +59,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   const { offersFitting } = offer;
   /** The ready pieces the business shows, at its sizes: built when the catalogue first opens. */
   let shownTemplates: readonly SketchTemplate[] | undefined;
-  const templates = () => shownTemplates ??= offeredSketchTemplates(studioCtx, offer, sketchCatalog(startOf, offer.storagePresets));
+  const templates = () => shownTemplates ??= offeredSketchTemplates(studioCtx, offer, sketchCatalog(startOf, offer.storagePresets, openingLayout));
 
   let drawing: SketchDrawing = emptyDrawing(), past: SketchDrawing[] = [], future: SketchDrawing[] = [], label = 'Build in 3D';
   let picked: Picked = {}, laid = false, tool: SketchTool = 'draw', hideFronts = false, framing = false;

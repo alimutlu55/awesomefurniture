@@ -99,6 +99,8 @@ the top make the bays (at most 6). `"floor": "open"` on the space at a bay's foo
 ## Storage pieces (`storage[]`)
 `{ "piece": "chest", "against": 1, "from": 20 }`: a storage piece built as its preset builds it, at its own size unless you give
 `width`, `height`, `depth` (each preset has its own limits; a problem names them). `"empty": true` is its bare carcass.
+Its shelves are for its usual things (books in a bookcase, plates in a sideboard) and it is built to hold them at the
+width you give; `"keeps"` says another use, by the same names as a fitting's `purpose`.
 Against a wall with `from`, or on the open floor. Its `doors`, `fronts`, `handle` and `steps` are a wardrobe's.
 - `piece`: `chest` (Chest of drawers), `sideboard` (Sideboard), `tv-unit` (TV unit), `shoe-cabinet` (Shoe cabinet), `dressing-hanging` (Hanging unit), `dressing-double` (Double hanging unit), `dressing-drawers` (Drawers and shelves), `dressing-shoes` (Shoe unit), `bookcase` (Bookcase), `bookcase-cupboard` (Bookcase with cupboard), `wall-shelves` (Wall shelves), `wall-cupboard` (Wall cupboard), `display-cabinet` (Display cabinet), `drinks-cabinet` (Drinks cabinet), `desk` (Desk with drawers), `storage-bench` (Storage bench), `window-seat` (Window seat), `lockers` (Lockers), `tall-cupboard` (Tall cupboard), `toy-storage` (Toy storage), `changing-unit` (Changing unit), `bathroom-tall` (Tall bathroom cabinet), `mirror-cabinet` (Mirror cabinet).
 
@@ -336,6 +338,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `"do": "bays"`: `count` (how many bays). Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.
 - `"do": "bay-width"`: `bay`, `width` (its inside width in cm). Sets one bay's inside width; the others share what is left.
 - `"do": "bay-floor"`: `bay`, `floor` (its floor: "board", "open"). Gives a bay its floor board (`board`), or leaves it out so the bay is open to the room's floor (`open`), as under a desk: its uprights stand on the floor. What stands on the floor board, or closes on it, has to go first.
+- `"do": "split-bay"`: `bay`. Splits a bay in two with a partition under its middle, as Design check's "Split the bay" does: what is across the bay is on both sides, and a pair of doors is one on each.
 - `"do": "add-fitting"`: `bay`, `kind` (the fitting). Adds a fitting to a bay's free space, as Fittings does: it goes in at its usual height where it fits.
 - `"do": "add-shelf"`: `bay`. Adds a loose shelf board in a bay's open space.
 - `"do": "fill"`: `bay`, `purpose` (what it keeps: "dishes", "utensils", "cookware", "food", "cleaning"). Fits an empty bay out for what it keeps, in one go: drawers, shelves or a pull-out, at the heights that suit it, up to the top. It reads where the piece stands: no drawer high up, the corner pull-out in a cabinet that turns the corner.
@@ -370,6 +373,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `"do": "board-height"`: `board`, `height` (its height in cm). Sets a partition's height in cm above its foot; under a sloped top it stops where the top is.
 - `"do": "board-gap"`: `board`, `side` (which side: "before", "after"), `gap` (the clear distance in cm). Sets the clear distance on one side of a loose board by moving it: `before` is under a shelf board or left of a partition, `after` above or right of it.
 - `"do": "board-thickness"`: `board`, `mm` (its thickness in whole millimetres). Sets one loose board's thickness, in whole millimetres, where the business allows it; the boards that meet it are recut.
+- `"do": "thicker-shelves"`: `bay`. Cuts the shelves of a bay from the thinnest board that holds what stands on them, as Design check's "Thicker shelves" does; refused where no board the business offers holds them.
 - `"do": "carcass-thickness"`: `mm` (its thickness in whole millimetres). Sets the thickness of the piece's carcass boards (sides, top, base, fixed partitions), in whole millimetres, where the business allows it: the inside is refitted to the new boards.
 - `"do": "door-across"`: `door`, `to` (the space at the other corner, as the report lists `doors`). Hangs one door over the rectangle of door spaces from one to another, as a door is drawn over them in Fronts: the spaces must meet edge to edge.
 - `"do": "door-leaves"`: `door`, `leaves` (how many leaves: a hinged one is at most 60 cm wide to be built). Sets how many leaves hang in a door: 1, 2 (a pair that meets in the middle) or more where it is wide enough; 0 takes the door off.

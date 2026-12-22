@@ -264,7 +264,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const insight = designCheckOn ? bindInsightPanel({ dom, lifetime, scene: () => model.scene, engine, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message),
             currency, setCurrency: next => { currency = next; }, priceEstimates: priceEstimatesOn,
             fix: action => applyFix(action, { scene: () => model.scene, select: id => { model.scene.activeWardrobe = id; inspector.update(false); },
-                splitSelectedBay: () => commands.splitBay(), setConstruction: (id, change) => makeCommands.setConstruction(id, change),
+                splitSelectedBay: () => commands.splitBay(), thickerShelves: (id, bay) => { const changed = makeCommands.thickerShelves(id, bay); if (changed) { rendering.build(); inspector.update(true); } return changed; },
+                setConstruction: (id, change) => makeCommands.setConstruction(id, change),
                 setBayWidths: widths => commands.setBayWidths(widths), setSliding: change => commands.setSlidingDoors(change), raiseItem: (bay, item, by) => commands.raiseItem(bay, item, by),
                 resize: (axis, value) => sceneCommands.setCabinetSize(axis, value, true) }) }) : null;
         const { imageDesignSpecification } = createImageSpecifications({ studioCtx: specOffered.studioCtx });

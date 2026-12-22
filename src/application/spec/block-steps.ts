@@ -303,6 +303,12 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
   { key: 'board-thickness', does: 'Sets one loose board\'s thickness, in whole millimetres, where the business allows it; the boards that meet it are recut.',
     fields: { board: { is: 'board' }, mm: thickness }, tools: ['piece:make'], room: true, sets: true,
     run: step => setThickness(step, { kind: 'divider', index: step.at.board }) },
+  { key: 'thicker-shelves', does: 'Cuts the shelves of a bay from the thinnest board that holds what stands on them, as Design check\'s "Thicker shelves" does; refused where no board the business offers holds them.',
+    fields: { bay: { is: 'bay' } }, tools: ['piece:make'], hand: 'Thicker shelves, tapped in Design check.', room: true,
+    run: step => {
+      const said: string[] = [];
+      if (!making(step, message => said.push(message)).thickerShelves(step.piece!.cabinet.id, step.at.bay)) refuse(said.at(-1)!);
+    } },
   { key: 'carcass-thickness', does: 'Sets the thickness of the piece\'s carcass boards (sides, top, base, fixed partitions), in whole millimetres, where the business allows it: the inside is refitted to the new boards.',
     fields: { mm: thickness }, tools: ['piece:make'], room: true, sets: true,
     run: step => setThickness(step, { kind: 'wardrobe' }) },

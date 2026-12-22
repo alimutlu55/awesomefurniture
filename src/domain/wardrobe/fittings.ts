@@ -19,6 +19,7 @@ import { ZONE_PRIORITY as Z } from './zone-style';
 import type { ZoneStyle } from './zone-style';
 import type { Purpose } from './purposes';
 import type { Nature } from './part-natures';
+import { SHELF_POSSESSIONS } from './possessions';
 import {
   CARGO_MECHANISM_ENTRY,
   CORNER_MECHANISM_ENTRY,
@@ -205,7 +206,7 @@ export const FITTINGS = [
   // One open shelf on every piece (D4): the kitchen's open shelf (mergedKeys) is this one. In a kitchen unit its opening is
   // its front and it stands on a board of its own over another fitting (`seated`). Auto design keeps its depth (`planner`).
   { key: 'shelf', nature: 'room', mergedKeys: ['niche'], name: 'Shelf', code: 'S', height: 30, min: 15, max: 65, fits: { minWidth: 25, minDepth: 20 }, price: 15, purpose: 'accessories',
-    purposes: [...SHELF_PURPOSES, 'reserve', ...KITCHEN_PURPOSES], holdsShelfPossessions: true, itemName: 'Open shelf bay', planner: { minDepth: 35 },
+    purposes: [...SHELF_PURPOSES, 'reserve', ...KITCHEN_PURPOSES, 'drinks'], holdsShelfPossessions: true, itemName: 'Open shelf bay', planner: { minDepth: 35 },
     menu: { order: 3, group: 'shelves', mobileRank: 1 }, zone: PLAIN, icon: 'M3 18h18M7 18v-5h4v5M13 18V9h4v9', traits: ['openShelf', 'foldedStacks', 'opening', 'seated'],
     kitchen: { score: 30, why: 'Things on show, within reach', name: 'Open shelf', label: 'Open', purpose: 'dishes', heights: { min: 15, max: 60 }, inWardrobes: true, order: 15 } },
   { key: 'short', nature: 'assembly', name: 'Short hang', code: 'H', height: 106, min: 90, max: 120, fits: { minWidth: 45, minDepth: 55 }, price: 30, purpose: 'short',
@@ -340,10 +341,20 @@ export const MENU_KINDS = menuOrder('wardrobe');
 /** Every kind Add item offers, in a kitchen unit's menu order. */
 export const KITCHEN_MENU_KINDS = menuOrder('kitchen');
 
-/** The purpose a new fitting of `kind` starts with: in a piece whose fittings show their fronts (a kitchen unit: `kitchen`)
- * its kitchen purpose where it has one, else its own. */
-export const startingPurpose = (kind: string, kitchen: boolean): Purpose => {
+/** Everything a fitting kind may be for: its own purposes, and on a plain shelf whatever stands on one (books, bags). */
+export const purposesOf = (kind: string | undefined): readonly Purpose[] => {
+  const def = fitting(kind);
+  return def ? [...def.purposes, ...(def.holdsShelfPossessions ? SHELF_POSSESSIONS.map(p => p.key) : [])] : [];
+};
+/** Whether a fitting of `kind` may be for `purpose`. */
+export const takesPurpose = (kind: string | undefined, purpose: Purpose): boolean => purposesOf(kind).includes(purpose);
+
+/** The purpose a new fitting of `kind` starts with: a shelf what its piece's shelves are for, where the piece says
+ * (`keeps`, a storage preset's: cabinet-preset.ts); in a piece whose fittings show their fronts (a kitchen unit:
+ * `kitchen`) its kitchen purpose where it has one, else its own. */
+export const startingPurpose = (kind: string, kitchen: boolean, keeps?: Purpose): Purpose => {
   const def = fitting(kind)!;
+  if (keeps && hasTrait(kind, 'openShelf') && takesPurpose(kind, keeps)) return keeps;
   return (kitchen ? def.kitchen?.purpose : undefined) ?? def.purpose;
 };
 

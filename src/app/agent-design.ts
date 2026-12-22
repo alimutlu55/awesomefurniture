@@ -81,6 +81,8 @@ function piecesGuide(studioCtx: StudioContext): string {
     storage.length ? `## Storage pieces (\`storage[]\`)
 \`{ "piece": "chest", "against": 1, "from": 20 }\`: a storage piece built as its preset builds it, at its own size unless you give
 \`width\`, \`height\`, \`depth\` (each preset has its own limits; a problem names them). \`"empty": true\` is its bare carcass.
+Its shelves are for its usual things (books in a bookcase, plates in a sideboard) and it is built to hold them at the
+width you give; \`"keeps"\` says another use, by the same names as a fitting's \`purpose\`.
 Against a wall with \`from\`, or on the open floor. Its \`doors\`, \`fronts\`, \`handle\` and \`steps\` are a wardrobe's.
 - \`piece\`: ${named(storage)}.` : '',
     kitchen.length ? `## Kitchen units (\`kitchen[]\`)

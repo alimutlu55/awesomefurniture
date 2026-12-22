@@ -4,6 +4,7 @@ import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
 import { standsInRuns } from '../../domain/furniture/furniture';
+import type { PresetAsk } from '../../domain/furniture/new-storage-piece';
 import { piecePreset } from '../../domain/furniture/piece-presets';
 import { kneeSpaceWeights, resizedBayWeights } from '../../domain/furniture/preset-builder';
 import type { Pose } from '../../domain/pieces/piece-model';
@@ -30,7 +31,7 @@ interface CabinetCommandOptions {
   discardCheckpoint(): void;
   report(message: string): void;
   active(): EditorCabinet;
-  initialDesign(preset?: string, empty?: boolean): EditorState;
+  initialDesign(preset?: string, empty?: boolean, asked?: PresetAsk): EditorState;
   collision: ReturnType<typeof createCabinetGeometry>;
   ceilings: ReturnType<typeof createCeilingCommands>;
   geometry: ReturnType<typeof createWardrobeGeometry>;
@@ -208,7 +209,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         // A kitchen unit is copied along its run, without its appliances.
         if (copy && standsInRuns(source.state)) return duplicateKitchenUnit(source.id);
         const scene = getScene(), original = source, bounds = collision.sceneBounds(), id = scene.nextWardrobeId;
-        const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty);
+        const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty, size);
         const built = structuredClone(state);
         // A storage piece's stamped size is exact, as an asked size is: never shrunk to the room. An axis asked for wins
         // (a sketch of a storage template is drawn at its own size, B75); the stamped size fills the rest.

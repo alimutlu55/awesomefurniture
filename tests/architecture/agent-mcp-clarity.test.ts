@@ -244,6 +244,15 @@ test('check names the piece of each finding, carries each piece\'s warnings, and
   assert.equal(fixAsActions({ kind: 'select-piece', piece: 9 }, 2), null);
 });
 
+test('a shelf over its limit comes with both fixes as actions, and applying the first clears the finding', async () => {
+  const shelves = (await wardrobeIn({ width: 80, height: 120, steps: [30, 60].map(from => ({ do: 'place-fitting', bay: 1, kind: 'folded', from })) }));
+  const about = async () => (await ok('check', { design: shelves.design })).findings.filter((f: { title: string }) => /Shelf bends/.test(f.title));
+  const [finding] = await about();
+  assert.deepEqual(finding?.apply, [{ fix: 'Thicker shelves', actions: [{ do: 'thicker-shelves', piece: 1, bay: 1 }] }, { fix: 'Split the bay', actions: [{ do: 'split-bay', piece: 1, bay: 1 }] }]);
+  await ok('apply', { design: shelves.design, revision: shelves.revision, actions: finding.apply[0].actions });
+  assert.deepEqual(await about(), []);
+});
+
 test('a door layout a piece cannot take now is listed with the reason, in actions and in the refusal', async () => {
   const design = await wardrobeIn({});
   const offered = await ok('actions', { design: design.design, piece: 1 });

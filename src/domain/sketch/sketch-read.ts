@@ -104,9 +104,11 @@ function readCell(studioCtx: StudioContext, design: EditorDesign, rules: Rules, 
   const quick: SketchCell | undefined = kinds.length === 1 && kinds[0] === FILL_KIND.shelves ? { fill: 'shelves', count: here.length, front: 'open' }
     : kinds.length === 1 && kinds[0] === FILL_KIND.drawers ? { fill: 'drawers', count: here.length, front: 'open' }
       : here.length === 1 && hasTrait(kinds[0], 'fixedRail') ? { fill: 'rail', front: 'open' } : undefined;
-  const made = quick && filled(studioCtx, design, bay, items.filter((_, k) => !inside[k]), quick, spaceItems(studioCtx, design, rules, quick, room, room, offersFitting, rect.y1))
-    .map(it => keptItem(it, { x0: it.x!, x1: it.x! + it.w!, y0: it.y! }, rect));
-  return quick && made && !kept.length && sameItems(made, here) ? quick : { fill: 'fittings', items: here, ...withBoards, front: 'open' };
+  const makes = (fill: SketchCell) => sameItems(here, filled(studioCtx, design, bay, items.filter((_, k) => !inside[k]), fill, spaceItems(studioCtx, design, rules, fill, room, room, offersFitting, rect.y1))
+    .map(it => keptItem(it, { x0: it.x!, x1: it.x! + it.w!, y0: it.y! }, rect)));
+  // Shelves for one use that is not a new shelf's (a bookcase from before its shelves were for books) are shelves still.
+  const fills = !quick || kept.length ? [] : quick.fill === 'shelves' && here[0]!.purpose ? [quick, { ...quick, purpose: here[0]!.purpose }] : [quick];
+  return fills.find(makes) ?? { fill: 'fittings', items: here, ...withBoards, front: 'open' };
 }
 
 /** What a quick fill makes on this piece, beside the `others` in its bay: drawers with their fronts equal where they show

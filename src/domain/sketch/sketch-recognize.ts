@@ -264,9 +264,9 @@ function cellOf(marks: readonly SketchMark[], r: SketchRect): SketchCell {
   }
   // Only fields a space keeps: a count belongs to shelves and drawers, fittings and boards to a space that keeps them, a
   // hinge to one leaf, glass to a door.
-  const { fill, count, front, hinge, glass, shared, hung, items, boards } = cell;
+  const { fill, count, purpose, front, hinge, glass, shared, hung, items, boards } = cell;
   const kept = fill === 'fittings' ? { items: items ?? [], ...(boards?.length ? { boards } : {}) } : {};
-  return { fill, front, ...((fill === 'shelves' || fill === 'drawers') && count ? { count } : {}), ...kept,
+  return { fill, front, ...((fill === 'shelves' || fill === 'drawers') && count ? { count } : {}), ...(fill === 'shelves' && purpose ? { purpose } : {}), ...kept,
     ...(front === 'door' && hinge ? { hinge } : {}), ...(front !== 'open' && glass ? { glass } : {}), ...(front !== 'open' && shared ? { shared } : {}),
     ...(front !== 'open' && hung ? { hung } : {}) };
 }

@@ -30,7 +30,7 @@ import { pieceHardware } from '../../src/domain/hardware/piece-hardware';
 import { HANDLE_ENTRY } from '../../src/domain/hardware/handles-hardware';
 import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { fittingMinHeightOf } from '../../src/domain/wardrobe/fitting-size-values';
-import { presetPiece } from '../../src/domain/furniture/preset-builder';
+import { presetPiece } from '../../src/domain/furniture/new-storage-piece';
 import { fitting } from '../../src/domain/wardrobe/fittings';
 import { openFloorsOf } from '../../src/domain/wardrobe/open-floor';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';

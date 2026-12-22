@@ -5,6 +5,7 @@ import type { SectionChangePlan } from './section-change-plan';
 import type { PlannerProposal } from '../../domain/planner/wardrobe-planner';
 import { selectStorageLayouts,scoreLayout } from '../../domain/planner/selection-planner';
 import { buildDemand } from '../../domain/planner/selection-config';
+import { withStrongShelves } from '../../domain/engine/physics/thicker-shelves';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { openFloorsJoined, openFloorsOf, openFloorsSplit, setOpenFloors } from '../../domain/wardrobe/open-floor';
 import { withFloorsSettled } from '../../domain/wardrobe/open-floor-rules';

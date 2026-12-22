@@ -21,8 +21,10 @@ function shaped(template: ShapeTemplateId) {
   const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state), messages: string[] = [];
   return { state, geometry, messages, commands: createDesignCommands(PLATFORM_STUDIO, () => state, { report: m => messages.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }) };
 }
-const contents = (secs: readonly (readonly { k: string; h: number; purpose?: string | undefined }[])[]) =>
-  secs.map(s => s.map(it => `${it.k}/${it.purpose}/${it.h}`));
+type Secs = readonly (readonly { k: string; h: number; purpose?: string | undefined }[])[];
+const contents = (secs: Secs) => secs.map(s => s.map(it => `${it.k}/${it.purpose}`));
+/** What a thicker shelf takes of the room standing on it: 25 mm where the plan draws 18 (engine/physics/thicker-shelves.ts). */
+const THICKER = .7;
 
 for (const template of ['sloped', 'stepped', 'under-stairs', 'alcove'] as const) {
   test(`shaped Auto design · ${template}: the chosen idea is applied as it is, under the top`, () => {
@@ -34,6 +36,10 @@ for (const template of ['sloped', 'stepped', 'under-stairs', 'alcove'] as const)
     commands.applyProposal(idea as never);
     const applied = state.secs.slice(0, state.n);
     assert.deepEqual(contents(applied), contents(idea.sections.map(s => s.items)), 'the wardrobe holds exactly the chosen idea');
+    applied.forEach((items, i) => items.forEach((it, j) => {
+      const less = idea.sections[i]!.items[j]!.h - it.h;
+      assert.ok(less > -.01 && less < THICKER + .01, `bay ${i + 1}, fitting ${j + 1}: as high as planned, less what a thicker shelf under it takes`);
+    }));
     assert.equal(JSON.stringify(geometry.shapeInfo().shape.top), outline, 'the wardrobe outline (and its steps) does not move');
     for (let i = 0; i < state.n; i++) {
       assert.ok(geometry.overflow(i) <= .05, `bay ${i + 1}: nothing reaches above the top`);

@@ -12,6 +12,7 @@ import { resizeShape, resolveShape, shapeProblems } from '../../domain/wardrobe/
 import { createCeilingCommands } from './ceiling-commands';
 import { NOTHING_OFFERED } from '../../domain/catalog/offered-item';
 import { NOTHING_ALLOWED } from '../../domain/catalog/parameter-limits-port';
+import type { Purpose } from '../../domain/wardrobe/purposes';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 

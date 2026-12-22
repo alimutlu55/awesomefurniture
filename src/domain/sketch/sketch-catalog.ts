@@ -55,28 +55,31 @@ const topBox = (H: number, box: number, low: SketchNode, front: SketchCell['fron
 /** The platform presets offered as ready-made sketches: every storage piece but the walk-in dressing units (`sketched`). */
 const STORAGE_TEMPLATE_PRESETS: readonly PiecePreset[] = PIECE_PRESETS.filter(p => !('sketched' in p));
 
-/** What a storage piece holds as a template, by platform preset id: its preset's own layout (the one preset form,
- * cabinet-preset.ts), across the width the piece starts at (preset-builder.ts presetLayoutAt). */
-export const storageLayout = (preset: PiecePreset, size: { readonly w: number; readonly h: number }): SketchNode | undefined => presetLayoutAt(preset, size);
+/** How a storage preset's layout is drawn at a size: `openingLayout` (application/projects/editor-state.ts) on the sheet,
+ * what a new piece opens with, the uprights its shelves need included. */
+export type LayoutOf = (preset: PiecePreset, size: ReturnType<StartOf>) => SketchNode | undefined;
+/** A preset's own layout (the one preset form, cabinet-preset.ts) as it is written, across the width the piece starts at
+ * (preset-builder.ts presetLayoutAt): the platform's list of templates, which is no studio's. */
+export const storageLayout: LayoutOf = (preset, size) => presetLayoutAt(preset, size);
 
 /** A storage template: a piece of the preset at the size it starts at, drawn with its layout. */
-const storage = (startOf: StartOf, preset: PiecePreset): SketchTemplate => {
+const storage = (startOf: StartOf, layoutOf: LayoutOf, preset: PiecePreset): SketchTemplate => {
   const size = startOf(preset.id);
-  return { id: preset.id, group: 'storage', name: preset.name, preset: preset.id, sketch: presetLayoutSketch(storageLayout(preset, size) ?? cell('empty'), size) };
+  return { id: preset.id, group: 'storage', name: preset.name, preset: preset.id, sketch: presetLayoutSketch(layoutOf(preset, size) ?? cell('empty'), size) };
 };
 
 /** A business's own preset as a template: at the size it starts at, drawn with its own layout, else its base preset's.
  * None when it has neither. */
-function ownTemplate(startOf: StartOf, preset: PiecePreset): SketchTemplate | undefined {
+function ownTemplate(startOf: StartOf, layoutOf: LayoutOf, preset: PiecePreset): SketchTemplate | undefined {
   const size = startOf(preset.id), base = preset.basedOn ? STORAGE_TEMPLATE_PRESETS.find(p => p.id === preset.basedOn) : undefined;
-  const layout = preset.layout ?? (base && storageLayout(base, size));
+  const from = preset.layout ? preset : base, layout = from && layoutOf(from, size);
   return layout && { id: preset.id, group: 'storage', name: preset.name, preset: preset.id, sketch: presetLayoutSketch(layout, size) };
 }
 
 /** The ready pieces, each storage piece at `startOf(its preset)`, then a template for each of a business's own presets
  * among `presets` (the offered presets; only a business's own, those `basedOn` a platform one, become templates here),
- * in their order. Ids and names never change: a business offers them by id. */
-export const sketchCatalog = (startOf: StartOf, presets: readonly PiecePreset[] = []): readonly SketchTemplate[] => [
+ * in their order, their layouts as `layoutOf` draws them. Ids and names never change: a business offers them by id. */
+export const sketchCatalog = (startOf: StartOf, presets: readonly PiecePreset[] = [], layoutOf: LayoutOf = storageLayout): readonly SketchTemplate[] => [
   { id: 'wardrobe-2', group: 'wardrobes', name: 'Two-door wardrobe · 100 cm',
     sketch: piece(100, 230, 60, (_W, H) => topBox(H, 40, cell('rail', 'pair'), 'pair')) },
   { id: 'wardrobe-2-mirror', group: 'wardrobes', name: 'Mirrored two-door · 100 cm',
@@ -99,8 +102,8 @@ export const sketchCatalog = (startOf: StartOf, presets: readonly PiecePreset[] 
     sketch: piece(100, 240, 60, (_W, H) => across(mm((H - T) / 2), cell('rail'), cell('rail'))) },
   { id: 'shelves', group: 'sections', name: 'Shelf tower · 60 cm',
     sketch: piece(60, 230, 60, () => cell('shelves', 'open', { count: 6 })) },
-  ...STORAGE_TEMPLATE_PRESETS.map(preset => storage(startOf, preset)),
-  ...presets.filter(preset => preset.basedOn).flatMap(preset => ownTemplate(startOf, preset) ?? []),
+  ...STORAGE_TEMPLATE_PRESETS.map(preset => storage(startOf, layoutOf, preset)),
+  ...presets.filter(preset => preset.basedOn).flatMap(preset => ownTemplate(startOf, layoutOf, preset) ?? []),
 ];
 
 /** The platform's catalogue: storage pieces at their presets' own sizes. The collection's items, the marketing page's. */

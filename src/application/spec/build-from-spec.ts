@@ -39,7 +39,7 @@ import { narrowSizes } from '../../domain/furniture/size-limit-values';
 import { createEditorState } from '../projects/editor-state';
 import { furnitureOffer, type FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import { furnitureModule } from '../../domain/furniture/furniture';
-import { fitting } from '../../domain/wardrobe/fittings';
+import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 import { createSpecSteps, hangWhereTooTall, runSpecSteps } from './spec-steps';
 import { buildRoom, withOpenings } from './build-spec-plan';
@@ -202,7 +202,7 @@ export function buildFromSpec(
     const cabinet = commands.addCabinet(false, w.shape as ShapeTemplateId | undefined, w.against !== undefined ? wallId(w.against) : undefined,
       { ...(w.bottom !== undefined ? { bottom: w.bottom } : {}), ...(w.width !== undefined && !fill ? { w: w.width } : {}), ...(w.height !== undefined ? { h: w.height } : {}), ...(w.depth !== undefined ? { d: w.depth } : {}),
         ...(w.from !== undefined ? { from: w.from } : {}), ...(w.side ? { side: w.side } : {}),
-        ...(preset ? { preset: preset.id, ...(w.empty ? { empty: true } : {}) } : {}) });
+        ...(preset ? { preset: preset.id, ...(w.empty ? { empty: true } : {}), ...(w.keeps ? { keeps: w.keeps } : {}) } : {}) });
     const refused = said.find(m => /does not fit|no free stretch|too low/.test(m));
     if (!cabinet || refused) {
       const why = (refused ?? said.at(-1) ?? 'It does not fit in this studio.').replace(' It went where there is room.', '');

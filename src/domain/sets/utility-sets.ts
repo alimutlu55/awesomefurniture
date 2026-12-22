@@ -96,6 +96,7 @@ export const UTILITY_SETS = [
   {
     id: 'garage-sports', name: 'Garage sports wall', description: 'Open shelves for boxes, balls and boots between two tall cupboards',
     category: 'bookcases', rooms: ['garage'], shape: 'straight',
-    legs: [{ floor: [slot(storageHung('tall-cupboard', 'right')), slot(storage('bookcase', { depth: 45 }), true), slot(storage('bookcase', { depth: 45 }), true), slot(storage('tall-cupboard'))] }],
+    legs: [{ floor: [slot(storageHung('tall-cupboard', 'right')), ...[0, 1].map(() => slot(storage('bookcase', { depth: 45, keeps: 'accessories' }), true)),
+      slot(storage('tall-cupboard'))] }],
   },
 ] as const satisfies readonly FurnitureSet[];

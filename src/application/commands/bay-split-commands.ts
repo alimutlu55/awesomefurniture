@@ -1,5 +1,5 @@
 import type { EditorState } from '../projects/editor-scene';
-import type { EditorItem } from '../../domain/wardrobe/editor-design';
+import type { EditorDivider, EditorItem } from '../../domain/wardrobe/editor-design';
 import type { CommandEffects } from './command-effects';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -13,9 +13,10 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
 
 /**
  * Splitting a bay as a carpenter does: a partition goes in under the middle, and the bay's layout stays on both sides.
- * A fitting across the whole bay (a shelf, a rail) becomes one in each half at the same height; a narrower one stays in
- * the half it stands in. The Sections control (layout-commands.ts) keeps every fitting whole on one side instead, so it
- * refuses a bay of full-width shelves; this is the split the engine's "Split the bay" fix makes.
+ * A fitting or a loose shelf across the whole bay (a shelf, a rail) becomes one in each half at the same height; a
+ * narrower fitting stays in the half it stands in. Doors stay where they hang: a pair becomes one door on each half. The
+ * Sections control (layout-commands.ts) keeps every fitting whole on one side instead, so it refuses a bay of full-width
+ * shelves; this is the split the engine's "Split the bay" fix makes.
  *
  * Detached first: the split is planned on a copy and checked with the editor's own geometry (every fitting inside its
  * bay, nothing overlapping, under the top) before it is committed as one undo step.

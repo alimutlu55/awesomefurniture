@@ -14,8 +14,12 @@ const sites: Record<string, Creation> = {
   'application/commands/scene-commands.ts:const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(createEditorState(studioCtx));': 'check only',
   'application/projects/editor-model.ts:if (!scene.wardrobes.length) return spare ??= emptyCabinet(createEditorState(studioCtx));': 'check only',
   "application/projects/build-starter-design.ts:const scene: EditorScene = { wardrobes: [{ id: 1, name: `${preset?.name ?? 'Wardrobe'} 1`, x: 0, y: 0, z: 0, angle: 0, state: createEditorState(studioCtx, preset?.id) }],": 'stamps',
-  'application/commands/scene-commands.ts:export function createSceneCommands(getScene: () => EditorScene, { studioCtx, initialDesign = (preset, empty) => createEditorState(studioCtx, preset, empty), checkpoint = () => { },': 'stamps',
-  'application/commands/cabinet-piece-commands.ts:const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty);': 'stamps',
+  // The construction a reset piece is laid out on: a new one's, before its preset's layout.
+  'application/projects/editor-state.ts:const base = state.construction === defaults.construction ? { ...state, construction: initialDesign(preset, true).construction } : state;': 'stamps',
+  // The layout Sketch's catalogue draws for a storage piece; the piece itself is made by addCabinet.
+  'application/projects/editor-state.ts:const base = { ...createEditorState(studioCtx, preset.id, true), ...size };': 'check only',
+  'application/commands/scene-commands.ts:export function createSceneCommands(getScene: () => EditorScene, { studioCtx, initialDesign = (preset, empty, asked) => createEditorState(studioCtx, preset, empty, asked), checkpoint = () => { },': 'stamps',
+  'application/commands/cabinet-piece-commands.ts:const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty, size);': 'stamps',
   'application/commands/kitchen-commands.ts:const design = endPanelDesign(studioCtx, anchor.state, side, width);': 'copy',
   'application/commands/kitchen-commands.ts:: stampNewPiece(studioCtx, createKitchenDesign(studioCtx, preset.unit, preset.key), start.own).design.w;': 'stamps',
   'application/commands/kitchen-commands.ts:const raw = createKitchenDesign(studioCtx, preset.unit, preset.key, placement.empty);': 'stamps',
