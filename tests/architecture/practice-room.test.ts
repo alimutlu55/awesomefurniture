@@ -45,7 +45,8 @@ test('the bad kitchen: two wall cabinets stand across the window, and the text s
 test('the work places: what the sink and hob stand on, the hood over the hob, the distances', async () => {
   const { input } = await practiceDesign('good-u-kitchen'), { work } = readRoom(S, input), at = (n: number) => input.pieces[n - 1]!;
   assert.deepEqual([work!.sinks, work!.hobs], [[{ piece: 3, on: 2 }], [{ piece: 8, on: 7, over: { piece: 20, gap: 68, hood: true } }]]);
-  assert.equal(work!.passage, 174);
+  // From worktop to worktop, as the plan drawing and Design check measure it: 174 between the cabinets, 2 cm of top over each.
+  assert.equal(work!.passage, 170);
   assert.ok(Math.abs(work!.sinkToHob! - Math.hypot(at(3).x - at(8).x, at(3).z - at(8).z)) < .06);
 });
 test('the room in front of a piece is read where it can be reached, never into the row it turns with', async () => {
