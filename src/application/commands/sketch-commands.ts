@@ -9,6 +9,7 @@ import { CARCASS_CORNERS } from '../../domain/wardrobe/shape/piece-corners';
 import { designToSketch, type SketchRead } from '../../domain/sketch/sketch-read';
 import { sketchProblems, type SketchProblem } from '../../domain/sketch/sketch-rules';
 import { furnitureModule } from '../../domain/furniture/furniture';
+import { underCarcassTop } from '../../domain/wardrobe/top-change';
 import type { Sketch } from '../../domain/sketch/sketch';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -38,8 +39,11 @@ export function createSketchCommands({ active, checkpoint, studioCtx }: {
   /** The design a sketch makes, from the piece it redraws (or a fresh one of the sketch's preset), and every problem to
    * put right first. */
   function check(sketch: Sketch, base?: EditorDesign): SketchCheck {
-    const { design, leaves } = sketchToDesign(studioCtx, sketch, offersFitting, base ?? newPiece(sketch.preset), materials);
-    const problems = sketchProblems(studioCtx, sketch, design, offersFitting, leaves);
+    // Drawn under a top as thick as the sides, whatever its own (wardrobe/top-values.ts); its own is put back on what was drawn.
+    const plain = underCarcassTop(studioCtx, base ?? newPiece(sketch.preset));
+    const { design: drawn, leaves } = sketchToDesign(studioCtx, sketch, offersFitting, plain.design, materials), topped = plain.back(drawn);
+    const design = 'design' in topped ? topped.design : drawn;
+    const problems = [...sketchProblems(studioCtx, sketch, drawn, offersFitting, leaves), ...('refusal' in topped ? [{ path: 'frame', message: topped.refusal }] : [])];
     // The frame's corners through the corner command (D11): its method set, or the reason it cannot round them.
     if (!sketch.corners && !base?.corners) return { design, problems };
     const flags = Object.fromEntries(CARCASS_CORNERS.map(at => [at, sketch.corners?.[at]]));
@@ -62,7 +66,7 @@ export function createSketchCommands({ active, checkpoint, studioCtx }: {
     /** The selected piece as a sketch, or why it cannot be one. */
     read(): SketchRead {
       const state = active().state;
-      return furnitureModule(state).sketch ? designToSketch(studioCtx, state, offersFitting) : { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
+      return furnitureModule(state).sketch ? designToSketch(studioCtx, underCarcassTop(studioCtx, state).design, offersFitting) : { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
     },
     /** The selected piece redrawn from a sketch, as one undo step. Returns its problems; none means it was redrawn. */
     redraw(sketch: Sketch): readonly SketchProblem[] {

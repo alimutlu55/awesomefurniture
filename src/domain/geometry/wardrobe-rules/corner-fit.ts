@@ -5,6 +5,7 @@ import { builtCorners } from '../../wardrobe/shape/corner-boards';
 import { pieceSidesFrom } from '../../make/method-parts';
 import { CARCASS_CORNERS, type CarcassCorner, type PieceCorners, hasRoundedCorner, shapeCornersOf } from '../../wardrobe/shape/piece-corners';
 import { partitionPositions, resolveShape } from '../../wardrobe/shape/wardrobe-shape';
+import { setOnLegs } from '../../furniture/stand-choice';
 import { slides } from '../../wardrobe/sliding-doors';
 import { createWardrobeGeometry } from '../wardrobe-geometry.js';
 import { doorTop, hingeEdge } from '../../wardrobe/door-layout';
@@ -43,6 +44,7 @@ export function cornerProblem(studioCtx: StudioContext, design: EditorDesign, co
   const next: EditorDesign = { ...design, corners };
   if (!hasRoundedCorner(next)) return null;
   if (slides(design)) return 'Sliding doors run on a straight track: take them off to round a corner.';
+  if ((corners.bottomLeft || corners.bottomRight) && setOnLegs(design)) return 'Legs need a flat floor board at each corner: stand the piece on a plinth to round a bottom corner.';
   const t = wardrobePanelThickness(studioCtx, design), r = corners.r ?? 0, curve = cornerCurve(corners.curve);
   const least = leastCornerLeg(curve.key, t);
   if (r < least - 1e-9) return `A ${curve.label.toLowerCase()} corner in a ${Math.round(t * 10)} mm board needs a size of at least ${least} cm.`;

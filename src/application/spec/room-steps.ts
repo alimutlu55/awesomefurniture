@@ -3,6 +3,7 @@ import { STUDIO_LIMITS as L, wallFace, wallLine, type Studio } from '../../domai
 import { mergeCorners, moveCorner, moveOpening2D, moveWall, removeOpening, removeWall, setDoorOperation, setOpeningSize, setWallSize, splitWall } from '../../domain/studio/studio-edit';
 import { removeStudioCorner, stepStudioWall } from '../../domain/studio/studio-plan';
 import { flipCeiling, removeCeiling, setCeilingDepth } from '../../domain/studio/studio-ceiling';
+import { DEFAULT_SKIRTING, SKIRTING_LIMITS, setSkirting } from '../../domain/studio/skirting';
 import { addRoomBeside } from '../../domain/studio/studio-rooms';
 import { STUDIO_TEMPLATES, createStudio, rectangleStudio } from '../../domain/studio/studio-templates';
 import { drawWall, faceRooms, joinFreeEnd, planPoint } from '../../domain/studio/studio-draw';
@@ -159,6 +160,13 @@ export const ROOM_STEPS: readonly RoomStepDef[] = [
     refusal: 'Only a ceiling that runs along its wall (stairs, a box) is turned round.', run: ({ room, at }) => flipCeiling(room, at.ceiling) },
   { key: 'remove-ceiling', does: 'Takes a ceiling shape out.', fields: { ceiling: { is: 'ceiling' } }, tools: ['ceiling:remove'],
     refusal: 'That ceiling shape cannot be taken out.', run: ({ room, at }) => removeCeiling(room, at.ceiling) },
+  { key: 'skirting', does: 'Sets the skirting board along the foot of the walls: its height and thickness, or none (`board`). It is taken off where furniture stands in it, or the '
+    + `furniture is cut round it (a piece's \`skirting-behind\`). A room starts with one ${DEFAULT_SKIRTING.height} cm high and ${DEFAULT_SKIRTING.thickness} cm thick.`,
+    fields: { board: { is: 'choice', what: 'Whether the walls have one', names: ['on', 'none'], optional: true },
+      height: { is: 'number', what: 'Its height, cm', min: SKIRTING_LIMITS.minHeight, max: SKIRTING_LIMITS.maxHeight, optional: true },
+      thickness: { is: 'number', what: 'Its thickness, cm', min: SKIRTING_LIMITS.minThickness, max: SKIRTING_LIMITS.maxThickness, optional: true } }, tools: ['studio:room-size'],
+    sample: () => ({ height: 12, thickness: 1.8 }), refusal: 'The skirting board cannot be that size.',
+    run: ({ room, value }) => value.board === 'none' ? setSkirting(room, 'none') : setSkirting(room, size(value)) },
   { key: 'add-room', does: 'Adds another room beside the ones there, a metre off, as Add room does: a built-in shape by `template`, or a rectangle `width` by `depth` inside. Rooms that share walls are drawn with "add-wall".',
     fields: { template: { is: 'choice', what: 'A built-in room shape', names: STUDIO_TEMPLATES.map(t => t.id), optional: true },
       width: { is: 'number', what: 'A rectangle\'s inside width, cm', min: L.minWallLength, max: L.maxWallLength, optional: true },

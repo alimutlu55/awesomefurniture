@@ -1,4 +1,5 @@
 import { type BuildDefect, verifyPiece } from '../../make/make-verify';
+import { overallOf } from '../../drawings/overall-size';
 import { standUpHeight } from '../../make/stand-up';
 import { roomHeight } from '../../studio/studio';
 import type { BuildModel, BuiltPiece } from '../build-model';
@@ -32,7 +33,7 @@ function fromDefect(p: BuiltPiece, d: BuildDefect, k: number): EngineFinding {
 }
 
 function standUp(model: BuildModel, p: BuiltPiece): EngineFinding[] {
-  const studio = model.input.studio, { h, d } = p.piece.design;
+  const studio = model.input.studio, { h, d } = overallOf(p.make);
   if (!studio || p.piece.hung || p.piece.fixture) return [];
   const wall = p.piece.wall ? studio.walls.find(w => w.id === p.piece.wall) : undefined, ceiling = wall?.height ?? roomHeight(studio), needs = standUpHeight(h, d);
   if (!Number.isFinite(ceiling) || needs <= ceiling) return [];

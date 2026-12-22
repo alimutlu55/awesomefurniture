@@ -6,6 +6,7 @@ import { resolveMaterials } from '../materials/configured-materials';
 import { findDecor } from '../materials/decor-catalog';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
 import type { EditorDesign } from '../wardrobe/editor-design';
+import { onFurnitureLegs } from '../furniture/stand-choice';
 import { frontRevealOf } from '../wardrobe/front-values';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { BATTEN_DEPTH_CM, stripOverOf, wallStripsOf, type StripSide } from '../wardrobe/wall-strips';
@@ -18,8 +19,8 @@ import type { P } from './drawing';
  *
  * The face is flush with the doors where fronts stand over the carcass, with the same gap to the nearest as between two
  * doors, else flush with the carcass's front edge. It is cut from the fronts' board where the piece has fronts of board
- * (not glass or mirror), else from the carcass's. A side strip runs from the floor to the top of the piece, on up to the
- * ceiling beside a strip over it; the top's lies between them.
+ * (not glass or mirror), else from the carcass's. A side strip runs from the floor (from the piece's underside where it stands
+ * on legs in sight) to the top of the piece, on up to the ceiling beside a strip over it; the top's lies between them.
  *
  * A strip is cut wider than its gap by what the piece allows (`stripOverOf`): that much is cut away on site to the line of
  * the wall. Its box here is the strip as it ends up; `strip.over` says how much of `cut.width` is cut away.
@@ -79,15 +80,16 @@ export function stripBoards(studioCtx: StudioContext, design: EditorDesign, boar
     const gap = strips[side];
     if (gap === undefined) continue;
     const f = faces[side], left = side === 'left', box = left ? { x0: -gap, x1: f.lap } : { x0: w - f.lap, x1: w + gap };
-    const strip = make('Filler strip', f.stock, 'filler', { ...box, y0: 0, y1: h + top, z0: f.z0, z1: plane }, 'L1', 'y', {
+    const foot = Math.min(...boards.filter(b => b.role === 'side' && (left ? b.x0 < EPS : b.x1 > w - EPS)).map(b => b.y0)), low = onFurnitureLegs(design) ? foot : 0;
+    const strip = make('Filler strip', f.stock, 'filler', { ...box, y0: low, y1: h + top, z0: f.z0, z1: plane }, 'L1', 'y', {
       ...(f.decorId ? { decorId: f.decorId } : {}), banding: edge(left ? 'v1' : 'v0', f.decorId), note: note('wall'), strip: { side, part: 'face', over }, clipped: 'wall-strips' });
     // Under a slope its top follows the slope on across its own width, no higher than the roof at either of its faces.
     const at = (x: number) => Math.min(roof(x, f.z0), roof(x, Math.min(plane, d))), y = [at(box.x0), at(box.x1)] as const, high = top ? h + top : Math.max(...y);
-    const outline: P[] | undefined = !top && Math.abs(y[0] - y[1]) > .05 ? [{ x: box.x0, y: 0 }, { x: box.x1, y: 0 }, { x: box.x1, y: y[1] }, { x: box.x0, y: y[0] }] : undefined;
-    const sized = { ...strip, y1: high, cut: { ...strip.cut, length: high, width: cutWidth(gap, f.lap) }, ...(outline ? { outline } : {}) };
+    const outline: P[] | undefined = !top && Math.abs(y[0] - y[1]) > .05 ? [{ x: box.x0, y: low }, { x: box.x1, y: low }, { x: box.x1, y: y[1] }, { x: box.x0, y: y[0] }] : undefined;
+    const sized = { ...strip, y1: high, cut: { ...strip.cut, length: high - low, width: cutWidth(gap, f.lap) }, ...(outline ? { outline } : {}) };
     // Cut long enough for the slope across what is still on at the wall too.
-    out.push(outline ? { ...sized, cut: { ...sized.cut, length: Math.max(...asCut(sized).outline!.map(p => p.y)) } } : sized);
-    const xs = left ? { x0: -stock, x1: 0 } : { x0: w, x1: w + stock }, foot = Math.min(...boards.filter(b => b.role === 'side' && (left ? b.x0 < EPS : b.x1 > w - EPS)).map(b => b.y0));
+    out.push(outline ? { ...sized, cut: { ...sized.cut, length: Math.max(...asCut(sized).outline!.map(p => p.y)) - low } } : sized);
+    const xs = left ? { x0: -stock, x1: 0 } : { x0: w, x1: w + stock };
     const z0 = f.z0 - BATTEN_DEPTH_CM, batten = Math.min(...[xs.x0, xs.x1].flatMap(x => [roof(x, z0), roof(x, f.z0)]));
     out.push(make('Strip batten', 'carcass', 'batten', { ...xs, y0: foot, y1: batten, z0, z1: f.z0 }, '—', 'y', { strip: { side, part: 'batten' }, clipped: 'wall-strips' }));
   }

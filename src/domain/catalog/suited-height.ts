@@ -1,4 +1,6 @@
 import { allows, limitEnds } from '../construction/parameter-limit';
+import { type HomePerson, shoulderOf } from '../ergonomics/comfort';
+import { suitedHeight } from '../ergonomics/piece-users';
 import { workingHeight } from '../ergonomics/working-heights';
 import { furnitureModule } from '../furniture/furniture';
 import { furnitureOffer } from '../furniture/furniture-offer';
@@ -7,11 +9,13 @@ import { buildStoragePiece } from '../furniture/new-storage-piece';
 import { basePresetOf, piecePreset } from '../furniture/piece-presets';
 import { sizeKindOf, storageKindOf } from '../furniture/size-kinds';
 import { elevationKeyOf, startingSizeKeyOf } from '../furniture/starting-size-parameters';
+import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { createKitchenDesign } from '../kitchen/kitchen-design';
 import { isWorktopFixture, KITCHEN_UNITS, kitchenUnit, unitHangsOnWall, type KitchenUnitDef } from '../kitchen/kitchen-units';
 import { defaultMaterials, worktopThickness } from '../materials/configured-materials';
 import { createPresetDesign } from '../wardrobe/default-design';
 import type { EditorDesign } from '../wardrobe/editor-design';
+import { fitting } from '../wardrobe/fittings';
 import { stampNewPiece, storagePieceSize, storagePieceStart } from './stamp';
 import type { OwnStartingValues } from './starting-values';
 
@@ -92,11 +96,21 @@ export function hungAt(studioCtx: StudioContext, design: EditorDesign, elevation
   return tenth(Math.max(min / 10, Math.min(max / 10, elevation)));
 }
 
+/** How high a new wall unit hangs: at `elevation`, or as much lower as brings what something hot is lifted out of under the
+ * person's shoulder. */
+export function hungUnderShoulder(studioCtx: StudioContext, design: EditorDesign, elevation: number, person: number | undefined): number {
+  if (!design.secs.some(items => items.some(item => fitting(item.k)?.works === 'hot'))) return elevation;
+  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
+  const feet = design.secs.slice(0, design.n).flatMap((items, bay) => (geometry.computeLayout(bay) as { y0: number }[]).filter((_, j) => fitting(items[j]!.k)?.works === 'hot').map(place => place.y0));
+  return Math.min(elevation, hungAt(studioCtx, design, shoulderOf({ height: person }) - Math.max(...feet)));
+}
+
 /** What a new storage piece of `preset` starts with (`storagePieceStart`), its height the one that suits the person where
  * the preset follows one: as near it as what the preset opens with still fits. An own preset's own height stays. */
-export function suitedStorageStart(studioCtx: StudioContext, preset: string, person: number | undefined): OwnStartingValues {
+export function suitedStorageStart(studioCtx: StudioContext, preset: string, person: HomePerson | undefined): OwnStartingValues {
   const own = storagePieceStart(studioCtx, preset), found = piecePreset(studioCtx, preset), kind = found && storageKindOf(basePresetOf(found));
-  if (person === undefined || !kind || !found.heightFor || found.ownSize?.h !== undefined) return own;
+  const best = found?.heightFor && suitedHeight(found.heightFor, person);
+  if (best === undefined || !kind || found!.ownSize?.h !== undefined) return own;
   const key = startingSizeKeyOf(kind.key, 'h'), usual = own[key]! / 10, at = (h: number): OwnStartingValues => ({ ...own, [key]: Math.round(h * 10) });
   const takes = { offersFitting: furnitureOffer(studioCtx).offersFitting, materials: studioCtx.offered('materials').map(entry => entry.item) };
   const opened = (h: number) => {
@@ -105,11 +119,11 @@ export function suitedStorageStart(studioCtx: StudioContext, preset: string, per
   };
   // A preset holding what the business does not offer opens empty at any height (editor-state.ts).
   const { whole } = opened(usual);
-  return at(nearestHeight(workingHeight(found.heightFor, person), usual, h => { const now = opened(h); return now.stands && (now.whole || !whole); }));
+  return at(nearestHeight(best, usual, h => { const now = opened(h); return now.stands && (now.whole || !whole); }));
 }
 
 /** The outer size (cm) a new storage piece of `preset` starts at for this person: Sketch's templates and the cards. */
-export function suitedStorageSize(studioCtx: StudioContext, preset: string, person: number | undefined) {
+export function suitedStorageSize(studioCtx: StudioContext, preset: string, person: HomePerson | undefined) {
   const size = storagePieceSize(studioCtx, preset), found = piecePreset(studioCtx, preset), kind = found && storageKindOf(basePresetOf(found));
-  return person === undefined || !kind || !found.heightFor ? size : { ...size, h: suitedStorageStart(studioCtx, preset, person)[startingSizeKeyOf(kind.key, 'h')]! / 10 };
+  return !kind || !found.heightFor || suitedHeight(found.heightFor, person) === undefined ? size : { ...size, h: suitedStorageStart(studioCtx, preset, person)[startingSizeKeyOf(kind.key, 'h')]! / 10 };
 }

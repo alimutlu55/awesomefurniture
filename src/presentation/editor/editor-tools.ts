@@ -1,6 +1,7 @@
 import { type StudioContext, requireStudioCtx } from '../../domain/catalog/studio-context';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { PickLoad } from './piece-picker.ports';
+import { KITCHEN_USER, takesUser } from '../../application/commands/piece-user-commands';
 import { createSeveralCommands, type SeveralResult } from '../../application/commands/several-commands';
 import { TOOL_ACTIONS } from '../../domain/wardrobe/contextual-actions.js';
 import { frontStyle, madeIn } from '../../domain/wardrobe/front-styles';
@@ -134,6 +135,12 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
       else if (key === 'all-finish' || key === 'all-doors') {
         if (picked && !ids.length) { toast('Tap the pieces to change first.'); return true; }
         openPanel(key === 'all-finish' ? 'fronts' : 'handles', key === 'all-finish' ? 'Finish' : 'Fronts');
+      }
+      // Who uses them: the Size panel's row alone (piece-user-field.ts), for every piece picked.
+      else if (key === 'all-user') {
+        if (!pieces().some(piece => ids.includes(piece.id) && takesUser(piece))) { toast(ids.length ? KITCHEN_USER : 'Tap the pieces first.'); return true; }
+        dom.$('#left').dataset.usedBy = '';
+        openPanel('resize', 'Used by');
       }
       // Fit to wall and Fit between walls, from the suggestion over the bar: the Size panel's own buttons (run-fit-offer.ts,
       // wall-strip-fields.ts).

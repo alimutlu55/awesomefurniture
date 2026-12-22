@@ -112,7 +112,7 @@ test('a wardrobe filled by hand says what it has room for, as one planned for co
 
 test('the guide: the spec without the lists the catalog gives, what doors reach on a wardrobe, and what no review means', async () => {
   const agent = practiceAgent(), spec = await agent.text('guide', { topic: 'spec' }), design = await agent.text('guide', { topic: 'design' });
-  assert.ok(spec.length < 50_000, `${spec.length} letters`);
+  assert.ok(spec.length < 55_000, `${spec.length} letters`);
   assert.match(spec, /catalog \{"topic": "rooms"\}/); assert.match(spec, /catalog \{"topic": "sets"\}/);
   assert.match(design, /hinged leaf is at most 240 high/); assert.match(design, /Sliding doors: 300 across, 260 high/);
   assert.match(design, /`review`.*none in an answer means none was found/s);

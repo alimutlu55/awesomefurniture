@@ -132,6 +132,8 @@ export interface Studio {
   readonly fixtures?: readonly StudioFixture[] | undefined;
   /** Absent in rooms without furnishings, so older projects stay as they were saved. */
   readonly furnishings?: readonly StudioFurnishing[] | undefined;
+  /** The board along the foot of its walls (skirting.ts), or none. Absent in rooms that never set it: the usual one. */
+  readonly skirting?: 'none' | import('./skirting').Skirting | undefined;
 }
 
 /** Limits a person can build within. Centimetres. */

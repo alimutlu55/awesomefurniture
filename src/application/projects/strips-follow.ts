@@ -1,6 +1,6 @@
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 import { stripWidthKeyOf } from '../../domain/make/strip-parameters';
-import { cabinetBox } from '../../domain/pieces/pieces';
+import { cabinetBox, carcassBox } from '../../domain/pieces/pieces';
 import { stripGap } from '../../domain/studio/strip-gap';
 import { STRIP_SIDES, setWallStrips, stripCloses, stripProblem, withStrip, type StripSide } from '../../domain/wardrobe/wall-strips';
 import type { EditorCabinet, EditorScene } from './editor-scene';
@@ -27,7 +27,7 @@ export function createStripsFollow({ studioCtx }: { readonly studioCtx: StudioCo
    * is within a strip's reach. */
   function gapOf(scene: EditorScene, cabinet: EditorCabinet, side: StripSide): number | undefined {
     const others = scene.wardrobes.filter(c => c.id !== cabinet.id).map(c => cabinetBox(studioCtx, c));
-    return stripGap(cabinetBox(studioCtx, cabinet), others, scene.studio, side);
+    return stripGap(carcassBox(studioCtx, cabinet), others, scene.studio, side);
   }
   /** Whether the business offers a strip this wide on this side. */
   const offers = (cabinet: EditorCabinet, side: StripSide, gap: number) =>

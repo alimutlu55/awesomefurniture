@@ -59,11 +59,11 @@ export const KITCHEN_SETS = [
     ],
   },
   {
-    id: 'kitchen-l-tall', name: 'L-shaped kitchen with a tall wall', description: 'A fridge, an oven tower and a pantry by the sink run, the hob round the corner',
+    id: 'kitchen-l-tall', name: 'L-shaped kitchen with a tall wall', description: 'A fridge, a pantry and an oven tower by the sink run, the hob round the corner',
     category: 'kitchen', rooms: ['kitchen'], shape: 'l',
     legs: [
       {
-        floor: [slot(unit('fridge', ends('left'))), slot(closed('oven-tower')), slot(closed('larder', ends('right'))), slot(unit('drawers'), true),
+        floor: [slot(unit('fridge', ends('left'))), slot(closed('larder')), slot(closed('oven-tower', ends('right'))), slot(unit('drawers'), true),
           slot(closed('base', { width: 80 })), slot(unit('dishwasher')), slot(unit('corner'))],
         tops: [top('sink-top', 4)],
         wall: [over(hung('upper', 'right'), 3), over(closed('upper'), 4), over(closed('upper', ends('right')), 5)],

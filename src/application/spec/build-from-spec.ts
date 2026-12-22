@@ -29,6 +29,7 @@ import { isRegularShape, type ShapeTemplateId } from '../../domain/wardrobe/shap
 import { SKETCH_VERSION, sketchCables, type Sketch } from '../../domain/sketch/sketch';
 import { offersGrommets } from '../../domain/wardrobe/cable-hole-rules';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
+import { underCarcassTop } from '../../domain/wardrobe/top-change';
 import { createCornerChanges } from '../commands/corner-commands';
 import { sketchProblems } from '../../domain/sketch/sketch-rules';
 import { narrowSizes } from '../../domain/furniture/size-limit-values';
@@ -39,7 +40,7 @@ import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 import { createSpecSteps, hangWhereTooTall, runSpecSteps } from './spec-steps';
 import { buildRoom, withOpenings } from './build-spec-plan';
-import { type RoomBuild, buildPaint, buildRoomPieces } from './build-spec-room';
+import { type RoomBuild, buildPaint, buildRoomPieces, buildSkirting } from './build-spec-room';
 import { buildRoomSteps } from './room-steps';
 import { createSpecKitchen } from './build-spec-kitchen';
 import { createPiecePlacing, placePose, standAt } from './place-piece';
@@ -134,9 +135,10 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   if (spec.room) {
     // A design that has its room keeps it: the spec gives only what changes in it (steps, paint, fixtures, furnishings).
     const given = spec.room.template !== undefined || spec.room.width !== undefined || spec.room.depth !== undefined;
-    if (scene.studio && given) problems.push({ path: 'room', message: 'This design has its room already: give only what changes in it ("openings" to add, "steps", "paint", "fixtures", "furnishings").' });
+    if (scene.studio && given) problems.push({ path: 'room', message: 'This design has its room already: give only what changes in it ("openings" to add, "steps", "skirting", "paint", "fixtures", "furnishings").' });
     const room = scene.studio ? withOpenings(offer, scene.studio, spec.room.openings, problems) : buildRoom(offer, spec, problems);
     if (room) scene.studio = room;
+    if (!problems.length) buildSkirting(build, spec.room.skirting);
     if (scene.studio && !problems.length) buildRoomSteps(build, spec.room.steps);
   }
   spec.ceilings?.forEach((c, k) => {
@@ -209,7 +211,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
     const fill = !preset && !w.place && (w.fill ?? w.width === undefined);
     const cabinet = commands.addCabinet(false, w.shape as ShapeTemplateId | undefined, w.against !== undefined ? wallId(w.against) : undefined,
       { ...(w.bottom !== undefined ? { bottom: w.bottom } : {}), ...(w.width !== undefined && !fill ? { w: w.width } : {}), ...(w.height !== undefined ? { h: w.height } : {}), ...(w.depth !== undefined ? { d: w.depth } : {}),
-        ...(w.from !== undefined ? { from: w.from } : {}), ...(w.side ? { side: w.side } : {}),
+        ...(w.from !== undefined ? { from: w.from } : {}), ...(w.side ? { side: w.side } : {}), ...(w.usedBy ? { usedBy: w.usedBy } : {}),
         ...(preset ? { preset: preset.id, ...(w.empty ? { empty: true } : {}), ...(w.keeps ? { keeps: w.keeps } : {}) } : {}) });
     const refused = said.find(m => /does not fit|no free stretch|too low/.test(m));
     if (!cabinet || refused) {
@@ -237,12 +239,15 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
       const sketch: Sketch = { version: SKETCH_VERSION, w: cabinet.state.w, h: cabinet.state.h, d: cabinet.state.d, root: w.layout };
       if (sketchCables(sketch) && !offersGrommets(offer.studioCtx)) return problems.push({ path: path + '.layout', message: 'A cable hole is not offered here: the studio has no cable grommet.' });
       const materials = offer.studioCtx.offered('materials').map(entry => entry.item);
-      const { design, leaves } = sketchToDesign(offer.studioCtx, sketch, offer.offersFitting, cabinet.state, materials);
+      // Drawn under a top as thick as the sides; a studio's own thickness is put back on it (sketch-commands.ts does the same).
+      const plain = underCarcassTop(offer.studioCtx, cabinet.state), { design, leaves } = sketchToDesign(offer.studioCtx, sketch, offer.offersFitting, plain.design, materials);
       const wrong = sketchProblems(offer.studioCtx, sketch, design, offer.offersFitting, leaves);
       if (wrong.length) return problems.push(...wrong.map(p => ({ path: path + '.layout' + (p.path === 'frame' ? '' : [...p.path].map(step => '.' + step).join('')), message: p.message })));
       const unoffered = design.secs.slice(0, design.n).flat().find(item => !offer.offersFitting(item.k));
       if (unoffered) return problems.push({ path: path + '.layout', message: `${fitting(unoffered.k)?.name ?? unoffered.k} is not offered here.` });
-      Object.assign(cabinet.state, design);
+      const topped = plain.back(design);
+      if ('refusal' in topped) return problems.push({ path: path + '.layout', message: topped.refusal });
+      Object.assign(cabinet.state, topped.design);
     } else if (w.autoDesign ?? !!w.for) {
       const geometry = createWardrobeGeometry(offer.studioCtx, () => cabinet.state, undefined, fittings), best = generateDesignedLayouts(offer.studioCtx, geometry.plannerConfig())[0];
       if (!best) return problems.push({ path: path + '.for', message: 'Auto design found no layout for this wardrobe. Make it larger or ask for less.' });
@@ -307,7 +312,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
       if (unfit) build.notes.push({ piece: cabinet, said: unfit });
     }
     problems.push(...strips.runSpecStrips({ scene, cabinet }, w.strips, path));
-    if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands }));
+    if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands, heard: build.heard, listen: build.listen }));
     if (w.doors === 'hinged' || w.doors === 'glass') hangWhereTooTall(cabinet.state, offer);
     if (w.openingStops?.length) problems.push(...createSpecSteps({ studioCtx: offer.studioCtx }).fitOpeningStops(cabinet.state, w.openingStops, path));
   };

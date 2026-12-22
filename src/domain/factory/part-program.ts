@@ -81,6 +81,8 @@ export interface PocketOp {
   readonly v1Mm: number;
   readonly depthMm: number;
   readonly purpose: 'shaker-recess' | 'grip' | 'panel-recess' | 'moulded-border' | 'cutout';
+  /** The radius of its four corners: a worktop's cut-out. */
+  readonly cornerRadiusMm?: number | undefined;
   readonly profile?: string | undefined;
   readonly archMm?: number | undefined;
 }

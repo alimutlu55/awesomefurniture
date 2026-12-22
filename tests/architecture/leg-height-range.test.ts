@@ -14,7 +14,7 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { parameterDesigns } from '../fixtures/parameter-designs';
-import { HARDWARE, LEG_ENTRY } from '../../src/domain/hardware/hardware-registry';
+import { FURNITURE_LEG_ENTRY, HARDWARE, LEG_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { hardwareCollectionKey } from '../../src/domain/hardware/hardware-collections';
 import type { HardwareVariantSpec } from '../../src/domain/hardware/hardware-types';
 import { completeProfile } from '../helpers/complete-profile';
@@ -49,10 +49,10 @@ test('half a height range, or a reversed one, is refused at the field, naming th
   }
 });
 
-test('only the leg\'s own product has the height fields; the platform leg gives no height', () => {
+test('only the leg\'s own product has a height range; a leg in sight is sold in heights of its own, and the platform leg gives none', () => {
   const heightFields = (fields: readonly { key: string }[] | undefined) => (fields ?? []).filter(field => /^height/.test(field.key)).map(field => field.key);
   assert.deepEqual(heightFields(LEG_ENTRY.ownVariant?.fields), ['heightMinMm', 'heightMaxMm']);
-  for (const entry of HARDWARE.filter(other => other !== LEG_ENTRY)) assert.deepEqual(heightFields(entry.ownVariant?.fields), [], entry.key);
+  for (const entry of HARDWARE.filter(other => other !== LEG_ENTRY)) assert.deepEqual(heightFields(entry.ownVariant?.fields), entry === FURNITURE_LEG_ENTRY ? ['heightMm'] : [], entry.key);
   for (const entry of HARDWARE) for (const variant of entry.variants ?? []) assert.equal(variant.heightMm, undefined, `${entry.key}/${variant.key}`);
 });
 

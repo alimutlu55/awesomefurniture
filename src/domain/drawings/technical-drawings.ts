@@ -20,6 +20,7 @@ import { materialSchedule } from './material-schedule';
 import { cornerDetails } from './corner-details';
 import { cornerJointFindings, installedCorners } from './corner-joints';
 
+import { overallSize } from './overall-size';
 import type { StudioContext } from '../catalog/studio-context';
 /** How far in front of the furniture an elevation's mark stands on the plan. Centimetres. */
 const MARK_OUT = 75;
@@ -28,7 +29,8 @@ const MARK_OUT = 75;
 function row(studioCtx: StudioContext, p: PlacedPiece, letters: ReadonlyMap<string, string>): PieceRow {
   const height = p.fixture === 'sink' || p.fixture === 'hob' ? ', on the worktop' : p.y > .5 ? ', underside ' + mm(p.y) : '';
   const where = (p.wall ? 'Wall ' + letters.get(p.wall) : 'Free-standing') + height;
-  return { mark: p.mark, name: pieceName(studioCtx, p), size: mm(p.design.w) + ' × ' + mm(p.design.h) + ' × ' + mm(p.design.d), where };
+  const { w, h, d } = overallSize(studioCtx, p.design);
+  return { mark: p.mark, name: pieceName(studioCtx, p), size: mm(w) + ' × ' + mm(h) + ' × ' + mm(d), where };
 }
 
 /**

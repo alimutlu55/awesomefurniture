@@ -3,9 +3,11 @@ import type { HandleFinish } from '../wardrobe/handles';
 import { CONFIRMAT_ENTRY, DOWEL_ENTRY, NAIL_ENTRY } from '../hardware/hardware-registry';
 import { boardPolygon, clipPolygon, type Point } from './back-construction';
 import type { Board } from '../drawings/cabinet-boards';
+import { notchCorner } from '../drawings/skirting-notch';
 import { MIN_WALL, boreIsClear, boreMeetsGroove, meantToMeet } from './bore-clearance';
 import { cornerFittings } from './corner-joints';
 import type { Construction, JointSystem } from './make-construction';
+import type { PlacedLeg } from './leg-places';
 import { depthTiltOf, heightsAt, thinAxis, tiltOf, type Vec3 } from './make-measures';
 import { backMaking } from '../construction/back-methods';
 import { jointMaking } from '../construction/joint-methods';
@@ -52,8 +54,12 @@ export type FittingKind = 'confirmat' | 'dowel' | 'domino' | 'biscuit' | 'cabine
   /** Sliding doors: the gear (head and bottom tracks with rollers or hangers), a soft-close damper, a length of frame profile. */
   | 'slidingTrack' | 'slidingDamper' | 'slidingProfile'
   /** The ring and lid of a section's cable hole. */
-  | 'cableGrommet';
+  | 'cableGrommet'
+  /** A leg in sight under the piece, or the frame it stands on (leg-places.ts). */
+  | 'furnitureLeg';
 export interface Fitting {
+  /** A furniture leg's own: its shape, its height, the way its foot stands and where its screws go (leg-places.ts). */
+  readonly leg?: PlacedLeg;
   readonly cargo?: CargoPullout;
   readonly slidingLeaf?: number;
   /** Installation purpose separates drawer and cargo hardware from structural cabinet connections. */
@@ -170,7 +176,9 @@ export function jointFittings(boards: readonly Board[], joints: readonly Joint[]
   for (const j of joints) faced.set(j.face, new Set([...(faced.get(j.face) ?? []), j.side]));
   for (const j of joints) {
     const A = boards[j.face]!, B = boards[j.edge]!, tb = thin(B), run = ([0, 1, 2] as Axis[]).find(k => k !== j.axis && k !== tb)!;
-    const r0 = Math.max(lo(A)[run], lo(B)[run]), r1 = Math.min(hi(A)[run], hi(B)[run]), across = (Math.max(lo(A)[tb], lo(B)[tb]) + Math.min(hi(A)[tb], hi(B)[tb])) / 2;
+    // A joint beside the corner an upright has cut out round the skirting (skirting-notch.ts) starts where its board does.
+    const corner = run === 2 ? notchCorner(A) : undefined, cut = corner && lo(B)[1] < corner.y + CONNECTOR_END_CM ? corner.z : -Infinity;
+    const r0 = Math.max(lo(A)[run], lo(B)[run], cut), r1 = Math.min(hi(A)[run], hi(B)[run]), across = (Math.max(lo(A)[tb], lo(B)[tb]) + Math.min(hi(A)[tb], hi(B)[tb])) / 2;
     const plinth = A.stock === 'plinth' || B.stock === 'plinth', asked = plinth ? 'screw' : system(j) ?? construction.joints;
     // A connector that cannot join these boards (a mortise with no board behind it, a biscuit on a short joint): the
     // joint takes what its method takes instead.

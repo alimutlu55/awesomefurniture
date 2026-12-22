@@ -1934,6 +1934,29 @@
         }
       }
     },
+    "furniture-legs": {
+      "known": [
+        "tapered-leg | Tapered leg | platform",
+        "turned-leg | Turned leg | platform",
+        "square-leg | Square leg | platform",
+        "slim-metal-leg | Slim metal leg | platform",
+        "metal-frame | Metal frame | platform"
+      ],
+      "offered": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "tapered-leg",
+          "kitchen": "tapered-leg"
+        }
+      }
+    },
     "wall-unit-hangers": {
       "known": [
         "wall-unit-hanger | Cabinet hanger, adjustable | platform"
@@ -2357,6 +2380,24 @@
       ],
       "retired": [],
       "defaults": {}
+    },
+    "hob-kinds": {
+      "known": [
+        "induction | Induction | platform",
+        "ceramic | Ceramic | platform",
+        "gas | Gas | platform"
+      ],
+      "offered": [
+        "induction",
+        "ceramic",
+        "gas"
+      ],
+      "retired": [],
+      "defaults": {
+        "starting": {
+          "kitchen": "induction"
+        }
+      }
     }
   },
   "parameters": {
@@ -2865,6 +2906,39 @@
         "kitchen": 100
       }
     },
+    "inductionHoodGap": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 500
+      }
+    },
+    "ceramicHoodGap": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 550
+      }
+    },
+    "gasHoodGap": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 650
+      }
+    },
     "wallStripSide": {
       "limit": {
         "kind": "range",
@@ -2896,6 +2970,61 @@
       },
       "starts": {
         "wardrobe": 15
+      }
+    },
+    "topThickness": {
+      "limit": {
+        "kind": "range",
+        "min": 18,
+        "max": 40,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 18
+      }
+    },
+    "topFrontReach": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 30,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 0
+      }
+    },
+    "topSideReach": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 30,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 0
+      }
+    },
+    "topEdgeRadius": {
+      "limit": {
+        "kind": "range",
+        "min": 2,
+        "max": 20,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 8
+      }
+    },
+    "topSlantEdge": {
+      "limit": {
+        "kind": "range",
+        "min": 6,
+        "max": 30,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 12
       }
     },
     "drawerMinHeight": {
@@ -3886,7 +4015,7 @@
     "deskPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 600,
+        "min": 510,
         "max": 3000,
         "step": 1
       },
@@ -3919,7 +4048,7 @@
     "storageBenchPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 420,
+        "min": 430,
         "max": 3000,
         "step": 1
       },
@@ -3952,7 +4081,7 @@
     "windowSeatPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 420,
+        "min": 430,
         "max": 3000,
         "step": 1
       },
@@ -5591,18 +5720,18 @@
     "deskPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 600,
+        "min": 510,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 600
+        "wardrobe": 510
       }
     },
     "deskPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 600,
+        "min": 510,
         "max": 3000,
         "step": 1
       },
@@ -5657,18 +5786,18 @@
     "storageBenchPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 420,
+        "min": 430,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 420
+        "wardrobe": 430
       }
     },
     "storageBenchPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 420,
+        "min": 430,
         "max": 3000,
         "step": 1
       },
@@ -5723,18 +5852,18 @@
     "windowSeatPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 420,
+        "min": 430,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 420
+        "wardrobe": 430
       }
     },
     "windowSeatPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 420,
+        "min": 430,
         "max": 3000,
         "step": 1
       },
@@ -6239,7 +6368,8 @@
     "base": {
       "offered": [
         "plinth",
-        "legs"
+        "legs",
+        "open-legs"
       ],
       "defaults": {
         "wardrobe": "plinth",
@@ -6284,6 +6414,25 @@
       "defaults": {
         "wardrobe": "nailed",
         "kitchen": "nailed"
+      }
+    },
+    "top-edge": {
+      "offered": [
+        "square",
+        "rounded",
+        "slanted"
+      ],
+      "defaults": {
+        "wardrobe": "square"
+      }
+    },
+    "skirting": {
+      "offered": [
+        "taken-off",
+        "cut-round"
+      ],
+      "defaults": {
+        "wardrobe": "taken-off"
       }
     }
   },
@@ -9570,7 +9719,7 @@
       "secs[0][0].w": 64.3,
       "secs[0][0].y": 0,
       "secs[0][1].k": "drawer",
-      "secs[0][1].h": 19.2,
+      "secs[0][1].h": 18.5,
       "secs[0][1].purpose": "folded",
       "secs[0][1].x": 0,
       "secs[0][1].w": 64.3,
@@ -9583,7 +9732,7 @@
       "secs[2][0].w": 64.3,
       "secs[2][0].y": 0,
       "secs[2][1].k": "drawer",
-      "secs[2][1].h": 19.2,
+      "secs[2][1].h": 18.5,
       "secs[2][1].purpose": "folded",
       "secs[2][1].x": 0,
       "secs[2][1].w": 64.3,
@@ -9624,6 +9773,9 @@
       "drawerFronts": "overlay",
       "cableHoles[0].bay": 1,
       "cableHoles[0].in": "back",
+      "construction.joints": "confirmat",
+      "construction.back": "nailed",
+      "construction.topThicknessMm": 25,
       "sel": 0,
       "item": -1,
       "divider": -1,
@@ -10791,7 +10943,7 @@
       "secs[0][0].w": 57.3,
       "secs[0][0].y": 0,
       "secs[0][1].k": "drawer",
-      "secs[0][1].h": 16.7,
+      "secs[0][1].h": 16,
       "secs[0][1].purpose": "folded",
       "secs[0][1].x": 0,
       "secs[0][1].w": 57.3,
@@ -10803,7 +10955,7 @@
       "secs[1][0].w": 57.3,
       "secs[1][0].y": 0,
       "secs[1][1].k": "drawer",
-      "secs[1][1].h": 16.7,
+      "secs[1][1].h": 16,
       "secs[1][1].purpose": "folded",
       "secs[1][1].x": 0,
       "secs[1][1].w": 57.3,
@@ -10843,6 +10995,9 @@
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": true,
       "drawerFronts": "overlay",
+      "construction.joints": "confirmat",
+      "construction.back": "nailed",
+      "construction.topThicknessMm": 25,
       "sel": 0,
       "item": -1,
       "divider": -1,
@@ -10867,7 +11022,7 @@
       "secs[0][0].w": 50.9,
       "secs[0][0].y": 0,
       "secs[0][1].k": "drawer",
-      "secs[0][1].h": 18.2,
+      "secs[0][1].h": 17.5,
       "secs[0][1].purpose": "folded",
       "secs[0][1].x": 0,
       "secs[0][1].w": 50.9,
@@ -10879,7 +11034,7 @@
       "secs[1][0].w": 51,
       "secs[1][0].y": 0,
       "secs[1][1].k": "drawer",
-      "secs[1][1].h": 18.2,
+      "secs[1][1].h": 17.5,
       "secs[1][1].purpose": "folded",
       "secs[1][1].x": 0,
       "secs[1][1].w": 51,
@@ -10891,7 +11046,7 @@
       "secs[2][0].w": 50.9,
       "secs[2][0].y": 0,
       "secs[2][1].k": "drawer",
-      "secs[2][1].h": 18.2,
+      "secs[2][1].h": 17.5,
       "secs[2][1].purpose": "folded",
       "secs[2][1].x": 0,
       "secs[2][1].w": 50.9,
@@ -10930,6 +11085,9 @@
       "materials.internalAccessoryFinish": "anodized_champagne",
       "materials.linkedDecors": true,
       "drawerFronts": "overlay",
+      "construction.joints": "confirmat",
+      "construction.back": "nailed",
+      "construction.topThicknessMm": 25,
       "sel": 0,
       "item": -1,
       "divider": -1,

@@ -49,8 +49,8 @@ export function entryOf(piece: MakePiece, item: number): Entry | null {
     case 'hinge': return { at: f.at, dir: [0, 0, 1], board: first };
     case 'plate': return { at: f.at, dir: f.size?.includes('cargo') ? [0, 0, 1] : unit(0, mine[0]?.sign ?? 1), board: first };
     case 'handle': return { at: f.at, dir: [0, 0, -1], board: first };
-    // Legs are stood on the floor first and the base set down on them.
-    case 'leg': return { at: f.at, dir: [0, 1, 0], board: null };
+    // Legs go up against the base: the base is set down on plain ones, legs in sight are screwed on while the piece lies.
+    case 'leg': case 'furnitureLeg': return { at: f.at, dir: [0, 1, 0], board: null };
     // A plinth clip is screwed to the back of the plinth board, which is then pressed onto the front legs.
     case 'plinthClip': return { at: f.at, dir: [0, 0, 1], board: f.boards[0] ?? null };
     case 'hanger': case 'bracket': return { at: f.at, dir: [0, 0, 1], board: null };

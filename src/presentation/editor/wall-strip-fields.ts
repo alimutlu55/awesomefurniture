@@ -38,7 +38,7 @@ export function bindWallStripFields({ dom, model, inspector, sceneCommands, life
     const from = button.dataset.from === 'suggestion' ? 'suggestion' : 'size', { state } = model.activeCabinet(), before = Object.keys(state.wallStrips ?? {}).length;
     delete button.dataset.from;
     if (!run()) return;
-    if (said) shell.toast(said, undefined, 4000, true);
+    if (said) shell.toast(said, undefined, 4000);
     track?.('piece_fitted_to_room', { to, from, product: furnitureKind(state), strips_added: Object.keys(state.wallStrips ?? {}).length - before });
     inspector.update(true);
   };

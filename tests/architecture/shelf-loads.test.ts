@@ -31,6 +31,7 @@ import { buildModel } from '../../src/domain/engine/build-model';
 import { evaluate } from '../../src/domain/engine/rules/rule-packs';
 import { SAG_LIMIT } from '../../src/domain/engine/physics/shelf-sag';
 import { closedKitchen } from '../helpers/closed-kitchen';
+import { underCarcassTop } from '../../src/domain/wardrobe/top-change';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
 import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
 
@@ -202,7 +203,10 @@ test('a storage piece added, reset or drawn in Sketch at a width is laid out acr
 
   for (const preset of PRESETS.filter(p => p.sketched !== false)) {
     const made = createEditorState(PLATFORM_STUDIO, preset.id), template = sketchCatalog(id => platformPreset(id)!.size, [], createCabinetStates({ studioCtx: PLATFORM_STUDIO }).openingLayout).find(t => t.id === preset.id)!;
-    const drawn = sketchToDesign(PLATFORM_STUDIO, template.sketch, () => true, made, PLATFORM_STUDIO.offered('materials').map(m => m.item)).design;
+    // As Sketch's command draws it: the inside by the carcass alone, then the piece's own top on it.
+    const plain = underCarcassTop(PLATFORM_STUDIO, made), topped = plain.back(sketchToDesign(PLATFORM_STUDIO, template.sketch, () => true, plain.design, PLATFORM_STUDIO.offered('materials').map(m => m.item)).design);
+    assert.ok('design' in topped, preset.id);
+    const drawn = topped.design;
     assert.deepEqual([bays(drawn), drawn.secs, tooWeak(drawn)], [bays(made), made.secs, []], preset.id);
   }
 });

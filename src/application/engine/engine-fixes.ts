@@ -16,6 +16,8 @@ export interface FixPorts {
   readonly splitSelectedBay: () => void;
   /** Cuts the shelves of a bay from a thicker board (make-commands.ts); false, with the reason said, where none does. */
   readonly thickerShelves: (piece: number, bay: number) => boolean;
+  /** Cuts the active piece's top this thick, as Size does (top-commands.ts); false, with the reason said, where it cannot be. */
+  readonly topThickness?: (mm: number) => boolean;
   readonly setConstruction: (piece: number, change: Partial<Construction>) => void;
   /** On the active piece (select first): bay widths, sliding doors, a fitting raised (sliding-commands.ts). */
   readonly setBayWidths: (widths: readonly number[]) => boolean;
@@ -35,6 +37,8 @@ export interface FixPorts {
   readonly putCabinetUnder?: (piece: number) => boolean;
   /** Fits the active piece between its walls (fill-commands.ts); false, with the reason said, where it cannot be. */
   readonly fitBetweenWalls?: () => boolean;
+  /** A hood centred over its hob (hood-commands.ts). */
+  readonly centreOverHob?: (piece: number) => boolean;
 }
 
 /** Applies `action`; false when its piece or bay no longer exists (the design changed since the finding). */
@@ -57,6 +61,9 @@ export function applyFix(action: FixAction, ports: FixPorts): boolean {
       ports.select(piece.id);
       ports.thickerShelves(piece.id, action.bay);
       return true;
+    case 'thicker-top':
+      ports.select(piece.id);
+      return ports.topThickness?.(action.thicknessMm) ?? false;
     case 'set-construction':
       ports.setConstruction(piece.id, action.construction);
       return true;
@@ -105,5 +112,8 @@ export function applyFix(action: FixAction, ports: FixPorts): boolean {
       ports.select(piece.id);
       ports.fitBetweenWalls?.();
       return true;
+    case 'over-hob':
+      ports.select(piece.id);
+      return ports.centreOverHob?.(piece.id) ?? false;
   }
 }
