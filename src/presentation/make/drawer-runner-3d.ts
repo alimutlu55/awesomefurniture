@@ -1,60 +1,79 @@
 import * as THREE from 'three';
 import type { MakePiece } from '../../domain/make/make-parts';
 import type { Fitting } from '../../domain/make/make-joints';
-import { mountingOf, type RunnerGeometry } from '../../domain/hardware/runner-geometry';
+import { mountingOf, type RunnerGeometry, type RunnerMountingKey } from '../../domain/hardware/runner-geometry';
 import { BOTTOM_THICKNESS } from '../../domain/make/drawer-bottom';
+import { runnerSideGap } from '../../domain/wardrobe/drawer-runners';
 
 /**
- * A bottom-mounted runner pair, drawn from the numbers of the runner the piece's drawers run on (piece-runner.ts): on each side a cabinet rail,
- * an L whose web is screwed to the upright and whose foot runs under the box side, and a drawer rail under the box side
- * that travels with the box, with its rear hook and front pin. The cabinet rails belong to the uprights; the drawer rails
- * to the box sides, so they move with the drawer.
+ * A runner pair as Make shows it, drawn from the numbers of the runner the piece's drawers run on (piece-runner.ts): on each
+ * side the rails that stay on the upright, and the ones that travel with the box, with what holds it. One model for each way
+ * a runner carries a drawer (runner-geometry.ts). The cabinet's rails belong to the uprights, the drawer's to the box sides,
+ * so they move with the drawer.
  */
-const gap = (b: { x0: number; x1: number }, x: number) => Math.min(Math.abs(b.x0 - x), Math.abs(b.x1 - x));
+
+/** A straight piece of a rail, centimetres: in from the face the runner is screwed to, up from the board under the drawer,
+ * and forward from the rear face of the box's back. */
+interface Bar { readonly across: readonly [number, number]; readonly up: readonly [number, number]; readonly along: readonly [number, number] }
+/** One side of the box: its wall, how far in from the upright it stands, and its length and the runner's. */
+interface BoxSide { readonly wall: number; readonly gap: number; readonly box: number; readonly length: number; readonly front: number }
+type RunnerModel<K extends RunnerMountingKey> = (runner: RunnerGeometry<K>, side: BoxSide) => { readonly cabinet: readonly Bar[]; readonly drawer: readonly Bar[] };
+
+const around = (at: number, half: number): [number, number] => [at - half, at + half];
+
+const MODELS: { readonly [K in RunnerMountingKey]: RunnerModel<K> } = {
+  /** An L on the upright, its web screwed on and its foot under the box side; on it the drawer's rail, with the rear hook
+   * standing up into the hole in the back's lower edge and the front pin on a tab under the bottom, up through its hole. */
+  'under-sides'(runner, { wall, gap, box, length, front }) {
+    const [cabinet, drawer] = mountingOf(runner).rails(runner, wall * 10), web = cabinet!.upMm[1] / 10, under = runner.underMm / 10, rail = (drawer!.upMm[1] - drawer!.upMm[0]) / 10;
+    const all: [number, number] = [box - length, box], mid = box - length / 2, cx = gap + wall / 2, { hook, pin } = runner.hold;
+    const pinX = gap + wall + pin.insideMm / 10, pinZ = front - pin.behindMm / 10, top = under - rail * .1;
+    return {
+      cabinet: [
+        { across: [0, .12], up: [0, web], along: all },
+        { across: [0, gap + wall], up: [under - rail - .16, under - rail], along: all },
+        // The front bracket, over the two screws.
+        { across: [.06, .18], up: around(web / 2, web * .45), along: around(box - 2.6, 2.25) },
+      ],
+      drawer: [
+        { across: [gap, gap + wall], up: [under - rail * .9, top], along: around(mid, length * drawer!.lengthRatio / 2) },
+        { across: around(cx, .25), up: [top, under + hook.depthMm / 10 - .1], along: around(hook.inMm / 10, .25) },
+        { across: [cx - .25, pinX + .25], up: around(under - rail / 2, .1), along: around(pinZ, .6) },
+        { across: around(pinX, .3), up: [top, under + runner.bottomUpMm / 10 + BOTTOM_THICKNESS + .2], along: around(pinZ, .3) },
+      ],
+    };
+  },
+};
+
+const near = (b: { x0: number; x1: number }, x: number) => Math.min(Math.abs(b.x0 - x), Math.abs(b.x1 - x));
 
 export function drawerRunnerMeshes(runner: RunnerGeometry, piece: MakePiece, fitting: Fitting, geometry: THREE.BufferGeometry, metal: THREE.Material) {
   if (!fitting.runner) return [];
-  const rails = mountingOf(runner).rails(runner), cabinet = rails[0]!, drawer = rails.at(-1)!;
   // Its box ends in front of the runner's own rear end where the runner's length says so.
-  const { lengthMm, boxMm } = runner.lengths.find(l => l.lengthMm === Number(fitting.size)) ?? runner.lengths[0]!, length = lengthMm / 10;
-  // Where the box takes the drawer rail, as drawer-box.ts drills it: the rear hook's hole up the back, the front pin's
-  // through the bottom, inside the box side and behind the front's inner face. Centimetres.
-  const hookUp = runner.hold.hook.depthMm / 10 - .1, pinIn = runner.hold.pin.insideMm / 10;
-  const web = (cabinet.heightMm ?? 30) / 10, rail = (drawer.heightMm ?? 12) / 10;
-  const frame = (x: number, y: number, z: number) => new THREE.Vector3(x - piece.size.w / 2, y, z - piece.size.d / 2);
+  const { lengthMm, boxMm } = runner.lengths.find(l => l.lengthMm === Number(fitting.size)) ?? runner.lengths[0]!, length = lengthMm / 10, box = boxMm / 10;
   const result: { mesh: THREE.Group; board: number; moving?: number; ratio?: number }[] = [];
-  for (let k = 0; k < fitting.runner.moving.length; k++) {
+  for (const moving of fitting.runner.moving) {
     // Each box side rides on the rail of the upright beside it: the nearest, whatever order the uprights are listed in.
-    const moving = fitting.runner.moving[k]!, side = piece.boards[moving]!, mid = (side.x0 + side.x1) / 2;
-    const fixed = [...fitting.runner.fixed].sort((p, q) => gap(piece.boards[p]!, mid) - gap(piece.boards[q]!, mid))[0], post = fixed === undefined ? undefined : piece.boards[fixed];
+    const side = piece.boards[moving]!, mid = (side.x0 + side.x1) / 2, wall = side.x1 - side.x0;
+    const fixed = [...fitting.runner.fixed].sort((p, q) => near(piece.boards[p]!, mid) - near(piece.boards[q]!, mid))[0], post = fixed === undefined ? undefined : piece.boards[fixed];
     if (!post || fixed === undefined) continue;
     const left = post.x1 <= side.x0 + .01, sign = left ? 1 : -1, face = left ? post.x1 : post.x0;
-    // The rails run from the box's front face to its back's rear face, as the fitting says.
-    const z = fitting.at[2];
-    const bar = (group: THREE.Group, dx: number, dy: number, sx: number, sy: number, sz: number, dz = 0) => {
-      const mesh = new THREE.Mesh(geometry, metal);
-      mesh.position.set(dx, dy, dz);
-      mesh.scale.set(sx, sy, sz);
-      group.add(mesh);
+    // The rear face of the box's back: the fitting stands in the middle of the runner, whose front end is at the box's.
+    const rear = fitting.at[2] + length / 2 - box, z = fitting.at[2];
+    const model = (MODELS[runner.mounting] as RunnerModel<RunnerMountingKey>)(runner, { wall, gap: runnerSideGap(runner, wall), box, length, front: side.z1 - rear });
+    const group = (bars: readonly Bar[]) => {
+      const out = new THREE.Group();
+      out.position.set(face - piece.size.w / 2, side.y0 - runner.underMm / 10, z - piece.size.d / 2);
+      for (const { across, up, along } of bars) {
+        const mesh = new THREE.Mesh(geometry, metal);
+        mesh.position.set(sign * (across[0] + across[1]) / 2, (up[0] + up[1]) / 2, rear - z + (along[0] + along[1]) / 2);
+        mesh.scale.set(across[1] - across[0], up[1] - up[0], along[1] - along[0]);
+        out.add(mesh);
+      }
+      return out;
     };
-    // The cabinet rail: the web up the upright, its foot under the box side, the front bracket over the two screws.
-    const outer = new THREE.Group(), reach = Math.abs((left ? side.x1 : side.x0) - face);
-    outer.position.copy(frame(face, side.y0 - rail, z));
-    bar(outer, sign * .06, -web / 2 + .1, .12, web, length * (cabinet.lengthRatio ?? 1));
-    bar(outer, sign * reach / 2, -.08, reach, .16, length * (cabinet.lengthRatio ?? 1));
-    bar(outer, sign * .12, -web / 2, .12, web * .9, 4.5, length / 2 - 2.6);
-    // The drawer rail: under the box side, with the rear hook standing up into the hole in the back's lower edge, and the
-    // front pin on a tab under the bottom, up through its hole: both where drawer-box.ts drills them.
-    const inner = new THREE.Group(), cx = (side.x0 + side.x1) / 2, up = (y: number) => y - (side.y0 - rail / 2);
-    inner.position.copy(frame(cx, side.y0 - rail / 2, z));
-    bar(inner, 0, 0, side.x1 - side.x0, rail * .8, length * (drawer.lengthRatio ?? .97));
-    const rear = length / 2 - boxMm / 10, hook = up(side.y0 + hookUp);
-    bar(inner, 0, (rail * .4 + hook) / 2, .5, hook - rail * .4, .5, rear + runner.hold.hook.inMm / 10);
-    const pinX = sign * ((side.x1 - side.x0) / 2 + pinIn), pinZ = side.z1 - runner.hold.pin.behindMm / 10 - z, top = up(side.y0 + runner.bottomUpMm / 10 + BOTTOM_THICKNESS) + .2;
-    bar(inner, pinX / 2, 0, Math.abs(pinX) + .5, .2, 1.2, pinZ);
-    bar(inner, pinX, (rail * .4 + top) / 2, .6, top - rail * .4, .6, pinZ);
-    // The drawer rail travels with the drawer, all the way out (the runner's extension ratio).
-    result.push({ mesh: outer, board: fixed }, { mesh: inner, board: moving, moving, ratio: 1 });
+    // The drawer's rails travel with it, all the way out (the runner's extension ratio).
+    result.push({ mesh: group(model.cabinet), board: fixed }, { mesh: group(model.drawer), board: moving, moving, ratio: 1 });
   }
   return result;
 }

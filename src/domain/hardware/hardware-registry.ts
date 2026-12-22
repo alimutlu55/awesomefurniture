@@ -116,7 +116,8 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     title: 'Fit the interior shelves and rails',
     summary: 'Push the shelf support pins into their 5 mm holes, rest the adjustable shelves, and hang the rails.',
   },
-  // What is done in a drawer box's three steps is said by the way it is built (construction/drawer-box-methods.ts).
+  // What is done in a drawer box's three steps is said by the way it is built (construction/drawer-box-methods.ts), and what is
+  // done to put it on its runners by their mounting (runner-geometry.ts).
   {
     stage: 'drawer-boxes',
     requires: ['inside'],
@@ -140,7 +141,6 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     requires: ['carcass', 'partitions', 'drawer-back'],
     title: 'Mount the drawer runners',
     summary: RUNNER_ENTRY.assembly.instructions.summary,
-    avoid: ["Do not swap the runners: each has a left and a right; the hooks go at the back.", "Do not screw anything into the drawer box."],
   },
   {
     stage: 'cargo-frame',
@@ -158,15 +158,13 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     stage: 'drawers',
     requires: ['drawer-runners', 'cargo-baskets'],
     title: 'Put the drawers on their runners',
-    summary: 'Pull the runners out, hook each drawer back onto the rear hooks and lower the front onto the front pins through the locking plates.',
-    avoid: ["Do not push a drawer home before both front pins are through its bottom."],
+    summary: 'Pull the runners out, put each drawer on them and push it home.',
   },
   {
     stage: 'drawer-lock',
     requires: ['drawers'],
     title: 'Lock the drawers to the runners',
-    summary: 'Screw a locking lever onto each front pin under the drawer and turn it to lock the drawer to its runners.',
-    avoid: ["Do not use a tool on the levers: turn them by hand."],
+    summary: DRAWER_LOCK_ENTRY.assembly.instructions.summary,
   },
   {
     stage: 'fronts',
@@ -178,7 +176,7 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     stage: 'drawer-test',
     requires: ['fronts'],
     title: 'Test drawer travel',
-    summary: 'Open and close each drawer in turn to check smooth travel, parallel reveals and that both locks hold.',
+    summary: 'Open and close each drawer in turn to check smooth travel and parallel reveals.',
   },
   {
     stage: 'doors',

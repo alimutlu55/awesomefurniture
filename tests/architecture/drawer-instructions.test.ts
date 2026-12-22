@@ -9,7 +9,7 @@ import { hingeDrawer } from '../../src/domain/drawings/manufacturing-rules/hinge
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { alone, goldenWardrobes } from './rule-fixtures';
-import { BOTTOM_PLAY, GROOVE_WIDTH } from '../../src/domain/make/drawer-box';
+import { BOTTOM_PLAY, GROOVE_WIDTH } from '../../src/domain/make/drawer-bottom';
 import { HARDWARE, RUNNER_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { TOOLS } from '../../src/domain/hardware/tools';
 import { drawerHand, stepNotes } from '../../src/domain/make/make-instructions';
@@ -116,7 +116,7 @@ test('a drawer takes what the flat-pack drawer manual counts, step by step, once
 test('the runners step says where each runner goes; box sides are named left and right', () => {
   const mp = made(wardrobe), k = mp.steps.findIndex(s => s.stage === 'drawer-runners'), places = stepNotes(mp, k).runners;
   assert.equal(places.length, 4, 'two drawers, a runner on each side');
-  for (const p of places) { assert.deepEqual(p.screws, [37, 69]); assert.ok(p.peg > p.screws[1]!); }
+  for (const p of places) { assert.deepEqual(p.screws, [37, 69]); assert.ok(p.peg! > p.screws[1]!); }
   const hands = mp.parts.map(p => drawerHand(mp, p)).filter(h => h);
   assert.ok(hands.includes('left') && hands.includes('right'));
   assert.equal(hardwareDisplay({ kind: 'dowel', size: '8 × 30 expanding' }).name, 'Expanding dowel');

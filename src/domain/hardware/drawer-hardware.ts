@@ -1,6 +1,7 @@
 import type { FixingSpec, HardwareEntry } from './hardware-types';
 import { OWN_RUNNER } from './own-runner';
-import { mountingOf, runnerScrew, type RunnerGeometry, type RunnerLength } from './runner-geometry';
+import { railMembers, runnerScrew, type RunnerGeometry, type RunnerLength } from './runner-geometry';
+import { UNDER_SIDES } from './runner-under-sides';
 
 /** The hole for a System 32 runner's rear peg: the System 32 slot nearest `PEG_IN` from the runner's rear end, in from the
  * side's front edge. */
@@ -10,7 +11,7 @@ const system32 = (lengthMm: number): RunnerLength => ({
 });
 
 /** The app's own runner: the usual bottom-mounted pair of a flat-pack drawer. Its box is as long as it is. */
-const BOTTOM_MOUNT: RunnerGeometry = {
+const BOTTOM_MOUNT: RunnerGeometry<'under-sides'> = {
   mounting: 'under-sides',
   lengths: [250, 270, 300, 350, 400, 450, 500, 550, 600].map(system32),
   widthLessMm: 25,
@@ -27,7 +28,7 @@ const BOTTOM_MOUNT: RunnerGeometry = {
   hold: { hook: { inMm: 9, dMm: 6, depthMm: 10 }, pin: { insideMm: 15, behindMm: 30, dMm: 10 } },
 };
 const { cabinet: CABINET, lengths: LENGTHS, hold: { hook: HOOK, pin: PIN } } = BOTTOM_MOUNT, SHOWN_LENGTH = 450;
-const RAILS = mountingOf(BOTTOM_MOUNT).rails(BOTTOM_MOUNT), WORDS = mountingOf(BOTTOM_MOUNT).instructions(BOTTOM_MOUNT);
+const RAILS = railMembers(UNDER_SIDES.rails(BOTTOM_MOUNT, BOTTOM_MOUNT.wallMm.min)), WORDS = UNDER_SIDES.instructions(BOTTOM_MOUNT);
 
 /** The share of its length a drawer or a pull-out is shown open by: enough to see into it. */
 export const SHOWN_OPEN = .7;
@@ -73,7 +74,7 @@ export const RUNNER_ENTRY: HardwareEntry = {
   rules: {
     clearanceMm: {
       // Between the box side and the cabinet side, where the rail stands.
-      side: mountingOf(BOTTOM_MOUNT).sideGapMm(BOTTOM_MOUNT, BOTTOM_MOUNT.wallMm.min),
+      side: UNDER_SIDES.sideGapMm(BOTTOM_MOUNT, BOTTOM_MOUNT.wallMm.min),
       frontSetback: LINE,
       rearGap: BOTTOM_MOUNT.depthBeyondMm,
       // Under the box side: the rail's foot the box rests on.
@@ -91,7 +92,7 @@ export const RUNNER_ENTRY: HardwareEntry = {
     // The rail's front bracket: two screws on the System 32 line, one step apart, in pilot holes.
     { reference: 'system32', lineMm: LINE, pitchMm: PITCH, face: 'inside', kind: 'runner', ...CABINET.screwHole, stationsMm: LENGTHS[0]!.screwsMm.map(mm => mm - LINE) },
     // The rail's rear peg: a System 32 hole this far in from the rail's rear end (to the nearest slot).
-    { reference: 'rear-edge', lineMm: LINE, pitchMm: PITCH, face: 'inside', kind: 'runner', ...CABINET.pegHole, stationsMm: [PEG_IN] },
+    { reference: 'rear-edge', lineMm: LINE, pitchMm: PITCH, face: 'inside', kind: 'runner', ...CABINET.pegHole!, stationsMm: [PEG_IN] },
     // The box back's hook hole, drilled up into its lower edge over the middle of each box side, this far in from its rear
     // face: the rail's rear hook comes up into it from below as the drawer is lowered on.
     { reference: 'rear-edge', lineMm: HOOK.inMm, face: 'bottom', kind: 'runner', dMm: HOOK.dMm, depthMm: HOOK.depthMm },
@@ -121,7 +122,7 @@ export const RUNNER_ENTRY: HardwareEntry = {
     approachFrom: [0, 0, 1],
     instructions: {
       title: 'Mount the drawer runners',
-      summary: WORDS.summary,
+      summary: WORDS.steps['drawer-runners']!.summary,
       drill: 'On the 37 mm line at the runner\'s height: two Ø2.5 mm pilot holes at the front (37 and 69 mm in) for the screws, one Ø5 mm hole near the rear for the peg.',
       place: 'Hook the rear peg into its hole, rest the rail level and line its front bracket up with the two holes.',
       fix: WORDS.fix,

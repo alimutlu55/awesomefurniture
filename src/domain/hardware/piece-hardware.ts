@@ -20,13 +20,14 @@ import { hingesByThickness, type HingeDef, type HingeLeaf, type SideRoom } from 
 import { slidingSetup } from '../wardrobe/sliding-doors';
 import {
   APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CABLE_GROMMET_ENTRY, CARGO_MECHANISM_ENTRY,
-  DRAWER_LOCK_ENTRY, HANDLE_ENTRY, HINGE_ENTRY,
+  HANDLE_ENTRY, HINGE_ENTRY,
   PLATE_ENTRY, RAIL_ENTRY, RAIL_SUPPORT_ENTRY, RUNNER_ENTRY,
   SCREW_ENTRY, SHELF_BRACKET_ENTRY, SHELF_PIN_ENTRY, SLIDING_DAMPER_ENTRY, SLIDING_PROFILE_ENTRY,
   SLIDING_TRACK_ENTRY, VENT_GRILLE_ENTRY, WALL_BRACKET_ENTRY, requireHardware,
 } from './hardware-registry';
 import type { HardwareEntry, MountTarget } from './hardware-types';
-import { runnerGeometry } from './piece-runner';
+import { pieceRunner, runnerGeometry } from './piece-runner';
+import { mountingOf } from './runner-geometry';
 import { pieceVariant } from './piece-variants';
 import { frontGrips, pieceFront, type FrontOwn } from '../wardrobe/made-fronts';
 import { drawerFronts } from '../drawings/drawer-fronts';
@@ -64,7 +65,9 @@ export function pieceHardware(studioCtx: StudioContext, design: EditorDesign, la
   if (entries.has(RAIL_ENTRY) || entries.has(CARGO_MECHANISM_ENTRY)) entries.add(RAIL_SUPPORT_ENTRY);
   if (entries.has(CARGO_MECHANISM_ENTRY)) entries.add(RAIL_ENTRY).add(RUNNER_ENTRY).add(PLATE_ENTRY);
   if (items.some(item => fitting(item.k)?.hardware?.includes('runners'))) {
-    entries.add(DRAWER_LOCK_ENTRY);
+    // What holds them on their runners, where that is bought beside the pair (runner-geometry.ts).
+    const { lockedBy } = mountingOf(pieceRunner(studioCtx, design));
+    if (lockedBy) entries.add(requireHardware(lockedBy));
     // What the boxes' corners are joined with, by the way they are built.
     for (const key of METHODS.method(DRAWER_BOX.key, pieceMethods(design)[DRAWER_BOX.key]!).hardware) entries.add(requireHardware(key));
     entries.add(SCREW_ENTRY);

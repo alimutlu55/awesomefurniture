@@ -90,14 +90,14 @@ function problems({ runner, boardThicknessMm: side }: HardwareVariantSpec): Fiel
     const at = `the ${lengthMm} mm runner`;
     if (boxMm > lengthMm + runner.depthBeyondMm) no('lengths', `${at}: its box, ${boxMm} mm, is deeper than the runner and the room behind it`);
     if (second <= first) no('lengths', `${at}: its second screw must be behind the first`);
-    if (pegMm <= second) no('lengths', `${at}: its rear hole must be behind its screws`);
-    if (pegMm >= lengthMm) no('lengths', `${at}: its rear hole, ${pegMm} mm in, is past its end`);
+    if (pegMm !== undefined && pegMm <= second) no('lengths', `${at}: its rear hole must be behind its screws`);
+    if (pegMm !== undefined && pegMm >= lengthMm) no('lengths', `${at}: its rear hole, ${pegMm} mm in, is past its end`);
   }
   // The box the drawings can still make: as wide as its two walls and as much again between them (make/drawer-box.ts).
   const box = NARROWEST_DRAWER_MM - 2 * mountingOf(runner).sideGapMm(runner, wall.max);
   if (box < 4 * wall.max) no('widthLessMm', `leaves no drawer in a ${NARROWEST_DRAWER_MM} mm opening, the narrowest a drawer goes in`);
   if (screwHole.depthMm >= side.min) no('screwHoleDepthMm', 'the hole for a screw must not go through the thinnest cabinet side');
-  if (pegHole.depthMm >= side.min) no('pegHoleDepthMm', 'the rear hole must not go through the thinnest cabinet side');
+  if (pegHole && pegHole.depthMm >= side.min) no('pegHoleDepthMm', 'the rear hole must not go through the thinnest cabinet side');
   if (runner.underMm - belowBoxMm > runner.railMm) no('holesUpMm', 'the holes must be behind the rail, no higher than it stands');
   if (hook.inMm - hook.dMm / 2 <= 0 || hook.inMm + hook.dMm / 2 >= wall.min) no('hookInMm', 'the hook hole must be inside the back of a drawer with the thinnest wall');
   return out;

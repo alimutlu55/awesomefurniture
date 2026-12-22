@@ -36,9 +36,6 @@ const instructions: Partial<Record<Stage, string>> = {
   top: 'Lower the top onto the uprights, align the edges and secure each connection.',
   back: 'Square the cabinet, then fit the back using the selected back fixing.',
   inside: 'Fit the supports at matching heights, then position the shelves and interior components.',
-  drawers: 'Pull both runners out. Lay a locking plate over each front pin, hook the drawer back onto the rear hooks, and lower the front so the pins come up through the bottom and plates.',
-  'drawer-lock': 'Under each drawer, screw a locking lever up onto each front pin and turn it until it locks. The drawer can no longer lift off its runners.',
-  'drawer-test': 'Open and close each drawer. The cabinet rails stay fixed and the drawer rails travel with the box. Check smooth travel, equal gaps and that both locks hold.',
   fronts: 'Align the decorative drawer front, then fasten it from inside the box with short front-fixing screws. Keep the front square and the gaps even.',
   doors: 'Fit the hinge plates on the 37 mm line, clip each door on, then adjust it: side, height and depth, to an even gap.',
   wall: 'Position the wall attachments. Use fixings suitable for your wall and follow the hardware manufacturer\'s instructions.',
@@ -209,24 +206,22 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
       const drawerCaption = q('.as-drawer-caption');
       drawerCaption.hidden = !DRAWER_STAGES.has(step.stage);
       const captions: Partial<Record<Stage, string>> = {
-        'drawer-runners': isCargo ? 'Lower slide at min 50 mm · Upper slide +374 mm above · 45 mm front setback (4×14 mm screws).' : 'Rear peg in its hole · two screws through the front bracket · nothing on the drawer.',
         'cargo-frame': 'Stand steel chassis outside cabinet · Clip 4 slide brackets onto wires 2–3 and 16–17 (192 mm span).',
         'cargo-baskets': 'Hook wire baskets (Kosz 150/200, max 15 kg) onto frame · Clip 2 transverse Separatory dividers onto rails.',
-        drawers: isCargo
-          ? (phase === 'fix'
-            ? 'Lock all 4 basket slide brackets (2–3 & 16–17 pręt) to slides from above with 4 × M4×6 machine screws.'
-            : 'Slide loaded cargo frame onto lower & upper slides (374 mm spacing), then lock with 4 × M4×6 screws.')
-          : 'Runners out · plates over the front pins · hook the back on, lower the front onto the pins.',
-        'drawer-lock': 'Under each drawer: lever onto each front pin, turn to lock.',
         fronts: isCargo
           ? (phase === 'adjust'
             ? `3D Front Adjustment (REGULACJA): tune ${adjusting?.way === 'height' ? 'Height ⇅ (top screw)' : adjusting?.way === 'side' ? 'Side ⇄ (lateral screws)' : 'Depth ⇕ (clamping screws)'} · Snap on "GTV move" covers.`
             : phase === 'place' ? 'Couple front fittings onto cargo frame upright tongues · Lock & snap on "GTV move" protective covers.'
             : 'Screw 2 front fittings (103.5×36.5 mm, 78 mm screw pattern, 374 mm vertical spacing, *142 mm from floor) with 4×14 mm screws.')
           : handlesOnly ? HANDLE_CAPTION : 'Align decorative front, then fasten from inside with front-fixing screws.',
-        'drawer-test': isCargo ? 'Pull cargo out (430–450 mm FULL extension) · Check 15 kg stability, Separatory dividers & SLOW soft-close.' : 'Open and close each drawer: smooth travel, even gaps, both locks holding.',
+        ...isCargo ? {
+          'drawer-runners': 'Lower slide at min 50 mm · Upper slide +374 mm above · 45 mm front setback (4×14 mm screws).',
+          drawers: phase === 'fix' ? 'Lock all 4 basket slide brackets (2–3 & 16–17 pręt) to slides from above with 4 × M4×6 machine screws.'
+            : 'Slide loaded cargo frame onto lower & upper slides (374 mm spacing), then lock with 4 × M4×6 screws.',
+          'drawer-test': 'Pull cargo out (430–450 mm FULL extension) · Check 15 kg stability, Separatory dividers & SLOW soft-close.',
+        } : {},
       };
-      text('.as-drawer-caption', drawerStepWords(piece, step.stage)?.caption ?? captions[step.stage] ?? '');
+      text('.as-drawer-caption', captions[step.stage] ?? drawerStepWords(piece, step.stage)?.caption ?? '');
       const hardware = fixing?.hardware ?? step.fittings;
       const key = `${step.n}:${phase}:${JSON.stringify(hardware)}`;
       if (key !== showing) {

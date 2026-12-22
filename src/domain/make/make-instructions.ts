@@ -1,10 +1,10 @@
 import { drawerBoxMakingOf, isBoxStage, type BoxStepWords, type DrawerBoxMaking } from '../construction/drawer-box-methods';
 import { assemblyStageSpec, fittingTools } from '../hardware/hardware-registry';
 import { runnerGeometry } from '../hardware/piece-runner';
-import { mountingOf, type RunnerInstructions } from '../hardware/runner-geometry';
+import { isRunnerStage, mountingOf, type RunnerInstructions } from '../hardware/runner-geometry';
 import { TOOL_ORDER, type ToolKey } from '../hardware/tools';
 import { drawerBoxMethod } from './drawer-box-corners';
-import type { FittingKind } from './make-joints';
+import type { Fitting, FittingKind, Hole } from './make-joints';
 import type { MakePart, MakePiece } from './make-parts';
 import type { Stage } from './make-sequence';
 
@@ -18,8 +18,9 @@ import type { Stage } from './make-sequence';
 export interface Count { readonly kind: FittingKind; readonly size?: string; readonly item?: string; readonly qty: number }
 /** The hardware one drawer takes in a step, and how many drawers take the same. */
 export interface DrawerKit { readonly drawers: number; readonly each: readonly Count[] }
-/** Where a runner goes on an upright: its part, the face it is on, how high and how far back its holes are. Mm. */
-export interface RunnerPlace { readonly part: number; readonly face: 'left' | 'right'; readonly up: number; readonly screws: readonly number[]; readonly peg: number }
+/** Where a runner goes on an upright: its part, the face it is on, how high and how far back its holes are (its peg's, where
+ * it has one). Mm. */
+export interface RunnerPlace { readonly part: number; readonly face: 'left' | 'right'; readonly up: number; readonly screws: readonly number[]; readonly peg?: number }
 export interface StepNotes {
   readonly tools: readonly ToolKey[];
   /** Drawer chapters: the kit per drawer (several when the drawers are not all alike). */
@@ -37,16 +38,21 @@ export function runnerInstructions(piece: MakePiece): RunnerInstructions {
 /** How its drawers' boxes are built, and what each of their steps says. */
 export const boxMaking = (piece: Pick<MakePiece, 'piece'>): DrawerBoxMaking => drawerBoxMakingOf(drawerBoxMethod(piece.piece.design));
 
-/** What a drawer's step says where how its box is built or what it runs on decides it; undefined for any other step. */
-export function drawerStepWords(piece: MakePiece, stage: Stage): Partial<BoxStepWords> | undefined {
-  return isBoxStage(stage) ? boxMaking(piece).steps[stage] : stage === 'drawer-runners' ? runnerInstructions(piece) : undefined;
+/** What a drawer's step says where how its box is built or what it runs on decides it; undefined for any other step, and
+ * where the piece has no drawers (a pull-out frame's runners are its own). */
+export function drawerStepWords(piece: MakePiece, stage: Stage): BoxStepWords | undefined {
+  if (!piece.drawers.length) return undefined;
+  return isBoxStage(stage) ? boxMaking(piece).steps[stage] : isRunnerStage(stage) ? runnerInstructions(piece).steps[stage] : undefined;
 }
 
-/** The runner a runner screw holds: the one whose peg is on the same face of the same upright, at the same height. */
+/** The holes of a runner pair in one of its uprights: at the runner's height, bored in from the drawer's side of it. */
+function holesOnPost(piece: MakePiece, pair: Fitting, post: number): Hole[] {
+  const side = piece.boards[pair.runner!.moving[0]!]!, b = piece.boards[post]!, sign = b.x1 <= side.x0 + .01 ? -1 : 1;
+  return piece.holes.filter(h => h.kind === 'runner' && h.axis === 0 && h.board === post && h.sign === sign && Math.abs(h.at[1] - pair.at[1]) < .01);
+}
+/** The runner a runner screw holds. */
 function runnerOfScrew(piece: MakePiece, item: number): number {
-  const hole = piece.holes.find(h => h.of === item);
-  if (!hole) return -1;
-  return piece.fittings.findIndex((r, ri) => !!r.runner && piece.holes.some(h => h.of === ri && h.board === hole.board && h.sign === hole.sign && Math.abs(h.at[1] - hole.at[1]) < .01));
+  return piece.fittings.findIndex(r => r.runner?.fixed.some(post => holesOnPost(piece, r, post).some(h => h.of === item)));
 }
 /** The drawer (its place in `piece.drawers`) a fitting belongs to, or -1. */
 function drawerOfFitting(piece: MakePiece, item: number): number {
@@ -76,19 +82,18 @@ export function drawerKits(piece: MakePiece, step: number): DrawerKit[] {
 }
 
 /** Where each runner of the step goes on its upright: part number, face, height of its holes from the upright's lower
- * end, the screw holes and the peg hole back from its front edge. Millimetres, rounded. */
+ * end, the screw holes and the peg's, if it has one, back from its front edge. Millimetres, rounded. */
 export function runnerPlaces(piece: MakePiece, step: number): RunnerPlace[] {
   const items = new Set(piece.steps[step]?.items ?? []), out: RunnerPlace[] = [];
   piece.fittings.forEach((r, index) => {
     if (!r.runner || !items.has(index)) return;
     for (const post of r.runner.fixed) {
-      const b = piece.boards[post]!, peg = piece.holes.find(h => h.of === index && h.board === post);
-      if (!peg) continue;
-      // Its screws: the runner screws in the same face of this upright at its height.
-      const screws = piece.holes.filter(h => h.board === post && h.sign === peg.sign && h.of !== undefined && h.of !== index && Math.abs(h.at[1] - peg.at[1]) < .01
-        && piece.fittings[h.of]?.purpose === 'runner-mount').map(h => Math.round((b.z1 - h.at[2]) * 10)).sort((p, q) => p - q);
+      const b = piece.boards[post]!, holes = holesOnPost(piece, r, post), first = holes[0];
+      if (!first) continue;
+      const back = (h: Hole) => Math.round((b.z1 - h.at[2]) * 10), peg = holes.find(h => h.of === index);
+      const screws = holes.filter(h => h.of !== undefined && piece.fittings[h.of]?.purpose === 'runner-mount').map(back).sort((p, q) => p - q);
       const part = piece.parts.find(p => p.ids.includes(post))?.n ?? 0;
-      out.push({ part, face: peg.sign > 0 ? 'left' : 'right', up: Math.round((peg.at[1] - b.y0) * 10), screws, peg: Math.round((b.z1 - peg.at[2]) * 10) });
+      out.push({ part, face: first.sign > 0 ? 'left' : 'right', up: Math.round((first.at[1] - b.y0) * 10), screws, ...peg ? { peg: back(peg) } : {} });
     }
   });
   return out.filter((p, i) => out.findIndex(q => q.part === p.part && q.face === p.face && q.up === p.up) === i).sort((p, q) => p.part - q.part || p.up - q.up);
