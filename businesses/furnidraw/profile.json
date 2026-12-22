@@ -3790,7 +3790,8 @@
         "calm-modern",
         "scandinavian",
         "classic"
-      ]
+      ],
+      "declined": []
     },
     "drawer-inserts": {
       "allow": [
