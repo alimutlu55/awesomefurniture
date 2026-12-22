@@ -4,7 +4,8 @@ import type { ParameterDesign } from '../construction/parameter-registry';
 import type { StudioSettings } from './business-profile';
 import type { ResolvedParameters } from './parameters-section';
 
-import { resolvingContext, type StudioContext } from './studio-context';
+import type { StudioContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 /** Why a value may not be set on a piece: the piece cannot be built with any value, or with this one (the hardware's
  * limits, today's messages), or the business does not allow it (its range or list, named with the studio). */
 export type LimitRefusal = {

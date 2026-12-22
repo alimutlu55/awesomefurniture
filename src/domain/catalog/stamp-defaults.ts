@@ -16,7 +16,8 @@ import type { OwnStartingValues } from './starting-values';
 import { stampMethods } from '../construction/methods-section';
 
 import type { KnownItems } from './known-items';
-import { resolvingContext, type StudioContext } from './studio-context';
+import type { StudioContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 /**
  * The stamp itself (D3): a business's stated defaults applied once to a new piece, each written only where the piece
  * would not already read it, under a catalog given in hand.

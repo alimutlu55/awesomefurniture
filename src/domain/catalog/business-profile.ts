@@ -14,7 +14,7 @@ import { STUDIO_TEMPLATES, type BuiltInStudioId } from '../studio/studio-templat
 import { firstNewDesignFor, newDesignsOf } from './new-designs';
 
 import type { KnownItems } from './known-items';
-import { resolvingContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 export const CURRENT_PROFILE_VERSION = 1;
 
 export type BusinessProfile = { readonly schemaVersion: typeof CURRENT_PROFILE_VERSION } & ProfileChoices;

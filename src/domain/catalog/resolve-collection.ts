@@ -10,7 +10,7 @@ import { offerLists } from './offer-lists';
 import { collectionGaps } from './profile-completeness';
 
 import type { KnownItems } from './known-items';
-import { resolvingContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 /**
  * The operations a business has on one collection: **allow** some of the platform's items, **add own** items,
  * choose a **default** per slot and furniture kind, **retire** items and, where the collection is renamable,

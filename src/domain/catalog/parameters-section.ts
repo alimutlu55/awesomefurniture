@@ -7,7 +7,7 @@ import type { ProfileSectionContext } from './profile-sections';
 import { newDesignOf } from './new-designs';
 
 import type { KnownItems } from './known-items';
-import { resolvingContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 export type ParameterChoices = Readonly<Record<string, ParameterChoice>>;
 
 export interface ResolvedParameter<Key extends string = string> {

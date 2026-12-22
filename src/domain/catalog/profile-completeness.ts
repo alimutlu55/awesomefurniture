@@ -9,7 +9,7 @@ import { firstNewDesignFor, newDesignOf } from './new-designs';
 import { NOT_STATED, prefixProblems, isProfileRecord } from './profile-shape';
 import { profileRegistries, type ProfileRegistries } from './profile-sections';
 import { registryItems, withRegistryItems } from './registry-items';
-import { resolvingContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 
 /**
  * Every profile is complete (B91): it states every setting its sections cover, and nothing is taken from code by

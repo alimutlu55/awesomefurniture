@@ -5,7 +5,7 @@ import type { FurnitureModule } from '../furniture/furniture-module';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 import type { KnownItems } from './known-items';
-import { resolvingContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 /**
  * A kind's new pieces, made once per profile check or resolve (B91): slot defaults, parameter starts and the catalog checks
  * each ask for them, many times over. Only while `withNewDesigns` runs; outside it, every call makes fresh pieces. The

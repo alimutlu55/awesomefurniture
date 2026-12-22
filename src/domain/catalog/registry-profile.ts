@@ -9,7 +9,7 @@ import { firstNewDesignFor, newDesignOf } from './new-designs';
 import { registryItems, withRegistryItems } from './registry-items';
 
 import type { KnownItems } from './known-items';
-import { resolvingContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 /**
  * The registries' own complete profile (B91): every setting a profile states, as the registries describe what the app can
  * build. Every platform item allowed and none declined, each slot's `platformDefault`, each parameter's platform range

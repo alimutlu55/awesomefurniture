@@ -12,7 +12,7 @@ import { WALL_STRIP_MM, type StripSide } from '../wardrobe/wall-strips';
 import type { ResolvedParameters } from './parameters-section';
 
 import type { KnownItems } from './known-items';
-import { resolvingContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 /**
  * What a new kitchen unit (B51) or storage piece (B53) starts at under a business, for its creator (the kitchen command,
  * `createEditorState`) and the catalog checks. A preset's own size wins over its unit's starting size: the creator hands it to the stamp as the piece's own

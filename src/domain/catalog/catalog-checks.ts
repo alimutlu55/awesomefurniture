@@ -35,7 +35,7 @@ import type { SlidingSystem } from '../wardrobe/sliding-doors';
 import { newDesignOf, newDesignsOf } from './new-designs';
 
 import type { KnownItems } from './known-items';
-import { resolvingContext } from './studio-context';
+import { resolvingContext } from './resolving-context';
 /**
  * Checks across sections, run by `resolveCatalog` once every section has resolved: what one section offers must agree
  * with what another sets. Each returns the profile's problems, with paths from the profile's root. A new one is one entry
