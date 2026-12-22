@@ -109,10 +109,10 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         resources.R.setClearColor(c.getPropertyValue('--scene').trim(), 0);
     }
     const boards = createBoardGeometryCache();
-    function box(w, h, d, x, y, z, m, g) {
+    function box(w, h, d, x, y, z, m, g, place) {
         // Wood boards: eased edges and veneer at true scale, grain along the board.
         const board = m?.userData?.board;
-        const geo = board ? boards.get(w, h, d, boardSeed(x, y, z), m.userData.grainDirection, m.userData.boardMapping) : new THREE.BoxGeometry(w, h, d);
+        const geo = board ? boards.get(w, h, d, boardSeed(x, y, z), m.userData.grainDirection, m.userData.boardMapping, place) : new THREE.BoxGeometry(w, h, d);
         const o = new THREE.Mesh(geo, m);
         o.position.set(x, y, z);
         o.castShadow = o.receiveShadow = true;
@@ -121,9 +121,9 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     }
     /** Extruded front-elevation outline for angled or notched panels. UVs span the
      * panel like a box face so wood grain keeps its scale. */
-    function prism(points, depth, z, m, g, back) {
+    function prism(points, depth, z, m, g, back, place) {
         const geo = loftGeometry(points, depth, z, back);
-        if (m?.userData?.board) boardUVs(geo, boardSeed(points[0].x, points[0].y, z), m.userData.grainDirection, m.userData.boardMapping);
+        if (m?.userData?.board) boardUVs(geo, boardSeed(points[0].x, points[0].y, z), m.userData.grainDirection, m.userData.boardMapping, place);
         else planarUVs(geo);
         const o = new THREE.Mesh(geo, m);
         o.castShadow = o.receiveShadow = true;

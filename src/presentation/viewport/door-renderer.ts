@@ -29,6 +29,7 @@ import { leafKey, madeStyle, parseLeafKey, styleGrips, type FrontStyle, type Lea
 import { frontLeafOf } from '../../domain/wardrobe/front-geometries';
 import { inset } from './front-parts-3d';
 import { styledPanel } from './front-style-geometry';
+import { createRunningFigure } from './running-figure';
 import { boardSeed } from './board-geometry';
 import { decorateFront, frameMetal } from './front-surface';
 import { chosenLeaf, type createSelectionState } from '../editor/selection-state.js';
@@ -48,6 +49,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
   requireStudioCtx(studioCtx, 'createDoorRenderer');
   const { renderSlidingDoors } = createSlidingDoorRenderer({ studioCtx });
   const { renderDoorSpaces } = createDoorSpaces({ studioCtx });
+  const { runningFigure } = createRunningFigure({ studioCtx });
   /** Render door leaves and identify each moving front in its cabinet's closed frame. */
   function renderCabinetDoors(design: EditorState, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
       picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined; placing?: false | { readonly draft: DoorDraft | null } },
@@ -87,7 +89,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       if (design.doors === 'none' && !hung.length)
           return pivots;
       // Sliding doors run across the whole front on their tracks (sliding-door-renderer.ts).
-      if (design.doors !== 'none' && slides(design)) return [...pivots, ...renderSlidingDoors(design, group, box, prism, resources, panel, hardware)];
+      if (design.doors !== 'none' && slides(design)) return [...pivots, ...renderSlidingDoors(design, group, box, prism, resources, panel, hardware, runningFigure(design, boards))];
       const build = panelBuilder(box, prism), fit = doorFit(studioCtx, design), chosen = picked ? chosenLeaf(picked.selection, picked.wardrobe, design) : null;
       const material = design.doors === 'glass' && !panel.userData.glassStyle ? resources.M('#a9d4f0', { transparent: true, opacity: .28, roughness: .1 }) : panel;
       // A leaf in its own decor (a glass or mirror leaf among wood ones): one material per decor, owned by the group.
@@ -140,6 +142,8 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       };
       // Where every door hangs, as Make drills it (piece-hinges.ts): the 3D view has no hinge rule of its own.
       const hangs = pieceHinges(studioCtx, design, boards, piecefronts(studioCtx, design, faceWidths).fronts, sides);
+      // Where the figure runs on from front to front: a front in a panel lies where it is cut, any other at its own place.
+      const figure = runningFigure(design, boards);
       const boardForLeaf = (area: HungLeaf, leafTop: number, t: number): MountedBoard => {
           const match = boards.find(b => (b.stock === 'door' || b.stock === 'front')
               && Math.abs(b.x0 - area.x0) < .2 && Math.abs(b.x1 - area.x1) < .2 && Math.abs(b.y0 - area.y0) < .2);
@@ -171,9 +175,9 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
           pivot.position.set(0, area.y1, design.d / 2 + fit.standoff + t / 2);
           const outline = [{ x: area.x0, y: area.y0 }, { x: area.x1, y: area.y0 }, { x: area.x1, y: area.y1 }, { x: area.x0, y: area.y1 }]
               .map(p => ({ x: p.x + left, y: p.y - area.y1 }));
-          const style = madeStyle(studioCtx, { ...design, materials }, area.decorId, area.style, frontLeafOf(outline));
-          if (!styledPanel(outline, t, -t / 2, style, { face, metal: frameOf, infill: leafMaterial }, pivot, { offsetCm: area.x0, seed: boardSeed(area.x0, area.y1, 0) })) {
-              build(outline, t, -t / 2, face, pivot);
+          const style = madeStyle(studioCtx, { ...design, materials }, area.decorId, area.style, frontLeafOf(outline)), place = figure(area);
+          if (!styledPanel(outline, t, -t / 2, style, { face, metal: frameOf, infill: leafMaterial }, pivot, { offsetCm: area.x0, seed: boardSeed(area.x0, area.y1, 0), place })) {
+              build(outline, t, -t / 2, face, pivot, place);
               decorateFront(outline, t, -t / 2, face, pivot);
           }
           const cut = madeOutline(outline, style);
@@ -199,9 +203,9 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
           const t = leafThickness(studioCtx, design, area), face = leafMaterial(area.decorId), panel = new Group(), left = -design.w / 2;
           panel.position.set(0, 0, design.d / 2 + fit.standoff + t / 2);
           const outline = [{ x: area.x0 + left, y: area.y0 }, { x: area.x1 + left, y: area.y0 }, { x: area.x1 + left, y: area.y1 }, { x: area.x0 + left, y: area.y1 }];
-          const style = madeStyle(studioCtx, { ...design, materials }, area.decorId, area.style, frontLeafOf(outline));
-          if (!styledPanel(outline, t, -t / 2, style, { face, metal: frameOf, infill: leafMaterial }, panel, { offsetCm: area.x0, seed: boardSeed(area.x0, area.y0, 0) })) {
-              build(outline, t, -t / 2, face, panel);
+          const style = madeStyle(studioCtx, { ...design, materials }, area.decorId, area.style, frontLeafOf(outline)), place = figure(area);
+          if (!styledPanel(outline, t, -t / 2, style, { face, metal: frameOf, infill: leafMaterial }, panel, { offsetCm: area.x0, seed: boardSeed(area.x0, area.y0, 0), place })) {
+              build(outline, t, -t / 2, face, panel, place);
               decorateFront(outline, t, -t / 2, face, panel);
           }
           const cut = madeOutline(outline, style);
@@ -215,7 +219,8 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
               // A corner return panel: the part of a door the perpendicular run covers, fixed, with no hinge or handle.
               const top = doorTop(studioCtx, design, area.x0, area.x1).map(p => ({ x: p.x - design.w / 2, y: Math.min(p.y, area.y1) }));
               const outline = [...doorBottom(studioCtx, design, area).map(p => ({ x: p.x - design.w / 2, y: p.y })), ...top.reverse()];
-              build(outline, leafThickness(studioCtx, design, area), design.d / 2 + fit.standoff, leafMaterial(area.decorId), group).userData.fixedCornerReturn = true;
+              build(outline, leafThickness(studioCtx, design, area), design.d / 2 + fit.standoff, leafMaterial(area.decorId), group,
+                  figure({ ...area, y1: Math.max(...top.map(p => p.y)) })).userData.fixedCornerReturn = true;
               return;
           }
           // A unit's leaf may run past the top in the layout (cabinetDoorLeaves): a flat front stops at the top as built.
@@ -234,10 +239,10 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
           pivot.position.set(hingeX, 0, design.d / 2 + fit.standoff + t / 2);
           // The leaf's made style (in a decor it is made in, fitting the leaf; else its fallback) as one mesh, drawn from its numbers.
           const style = madeStyle(studioCtx, { ...design, materials }, area.decorId, area.style, frontLeafOf(outline));
-          const drawAt = { offsetCm: area.x0, seed: boardSeed(hingeX, base, 0) };
+          const place = figure({ ...area, y1: Math.max(...top.map(p => p.y)) }), drawAt = { offsetCm: area.x0, seed: boardSeed(hingeX, base, 0), place };
           const shaped = styledPanel(outline, t, -t / 2, style, { face, metal: frameOf, infill: leafMaterial }, pivot, drawAt);
           if (!shaped) {
-              build(outline, t, -t / 2, face, pivot);
+              build(outline, t, -t / 2, face, pivot, place);
               decorateFront(outline, t, -t / 2, face, pivot);
           }
           const cut = madeOutline(outline, style);

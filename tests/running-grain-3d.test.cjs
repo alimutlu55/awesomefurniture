@@ -1,0 +1,146 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const THREE = require('three');
+const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
+const { PLATFORM_STUDIO } = require('./helpers/platform-catalog.cjs');
+const { createEditorState } = require('../src/application/projects/editor-state.ts');
+const { defaultMaterials } = require('../src/domain/materials/configured-materials.ts');
+const { createKitchenDesign } = require('../src/domain/kitchen/kitchen-design.ts');
+const { boardBox, boardSeed, boardUVs, scanMapping } = require('../src/presentation/viewport/board-geometry.ts');
+const { getDecor } = require('../src/domain/materials/decor-catalog.ts');
+const { onScan } = require('../src/presentation/viewport/running-figure.ts');
+
+/** Running grain in the 3D view (running-figure.ts), read from the meshes the editor draws: a front's texture as the place on
+ * its decor's scan, in centimetres, of any point of its face. */
+const OAK = 'egger-h1180-st37', SONOMA = 'swiss-krono-d3025-ow', KRONO = 'kronospan-k003-pw', LEVEL = 'egger-h1318-st10-worktop-38', PLAIN = 'egger-u702-st9', VENEER = 'alpi-10-87-open-pore';
+const finished = (state, frontDecorId, more = {}) => ({ ...state, ...more, materials: { ...defaultMaterials('White'), carcassDecorId: 'egger-w1000-st9', frontDecorId } });
+const preset = id => createEditorState(PLATFORM_STUDIO, id);
+const kitchen = (unit, more) => ({ ...createEditorState(PLATFORM_STUDIO), ...createKitchenDesign(PLATFORM_STUDIO, 'base', unit), ...more });
+const wardrobe = { w: 200, h: 220, n: 2, wt: [1, 1], doors: 'hinged', secs: [[], []], dividers: [], fronts: undefined };
+
+/** The fronts drawn, by their place on the piece, each with `at(x, y)`: where that point of its face is on the scan along the
+ * face's x and y. */
+function fronts(renderState, decor) {
+  const out = [], sku = getDecor(PLATFORM_STUDIO, decor), { sizeCm, grainAxis } = scanMapping(sku);
+  const upIsV = (sku.grainDirection === 'vertical') === (grainAxis === 'v');
+  const root = renderState.wardrobeGroups[0];
+  root.updateMatrixWorld(true);
+  const local = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  root.traverse(o => {
+    if (!o.isMesh || o.material?.userData?.decorId !== decor || !o.material.userData.board) return;
+    const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, uv = o.geometry.attributes.uv, face = [];
+    const box = new THREE.Box3().setFromObject(o).applyMatrix4(local);
+    for (let i = 0; i < p.count; i++) if (n.getZ(i) > .99) {
+      const q = new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(local);
+      const [u, v] = [uv.getX(i) * sizeCm[0], uv.getY(i) * sizeCm[1]];
+      face.push({ x: q.x, y: q.y, along: upIsV ? [u, v] : [v, u] });
+    }
+    if (!face.length) return;
+    const line = axis => {
+      const key = axis ? 'y' : 'x', a = face.reduce((s, f) => f[key] < s[key] ? f : s), b = face.reduce((s, f) => f[key] > s[key] ? f : s);
+      const slope = (b.along[axis] - a.along[axis]) / (b[key] - a[key]);
+      return at => a.along[axis] + slope * (at - a[key]);
+    };
+    const [x, y] = [line(0), line(1)];
+    out.push({ mesh: o, x0: box.min.x, x1: box.max.x, y0: box.min.y, y1: box.max.y, at: (px, py) => [x(px), y(py)] });
+  });
+  return out.sort((a, b) => Math.abs(a.x0 - b.x0) > .5 ? a.x0 - b.x0 : a.y0 - b.y0);
+}
+const near = (a, b, what, eps = 2e-3) => assert.ok(Math.abs(a - b) < eps, `${what}: ${a} is not ${b}`);
+/** The figure runs on over the gap between two neighbours: the scan is as much further on as the gap is wide, and at the same
+ * place on the other axis. Returns how many neighbours there were. */
+function runsOn(list) {
+  let gaps = 0;
+  for (const a of list) for (const b of list) {
+    const over = b.y0 - a.y1, beside = b.x0 - a.x1;
+    const sameColumn = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 5, sameRow = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 5;
+    if (sameColumn && over > 0 && over < .45) {
+      const x = Math.max(a.x0, b.x0) + 1;
+      near(Math.abs(b.at(x, b.y0)[1] - a.at(x, a.y1)[1]), over, 'over the gap'); near(b.at(x, b.y0)[0], a.at(x, a.y1)[0], 'in line over the gap'); gaps++;
+    } else if (sameRow && beside > 0 && beside < .45) {
+      const y = Math.max(a.y0, b.y0) + 1;
+      near(Math.abs(b.at(b.x0, y)[0] - a.at(a.x1, y)[0]), beside, 'beside the gap'); near(b.at(b.x0, y)[1], a.at(a.x1, y)[1], 'level beside the gap'); gaps++;
+    }
+  }
+  return gaps;
+}
+function drawn(t, state, decor) {
+  const f = roomRenderFixture(t, { wardrobes: 1 });
+  f.model.scene.wardrobes[0].state = state;
+  f.renderer.build();
+  return { ...f, list: () => fronts(f.renderState, decor) };
+}
+
+for (const [decor, scan] of [[OAK, 'a large scan with a level grain'], [KRONO, 'a scan with an upright grain'], [SONOMA, 'a scan smaller than a front']])
+  test(`the figure runs on over the gaps of a chest and a sideboard: ${scan}`, t => {
+    const chest = drawn(t, finished(preset('chest'), decor), decor).list();
+    assert.equal(chest.length, 4);
+    assert.equal(runsOn(chest), 3);
+    const sideboard = drawn(t, finished(preset('sideboard'), decor), decor).list();
+    assert.equal(sideboard.length, 7);
+    assert.equal(runsOn(sideboard), 2 + 3 + 3, 'the drawers over each other, each beside the first door, and the doors');
+  });
+
+test('it runs on up a chest and along a row of doors in a decor whose grain lies level', t => {
+  assert.equal(runsOn(drawn(t, finished(preset('chest'), LEVEL), LEVEL).list()), 3);
+  const doors = drawn(t, finished({ ...createEditorState(PLATFORM_STUDIO), ...wardrobe, w: 160, h: 190 }, LEVEL), LEVEL).list();
+  assert.ok(doors.length >= 2, `${doors.length} doors`);
+  assert.equal(runsOn(doors), doors.length - 1);
+});
+
+test('it runs on over kitchen drawers, a wardrobe\'s doors, and fronts milled from one board', t => {
+  assert.equal(runsOn(drawn(t, finished(kitchen('drawers', { w: 80 }), OAK), OAK).list()), 2);
+  const doors = drawn(t, finished({ ...createEditorState(PLATFORM_STUDIO), ...wardrobe }, OAK), OAK).list();
+  assert.ok(doors.length >= 4, `${doors.length} doors`);
+  assert.equal(runsOn(doors), doors.length - 1);
+  const plain = drawn(t, finished(preset('sideboard'), VENEER), VENEER).list();
+  assert.equal(runsOn(plain), 8);
+  for (const style of ['shaker', 'profiled', 'rail', 'fluted']) {
+    const list = drawn(t, finished(preset('sideboard'), VENEER, { fronts: { ...preset('sideboard').fronts, style } }), VENEER).list();
+    assert.equal(list.length, 7, style);
+    assert.ok(list.every(f => f.mesh.geometry.type !== plain[0].mesh.geometry.type), `${style} is drawn as itself, not as a plain front`);
+    assert.equal(runsOn(list), 8, style);
+  }
+});
+
+test('no front of a face wider than the scan shows a knot and its mirror image: the figure turns back at a gap', t => {
+  const doors = drawn(t, finished({ ...createEditorState(PLATFORM_STUDIO), ...wardrobe }, OAK), OAK).list(), across = scanMapping(getDecor(PLATFORM_STUDIO, OAK)).sizeCm[1];
+  assert.ok(doors.at(-1).x1 - doors[0].x0 > across, 'the doors are wider than the scan together');
+  for (const d of doors) for (const x of [d.x0, d.x1]) { const at = d.at(x, 50)[0]; assert.ok(at > -1e-3 && at < across + 1e-3, `a door's edge lies on the scan: ${at}`); }
+  // Alone: three stretches of 50 on a scan of 130 turn once, after the second; none turns in the middle.
+  const laid = onScan([[0, 50], [50.2, 100.2], [100.4, 150.4]], 130, .5);
+  assert.deepEqual(laid.map(l => l.run), [1, 1, -1]);
+  near(laid[2].start, laid[1].start + 50.2, 'it goes back from where it was');
+  // Fronts one over another across the same stretch turn together; a front larger than the scan runs on over its edge.
+  assert.deepEqual(onScan([[0, 60], [0, 29], [31, 60], [60.2, 120], [120.2, 180]], 130, 0).map(l => l.run), [1, 1, 1, 1, -1]);
+  assert.deepEqual(onScan([[0, 150], [150.2, 200]], 130, .5), [{ start: 65, run: 1 }, { start: 65 + 150.2, run: 1 }]);
+});
+
+test('a front cut on its own keeps the texture it had', t => {
+  /** A box front as it was drawn before: at its own place on the scan, from where it stands. */
+  const alone = f => {
+    const { width, height, depth } = f.mesh.geometry.parameters, p = f.mesh.position, data = f.mesh.material.userData;
+    const old = boardUVs(boardBox(width, height, depth), boardSeed(p.x, p.y, p.z), data.grainDirection, data.boardMapping);
+    assert.deepEqual([...f.mesh.geometry.attributes.uv.array], [...old.attributes.uv.array]);
+  };
+  const single = drawn(t, finished({ ...createEditorState(PLATFORM_STUDIO), ...wardrobe, w: 50, n: 1, wt: [1], secs: [[]] }, OAK), OAK).list();
+  assert.equal(single.length, 1);
+  alone(single[0]);
+  // A decor with no grain has no figure to run on.
+  const plain = drawn(t, finished(preset('chest'), PLAIN), PLAIN).list();
+  assert.equal(plain.length, 4);
+  plain.forEach(alone);
+  // A drawer in a decor of its own leaves the panel; the others still run on to one another.
+  const chest = preset('chest'), bay = chest.secs.findIndex(items => items.length), own = { ...chest, secs: chest.secs.map((items, i) => i === bay ? items.map((it, j) => j === 1 ? { ...it, decor: SONOMA } : it) : items) };
+  const mixed = drawn(t, finished(own, OAK), OAK), rest = mixed.list(), other = fronts(mixed.renderState, SONOMA).filter(f => f.x1 - f.x0 > 70);
+  assert.equal(rest.length, 3);
+  alone(other.reduce((a, b) => a.mesh.getWorldPosition(new THREE.Vector3()).z > b.mesh.getWorldPosition(new THREE.Vector3()).z ? a : b));
+  assert.equal(runsOn(rest), 1, 'the two over it');
+});
+
+test('a rebuild draws the same figure from the same buffers', t => {
+  const f = drawn(t, finished(preset('sideboard'), OAK), OAK), first = f.list().map(q => q.mesh.geometry);
+  f.model.scene.wardrobes[0].state = { ...f.model.scene.wardrobes[0].state, handleHeight: 1 };
+  f.renderer.build();
+  assert.deepEqual(f.list().map(q => q.mesh.geometry.uuid), first.map(g => g.uuid));
+});
