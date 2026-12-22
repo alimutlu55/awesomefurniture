@@ -87,7 +87,7 @@ const widths = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorState) => cre
 const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'bays', does: 'Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.',
     fields: { count: { is: 'number', what: 'How many bays', min: 1, max: 6 } }, tools: ['piece:resize'],
-    already: ({ design, value }) => design.n === value.count,
+    already: ({ design, value }) => design.n === value.count, sample: design => ({ count: design.n }),
     run: ({ design, commands, value }) => {
       for (let guard = 0; design.n !== value.count && guard < 6; guard++) {
         const before = design.n;

@@ -7,7 +7,7 @@ import { carriesFront } from '../../domain/drawings/fronts';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import { standsInRuns } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
-import { standOf, type PieceStand } from '../../domain/furniture/piece-stand';
+import { type StandChoice, standChoiceOf } from '../../domain/furniture/stand-choice';
 import { drawerFrontChoices } from '../../domain/wardrobe/drawer-fronts';
 import { takesWallStrips, wallStripsOf, type WallStrips } from '../../domain/wardrobe/wall-strips';
 import { frontStacks, sizingOf, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
@@ -50,7 +50,8 @@ export interface PieceDress {
     /** The doors that are not as the piece is: their own style, handle or finish, by the door's key. */
     readonly own: Readonly<Record<string, FrontOwnDress>>;
   };
-  readonly stand: PieceStand;
+  /** How it stands, as the step `stand` names it. */
+  readonly stand: StandChoice;
   readonly drawerFronts: 'inner' | 'overlay' | null;
   /** Its filler strips, by the side each is on (`filler-strip`), each as wide as the gap it closes (cm); its width and
    * height are the carcass without them. Null on a piece that takes none. */
@@ -138,7 +139,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
           }) } } : {}),
         own,
       } : null,
-      stand: standOf(state),
+      stand: standChoiceOf(state),
       drawerFronts: drawerFrontChoices(state).length ? state.drawerFronts ?? 'inner' : null,
       strips: takesWallStrips(state) ? wallStripsOf(state) : null,
       drawerSizing: sizingOf(state, frontStacks(studioCtx, state)),

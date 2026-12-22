@@ -69,6 +69,8 @@ const hasCarriedFronts = (design: EditorState): true | string => carriedFronts(d
 const hasRunnerChoice = (design: EditorState, offer: StepOffer): true | string => !hasDrawers(design) ? 'This piece has no drawers.'
   : offeredRunners(offer.studioCtx).some(r => r.key !== runnerProduct(offer.studioCtx, design).key) ? true : 'Its drawers are on the only drawer runner offered here.';
 const slides = (design: EditorState) => !!design.fronts?.sliding;
+/** A handle's settings are each left out where they stay: an example names the handle. */
+const handleSample: SpecStepDef['sample'] = (_design, _at, offer) => { const kind = ids(offer, 'handles')[0]; return kind === undefined ? {} : { kind }; };
 /** A front's own handle as a step gives it. */
 const handleOf = (value: Readonly<Record<string, string | number>>): LeafHandleOverride => {
   if (value.kind === undefined && value.size === undefined && value.finish === undefined) throw new Error('Give the handle\'s "kind", "size" or "finish".');
@@ -91,6 +93,12 @@ const stylesNotMade = (design: EditorState, offer: StepOffer, door?: string) => 
 const topOptions = (design: EditorState, offer: StepOffer, row: keyof TopOffer) => createTopChanges({ studioCtx: offer.studioCtx }).topOffer(design)[row];
 /** What may be put on the piece's top, as Size offers it. */
 const onTopOffer = (design: EditorState, offer: StepOffer) => createTopLoadChoices({ studioCtx: offer.studioCtx }).topLoadOffer(design);
+/** A thickness this piece can give its top as it stands: another than it has, where one goes. */
+const topSample = (design: EditorState, offer: StepOffer) => {
+  const { topOffer, topChange } = createTopChanges({ studioCtx: offer.studioCtx }), rows = topOffer(design).thickness;
+  const thickness = (rows.find(o => !o.chosen && 'design' in topChange(design, { thicknessMm: o.mm })) ?? rows.find(o => o.chosen))?.key;
+  return thickness === undefined ? {} : { thickness };
+};
 const topValues = (row: keyof TopOffer) => (design: EditorState, offer: StepOffer) => topOptions(design, offer, row).map(o => o.key);
 const topRefused = (row: keyof TopOffer) => (design: EditorState, offer: StepOffer) =>
   Object.fromEntries(topOptions(design, offer, row).flatMap(o => o.blocked ? [[o.key, o.blocked]] : []));
@@ -115,7 +123,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       kind: { is: 'choice', what: 'The handle', of: (_d, offer) => ids(offer, 'handles'), optional: true, topic: 'handles' },
       size: handleSize,
       finish: { is: 'choice', what: 'Its colour', of: (_d, offer) => ids(offer, 'handle-finishes'), optional: true, topic: 'handle-colours' },
-    }, tools: ['piece:handles'],
+    }, tools: ['piece:handles'], sample: handleSample,
     run: ({ design, commands, value, offer }) => {
       if (value.kind === undefined && value.size === undefined && value.finish === undefined) throw new Error('Give the handle\'s "kind", "size" or "finish".');
       if (value.kind !== undefined || value.size !== undefined) commands.setHandle(handleKind(offer, design, value), sizeOf(value.size), value.finish as HandleFinish | undefined);
@@ -172,7 +180,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       kind: { is: 'choice', what: 'Its handle', of: (_d, offer) => ['piece', ...ids(offer, 'handles')], optional: true, topic: 'handles' },
       size: handleSize,
       finish: { is: 'choice', what: 'Its colour', of: (_d, offer) => ids(offer, 'handle-finishes'), optional: true, topic: 'handle-colours' },
-    }, tools: ['front:leaf-front'], applies: hasFronts,
+    }, tools: ['front:leaf-front'], applies: hasFronts, sample: handleSample,
     run: ({ commands, at, value }) => {
       if (value.kind === 'piece') { commands.setLeafHandle(leafKeyOf(at), null); return; }
       commands.setLeafHandle(leafKeyOf(at), handleOf(value));
@@ -187,7 +195,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       kind: { is: 'choice', what: 'Its handle', of: (_d, offer) => ['piece', ...ids(offer, 'handles')], optional: true, topic: 'handles' },
       size: handleSize,
       finish: { is: 'choice', what: 'Its colour', of: (_d, offer) => ids(offer, 'handle-finishes'), optional: true, topic: 'handle-colours' },
-    }, tools: ['fitting:drawer-front'], applies: hasCarriedFronts,
+    }, tools: ['fitting:drawer-front'], applies: hasCarriedFronts, sample: handleSample,
     run: ({ commands, at, value }) => { commands.editItem(at.bay, at.fitting, { handle: value.kind === 'piece' ? null : handleOf(value) }); } },
   { key: 'leaf-finish', sets: true, does: 'Gives one door its own finish (a glass or mirror door among wood ones), or "piece" to follow the piece\'s fronts.',
     fields: { door: { is: 'door' }, decor: { is: 'choice', what: 'Its finish, a decor id', topic: 'finishes',
@@ -262,6 +270,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       edge: { is: 'choice', what: 'Its edge', of: (_d, offer) => offer.studioCtx.offeredMethods('top-edge').map(m => m.key), names: METHODS.methodsOf('top-edge').map(m => m.key), optional: true },
     }, tools: ['piece:resize'], room: true, offeredOn: isCabinetPiece,
     applies: design => hasOwnTop(design) ? true : 'Only a wardrobe or a storage piece with one level top has a top of its own.',
+    sample: (design, _at, offer) => topSample(design, offer),
     run: ({ piece, value }) => {
       const mm = (field: string) => value[field] === undefined ? undefined : value[field] === 'flush' ? null : Number(value[field]);
       if (Object.keys(value).length === 0) throw new Error('Give the top\'s "thickness", "front", "sides" or "edge".');

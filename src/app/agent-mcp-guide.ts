@@ -90,7 +90,7 @@ A plan is drawn wall by wall, a piece built board by board at exact places, anyt
 - A piece: \`across\` is from its left side, \`up\` off the room's floor. Heights in actions are above its inside floor
   (\`insideFloor\`), and so are a fitting's \`from\` and a shelf's \`at\`. \`open\` is each empty space inside, \`noDoor\` each
   opening without a door, \`hidden\` the front behind the row that turns at the corner, \`empty\` nothing inside; \`dress\` is
-  finishes, fronts and handles, each said once with its pieces.
+  finishes, fronts, handles, runners and quality, each said once with its pieces.
 - Read each piece's \`warnings\`: an action can be done and still not give what was asked (a door style made plain,
   \`dress.fronts.madeAs\`; a step in the worktop). The warning says what to change.
 - In actions, a choice's \`notes\` say what a value sets, or that it would not come out as named; \`notNow\` what cannot be taken now, why, and
