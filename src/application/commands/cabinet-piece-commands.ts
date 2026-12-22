@@ -8,7 +8,10 @@ import type { PresetAsk } from '../../domain/furniture/new-storage-piece';
 import { piecePreset } from '../../domain/furniture/piece-presets';
 import { kneeSpaceWeights, resizedBayWeights } from '../../domain/furniture/preset-builder';
 import type { Pose } from '../../domain/pieces/piece-model';
+import { carriesWorktop, isWorktopFixture } from '../../domain/kitchen/kitchen-units';
+import { pieceMobility } from '../../domain/pieces/piece-kinds';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
+import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { sectionsUnder } from '../../domain/studio/studio-fit';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
@@ -57,7 +60,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
   const { active, initialDesign, collision, ceilings, blockedMessage, growFrontShape, duplicateKitchenUnit,
     checkpoint, discardCheckpoint, report, items, limits, fittings } = options;
   const { refitDrawers } = createDrawerRefits({ studioCtx });
-  const room = () => roomOf(studioCtx, getScene().studio, getScene().wardrobes);
+  const room = (cabinets = getScene().wardrobes) => roomOf(studioCtx, getScene().studio, cabinets);
 
   function commitPose(cabinet: EditorCabinet, pose: Pose) {
     const before = { x: cabinet.x, y: cabinet.y, z: cabinet.z, angle: cabinet.angle };
@@ -163,8 +166,9 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         if (!cabinet) return false;
         const moved = pieceOf(studioCtx, cabinet).move(room(), { ...pose, angle: cabinet.angle }).value;
         if (!moved) return false;
-        const { x, y, z } = moved;
-        Object.assign(cabinet, { x, y, z });
+        const { x, y, z, angle } = moved, turns = pieceMobility(cabinet.state) === 'on-worktop';
+        // A sink or hob taken to a worktop that faces another way faces that way.
+        Object.assign(cabinet, { x, y, z }, turns ? { angle } : {});
         return true;
     },
     restorePose(id: number, pose: Partial<Pick<EditorCabinet, 'x' | 'y' | 'z' | 'angle'>>) {
@@ -213,7 +217,10 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             requested = design.limitWidth(Math.max(requested, geometry.minTotal())); // an appliance housing: no wider than its appliance
         }
         if (state[key as 'w' | 'h' | 'd'] === requested) return false;
-        const fitted = piece.resize(room(), { [axis]: requested }).value;
+        // The sinks and hobs on its worktop go with it (projects/worktop-settling.ts): they are not in its way.
+        const scene = getScene(), around = carriesWorktop(state) ? scene.wardrobes.filter(one => !isWorktopFixture(one.state)) : scene.wardrobes;
+        const inTheWay = createCabinetGeometry(studioCtx, () => around, () => studioObstacles(scene.studio)).cabinetCollides;
+        const fitted = piece.resize(room(around), { [axis]: requested }).value;
         if (!fitted) {
             report(blockedMessage('That size', { ...cabinet, state: { ...state, [key]: requested } }));
             return false;
@@ -230,7 +237,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
                 if (!ceilings.shapeBlocked({ ...cabinet, ...pose }, front)) { next = front; blocked = null; }
                 else if (pose.y >= requested - state.h) {
                     const lowered = { ...pose, y: pose.y - (requested - state.h) };
-                    if (!collision.cabinetCollides({ ...cabinet, ...lowered, state: { ...state, h: requested } })
+                    if (!inTheWay({ ...cabinet, ...lowered, state: { ...state, h: requested } })
                         && !ceilings.shapeBlocked({ ...cabinet, ...lowered }, top)) { Object.assign(pose, lowered); blocked = null; }
                 }
             }
@@ -272,7 +279,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             if (recordHistory) discardCheckpoint();
             return false;
         }
-        if (collision.cabinetCollides(cabinet)) {
+        if (inTheWay(cabinet)) {
             Object.assign(state, previous); Object.assign(cabinet, previousPose); state.shape = previous.shape;
             if (recordHistory) discardCheckpoint();
             return false;

@@ -34,7 +34,6 @@ import { DesignImageUserError } from '../ai/design-image-errors';
 import { createEditorLifetime } from '../viewport/editor-lifetime.js';
 import { createEditorModel, createSessionStart } from '../../application/projects/editor-model.js';
 import { createReportingHistory } from './reporting-history';
-import { cableHoleLost } from '../../application/projects/cable-settling';
 import { editRefused, createFitNotices } from './fit-notices';
 import { mountBoardSizeFields } from './board-size-fields';
 import { createDesignCommands } from '../../application/commands/design-commands.js';
@@ -105,10 +104,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             selectionState.pendingStudioAction = null;
             inspector.update(true); inspector.histUI();
             shell.toast(editRefused(misfit), undefined, 8000, true);
-        }, lost => {
-            inspector.update(true);
-            shell.toast(lost.map(cableHoleLost), undefined, 8000, true);
-        });
+        }, said => { inspector.update(true); if (said.length) shell.toast([...said], undefined, 8000, true); });
         // Auto design keeps to the fittings the business offers (B23); the platform's configuration is unchanged.
         const fittings = { fittings: offer.fittingLimit };
         // The size a new storage piece starts at under this business (B53) and for the person, for the Add sheet's cards and Sketch.

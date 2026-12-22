@@ -82,7 +82,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     };
     /** A platform preset, else a card of a business's own unit type it offers (B73); an own one it does not offer is none. */
     const presetOf = (key: string) => kitchenPreset(key) ?? offer.kitchenPresets.find(entry => entry.id === key)?.item;
-    const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone, presetOf, studioCtx });
+    const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone, presetOf, offered: () => offer.kitchenPresets.map(entry => entry.item), studioCtx });
     /** Adds a unit of a kitchen preset the business offers (B23); one it does not offer is refused, with a message. */
     const addKitchenUnit: typeof kitchen.addKitchenUnit = (presetKey, placement) => {
         const preset = presetOf(presetKey);

@@ -72,7 +72,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         }
         callbacks.cancelMovement();
         camera.camRelease();
-        const w = model.activeCabinet(), origin = { x: w.x, y: w.y || 0, z: w.z }, anchor = renderState.Gr.localToWorld(new THREE.Vector3(0, 12, model.activeCabinet().state.d / 2 + 28)), projected = {};
+        const w = model.activeCabinet(), origin = { x: w.x, y: w.y || 0, z: w.z, angle: w.angle }, anchor = renderState.Gr.localToWorld(new THREE.Vector3(0, 12, model.activeCabinet().state.d / 2 + 28)), projected = {};
         for (const key of ['x', 'y', 'z']) {
             const q = anchor.clone();
             q[key] += 50;
