@@ -670,5 +670,10 @@
     "upper": {
       "platform": "Auto design preference for upper storage."
     }
+  },
+  "src/infrastructure/serialization/strip-schema.ts": {
+    "specStripsSchema": {
+      "platform": "A strip's width in a design spec is a number, or true for the gap there is: the only word it takes."
+    }
   }
 }
