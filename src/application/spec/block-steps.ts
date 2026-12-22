@@ -10,6 +10,8 @@ import { FITTINGS, type FittingKind } from '../../domain/wardrobe/fittings';
 import { fittingFit } from '../../domain/furniture/fitting-fit';
 import { interiorFloorOf } from '../../domain/wardrobe/carcass';
 import { BOARD_MM } from '../../domain/make/board-stock';
+import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/make/board-values';
+import type { ThicknessTarget } from '../../domain/make/panel-thickness';
 import type { SpecStepDef, StepOffer, StepRun } from './spec-step-types';
 
 /**
@@ -75,10 +77,15 @@ const making = ({ offer, piece }: Pick<StepRun, 'offer' | 'piece'>, said: (messa
   materials: offer.studioCtx.offered('materials').map(entry => entry.item), methods: offer.studioCtx,
 });
 const thickness = { is: 'number', what: 'Its thickness in whole millimetres', min: BOARD_MM.min, max: BOARD_MM.max } as const;
-function setThickness(step: StepRun, target: Parameters<ReturnType<typeof createMakeCommands>['setPanelThickness']>[1]) {
+/** A board's thickness set, or refused (`board-thickness`, `carcass-thickness`, fill-step.ts): never left as it was unsaid. */
+export function setThickness(step: StepRun, target: ThicknessTarget): void {
   const mm = Number(step.value.mm), said: string[] = [];
   if (!Number.isInteger(mm)) refuse('A board\'s thickness is a whole number of millimetres.');
-  if (!making(step, message => said.push(message)).setPanelThickness(step.piece!.cabinet.id, target, mm) && said.length) refuse(said.at(-1)!);
+  const { offer: { studioCtx }, design } = step, board = target.kind === 'divider' ? design.dividers[target.index] : undefined;
+  if (near((board ? wardrobeDividerThickness(studioCtx, design, board) : wardrobePanelThickness(studioCtx, design)) * 10, mm)) return;
+  if (!making(step, message => said.push(message)).setPanelThickness(step.piece!.cabinet.id, target, mm)) {
+    refuse(said.at(-1) ?? `It cannot be ${mm} mm there: its finish has no board that thick, or what is inside has no room for it.`);
+  }
 }
 
 /** A fitting of `kind` added at an exact place and size, or refused (`place-fitting`; a cabinet filled for what it keeps, fill-step.ts). */
