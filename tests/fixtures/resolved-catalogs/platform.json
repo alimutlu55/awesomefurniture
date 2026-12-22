@@ -1835,11 +1835,13 @@
     "drawer-runners": {
       "known": [
         "bottom-mount | Drawer runners, bottom-mounted | platform",
-        "hidden-mount | Drawer runners, hidden, soft close | platform"
+        "hidden-mount | Drawer runners, hidden, soft close | platform",
+        "hidden-mount-60 | Drawer runners, hidden, soft close, 60 kg | platform"
       ],
       "offered": [
         "bottom-mount",
-        "hidden-mount"
+        "hidden-mount",
+        "hidden-mount-60"
       ],
       "retired": [],
       "defaults": {
@@ -2433,6 +2435,20 @@
       ],
       "retired": [],
       "defaults": {}
+    },
+    "quality-levels": {
+      "known": [
+        "basic | Basic | platform",
+        "good | Good | platform",
+        "best | Best | platform"
+      ],
+      "offered": [
+        "basic",
+        "good",
+        "best"
+      ],
+      "retired": [],
+      "defaults": {}
     }
   },
   "parameters": {
@@ -2850,6 +2866,18 @@
       "starts": {
         "wardrobe": 0,
         "kitchen": 0
+      }
+    },
+    "edgeTape": {
+      "limit": {
+        "kind": "range",
+        "min": 1,
+        "max": 3,
+        "step": 0.5
+      },
+      "starts": {
+        "wardrobe": 1,
+        "kitchen": 1
       }
     },
     "contourLeastRadius": {

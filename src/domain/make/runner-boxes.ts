@@ -47,15 +47,16 @@ export function usualBoxes<D extends EditorDesign>(studioCtx: StudioContext, des
 /**
  * The piece with boxes in a board its runner carries, joined in a way that holds one so thick, of what the business offers;
  * undefined where it offers none. A board sold for drawer boxes alone goes first, then the cabinet's own board, then any
- * other; of each the thickest; put together as the boxes are now where that way takes it.
+ * other; of each the thickest; put together as the boxes are now where that way takes it, or in the one way asked for (`method`).
  */
-export function boxesCarried<D extends EditorDesign>(studioCtx: StudioContext, design: D): D | undefined {
+export function boxesCarried<D extends EditorDesign>(studioCtx: StudioContext, design: D, method?: string): D | undefined {
   const offered = offeredBoards(studioCtx), bare = withoutBoxes(design), now = drawerBoxMethod(design), { wallMm: runner } = runnerBoards(runnerProduct(studioCtx, design));
   const own = new Set(stocksOf(offered, resolveMaterials(design).carcassDecorId, 'drawers').map(board => board.id));
   const rank = (board: BoardDecorSKU) => soldForBoxes(board) ? 0 : own.has(board.id) ? 1 : 2;
-  const choices = [now, ...studioCtx.offeredMethods(DRAWER_BOX.key).map(method => method.key).filter(key => key !== now)].flatMap(method => {
+  const ways = method !== undefined ? [method] : [now, ...studioCtx.offeredMethods(DRAWER_BOX.key).map(way => way.key).filter(key => key !== now)];
+  const choices = ways.flatMap(way => {
     // The runner and the corners first: a piece with no drawer in it yet is held to neither by its limits.
-    const built = withMethod(bare, DRAWER_BOX.key, method), ranges = [runner, drawerBoxMakingOf(method).wallMm], taken = new Map<number, boolean>();
+    const built = withMethod(bare, DRAWER_BOX.key, way), ranges = [runner, drawerBoxMakingOf(way).wallMm], taken = new Map<number, boolean>();
     const takes = (mm: number) => {
       if (!taken.has(mm)) taken.set(mm, ranges.every(({ min, max }) => mm >= min && mm <= max) && !studioCtx.limits.refusal(studioCtx, DRAWER_THICKNESS.key, built, mm));
       return taken.get(mm)!;

@@ -43,9 +43,10 @@ import { createEditorTools } from './editor-tools';
 import { createPanelCloseUp } from './panel-close-up';
 import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
+import { createQualityTool } from './bindings/quality';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings(ports) {
-    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track, heights, comfort} = ports;
+    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track, heights, comfort, currency } = ports;
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
     const { chosenBoard } = createBoardFocus({ studioCtx }), { lookIntoDrawer } = createInsertRow({ studioCtx });
@@ -231,6 +232,8 @@ export function mountEditorBindings(ports) {
         }
         group.append(child);
     }
+    createQualityTool({ studioCtx, body, view: $('#view'), motion: dom.matchMedia('(prefers-reduced-motion: reduce)'), model, sceneCommands, pieces: tools.pieces,
+        currency, frontMotion: renderState.frontMotion, interactionState, rendering, inspector, lifetime });
     const leftHeader = document.createElement('div');
     leftHeader.className = 'ph left-ph';
     const leftTitle = document.createElement('b');
@@ -258,7 +261,7 @@ export function mountEditorBindings(ports) {
     const closeUp = createPanelCloseUp({ app: elements.app, panel: $('#left'), canvas: $('#view').querySelector('canvas') ?? $('#view'), camera, cameraState, lifetime, piece: () => model.activeCabinet(),
         applies: () => model.scene.wardrobes.length > 1 && !!selectionState.focusOn && !tools.several() });
     const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish',
-        handles: 'Fronts', 'leaf-front': 'Front', 'drawer-front': 'Front', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
+        handles: 'Fronts', quality: 'Quality', 'leaf-front': 'Front', 'drawer-front': 'Front', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
     const openControls = key => {
         if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === key) {
             animateMobileSheetClose($('#left'));
@@ -334,7 +337,7 @@ export function mountEditorBindings(ports) {
     const pieceContext = () => { const state = model.activeCabinet().state, form = pieceForm(state); return form === 'board' ? 'installation' : form === 'appliance' ? 'fixture' : furnitureKind(state); };
     const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: tools.tools, suggest: createNextSteps({ model, studioCtx, hood: hood.offers, heights: heights.offers, comfort }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
         used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState({ selectionState, model, widths: () => geometry.widths(), frontMotion }),
-        allowed: key => features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined),
+        allowed: key => tools.offers(key) && features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined),
         getSelection: () => {
             viewModes.sync();
             if (make?.active) return 'make';

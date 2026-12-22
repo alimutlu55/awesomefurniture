@@ -6,6 +6,7 @@ import { createSeveralCommands, type SeveralResult } from '../../application/com
 import { TOOL_ACTIONS } from '../../domain/wardrobe/contextual-actions.js';
 import { frontStyle, madeIn } from '../../domain/wardrobe/front-styles';
 import { slides } from '../../domain/wardrobe/sliding-doors';
+import { choosesQuality } from '../../domain/quality/offered-levels';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { createMeasureTool, type MeasureToolPorts } from './measure-tool';
@@ -29,14 +30,16 @@ export interface EditorToolsPorts {
   readonly finishPicker: { start(load: PickLoad): void; active(): boolean; tap(event: PointerEvent): boolean };
   /** One appearance command on each of some pieces, in one undo step (paint-commands.ts). */
   paintWith(ids: readonly number[], paint: (piece: Record<string, (...args: unknown[]) => unknown>, design: EditorScene['wardrobes'][number]['state']) => unknown): number;
-  /** Opens a section of the settings panel (Finish is `fronts`, Fronts `handles`, Size `resize`) under `title`. */
-  openPanel(section: 'fronts' | 'handles' | 'resize', title: string): void;
+  /** Opens a section of the settings panel (Finish is `fronts`, Fronts `handles`, Size `resize`, Quality `quality`) under `title`. */
+  openPanel(section: 'fronts' | 'handles' | 'resize' | 'quality', title: string): void;
   /** Opens the furniture to add. */
   openAdd(): void;
   /** Opens Share. */
   share(): void;
 }
 
+/** The panels opened for every piece, or for those picked, each with its title. */
+const ALL_PANELS = { 'all-finish': ['fronts', 'Finish'], 'all-doors': ['handles', 'Fronts'], 'all-quality': ['quality', 'Quality'] } as const;
 /** What the Finish and Fronts panels choose: each goes to every piece in scope, by that piece's own command. */
 const PANEL_CHOICES = ['setDecor', 'finishCabinet', 'setOwnDecor', 'setLinkedDecors', 'setHandleFinish', 'setHandle', 'setAccessoryFinish', 'applyDesignerPalette',
   'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDrawerSizing', 'makeDoorsEqual', 'setDrawerRunner', 'setDoors'];
@@ -123,6 +126,10 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
       ? TOOL_ACTIONS.filter(([key]) => key === 'measure' || pieces().length > 1 && (key !== 'copy-finish' || !!selectionState.focusOn)) : [],
     several,
     scope,
+    /** The pieces a panel's choice goes to now. */
+    pieces: (): readonly number[] => scope() ?? (pieces().length ? [model.scene.activeWardrobe] : []),
+    /** Whether a tool on several pieces is there at all: Quality where the business offers more than one level. */
+    offers: (key: string): boolean => key !== 'all-quality' || choosesQuality(studioCtx),
     leave,
     /** Runs a tool or an action on several pieces; false when `key` is neither. */
     act(key: string): boolean {
@@ -133,9 +140,10 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
       else if ((key === 'line-up' || key === 'several-duplicate') && !ids.length) toast('Tap the pieces first.');
       else if (key === 'line-up') apply(lineUpPieces(model.scene, ids), n => n === 1 ? '1 piece lined up.' : n + ' pieces lined up.');
       else if (key === 'several-duplicate') apply(duplicatePieces(model.scene, ids), n => n === 1 ? '1 copy made.' : n + ' copies made.');
-      else if (key === 'all-finish' || key === 'all-doors') {
+      else if (key in ALL_PANELS) {
         if (picked && !ids.length) { toast('Tap the pieces to change first.'); return true; }
-        openPanel(key === 'all-finish' ? 'fronts' : 'handles', key === 'all-finish' ? 'Finish' : 'Fronts');
+        const [section, title] = ALL_PANELS[key as keyof typeof ALL_PANELS];
+        openPanel(section, title);
       }
       // Who uses them: the Size panel's row alone (piece-user-field.ts), for every piece picked.
       else if (key === 'all-user') {

@@ -25,6 +25,7 @@ import { createReachCommands } from './reach-commands';
 import { createPieceUserCommands } from './piece-user-commands';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createPaintCommands } from './paint-commands';
+import { createQualityCommands } from './quality-commands';
 import { createKitchenCommands } from './kitchen-commands';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { createStudioRoomEdits } from './studio-room-edits';
@@ -166,6 +167,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         ...createReachCommands(getScene, { checkpoint, report }),
         ...createPieceUserCommands(getScene, { checkpoint, report }),
         ...createPaintCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, announce, fittings, items: studioCtx, limits: studioCtx.limits }),
+        ...createQualityCommands({ studioCtx, getScene, checkpoint, report, announce }),
         /** Room edits reshape the wardrobes under any ceiling they move. */
         placeStudio(id: Parameters<typeof studio.placeStudio>[0]) {
             const ok = studio.placeStudio(id);

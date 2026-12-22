@@ -54,10 +54,20 @@ const HIDDEN_MOUNT: RunnerGeometry<'under-bottom'> = {
   cabinet: { belowBoxMm: 16 - 38, slotMm: 9, screwMm: { d: 3.5, length: 15 }, screwHole: { dMm: 2.5, depthMm: 12 } },
   hold: { hook: { insideMm: 7, upMm: 11, dMm: 6, depthMm: 10 }, innerScrewMm: 18 },
 };
+/** The one that carries 60 kg, MOVENTO 766H on the same page: planned as the 760H to the digit, sold from 450 mm, and held at
+ * the back by more screws the longer it is. */
+const heavyScrews = (lengthMm: number): readonly number[] => [LINE, LINE + PITCH, 261, 293, ...lengthMm < 500 ? [] : lengthMm < 650 ? [357] : [357, 453]];
+const HEAVY_MOUNT: RunnerGeometry<'under-bottom'> = {
+  ...HIDDEN_MOUNT,
+  lengths: [450, 500, 520, 550, 580, 600, 650, 700, 750].map(lengthMm => ({ lengthMm, boxMm: lengthMm - 10, screwsMm: heavyScrews(lengthMm) })),
+};
 /** A pair 450 to 500 mm long with its two locking devices, before VAT: 42.64 euro with 19% VAT for 450 mm and 48.35 with 22%
  * for 500 (galaxus.de, galaxus.it, December 2026), and 3.51 pounds for the locking devices (blum.org.uk, December 2026). To
  * confirm with a workshop. */
 const HIDDEN_PAIR_EUR = 40;
+/** The same of the 766H: 59.66 euro with 19% VAT for 500 mm with the locking devices (galaxus.de), and 36.23 pounds without
+ * for 450 (blum.org.uk), December 2026. To confirm with a workshop. */
+const HEAVY_PAIR_EUR = 48;
 const { cabinet: CABINET, lengths: LENGTHS, hold: { hook: HOOK, pin: PIN } } = BOTTOM_MOUNT, SHOWN_LENGTH = 450;
 const RAILS = railMembers(UNDER_SIDES.rails(BOTTOM_MOUNT, BOTTOM_MOUNT.wallMm.min)), WORDS = UNDER_SIDES.instructions(BOTTOM_MOUNT);
 
@@ -99,7 +109,9 @@ export const RUNNER_ENTRY: HardwareEntry = {
   // Bottom-mounted roller and ball runners for knock-down drawers are commonly rated about 25 kg a pair.
   variants: [{ key: 'bottom-mount', name: 'Drawer runners, bottom-mounted', short: 'Bottom-mounted', sizeLabel: '450 mm bottom-mounted, rear hook and front lock', loadKg: 25, runner: BOTTOM_MOUNT },
     { key: 'hidden-mount', name: 'Drawer runners, hidden, soft close', short: 'Hidden', sizeLabel: '450 mm hidden, soft close, with two locking devices', loadKg: 40, softClose: true, priceEur: HIDDEN_PAIR_EUR,
-      boardThicknessMm: { min: 16, max: 25 }, sheet: 'Blum MOVENTO 760H, technical data sheet TD-057/2EN', runner: HIDDEN_MOUNT }],
+      boardThicknessMm: { min: 16, max: 25 }, sheet: 'Blum MOVENTO 760H, technical data sheet TD-057/2EN', runner: HIDDEN_MOUNT },
+    { key: 'hidden-mount-60', name: 'Drawer runners, hidden, soft close, 60 kg', short: 'Hidden, 60 kg', sizeLabel: '450 mm hidden, soft close, 60 kg, with two locking devices', loadKg: 60, softClose: true,
+      priceEur: HEAVY_PAIR_EUR, boardThicknessMm: { min: 16, max: 25 }, sheet: 'Blum MOVENTO 766H, technical data sheet TD-057/2EN', runner: HEAVY_MOUNT }],
   defaultVariant: 'bottom-mount',
   variantChoice: 'alternatives',
   ownVariant: OWN_RUNNER,

@@ -10,12 +10,12 @@ import { moduleCapabilities } from '../furniture/part-capabilities';
  */
 const PART_TOOLS = {
     // A selected piece, ranked by how many people use each tool (production, 2026-12): its inside, Size, Make, Finish (its
-    // boards), Fronts (its doors, laid out and drawn there too, and every front's style and handle), then Auto design and Sketch where its kind has
-    // them and Open / close (every front of the piece: a preview, not an undo step, never saved). A bar shows the first
+    // boards), Fronts (its doors, laid out and drawn there too, and every front's style and handle), Quality (how well it is made: a level
+    // for all of it, domain/quality), then Auto design and Sketch where its kind has them and Open / close (every front of the piece: a preview, not an undo step, never saved). A bar shows the first
     // of these (barTools) and the rest lead More.
     piece: [['add-item', 'Fittings', undefined, 'addInside'], ['resize', 'Size', undefined, 'size'], ['make', 'Make', 'Make: every part, measured', 'make'],
-        ['fronts', 'Finish', undefined, 'finish'], ['handles', 'Fronts', undefined, 'doors'], ['auto', 'Auto design', undefined, 'autoDesign'],
-        ['sketch', 'Sketch', 'Redraw it as a sketch', 'sketch'], ['open-fronts', 'Open / close', undefined, 'open'], ['more', 'More']],
+        ['fronts', 'Finish', undefined, 'finish'], ['handles', 'Fronts', undefined, 'doors'], ['quality', 'Quality', 'Quality: how well it is made', 'quality'],
+        ['auto', 'Auto design', undefined, 'autoDesign'], ['sketch', 'Sketch', 'Redraw it as a sketch', 'sketch'], ['open-fronts', 'Open / close', undefined, 'open'], ['more', 'More']],
     /** More: duplicate, its technical drawings, reset. Remove is the bin beside the piece's name (removeTool). */
     pieceMore: [['duplicate', 'Duplicate', undefined, 'duplicate'], ['drawings', 'Drawings', undefined, 'drawings'], ['reset', 'Reset', undefined, 'reset'],
         ['remove', 'Remove', undefined, 'remove']],
@@ -65,14 +65,14 @@ const actions = {
     // Nothing selected, one piece or several in the room: what is done to every piece at once. Add first, then the finish and
     // the fronts of all of them (the panels open with every piece picked), the drawings of the design.
     all: [['add', 'Add furniture'], ['all-finish', 'Finish', 'Finish for every piece'], ['all-doors', 'Fronts', 'Fronts for every piece'],
-        ['drawings', 'Drawings'], ['more', 'More']],
+        ['all-quality', 'Quality', 'Quality for every piece'], ['drawings', 'Drawings'], ['more', 'More']],
     // Nothing selected and every piece stands in one run (a kitchen): the same as every piece at once, in a kitchen's words.
     // A size is a selected cabinet's; a kitchen short of its wall is fitted by the suggestion over the bar (next-steps.ts).
     run: [['add', 'Add', 'Add a cabinet'], ['all-finish', 'Finish', 'Finish for every cabinet'],
-        ['all-doors', 'Fronts', 'Fronts for every cabinet'], ['drawings', 'Drawings'], ['more', 'More']],
+        ['all-doors', 'Fronts', 'Fronts for every cabinet'], ['all-quality', 'Quality', 'Quality for every cabinet'], ['drawings', 'Drawings'], ['more', 'More']],
     // Several pieces picked with Select several: lined up, copied, finished, given fronts or a user together.
     several: [['line-up', 'Line up', 'Line them up along the wall'], ['several-duplicate', 'Duplicate'], ['all-finish', 'Finish', 'Finish for these pieces'],
-        ['all-doors', 'Fronts', 'Fronts for these pieces'], ['all-user', 'Used by', 'Who uses these pieces']],
+        ['all-doors', 'Fronts', 'Fronts for these pieces'], ['all-quality', 'Quality', 'Quality for these pieces'], ['all-user', 'Used by', 'Who uses these pieces']],
     // Nothing selected in Studio: the room as a whole. Add opens one sheet with a tab per part of the room; Size is its
     // inside length, width and ceiling height; Paint is every wall's. Another room or wall is in Add; the room's outline
     // is shaped in the 2D plan.
@@ -165,7 +165,7 @@ export function personTools() {
         fitting: [...PART_TOOLS.fitting, ...PART_TOOLS.fittingMore], board: PART_TOOLS.board,
         none: actions.none, studio: actions.studio,
         // The bars of several pieces at once hold the piece's own tools too (Add, Drawings): only theirs are listed here.
-        all: [['all-finish'], ['all-doors'], ['line-up'], ['several-duplicate'], ['all-user']], tools: TOOL_ACTIONS, installation: [...actions.installation, ...installationMoreActions],
+        all: [['all-finish'], ['all-doors'], ['all-quality'], ['line-up'], ['several-duplicate'], ['all-user']], tools: TOOL_ACTIONS, installation: [...actions.installation, ...installationMoreActions],
         fixture: [...actions.fixture, ...Object.values(roomPieceType), ['fixture-size'], ['fixture-finish'], ['turn']],
         make: [...actions.make, ...makeViewActions], wall: actions.wall,
         // A door is an opening and every built-in a ceiling shape: their bars differ, the parts an agent reaches do not.

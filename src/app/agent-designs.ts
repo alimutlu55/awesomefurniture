@@ -38,6 +38,8 @@ export interface DesignContext {
   readonly shareable: boolean;
   /** Whether the business's ready-made rooms can be started from (its sets and rooms features on). */
   readonly readyRooms: boolean;
+  /** Whether the business shows prices (its price estimates feature). */
+  readonly prices: boolean;
 }
 type Answer = { readonly value: unknown; readonly failed?: true };
 const refused = (problems: readonly SpecProblem[]): Answer => ({ value: { ok: false, problems }, failed: true });
@@ -138,7 +140,7 @@ export async function designActions(ctx: DesignContext, args: Readonly<Record<st
   const kept = await load(ctx, args.design);
   if (isAnswer(kept)) return kept;
   const ref = Object.fromEntries((['wall', 'corner', 'opening', 'ceiling', 'piece', 'bay', 'fitting', 'board', 'door', 'add'] as const).filter(k => args[k] !== undefined).map(k => [k, args[k]])) as PartRef;
-  const scene = sceneOf(ctx.studioCtx, kept.document), offered = scene ? partActions(scene, ref, createSpecOffer(ctx.studioCtx)) : null;
+  const scene = sceneOf(ctx.studioCtx, kept.document), offered = scene ? partActions(scene, ref, { ...createSpecOffer(ctx.studioCtx), ...(ctx.prices ? { prices: 'eur' as const } : {}) }) : null;
   if (!offered) return problem('design', 'The design could not be read.');
   return { value: { design: kept.id, revision: kept.revision, ...offered,
     apply: 'apply {"design", "revision", "actions": [ {"do": ..., ...its fields} ]}: all or none.' } };

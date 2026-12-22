@@ -34,6 +34,7 @@ import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
 import { ROOM_TEMPLATES } from '../../src/domain/rooms/room-templates';
 import { HOB_KINDS } from '../../src/domain/kitchen/hob-kinds';
 import { DRAWER_INSERTS } from '../../src/domain/wardrobe/drawer-inserts';
+import { QUALITY_LEVELS } from '../../src/domain/quality/quality-levels';
 const platformPort = studioContext(platformCatalog());
 
 /**
@@ -70,6 +71,7 @@ const REGISTRIES: Record<string, { items: readonly object[]; id: string }> = {
   'hob-kinds': { items: HOB_KINDS, id: 'key' },
   'piece-styles': { items: PIECE_STYLES, id: 'key' },
   'drawer-inserts': { items: DRAWER_INSERTS, id: 'key' },
+  'quality-levels': { items: QUALITY_LEVELS, id: 'key' },
 };
 const COLLECTIONS: readonly AnyCollection[] = REAL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -177,7 +179,7 @@ test('the real collections resolve unchanged: everything offered, known and defa
     for (const slot of c.slots) for (const kind of FURNITURE) {
       assert.equal(r.defaultFor(slot.key, kind.key), slot.kinds(kind.key) ? slot.platformDefault(kind.newDesign(PLATFORM_STUDIO), platformStudio()) : undefined, `${c.key}.${slot.key}.${kind.key}`);
     }
-    if (c.key === 'materials' || c.key === 'handles' || c.key === 'hinges' || c.key === 'piece-presets' || c.key === 'kitchen-units' || c.key === 'front-styles' || c.key === 'material-families' || c.key === 'handle-finishes' || c.key === 'accessory-finishes' || c.key === 'panel-layouts' || c.key === 'piece-styles' || c.key === 'furniture-sets' || c.key === 'room-templates' || HARDWARE.some(entry => entry.collection?.key === c.key && entry.ownVariant)) assert.ok(c.ownItem && c.ownItem.fields.length > 0, `${c.key}: declares ownItem fields`);
+    if (c.key === 'materials' || c.key === 'quality-levels' || c.key === 'handles' || c.key === 'hinges' || c.key === 'piece-presets' || c.key === 'kitchen-units' || c.key === 'front-styles' || c.key === 'material-families' || c.key === 'handle-finishes' || c.key === 'accessory-finishes' || c.key === 'panel-layouts' || c.key === 'piece-styles' || c.key === 'furniture-sets' || c.key === 'room-templates' || HARDWARE.some(entry => entry.collection?.key === c.key && entry.ownVariant)) assert.ok(c.ownItem && c.ownItem.fields.length > 0, `${c.key}: declares ownItem fields`);
     else assert.equal(c.ownItem, undefined, `${c.key}: no other real collection declares own items yet`);
   }
 });
@@ -396,8 +398,8 @@ test('rename: every failure names its path', () => {
   assert.deepEqual(problemsOf({ labels: { 'egger-a': '<b>A</b>' } }, named as never), ['labels.egger-a: must be plain text: no < or >']);
 });
 
-test('rename: only categories, rooms, wardrobe shapes, furniture sets and room templates are renamable', () => {
-  assert.deepEqual(COLLECTIONS.filter(c => c.renamable).map(c => c.key), ['furniture-categories', 'rooms', 'wardrobe-shapes', 'furniture-sets', 'room-templates']);
+test('rename: only categories, rooms, wardrobe shapes, furniture sets, room templates and quality levels are renamable', () => {
+  assert.deepEqual(COLLECTIONS.filter(c => c.renamable).map(c => c.key), ['furniture-categories', 'rooms', 'wardrobe-shapes', 'furniture-sets', 'room-templates', 'quality-levels']);
   assert.ok(!resolved(collection('wardrobe-shapes')).known.some(e => e.id === 'room'), 'room is the code\'s own shape, never a template');
 });
 

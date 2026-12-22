@@ -17,7 +17,7 @@ function patterns(messages: Messages) {
   compiled.set(messages, result); return result;
 }
 /** Exact UI messages only. Values are plain text; never evaluate or inject translated markup.
- * Numeric slots avoid matching prose ("Get credits"). Only :ui slots translate their contents;
+ * Numeric slots avoid matching prose ("Get credits"). Only :ui slots translate their contents, themselves a message, with slots or without;
  * free-text slots preserve project names, email addresses and other user data verbatim. */
 export function translateMessage(source: string, messages: Messages): string {
   const text = source.trim();
@@ -29,7 +29,7 @@ export function translateMessage(source: string, messages: Messages): string {
     const values = new Map(pattern.slots.map((slot, index) => {
       const raw = match[index + 1] ?? '';
       const key = slot.ui ? Object.keys(messages).find(key => key.toLowerCase() === raw.toLowerCase()) : undefined;
-      return [slot.id, key ? messages[key]! : raw];
+      return [slot.id, key ? messages[key]! : slot.ui ? translateMessage(raw, messages) : raw];
     }));
     translated = pattern.target.replace(/\{(\d+)\}/g, (_, n: string) => values.get(n) ?? ''); break;
   }

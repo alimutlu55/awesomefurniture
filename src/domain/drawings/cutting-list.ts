@@ -4,6 +4,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { plinthSetbackOf } from '../wardrobe/plinth-setback';
 import { mm, ROWS_PER_SHEET, type Table } from './drawing';
 import type { Board, BoardStock } from './cabinet-boards';
+import { edgesSaid } from '../factory/part-edges';
 import { makePlacedPiece } from '../make/make-parts';
 import type { PlacedPiece } from './room-pieces';
 import { plainWorktop, runPartEdges, runParts } from './run-parts';
@@ -36,7 +37,7 @@ function rows(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedP
   for (const part of makePlacedPiece(studioCtx, p, pieces)?.parts ?? []) {
     const b = part.boards[0]!, open = bowls.filter(one => one.cabinet === p.id && part.boards.some(top => top.y1 > p.design.h - .1 && top.x0 < one.x && top.x1 > one.x && top.z0 < one.z && top.z1 > one.z));
     out.push({ mark: p.mark, part: part.name, qty: part.boards.length, length: b.cut.length * 10, width: b.cut.width * 10, thick: b.cut.thickness * 10,
-      material: material(studioCtx, b, p.design), edges: b.edges, note: [...b.note ? [b.note] : [], ...open.map(one => one.note)].join('; ') });
+      material: material(studioCtx, b, p.design), edges: edgesSaid(b), note: [...b.note ? [b.note] : [], ...open.map(one => one.note)].join('; ') });
   }
   return out;
 }

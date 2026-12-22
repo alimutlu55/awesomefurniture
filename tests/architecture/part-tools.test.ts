@@ -44,7 +44,7 @@ const furnished = (design: EditorDesign): EditorDesign => furnitureModule(design
   : { ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, secs: design.secs.map((sec, i) => i ? sec : [...sec, { k: 'drawer', h: 22 }, { k: 'shelf', h: 30 }]) as never };
 
 // Ranked by use: what is used most stands first, so a phone's bar (five tools) holds those and More the rest.
-const PIECE = ['add-item', 'resize', 'make', 'fronts', 'handles', 'open-fronts', 'more', 'undo', 'redo'];
+const PIECE = ['add-item', 'resize', 'make', 'fronts', 'handles', 'quality', 'open-fronts', 'more', 'undo', 'redo'];
 const PIECE_MORE = ['duplicate', 'drawings', 'reset', 'remove'];
 const BOARD_PIECE = ['resize', 'fronts', 'more', 'undo', 'redo'];
 const APPLIANCE_PIECE = ['resize', 'more', 'undo', 'redo'];

@@ -2,6 +2,7 @@ import type { createDesignCommands } from '../commands/design-commands';
 import type { createSceneCommands } from '../commands/scene-commands';
 import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor-scene';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import type { CreditCurrency } from '../../domain/credits/credit-catalog';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import type { FittingKind } from '../../domain/wardrobe/fittings';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
@@ -17,6 +18,8 @@ export interface StepOffer {
   /** The studio context: what the business offers and knows, and how a piece may be built (`build-method`). */
   readonly studioCtx: StudioContext;
   readonly limits: ParameterLimits;
+  /** What the prices an agent is told are in (what a quality level costs); absent where the studio shows none. */
+  readonly prices?: CreditCurrency | undefined;
 }
 
 /** The step's fields as given so far, for a choice whose names follow another field (a handle's sizes follow its kind) or the

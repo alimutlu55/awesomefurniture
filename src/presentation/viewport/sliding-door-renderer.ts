@@ -89,6 +89,7 @@ export function createSlidingDoorRenderer({ studioCtx }: { readonly studioCtx: S
               if (grip) { grip.position.set(at(place.x), place.y, leaf.depth / 2); pivot.add(grip); }
           }
           pivot.userData.sliding = leaf.index;
+          pivot.userData.damped = setup.softClose;
           if (shift[k]) pivot.userData.leaf = slidingLeafKey(leaf.index);
           group.add(pivot);
           registerFront(pivot, group, { kind: 'glide', by: shift[k] ?? 0 }, [{

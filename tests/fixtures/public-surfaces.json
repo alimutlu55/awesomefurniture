@@ -108,6 +108,11 @@
           "Fronts"
         ],
         [
+          "quality",
+          "Quality",
+          "Quality: how well it is made"
+        ],
+        [
           "auto",
           "Auto design"
         ],
@@ -115,10 +120,6 @@
           "sketch",
           "Sketch",
           "Redraw it as a sketch"
-        ],
-        [
-          "open-fronts",
-          "Open / close"
         ],
         [
           "more",
@@ -191,6 +192,11 @@
         [
           "handles",
           "Fronts"
+        ],
+        [
+          "quality",
+          "Quality",
+          "Quality: how well it is made"
         ],
         [
           "open-fronts",
@@ -764,6 +770,11 @@
           "Fronts for every piece"
         ],
         [
+          "all-quality",
+          "Quality",
+          "Quality for every piece"
+        ],
+        [
           "drawings",
           "Drawings"
         ],
@@ -794,6 +805,11 @@
           "all-doors",
           "Fronts",
           "Fronts for every piece"
+        ],
+        [
+          "all-quality",
+          "Quality",
+          "Quality for every piece"
         ],
         [
           "drawings",
@@ -831,6 +847,11 @@
           "Fronts for every cabinet"
         ],
         [
+          "all-quality",
+          "Quality",
+          "Quality for every cabinet"
+        ],
+        [
           "drawings",
           "Drawings"
         ],
@@ -862,6 +883,11 @@
           "all-doors",
           "Fronts",
           "Fronts for every cabinet"
+        ],
+        [
+          "all-quality",
+          "Quality",
+          "Quality for every cabinet"
         ],
         [
           "drawings",
@@ -903,6 +929,11 @@
           "Fronts for these pieces"
         ],
         [
+          "all-quality",
+          "Quality",
+          "Quality for these pieces"
+        ],
+        [
           "all-user",
           "Used by",
           "Who uses these pieces"
@@ -937,9 +968,13 @@
           "Fronts for these pieces"
         ],
         [
-          "all-user",
-          "Used by",
-          "Who uses these pieces"
+          "all-quality",
+          "Quality",
+          "Quality for these pieces"
+        ],
+        [
+          "more",
+          "More"
         ],
         [
           "undo",

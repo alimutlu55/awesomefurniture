@@ -52,7 +52,7 @@ test('an assistant starts from the room the gallery opens, and is told its size 
   assert.deepEqual(ROOM_TEMPLATES.filter(room => /\d/.test(room.description)).map(room => room.id), []);
   const listed = CATALOG_TOPICS.find(topic => topic.key === 'rooms')!.items(PLATFORM_STUDIO, PLATFORM_CATALOG);
   assert.deepEqual(listed.map(room => room.id), starterLayouts(PLATFORM_OFFER, true).map(room => room.id));
-  const ctx = { studioCtx: PLATFORM_STUDIO, business: 'furnidraw', store: memoryDesignStores()({ studioCtx: PLATFORM_STUDIO, business: 'furnidraw' }), origin: 'https://example.com', sketch: true, shareable: false, readyRooms: true };
+  const ctx = { studioCtx: PLATFORM_STUDIO, business: 'furnidraw', store: memoryDesignStores()({ studioCtx: PLATFORM_STUDIO, business: 'furnidraw' }), origin: 'https://example.com', sketch: true, shareable: false, readyRooms: true, prices: false };
   const id = 'home-office', { value } = await startDesign(ctx, { template: id }) as { value: { ok: boolean; design: string } };
   assert.ok(value.ok);
   const [assistants, gallerys] = [(await ctx.store.load(value.design))!.document, buildStarterDesign({ kind: 'room', room: id }, value.design, PLATFORM_OFFER)!];

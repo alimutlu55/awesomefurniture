@@ -239,6 +239,14 @@
         "kitchen": 0
       }
     },
+    "edgeTape": {
+      "min": 1,
+      "max": 3,
+      "defaults": {
+        "wardrobe": "unsaved",
+        "kitchen": "unsaved"
+      }
+    },
     "contourLeastRadius": {
       "min": 1,
       "max": 100,
@@ -3452,7 +3460,8 @@
         "bottom-mount"
       ],
       "declined": [
-        "hidden-mount"
+        "hidden-mount",
+        "hidden-mount-60"
       ],
       "defaults": {
         "pieces": {
@@ -3806,6 +3815,14 @@
         "spices",
         "jewellery",
         "socks"
+      ]
+    },
+    "quality-levels": {
+      "allow": [],
+      "declined": [
+        "basic",
+        "good",
+        "best"
       ]
     }
   },

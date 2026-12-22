@@ -138,7 +138,8 @@ export function resolveBanding(
       : undefined;
     const thicknessMm = flatOverride !== undefined
       ? flatOverride
-      : policyMm !== undefined
+      // A piece's own tape on an edge (drawings/edge-tape.ts) is what was ordered: a job's usual one is for the others.
+      : policyMm !== undefined && !ownTape(board.banding?.[side])
         ? policyMm
         : (spec.thicknessMm > 0 ? spec.thicknessMm : catalogMm);
     // A part with rounded corners is banded on a contour edgebander, which does not pre-mill: its straight edges are cut
@@ -152,6 +153,18 @@ export function resolveBanding(
     };
   }
   return out;
+}
+
+/** A tape the piece sets on this edge itself, mm; none where the edge has its material's (0: `resolveBanding` fills it in). */
+export const ownTape = (s: EdgeBandSpec | undefined): number | undefined => s && s.thicknessMm > 0 ? s.thicknessMm : undefined;
+
+/** A board's edges as a list writes them: how many are taped (L1 W2), and the piece's own tape on those that have it: after
+ * a comma where every one has, else the sides that do ("L2 W2, 2 mm", "L1 W2, W 2 mm"). */
+export function edgesSaid(b: { readonly edges: string; readonly banding?: EdgeBandMap | undefined }): string {
+  const own = (['v1', 'v0', 'u1', 'u0'] as const).filter(side => b.banding?.[side]).map(side => ({ way: side.startsWith('v') ? 'L' : 'W', mm: ownTape(b.banding![side]) }));
+  if (!own.some(o => o.mm)) return b.edges;
+  const one = new Set(own.map(o => o.mm)).size === 1, thick = own.filter(o => o.mm), ways = [...new Set(thick.map(o => o.way))].join(' ');
+  return `${b.edges}, ${one ? '' : ways + ' '}${thick[0]!.mm} mm`;
 }
 
 /** Map a board's banded `EdgeSide`s (`u0..v1`) into `faceOutline(b, thin)`'s `[a, c]` axis sides (`a0..b1`).
