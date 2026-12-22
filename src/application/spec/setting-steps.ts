@@ -170,7 +170,8 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     applies: (design, offer) => frontStacks(offer.studioCtx, design).length ? true : 'No drawers stand one over another in it with their fronts over the carcass.',
     run: ({ commands, value }) => { commands.setDrawerSizing(value.way as DrawerSizing, value.bay === undefined ? {} : { bay: Number(value.bay) - 1 }); } },
   { key: 'equal-doors', sets: true, does: 'Makes the hinged doors across the piece equally wide, to the millimetre: its partitions move to where the doors meet, and the boards and '
-    + 'fittings behind follow. They stay equal when the piece is then made wider or narrower.',
+    + 'fittings behind follow. Where some are pairs and others single only because one is a little too wide for a single door, all come out alike. They stay equal when '
+    + 'the piece is then made wider or narrower.',
     fields: {}, tools: ['piece:handles'],
     applies: (design, offer) => {
       const made = equalDoors(offer.studioCtx, design);

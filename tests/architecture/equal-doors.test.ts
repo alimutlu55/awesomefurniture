@@ -97,6 +97,34 @@ test('equal doors · leaves the piece counts itself are counted again, and the b
   assert.ok([4, 8].includes(leavesAt(after).length));
 });
 
+test('equal doors · three bays of 60 cm laid out as pair, door, pair come to three doors, as many leaves each', () => {
+  const blank = closed({ w: 180, n: 3, doors: 'none' }), laid = layDoors(S, blank, bays(blank), 'bay');
+  assert.ok('fronts' in laid);
+  const design = { ...blank, fronts: { ...laid.fronts, leaves: { ...laid.fronts!.leaves, '0.0.1': { hinge: 'right' as const } } }, doors: laid.doors };
+  assert.equal(leavesAt(design).length, 5, 'the end doors are a little wider than a leaf may be');
+  const after = made(design);
+  assert.deepEqual(leavesAt(after).map(Math.round), [598, 598, 598]);
+  assert.deepEqual(Object.keys(after.fronts!.leaves!), ['0.0', '1.0', '2.0'], 'the second leaf is gone with its settings');
+  assert.deepEqual(leavesAt(design).length, 5, 'the piece it was given is as it was');
+  // A wide bay each side of a narrow one is a pair by need: one leaf there would be wider than a door hangs.
+  const wide = closed({ w: 250, n: 3, wt: [100, 50, 100], leaves: { '0.0': { leaves: 2 }, '1.0': { leaves: 1 }, '2.0': { leaves: 2 } } });
+  assert.equal(leavesAt(made(wide)).length, 5);
+  // A pair a person put on a bay one door would close stays a pair.
+  assert.equal(leavesAt(made(closed({ w: 170, n: 3, leaves: { '0.0': { leaves: 2 }, '1.0': { leaves: 1 }, '2.0': { leaves: 1 } } }))).length, 4);
+});
+
+test('equal doors · a wardrobe made wider keeps the leaves its doors have', () => {
+  const { state, commands, design } = inRoom(180, 3);
+  assert.equal(leavesAt(state).length, 5);
+  assert.equal(design.makeDoorsEqual(), true);
+  assert.equal(leavesAt(state).length, 3);
+  for (const w of [170, 176.4, 180]) {
+    commands.setCabinetSize('w', w);
+    assert.equal(leavesAt(state).length, 3);
+    assert.ok(spread(leavesAt(state)) <= 1.001, `${w}: ${leavesAt(state)}`);
+  }
+});
+
 test('equal doors · an open bay and one behind a fixed panel keep their width; sliding doors have none to set out', () => {
   const open = closed({ w: 220, n: 4, leaves: { '1.0': { leaves: 0 } } }), after = made(open);
   assert.equal(bays(after)[1], bays(open)[1]);

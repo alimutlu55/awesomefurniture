@@ -3,7 +3,7 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { recutToFaces } from '../make/panel-thickness';
 import { interiorFloorOf, wardrobeDividerThickness } from './carcass';
 import { itemName } from './catalog.js';
-import { cabinetDoorLeaves, cabinetDoors, doorFit, doorLeafCount, type CabinetDoor } from './door-layout';
+import { autoLeafCount, cabinetDoorLeaves, cabinetDoors, DOOR_LIMITS, doorFit, doorLeafCount, type CabinetDoor } from './door-layout';
 import type { EditorDesign } from './editor-design';
 import { fitting, hasTrait } from './fittings';
 import { leafKey, MAX_LEAVES, resolveFronts } from './front-styles';
@@ -22,11 +22,15 @@ import type { StudioContext } from '../catalog/studio-context';
  * Whether doors are equal is read from the doors and never saved.
  */
 type Placed = Pick<EditorDesign, 'wt' | 'secs' | 'dividers'>;
+/** With the doors' settings, where equal doors hang with other leaves than the piece had. */
+type PlacedDoors = Placed & Pick<EditorDesign, 'fronts'>;
+/** A way to equal doors: what each clear width gives or takes, and the leaves each door is then hung with. */
+interface Way { readonly by: readonly number[]; readonly counts: readonly number[] }
 export type EqualDoors =
   /** The doors are equal as they stand. */
   | { readonly equal: true }
   /** What the piece takes for equal doors, how many leaves are then that wide, and how wide (cm). */
-  | { readonly equal: false; readonly placed: Placed; readonly leaves: number; readonly width: number }
+  | { readonly equal: false; readonly placed: PlacedDoors; readonly leaves: number; readonly width: number }
   /** Why they cannot be, in words for the person. */
   | { readonly refused: string };
 
@@ -154,49 +158,86 @@ function recut(studioCtx: StudioContext, was: EditorDesign, next: EditorDesign):
   return { wt: made.wt, secs, dividers: made.dividers };
 }
 
+/** The doors' settings with these leaf counts: a count the piece comes to by itself is not written, and the settings of
+ * leaves that are gone go with them. */
+function hungWith(design: EditorDesign, doors: readonly CabinetDoor[], counts: readonly number[], own: readonly number[]): Pick<EditorDesign, 'fronts'> {
+  if (counts.every((of, k) => of === own[k])) return {};
+  const leaves = { ...design.fronts?.leaves };
+  doors.forEach((door, k) => {
+    const key = leafKey(door.bay, door.row);
+    if (counts[k] === own[k]) return;
+    leaves[key] = { ...leaves[key], leaves: counts[k] };
+    for (let n = counts[k]!; n < MAX_LEAVES; n++) delete leaves[leafKey(door.bay, door.row, n)];
+  });
+  return { fronts: { ...design.fronts, leaves } };
+}
+
 /**
  * The bays at which every hinged leaf across the piece is as wide as the others, to the millimetre, with what stands in
  * them recut; that they are so already; why they cannot be; or null where no two doors stand side by side. The doors stay
- * as they are hung: one or two leaves as set, joined over several bays, over the edges or between them. A door whose
- * leaves the piece counts itself is counted again at its new width; of the ways the counts come out, the one that moves
- * the bays least is taken. A bay without a door keeps its width.
+ * joined and laid over the edges as they are. A door whose leaves the piece counts itself is counted again at its new
+ * width. Where some doors are pairs and others are not (three bays of 60 cm: the end ones, a little wider than a leaf may
+ * be, are pairs), as many leaves on every door is a way too, unless a person set another number or `recount` is false. Of the ways the counts come out,
+ * the one that moves the bays least and leaves room for what stands behind is taken. A bay without a door keeps its width.
  */
-export function equalDoors(studioCtx: StudioContext, design: EditorDesign): EqualDoors | null {
+export function equalDoors(studioCtx: StudioContext, design: EditorDesign, recount = true): EqualDoors | null {
   const doors = doorsAcross(studioCtx, design);
   if (doors.length < 2) return null;
   if (alike(leafWidths(studioCtx, design, doors))) return { equal: true };
-  const clear = clearWidths(studioCtx, design, doors);
+  const clear = clearWidths(studioCtx, design, doors), gap = doorFit(studioCtx, design).reveal;
   const countAt = (door: CabinetDoor, width: number) => doorLeafCount(studioCtx, design, { ...door, x1: door.x0 + width });
-  /** The shifts for doors hung with `counts`, once the piece counts them so at the widths they give. */
-  const settled = (counts: number[]): number[] | undefined => {
+  /** How wide each door is once the clear widths have moved. */
+  const widthsBy = (by: readonly number[]) => doors.map(d => wide(d) + sum(clear.map((c, n) => c.at > d.x0 && c.at < d.x1 ? by[n]! : 0)) / 10);
+  const countsBy = (by: readonly number[]) => widthsBy(by).map((width, k) => countAt(doors[k]!, width));
+  /** The way for doors hung with `counts`, once the piece counts them so at the widths they give. */
+  const settled = (counts: number[]): Way[] => {
     for (let round = 0; round < MAX_LEAVES * 2; round++) {
-      const by = shifts(studioCtx, design, doors, clear, counts);
-      const next = doors.map(d => countAt(d, wide(d) + sum(clear.map((c, n) => c.at > d.x0 && c.at < d.x1 ? by[n]! : 0)) / 10));
-      if (next.every((of, k) => of === counts[k])) return by;
+      const by = shifts(studioCtx, design, doors, clear, counts), next = countsBy(by);
+      if (next.every((of, k) => of === counts[k])) return [{ by, counts }];
       counts = next;
     }
-    return undefined;
+    return [];
   };
-  const travel = (by: readonly number[]) => sum(by.map(Math.abs));
-  const by = [doors.map(d => d.of), doors.map(d => countAt(d, 0)), doors.map(d => countAt(d, Infinity))].map(settled)
-    .filter(way => way !== undefined).sort((a, b) => travel(a) - travel(b))[0];
-  if (!by) return { refused: NO_ROOM };
-  const next = moved(studioCtx, design, clear, by), problem = widthProblem(studioCtx, design, next);
-  if (problem) return { refused: problem };
-  const placed = recut(studioCtx, design, next);
-  if (!placed) return { refused: NO_ROOM };
-  const after = { ...design, ...placed }, made = doorsAcross(studioCtx, after), widths = leafWidths(studioCtx, after, made);
-  if (made.length !== doors.length || !alike(widths)) return { refused: NO_ROOM };
-  const width = sum(widths.map((w, k) => w * made[k]!.of)) / sum(made.map(d => d.of)), hinged = isHinged(studioCtx, after);
-  const leaves = cabinetDoorLeaves(studioCtx, after, sectionWidths(studioCtx, after)).filter(l => hinged(l) && Math.abs(wide(l) - width) <= ALIKE).length;
-  return { equal: false, placed, leaves, width };
+  /** The way with as many leaves on every door: the fewest that are no wider than a leaf hangs. A door hung with other
+   * leaves than its width asks for was given them by the person, and keeps them. */
+  const uniform = (): Way[] => {
+    for (let of = 1; of <= MAX_LEAVES; of++) {
+      const counts = doors.map(() => of), by = shifts(studioCtx, design, doors, clear, counts);
+      if (widthsBy(by).every(width => (width - (of - 1) * gap) / of <= DOOR_LIMITS.width + 1e-9))
+        return doors.every(d => d.of === of || d.of === autoLeafCount(wide(d), gap)) ? [{ by, counts }] : [];
+    }
+    return [];
+  };
+  const travel = ({ by }: Way) => sum(by.map(Math.abs)), mixed = doors.some(d => d.of !== doors[0]!.of);
+  const ways = [doors.map(d => d.of), doors.map(d => countAt(d, 0)), doors.map(d => countAt(d, Infinity))].flatMap(settled)
+    .concat(recount && mixed ? uniform() : []).sort((a, b) => travel(a) - travel(b));
+  /** The piece made so, or why it cannot be. */
+  const making = ({ by, counts }: Way): EqualDoors => {
+    const next = moved(studioCtx, design, clear, by), problem = widthProblem(studioCtx, design, next);
+    if (problem) return { refused: problem };
+    const cut = recut(studioCtx, design, next);
+    if (!cut) return { refused: NO_ROOM };
+    const placed = { ...cut, ...hungWith(design, doors, counts, countsBy(by)) };
+    const after = { ...design, ...placed }, made = doorsAcross(studioCtx, after), widths = leafWidths(studioCtx, after, made);
+    if (made.length !== doors.length || !alike(widths)) return { refused: NO_ROOM };
+    const width = sum(widths.map((w, k) => w * made[k]!.of)) / sum(made.map(d => d.of)), hinged = isHinged(studioCtx, after);
+    const leaves = cabinetDoorLeaves(studioCtx, after, sectionWidths(studioCtx, after)).filter(l => hinged(l) && Math.abs(wide(l) - width) <= ALIKE).length;
+    return { equal: false, placed, leaves, width };
+  };
+  let first: EqualDoors | undefined;
+  for (const way of ways) {
+    const made = making(way);
+    if (!('refused' in made)) return made;
+    first ??= made;
+  }
+  return first ?? { refused: NO_ROOM };
 }
 
 /**
  * What `after`, the same piece edited, takes for doors that were equal in `before` to be equal again: an edit of the
  * piece's width, its boards or what the doors cover moves an end door by more than a middle one. The boards and fittings
  * behind follow the bays. Null where the doors were not equal, still are with nothing to follow, or cannot be so any more:
- * the edit then leaves the piece as it would any other.
+ * the edit then leaves the piece as it would any other. The doors keep the leaves the edit left them with.
  */
 export function keepDoorsEqual(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign): Placed | null {
   if (!doorsEqual(studioCtx, before)) return null;
@@ -204,7 +245,7 @@ export function keepDoorsEqual(studioCtx: StudioContext, before: EditorDesign, a
   const same = had.length === widths.length && had.every((w, i) => Math.abs(w - widths[i]!) < 1e-6);
   const placed = same ? after : had.length === widths.length ? recut(studioCtx, before, after) : null;
   if (!placed) return null;
-  const base = { ...after, ...placed }, made = equalDoors(studioCtx, base);
+  const base = { ...after, ...placed }, made = equalDoors(studioCtx, base, false);
   if (!made || 'refused' in made) return null;
   return made.equal === false ? made.placed : same ? null : placed;
 }
