@@ -29,3 +29,23 @@ test('switching from an unfocused piece reuses it without leaving a hover highli
     assert.equal(renderState.wardrobeGroups[0] === first, true);
     assert.equal(hover.visible, false);
 });
+
+test('a door by a wall is drawn stopped square, and opens all the way again once its piece is moved away', t => {
+    const { model, renderer, renderState } = roomRenderFixture(t, { wardrobes: 2 });
+    const [first] = model.scene.wardrobes, degrees = () => renderState.wardrobeGroups.map(g => renderState.pivots.filter(p => g.getObjectById(p.id) && p.userData.leaf)
+        .map(p => Math.round(p.userData.frontMotion.motion.angle * 180 / Math.PI)));
+    first.state.doors = 'hinged'; first.state.secs[0] = [];
+    renderer.build();
+    const [away, other] = degrees(), beside = renderState.wardrobeGroups[1];
+    assert.ok(away.length && away.every(angle => angle === 110), String(away));
+    // The room is 400 cm wide, its left wall at -200: the piece's left end 5 cm from it.
+    first.x = -200 + 5 + first.state.w / 2;
+    renderer.build();
+    assert.equal(degrees()[0][0], 90, 'by the wall the left door stops square');
+    assert.deepEqual(degrees()[0].slice(1), away.slice(1), 'the others open as they did');
+    assert.deepEqual(degrees()[1], other);
+    assert.equal(renderState.wardrobeGroups[1] === beside, true, 'a piece whose doors the room leaves alone is not drawn again');
+    first.x += 40;
+    renderer.build();
+    assert.deepEqual(degrees()[0], away);
+});

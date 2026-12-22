@@ -2,6 +2,7 @@ import type { StudioContext } from '../catalog/studio-context';
 import type { MountedBoard } from '../drawings/cabinet-boards';
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import { type Front, piecefronts } from '../drawings/fronts';
+import { leafHinge } from '../drawings/plan-operations';
 import { type PlacedPiece, pieceName } from '../drawings/room-pieces';
 import { pieceBoards } from '../drawings/unit-detail';
 import { standsInRuns } from '../furniture/furniture';

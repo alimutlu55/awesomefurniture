@@ -30,7 +30,7 @@ export const hingeGuide: Guide = {
       list: [
         '110° standard hinge: shelves, hanging rails and most kitchen base and wall units.',
         '155° zero-protrusion hinge: bays with internal drawers, pull-outs or baskets, so the door clears the opening and the drawer fronts pass it.',
-        '155° and 170° wide-angle hinges: doors beside a wall or a tall neighbour, where a 110° door could not open far enough to empty the cabinet.',
+        '155° and 170° wide-angle hinges: doors beside another cabinet, where the door folds back out of the way of the one next to it.',
         '95° thick-door hinge: heavy or thick fronts that a standard arm cannot carry.',
         '95° glass or mirror hinge: a clamp that holds a glass door without a drilled cup.',
         '95° blind-corner hinge: the door beside a blind corner cabinet, where a corner post takes the place of a side.',
@@ -40,7 +40,8 @@ export const hingeGuide: Guide = {
       title: 'Which hinge goes where: how FurniDraw chooses.',
       body: 'In the [online wardrobe designer](/wardrobe-designer/) and the [kitchen cabinet design software](/kitchen-cabinet-design-software/) '
         + 'every door is given its hinge from the same rules, in order: blind corner, glass or mirror, zero protrusion over a pull-out, '
-        + 'wide angle against a wall or neighbour, thick door, otherwise standard. You can still choose another hinge for a door, and '
+        + 'wide angle beside another cabinet, thick door, otherwise standard. A door beside a wall keeps its hinge and gets a 90° opening '
+        + 'stop, so its handle stays off the wall. You can still choose another hinge for a door, and '
         + 'the doors open in 3D along their real paths, so you see whether an inner drawer clears them.',
     },
     {
@@ -70,8 +71,8 @@ export const hingeGuide: Guide = {
     ],
     [
       'Is a 110 degree concealed hinge enough?',
-      'For shelves and hanging space, yes. Behind a door with internal drawers, or for a door hung beside a wall, choose a 155° '
-        + 'zero-protrusion or wide-angle hinge instead.',
+      'For shelves and hanging space, yes, and beside a wall too, with a 90° opening stop and a narrow filler that gives the handle '
+        + 'room. For a door with internal drawers behind it choose a 155° zero-protrusion hinge instead.',
     ],
     [
       'What size hole does a concealed hinge need?',

@@ -7,7 +7,7 @@ import { stripWidthKeyOf } from '../../domain/make/strip-parameters';
 import { cabinetBox } from '../../domain/pieces/pieces';
 import { gapAtFront, levelCeiling } from '../../domain/studio/strip-gap';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { handleExtent, resolveLeafHandle } from '../../domain/wardrobe/handles';
+import { fillerBesideDoor } from '../../domain/wardrobe/door-room';
 import { isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { fitAcross, fitUnder, type FitSide, type FitStrip, type Refused } from '../../domain/wardrobe/wall-fit';
 import { stripProblem, type StripSide } from '../../domain/wardrobe/wall-strips';
@@ -41,9 +41,6 @@ export interface FitAsked {
 }
 export interface HeightFit { readonly height: number; readonly strip: number; readonly stands: boolean }
 
-/** What a door open against the wall keeps free past its handle, in centimetres: a hand's play, and the wall not straight.
- * To confirm with a workshop. */
-const HANDLE_PLAY = 1;
 /** What a piece without strips keeps off each of the two walls it hangs or stands between, in millimetres, so it can be
  * put in at all. To confirm with a workshop. */
 const PLAY = 5;
@@ -63,10 +60,7 @@ export function createWallFit({ studioCtx }: { readonly studioCtx: StudioContext
   function handleRoom(state: EditorState, side: Side): number {
     const board = wardrobePanelThickness(studioCtx, state);
     const doors = piecefronts(studioCtx, state).fronts.filter(f => f.opens === 'side' && f.hinge === side && (side === 'left' ? f.x0 < board : f.x1 > state.w - board));
-    return Math.ceil(Math.max(0, ...doors.map(f => {
-      const handle = resolveLeafHandle(studioCtx, state.materials, f.handle);
-      return (handle.none ? 0 : handleExtent(handle, f.y1 - f.y0).proud) + HANDLE_PLAY;
-    })) * 10 - 1e-6);
+    return Math.ceil(Math.max(0, ...doors.map(f => fillerBesideDoor(studioCtx, state, f))) * 10 - 1e-6);
   }
   /** The strip a side would have: the one the person gave a width, else a new one of the usual width. */
   const stripAt = (state: EditorState, side: StripSide): Omit<FitStrip, 'least'> | undefined => stripProblem(state, side) ? undefined : {

@@ -48,6 +48,8 @@ export type FixAction =
   | { readonly kind: 'hang-at'; readonly piece: number; readonly y: number }
   /** Make the piece, or the whole kitchen it is part of, `to` cm high (catalog/height-steps.ts). */
   | { readonly kind: 'fit-height'; readonly piece: number; readonly what: HeightFor; readonly to: number }
+  /** Put a filler strip `width` cm wide on one side of the piece (wardrobe/wall-strips.ts). */
+  | { readonly kind: 'wall-strip'; readonly piece: number; readonly side: 'left' | 'right'; readonly width: number }
   /** Leave out the floor board of bay `bay`: open to the room's floor. */
   | { readonly kind: 'bay-floor'; readonly piece: number; readonly bay: number }
   /** Stand the piece, with what moves as one with it (an island's cabinets), at these places on the floor (cm, degrees). */

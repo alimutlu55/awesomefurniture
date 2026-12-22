@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createEditorState } from '../../src/application/projects/editor-state';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { readRoom, type RoomReading } from '../../src/domain/practice/read-room';
 import { drawPlan } from '../../src/domain/studio/studio-draw';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { practiceDesign, type PracticeDesign } from '../helpers/practice-designs';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 
@@ -22,6 +24,15 @@ test('a corner strip is closed, not free, and the row that turns is there by its
   const w = wall(await room('good-u-kitchen'), 1);
   assert.deepEqual([w.closed, w.freeAtFloor], [[[58, 63], [227, 232]], []]);
   assert.deepEqual(w.floorRow.map(q => [q.piece, q.from, q.to, q.sideOn ?? false]), [[17, 0, 58, true], [1, 63, 123, false], [2, 123, 183, false], [4, 183, 227, false], [5, 232, 290, true]]);
+});
+test('a piece’s own filler strip closes the wall beside it, on whichever side it is', () => {
+  const P = (x: number, z: number) => ({ x, z }), { studio } = drawPlan(S, [P(0, 0), P(300, 0), P(300, 240), P(0, 240)], [], { thickness: 10, height: 260 }, () => null);
+  const design: EditorDesign = { ...createEditorState(S), w: 60, h: 220 }, across = 300 - 10 - design.w;
+  const beside = (side: 'left' | 'right', strips?: { left?: number; right?: number }) => wall(readRoom(S, { studio, pieces: [{ id: 1, name: 'Wardrobe', angle: 0, y: 0, z: 5 + design.d / 2,
+    x: 5 + (side === 'left' ? 4 : across - 4) + design.w / 2, design: { ...design, ...(strips ? { wallStrips: strips } : {}) } }] }), 1);
+  assert.deepEqual([beside('left').closed, stretches(beside('left').freeAtFloor)], [undefined, [[0, 4], [4 + design.w, 290]]], 'bare, the 4 cm are free');
+  assert.deepEqual([beside('left', { left: 4 }).closed, stretches(beside('left', { left: 4 }).freeAtFloor)], [[[0, 4]], [[4 + design.w, 290]]]);
+  assert.deepEqual([beside('right', { right: 4 }).closed, stretches(beside('right', { right: 4 }).freeAtFloor)], [[[286, 290]], [[0, 286 - design.w]]]);
 });
 test('a window and a door are in the wall by their own edges', async () => {
   const r = await room('good-u-kitchen');

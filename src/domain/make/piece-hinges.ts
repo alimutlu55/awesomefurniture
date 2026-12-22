@@ -6,7 +6,7 @@ import { solveDoorHinges, type SolvedDoorHinges, uprightsAround } from '../wardr
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { parseLeafKey } from '../wardrobe/front-styles';
 import { frontHangsOn } from '../wardrobe/front-types';
-import type { SideRoom } from '../wardrobe/hinges';
+import type { SideRoom } from '../wardrobe/door-room';
 import { boreIsClear } from './bore-clearance';
 import type { Hole } from './make-joints';
 

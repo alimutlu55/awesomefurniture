@@ -22,7 +22,7 @@ const HINGE_VARIANTS: readonly HardwareVariantSpec[] = [
     sizeLabel: '155°',
     angleDeg: 155,
     cup: CUP,
-    use: 'Door against a wall or a neighbour',
+    use: 'Door beside another cabinet',
     loadKg: 4,
   },
   {

@@ -13,6 +13,8 @@ import { getDecor } from '../materials/decor-catalog';
 import { hasTrait, ownsFront } from './fittings';
 import type { EditorDesign } from './editor-design';
 import { frontThicknessOf } from './front-values';
+import { wallStopsSquare, type SideRoom } from './door-room';
+import type { FrontOwn } from './made-fronts';
 import type { StudioContext } from '../catalog/studio-context';
 
 /** Where hinge values come from, shown wherever a person reads them. */
@@ -123,12 +125,10 @@ export const hingeDisplayName = (def: HingeDef): string => def.code ? `${def.nam
  * the arm adjusts by. A door with no upright within reach has nothing to hang from (make/front-mechanism.ts). */
 export const hingeReaches = (edgeX: number, face: number, thick: number) => Math.abs(face - edgeX) <= thick + 2;
 
-/** Room beside a cabinet's left and right sides (as you face it) to the nearest wall or other piece. Centimetres. */
-export interface SideRoom { readonly left: number; readonly right: number }
-/** A door hinged at a cabinet's end with less room than this beside it opens wider, so it clears the wall or piece. Cm. */
+/** A door hinged at a cabinet's end with another piece nearer than this beside it opens wider, so it clears that piece. Cm. */
 export const TIGHT_SIDE = (HINGE_ENTRY.rules.clearanceMm.side ?? 100) / 10;
 
-export interface HingeLeaf {
+export interface HingeLeaf extends FrontOwn {
   /** Drawing fronts use the complete leaf key. A bare leaf index has no opening context. */
   readonly leaf?: string | number | undefined;
   readonly hingeKind?: string | undefined;
@@ -139,6 +139,7 @@ export interface HingeLeaf {
   readonly corner?: boolean | undefined;
   readonly x0: number;
   readonly x1: number;
+  readonly y0?: number | undefined; readonly y1?: number | undefined;
 }
 
 /** What hinge choice reads of a piece: its width and spaces (where a leaf is), its chosen hinges, and what sets its fronts'
@@ -166,10 +167,10 @@ const GLASS_ROLE = (HINGE_ENTRY.rules.exclusions?.find(e => e.material === 'glas
 
 /**
  * The ordered rules that pick a door's hinge role: blind corner (a mechanism, whatever the door), glass/mirror clamp
- * (clamped, whatever its thickness), zero-protrusion over pull-outs, wide against a wall or neighbour, a door at least as
- * thick as the piece's thick-door hinge takes, else standard. Zero and wide come before thick: their hinges take doors up
- * to 28 mm, and a thick-door hinge there would clash with the pull-out or the wall. So the thick-door hinge replaces only
- * the standard one. Read by `hingeFor` and by the `hinges` collection's slots.
+ * (clamped, whatever its thickness), zero-protrusion over pull-outs, wide beside another piece, a door at least as thick
+ * as the piece's thick-door hinge takes, else standard. Zero and wide come before thick: their hinges take doors up to
+ * 28 mm, and a thick-door hinge there would clash with what is there. Beside a wall a door keeps the hinge it has elsewhere,
+ * stopped square (`resolveHinge`). Read by `hingeFor` and by the `hinges` collection's slots.
  */
 export const HINGE_RULES: readonly HingeRule[] = [
   {
@@ -198,12 +199,12 @@ export const HINGE_RULES: readonly HingeRule[] = [
   {
     role: 'wide',
     slot: 'by-a-wall',
-    label: 'Doors against a wall or a neighbour',
+    label: 'Doors beside another cabinet, or by a wall when set here',
     kinds: () => true,
     applies: (leaf, design, _glass, room) => {
       const side = leaf.hinge ?? 'left';
       const atEnd = side === 'left' ? leaf.x0 < 2 : leaf.x1 > design.w - 2;
-      return !!room && atEnd && room[side] < TIGHT_SIDE;
+      return !!room && atEnd && (room[side].piece < TIGHT_SIDE || room[side].wall < TIGHT_SIDE && design.fronts?.hinges?.wide !== undefined);
     },
   },
   {
@@ -236,7 +237,8 @@ export function hingeFor(studioCtx: StudioContext, leaf: HingeLeaf, design: Hing
 
 /**
  * The hinge definition a door leaf hangs on: the leaf's own `hingeKind` if set, else the piece's chosen hinge for the
- * role `hingeFor` picks (`design.fronts.hinges[role]`), else that role's platform hinge.
+ * role `hingeFor` picks (`design.fronts.hinges[role]`), else that role's platform hinge. Its `angle` is how far the leaf
+ * opens where it stands: square where a stop is set (`stop90`) or a wall beside the piece asks for one (`wallStopsSquare`).
  */
 export function resolveHinge(
   studioCtx: StudioContext,
@@ -247,7 +249,8 @@ export function resolveHinge(
   const role = hingeFor(studioCtx, leaf, design, glass, room);
   const base = findHinge(studioCtx, leaf.hingeKind) ?? hinge(studioCtx, design.fronts?.hinges?.[role] ?? role);
   // Keep the original cup, plate, load and cranking. Only the installed travel changes.
-  if (typeof leaf.leaf !== 'string' || !design.fronts?.leaves?.[leaf.leaf]?.stop90 || base.angle <= 90) return base;
+  const stopped = typeof leaf.leaf === 'string' && design.fronts?.leaves?.[leaf.leaf]?.stop90;
+  if (base.angle <= 90 || !stopped && !(room && wallStopsSquare(studioCtx, design, leaf, base.angle, room))) return base;
   return { ...base, angle: 90, name: base.name + ' + ' + STOP_90, size: base.size + ' + ' + STOP_90 };
 }
 
