@@ -1,3 +1,4 @@
+import { leastBoard } from '../domain/kitchen/on-worktop';
 import { mendedCode } from './link-code';
 import { buildFromSpec, createSpecOffer } from '../application/spec/build-from-spec';
 import { ROOM_STEPS } from '../application/spec/room-steps';
@@ -84,7 +85,11 @@ Against a wall with \`from\`, or on the open floor. Its \`doors\`, \`fronts\`, \
     kitchen.length ? `## Kitchen units (\`kitchen[]\`)
 \`{ "unit": "base", "against": 1, "from": 0 }\` then \`{ "unit": "drawers" }\`, \`{ "unit": "sink-top" }\`: units in order along their
 runs. One with \`against\` stands on that wall (\`from\` its left side; left out, the wall's free stretch); one without joins
-the unit before it, as Add cabinet does: a base unit beside it, a wall unit above the run, a sink or a hob on the worktop.
+the unit before it, as Add cabinet does: a base unit beside it, a wall unit above the run.
+A sink or a hob is always on a worktop, with ${leastBoard()} cm of it or more on every side. Given no place, it goes where it is best on the
+worktop of the unit before it, once every cabinet stands; where no worktop has room, a base cabinet comes with it and the
+report says so. Given \`from\` or \`place\`, it stands there along the worktop, in the middle of its depth; off the worktop it is
+refused with the nearest that works. A change to the cabinet under it takes it along.
 \`width\`, \`height\`, \`depth\` within the unit's own limits. \`"empty": true\` leaves its fittings out. A unit starts without
 doors: hang them with the \`doors\` or \`door-on\` step; fit an oven, a dishwasher or drawers with \`add-fitting\`; set the
 worktop, backsplash and fronts with \`finish\`. The worktop and plinth run along units that stand side by side.

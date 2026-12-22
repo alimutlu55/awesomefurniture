@@ -30,7 +30,7 @@ export function worktopFindings(studioCtx: StudioContext, model: BuildModel): En
   return fixtures.flatMap((p): EngineFinding[] => {
     const fixture = poseOf(p), stand = worktopStand(tops, fixture);
     if (hasBoardRound(stand)) return [];
-    const noun = kitchenUnit(p.design.unit).name.toLowerCase(), place = nearestPlace(tops, fixture, units, turnOn(tops, fixture));
+    const noun = kitchenUnit(p.design.unit).name.toLowerCase(), place = nearestPlace(tops, fixture, units, { turn: turnOn(tops, fixture) });
     const fix: Fix = place ? { label: 'Move it onto the worktop', action: { kind: 'onto-worktop', piece: p.id, place: { x: cm(place.x), z: cm(place.z), turn: place.angle } } }
       : { label: 'Put a cabinet under it', action: { kind: 'cabinet-under', piece: p.id } };
     const about = { pack: 'buildability' as const, piece: p.id, mark: p.mark };

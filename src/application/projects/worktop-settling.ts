@@ -37,8 +37,9 @@ function carried(piece: Pose, from: UnitPose, to: UnitPose): Pose {
 export function createWorktopSettling({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createWorktopSettling');
 
-  function settleOnWorktops(before: EditorScene | null, after: EditorScene): SettledOnWorktop[] {
-    const fixtures = after.wardrobes.filter(piece => isWorktopFixture(piece.state)), done: SettledOnWorktop[] = [];
+  /** `except`: those whose own place is still to be set (an edit of a design spec). */
+  function settleOnWorktops(before: EditorScene | null, after: EditorScene, except: readonly EditorCabinet[] = []): SettledOnWorktop[] {
+    const fixtures = after.wardrobes.filter(piece => isWorktopFixture(piece.state) && !except.includes(piece)), done: SettledOnWorktop[] = [];
     if (!before || !fixtures.length) return done;
     const old = new Map(before.wardrobes.map(piece => [piece.id, piece])), oldTops = worktopsOf(studioCtx, before.wardrobes);
     const tops = worktopsOf(studioCtx, after.wardrobes);
@@ -56,7 +57,7 @@ export function createWorktopSettling({ studioCtx }: { readonly studioCtx: Studi
       // As well as it stood: with board all round, or on the worktop where it had less.
       if (fine ? hasBoardRound(stands) : onWorktop(stands)) Object.assign(piece, { y: level.y });
       else {
-        const place = nearestPlace(tops, piece, after.wardrobes, turnOn(tops, piece));
+        const place = nearestPlace(tops, piece, after.wardrobes, { turn: turnOn(tops, piece) });
         if (!place) {
           const at = after.wardrobes.indexOf(piece);
           after.wardrobes.splice(at, 1);

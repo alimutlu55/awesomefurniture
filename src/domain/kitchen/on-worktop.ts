@@ -33,8 +33,9 @@ export interface WorktopStand {
   readonly lift: number;
 }
 
-/** A place on a worktop with board all round, and how far (seen from above) it is from the place asked for. */
-export interface WorktopPlace extends Pose { readonly top: KitchenSpan; readonly off: number }
+/** A place on a worktop with board all round, and how far (seen from above) it is from the place asked for: in all, and
+ * along the worktop to its right (negative: to its left). */
+export interface WorktopPlace extends Pose { readonly top: KitchenSpan; readonly off: number; readonly shift: number }
 
 /** The worktops over these units as they are cut, the end panels that carry them included. `placed`: the units as the
  * drawings and the engine place them, which hold those panels already. */
@@ -114,16 +115,16 @@ export function placeOnTop(top: KitchenSpan, fixture: UnitPose, turn: number, s:
   const best = spots.reduce((a, b) => Math.abs(b - s) < Math.abs(a - s) - EPS ? b : a);
   const { u, v } = unitAxes(top.angle), dx = best - top.length / 2, dz = at - top.depth / 2;
   const x = top.x + u.x * dx + v.x * dz, z = top.z + u.z * dx + v.z * dz;
-  return { x, y: surface(top), z, angle: turned(top.angle + turn), top, off: Math.hypot(x - fixture.x, z - fixture.z) };
+  return { x, y: surface(top), z, angle: turned(top.angle + turn), top, off: Math.hypot(x - fixture.x, z - fixture.z), shift: best - onTop(top, fixture).s };
 }
 
 /** The place nearest to where a sink or hob is aimed that has board all round it, on any of the worktops; null where none
  * has room. `turn`: how it faces from the way its worktop does (0: the same way); where it does not fit turned like that, it
- * faces the nearer of the two ways along the worktop. */
-export function nearestPlace(tops: readonly KitchenSpan[], fixture: UnitPose, others: readonly UnitPose[], turn = 0): WorktopPlace | null {
+ * faces the nearer of the two ways along the worktop. `middle`: in the middle of the worktop's depth, whatever was aimed at. */
+export function nearestPlace(tops: readonly KitchenSpan[], fixture: UnitPose, others: readonly UnitPose[], { turn = 0, middle = false }: { readonly turn?: number; readonly middle?: boolean } = {}): WorktopPlace | null {
   const along = turned(turn) > 90 && turned(turn) <= 270 ? 180 : 0;
   const places = tops.flatMap(top => {
-    const { s, t } = onTop(top, fixture);
+    const { s, t: aimed } = onTop(top, fixture), t = middle ? undefined : aimed;
     return placeOnTop(top, fixture, turn, s, t, others) ?? placeOnTop(top, fixture, along, s, t, others) ?? [];
   });
   return places.reduce<WorktopPlace | null>((best, place) => best && best.off <= place.off + EPS ? best : place, null);

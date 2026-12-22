@@ -141,7 +141,7 @@ export class WorktopPiece extends KitchenUnit {
   /** The nearest place on a worktop to `pose`, facing `turn` from the way the worktop does (as it faces now). */
   private standing(room: Room, pose: Pick<Pose, 'x' | 'z'>, data = this.data, turn?: number): Pose | null {
     const units = room.cabinets ?? [], tops = worktopsOf(this.studioCtx, units);
-    const place = nearestPlace(tops, { ...data, x: pose.x, z: pose.z }, units, turn ?? turnOn(tops, this.data));
+    const place = nearestPlace(tops, { ...data, x: pose.x, z: pose.z }, units, { turn: turn ?? turnOn(tops, this.data) });
     return place && { x: place.x, y: place.y, z: place.z, angle: place.angle };
   }
   override aim(room: Room, raw: Pose, lock: PieceTarget | null, free: boolean, tolerance?: number): Aim {
@@ -158,7 +158,7 @@ export class WorktopPiece extends KitchenUnit {
   override turnTo(room: Room, angle: number, from: Pick<Pose, 'x' | 'z'> | null = null): Pose {
     const units = room.cabinets ?? [], tops = worktopsOf(this.studioCtx, units), { top } = worktopStand(tops, this.data);
     if (!top) return super.turnTo(room, angle, from);
-    const { x, z } = from ?? this.data, place = nearestPlace([top], { ...this.data, x, z }, units, angle - top.angle);
+    const { x, z } = from ?? this.data, place = nearestPlace([top], { ...this.data, x, z }, units, { turn: angle - top.angle });
     const { x: atX, y, z: atZ, angle: turn } = place ?? this.body(room.studio);
     return { x: atX, y, z: atZ, angle: turn };
   }

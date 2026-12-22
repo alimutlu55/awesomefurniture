@@ -122,7 +122,7 @@ export function createWorktopCommands(getScene: () => EditorScene, { studioCtx, 
     moveOntoWorktop(id: number): boolean {
       const units = getScene().wardrobes, fixture = units.find(unit => unit.id === id);
       if (!fixture) return false;
-      const tops = worktopsOf(studioCtx, units), place = nearestPlace(tops, fixture, units, turnOn(tops, fixture));
+      const tops = worktopsOf(studioCtx, units), place = nearestPlace(tops, fixture, units, { turn: turnOn(tops, fixture) });
       if (!place) { report(`No worktop has room for the ${noun(fixture)}.`); return false; }
       checkpoint();
       Object.assign(fixture, poseOf(place));

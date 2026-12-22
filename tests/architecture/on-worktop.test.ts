@@ -9,6 +9,9 @@ import { engineBlockers } from '../../src/domain/engine/release-blockers';
 import { evaluate } from '../../src/domain/engine/rules/rule-packs';
 import { drawingInputOf as input } from '../../src/application/engine/scene-input';
 import { footprintOn, hasBoardRound, onWorktop, shortEdges, worktopStand, worktopsOf } from '../../src/domain/kitchen/on-worktop';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { buildFromSpec, createSpecOffer } from '../../src/application/spec/build-from-spec';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { createEditorModel } from '../../src/application/projects/editor-model.js';
 import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
 import { createWorktopSettling, worktopSettled } from '../../src/application/projects/worktop-settling';
@@ -233,4 +236,63 @@ test('a strip of worktop too thin to hold is a warning, not a blocker: old kitch
   const k = kitchen(['base', 'base']), sink = k.add('sink-top'), [top] = k.tops();
   sink.z = top!.z - top!.depth / 2 + sink.state.d / 2 + 1;
   assert.deepEqual(found(k).map(f => [f.severity, f.title]), [['warning', 'K3: the sink has only 1 cm of worktop behind it']]);
+});
+
+const { parseDesignSpec } = createDesignSpecCodec({ studioCtx });
+const built = (kitchenUnits: readonly object[], extra: object = {}, options: object = {}) =>
+  buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 500, depth: 400 }, kitchen: kitchenUnits, ...extra }), 't', { offer: createSpecOffer(studioCtx), ...options });
+function sceneOf(result: ReturnType<typeof built>): EditorScene {
+  assert.ok(result.ok, JSON.stringify(result));
+  return createEditorMapper({ studioCtx }).projectToScene(result.project)!;
+}
+const allOn = (scene: EditorScene) => scene.wardrobes.filter(w => isWorktopFixture(w.state)).map(w => hasBoardRound(worktopStand(worktopsOf(studioCtx, scene.wardrobes), w)));
+
+test('a spec\'s sink and hob with no place go on the worktop, once the whole kitchen stands', () => {
+  const plain = built([{ unit: 'base', against: 1, from: 0 }, { unit: 'drawers' }, { unit: 'sink-top' }, { unit: 'hob-top' }, { unit: 'hood' }]), scene = sceneOf(plain);
+  assert.deepEqual(allOn(scene), [true, true]);
+  const hob = scene.wardrobes.find(w => w.state.unit === 'hob-top')!, hood = scene.wardrobes.at(-1)!;
+  assert.ok(hood.state.unit === 'upper' && Math.abs(hood.x - hob.x) < 40, 'the hood hangs over the hob');
+  // The sink named before the cabinets that hold it: no cabinet of its own is brought.
+  const early = sceneOf(built([{ unit: 'sink-top' }, { unit: 'base', against: 1, from: 0 }, { unit: 'base' }]));
+  assert.deepEqual([early.wardrobes.map(w => w.state.unit), allOn(early)], [['sink-top', 'base', 'base'], [true]], 'listed as the spec lists them');
+});
+
+test('a spec\'s sink with no worktop anywhere brings its cabinet, and the report says so', () => {
+  const alone = built([{ unit: 'sink-top', width: 100 }]), scene = sceneOf(alone);
+  assert.deepEqual([scene.wardrobes.map(w => [w.state.unit, w.state.w]), allOn(scene)], [[['base', 110], ['sink-top', 100]], [true]]);
+  assert.ok(alone.ok && alone.report.wardrobes[1]!.warnings.includes('The sink needs a worktop: a 110 cm base cabinet was added under it.'));
+});
+
+test('a place off the worktop is refused at its path with the nearest that works, which then builds', () => {
+  const run = [{ unit: 'base', against: 1, from: 50 }, { unit: 'base' }], sink = (place: object) => built([...run, { unit: 'sink-top', ...place }]);
+  const refused = sink({ against: 1, from: 120 });
+  assert.ok(!refused.ok);
+  assert.deepEqual(refused.problems, [{ path: 'kitchen[2].from', message: 'The sink would not be on a worktop there, with worktop all round it: the nearest "from" on wall 1 is 87.' }]);
+  const works = sink({ against: 1, from: 87 });
+  assert.deepEqual(allOn(sceneOf(works)), [true]);
+  assert.ok(works.ok && works.report.wardrobes[2]!.from === 87 && works.report.wardrobes[2]!.against === 1, 'read back in the numbers it was given');
+  const place = sink({ place: { x: 0, z: 150 } });
+  assert.ok(!place.ok && place.problems[0]!.path === 'kitchen[2].place');
+  const [, x, z] = /"x": ([-\d.]+), "z": ([-\d.]+)/.exec(place.problems[0]!.message)!;
+  assert.deepEqual(allOn(sceneOf(sink({ place: { x: Number(x), z: Number(z) } }))), [true]);
+  assert.ok(!sink({ against: 3, from: 10 }).ok, 'no worktop on that wall');
+  assert.deepEqual(allOn(sceneOf(sink({ against: 1 }))), [true]);
+});
+
+test('a design given before opens with its sink where it was, and Design check names it', () => {
+  const opened = built([{ unit: 'base', against: 1, from: 0 }, { unit: 'sink-top', against: 1, from: 40 }], {}, { opening: true }), scene = sceneOf(opened);
+  assert.equal(scene.wardrobes.length, 2);
+  assert.deepEqual(allOn(scene), [false]);
+});
+
+test('an agent\'s change of a cabinet takes the sink along, and its own move is held to the worktop', () => {
+  const onto = sceneOf(built([{ unit: 'base', against: 1, from: 0, width: 90 }, { unit: 'sink-top' }]));
+  const change = (edit: object[], kitchenUnits: object[] = []) => buildFromSpec(parseDesignSpec({ specVersion: 1, edit, kitchen: kitchenUnits }), 't', { offer: createSpecOffer(studioCtx), onto });
+  const moved = sceneOf(change([{ piece: 1, against: 1, from: 200, height: 80 }]));
+  assert.deepEqual([allOn(moved), Math.round(moved.wardrobes[1]!.x - moved.wardrobes[0]!.x), moved.wardrobes[1]!.y], [[true], 0, 84]);
+  assert.deepEqual(sceneOf(change([{ piece: 1, remove: true }])).wardrobes.length, 0);
+  const off = change([{ piece: 2, against: 1, from: 300 }]);
+  assert.ok(!off.ok && off.problems[0]!.path === 'edit[0].from' && /nearest "from" on wall 1 is 7/.test(off.problems[0]!.message), JSON.stringify(off));
+  // Judged once the cabinet added in the same change stands.
+  assert.deepEqual(allOn(sceneOf(change([{ piece: 2, against: 1, from: 305 }], [{ unit: 'base', against: 1, from: 300, width: 90 }]))), [true]);
 });

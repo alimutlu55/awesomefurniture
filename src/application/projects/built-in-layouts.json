@@ -4265,7 +4265,7 @@
         ],
         "openingStops": ["0.0.0", "0.0.1"]
       },
-      {"unit": "laundry-sink", "against": 1, "from": 123.6, "width": 60},
+      {"unit": "laundry-sink", "against": 1, "from": 128.6, "width": 50},
       {
         "unit": "laundry-wall",
         "against": 1,
@@ -4329,7 +4329,7 @@
         ],
         "openingStops": ["0.0.0", "0.0.1"]
       },
-      {"unit": "laundry-sink", "against": 1, "from": 181.8, "width": 60},
+      {"unit": "laundry-sink", "against": 1, "from": 186.8, "width": 50},
       {
         "unit": "laundry-wall",
         "against": 1,
