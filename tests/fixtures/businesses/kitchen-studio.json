@@ -3936,16 +3936,6 @@
         "wardrobe": "square"
       }
     },
-<<<<<<< HEAD
-    "skirting": {
-      "allow": [
-        "taken-off",
-        "cut-round"
-      ],
-      "declined": [],
-      "defaults": {
-        "wardrobe": "taken-off"
-=======
     "drawer-box": {
       "allow": [
         "knock-down"
@@ -3956,7 +3946,16 @@
       "defaults": {
         "wardrobe": "knock-down",
         "kitchen": "knock-down"
->>>>>>> origin/feature/makers-review
+      }
+    },
+    "skirting": {
+      "allow": [
+        "taken-off",
+        "cut-round"
+      ],
+      "declined": [],
+      "defaults": {
+        "wardrobe": "taken-off"
       }
     }
   }
