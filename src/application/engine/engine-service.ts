@@ -7,6 +7,7 @@ import { type Quote, quote } from '../../domain/engine/catalog/quote';
 import { type SceneChange, diffScenes } from '../../domain/engine/scene-diff';
 import type { EditorScene } from '../projects/editor-scene';
 import { NO_EVENTS, type ProductEvents } from '../ports/product-events';
+import { createOfferedFixes } from './offered-fixes';
 import { drawingInputOf } from './scene-input';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
@@ -58,7 +59,7 @@ export function designInput(scene: EditorScene): DrawingInput {
 
 export function createEngineService({ currency, events = NO_EVENTS, now = Date.now, limit = 100, studioCtx }: EngineServicePorts): EngineService {
   let last: { key: string; input: DrawingInput; inspection: Inspection; currency: CreditCurrency; quotes?: readonly Quote[] } | null = null;
-  const log: ChangeEntry[] = [];
+  const log: ChangeEntry[] = [], { offered } = createOfferedFixes({ studioCtx });
   const keyOf = (scene: EditorScene) => JSON.stringify(designInput(scene));
 
   function report(before: Inspection | null, after: Inspection, changes: readonly SceneChange[]) {
@@ -75,7 +76,7 @@ export function createEngineService({ currency, events = NO_EVENTS, now = Date.n
     refresh(scene) {
       const input = designInput(scene), key = JSON.stringify(input) + '|' + currency();
       if (last?.key === key) return false;
-      const inspection = inspect(studioCtx, input, { currency: currency(), profiles: [] }), changes = last ? diffScenes(last.input, input) : [];
+      const found = inspect(studioCtx, input, { currency: currency(), profiles: [] }), inspection = { ...found, evaluation: offered(input, found.evaluation) }, changes = last ? diffScenes(last.input, input) : [];
       if (changes.length) {
         log.push({ at: now(), revision: inspection.model.revision, changes });
         if (log.length > limit) log.splice(0, log.length - limit);
