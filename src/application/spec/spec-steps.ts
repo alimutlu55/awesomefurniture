@@ -10,6 +10,10 @@ import { fittingFit } from '../../domain/furniture/fitting-fit';
 import { piecefronts } from '../../domain/drawings/fronts';
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { HUNG_FRONT_TYPES } from '../../domain/wardrobe/front-type-fit';
+import { fittingsShowFronts } from '../../domain/furniture/furniture';
+import { cableHoleProblem } from '../../domain/make/cable-hole-check';
+import { CABLE_BOARDS, CABLE_CHOICES, type CableChoice, cableChoiceBoards, cableHolesOf } from '../../domain/wardrobe/cable-hole';
+import { grommetSizes, offersGrommets } from '../../domain/wardrobe/cable-hole-rules';
 import { openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
@@ -72,6 +76,17 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     fields: { bay: { is: 'bay' }, floor: { is: 'choice', what: 'Its floor', of: () => BAY_FLOORS, names: BAY_FLOORS } }, tools: ['piece:resize'],
     sample: (design, at) => ({ floor: openFloorsOf(design).has(at.bay) ? 'board' : 'open' }),
     run: ({ commands, at, value }) => { commands.setBayFloor(at.bay, value.floor === 'open'); } },
+  { key: 'cable-hole', sets: true, does: 'Gives a bay a round hole with a grommet for a lamp\'s or a television\'s cables: in the top over it, in the back behind it, in both, or none (`none` takes them out). '
+      + 'It stands on the middle of the bay: in the top near its back edge, in the back just over the floor board or what stands on it. A drawer, a shelf or a partition in its way has to go first.',
+    fields: { bay: { is: 'bay' }, in: { is: 'choice', what: 'The board it is in', of: () => CABLE_CHOICES, names: CABLE_CHOICES },
+      grommet: { is: 'choice', what: 'The grommet every cable hole of the piece takes, which sets how wide they are', of: (_d, offer) => grommetSizes(offer.studioCtx).map(size => size.id), optional: true } }, tools: ['piece:resize'],
+    offeredOn: design => !fittingsShowFronts(design),
+    applies: (design, offer) => !!cableHolesOf(design).length || offersGrommets(offer.studioCtx) || 'No cable grommet is offered here.',
+    sample: (design, at, offer) => ({ in: CABLE_BOARDS.find(board => !cableHoleProblem(offer.studioCtx, design, { bay: at.bay, in: board })) ?? 'none' }),
+    run: ({ commands, at, value }) => {
+      if (value.grommet !== undefined) commands.setCableGrommet(String(value.grommet));
+      commands.setCableHoles(at.bay, cableChoiceBoards(value.in as CableChoice));
+    } },
   { key: 'split-bay', does: 'Splits a bay in two with a partition under its middle, as Design check\'s "Split the bay" does: what is across the bay is on both sides, and a pair of doors is one on each.',
     fields: { bay: { is: 'bay' } }, tools: ['piece:resize'], hand: 'Split the bay, tapped in Design check.',
     run: ({ commands }) => { commands.splitBay(); } },

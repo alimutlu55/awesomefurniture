@@ -29,7 +29,7 @@ export interface Misfit {
 /** The same fault whatever its size: an old one that measures a little different is not new. */
 const faultOf = (d: FitDefect) => d.rule + '|' + d.what.replace(/[\d.]+/g, '#');
 /** A piece's design without what is only being looked at (the chosen bay, fitting and board, its doors shown open). */
-const designKey = (c: EditorCabinet) => JSON.stringify({ ...c.state, sel: 0, item: -1, divider: -1, space: null, open: false, proposal: null });
+export const designKey = (c: EditorCabinet) => JSON.stringify({ ...c.state, sel: 0, item: -1, divider: -1, space: null, open: false, proposal: null });
 
 /** A new fit fault found in an edit, under the studio's items. */
 export function createMisfit({ studioCtx }: { readonly studioCtx: StudioContext }) {

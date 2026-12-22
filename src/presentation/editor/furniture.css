@@ -123,6 +123,9 @@ svg.kitchen-art{filter:none}
 #app #menu .reach-field input::-webkit-outer-spin-button,#app #menu .reach-field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 #app #menu .reach-field small{font-size:12px;line-height:1;color:var(--mute,#8a8172)}
 #app #menu .reach-menu-row.is-off .reach-field{opacity:.4}
+/* Your height: what it comes to, under the whole row, in line with its name. */
+#menu .reach-menu-row:has(.reach-note){flex-wrap:wrap}
+#app #menu .reach-note{flex:0 0 100%;box-sizing:border-box;margin-top:-6px;padding-left:28px;font-size:12px;line-height:1.35;color:var(--mute,#8a8172);white-space:normal;text-wrap:balance}
 #app #menu .reach-menu-row .reach-switch{flex:none;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;width:38px;height:22px;min-width:0;min-height:0;padding:2px;border:0;border-radius:12px;background:var(--line,#d9cfbd);cursor:pointer;transition:background .18s}
 @media (min-width:769px){#app #menu:has(.reach-menu-row){width:284px!important;min-width:284px!important}}
 #app #menu .reach-switch i{flex:none;width:18px;height:18px;margin:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
@@ -136,6 +139,9 @@ svg.kitchen-art{filter:none}
 .door-hang>span{font-size:12px;font-weight:600;color:var(--mute,#7d725f)}
 .door-hang-seg{display:inline-flex;gap:3px;padding:3px;border-radius:12px;background:rgba(0,0,0,.05)}
 .door-hang-seg button{min-width:48px;height:28px;min-height:28px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ink,#3d3528);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+/* Four choices on one line; in a language whose words are longer they go under the row's name. */
+.door-hang[data-cable-hole-row]{flex-wrap:wrap}
+.door-hang[data-cable-hole-row] button{min-width:0;padding:0 7px;white-space:nowrap}
 #app .door-hang-seg button:is(.on,[aria-pressed="true"]):not(:disabled){background:var(--acc);color:var(--panel,#fff)}
 :host([data-theme="dark"]) .door-hang-seg{background:rgba(255,255,255,.08)}
 :host([data-theme="dark"]) .door-hang-seg button.on,:host([data-theme="dark"]) .door-hang-seg button[aria-pressed="true"]{background:rgba(255,255,255,.16);color:#fff}

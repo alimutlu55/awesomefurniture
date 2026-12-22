@@ -1,4 +1,5 @@
 import { kitchenUnitStart, stampNewPiece } from '../../domain/catalog/stamp';
+import { suitedUnit, suitedWorktop } from '../../domain/catalog/suited-height';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { parameter } from '../../domain/construction/parameters';
 import { expandedEndPanels } from '../../domain/kitchen/explicit-panel-fit';
@@ -6,23 +7,26 @@ import { ceilingClearance } from '../../domain/studio/studio-clearance';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { endPanelDesign, rememberEndPanels } from '../../domain/kitchen/end-panels';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
+import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { createKitchenCover, createKitchenDesign, createKitchenFiller } from '../../domain/kitchen/kitchen-design';
-import { installationKind, isFixture, isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
+import { installationKind, isFixture, isSingleBoardUnit, kitchenUnit, unitHangsOnWall } from '../../domain/kitchen/kitchen-units';
 import { isOwnUnitPreset, unitTypeName, unitTypeOf, type CabinetPreset, type UnitTypeDesign } from '../../domain/kitchen/kitchen-unit-types';
-import { MAX_ARRAY_COPIES, arrayPoses, besidePanel, besidePose, isKitchenUnit, runOf as runOfUnit, unitAxes, type Pose } from '../../domain/kitchen/kitchen-runs';
+import { MAX_ARRAY_COPIES, arrayPoses, besidePanel, besidePose, isKitchenUnit, kitchenAlong, runOf as runOfUnit, unitAxes, type Pose } from '../../domain/kitchen/kitchen-runs';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { worktopThickness } from '../../domain/materials/configured-materials';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { roomHeight } from '../../domain/studio/studio';
 import { CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
 
 /** Where a new unit goes: against the wall in view from the point in view, or `beside` the selected unit. */
-/** `empty`: the preset's unit as an empty carcass (C5). */
-export interface KitchenPlacement { readonly placementWall?: string; readonly placementAlong?: number; readonly beside?: boolean; readonly empty?: boolean }
+/** `empty`: the preset's unit as an empty carcass (C5). `worktop`: the top of the worktop (cm) of the kitchen it is part of,
+ * where that is known before it stands in it (a ready-made set, one height for all its units). */
+export interface KitchenPlacement { readonly placementWall?: string; readonly placementAlong?: number; readonly beside?: boolean; readonly empty?: boolean; readonly worktop?: number | undefined }
 
 interface KitchenCommandOptions {
   checkpoint?: () => void;
@@ -82,6 +86,24 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     return cabinet;
   }
 
+  /** The top of the worktop of the kitchen `unit` stands in: the one most of the floor units along its wall carry, none
+   * where it has no floor units. */
+  function worktopOf(unit: EditorCabinet): number | undefined {
+    const tops = kitchenAlong(getScene().wardrobes, unit).map(piece => piece as EditorCabinet)
+      .filter(({ y, state }) => Math.abs(y || 0) < .5 && kitchenUnit(state.unit).heightFor && !installationKind(state)).map(({ state }) => state.h + worktopThickness(studioCtx, state));
+    return tops.sort((a, b) => tops.filter(top => top === b).length - tops.filter(top => top === a).length)[0];
+  }
+
+  /** A new unit at the height that suits the person, once the project says how tall they are (suited-height.ts): under, on
+   * or over the worktop of the run it joins, else of their own. A wall unit stays under the room's ceiling. */
+  function suited(design: EditorDesign, start: ReturnType<typeof kitchenUnitStart>, joins: EditorCabinet | null, worktop?: number) {
+    const { personHeight, studio } = getScene();
+    if (personHeight === undefined) return { design, elevation: start.elevation };
+    const made = suitedUnit(studioCtx, start, design, worktop ?? (joins ? worktopOf(joins) : undefined) ?? suitedWorktop(studioCtx, personHeight));
+    if (!studio || !unitHangsOnWall(kitchenUnit(design.unit))) return made;
+    return { ...made, elevation: Math.min(made.elevation, Math.max(start.elevation, roomHeight(studio) - design.h)) };
+  }
+
   /** Adds a placed unit, or says why there was no room for it. */
   function keep(placed: EditorCabinet | null, name: string): EditorCabinet | null {
     if (placed) return add(placed);
@@ -109,7 +131,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       const typed = isOwnUnitPreset(preset) ? { unitType: preset.unitType } : {};
       const name = isOwnUnitPreset(preset) ? named({ unit: preset.unit, ...typed }, id) : preset.name + ' ' + id;
       const pose = { id, name, x: 0, y: start.elevation, z: 0, angle: 0 };
-      const anchor = anchorFor(), { beside, empty: _empty, ...spot } = placement;
+      const anchor = anchorFor(), { beside, empty: _empty, worktop, ...spot } = placement;
       if (preset.unit === 'end-panel' && anchor) {
         if (anchor.state.unit === 'end-panel') { scene.activeWardrobe = anchor.id; return anchor; }
         // A kitchen carcass sizes its own panels (its saved endPanelDefaultThickness, else its board). Beside a unit that
@@ -126,13 +148,13 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       }
       const raw = createKitchenDesign(studioCtx, preset.unit, preset.key, placement.empty);
       const installation = installationKind(raw);
-      // A preset's own size wins over its unit's starting size.
-      const stamped = stampNewPiece(studioCtx, raw, start.own).design;
+      // A preset's own size wins over its unit's starting size, and over the height that suits the person.
+      const { design: stamped, elevation } = suited(stampNewPiece(studioCtx, raw, start.own).design, start, beside === false ? null : anchor, worktop);
       // A standalone board (such as a wall shelf) added to an existing kitchen inherits its materials so it matches the fronts right away.
       const design = isSingleBoardUnit(stamped) && !installation && anchor && isKitchenUnit(anchor) && anchor.state.materials
         ? { ...stamped, fin: anchor.state.fin, materials: structuredClone(anchor.state.materials) } : stamped;
       const selection = { sel: 0, item: -1, divider: -1, space: null, open: false };
-      const fresh: EditorCabinet = { ...pose, state: { ...design, ...typed, ...selection } };
+      const fresh: EditorCabinet = { ...pose, y: elevation, state: { ...design, ...typed, ...selection } };
       const addNear = (source: EditorCabinet) => {
         if (installation !== 'filler' || !isKitchenUnit(source)) return placeNear(source, structuredClone(fresh));
         const run = runOf(source);

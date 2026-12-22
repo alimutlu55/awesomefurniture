@@ -3,7 +3,7 @@ import { BOARD_MINUTES, fitMinutes } from '../hardware/fit-time';
 import { assemblyStageSpec, hardware } from '../hardware/hardware-registry';
 import type { Step } from './make-assembly';
 import { doorGaps } from './make-fixing';
-import { type Fitting, type FittingKind, isTilted } from './make-joints';
+import { type Fitting, type FittingKind, isTilted, WIDEST_BIT_MM } from './make-joints';
 import { overallOf } from '../drawings/overall-size';
 import type { MakePiece } from './make-parts';
 import { thinAxis } from './make-measures';
@@ -290,7 +290,7 @@ function method(mp: MakePiece, options: PlanOptions): PlanMethod {
 
 /** What the piece's own hardware and holes call for, and what every piece needs. */
 function tools(mp: MakePiece): string[] {
-  const has = (test: (f: Fitting) => boolean) => mp.fittings.some(test), bits = [...new Set(mp.holes.filter(h => !h.slot || h.slot.bores).map(h => h.d))].sort((p, q) => p - q);
+  const has = (test: (f: Fitting) => boolean) => mp.fittings.some(test), bits = [...new Set(mp.holes.filter(h => (!h.slot || h.slot.bores) && h.d <= WIDEST_BIT_MM).map(h => h.d))].sort((p, q) => p - q);
   const category = (f: Fitting) => hardware(f.kind)?.category, kinds = [...new Set(mp.fittings.map(f => f.kind))];
   const cutters = kinds.flatMap(kind => hardware(kind)?.assembly.cutWith ?? []), glued = kinds.filter(kind => has(f => f.kind === kind && gluedIn(f)));
   return [

@@ -1,5 +1,5 @@
 import { contourPath } from '../../make/part-dxf';
-import type { PartProgram } from '../part-program';
+import type { PartProgram, RoundOp } from '../part-program';
 
 /**
  * The outline a shaped part is routed to on the CNC, as the machine posts write it (`mpr-post.ts`, `cix-post.ts`): the
@@ -43,3 +43,11 @@ export function cutContour(program: PartProgram): CutContour | null {
   });
   return { start: { x: round(points[0]!.x), y: round(points[0]!.y) }, spans };
 }
+
+/** A round hole's edge as two half circles, anticlockwise from its right: milled with the tool on the left, inside it. */
+export function roundContour({ uMm: cx, vMm: cy, diameterMm }: RoundOp): CutContour {
+  const half = (x: number): ContourSpan => ({ kind: 'arc', x: round(x), y: round(cy), cx: round(cx), cy: round(cy), anticlockwise: true });
+  return { start: { x: round(cx + diameterMm / 2), y: round(cy) }, spans: [half(cx - diameterMm / 2), half(cx + diameterMm / 2)] };
+}
+/** The program's round holes that are milled. */
+export const roundHoles = (program: PartProgram): RoundOp[] => program.operations.filter((op): op is RoundOp => op.kind === 'round');

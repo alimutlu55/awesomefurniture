@@ -1,6 +1,6 @@
 import { productContact } from './product-contact';
 import { shadeSection } from './section-shade';
-import { createCabinetAccents, addCabinetVentilation } from './cabinet-accents';
+import { createCabinetAccents } from './cabinet-accents';
 import { createRoofDividerMesh } from './roof-divider-mesh';
 import { MIN_CABINET_DEPTH } from '../../domain/wardrobe/cabinet-limits';
 import * as THREE from "three";
@@ -35,7 +35,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
     const { renderPieceMethods } = createMethodModels({ studioCtx });
     const { renderCabinetFrame, renderUpright } = createFrameGeometry({ studioCtx });
     const { renderCabinetDoors } = createDoorRenderer({ studioCtx });
-    const { addCabinetLighting, addFloorShadow } = createCabinetAccents({ studioCtx });
+    const { addCabinetLighting, addCarcassOpenings, addFloorShadow } = createCabinetAccents({ studioCtx });
     const { chosenBoard } = createBoardFocus({ studioCtx });
     const minFittingDepth = () => fittingDepth(MIN_CABINET_DEPTH, 0, backFaceOf(studioCtx, getRenderDesign()), fittingSetbackOf(getRenderDesign())).depth; // in the shallowest cabinet
     const boardFocus = () => chosenBoard(selectionState, renderState.renderCabinet?.id, getRenderDesign(), renderState.buildStamp);
@@ -155,7 +155,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
         const boards = cabinetBoards(studioCtx, getRenderDesign(), getWidthSegments());
         renderCabinetFrame(getRenderDesign(), box, prism, materials, boards);
         renderPieceMethods(getRenderDesign(), renderState.Gr, { box, prism, materials, boards });
-        addCabinetVentilation(getRenderDesign(), box, mh);
+        addCarcassOpenings(getRenderDesign(), boards, renderState.Gr, box, mh);
         /** Section-local outline of a span between the floor and the top (each following a rounded corner's curve), in
          * cabinet-centred coordinates. */
         const sectionOutline = (i, sx, x0, x1, y0 = 0) => [...geometry.floorOutline(i, x0, x1).map(p => ({ x: sx + p.x, y: iy + p.y + y0 })), ...geometry.ceilingOutline(i, x0, x1).reverse().map(p => ({ x: sx + p.x, y: iy + p.y }))];

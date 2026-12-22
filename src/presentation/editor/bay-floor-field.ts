@@ -25,7 +25,7 @@ export function bindBayFloorField({ dom, model, commands, inspector, lifetime }:
 export function createBayFloorField({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createBayFloorField');
 
-  /** Shows the row for the chosen section (inspector-presenter.js calls it with the section diagram). */
+  /** Shows the row for the chosen section (section-fields.ts). */
   function syncBayFloorField(dom: BindBayFloorPorts['dom'], design: EditorDesign & { readonly sel: number }) {
     const row = rowOf(dom);
     if (!row) return;
