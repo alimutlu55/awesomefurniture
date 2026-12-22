@@ -6,7 +6,7 @@ import { defaultMaterials, resolveMaterials } from '../materials/configured-mate
 import { findDecor, knownDecors } from '../materials/decor-catalog';
 import { stocksOf } from '../materials/material-stocks';
 import { hasStockBackedRole } from '../make/board-values';
-import { fitsStock, stockSheetOf, type StockSheetSize } from '../make/stock-sheet';
+import { stockSheetOf } from '../make/stock-sheet';
 import { depthSlopedTopBoards, depthSlopedUpright, frontGrain, throughPartition, uprightFrontBand, uprightGrain } from './board-grain';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import {
@@ -28,6 +28,7 @@ import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/f
 import { frontMotionKind, overlaysFronts, piecefronts } from './fronts';
 import { hingePosts } from './hinge-posts';
 import { bandOuterEnds } from './outer-ends';
+import { near, overPartitions, partitionLines, seamsOf } from './split-boards';
 import { FRONT_TYPES } from '../wardrobe/front-types';
 import { frontsBehindDoors } from '../wardrobe/door-contents';
 import { drawerFrontForm } from '../wardrobe/drawer-fronts';
@@ -146,35 +147,6 @@ function bandBox(points: readonly P[]) {
   const xs = points.map(p => p.x), ys = points.map(p => p.y);
   return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
-
-/** The centre lines of the partitions between bays, from the left face. */
-function partitionLines(widths: readonly number[], thickness: number): number[] {
-  const lines: number[] = [];
-  widths.slice(0, -1).reduce((x, sw) => { lines.push(x + sw + thickness / 2); return x + sw + thickness; }, thickness);
-  return lines;
-}
-
-/**
- * A board across the piece from `x0` to `x1` (`make` builds it): one board, or, when that is larger than a stock sheet
- * (D9), split over the partition nearest the middle of the span, and again, until each piece fits. A span with no
- * partition left to split over, or only one at its end (under a step of the top), stays whole (the manufacturing check
- * refuses it). `sheet` is the piece's own (`stockSheetOf`).
- *
- * `gap` is how far each piece stops short of the partition's centre line. The back and the plinth rails meet on it
- * (0): the back is nailed or grooved into the partition as into the sides, and each rail end has its own bearer. The
- * top and the base stop at the partition's faces (half a board): it runs through between them, so each piece is joined
- * into its face like a shelf. Two boards sharing its 18 mm edge would leave 9 mm for each, and a connector 1 mm from a face.
- */
-function overPartitions(studioCtx: StudioContext, x0: number, x1: number, lines: readonly number[], decor: string, sheet: StockSheetSize, make: (x0: number, x1: number) => MountedBoard, gap = 0): MountedBoard[] {
-  // No piece shorter than 5 cm is left at an end: any riser is thinner.
-  const whole = make(x0, x1), inside = lines.filter(x => x - gap > x0 + 5 && x + gap < x1 - 5);
-  if (!inside.length || fitsStock(studioCtx, Math.round(whole.cut.length * 10), Math.round(whole.cut.width * 10), decor, sheet)) return [whole];
-  const middle = (x0 + x1) / 2, at = inside.reduce((a, b) => Math.abs(b - middle) < Math.abs(a - middle) ? b : a);
-  return [...overPartitions(studioCtx, x0, at - gap, lines, decor, sheet, make, gap), ...overPartitions(studioCtx, at + gap, x1, lines, decor, sheet, make, gap)];
-}
-/** The partition lines a run of split boards meets at: between each board and the next. */
-const seamsOf = (boards: readonly Board[]) => boards.slice(0, -1).map((b, i) => (b.x1 + boards[i + 1]!.x0) / 2);
-const near = (lines: readonly number[], x: number) => lines.some(v => Math.abs(v - x) < .01);
 
 /** Designs saved before B72: a part whose thickness was set before its role was stock-backed has no saved stock, so it is
  * picked as the design is read, the carcass family's first stock at that thickness among every known item (retired ones
