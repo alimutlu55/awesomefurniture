@@ -24,7 +24,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "wardrobe-drawers": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -51,7 +54,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "unit:base": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -906,7 +912,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:sideboard": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -933,7 +942,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:tv-unit": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -960,7 +972,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:shoe-cabinet": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -987,7 +1002,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:dressing-hanging": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1014,7 +1032,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:dressing-double": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1041,7 +1062,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:dressing-drawers": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1068,7 +1092,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:dressing-shoes": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1095,7 +1122,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:bookcase": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1122,7 +1152,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:bookcase-cupboard": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1149,7 +1182,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:wall-shelves": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1176,7 +1212,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:wall-cupboard": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1203,7 +1242,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:display-cabinet": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1230,7 +1272,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:drinks-cabinet": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1257,7 +1302,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:desk": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1284,7 +1332,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:storage-bench": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1311,7 +1362,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:window-seat": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1338,7 +1392,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:lockers": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1365,7 +1422,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:tall-cupboard": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1392,7 +1452,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:toy-storage": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1419,7 +1482,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:changing-unit": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1446,7 +1512,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:bathroom-tall": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1473,7 +1542,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "piece-preset:mirror-cabinet": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":5,"max":30,"limitedBy":{"min":"Plinth frame"}}},
@@ -1500,7 +1572,10 @@
     "contourLeastRadius": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "wallStripSide": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
     "wallStripTop": {"before":{"min":30,"max":150},"after":{"min":30,"max":150}},
-    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}}
+    "wallStripOver": {"before":{"min":5,"max":30},"after":{"min":5,"max":30}},
+    "topThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":40}},
+    "topFrontReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "topSideReach": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}}
   },
   "kitchen-preset:wine-cooler": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},

@@ -4,6 +4,7 @@ import { installationKind } from '../../kitchen/kitchen-units';
 import { DEFAULT_BOARD_MM } from '../../make/board-stock';
 import { DEFAULT_PLINTH_CM } from '../plinth-values';
 import { wardrobePanelThickness, type PanelStockDesign } from '../carcass';
+import { toppedShape, type ShapeTop } from './own-top';
 import { rearShape, withRear } from './depth-shape';
 import { shareMillimetres, toMm } from '../../geometry/millimetres';
 import { cornerCeiling, withCornerBoards, withCornerOutline } from './corner-boards';
@@ -27,7 +28,7 @@ export interface ShapePoint {
   /** A step pair (two points sharing x) can follow a section partition. */
   partition?: number | undefined;
 }
-export interface WardrobeShape {
+export interface WardrobeShape extends ShapeTop {
   template: ShapeTemplateId;
   top: ShapePoint[];
   /** Rear heights at the same profile points; omitted when front and rear match. */
@@ -117,7 +118,7 @@ export function resolveShape(studioCtx: StudioContext, design: ShapedDesign): Wa
   const stored = design.shape ?? regularShape(design.w, design.h);
   const last = stored.top[stored.top.length - 1]!.x, scale = last > EPS ? design.w / last : 1;
   const parts = partitionPositions(studioCtx, design);
-  const top = stored.top.map(p => ({ ...p, x: Math.abs(scale - 1) < 1e-9 ? p.x : round(p.x * scale) }));
+  const top = stored.top.map(p => ({ ...p, x: Math.abs(scale - 1) < 1e-9 ? p.x : round(p.x * scale) })), corners = shapeCornersOf(design);
   top[0]!.x = 0;
   top[top.length - 1]!.x = design.w;
   for (let k = 0; k < top.length - 1; k++) {
@@ -127,8 +128,7 @@ export function resolveShape(studioCtx: StudioContext, design: ShapedDesign): Wa
     if (p === undefined) continue;
     a.x = b.x = b.y > a.y ? p : p + wardrobePanelThickness(studioCtx, design);
   }
-  const corners = shapeCornersOf(design);
-  return { ...stored, top, ...(corners ? { corners } : {}) };
+  return toppedShape(design, { ...stored, top, ...(corners ? { corners } : {}) });
 }
 
 /** Vertical board thickness of a panel with this slope. */
@@ -139,7 +139,7 @@ function boardDrop(a: ShapePoint, b: ShapePoint, thickness: number) {
 
 /** Top boards with vertical end cuts and step risers on each step's higher side. */
 export function shapeBoards(shape: WardrobeShape, thickness = DEFAULT_THICKNESS): BoardPolygon[] {
-  const pts = shape.top, boards: BoardPolygon[] = [];
+  const pts = shape.top, boards: BoardPolygon[] = [], top = shape.topStock ?? thickness;
   const dropAt = (k: number) => {
     const a = pts[k], b = pts[k + 1];
     return a && b && b.x - a.x > EPS ? boardDrop(a, b, thickness) : thickness;
@@ -147,7 +147,7 @@ export function shapeBoards(shape: WardrobeShape, thickness = DEFAULT_THICKNESS)
   for (let k = 0; k < pts.length - 1; k++) {
     const a = pts[k]!, b = pts[k + 1]!;
     if (b.x - a.x > EPS) {
-      const t = boardDrop(a, b, thickness);
+      const t = boardDrop(a, b, top);
       boards.push({ kind: 'top', segment: k, points: [{ x: a.x, y: a.y - t }, { x: b.x, y: b.y - t }, { x: b.x, y: b.y }, { x: a.x, y: a.y }] });
     }
     else {

@@ -26,7 +26,7 @@ export function createSkirtingFollow({ studioCtx }: { readonly studioCtx: Studio
     return scene.wardrobes.flatMap(piece => {
       const { state } = piece, was = state.skirtingCut, wanted = pieceMethods(state)[SKIRTING.key] === 'cut-round';
       if (!was && !wanted) return [];
-      const answer = wanted ? skirtingToCut(scene.studio, { ...piece, design: state }) : undefined;
+      const answer = wanted ? skirtingToCut(studioCtx, scene.studio, { ...piece, design: state }) : undefined;
       if (answer?.cut) { if (JSON.stringify(was) !== JSON.stringify(answer.cut)) state.skirtingCut = answer.cut; return []; }
       delete state.skirtingCut;
       return was && answer ? [{ piece, why: answer.problem }] : [];

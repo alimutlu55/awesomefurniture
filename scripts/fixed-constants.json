@@ -1,5 +1,9 @@
 {
   "src/domain/construction/base-methods.ts": {
+    "LEGS_LEAST_CM": {
+      "reason": "platform-proven-limit",
+      "note": "The narrowest and shallowest piece furniture legs are put under: below it the plates of two legs meet, or run into the joints at the ends of the base (make/leg-places.ts). The method's own limit, not a business choice."
+    },
     "PLINTH_FRAME_MIN_CM": {
       "reason": "platform-proven-limit",
       "note": "The plinth frame method's lowest height (B28): measured, the frame's bores break out of or run into each other at 4.7 cm and below and it builds from 4.8 cm in every joint system, back and carcass board; rounded up to 5 cm. The method's own limit, not a business choice."
@@ -131,6 +135,12 @@
         "parameter": "worktopOverhang"
       },
       "note": "The worktop's overhang is the fallback of the worktopOverhang parameter (B52, read through worktopOverhangOf); its thickness is worktopThickness's fallback (configured-materials.ts) and the Add cards' picture."
+    }
+  },
+  "src/domain/kitchen/worktop-room.ts": {
+    "BESIDE_HOB": {
+      "reason": "not-construction",
+      "note": "How much worktop a cook has beside a hob: a planning guideline a finding is told by, never a size anything is cut or placed at. To confirm with a workshop."
     }
   },
   "src/domain/make/board-stock.ts": {
@@ -340,6 +350,20 @@
         "parameter": "stockLength"
       },
       "note": "The platform's stock sheet: the fallback of the stockLength, stockWidth, sawKerf and stockTrim parameters, read through stockSheetOf when a piece saves none."
+    }
+  },
+  "src/domain/make/top-edge-values.ts": {
+    "TOP_EDGE_RADIUS_MM": {
+      "reason": {
+        "parameter": "topEdgeRadius"
+      },
+      "note": "The rounded top edge's radius when the piece saves none: the topEdgeRadius parameter's fallback."
+    },
+    "TOP_SLANT_EDGE_MM": {
+      "reason": {
+        "parameter": "topSlantEdge"
+      },
+      "note": "What a slanted top edge leaves to see when the piece saves none: the topSlantEdge parameter's fallback."
     }
   },
   "src/domain/planner/layout-dna.ts": {

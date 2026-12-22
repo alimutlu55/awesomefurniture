@@ -18,7 +18,7 @@ interface SkirtingOptions {
  * piece's sides cut round it, one undo step; refused with the reason where they cannot be cut. */
 export function createSkirtingCommands(studioCtx: StudioContext, getScene: () => EditorScene, { checkpoint, report, active }: SkirtingOptions) {
   const { followSkirting } = createSkirtingFollow({ studioCtx });
-  const behind = () => { const cabinet = active(); return skirtingToCut(getScene().studio, { ...cabinet, design: cabinet.state }); };
+  const behind = () => { const cabinet = active(); return skirtingToCut(studioCtx, getScene().studio, { ...cabinet, design: cabinet.state }); };
   const chosen = () => active().state.skirtingCut ? 'cut-round' : 'taken-off';
   return {
     /** The ways the business offers for the skirting behind the chosen piece, and the one it is built with; nothing where no

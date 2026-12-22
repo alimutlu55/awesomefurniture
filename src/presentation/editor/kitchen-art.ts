@@ -1,5 +1,6 @@
 import { KITCHEN_PRESETS } from '../../domain/kitchen/kitchen-design';
 import { kitchenUnit, WORKTOP } from '../../domain/kitchen/kitchen-units';
+import type { HobKindDef } from '../../domain/kitchen/hob-kinds';
 import { ownsFront, fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { DEFAULT_PLINTH_CM } from '../../domain/wardrobe/carcass';
@@ -8,8 +9,8 @@ type Preset = { readonly unit: typeof KITCHEN_PRESETS[number]['unit']; readonly 
 const W = 146, H = 110, FLOOR = 104;
 
 /** Front view of a kitchen preset, drawn from its unit and parts and scaled to fill the card: what the Cabinets add
- * panel shows. A wall unit hangs in the middle of the card; floor units stand at its foot. */
-export function kitchenPresetArt(preset: Preset, className = 'product-art kitchen-art'): string {
+ * panel shows. `hobLook`: how a hob is drawn, by the kind a new one is (hob-kinds.ts). A wall unit hangs in the middle of the card; floor units stand at its foot. */
+export function kitchenPresetArt(preset: Preset, className = 'product-art kitchen-art', hobLook: HobKindDef['look'] = 'rings'): string {
   const def = kitchenUnit(preset.unit), own = { w: preset.size?.w ?? def.w, h: preset.size?.h ?? def.h };
   // A sink or hob placed on its own: a slice of worktop with the fixture on it, no cabinet.
   if (def.fixture) {
@@ -17,7 +18,11 @@ export function kitchenPresetArt(preset: Preset, className = 'product-art kitche
     const sink = `<rect x="${fx + 8}" y="${ty - 2}" width="${fw - 16}" height="2.4" fill="#c4c8cc" stroke="#8d7d65" stroke-width=".7"/><rect x="${fx + 14}" y="${ty - 1}" width="${fw - 28}" height="1.6" fill="#7d8389"/>`
       + `<path d="M${W / 2 - 3} ${ty - 2}v-26h9v5" fill="none" stroke="#8a8f96" stroke-width="2.4" stroke-linecap="round"/>`;
     const burners = [.3, .7].map(bx => `<circle cx="${fx + fw * bx}" cy="${ty - 1}" r="5" fill="none" stroke="#5d636a" stroke-width="1.2"/>`).join('');
-    const hobArt = `<rect x="${fx + 6}" y="${ty - 3}" width="${fw - 12}" height="3" fill="#1b1e22"/>${burners}`;
+    // Gas: a steel plate, its burners and the pan supports standing over them.
+    const gas = `<rect x="${fx + 6}" y="${ty - 3}" width="${fw - 12}" height="3" fill="#c4c8cc" stroke="#8d7d65" stroke-width=".7"/>`
+      + [.3, .7].map(share => fx + fw * share).map(bx => `<rect x="${bx - 7}" y="${ty - 6.5}" width="14" height="3.5" rx="1" fill="#1b1e22"/>`
+        + `<path d="M${bx - 18} ${ty - 3}v-7h36v7M${bx - 6} ${ty - 10}v-2.5M${bx + 6} ${ty - 10}v-2.5" fill="none" stroke="#1b1e22" stroke-width="2" stroke-linejoin="round"/>`).join('');
+    const hobArt = hobLook === 'burners' ? gas : `<rect x="${fx + 6}" y="${ty - 3}" width="${fw - 12}" height="3" fill="#1b1e22"/>${burners}`;
     if (def.fixture === 'shelf') {
       const board = `<rect x="${fx - 10}" y="52" width="${fw + 20}" height="6" rx="1" fill="#efe9df" stroke="#8d7d65" stroke-width="1"/>`
         + [fx + 4, fx + fw - 8].map(bx => `<path d="M${bx} 58v12l-8 0" fill="none" stroke="#8a8f96" stroke-width="1.6" stroke-linecap="round"/>`).join('')
@@ -64,7 +69,10 @@ export function kitchenPresetArt(preset: Preset, className = 'product-art kitche
   // What sits in the worktop: a tap over a sink, a hob's glass.
   const worktopTop = top - WORKTOP.thickness * S;
   if (preset.parts.some(part => part[0] === 'sink')) out.push(`<path d="M${W / 2 - 2} ${worktopTop}v-${Math.min(worktopTop - 2, 12)}h8v4" fill="none" stroke="#8a8f96" stroke-width="1.6" stroke-linecap="round"/>`);
-  if (preset.parts.some(part => part[0] === 'hob')) out.push(`<rect x="${x + 3}" y="${worktopTop - 1.2}" width="${w - 6}" height="1.4" fill="#1b1e22"/>`);
+  if (preset.parts.some(part => part[0] === 'hob')) {
+    out.push(`<rect x="${x + 3}" y="${worktopTop - 1.2}" width="${w - 6}" height="1.4" fill="#1b1e22"/>`);
+    if (hobLook === 'burners') out.push(`<path d="M${x + 5} ${worktopTop - 1}v-3h${w - 10}v3M${W / 2} ${worktopTop - 1}v-3" fill="none" stroke="#1b1e22" stroke-width="1.2"/>`);
+  }
   return `<svg class="${className}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${out.join('')}</svg>`;
 }
 

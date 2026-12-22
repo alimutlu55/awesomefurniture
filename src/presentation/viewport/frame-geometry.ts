@@ -5,23 +5,26 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { Box3, Matrix4, type Material, type Mesh, type Object3D } from 'three';
 import { notchBoard } from './notched-board-3d';
 import { bendFormedBoard } from './formed-board-3d';
+import { profileBoard } from './profiled-board-3d';
 import { backLipOf, baseDepthOf, isGroovedBack, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
-export type BoxBuilder = (w: number, h: number, d: number, x: number, y: number, z: number, material: Material, group?: Object3D) => Object3D;
+import type { ScanPlace } from './board-geometry';
+/** `place`: where a front whose figure runs on lies on its decor's scan (running-figure.ts). */
+export type BoxBuilder = (w: number, h: number, d: number, x: number, y: number, z: number, material: Material, group?: Object3D, place?: ScanPlace) => Object3D;
 export interface Point2 { x: number; y: number }
 /** Extrudes a front-elevation polygon (cabinet-local x, floor-relative y) through
  * `depth`, centred on `z`. */
-export type PrismBuilder = (points: readonly Point2[], depth: number, z: number, material: Material, group?: Object3D, back?: readonly Point2[]) => Object3D;
+export type PrismBuilder = (points: readonly Point2[], depth: number, z: number, material: Material, group?: Object3D, back?: readonly Point2[], place?: ScanPlace) => Object3D;
 
 /** Axis-aligned rectangles stay boxes so regular wardrobes render exactly as before;
  * any angled or notched outline becomes a prism. */
 export function panelBuilder(box: BoxBuilder, prism: PrismBuilder) {
-    return (points: readonly Point2[], depth: number, z: number, material: Material, group?: Object3D) => {
+    return (points: readonly Point2[], depth: number, z: number, material: Material, group?: Object3D, place?: ScanPlace) => {
         const pts = dedupe(points), xs = pts.map(p => p.x), ys = pts.map(p => p.y);
         const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
         const rect = pts.length === 4 && pts.every(p => (Math.abs(p.x - x0) < 1e-6 || Math.abs(p.x - x1) < 1e-6) && (Math.abs(p.y - y0) < 1e-6 || Math.abs(p.y - y1) < 1e-6));
-        return rect ? box(x1 - x0, y1 - y0, depth, (x0 + x1) / 2, (y0 + y1) / 2, z, material, group) : prism(pts, depth, z, material, group);
+        return rect ? box(x1 - x0, y1 - y0, depth, (x0 + x1) / 2, (y0 + y1) / 2, z, material, group, place) : prism(pts, depth, z, material, group, undefined, place);
     };
 }
 export function dedupe(points: readonly Point2[]): Point2[] {
@@ -66,7 +69,13 @@ export function createFrameGeometry({ studioCtx }: { readonly studioCtx: StudioC
                   notchBoard(drawn, b, design);
                   if (b.form) bendFormedBoard(drawn as Mesh, b.form.line.map(p => ({ x: p.x - w / 2, y: p.y })));
               }
-              else notchBoard(box(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0,(b.x0+b.x1-w)/2,(b.y0+b.y1)/2,(b.z0+b.z1-d)/2,material), b, design);
+              else {
+                  const drawn = box(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0,(b.x0+b.x1-w)/2,(b.y0+b.y1)/2,(b.z0+b.z1-d)/2,material);
+                  notchBoard(drawn, b, design);
+                  if (b.profile) profileBoard(drawn as Mesh, b);
+                  // Opened where the bowl of a sink in the worktop over it hangs (kitchen-run-renderer.ts).
+                  else if (b.role === 'top') drawn.userData.carcassTop = true;
+              }
           }
           return;
       }

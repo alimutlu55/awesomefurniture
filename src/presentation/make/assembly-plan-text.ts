@@ -1,5 +1,5 @@
 import type { EditorScene } from '../../application/projects/editor-scene';
-import { type AssemblyPlan, assemblyPlan, type PlanCheck, type PlanFix, type PlanStep } from '../../domain/make/assembly-plan';
+import { type AssemblyPlan, assemblyPlan, standsUpOnLegs, type PlanCheck, type PlanFix, type PlanStep } from '../../domain/make/assembly-plan';
 import type { MakePiece } from '../../domain/make/make-parts';
 import { skirtingInPlan } from '../../domain/pieces/piece-skirting';
 import { roomHeight } from '../../domain/studio/studio';
@@ -11,15 +11,24 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
  * step on screen, the card before the first step, and the lines the PDF prints. One wording for all three.
  */
 
-/** The plan for a piece as it stands in the scene: under its room's ceiling and by its walls' skirting, when it is in a room. */
-export function planFor(piece: MakePiece, scene: EditorScene): AssemblyPlan {
-  const room = scene.studio, wall = piece.piece.wall ? room?.walls.find(w => w.id === piece.piece.wall) : undefined;
-  const height = room ? wall?.height ?? roomHeight(room) : undefined;
-  return assemblyPlan(piece, { ceiling: height !== undefined && Number.isFinite(height) ? height : undefined, ...skirtingInPlan(room, piece.piece) });
+/** The ceiling over a piece as it stands in the scene, when it is in a room. */
+function ceilingOver({ piece: { wall: at } }: MakePiece, { studio: room }: EditorScene): number | undefined {
+  const wall = at ? room?.walls.find(w => w.id === at) : undefined, height = room ? wall?.height ?? roomHeight(room) : undefined;
+  return height !== undefined && Number.isFinite(height) ? height : undefined;
 }
 
-/** Whether the plan builds the piece lying down and stands it up: the film then shows it that way. */
-export const buildsLying = (piece: MakePiece, scene: EditorScene) => planFor(piece, scene).method.posture === 'lying';
+/** The assembly plan of a piece in the scene. */
+export function createScenePlan({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createScenePlan');
+  /** The plan for a piece as it stands in the scene: under its room's ceiling and by its walls' skirting, when it is in a room. */
+  const planFor = (piece: MakePiece, scene: EditorScene): AssemblyPlan =>
+    assemblyPlan(piece, { ceiling: ceilingOver(piece, scene), ...skirtingInPlan(studioCtx, scene.studio, piece.piece) });
+  return { planFor };
+}
+
+/** Whether the plan builds the piece lying down and stands it up: the film then shows it that way. So is one, however low, whose
+ * legs go on while it lies. */
+export const buildsLying = (piece: MakePiece, scene: EditorScene) => { const { posture } = assemblyPlan(piece, { ceiling: ceilingOver(piece, scene) }).method; return posture === 'lying' || posture === 'bench' && standsUpOnLegs(piece); };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 /** A time someone plans by: minutes under an hour, then hours and quarters. */

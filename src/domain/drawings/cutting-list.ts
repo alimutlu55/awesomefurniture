@@ -7,6 +7,7 @@ import type { Board, BoardStock } from './cabinet-boards';
 import { makePlacedPiece } from '../make/make-parts';
 import type { PlacedPiece } from './room-pieces';
 import { plainWorktop, runPartEdges, runParts } from './run-parts';
+import { bowlsThrough, cutoutWords, TEMPLATE_DECIDES } from './worktop-holes';
 
 import type { StudioContext } from '../catalog/studio-context';
 const COLUMNS = ['Mark', 'Part', 'Qty', 'Length', 'Width', 'Thick', 'Material', 'Edges', 'Note'];
@@ -30,12 +31,12 @@ function material(studioCtx: StudioContext, b: Pick<Board, 'stock' | 'cut' | 'de
 }
 
 /** A piece's boards as rows, identical boards counted together. */
-function rows(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[]): Row[] {
+function rows(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[], bowls: ReturnType<typeof bowlsThrough>): Row[] {
   const out: Row[] = [];
   for (const part of makePlacedPiece(studioCtx, p, pieces)?.parts ?? []) {
-    const b = part.boards[0]!;
+    const b = part.boards[0]!, open = bowls.filter(one => one.cabinet === p.id && part.boards.some(top => top.y1 > p.design.h - .1 && top.x0 < one.x && top.x1 > one.x && top.z0 < one.z && top.z1 > one.z));
     out.push({ mark: p.mark, part: part.name, qty: part.boards.length, length: b.cut.length * 10, width: b.cut.width * 10, thick: b.cut.thickness * 10,
-      material: material(studioCtx, b, p.design), edges: b.edges, note: b.note ?? '' });
+      material: material(studioCtx, b, p.design), edges: b.edges, note: [...b.note ? [b.note] : [], ...open.map(one => one.note)].join('; ') });
   }
   return out;
 }
@@ -46,12 +47,12 @@ function rows(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedP
  * area of each material. A list longer than a sheet runs on to the next.
  */
 export function cuttingList(studioCtx: StudioContext, pieces: readonly PlacedPiece[]): Table[] {
-  const all = pieces.flatMap(p => rows(studioCtx, p, pieces));
+  const bowls = bowlsThrough(studioCtx, pieces), all = pieces.flatMap(p => rows(studioCtx, p, pieces, bowls));
   for (const r of runParts(studioCtx, pieces)) {
     const size = { mark: r.run, qty: 1, length: mm(r.length), width: mm(r.width), thick: mm(r.thickness) };
     if (r.kind === 'worktop') {
       all.push({ ...size, part: 'Worktop', material: r.decorId ? decorCode(getDecor(studioCtx, r.decorId)) : plainWorktop(r.thickness),
-        edges: runPartEdges(r.kind), note: r.cutouts.length ? 'cut-outs for ' + r.cutouts.join(', ') + ': UNCONFIRMED - obtain manufacturer templates' : '' });
+        edges: runPartEdges(r.kind), note: r.cutouts.length ? [...r.cutouts.map(cut => cutoutWords(cut)), TEMPLATE_DECIDES].join('; ') : '' });
     } else if (r.kind === 'backsplash') {
       all.push({ ...size, part: 'Backsplash', material: decorCode(getDecor(studioCtx, r.decorId!)), edges: runPartEdges(r.kind), note: '600mm high; sealed edges and worktop joint' });
     } else {

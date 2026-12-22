@@ -28,6 +28,8 @@ import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/f
 import { frontMotionKind, overlaysFronts, piecefronts } from './fronts';
 import { hingePosts } from './hinge-posts';
 import { bandOuterEnds } from './outer-ends';
+import { withOwnTop } from './top-board';
+import type { BoardProfile } from '../wardrobe/top-edge';
 import { near, overPartitions, partitionLines, seamsOf } from './split-boards';
 import { skirtingNotched } from './skirting-notch';
 import { stripBoards, type StripPart } from './strip-boards';
@@ -62,13 +64,14 @@ export interface Board extends FrontOwn {
   readonly outline?: readonly P[] | undefined;
   /** Side-elevation `(z, y)` outline for boards sloped front-to-back (attic eaves top, trapezoidal sides/partitions). */
   readonly sideOutline?: readonly P[] | undefined;
-  /** Its bottom back corner is cut out round the skirting board (skirting-notch.ts), this high and this deep from that
-   * corner: the step in its `sideOutline`. */
+  /** Its bottom back corner is cut out round the skirting board, so high and deep: the step in its `sideOutline` (skirting-notch.ts). */
   readonly notch?: { readonly height: number; readonly depth: number } | undefined;
   /** Its face is a rectangle with rounded corners, cut on a CNC (board-shape.ts). */
   readonly contour?: BoardContour | undefined;
   /** It is formed to a curve about the depth: a rounded carcass corner (board-shape.ts); `outline` is its band. */
   readonly form?: BoardForm | undefined;
+  /** Its edges are shaped: a top with a rounded or slanted edge (wardrobe/top-edge.ts). Its box is the board uncut. */
+  readonly profile?: BoardProfile | undefined;
   readonly cut: { readonly length: number; readonly width: number; readonly thickness: number };
   /** Material removed from the stock envelope, in board/world-local coordinates. */
   readonly machining?: readonly { readonly outline: readonly P[]; readonly z0: number; readonly z1: number; readonly kind: 'rebate' | 'groove' }[];
@@ -176,14 +179,15 @@ export function legacyPartStock(studioCtx: StudioContext, carcassDecorId: string
  * to the partition setback, the back between the sides, the plinth as a frame, the partitions, the boards of the
  * fittings and the shelves, the fronts or doors, and a wardrobe drawer's own front. A kitchen run's worktop and plinth
  * belong to the run, not to a unit. Where a door's hinges stand in the way of what pulls out behind it, the piece is cut
- * again with strips that hold it clear of them (hinge-spacers.ts). The ends seen from outside the piece are banded last,
- * once every board is in its place (outer-ends.ts), then its uprights are cut round the skirting behind it where it has
- * one to clear (skirting-notch.ts). Its filler strips against the walls and the ceiling stand outside it (strip-boards.ts).
+ * again with strips that hold it clear of them (hinge-spacers.ts). A top of the piece's own is made as it is set once the fronts it stands
+ * out past are cut (top-board.ts). The ends seen from outside are banded last, once every board is in its place (outer-ends.ts), then its uprights
+ * are cut round a skirting behind it (skirting-notch.ts). Its filler strips at walls and ceiling stand outside it (strip-boards.ts).
  */
 export function cabinetBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
   const plain = cutBoards(studioCtx, design, faceWidths, []), doors = overlaysFronts(design) ? [] : hingesInTheWay(studioCtx, design, plain, piecefronts(studioCtx, design, faceWidths).fronts);
-  const boards = skirtingNotched(design, bandOuterEnds(design, doors.length ? cutBoards(studioCtx, design, faceWidths, doors) : plain)), strips = stripBoards(studioCtx, design, boards, board);
-  return strips.length ? [...boards, ...strips] : [...boards];
+  const cut = doors.length ? cutBoards(studioCtx, design, faceWidths, doors) : plain;
+  const topped = withOwnTop(studioCtx, design, cut, mm => legacyPartStock(studioCtx, resolveMaterials(design).carcassDecorId, mm)), boards = skirtingNotched(design, bandOuterEnds(design, topped));
+  return [...boards, ...stripBoards(studioCtx, design, boards, board)];
 }
 
 function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[], hingesMet: readonly HingesInTheWay[]): MountedBoard[] {

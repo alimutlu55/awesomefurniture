@@ -18,6 +18,8 @@ import { PIECE_ENVELOPE, withinPieceEnvelope } from '../../domain/furniture/piec
 import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { isDrawerBoxFitting } from '../../domain/make/board-values';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
+import { TOP_LOAD_KEYS } from '../../domain/engine/physics/top-loads';
+import { LEG_FINISH_KEYS } from '../../domain/hardware/leg-finishes';
 import { horizontalDividerUnderside, PIECE_STANDS, plinthOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { CABLE_BOARDS } from '../../domain/wardrobe/cable-hole';
 import { createFrontsSchema, createHandleOverrideSchema } from './fronts-schema';
@@ -27,6 +29,7 @@ import { SKIRTING_LIMITS } from '../../domain/studio/skirting';
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { cleanStudio } from '../../domain/studio/studio-clean';
 import type { Studio } from '../../domain/studio/studio';
+import type { HobKind } from '../../domain/kitchen/hob-kinds';
 import { installationKind, kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { cargoTierRange } from '../../domain/kitchen/cargo-sizes';
 import { cornerConstructionSchema, cornersSchema } from './corner-schema';
@@ -37,7 +40,7 @@ import { createProjectMigrations } from './project-migrations';
 
 import {
   id, finite, positive, nonnegative, count, kindEnum, purposeEnum, construction, fittingHeightsMm, sizeLimitsMm, pieceLength, name, panelThicknessMm,
-  area, editorLayout, shape, preferences, isPlatformUnit, openingKind, boundary,
+  area, editorLayout, shape, preferences, usedBy, isPlatformUnit, openingKind, boundary,
 } from './project-schema-parts';
 
 export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -116,12 +119,15 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
         ventGrilleWidthMm: construction('ventGrilleWidth'), ventGrilleHeightMm: construction('ventGrilleHeight'),
         stockLengthMm: construction('stockLength'), stockWidthMm: construction('stockWidth'),
         sawKerfMm: construction('sawKerf'), stockTrimMm: construction('stockTrim'), edgePreMillMm: construction('edgePreMill'), ...cornerConstructionSchema,
-        topRailDepthMm: construction('topRailDepth'), wallStripOverMm: construction('wallStripOver'), fittingHeightsMm: fittingHeightsMm.optional(),
+        topRailDepthMm: construction('topRailDepth'), wallStripOverMm: construction('wallStripOver'), topThicknessMm: construction('topThickness'),
+        topFrontReachMm: construction('topFrontReach'), topSideReachMm: construction('topSideReach'), topEdgeRadiusMm: construction('topEdgeRadius'),
+        topSlantEdgeMm: construction('topSlantEdge'), fittingHeightsMm: fittingHeightsMm.optional(),
         sizeLimitsMm: sizeLimitsMm.optional(),
+        legFinish: z.enum(LEG_FINISH_KEYS).optional(),
         stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional(),
         methods: methodsSchema(methods).optional(), hardware: createHardwareSchema(studioCtx).optional() }).transform(withoutDroppedMethods).optional(),
       materials: createMaterialsSchema(studioCtx).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
-      plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(),
+      plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(), onTop: z.enum(TOP_LOAD_KEYS).optional(),
       wallStrips: wallStripsSchema.optional(),
       skirtingCut: z.strictObject({ height: z.number().finite().min(SKIRTING_LIMITS.minHeight).max(SKIRTING_LIMITS.maxHeight), reach: z.number().finite().min(0).max(SKIRTING_LIMITS.maxThickness) }).optional(),
       fridgeSplit: construction('fridgeSplit'),
@@ -130,7 +136,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
       endPanelThickness: construction('endPanelThickness'),
       endPanelSides: z.array(z.union([z.literal(-1), z.literal(1)])).max(2).optional(),
       ventilationWidth: construction('ventilationWidth'), ventilationHeight: construction('ventilationHeight'),
-      frontThickness: construction('frontThickness'), worktopThickness: construction('worktopThickness'),
+      frontThickness: construction('frontThickness'), worktopThickness: construction('worktopThickness'), hobKind: collectionId<HobKind>('hob-kinds').optional(),
       doors: z.enum(['none', 'solid', 'glass']),
       fronts: createFrontsSchema(studioCtx).optional(),
       sections: z.array(sectionFor()),
@@ -142,7 +148,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
       unit: collectionId<KitchenUnitKey>('kitchen-units')
         .refine(isPlatformUnit, { error: 'A kitchen cabinet\'s unit is a platform unit.' }).optional(),
       unitType: collectionId('kitchen-units').optional(),
-      preferences,
+      preferences, usedBy: usedBy.optional(),
     }).superRefine((cabinet, context) => {
     const fail = (message: string) => context.addIssue({code:'custom', message});
     // Its unit is already refused by path; no rule below can read a piece of a unit nothing builds.

@@ -8,7 +8,7 @@ import { pieceHardwareLimits, hasGlassFronts, type HardwareThicknessRecord } fro
 import type { HardwareEntry, MountTarget } from '../hardware/hardware-types';
 import type { ParameterDefinition, ParameterDesign, ParameterRange } from './parameter-types';
 import { fromMillimetres } from './parameter-units';
-import { allows, limitEnds, limitText, type ParameterLimit } from './parameter-limit';
+import { allows, limitEnds, limitText } from './parameter-limit';
 import type { MethodRegistry } from './method-registry';
 import { methodLimitsFor, type VariantOf } from './piece-methods';
 import { pieceVariant } from '../hardware/piece-variants';
@@ -131,14 +131,10 @@ export function methodLimitBreach(
   value: number, registry: MethodRegistry = METHODS, variantOf: VariantOf = pieceVariant,
 ): MethodLimitBreach | undefined {
   if (isOff(parameter, value)) return undefined;
-  const found = methodLimitsFor(studioCtx, design, parameter, registry, variantOf).find(limit => !allows(rangeOf(limit.limit), value));
+  const found = methodLimitsFor(studioCtx, design, parameter, registry, variantOf).find(limit => !allows(limit.limit, value));
   if (!found) return undefined;
   const { min, max } = limitEnds(found.limit), { unit } = parameter;
   const ends = found.limit.kind === 'list' ? limitText(found.limit, unit) : max === Infinity ? `${min} ${unit} or more` : `${min}–${max} ${unit}`;
   const none = parameter.off === undefined ? '' : `; ${parameter.off} for none`;
   return { label: found.label, text: `${value} ${unit} cannot be built on ${found.label} (${ends}${none})` };
 }
-
-/** A method's limit as it bounds a value: a range as it is, a list by its lowest and highest (`rangeForParameter`'s rule). */
-const rangeOf = (limit: ParameterLimit): ParameterLimit =>
-  limit.kind === 'range' ? limit : { kind: 'range', ...limitEnds(limit), step: 1 };

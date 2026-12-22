@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 
 /** Rooms the planning rules (domain/practice) still say something of: loose furniture stands close to a cabinet's front.
  * They can be built. This list may only shrink: move the furniture in the room, then take the room out of here. */
-const PLANNING_DEBT = { 'office-sideboard': 1, 'kids-toy-room': 1 };
+const PLANNING_DEBT = { 'office-sideboard': 1 };
 const rooms = starterLayouts(PLATFORM_OFFER, true);
 assert.equal(rooms.length, 78);
 let pieces = 0;

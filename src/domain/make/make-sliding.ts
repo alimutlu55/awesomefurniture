@@ -1,7 +1,7 @@
 import type { Board } from '../drawings/cabinet-boards';
 import type { PlacedPiece } from '../drawings/room-pieces';
 import { takesSlidingDoors } from '../furniture/furniture';
-import { wardrobePanelThickness } from '../wardrobe/carcass';
+import { topThickness } from '../wardrobe/top-values';
 import { handleFittingSize, handlePlacement } from '../wardrobe/handles';
 import { resolveMaterials } from '../materials/configured-materials';
 import { doorHandleHeight } from '../wardrobe/front-values';
@@ -45,14 +45,14 @@ export function slidingHardware(studioCtx: StudioContext, piece: PlacedPiece, bo
   // The gear carries the leaves: it names their boards with the top and base its tracks are let into.
   const on = new Set<number>(leaves.flatMap(l => leafBoards(boards, l)));
   for (const g of slidingTrackGrooves(studioCtx, piece, boards)) { grooves.push(g); on.add(g.board); }
-  fittings.push({ kind: 'slidingTrack', at: [design.w / 2, design.h - wardrobePanelThickness(studioCtx, design), z], axis: 0, boards: [...on], size: sold + ' mm, ' + setup.system.name.toLowerCase() });
+  fittings.push({ kind: 'slidingTrack', at: [design.w / 2, design.h - topThickness(studioCtx, design), z], axis: 0, boards: [...on], size: sold + ' mm, ' + setup.system.name.toLowerCase() });
   for (const leaf of leaves) {
     const mine = leafBoards(boards, leaf);
     if (setup.softClose) {
       const [left, right] = slidingTravelLimits(leaves, leaf.index, x0, x1);
       for (const x of [leaf.x0 + 7.5 + left, leaf.x1 - 7.5 + right]) {
         const top = under(x);
-        fittings.push({ kind: 'slidingDamper', at: [x, design.h - wardrobePanelThickness(studioCtx, design), leaf.z], axis: 0, boards: top >= 0 ? [top] : [], slidingLeaf: leaf.index });
+        fittings.push({ kind: 'slidingDamper', at: [x, design.h - topThickness(studioCtx, design), leaf.z], axis: 0, boards: top >= 0 ? [top] : [], slidingLeaf: leaf.index });
       }
     }
     for (const cut of profileCuts(leaf)) for (let k = 0; k < cut.qty; k++) {

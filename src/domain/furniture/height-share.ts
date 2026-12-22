@@ -1,8 +1,9 @@
 import { shareHeight, type HeightClamp } from '../kitchen/kitchen-fill';
-import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
+import { interiorFloorOf } from '../wardrobe/carcass';
 import { frontStacks, proportionFronts } from '../wardrobe/drawer-stacks';
 import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 import { fittingHeightsOf } from '../wardrobe/fitting-size-values';
+import { topThickness } from '../wardrobe/top-values';
 
 import type { StudioContext } from '../catalog/studio-context';
 /** To a hundredth of a centimetre, as the fittings' heights are kept. */
@@ -45,7 +46,7 @@ function shareBay(items: readonly EditorItem[], was: number, inside: number, hei
  */
 export function atHeight(studioCtx: StudioContext, design: EditorDesign, h: number): EditorDesign | null {
   if (design.dividers.length) return null;
-  const stock = wardrobePanelThickness(studioCtx, design), clear = (height: number) => round(height - interiorFloorOf(studioCtx, design) - stock);
+  const top = topThickness(studioCtx, design), clear = (height: number) => round(height - interiorFloorOf(studioCtx, design) - top);
   const was = clear(design.h), inside = clear(h), secs = structuredClone(design.secs);
   for (let i = 0; i < design.n; i++) {
     if (!secs[i]?.length) continue;

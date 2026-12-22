@@ -40,7 +40,7 @@ test('joinery · a wardrobe on 120 mm Sockel 120 legs with its own plinth board'
   const stamped = newWardrobe();
   assert.deepEqual([stamped.w, stamped.h, stamped.d, stamped.n, stamped.plinthHeight], [240, 240, 60, 1, 12]);
   const design = newWardrobe({ w: 200, h: 230 });
-  assert.deepEqual(pieceMethods(design), { base: 'legs', corner: 'butt', carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed', skirting: 'taken-off' });
+  assert.deepEqual(pieceMethods(design), { base: 'legs', corner: 'butt', 'top-edge': 'square', carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed', skirting: 'taken-off' });
   const mp = makePiece(testStudio, alone(design), 1)!;
   // The front row stands behind the plinth board: 60 − 6 (setback) − 1.9 (joinery's 19 mm carcass stock) − 2.2 (half the
   // leg's 44 mm foot) = 49.9 cm.

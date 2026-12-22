@@ -16,8 +16,11 @@ import { sectionsUnder } from '../../domain/studio/studio-fit';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { keepDoorsEqual } from '../../domain/wardrobe/equal-doors';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
+import { settledUser, userPerson } from '../../domain/ergonomics/piece-users';
+import { homePerson } from '../engine/scene-input';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { friendlyProblem, isRegularShape, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { savedShape, toppedShape } from '../../domain/wardrobe/shape/own-top';
 import { createPiecePresetCommands } from './piece-preset-commands';
 import { createBoardFinishes } from './board-finish-command';
 import type { ItemOffer } from '../../domain/catalog/offered-item';
@@ -94,9 +97,11 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         // A kitchen unit is copied along its run, without its appliances.
         if (copy && standsInRuns(source.state)) return duplicateKitchenUnit(source.id);
         const scene = getScene(), original = source, bounds = collision.sceneBounds(), id = scene.nextWardrobeId;
-        // As high as suits the person, unless a height is asked for.
-        const person = size.h === undefined ? scene.personHeight : undefined;
+        // As high as suits the person who uses it, unless a height is asked for.
+        const usedBy = !copy && size.usedBy ? settledUser(size.usedBy) : undefined, home = homePerson(scene);
+        const person = size.h !== undefined ? undefined : usedBy ? userPerson(usedBy) : home;
         const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty, { ...size, person });
+        if (usedBy) state.usedBy = usedBy;
         const built = structuredClone(state);
         // A storage piece's stamped size is exact, as an asked size is: never shrunk to the room. An axis asked for wins
         // (a sketch of a storage template is drawn at its own size, B75); the stamped size fills the rest.
@@ -248,7 +253,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             if (blocked && requested > state.h) {
                 const original = resolveShape(studioCtx, state), front = growFrontShape(cabinet,
                     { ...top, template: 'custom', back: original.back ?? original.top.map(p => p.y) }, original, { w: state.w, x: pose.x, z: pose.z });
-                if (!ceilings.shapeBlocked({ ...cabinet, ...pose }, front)) { next = front; blocked = null; }
+                if (!ceilings.shapeBlocked({ ...cabinet, ...pose }, front)) { next = savedShape(front); blocked = null; }
                 else if (pose.y >= requested - state.h) {
                     const lowered = { ...pose, y: pose.y - (requested - state.h) };
                     if (!inTheWay({ ...cabinet, ...lowered, state: { ...state, h: requested } })
@@ -258,7 +263,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             if (blocked) return false;
         }
         if (next && key !== 'd') {
-            const problem = shapeProblems(next, key === 'w' ? requested : state.w, wardrobePanelThickness(studioCtx, state), plinthOf(state))[0];
+            const problem = shapeProblems(toppedShape({ ...state, shape: next }, next), key === 'w' ? requested : state.w, wardrobePanelThickness(studioCtx, state), plinthOf(state))[0];
             if (problem) {
                 report(friendlyProblem(problem));
                 return false;

@@ -33,6 +33,8 @@ export const THIN_BOARD_EUR_M2 = 4.5;
 const THIN = 1;
 /** A laminate-faced worktop (38 to 40 mm chipboard core, postformed edge), per square metre: the least a worktop costs. */
 export const WORKTOP_EUR_M2 = 50;
+/** From this thickness on (centimetres) a board is two boards' worth of core, sold at a worktop's price at least. */
+const THICK = 3;
 /** A stock sheet used at least this much is bought whole; a less used one is charged for its parts' area plus OFFCUT, as
  * panel shops charge a part sheet cut from their stock. */
 export const WHOLE_SHEET = .5;
@@ -71,8 +73,8 @@ export function boardEurM2(studioCtx: StudioContext, decorId: string, thicknessC
   try { construction = getDecor(studioCtx, decorId).construction ?? 'melamine'; } catch { /* unknown decor: melamine */ }
   // A thin board is HDF only where the substrate is (substrate.ts): thin glass, a mirror or compact laminate keeps its price.
   if (thicknessCm < THIN && substrateOf(studioCtx, decorId, thicknessCm).key === SUBSTRATES.hdf.key) return THIN_BOARD_EUR_M2;
-  const eur = BOARD_EUR_M2[construction] ?? BOARD_EUR_M2.melamine!;
-  return construction === 'melamine' ? eur * thickBoardShare(thicknessCm) : eur;
+  const eur = (BOARD_EUR_M2[construction] ?? BOARD_EUR_M2.melamine!) * (construction === 'melamine' ? thickBoardShare(thicknessCm) : 1);
+  return thicknessCm < THICK ? eur : Math.max(eur, WORKTOP_EUR_M2);
 }
 
 /** Price per square metre of a kitchen run's part: a worktop in its decor but never under a laminate one, a backsplash

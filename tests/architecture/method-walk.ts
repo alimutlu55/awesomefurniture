@@ -32,6 +32,8 @@ export interface MethodWalkOptions {
   readonly designs?: readonly EditorDesign[];
   /** The profiles that offer each method in turn; by default a profile with nothing else in it. */
   readonly profiles?: readonly WalkProfile[];
+  /** What a profile that starts pieces with a method states beside it, by the method's key (a height its hardware is sold in). */
+  readonly starting?: Readonly<Record<string, object>>;
 }
 
 /**
@@ -60,7 +62,7 @@ export function walkMethodFamily(
       const where = `${at} (${name})`;
       // 1. A profile offers it.
       // B91: the profile made complete under the walk's registries, with the family's choice.
-      const parsed = businessProfileSchema(registries).safeParse(completeProfile({ ...profile, methods: choice }, registries));
+      const parsed = businessProfileSchema(registries).safeParse(completeProfile({ ...profile, ...options.starting?.[method.key], methods: choice }, registries));
       assert.ok(parsed.success, `${where}: 1. a profile offers it (${JSON.stringify(parsed.error?.issues)})`);
       const result = resolveCatalog(parsed.data as never, { business: name, registries, assets });
       assert.ok(result.ok, `${where}: 1. a profile offers it (${JSON.stringify(!result.ok && result.problems)})`);

@@ -121,7 +121,7 @@ export function planShots(camera: DirectorCamera, piece: MakePiece, tl: Timeline
    * camera holds still on each and glides to the next. Boards in front of the work go see-through (assembly-targets).
    */
   function workShots(s: (typeof tl.steps)[number], k: number) {
-    const step = piece.steps[k]!, isRearStage = step.stage === 'back' || step.stage === 'wall';
+    const step = piece.steps[k]!, isRearStage = step.stage === 'back' || step.stage === 'wall' || step.stage === 'legs';
     const side = hasCargo && ['drawer-runners', 'cargo-frame', 'cargo-baskets', 'drawers', 'fronts'].includes(step.stage) ? cargoSide : 1;
     const items: { from: number; until: number; at: Vec3[]; wait: Vec3[]; ctx: THREE.Vector3[]; out: Vec3; inside: boolean; onFloor: boolean; board: number | null }[] = [];
     // Work on the inside of the standing cabinet (a side's inner face) is seen through its front opening, never through a wall.

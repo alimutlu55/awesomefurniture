@@ -52,13 +52,15 @@ function reach({ w, d }: { readonly w: number; readonly d: number }, turn: numbe
   const a = turn * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
   return { along: w * c + d * s, across: w * s + d * c };
 }
+/** A rectangle on the floor plan that a place is measured on. */
+type Ground = Pick<KitchenSpan, 'x' | 'z' | 'angle' | 'length' | 'depth'>;
 /** Where a point is on a worktop, from its left end and from its back. */
-function onTop(top: KitchenSpan, p: { readonly x: number; readonly z: number }) {
+function onTop(top: Ground, p: { readonly x: number; readonly z: number }) {
   const { u, v } = unitAxes(top.angle), dx = p.x - top.x, dz = p.z - top.z;
   return { s: dx * u.x + dz * u.z + top.length / 2, t: dx * v.x + dz * v.z + top.depth / 2 };
 }
 /** The stretch of a worktop a piece stands over, seen from above. */
-export function footprintOn(top: KitchenSpan, p: UnitPose) {
+export function footprintOn(top: Ground, p: UnitPose) {
   const { s, t } = onTop(top, p), { along, across } = reach(p.state, p.angle - top.angle);
   return { s0: s - along / 2, s1: s + along / 2, t0: t - across / 2, t1: t + across / 2 };
 }

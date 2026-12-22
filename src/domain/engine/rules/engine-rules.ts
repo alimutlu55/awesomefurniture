@@ -26,11 +26,13 @@ export type FixAction =
   | { readonly kind: 'split-bay'; readonly piece: number; readonly bay: number }
   /** Cut the shelves of bay `bay` from the thinnest board that holds what stands on them (physics/thicker-shelves.ts). */
   | { readonly kind: 'thicker-shelves'; readonly piece: number; readonly bay: number }
+  /** Cut the piece's top `thicknessMm` thick: the thinnest that holds what stands or sits on it (physics/thicker-top.ts). */
+  | { readonly kind: 'thicker-top'; readonly piece: number; readonly thicknessMm: number }
   /** Build the piece with other joints or another back. */
   | { readonly kind: 'set-construction'; readonly piece: number; readonly construction: Partial<Construction> }
   /** Give the piece's bays these widths (cm, left to right): a partition moved, or a bay moved along the front. `moved`:
-   * the bay it is for and the neighbour that gives or takes the difference, where only those two change. */
-  | { readonly kind: 'set-bay-widths'; readonly piece: number; readonly widths: readonly number[]; readonly moved?: { readonly bay: number; readonly from: number } }
+   * the bay it is for and the neighbours that give it its width, where no other bay changes. */
+  | { readonly kind: 'set-bay-widths'; readonly piece: number; readonly widths: readonly number[]; readonly moved?: { readonly bay: number; readonly from: readonly number[] } }
   /** Change the piece's sliding doors (front-styles.ts SlidingFronts): another leaf count. */
   | { readonly kind: 'set-sliding'; readonly piece: number; readonly sliding: SlidingFronts }
   /** Raise fitting `item` of bay `bay` by `by` cm in its space. */
@@ -52,6 +54,8 @@ export type FixAction =
   | { readonly kind: 'move-pieces'; readonly piece: number; readonly to: readonly PlacedAt[] }
   /** Move a sink or hob to the nearest place on a worktop with board all round it: that place (worktop-commands.ts). */
   | { readonly kind: 'onto-worktop'; readonly piece: number; readonly place: { readonly x: number; readonly z: number; readonly turn: number } }
+  /** Hang a hood over the middle of its hob: that place, and how high where that changes too (hood-commands.ts). */
+  | { readonly kind: 'over-hob'; readonly piece: number; readonly place: { readonly x: number; readonly z: number; readonly turn: number }; readonly y?: number }
   /** Put a base cabinet under a sink or hob that has no worktop to go to (worktop-commands.ts). */
   | { readonly kind: 'cabinet-under'; readonly piece: number };
 

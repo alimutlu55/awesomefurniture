@@ -108,7 +108,7 @@ test('it cannot be cut round where the bottom, the back or the legs would meet t
   assert.match(why(wardrobe({ stands: 'floor' }))!, /stand the piece on a plinth/);
   assert.match(why(wardrobe({ openFloors: [0], plinthHeight: 15 } as Partial<EditorState>), { height: 14 })!, /floor board/);
   assert.match(why(wardrobe({ d: 20 }))!, /deep/);
-  const studio = room(), at = (design: EditorDesign, over = {}) => skirtingToCut(studio, { x: 0, y: 0, z: 30, angle: 0, design, ...over });
+  const studio = room(), at = (design: EditorDesign, over = {}) => skirtingToCut(S, studio, { x: 0, y: 0, z: 30, angle: 0, design, ...over });
   assert.deepEqual(at(wardrobe())!.cut, CUT);
   assert.deepEqual(at(wardrobe(), { z: 30.5 })!.cut, { height: 8, reach: 1 }, 'half a centimetre off the wall it is cut that much less');
   assert.equal(at(wardrobe(), { z: 40 }), undefined);
@@ -122,11 +122,11 @@ test('it cannot be cut round where the bottom, the back or the legs would meet t
 
 test('cut round, the skirting stays on the wall, and the plan has the foot of a filler strip cut round it too', () => {
   const studio = room(), design = cutRound(wardrobe({ wallStrips: { right: 5 } })), piece = { x: 95, y: 0, z: 30, angle: 0, design };
-  assert.deepEqual(skirtingInPlan(studio, piece), { skirting: [], stripsCut: ['right'] });
+  assert.deepEqual(skirtingInPlan(S, studio, piece), { skirting: [], stripsCut: ['right'] });
   const made = make(design)!, notes = (options = {}) => assemblyPlan(made, options).steps.flatMap(s => s.fixes).flatMap(f => f.note ?? []).filter(n => /strip/.test(n)).join();
-  assert.match(notes(skirtingInPlan(studio, piece)), /round the skirting board at its foot/);
+  assert.match(notes(skirtingInPlan(S, studio, piece)), /round the skirting board at its foot/);
   assert.doesNotMatch(notes(), /skirting/);
-  assert.deepEqual(assemblyPlan(made, skirtingInPlan(studio, piece)).before, []);
+  assert.deepEqual(assemblyPlan(made, skirtingInPlan(S, studio, piece)).before, []);
 });
 
 /** The editor's scene, commands and history, with one piece in the room. */

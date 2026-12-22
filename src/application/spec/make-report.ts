@@ -2,6 +2,7 @@ import type { EditorScene } from '../projects/editor-scene';
 import { designInput } from '../engine/engine-service';
 import { placePieces } from '../../domain/drawings/room-pieces';
 import { hardwareList } from '../../domain/drawings/hardware-list';
+import { overallOf } from '../../domain/drawings/overall-size';
 import { makePlacedPiece } from '../../domain/make/make-parts';
 import { verifyPiece } from '../../domain/make/make-verify';
 import { assemblyPlan } from '../../domain/make/assembly-plan';
@@ -57,9 +58,9 @@ export function createMakeReport({ studioCtx }: { readonly studioCtx: StudioCont
     const pieces = placed.flatMap((piece, index) => {
       const made = makePlacedPiece(studioCtx, piece, placed);
       if (!made) return [];
-      const defects = verifyPiece(studioCtx, made), plan = assemblyPlan(made, { ceiling, ...skirtingInPlan(input.studio, piece) });
+      const defects = verifyPiece(studioCtx, made), plan = assemblyPlan(made, { ceiling, ...skirtingInPlan(studioCtx, input.studio, piece) });
       return [{
-        piece: index + 1, name: piece.name, width: made.size.w, height: made.size.h, depth: made.size.d,
+        piece: index + 1, name: piece.name, width: overallOf(made).w, height: overallOf(made).h, depth: overallOf(made).d,
         parts: made.parts.map(part => ({ part: part.n, name: part.name, qty: part.boards.length, length: mm(part.cut.length), width: mm(part.cut.width),
           thickness: mm(part.cut.thickness), material: getDecor(studioCtx, part.decorId).name })),
         doors: pieceDoorFacts(studioCtx, input, piece.id),

@@ -158,7 +158,19 @@
      "carcass": null,
      "joints": null,
      "back": null,
-     "skirting": null
+     "top-edge": null,
+     "skirting": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "legs",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -972,7 +984,9 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "furniture-legs": null,
+     "hob-kinds": null
     },
     "parameters": {
      "longMinHeight": {
@@ -993,6 +1007,11 @@
      "shoepullMaxHeight": null,
      "edgePreMill": null,
      "topRailDepth": null,
+     "topThickness": null,
+     "topFrontReach": null,
+     "topSideReach": null,
+     "topEdgeRadius": null,
+     "topSlantEdge": null,
      "bookcasePieceDefaultWidth": null,
      "bookcasePieceDefaultHeight": null,
      "bookcasePieceDefaultDepth": null,
@@ -1154,7 +1173,10 @@
       "defaults": {
        "kitchen": 1000
       }
-     }
+     },
+     "inductionHoodGap": null,
+     "ceramicHoodGap": null,
+     "gasHoodGap": null
     },
     "features": {
      "furniture-sets": null,
@@ -1323,7 +1345,19 @@
      "carcass": null,
      "joints": null,
      "back": null,
-     "skirting": null
+     "top-edge": null,
+     "skirting": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "plinth",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -1954,7 +1988,9 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "furniture-legs": null,
+     "hob-kinds": null
     },
     "parameters": {
      "longMinHeight": {
@@ -1975,6 +2011,11 @@
      "shoepullMaxHeight": null,
      "edgePreMill": null,
      "topRailDepth": null,
+     "topThickness": null,
+     "topFrontReach": null,
+     "topSideReach": null,
+     "topEdgeRadius": null,
+     "topSlantEdge": null,
      "bookcasePieceDefaultWidth": null,
      "bookcasePieceDefaultHeight": null,
      "bookcasePieceDefaultDepth": null,
@@ -2136,7 +2177,10 @@
       "defaults": {
        "kitchen": 1000
       }
-     }
+     },
+     "inductionHoodGap": null,
+     "ceramicHoodGap": null,
+     "gasHoodGap": null
     },
     "features": {
      "furniture-sets": null,
@@ -2302,7 +2346,19 @@
      "carcass": null,
      "joints": null,
      "back": null,
-     "skirting": null
+     "top-edge": null,
+     "skirting": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "plinth",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -2938,7 +2994,9 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "furniture-legs": null,
+     "hob-kinds": null
     },
     "parameters": {
      "longMinHeight": {
@@ -2959,6 +3017,11 @@
      "shoepullMaxHeight": null,
      "edgePreMill": null,
      "topRailDepth": null,
+     "topThickness": null,
+     "topFrontReach": null,
+     "topSideReach": null,
+     "topEdgeRadius": null,
+     "topSlantEdge": null,
      "bookcasePieceDefaultWidth": null,
      "bookcasePieceDefaultHeight": null,
      "bookcasePieceDefaultDepth": null,
@@ -3120,7 +3183,10 @@
       "defaults": {
        "kitchen": 1000
       }
-     }
+     },
+     "inductionHoodGap": null,
+     "ceramicHoodGap": null,
+     "gasHoodGap": null
     },
     "features": {
      "furniture-sets": null,
@@ -3285,7 +3351,19 @@
      "carcass": null,
      "joints": null,
      "back": null,
-     "skirting": null
+     "top-edge": null,
+     "skirting": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "plinth",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -3906,7 +3984,9 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "furniture-legs": null,
+     "hob-kinds": null
     },
     "parameters": {
      "longMinHeight": {
@@ -3927,6 +4007,11 @@
      "shoepullMaxHeight": null,
      "edgePreMill": null,
      "topRailDepth": null,
+     "topThickness": null,
+     "topFrontReach": null,
+     "topSideReach": null,
+     "topEdgeRadius": null,
+     "topSlantEdge": null,
      "bookcasePieceDefaultWidth": null,
      "bookcasePieceDefaultHeight": null,
      "bookcasePieceDefaultDepth": null,
@@ -4088,7 +4173,10 @@
       "defaults": {
        "kitchen": 1000
       }
-     }
+     },
+     "inductionHoodGap": null,
+     "ceramicHoodGap": null,
+     "gasHoodGap": null
     },
     "features": {
      "furniture-sets": null,

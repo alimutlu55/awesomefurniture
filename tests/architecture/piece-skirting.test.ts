@@ -31,14 +31,14 @@ const read = (studio: Studio, stretches: ReturnType<typeof skirtingTakenOff>) =>
   const start = wallFace(studio, studio.walls.find(w => w.id === s.wall)!)!.start;
   return [s.side, Math.round((s.from - start) * 10), Math.round((s.to - start) * 10)];
 });
-const off = (studio: Studio, piece: SkirtedPiece) => read(studio, skirtingTakenOff(studio, piece));
+const off = (studio: Studio, piece: SkirtedPiece) => read(studio, skirtingTakenOff(S, studio, piece));
 
 test('against a wall the skirting is taken off from edge to edge of the piece; away from it, none is', () => {
   const studio = room(400);
   assert.deepEqual(off(studio, standing(wardrobe())), [['back', 1000, 3000]]);
   assert.deepEqual(off(studio, standing(wardrobe(), { z: 32 })), []);
   assert.deepEqual(off(setSkirting(studio, 'none'), standing(wardrobe())), []);
-  assert.deepEqual(skirtingTakenOff(undefined, standing(wardrobe())), []);
+  assert.deepEqual(skirtingTakenOff(S, undefined, standing(wardrobe())), []);
 });
 
 test('at a side wall it is taken off along the side too, and behind and beside a filler strip that closes the gap', () => {
@@ -58,6 +58,13 @@ test('a piece hung over the skirting leaves it; so do sides on legs, until it is
   assert.equal(off(studio, standing(wardrobe({ stands: 'floor' }))).length, 1);
 });
 
+test('legs in sight stand clear of the skirting behind them; a metal frame, close under the edge, does not', () => {
+  const studio = room(400), on = (furnitureLeg: string) => { const d = withMethod(wardrobe({ plinthHeight: 15 }), 'base', 'open-legs'); return standing({ ...d, construction: { ...d.construction, hardware: { furnitureLeg } } } as EditorDesign); };
+  for (const leg of ['tapered-leg', 'square-leg', 'slim-metal-leg']) assert.deepEqual(off(studio, on(leg)), [], leg);
+  assert.deepEqual(off(studio, on('metal-frame')), [['back', 1000, 3000]]);
+  assert.equal(off(setSkirting(studio, { height: 18 }), on('tapered-leg')).length, 1, 'higher than the legs, it meets the sides');
+});
+
 test('a kitchen base unit stands on its legs over the skirting; an end panel beside it stands on the floor, so it comes off there', () => {
   const studio = room(400), state = createKitchenDesign(S, 'base') as EditorState, half = state.w * 5;
   const taken = (over: Partial<EditorState>) => read(studio, roomSkirtingTakenOff(S, studio, [{ id: 1, x: 0, y: 0, z: state.d / 2, angle: 0, state: { ...state, ...over } }]));
@@ -68,7 +75,7 @@ test('a kitchen base unit stands on its legs over the skirting; an end panel bes
 test('the assembly plan begins with taking the skirting off, with its length at each side; with none in the way it says nothing', () => {
   const studio = room(400), at = standing(wardrobe(), { x: 100 });
   const made = makePiece(S, { studio, pieces: [{ id: 1, name: 'Wardrobe', x: at.x, y: 0, z: at.z, angle: 0, design: at.design }] }, 1)!;
-  const [first, ...more] = assemblyPlan(made, { skirting: skirtingTakenOff(studio, at) }).before;
+  const [first, ...more] = assemblyPlan(made, { skirting: skirtingTakenOff(S, studio, at) }).before;
   assert.equal(more.length, 0);
   assert.match(first!.text, /2000 mm behind it and 600 mm at its right end/);
   assert.deepEqual(assemblyPlan(made, { skirting: [] }).before, []);

@@ -63,9 +63,13 @@ export interface EditorDesign {
   /** How its drawers show their fronts where no door covers them (drawer-fronts.ts): over the carcass in the piece's overlay
    * and reveal; absent: set inside the carcass (every design saved before C5). */
   drawerFronts?: 'overlay' | undefined;
+  /** What stands or sits on its top (engine/physics/top-loads.ts), where it is not what its preset is for; absent: that. */
+  onTop?: import('../engine/physics/top-loads').TopLoadKey | undefined;
   /** Specified finished assembly thicknesses (cm); absent uses selected stock or legacy construction. */
   frontThickness?: number | undefined;
   worktopThickness?: number | undefined;
+  /** The kind of its hob (kitchen/hob-kinds.ts), on a hob and on a cabinet with one built in; absent: induction. */
+  hobKind?: import('../kitchen/hob-kinds').HobKind | undefined;
   /** Installed fixed strip beside the perpendicular return, inside the overall corner cabinet width (cm). */
   cornerStrip?: number | undefined;
   /** Attached left and right finish panel thicknesses (cm); default 0 (none). */
@@ -100,6 +104,9 @@ export interface EditorDesign {
   /** Which side single-leaf doors hinge on across the cabinet; absent means outward (each leaf hinged nearer the cabinet's end, or left for a single kitchen door). */
   doorHang?: 'left' | 'right' | undefined;
   profile: EditorProfile; proposal: EditorLayout['proposal']; reachLine?: boolean | undefined;
+  /** Who uses it, where that is not the person the home is for (ergonomics/piece-users.ts); the profile's reach and seated
+   * reach are written from it (max-reach.ts). */
+  usedBy?: import('../ergonomics/piece-users').PieceUser | undefined;
   /** Built-in skeleton; absent means the regular rectangular wardrobe. */
   shape?: WardrobeShape | undefined;
   /** Its rounded carcass corners (shape/piece-corners.ts); absent: every corner square. */

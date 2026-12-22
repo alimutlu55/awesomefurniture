@@ -1,6 +1,7 @@
-import { DEFAULT_BOARD_MM, validBoardMillimetres } from './board-stock';
+import { BOARD_MM, DEFAULT_BOARD_MM, validBoardMillimetres } from './board-stock';
 import { HEIGHT_SET_KINDS, fittingHeightPlatformMm, type FittingKind } from '../wardrobe/fittings';
 import { VENT_GRILLE_ENTRY } from '../hardware/kitchen-hardware';
+import { DEFAULT_LEG_FINISH, isLegFinish, type LegFinishKey } from '../hardware/leg-finishes';
 import { onStep } from '../construction/step-grid';
 import type { TargetZone } from '../materials/decor-types';
 import { JOINT_METHODS } from '../construction/joint-methods';
@@ -98,10 +99,19 @@ export interface Construction {
   readonly topRailDepthMm?: number | undefined;
   /** How much wider than its gap a filler strip is cut, to cut away on site, in whole millimetres (strip-parameters.ts). */
   readonly wallStripOverMm?: number | undefined;
+  /** The piece's own top (make/top-parameters.ts), in whole millimetres: its thickness where it is not the carcass's; how
+   * far it stands out past the fronts and past each side; a rounded edge's radius and a slanted edge's visible height. */
+  readonly topThicknessMm?: number | undefined;
+  readonly topFrontReachMm?: number | undefined;
+  readonly topSideReachMm?: number | undefined;
+  readonly topEdgeRadiusMm?: number | undefined;
+  readonly topSlantEdgeMm?: number | undefined;
   /** The lowest and highest height a piece takes for each fitting kind with height settings (B50), in whole millimetres. */
   readonly fittingHeightsMm?: FittingHeightsMm | undefined;
   /** The narrowest and widest outer sizes a piece of one size kind may take (B15), in whole millimetres. */
   readonly sizeLimitsMm?: SizeLimitsMm | undefined;
+  /** The colour of the wooden legs it stands on, where it is not oak (hardware/leg-finishes.ts). */
+  readonly legFinish?: LegFinishKey | undefined;
   /** The piece's own method in each method family it saved one for (B26: family key → method key). */
   readonly methods?: PieceMethodKeys | undefined;
   /** The piece's own hardware product for each entry it chose one for, where it differs from the platform's (B48: entry
@@ -200,12 +210,23 @@ export const CARCASS_CONSTRUCTION_MM = {
 export const STRIP_CONSTRUCTION_MM = {
   wallStripOverMm: { min: 5, max: 30, step: 1 },
 } as const;
+/** What the saved format accepts for a piece's own top, in whole millimetres: the platform ranges of the parameters that set
+ * them (top-parameters.ts). Its thickness is any board's; it stands out as far as a shadow line or a classic top does, a
+ * reach that needs no support of its own. To confirm with a workshop: 30 mm past the fronts and the sides at most, an edge
+ * rounded from 2 mm to half a 40 mm board, a slanted edge that leaves 6 to 30 mm to see. */
+export const TOP_CONSTRUCTION_MM = {
+  topThicknessMm: BOARD_MM,
+  topFrontReachMm: { min: 0, max: 30, step: 1 },
+  topSideReachMm: { min: 0, max: 30, step: 1 },
+  topEdgeRadiusMm: { min: 2, max: 20, step: 1 },
+  topSlantEdgeMm: { min: 6, max: 30, step: 1 },
+} as const;
 /** A vent grille's width when it is switched on, in whole millimetres: the grille entry's sizes (D5), read from the entry. */
 const grilleSizesMm = VENT_GRILLE_ENTRY.sizesMm ?? [];
 export const VENT_GRILLE_WIDTH_MM = { min: Math.min(...grilleSizesMm), max: Math.max(...grilleSizesMm), step: 1 } as const;
 const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM, ...KITCHEN_CONSTRUCTION_MM,
   ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM, ...STOCK_CONSTRUCTION_MM, ...EDGE_CONSTRUCTION_MM, ...CORNER_CONSTRUCTION_MM,
-  ...CARCASS_CONSTRUCTION_MM, ...STRIP_CONSTRUCTION_MM } as const;
+  ...CARCASS_CONSTRUCTION_MM, ...STRIP_CONSTRUCTION_MM, ...TOP_CONSTRUCTION_MM } as const;
 export type MmConstructionField = keyof typeof MM_RANGES;
 const MM_FIELDS = Object.keys(MM_RANGES) as MmConstructionField[];
 const validMmField = (field: MmConstructionField, mm: unknown): mm is number => {
@@ -303,6 +324,7 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
     ...Object.fromEntries(MM_FIELDS.flatMap(field => validMmField(field, saved[field]) ? [[field, saved[field]]] : [])),
     ...(fittingHeightsMm ? { fittingHeightsMm } : {}),
     ...(sizeLimitsMm ? { sizeLimitsMm } : {}),
+    ...(isLegFinish(saved.legFinish) && saved.legFinish !== DEFAULT_LEG_FINISH ? { legFinish: saved.legFinish } : {}),
     ...(methods ? { methods } : {}),
     ...(hardware ? { hardware } : {}),
   };

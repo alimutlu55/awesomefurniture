@@ -2,6 +2,8 @@ import type { BoardMaker, MountedBoard } from '../drawings/cabinet-boards';
 import type { Board } from '../drawings/cabinet-boards';
 import { builtMethods } from '../construction/piece-methods';
 import { LEG_ENTRY, PLINTH_CLIP_ENTRY } from '../hardware/legs-brackets-hardware';
+import { FURNITURE_LEG_ENTRY } from '../hardware/furniture-legs-hardware';
+import { pieceVariant } from '../hardware/piece-variants';
 import { plinthSetbackOf, sharesRunPlinth } from '../wardrobe/plinth-setback';
 import { plinthBoardThickness } from './board-values';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -9,6 +11,7 @@ import { plinthOf } from '../wardrobe/plinth-values';
 import { skirtingNotchOf } from '../wardrobe/skirting-cut';
 import { slides } from '../wardrobe/sliding-doors';
 import type { Fitting } from './make-joints';
+import { legPlaces, legsIn } from './leg-places';
 import { flatBottom } from '../wardrobe/shape/bottom-profile';
 import { topRailDepthCm } from './carcass-values';
 
@@ -50,7 +53,7 @@ export interface MethodParts {
   sidesFrom(design: EditorDesign): number;
   /** How far in from the piece's back and ends what it stands on starts, where that is not the sides (legs). Absent: at
    * its outer faces. */
-  feetIn?(): number;
+  feetIn?(studioCtx: StudioContext, design: EditorDesign): number;
   /** Boards added to the piece (`cabinetBoards`): the frame's rails and bearers, the legs' own plinth board. */
   boards(context: BaseBoardContext): MountedBoard[];
   /** Fittings set out by Make (`make-hardware.ts`): legs and their clips. */
@@ -180,12 +183,24 @@ const LEGS: MethodParts = {
   },
 };
 
+/** Legs in sight (leg-places.ts): the carcass stands on them and the floor under it stays open. */
+const FURNITURE_LEGS: MethodParts = {
+  sidesFrom: plinthOf,
+  feetIn: legsIn,
+  boards: () => [],
+  fittings({ design, boards, studioCtx }) {
+    const size = String(Math.round(plinthOf(design) * 10));
+    return legPlaces(studioCtx, design, boards).map(({ x, z, base, leg }): Fitting => ({ kind: 'furnitureLeg', at: [x, 0, z], axis: 1, boards: [base],
+      size: leg.frame ? `${Math.round(leg.frame.w * 10)} × ${Math.round(leg.frame.d * 10)} × ${size}` : size, item: pieceVariant(studioCtx, design, FURNITURE_LEG_ENTRY).key, leg }));
+  },
+};
+
 /** Every method's parts builder by its `parts` key: one entry per key, so a new method adds an entry, never a branch. */
 /** A formed corner (corner-methods.ts): its board is the top profile's (corner-boards.ts) and its joint Make's own
  * (corner-joints.ts), so the method adds no board or fitting here. What it gives the workshop is formed-parts.ts. */
 const FORMED_CORNER: MethodParts = { sidesFrom: () => 0, boards: () => [], fittings: () => [] };
 export const METHOD_PARTS: Readonly<Record<string, MethodParts>> = Object.freeze({
-  'plinth-frame': PLINTH_FRAME, legs: LEGS, kerfed: FORMED_CORNER, laminated: FORMED_CORNER,
+  'plinth-frame': PLINTH_FRAME, legs: LEGS, 'furniture-legs': FURNITURE_LEGS, kerfed: FORMED_CORNER, laminated: FORMED_CORNER,
   'rail-top': RAIL_TOP, 'sides-through': SIDES_THROUGH,
 });
 
@@ -200,8 +215,8 @@ export function pieceSidesFrom(design: EditorDesign): number {
 }
 
 /** How far in from its back and ends what the piece stands on starts: the most any built method asks. */
-export function pieceFeetIn(design: EditorDesign): number {
-  return Math.max(0, ...pieceParts(design).map(parts => parts.feetIn?.() ?? 0));
+export function pieceFeetIn(studioCtx: StudioContext, design: EditorDesign): number {
+  return Math.max(0, ...pieceParts(design).map(parts => parts.feetIn?.(studioCtx, design) ?? 0));
 }
 
 /** The boards the piece's methods add, in family order. */
