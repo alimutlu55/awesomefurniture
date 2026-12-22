@@ -109,6 +109,9 @@ export function pieceMeasures(mp: MakePiece): Measure[] {
     const level = Math.min(heightsAt(left, x0)[1], heightsAt(right, x1)[1]) - 8;
     out.push(measure(2, [x0, level, d], [x1, level, d], undefined, undefined, FRONT));
     const stack = across.filter(b => b.x0 <= mid + EPS && b.x1 >= mid - EPS).sort((p, q) => heightsAt(p, mid)[0] - heightsAt(q, mid)[0]);
+    // With no board at the base's height the bay is open to the floor (wardrobe/open-floor.ts): clear from there up.
+    const lowest = stack[0];
+    if (lowest && lowest.y0 > lift + EPS) out.push(measure(2, [x1 - 5, 0, d], [x1 - 5, heightsAt(lowest, mid)[0], d], undefined, undefined, FRONT));
     stack.slice(0, -1).forEach((below, k) => {
       const above = stack[k + 1]!, y0 = heightsAt(below, mid)[1], y1 = heightsAt(above, mid)[0];
       if (y1 - y0 >= 3) out.push(measure(2, [x1 - 5, y0, d], [x1 - 5, y1, d], undefined, undefined, FRONT));

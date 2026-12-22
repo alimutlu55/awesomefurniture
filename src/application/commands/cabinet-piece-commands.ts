@@ -5,6 +5,7 @@ import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
 import { standsInRuns } from '../../domain/furniture/furniture';
 import { piecePreset } from '../../domain/furniture/piece-presets';
+import { kneeSpaceWeights, resizedBayWeights } from '../../domain/furniture/preset-builder';
 import type { Pose } from '../../domain/pieces/piece-model';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { sectionsUnder } from '../../domain/studio/studio-fit';
@@ -98,6 +99,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         if (!copy && template && template !== 'regular') {
             const start = createFromTemplate(template, { studioCtx, w: state.w, h: state.h, maxN: 6, thickness: wardrobePanelThickness(studioCtx, state), plinth: plinthOf(state) });
             Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
+            delete state.openFloors;
         }
         let cabinet: EditorCabinet = { id, name: 'Wardrobe ' + id, x: 0, y: copy ? (original.y || 0) : 0, z: original.z, angle: copy ? original.angle : 0, state };
         if (scene.wardrobes.length) cabinet.x = Math.round((bounds.x + bounds.w / 2 + collision.cabinetBounds(cabinet).hw + 15) * 10) / 10;
@@ -109,10 +111,12 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             return null;
         }
         cabinet = placed;
+        if (!copy && cabinet.state.w !== built.w) cabinet.state.wt = kneeSpaceWeights(studioCtx, cabinet.state);
         if (!copy && hangsOnWall(cabinet.state)) cabinet.y = options.hangingHeight?.(cabinet.state) ?? cabinet.y;
         if (wall && !copy && cabinet.state.shape) {
             const geometry = createWardrobeGeometry(studioCtx, () => cabinet.state);
             Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(studioCtx, cabinet.state)));
+            delete cabinet.state.openFloors;
             cabinet.state.sel = Math.min(cabinet.state.sel, cabinet.state.n - 1);
         }
         const fit = createDesignCommands(studioCtx, () => cabinet.state, { report }, { fittings, items, limits }).fitToShape;
@@ -254,6 +258,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             // Clamping to the narrowest width must keep the skeleton in step.
             state.shape = resizeShape(state.shape, state.shape.top[state.shape.top.length - 1]!.x, state.w, state.h, state.h);
         }
+        if (key === 'w') state.wt = resizedBayWeights(studioCtx, previous, state);
         // Preview and commit use the same fitted top at the new footprint and pose.
         if (state.shape?.template === 'room' && key === 'h') state.shape.template = 'custom';
         const ceilingProblem = ceilings.follow(cabinet, false);

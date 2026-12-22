@@ -4,7 +4,7 @@ import { METHODS } from '../../domain/construction/methods';
 import { builtMethods } from '../../domain/construction/piece-methods';
 import { cabinetBoards, type MountedBoard } from '../../domain/drawings/cabinet-boards';
 import { pieceMethodFittings } from '../../domain/make/method-parts';
-import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { plinthOf } from '../../domain/wardrobe/carcass';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { BoxBuilder, PrismBuilder } from './frame-geometry';
@@ -58,13 +58,14 @@ function plinthBoards({ design, boards, box, prism, materials }: MethodModelCont
  * is drawn by adding an entry, never by a branch on a method.
  */
 export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freeze({
-  /** A plinth frame: its rails and bearers, or under a piece with a shaped back one block (its boards follow no slope). */
+  /** A plinth frame: its rails and bearers, or under a piece with a shaped back one block under each floor board (its boards
+   * follow no slope). */
   'plinth-frame': context => {
     const group = new THREE.Group(), { design, box, materials } = context;
     if (!resolveShape(context.studioCtx, design).back) plinthBoards(context, group);
     else {
-      const lift = plinthOf(design), stock = wardrobePanelThickness(context.studioCtx, design);
-      box(design.w - 2 * stock, lift, design.d - 6, 0, lift / 2, -1, materials.plinth, group);
+      const lift = plinthOf(design);
+      for (const b of context.boards.filter(board => board.name === 'Base')) box(b.x1 - b.x0, lift, design.d - 6, (b.x0 + b.x1 - design.w) / 2, lift / 2, -1, materials.plinth, group);
     }
     return group;
   },

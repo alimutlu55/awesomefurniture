@@ -3,6 +3,7 @@ import { installationKind } from '../kitchen/kitchen-units';
 import { worktopThickness } from '../materials/configured-materials';
 import { backFaceOf, backLipOf, isGroovedBack, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
 import { plinthSetbackOf } from '../wardrobe/plinth-setback';
+import { openFloorsOf } from '../wardrobe/open-floor';
 import { doorTop, fittingDepthOf } from '../wardrobe/door-layout';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
@@ -147,18 +148,19 @@ function insideView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly B
   if (isKitchen(d)) for (const f of fronts) out.push(rect(mm(f.x0), mm(f.y0), mm(f.x1), mm(topOf(studioCtx, f)), 'hidden'),
     { ...note(at((f.x0 + f.x1) / 2, (f.y0 + topOf(studioCtx, f)) / 2), f.name.replace(/ (door|front)$/, '')), small: true });
   const geometry = createWardrobeGeometry(studioCtx, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null })), widths = geometry.widths(), stock = wardrobePanelThickness(studioCtx, d), lift = plinthOf(d), iy = lift + stock;
-  const clearWidths: Item[] = [];
+  const clearWidths: Item[] = [], openFloors = openFloorsOf(d);
   let bayL = stock;
   widths.forEach((sw, i) => {
     const bayCorners = cornerPullouts.filter(c => c.bayIndex === i);
     // Across each section: its clear width between the boards, split where a corner pull-out's parts stand.
     const cornerEdges = bayCorners.flatMap(c => [c.trays[0]!.base.x0, c.post.x, c.trays[0]!.base.x1]);
     clearWidths.push(across(0, [bayL, ...cornerEdges, bayL + sw], -1, 0));
-    // Up each section: the clear heights between the boards or corner pull-out trays in it, from the base board to the top.
+    // Up each section: the clear heights between the boards or corner pull-out trays in it, from the base board to the top; from the room's floor
+    // in one open to it, whose height is given with nothing in it too (a desk's knee space).
     const inBay = carcass.filter(b => b.x0 >= bayL - .01 && b.x1 <= bayL + sw + .01 && b.y0 > iy - .01 && b.name !== 'Side' && lies(b));
     const trays = bayCorners.flatMap(c => c.trays.map(t => [t.base.y0, t.base.y1] as const));
-    if (inBay.length || trays.length) {
-      out.push(...chain((v, q) => vertical(bayL, v, -1, 0, q), clearSpaces([...inBay.map(b => [b.y0, b.y1] as const), ...trays], iy, iy + geometry.ceilingTop(i, 0, sw))));
+    if (inBay.length || trays.length || openFloors.has(i)) {
+      out.push(...chain((v, q) => vertical(bayL, v, -1, 0, q), clearSpaces([...inBay.map(b => [b.y0, b.y1] as const), ...trays], openFloors.has(i) ? 0 : iy, iy + geometry.ceilingTop(i, 0, sw))));
     }
     bayL += sw + stock;
   });
@@ -220,9 +222,9 @@ function sectionView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly 
   // Heights: the carcass build-up and the top of each shelf or swing-out tray cut through, set out from the floor.
   const lift = plinthOf(d), shelves = cutThrough.filter(b => (b.stock === 'carcass' || b.stock === 'shelf') && lies(b)).map(b => heightsAt(b, cx)).filter(([lo, hi]) => lo > lift + stock - .05 && hi < top - stock + .05);
   const trays = sectionCorners.flatMap(c => c.trays.map(t => [t.base.y0, t.base.y1] as const));
-  const highest = unit?.worktop ? d.h + worktopThickness(studioCtx, d) : top;
+  const highest = unit?.worktop ? d.h + worktopThickness(studioCtx, d) : top, open = openFloorsOf(d).has(0);
   out.push(across(0, depths, -1, 0), across(0, [0, front], -1, 1),
-    ...chain((v, q) => vertical(0, v, 1, 0, q), [[0, lift], ...clearSpaces([...shelves, ...trays], lift + stock, top - stock), ...(unit?.worktop ? [[d.h, highest] as const] : [])]),
+    ...chain((v, q) => vertical(0, v, 1, 0, q), [...(open ? [] : [[0, lift] as const]), ...clearSpaces([...shelves, ...trays], open ? 0 : lift + stock, top - stock), ...(unit?.worktop ? [[d.h, highest] as const] : [])]),
     vertical(0, [0, highest], 1, 1));
   return out;
 }

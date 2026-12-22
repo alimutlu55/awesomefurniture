@@ -160,6 +160,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     const box = stage.getBoundingClientRect(), beside = !shelf.hidden && shelf.offsetHeight > box.height * .6;
     return { top: 24, bottom: 82, right: beside ? shelf.offsetWidth + 12 : 0 };
   }
+  /** How many sections are open to the floor, as the drawing now reads. */
+  const openSections = () => read().seen.cells.filter(c => c.cell.floor === 'open').length;
   function say(message: string, bad = true) { notice = message ? { message, bad } : null; render(); }
   /** A drawing kept, as one undo step: its frame tidied, and a door too wide for one leaf made two. The view stays as the
    * user left it. */
@@ -172,11 +174,13 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
       const candidate = two && read(two);
       if (two && candidate?.design && !candidate.problems.some(x => x.path === p.path) && !doorBuildProblem(studioCtx, candidate.design)) { kept = two; paired = true; }
     }
+    const opened = openSections();
     // On a phone the panel takes the tools' place: what was just put or moved is lit, and a tap on it opens its panel.
     laid = narrow() && !picked.cell && JSON.stringify(pick) !== JSON.stringify(picked); picked = pick;
     notice = null; ink.hush();
     if (JSON.stringify(kept) !== JSON.stringify(drawing)) { past.push(drawing); if (past.length > 200) past.shift(); future = []; drawing = kept; }
     if (paired) notice = { message: 'Too wide for one door: made it two doors.', bad: false };
+    else if (opened > openSections() && read().seen.sketch) notice = { message: 'This section has its floor board back, for what stands in it.', bad: false };
     render();
   }
 

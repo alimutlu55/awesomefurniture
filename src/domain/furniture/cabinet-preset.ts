@@ -20,6 +20,8 @@ export type PresetPart = readonly [string, number] | readonly [string, number, P
  *   (sketch.ts; a storage piece's), or `parts`, the fittings of a kitchen unit's one opening sharing its height in
  *   proportion, closed by a door wherever their own fronts leave it open (kitchen-fill.ts). A kitchen unit's height is
  *   its business's, so its parts are shares, re-spread over it, not centimetres.
+ * - `kneeSpace`: the clear width its bay open to the floor keeps where the piece is made narrower (a desk's knee space),
+ *   as long as each bay beside it is at least `beside` wide (cm). Any other width shares out as the bays do.
  * - `drawerFronts`: a drawer with no door over it shows an overlay front (wardrobe/drawer-fronts.ts).
  */
 export interface CabinetPresetForm {
@@ -31,5 +33,6 @@ export interface CabinetPresetForm {
   readonly parts?: readonly PresetPart[];
   /** What a kitchen preset's storage is for where that is not the fitting's usual (a cleaning cupboard). */
   readonly keeps?: Purpose;
+  readonly kneeSpace?: { readonly width: number; readonly beside: number };
   readonly drawerFronts?: 'overlay';
 }

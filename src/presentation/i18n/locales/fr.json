@@ -919,5 +919,14 @@
   "Equal fronts do not fit under this top.": "Des façades égales ne tiennent pas sous ce dessus.",
   "Growing fronts do not fit under this top.": "Des façades progressives ne tiennent pas sous ce dessus.",
   "Drawers sit": "Pose des tiroirs",
-  "Over the front edge": "Sur le chant"
+  "Over the front edge": "Sur le chant",
+  "Section {0:n}": "Section {0}",
+  "Floor board": "Panneau bas",
+  "Open to the floor": "Ouverte jusqu’au sol",
+  "Section {0:n} cannot be open to the floor: its {1:ui} needs a floor board to stand on.": "La section {0} ne peut pas être ouverte jusqu’au sol : {1} a besoin d’un panneau bas pour reposer dessus.",
+  "Section {0:n} cannot be open to the floor: its door needs a floor board to close on.": "La section {0} ne peut pas être ouverte jusqu’au sol : sa porte se ferme sur le panneau bas.",
+  "The joined section has a floor board: only one of the two was open to the floor.": "La section réunie a un panneau bas : une seule des deux était ouverte jusqu’au sol.",
+  "The section open to the floor has its floor board back: the new layout stands on it.": "La section ouverte jusqu’au sol a retrouvé son panneau bas : le nouvel aménagement repose dessus.",
+  "This section has its floor board back, for what stands in it.": "Cette section a retrouvé son panneau bas, pour ce qui s’y trouve.",
+  "A section open to the floor takes no door: there is no floor board to close on.": "Une section ouverte jusqu’au sol ne prend pas de porte : il n’y a pas de panneau bas sur lequel la fermer."
 }

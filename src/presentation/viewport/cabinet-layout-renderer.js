@@ -1,6 +1,6 @@
 import { productContact } from './product-contact';
 import { shadeSection } from './section-shade';
-import { createCabinetAccents, addCabinetVentilation, addFloorShadow } from './cabinet-accents';
+import { createCabinetAccents, addCabinetVentilation } from './cabinet-accents';
 import { createRoofDividerMesh } from './roof-divider-mesh';
 import { MIN_CABINET_DEPTH } from '../../domain/wardrobe/cabinet-limits';
 import * as THREE from "three";
@@ -14,6 +14,7 @@ import { resolveShape, isRegularShape } from '../../domain/wardrobe/shape/wardro
 import { hasRoundedCorner } from '../../domain/wardrobe/shape/piece-corners';
 import { createDoorRenderer } from './door-renderer';
 import { createFittingRenderer } from './fitting-renderer.js';
+import { FOOT_ROOM_CM, openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { backFaceOf, besideInnerFrontDepth, fittingDepth, fittingSetbackOf, interiorFloorOf, partitionDepthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { innerFrontFit, innerFrontThickness } from '../../domain/wardrobe/front-values';
 import { doorFit, fittingDepthOf, frontInside, partitionInside } from '../../domain/wardrobe/door-layout';
@@ -34,7 +35,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
     const { renderPieceMethods } = createMethodModels({ studioCtx });
     const { renderCabinetFrame, renderUpright } = createFrameGeometry({ studioCtx });
     const { renderCabinetDoors } = createDoorRenderer({ studioCtx });
-    const { addCabinetLighting } = createCabinetAccents({ studioCtx });
+    const { addCabinetLighting, addFloorShadow } = createCabinetAccents({ studioCtx });
     const { chosenBoard } = createBoardFocus({ studioCtx });
     const minFittingDepth = () => fittingDepth(MIN_CABINET_DEPTH, 0, backFaceOf(studioCtx, getRenderDesign()), fittingSetbackOf(getRenderDesign())).depth; // in the shallowest cabinet
     const boardFocus = () => chosenBoard(selectionState, renderState.renderCabinet?.id, getRenderDesign(), renderState.buildStamp);
@@ -166,17 +167,18 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
         const { mod } = createFittingRenderer({ studioCtx, resources, mp, md: materials.drawer, mf, ma, door: materials.door, geometry, h, box, d, mh,
             group: renderState.Gr, getRenderDesign, garment, handbag, trouserPullOut, faceWidths: getWidthSegments(), boards });
         const itemDims = (i, j) => drawItemDims(i, j, w, d, h, maxReach());
-        const stock = wardrobePanelThickness(studioCtx, getRenderDesign());
+        const stock = wardrobePanelThickness(studioCtx, getRenderDesign()), open = openFloorsOf(getRenderDesign());
         let x = -w / 2 + stock, noFreeSpace = false;
         ws.forEach((sw, i) => {
             // While the skeleton is edited on a phone, the model shows only the panels and their handles.
             const shapeFocus = shapeSheetOpen();
             const selected = !shapeFocus && renderState.renderActive && selectionState.focusOn && i === getRenderDesign().sel;
-            const cx = x + sw / 2, sel = selected && inspector.inside(), H = geometry.ih(i), outline = sectionOutline(i, x, 0, sw);
+            const cx = x + sw / 2, sel = selected && inspector.inside(), H = geometry.ih(i), foot = open.has(i) ? iy : 0; // open to the room's floor, it runs down to it
+            const shade = foot ? Math.max(0, FOOT_ROOM_CM - iy) : 0, outline = sectionOutline(i, x, 0, sw, -foot); // its back, and the shade on it, start over the feet
             const aoMaterial = new THREE.MeshBasicMaterial({ map: resources.aoTexture, opacity: .48, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
-            const ao = shaped ? flatShape(outline, aoMaterial) : new THREE.Mesh(new THREE.PlaneGeometry(sw, H), aoMaterial);
+            const ao = shaped ? flatShape(sectionOutline(i, x, 0, sw, shade), aoMaterial) : new THREE.Mesh(new THREE.PlaneGeometry(sw, H - shade), aoMaterial);
             if (shaped) ao.position.z = -d / 2 + .9;
-            else ao.position.set(cx, iy + H / 2, -d / 2 + .9);
+            else ao.position.set(cx, iy + (H + shade) / 2, -d / 2 + .9);
             renderState.Gr.add(ao);
             let hb;
             if (shaped) {
@@ -184,15 +186,15 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
                 hb.castShadow = hb.receiveShadow = false;
             }
             else {
-                hb = new THREE.Mesh(new THREE.BoxGeometry(sw, H, d), resources.HM);
-                hb.position.set(cx, iy + H / 2, 0);
+                hb = new THREE.Mesh(new THREE.BoxGeometry(sw, H + foot, d), resources.HM);
+                hb.position.set(cx, iy + (H - foot) / 2, 0);
                 renderState.Gr.add(hb);
             }
             hb.userData.i = i;
             renderState.hits.push(hb);
-            const ho = shaped ? flatShape(sectionOutline(i, x, .25, sw - .25, .25), new THREE.MeshBasicMaterial({ color: 0xfff3d9, transparent: true, opacity: .045, depthWrite: false })) : resources.softArea(sw - .5, H - .5, .15, .045);
+            const ho = shaped ? flatShape(sectionOutline(i, x, .25, sw - .25, .25 - foot), new THREE.MeshBasicMaterial({ color: 0xfff3d9, transparent: true, opacity: .045, depthWrite: false })) : resources.softArea(sw - .5, H + foot - .5, .15, .045);
             if (shaped) ho.position.z = d / 2 + .1;
-            else ho.position.set(cx, iy + H / 2, d / 2 + .1);
+            else ho.position.set(cx, iy + (H - foot) / 2, d / 2 + .1);
             ho.visible = false;
             ho.renderOrder = 9;
             ho.userData.highlight = true; // drawn over what is there, never what a tap meets (scene-picking.js drawnUnder)
@@ -202,8 +204,8 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation }));
             const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: getRenderDesign().secs[i][j].k, thickness: wardrobeShelfThickness(getRenderDesign().secs[i][j], getRenderDesign()) })), iy,
                 (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), sectionDividerBoards(rects, iy), sectionUprights(sw, rects, iy), thickness, b => geometry.boardUnder(i, b));
-            if (!shaped) shadeSection(aoMaterial, sw, H, [...rects,
-                ...panels.flatMap(p => [...p.top, ...p.bottom, ...p.side].map(b => ({ ...b, y0: b.y0 - iy, y1: b.y1 - iy })))]);
+            if (!shaped) shadeSection(aoMaterial, sw, H - shade, [...rects,
+                ...panels.flatMap(p => [...p.top, ...p.bottom, ...p.side].map(b => ({ ...b, y0: b.y0 - iy, y1: b.y1 - iy })))].map(b => ({ ...b, y0: b.y0 - shade, y1: b.y1 - shade })));
             const slabIn = (bx, w0, h0, dep, cx0, cy0, z, m, g) => {
                 let last = null;
                 for (const poly of geometry.cutOutline(i, cx0 - w0 / 2 - bx, cx0 + w0 / 2 - bx, cy0 - h0 / 2, cy0 + h0 / 2)) {
@@ -300,11 +302,11 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             else if (chosenSpace) {
                 // Net clear opening of the selected space. Under a slope the height runs from lowest to tallest, and its
                 // ruler stands where the space is tallest so it never pokes through the top.
-                const space = chosenSpace, sx = x + space.x0, ex = x + space.x1, zf = d / 2, cls = 'lbl dim space-ruler net';
+                const space = chosenSpace, sx = x + space.x0, ex = x + space.x1, zf = d / 2, under = space.foot, from = space.y0 - under, cls = 'lbl dim space-ruler net';
                 const tall = space.sloped ? geometry.spaceTallest(i, space) : { x: space.x1, h: space.h }, hx = x + tall.x, f = measureNumber;
-                dimLine(new V(sx, space.y0, zf), new V(ex, space.y0, zf), 'W ' + f(space.w) + unitSuffix(), cls, 'width');
-                dimLine(new V(hx, space.y0, zf), new V(hx, space.y0 + tall.h, zf), 'H ' + (space.sloped ? f(space.hMin) + '–' : '') + f(tall.h) + unitSuffix(), cls, 'height');
-                dimLine(new V(sx, space.y0, fd.z0 - d / 2), new V(sx, space.y0, fd.z1 - d / 2), 'D ' + f(space.dep) + unitSuffix(), cls, 'depth');
+                dimLine(new V(sx, from, zf), new V(ex, from, zf), 'W ' + f(space.w) + unitSuffix(), cls, 'width');
+                dimLine(new V(hx, from, zf), new V(hx, space.y0 + tall.h, zf), 'H ' + (space.sloped ? f(space.hMin + under) + '–' : '') + f(tall.h + under) + unitSuffix(), cls, 'height');
+                dimLine(new V(sx, from, fd.z0 - d / 2), new V(sx, from, fd.z1 - d / 2), 'D ' + f(space.dep) + unitSuffix(), cls, 'depth');
             }
             else if (!sel && getRenderDesign().item < 0) {
                 ho.userData.label = label(new V(cx, iy + H + stock + 8, d / 2), 'W ' + measureNumber(sw) + unitSuffix(), 'lbl dim hover-dim net');
@@ -313,17 +315,17 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
                 placeSpaceAddButton({ dom, geometry, getRenderDesign, inspector, renderState, V, i, x, d, iy,
                     covered: (px, py) => !!cabinet && picking.frontBlocks(cabinet, px, py), seam: doorFit(studioCtx, getRenderDesign()).reveal });
             if (sel && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !selectionState.placingDoors) {
-                const space = geometry.sectionSpaceMeasurements(i);
+                const space = geometry.sectionSpaceMeasurements(i), y0 = space.y0 - space.foot;
                 let glow;
                 if (space.sloped) {
                     // A space under a slope glows only where it is actually clear.
-                    const y0 = space.y0 - iy + .4, top = geometry.ceilingOutline(i, space.x0 + .4, space.x1 - .4).map(p => ({ x: x + p.x, y: iy + Math.min(p.y, space.y1 - iy) - .4 })).reverse();
-                    glow = flatShape([{ x: x + space.x0 + .4, y: iy + y0 }, { x: x + space.x1 - .4, y: iy + y0 }, ...top], new THREE.MeshBasicMaterial({ color: 0xfff3d9, transparent: true, opacity: .075, depthWrite: false }));
+                    const low = y0 - iy + .4, top = geometry.ceilingOutline(i, space.x0 + .4, space.x1 - .4).map(p => ({ x: x + p.x, y: iy + Math.min(p.y, space.y1 - iy) - .4 })).reverse();
+                    glow = flatShape([{ x: x + space.x0 + .4, y: iy + low }, { x: x + space.x1 - .4, y: iy + low }, ...top], new THREE.MeshBasicMaterial({ color: 0xfff3d9, transparent: true, opacity: .075, depthWrite: false }));
                     glow.position.z = d / 2 + .15;
                 }
                 else {
-                    glow = resources.softArea(Math.max(.1, space.w - .8), Math.max(.1, space.h - .8), .1, .075);
-                    glow.position.set(x + (space.x0 + space.x1) / 2, (space.y0 + space.y1) / 2, d / 2 + .15);
+                    glow = resources.softArea(Math.max(.1, space.w - .8), Math.max(.1, space.y1 - y0 - .8), .1, .075);
+                    glow.position.set(x + (space.x0 + space.x1) / 2, (y0 + space.y1) / 2, d / 2 + .15);
                 }
                 glow.userData.highlight = true;
                 renderState.Gr.add(glow);
@@ -331,12 +333,12 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             x += sw;
             if (i < n - 1) {
                 // Partitions render directly from compiled `boards` when not rear-sloped so stock-sheet split seams match Make.
-                const cutPart = !resolveShape(studioCtx, rd).back ? boards.find(b => b.name === 'Partition' && Math.abs(b.x0 - (x + w / 2)) < .05) : null;
+                const standing = boards.find(b => b.name === 'Partition' && Math.abs(b.x0 - (x + w / 2)) < .05), cutPart = !resolveShape(studioCtx, rd).back ? standing : null;
                 if (cutPart) {
                     if (cutPart.outline) panel(cutPart.outline.map(p => ({ x: p.x - w / 2, y: p.y })), cutPart.z1 - cutPart.z0, (cutPart.z0 + cutPart.z1 - d) / 2, mp);
                     else box(cutPart.x1 - cutPart.x0, cutPart.y1 - cutPart.y0, cutPart.z1 - cutPart.z0, (cutPart.x0 + cutPart.x1 - w) / 2, (cutPart.y0 + cutPart.y1) / 2, (cutPart.z0 + cutPart.z1 - d) / 2, mp);
                 } else {
-                    renderUpright(getRenderDesign(), x + w / 2, x + w / 2 + stock, iy, pd.depth, mp, box, prism, pd.centre);
+                    renderUpright(getRenderDesign(), x + w / 2, x + w / 2 + stock, standing?.y0 ?? iy, pd.depth, mp, box, prism, pd.centre);
                 }
                 x += stock;
             }

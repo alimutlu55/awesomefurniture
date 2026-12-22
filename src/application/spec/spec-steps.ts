@@ -10,6 +10,7 @@ import { fittingFit } from '../../domain/furniture/fitting-fit';
 import { piecefronts } from '../../domain/drawings/fronts';
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { HUNG_FRONT_TYPES } from '../../domain/wardrobe/front-type-fit';
+import { openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
 import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-step-types';
@@ -32,7 +33,7 @@ export type { StepOffer, SpecStepDef } from './spec-step-types';
 const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.filter(f => f.key !== 'void' && offer.offersFitting(f.key) && fittingFit(offer.studioCtx, design, f.key, bay).ok).map(f => f.key);
 const decors = (zone: (design: EditorState) => readonly string[]) => (design: EditorState, offer: StepOffer) =>
   offer.studioCtx.offered('materials').filter(entry => zone(design).some(z => (entry.item.allowedZones as readonly string[]).includes(z))).map(entry => entry.id);
-const SHELF_HOLDS = ['pins', 'fixed'] as const, SIDES = ['left', 'right'] as const, DOOR_HANGS = ['left', 'right', 'auto'] as const;
+const SHELF_HOLDS = ['pins', 'fixed'] as const, BAY_FLOORS = ['board', 'open'] as const, SIDES = ['left', 'right'] as const, DOOR_HANGS = ['left', 'right', 'auto'] as const;
 /** A spec's steps checked under the studio's items. */
 export function createSpecSteps({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSpecSteps');
@@ -66,6 +67,11 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     fields: { bay: { is: 'bay' }, width: { is: 'number', what: 'Its inside width in cm', min: 25, max: 300 } }, tools: ['piece:resize'],
     sample: (design, at, offer) => ({ width: Math.round((widths(offer, design)[at.bay] ?? 25) * 10) / 10 }),
     run: ({ commands, at, value }) => { commands.setWidth(at.bay, Number(value.width)); } },
+  { key: 'bay-floor', sets: true, does: 'Gives a bay its floor board (`board`), or leaves it out so the bay is open to the room\'s floor (`open`), as under a desk: its uprights stand on the floor. '
+      + 'What stands on the floor board, or closes on it, has to go first.',
+    fields: { bay: { is: 'bay' }, floor: { is: 'choice', what: 'Its floor', of: () => BAY_FLOORS, names: BAY_FLOORS } }, tools: ['piece:resize'],
+    sample: (design, at) => ({ floor: openFloorsOf(design).has(at.bay) ? 'board' : 'open' }),
+    run: ({ commands, at, value }) => { commands.setBayFloor(at.bay, value.floor === 'open'); } },
   { key: 'add-fitting', does: 'Adds a fitting to a bay\'s free space, as Fittings does: it goes in at its usual height where it fits.',
     fields: { bay: { is: 'bay' }, kind: { is: 'choice', what: 'The fitting', of: kinds, topic: 'fittings' } }, tools: ['piece:add-item'],
     run: ({ commands, value }) => { commands.addMod(value.kind as FittingKind); } },

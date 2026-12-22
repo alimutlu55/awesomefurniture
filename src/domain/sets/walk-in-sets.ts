@@ -37,7 +37,7 @@ export const WALK_IN_SETS = [
   {
     id: 'walk-in-dressing', name: 'Walk-in with a dressing table', description: 'Open units on one wall, a dressing table with drawers round the corner',
     category: 'dressings', rooms: ['dressing', 'bedroom'], shape: 'l',
-    legs: [{ clear: [60, 0], floor: [HANGING, DRAWERS, DOUBLE] }, { turn: 'left', floor: [slot(storage('desk', { width: 120 })), SHOES] }],
+    legs: [{ clear: [60, 0], floor: [HANGING, DRAWERS, DOUBLE] }, { turn: 'left', floor: [slot(storage('desk', { width: 140 })), SHOES] }],
   },
   {
     id: 'walk-in-open-wardrobes', name: 'Open wardrobes', description: 'Two open wardrobes planned by Auto design, their tops following a sloped ceiling',

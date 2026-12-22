@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { piecePreset } from '../../src/domain/furniture/piece-presets';
+import { presetPiece } from '../../src/domain/furniture/preset-builder';
+import { boresClash } from '../../src/domain/make/bore-clearance';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { drawerBoardOffset, drawerPose, drawerRunnerForBoard, runnerTravel } from '../../src/domain/make/drawer-installation';
 import { installWindow, MAT, posePoint } from '../../src/domain/make/drawer-film';
@@ -162,6 +165,20 @@ test('a kitchen drawer\'s applied front is screwed on from inside its box front,
     assert.equal(end.name, 'Box front'); assert.equal(front.stock, 'front');
     near(f.at[2], end.z0);
     assert.ok(f.at[2] + 3 > front.z0 && f.at[2] + 3 < front.z1);
+  }
+});
+
+test('a narrow drawer\'s front is screwed on clear of its handle\'s bolts', () => {
+  for (let w = 84; w <= 112; w += 1) {
+    const piece = make(presetPiece(PLATFORM_STUDIO, piecePreset(PLATFORM_STUDIO, 'desk')!, { w, h: 80, d: 60 }) as never);
+    assert.ok(piece.drawers.length, 'drawers at ' + w + ' cm');
+    for (const d of piece.drawers) {
+      const holes = piece.holes.filter(h => h.board === d.applied), screws = holes.filter(h => h.kind === 'pilot');
+      assert.equal(screws.length, 2);
+      for (const screw of screws) for (const bolt of holes.filter(h => h.kind === 'handle')) {
+        assert.equal(boresClash(piece.boards[d.applied!]!, screw, bolt), null, 'a desk ' + w + ' cm wide');
+      }
+    }
   }
 });
 

@@ -44,6 +44,15 @@ const rectSvg = (r: SketchRect, cls: string, extra = '') =>
 const panelRect = (p: SketchPanel, t: number): SketchRect => p.axis === 'v'
   ? { x0: p.at - t / 2, x1: p.at + t / 2, y0: p.from, y1: p.to } : { x0: p.from, x1: p.to, y0: p.at - t / 2, y1: p.at + t / 2 };
 
+/** The stretches of the base left between the sections open to the floor. */
+function floored(base: SketchPanel, gaps: readonly SketchRect[]): { x0: number; x1: number }[] {
+  const out: { x0: number; x1: number }[] = [];
+  let x = base.from;
+  for (const g of [...gaps].sort((a, b) => a.x0 - b.x0)) { if (g.x0 - x > .2) out.push({ x0: x, x1: g.x0 }); x = g.x1; }
+  if (base.to - x > .2) out.push({ x0: x, x1: base.to });
+  return out;
+}
+
 export function sketchCanvasMarkup(s: SketchScene): string {
   const { px, view, seen } = s, t = boardOf(s.drawing), out: string[] = [];
   if (!s.thumb) {
@@ -62,10 +71,14 @@ export function sketchCanvasMarkup(s: SketchScene): string {
   }
   // The plinth under the base, set back between the sides: a box drawn closed stays a box.
   const base = seen.box && s.drawing.panels.find(p => seen.roles.get(p.id) === 'base');
-  if (seen.box && base && base.at - t / 2 - seen.box.y0 > .5) out.push(rectSvg({ x0: base.from, x1: base.to, y0: seen.box.y0, y1: base.at - t / 2 }, 'skc-plinth', ` stroke-width="${n(px)}"`));
+  // A section open to the floor has no base and no plinth, and the uprights beside it stand on the floor.
+  const gaps = seen.cells.filter(c => c.cell.floor === 'open' && c.parent === undefined).map(c => c.rect), laid = base ? floored(base, gaps) : [];
+  if (seen.box && base && base.at - t / 2 - seen.box.y0 > .5) for (const run of laid) out.push(rectSvg({ ...run, y0: seen.box.y0, y1: base.at - t / 2 }, 'skc-plinth', ` stroke-width="${n(px)}"`));
   for (const p of s.drawing.panels) {
     const role = seen.roles.get(p.id), cls = 'skc-panel' + (role === 'loose' ? ' is-bad' : role === 'outside' ? ' is-outside' : '') + (s.picked?.panel === p.id ? ' is-picked' : '');
-    out.push(rectSvg(panelRect(p, t), cls, ` data-panel="${p.id}" stroke-width="${n(px)}"`));
+    const beside = seen.box && p.axis === 'v' && role === 'inner' && gaps.some(g => Math.abs(p.from - g.y0) < .2 && (Math.abs(p.at + t / 2 - g.x0) < .2 || Math.abs(p.at - t / 2 - g.x1) < .2));
+    const rects = p === base ? laid.map(run => ({ ...panelRect(p, t), ...run })) : [{ ...panelRect(p, t), ...(beside ? { y0: seen.box!.y0 } : {}) }];
+    for (const r of rects) out.push(rectSvg(r, cls, ` data-panel="${p.id}" stroke-width="${n(px)}"`));
   }
   // A space's own drawer fronts stand in its room (under a rounded corner, below the curve); a door closes the whole bay.
   if (!s.hideFronts) {

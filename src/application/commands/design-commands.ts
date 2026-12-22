@@ -8,6 +8,7 @@ import { createFrontCommands } from './front-commands';
 import { createSlidingCommands } from './sliding-commands';
 import { createDrawerSizingCommands } from './drawer-sizing-commands';
 import { createBaySplitCommands } from './bay-split-commands';
+import { createBayFloorCommands } from './bay-floor-commands';
 import { createCommandWorkflow } from './command-workflow';
 import { createKitchenFitCommands } from './kitchen-fit-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -71,6 +72,7 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     const fronts = createFrontCommands({ studioCtx, getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
     const drawerSizing = createDrawerSizingCommands({ studioCtx, getDesign, run, effects });
     const baySplit = createBaySplitCommands({ studioCtx, getDesign, effects });
+    const bayFloor = createBayFloorCommands({ studioCtx, getDesign, effects });
     const kitchenFit = createKitchenFitCommands({ studioCtx, getDesign, rules, report: effects.report });
     const shaped = () => !isRegularShape(getDesign().shape);
     /** Outer height a bay planner should assume: the lowest clear point across the bay. */
@@ -145,5 +147,5 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     // afterward could compact or remove the very fittings the command preserves.
     const changeSections: typeof layouts.changeSections = delta => layouts.changeSections(delta);
     return { run, ...dividers, addShelfBoard, ...dividerAlign, setDividerClearance, ...sizing, ...items, addMod, editItem, addPossessionShelf,
-        ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...drawerSizing, ...baySplit, refitAfterSize, limitWidth: kitchenFit.limitWidth };
+        ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...drawerSizing, ...baySplit, ...bayFloor, refitAfterSize, limitWidth: kitchenFit.limitWidth };
 }

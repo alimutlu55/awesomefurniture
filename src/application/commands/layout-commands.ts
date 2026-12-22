@@ -6,6 +6,8 @@ import type { PlannerProposal } from '../../domain/planner/wardrobe-planner';
 import { selectStorageLayouts,scoreLayout } from '../../domain/planner/selection-planner';
 import { buildDemand } from '../../domain/planner/selection-config';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { openFloorsJoined, openFloorsOf, openFloorsSplit, setOpenFloors } from '../../domain/wardrobe/open-floor';
+import { withFloorsSettled } from '../../domain/wardrobe/open-floor-rules';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -24,6 +26,20 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
     /** Plan one bay. `height` overrides the outer height for bays under a lower top. */
     const { planSectionChange } = createSectionChangePlan({ studioCtx });
     const { resolveDrawerStockForItems } = createBoardFinishes({ studioCtx });
+    /** After Auto design: a bay open to the floor (`was` of them) keeps that where the piece kept its bays and nothing
+     * planned there needs the board; it gets its floor board back where it does, and that is said. */
+    function settleFloors(was: number, sameBays = true) {
+        if (!was) return;
+        const openFloors = sameBays ? withFloorsSettled(studioCtx, getDesign()).openFloors : undefined;
+        setOpenFloors(getDesign(), openFloors);
+        if ((openFloors?.length ?? 0) < was) effects.report('The section open to the floor has its floor board back: the new layout stands on it.');
+    }
+    /** The bays open to the floor once a section is split (`delta` 1) or joined with its neighbour. */
+    function floorsAfter(delta: number, at: number) {
+        const state = getDesign(), was = openFloorsOf(state);
+        return { openFloors: delta > 0 ? openFloorsSplit(state, at) : openFloorsJoined(state, at), given: delta < 0 && was.has(at) !== was.has(at + 1) };
+    }
+    const FLOOR_GIVEN = 'The joined section has a floor board: only one of the two was open to the floor.';
     function autofill(i: number, height?: number) {
         const config = { ...rules.plannerConfig(), ...(height === undefined ? {} : { h: height }) }, other = rules.currentLayout();
         other.sections = other.sections.filter((_, j) => j !== i);
@@ -43,6 +59,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         getDesign().space = null;
         getDesign().proposal = null;
         getDesign().profile.engaged = true;
+        settleFloors(openFloorsOf(getDesign()).size);
     }
     function applyProposal(p: PlannerProposal,selected=0) {
         const drawerStock = resolveDrawerStockForItems(getDesign(), p.sections.flatMap(s => s.items), limits, materials());
@@ -52,6 +69,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         // An idea planned for the wardrobe's own bays keeps their exact weights, so steps anchored to
         // bay boundaries do not shift by floating-point noise.
         const current = rules.widths(), sameBays = p.sections.length === getDesign().n && p.sections.every((s, i) => Math.abs(s.width - current[i]!) < .01);
+        const opened = openFloorsOf(getDesign()).size;
         getDesign().n = p.sections.length;
         if (!sameBays) getDesign().wt = p.sections.map(s => s.width).concat([100, 100, 100, 100, 100, 100]).slice(0, 6);
         getDesign().secs = p.sections.map(s => structuredClone(s.items)).concat([[], [], [], [], [], []]).slice(0, 6);
@@ -62,6 +80,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         getDesign().space = null;
         getDesign().proposal = { title: p.title, summary: p.summary };
         getDesign().profile.engaged = true;
+        settleFloors(opened, sameBays);
         effects.closeInspector();
         effects.changed();
     }
@@ -77,15 +96,19 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         const width=p.sections.reduce((n,s)=>n+s.width,0)+(p.sections.length+1)*wardrobePanelThickness(studioCtx, getDesign());
         const valid=scoreLayout(p.sections,rules.plannerConfig(),p.dividers??[]).metrics.valid;
         if(!valid||p.sections.length!==plan.count||Math.abs(width-getDesign().w)>.03)return false;
+        const floors = floorsAfter(plan.count-getDesign().n, plan.selected);
         const candidate = { ...structuredClone(getDesign()), n: p.sections.length,
             wt: p.sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),
             secs: p.sections.map(s=>structuredClone(s.items)).concat([[],[],[],[],[],[]]).slice(0,6),
             dividers: structuredClone(p.dividers??[]), sel: plan.selected, item: -1, divider: -1, space: null, proposal: null };
+        setOpenFloors(candidate, floors.openFloors);
         const geometry = createWardrobeGeometry(studioCtx, ()=>candidate);
         if(!candidate.secs.slice(0,candidate.n).every((_,i)=>geometry.sectionLayoutValid(i)) ||
             !candidate.dividers.every((d,i)=>geometry.dividerValid(d,i)))return false;
         effects.checkpoint();
         Object.assign(getDesign(),candidate);
+        setOpenFloors(getDesign(), floors.openFloors);
+        if(floors.given)effects.report(FLOOR_GIVEN);
         effects.changed();
         return true;
     }
@@ -100,8 +123,11 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         }
         const n=getDesign().n+delta;
         if(n<1||n>rules.maxN()){effects.report('Not enough room for this section count');return;}
+        const floors=floorsAfter(delta,delta>0||getDesign().sel<getDesign().n-1?getDesign().sel:getDesign().sel-1);
         effects.checkpoint();
         getDesign().n=n;
+        setOpenFloors(getDesign(), floors.openFloors);
+        if(floors.given)effects.report(FLOOR_GIVEN);
         getDesign().wt=Array(6).fill(100);
         getDesign().sel=Math.min(getDesign().sel,n-1);
         getDesign().item=-1;getDesign().divider=-1;getDesign().space=null;getDesign().proposal=null;

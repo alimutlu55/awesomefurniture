@@ -83,6 +83,9 @@ export interface EditorDesign {
   materials?: import('../materials/configured-materials').ConfiguredMaterialsState | undefined;
   w: number; h: number; d: number; n: number; wt: number[];
   secs: EditorItem[][]; dividers: EditorDivider[];
+  /** The bays with no floor board, by their place from the left (0 first), in order: open down to the room's floor, as a
+   * desk's knee space is (open-floor.ts); absent: every bay has its floor board. */
+  openFloors?: number[] | undefined;
   fin: 'Oak' | 'White' | 'Walnut' | 'Graphite' | 'Sage'; doors: 'none' | 'hinged' | 'glass';
   /** Front style, overlay, reveal and per-opening settings (domain/wardrobe/front-styles); absent is slab, full overlay, 2 mm. */
   fronts?: import('./front-styles').DesignFronts | undefined;
