@@ -12,10 +12,10 @@ import { edgeHeight, outerEdgeHeight, setOuterEdgeHeight } from '../../domain/st
 import { ceilingFrame, moveCeilingPoint, setCeilingDepth } from '../../domain/studio/studio-ceiling';
 import { measureNumber, unitSuffix } from './editor-format.js';
 import type { RoomSelection } from '../viewport/studio-renderer';
-import { mountResizeFields, syncResizeFields } from './resize-fields.js';
+import { mountResizeFields } from './resize-fields.js';
 import type { StudioEditorPorts } from './studio-editor.ports';
 import { choiceRow, syncChoiceRow } from './choice-row';
-import { sizeControlMarkup, bindSizeNumber } from './size-control';
+import { sizeControlMarkup, bindSizeNumber, syncResizeFields } from './size-control';
 import { fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
 import { fixturePlace } from '../../domain/studio/fixtures/fixture-place';
 import { fixtureFromEnd } from '../../domain/studio/fixtures/fixture-edit';

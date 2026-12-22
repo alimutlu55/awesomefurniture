@@ -1,8 +1,7 @@
 import { cornerReturnJoints } from '../../domain/kitchen/corner-widths';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
-import { sizeControlMarkup, bindSizeNumber, bindSizeSlider } from './size-control';
-import { syncResizeFields } from './resize-fields.js';
+import { sizeControlMarkup, bindSizeNumber, bindSizeSlider, syncResizeFields } from './size-control';
 import type { BindCabinetDimensionsPorts } from './bindings/cabinet.ports';
 import { lengthWithUnit } from './length-unit-state';
 import { syncValueButtons } from './value-buttons';
