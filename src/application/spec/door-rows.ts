@@ -138,6 +138,7 @@ export function hangInRows(step: StepRun): void {
   }
   put(best?.state ?? before);
   if (best) return;
-  refuse(`Two rows of doors need a shelf board at one height in every bay, ${from} to ${to} cm above the inside floor. ${why ?? takenAt(design, offer, from, to, board) ?? [...found].sort((a, b) => a.blocked.length - b.blocked.length)[0]?.blocked[0] ?? 'There is no room for one.'}`
+  const nearest = [...found].sort((a, b) => a.blocked.length - b.blocked.length)[0]?.blocked[0] ?? 'There is no room for one.';
+  refuse(`Two rows of doors need a shelf board at one height in every bay, ${from} to ${to} cm above the inside floor. ${why ?? takenAt(design, offer, from, to, board) ?? nearest}`
     + ' Let every bay have two fittings meet at one height there (fitting-height, move-fitting).');
 }
