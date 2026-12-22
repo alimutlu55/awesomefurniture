@@ -26,12 +26,15 @@ export function backBoards(studioCtx: StudioContext, boards: readonly MountedBoa
     if (b.name === 'Back') {
       const x0 = b.x0 === thickness ? b.x0 - e : b.x0, x1 = Math.abs(b.x1 - (design.w - thickness)) < 1e-9 ? b.x1 + e : b.x1;
       if (depthSlope.kind === 'planar') {
-        const y0 = interiorFloorOf(studioCtx, design) - e;
+        const y0 = b.overFeet ? b.y0 : interiorFloorOf(studioCtx, design) - e;
         const y1 = Math.min(depthSlope.underAt(lip), depthSlope.underAt(lip + back)) + e;
         return { ...b, x0, x1, y0, y1, z0: lip, z1: lip + back, outline: undefined, cut: { length: y1 - y0, width: x1 - x0, thickness: back } };
       }
-      // The floor follows a rounded bottom corner's inner face (bottom-profile.ts), as the top follows the roof's.
-      const drop = interiorFloorOf(studioCtx, design) - e, floor = floorPolyline(studioCtx, design, pieceSidesFrom(design), x0, x1).map(p => ({ x: p.x, y: p.y - interiorFloorOf(studioCtx, design) + drop }));
+      // The floor follows a rounded bottom corner's inner face (bottom-profile.ts), as the top follows the roof's. Over a bay
+      // open to the floor its lower edge is where it was set out: there is no floor board to engage in.
+      const inside = interiorFloorOf(studioCtx, design), drop = inside - e;
+      const floor = b.overFeet ? [{ x: x0, y: b.y0 }, { x: x1, y: b.y0 }]
+        : floorPolyline(studioCtx, design, pieceSidesFrom(design), x0, x1).map(p => ({ x: p.x, y: p.y - inside + drop }));
       const y0 = Math.min(...floor.map(p => p.y)), top = ceilingPolyline(roof, x0, x1).map(p => ({ x: p.x, y: p.y + e }));
       const y1 = Math.max(...top.map(p => p.y)), outline = [...floor, ...top.reverse()];
       const shaped = top.some(p => Math.abs(p.y - y1) > 1e-9) || floor.some(p => Math.abs(p.y - y0) > 1e-9);

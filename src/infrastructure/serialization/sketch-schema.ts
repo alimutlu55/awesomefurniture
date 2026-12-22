@@ -11,6 +11,7 @@ const cell = z.strictObject({
   fill: z.enum(['empty', 'shelves', 'drawers', 'rail', 'fittings']).describe('What the space holds: nothing, shelves or drawers spread evenly, a hanging rail, or the fittings it names (items)'),
   count: z.number().int().min(1).max(40).describe('How many shelves or drawers').optional(),
   front: z.enum(['open', 'door', 'pair']).describe('How the space closes: open, one door, or a pair of doors'),
+  floor: z.literal('open').describe('No floor board under it: open down to the room\'s floor (a desk\'s knee space). Only the space at the foot of a section, with nothing standing in it and no door').optional(),
   shared: z.string().min(1).max(64).describe('Adjacent spaces with the same identifier share a continuous front').optional(),
   hinge: z.enum(['left', 'right']).describe('The side a single door hinges on').optional(),
   glass: z.enum(['glass', 'mirror'] satisfies readonly SketchGlass[]).describe("Glazed or mirrored doors (the decor catalogue's glass or mirror); left out: the piece's front decor").optional(),

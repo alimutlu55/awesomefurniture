@@ -268,7 +268,7 @@ A tree of boards, as a person draws it: \`{ "axis": "v" | "h", "at": cm, "a": ..
 across (\`h\`) through the whole space it is drawn in, \`at\` its centre line (from the inside of the left side, or from the
 top of the base board); \`a\` is left of it or below, \`b\` right or above. A space is \`{ "fill": "empty" | "shelves" |
 "drawers" | "rail", "count": n, "front": "open" | "door" | "pair", "hinge": "left" | "right" }\`. Full-height uprights from
-the top make the bays (at most 6). Each space's door follows its \`front\`; \`fronts\` keeps the style, overlay and reveal.
+the top make the bays (at most 6). \`"floor": "open"\` on the space at a bay's foot leaves its floor board out (a desk's knee space). Each space's door follows its \`front\`; \`fronts\` keeps the style, overlay and reveal.
 
 ${piecesGuide(studioCtx)}${readyGuide(studioCtx, readySets, readyRooms, readyLists)}
 

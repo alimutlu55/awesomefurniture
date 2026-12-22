@@ -94,7 +94,7 @@ A tree of boards, as a person draws it: `{ "axis": "v" | "h", "at": cm, "a": ...
 across (`h`) through the whole space it is drawn in, `at` its centre line (from the inside of the left side, or from the
 top of the base board); `a` is left of it or below, `b` right or above. A space is `{ "fill": "empty" | "shelves" |
 "drawers" | "rail", "count": n, "front": "open" | "door" | "pair", "hinge": "left" | "right" }`. Full-height uprights from
-the top make the bays (at most 6). Each space's door follows its `front`; `fronts` keeps the style, overlay and reveal.
+the top make the bays (at most 6). `"floor": "open"` on the space at a bay's foot leaves its floor board out (a desk's knee space). Each space's door follows its `front`; `fronts` keeps the style, overlay and reveal.
 
 ## Storage pieces (`storage[]`)
 `{ "piece": "chest", "against": 1, "from": 20 }`: a storage piece built as its preset builds it, at its own size unless you give
@@ -335,6 +335,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - Read the report after each build: a step renumbers what comes after it (a fitting removed, a bay added).
 - `"do": "bays"`: `count` (how many bays). Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.
 - `"do": "bay-width"`: `bay`, `width` (its inside width in cm). Sets one bay's inside width; the others share what is left.
+- `"do": "bay-floor"`: `bay`, `floor` (its floor: "board", "open"). Gives a bay its floor board (`board`), or leaves it out so the bay is open to the room's floor (`open`), as under a desk: its uprights stand on the floor. What stands on the floor board, or closes on it, has to go first.
 - `"do": "add-fitting"`: `bay`, `kind` (the fitting). Adds a fitting to a bay's free space, as Fittings does: it goes in at its usual height where it fits.
 - `"do": "add-shelf"`: `bay`. Adds a loose shelf board in a bay's open space.
 - `"do": "fill"`: `bay`, `purpose` (what it keeps: "dishes", "utensils", "cookware", "food", "cleaning"). Fits an empty bay out for what it keeps, in one go: drawers, shelves or a pull-out, at the heights that suit it, up to the top. It reads where the piece stands: no drawer high up, the corner pull-out in a cabinet that turns the corner.

@@ -35,3 +35,13 @@ test('storage pieces · a card is drawn from the piece as it is built: the chest
   const sideboard = piecePresetArt(PIECE_PRESETS.find(p => p.id === 'sideboard')!);
   assert.equal(fronts(sideboard), 3 + 4, 'three drawers and two pairs of doors');
 });
+
+test('storage pieces · the desk\'s card shows the floor under its knee space', () => {
+  const desk = PIECE_PRESETS.find(p => p.id === 'desk')!, svg = piecePresetArt(desk), o = outline(piecePresetArt(PIECE_PRESETS.find(p => p.id === 'chest')!, desk.size));
+  const rects = [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m => m.slice(1).map(Number) as [number, number, number, number]);
+  const scale = (o.right - 10 - o.left) / desk.size.w, at = (x: number, y: number) => rects.some(([rx, ry, w, h]) => {
+    const px = o.left + x * scale, py = o.bottom - y * scale;
+    return px > rx && px < rx + w && py > ry && py < ry + h;
+  });
+  assert.deepEqual([at(70, 5), at(70, 40), at(20, 5), at(120, 5)], [false, true, true, true], 'open at the feet, its back above them, drawers either side');
+});

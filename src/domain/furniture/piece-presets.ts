@@ -160,8 +160,11 @@ function roomPieces() {
       id: 'desk', category: 'desks', name: 'Desk with drawers', description: 'Drawers either side of the knee space',
       size: { w: 140, h: 75, d: 60 }, holds: { small: 20 }, smallItemsLabel: 'Papers and small things',
       fittings: ['drawer', 'sdrawer', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['floor', 'plinth'],
-      layout: { axis: 'v', at: 40.9, a: { fill: 'drawers', count: 3, front: 'open' },
-        b: { axis: 'v', at: 99.1, a: { fill: 'empty', front: 'open' }, b: { fill: 'drawers', count: 3, front: 'open' } } },
+      // 60 cm between the drawers for the knees: to confirm with a workshop. Beside it a drawer takes A4 paper: 21 cm
+      // inside its box, whose sides and runners take 6.1 cm of the bay.
+      kneeSpace: { width: 60, beside: 27.5 },
+      layout: { axis: 'v', at: 37.3, a: { fill: 'drawers', count: 3, front: 'open' },
+        b: { axis: 'v', at: 99.1, a: { fill: 'empty', front: 'open', floor: 'open' }, b: { fill: 'drawers', count: 3, front: 'open' } } },
     },
     {
       id: 'storage-bench', category: 'benches', name: 'Storage bench', description: 'A seat with drawers under it',

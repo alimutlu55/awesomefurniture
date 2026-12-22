@@ -4,12 +4,13 @@ import { cabinetOpenings, doorJoinAcross, doorLeafCount } from '../wardrobe/door
 import { groupOpenings } from '../wardrobe/door-groups';
 import { leafKey, resolveFronts, type LeafSettings } from '../wardrobe/front-styles';
 import { hasTrait } from '../wardrobe/fittings';
+import { openFloorsOf } from '../wardrobe/open-floor';
 import { isRegularShape, sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import { FILL_KIND } from './sketch-rules';
 import { glassKind } from './sketch-design';
 import { byPlace, evenFills, keptBoard, keptItem, sameItems, spaceItems, standsIn } from './sketch-fittings';
-import { SKETCH_VERSION, sketchGeometry, fillRoom, layoutSketch, mm, replaceAt, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchRect } from './sketch';
+import { SKETCH_VERSION, sketchGeometry, fillRoom, isSplit, layoutSketch, mm, replaceAt, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchRect } from './sketch';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -30,9 +31,11 @@ export function designToSketch(studioCtx: StudioContext, design: EditorDesign, o
   const panel = wardrobePanelThickness(studioCtx, design), shelf = wardrobeShelfThickness(studioCtx, design);
   const rules = sketchGeometry(studioCtx, design), widths = sectionWidths(studioCtx, design), { H } = sketchInterior(design, panel, plinthOf(design));
   const bays: SketchNode[] = [];
+  const open = openFloorsOf(design);
   let origin = 0;
   for (let i = 0; i < design.n; i++) {
-    bays.push(readBay(studioCtx, design, rules, { i, width: widths[i]!, origin, H }, offersFitting));
+    const bay = readBay(studioCtx, design, rules, { i, width: widths[i]!, origin, H }, offersFitting);
+    bays.push(open.has(i) ? withOpenFoot(bay) : bay);
     origin = mm(origin + widths[i]! + panel);
   }
   // The bays as a run of full-height uprights, left to right.
@@ -45,6 +48,9 @@ export function designToSketch(studioCtx: StudioContext, design: EditorDesign, o
   const sketch: Sketch = { version: SKETCH_VERSION, w: design.w, h: design.h, d: design.d, root, ...(design.corners ? { corners: design.corners } : {}) };
   return { ok: true, sketch: readFronts(studioCtx, design, sketch, widths, panel, shelf) };
 }
+
+/** A bay's tree with the space at its foot open to the floor. */
+const withOpenFoot = (node: SketchNode): SketchNode => isSplit(node) ? { ...node, a: withOpenFoot(node.a) } : { ...node, floor: 'open' };
 
 type Rules = ReturnType<typeof sketchGeometry>;
 

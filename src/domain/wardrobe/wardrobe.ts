@@ -38,6 +38,8 @@ export interface Divider {
 export interface Section {
   readonly id: string;
   readonly width: number;
+  /** The section has no floor board: it is open down to the room's floor (open-floor.ts). Absent: it has one. */
+  readonly openFloor?: true | undefined;
   readonly items: readonly WardrobeItem[];
   readonly dividers: readonly Divider[];
 }

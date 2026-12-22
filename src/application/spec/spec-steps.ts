@@ -17,6 +17,7 @@ import type { FittingKind } from '../../domain/wardrobe/fittings';
 import { piecefronts } from '../../domain/drawings/fronts';
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { HUNG_FRONT_TYPES } from '../../domain/wardrobe/front-type-fit';
+import { openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { comesInSets, SET_CHOICE_MEANS, type SetChoice } from '../../domain/wardrobe/fitting-sets';
 import { hasBaskets } from '../../domain/kitchen/cargo-pullout';

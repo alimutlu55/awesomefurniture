@@ -2,6 +2,7 @@ import { MODS } from '../../wardrobe/catalog.js';
 import { fittingDepthOf } from '../../wardrobe/door-layout';
 import { frontRailNeeds, railFacesFront } from '../../wardrobe/interior-values';
 import { interiorFloorOf } from '../../wardrobe/carcass';
+import { openFloorsOf } from '../../wardrobe/open-floor';
 import { openRooms } from '../open-rooms';
 /** @typedef {ReturnType<typeof import('./sizes.js').createSizesRules>} SizesRules */
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
@@ -47,8 +48,11 @@ export function createSpacesRules(ctx, deps) {
         }
         return Math.max(0, Math.round((ceiling - pos.relY1) * 10) / 10);
     }
+    /** The open spaces of section i. Where the section is open to the room's floor, `foot` is how far the lowest one goes on
+     * under the height its floor board would have (open-floor.ts), else 0: what is clear there is `h + foot`. A fitting
+     * still stands no lower than `y0`. */
     function sectionSpaces(i) {
-        const bw = widths()[i];
+        const bw = widths()[i], open = openFloorsOf(getDesign()).has(i);
         if (bw === undefined) {
             return [];
         }
@@ -67,7 +71,7 @@ export function createSpacesRules(ctx, deps) {
         const regions = openRooms({ x0: 0, x1: bw, y0: 0, y1: H }, obstacles).sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
         return regions.map(q => {
             const y1 = Math.min(q.y1, ceilingTop(i, q.x0, q.x1)), low = Math.min(y1, ceilingIn(i, q.x0, q.x1));
-            return { ...q, w: q.x1 - q.x0, h: y1 - q.y0, hMin: Math.max(0, low - q.y0), sloped: y1 - low > .05, dep: fittingDepthOf(studioCtx, getDesign()).depth, y0: q.y0 + floor(), y1: y1 + floor() };
+            return { ...q, w: q.x1 - q.x0, h: y1 - q.y0, hMin: Math.max(0, low - q.y0), sloped: y1 - low > .05, dep: fittingDepthOf(studioCtx, getDesign()).depth, y0: q.y0 + floor(), y1: y1 + floor(), foot: open && q.y0 < .01 ? floor() : 0 };
         }).filter(q => q.h > .01);
     }
     /** Centre of mass of a free space's clear area: the true middle of the room left after the
@@ -92,11 +96,11 @@ export function createSpacesRules(ctx, deps) {
      * (a tap remembers where it was, so a tap on a kitchen unit's Shelves chooses the bay their room gives way in). */
     function chosenSpace(i) {
         const point = getDesign().space?.i === i ? getDesign().space : null;
-        return (point && sectionSpaces(i).find(q => point.x >= q.x0 - .01 && point.x <= q.x1 + .01 && point.y >= q.y0 - .01 && point.y <= q.y1 + .01)) || null;
+        return (point && sectionSpaces(i).find(q => point.x >= q.x0 - .01 && point.x <= q.x1 + .01 && point.y >= q.y0 - q.foot - .01 && point.y <= q.y1 + .01)) || null;
     }
     function sectionSpaceMeasurements(i) {
         const spaces = sectionSpaces(i), selected = chosenSpace(i);
-        const top = floor() + ih(i), none = { x0: 0, x1: widths()[i] || 0, w: widths()[i] || 0, h: 0, hMin: 0, sloped: false, dep: fittingDepthOf(studioCtx, getDesign()).depth, y0: top, y1: top };
+        const top = floor() + ih(i), none = { x0: 0, x1: widths()[i] || 0, w: widths()[i] || 0, h: 0, hMin: 0, sloped: false, dep: fittingDepthOf(studioCtx, getDesign()).depth, y0: top, y1: top, foot: 0 };
         return selected || spaces.sort((a, b) => b.y1 - a.y1 || b.w * b.h - a.w * a.h)[0] || none;
     }
     function edgeGap(k) {

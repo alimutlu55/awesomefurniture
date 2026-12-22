@@ -41,7 +41,7 @@ export const BEDROOM_SETS = [
   {
     id: 'wardrobes-dressing', name: 'Wardrobes with a dressing table', description: 'A dressing table with drawers between two wardrobes',
     category: 'wardrobe', rooms: ['bedroom'], shape: 'straight',
-    legs: [{ floor: [slot(wardrobe(100, ONE), true), slot(storage('desk', { width: 120 })), slot(wardrobe(100, ONE), true)] }],
+    legs: [{ floor: [slot(wardrobe(100, ONE), true), slot(storage('desk', { width: 140 })), slot(wardrobe(100, ONE), true)] }],
   },
   {
     id: 'wardrobe-chest', name: 'Wardrobe and chest of drawers', description: 'A fitted wardrobe with a chest of drawers beside it',

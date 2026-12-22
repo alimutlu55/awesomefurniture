@@ -55,7 +55,7 @@ export const ROOM_STORAGE_SETS = [
   {
     id: 'under-stairs-desk', name: 'Under-stairs desk nook', description: 'A desk with drawers where it is tall, drawers and shelves shaped to the stairs at the low end',
     category: 'desks', rooms: ['under-stairs', 'office'], shape: 'straight',
-    legs: [{ floor: [{ open: [80, 80] }, slot(storage('desk', { width: 120 })), slot(stairs({ small: 20, folded: 20 }, 'none', 180))] }],
+    legs: [{ floor: [{ open: [80, 80] }, slot(storage('desk', { width: 130 })), slot(stairs({ small: 20, folded: 20 }, 'none', 170))] }],
   },
   {
     id: 'gym-mirror-wall', name: 'Gym cupboards and mirror', description: 'Two tall cupboards for mats and weights, open wall between them for a mirror',

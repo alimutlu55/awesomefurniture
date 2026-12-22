@@ -9,7 +9,8 @@ import { leafKey, savedFronts, type LeafSettings } from '../wardrobe/front-style
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import type { SketchLeaf } from './sketch-rules';
 import { evenFills, placedBoard, spaceItems, type DrawerFill } from './sketch-fittings';
-import { sketchGeometry, fillRoom, isSplit, layoutSketch, mm, sketchBays, sketchInterior, splitRect, ownThickness, type PlacedCell, type Sketch, type SketchCell, type SketchGlass, type SketchNode, type SketchRect } from './sketch';
+import { sketchGeometry, fillRoom, isSplit, layoutSketch, mm, openBays, sketchBays, sketchInterior, splitRect, ownThickness } from './sketch';
+import type { PlacedCell, Sketch, SketchCell, SketchGlass, SketchNode, SketchRect } from './sketch';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -33,6 +34,7 @@ export function sketchToDesign(
     ...base, w: s.w, h: s.h, d: s.d, n: bays.length,
     wt: [...widths.map(w => Math.round(w * 10)), ...Array(Math.max(0, 6 - bays.length)).fill(100)],
     secs: Array.from({ length: Math.max(6, bays.length) }, () => []), dividers: [], shape: undefined, proposal: null,
+    openFloors: openBays(s, panel, plinthOf(base)),
     doors: 'none', fronts: savedFronts(studioCtx, keptFronts, base),
   };
   // The frame's corners are the sketch's (its method is set by the command that builds it, sketch-commands.ts).

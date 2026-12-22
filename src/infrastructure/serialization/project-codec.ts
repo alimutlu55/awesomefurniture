@@ -88,7 +88,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
     x: nonnegative, y: nonnegative, length: positive, thickness: positive,
   });
   const sectionFor = () => z.strictObject({
-    id, width: pieceLength('w').positive(), items: z.array(itemFor()), dividers: z.array(dividerFor()),
+    id, width: pieceLength('w').positive(), openFloor: z.literal(true).optional(), items: z.array(itemFor()), dividers: z.array(dividerFor()),
   });
   function buildWardrobeSchema(methods: MethodRegistry) {
     return z.strictObject({
