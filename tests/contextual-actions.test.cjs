@@ -46,26 +46,27 @@ test('a selected wall offers Add, Size, Paint and Split on its bar, Remove on th
  assert.deepEqual(['wall','opening','door','ceiling','stairs','slope'].map(s=>removeTool(s)[0]),Array(6).fill('remove'),'each is removed by the bin beside its name');
  // A ceiling's drawing and dimensions share Size.
  assert.deepEqual(contextualActions('ceiling').map(([key])=>key),['ceiling-size','duplicate','undo','redo']);
- assert.ok(fieldActions.every(key=>['studio','wall','opening','ceiling','leaf','item'].some(s=>[...contextualActions(s),...overflowActions(s)].some(([k])=>k===key))));
+ assert.ok(fieldActions.every(key=>['studio','wall','opening','ceiling','leaf','item'].some(s=>[...contextualActions(s),...overflowActions(s),...moreActionsFor(s)].some(([k])=>k===key))));
 });
 
 test('every editable selection has exactly one Size entry and no separate Shape entry',()=>{
- for(const selection of ['wardrobe','kitchen','installation','fixture','item','divider','wall','ceiling','opening','room-fixture']) {
+ for(const selection of ['wardrobe','kitchen','installation','fixture','item','leaf','divider','wall','ceiling','opening','room-fixture']) {
   const actions=contextualActions(selection,selection==='room-fixture'?toilet:undefined);
   assert.equal(actions.filter(([,label])=>label==='Size').length,1,selection);
   assert.ok(!actions.some(([,label])=>label==='Shape'),selection);
  }
 });
-test('a chosen door shows how many doors its opening has first, then its side, Open and Style; what does not fit a phone leads More',()=>{
+test('a chosen door has a drawer\'s bar on every screen; how many doors, its side and Details are in More',()=>{
  const {MAX_LEAVES}=require('../src/domain/wardrobe/front-styles');
  const counts=Array.from({length:MAX_LEAVES},(_,n)=>'leaves-'+(n+1));
- assert.deepEqual(contextualActions('leaf').slice(0,MAX_LEAVES).map(([,label])=>label),['1 door','2 doors']);
- assert.deepEqual(contextualActions('leaf').map(([key])=>key),[...counts,'leaf-hinge','leaf-open','leaf-front','leaf-material','leaf-facts','undo','redo']);
- assert.deepEqual(contextualActions('leaf',undefined,true).map(([key])=>key),[...counts,'leaf-hinge','leaf-open','leaf-front','more','undo','redo']);
- assert.deepEqual(overflowActions('leaf',undefined,true).map(([key])=>key),['leaf-material','leaf-facts'],'in order');
- assert.equal(contextualActions('leaf').find(([key])=>key==='leaf-front')[1],'Style');
+ for(const compact of [true,false]){
+  assert.deepEqual(contextualActions('leaf',undefined,compact).map(([,label])=>label),['Size','Front','Finish','Open','More','Undo','Redo']);
+  assert.deepEqual(contextualActions('item',undefined,compact).slice(0,4).map(([,label])=>label),['Size','Front','Finish','Open']);
+  assert.deepEqual(overflowActions('leaf',undefined,compact),[],'nothing of its own is pushed off the bar');
+ }
+ assert.deepEqual(moreActionsFor('leaf').map(([key])=>key),[...counts,'leaf-hinge','leaf-facts']);
  assert.equal(removeTool('leaf')[0],'leaf-remove','a door is taken off by the bin');
- assert.equal(hasOwnMore('leaf'),false,'a door\'s More holds only what did not fit');
+ assert.equal(hasOwnMore('leaf'),true);
  assert.ok(fieldActions.includes('leaf-facts'),'Details opens the door\'s facts in the toolbar\'s own popover');
 });
 test('placing a board has no tools: its own row holds Cancel, Middle and Place',()=>{

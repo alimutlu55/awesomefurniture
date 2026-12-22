@@ -218,7 +218,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     assert.equal(await app.getAttribute('data-leaf'), '0.0.0', `${width} ${door}: a tap chooses the leaf`);
     assert.equal(await toolbar.getAttribute('data-context'), 'leaf', `${width} ${door}: the toolbar is the leaf's`);
     const actions = await toolbar.locator('.contextual-actions button').evaluateAll(es => es.map(e => e.dataset.action));
-    for (const key of ['leaves-1', 'leaves-2', 'leaf-open', 'leaf-front']) assert.ok(actions.includes(key), `${width} ${door}: ${key} on the leaf toolbar (${actions})`);
+    for (const key of ['resize', 'leaf-front', 'leaf-material', 'leaf-open']) assert.ok(actions.includes(key), `${width} ${door}: ${key} on the leaf toolbar (${actions})`);
     const tool = key => toolbar.locator(`.contextual-actions button[data-action="${key}"]`);
     const press = async locator => { if (touch) await locator.tap(); else await locator.click(); await page.waitForTimeout(400); };
     // A leaf tool on show, or through More where a phone's row folded it (contextual-toolbar.js).

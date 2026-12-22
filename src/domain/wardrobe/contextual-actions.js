@@ -19,15 +19,18 @@ const PART_TOOLS = {
     /** More: duplicate, its technical drawings, reset. Remove is the bin beside the piece's name (removeTool). */
     pieceMore: [['duplicate', 'Duplicate', undefined, 'duplicate'], ['drawings', 'Drawings', undefined, 'drawings'], ['reset', 'Reset', undefined, 'reset'],
         ['remove', 'Remove', undefined, 'remove']],
-    // A chosen front hung on the carcass (a door leaf, a fitting's door or flap): every action is scoped to it. What puts a
-    // door grown too large right comes first, then how many hang in its opening (1 to MAX_LEAVES).
-    front: [['leaf-divide', 'Add divider', undefined, 'divide'], ['leaf-shelf', 'Add shelf', undefined, 'shelve'],
+    // A chosen front hung on the carcass (a door leaf, a fitting's door or flap): every action is scoped to it. Its bar is a
+    // drawer's (`fitting`), tool for tool, on every front and every screen; what only a door can do is in its More.
+    front: [['resize', 'Size', undefined, 'size'], ['leaf-front', 'Front', 'Style and handle for this door', 'front'],
+        ['leaf-material', 'Finish', 'Finish for this door', 'material'], ['leaf-open', 'Open', 'Open or close this door', 'open'], ['more', 'More'],
+        ['leaf-remove', 'Remove', 'Take this door off', 'takeOff']],
+    // What puts a door grown too large right comes first, then how many hang in its opening (1 to MAX_LEAVES).
+    frontMore: [['leaf-divide', 'Add divider', undefined, 'divide'], ['leaf-shelf', 'Add shelf', undefined, 'shelve'],
         ...Array.from({ length: MAX_LEAVES }, (_, n) => ['leaves-' + (n + 1), n ? n + 1 + ' doors' : '1 door', undefined, 'leaves' + (n + 1)]),
-        ['leaf-hinge', 'Hinge side', 'Hang on the other side', 'hingeSide'], ['leaf-open', 'Open', 'Open or close this door', 'open'],
-        ['leaf-front', 'Style', 'Style and handle for this door', 'front'], ['leaf-material', 'Finish', 'Finish for this door', 'material'],
+        ['leaf-hinge', 'Hinge side', 'Hang on the other side', 'hingeSide'],
         ['leaf-join-up', 'Join above', undefined, 'joinUp'], ['leaf-join-down', 'Join below', undefined, 'joinDown'],
         ['leaf-join-left', 'Join left', undefined, 'joinLeft'], ['leaf-join-right', 'Join right', undefined, 'joinRight'],
-        ['leaf-separate', 'Separate doors', undefined, 'separate'], ['leaf-facts', 'Details', 'Door details', 'details'], ['leaf-remove', 'Remove', 'Take this door off', 'takeOff']],
+        ['leaf-separate', 'Separate doors', undefined, 'separate'], ['leaf-facts', 'Details', 'Door details', 'details']],
     // A chosen fitting, in priority order: its size, its front's style and handle, its front's finish, Open for a front it
     // carries that moves (a drawer, a pull-out), what it stores, the side its handle is pulled from, a copy. Remove is the bin.
     fitting: [['resize', 'Size', undefined, 'size'], ['drawer-front', 'Front', 'Style and handle for this front', 'front'],
@@ -44,7 +47,7 @@ const PART_TOOLS = {
 const partOf = selection => FURNITURE.some(m => m.key === selection) ? 'piece' : { leaf: 'front', item: 'fitting', divider: 'board', shelf: 'board' }[selection];
 /** What a part can do when no design is read: every tool of its kind (a piece's kind states Auto design and Sketch). */
 const DEFAULT_CAPABILITIES = {
-    front: { front: true, open: true, hingeSide: true, style: true, handle: true, material: true, leaves: true, leaves1: true, leaves2: true, takeOff: true, details: true },
+    front: { size: true, front: true, open: true, hingeSide: true, style: true, handle: true, material: true, leaves: true, leaves1: true, leaves2: true, takeOff: true, details: true },
     fitting: { front: true, style: true, handle: true, open: true, side: true, size: true, material: true, duplicate: true, remove: true, stores: true },
     divider: { size: true, duplicate: true, remove: true },
     shelf: { size: true, remove: true },
@@ -148,9 +151,10 @@ export const makeViewActions = [['view-iso', '3D'], ['view-front', 'Front'], ['v
 export const makeViewActionsFor = (allowed = allAllowed) => makeViewActions.filter(([key]) => allowed(key));
 /** @param {string} selection @param {(key: string) => boolean} [allowed] @param {object} [capabilities] @returns {string[][] | undefined} */
 export function moreActionsFor(selection, allowed = allAllowed, capabilities) {
+    const part = partOf(selection), own = part === 'front' ? PART_TOOLS.frontMore : part === 'fitting' ? PART_TOOLS.fittingMore : undefined;
     const list = furnitureMoreFor(selection, false, allAllowed, capabilities)
-        ?? (partOf(selection) === 'fitting' ? partTools(PART_TOOLS.fittingMore, capabilitiesOf(selection, capabilities)) : undefined)
-        ?? ({ installation: installationMoreActions, studio: studioMoreActions, all: allMoreActions, run: allMoreActions, several: [], leaf: [], placing: [] }[selection])
+        ?? (own && partTools(own, capabilitiesOf(selection, capabilities)))
+        ?? ({ installation: installationMoreActions, studio: studioMoreActions, all: allMoreActions, run: allMoreActions, several: [], placing: [] }[selection])
         ?? wardrobeMoreActions;
     return list.filter(([key]) => allowed(key));
 }
@@ -160,7 +164,7 @@ export function moreActionsFor(selection, allowed = allAllowed, capabilities) {
 export function personTools() {
     const keys = list => list.map(([key]) => key).filter(key => key !== 'more');
     const contexts = {
-        piece: [...PART_TOOLS.piece, ...PART_TOOLS.pieceMore], front: PART_TOOLS.front,
+        piece: [...PART_TOOLS.piece, ...PART_TOOLS.pieceMore], front: [...PART_TOOLS.front, ...PART_TOOLS.frontMore],
         fitting: [...PART_TOOLS.fitting, ...PART_TOOLS.fittingMore], board: PART_TOOLS.board,
         none: actions.none, studio: actions.studio,
         // The bars of several pieces at once hold the piece's own tools too (Add, Drawings): only theirs are listed here.
@@ -196,7 +200,7 @@ const OWN_BAR = ['make'];
 function barOf(selection, capabilities, compact, allowed) {
     const type = roomPieceType[selection], part = partOf(selection), can = part && capabilitiesOf(selection, capabilities);
     const tools = type ? capabilities ? roomPieceActions(type, capabilities) : [] : part
-        ? partTools(PART_TOOLS[part], can, part === 'piece' ? PART_TOOLS.pieceMore : part === 'fitting' ? PART_TOOLS.fittingMore : [])
+        ? partTools(PART_TOOLS[part], can, partTools(PART_TOOLS[part + 'More'] ?? [], can))
         : actions[selection] || actions.none;
     const listed = tools.filter(([key]) => key !== 'more' && !isRemoveTool(key) && allowed(key));
     const most = OWN_BAR.includes(selection) ? listed.length : barTools(compact);

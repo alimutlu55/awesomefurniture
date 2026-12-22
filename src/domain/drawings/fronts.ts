@@ -249,6 +249,12 @@ const cornerLeaf = (doorSide: 'left' | 'right', blind: boolean) => (doorSide ===
 /** The front hung on the carcass under `key` in the fronts model (a unit door's leaf, a fitting's hung front), or undefined. */
 export const hungFrontAt = (studioCtx: StudioContext, design: EditorDesign, key: string, faceWidths: readonly FaceWidth[] = []) =>
   piecefronts(studioCtx, design, faceWidths).fronts.find(f => f.leaf === key);
+/** The face of the door chosen under `key`, hung (`bay.row.leaf`) or sliding (`sliding:N`), from the piece's left side and
+ * the floor, never past its top. Undefined: no such door. */
+export function doorFace(studioCtx: StudioContext, design: EditorDesign, key: string): Box | undefined {
+  const of = key.startsWith('sliding:') ? slidingLeaves(studioCtx, design)[Number(key.slice('sliding:'.length))] : hungFrontAt(studioCtx, design, key);
+  return of && { x0: of.x0, x1: of.x1, y0: of.y0, y1: Math.min(of.y1, design.h) };
+}
 
 const isGlassDecor = (studioCtx: StudioContext, id: string) => { try { return getDecor(studioCtx, id).category === 'glass_mirror'; } catch { return false; } };
 

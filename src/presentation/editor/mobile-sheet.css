@@ -27,6 +27,8 @@
  #app :is(#pop3,#pop4)[data-context-section="resize"]>:not(.ph):not(.item-size-pair):not(#ihinge):not(.fitting-option):not(.mobile-sheet-handle){display:none!important}
  @media (max-width:900px){
  .left-ph{display:none!important}
+ /* The sheet's first heading stands under its handle: no margin of its own above it. */
+ #left[data-context-section="resize"] #left-body>section:first-child>h2.ct:first-child{margin-top:0}
  #app :is(#pop3,#pop4).mobile-bottom-sheet[data-context-section="resize"]{left:0;right:0;top:auto;width:auto;border-radius:var(--mobile-sheet-radius) var(--mobile-sheet-radius) 0 0;height:var(--panel-height);max-height:var(--panel-height)}
  #app.inspecting:has(:is(#pop3,#pop4)[data-context-section="resize"].show){--panel-height:var(--mobile-settings-sheet-height)}
  #app.props-open:not(.inspecting),#app.inspecting:not(.adding){--sheet:calc(var(--panel-height) + 76px + var(--safe-bottom))}

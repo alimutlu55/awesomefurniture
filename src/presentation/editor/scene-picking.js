@@ -160,21 +160,29 @@ export function createScenePicking({ studioCtx, dom, interactionState, renderSta
         while (g && !renderState.wardrobeGroups.includes(g)) g = g.parent;
         return g?.userData.wardrobe;
     }
-    /** Check whether a front that is not fully open (a door, a flap, a drop-down door: front-motion-state.ts
-     * hasShutFronts) covers a point on the cabinet front at its current position. */
-    function frontBlocks(cabinet, x, y) {
+    /** Whether one of a piece's `fronts` stands before a point on its front now; `inset`: how far behind the front they may. */
+    function standsBefore(cabinet, x, y, fronts, inset) {
         const group = renderState.wardrobeGroups.find(object => object.userData.wardrobe === cabinet.id);
-        if (!group || !renderState.frontMotion.hasShutFronts(cabinet.id)) return false;
-        const doors = renderState.pivots.filter(pivot => pivot.userData.wardrobe === cabinet.id
-            && pivot.userData.frontMotion.motion.kind !== 'slide');
+        if (!group) return false;
         const depth = cabinet.state.d / 2;
         const distance = Math.max(cabinet.state.w, cabinet.state.d) + 10;
         group.updateWorldMatrix(true, true);
         const origin = group.localToWorld(new THREE.Vector3(x, y, depth + distance));
-        const end = group.localToWorld(new THREE.Vector3(x, y, depth - 1));
+        const end = group.localToWorld(new THREE.Vector3(x, y, depth - inset));
         const ray = new THREE.Raycaster(origin, end.clone().sub(origin).normalize(), 0, end.distanceTo(origin));
-        return ray.intersectObjects(doors, true).some(hit => onShow(hit.object));
+        return ray.intersectObjects(fronts, true).some(hit => onShow(hit.object));
     }
+    const frontsOf = cabinet => renderState.pivots.filter(pivot => pivot.userData.wardrobe === cabinet.id);
+    /** Check whether a front that is not fully open (a door, a flap, a drop-down door: front-motion-state.ts
+     * hasShutFronts) covers a point on the cabinet front at its current position. */
+    const frontBlocks = (cabinet, x, y) => renderState.frontMotion.hasShutFronts(cabinet.id)
+        && standsBefore(cabinet, x, y, frontsOf(cabinet).filter(pivot => pivot.userData.frontMotion.motion.kind !== 'slide'), 1);
+    /** Whether a sliding leaf stands before that point, wherever it has slid to: on its tracks, inside the front. A gesture
+     * is not refused for it (frontBlocks); what is drawn on the front (the Add pill) must not float over it. */
+    const slidingCovers = (cabinet, x, y) => {
+        const leaves = frontsOf(cabinet).filter(pivot => String(pivot.userData.leaf).startsWith('sliding:'));
+        return leaves.length > 0 && standsBefore(cabinet, x, y, leaves, cabinet.state.d / 2);
+    };
     /** The door leaf under the pointer, nearest first, with the wardrobe it hangs on and the bay it closes, or undefined. */
     function leafAt(e) {
         aim(e);
@@ -292,5 +300,5 @@ export function createScenePicking({ studioCtx, dom, interactionState, renderSta
         into.getContext('2d')?.drawImage(resources.cv, 0, 0);
         return resources.cv.width / getRect().width;
     }
-    return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt, frontBlocks, measureAt, screenAt, frontScreen, screenLine, viewCopy };
+    return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt, frontBlocks, slidingCovers, measureAt, screenAt, frontScreen, screenLine, viewCopy };
 }

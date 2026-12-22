@@ -65,7 +65,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'slope-wall':icon('room-wall'),turn:icon('turn'),'ceiling-size':icon('sliders'),'ceiling-shape':icon('room-stairs'),'surface-shape':icon('shape-edit'),flip:icon('flip'),
         'fixture-type':icon('fixture-type'),'furnishing-type':icon('furnishing-type'),'fixture-size':icon('sliders'),'fixture-finish':icon('material'),make:icon('make'),drawings:icon('drawings'),sketch:icon('sketch'),
         'make-done':icon('done'),'make-assembly':icon('apart'),'make-apart':icon('apart'),'make-fronts':icon('doors'),'make-measures':icon('dims'),'make-view':icon('view'),'make-parts':icon('parts'),
-        'leaf-open':icon('open'),'shelf-held':icon('divider'),'leaf-hinge':icon('hinge-side'),'leaf-front':icon('door-style'),'drawer-front':icon('doors'),
+        'leaf-open':icon('open'),'shelf-held':icon('divider'),'leaf-hinge':icon('hinge-side'),'leaf-front':icon('doors'),'drawer-front':icon('doors'),
         'leaf-material':icon('material'),'leaf-separate':icon('split'),'leaf-facts':icon('facts'),
         'leaves-1':icon('one-door'),'leaves-2':icon('two-doors'),'leaf-divide':icon('add-divider'),'leaf-shelf':icon('add-shelf'),
         'leaf-join-up':icon('join'),'leaf-join-down':icon('join'),'leaf-join-left':icon('join'),'leaf-join-right':icon('join'),
@@ -83,8 +83,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     const menuOf = (key, selection, capabilities, parts) => key === 'more'
         ? furnitureMoreFor(selection, compactLayout?.matches, allowed, parts) ?? moreActionsFor(selection, allowed, parts)
         : key === 'replace' ? replacements() : key === 'make-view' ? makeViewActionsFor(allowed) : undefined;
-    /** Front, a drawer's, is another word than the front view in most languages (localized-ui.ts). */
-    const sense = (b, key) => { if (key === 'drawer-front') b.dataset.i18nSense = 'door or drawer'; };
+    /** Front, a door's or drawer's, is another word than the front view in most languages (localized-ui.ts). */
+    const sense = (b, key) => { if (key === 'leaf-front' || key === 'drawer-front') b.dataset.i18nSense = 'door or drawer'; };
     /** A tool the selected part can do but not now: disabled, saying why. */
     const block = (b, key) => {
         const reason = blockedReason(current.selection, current.parts, key);
@@ -110,7 +110,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     function standTiles() {
         menu.style.width = root.offsetWidth + 'px';
         const tiles = [...menu.querySelectorAll('button[data-action]')], set = n => menu.style.setProperty('--drawer-columns', String(across = n));
-        set(drawerColumns(tiles.length, [...root.querySelectorAll('.tb')].filter(b => b.offsetWidth).length, n => {
+        set(drawerColumns(tiles.length, [...row.querySelectorAll('.tb')].filter(b => b.offsetWidth).length, n => {
             set(n);
             return tiles.every(b => { const text = b.querySelector('span'); return text.scrollWidth <= text.clientWidth && text.offsetHeight <= 30; });
         }));

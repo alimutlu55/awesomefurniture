@@ -113,7 +113,8 @@ test('a 60 cm wall cabinet door made lift-up: one undo step, it tilts up, the li
   assert.equal(frontMotionKind(panel), null);
   assert.equal(FRONT_TYPES[panel.type!].handle, 'none');
   assert.equal(make(state).fittings.filter(f => f.kind === 'handle').length, 0, 'no handle drilled');
-  assert.deepEqual(Object.keys(frontCapabilities(PLATFORM_STUDIO, state, key)).filter(k => k === 'open' || k === 'handle' || k === 'hingeSide'), [], 'no Open, Handle or Hinge side');
+  assert.deepEqual(Object.keys(frontCapabilities(PLATFORM_STUDIO, state, key)).filter(k => k === 'handle' || k === 'hingeSide'), [], 'no Handle or Hinge side');
+  assert.deepEqual(frontCapabilities(PLATFORM_STUDIO, state, key).open, { blocked: 'A fixed panel does not open' }, 'Open is on its bar as on every front, blocked with why');
 });
 
 test('a chosen door\'s Style panel offers how it opens: the ways the carcass\'s hardware hangs, the one it is now, and why one does not fit', () => {

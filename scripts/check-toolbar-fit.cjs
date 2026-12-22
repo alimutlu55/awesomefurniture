@@ -71,25 +71,15 @@ const ROOM = 4;
         await page.close();
       }
 
-      // A chosen door leaf, whose tools have no More of their own: one is added when a tool has to move.
+      // A chosen door: the bar every front has (Size, Front, Finish, Open, More), which fits the narrowest phone.
       {
         const { page, errors } = await open({ width: 200, height: 230, depth: 60, doors: 'hinged' });
         await tap(page, .5, .4); await tap(page, .62, touch ? .56 : .4);
-        const { shown, folded } = await bar(page, 'leaf');
-        if (touch && width === 320) assert.ok(folded.length, `${width}: the leaf's tools do not all fit, so some move into More`);
-        if (folded.length) {
-          assert.ok(await el(page, 'toolbar').locator('.contextual-actions [data-action="more"]').isVisible(), `${width}: More is there to reach them`);
-          const items = await moreItems(page);
-          assert.deepEqual((await items.evaluateAll(es => es.map(e => e.dataset.action))).slice(0, folded.length), folded, `${width}: the drawer lists them first`);
-          // A tool that opens fields (Details) does so from More too.
-          if (folded.includes('leaf-facts')) {
-            await page.locator('.contextual-popover [data-action="leaf-facts"]').click();
-            await page.waitForTimeout(300);
-            assert.equal(await page.locator('.contextual-popover[role="dialog"]').getAttribute('aria-label'), 'Details', `${width}: Details opens from More`);
-            await page.keyboard.press('Escape');
-          }
-        } else assert.ok(!touch || width > 320, `${width}: everything fits`);
-        if (!touch) assert.deepEqual(folded, [], `${width}: nothing moves into More on a desktop`);
+        const { folded } = await bar(page, 'leaf');
+        assert.deepEqual(folded, [], `${width}: a front's tools all fit`);
+        const items = await moreItems(page);
+        assert.ok((await items.evaluateAll(es => es.map(e => e.dataset.action))).includes('leaf-facts'), `${width}: what only a door has is in More`);
+        await page.keyboard.press('Escape');
         if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/toolbar-fit-leaf-${width}.png` });
         assert.deepEqual(errors, []);
         await page.close();

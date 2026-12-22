@@ -38,7 +38,7 @@ const BY_SPEC: Readonly<Record<string, string>> = {
   'piece:resize': 'wardrobes.width', 'piece:sketch': 'wardrobes.layout', 'piece:handles': 'wardrobes.handle',
   // A spec lists the pieces there are: one more entry is a copy, one fewer a piece removed, one without steps a piece reset.
   'piece:duplicate': 'wardrobes', 'piece:remove': 'wardrobes', 'piece:reset': 'wardrobes.steps',
-  'front:leaf-hinge': 'wardrobes.fronts', 'front:leaf-front': 'wardrobes.fronts',
+  'front:resize': 'wardrobes.width', 'front:leaf-hinge': 'wardrobes.fronts', 'front:leaf-front': 'wardrobes.fronts',
   'front:leaf-material': 'wardrobes.fronts', 'front:leaves-1': 'wardrobes.fronts', 'front:leaves-2': 'wardrobes.fronts',
   'none:add': 'wardrobes', 'add:wardrobe': 'wardrobes',
   'studio:new': 'room', 'wall:new': 'room.openings', 'wall:wall-size': 'room.height',

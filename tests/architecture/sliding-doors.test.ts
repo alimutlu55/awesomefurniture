@@ -11,7 +11,7 @@ import { boreMeetsGroove } from '../../src/domain/make/bore-clearance';
 import { SLIDING_TRACK_ENTRY } from '../../src/domain/hardware/sliding-hardware';
 import { PANEL } from '../fixtures/platform-carcass';
 import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
-import { PANEL_LAYOUTS, SLIDING_SYSTEMS, offeredSlidingGear, panelHeights, panelLayoutOf, panelLayoutProblems, slidingStart, slidingHeights, slidingLeaves, slidingProblem, slidingSetup, trackGrooves } from '../../src/domain/wardrobe/sliding-doors';
+import { PANEL_LAYOUTS, SLIDING_SYSTEMS, offeredSlidingGear, panelHeights, panelLayoutOf, panelLayoutProblems, slidingStart, slidingHeights, slidingLeaves, slidingOpener, slidingOpenShift, slidingProblem, slidingSetup, trackGrooves } from '../../src/domain/wardrobe/sliding-doors';
 import { slidingAccess, slidingRemedies, type SlidingRemedy } from '../../src/domain/geometry/wardrobe-rules/sliding-access';
 import type { SlidingFronts } from '../../src/domain/wardrobe/front-styles';
 import { alone } from './rule-fixtures';
@@ -210,4 +210,15 @@ test('panelHeights gives a layout\'s transoms on the leaf; panelLayoutOf tells a
   assert.equal(panelLayoutOf(PLATFORM_STUDIO, split(panelHeights(PLATFORM_STUDIO, d, [.5])), 0, layouts), 'two');
   assert.equal(panelLayoutOf(PLATFORM_STUDIO, split(panelHeights(PLATFORM_STUDIO, d, [.3])), 1, layouts), own.key, 'one transom, told apart from Two by its height');
   assert.equal(panelLayoutOf(PLATFORM_STUDIO, split([33]), 0, layouts), undefined, 'a split no layout gives');
+});
+
+test('Open on any leaf slides one: its own, or for a leaf that stays, one that slides beside it', () => {
+  for (const v of SETS) {
+    const leaves = slidingLeaves(platformPort, wardrobe(v)), shift = slidingOpenShift(leaves);
+    for (const { index } of leaves) {
+      const slides = slidingOpener(leaves, index);
+      assert.ok(shift[slides], `leaf ${index} of ${leaves.length}: something slides`);
+      assert.ok(shift[index] ? slides === index : Math.abs(slides - index) === 1);
+    }
+  }
 });

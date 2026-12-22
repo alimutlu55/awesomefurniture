@@ -58,7 +58,6 @@ Object.assign(ICONP, { done: "M5 12.5l4.5 4.5L19 7.5", apart: "M9 9h6v6H9zM4 4l3
 ICONP.divider = "M9 4v16M15 4v16";
 // Fronts and a chosen door (door-mode.ts): how many doors, which side they hang on, and the board that parts an opening.
 Object.assign(ICONP, { 'one-door': 'M7 3h10v18H7zM14 11v3', 'two-doors': 'M3 3h18v18H3zM12 3v18M9.5 11v3M14.5 11v3', 'hinge-side': 'M12 3v18M4 7h5M4 7l2.5-2.5M4 7l2.5 2.5M20 17h-5M20 17l-2.5-2.5M20 17l-2.5 2.5',
-    'door-style': 'M5 3h14v18H5zM8.5 6.5h7v4h-7zM8.5 13.5h7v4h-7z',
     'add-divider': 'M12 3v18M3 5v14M21 5v14M6.5 12h2M15.5 12h2', 'add-shelf': 'M3 12h18M5 3v18M19 3v18', 'slide-doors': 'M3 4h11v16H3zM10 4h11v16H10z',
     facts: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v5M12 8h.01', join: 'M4 5h16v14H4zM9 12h6M12 9v6', 'grip-across': 'M9 7l-5 5 5 5M15 7l5 5-5 5M4 12h16', 'grip-upright': 'M7 9l5-5 5 5M7 15l5 5 5-5M12 4v16' });
 // The room: walls, doors, windows and archways, drawn in plan or elevation.

@@ -1274,6 +1274,7 @@
   "Separate doors": "Séparer les portes",
   "Open or close this door": "Ouvrir ou fermer cette porte",
   "Take this door off": "Retirer cette porte",
+  "A fixed panel does not open": "Un panneau fixe ne s'ouvre pas",
   "A pair hangs one door on each side.": "Une paire a une porte de chaque côté.",
   "There is no room for a board here.": "Il n’y a pas de place pour un panneau ici.",
   "The {0:ui} is in the way here.": "Gêne ici : {0}.",

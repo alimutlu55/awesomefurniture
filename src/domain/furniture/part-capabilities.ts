@@ -30,6 +30,8 @@ export interface PieceCapabilities {
   readonly open?: Can; readonly finish?: Can; readonly doors?: Can; readonly duplicate: Can; readonly reset?: Can; readonly remove: Can;
 }
 export interface FrontCapabilities {
+  /** Size: a door is as large as its opening, so it is its piece that is sized. */
+  readonly size?: Can;
   /** Front: the tool that opens its style and its handle, on a front that has either. */
   readonly front?: Can;
   readonly open?: Can; readonly hingeSide?: Can; readonly style?: Can; readonly handle?: Can; readonly material?: Can;
@@ -71,6 +73,8 @@ const widthsOf = (studioCtx: StudioContext, design: EditorDesign) => createWardr
 /** How many leaves hang in a front's opening side by side: a unit door's as it is split, a fitting's wide door as two. A
  * blind corner's door is one leaf beside its blind panel. */
 export const frontLeafCount = (front: Front, key: string) => front.of ?? (parseLeafKey(key)?.leaf !== undefined && !front.corner ? 2 : 1);
+/** Open on a front that does not move (a fixed panel): shown, as on every front, with why it cannot be used. */
+const STAYS_SHUT = blocked('A fixed panel does not open');
 const inPair = (front: Front, key: string) => frontLeafCount(front, key) > 1;
 
 /** The style and handle a front of this type takes, and Front, the tool that opens them: read from its type alone, so a
@@ -82,9 +86,10 @@ function lookOf(key: FrontTypeKey, shown: Can = true): Pick<FittingCapabilities,
 
 /** A chosen front hung on the carcass, by its key in the fronts model (drawings/fronts.ts Front.leaf). Its type says what it
  * can do (front-types.ts tools); a front its fitting hangs (a fridge's door) comes and goes with its fitting, so its leaves
- * and taking it off are its fitting's to decide. Absent: no front under that key (a sliding leaf opens and closes only). */
+ * and taking it off are its fitting's to decide. A sliding leaf has a door's bar and nothing of its own beyond it: its style
+ * and finish are set in the piece's Fronts. */
 export function frontCapabilities(studioCtx: StudioContext, design: EditorDesign, key: string): FrontCapabilities {
-  if (!parseLeafKey(key)) return { open: true };
+  if (!parseLeafKey(key)) return { size: true, front: true, material: true, open: true };
   const front = hungFrontAt(studioCtx, design, key);
   if (!front?.type) return {};
   const type = FRONT_TYPES[front.type], tools = type.tools, item = front.item ? design.secs[front.item[0]]?.[front.item[1]] : undefined;
@@ -106,7 +111,7 @@ export function frontCapabilities(studioCtx: StudioContext, design: EditorDesign
     return ['type-' + k, refusal ? blocked(refusal) : true];
   })) : undefined;
   return {
-    ...(type.motion ? { open: true } : {}),
+    size: true, open: type.motion ? true : STAYS_SHUT,
     ...(types ? { type: true, ...types } : {}),
     // A pair hangs one leaf each side: a leaf of it has no side to choose (as on every kind).
     ...(tools.hingeSide ? { hingeSide: pair ? blocked('A pair hangs one door on each side.') : true } : {}),
@@ -135,7 +140,7 @@ export function fittingCapabilities(studioCtx: StudioContext, design: EditorDesi
   const moves = !hangsItsFront(it.k) && (hasTrait(it.k, 'pullout') || (!!type && FRONT_TYPES[type].motion !== null));
   const look = type && carriesFront(design, it) ? lookOf(type, behindDoor(studioCtx, design, bay, index) ? blocked('Behind a door it is a plain board with a finger grip') : true) : {};
   const side = front.side && (front.side === 'handle' || itemDoorLeaves(studioCtx, design, bay, index) === 1);
-  return { ...(moves ? { open: true } : {}), ...(side ? { side: true } : {}), size: true, ...look, ...(front.ownDecor ? { material: true } : {}),
+  return { ...(moves ? { open: true } : look.front ? { open: STAYS_SHUT } : {}), ...(side ? { side: true } : {}), size: true, ...look, ...(front.ownDecor ? { material: true } : {}),
     duplicate: true, remove: true, stores: true };
 }
 
