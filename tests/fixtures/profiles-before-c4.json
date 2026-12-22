@@ -437,7 +437,8 @@
         "kitchen": "brushed_brass"
        }
       }
-     }
+     },
+     "cable-grommets": null
     },
     "parameters": {
      "longMinHeight": {
@@ -949,7 +950,8 @@
         "kitchen": "brushed_brass"
        }
       }
-     }
+     },
+     "cable-grommets": null
     },
     "parameters": {
      "longMinHeight": {
@@ -1460,7 +1462,8 @@
         "kitchen": "matte_black"
        }
       }
-     }
+     },
+     "cable-grommets": null
     },
     "parameters": {
      "longMinHeight": {
@@ -1962,7 +1965,8 @@
         "kitchen": "brushed_brass"
        }
       }
-     }
+     },
+     "cable-grommets": null
     },
     "parameters": {
      "longMinHeight": {

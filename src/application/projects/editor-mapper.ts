@@ -12,6 +12,7 @@ import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { horizontalDividerOrdinate, horizontalDividerUnderside, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { cableBoardsIn, cableSetting } from '../../domain/wardrobe/cable-hole';
 import { openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { savedFronts } from '../../domain/wardrobe/front-styles';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -74,7 +75,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
       ...(engaged===undefined?{}:{engaged}),...(s.reachLine===undefined?{}:{reachLine:s.reachLine}),...(s.doorHang===undefined?{}:{doorHang:s.doorHang}),proposal:structuredClone(s.proposal)},
      sections:widths.map((width,i)=>{
       const positions=WardrobePlanner.layoutSection(s.secs[i]!,width);
-      return {id:`${prefix}/section/${i}`,width,...(open.has(i)?{openFloor:true as const}:{}),
+      return {id:`${prefix}/section/${i}`,width,...(open.has(i)?{openFloor:true as const}:{}),...(cableBoardsIn(s,i).length?{cableHoles:[...cableBoardsIn(s,i)]}:{}),
        items:s.secs[i]!.map((it,j)=>toCanonical(it,positions[j]!,it.id??`${prefix}/section/${i}/item/${j}`)),
        dividers:s.dividers.filter(d=>d.i===i).map((d,j)=>({
         id:d.id??`${prefix}/section/${i}/divider/${j}`,orientation:d.orientation,
@@ -109,11 +110,11 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      if(d.orientation==='vertical')return {i,orientation:d.orientation,x:d.x+d.thickness/2,y0:d.y,y1:d.y+d.length};
      return {i,orientation:d.orientation,x0:d.x,x1:d.x+d.length,y:horizontalDividerOrdinate(d.y)};
     }));
-    const openFloors=w.sections.flatMap((s,i)=>s.openFloor?[i]:[]);
+    const openFloors=w.sections.flatMap((s,i)=>s.openFloor?[i]:[]), cableHoles=cableSetting(w.sections.length,w.sections.flatMap((s,bay)=>(s.cableHoles??[]).map(board=>({bay,in:board}))));
     const state:EditorState={
      w:w.dimensions.width,h:w.dimensions.height,d:w.dimensions.depth,n:w.sections.length,
      wt:layout?structuredClone(layout.weights):w.sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),
-     secs,dividers,...(openFloors.length?{openFloors}:{}),fin:w.finish,doors:w.doors==='solid'?'hinged':w.doors,
+     secs,dividers,...(openFloors.length?{openFloors}:{}),...(cableHoles?{cableHoles}:{}),fin:w.finish,doors:w.doors==='solid'?'hinged':w.doors,
      ...(w.materials?{materials:structuredClone(resolveMaterials(w))}:{}),
      ...(w.construction?{construction:copyConstruction(w.construction)}:{}),
      ...(w.fronts?{fronts:structuredClone(w.fronts)}:{}),
