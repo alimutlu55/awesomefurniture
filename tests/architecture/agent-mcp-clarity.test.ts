@@ -263,7 +263,12 @@ test('a wardrobe with drawers behind its doors takes a door layout, and its hing
 
 test('each thing the room can add is offered with its own fields, so the whole spec need not be read to add one', async () => {
   const design = await ok('start_design', { room: ROOM });
-  const adds = (await ok('actions', { design: design.design })).actions.filter((a: { do: string }) => a.do === 'add');
+  const named = (await ok('actions', { design: design.design })).actions.filter((a: { do: string }) => a.do === 'add');
+  const adds = (await Promise.all(named.map(async (a: { example: Record<string, unknown>; fields: string[] }) => {
+    const what = Object.keys(a.example).find(k => k !== 'do')!, [one] = (await ok('actions', { design: design.design, add: what })).actions;
+    assert.deepEqual(a.fields, Object.keys(one.fields[what].fields), `${what}: the room's list names the same fields`);
+    return one;
+  })));
   assert.deepEqual(adds.map((a: { example: Record<string, unknown> }) => Object.keys(a.example).find(k => k !== 'do')),
     ['wardrobe', 'storage', 'kitchen', 'set', 'fixture', 'furnishing', 'opening', 'ceiling']);
   for (const add of adds) {

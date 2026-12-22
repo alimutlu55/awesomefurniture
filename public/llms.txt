@@ -355,7 +355,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `"do": "duplicate-fitting"`: `bay`, `fitting`. Adds a copy of a fitting that stands as it does: over it with the same clear distance under it, beside it, or at the same height in the next bay.
 - `"do": "remove-fitting"`: `bay`, `fitting`. Takes a fitting out.
 - `"do": "finish"`: `part` (the part), `decor` (the decor id). Sets the finish of one part of the piece (its carcass, fronts, back or drawers; a kitchen unit's worktop and backsplash too) to a decor.
-- `"do": "doors"`: `layout` (the layout). Lays out the whole piece's doors one way, as Fronts offers.
+- `"do": "doors"`: `layout` (the layout). Lays out the whole piece's doors one way, as Fronts offers; "rows" on a piece too tall for one door: a shelf board at one height in every bay, a door under it and one over it.
 - `"do": "door-hang"`: `side` (the side its doors hang on: "left", "right", "auto"). Sets the side every door of the piece hangs on: 'left' (its handle on the right), 'right', or 'auto' (each on the side nearer the piece's end), as Fronts offers.
 - `"do": "door-on"`: `door`. Puts a door on an open space.
 - `"do": "door-off"`: `door`. Takes a door off its spaces.

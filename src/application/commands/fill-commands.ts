@@ -1,6 +1,8 @@
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { furnitureModule, standsInRuns } from '../../domain/furniture/furniture';
 import { FILL_REACH, createAlignTargets } from './align-commands';
+import { openingAccess } from '../../domain/studio/studio-obstacles';
+import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface Ports {
@@ -24,8 +26,21 @@ export function createFillCommands({ getScene, active, checkpoint, discardCheckp
   // out a fraction of a millimetre wider than the room there is.
   const { measureAround } = createAlignTargets({ studioCtx });
   const exact = (g: { from: { x: number; z: number }; to: { x: number; z: number } }) => Math.hypot(g.to.x - g.from.x, g.to.z - g.from.z);
+  /** How far it may grow to a side before it stands in front of a door or a window, as a new piece never does. One that
+   * stands in front of it already is not held back by it. */
+  const beforeOpenings = (cabinet: EditorCabinet, side: 'left' | 'right', distance: number) => {
+    const { studio } = getScene(), kept = studio ? openingAccess(studio) : [];
+    if (!kept.length) return distance;
+    const turn = cabinet.angle * Math.PI / 180, way = side === 'left' ? -.5 : .5;
+    const { cabinetCollides } = createCabinetGeometry(studioCtx, () => [], () => kept);
+    const meets = (by: number) => cabinetCollides({ ...cabinet, x: cabinet.x + Math.cos(turn) * way * by, z: cabinet.z - Math.sin(turn) * way * by, state: { ...cabinet.state, w: cabinet.state.w + by } });
+    if (!meets(distance) || meets(0)) return distance;
+    let [clear, stopped] = [0, distance];
+    while (stopped - clear > .01) { const by = (clear + stopped) / 2; if (meets(by)) stopped = by; else clear = by; }
+    return Math.floor(clear * 10 + .11) / 10;
+  };
   const near = (cabinet: EditorCabinet) => {
-    const all = measureAround(getScene(), cabinet, ['left', 'right']).gaps.map(g => ({ ...g, distance: exact(g) })), gaps = all.filter(g => g.distance > .05);
+    const all = measureAround(getScene(), cabinet, ['left', 'right']).gaps.map(g => ({ ...g, distance: beforeOpenings(cabinet, g.side as 'left' | 'right', exact(g)) })), gaps = all.filter(g => g.distance > .05);
     // A unit in a run slides and widens a little either side, to close a gap in its run.
     if (standsInRuns(cabinet.state)) return gaps.filter(g => g.distance <= FILL_REACH);
     // A built-in fills only between two things: with open floor on one side there is no wall to fill to.

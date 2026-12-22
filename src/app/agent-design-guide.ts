@@ -26,6 +26,12 @@ const EXAMPLE = {
     upper(1, 64, 30, 'dishes'), upper(1, 174, 60, 'dishes'), upper(1, 234, 76, 'dishes'),
   ],
 };
+/** A wardrobe wall to wall and to the ceiling, too tall for one door: agent-design-guide.test.ts sends this one too. */
+const WARDROBE = {
+  room: { width: 300, depth: 360, height: 260, openings: [{ kind: 'door', wall: 3, from: 100, width: 80 }] },
+  wardrobes: [{ against: 1, from: 0, width: 300, height: 257, for: { long: 8, short: 30, folded: 30, shoes: 12, small: 10 }, steps: [{ do: 'doors', layout: 'rows' }] }],
+};
+const wardrobe = `{"spec": {"specVersion": 1,\n "room": ${JSON.stringify(WARDROBE.room)},\n "wardrobes": [${JSON.stringify(WARDROBE.wardrobes[0])}]}}`;
 /** One line for the room and one for each cabinet, so it reads as a list. */
 const written = `{"spec": {"specVersion": 1,\n "room": ${JSON.stringify(EXAMPLE.room)},\n "kitchen": [\n  ${EXAMPLE.kitchen.map(u => JSON.stringify(u)).join(',\n  ')}\n ]}}`;
 
@@ -37,8 +43,9 @@ An L in a room of 350 by 300 cm, the window over the sink. start_design takes it
 \`\`\`json
 ${written}
 \`\`\`
-Wall 1's cabinets end at 287: wall 2's row stands 58 cm in front, and a 5 cm strip lets both open. Its wall cabinets end at
-310, for the 35 cm and the strip of those on wall 2. The one in the corner is 100 wide: what is left of it is one door.
+Facing wall 1, wall 2 is on its right: wall 1's right end is where wall 2 starts, at 0. So wall 1's cabinets end at
+350 - 58 - 5 = 287: wall 2's row stands 58 cm in front, and a 5 cm strip, made for you, lets both open. Its wall cabinets end
+at 350 - 35 - 5 = 310. The one in the corner is 100 wide: what is left of it is one door.
 ` : '';
   return `# Designing well
 
@@ -47,8 +54,8 @@ start_design, read what comes back, mend it in one or two applies.
 
 ## The order for a kitchen
 1. **The room**: its walls, doors, windows, and where the water is. Ask the person for what you do not know.
-2. **The corners**: a \`corner\` unit where two rows meet, and the row on the other wall ended clear of it. Never a drawer
-   unit there.
+2. **The corners**: a \`corner\` unit where two rows meet, and the row on the other wall ended clear of it, by a cabinet and
+   never a filler. Never a drawer unit there.
 3. **Sink, dishwasher, hob, fridge**: the sink at the water or the window with the dishwasher beside it, the hob on its own
    stretch with worktop on both sides, the fridge at an end of a row.
 4. **The rest of each row, to the wall**: cabinets 30 to 90 wide, side by side. \`fit-to-wall\` then makes the row as long as
@@ -69,11 +76,16 @@ ${example}
 Ask what they own and hang. \`for\` with the counts (\`{"short": 30, "long": 8, "shoes": 12}\`) sets out its rails, shelves and
 drawers; a warning says what it has no room for. Make it as wide and as high as its wall allows (\`fit-to-wall\` for the
 width), no bay wider than its shelves carry (${shelfSpanFor(1.8)} cm in 18 mm board), drawers where they are looked down into, no higher than
-about a metre off the floor. Fitted out by hand, view_design of the piece counts what it takes (\`roomFor\`).
+about a metre off the floor.
 
-A hinged door reaches ${DOOR_LIMITS.height} cm, sliding doors ${SLIDING_LIMITS.span} cm across and ${SLIDING_LIMITS.leafHeight} up. On a taller wardrobe put a shelf board at one
-height in every bay before anything else (\`place-shelf\`): \`doors\` then hangs two rows, the upper one over what is seldom used.
-A wider one with sliding doors is two pieces side by side.
+A hinged door reaches ${DOOR_LIMITS.height} cm, sliding doors ${SLIDING_LIMITS.span} cm across and ${SLIDING_LIMITS.leafHeight} up. A taller wardrobe takes hinged doors in two rows,
+the upper one over what is seldom used: \`{"do": "doors", "layout": "rows"}\` puts the shelf board between them in every bay and
+keeps what is planned there. A wider one with sliding doors is two pieces side by side. In one call:
+\`\`\`json
+${wardrobe}
+\`\`\`
+Every answer says what it has \`roomFor\` now, and what is \`notCounted\` with why. Short of what they own: widen it, or put a
+second wardrobe on another wall, before you rebuild it by hand.
 
 ## Why, rule by rule
 What \`review\` looks for:

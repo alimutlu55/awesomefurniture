@@ -138,6 +138,11 @@ export const PRACTICE_RULES: readonly PracticeRule[] = [
       return over > 1 && q.top > o.bottom + 1 && q.bottom < o.top - 1
         ? [{ pieces: [q.piece], wall: w.wall, measured: over, says: `${over} cm of it across the window`, fix: `Keep it clear of ${o.from} to ${o.to} on wall ${w.wall}, or make it narrower.` }] : [];
     }))) },
+  { key: 'doorway', severity: 'warning', why: 'A door needs the wall it is in and the floor in front of it: a cabinet there keeps it from opening, or someone from coming in.',
+    find: room => room.walls.flatMap(w => w.openings.filter(o => o.kind !== 'window').flatMap(o => [...new Map(w.floorRow.map(q => [q.piece, q])).values()].flatMap(q => {
+      const over = r1(Math.min(q.to, o.to) - Math.max(q.from, o.from));
+      return over > 1 ? [{ pieces: [q.piece], wall: w.wall, measured: over, says: `${over} cm of it in front of the ${o.kind}`, fix: `Keep it clear of ${o.from} to ${o.to} on wall ${w.wall}, or make it narrower.` }] : [];
+    }))) },
   { key: 'over-hob', severity: 'warning', limit: 76, source: 'NKBA planning guideline; the hob maker\'s sheet wins', why: 'Heat and steam rise from a hob: over it goes a cooker hood, or nothing for about 76 cm.',
     find: (room, limit) => (room.work?.hobs ?? []).flatMap(h => h.over && !h.over.hood && h.over.gap < limit
       ? [{ pieces: [h.over.piece], measured: h.over.gap, says: `only ${h.over.gap} cm over the hob`, fix: 'Hang a cooker hood there instead.' }] : []) },

@@ -16,6 +16,7 @@ import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-ste
 import { SETTING_STEPS } from './setting-steps';
 import { BLOCK_STEPS, boardHeld } from './block-steps';
 import { FILL_STEP } from './fill-step';
+import { hangInRows, hasDoors, tallerThanADoor } from './door-rows';
 import { allowedRange, createStepValues } from './step-values';
 
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -118,12 +119,16 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
       decor: { is: 'choice', what: 'The decor id', of: decors(design => boardFinishZones(design)), topic: 'finishes' },
     }, tools: ['piece:fronts', 'installation:fronts'],
     run: ({ commands, value }) => { commands.setOwnDecor(value.part as never, String(value.decor)); } },
-  { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Fronts offers.',
-    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => [...doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id),
+  { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Fronts offers; "rows" on a piece too tall for one door: a shelf board at one height in every bay, a door under it and one over it.',
+    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => [...doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id), ...(inRows(design, offer) ? [ROWS] : []),
         ...(shutByFittings(design, offer) ? Object.keys(doorLayoutRefusals(offer.studioCtx, design, widths(offer, design))) : [])],
-      refused: (design, offer) => shutByFittings(design, offer) ? {} : doorLayoutRefusals(offer.studioCtx, design, widths(offer, design)) } }, tools: ['piece:handles'],
-    already: ({ design, offer }) => shutByFittings(design, offer),
-    run: ({ commands, value }) => { commands.layOutDoors(value.layout as never); } },
+      refused: (design, offer) => {
+        if (shutByFittings(design, offer)) return {};
+        const { bay, ...rest } = doorLayoutRefusals(offer.studioCtx, design, widths(offer, design));
+        return { ...rest, ...(bay ? { bay: inRows(design, offer) ? `${bay} Use "${ROWS}": it puts a shelf board at one height in every bay and hangs two rows.` : bay } : {}) };
+      } } }, tools: ['piece:handles'],
+    already: ({ design, offer, value }) => shutByFittings(design, offer) || value.layout === ROWS && hasDoors(design, offer),
+    run: step => { if (step.value.layout === ROWS) hangInRows(step); else step.commands.layOutDoors(step.value.layout as never); } },
   { key: 'door-hang', sets: true, does: 'Sets the side every door of the piece hangs on: \'left\' (its handle on the right), \'right\', or \'auto\' (each on the side nearer the piece\'s end), as Fronts offers.',
     fields: { side: { is: 'choice', what: 'The side its doors hang on', of: () => DOOR_HANGS, names: DOOR_HANGS } }, tools: ['piece:handles'],
     run: ({ commands, value }) => { commands.setDoorHang(value.side === 'auto' ? null : value.side as 'left' | 'right'); } },
@@ -161,7 +166,16 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
 ];
 
 /** The fronts of its drawers, pull-outs and appliances close all of it: doors asked of it are there as they can be. */
+/** The layout that is not one of Fronts': a shelf board in every bay first (door-rows.ts). */
+const ROWS = 'rows';
+const inRows = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>) => tallerThanADoor(design) && !shutByFittings(design, offer);
 const shutByFittings = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>) => design.secs.slice(0, design.n).some(bay => bay.length) && takesNoDoors(offer.studioCtx, design, widths(offer, design));
+/** Doors asked for with a piece too tall for one door hang in two rows, where its inside lets them; else it stays as asked. */
+export function hangWhereTooTall(design: EditorState, offer: StepOffer): void {
+  if (!inRows(design, offer) || !doorLayoutRefusals(offer.studioCtx, design, widths(offer, design)).bay) return;
+  const trial = structuredClone(design);
+  if (!runSpecSteps(trial, [{ do: 'doors', layout: ROWS }], offer, '').length) Object.assign(design, trial);
+}
 /** Every step: what is done inside a piece, its parts put and sized exactly (block-steps.ts), then how the whole piece
  * is dressed, stood and built (setting-steps.ts). */
 export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...SETTING_STEPS];

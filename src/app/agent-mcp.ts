@@ -123,7 +123,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       description: 'Every action possible now on the room, a wall, corner, opening or ceiling shape of it, a piece, or a bay, fitting, board or door of a piece: its fields, what each number may be and every value '
         + 'each choice takes there (or the catalog query for a long list), with an example; a choice\'s notes where a value would not come out as named; '
         + 'and the actions not possible now with the reason. With "piece": what is inside it to name next (bays, fittings per bay, boards, door spaces).',
-      inputSchema: { type: 'object', required: ['design'], properties: { design, ...partFields } },
+      inputSchema: { type: 'object', required: ['design'], properties: { design, ...partFields, add: { type: 'string', description: 'One thing the room\'s "add" takes ("wardrobe", "kitchen", "furnishing"…): each of its fields.' } } },
       run: run(args => designActions(ctx, args)),
     },
     {

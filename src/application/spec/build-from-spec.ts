@@ -40,7 +40,7 @@ import { furnitureOffer, type FurnitureOffer } from '../../domain/furniture/furn
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
-import { createSpecSteps, runSpecSteps } from './spec-steps';
+import { createSpecSteps, hangWhereTooTall, runSpecSteps } from './spec-steps';
 import { type RoomBuild, buildPaint, buildRoomPieces } from './build-spec-room';
 import { buildRoomSteps } from './room-steps';
 import { createSpecKitchen } from './build-spec-kitchen';
@@ -103,8 +103,7 @@ export function buildFromSpec(
   options: { readonly sketch?: boolean; readonly offer: SpecOffer;
     /** The design to add to and change (the one a person has open), left as it is: the build works on a copy. */
     readonly onto?: EditorScene | undefined;
-    /** A design given to someone before (a link), being opened: it opens with a piece that does not work, as a saved one
-     * does, and the editor says so (editor/fit-notices.ts). */
+    /** A design given to someone before (a link), being opened: it opens with a piece that does not work, as a saved one does, and the editor says so (editor/fit-notices.ts). */
     readonly opening?: boolean | undefined },
 ): SpecBuild {
   const { offer } = options, fittings = { fittings: offer.fittingLimit };
@@ -285,6 +284,7 @@ export function buildFromSpec(
     // How it is built, as Make's switches set it; then what is done to it, one action each, by the editor's own commands (spec-steps.ts).
     problems.push(...createSpecMethods({ studioCtx: offer.studioCtx }).runSpecMethods(cabinet.state, w.methods, path));
     if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands }));
+    if (w.doors === 'hinged' || w.doors === 'glass') hangWhereTooTall(cabinet.state, offer);
     if (w.openingStops?.length) problems.push(...createSpecSteps({ studioCtx: offer.studioCtx }).fitOpeningStops(cabinet.state, w.openingStops, path));
   });
   if (!problems.length) createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, spec.kitchen, offer);

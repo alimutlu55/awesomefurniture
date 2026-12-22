@@ -28,8 +28,26 @@ test('its example is a whole kitchen in one call that comes back with nothing to
   assert.equal(check.ready, true);
   assert.deepEqual(check.findings.filter((f: { title: string }) => /1\d\d% of its limit/.test(f.title)), []);
 });
+test('its wardrobe is one call too: wall to wall and to the ceiling, its doors in two rows, with room for all it is asked to hold', async () => {
+  const example = [...(await text({ topic: 'design' })).matchAll(/```json\n([\s\S]*?)\n```/g)][1]![1]!, agent = practiceAgent(), asked = JSON.parse(example);
+  const said = await agent.call('start_design', asked), [piece] = said.pieces, room = asked.spec.room, wanted = asked.spec.wardrobes[0].for;
+  assert.equal(said.ok, true, JSON.stringify(said));
+  assert.ok(piece.to - piece.from >= room.width - 1 && piece.top >= room.height - 6, `${piece.to - piece.from} by ${piece.top} in ${room.width} by ${room.height}`);
+  for (const [key, n] of Object.entries<number>(wanted)) assert.ok(piece.roomFor[key] >= n, `${key}: ${piece.roomFor[key]} of ${n}`);
+  assert.equal(piece.notCounted, undefined, JSON.stringify(piece.notCounted));
+  assert.equal(said.review, undefined, JSON.stringify(said.review));
+  const seen = await agent.call('view_design', { design: said.design, piece: 1 });
+  assert.equal(seen.noDoor, undefined, JSON.stringify(seen.noDoor));
+  assert.equal((await agent.call('check', { design: said.design })).ready, true);
+});
+test('it says where a row ends at a corner as a sum, that a cabinet ends it and never a filler, and which wall is where', async () => {
+  const guide = await text({ topic: 'design' });
+  assert.match(guide, /350 - 58 - 5/); assert.match(guide, /350 - 35 - 5/);
+  assert.match(guide, /never a (filler|`filler`)/);
+  assert.match(guide, /wall 2 is on (the|its) right/i);
+});
 test('a studio without those kitchen units gets the craft without the example', () => {
   const guide = agentDesignGuide({ units: ['base'] });
-  assert.doesNotMatch(guide, /```json/);
+  assert.doesNotMatch(guide, /"kitchen":/);
   assert.ok(guide.includes(PRACTICE_RULES[0]!.why));
 });

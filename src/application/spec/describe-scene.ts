@@ -174,13 +174,6 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     return gap ? r1(gap.distance) : null;
   }
 
-  /** How many of each thing a wardrobe has room for as it is fitted out, counted as Auto design counts; null for a piece not planned so. */
-  function roomFor(c: EditorCabinet): Readonly<Record<string, number>> | null {
-    if (!furnitureModule(c.state).autoDesign) return null;
-    const geometry = createWardrobeGeometry(studioCtx, () => c.state), { capacities } = WardrobePlanner.analyze(geometry.currentLayout(), geometry.plannerConfig());
-    return Object.fromEntries(Object.entries(capacities).map(([key, n]) => [key, Math.floor(Number(n))] as const).filter(([, n]) => n > 0));
-  }
-
   /** A side set for doors that all hang in pairs, one left and one right: nothing shows of it. */
   const pairWarnings = (state: EditorCabinet['state'], doors: readonly { readonly of: number }[]) => {
     const hung = doors.filter(d => d.of > 0);
@@ -288,5 +281,5 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
   /** The report for a scene (the editor's or one built from a spec). */
   const describeScene = (scene: EditorScene): SceneReport =>
     ({ reportVersion: SCENE_REPORT_VERSION, ...describeRoom(scene), wardrobes: scene.wardrobes.map((c, k) => describeWardrobe(scene, c, k)) });
-  return { describeScene, describeRoom, describePiece: describeWardrobe, roomFor };
+  return { describeScene, describeRoom, describePiece: describeWardrobe };
 }

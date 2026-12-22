@@ -8,7 +8,7 @@ import { ROOM_STEPS, PREFIX, isPart, roomPartNumbers, type RoomPart, type RoomSt
 import { furnitureModule } from '../domain/furniture/furniture';
 import { hangsOnWall } from '../domain/furniture/piece-stand';
 import { roomHeight } from '../domain/studio/studio';
-import { addFields } from './agent-add-fields';
+import { addFields, addable } from './agent-add-fields';
 import { cabinetDoors } from '../domain/wardrobe/door-layout';
 import { leafKey } from '../domain/wardrobe/front-styles';
 import { createWardrobeGeometry } from '../domain/geometry/wardrobe-geometry.js';
@@ -31,15 +31,19 @@ export interface PartRef {
   readonly fitting?: number | undefined;
   readonly board?: number | undefined;
   readonly door?: string | undefined;
+  /** One of the things the room's `add` takes, set out in full; without it the room's answer names their fields only. */
+  readonly add?: string | undefined;
 }
 type Param = Readonly<Record<string, unknown>>;
-export interface ActionOffer { readonly do: string; readonly does: string; readonly fields: Readonly<Record<string, Param>>; readonly example: Param }
+export interface ActionOffer { readonly do: string; readonly does: string; readonly fields: Readonly<Record<string, Param>> | readonly string[]; readonly example: Param }
 export interface PartActions {
   readonly part: PartRef;
   readonly actions: readonly ActionOffer[];
   readonly notNow: readonly { readonly do: string; readonly why: string }[];
   /** The parts inside this one an action can name next (its bays, fittings, boards, doors). */
   readonly inside?: Param;
+  /** How to have set out what this answer only names. */
+  readonly more?: string;
 }
 
 /** The actions that are not steps of a registry: what each does, said once here for the actions tool and the guide. */
@@ -207,9 +211,14 @@ function roomActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartAc
   const lengths = room ? room.walls.map(w => [Number(w.id.slice(1)), wallFace(room, w)?.length ?? 0] as const).sort((a, b) => b[1] - a[1]) : [];
   const roomiest = lengths[0]?.[0] || walls[0] || 1;
   const add = ({ what, topic, does, example }: typeof ADDS[number]): ActionOffer =>
-    ({ do: 'add', does, fields: { [what]: { type: 'object', fields: addFields(offer.studioCtx, what),
+    ({ do: 'add', does, fields: ref.add === undefined ? Object.keys(addFields(offer.studioCtx, what)) : { [what]: { type: 'object', fields: addFields(offer.studioCtx, what),
       what: `A ${what}, with these fields${topic ? `; its ids are in catalog {"topic":"${topic}"}` : ''}. A field that is itself an object is set out in guide {"topic":"spec"}` } },
       example: { do: 'add', [what]: example(ref.wall ?? roomiest) } });
+  // One thing asked for by name is set out in full; the room's whole list names their fields, so it stays short enough to read.
+  if (ref.add !== undefined) {
+    return addable(ref.add) ? { part: ref, actions: ADDS.filter(a => a.what === ref.add).map(add), notNow: [] }
+      : { part: ref, actions: [], notNow: [{ do: 'add', why: `"${ref.add}" is not added: ${ADDS.map(a => `"${a.what}"`).join(', ')} are.` }] };
+  }
   const stepOffer = (step: RoomStepDef): ActionOffer => {
     const fields: Record<string, Param> = {}, example: Record<string, unknown> = { do: step.key };
     for (const [name, field] of Object.entries(step.fields)) {
@@ -245,6 +254,7 @@ function roomActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartAc
     part: ref, notNow: [...steps.flatMap(step => { const why = missing(step); return why ? [{ do: step.key, why }] : []; }), ...none],
     actions: [...steps.filter(step => !missing(step)).map(stepOffer), ...own],
     ...(room && scope === 'room' ? { inside: Object.fromEntries(ROOM_PARTS.map(part => [part === 'opening' ? 'openings' : part + 's', numbers(part)])) } : {}),
+    ...(own.length ? { more: 'An "add" lists the names of its fields: "add": "wardrobe" here sets out each one of a wardrobe\'s.' } : {}),
   };
 }
 

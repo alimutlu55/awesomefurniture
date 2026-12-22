@@ -5,6 +5,7 @@ import type { SpecProblem } from '../domain/spec/design-spec';
 import { createEditorMapper } from '../application/projects/editor-mapper';
 import { createSpecOffer } from '../application/spec/build-from-spec';
 import { createSceneDescriber } from '../application/spec/describe-scene';
+import { createRoomCounter } from '../application/spec/room-for';
 import { createChangeReader } from '../application/spec/change-reading';
 import { createDesignReader, dressedPiece, shortDesign, wholeDesign } from '../application/spec/read-design';
 import { practiceReview } from '../domain/practice/practice-rules';
@@ -122,15 +123,15 @@ export async function viewDesign(ctx: DesignContext, args: Readonly<Record<strin
   }
   if (args.part === 'room') return { value: { design: kept.id, revision: kept.revision, room: report.room, ceilings: report.ceilings } };
   if (args.part === 'all') return { value: { design: kept.id, revision: kept.revision, ...wholeDesign(createDesignReader({ studioCtx: ctx.studioCtx }).readDesign(scene!)) } };
-  const roomFor = piece ? createSceneDescriber({ studioCtx: ctx.studioCtx }).roomFor(scene!.wardrobes[Number(args.piece) - 1]!) : null;
-  if (piece) return { value: { design: kept.id, revision: kept.revision, ...(roomFor ? { roomFor } : {}), ...dressedPiece(readPieces(ctx.studioCtx, designInput(scene!), undefined, new Set([piece.wardrobe]))[0]!, piece) } };
+  if (piece) return { value: { design: kept.id, revision: kept.revision, ...createRoomCounter({ studioCtx: ctx.studioCtx }).countRoom(scene!.wardrobes[Number(args.piece) - 1]!.state),
+    ...dressedPiece(readPieces(ctx.studioCtx, designInput(scene!), undefined, new Set([piece.wardrobe]))[0]!, piece) } };
   return { value: summed(ctx, kept) };
 }
 
 export async function designActions(ctx: DesignContext, args: Readonly<Record<string, unknown>>): Promise<Answer> {
   const kept = await load(ctx, args.design);
   if (isAnswer(kept)) return kept;
-  const ref = Object.fromEntries((['wall', 'corner', 'opening', 'ceiling', 'piece', 'bay', 'fitting', 'board', 'door'] as const).filter(k => args[k] !== undefined).map(k => [k, args[k]])) as PartRef;
+  const ref = Object.fromEntries((['wall', 'corner', 'opening', 'ceiling', 'piece', 'bay', 'fitting', 'board', 'door', 'add'] as const).filter(k => args[k] !== undefined).map(k => [k, args[k]])) as PartRef;
   const scene = sceneOf(ctx.studioCtx, kept.document), offered = scene ? partActions(scene, ref, createSpecOffer(ctx.studioCtx)) : null;
   if (!offered) return problem('design', 'The design could not be read.');
   return { value: { design: kept.id, revision: kept.revision, ...offered,

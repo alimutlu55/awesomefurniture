@@ -8,6 +8,7 @@ import { outlineRoom, readPieces, renumberWall, renumberWork, type RoomOutline }
 import type { PieceDress } from './describe-piece';
 import { createSceneDescriber } from './describe-scene';
 import { type DesignPiece, dressedPiece, inTheWhole, sharedDress } from './read-design';
+import { createRoomCounter } from './room-for';
 
 /**
  * What a change changed, as text: the pieces, walls and work places that read differently now, on any wall and of any
@@ -37,6 +38,7 @@ export function createChangeReader({ studioCtx }: { readonly studioCtx: StudioCo
     return new Map(readPieces(studioCtx, at.input, at.outline, wanted).map(p => [at.input.pieces[p.piece - 1]!.id, dressedPiece(p, describePiece(at.scene, at.scene.wardrobes[p.piece - 1]!, p.piece - 1))]));
   };
 
+  const { countRoom } = createRoomCounter({ studioCtx });
   const changeBetween = (before: DesignLook, after: DesignLook) => derivingOnce(() => whatChanged(before, after));
   function whatChanged(before: DesignLook, after: DesignLook) {
     const was = before.input.pieces.map(p => p.id), is = after.input.pieces.map(p => p.id);
@@ -45,9 +47,13 @@ export function createChangeReader({ studioCtx }: { readonly studioCtx: StudioCo
     const parts = new Set<keyof PieceDress>(), dressed: DesignPiece[] = [];
     const told = moved.flatMap(id => {
       const p = now.get(id)!, q = then.get(id), { dress: _, ...whole } = inTheWhole(p) as DesignPiece;
-      if (!q) { dressed.push(p); for (const k of Object.keys(p.dress)) parts.add(k as keyof PieceDress); return [{ id, text: whole as Record<string, unknown> }]; }
+      /** What a wardrobe has room for as it stands in one of the two designs. */
+      const holds = (at: DesignLook) => ({ ...countRoom(at.scene.wardrobes.find(c => c.id === id)!.state) });
+      if (!q) { dressed.push(p); for (const k of Object.keys(p.dress)) parts.add(k as keyof PieceDress); return [{ id, text: { ...whole, ...holds(after) } as Record<string, unknown> }]; }
       const { dress: __, ...wasWhole } = inTheWhole(q) as DesignPiece, text = differing(wasWhole as never, whole as never), dress = Object.keys(differing(q.dress as never, p.dress as never));
       delete text.piece;
+      // What a wardrobe has room for, told again whole when what is in it changed: nobody has to look at the piece again for it.
+      if ('inside' in text || 'bays' in text) Object.assign(text, differing(holds(before), holds(after)));
       if (dress.length) { dressed.push(p); for (const k of dress) parts.add(k as keyof PieceDress); }
       return Object.keys(text).length || dress.length ? [{ id, text: { piece: p.piece, kind: p.kind, ...text } as Record<string, unknown> }] : [];
     });

@@ -9,13 +9,14 @@ import { outlineRoom, readPieces, type RoomPiece, type RoomReading } from '../..
 import { r1 } from '../../domain/practice/wall-place';
 import { createSceneDescriber, type SceneReport, type WardrobeReport } from './describe-scene';
 import type { PieceDress } from './describe-piece';
+import { createRoomCounter, type RoomFor } from './room-for';
 
 /**
  * A design as the text an agent reads: the room and its pieces exactly as they are built (domain/practice), with how each
  * piece is dressed, what the scene's report warns of, and the places a door could still go. One reading, told at three
  * lengths: the whole in short, one piece in full, or everything at once.
  */
-export interface DesignPiece extends RoomPiece {
+export interface DesignPiece extends RoomPiece, RoomFor {
   readonly dress: PieceDress;
   /** The openings no door hangs on, as an action names each. */
   readonly noDoor?: readonly (Extent & { readonly door: string })[];
@@ -43,11 +44,12 @@ export function dressedPiece(read: RoomPiece, w: WardrobeReport): DesignPiece {
 
 export function createDesignReader({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createDesignReader');
+  const { countRoom } = createRoomCounter({ studioCtx });
   const { describeScene } = createSceneDescriber({ studioCtx });
   const readDesign = (scene: EditorScene): DesignReading => derivingOnce(() => {
     const report = describeScene(scene), input = designInput(scene), outline = outlineRoom(studioCtx, input), review = practiceReview(outline);
     return { room: report.room, ceilings: report.ceilings, walls: outline.walls, work: outline.work,
-      pieces: readPieces(studioCtx, input, outline).map((p, i) => dressedPiece(p, report.wardrobes[i]!)), ...(review ? { review } : {}) };
+      pieces: readPieces(studioCtx, input, outline).map((p, i) => ({ ...dressedPiece(p, report.wardrobes[i]!), ...countRoom(scene.wardrobes[i]!.state) })), ...(review ? { review } : {}) };
   });
   return { readDesign };
 }
@@ -82,7 +84,7 @@ function shortPiece(p: DesignPiece) {
     piece: p.piece, kind: p.kind, against: p.against, ...(p.side ? { side: p.side } : {}), from: p.from, to: p.to, bottom: p.bottom, top: p.top, depth: p.depth,
     ...(p.against === null ? { x: p.x, z: p.z, turn: p.turn, width: p.width } : {}), ...(p.hidden ? { hidden: p.hidden } : {}),
     ...(empty ? { empty: true } : p.bays ? { has } : {}), ...(p.bays && p.bays.length > 1 ? { bays: p.bays.length } : {}),
-    ...(p.noDoor ? { noDoor: p.noDoor.map(d => d.door) } : {}), ...(p.warnings ? { warnings: p.warnings } : {}),
+    ...(p.noDoor ? { noDoor: p.noDoor.map(d => d.door) } : {}), ...(p.roomFor ? { roomFor: p.roomFor } : {}), ...(p.notCounted ? { notCounted: p.notCounted } : {}), ...(p.warnings ? { warnings: p.warnings } : {}),
   };
 }
 

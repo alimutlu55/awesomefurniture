@@ -17,8 +17,8 @@ import { createCollectionIds } from './collection-id';
 import { MAX_SPEC_STEPS, SPEC_STEPS } from '../../application/spec/spec-steps';
 import { ROOM_STEPS } from '../../application/spec/room-steps';
 import { WALL_FINISHES } from '../../domain/studio/studio-paint';
-import { FIXTURES } from '../../domain/studio/fixtures/fixture-kinds';
-import { FURNISHINGS } from '../../domain/studio/furnishings/furnishing-kinds';
+import { FINISHES, FIXTURES } from '../../domain/studio/fixtures/fixture-kinds';
+import { FURNISHING_FINISHES, FURNISHINGS } from '../../domain/studio/furnishings/furnishing-kinds';
 
 /**
  * The design spec's shape (domain/spec/design-spec.ts), checked at the edge: by the editor before building,
@@ -57,7 +57,10 @@ const opening = z.strictObject({
 });
 
 /** A fixture or a furnishing: its kind's names are checked where it is built, which answers with the kinds there are. */
-const roomPiece = (placed: string) => z.strictObject({
+/** A finish as a spec gives it: a group and one of its ids. */
+const finishExample = (finishes: Readonly<Record<string, readonly { readonly id: string }[]>>) =>
+  JSON.stringify(Object.fromEntries(Object.entries(finishes).slice(0, 1).map(([group, list]) => [group, list[0]!.id])));
+const roomPiece = (placed: string, finishes: Readonly<Record<string, readonly { readonly id: string }[]>>) => z.strictObject({
   kind: z.string().max(40).describe('Its kind; left out only with "change"').optional(),
   change: z.number().int().min(1).describe('One already in the room (the design shown, with change_design), by its number in the report\'s list: changed or moved as the other fields say, not added').optional(),
   remove: z.boolean().describe('With "change": taken out').optional(),
@@ -70,7 +73,7 @@ const roomPiece = (placed: string) => z.strictObject({
   depth: cm('Depth').positive().optional(),
   height: cm('Height').positive().optional(),
   turn: z.number().finite().describe('A furnishing turned to this angle, degrees').optional(),
-  finish: z.record(z.string().max(20), z.string().max(40)).describe("Its finishes by group, of its kind's groups").optional(),
+  finish: z.record(z.string().max(20), z.string().max(40), { error: `Give its finish by group, as ${finishExample(finishes)}.` }).describe("Its finishes by group, of its kind's groups").optional(),
 });
 
 const room = z.strictObject({
@@ -94,9 +97,9 @@ const room = z.strictObject({
     paint: z.string().max(80).describe("A maker's paint by id, given with its colour").optional(),
     finish: z.string().max(20).describe('Its finish: ' + WALL_FINISHES.map(f => `"${f.id}"`).join(', ')).optional(),
   })).max(40).describe('Wall paint').optional(),
-  fixtures: z.array(roomPiece('to its wall')).max(40).describe('What is fitted to its walls: ' + FIXTURES.map(f => `"${f.key}" (${f.name}; types ${f.types.map(t => t.id).join(', ')}`
+  fixtures: z.array(roomPiece('to its wall', FINISHES)).max(40).describe('What is fitted to its walls: ' + FIXTURES.map(f => `"${f.key}" (${f.name}; types ${f.types.map(t => t.id).join(', ')}`
     + `${'setups' in f && f.setups ? '; setups ' + f.setups.map(x => x.id).join(', ') : ''}; finishes ${f.finishes.join(', ')})`).join(', ')).optional(),
-  furnishings: z.array(roomPiece('where its kind goes, after the furniture')).max(40).describe('What stands on its floor: '
+  furnishings: z.array(roomPiece('where its kind goes, after the furniture', FURNISHING_FINISHES)).max(40).describe('What stands on its floor: '
     + FURNISHINGS.map(f => `"${f.key}" (${f.name}; types ${f.types.map(t => t.id).join(', ')}; finishes ${f.finishes.join(', ')})`).join(', ')).optional(),
 }).describe('The room: a built-in one by name, a rectangle by width and depth, or any plan drawn wall by wall ("outline", "walls"), of one room or several');
 
