@@ -1,5 +1,4 @@
 import { createKitchenConstructionFields } from './kitchen-construction-fields';
-import { syncPieceStandFields } from './piece-stand-fields';
 import { createHobKindField } from './hob-kind-field';
 import { syncFitToRoomFields } from './fit-to-room-fields';
 import { furnitureModule } from '../../domain/furniture/furniture';
@@ -46,7 +45,6 @@ export function createResizeFields({ studioCtx }) {
    * @param {Record<'w' | 'h' | 'd', readonly [number, number]>} [sizes] */
   function syncCabinetSizeLimits(dom, design, editingSize, sizes = furnitureModule(design).sizes(studioCtx, design)) {
       syncKitchenConstruction(dom, design);
-      syncPieceStandFields(dom, design);
       syncHobKindField(dom, design);
       syncFitToRoomFields(dom);
       for (const axis of /** @type {const} */ (['w', 'h', 'd'])) {

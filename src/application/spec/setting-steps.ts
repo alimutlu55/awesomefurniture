@@ -243,7 +243,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
   { key: 'drawer-fronts', sets: true, does: 'Sets how the drawers show their fronts where no door covers them, as Fronts › Drawers does: inside the frame (inner) or over its edges (overlay).',
     fields: { form: { is: 'choice', what: 'How they show', means: DRAWER_FRONT_MEANS, of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:handles'],
     applies: design => drawerFrontChoices(design).length ? true : 'Its drawer fronts are set one way only.',
-    run: ({ piece, value }) => { piece!.commands.setDrawerFronts(value.form as DrawerFrontForm); } },
+    run: ({ commands, value }) => { commands.setDrawerFronts(value.form as DrawerFrontForm); } },
   { key: 'top', sets: true, does: 'Sets the piece\'s top board, as Size does: cut thicker than the sides (the piece keeps its height, the inside gives up the difference), standing out past the '
       + 'fronts, which then end under it (`flush` is behind them, 0 level with them), and past both sides, and its edge where it is seen (`slanted` is cut away underneath, so a thick top looks thin). '
       + 'Give any of them; the piece\'s width and depth stay its carcass\'s, and the report\'s `topBoard` gives the size over all.',
@@ -260,14 +260,14 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       if (Object.keys(value).length === 0) throw new Error('Give the top\'s "thickness", "front", "sides" or "edge".');
       piece!.commands.setTop({ thicknessMm: mm('thickness'), frontMm: mm('front'), sideMm: mm('sides') ?? undefined, edge: value.edge === undefined ? undefined : String(value.edge) });
     } },
-  { key: 'drawer-sizing', sets: true, does: 'Sets out the fronts of drawers standing one over another, where they show over the carcass: all equal, or growing towards '
+  { key: 'drawer-sizing', sets: true, does: 'Sets out the fronts of drawers standing one over another, where no door covers them, as Fronts › Drawers does: all equal, or growing towards '
     + 'the floor (each a little taller than the one over it). The drawers follow their fronts. For the whole piece, or one bay.',
     fields: {
       way: oneOf('How the fronts share their height', SIZING_MEANS),
       bay: { is: 'number', what: 'One bay only, by number, 1 the left one; left out, the whole piece', min: 1, max: 6, optional: true,
         range: design => ({ kind: 'list', values: Array.from({ length: design.n }, (_, i) => i + 1), title: '', disabled: false }) },
     }, tools: ['piece:handles'],
-    applies: (design, offer) => frontStacks(offer.studioCtx, design).length ? true : 'No drawers stand one over another in it with their fronts over the carcass.',
+    applies: (design, offer) => shownStacks(offer.studioCtx, design).length ? true : 'No drawers stand one over another in it with their fronts on show.',
     run: ({ commands, value }) => { commands.setDrawerSizing(value.way as DrawerSizing, value.bay === undefined ? {} : { bay: Number(value.bay) - 1 }); } },
   { key: 'equal-doors', sets: true, does: 'Makes the hinged doors across the piece equally wide, to the millimetre: its partitions move to where the doors meet, and the boards and '
     + 'fittings behind follow. Where some are pairs and others single only because one is a little too wide for a single door, all come out alike. They stay equal when '

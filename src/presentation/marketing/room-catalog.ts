@@ -1,4 +1,4 @@
-import { starterLayouts } from '../../application/projects/starter-layouts';
+import { roomSize, starterLayouts } from '../../application/projects/starter-layouts';
 import { BUILT_IN_LAYOUTS } from '../../application/projects/built-in-layouts';
 import type { SpecOffer } from '../../application/spec/build-from-spec';
 import type { RoomTemplateId } from '../../domain/rooms/room-templates';
@@ -38,7 +38,7 @@ export function roomGroups(offer: SpecOffer) {
   for (const entry of starterLayouts(offer, true)) {
     if (!Object.hasOwn(BUILT_IN_LAYOUTS, entry.id)) continue;
     const id = entry.id as RoomTemplateId, key = entry.item.room as Category;
-    const { width, depth } = entry.item.spec.room ?? {};
+    const { width, depth } = roomSize(entry.item.spec.room ?? {});
     if (!width || !depth || !Object.hasOwn(enPages.categories, key)) throw new Error('Missing room page data for ' + id);
     const group = groups.get(key) ?? [];
     group.push({ id, width, depth, area: width * depth / 10000 });

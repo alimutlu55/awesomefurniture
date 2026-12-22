@@ -25,7 +25,7 @@ interface Ports {
 
 export function firstVisit(p: Ports) {
   const { app, lifetime, offer } = p;
-  const rooms = starterLayouts(offer, p.auto);
+  const rooms = starterLayouts(p.spec, p.auto);
   if (!rooms.length) return;
   const page = app.ownerDocument;
   const panel = page.createElement('div');

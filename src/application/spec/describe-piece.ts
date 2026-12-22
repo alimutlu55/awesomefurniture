@@ -10,7 +10,7 @@ import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { type StandChoice, standChoiceOf } from '../../domain/furniture/stand-choice';
 import { drawerFrontChoices } from '../../domain/wardrobe/drawer-fronts';
 import { takesWallStrips, wallStripsOf, type WallStrips } from '../../domain/wardrobe/wall-strips';
-import { frontStacks, sizingOf, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
+import { shownSizing, shownStacks, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
 import { doorsEqual } from '../../domain/wardrobe/equal-doors';
 import { hasDrawers } from '../../domain/make/board-values';
 import { drawerBoxesOf } from '../../domain/make/drawer-walls';
@@ -135,7 +135,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       stand: standChoiceOf(state),
       drawerFronts: drawerFrontChoices(state).length ? state.drawerFronts ?? 'inner' : null,
       strips: takesWallStrips(state) ? wallStripsOf(state) : null,
-      drawerSizing: sizingOf(state, frontStacks(studioCtx, state)),
+      drawerSizing: shownSizing(state, shownStacks(studioCtx, state)),
       equalDoors: doorsEqual(studioCtx, state),
       drawerBoxes: hasDrawers(state) ? boxes(state) : null,
       settings: kitchen ? Object.fromEntries(KITCHEN_FIELDS.filter(p => applies(studioCtx, state, p.key)).map(p => [kebab(p.key), Math.round(param(studioCtx, state, p.key) * 10) / 10])) : {},

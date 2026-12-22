@@ -1,5 +1,4 @@
 import { PURPOSE } from '../../../domain/wardrobe/catalog.js';
-import { DRAWER_SIZING_ROW, drawerSizingChoices } from '../drawer-sizing-row';
 /** The selected item: its panel, size fields, purpose, and edge resizing.
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 /** @param {import('./item.ports').BindItemResizeEscapePorts} ports */
@@ -70,9 +69,7 @@ export function bindItemPanel({ dom, interactions, inspector, selectionState, ge
             + '<button type="button" data-tray="flat" title="A level tray">Flat</button>'
             + '<button type="button" data-tray="angled" title="Angled down towards the front: the shoes show their toes">Angled</button></div></div>'
             + '<div class="pr door-hang fitting-option" id="iset" role="group" aria-label="Which set of bins" hidden><span>Bins</span><div class="door-hang-seg">'
-            + '<button type="button" data-set="tall">Tall</button><button type="button" data-set="low" title="Leaves room over it for a sink’s bowl">Low</button></div></div>'
-            + `<div class="pr door-hang fitting-option" id="isizing" role="group" aria-label="${DRAWER_SIZING_ROW}" hidden><span>${DRAWER_SIZING_ROW}</span><div class="door-hang-seg">`
-            + drawerSizingChoices.map(c => `<button type="button" data-drawer-sizing="${c.value}" title="${c.title}">${c.text}</button>`).join('') + '</div></div>');
+            + '<button type="button" data-set="tall">Tall</button><button type="button" data-set="low" title="Leaves room over it for a sink’s bowl">Low</button></div></div>');
     }
     lifetime.listen($('#pop3'), 'click', e => {
         const b = e.target.closest(dom.selector('button'));
@@ -106,9 +103,6 @@ export function bindItemPanel({ dom, interactions, inspector, selectionState, ge
         }
         else if (d.set === 'tall' || d.set === 'low') {
             commands.editItem(i, j, { set: d.set });
-        }
-        else if (d.drawerSizing) {
-            commands.setDrawerSizing( /** @type {import('../../../domain/wardrobe/drawer-stacks').DrawerSizing} */(d.drawerSizing), { bay: i, item: j });
         }
         else if (d.t) {
             commands.editItem(i, j, { kind: d.t });

@@ -32,6 +32,13 @@ test('what a piece said stands on its top, and its sides cut round the skirting 
   assert.deepEqual(parseProject(older), parseProject(plain));
 });
 
+test('a wall measured at three heights is a wall of its length, and the strips beside it are cut as usual', () => {
+  const plain = saved(), older = saved();
+  older.studio.walls[0].widths = [360, 360.5, 361];
+  older.wardrobes[0].stripsWider = { left: .4, right: .6 };
+  assert.deepEqual(parseProject(older), parseProject(plain));
+});
+
 test('a piece saved with a thicker tape on its edges opens with the rest of how it is built', () => {
   const plain = saved(), taped = saved();
   taped.wardrobes[0].construction.edgeTapeMm = 2;
