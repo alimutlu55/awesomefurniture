@@ -18,10 +18,10 @@ import { alone } from './rule-fixtures';
 
 /** The makers' figures, written again here by hand: the cabinet, its inside width, and the litres of its tall and low sets. */
 const MADE = [
-  { cabinet: 40, inside: [36.2, 36.8], tall: '38 + 7 l (45 l)', low: '10 + 10 l (20 l)' },
-  { cabinet: 45, inside: [41.2, 41.8], tall: '38 + 38 l (76 l)', low: '21 + 17 l (38 l)' },
-  { cabinet: 50, inside: [46.2, 46.8], tall: '38 + 38 l (76 l)', low: '28 + 17 l (45 l)' },
-  { cabinet: 60, inside: [56.2, 56.8], tall: '38 + 38 + 12 + 2.5 l (90.5 l)', low: '28 + 13 + 13 l (54 l)' },
+  { cabinet: 40, inside: [36.2, 36.8], tall: '45 l (38 + 7)', low: '20 l (10 + 10)' },
+  { cabinet: 45, inside: [41.2, 41.8], tall: '76 l (38 + 38)', low: '38 l (21 + 17)' },
+  { cabinet: 50, inside: [46.2, 46.8], tall: '76 l (38 + 38)', low: '45 l (28 + 17)' },
+  { cabinet: 60, inside: [56.2, 56.8], tall: '90.5 l (38 + 38 + 12 + 2.5)', low: '54 l (28 + 13 + 13)' },
 ] as const;
 const SIDES = 2 * 1.8;
 
@@ -106,7 +106,7 @@ test('waste bins · full, they weigh their litres of kitchen waste, under what t
   const rated = hardware('wasteBins')!.rules.ratedLoadKg!;
   assert.equal(rated, 49.8);
   for (const { cabinet, tall, low } of MADE) for (const set of [tall, low]) {
-    const design = unit(cabinet, { low: set === low }), litres = Number(/\((\d+(?:\.\d+)?) l\)/.exec(set)![1]);
+    const design = unit(cabinet, { low: set === low }), litres = Number(/^(\d+(?:\.\d+)?) l/.exec(set)![1]);
     const kept = piecesContents(PLATFORM_STUDIO, design, []).find(c => c.carried.kind === 'pullout')!;
     assert.deepEqual(kept.carried, { kind: 'pullout', hardware: 'wasteBins' });
     assert.ok(Math.abs(kept.kg - litres * .275) < .01, `${cabinet} cm, ${set}: ${kept.kg} kg`);

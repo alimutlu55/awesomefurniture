@@ -2,15 +2,15 @@ import type { HardwareEntry, HardwareVariantSpec, SetSizeGeometry } from './hard
 
 /** 19% German VAT, which the shop prices below include: a hardware price is before VAT. */
 const beforeVat = (eur: number) => Math.round(eur / 1.19 * 100) / 100;
-/** Its bins as a list writes them: "38 + 7 l (45 l)". */
-const litres = (columns: SetSizeGeometry['binsL']) => {
-  const each = columns.flat(), all = Math.round(each.reduce((sum, l) => sum + l, 0) * 10) / 10;
-  return `${each.join(' + ')} l${each.length > 1 ? ` (${all} l)` : ''}`;
+/** What a list writes of it: the cabinet's width, its own height, all it holds and each bin: "600 × 545 mm, 90.5 l (38 + 38 + 12 + 2.5)". */
+const sizeLabel = ({ cabinetMm, heightMm, binsL }: SetSizeGeometry) => {
+  const each = binsL.flat(), all = Math.round(each.reduce((sum, l) => sum + l, 0) * 10) / 10;
+  return `${cabinetMm} × ${heightMm} mm, ${all} l (${each.join(' + ')})`;
 };
 const row = (set: SetSizeGeometry, shopEur?: number): HardwareVariantSpec => ({
   key: `${set.heightMm}-${set.cabinetMm}`,
   name: `Waste bins for a ${set.cabinetMm / 10} cm cabinet`,
-  sizeLabel: `for ${set.cabinetMm} wide, ${set.heightMm} high: ${litres(set.binsL)}`,
+  sizeLabel: sizeLabel(set),
   set, ...(shopEur === undefined ? {} : { priceEur: beforeVat(shopEur) }),
 });
 

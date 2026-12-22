@@ -24,7 +24,7 @@ export const FITTING_NAMES: Record<FittingKind, string> = {
   cabineo: CABINEO_ENTRY.display.listLine.label, clamex: CLAMEX_ENTRY.display.listLine.label, screw: 'Screw', nail: 'Nail', pin: 'Shelf pin', hinge: 'Hinge',
   plate: 'Hinge plate', runner: 'Runners, pair', handle: 'Handle', rail: 'Hanging rail', support: 'Rail support', leg: 'Leg', plinthClip: 'Plinth clip',
   hanger: 'Hangers, pair', bracket: 'Wall bracket', drawerLock: 'Drawer lock',
-  pullDownRail: 'Pull-down rail', trouserRack: 'Trouser rack', basket: 'Pull-out basket', wasteBins: 'Waste bins on a frame', liftFitting: 'Flap lift, set', cornerMechanism: 'Corner mechanism',
+  pullDownRail: 'Pull-down rail', trouserRack: 'Trouser rack', basket: 'Pull-out basket', wasteBins: 'Waste bins', liftFitting: 'Flap lift, set', cornerMechanism: 'Corner mechanism',
   applianceKit: 'Appliance door kit', shelfBracket: 'Shelf bracket',
   slidingTrack: 'Sliding door gear', slidingDamper: 'Soft-close damper', slidingProfile: 'Aluminium profile',
   cableGrommet: 'Cable grommet',

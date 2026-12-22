@@ -311,7 +311,7 @@ export interface SetSizeGeometry {
   readonly heightMm: number;
   /** The bins it carries, litres each, as the 3D view stands them: columns across the frame, each from its front. */
   readonly binsL: readonly (readonly number[])[];
-  /** A bin with a lid of its own, by its litres; every set also has a steel lid over it that stays in the cabinet. */
+  /** A bin with a lid of its own, by its litres; every set also has a steel lid over its bins (waste-bins-body.ts). */
   readonly liddedL?: number;
 }
 

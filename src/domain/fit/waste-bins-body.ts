@@ -21,7 +21,8 @@ function binSize(litres: number, most: number) {
 
 /**
  * Waste bins on their pull-out frame, in an opening between the faces `x0`..`x1` its runners are screwed to and from
- * `floor`: the runners and the steel lid over the bins stay in the cabinet, the frame and the bins come out with the front.
+ * `floor`: the runners and the steel lid over the bins stay in the cabinet (the lid: to
+ * confirm with a workshop, no maker's page says), the frame and the bins come out with the front.
  * It comes all the way out, by its own depth (soft-close runners with over-travel, as the makers sell it). `depth` is the
  * piece's front edge. The frame's fixings take up what its opening differs by
  * within the widths it is made for (`set.insideMm`), and no more: in any other its runners stand off the sides or in them.
