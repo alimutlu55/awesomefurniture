@@ -49,3 +49,32 @@ test('a door by a wall is drawn stopped square, and opens all the way again once
     renderer.build();
     assert.deepEqual(degrees()[0], away);
 });
+
+test('the reach line follows who uses the piece, and the home once nobody else does', t => {
+    const { model, renderer, renderState, selectionState } = roomRenderFixture(t, { wardrobes: 1 });
+    const { state } = model.scene.wardrobes[0], line = () => renderState.labs.filter(l => l.reachFrom).map(l => l.el.innerHTML || l.el.textContent);
+    selectionState.focusOn = true;
+    renderer.build();
+    assert.deepEqual(line(), []);
+    state.usedBy = { key: 'child', height: 120 };
+    renderer.build();
+    assert.match(line().join(), /Max reach 131/);
+    delete state.usedBy;
+    renderer.build();
+    assert.deepEqual(line(), []);
+    model.scene.maxReach = 190;
+    renderer.build();
+    assert.match(line().join(), /Max reach 190/);
+});
+
+test('a rounded corner made wider is drawn so on an empty wardrobe', t => {
+    const { model, renderer, renderState } = roomRenderFixture(t, { wardrobes: 1 });
+    const { state } = model.scene.wardrobes[0];
+    state.secs = state.secs.map(() => []);
+    state.corners = { topLeft: true, r: 20 };
+    renderer.build();
+    const drawn = renderState.wardrobeGroups[0];
+    state.corners = { topLeft: true, r: 30 };
+    renderer.build();
+    assert.notEqual(renderState.wardrobeGroups[0], drawn);
+});
