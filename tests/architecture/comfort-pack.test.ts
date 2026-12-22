@@ -6,7 +6,6 @@ import { designInput } from '../../src/application/engine/engine-service';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { boardSlot } from '../../src/domain/drawings/manufacturing-rules/board-slot';
 import { placedOnce } from '../../src/domain/drawings/room-pieces';
-import { modelRevision } from '../../src/domain/drawings/manufacturing-validation';
 import { COMFORT_RULES } from '../../src/domain/engine/rules/comfort-pack';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { railHeight } from '../../src/domain/geometry/wardrobe-rules/lowered-fitting';
@@ -106,12 +105,12 @@ test('a rail over the reach is lowered with its garments, or changed for one tha
   assert.deepEqual(comfortOf(tap(scene, only(scene).fixes[1]!.action).scene), [], 'a rail that pulls down is never too high');
 });
 
-test('a rail comes down clear of the board over it: never a slot nothing goes in, whoever it is lowered for', () => {
+test('a rail comes down clear of the board over it: never a slot nothing goes in, whatever the reach', () => {
   const slots = (scene: EditorScene) => { const input = designInput(scene); return boardSlot(studioCtx, input, placedOnce(studioCtx, input)).map(f => f.message); };
   let lowered = 0;
-  for (const tall of [160, 163, 165, 166, 168, 172]) {
+  for (const reach of [176, 179, 182, 183, 185, 189]) {
     const { held, scenes } = editing();
-    scenes.setPersonHeight(tall);
+    scenes.setMaxReach(reach);
     scenes.addCabinet(false, 'regular', undefined, { preset: 'dressing-hanging' });
     let { scene } = held;
     assert.deepEqual(slots(scene), []);
@@ -121,7 +120,7 @@ test('a rail comes down clear of the board over it: never a slot nothing goes in
       if (!fix) break;
       ({ scene } = tap(scene, fix.action));
       lowered++;
-      assert.deepEqual(slots(scene), [], `for ${tall} cm`);
+      assert.deepEqual(slots(scene), [], `for a reach of ${reach} cm`);
     }
   }
   assert.ok(lowered >= 4, `${lowered} rails lowered`);
@@ -151,7 +150,7 @@ test('a cabinet on the wall out of reach is hung where it usually hangs', () => 
   assert.equal(tap(held.scene, only(held.scene).fixes[0]!.action).scene.wardrobes[0]!.y, usual);
 });
 
-test('a kitchen, a desk and a bench at a height that suits few are set to the person\'s', () => {
+test('a kitchen, a desk and a bench at a height that suits few are set to one that suits most', () => {
   const { held, scenes } = editing(), { scene } = held;
   for (const unit of ['base', 'drawers']) scenes.addKitchenUnit(unit as never);
   scenes.addKitchenUnit('upper');
@@ -169,24 +168,14 @@ test('a kitchen, a desk and a bench at a height that suits few are set to the pe
   }
 });
 
-test('with the person\'s height set, each height is held to theirs, and the worktop goes as near as its cabinets do', () => {
-  const { held, scenes } = editing(), { scene } = held;
-  scenes.addKitchenUnit('base', { beside: false }); scenes.addKitchenUnit('dishwasher');
-  scenes.setPersonHeight(150);
-  assert.deepEqual(comfortOf(scene), [], 'made for them: as near as the dishwasher goes');
-  scenes.setPersonHeight(200);
-  const finding = only(scene);
-  assert.match(finding.title, /too low for a person 200 cm tall/);
-  assert.match(finding.why, /Best at 116 cm.* 104 cm is as near as this one goes/);
-  walk(scene, ['Set it to 104 cm']);
-});
-
 test('a microwave over the shoulder comes down with the oven under it, the drawers sharing what they give up', () => {
-  const tower = (person?: number) => { const room = editing(); room.scenes.addKitchenUnit('oven-tower', { beside: false }); if (person) room.scenes.setPersonHeight(person); return room.held.scene; };
-  for (const person of [undefined, 160, 170, 190]) assert.deepEqual(comfortOf(tower(person)), [], `${person}`);
-  const scene = tower(150), finding = only(scene), before = tops(scene);
-  assert.equal(finding.title, 'K1: the microwave at 127.8 cm is over the shoulder.');
-  assert.match(finding.why, /That is up to 123 cm for a person 150 cm tall/);
+  const { held: { scene }, scenes } = editing(), { state: { secs, h } } = scenes.addKitchenUnit('oven-tower', { beside: false })!;
+  assert.deepEqual(comfortOf(scene), []);
+  // Higher drawers, in a tower as much higher.
+  scenes.setCabinetSize('h', h + 16, true);
+  for (const drawer of secs[0]!.slice(0, 2)) drawer.h += 8;
+  const finding = only(scene), before = tops(scene);
+  assert.equal(finding.title, 'K1: the microwave at 143.8 cm is over the shoulder.');
   walk(scene, ['Lower the microwave']);
   const { scene: now } = tap(scene, finding.fixes[0]!.action), after = tops(now), { state } = now.wardrobes[0]!;
   assert.deepEqual(state.secs[0]!.map(item => item.k), ['drawer', 'drawer', 'oven', 'microwave'], 'in the same order');
@@ -197,17 +186,16 @@ test('a microwave over the shoulder comes down with the oven under it, the drawe
 
 test('an appliance comes down into the free room under it, with the board it stands on and the board over it', () => {
   const room = editing(), { state } = room.scenes.addKitchenUnit('oven-tower', { beside: false })!, wide = createWardrobeGeometry(studioCtx, () => state).widths()[0]!;
-  state.secs[0] = state.secs[0]!.slice(2).map((item, i) => ({ ...item, y: i ? 118 : 58 }));
-  state.dividers = [57, 157].map(y => ({ i: 0, orientation: 'horizontal' as const, x0: 0, x1: wide, y }));
-  room.scenes.setPersonHeight(150);
+  state.secs[0] = state.secs[0]!.slice(2).map((item, i) => ({ ...item, y: i ? 134 : 74 }));
+  state.dividers = [73, 173].map(y => ({ i: 0, orientation: 'horizontal' as const, x0: 0, x1: wide, y }));
   walk(room.held.scene, ['Lower the microwave']);
-  assert.deepEqual(tap(room.held.scene, only(room.held.scene).fixes[0]!.action).scene.wardrobes[0]!.state.dividers.map(board => board.y), [52.2, 152.2]);
+  assert.deepEqual(tap(room.held.scene, only(room.held.scene).fixes[0]!.action).scene.wardrobes[0]!.state.dividers.map(board => board.y), [68.2, 168.2]);
 });
 
-test('a new microwave on the wall hangs under the shoulder of who the home is for; one already there gets a note', () => {
-  const hung = (person?: number) => { const room = editing(); if (person) room.scenes.setPersonHeight(person); return { ...room, unit: room.scenes.addKitchenUnit('microwave', { beside: false })! }; };
-  assert.deepEqual([undefined, 150, 170].map(person => { const { held, unit } = hung(person); assert.deepEqual(comfortOf(held.scene), []); return unit.y; }), [137.2, 121.2, 137.2]);
-  const { held, unit } = hung();
+test('a new microwave on the wall hangs under the shoulder; one already there gets a note', () => {
+  const { held, scenes } = editing(), unit = scenes.addKitchenUnit('microwave', { beside: false })!;
+  assert.equal(unit.y, 137.2);
+  assert.deepEqual(comfortOf(held.scene), []);
   unit.y = 142;
   assert.equal(only(held.scene).title, 'K1: the microwave at 143.8 cm is over the shoulder.');
   walk(held.scene, ['Hang it lower']);
@@ -224,16 +212,6 @@ test('a desk one cannot sit at has a knee space opened, or its knee space made w
   narrow.piece.state.wt = [...widths, ...narrow.piece.state.wt.slice(widths.length)];
   assert.match(only(narrow.scene).title, /knee space is 45 cm wide, too narrow to sit at/);
   walk(narrow.scene, ['Make it 60 cm wide']);
-});
-
-test('who the home is for is read by the check and changes nothing of the drawings\' revision', () => {
-  const { held, scenes } = editing();
-  scenes.addKitchenUnit('base', { beside: false });
-  const before = designInput(held.scene);
-  assert.equal('person' in before, false);
-  assert.equal(modelRevision({ ...before, person: { height: 190, reach: 200 } }), modelRevision(before));
-  scenes.setPersonHeight(190);
-  assert.deepEqual(designInput(held.scene).person, { height: 190, reach: 207 });
 });
 
 test('nothing the app offers is uncomfortable for the usual person: every storage piece and every kitchen unit at its own size', () => {

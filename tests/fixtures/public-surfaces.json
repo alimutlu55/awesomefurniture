@@ -904,11 +904,6 @@
           "Fronts for these pieces"
         ],
         [
-          "all-user",
-          "Used by",
-          "Who uses these pieces"
-        ],
-        [
           "undo",
           "Undo"
         ],
@@ -936,11 +931,6 @@
           "all-doors",
           "Fronts",
           "Fronts for these pieces"
-        ],
-        [
-          "all-user",
-          "Used by",
-          "Who uses these pieces"
         ],
         [
           "undo",

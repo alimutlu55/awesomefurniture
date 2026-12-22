@@ -28,8 +28,8 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
   const { runSpecMethods } = createSpecMethods({ studioCtx });
   const { fitOpeningStops } = createSpecSteps({ studioCtx }), { placePiece } = createPiecePlacing({ studioCtx });
 
-  /** `placed`: for units a set brings, where each came from and the top of the worktop of the set's kitchen. */
-  function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[] | undefined, offer: KitchenOffer, placed?: readonly { readonly path: string; readonly worktop?: number | undefined }[]): void {
+  /** `placed`: for units a set brings, where each came from. */
+  function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[] | undefined, offer: KitchenOffer, placed?: readonly { readonly path: string }[]): void {
     const built = new Map<number, EditorCabinet>(), turn = new Map<EditorCabinet, number>(), kinds = (units ?? []).map(u => offer.kitchenPresets.find(entry => entry.id === u.unit)).map(preset => preset && kitchenUnit(preset.item.unit));
     /** Whether a preset's part is a hood: a fitting that hangs on the wall. */
     const isHood = (preset: string) => (offer.kitchenPresets.find(entry => entry.id === preset)?.item.parts as readonly (readonly [string, ...unknown[]])[] | undefined)
@@ -47,7 +47,7 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
     build.scene.wardrobes.sort((a, b) => (turn.get(a) ?? -1) - (turn.get(b) ?? -1));
   }
 
-  function buildUnit(build: RoomBuild, u: SpecKitchenUnit, k: number, offer: KitchenOffer, onTop: boolean, placed?: readonly { readonly path: string; readonly worktop?: number | undefined }[]): EditorCabinet | null {
+  function buildUnit(build: RoomBuild, u: SpecKitchenUnit, k: number, offer: KitchenOffer, onTop: boolean, placed?: readonly { readonly path: string }[]): EditorCabinet | null {
     const { scene, commands, problems } = build, refuse = (...found: SpecProblem[]) => { problems.push(...found); return null; };
     const path = placed?.[k]?.path ?? `kitchen[${k}]`, preset = offer.kitchenPresets.find(entry => entry.id === u.unit);
     if (!offer.offersKind(KITCHEN_MODULE.key)) return refuse({ path, message: 'Kitchens are not offered here.' });
@@ -63,7 +63,7 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
     // With a wall it starts on its own and is moved there; without one it joins the unit before it (its run).
     if (u.place && (wall || u.from !== undefined)) return refuse({ path: path + '.place', message: 'A unit stands either against a wall or at a place: give one.' });
     const count = scene.wardrobes.length;
-    const cabinet: EditorCabinet | null = commands.addKitchenUnit(u.unit, { ...(wall || u.place || !k ? { beside: false } : {}), ...(u.empty ? { empty: true } : {}), worktop: placed?.[k]?.worktop,
+    const cabinet: EditorCabinet | null = commands.addKitchenUnit(u.unit, { ...(wall || u.place || !k ? { beside: false } : {}), ...(u.empty ? { empty: true } : {}),
       ...((wall || u.place) && !onTop ? { ownPlace: true } : {}),
       ...(onTop ? { size: { w: u.width, d: u.depth }, ...(wall || u.place ? { at: { x: 0, y: 0, z: 0, angle: 0 } } : {}) } : { size: { w: u.width } }) });
     if (!cabinet) return refuse({ path, message: build.heard() ?? `There is no room for the ${label}.` });

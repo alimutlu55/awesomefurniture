@@ -17,6 +17,4 @@ export interface EditorScene {
   studio?: Studio | undefined;
   /** The project's max reach height (cm), shared by every wardrobe and cabinet in it. Absent: not set. */
   maxReach?: number | undefined;
-  /** How tall the person the home is for is (cm): new pieces start at heights that suit them. Absent: not given. */
-  personHeight?: number | undefined;
 }

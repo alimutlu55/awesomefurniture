@@ -33,8 +33,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     const head = createToolbarHead(document, { undo, redo, up: () => { close(); up(); }, remove: (key, trigger) => { close(); run(key, trigger, 'bar'); refresh(); } });
     // A suggestion's tool runs as its button would; Auto design is its own button's.
     const suggestion = createToolbarSuggestion(document, { closed: s => suggested(s.step, 'closed'),
-        take: (s, trigger) => { suggested(s.step, 'taken'); close(); if (s.tool === 'auto' && autoDesign) { used('auto', 'suggestion'); autoDesign.click(); }
-            else if (s.run) { used(s.tool, 'suggestion'); s.run(); } else run(s.tool, trigger, 'suggestion'); refresh(); } });
+        take: (s, trigger) => { suggested(s.step, 'taken'); close(); if (s.tool === 'auto' && autoDesign) { used('auto', 'suggestion'); autoDesign.click(); } else run(s.tool, trigger, 'suggestion'); refresh(); } });
     root.append(suggestion.element, head.element, defaults, row);
     const menu = document.createElement('div');
     menu.className = 'contextual-popover';
@@ -70,7 +69,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'leaves-1':icon('one-door'),'leaves-2':icon('two-doors'),'leaf-divide':icon('add-divider'),'leaf-shelf':icon('add-shelf'),
         'leaf-join-up':icon('join'),'leaf-join-down':icon('join'),'leaf-join-left':icon('join'),'leaf-join-right':icon('join'),
         'open-drawer':icon('open'),'open-fronts':icon('open'),'item-hinge':icon('flip'),'drawer-material':icon('material'),
-        more:icon('more'),stores:icon('stores'),add:icon('plus'),'all-finish':icon('material'),'all-doors':icon('doors'),'all-user':icon('person'),
+        more:icon('more'),stores:icon('stores'),add:icon('plus'),'all-finish':icon('material'),'all-doors':icon('doors'),
         'line-up':icon('align'),'several-duplicate':ibIcon('dup'),measure:icon('measure'),'copy-finish':icon('brush'),'select-several':icon('several'),share:icon('share'),reset:icon('reset')};
     const menuIcons = {auto:icon('spark'),'add-item':icon('plus'),new:icon('plus'),
         shape:icon('wardrobe'),sections:icon('divider'),fronts:icon('material'),handles:icon('doors'),material:icon('material'),doors:icon('doors'),duplicate:ibIcon('dup'),reset:icon('reset'),remove:ibIcon('del'),
@@ -256,9 +255,9 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         head.render(describe(selection), removal && { key: removal[0], label: removal[2] ?? removal[1], blocked: blockedReason(selection, parts, removal[0]) });
         current = { selection, capabilities, parts, overflow: overflowActions(selection, capabilities ?? parts, compact, allowed) };
         // Offered only where the selection has the tool and can use it now, or the step is a button of Size (Fit to wall, Fit between walls).
-        const has = key => key === 'fit-run' || key === 'fit-walls' || [...actions, ...(overflowActions(selection, capabilities ?? parts, compact, allowed) ?? []), ...(menuOf('more', selection, capabilities, parts) ?? [])]
+        const has = key => key === 'fit-run' || [...actions, ...(overflowActions(selection, capabilities ?? parts, compact, allowed) ?? []), ...(menuOf('more', selection, capabilities, parts) ?? [])]
             .some(([k]) => k === key) && !blockedReason(selection, parts, key);
-        suggestion.render(suggest(selection).filter(s => s.run || has(s.tool)));
+        suggestion.render(suggest(selection).filter(s => has(s.tool)));
         if (next === context) { refresh(); return; }
         context = next;
         undo.hidden = !actions.some(([key]) => key === 'undo');

@@ -1,7 +1,6 @@
 import { createKitchenConstructionFields } from './kitchen-construction-fields';
 import { createPieceStandFields } from './piece-stand-fields';
 import { createHobKindField } from './hob-kind-field';
-import { syncPieceUserField } from './piece-user-field';
 import { createWallStripFields } from './wall-strip-fields';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { setCabinetWidths } from '../../domain/kitchen/kitchen-fit';
@@ -50,7 +49,6 @@ export function createResizeFields({ studioCtx }) {
       syncKitchenConstruction(dom, design);
       syncPieceStandFields(dom, design, y);
       syncHobKindField(dom, design);
-      syncPieceUserField(dom);
       syncWallStripFields(dom);
       for (const axis of /** @type {const} */ (['w', 'h', 'd'])) {
           const min = String(Math.min(sizes[axis][0], design[axis])), max = String(Math.max(sizes[axis][1], design[axis]));

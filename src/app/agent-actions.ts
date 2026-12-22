@@ -13,7 +13,7 @@ import { cabinetDoors } from '../domain/wardrobe/door-layout';
 import { leafKey } from '../domain/wardrobe/front-styles';
 import { isWorktopFixture } from '../domain/kitchen/kitchen-units';
 import { createWardrobeGeometry } from '../domain/geometry/wardrobe-geometry.js';
-import { PERSON_HEIGHT } from '../domain/ergonomics/working-heights';
+import { USUAL_REACH } from '../domain/ergonomics/comfort';
 import { MAX_REACH, MIN_REACH } from '../domain/wardrobe/max-reach';
 import type { StudioContext } from '../domain/catalog/studio-context';
 
@@ -59,9 +59,7 @@ const OWN = {
     + 'Name any cabinet of the row. Any other piece fills the stretch between the walls or pieces on either side of it: at a wall it stops a filler strip\'s width short, '
     + 'so it can be put in, the strip closes the gap, and its doors are made equally wide.',
   paint: 'Paints a wall, or every wall without `wall`.',
-  person: 'Says who the design is for: with `height`, how tall they are, kitchens, desks and benches added from then on take heights '
-    + 'that suit them, and wardrobes are planned within their reach; `reach` sets the highest they reach on its own. '
-    + '`fit: true` sets the kitchens, desks and benches already there to those heights, every one or none.',
+  'max-reach': 'Sets the highest the person reaches without a step, for the whole design (Max reach in the menu): wardrobes are planned within it, and `check` names what hangs over it.',
   'change-fixture': 'Changes a fixture (by its number in view_design) as `room.fixtures` changes one, moves it along its wall with `at`, or takes it out with "remove": true.',
   'change-furnishing': 'Changes a furnishing (by its number in view_design), moves and turns it with `place` (x, z, turn), or takes it out with "remove": true.',
 } as const;
@@ -257,10 +255,8 @@ function roomActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartAc
       fields: { wall: { type: 'choice', values: walls, optional: true }, color: { type: 'string', what: '"#rrggbb"' },
         paint: { type: 'string', what: 'a maker\'s paint id, catalog {"topic":"wall-paints"}', optional: true },
         finish: { type: 'string', what: 'catalog {"topic":"wall-paints","type":"finish"}', optional: true } } },
-    ...(scope === 'wall' ? [] : [{ do: 'person', does: OWN.person, example: { do: 'person', height: PERSON_HEIGHT.usual },
-      fields: { height: { type: 'number', min: PERSON_HEIGHT.least, max: PERSON_HEIGHT.most, optional: true, what: 'How tall the person is who uses it most, cm; null: no longer set' },
-        reach: { type: 'number', min: MIN_REACH, max: MAX_REACH, optional: true, what: 'The highest they reach, cm; left out, it follows from `height`; null: no longer set' },
-        fit: { type: 'choice', values: [true, false], optional: true, what: 'Whether what is there already takes the heights too' } } }]),
+    ...(scope === 'wall' ? [] : [{ do: 'max-reach', does: OWN['max-reach'], example: { do: 'max-reach', height: USUAL_REACH },
+      fields: { height: { type: 'number', min: MIN_REACH, max: MAX_REACH, what: 'The highest they reach, cm; null: no longer set' } } }]),
     ...(scope === 'wall' ? [] : STANDING.filter(s => room?.[s.list]?.length).map(s =>
       ({ do: s.do, does: OWN[s.do], fields: { [s.what]: { type: 'number' as const, min: 1, max: room![s.list]!.length } }, example: { do: s.do, [s.what]: 1, remove: true } }))),
   ];
@@ -280,7 +276,7 @@ export function everyAction(): readonly { readonly part: ActionPart; readonly do
   return [
     ...ADDS.map(a => ({ part: 'room' as const, do: 'add', does: `with "${a.what}": ${a.does}` })),
     ...ROOM_STEPS.map(step => ({ part: roomStepPart(step), do: step.key, does: step.does })),
-    ...(['person', 'paint', 'change-fixture', 'change-furnishing'] as const).map(key => ({ part: 'room' as const, do: key, does: OWN[key] })),
+    ...(['max-reach', 'paint', 'change-fixture', 'change-furnishing'] as const).map(key => ({ part: 'room' as const, do: key, does: OWN[key] })),
     ...(['resize', 'move', 'fit-to-wall', 'remove'] as const).map(key => ({ part: 'piece' as const, do: key, does: OWN[key] })),
     ...AGENT_STEPS.map(step => ({ part: stepPart(step), do: step.key, does: step.does })),
   ];

@@ -16,6 +16,13 @@ function savedChest() {
   return JSON.parse(JSON.stringify(createEditorMapper({ studioCtx: PLATFORM_STUDIO }).sceneToProject(createProject('p', 'Chest'), scene)));
 }
 
+test('who a piece is used by and how tall the person is are left out of a design saved with them', () => {
+  const saved = savedChest(), plain = parseProject(saved), older = structuredClone(saved);
+  older.personHeight = 160;
+  older.wardrobes[0].usedBy = { key: 'child', height: 120 };
+  assert.deepEqual(parseProject(older), plain);
+});
+
 test('a piece saved with a thicker tape on its edges opens with the rest of how it is built', () => {
   const saved = savedChest(), plain = parseProject(saved);
   assert.equal(plain.wardrobes[0]!.construction?.back, 'grooved');

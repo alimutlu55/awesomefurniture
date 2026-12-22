@@ -36,8 +36,6 @@ export type PlannerConfig = Record<string, unknown> & {
   piecePreset?: string | undefined;
   /** The piece's board thickness and interior floor; the platform's when absent (planner-carcass.ts). */
   carcass?: import('./planner-carcass').PlannerCarcass | undefined;
-  /** How high a drawer's top edge may be (cm) where the piece has a user of its own (ergonomics/piece-users.ts). */
-  drawerTop?: number | undefined;
   /** The fitting kinds Auto design may place (a business's offer, B23); absent, every kind (planner-fittings.ts). */
   fittings?: readonly import('../wardrobe/fittings').FittingKind[] | undefined;
 };

@@ -2,22 +2,38 @@ import { applyFix } from '../../application/engine/engine-fixes';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 import type { createMakeCommands } from '../../application/commands/make-commands';
 import type { createSceneCommands } from '../../application/commands/scene-commands';
+import { createHeightFit, heightRefusal } from '../../application/commands/height-fit';
 import type { EditorScene } from '../../application/projects/editor-scene';
+import type { StudioContext } from '../../domain/catalog/studio-context';
 import type { FixAction } from '../../domain/engine/rules/engine-rules';
+import { lengthWithUnit } from '../editor/length-unit-state';
 
 export interface InsightFixPorts {
-  readonly model: { readonly scene: EditorScene };
+  readonly model: { readonly scene: EditorScene; snapshot(): string; restore(raw: string): void };
+  readonly studioCtx: StudioContext;
   readonly commands: ReturnType<typeof createDesignCommands>;
   readonly sceneCommands: ReturnType<typeof createSceneCommands>;
   readonly makeCommands: ReturnType<typeof createMakeCommands>;
   readonly rendering: { build(): void };
-  readonly inspector: { update(keep?: boolean): void };
-  /** Makes a piece, or the whole kitchen it is part of, that high, as the offer over the toolbar does (height-offer.ts). */
-  readonly fitHeight: (piece: number, to: number) => boolean;
+  readonly inspector: { update(keep?: boolean): void; histUI(): void };
+  readonly history: { checkpoint(snapshot: string): void };
+  readonly shell: { toast(message: string): void };
 }
 
 /** A finding's fix applied with the editor's own commands (engine-fixes.ts): one undo step each. */
-export const createInsightFixes = ({ model, commands, sceneCommands, makeCommands, rendering, inspector, fitHeight }: InsightFixPorts) => {
+export const createInsightFixes = ({ model, studioCtx, commands, sceneCommands, makeCommands, rendering, inspector, history, shell }: InsightFixPorts) => {
+  const heights = createHeightFit({ studioCtx });
+  /** The kitchen, the desk or the bench piece `id` belongs to, made `to` cm high as one undo step, or why it cannot be. */
+  function fitHeight(id: number, to: number): boolean {
+    const step = heights.heightStep(model.scene, id, to), fit = step && heights.fitHeight(model.scene, step);
+    if (!step || !fit) return false;
+    if (fit.ok === false) { shell.toast(heightRefusal(fit, step.what, lengthWithUnit)); return false; }
+    history.checkpoint(model.snapshot());
+    model.restore(JSON.stringify(fit.scene));
+    inspector.update(true); inspector.histUI();
+    shell.toast(`Set to ${lengthWithUnit(step.to)}.`);
+    return true;
+  }
   /** Draws the change a command left to its caller; what it answered goes on. */
   const drawn = (changed: boolean) => { if (changed) { rendering.build(); inspector.update(true); } return changed; };
   return (action: FixAction): boolean => applyFix(action, {

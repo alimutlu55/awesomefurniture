@@ -48,7 +48,7 @@ Without JavaScript, give a link instead (above): `#spec=` with the JSON, URL-enc
 ## How to work
 1. Gather the measurements: the room's inside width and depth and wall height; doors and windows (which wall,
    width, distance from the wall's left end); stairs, landings, sloped ceilings or boxes coming down (which
-   wall, heights at points along it); what the person wants to store, with counts; and how tall they are (`personHeight`).
+   wall, heights at points along it); and what the person wants to store, with counts.
 2. Write a spec, `check` it, fix every problem (each has a `path` and says what to do), then `build` it.
 3. Read the report: gaps, each piece's fittings, boards and doors, warnings. Adjust
    the spec, or add `steps` for one change at a time (below), and build again.
@@ -61,25 +61,18 @@ Without JavaScript, give a link instead (above): `#spec=` with the JSON, URL-enc
   a filler strip's width short, or it could not be put in: 210 wide with two 5 cm strips in a space of 220.
   Under stairs or a slope it takes the ceiling's shape. It starts open and empty: `steps` or a `layout` set out its inside.
 
-## Who it is for (`personHeight`, `maxReach`)
-`"personHeight": 165` at the top of the spec: how tall the person is who uses the furniture most, in cm (120 to 215). What
-is built then takes heights that suit them, each worked out from their height:
-- Elbow, standing: 107 cm for someone 170 cm tall. Work done standing is measured from the elbow.
-- Kitchen worktop: 97 cm for someone 170 cm tall. The top of the worktop is best about 10 cm under the elbow: the back stays straight and the shoulders low.
-- Highest everyday shelf or rail: 185 cm for someone 170 cm tall. What is used every day should be within reach without a step.
-- Desk top: 75 cm for someone 170 cm tall. Seated, the forearms rest level on the desk with the feet flat on the floor.
-- Seat of a bench: 45 cm for someone 170 cm tall. Seated, the feet stand flat on the floor and the thighs lie level.
-- Top edge of the highest drawer: 130 cm for someone 170 cm tall. A drawer is of use as long as one sees into it from above.
-- Shoulder, standing: 139 cm for someone 170 cm tall. Something hot is lifted out safely only from under the shoulder.
-A floor unit is made so that its worktop's top is at that height, a sink or hob stands on it, wall units keep their clear
-space over it; a set takes one height for its whole kitchen, as near as its appliances allow. A `height` you give a piece
-wins, and a unit joining a run takes the run's height. `maxReach` (cm) follows from it; give it on its own to say
-otherwise. Pieces already in the design keep their height unless `"fitHeights": true` sets the kitchens, desks and benches
-there to those heights, or as near them as each can be made. In `change(spec)`, `null` takes either figure off again. The report reads it
-all back under `person`.
-A wardrobe or a storage piece may be for someone else: `"usedBy": {"key":"child","height":120}` (a child), `"usedBy": {"key":"seated"}` (someone seated). A new
-one starts at their height (a child's desk is made low), and its comfort notes are worked out for them. The step `used-by` says it of a piece already there: its size stays, and `working-height` sets a desk or a bench to
-what its comfort note names. A kitchen is the whole home's.
+## Heights that suit most people (`maxReach`)
+For someone 170 cm tall:
+- Elbow, standing: 107 cm. Work done standing is measured from the elbow.
+- Kitchen worktop: 97 cm. The top of the worktop is best about 10 cm under the elbow: the back stays straight and the shoulders low.
+- Highest everyday shelf or rail: 185 cm. What is used every day should be within reach without a step.
+- Desk top: 75 cm. Seated, the forearms rest level on the desk with the feet flat on the floor.
+- Seat of a bench: 45 cm. Seated, the feet stand flat on the floor and the thighs lie level.
+- Top edge of the highest drawer: 130 cm. A drawer is of use as long as one sees into it from above.
+- Shoulder, standing: 139 cm. Something hot is lifted out safely only from under the shoulder.
+`check` names what is out of reach or uncomfortable for most people, with how to put it right. `"maxReach": 200` at the top
+of the spec is the highest this person reaches (cm): wardrobes are planned within it and checked against it. In
+`change(spec)`, `null` takes it off again. The report reads it back as `maxReach`.
 
 ## Names
 Built-in rooms (`room.template`):
@@ -412,8 +405,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `"do": "lower-fitting"`: `bay`, `fitting`, `top` (the highest its top may be above the inside floor, in cm). Brings a drawer, a rail, an oven or a microwave that is too high down until its top is `top` cm above the inside floor or lower, as Design check's "Lower the drawer" and "Lower the rail" do: a drawer to the highest place there, into free room or changing places with what is under it; a rail with its garments, shortened down to the least they need; an oven or a microwave with what it stands on, the drawers under it made lower.
 - `"do": "pull-down-rail"`: `bay`, `fitting`, `reach`? (how high the person reaches above the piece's foot, in cm; left out, the project's reach). Changes a hanging rail for one that pulls down, in the same place, as Design check's "Pull-down rail" does: for a rail over the person's reach. Refused where it does not fit or its handle is still out of reach.
 - `"do": "hang-height"`: `height` (its underside above the room's floor, in cm). Sets how high a piece on the wall hangs: its underside above the room's floor, as typing its height over the floor does.
-- `"do": "working-height"`: `height` (how high: the top of the worktop, the desk or the seat above the room's floor, in cm). Makes what a person works or sits at a height: a desk or a bench by itself, or, on any floor cabinet of a kitchen, the top of the whole kitchen's worktop, the sink, the hob and the wall cabinets moving with it. `fitHeights` with `personHeight` does it for everything at once.
-- `"do": "used-by"`: `who` (who uses it: "home", "child", "seated"), `height`? (how tall a child is, in cm; left out, 120). Says who uses the piece: `home` the person the home is for, `child` a child, `seated` someone seated. Its reach and its comfort notes follow them; its size stays: working-height or resize changes it. `usedBy` on a new piece starts it at their height.
+- `"do": "working-height"`: `height` (how high: the top of the worktop, the desk or the seat above the room's floor, in cm). Makes what a person works or sits at a height: a desk or a bench by itself, or, on any floor cabinet of a kitchen, the top of the whole kitchen's worktop, the sink, the hob and the wall cabinets moving with it.
 - `"do": "handle"`: `kind`? (the handle), `size`? (its size: centre-to-centre mm, or "full"), `finish`? (its colour). Sets the handles of every door and drawer front of the piece: the handle, its size (centre-to-centre mm, or "full") and its colour, as Fronts does.
 - `"do": "fittings-metal"`: `finish` (the colour). Sets the colour of the metal fittings inside the piece (rails, hinges, runners), as Fronts does.
 - `"do": "door-kind"`: `kind` (its doors). Sets the piece's doors: none (open), hinged, glass (hinged glass doors), or sliding (leaves on a track across the front), as Fronts offers.

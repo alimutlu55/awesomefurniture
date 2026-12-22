@@ -238,7 +238,7 @@ test('every command of a piece is run by a step, or named with why it needs none
   const open = Object.entries(COMMANDS_WITHOUT_STEP).filter(([, entry]) => entry.why === 'open').map(([name]) => name);
   assert.deepEqual(open, [], 'what agents do not reach of a piece\'s commands may only shrink');
   // Auto design's own are a person's: nothing else is kept from an agent so. How high the person reaches is the design's own
-  // (maxReach, personHeight), which comfort findings and furniture heights read too.
+  // (maxReach), which comfort findings read too.
   assert.deepEqual(Object.keys(COMMANDS_WITHOUT_STEP).filter(name => COMMANDS_WITHOUT_STEP[name]!.why === 'person').sort(), ['applyProposal', 'setPreferences']);
 });
 

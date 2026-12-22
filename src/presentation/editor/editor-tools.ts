@@ -1,7 +1,6 @@
 import { type StudioContext, requireStudioCtx } from '../../domain/catalog/studio-context';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { PickLoad } from './piece-picker.ports';
-import { KITCHEN_USER, takesUser } from '../../application/commands/piece-user-commands';
 import { createSeveralCommands, type SeveralResult } from '../../application/commands/several-commands';
 import { TOOL_ACTIONS } from '../../domain/wardrobe/contextual-actions.js';
 import { frontStyle, madeIn } from '../../domain/wardrobe/front-styles';
@@ -29,8 +28,8 @@ export interface EditorToolsPorts {
   readonly finishPicker: { start(load: PickLoad): void; active(): boolean; tap(event: PointerEvent): boolean };
   /** One appearance command on each of some pieces, in one undo step (paint-commands.ts). */
   paintWith(ids: readonly number[], paint: (piece: Record<string, (...args: unknown[]) => unknown>, design: EditorScene['wardrobes'][number]['state']) => unknown): number;
-  /** Opens a section of the settings panel (Finish is `fronts`, Fronts `handles`, Size `resize`) under `title`. */
-  openPanel(section: 'fronts' | 'handles' | 'resize', title: string): void;
+  /** Opens a section of the settings panel (Finish is `fronts`, Fronts `handles`) under `title`. */
+  openPanel(section: 'fronts' | 'handles', title: string): void;
   /** Opens the furniture to add. */
   openAdd(): void;
   /** Opens Share. */
@@ -136,15 +135,8 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
         if (picked && !ids.length) { toast('Tap the pieces to change first.'); return true; }
         openPanel(key === 'all-finish' ? 'fronts' : 'handles', key === 'all-finish' ? 'Finish' : 'Fronts');
       }
-      // Who uses them: the Size panel's row alone (piece-user-field.ts), for every piece picked.
-      else if (key === 'all-user') {
-        if (!pieces().some(piece => ids.includes(piece.id) && takesUser(piece))) { toast(ids.length ? KITCHEN_USER : 'Tap the pieces first.'); return true; }
-        dom.$('#left').dataset.usedBy = '';
-        openPanel('resize', 'Used by');
-      }
-      // Fit to wall and Fit between walls, from the suggestion over the bar: the Size panel's own buttons (run-fit-offer.ts,
-      // wall-strip-fields.ts).
-      else if (key === 'fit-run' || key === 'fit-walls') { const fit = dom.$('#' + key); fit.dataset.from = 'suggestion'; fit.click(); }
+      // Fit to wall, from the suggestion over the bar: the Size panel's own button (run-fit-offer.ts).
+      else if (key === 'fit-run') { const fit = dom.$('#' + key); fit.dataset.from = 'suggestion'; fit.click(); }
       else if (key === 'add') openAdd();
       else if (key === 'share') share();
       else return false;

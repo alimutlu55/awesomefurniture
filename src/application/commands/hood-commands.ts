@@ -1,8 +1,8 @@
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { furnitureModule } from '../../domain/furniture/furniture';
-import { type HobKind, holdsHood, hasHob, hobKindOf, withHobKind } from '../../domain/kitchen/hob-kinds';
-import { type Hob, hobUnder, hobsOf, leastHoodGap } from '../../domain/kitchen/hood-over-hob';
-import { centredOver, hobFor, hobsWithoutHood, hoodWidth, placeOver, raisedOver } from '../../domain/kitchen/hood-places';
+import { type HobKind, hasHob, hobKindOf, withHobKind } from '../../domain/kitchen/hob-kinds';
+import { type Hob, hobsOf } from '../../domain/kitchen/hood-over-hob';
+import { centredOver, hobFor, hobsWithoutHood, hoodWidth, placeOver } from '../../domain/kitchen/hood-places';
 import { worktopsOf } from '../../domain/kitchen/on-worktop';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 
@@ -25,31 +25,9 @@ export function createHoodCommands(getScene: () => EditorScene, { studioCtx, che
   const named = (unit: { readonly id: unknown } | null) => getScene().wardrobes.find(one => one.id === unit?.id)?.name;
   const cm = (n: number) => `${Math.round(Math.abs(n) * 10) / 10} cm`;
 
-  /** The hood over a hob that hangs lower than its kind allows and can be raised: `to` over the floor. `about`: the hood, the
-   * hob or the cabinet it is in; none where that one's hood hangs well. */
-  function hoodToRaise(about = getScene().activeWardrobe) {
-    const { wardrobes } = getScene(), all = wardrobes.some(unit => holdsHood(unit.state)) ? hobs() : [];
-    for (const hood of all.length ? wardrobes.filter(unit => holdsHood(unit.state)) : []) {
-      const over = hobUnder(all, hood);
-      if (!over || (hood.id !== about && over.hob.unit !== about) || over.gap >= leastHoodGap(studioCtx, over.hob.kind) - .05) continue;
-      const to = raisedOver(studioCtx, room(), over.hob, hood);
-      if (to !== null) return { hood: hood.id, kind: hobKindOf({ hobKind: over.hob.kind }), gap: over.gap, least: leastHoodGap(studioCtx, over.hob.kind), to };
-    }
-    return null;
-  }
-
   return {
-    hoodToRaise,
-    /** That hood raised, one undo step: what the offer over the toolbar and the Size panel's button do. */
-    raiseHood(): boolean {
-      const raise = hoodToRaise(), hood = getScene().wardrobes.find(unit => unit.id === raise?.hood);
-      if (!raise || !hood) return false;
-      checkpoint();
-      hood.y = raise.to;
-      return true;
-    },
-    /** The kind of hob a piece has (hob-kinds.ts). Nothing moves: a hood that then hangs too low is offered its new height
-     * (editor/hood-offer.ts, Design check). */
+    /** The kind of hob a piece has (hob-kinds.ts). Nothing moves: a hood that then hangs too low is named by Design check,
+     * with one tap that raises it (engine/rules/hood-over-hob.ts). */
     setHobKind(kind: HobKind, piece = getScene().wardrobes.find(unit => unit.id === getScene().activeWardrobe)): boolean {
       if (!piece || !hasHob(piece.state) || hobKindOf(piece.state).key === kind) return false;
       if (!studioCtx.offered('hob-kinds').some(entry => entry.id === kind)) { report('That kind of hob is not offered here.'); return false; }

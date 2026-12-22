@@ -27,7 +27,7 @@ export interface DesignPiece extends Omit<RoomPiece, 'inside'>, RoomFor, Partial
   /** How far its sides, back and top are off the nearest thing; null where nothing is near. */
   readonly gaps: Readonly<Record<'left' | 'right' | 'back' | 'top', number | null>>;
 }
-export interface DesignReading extends Omit<RoomReading, 'pieces'> { readonly pieces: readonly DesignPiece[]; readonly person?: SceneReport['person']; readonly room: SceneReport['room']; readonly ceilings: SceneReport['ceilings'];
+export interface DesignReading extends Omit<RoomReading, 'pieces'> { readonly pieces: readonly DesignPiece[]; readonly maxReach?: number; readonly room: SceneReport['room']; readonly ceilings: SceneReport['ceilings'];
   /** What is badly planned in it (practice-rules.ts). */
   readonly review?: PracticeReview }
 
@@ -37,7 +37,7 @@ export interface DesignReading extends Omit<RoomReading, 'pieces'> { readonly pi
 const TOLD = {
   finishes: 'dress', handle: 'dress', metal: 'dress', fronts: 'dress', stand: 'dress', drawerFronts: 'dress', strips: 'dress', drawerSizing: 'dress',
   equalDoors: 'dress', drawerRunner: 'dress', settings: 'dress',
-  hob: 'kept', usedBy: 'kept', topBoard: 'kept', onTop: 'kept', legs: 'kept', skirting: 'kept', holds: 'kept', warnings: 'kept',
+  hob: 'kept', topBoard: 'kept', onTop: 'kept', legs: 'kept', skirting: 'kept', holds: 'kept', warnings: 'kept',
   wardrobe: 'read', name: 'read', kind: 'read', against: 'read', from: 'read', side: 'read', x: 'read', z: 'read', turn: 'read', width: 'read', height: 'read', depth: 'read',
   top: 'read', sections: 'read', insideFloor: 'read', boardThicknessMm: 'read', boards: 'read', doors: 'read', gaps: 'read',
 } as const satisfies Readonly<Record<keyof PieceDress, 'dress'>> & Readonly<Record<Exclude<keyof WardrobeReport, keyof PieceDress>, 'kept' | 'read'>>;
@@ -69,7 +69,7 @@ export function createDesignReader({ studioCtx }: { readonly studioCtx: StudioCo
   const { describeScene } = createSceneDescriber({ studioCtx });
   const readDesign = (scene: EditorScene): DesignReading => derivingOnce(() => {
     const report = describeScene(scene), input = designInput(scene), outline = outlineRoom(studioCtx, input), review = practiceReview(outline);
-    return { ...(report.person ? { person: report.person } : {}), room: report.room, ceilings: report.ceilings, walls: outline.walls, work: outline.work,
+    return { ...(report.maxReach === undefined ? {} : { maxReach: report.maxReach }), room: report.room, ceilings: report.ceilings, walls: outline.walls, work: outline.work,
       pieces: readPieces(studioCtx, input, outline).map((p, i) => ({ ...dressedPiece(p, report.wardrobes[i]!), ...countRoom(scene.wardrobes[i]!.state) })), ...(review ? { review } : {}) };
   });
   return { readDesign };
@@ -104,7 +104,7 @@ function counted(p: DesignPiece): Record<string, number> {
 function shortPiece(p: DesignPiece) {
   const has = counted(p), empty = !!p.bays && !Object.keys(has).length;
   return {
-    piece: p.piece, kind: p.kind, ...(p.hob ? { hob: p.hob } : {}), ...(p.usedBy ? { usedBy: p.usedBy } : {}), against: p.against, ...(p.side ? { side: p.side } : {}), from: p.from, to: p.to, bottom: p.bottom, top: p.top, depth: p.depth,
+    piece: p.piece, kind: p.kind, ...(p.hob ? { hob: p.hob } : {}), against: p.against, ...(p.side ? { side: p.side } : {}), from: p.from, to: p.to, bottom: p.bottom, top: p.top, depth: p.depth,
     ...(p.against === null ? { x: p.x, z: p.z, turn: p.turn, width: p.width } : {}), ...(p.hidden ? { hidden: p.hidden } : {}),
     ...(empty ? { empty: true } : p.bays ? { has } : {}), ...(p.bays && p.bays.length > 1 ? { bays: p.bays.length } : {}),
     ...(p.noDoor ? { noDoor: p.noDoor.map(d => d.door) } : {}), ...(p.roomFor ? { roomFor: p.roomFor } : {}), ...(p.notCounted ? { notCounted: p.notCounted } : {}), ...(p.warnings ? { warnings: p.warnings } : {}),
@@ -112,9 +112,9 @@ function shortPiece(p: DesignPiece) {
 }
 
 /** The design in short: its walls exactly, its work places, and each piece's place, size and what it has inside. */
-export function shortDesign({ person, room, ceilings, walls, work, pieces, review }: DesignReading) {
+export function shortDesign({ maxReach, room, ceilings, walls, work, pieces, review }: DesignReading) {
   return {
-    ...(person ? { person } : {}), room: room && { height: room.height, ...(room.rooms.length > 1 ? { rooms: room.rooms.map(r => ({ room: r.room, area: r.area })) } : {}),
+    ...(maxReach === undefined ? {} : { maxReach }), room: room && { height: room.height, ...(room.rooms.length > 1 ? { rooms: room.rooms.map(r => ({ room: r.room, area: r.area })) } : {}),
       ...(ceilings.length ? { ceilings: ceilings.length } : {}), fixtures: room.fixtures.length, furnishings: room.furnishings.length },
     walls, ...(work ? { work } : {}), pieces: pieces.map(shortPiece), ...(pieces.length ? { dress: sharedDress(pieces, ['finishes', 'handle']) } : {}), ...(review ? { review } : {}),
   };
@@ -122,6 +122,6 @@ export function shortDesign({ person, room, ceilings, walls, work, pieces, revie
 /** A piece in the whole: its dress is told once for all, and what stands round it by the walls, unless it stands off them. */
 export const inTheWhole = ({ dress: _, gaps, ...p }: DesignPiece) => p.against === null || gaps.back ? { ...p, gaps } : p;
 /** Everything there is to say of the design, in one answer. */
-export const wholeDesign = ({ person, room, ceilings, walls, work, pieces, review }: DesignReading) => ({
-  ...(person ? { person } : {}), room, ceilings, walls, work, pieces: pieces.map(inTheWhole), dress: sharedDress(pieces), ...(review ? { review } : {}),
+export const wholeDesign = ({ maxReach, room, ceilings, walls, work, pieces, review }: DesignReading) => ({
+  ...(maxReach === undefined ? {} : { maxReach }), room, ceilings, walls, work, pieces: pieces.map(inTheWhole), dress: sharedDress(pieces), ...(review ? { review } : {}),
 });

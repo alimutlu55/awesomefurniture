@@ -1,9 +1,8 @@
 // Real browser check: the comfort notes of Design check, each put right in one tap and taken back with one undo.
 //   A wardrobe 250 cm high with a rail at 230 and a drawer at 216 to 238; a desk at 105 and at 60; a bench at 70; a kitchen
-//   whose worktop is at 74. Then a ready-made kitchen for a person 150 and 190 cm tall: the offer over the toolbar never ends
-//   in a refusal. "Heights checked for a person ... tall" opens the height in the menu.
+//   whose worktop is at 74.
 //   At 1440×900 and once on a phone at 375×812. Pictures go to SHOTS (default: the system temp folder's comfort).
-//   Run with Vite running (MOBILE_TEST_URL, default port 5173); CASES=desk-60,fit,phone runs only those.
+//   Run with Vite running (MOBILE_TEST_URL, default port 5173); CASES=desk-60,phone runs only those.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -79,30 +78,6 @@ const runs = name => !only || only.includes(name);
         await page.screenshot({ path: path.join(shots, `${name}-${label.toLowerCase().replaceAll(' ', '-')}.png`) });
         await undo(page);
         assert.deepEqual(await settles(page, now => JSON.stringify(now) === JSON.stringify(before)), before, `${name}: one undo takes "${label}" back`);
-      }
-    }
-    if (runs('fit')) {
-      // For whom: the line opens the height in the menu, ready to be set.
-      await build(page, cases[1][1]); await check(page);
-      assert.equal(await page.locator('.in-person span').textContent(), 'Heights checked for a person 170 cm tall');
-      await press(page.locator('[data-person]'));
-      await page.waitForTimeout(400);
-      assert.ok(await page.locator('.reach-menu-row').filter({ hasText: 'Your height' }).isVisible(), 'the height is shown');
-      await page.screenshot({ path: path.join(shots, 'height-setting.png') });
-      // A ready-made kitchen for someone short and someone tall: taken in one tap, never refused.
-      for (const [tall, to] of [[150, 88], [190, 104]]) {
-        await build(page, spec({ sets: [{ set: 'kitchen-l', against: 1, from: 0 }] }));
-        if (!await page.locator('.reach-menu-row').first().isVisible()) await press(page.locator('[data-editor-id="menu-btn"]'));
-        const row = page.locator('.reach-menu-row').filter({ hasText: 'Your height' });
-        await press(row.getByRole('switch'));
-        await row.locator('input').fill(String(tall)); await row.locator('input').press('Enter');
-        await page.keyboard.press('Escape');
-        await page.waitForTimeout(900);
-        const offer = page.getByRole('button', { name: `Set the worktop to ${to} cm` });
-        assert.ok(await offer.count(), `for ${tall}: the worktop is offered at ${to}`);
-        await page.screenshot({ path: path.join(shots, `kitchen-for-${tall}.png`) });
-        await press(offer.first());
-        assert.equal(await page.locator('.edit-notice').textContent(), `Set to ${to} cm.`, `for ${tall}: done`);
       }
     }
     assert.deepEqual(errors, []);

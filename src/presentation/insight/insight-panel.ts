@@ -1,11 +1,9 @@
-import { lengthText, lengthWithUnit, unitSuffix } from '../editor/length-unit-state';
+import { lengthText, unitSuffix } from '../editor/length-unit-state';
 import type { InsightPanelPorts } from './insight-panel.ports';
-import { statureOf } from '../../domain/ergonomics/comfort';
-import { pieceUser, userText } from '../../domain/ergonomics/piece-users';
 import { CREDIT_CURRENCIES, type CreditCurrency } from '../../domain/credits/credit-catalog';
 import { mountMobileSheet } from '../editor/mobile-sheet.js';
 import { animateMobileSheetClose } from '../editor/mobile-sheet-motion.js';
-import { changesMarkup, findingsMarkup, passportMarkup, personMarkup, priceMarkup, statusMarkup } from './insight-markup';
+import { changesMarkup, findingsMarkup, passportMarkup, priceMarkup, statusMarkup } from './insight-markup';
 
 /**
  * Insight: what the engine knows about the design, in one of the editor's panels. Check (every finding with its fix),
@@ -52,19 +50,12 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
   mountMobileSheet({ document: doc, lifetime, panel, name: 'Design check', close: () => hide(), bottom: true, scene: dom.$('#app'), docked });
   const head = panel.querySelector<HTMLElement>('.in-head')!, body = panel.querySelector<HTMLElement>('.in-body')!;
 
-  let tab: Tab = 'check', way = 0, currency: CreditCurrency = ports.currency, timer: ReturnType<typeof lifetime.timeout> = 0, seen = '', since = 0, named = '';
+  let tab: Tab = 'check', way = 0, currency: CreditCurrency = ports.currency, timer: ReturnType<typeof lifetime.timeout> = 0, seen = '', since = 0;
   const open = () => panel.classList.contains('show');
 
   /** Re-checks the design if it changed; true when the view needs drawing again. */
   function refresh(): boolean {
     return ports.scene().wardrobes.length ? engine.refresh(ports.scene()) : false;
-  }
-  /** The piece shown's own user, where it has one. */
-  const ownUser = () => { const piece = ports.shown(); return piece ? pieceUser(piece.state) : undefined; };
-  /** For whom the heights shown are checked: the piece shown's own user, else the home's person. */
-  function heightsFor(): string {
-    const user = ownUser();
-    return user ? userText(user, lengthWithUnit) : `a person ${lengthWithUnit(statureOf(engine.current()?.model.input.person))} tall`;
   }
   /** Only what stands in the way of building: advice (a comfort note) is a choice, and is left to the panel. */
   function badge() {
@@ -86,25 +77,19 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
     }
     panel.querySelectorAll<HTMLElement>('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     if (!inspection) { body.innerHTML = ''; badge(); return; }
-    if (tab === 'check') body.innerHTML = personMarkup(named = heightsFor()) + findingsMarkup(inspection.evaluation);
+    if (tab === 'check') body.innerHTML = findingsMarkup(inspection.evaluation);
     if (tab === 'price' && showPrice) body.innerHTML = priceMarkup(engine.quotes(), way, currency, CREDIT_CURRENCIES);
     if (tab === 'passport') body.innerHTML = passportMarkup(inspection.passport);
     if (tab === 'changes') body.innerHTML = changesMarkup(engine.history(), Date.now());
     badge();
   }
-  /** The line that says for whom follows the piece chosen. Nothing else is drawn again, or the summary would be read out again. */
-  function nameUser() {
-    const who = heightsFor(), line = body.querySelector('.in-person');
-    if (line && who !== named) line.outerHTML = personMarkup(named = who);
-  }
-  /** While open: re-check once the design has stayed the same for SETTLE_MS, and follow the piece chosen. */
+  /** While open: re-check once the design has stayed the same for SETTLE_MS. */
   function poll() {
     timer = 0;
     if (!open()) return;
     const key = engine.keyOf(ports.scene()), now = Date.now();
     if (key !== seen) { seen = key; since = now; }
     else if (now - since >= SETTLE_MS && refresh()) draw();
-    else nameUser();
     timer = lifetime.timeout(poll, POLL_MS);
   }
   function show() {
@@ -137,8 +122,6 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
     if (wayButton) { way = Number(wayButton.dataset.way); draw(); return; }
     const money = target.closest<HTMLElement>('[data-currency]');
     if (money) { currency = money.dataset.currency as CreditCurrency; ports.setCurrency(currency); refresh(); draw(); return; }
-    // After the menu's own listener for a press outside it, which would close it again.
-    if (target.closest('[data-person]')) { lifetime.timeout(() => ports.showPerson(ownUser() ? 'piece' : 'home'), 0); return; }
     const fix = target.closest<HTMLElement>('[data-fix]');
     if (fix) {
       const finding = engine.current()?.evaluation.findings[Number(fix.dataset.finding)], action = finding?.fixes[Number(fix.dataset.fix)]?.action;

@@ -140,13 +140,13 @@ test('a thick top is one a workshop can join: no blocking finding on a piece tha
   assert.ok('refusal' in thick); assert.match(thick.refusal, /cut in two: its halves cannot be joined up thicker than 25 mm\.$/);
   assert.deepEqual([topThicknessMm(S, wide), wide.n, checks(wide).filter(f => f.severity === 'blocking').length], [25, 4, 0], 'an upright more instead');
 });
-test('a new bench or window seat starts with the thinnest seat that holds people, as high as before, for anyone\'s height', () => {
+test('a new bench or window seat starts with the thinnest seat that holds people, as high as before', () => {
   for (const [id, h] of [['storage-bench', 45], ['window-seat', 48]] as const) {
     const design = createEditorState(S, id);
     assert.deepEqual([design.h, topThicknessMm(S, design), design.onTop], [h, 25, undefined], id);
     const thin = withTop(S, design, { thicknessMm: null });
     assert.ok('design' in thin && bends(thin.design).some(b => topUse(b) > NEAR), `${id}: 18 mm would not`);
-    for (const person of [150, 160, 175, 190]) assert.deepEqual(aboutTop(createEditorState(S, id, false, { person: { height: person } })).map(f => f.title), [], `${id} for ${person} cm`);
+    assert.deepEqual(aboutTop(createEditorState(S, id)).map(f => f.title), [], id);
   }
   assert.equal(topThicknessMm(S, createEditorState(S, 'sideboard')), 18, 'a sideboard for everyday things keeps its own');
 });

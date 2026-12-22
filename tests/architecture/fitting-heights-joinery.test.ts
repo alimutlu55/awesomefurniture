@@ -50,19 +50,17 @@ test('joinery · drawer defaults with the lowest above the highest are refused, 
     (error: Error) => /drawerMinHeight/.test(error.message) && /drawerMaxHeight/.test(error.message) && /may not exceed/.test(error.message));
 });
 
-test('joinery · a new desk for a tall person is as high as its 18–25 cm drawers go, and then goes down for a child', () => {
-  const { heightSteps, fitHeight } = createHeightFit({ studioCtx: testStudio });
-  for (const personHeight of [170, 180, 190, 200]) {
-    const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, personHeight }, commands = createSceneCommands(() => scene, { studioCtx: testStudio });
-    const desk = commands.addCabinet(false, 'regular', undefined, { preset: 'desk' })!;
-    const drawers = desk.state.secs.flat(), { min, max } = fittingHeightsOf(desk.state, 'drawer');
-    assert.ok(drawers.length && drawers.every(it => it.k === 'drawer' && it.h >= min - .01 && it.h <= max + .01), `${personHeight} cm: ${drawers.map(it => it.h)}`);
-    assert.equal(desk.state.h, personHeight === 170 ? 75 : 78, 'as near to theirs as the drawers let it');
-    commands.setPieceUser({ key: 'child', height: 120 });
-    const [step] = heightSteps(scene), fit = step && fitHeight(scene, step);
-    assert.ok(fit?.ok, `the height offered for a child can be taken: ${JSON.stringify(step)}`);
-    assert.equal(fit.scene.wardrobes[0]!.state.h, step!.to);
-    assert.equal(fit.scene.wardrobes[0]!.state.secs.flat().length, drawers.length, 'with every drawer kept');
+test('joinery · a desk goes up and down as far as its 18–25 cm drawers go, with every drawer kept', () => {
+  const { heightStep, fitHeight } = createHeightFit({ studioCtx: testStudio });
+  for (const wanted of [66, 78]) {
+    const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, commands = createSceneCommands(() => scene, { studioCtx: testStudio });
+    const desk = commands.addCabinet(false, 'regular', undefined, { preset: 'desk' })!, { min, max } = fittingHeightsOf(desk.state, 'drawer');
+    const step = heightStep(scene, desk.id, wanted), fit = step && fitHeight(scene, step);
+    assert.ok(fit?.ok, `${wanted} cm: ${JSON.stringify(step)}`);
+    const { state } = fit.scene.wardrobes[0]!, drawers = state.secs.flat();
+    assert.equal(state.h, step!.to);
+    assert.equal(drawers.length, desk.state.secs.flat().length);
+    assert.ok(drawers.length && drawers.every(it => it.k === 'drawer' && it.h >= min - .01 && it.h <= max + .01), `${wanted} cm: ${drawers.map(it => it.h)}`);
   }
 });
 

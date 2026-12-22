@@ -1,5 +1,4 @@
 import { SERVICE_STATUSES } from '../../domain/studio/service-status';
-import { PERSON_HEIGHT } from '../../domain/ergonomics/working-heights';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { z } from 'zod';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -40,7 +39,7 @@ import { createProjectMigrations } from './project-migrations';
 
 import {
   id, finite, positive, nonnegative, count, kindEnum, purposeEnum, construction, fittingHeightsMm, sizeLimitsMm, pieceLength, name, panelThicknessMm,
-  area, editorLayout, shape, preferences, usedBy, isPlatformUnit, openingKind, boundary,
+  area, editorLayout, shape, preferences, isPlatformUnit, openingKind, boundary,
 } from './project-schema-parts';
 
 export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -148,7 +147,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
       unit: collectionId<KitchenUnitKey>('kitchen-units')
         .refine(isPlatformUnit, { error: 'A kitchen cabinet\'s unit is a platform unit.' }).optional(),
       unitType: collectionId('kitchen-units').optional(),
-      preferences, usedBy: usedBy.optional(),
+      preferences,
     }).superRefine((cabinet, context) => {
     const fail = (message: string) => context.addIssue({code:'custom', message});
     // Its unit is already refused by path; no rule below can read a piece of a unit nothing builds.
@@ -290,7 +289,6 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
     const project = z.strictObject({
       schemaVersion: z.literal(1), id, name, units: z.literal('cm'), wardrobes: z.array(buildWardrobeSchema(methods)),
       studio: studioFor().optional(), maxReach: z.number().min(100).max(250).optional(),
-      personHeight: z.number().min(PERSON_HEIGHT.least).max(PERSON_HEIGHT.most).optional(),
     }).superRefine((doc, context) => {
       const ids = new Set<string>([doc.id]);
       const cabinetIds = new Set<number>();

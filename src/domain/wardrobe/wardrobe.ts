@@ -122,8 +122,6 @@ export interface Wardrobe {
   readonly fronts?: import('./front-styles').DesignFronts | undefined;
   readonly sections: readonly Section[];
   readonly preferences: WardrobePreferences;
-  /** Who uses it, where that is not the person the home is for (ergonomics/piece-users.ts). */
-  readonly usedBy?: import('../ergonomics/piece-users').PieceUser | undefined;
   /** Built-in skeleton; absent for regular rectangular wardrobes (and older projects). */
   readonly shape?: WardrobeShape | undefined;
   /** Its rounded carcass corners (shape/piece-corners.ts); absent: square. */

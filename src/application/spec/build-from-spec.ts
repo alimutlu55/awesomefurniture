@@ -47,8 +47,7 @@ import { buildRoomSteps } from './room-steps';
 import { createSpecKitchen } from './build-spec-kitchen';
 import { createPiecePlacing, placePose, standAt } from './place-piece';
 import { createPlaceRefusal } from './place-refusal';
-import { buildPerson } from './build-spec-person';
-import { atUsualHeights, setEntries } from './build-spec-sets';
+import { setEntries } from './build-spec-sets';
 import { buildEdits } from './build-spec-edit';
 import { createSpecCornerDoors } from './build-spec-corner-doors';
 import { createSpecFit } from './build-spec-fit';
@@ -96,21 +95,6 @@ export const WARDROBE_SPEC_DIMENSIONS = {
   depth: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH],
 } as const;
 
-/**
- * Builds a design from a spec (domain/spec/design-spec.ts) with the editor's own commands, in order: the
- * room, its openings, the ceilings that come down, then each wardrobe (against its wall, fitted under any
- * ceiling, planned by Auto design for what it should hold). The spec must already be checked by its codec.
- * Nothing half-built comes back: either the project document (saved like any other) and its report, or
- * every problem found, each with where it is in the spec and what to do. Pure: no storage, no screen.
- */
-export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions): SpecBuild {
-  const built = buildOnce(spec, id, options, false), person = spec.personHeight === undefined ? options.onto?.personHeight : spec.personHeight;
-  if (built.ok || !spec.sets?.length || !person) return built;
-  // A set that does not build at the heights that suit the person comes as it does with no height set.
-  const usual = buildOnce(spec, id, options, true);
-  return usual.ok ? usual : built;
-}
-
 interface SpecOptions {
   readonly sketch?: boolean; readonly offer: SpecOffer;
   /** The design to add to and change (the one a person has open), left as it is: the build works on a copy. */
@@ -120,8 +104,14 @@ interface SpecOptions {
   readonly opening?: boolean | undefined;
 }
 
-/** One build of a spec; `usualSets`: its sets' pieces as they are with nobody's height set. */
-function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets: boolean): SpecBuild {
+/**
+ * Builds a design from a spec (domain/spec/design-spec.ts) with the editor's own commands, in order: the
+ * room, its openings, the ceilings that come down, then each wardrobe (against its wall, fitted under any
+ * ceiling, planned by Auto design for what it should hold). The spec must already be checked by its codec.
+ * Nothing half-built comes back: either the project document (saved like any other) and its report, or
+ * every problem found, each with where it is in the spec and what to do. Pure: no storage, no screen.
+ */
+export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions): SpecBuild {
   const { offer } = options, fittings = { fittings: offer.fittingLimit }, strips = createSpecStrips({ studioCtx: offer.studioCtx });
   const problems: SpecProblem[] = [];
   const scene: EditorScene = options.onto ? structuredClone(options.onto) : { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
@@ -131,7 +121,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, numberOf: id => numbers.get(id), heard: () => said.at(-1), listen: () => { said = []; }, notes: [], opening: !!options.opening, askedAt: new Map() };
   const { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx }), { whyNotAdded } = createPlaceRefusal({ studioCtx: offer.studioCtx });
   const wallId = (n: number) => 'w' + n;
-  buildPerson(build, spec);
+  if (spec.maxReach !== undefined) commands.setMaxReach(spec.maxReach);
 
   // The room, its openings and ceilings: each checked as it is added, so a problem says where it came from.
   if (spec.room) {
@@ -173,8 +163,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   if (!problems.length) buildRoomPieces(build, 'fixture', spec.room?.fixtures);
   if (problems.length) return { ok: false, problems };
   // The furniture sets, laid out and turned into pieces with places, built below with the spec's own (build-spec-sets.ts).
-  const asSets = <T>(make: () => T): T => usualSets ? atUsualHeights(scene, make) : make();
-  const fromSets = asSets(() => setEntries(scene, spec, offer));
+  const fromSets = setEntries(scene, spec, offer);
   if ('problems' in fromSets) return { ok: false, problems: fromSets.problems };
 
   // The wardrobes, one by one, each against its wall or beside the others, inside the sizes a new one may take: the
@@ -213,7 +202,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
     const fill = !preset && !w.place && (w.fill ?? w.width === undefined);
     const cabinet = commands.addCabinet(false, w.shape as ShapeTemplateId | undefined, w.against !== undefined ? wallId(w.against) : undefined,
       { ...(w.bottom !== undefined ? { bottom: w.bottom } : {}), ...(w.width !== undefined && !fill ? { w: w.width } : {}), ...(w.height !== undefined ? { h: w.height } : {}), ...(w.depth !== undefined ? { d: w.depth } : {}),
-        ...(w.from !== undefined ? { from: w.from } : {}), ...(w.side ? { side: w.side } : {}), ...(w.usedBy ? { usedBy: w.usedBy } : {}),
+        ...(w.from !== undefined ? { from: w.from } : {}), ...(w.side ? { side: w.side } : {}),
         ...(preset ? { preset: preset.id, ...(w.empty ? { empty: true } : {}), ...(w.keeps ? { keeps: w.keeps } : {}) } : {}) });
     const refused = said.find(m => /does not fit|no free stretch|too low/.test(m));
     if (!cabinet || refused) {
@@ -322,9 +311,9 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   };
   spec.wardrobes?.forEach((w, k) => makePiece({ w, path: `wardrobes[${k}]` }));
   spec.storage?.forEach((w, k) => makePiece({ w, path: `storage[${k}]` }));
-  asSets(() => [...fromSets.wardrobes, ...fromSets.storage].forEach(makePiece));
+  [...fromSets.wardrobes, ...fromSets.storage].forEach(makePiece);
   if (!problems.length) createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, spec.kitchen, offer);
-  if (!problems.length) asSets(() => createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen));
+  if (!problems.length) createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen);
   if (!problems.length) edits?.onWorktops();
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
   if (!problems.length) createSpecFit({ studioCtx: offer.studioCtx }).buildFits(build, spec.fit, [...numbers.keys()]);

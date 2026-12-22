@@ -51,9 +51,6 @@ function grouped(e: Evaluation): { finding: EngineFinding; index: number; count:
   return out;
 }
 
-/** For whom the heights are checked, and the way to say it: `who` as the end of "for ...". */
-export const personMarkup = (who: string) => `<p class="in-person"><span>${escape(`Heights checked for ${who}`)}</span><button type="button" data-person>Change</button></p>`;
-
 export function findingsMarkup(e: Evaluation | null): string {
   if (!e) return '';
   if (!e.findings.length) return '<p class="in-empty">Nothing to fix. Every shelf within its span and load, every hole clear of the next.</p>';
