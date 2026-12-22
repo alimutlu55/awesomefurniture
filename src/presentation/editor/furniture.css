@@ -359,3 +359,13 @@ svg.kitchen-art{filter:none}
 #app .strip-switch:focus-visible{outline:2px solid var(--ink,#3d3528);outline-offset:2px}
 @media (max-width:900px){#app .strip-width input{font-size:16px!important}.strip-width{height:42px}}
 @media (prefers-reduced-motion:reduce){#app .strip-switch,.strip-switch i{transition:none}}
+/* Fittings' cards for what a section has or has not (section-cards.ts): ticked while it has it, the cable hole's choices under the cards. */
+#app #pop2 .mobile-add-products [data-section-card]{position:relative}
+#app #pop2 .mobile-add-products [data-section-card].on::after{content:'✓';position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;background:var(--acc);color:#fff;font:700 11px/18px system-ui;text-align:center}
+#app #pop2 .section-options .door-hang{margin:0 0 8px}
+#app #pop2[data-add-context] .section-options{display:none}
+/* On a phone the cable hole's rows stand under the cards: the sheet grows by them. */
+@media(max-width:900px){
+ #app.adding:has(#pop2:not([data-add-context]) .section-options>:not([hidden])){--catalog-height:min(296px,52vh)}
+ #app.adding #pop2:not([data-add-context]) .mobile-add-browser>*{flex:none}
+}

@@ -10,7 +10,7 @@ import { shelfPossession } from '../../domain/wardrobe/possessions';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { refreshContextualToolbar } from './contextual-toolbar.js';
 import { syncResizeFields, createCabinetSizeSync } from './resize-fields.js';
-import { createSectionFields } from './section-fields';
+import { createSectionCards } from './section-cards';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';
 import { createMeasurementInspector } from './measurement-inspector.js';
 import { createItemActions } from './item-actions.js';
@@ -27,7 +27,7 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
 export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, shapeInspector, studioPanel, kitchenPanel, roomFields, offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, studioCtx }) {
     requireStudioCtx(studioCtx, 'createInspectorPresenter');
     const { updateFittingOptions } = createFittingOptionsPresenter({ studioCtx });
-    const { syncDecorPicker } = createDecorPicker({ studioCtx }), { syncSectionFields } = createSectionFields({ studioCtx });
+    const { syncDecorPicker } = createDecorPicker({ studioCtx }), { syncSectionCards } = createSectionCards({ studioCtx });
     const { $, document } = dom;
     const syncCabinetSize = createCabinetSizeSync(studioCtx, dom, model);
     const { renderAddChoices } = createAddMenuPresenter({ studioCtx, $, model, selectionState, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
@@ -316,7 +316,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         $('#sec-minus').disabled = model.activeCabinet().state.n <= 1;
         $('#sec-plus').disabled = model.activeCabinet().state.n >= mn;
         $('#section-diagram').innerHTML = ws.map((w, i) => '<button type="button" data-sec="' + i + '" aria-label="Section ' + (i + 1) + '" aria-pressed="' + (i === model.activeCabinet().state.sel) + '" title="Section ' + (i + 1) + ' · ' + measureNumber(w) + unitSuffix() + '" class="' + (i === model.activeCabinet().state.sel ? 'on' : '') + '" style="flex:' + w + '"><span class="mobile-section-label">' + (i + 1) + '</span></button>').join('');
-        syncSectionFields(dom, model.activeCabinet().state);
+        syncSectionCards(dom, model.activeCabinet().state);
     }
     function openPillMenu(btn) {
         showPop(null, '#pop2');

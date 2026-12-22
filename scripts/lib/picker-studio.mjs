@@ -105,6 +105,28 @@ function fitting(k) {
     return;
   }
   if (k==='divider') return box(wood,2,72,48,0,36,0);
+  if (k==='cable-hole') {
+    // A top's back corner with the grommet in it, a lamp's cable coming up through it.
+    box(wood,66,4,41,0,2,0);
+    add(new T.Mesh(new T.TorusGeometry(6,1.3,16,48),dark),6,4.2,-5).rotation.x=Math.PI/2;
+    rod(mat('#171412'),5.6,.5,6,4.1,-5,'y');
+    const path=new T.CatmullRomCurve3([[6,-1,-5],[6.4,7,-5],[9,15,-4],[16,20,-1],[21,27,1],[19,37,0]].map(p=>new T.Vector3(...p)));
+    add(new T.Mesh(new T.TubeGeometry(path,60,1.15,12),dark),0,0,0);
+    return;
+  }
+  if (k==='knee-space') {
+    // A desk: drawers either side, the section between them open to the floor.
+    box(wood,140,3,58,0,73.5,0);
+    for(const s of pair) {
+      box(wood,38,72,54,s*50,36,-1);
+      for(let i=0;i<3;i++) {
+        box(wood,37,22.6,2,s*50,12.2+i*23.6,27.5);
+        rod(dark,.9,14,s*50,16+i*23.6,30);
+      }
+    }
+    box(wood,62,46,2,0,49,-20);
+    return;
+  }
   if (k==='cover') return box(wood,18,80,2,0,40,0);
   if (k==='flap') {
     box(wood,65,33,2,0,38,12).rotation.x=-.96;
@@ -174,7 +196,7 @@ function fitting(k) {
   }
 }
 
-const fittings='drawer sdrawer shelf divider folded seasonal basket bins shoe shoepull handbags books wine short long lift pants cover flap'.split(' ');
+const fittings='drawer sdrawer shelf divider cable-hole knee-space folded seasonal basket bins shoe shoepull handbags books wine short long lift pants cover flap'.split(' ');
 const parts='wall door window archway water gas radiator duct socket switch stairs landing slope box boxing stepped pillar'.split(' ');
 export const keys=[...fittings,...parts,...FIXTURES.map(f=>f.key),...FURNISHINGS.map(f=>f.key),'plan-none',...STUDIO_TEMPLATES.map(t=>'plan-'+t.id)];
 export function render(k) {
@@ -198,10 +220,10 @@ export function render(k) {
   });
   const bounds=new T.Box3().setFromObject(group);
   for(const child of group.children) child.position.y+=(k==='coat-hooks'||k==='mirror'?50:0)-bounds.min.y;
-  const angle=k==='plan-none'?.38:k.startsWith('plan-')?1.06:['dining-table','shelf','drawer','sdrawer','basket','bins','shoepull','rug'].includes(k)?.55:.22;
+  const angle=k==='plan-none'?.38:k.startsWith('plan-')?1.06:['dining-table','cable-hole','shelf','drawer','sdrawer','basket','bins','shoepull','rug'].includes(k)?.55:.22;
   const studio=productStudio(renderer,null,group,canvas,angle);
   studio.setView('angle');
-  for(let i=0;i<12;i++) studio.sample();
+  for(let i=0;i<(k==='cable-hole'?64:12);i++) studio.sample();
   studio.dispose();
   group.traverse(o=>o.geometry?.dispose());
   return canvas.toDataURL('image/webp',.9);

@@ -20,7 +20,7 @@ export const cableHolesOf = (design: CableHoleDesign): readonly CableHole[] => (
 /** The boards of section `bay` that have one. */
 export const cableBoardsIn = (design: CableHoleDesign, bay: number): readonly CableBoard[] => cableHolesOf(design).filter(hole => hole.bay === bay).map(hole => hole.in);
 
-/** A section's cable holes as one choice, as Size and an agent's step give it. */
+/** A section's cable holes as one choice, as Fittings and an agent's step give it. */
 export const CABLE_CHOICES = ['none', 'top', 'back', 'both'] as const;
 export type CableChoice = typeof CABLE_CHOICES[number];
 /** The boards a choice puts a hole in, and the choice that puts one in just these. */
