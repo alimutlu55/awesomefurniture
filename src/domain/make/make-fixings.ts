@@ -70,7 +70,9 @@ export function fixingScrews(boards: readonly Board[], fittings: readonly Fittin
     for (const x of fixingsOf(f, boards, holes, index)) {
       // Into the board of the hardware's that the fixing names: the door for a hinge, an upright for a lift's arms.
       const host = f.boards.find(b => boards[b] && suits(boards[b]!, x.target)) ?? f.boards.find(b => boards[b]) ?? null, axis = host === null ? f.axis : ({ x: 0, y: 1, z: 2 } as const)[thinAxis(boards[host]!)];
-      for (let n = 0; n < x.qty; n++) out.push({ kind: 'screw', at: f.at, axis, boards: x.wall || host === null ? [] : [host], size: x.size, purpose: x.wall ? 'wall-fixing' : 'fixing', of: index });
+      // A furniture leg says where its screws go (leg-places.ts); any other set stands where its hardware does.
+      const places = f.leg?.screws.map(([dx, dz]): Fitting['at'] => [f.at[0] + dx, boards[host ?? -1]?.y0 ?? 0, f.at[2] + dz]);
+      for (const at of places ?? Array.from({ length: x.qty }, () => f.at)) out.push({ kind: 'screw', at, axis, boards: x.wall || host === null ? [] : [host], size: x.size, purpose: x.wall ? 'wall-fixing' : 'fixing', of: index });
     }
   });
   return out;

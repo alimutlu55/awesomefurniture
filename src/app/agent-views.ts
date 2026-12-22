@@ -12,6 +12,9 @@ const n = (value: number) => String(Math.round(value * 10) / 10);
 const esc = (text: string | number) => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const INK = '#2b2b2b', SOFT = '#8a8a8a', FILL = '#e9e4da', ACCENT = '#1f5fbf';
 
+/** Half a leg's width as it is drawn, cm: a sign for it, whatever its shape. */
+const LEG_HALF = 1.5;
+
 function frame(x0: number, y0: number, x1: number, y1: number, body: readonly string[], title: string): string {
   const w = x1 - x0, h = y1 - y0, wide = Math.min(1000, Math.max(320, Math.round(w * 2)));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(x0)} ${n(y0)} ${n(w)} ${n(h)}" width="${wide}" height="${Math.round(wide * h / w)}" font-family="sans-serif">`
@@ -71,7 +74,10 @@ export function frontSvg(piece: WardrobeReport): string {
   // A bay open to the floor has no base under it, and the uprights beside it stand on the room's floor.
   const open = (i: number) => piece.sections[i]?.floor === 'open', gaps = piece.sections.filter((_, i) => open(i));
   const base = [0, ...gaps.flatMap(bay => [bay.left, bay.left + bay.width]), piece.width];
-  const body = [`<polygon points="0,${n(y(0))} ${piece.top.map(p => `${n(p[0])},${n(y(p[1]))}`).join(' ')} ${n(piece.width)},${n(y(0))}" fill="#ffffff" stroke="${INK}" stroke-width="1.5"/>`,
+  // On legs in sight the piece's outline starts over them, and each foot stands on the floor.
+  const legs = piece.legs, foot = legs?.height ?? 0;
+  const body = [...[...new Set(legs?.feet.map(([x]) => x))].map(x => box(x - LEG_HALF, 0, 2 * LEG_HALF, foot, `fill="${FILL}" stroke="${INK}"`)),
+    `<polygon points="0,${n(y(foot))} ${piece.top.map(p => `${n(p[0])},${n(y(p[1]))}`).join(' ')} ${n(piece.width)},${n(y(foot))}" fill="#ffffff" stroke="${INK}" stroke-width="1.5"/>`,
     ...base.flatMap((x, i) => i % 2 ? [] : [`<line x1="${n(x)}" y1="${n(y(floor))}" x2="${n(base[i + 1]!)}" y2="${n(y(floor))}" stroke="${SOFT}" stroke-width="${n(t)}"/>`])];
   piece.sections.forEach((bay, i) => {
     if (i) body.push(`<line x1="${n(bay.left - t / 2)}" y1="${n(y(open(i) || open(i - 1) ? 0 : floor))}" x2="${n(bay.left - t / 2)}" y2="${n(y(tall))}" stroke="${SOFT}" stroke-width="${n(t)}"/>`);

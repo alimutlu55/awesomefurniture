@@ -5,12 +5,12 @@ import type { MakePiece } from '../../domain/make/make-parts';
 import { WAIT } from '../../domain/make/make-fixing';
 import { drawerRunnerMeshes } from './drawer-runner-3d';
 import { pieceRunner } from '../../domain/hardware/piece-runner';
-import { hardware, PLINTH_CLIP_ENTRY } from '../../domain/hardware/hardware-registry';
+import { hardware } from '../../domain/hardware/hardware-registry';
 import { onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
 import { hardwareStagingLayout, stagingLayout } from '../../domain/make/make-staging';
-import { cabinetLegMesh, cargoFrontBracketMesh, createHardware, railEndSupportMesh, railTubeMesh, wallBracketOrHangerMesh } from '../viewport/hardware';
+import { cargoFrontBracketMesh, createHardware, railEndSupportMesh, railTubeMesh, wallBracketOrHangerMesh } from '../viewport/hardware';
 import { buildMakeHinges, syncMakeHingeVisibility, type MakeHingeBinding } from '../viewport/hinge-3d';
-import { buildEntryPrimitivesGroup, cableGrommetMesh } from '../viewport/hardware-models';
+import { createSmallParts } from './make-small-parts-3d';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /**
@@ -51,6 +51,7 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
   const metal = new THREE.MeshLambertMaterial({ color: METAL, emissive: 0x3a3c40, emissiveIntensity: .4 });
   const darkMetal = new THREE.MeshLambertMaterial({ color: 0x676b72, emissive: 0x222428, emissiveIntensity: .35 });
   const highlight = new THREE.MeshLambertMaterial({ color: 0x4976ad, emissive: 0x243b56, emissiveIntensity: .5 });
+  const smallParts = createSmallParts({ bar, rod, round, metal, darkMetal, hole: holeMaterial });
   // A ringed hole: a halo 12 mm out from its edge, drawn over the boards so it shows wherever the hole is.
   const halo = new THREE.TorusGeometry(1, .2, 8, 40).rotateX(Math.PI / 2), HALO = 1.2;
   const ringed = new THREE.MeshBasicMaterial({ color: 0x4976ad, depthTest: false, transparent: true });
@@ -102,9 +103,8 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
       return tag(makeFittingHandleMesh(piece, f, at, metal));
     }
     if (f.kind === 'rail' && !f.size?.includes('cargo')) return tag(railTubeMesh(at, size, rod, metal));
-    const placed = (o: THREE.Object3D, p: THREE.Vector3) => { o.position.copy(p); return o; };
-    if (f.kind === 'leg') return tag(cabinetLegMesh(at, size, rod, metal));
-    if (f.kind === 'plinthClip') return tag(placed(buildEntryPrimitivesGroup(PLINTH_CLIP_ENTRY, 'make', bar, rod, rod, metal), at));
+    const small = smallParts.mesh(f, at, size, AXES[f.axis]!);
+    if (small) return tag(small);
     if (f.kind === 'support' && (f.size?.includes('cargo frame') || f.size?.includes('cargo pull-out'))) {
       const geo = f.cargo;
       if (!geo) return null;
@@ -177,7 +177,6 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
       return tag(cargoFrontBracketMesh(at, bar, ring, disc, metal));
     }
     if (f.kind === 'hanger' || f.kind === 'bracket') return tag(wallBracketOrHangerMesh(f.kind, at, bar, metal));
-    if (f.kind === 'cableGrommet') return tag(placed(cableGrommetMesh(size * 10, AXES[f.axis]!, round, darkMetal, holeMaterial), at));
     if (f.kind === 'support') return tag(railEndSupportMesh(at, disc, metal));
     if (f.kind === 'drawerLock') {
       const g = new THREE.Group();
@@ -393,7 +392,7 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
     dispose() {
       this.clear();
       for (const g of [ring, disc, round, bar, rod, halo]) g.dispose();
-      holeMaterial.dispose(); metal.dispose(); darkMetal.dispose(); highlight.dispose(); ringed.dispose();
+      smallParts.dispose(); holeMaterial.dispose(); metal.dispose(); darkMetal.dispose(); highlight.dispose(); ringed.dispose();
     },
   };
 }

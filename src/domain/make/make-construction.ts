@@ -1,6 +1,7 @@
 import { BOARD_MM, DEFAULT_BOARD_MM, validBoardMillimetres } from './board-stock';
 import { HEIGHT_SET_KINDS, fittingHeightPlatformMm, type FittingKind } from '../wardrobe/fittings';
 import { VENT_GRILLE_ENTRY } from '../hardware/kitchen-hardware';
+import { DEFAULT_LEG_FINISH, isLegFinish, type LegFinishKey } from '../hardware/leg-finishes';
 import { onStep } from '../construction/step-grid';
 import type { TargetZone } from '../materials/decor-types';
 import { JOINT_METHODS } from '../construction/joint-methods';
@@ -107,6 +108,8 @@ export interface Construction {
   readonly fittingHeightsMm?: FittingHeightsMm | undefined;
   /** The narrowest and widest outer sizes a piece of one size kind may take (B15), in whole millimetres. */
   readonly sizeLimitsMm?: SizeLimitsMm | undefined;
+  /** The colour of the wooden legs it stands on, where it is not oak (hardware/leg-finishes.ts). */
+  readonly legFinish?: LegFinishKey | undefined;
   /** The piece's own method in each method family it saved one for (B26: family key → method key). */
   readonly methods?: PieceMethodKeys | undefined;
   /** The piece's own hardware product for each entry it chose one for, where it differs from the platform's (B48: entry
@@ -314,6 +317,7 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
     ...Object.fromEntries(MM_FIELDS.flatMap(field => validMmField(field, saved[field]) ? [[field, saved[field]]] : [])),
     ...(fittingHeightsMm ? { fittingHeightsMm } : {}),
     ...(sizeLimitsMm ? { sizeLimitsMm } : {}),
+    ...(isLegFinish(saved.legFinish) && saved.legFinish !== DEFAULT_LEG_FINISH ? { legFinish: saved.legFinish } : {}),
     ...(methods ? { methods } : {}),
     ...(hardware ? { hardware } : {}),
   };

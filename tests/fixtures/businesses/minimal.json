@@ -3704,6 +3704,22 @@
         "gym-lockers-room"
       ],
       "declined": []
+    },
+    "furniture-legs": {
+      "allow": [],
+      "declined": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "tapered-leg",
+          "kitchen": "tapered-leg"
+        }
+      }
     }
   },
   "features": {
@@ -3786,7 +3802,9 @@
         "plinth",
         "legs"
       ],
-      "declined": [],
+      "declined": [
+        "open-legs"
+      ],
       "defaults": {
         "wardrobe": "plinth",
         "kitchen": "legs"

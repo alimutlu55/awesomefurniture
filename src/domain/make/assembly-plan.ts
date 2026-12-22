@@ -274,21 +274,26 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
   return out;
 }
 
+/** Whether the piece is stood up on legs screwed on while it lies (the `legs` stage). */
+export const standsUpOnLegs = (mp: Pick<MakePiece, 'steps'>) => mp.steps.some(s => s.stage === 'legs');
+
 function method(mp: MakePiece, options: PlanOptions): PlanMethod {
   const { w, h, d } = overallOf(mp), needs = mm(standUpHeight(h, d)), ceiling = options.ceiling === undefined ? undefined : mm(options.ceiling);
-  const floor = [mm(w + 2 * WALK), mm(h + 2 * WALK)] as const, hung = mp.piece.hung;
+  const floor = [mm(w + 2 * WALK), mm(h + 2 * WALK)] as const, hung = mp.piece.hung, legs = standsUpOnLegs(mp);
   if (h < TALL || hung) {
     return { posture: 'bench', standUp: needs, ceiling, floor, text: 'Build it on a bench or a clean floor covered with a blanket or cardboard, in the order of the steps.'
-      + (hung ? ' It is hung on the wall last, with a second person to lift it.' : '') };
+      + (hung ? ' It is hung on the wall last, with a second person to lift it.' : '')
+      + (legs ? ' Its legs go on while it still lies down; then two people lift it and set it down on all of them.' : '') };
   }
   if (ceiling !== undefined && needs > ceiling) {
     return { posture: 'standing', standUp: needs, ceiling, floor, text: `Build it standing where it goes. Lying down it could not be stood up: turning upright it needs ${needs} mm`
-      + ` (its diagonal across height and depth), and the ceiling is ${ceiling} mm. Every joint in the steps can be made standing: none is screwed from underneath.` };
+      + ` (its diagonal across height and depth), and the ceiling is ${ceiling} mm. Every joint in the steps can be made standing: none is screwed from underneath.`
+        + `${legs ? ' Screw the legs to the floor board first, before the sides stand on it.' : ''}` };
   }
   return { posture: 'lying', standUp: needs, ceiling, floor, text: `Build the carcass lying on its front edges on a blanket or cardboard, on a floor at least ${floor[0]} × ${floor[1]} mm clear,`
-    + ` up to and including the back. Then stand it up with a second person: turning upright it needs ${needs} mm of height`
+    + ` up to and including the ${legs ? 'legs' : 'back'}. Then stand it up with a second person: turning upright it needs ${needs} mm of height`
     + (ceiling === undefined ? ' (its diagonal across height and depth), so measure the ceiling first.' : `, and the ceiling is ${ceiling} mm.`)
-    + ' Everything after the back is done with it standing in place.' };
+    + ` Everything after the ${legs ? 'legs' : 'back'} is done with it standing in place.` };
 }
 
 /** What the piece's own hardware and holes call for, and what every piece needs. */

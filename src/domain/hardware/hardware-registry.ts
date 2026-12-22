@@ -10,6 +10,7 @@ import {
 } from './connectors-hardware';
 import { DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from './drawer-hardware';
 export { DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from './drawer-hardware';
+import { FURNITURE_LEG_ENTRY } from './furniture-legs-hardware';
 import { HANDLE_ENTRY, PUSH_TO_OPEN_ENTRY } from './handles-hardware';
 import type {
   AssemblyStage,
@@ -50,6 +51,7 @@ export {
   CONFIRMAT_ENTRY,
   CORNER_MECHANISM_ENTRY,
   DOWEL_ENTRY,
+  FURNITURE_LEG_ENTRY,
   HANDLE_ENTRY,
   HINGE_ENTRY,
   LEG_ENTRY,
@@ -109,6 +111,14 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     title: 'Square the carcass and fit the back',
     summary: 'Check the two diagonals are equal, then fix the back panel into the rear rebates.',
     avoid: ["Do not fix the back before the two diagonals are equal."],
+  },
+  {
+    stage: 'legs',
+    requires: ['back'],
+    byHardware: true,
+    title: 'Screw on the legs',
+    summary: 'With the carcass still lying down, screw the legs to the base, then stand the piece up on them.',
+    avoid: ["Do not stand the piece up on two legs and tip it over them: two people lift it and set it down on all of them."],
   },
   {
     stage: 'inside',
@@ -300,6 +310,7 @@ export const HARDWARE: readonly HardwareEntry[] = [
   SCREW_ENTRY,
   NAIL_ENTRY,
   LEG_ENTRY,
+  FURNITURE_LEG_ENTRY,
   PLINTH_CLIP_ENTRY,
   CABINET_HANGER_ENTRY,
   WALL_BRACKET_ENTRY,

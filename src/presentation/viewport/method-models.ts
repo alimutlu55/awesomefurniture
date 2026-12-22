@@ -10,12 +10,18 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { BoxBuilder, PrismBuilder } from './frame-geometry';
 import { panelBuilder } from './frame-geometry';
 import { cabinetLegMesh } from './hardware-models';
+import { furnitureLegModel, type LegMaterials } from './furniture-leg-3d';
+import { createLegMaterials, type LegResources } from './leg-materials';
 
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
-/** The materials a method's model is drawn in: the plinth's boards and the hardware's metal. */
+/** The materials a method's model is drawn in: the plinth's boards, the hardware's metal, and the legs in sight of a piece
+ * that stands on them. */
 export interface MethodMaterials {
   readonly plinth: THREE.Material;
   readonly hardware: THREE.Material;
+  /** The materials made for this piece alone, disposed with it. */
+  readonly owned?: THREE.Material[];
+  readonly legs?: (LegMaterials & { readonly helper: THREE.Material }) | undefined;
 }
 
 /** The builders a method's model is drawn with: the same as the cabinet frame's (`renderCabinetFrame`), and the piece's
@@ -80,6 +86,17 @@ export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freez
     }
     return group;
   },
+  /** Legs in sight where Make sets them out, and the plain legs that help under the middle, dark in the shadow. */
+  'furniture-legs': context => {
+    const group = new THREE.Group(), { design, boards, materials } = context, plain = { leg: materials.hardware, plate: materials.hardware, glide: materials.hardware, helper: materials.hardware }, legs = materials.legs ?? plain;
+    for (const f of pieceMethodFittings({ studioCtx: context.studioCtx, design, boards })) {
+      const at = new THREE.Vector3(f.at[0] - design.w / 2, f.at[1], f.at[2] - design.d / 2);
+      if (!f.leg) { group.add(cabinetLegMesh(at, plinthOf(design), LEG_ROD, legs.helper)); continue; }
+      const leg = furnitureLegModel(f.leg, legs);
+      leg.position.copy(at); group.add(leg);
+    }
+    return group;
+  },
   /** A square corner: the frame's own top, side and base; nothing more to draw. */
   'square-corner': () => null,
   /** A formed corner (kerfed or laminated): the frame draws the formed board from its outline (cabinet-frame.ts), so the
@@ -94,9 +111,11 @@ export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freez
   'back-board': () => null,
 });
 
-/** The 3D models of a piece's construction methods, under the studio's items. */
-export function createMethodModels({ studioCtx }: { readonly studioCtx: StudioContext }) {
+/** The 3D models of a piece's construction methods, under the studio's items. `resources`: what legs in sight get their wood
+ * and paint from; without it they are drawn in the hardware's metal. */
+export function createMethodModels({ studioCtx, resources }: { readonly studioCtx: StudioContext; readonly resources?: LegResources }) {
   requireStudioCtx(studioCtx, 'createMethodModels');
+  const withLegs = resources && createLegMaterials({ studioCtx, resources });
 
   /** Draws each of the piece's methods through its model key into `group`, leaving out a family whose part the piece does
    * not build (`MethodFamily.builds`). Nothing when the piece has no method; a key with no builder draws nothing (the method
@@ -107,9 +126,9 @@ export function createMethodModels({ studioCtx }: { readonly studioCtx: StudioCo
   ) {
     const built = builtMethods(design, registry);
     if (!built.length) return;
-    const boards = builders.boards ?? cabinetBoards(studioCtx, design);
+    const boards = builders.boards ?? cabinetBoards(studioCtx, design), materials = withLegs?.(design, builders.materials) ?? builders.materials;
     for (const method of built) {
-      const model = Object.hasOwn(models, method.model3d) ? models[method.model3d]!({ studioCtx, ...builders, design, method, boards }) : null;
+      const model = Object.hasOwn(models, method.model3d) ? models[method.model3d]!({ studioCtx, ...builders, materials, design, method, boards }) : null;
       if (model) group.add(model);
     }
   }
