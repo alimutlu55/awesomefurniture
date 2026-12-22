@@ -2,7 +2,10 @@ import { PLATFORM_CATALOG, PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/application/projects/editor-model';
+import type { CommandEffects } from '../../src/application/commands/command-effects';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createPieceDescriber } from '../../src/application/spec/describe-piece';
 import { SPEC_STEPS } from '../../src/application/spec/spec-steps';
@@ -104,7 +107,7 @@ test('25 mm boards · a piece cut from the 25 mm stock throughout is described b
 
 test('25 mm boards · a finish not listed that thick is taken and told once; one that is, or a piece without such boards, says nothing', () => {
   const model = createEditorModel(PLATFORM_STUDIO), said: string[] = [], [first] = model.scene.wardrobes;
-  const commands = createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, checkpoint: () => {}, discardCheckpoint: () => {}, report: m => { said.push(m); } });
+  const commands = createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, checkpoint: () => {}, discardCheckpoint: () => {}, notice: m => { said.push(m); } });
   const shelved = [structuredClone(first!), structuredClone(first!)].map((piece, i) => Object.assign(piece, { id: 10 + i, x: 200 * (i + 1), state: bookcase('egger-h1318-st10') }));
   model.scene.wardrobes.push(...shelved as typeof model.scene.wardrobes);
   const lacquer = carcassBoards.find(d => d.construction === 'lacquered_mdf')!;
@@ -118,4 +121,14 @@ test('25 mm boards · a finish not listed that thick is taken and told once; one
   said.length = 0;
   paint(carcassBoards.filter(d => d.construction === 'lacquered_mdf')[1]!.id);
   assert.deepEqual(said, []);
+  // One piece, from its own Finish panel; where only `report` listens (an agent), it is told there.
+  const single = (effects: CommandEffects) => {
+    const design = bookcase('egger-h1318-st10') as EditorState;
+    return createDesignCommands(PLATFORM_STUDIO, () => design, effects, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
+  };
+  const noticed: string[] = [], reported: string[] = [];
+  assert.ok(single({ notice: m => { noticed.push(m); }, report: m => { reported.push(m); } }).setOwnDecor('carcass', lacquer.id));
+  assert.deepEqual([noticed.length, reported.length], [1, 0]);
+  assert.ok(single({ report: m => { reported.push(m); } }).setOwnDecor('carcass', lacquer.id));
+  assert.deepEqual(reported, noticed);
 });

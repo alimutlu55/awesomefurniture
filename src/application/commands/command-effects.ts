@@ -5,6 +5,9 @@ export interface CommandEffects {
         label: string;
         fn(): void;
     }) => void;
+    /** Says what a person has to know of an edit that was taken, at every screen size (`report` is said on phones alone).
+     * Not given: `report` says it. */
+    notice?: (message: string) => void;
     changed?: (keepSelection?: boolean) => void;
     checkpoint?: () => void;
     discardCheckpoint?: () => void;
