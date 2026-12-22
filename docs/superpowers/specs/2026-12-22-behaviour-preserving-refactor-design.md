@@ -1,7 +1,8 @@
 # Refactor without a change in behaviour: design
 
 Asked for 2026-12-22: improve modularity, readability, maintainability, testability, scalability and performance, and
-change nothing the app does.
+change nothing the app does. Widened the same day at the owner's word ("deeper work") from the worst places to the whole
+app.
 
 ## What was found (measured at b4697c8)
 
@@ -17,15 +18,24 @@ duplicated lines, 626 test files. What holds it back is in few places:
   resized, 2.2 s to build the largest ready-made kitchen, 6.5 s for its Make report, 4.9 s for Auto design. One small
   function, `constructionOf`, re-validates the same saved record on every read and is 27 to 37 % of the kitchen and the
   Make report.
+- **The next hundred.** Below those 14, some 100 more functions take over 30 decisions each.
+- **Two languages.** 83 files (10,400 lines: the geometry rules, the presenters, the viewport) are still JavaScript,
+  checked loosely beside 1,400 files of strict TypeScript.
 - **Code nothing reads.** 40 exported names are used by no source, test or script.
 
-## Goals
+## Goals, in the order they are built
 
 1. No import loop at run time, held by a test.
 2. The 14 functions split into named steps that each do one thing, none over 30 decisions, with the same results, the
    same texts and the same order of refusals.
-3. The four slow paths faster, by measurement, with identical output.
-4. The unread exports gone.
+3. The four slow paths faster, by measurement, with identical output, and the unread exports gone.
+4. The other functions over 30 decisions, the same way.
+5. The JavaScript files are strict TypeScript, all but the locked planner.
+6. What the engineering audit (tech debt, architecture, tests, scale) finds and 1 to 5 do not cover, where it changes no
+   behaviour; what would change behaviour is listed for the owner and left.
+
+Each goal is a stage that stands by itself: everything passes at its end, and the pull request could be merged there.
+Goals 1 to 3 have the plan of this date; 4, 5 and 6 each get their own when they are reached, from the code as it is then.
 
 ## Non-goals
 
@@ -33,14 +43,13 @@ duplicated lines, 626 test files. What holds it back is in few places:
 - No new dependency, no reformatting of files that are not otherwise touched, no change to CSS or the marketing pages.
 - `wardrobe-planner.js` stays as it is: its hash is locked on purpose.
 - The architecture check the owner had removed is not brought back. The test for goal 1 says one thing only.
-- The remaining 10,000 lines of JavaScript are not converted to TypeScript here. It is worth doing, on its own.
 
 ## Approaches considered
 
-1. **The worst places first, by measurement (chosen).** Few files change, each for a reason that can be shown with a
-   number, and the change can be reviewed in one sitting per commit.
-2. The same, and all remaining JavaScript to strict TypeScript: better types in the geometry rules and the presenters,
-   but some 70 more files in the same change, which hides the parts that carry risk.
+1. The worst places only: few files change, each for a reason that can be shown with a number. Chosen first, then found
+   too shallow by the owner.
+2. **The whole app in stages, the worst places first (chosen).** The parts that carry risk come early, in small commits;
+   the mechanical ones (types) come last, when the loops and tangles that would make them hard are gone.
 3. A new module structure (packages per domain): the layers are already enforced and the names are good; it would move
    hundreds of files and break every open branch for little.
 
