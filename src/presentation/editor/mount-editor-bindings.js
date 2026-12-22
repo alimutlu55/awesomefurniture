@@ -77,7 +77,7 @@ export function mountEditorBindings(ports) {
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
     const { hood } = bindSizeRows({ dom, model, commands, sceneCommands, heights, several: tools.several, rendering, inspector, lifetime, shell, track });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
-    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx, scope: tools.scope });
+    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
     const piece = () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined, widths = () => geometry.widths(), redraw = () => inspector.update();
     createDoorPanel(studioCtx, { lifetime, piece, widths, redraw, panel: () => $('#hnds')?.querySelector('.hp-doors'), offerDoors: takes => offerDoors($('#fins'), takes), commands,

@@ -7,11 +7,9 @@ import { createEditorState } from '../application/projects/editor-state';
 import { createSpecOffer } from '../application/spec/build-from-spec';
 import { starterLayouts } from '../application/projects/starter-layouts';
 import { setExtent } from '../application/spec/build-spec-sets';
-import { styleSays } from '../application/spec/style-step';
 import { type BuiltInStudioId, createStudio, STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import type { RoomTemplate } from '../domain/rooms/room-template';
 import { furnitureModule } from '../domain/furniture/furniture';
-import { offeredPieceStyles } from '../domain/furniture/piece-styles';
 import { frontGeometry } from '../domain/wardrobe/front-geometries';
 import { madeIn, styleOverlays, type FrontStyleDef } from '../domain/wardrobe/front-styles';
 import type { BoardDecorSKU } from '../domain/materials/decor-types';
@@ -108,8 +106,6 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
   { key: 'door-styles', title: 'Door styles: how doors and drawer fronts are made', collections: ['front-styles', 'front-overlays'],
     items: studioCtx => [...offered(studioCtx, 'front-styles').map(doorStyle(studioCtx)),
       ...offered(studioCtx, 'front-overlays').map(entry => ({ ...base(entry), type: 'overlay', description: 'How doors sit on the carcass (`door-overlay`).' }))] },
-  { key: 'styles', title: 'Finished styles for a wardrobe or a storage piece: everything of how it looks at once (`style` step)', collections: ['piece-styles'],
-    items: studioCtx => offeredPieceStyles(studioCtx).map(style => ({ id: style.key, name: style.name, ...(style.picture ? { picture: style.picture } : {}), description: `${style.note}.`, sets: styleSays(style) })) },
   { key: 'handles', title: 'Handles and the sizes each comes in (centre-to-centre mm)', collections: ['handles'],
     items: studioCtx => offered(studioCtx, 'handles').map(entry => ({ ...frontItem(entry, 'handle'), sizes: entry.item.sizes, fixing: entry.item.fixing, projectionMm: entry.item.projectionMm })) },
   { key: 'handle-colours', title: 'Handle colours', collections: ['handle-finishes'],

@@ -10,8 +10,6 @@ const sites: Record<string, Creation> = {
   'application/projects/editor-state.ts:const piece = preset === undefined ? undefined : createPresetDesign(studioCtx, preset);': 'stamps',
   'application/projects/editor-state.ts:const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };': 'stamps',
   'application/projects/editor-state.ts:const defaults = design ? { ...design, ...initialSelection } : initialDesign(preset);': 'stamps',
-  // How a new piece of the preset looks, to tell whether one still looks as it was added; nothing is made of it.
-  'application/commands/style-changes.ts:if (!newLooks.has(key)) newLooks.set(key, lookOf(studioCtx, createEditorState(studioCtx, design.piecePreset)));': 'check only',
   // The spare shown with no piece: a detached empty design that no command saves.
   'application/commands/scene-commands.ts:const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(createEditorState(studioCtx));': 'check only',
   'application/projects/editor-model.ts:if (!scene.wardrobes.length) return spare ??= emptyCabinet(createEditorState(studioCtx));': 'check only',

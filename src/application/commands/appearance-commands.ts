@@ -125,19 +125,18 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         return true;
     }
     /** Resolve all cabinet boards before committing. Keep countertop, hardware, individual part overrides and drawer boxes in a
-     * board of their own (plywood). `fronts`: the fronts in a finish of their own (a style's, piece-styles.ts), or null to leave
-     * them as they are. */
-    function finishCabinet(id: string, fronts: string | null = id) {
+     * board of their own (plywood). */
+    function finishCabinet(id: string) {
         const design = getDesign(), original = resolveMaterials(design), offered = offeredMaterials();
         let candidate = design;
-        const zones: TargetZone[] = fronts === null ? ['carcass'] : ['carcass', 'fronts'];
+        const zones: TargetZone[] = ['carcass', 'fronts'];
         if (original.drawerDecorId && !boxesOwnBoard(studioCtx, design)) zones.push('drawers');
         if (original.backingDecorId) zones.push('backing');
         for (const zone of zones) {
-            const wanted = zone === 'fronts' ? fronts! : id, choices = stocksOf(offered, wanted, zone);
-            const current = zone === 'backing' ? original.backingDecorId : zone === 'drawers' ? original.drawerDecorId : wanted;
+            const choices = stocksOf(offered, id, zone);
+            const current = zone === 'backing' ? original.backingDecorId : zone === 'drawers' ? original.drawerDecorId : id;
             const mm = current && getDecor(studioCtx, current).thicknessMm;
-            const sku = choices.find(s => s.id === wanted && s.thicknessMm === mm) ?? choices.find(s => s.thicknessMm === mm);
+            const sku = choices.find(s => s.id === id && s.thicknessMm === mm) ?? choices.find(s => s.thicknessMm === mm);
             if (!sku) { effects.report?.('No matching board is available for '+zone+'.'); return false; }
             const result = resolveCabinetBoardDecor(candidate, zone, sku.id, items, limits, { own: true });
             if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }

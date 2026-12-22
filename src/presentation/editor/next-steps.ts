@@ -2,7 +2,6 @@ import { type StudioContext, requireStudioCtx } from '../../domain/catalog/studi
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { Suggestion } from './toolbar-suggestion';
 import { createRunFit } from '../../application/commands/run-fit';
-import { createStyleChanges } from '../../application/commands/style-changes';
 import { createWallFitOffer } from '../../application/commands/wall-fit-offer';
 import { furnitureContexts } from '../../domain/wardrobe/contextual-actions.js';
 import { standsInRuns } from '../../domain/furniture/furniture';
@@ -29,12 +28,12 @@ const PARTS: readonly string[] = ['item', 'shelf', 'divider', 'leaf', 'installat
  * what the last edit left uncomfortable is put right; what stands at another height than suits the person who has just
  * said how tall they are, or the piece's own user, is set to it; a kitchen that stops short of its wall is fitted to it;
  * a wardrobe or storage piece that all but fills the space between two walls is fitted there with filler strips; a piece
- * with nothing inside is planned by Auto design; a storage piece still as plain as it was added is given a finished style
- * (Finish, open at its cards); one that holds something is shown as it is built. Each is one tap, and each can be closed.
+ * with nothing inside is planned by Auto design; one that holds something is shown as it is built. Each is one tap, and
+ * each can be closed.
  */
 export function createNextSteps({ model, studioCtx, hood = () => [], heights = () => [], comfort = () => [] }: NextStepsPorts) {
   requireStudioCtx(studioCtx, 'createNextSteps');
-  const { fittableGap } = createRunFit({ studioCtx }), { fitBetweenWalls } = createWallFitOffer({ studioCtx }), { stylesFor, looksNew } = createStyleChanges({ studioCtx });
+  const { fittableGap } = createRunFit({ studioCtx }), { fitBetweenWalls } = createWallFitOffer({ studioCtx });
   const isPiece = (selection: string) => (furnitureContexts as readonly string[]).includes(selection);
   return function nextSteps(selection: string): Suggestion[] {
     const scene = model.scene, piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe), out: Suggestion[] = [];
@@ -51,8 +50,7 @@ export function createNextSteps({ model, studioCtx, hood = () => [], heights = (
     if (fit) out.push({ key: 'walls:' + fit.key, step: 'fit-between-walls', tool: 'fit-walls', action: 'Fit between walls', text: 'Stands between two walls ' + lengthWithUnit(fit.space) + ' apart.' });
     const empty = piece.state.secs.every(items => !items.length);
     if (empty) out.push({ key: 'auto:' + piece.id, step: 'auto-design', tool: 'auto', action: 'Auto design', text: 'Empty inside. Plan it from what you own.' });
-    if (piece.state.piecePreset && looksNew(piece.state) && stylesFor(piece.state).length) out.push({ key: 'style:' + piece.id, step: 'style', tool: 'fronts', action: 'Choose a style', text: 'Fronts, legs, top and colours in one tap.' });
-    if (!empty) out.push({ key: 'make:' + piece.id, step: 'make', tool: 'make', action: 'Make', text: piece.state.doors && piece.state.doors !== 'none' ? 'Filled and closed. See how it is built.' : 'Filled. See how it is built.' });
+    else out.push({ key: 'make:' + piece.id, step: 'make', tool: 'make', action: 'Make', text: piece.state.doors && piece.state.doors !== 'none' ? 'Filled and closed. See how it is built.' : 'Filled. See how it is built.' });
     return out;
   };
 }

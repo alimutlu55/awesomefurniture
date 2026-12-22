@@ -3786,14 +3786,6 @@
         }
       }
     },
-    "piece-styles": {
-      "allow": [
-        "calm-modern",
-        "scandinavian",
-        "classic"
-      ],
-      "declined": []
-    },
     "drawer-inserts": {
       "allow": [
         "cutlery",

@@ -34,14 +34,10 @@ export const standChoiceOf = (design: EditorDesign): StandChoice => onFurnitureL
 export const offeredLegs = (studioCtx: Pick<StudioContext, 'offered'>): readonly HardwareVariantSpec[] =>
   studioCtx.offered(FURNITURE_LEG_ENTRY.collection!.key).map(entry => entry.item as HardwareVariantSpec);
 
-/** Whether the business stands a piece on legs in sight at all: it offers both the way of building and a leg. */
-export const offersLegs = (studioCtx: StudioContext): boolean =>
-  offeredLegs(studioCtx).length > 0 && studioCtx.offeredMethods(BASE.key).some(method => method.key === LEGS_METHOD);
-
 /** The ways the piece may stand here: its kind's (`FurnitureModule.stands`), and on legs where it may stand on a plinth and the
  * business offers both the way of building and a leg. */
 export function standChoices(studioCtx: StudioContext, design: EditorDesign): StandChoice[] {
   const module = furnitureModule(design), stands = module.stands(design, studioCtx);
-  const legs = !module.sharedPlinth && stands.includes('plinth') && offersLegs(studioCtx);
+  const legs = !module.sharedPlinth && stands.includes('plinth') && offeredLegs(studioCtx).length > 0 && studioCtx.offeredMethods(BASE.key).some(method => method.key === LEGS_METHOD);
   return STAND_CHOICES.filter(choice => choice === 'legs' ? legs || onFurnitureLegs(design) : stands.includes(choice));
 }
