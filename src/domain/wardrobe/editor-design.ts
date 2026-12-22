@@ -94,6 +94,8 @@ export interface EditorDesign {
   /** Its filler strips against the walls beside it and the ceiling, each as wide as the gap it closes, centimetres
    * (wall-strips.ts); absent: none. */
   wallStrips?: import('./wall-strips').WallStrips | undefined;
+  /** The room's skirting board behind it that its sides are cut round, as it now stands (skirting-cut.ts); absent: none. */
+  skirtingCut?: import('./skirting-cut').SkirtingCut | undefined;
   /** The sections with a cable hole, and the board each is in (cable-hole.ts); absent: none. */
   cableHoles?: CableHole[] | undefined;
   fin: 'Oak' | 'White' | 'Walnut' | 'Graphite' | 'Sage'; doors: 'none' | 'hinged' | 'glass';

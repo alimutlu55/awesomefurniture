@@ -8,6 +8,9 @@ import { createAlignTargets } from '../commands/align-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { roomHeight, wallFace, wallLine } from '../../domain/studio/studio';
+import { skirtingOf, type Skirting } from '../../domain/studio/skirting';
+import { skirtingTakenOff } from '../../domain/pieces/piece-skirting';
+import { skirtingNotchOf } from '../../domain/wardrobe/skirting-cut';
 import type { Studio } from '../../domain/studio/studio';
 import { ceilingFrame } from '../../domain/studio/studio-ceiling';
 import { areaOf, insideOutline, planRooms } from '../../domain/studio/room-polygons';
@@ -74,6 +77,8 @@ export interface SceneReport {
   readonly person?: { readonly height?: number; readonly maxReach?: number; readonly heights?: Readonly<Record<WorkingHeightKey, number>> };
   readonly room: null | {
     readonly height: number;
+    /** The skirting board along the foot of the walls; null where there is none. */
+    readonly skirting: Skirting | null;
     /** The plan's corners, numbered as an action names one: where each is on the floor (cm; x to the right, z down the
      * page of a floor plan, towards the viewer in 3D). A piece's `place` and a wall's ends use the same x and z. */
     readonly corners: readonly { corner: number | string; x: number; z: number }[];
@@ -157,6 +162,9 @@ export interface WardrobeReport extends PieceDress {
   /** For each possession it was planned for: how many it holds of how many asked. */
   readonly holds: Readonly<Record<string, { asked: number; holds: number }>>;
   readonly warnings: readonly string[];
+  /** What is done with the skirting board it stands in (`skirting-behind`): taken off along it, or its sides cut round it,
+   * with how high and deep the cut in each is (cm). Null where it stands in none. */
+  readonly skirting: { readonly behind: 'taken-off' } | { readonly behind: 'cut-round'; readonly height: number; readonly depth: number } | null;
 }
 
 /** Where a piece stands on the floor plan. */
@@ -184,6 +192,11 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
   requireStudioCtx(studioCtx, 'createSceneDescriber');
   const { describeDress, ownFront } = createPieceDescriber({ studioCtx });
   const { measureAround } = createAlignTargets({ studioCtx });
+  /** What is done with the skirting board a piece stands in. */
+  const skirtingDone = (scene: EditorScene, c: EditorCabinet): WardrobeReport['skirting'] => {
+    const notch = skirtingNotchOf(c.state);
+    return notch ? { behind: 'cut-round', height: notch.height, depth: notch.depth } : skirtingTakenOff(studioCtx, scene.studio, { ...c, design: c.state }).length ? { behind: 'taken-off' } : null;
+  };
 
   /** A door style its fronts' finish is not made in: said, with what the fronts are made as and the finishes it is made in. */
   function styleWarnings(state: EditorCabinet['state'], dress: PieceDress): string[] {
@@ -299,7 +312,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
         height: r1((Number.isFinite(d.y1) ? d.y1 : Math.max(...doorTop(studioCtx, state, d.x0, d.x1).map(p => p.y))) - d.y0) })),
       // Fitted under a ceiling that comes down, it meets the ceiling: no gap above.
       gaps: { left: gap('left'), right: gap('right'), back: gap('back'), front, top: state.shape?.template === 'room' ? 0 : gap('top') },
-      holds, warnings, ...dress,
+      holds, warnings, skirting: skirtingDone(scene, c), ...dress,
     };
   }
 
@@ -339,7 +352,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     });
     const numbered = (index: number | null | undefined) => index === null || index === undefined ? null : order.indexOf(index) + 1;
     const room = studio ? {
-      height: roomHeight(studio),
+      height: roomHeight(studio), skirting: skirtingOf(studio) ?? null,
       corners: byNumber(studio.corners).map(c => ({ corner: partNumber(c.id), x: r1(c.x), z: r1(c.z) })),
       walls: byNumber(studio.walls).map(w => {
         const face = wallFace(studio, w), behind = numbered(faced.get(w.id)?.back), line = wallLine(studio, w);

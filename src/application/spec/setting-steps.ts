@@ -31,6 +31,8 @@ import { hasOwnTop } from '../../domain/wardrobe/top-values';
 import { takesTopLoad, TOP_LOAD_HEIGHT, TOP_LOAD_KEYS, type TopLoadKey } from '../../domain/engine/physics/top-loads';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
+import { cutRoundProblem } from '../../domain/pieces/piece-skirting';
+import { SKIRTING } from '../../domain/construction/skirting-methods';
 import { createSpecStrips } from './spec-strips';
 import type { GivenFields, SpecStepDef, StepOffer } from './spec-step-types';
 
@@ -224,6 +226,17 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     applies: design => STRIP_SIDES.map(side => stripProblem(design, side)).every(why => why !== null) ? stripProblem(design, 'left')! : true,
     run: ({ piece, offer, value }) => {
       const refused = createSpecStrips({ studioCtx: offer.studioCtx }).putStrip(piece!, value.side as StripSide, value.strip === 'off' ? null : value.width as number | undefined);
+      if (refused) throw new Error(refused);
+    } },
+  { key: 'skirting-behind', sets: true, does: 'Sets what happens to the skirting board (baseboard) behind the piece, as Size does: taken off along it, or left on with the bottom back corner of its sides cut '
+    + 'round it. The cut follows the skirting and the piece: moved off the wall, the sides are whole again.',
+    fields: { way: { is: 'choice', what: 'What is done', of: (_d, offer) => offer.studioCtx.offeredMethods(SKIRTING.key).map(m => m.key), names: METHODS.methodsOf(SKIRTING.key).map(m => m.key),
+      refused: design => { const why = cutRoundProblem(design); return why ? { 'cut-round': why } : {}; } } },
+    tools: ['piece:resize'], room: true, offeredOn: design => SKIRTING.appliesTo(furnitureModule(design)),
+    applies: (design, offer) => !SKIRTING.appliesTo(furnitureModule(design)) ? 'A kitchen unit stands on legs, its sides over the skirting.'
+      : offer.studioCtx.offeredMethods(SKIRTING.key).length > 1 ? true : 'The skirting behind a piece is treated one way only here.',
+    run: ({ piece, offer, value }) => {
+      const refused = createSpecStrips({ studioCtx: offer.studioCtx }).putSkirting(piece!, String(value.way));
       if (refused) throw new Error(refused);
     } },
   { key: 'drawer-fronts', sets: true, does: 'Sets how the drawers show their fronts where no door covers them: set inside the carcass (inner) or over its edges (overlay).',

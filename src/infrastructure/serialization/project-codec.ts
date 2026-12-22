@@ -25,6 +25,7 @@ import { CABLE_BOARDS } from '../../domain/wardrobe/cable-hole';
 import { createFrontsSchema, createHandleOverrideSchema } from './fronts-schema';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { STUDIO_TEMPLATES, type StudioTemplateId } from '../../domain/studio/studio-templates';
+import { SKIRTING_LIMITS } from '../../domain/studio/skirting';
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { cleanStudio } from '../../domain/studio/studio-clean';
 import type { Studio } from '../../domain/studio/studio';
@@ -128,6 +129,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
       materials: createMaterialsSchema(studioCtx).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
       plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(), onTop: z.enum(TOP_LOAD_KEYS).optional(),
       wallStrips: wallStripsSchema.optional(),
+      skirtingCut: z.strictObject({ height: z.number().finite().min(SKIRTING_LIMITS.minHeight).max(SKIRTING_LIMITS.maxHeight), reach: z.number().finite().min(0).max(SKIRTING_LIMITS.maxThickness) }).optional(),
       fridgeSplit: construction('fridgeSplit'),
       leftPanelThickness: construction('leftPanelThickness'),
       rightPanelThickness: construction('rightPanelThickness'),
@@ -276,6 +278,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
     ceilings: z.array(z.strictObject({ id, wall: id, run: z.enum(['along', 'across']), depth: positive, ...boundary, edgeRise: finite.optional(), profile: z.array(z.strictObject({ t: finite, y: nonnegative })) })).optional(),
     fixtures: z.array(fixtureSchema).optional(),
     furnishings: z.array(furnishingSchema).optional(),
+    skirting: z.union([z.literal('none'), z.strictObject({ height: positive, thickness: positive })]).optional(),
   }).transform(room => cleanStudio(room as Studio)).superRefine((room, context) => {
     // Saved rooms may hold points that meet (from rounding in an earlier edit): they are cleaned above, then checked.
     for (const message of studioProblems(studioCtx, room)) context.addIssue({ code: 'custom', message: `Studio: ${message}` });

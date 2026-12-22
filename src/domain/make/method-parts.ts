@@ -8,9 +8,10 @@ import { plinthSetbackOf, sharesRunPlinth } from '../wardrobe/plinth-setback';
 import { plinthBoardThickness } from './board-values';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { plinthOf } from '../wardrobe/plinth-values';
+import { skirtingNotchOf } from '../wardrobe/skirting-cut';
 import { slides } from '../wardrobe/sliding-doors';
 import type { Fitting } from './make-joints';
-import { legPlaces } from './leg-places';
+import { legPlaces, legsIn } from './leg-places';
 import { flatBottom } from '../wardrobe/shape/bottom-profile';
 import { topRailDepthCm } from './carcass-values';
 
@@ -50,6 +51,9 @@ export interface BaseFittingContext {
 export interface MethodParts {
   /** Where the sides start: the floor (a frame stands between them) or the plinth (legs stand under the base). */
   sidesFrom(design: EditorDesign): number;
+  /** How far in from the piece's back and ends what it stands on starts, where that is not the sides (legs). Absent: at
+   * its outer faces. */
+  feetIn?(studioCtx: StudioContext, design: EditorDesign): number;
   /** Boards added to the piece (`cabinetBoards`): the frame's rails and bearers, the legs' own plinth board. */
   boards(context: BaseBoardContext): MountedBoard[];
   /** Fittings set out by Make (`make-hardware.ts`): legs and their clips. */
@@ -107,7 +111,9 @@ const PLINTH_FRAME: MethodParts = {
     // where rails are split to fit the sheet, set back as the 3D plinth.
     // Keep the plinth screws behind the routed track grooves with custom stock.
     const setback = slides(design) && design.construction?.panelThicknessMm !== undefined ? Math.max(4, inside) : 4;
-    const z0 = 2, z1 = d - setback, inner = { y0: 0, y1: lift };
+    // Its rear rail stands as far in from the notch the sides are cut with round the skirting (skirting-cut.ts) as from the
+    // back of whole sides, so the screws through the sides into it keep the same wood behind them.
+    const z0 = 2 + (skirtingNotchOf(design)?.depth ?? 0), z1 = d - setback, inner = { y0: 0, y1: lift };
     const bearer = (x0: number) => board('Plinth bearer', 'plinth', 'plinth', { x0, x1: x0 + stock, ...inner, z0: z0 + stock, z1: z1 - stock }, '—', 'z');
     // One frame under each stretch of floor board: it stops at the uprights beside a bay open to the floor.
     return floors.flatMap(run => {
@@ -137,6 +143,7 @@ const frontRowInset = (studioCtx: StudioContext, design: EditorDesign) =>
  * front legs; a kitchen unit's board is its run's (kitchen-runs.ts), drawn and listed by the run. */
 const LEGS: MethodParts = {
   sidesFrom: plinthOf,
+  feetIn: () => (LEG_ENTRY.rules.edgeInsetMm ?? 50) / 10 - legRadius(),
   boards({ design, stock, board, across, studioCtx, floors }) {
     if (sharesRunPlinth(design)) return [];
     // Under a rounded bottom corner the plinth board stops where the underside curves up (bottom-profile.ts).
@@ -179,6 +186,7 @@ const LEGS: MethodParts = {
 /** Legs in sight (leg-places.ts): the carcass stands on them and the floor under it stays open. */
 const FURNITURE_LEGS: MethodParts = {
   sidesFrom: plinthOf,
+  feetIn: legsIn,
   boards: () => [],
   fittings({ design, boards, studioCtx }) {
     const size = String(Math.round(plinthOf(design) * 10));
@@ -204,6 +212,11 @@ function pieceParts(design: EditorDesign): readonly MethodParts[] {
 /** The piece's sides start: the most any built method asks (the floor when none asks). */
 export function pieceSidesFrom(design: EditorDesign): number {
   return Math.max(0, ...pieceParts(design).map(parts => parts.sidesFrom(design)));
+}
+
+/** How far in from its back and ends what the piece stands on starts: the most any built method asks. */
+export function pieceFeetIn(studioCtx: StudioContext, design: EditorDesign): number {
+  return Math.max(0, ...pieceParts(design).map(parts => parts.feetIn?.(studioCtx, design) ?? 0));
 }
 
 /** The boards the piece's methods add, in family order. */
