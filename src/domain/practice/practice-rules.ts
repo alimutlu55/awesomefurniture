@@ -1,8 +1,10 @@
 import type { Severity } from '../engine/rules/engine-rules';
+import { BESIDE_HOB } from '../kitchen/worktop-room';
 import { REACH } from './front-room';
 import type { PieceFacts } from './piece-facts';
 import type { FreeStretch, RoomOutline, WallReading } from './read-room';
 import { r1 } from './wall-place';
+import type { WorkRoom } from './work-room';
 
 /**
  * How a kitchen and a wardrobe wall are planned, as rules: what can be built and still is no good to live with. Each rule
@@ -25,6 +27,8 @@ export interface PracticeFinding {
   /** Centimetres. */
   readonly measured?: number; readonly limit?: number;
   readonly fix: string;
+  /** What helps where Design check finds no place to move it to in one tap; left out where `fix` says that already. */
+  readonly else?: string;
   /** In Design check another pack says it, with what mends it: here it is for who reads the review alone (an agent). */
   readonly toldBy?: 'clearance';
 }
@@ -141,6 +145,26 @@ function joined(spans: readonly (readonly [number, number])[]): [number, number]
   return out;
 }
 
+/** Worktop kept between a sink and a hob, and how far a dishwasher may be from the sink. */
+const TO_SINK = 60, DISHES = 91;
+/** A hob with a side of it nearer than `limit` to the end of its worktop, a wall or something tall. A sink that near on the
+ * same wall is the `worktop` rule's, and another hob is one place to cook with it. */
+function shortBeside(room: RoomOutline, { piece, left, right }: WorkRoom['hobs'][number], limit: number): Found[] {
+  const at = (n: number | undefined) => room.pieces.find(p => p.piece === n), hob = at(piece)!;
+  const sides = ([['left', left, right], ['right', right, left]] as const).filter(([, side]) => {
+    const by = at(side.by);
+    return side.has < limit - LINE && by?.fixture !== 'hob' && !(by?.fixture === 'sink' && hob.fixture && by.against !== null && by.against === hob.against && by.side === hob.side);
+  });
+  if (!sides.length) return [];
+  const [worst] = [...sides].sort((a, b) => Number(!!b[1].tall) - Number(!!a[1].tall) || a[1].has - b[1].has), [name, side, other] = worst!;
+  const hot = side.tall, by = Math.ceil(limit - side.has), spare = other.has - (at(other.by)?.fixture === 'sink' ? TO_SINK : limit), way = name === 'left' ? 'right' : 'left';
+  const longer = `Make the cabinet beside the hob ${Math.ceil(2 * limit - left.has - right.has)} cm wider, or put a base cabinet ${hot ? 'between it and the tall one' : 'there'}.`;
+  const apart = `Put a base cabinet ${hot ? 'between the hob and the tall one' : 'at that side'}, or make room for the hob and its hood further to the ${way}.`;
+  return [{ pieces: [piece], measured: side.has, ...(hot ? { severity: 'warning' as const } : {}),
+    says: `the hob has only ${list(sides.map(([where, { has, tall }]) => `${has} cm of worktop to its ${where}${tall ? ', then a tall cabinet: heat and grease on its side' : ''}`))}`,
+    ...(spare >= by - LINE ? { fix: `Move the hob ${by} cm to the ${way}.`, else: apart } : { fix: longer }) }];
+}
+
 export const PRACTICE_RULES: readonly PracticeRule[] = [
   { key: 'corner', severity: 'warning', limit: WAY_IN, source: 'common practice; the maker\'s sheet of a corner pull-out wins', why: 'Where two rows meet, one stands in front of the other: '
       + 'a corner cabinet needs about 35 cm of its front left open, and drawers behind the other row never come out.',
@@ -239,11 +263,28 @@ export const PRACTICE_RULES: readonly PracticeRule[] = [
         // The hood that hangs beside it is what the clearance pack names, with the tap that puts it over the hob.
         const fix = hood === undefined ? 'Hang a cooker hood over it, as wide as the hob.' : `Move the hood, piece ${hood}, over the middle of it.`;
         return { pieces: [h.piece], says: 'no cooker hood over it', fix, ...(hood === undefined ? {} : { toldBy: 'clearance' as const }) }; }); } },
-  { key: 'dishes', severity: 'advice', limit: 91, source: 'NKBA planning guideline', why: 'Plates go from the sink to the dishwasher by hand: it stands within about 91 cm of it.',
+  { key: 'dishes', severity: 'advice', limit: DISHES, source: 'NKBA planning guideline', why: 'Plates go from the sink to the dishwasher by hand: it stands within about 91 cm of it.',
     find: (room, limit) => { const sinks = room.pieces.filter(p => p.fixture === 'sink');
       return !sinks.length ? [] : room.pieces.filter(p => p.works.includes('dishes')).flatMap(p => { const far = r1(Math.min(...sinks.map(s => between(p, s))));
         return far > limit ? [{ pieces: [p.piece], measured: far, says: `${far} cm from the sink`, fix: 'Stand it beside the sink cabinet.' }] : []; }); } },
-  { key: 'worktop', severity: 'advice', limit: 60, source: 'Neff kitchen planning', why: 'Food is cut between the sink and the hob: about 60 cm of worktop between them.',
+  { key: 'dishwasher-open', severity: 'advice', limit: 53, source: 'NKBA planning guideline', why: 'Someone stands at the sink beside the open dishwasher: about 53 cm.',
+    find: (room, limit) => room.working.washing.flatMap(({ piece, sink, has, by }) => {
+      const p = room.pieces.find(q => q.piece === piece)!, s = room.pieces.find(q => q.piece === sink)!;
+      // One whose door cannot open is `access`'s, and one too far from the sink `dishes`'s.
+      if (has >= limit - LINE || p.stopped || p.hidden || between(p, s) > DISHES) return [];
+      const [up, end] = by === 'wall' ? ['the wall', 'wall'] : ['the cabinets there', 'corner'];
+      return [{ pieces: [piece], measured: has, says: `only ${has} cm to stand beside its open door, up to ${up}`,
+        fix: `Put a cabinet of ${Math.ceil(limit - has)} cm or more between it and the ${end}, or stand it on the other side of the sink.` }];
+    }) },
+  { key: 'beside-hob', severity: 'advice', limit: BESIDE_HOB, source: 'NKBA planning guideline: 30 cm on one side of a hob and 38 on the other; to confirm with a workshop',
+    why: 'A hob needs about 30 cm of worktop on each side for its pans. A tall cabinet right beside it gets hot and greasy.',
+    find: (room, limit) => room.working.hobs.flatMap(hob => shortBeside(room, hob, limit)) },
+  { key: 'landing', severity: 'advice', limit: 40, source: 'NKBA planning guidelines: 38 cm beside, over or under it, or within 122 cm across from it',
+    why: 'A hot tray needs about 40 cm of free worktop near the oven or microwave.',
+    find: (room, limit) => room.working.hot.filter(q => q.worktop < limit - LINE).map(({ piece, what, worktop }) => ({ pieces: [piece], measured: worktop,
+      says: `${worktop ? `only ${worktop} cm of` : 'no'} free worktop near the ${what} to put a hot dish on`,
+      fix: `Put a base cabinet of ${limit} cm or more beside it, or keep that much worktop near it free.` })) },
+  { key: 'worktop', severity: 'advice', limit: TO_SINK, source: 'Neff kitchen planning', why: 'Food is cut between the sink and the hob: about 60 cm of worktop between them.',
     find: (room, limit) => { const set = room.pieces.filter(p => p.against !== null), sinks = set.filter(p => p.fixture === 'sink');
       return set.filter(p => p.fixture === 'hob').flatMap(h => sinks.filter(s => s.against === h.against && s.side === h.side).flatMap(s => { const gap = r1(Math.max(h.from, s.from) - Math.min(h.to, s.to));
         return gap >= 0 && gap < limit ? [{ pieces: [h.piece], measured: gap, says: `only ${gap} cm of worktop to the sink`, fix: 'Leave a cabinet of worktop between them.' }] : []; })); } },
