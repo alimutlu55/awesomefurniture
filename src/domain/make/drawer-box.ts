@@ -1,7 +1,6 @@
 import type { Board, MountedBoard } from '../drawings/cabinet-boards';
 import type { PlacedPiece } from '../drawings/room-pieces';
 import { piecefronts } from '../drawings/fronts';
-import { BOLT_ENTRY, CAM_ENTRY, DOWEL_ENTRY } from '../hardware/hardware-registry';
 import { pieceRunner } from '../hardware/piece-runner';
 import { mountingOf, type RunnerGeometry } from '../hardware/runner-geometry';
 import { resolveMaterials } from '../materials/configured-materials';
@@ -9,6 +8,7 @@ import { stockAt } from '../materials/material-stocks';
 import { backFaceOf } from '../wardrobe/carcass';
 import { drawerBoxWallStock } from './board-values';
 import { BOTTOM_THICKNESS } from './drawer-bottom';
+import { knockDownCorners } from './drawer-box-corners';
 import { BOX_HEIGHT, runnerForSpace, runnerSideGap } from '../wardrobe/drawer-runners';
 import { centre, frontOf, uprightsAround } from './make-hardware';
 import type { Fitting, Groove, Hole } from './make-joints';
@@ -40,13 +40,6 @@ const GROOVE_DEPTH = .8;
 export const BOTTOM_PLAY = .1;
 /** The groove is cut this wide for the 6 mm bottom, so it slides in without forcing (a 6.5 mm cutter). */
 export const GROOVE_WIDTH = .65;
-/** Joint stations on a box corner: this far from the side's lower and upper edges. */
-const LOW = 3.2, HIGH = 2.5;
-const BOLT_HOLE = BOLT_ENTRY.drilling[0]!, CAM_HOLE = CAM_ENTRY.drilling[0]!, CAM_EDGE = CAM_ENTRY.drilling[1]!;
-const CAM_LINE = (CAM_ENTRY.rules.systemLineMm ?? 34) / 10;
-const DOWEL_FACE = DOWEL_ENTRY.drilling[0]!, DOWEL_EDGE = DOWEL_ENTRY.drilling[1]!;
-const EXPANDING_THROUGH = DOWEL_ENTRY.drilling[4]!, EXPANDING_END = DOWEL_ENTRY.drilling[5]!;
-const EXPANDING = DOWEL_ENTRY.variants?.find(v => v.key === 'expanding')?.sizeLabel ?? '8 × 30 expanding';
 
 /** One drawer: its boards by their place in the piece's board list. `applied` is its front over the carcass, if it has one. */
 export interface DrawerBox {
@@ -202,32 +195,9 @@ export function drawerBoxJoints(runner: RunnerGeometry, boards: readonly Board[]
     const bottom = boards[d.bottom]!, back = boards[d.back]!;
     for (const k of [d.front, ...d.sides, d.back]) { const g = groove(boards, k, bottom); if (g) grooves.push(g); }
     d.sides.forEach((s, n) => {
-      const side = boards[s]!, sx = (side.x0 + side.x1) / 2, plane = side.z1, inner = n === 0 ? side.x1 : side.x0, into = n === 0 ? -1 : 1;
-      const low = side.y0 + LOW, high = side.y1 - HIGH, stations = high - low >= 3 ? [low, high] : [(low + high) / 2];
-      // Front corner: cam bolts into the front's inner face; the side goes on over them and its cams are turned.
-      for (const y of stations) {
-        const bolt = fittings.length;
-        fittings.push({ kind: 'bolt', at: [sx, y, plane], axis: 2, boards: [d.front, s], size: BOLT_ENTRY.display.listLine.defaultSpec, purpose: 'box-front' });
-        holes.push({ board: d.front, kind: 'bolt', at: [sx, y, plane], axis: 2, sign: 1, d: BOLT_HOLE.dMm, depth: BOLT_HOLE.depthMm, of: bolt },
-          { board: s, kind: 'pilot', at: [sx, y, plane], axis: 2, sign: -1, d: CAM_EDGE.dMm, depth: CAM_EDGE.depthMm, of: bolt + 1 });
-        const cam: Vec3 = [inner, y, plane - CAM_LINE];
-        fittings.push({ kind: 'cam', at: cam, axis: 0, boards: [d.front, s], size: CAM_ENTRY.display.listLine.defaultSpec, purpose: 'box-sides' });
-        holes.push({ board: s, kind: 'cam', at: cam, axis: 0, sign: into as 1 | -1, d: CAM_HOLE.dMm, depth: CAM_HOLE.depthMm, of: bolt + 1 });
-      }
-      // A wooden dowel between the bolts keeps the side in line with the front.
-      if (stations.length > 1) {
-        const at: Vec3 = [sx, (low + high) / 2, plane], dowel = fittings.length;
-        fittings.push({ kind: 'dowel', at, axis: 2, boards: [d.front, s], size: DOWEL_ENTRY.display.listLine.defaultSpec, purpose: 'box-sides' });
-        holes.push({ board: d.front, kind: 'dowel', at, axis: 2, sign: 1, d: DOWEL_FACE.dMm, depth: DOWEL_FACE.depthMm, of: dowel },
-          { board: s, kind: 'dowel', at, axis: 2, sign: -1, d: DOWEL_EDGE.dMm, depth: DOWEL_EDGE.depthMm, of: dowel });
-      }
-      // Back corner: expanding dowels hammered through the back into the side's end.
-      for (const y of stations) {
-        const at: Vec3 = [sx, y, back.z0], dowel = fittings.length;
-        fittings.push({ kind: 'dowel', at, axis: 2, boards: [d.back, s], size: EXPANDING, purpose: 'box-back' });
-        holes.push({ board: d.back, kind: 'dowel', at, axis: 2, sign: 1, d: EXPANDING_THROUGH.dMm, depth: EXPANDING_THROUGH.depthMm, of: dowel },
-          { board: s, kind: 'dowel', at: [sx, y, back.z1], axis: 2, sign: 1, d: EXPANDING_END.dMm, depth: EXPANDING_END.depthMm, of: dowel });
-      }
+      const side = boards[s]!, corners = knockDownCorners({ side, back, left: n === 0, at: { side: s, front: d.front, back: d.back }, first: fittings.length });
+      holes.push(...corners.holes);
+      fittings.push(...corners.fittings);
       const hold = mounting.holds(runner, { side, back, bottom, left: n === 0 });
       for (const { on, ...hole } of hold.holes) holes.push({ board: d[on], ...hole });
       for (const { on, kind, at, axis, ...rest } of hold.fittings) fittings.push({ kind, at, axis, boards: [d[on]], ...rest });
