@@ -30,5 +30,6 @@ export const createInsightFixes = ({ model, commands, sceneCommands, makeCommand
       hangAt: y => drawn(sceneCommands.setCabinetPose('y', y)) },
     fitHeight, movePieces: to => drawn(sceneCommands.movePieces(to)),
     moveOntoWorktop: id => drawn(sceneCommands.moveOntoWorktop(id)), putCabinetUnder: id => drawn(sceneCommands.putCabinetUnder(id)),
+    fitBetweenWalls: () => drawn(sceneCommands.fillSpace()),
   });
 };

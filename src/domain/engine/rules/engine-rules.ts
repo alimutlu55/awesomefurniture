@@ -53,7 +53,9 @@ export type FixAction =
   /** Move a sink or hob to the nearest place on a worktop with board all round it: that place (worktop-commands.ts). */
   | { readonly kind: 'onto-worktop'; readonly piece: number; readonly place: { readonly x: number; readonly z: number; readonly turn: number } }
   /** Put a base cabinet under a sink or hob that has no worktop to go to (worktop-commands.ts). */
-  | { readonly kind: 'cabinet-under'; readonly piece: number };
+  | { readonly kind: 'cabinet-under'; readonly piece: number }
+  /** Fit the piece between the walls it stands between, with filler strips (application/commands/fill-commands.ts). */
+  | { readonly kind: 'fit-between-walls'; readonly piece: number };
 
 /** Where a piece is moved to: the middle of its footprint and the way it faces. */
 export interface PlacedAt { readonly piece: number; readonly x: number; readonly z: number; readonly angle: number }
