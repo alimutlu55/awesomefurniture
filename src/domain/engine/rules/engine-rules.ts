@@ -34,7 +34,11 @@ export type FixAction =
   /** Raise fitting `item` of bay `bay` by `by` cm in its space. */
   | { readonly kind: 'raise-item'; readonly piece: number; readonly bay: number; readonly item: number; readonly by: number }
   /** Resize the piece along one axis (cm), as its size fields do. */
-  | { readonly kind: 'set-size'; readonly piece: number; readonly axis: 'w' | 'h' | 'd'; readonly value: number };
+  | { readonly kind: 'set-size'; readonly piece: number; readonly axis: 'w' | 'h' | 'd'; readonly value: number }
+  /** Move a sink or hob to the nearest place on a worktop with board all round it: that place (worktop-commands.ts). */
+  | { readonly kind: 'onto-worktop'; readonly piece: number; readonly place: { readonly x: number; readonly z: number; readonly turn: number } }
+  /** Put a base cabinet under a sink or hob that has no worktop to go to (worktop-commands.ts). */
+  | { readonly kind: 'cabinet-under'; readonly piece: number };
 
 export interface Fix { readonly label: string; readonly action: FixAction }
 

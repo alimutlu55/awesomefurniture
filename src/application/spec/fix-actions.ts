@@ -26,6 +26,7 @@ export function fixAsActions(action: FixAction, piece: number): FixActions | nul
       if (!changes.length || changes.some(([key, value]) => !families.has(key) || typeof value !== 'string')) return null;
       return changes.map(([family, method]) => ({ do: 'build-method', piece, family, method }));
     }
+    case 'onto-worktop': return [{ do: 'move', piece, place: action.place }];
     default: return null;
   }
 }

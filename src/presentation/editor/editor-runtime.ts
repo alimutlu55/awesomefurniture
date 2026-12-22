@@ -273,7 +273,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 splitSelectedBay: () => commands.splitBay(), thickerShelves: (id, bay) => { const changed = makeCommands.thickerShelves(id, bay); if (changed) { rendering.build(); inspector.update(true); } return changed; },
                 setConstruction: (id, change) => makeCommands.setConstruction(id, change),
                 setBayWidths: widths => commands.setBayWidths(widths), setSliding: change => commands.setSlidingDoors(change), raiseItem: (bay, item, by) => commands.raiseItem(bay, item, by),
-                resize: (axis, value) => sceneCommands.setCabinetSize(axis, value, true) }) }) : null;
+                resize: (axis, value) => sceneCommands.setCabinetSize(axis, value, true),
+                moveOntoWorktop: id => sceneCommands.moveOntoWorktop(id), putCabinetUnder: id => sceneCommands.putCabinetUnder(id) }) }) : null;
         const { imageDesignSpecification } = createImageSpecifications({ studioCtx: specOffered.studioCtx });
         if (features.on('ai-images')) bindDesignImageViewer({ studioCtx: specOffered.studioCtx, dom, lifetime, credits,
             analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.neutral(() => {

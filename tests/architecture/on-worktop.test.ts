@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import { startingScene } from '../../src/application/projects/editor-mapper';
+import { applyFix, type FixPorts } from '../../src/application/engine/engine-fixes';
+import { buildModel } from '../../src/domain/engine/build-model';
+import { engineBlockers } from '../../src/domain/engine/release-blockers';
+import { evaluate } from '../../src/domain/engine/rules/rule-packs';
+import { drawingInputOf as input } from '../../src/application/engine/scene-input';
 import { footprintOn, hasBoardRound, onWorktop, shortEdges, worktopStand, worktopsOf } from '../../src/domain/kitchen/on-worktop';
 import { createEditorModel } from '../../src/application/projects/editor-model.js';
 import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
@@ -193,4 +198,39 @@ test('undone, an edit gives back the sink with its cabinet, and an added sink go
   assert.deepEqual(units(), stood);
   e.history.undo();
   assert.deepEqual([units(), sink.name], [[], 'Sink 1']);
+});
+
+/** What Design check says of the sinks and hobs, and its first fix applied as the panel applies it. */
+const found = (k: ReturnType<typeof kitchen>) => evaluate(studioCtx, buildModel(studioCtx, input(k.scene))).findings.filter(f => f.id.includes('worktop'));
+const fix = (k: ReturnType<typeof kitchen>) => applyFix(found(k)[0]!.fixes[0]!.action, { scene: () => k.scene, select: id => { k.scene.activeWardrobe = id; },
+  moveOntoWorktop: id => k.commands.moveOntoWorktop(id), putCabinetUnder: id => k.commands.putCabinetUnder(id) } as FixPorts);
+
+test('Design check blocks a sink off its worktop, holds the drawings, and one tap moves it onto it', () => {
+  const k = kitchen(['base', 'base']), sink = k.add('sink-top'), [first] = k.units as [EditorCabinet];
+  assert.deepEqual(found(k), []);
+  sink.x = first.x;
+  assert.deepEqual(found(k).map(f => [f.severity, f.title, f.fixes[0]!.label]), [['blocking', 'K3: the sink hangs 10 cm past the end of the worktop', 'Move it onto the worktop']]);
+  assert.deepEqual(engineBlockers(studioCtx, input(k.scene)).map(f => f.message), ['K3: the sink hangs 10 cm past the end of the worktop']);
+  const steps = k.steps();
+  assert.ok(fix(k));
+  assert.equal(k.steps(), steps + 1);
+  assert.deepEqual(found(k), []);
+  sink.y += 8;
+  assert.deepEqual(found(k).map(f => f.title), ['K3: the sink stands 8 cm over its worktop']);
+});
+
+test('Design check puts a cabinet under a sink that has no worktop to go to, right where it is', () => {
+  const k = kitchen(['base', 'base']), sink = k.add('sink-top');
+  for (const base of k.units) k.commands.removeCabinet(base.id);
+  const at = sink.x;
+  assert.deepEqual(found(k).map(f => [f.severity, f.title, f.fixes[0]!.label]), [['blocking', 'K3: the sink stands on no worktop', 'Put a cabinet under it']]);
+  assert.ok(fix(k));
+  assert.deepEqual(found(k), []);
+  assert.deepEqual([k.scene.wardrobes.map(w => w.state.unit), sink.x, k.scene.activeWardrobe], [['base', 'sink-top'], at, sink.id]);
+});
+
+test('a strip of worktop too thin to hold is a warning, not a blocker: old kitchens have their sinks at the back edge', () => {
+  const k = kitchen(['base', 'base']), sink = k.add('sink-top'), [top] = k.tops();
+  sink.z = top!.z - top!.depth / 2 + sink.state.d / 2 + 1;
+  assert.deepEqual(found(k).map(f => [f.severity, f.title]), [['warning', 'K3: the sink has only 1 cm of worktop behind it']]);
 });

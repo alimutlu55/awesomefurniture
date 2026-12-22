@@ -22,6 +22,9 @@ export interface FixPorts {
   readonly raiseItem: (bay: number, item: number, by: number) => boolean;
   /** Resizes the active piece as the size fields do. */
   readonly resize?: (axis: 'w' | 'h' | 'd', value: number) => boolean;
+  /** A sink or hob off its worktop: onto the nearest one, or given a cabinet of its own (worktop-commands.ts). */
+  readonly moveOntoWorktop?: (piece: number) => boolean;
+  readonly putCabinetUnder?: (piece: number) => boolean;
 }
 
 /** Applies `action`; false when its piece or bay no longer exists (the design changed since the finding). */
@@ -61,5 +64,11 @@ export function applyFix(action: FixAction, ports: FixPorts): boolean {
     case 'set-size':
       ports.select(piece.id);
       return ports.resize?.(action.axis, action.value) ?? false;
+    case 'onto-worktop':
+      ports.select(piece.id);
+      return ports.moveOntoWorktop?.(piece.id) ?? false;
+    case 'cabinet-under':
+      ports.select(piece.id);
+      return ports.putCabinetUnder?.(piece.id) ?? false;
   }
 }
