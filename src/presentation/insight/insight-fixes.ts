@@ -25,9 +25,10 @@ export const createInsightFixes = ({ model, commands, sceneCommands, makeCommand
     splitSelectedBay: () => commands.splitBay(), thickerShelves: (id, bay) => drawn(makeCommands.thickerShelves(id, bay)),
     setConstruction: (id, change) => makeCommands.setConstruction(id, change),
     setBayWidths: commands.setBayWidths, setSliding: commands.setSlidingDoors, raiseItem: commands.raiseItem,
-    resize: (axis, value) => sceneCommands.setCabinetSize(axis, value, true),
+    resize: (axis, value) => drawn(!!sceneCommands.setCabinetSize(axis, value, true)),
     comfort: { lowerFittings: commands.lowerFittings, toPullDownRail: commands.toPullDownRail, setBayFloor: commands.setBayFloor,
       hangAt: y => drawn(sceneCommands.setCabinetPose('y', y)) },
     fitHeight, movePieces: to => drawn(sceneCommands.movePieces(to)),
+    moveOntoWorktop: id => drawn(sceneCommands.moveOntoWorktop(id)), putCabinetUnder: id => drawn(sceneCommands.putCabinetUnder(id)),
   });
 };

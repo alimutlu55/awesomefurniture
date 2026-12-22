@@ -9,8 +9,7 @@ import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 
 /** B52 with joinery installed: base units 92 cm high on a 12 cm plinth (worktop top 96) and a 30 mm overhang. A sink or hob
- * added with a drawer unit selected stands on its worktop, moving along the run keeps it there, and moving it off keeps its
- * last height (own file: it installs a catalog for the whole process). */
+ * added with a drawer unit selected stands on its worktop, and stays on it however it is moved (own file: it installs a catalog for the whole process). */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const testCatalog = catalogFromSource({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 const testStudio = studioContext(testCatalog);
@@ -31,24 +30,23 @@ test('joinery · a drawer unit\'s worktop top is 96, 61 deep', () => {
 for (const fixture of ['sink-top', 'hob-top']) test(`joinery · a ${fixture} added with a drawer unit selected stands on its worktop at 96`, () => {
   const { commands } = room();
   const drawers = commands.addKitchenUnit('drawers')!;
+  assert.ok(commands.setCabinetSize('w', 100));
   const added = commands.addKitchenUnit(fixture)!;
   assert.deepEqual([added.x, added.y], [drawers.x, 96]);
   assert.equal(added.state.construction?.worktopOverhangMm, undefined);
 });
 
-test('joinery · moving a sink along the run keeps it on the worktop; moving it off keeps its last height', () => {
+test('joinery · moving a sink along the run keeps it on the worktop; moved off, it stays at the end of it', () => {
   const { scene, commands } = room();
   const drawers = commands.addKitchenUnit('drawers')!;
   commands.addKitchenUnit('base');
   scene.activeWardrobe = drawers.id;
   const sink = commands.addKitchenUnit('sink-top')!;
-  assert.deepEqual([sink.x, sink.y], [0, 96]);
+  assert.equal(sink.y, 96);
   assert.ok(commands.commitCabinetMove(sink, { x: 30, z: sink.z, angle: sink.angle }));
   assert.deepEqual([sink.x, sink.y], [30, 96], 'along the run');
   assert.ok(commands.commitCabinetMove(sink, { x: 400, z: sink.z, angle: sink.angle }));
-  assert.deepEqual([sink.x, sink.y], [400, 96], 'off the worktop');
-  assert.ok(commands.commitCabinetMove(sink, { x: 60, z: sink.z, angle: sink.angle }));
-  assert.deepEqual([sink.x, sink.y], [60, 96], 'back onto it');
+  assert.deepEqual([sink.x, sink.y], [47, 96], 'the last place with 3 cm of worktop beside it (the worktop ends at x 90)');
 });
 
 test('joinery · a sink beside the raised run at 90 goes onto its worktop in one move, at 96', () => {

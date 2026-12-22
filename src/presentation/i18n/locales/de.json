@@ -973,5 +973,15 @@
   "With the piece where it will stay, press each grommet into its hole and set its lid in.": "Wenn das Möbel an seinem Platz steht, jeden Durchlass in sein Loch drücken und den Deckel einsetzen.",
   "Press the ring into its hole until its rim lies flat on the board, then set the lid in.": "Den Ring in sein Loch drücken, bis der Rand flach auf der Platte liegt, dann den Deckel einsetzen.",
   "Hole saw or router for the cable grommet's hole": "Lochsäge oder Oberfräse für das Loch des Kabeldurchlasses",
-  "{0}, tight to pass": "{0}, eng zum Durchgehen"
+  "{0}, tight to pass": "{0}, eng zum Durchgehen",
+  "The {0:ui} needs a worktop: a {1:n} cm base cabinet was added under it.": "{0} braucht eine Arbeitsplatte: Ein {1} cm breiter Unterschrank wurde darunter hinzugefügt.",
+  "The {0:ui} is taken out: no worktop has room for it any more.": "{0} entfällt: Auf keiner Arbeitsplatte ist mehr Platz dafür.",
+  "The {0:ui} moved to the nearest place on a worktop.": "{0} steht jetzt am nächsten freien Platz auf einer Arbeitsplatte.",
+  "No worktop has room for the {0:ui}.": "Auf keiner Arbeitsplatte ist Platz: {0}.",
+  "No worktop has room for a {0:ui} of that size.": "Auf keiner Arbeitsplatte ist in dieser Größe Platz: {0}.",
+  "There is no worktop with room for the {0:ui}, and no base cabinet is offered here to put under it.": "Auf keiner Arbeitsplatte ist Platz ({0}), und hier wird kein Unterschrank dafür angeboten.",
+  "No base cabinet is large enough to hold the {0:ui}.": "Kein Unterschrank ist groß genug: {0}.",
+  "There is no worktop with room for the {0:ui}, and no room for a base cabinet to put under it.": "Auf keiner Arbeitsplatte ist Platz ({0}), und für einen Unterschrank darunter ist kein Platz.",
+  "Move it onto the worktop": "Auf die Arbeitsplatte setzen",
+  "Put a cabinet under it": "Einen Schrank darunterstellen"
 }

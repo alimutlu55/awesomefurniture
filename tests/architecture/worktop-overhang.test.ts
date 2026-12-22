@@ -7,10 +7,10 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { param, parameter } from '../../src/domain/construction/parameters';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
-import { pieceOf, roomOf } from '../../src/domain/pieces/pieces';
 import { WORKTOP } from '../../src/domain/kitchen/kitchen-units';
 import { worktopOverhangOf } from '../../src/domain/kitchen/worktop-values';
-import { worktopTopAt } from '../../src/domain/kitchen/worktop-solids';
+import { createWorktopSettling } from '../../src/application/projects/worktop-settling';
+import { hasBoardRound, worktopStand, worktopsOf } from '../../src/domain/kitchen/on-worktop';
 import { worktopThickness } from '../../src/domain/materials/configured-materials';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -69,56 +69,58 @@ test('worktop overhang · a saved overhang survives save and load; a project wit
   assert.equal(worktopOverhangOf(old), 2);
 });
 
-test('worktop overhang · public: a sink added over a drawer unit stands on its worktop at 90', () => {
+/** How a sink stands on the worktops of a scene (kitchen/on-worktop.ts). */
+const stand = (scene: EditorScene, sink: EditorScene['wardrobes'][number]) => worktopStand(worktopsOf(PLATFORM_STUDIO, scene.wardrobes), sink);
+
+test('worktop overhang · public: a sink added over a wide drawer unit stands on its worktop at 90', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const commands = createSceneCommands(() => scene, { studioCtx: platform });
   const drawers = commands.addKitchenUnit('drawers')!;
+  assert.ok(commands.setCabinetSize('w', 100));
   const sink = commands.addKitchenUnit('sink-top')!;
   assert.deepEqual([sink.x, sink.y], [drawers.x, 90]);
-  assert.equal(worktopTopAt(PLATFORM_STUDIO, scene.wardrobes, sink), 90);
-  assert.equal(worktopTopAt(PLATFORM_STUDIO, scene.wardrobes, { x: 200, z: sink.z }), undefined, 'no worktop beside the run');
+  assert.ok(hasBoardRound(stand(scene, sink)));
+  assert.equal(stand(scene, { ...sink, x: 200 }).top, null, 'no worktop beside the run');
 });
 
 test('worktop overhang · public: a sink moved onto a worktop at another height stands on it, one move each way', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const commands = createSceneCommands(() => scene, { studioCtx: platform });
   const drawers = commands.addKitchenUnit('drawers')!;
+  assert.ok(commands.setCabinetSize('w', 90));
   const base = commands.addKitchenUnit('base')!;
+  assert.ok(commands.setCabinetSize('w', 90));
   scene.activeWardrobe = drawers.id;
   assert.ok(commands.setKitchenConstruction('plinthHeight', 12));
-  assert.deepEqual([drawers.x, base.x], [0, 60]);
   assert.deepEqual(kitchenSpans(PLATFORM_STUDIO, scene.wardrobes).filter(s => s.kind === 'worktop').map(s => s.y + s.height), [94, 90]);
   const sink = commands.addKitchenUnit('sink-top')!;
-  assert.deepEqual([sink.x, sink.y], [0, 94]);
-  // The 80 cm sink clears the drawer unit's worktop (x -30 to 30) from x 70 on.
-  assert.ok(commands.commitCabinetMove(sink, { x: 70, z: sink.z, angle: sink.angle }));
-  assert.deepEqual([sink.x, sink.y], [70, 90], 'down onto the lower worktop');
-  assert.ok(commands.commitCabinetMove(sink, { x: 0, z: sink.z, angle: sink.angle }));
-  assert.deepEqual([sink.x, sink.y], [0, 94], 'up onto the higher one');
-  // Centred over the base unit at x 60 it still reaches 10 cm over the higher worktop: 90 there would run into it, so it
-  // rests on the higher one.
-  const pose = pieceOf(PLATFORM_STUDIO, sink).move(roomOf(PLATFORM_STUDIO, undefined, scene.wardrobes), { x: 60, z: sink.z, angle: sink.angle }).value!;
-  assert.deepEqual([pose.x, pose.y], [60, 94]);
-  assert.equal(worktopTopAt(PLATFORM_STUDIO, scene.wardrobes, pose), 90, 'the worktop under its centre is the lower one');
-  assert.ok(pose.x - sink.state.w / 2 < drawers.x + drawers.state.w / 2, 'but its left edge is over the higher one');
+  assert.deepEqual([sink.x, sink.y], [base.x, 90], 'over the cabinet with room for its bowl, not over the drawers');
+  assert.ok(commands.commitCabinetMove(sink, { x: drawers.x, z: sink.z, angle: sink.angle }));
+  assert.deepEqual([sink.x, sink.y], [drawers.x, 94], 'up onto the higher one');
+  assert.ok(commands.commitCabinetMove(sink, { x: base.x, z: sink.z, angle: sink.angle }));
+  assert.deepEqual([sink.x, sink.y], [base.x, 90], 'down onto the lower worktop');
+  // Between the two it is let into one of them, never across the step.
+  assert.ok(commands.commitCabinetMove(sink, { x: (drawers.x + base.x) / 2 - 1, z: sink.z, angle: sink.angle }));
+  assert.deepEqual([sink.x, sink.y], [drawers.x + 2, 94], 'on the higher one, up to its end');
 });
 
-test('worktop overhang · public: a plinth or worktop-thickness change carries the sink on it; a height resize does not', () => {
+test('worktop overhang · public: a plinth or worktop-thickness change carries the sink on it, and so does a height resize', () => {
   const sinkOn = (change: (commands: ReturnType<typeof createSceneCommands>) => boolean) => {
     const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
     const commands = createSceneCommands(() => scene, { studioCtx: platform });
-    const drawers = commands.addKitchenUnit('drawers')!, sink = commands.addKitchenUnit('sink-top')!;
+    const drawers = commands.addKitchenUnit('drawers')!;
+    assert.ok(commands.setCabinetSize('w', 100));
+    const sink = commands.addKitchenUnit('sink-top')!;
     scene.activeWardrobe = drawers.id;
-    const done = change(commands);
-    return { done, sink: sink.y, top: kitchenSpans(PLATFORM_STUDIO, scene.wardrobes).find(s => s.kind === 'worktop')!, scene };
+    const before = structuredClone(scene), done = change(commands);
+    createWorktopSettling({ studioCtx: platform }).settleOnWorktops(before, scene);
+    return { done, sink: sink.y, top: kitchenSpans(PLATFORM_STUDIO, scene.wardrobes).find(s => s.kind === 'worktop')! };
   };
   const top = (s: { y: number; height: number }) => s.y + s.height;
   const plinth = sinkOn(commands => commands.setKitchenConstruction('plinthHeight', 12));
   assert.deepEqual([plinth.done, plinth.sink, top(plinth.top)], [true, 94, 94]);
   const thicker = sinkOn(commands => commands.setKitchenConstruction('worktopThickness', 6));
   assert.deepEqual([thicker.done, thicker.sink, top(thicker.top)], [true, 92, 92]);
-  // The known limit: a lower unit leaves the sink where it was, above its worktop, until it is moved.
   const lower = sinkOn(commands => commands.setCabinetSize('h', 80));
-  assert.deepEqual([lower.done, lower.sink, top(lower.top)], [true, 90, 84]);
-  assert.equal(worktopTopAt(PLATFORM_STUDIO, lower.scene.wardrobes, { x: 0, z: lower.top.z }), 84);
+  assert.deepEqual([lower.done, lower.sink, top(lower.top)], [true, 84, 84]);
 });

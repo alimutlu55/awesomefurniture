@@ -38,6 +38,7 @@ export function fixAsActions(action: FixAction, piece: number, numberOf: (id: nu
     case 'hang-at': return [{ do: 'hang-height', piece, height: action.y }];
     case 'fit-height': return [{ do: 'working-height', piece, height: action.to }];
     case 'bay-floor': return [{ do: action.kind, piece, bay: action.bay + 1, floor: 'open' }];
+    case 'onto-worktop': return [{ do: 'move', piece, place: action.place }];
     default: return null;
   }
 }

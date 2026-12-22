@@ -9,6 +9,7 @@ import { roomHeight } from '../domain/studio/studio';
 import { addFields } from './agent-add-fields';
 import { cabinetDoors } from '../domain/wardrobe/door-layout';
 import { leafKey } from '../domain/wardrobe/front-styles';
+import { isWorktopFixture } from '../domain/kitchen/kitchen-units';
 import { createWardrobeGeometry } from '../domain/geometry/wardrobe-geometry.js';
 import { PERSON_HEIGHT } from '../domain/ergonomics/working-heights';
 import { MAX_REACH, MIN_REACH } from '../domain/wardrobe/max-reach';
@@ -169,6 +170,7 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
     actions.push(found);
   }
   if (kind === 'piece') {
+    const at = (value: number) => Math.round(value * 10) / 10, onTop = isWorktopFixture(design);
     const range = furnitureModule(design).sizes(offer.studioCtx, design), walls = (scene.studio?.walls ?? []).map(w => Number(w.id.replace(/^w/, '')));
     // No taller than the room over where it stands; a ceiling that comes down over it stops it lower still, with the reason.
     const most = { w: range.w[1], d: range.d[1], h: scene.studio ? Math.max(range.h[0], Math.min(range.h[1], roomHeight(scene.studio) - (cabinet.y ?? 0))) : range.h[1] };
@@ -176,7 +178,8 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
       { do: 'resize', does: OWN.resize,
         example: { do: 'resize', piece: ref.piece, width: design.w },
         fields: Object.fromEntries((['w', 'h', 'd'] as const).map(a => [{ w: 'width', h: 'height', d: 'depth' }[a], { type: 'number', min: range[a][0], max: most[a], optional: true }])) },
-      { do: 'move', does: OWN.move, example: { do: 'move', piece: ref.piece, against: walls[0] ?? 1, from: 0 },
+      { do: 'move', does: OWN.move + (onTop ? ' It stays on a worktop: off one it is refused with the nearest place that works.' : ''),
+        example: { do: 'move', piece: ref.piece, ...(onTop ? { place: { x: at(cabinet.x), z: at(cabinet.z), turn: at(cabinet.angle) } } : { against: walls[0] ?? 1, from: 0 }) },
         fields: { against: { type: 'choice', values: walls, optional: true }, side: { type: 'choice', values: ['front', 'back'], optional: true, what: 'The wall\'s face: its back where a room is behind it' },
           from: { type: 'number', min: 0, optional: true },
           place: { type: 'object', optional: true, what: 'Instead of a wall: {"x", "z", "turn"}, the middle of its footprint on the floor (the plan\'s x and z, cm) and the way it faces (degrees, 0 towards +z)' } } },

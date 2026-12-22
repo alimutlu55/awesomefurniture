@@ -973,5 +973,15 @@
   "With the piece where it will stay, press each grommet into its hole and set its lid in.": "Mobilya yerine konduktan sonra her kapağı deliğine bastır ve kapağını yerleştir.",
   "Press the ring into its hole until its rim lies flat on the board, then set the lid in.": "Halkayı kenarı levhaya oturana kadar deliğine bastır, sonra kapağını yerleştir.",
   "Hole saw or router for the cable grommet's hole": "Kablo geçiş deliği için delik testeresi veya freze",
-  "{0}, tight to pass": "{0}, geçiş dar"
+  "{0}, tight to pass": "{0}, geçiş dar",
+  "The {0:ui} needs a worktop: a {1:n} cm base cabinet was added under it.": "{0} için tezgâh gerekir: altına {1} cm genişliğinde bir alt dolap eklendi.",
+  "The {0:ui} is taken out: no worktop has room for it any more.": "{0} kaldırıldı: artık hiçbir tezgâhta yer yok.",
+  "The {0:ui} moved to the nearest place on a worktop.": "{0} bir tezgâhtaki en yakın yere taşındı.",
+  "No worktop has room for the {0:ui}.": "{0} için hiçbir tezgâhta yer yok.",
+  "No worktop has room for a {0:ui} of that size.": "Bu boyutta {0} için hiçbir tezgâhta yer yok.",
+  "There is no worktop with room for the {0:ui}, and no base cabinet is offered here to put under it.": "{0} için hiçbir tezgâhta yer yok ve altına konacak bir alt dolap burada sunulmuyor.",
+  "No base cabinet is large enough to hold the {0:ui}.": "{0} için yeterince büyük bir alt dolap yok.",
+  "There is no worktop with room for the {0:ui}, and no room for a base cabinet to put under it.": "{0} için hiçbir tezgâhta yer yok ve altına bir alt dolap koyacak yer de yok.",
+  "Move it onto the worktop": "Tezgâhın üstüne taşı",
+  "Put a cabinet under it": "Altına dolap koy"
 }
