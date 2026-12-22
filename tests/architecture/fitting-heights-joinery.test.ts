@@ -11,6 +11,7 @@ import { param } from '../../src/domain/construction/parameters';
 import { smallestFront } from '../../src/domain/kitchen/kitchen-fit';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { fittingHeightsOf } from '../../src/domain/wardrobe/fitting-size-values';
+import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { editorPaths } from './fitting-heights-probe';
 
 /** B50 with joinery installed: its 18–25 cm wardrobe drawers and 12–18 cm cutlery drawers are stamped on new pieces and
@@ -62,5 +63,13 @@ test('joinery · a new desk for a tall person is as high as its 18–25 cm drawe
     assert.ok(fit?.ok, `the height offered for a child can be taken: ${JSON.stringify(step)}`);
     assert.equal(fit.scene.wardrobes[0]!.state.h, step!.to);
     assert.equal(fit.scene.wardrobes[0]!.state.secs.flat().length, drawers.length, 'with every drawer kept');
+  }
+});
+
+test('joinery · its 19 mm boards take nothing of a new desk\'s 60 cm for the knees', () => {
+  for (const w of [130, undefined]) {
+    const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
+    const { state } = createSceneCommands(() => scene, { studioCtx: testStudio }).addCabinet(false, 'regular', undefined, { preset: 'desk', ...(w ? { w } : {}) })!;
+    assert.equal(sectionWidths(testStudio, state)[1], 60);
   }
 });

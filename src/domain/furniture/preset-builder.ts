@@ -111,6 +111,9 @@ export function buildPreset(studioCtx: StudioContext, form: CabinetPresetForm & 
   }
   const layout = presetLayoutAt(form, design);
   if (layout && form.fittings) ({ design, problems } = presetLayoutDesign(studioCtx, { name: form.name, fittings: form.fittings, ...(form.basedOn ? { basedOn: form.basedOn } : {}) }, layout, design, takes.offersFitting, takes.materials));
+  // Boards thicker than a layout is drawn with take their room from beside the knee space, not a millimetre of it.
+  const knee = form.basedOn ? undefined : form.kneeSpace?.width;
+  if (layout && knee !== undefined && sectionWidths(studioCtx, design).some((w, i) => w < knee - .01 && openFloorsOf(design).has(i))) design = { ...design, wt: kneeSpaceWeights(studioCtx, design) };
   // Bays set out alike have end doors that cover more of the boards than the middle ones: the bays give way by that much.
   if (layout) design = laidOutEqual(studioCtx, design, wardrobePanelThickness(studioCtx, design));
   // A cable hole there is no room for at the piece's size is left out: the rest opens as it is.
