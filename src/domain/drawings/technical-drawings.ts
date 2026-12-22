@@ -1,4 +1,5 @@
 import { continuousStudio } from '../studio/continuous-studio';
+import { wallWidthsOf } from '../studio/wall-widths';
 import { ventilationDetails } from './ventilation-details';
 import { serviceDrawings } from './service-drawings';
 import { DRAWING_PRESETS, type DrawingOptions } from './view-policy';
@@ -64,7 +65,13 @@ export function technicalDrawings(studioCtx: StudioContext, input: DrawingInput,
     checks.filter(c => marks.some(m => c.startsWith(m + ' ') || c.includes(' ' + m + ' ')));
   const purpose = DRAWING_PRESETS.find(p => p.key === preset)!.label;
   const unclosedCorner = installedCorners(studioCtx, pieces).some(j => j.blind && Math.abs(j.bodyGap - j.requiredGap) > .05);
-  const legend = ['Solid: visible furniture · light dashes: overhead · FFL: finished floor = 0',
+  /** The walls measured at three heights, as the drawings give only the narrowest: all of them on the plan, its own on an
+   * elevation. */
+  const measured = (ids: Iterable<string>) => {
+    const each = [...ids].flatMap(id => { const w = wallWidthsOf(studio!, studio!.walls.find(x => x.id === id)!); return w ? [`wall ${letters.get(id)} ${[w.top, w.middle, w.bottom].map(mm).join(' / ')}`] : []; });
+    return each.length ? ` · Width measured at the top / middle / bottom, drawn at the narrowest: ${each.join(', ')}` : '';
+  };
+  const legend = ['Solid: visible furniture · light dashes: overhead · FFL: finished floor = 0' + measured(letters.keys()),
     unclosedCorner ? 'Corner figures show specified allowances. Actual spacing and clashes: see corner details and Manufacturing check.'
       : preset === 'clearances' ? 'Long dashes: opening envelopes · dimensions in mm · verify the selected review profile'
       : applianceIssues.length ? 'Cabinet dimensions at run fronts · upper units on a separate chain · services and appliance setting-out on dedicated sheets'
@@ -78,8 +85,8 @@ export function technicalDrawings(studioCtx: StudioContext, input: DrawingInput,
   for (const [id, letter] of letters) {
     const mine = pieces.filter(p => p.wall === id);
     sheets.push({ number: sheets.length + 1, title: 'Elevation ' + letter, views: [{ title: 'Elevation ' + letter, items: wallElevation(studioCtx, studio!, id, pieces) }],
-      legend: [unclosedCorner ? 'Corner figures show specified allowances; see corner details for actual spacing and clashes. FFL = 0.'
-        : 'Reference height chains are identified on the view · FFL = 0 · each cabinet has an exact detail sheet',
+      legend: [(unclosedCorner ? 'Corner figures show specified allowances; see corner details for actual spacing and clashes. FFL = 0.'
+        : 'Reference height chains are identified on the view · FFL = 0 · each cabinet has an exact detail sheet') + measured([id]),
         'Grey: laminated/other board fronts · light: lacquered MDF · see material schedule for the actual stock and thickness'], issues, purpose,
       pieces: mine.map(p => row(studioCtx, p, letters)), checks: about(mine.map(p => p.mark)) });
   }

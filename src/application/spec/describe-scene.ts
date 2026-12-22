@@ -12,6 +12,7 @@ import { skirtingOf, type Skirting } from '../../domain/studio/skirting';
 import { skirtingTakenOff } from '../../domain/pieces/piece-skirting';
 import { skirtingNotchOf } from '../../domain/wardrobe/skirting-cut';
 import type { Studio } from '../../domain/studio/studio';
+import { wallWidthsOf, type WallWidths } from '../../domain/studio/wall-widths';
 import { ceilingFrame } from '../../domain/studio/studio-ceiling';
 import { areaOf, insideOutline, planRooms } from '../../domain/studio/room-polygons';
 import { wallSides } from '../../domain/studio/studio-draw';
@@ -86,10 +87,11 @@ export interface SceneReport {
     readonly corners: readonly { corner: number | string; x: number; z: number }[];
     /** Each wall from one corner to another on its centre line. `length` is its front face inside the room, `faces` the
      * way that face looks (degrees, as a piece's turn: 0 towards +z, 90 towards +x); `front` and `back` are the enclosed
-     * rooms each face looks into (null: none), `backLength` its back face where a room is behind it. An opening's
+     * rooms each face looks into (null: none), `backLength` its back face where a room is behind it. `widths`: what it was
+     * measured at three heights (`wall-length`), left out where it was measured once. An opening's
      * `from` is its left edge from the left end of the front face. */
     readonly walls: readonly { wall: number | string; from: number | string; to: number | string; length: number; faces: number; height: number; thickness: number; color: string;
-      front: number | null; back: number | null; backLength?: number;
+      front: number | null; back: number | null; backLength?: number; widths?: WallWidths;
       openings: readonly { opening: number | string; kind: string; from: number; width: number; height: number; sill: number; x: number; z: number; hinge?: string; swing?: string }[] }[];
     /** The enclosed rooms the walls make, numbered by the lowest wall numbers round each (a room keeps its number while
      * its walls keep theirs): each one's floor area inside its walls (m²), the walls round it and its corners in order.
@@ -356,10 +358,10 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       height: roomHeight(studio), skirting: skirtingOf(studio) ?? null,
       corners: byNumber(studio.corners).map(c => ({ corner: partNumber(c.id), x: r1(c.x), z: r1(c.z) })),
       walls: byNumber(studio.walls).map(w => {
-        const face = wallFace(studio, w), behind = numbered(faced.get(w.id)?.back), line = wallLine(studio, w);
+        const face = wallFace(studio, w), behind = numbered(faced.get(w.id)?.back), line = wallLine(studio, w), widths = wallWidthsOf(studio, w);
         return {
           wall: wallNumber(w.id), from: partNumber(w.a), to: partNumber(w.b), length: r1(face?.length ?? 0), faces: turned(line?.angle ?? 0), height: w.height, thickness: w.thickness,
-          color: wallAppearance(w).color, front: numbered(faced.get(w.id)?.front), back: behind, ...(behind === null ? {} : { backLength: r1(wallFace(studio, w, 'back')?.length ?? 0) }),
+          color: wallAppearance(w).color, front: numbered(faced.get(w.id)?.front), back: behind, ...(behind === null ? {} : { backLength: r1(wallFace(studio, w, 'back')?.length ?? 0) }), ...(widths && { widths }),
           openings: studio.openings.filter(o => o.wall === w.id).map(o => ({ opening: partNumber(o.id), kind: o.kind, from: r1(o.offset - o.width / 2 - (face?.start ?? 0)), width: o.width, height: o.height,
             sill: o.sill, x: r1((line?.a.x ?? 0) + (line?.ux ?? 0) * o.offset), z: r1((line?.a.z ?? 0) + (line?.uz ?? 0) * o.offset), ...(o.kind === 'door' ? { hinge: o.hinge ?? 'left', swing: o.swing ?? 'in' } : {}) })),
         };

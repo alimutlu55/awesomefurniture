@@ -46,3 +46,25 @@ test('wall to wall · its fix is Fit between walls: the same by a tap and by an 
     assert.equal(found(after).length, 0);
   }
 });
+
+test('wall to wall · where the wall behind was measured at three heights, the gap at its widest is said: at a side without a strip, and past what a strip closes', () => {
+  const at = (over: Partial<EditorState>, x: number, widths = { top: 220, middle: 220.4, bottom: 220.9 }, wide = 220) => {
+    const s = scene(over, wide, x);
+    return { ...s, studio: { ...s.studio!, walls: s.studio!.walls.map((w, i) => i === 0 ? { ...w, widths } : w) } };
+  };
+  const told = (s: EditorScene) => found(s).map(f => [f.severity, f.measured!.value, f.fixes.map(x => x.action.kind)]);
+  assert.deepEqual(told(at({ w: 210, wallStrips: { left: 5, right: 5 } }, 0)), [], 'a strip at each wall follows it');
+  // A strip at the left and touching the wall at the right; without any, its gaps small.
+  const one = at({ w: 215, wallStrips: { left: 5 } }, 2.5);
+  assert.deepEqual(told(one), [['warning', 9, ['fit-between-walls', 'select-piece']]]);
+  assert.deepEqual(told(at({ w: 218 }, 0)), [['warning', 19, ['fit-between-walls', 'select-piece']]]);
+  assert.deepEqual(told(tap(one, found(one)[0]!.fixes[0]!.action).scene), []);
+  // As wide as the space: that it will not go in is what is said, with what stays open.
+  assert.match(found(at({ w: 220 }, 0))[0]!.why, /9 mm stays open/);
+  // Past a strip's widest, at one side wall too; out in the room, and by 3 mm, nothing.
+  assert.deepEqual(told(at({ w: 191, wallStrips: { left: 14.5, right: 14.5 } }, 0)), [['warning', 154, ['select-piece']]]);
+  assert.deepEqual(told(at({ w: 100 }, 0)), []);
+  assert.deepEqual(told(at({ w: 218 }, 0, { top: 220, middle: 220.3, bottom: 220 })), []);
+  // A piece on the wall takes no strip: it is told, without a fix that is none.
+  assert.deepEqual(told(at({ w: 219, h: 40, n: 2, stands: 'wall' } as Partial<EditorState>, 0)), [['warning', 14, ['select-piece']]]);
+});

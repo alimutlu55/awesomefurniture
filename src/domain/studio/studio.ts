@@ -44,6 +44,8 @@ export interface StudioWall extends SurfaceBoundary {
   readonly finish?: WallFinish | undefined;
   /** The maker's paint the colour is (`brand:code`, paints/paint-catalogue.ts); absent for the plain colours. */
   readonly paint?: string | undefined;
+  /** Its inside length measured at three heights (wall-widths.ts); absent where it was measured once. */
+  readonly widths?: import('./wall-widths').WallWidths | undefined;
 }
 
 export interface StudioOpening {
