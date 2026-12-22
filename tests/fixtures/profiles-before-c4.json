@@ -986,6 +986,7 @@
      },
      "cable-grommets": null,
      "furniture-legs": null,
+     "piece-styles": null,
      "hob-kinds": null
     },
     "parameters": {
@@ -2002,6 +2003,7 @@
       }
      },
      "furniture-legs": null,
+     "piece-styles": null,
      "hob-kinds": null
     },
     "parameters": {
@@ -3020,6 +3022,7 @@
       }
      },
      "furniture-legs": null,
+     "piece-styles": null,
      "hob-kinds": null
     },
     "parameters": {
@@ -4022,6 +4025,7 @@
       }
      },
      "furniture-legs": null,
+     "piece-styles": null,
      "hob-kinds": null
     },
     "parameters": {
