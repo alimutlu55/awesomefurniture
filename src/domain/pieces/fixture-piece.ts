@@ -6,7 +6,7 @@ import { FINISHES, fixtureKind, fixtureType, type FinishGroup } from '../studio/
 import { fixtureProblems, fixtureClashes } from '../studio/fixtures/fixture-validation';
 import { groundedShapes, wallObstacles } from '../studio/studio-obstacles';
 import { fixturePlace } from '../studio/fixtures/fixture-place';
-import { slideFixture, standingAgainst, standsOnFloor } from '../studio/fixtures/fixture-setup';
+import { slideFixture, standingAgainst, standsOnFloor } from '../studio/fixtures/fixture-boxing';
 import { fixturePieceKind } from './piece-kinds';
 import { changePieceLook, roundPiece } from './piece';
 import { WallPiece } from './wall-piece';

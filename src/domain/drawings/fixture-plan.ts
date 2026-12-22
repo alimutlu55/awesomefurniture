@@ -7,7 +7,7 @@ import type { Studio } from '../studio/studio';
 import { wall, wallLine } from '../studio/studio';
 import { fixtureKind } from '../studio/fixtures/fixture-kinds';
 import { fixturePlace } from '../studio/fixtures/fixture-place';
-import { standsOnFloor } from '../studio/fixtures/fixture-setup';
+import { standsOnFloor } from '../studio/fixtures/fixture-boxing';
 import { type Item, line, note } from './drawing';
 import { plan } from './plan-symbols';
 

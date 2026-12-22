@@ -19,7 +19,8 @@ import { BOXING, FINISHES, FIXTURES, TAPS } from '../../src/domain/studio/fixtur
 import type { FixtureKind } from '../../src/domain/studio/fixtures/fixture-kinds';
 import { addFixture, setFixtureLook, setFixtureSize } from '../../src/domain/studio/fixtures/fixture-edit';
 import { moveFixture } from '../../src/domain/studio/fixtures/fixture-list';
-import { applySetup, currentSetup, placeFromEnd, slideFixture } from '../../src/domain/studio/fixtures/fixture-setup';
+import { applySetup, currentSetup, placeFromEnd } from '../../src/domain/studio/fixtures/fixture-setup';
+import { slideFixture } from '../../src/domain/studio/fixtures/fixture-boxing';
 import { boxingBehind, fixturePlace } from '../../src/domain/studio/fixtures/fixture-place';
 import { createProject } from '../../src/domain/project/project';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
