@@ -147,7 +147,7 @@ export const COMMANDS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   applyProposal: persons('a plan of Auto design\'s taken'), setPreferences: persons('what Auto design plans for'),
   setDecor: other('finish'), finishCabinet: other('finish'), setFinish: other('finish'), setLinkedDecors: other('finish'), applyDesignerPalette: other('finish'),
   boardPreview: inner('where a board being placed would stand'), placeBoard: other('place-partition, place-shelf'),
-  putOpeningDoors: other('door-on'), putAllDoors: other('doors'), removeTop: other('remove-fitting'),
+  setColumnDoors: other('door-on'), putAllDoors: other('doors'), removeTop: other('remove-fitting'),
   addPossessionShelf: other('place-fitting, change-fitting'), removeShelfBoard: other('remove-fitting, fitting-height'),
   raiseItem: other('move-fitting'), applyRemedy: other('move-fitting, bay-width'),
   setWardrobeReach: other('maxReach, personHeight'),

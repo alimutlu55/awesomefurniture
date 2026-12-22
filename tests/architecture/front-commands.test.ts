@@ -173,11 +173,11 @@ test('the cutting list, the hardware list and Make follow a kitchen door\'s chan
   assert.ok(after.list.some(row => row.startsWith('Handle | Knob')), 'the hardware list lists it');
 });
 
-test('Fronts: a tap on an opening hangs its doors, one undo step; All doors fills the rest and keeps what hangs', () => {
+test('Fronts: a column closed on its own is one undo step; the type chosen again fills the rest and keeps what hangs', () => {
   const state: EditorState = { ...createEditorState(platform), w: 160, n: 2, doors: 'none', secs: [[], [], [], [], [], []], dividers: [] };
   let steps = 0;
   const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
-  assert.equal(commands.putOpeningDoors('1.0'), '1.0.0');
+  assert.equal(commands.setColumnDoors('1.0', 'pair'), '1.0.0');
   assert.deepEqual([steps, leaves(state).map(([k]) => k)], [1, ['1.0.0', '1.0.1']]);
   assert.equal(commands.putAllDoors(), '0.0.0');
   assert.deepEqual([steps, leaves(state).map(([k]) => k)], [2, ['0.0.0', '0.0.1', '1.0.0', '1.0.1']]);

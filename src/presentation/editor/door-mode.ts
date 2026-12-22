@@ -1,6 +1,7 @@
 import type { DoorModePorts, PlacingBoard } from './door-mode.ports';
 import type { OpeningBoard } from '../../application/commands/opening-boards';
 import { type DoorArea } from '../../domain/wardrobe/door-layout';
+import { doorColumns, topAt, type DoorColumn } from '../../domain/wardrobe/door-choices';
 import { doorOffers } from '../../domain/wardrobe/door-offers';
 import { ownedFrontProblem } from '../../domain/wardrobe/door-shaping';
 import { parseLeafKey } from '../../domain/wardrobe/front-styles';
@@ -11,20 +12,20 @@ import { doorsState } from './door-panel';
 import { createSlidingDoorsChoices } from './sliding-doors-choices';
 import { lengthWithUnit, unitSuffix } from './length-unit-state';
 
-/** How far beside a space (on a board between two) a pointer still counts as in it. Centimetres. */
+/** How far beside a column (on a board between two) a pointer still counts as in it. Centimetres. */
 const NEAR = 4;
 
 /**
- * Doors put on the piece itself while its Fronts panel is open: every open space shows the doors it takes, faintly, with a
- * plus. A tap on it hangs them, a tap on a door chooses it, and nothing is ever hung, parted or taken off that was not
- * tapped. A space too large for doors says how large it is and offers a board, which the person slides to its place and
- * puts in themselves (the toolbar's `placing`); then the panel is back.
+ * The piece itself while its Fronts panel is open: a tap on a column of its front chooses it, lit, and the panel's row is
+ * then that column's doors (door-panel.ts); the same column again, or the piece beside it, is the whole piece. A tap hangs
+ * and takes off nothing. A space too large for doors says how large it is and offers a board, which the person slides to
+ * its place and puts in themselves (the toolbar's `placing`); then the panel is back.
  */
 export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
   requireStudioCtx(studioCtx, 'createDoorMode');
   const { view, lifetime, selectionState, commands } = ports, win = view.ownerDocument.defaultView;
   const { canStartSliding } = createSlidingDoorsChoices({ studioCtx });
-  let board: PlacingBoard | null = null, from: DoorModePorts['selectionState']['leaf'] = null, frame = 0, seen: unknown[] = [];
+  let board: PlacingBoard | null = null, from: DoorModePorts['selectionState']['leaf'] = null, frame = 0, seen: unknown[] = [], columns: readonly DoorColumn[] = [];
 
   const active = () => selectionState.placingDoors;
   const size = (cm: number) => lengthWithUnit(unitSuffix().trim() === 'cm' ? Math.round(cm) : cm);
@@ -37,7 +38,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
       const top = ports.toolbar.querySelector('.contextual-head')?.getBoundingClientRect();
       return top?.height ? Math.max(0, box.bottom - top.top) : 0;
     },
-    put: key => put(key), board: (key, kind) => { place(key, kind); }, slide: () => { if (commands.setSlidingDoors({})) { whole(); ports.redraw(); } },
+    choose: key => pick(key), board: (key, kind) => { place(key, kind); }, slide: () => { if (commands.setSlidingDoors({})) { whole(); ports.redraw(); } },
     drag: event => { const p = ports.frontPoint(event), piece = ports.piece(); if (p && piece && board) moveTo(board.kind === 'divider' ? p.x + piece.w / 2 : p.y); },
     step: by => { if (board) moveTo(board.at + by); },
   });
@@ -47,17 +48,20 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
   function render() {
     const piece = ports.piece();
     if (!active() || !piece) { marks.show(null); bar.show(null); delete view.dataset.doorSpaces; return; }
-    const { offers: open, misfits, faults } = offers();
+    const { offers: open, misfits, faults } = offers(), empty = new Set(open.flatMap(o => o.openings.map(q => q.bay + '.' + q.row)));
+    columns = doorColumns(studioCtx, piece, ports.widths());
+    // A column an edit has taken away is no longer chosen.
+    if (!columns.some(c => c.key === selectionState.doorColumn)) selectionState.doorColumn = null;
     view.dataset.doorSpaces = String(open.length);
     if (board) {
-      marks.show({ offers: [], misfits: [], faults: [], placing: { kind: board.kind, at: board.at, area: board.area, stopped: !!board.reason, sides: board.sides.map(s => ({ size: size(s.size), leaves: s.leaves, problem: s.problem })) } });
+      marks.show({ columns: [], misfits: [], faults: [], placing: { kind: board.kind, at: board.at, area: board.area, stopped: !!board.reason, sides: board.sides.map(s => ({ size: size(s.size), leaves: s.leaves, problem: s.problem })) } });
       bar.show(board);
       return;
     }
     const slide = misfits.some(m => m.sliding) && canStartSliding(piece);
     const takes = (key: string, kind: OpeningBoard, area: DoorArea) => commands.boardPreview(key, kind, kind === 'divider' ? (area.x0 + area.x1) / 2 : (area.y0 + area.y1) / 2) ? kind : null;
     marks.show({
-      offers: open.map(({ key, area, leaves }) => ({ key, area, leaves })),
+      columns: columns.map(({ key, area, top, openings }) => ({ key, area, top, open: openings.some(o => empty.has(o.bay + '.' + o.row)), chosen: key === selectionState.doorColumn })),
       misfits: misfits.map(m => ({ key: m.key, area: m.area, size: size(m.size), problem: m.problem, board: takes(m.key, m.problem === 'wide' ? 'divider' : 'shelf', m.area), slide: slide && m.sliding })),
       faults: faults.map(f => ({ key: f.key, area: f.area, leaves: f.leaves, size: size(f.size), problem: f.problem })), placing: null,
     });
@@ -69,7 +73,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     const piece = ports.piece(), wanted = !!piece && selectionState.focusOn && (!!board || ports.panelOpen());
     if (wanted !== active()) { if (wanted) start(); else stop(); }
     else if (wanted) {
-      const now = [...doorsState(piece), board, unitSuffix()];
+      const now = [...doorsState(piece), board, unitSuffix(), selectionState.doorColumn];
       if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
     }
     frame = win?.requestAnimationFrame(watch) ?? 0;
@@ -86,7 +90,7 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     ports.redraw();
   }
   function stop() {
-    board = null; from = null; marks.hover(null); ports.glow(null); view.classList.remove('door-offered');
+    board = null; from = null; selectionState.doorColumn = null; marks.hover(null); view.classList.remove('door-offered');
     if (!active()) return;
     selectionState.placingDoors = false; seen = [];
     render(); ports.redraw();
@@ -109,7 +113,8 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     Object.assign(selectionState, { leaf, deep: true });
     ports.redraw();
   }
-  const put = (key: string) => { if (commands.putOpeningDoors(key)) { whole(); ports.redraw(); } };
+  /** Chooses a column; the one chosen already lets go. */
+  const pick = (key: string | null) => { selectionState.doorColumn = key === selectionState.doorColumn ? null : key; };
   /** Starts placing a board in the opening `key`, in its middle, shown and not yet there. */
   function place(key: string, kind: OpeningBoard): boolean {
     const { misfits, faults } = offers(), found = [...misfits, ...faults].find(o => o.key === key);
@@ -141,12 +146,12 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     const at = (key === 'leaf-divide' || key === 'leaf-shelf') && selectionState.leaf && parseLeafKey(selectionState.leaf.key);
     return !!at && place(at.bay + '.' + at.row, key === 'leaf-divide' ? 'divider' : 'shelf');
   }
-  /** The open space under a pointer on the chosen piece's front. */
-  function offerAt(event: PointerEvent): string | null {
+  /** The column under a pointer on the chosen piece's front. */
+  function columnAt(event: PointerEvent): string | null {
     const piece = ports.piece(), p = piece && ports.frontPoint(event);
     if (!piece || !p) return null;
     const x = p.x + piece.w / 2, off = (a: DoorArea) => Math.hypot(Math.max(a.x0 - x, 0, x - a.x1), Math.max(a.y0 - p.y, 0, p.y - a.y1));
-    const best = offers().offers.map(o => ({ key: o.key, off: off(o.area) })).sort((a, b) => a.off - b.off)[0];
+    const best = columns.map(c => ({ key: c.key, off: off({ ...c.area, y1: topAt(c, x) }) })).sort((a, b) => a.off - b.off)[0];
     return best && best.off <= NEAR ? best.key : null;
   }
   const inPiece = (event: PointerEvent) => {
@@ -158,26 +163,26 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
     const { w, h } = ports.piece() ?? { w: 1, h: 1 }, a = ports.frontScreen(0, 0), b = ports.frontScreen(w, 0), c = ports.frontScreen(0, h);
     return !a.behind && !b.behind && !c.behind && (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0;
   }
-  /** A tap while the plus marks are shown: true when it was theirs. Anything else is the editor's own tap. */
+  /** A tap while the columns are shown: true when it was theirs. Anything else is the editor's own tap. */
   function tap(event: PointerEvent): boolean {
     if (!active()) return false;
     const at = facing() ? inPiece(event) : null;
     if (board) { if (at) moveTo(board.kind === 'divider' ? at.x : at.y); return true; }
-    const leaf = ports.leafAt(event);
-    // A door is worked on with its own tools: the panel makes way for them.
+    const key = at ? columnAt(event) : null, leaf = ports.leafAt(event);
+    if (key) { pick(key); return true; }
+    // An appliance's own door is worked on with its own tools: the panel makes way for them.
     if (leaf && leaf.wardrobe === ports.pieceId()) { ports.closePanel(); stop(); choose(leaf); return true; }
-    const key = at ? offerAt(event) : null;
-    if (key) { put(key); return true; }
     if (!at) return false;
+    pick(null);
     // A drawer's or an appliance's own front closes its space: why it takes no door.
     const why = ownedFrontProblem(studioCtx, at.piece, at.x, at.y);
     if (why) ports.report(why);
     return true;
   }
-  /** Pointing at an open space shows its doors more strongly. */
+  /** Pointing at a column shows its outline. */
   function hover(event: PointerEvent) {
-    const key = active() && !board && event.pointerType !== 'touch' && facing() && !ports.leafAt(event) ? offerAt(event) : null;
-    marks.hover(key); ports.glow(key);
+    const key = active() && !board && event.pointerType !== 'touch' && facing() ? columnAt(event) : null;
+    marks.hover(key);
     view.classList.toggle('door-offered', !!key);
   }
   frame = win?.requestAnimationFrame(watch) ?? 0;

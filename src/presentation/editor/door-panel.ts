@@ -1,18 +1,12 @@
 import type { DoorPanelPorts } from './door-mode.ports';
 import type { EditorState } from '../../application/projects/editor-scene';
-import { doorSpaces, type DoorArea } from '../../domain/wardrobe/door-layout';
-import { doorLayouts, hangDoorsProblem, takesNoDoors, type DoorLayoutId, type DoorLayoutOption } from '../../domain/wardrobe/door-plans';
+import { columnChoices, doorColumns, type ColumnDoors } from '../../domain/wardrobe/door-choices';
+import { hangDoorsProblem, takesNoDoors } from '../../domain/wardrobe/door-plans';
 import { doorOffers } from '../../domain/wardrobe/door-offers';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
-
-/** A layout's picture: the piece, its spaces, and the doors the layout hangs. */
-function thumbnail(piece: EditorState, spaces: readonly DoorArea[], option: DoorLayoutOption): string {
-  const h = piece.h, top = (y: number) => Number.isFinite(y) ? y : h;
-  const rect = (a: DoorArea, cls: string) => `<rect class="${cls}" x="${a.x0}" y="${h - top(a.y1)}" width="${a.x1 - a.x0}" height="${top(a.y1) - a.y0}"/>`;
-  return `<svg viewBox="-2 -2 ${piece.w + 4} ${h + 4}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect class="dm-piece" x="0" y="0" width="${piece.w}" height="${h}"/>`
-    + spaces.map(s => rect(s, 'dm-space')).join('') + option.doors.map(d => rect(d, 'dm-door')).join('') + '</svg>';
-}
+import { createDoorChoiceArt } from './door-choice-art';
+import { icon } from './editor-format.js';
 
 /** What decides a piece's doors: a change to any of it draws what shows them again. */
 export const doorsState = (piece: EditorState | undefined): unknown[] => [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.d, piece?.n, piece?.wt?.join(), piece?.openFloors?.join(),
@@ -20,76 +14,86 @@ export const doorsState = (piece: EditorState | undefined): unknown[] => [piece,
   // What a door closes decides too (door-contents.ts): the fittings, by kind, height and place.
   piece?.secs.map(bay => bay.map(it => [it.k, it.h, it.y ?? '', it.x ?? '', it.w ?? ''].join(':')).join()).join('|')];
 
-/** The door layouts of the whole piece in the Fronts panel (no doors, one per bay, top and bottom, lower only, one per
- * space; door-plans.ts), and why a type of door is refused there. */
+/**
+ * Doors in the Fronts panel: one row of pictures. For the whole piece they are its door types (the cards of
+ * bindings/cabinet.js: none, hinged, glass, sliding), and why one is refused; for the column chosen on the piece
+ * (door-mode.ts) the ways its doors can hang, each drawn on the piece itself (door-choices.ts, door-choice-art.ts).
+ */
 export function createDoorPanel(studioCtx: StudioContext, ports: DoorPanelPorts) {
   requireStudioCtx(studioCtx, 'createDoorPanel');
-  const { lifetime } = ports, slot = ports.panel(), doc = slot?.ownerDocument, win = doc?.defaultView;
+  const { lifetime } = ports, slot = ports.panel(), doc = slot?.ownerDocument, win = doc?.defaultView, doorChoiceArt = createDoorChoiceArt({ studioCtx });
   if (!slot || !doc) return;
-  const shelf = doc.createElement('div');
-  shelf.className = 'dm-panel';
-  shelf.innerHTML = '<div class="dm-layouts"></div>';
-  slot.prepend(shelf);
+  // The column's row stands where the types' does, under the same heading: its name gives way to the way back to the whole piece.
+  const cards = doc.createElement('div'), back = doc.createElement('button');
+  cards.className = 'door-grid door-styles dm-column'; cards.hidden = true; cards.setAttribute('role', 'group'); cards.setAttribute('aria-label', 'Doors');
+  back.type = 'button'; back.className = 'mp-pick dm-back'; back.hidden = true; back.dataset.doorsAll = ''; back.innerHTML = icon('back') + '<span>All doors</span>';
   // Said under the doors' type while one of them is refused: why.
   const why = doc.createElement('p');
   why.className = 'hp-note hp-why'; why.hidden = true;
-  const cards = shelf.querySelector<HTMLElement>('.dm-layouts')!;
   /** Whether the panel speaks for several pieces now (doors-scope.ts), which then keeps the doors' type itself. */
   const several = () => !!slot.closest<HTMLElement>('.hp')?.dataset.scope;
   let frame = 0, seen: unknown[] = [];
 
   function render() {
-    const piece = ports.piece();
-    // Sliding doors run across the whole front: no door is laid out space by space.
-    const widths = piece ? ports.widths() : [], closed = !!piece && takesNoDoors(studioCtx, piece, widths), type = slot!.querySelector<HTMLElement>('[data-door-type]');
-    // A piece its drawers and appliances close takes no door: nothing to lay out or choose a type of.
-    shelf.hidden = !piece || slides(piece) || closed;
-    if (!piece) return;
-    // Nothing to hang, nothing hung and no space a board would make fit: its drawers close it all.
-    const { offers, misfits, faults } = doorOffers(studioCtx, piece, widths);
+    const piece = ports.piece(), row = slot!.querySelector<HTMLElement>('[data-door-type]');
+    if (!piece || !row) return;
+    if (!cards.isConnected) { row.append(cards); row.after(why); row.querySelector('.hp-handle-heading')?.prepend(back); }
+    // A piece its drawers and appliances close takes no door: nothing to choose.
+    const widths = ports.widths(), closed = takesNoDoors(studioCtx, piece, widths), { offers, misfits, faults } = doorOffers(studioCtx, piece, widths);
     ports.offerDoors(several() || slides(piece) || piece.doors !== 'none' || offers.length + misfits.length + faults.length > 0);
-    if (!several()) {
-      const said: [name: string, problem: string][] = [];
-      for (const button of slot!.querySelectorAll<HTMLButtonElement>('[data-d]')) {
-        const kind = button.dataset.d;
-        if (kind !== 'hinged' && kind !== 'glass') continue;
-        const problem = closed ? undefined : hangDoorsProblem(studioCtx, piece, widths, kind);
-        button.disabled = !!problem;
-        if (problem) said.push([kind === 'glass' ? 'Glass' : 'Hinged', problem]);
-      }
-      if (type) { type.hidden = closed; if (why.parentElement !== type.parentElement) type.after(why); }
-      // Both refused for one reason: said once, without the name. Each name and reason is a text of its own, so each is translated.
-      const same = said.length === 2 && said[0]![1] === said[1]![1];
-      why.replaceChildren(...(same ? said.slice(0, 1) : said).flatMap(([name, problem]) => {
-        const b = doc!.createElement('b'), text = doc!.createElement('span');
-        b.textContent = name; text.textContent = problem;
-        return same ? [text] : [b, ' ', text, ' '];
-      }));
-      why.hidden = !said.length;
-    } else why.hidden = true;
-    if (shelf.hidden) return;
-    const spaces = doorSpaces(studioCtx, piece, widths);
-    cards.replaceChildren(...doorLayouts(studioCtx, piece, widths).map(option => {
-      const card = doc!.createElement('button');
-      card.type = 'button'; card.className = 'dm-layout'; card.dataset.doorLayout = option.id;
-      card.setAttribute('aria-pressed', String(option.current));
-      card.innerHTML = thumbnail(piece, spaces, option) + `<span>${option.name}</span>`;
-      return card;
-    }));
+    const column = several() ? undefined : doorColumns(studioCtx, piece, widths).find(c => c.key === ports.column());
+    row.dataset.of = column ? 'column' : 'piece';
+    cards.hidden = back.hidden = !column;
+    if (!several()) row.hidden = closed;
+    why.hidden = true;
+    cards.replaceChildren(...(column ? columnChoices(studioCtx, piece, widths, column.key).map(choice => {
+        const card = doc!.createElement('button');
+        card.type = 'button'; card.dataset.columnDoors = choice.id; card.setAttribute('aria-pressed', String(choice.current)); card.classList.toggle('on', choice.current);
+        card.innerHTML = `<span class="door-art">${doorChoiceArt(piece, widths, column, choice)}</span><span>${choice.name}</span>`;
+        return card;
+      }) : []));
+    if (!column && !several()) refusals(piece, widths, closed, misfits.length > 0);
   }
-  /** Keeps the cards on show true to the piece after any change (an undo too). */
+  /** Hinged and Glass faint where the piece takes none, and why under the row unless the space itself says it (`marked`). */
+  function refusals(piece: EditorState, widths: readonly number[], closed: boolean, marked: boolean) {
+    const said: [name: string, problem: string][] = [];
+    for (const button of slot!.querySelectorAll<HTMLButtonElement>('[data-d]')) {
+      const kind = button.dataset.d;
+      if (kind !== 'hinged' && kind !== 'glass') continue;
+      const problem = closed ? undefined : hangDoorsProblem(studioCtx, piece, widths, kind);
+      button.disabled = !!problem;
+      if (problem) said.push([kind === 'glass' ? 'Glass' : 'Hinged', problem]);
+    }
+    // Both refused for one reason: said once, without the name. Each name and reason is a text of its own, so each is translated.
+    const same = said.length === 2 && said[0]![1] === said[1]![1];
+    why.replaceChildren(...(same ? said.slice(0, 1) : said).flatMap(([name, problem]) => {
+      const b = doc!.createElement('b'), text = doc!.createElement('span');
+      b.textContent = name; text.textContent = problem;
+      return same ? [text] : [b, ' ', text, ' '];
+    }));
+    why.hidden = marked || !said.length;
+  }
+  /** Keeps the row on show true to the piece and the column chosen after any change (an undo too). */
   function watch() {
     if (slot!.closest<HTMLElement>('.hp')?.offsetParent) {
-      const now = [...doorsState(ports.piece()), several()];
+      const now = [...doorsState(ports.piece()), several(), ports.column()];
       if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
     }
     frame = win?.requestAnimationFrame(watch) ?? 0;
   }
   lifetime.listen(cards, 'click', e => {
-    const card = (e.target as Element).closest<HTMLElement>('[data-door-layout]'), id = card?.dataset.doorLayout;
-    // The layout the piece has already is no change, and no undo step.
-    if (id && card.getAttribute('aria-pressed') !== 'true') { ports.commands.layOutDoors(id as DoorLayoutId); ports.redraw(); }
+    const card = (e.target as Element).closest<HTMLElement>('[data-column-doors]'), column = ports.column();
+    // The doors the column has already are no change, and no undo step.
+    if (card && column && card.getAttribute('aria-pressed') !== 'true' && ports.commands.setColumnDoors(column, card.dataset.columnDoors as ColumnDoors) !== null) ports.redraw();
   });
+  lifetime.listen(back, 'click', () => { ports.chooseColumn(null); });
+  // The type the piece has already, chosen again: the columns still open are closed with it, and nothing else changes.
+  lifetime.listen(slot, 'click', e => {
+    const type = (e.target as Element).closest<HTMLElement>('[data-d]'), piece = ports.piece();
+    if (!type || several() || !piece || type.getAttribute('aria-pressed') !== 'true') return;
+    e.stopPropagation();
+    if (type.dataset.d !== 'none' && doorOffers(studioCtx, piece, ports.widths()).offers.length && ports.commands.putAllDoors() !== null) ports.redraw();
+  }, true);
   frame = win?.requestAnimationFrame(watch) ?? 0;
-  lifetime.cleanup(() => { if (frame) win?.cancelAnimationFrame(frame); frame = 0; shelf.remove(); why.remove(); });
+  lifetime.cleanup(() => { if (frame) win?.cancelAnimationFrame(frame); frame = 0; for (const el of [cards, back, why]) el.remove(); });
 }

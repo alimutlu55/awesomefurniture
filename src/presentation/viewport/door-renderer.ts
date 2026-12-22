@@ -34,7 +34,6 @@ import { createRunningFigure } from './running-figure';
 import { boardSeed } from './board-geometry';
 import { decorateFront, frameMetal } from './front-surface';
 import { chosenLeaf, type createSelectionState } from '../editor/selection-state.js';
-import { createGhostDoors } from './ghost-doors';
 import { createSlidingDoorRenderer } from './sliding-door-renderer';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 import { clipToFaceWidths } from '../../domain/kitchen/owned-fronts';
@@ -50,11 +49,10 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
 export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createDoorRenderer');
   const { renderSlidingDoors } = createSlidingDoorRenderer({ studioCtx });
-  const { renderGhostDoors } = createGhostDoors({ studioCtx });
   const { runningFigure } = createRunningFigure({ studioCtx });
   /** Render door leaves and identify each moving front in its cabinet's closed frame. */
   function renderCabinetDoors(design: EditorState, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
-      picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined; placing?: boolean },
+      picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined },
       items: readonly { readonly it: { readonly k: string }; readonly group: Object3D; readonly hit?: Object3D }[] = [],
       /** A kitchen unit's widths along its face as it stands in a corner (corner-widths.ts): a door a return covers is a fixed panel there. */
       faceWidths: readonly FaceWidth[] = [],
@@ -84,8 +82,6 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
               : { kind: 'tilt', edge: swing.tilt, angle: swing.angle, pivot: [pivot.position.y, pivot.position.z] });
           pivots.push(pivot);
       }
-      // Fronts on the chosen piece: the doors its open spaces would get, drawn as every door is and faded (ghost-doors.ts).
-      if (picked?.placing) renderGhostDoors(design, widths, group, resources, (made, into) => { renderCabinetDoors(made, widths, into, box, prism, resources, panel, hardware, undefined, [], faceWidths, sides); });
       // The fronts its fittings hang on the carcass (a fridge's doors, a flap, a blind corner's door and blind panel, a cover):
       // leaves of the fronts model as a unit door is (drawings/fronts.ts), drawn, swung and chosen as one.
       const hung = hungFittingLeaves(design, faceWidths);

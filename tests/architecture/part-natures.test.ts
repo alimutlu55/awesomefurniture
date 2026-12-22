@@ -24,8 +24,7 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
  *   4. A thing is chosen as its body. What is outlined and sized when it is chosen is what it draws.
  *
  * What the code does not keep yet is listed in DEBT. A list there may only shrink: fix the code and take the entry out;
- * never add one. That a tap chooses only what is drawn is checked in a browser (scripts/check-empty-space-selection.cjs,
- * scripts/check-fitting-tools.cjs).
+ * never add one.
  */
 const DEBT = {
   /** Spaces still saved as a fitting kind: free space keeps a stack's fittings apart. It is not a thing to the person: a

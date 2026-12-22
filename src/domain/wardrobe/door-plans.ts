@@ -88,7 +88,7 @@ export function chunks(studioCtx: StudioContext, design: Design, run: readonly D
     return best[run.length]!.blocks;
 }
 /** A column split in two at the board nearest its middle: the spaces below it and above it. */
-function halves(design: Design, run: readonly DoorOpening[]): [DoorOpening[], DoorOpening[]] {
+export function halves(design: Design, run: readonly DoorOpening[]): [DoorOpening[], DoorOpening[]] {
     if (run.length < 2) return (run[0]!.y0 + topOf(design, run[0]!.y1)) / 2 <= design.h / 2 ? [[...run], []] : [[], [...run]];
     const mid = (run[0]!.y0 + topOf(design, run[run.length - 1]!.y1)) / 2;
     let at = 1;
