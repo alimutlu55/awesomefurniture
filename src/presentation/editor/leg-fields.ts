@@ -10,7 +10,7 @@ import { currentLengthUnit, lengthWithUnit } from './length-unit-state';
 /** The Size panel's rows for the legs the chosen piece stands on (application/commands/leg-offer.ts), under how it stands
  * (piece-stand-fields.ts): their style by its picture, their height, and a wooden one's colour. Hidden for a piece not on legs. */
 export const legRows = () => '<div class="leg-styles" role="group" aria-label="Leg style" data-leg-style-row hidden><span>Leg style</span><div></div></div>'
-  + choiceRow('leg-height', 'Leg height') + choiceRow('leg-finish', 'Leg colour', 'leg-colours');
+  + choiceRow('leg-height', 'Leg height', 'top-row') + choiceRow('leg-finish', 'Leg colour', 'top-row leg-colours');
 
 /** The change a press on one of the rows' buttons asks for, or null for any other button. */
 export function legsEditOf(button: HTMLElement): LegsChange | null {

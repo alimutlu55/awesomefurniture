@@ -10,7 +10,7 @@ import { onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
 import { hardwareStagingLayout, stagingLayout } from '../../domain/make/make-staging';
 import { cargoFrontBracketMesh, createHardware, railEndSupportMesh, railTubeMesh, wallBracketOrHangerMesh } from '../viewport/hardware';
 import { buildMakeHinges, syncMakeHingeVisibility, type MakeHingeBinding } from '../viewport/hinge-3d';
-import { createSmallParts } from './make-small-parts-3d';
+import { createSmallParts, ridesOnBoard } from './make-small-parts-3d';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /**
@@ -358,11 +358,11 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
             }
           }
         } else {
-          // A handle and a cable grommet ride on their board; a grommet goes in square to its face.
-          const grommet = f.kind === 'cableGrommet', board = f.kind === 'handle' || grommet ? f.boards[0] ?? null : null, host = board === null ? undefined : meshOf(board);
+          // A grommet goes in square to its board's face.
+          const grommet = f.kind === 'cableGrommet', board = ridesOnBoard(piece, f) ? f.boards[0] ?? null : null, host = board === null ? undefined : meshOf(board);
           if (host && board !== null) {
             mesh.position.sub(rest(board)); host.add(mesh);
-            if (!grommet) handleBuilt?.(board, mesh);
+            if (f.kind === 'handle') handleBuilt?.(board, mesh);
           } else root.add(mesh);
           fittings.push({ mesh, index, board: host ? board : null, home: mesh.position.clone(), from: grommet ? AXES[f.axis]! : fromFor(f.kind), size: mesh.scale.clone() });
           // A drawer's locking plate and lever sit on its runner's front pin: out with the runner, in with the drawer.

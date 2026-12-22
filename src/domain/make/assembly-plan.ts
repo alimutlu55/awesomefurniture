@@ -341,7 +341,7 @@ export function assemblyPlan(mp: MakePiece, options: PlanOptions = {}): Assembly
     return {
       n: step.n, stage: step.stage, title: spec?.title ?? step.stage, summary: slidingInstruction(mp, step.stage) ?? (step.stage === 'drawer-runners' ? runnerInstructions(mp).summary : spec?.summary) ?? '', parts: partsOf(mp, step),
       places: step.boards.map(i => place(mp, i, step.stage, partOf)), fixes: fixes(mp, step, partOf), checks: checks(mp, step),
-      minutes: Math.max(1, Math.round(step.boards.length * BOARD_MINUTES + fitted)), people: heavy(step) || step.stage === 'sliding-hang' || step.stage === 'wall' && tall ? 2 : 1,
+      minutes: Math.max(1, Math.round(step.boards.length * BOARD_MINUTES + fitted)), people: heavy(step) || step.stage === 'sliding-hang' || step.stage === 'legs' || step.stage === 'wall' && tall ? 2 : 1,
     };
   });
   return { method: method(mp, options), people: tall || steps.some(s => s.people === 2) ? 2 : 1, minutes: steps.reduce((s, x) => s + x.minutes, 0), tools: tools(mp), steps };

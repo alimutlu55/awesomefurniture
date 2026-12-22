@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { PLINTH_CLIP_ENTRY } from '../../domain/hardware/hardware-registry';
+import { hardware, PLINTH_CLIP_ENTRY } from '../../domain/hardware/hardware-registry';
 import { legFinish } from '../../domain/hardware/leg-finishes';
+import { standsUpOnLegs } from '../../domain/make/assembly-plan';
 import type { Fitting } from '../../domain/make/make-joints';
+import type { MakePiece } from '../../domain/make/make-parts';
 import type { PlacedLeg } from '../../domain/make/leg-places';
 import { furnitureLegModel } from '../viewport/furniture-leg-3d';
 import { cabinetLegMesh } from '../viewport/hardware';
@@ -9,6 +11,11 @@ import { buildEntryPrimitivesGroup, cableGrommetMesh } from '../viewport/hardwar
 
 interface SmallPartShapes { readonly bar: THREE.BufferGeometry; readonly rod: THREE.BufferGeometry; readonly round: THREE.BufferGeometry;
   readonly metal: THREE.Material; readonly darkMetal: THREE.Material; readonly hole: THREE.Material }
+
+/** What rides on the board it is fitted to, wherever that is carried: a handle, a cable grommet, and legs screwed on while the
+ * piece lies down, which stand up with it. */
+export const ridesOnBoard = (piece: MakePiece, f: Fitting): boolean => f.kind === 'handle' || f.kind === 'cableGrommet'
+  || hardware(f.kind)?.category === 'leg' && standsUpOnLegs(piece);
 
 /** Hardware set in place whole, in Make: legs plain and in sight, plinth clips, cable grommets. Legs in sight are the editor's
  * own model, a wooden one in its plain colour as Make draws the boards. */

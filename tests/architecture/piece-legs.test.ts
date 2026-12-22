@@ -16,6 +16,7 @@ import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { plinthOf } from '../../src/domain/wardrobe/plinth-values';
 import { assemblyPlan } from '../../src/domain/make/assembly-plan';
+import { ridesOnBoard } from '../../src/presentation/make/make-small-parts-3d';
 
 const S = PLATFORM_STUDIO;
 const inputOf = (scene: EditorScene) => ({ studio: scene.studio, pieces: scene.wardrobes.map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y || 0, z: p.z, angle: p.angle, design: p.state })) });
@@ -69,7 +70,11 @@ for (const preset of CASES) test(`legs · a ${preset ?? 'wardrobe'} on every leg
     // Screwed on after the back, while it lies down; nothing of the inside goes in before.
     const stages = mp.steps.map(s => s.stage), legs = stages.indexOf('legs');
     assert.ok(legs === Math.max(stages.indexOf('top'), stages.indexOf('back')) + 1, `${at}: ${stages}`);
-    assert.match(assemblyPlan(mp).method.text, /legs/);
+    const plan = assemblyPlan(mp);
+    assert.match(plan.method.text, /legs/);
+    assert.equal(plan.steps[legs]!.people, 2, at + ': two people stand it up on its legs');
+    // In the film they are screwed to the lying piece and stand up with it.
+    assert.ok(mp.fittings.filter(f => f.kind === 'furnitureLeg' || f.kind === 'leg').every(f => ridesOnBoard(mp, f)), at);
   }
   assert.ok(commands.setPieceStand('plinth'), said.join('; '));
   assert.deepEqual(structuredClone(piece.state), before);
