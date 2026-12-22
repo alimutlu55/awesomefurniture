@@ -12,9 +12,8 @@ import { drawerFrontChoices } from '../../domain/wardrobe/drawer-fronts';
 import { takesWallStrips, wallStripsOf, type WallStrips } from '../../domain/wardrobe/wall-strips';
 import { frontStacks, sizingOf, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
 import { doorsEqual } from '../../domain/wardrobe/equal-doors';
-import { runnerProduct } from '../../domain/hardware/piece-runner';
 import { hasDrawers } from '../../domain/make/board-values';
-import { drawerBoxesOf } from '../../domain/make/runner-fit';
+import { drawerBoxesOf } from '../../domain/make/drawer-walls';
 import { PARAMETERS, applies, param } from '../../domain/construction/parameters';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -60,11 +59,9 @@ export interface PieceDress {
   readonly drawerSizing: DrawerSizing | null;
   /** Whether its hinged doors, side by side across it, are equally wide (equal-doors.ts). Null where no two stand so. */
   readonly equalDoors: boolean | null;
-  /** The runner its drawers run on (a step's `drawer-runner`): whether it shuts them softly, and the kilograms a pair
-   * carries. And the boxes on it: how thick their walls are, the board they are cut from, and how they are put together (a
-   * step's `build-method`, the `drawer-box` family). Null without drawers. */
-  readonly drawerRunner: { readonly id: string; readonly softClose: boolean; readonly loadKg: number | null;
-    readonly wallsMm: readonly number[]; readonly board: string; readonly built: string } | null;
+  /** Its drawer boxes: how thick their walls are, the board they are cut from, and how they are put together (a step's
+   * `build-method`, the `drawer-box` family). Null without drawers. */
+  readonly drawerBoxes: { readonly wallsMm: readonly number[]; readonly board: string; readonly built: string } | null;
   /** A kitchen unit's settings, by the step that sets each (`plinth-height`...), in the parameter's unit. */
   readonly settings: Readonly<Record<string, number>>;
 }
@@ -115,7 +112,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       if (Object.keys(entry).length) own[key] = entry;
     }
     const boxes = (of: EditorState) => { const made = drawerBoxesOf(studioCtx, of); return { ...made, board: chosenBoard(studioCtx, made.board) }; };
-    const kitchen = standsInRuns(state) && !isFixture(state), runner = hasDrawers(state) ? runnerProduct(studioCtx, state) : null;
+    const kitchen = standsInRuns(state) && !isFixture(state);
     return {
       finishes,
       handle: doors || (state.secs ?? []).flat().length ? { kind: handle.kind.key, size: handle.size ?? null, finish: handle.finish } : null,
@@ -135,7 +132,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       strips: takesWallStrips(state) ? wallStripsOf(state) : null,
       drawerSizing: sizingOf(state, frontStacks(studioCtx, state)),
       equalDoors: doorsEqual(studioCtx, state),
-      drawerRunner: runner && { id: runner.key, softClose: !!runner.softClose, loadKg: runner.loadKg ?? null, ...boxes(state) },
+      drawerBoxes: hasDrawers(state) ? boxes(state) : null,
       settings: kitchen ? Object.fromEntries(KITCHEN_FIELDS.filter(p => applies(studioCtx, state, p.key)).map(p => [kebab(p.key), Math.round(param(studioCtx, state, p.key) * 10) / 10])) : {},
     };
   }

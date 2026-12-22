@@ -3,7 +3,6 @@ import { HANDLE_ENTRY } from '../hardware/handles-hardware';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { ownProductItem } from '../hardware/hardware-collections';
 import { resolveMaterials, withHandle } from '../materials/configured-materials';
-import { DRAWER_INSERTS } from './drawer-inserts';
 import { FITTINGS, type FittingDef } from './fittings';
 import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts, withFrontHinge, withFrontOverlay, withFrontStyle, type FrontStyleDef } from './front-styles';
 import { buildFrontStyle, frontStyleProblems, ownFrontStyleFields } from './front-style-items';
@@ -69,13 +68,6 @@ export const FITTINGS_COLLECTION = defineCollection({
   items: () => FITTINGS,
   idOf: fitting => fitting.key, labelOf: fitting => fitting.name,
   mergedIdsOf: fitting => (fitting as FittingDef).mergedKeys ?? [],
-});
-
-/** The inserts a drawer may be given (drawer-inserts.ts). None is in a new drawer, so no slot. */
-export const DRAWER_INSERTS_COLLECTION = defineCollection({
-  key: 'drawer-inserts', label: 'Drawer inserts',
-  items: () => DRAWER_INSERTS,
-  idOf: insert => insert.key, labelOf: insert => insert.name,
 });
 
 /** How a sliding leaf is made (B83): a geometry in code (frame depth, infill, mass), so no own items; a piece starts on

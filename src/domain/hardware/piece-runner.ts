@@ -13,10 +13,6 @@ export function runnerGeometry(product: HardwareVariantSpec): RunnerGeometry {
 /** The runner a piece's drawers run on: the one it is set to, else the app's. */
 export const runnerProduct = (studioCtx: StudioContext, design: HardwareChoiceDesign): HardwareVariantSpec => pieceVariant(studioCtx, design, RUNNER_ENTRY);
 
-/** The runners the business offers, in its order. */
-export const offeredRunners = (studioCtx: Pick<StudioContext, 'offered'>): readonly HardwareVariantSpec[] =>
-  studioCtx.offered(RUNNER_ENTRY.collection!.key).map(entry => entry.item as HardwareVariantSpec);
-
 /** The boards a runner takes, millimetres: the cabinet sides it is screwed to and the drawer walls it carries. */
 export const runnerBoards = (product: HardwareVariantSpec) => ({ sideMm: product.boardThicknessMm ?? RUNNER_ENTRY.rules.boardThicknessMm, wallMm: runnerGeometry(product).wallMm });
 

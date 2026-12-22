@@ -8,7 +8,6 @@ import { depthTiltOf, profileAt, thinAxis } from './make-measures';
 import { isStructural } from './make-sequence';
 import type { FrontMotionKind } from '../wardrobe/front-types';
 import { stripDefects } from './strip-verify';
-import { insertDefects } from './insert-verify';
 import { grooveDefects } from './groove-verify';
 import { workingMotions } from './front-mechanism';
 import { backMaking } from '../construction/back-methods';
@@ -50,8 +49,6 @@ export type DefectKind =
   | 'joint'
   /** Hardware fitted in a step before the board it goes on is there. */
   | 'order'
-  /** A drawer's insert that does not go together, stand in its drawer or lift out of it. */
-  | 'insert'
   /** Parts that stand in each other shut, or a front that does not open as it should or shut again (fit/fit-proof.ts). */
   | 'fit';
 
@@ -185,7 +182,7 @@ function held(mp: MakePiece, report: Report) {
       if (pins < 4) unheld(i, 'A loose shelf rests on ' + pins + ' supports', 'A loose shelf rests on four supports.');
       return;
     }
-    if (b.strip || b.stock === 'insert') return;
+    if (b.strip) return;
     if (b.stock === 'door' || b.stock === 'front') {
       // A front meant to open with nothing to open on does not open (front-mechanism.ts): it cannot be built as drawn.
       const stuck = stuckFronts.find(s => s.board === i);
@@ -381,7 +378,6 @@ export function verifyPiece(studioCtx: StudioContext, mp: MakePiece): BuildDefec
   const out: BuildDefect[] = [], report: Report = defect => { out.push(defect); };
   for (const check of [cutSizes, counts, held, connectors, fasteners, drilling, order]) check(mp, report);
   stripDefects(mp).forEach(report);
-  insertDefects(mp).forEach(report);
   grooveDefects(mp).forEach(report);
   fits(studioCtx, mp, report);
   return out;

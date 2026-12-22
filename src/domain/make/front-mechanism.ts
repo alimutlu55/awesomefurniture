@@ -70,7 +70,7 @@ export function workingMotions(boards: readonly Board[], motions: readonly (Moti
     stuck.push({ board: i, kind: motionKindOf(m) });
     out[i] = null;
     const drawer = drawers.find(d => (d.applied ?? d.front) === i);
-    if (drawer) for (const k of [drawer.front, ...drawer.sides, drawer.back, drawer.bottom, ...(drawer.insert ?? [])]) out[k] = null;
+    if (drawer) for (const k of [drawer.front, ...drawer.sides, drawer.back, drawer.bottom]) out[k] = null;
   });
   // A sliding leaf is several boards (an aluminium frame and its infill): one that is stuck keeps the others shut.
   for (const s of stuck) if (motions[s.board]?.kind === 'glide') motions.forEach((m, k) => { if (m === motions[s.board]) out[k] = null; });

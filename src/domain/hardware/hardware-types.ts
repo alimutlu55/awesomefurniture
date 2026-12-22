@@ -60,8 +60,6 @@ export type AssemblyStage =
   | 'drawer-lock'
   | 'fronts'
   | 'drawer-test'
-  /** The loose inserts set in the drawers. */
-  | 'drawer-inserts'
   | 'doors'
   | 'wall'
   | 'plinth-board'

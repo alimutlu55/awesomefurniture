@@ -32,7 +32,6 @@ import { completeCollection } from '../helpers/complete-profile';
 import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
 import { ROOM_TEMPLATES } from '../../src/domain/rooms/room-templates';
 import { HOB_KINDS } from '../../src/domain/kitchen/hob-kinds';
-import { DRAWER_INSERTS } from '../../src/domain/wardrobe/drawer-inserts';
 const platformPort = studioContext(platformCatalog());
 
 /**
@@ -67,7 +66,6 @@ const REGISTRIES: Record<string, { items: readonly object[]; id: string }> = {
   'furniture-sets': { items: FURNITURE_SETS, id: 'id' },
   'room-templates': { items: ROOM_TEMPLATES, id: 'id' },
   'hob-kinds': { items: HOB_KINDS, id: 'key' },
-  'drawer-inserts': { items: DRAWER_INSERTS, id: 'key' },
 };
 const COLLECTIONS: readonly AnyCollection[] = REAL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

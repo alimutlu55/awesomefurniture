@@ -89,7 +89,7 @@ const REFS = new Set(['bay', 'fitting', 'board', 'door']);
 /** Steps that take no value and are quick to try: tried on a copy, so one the editor would refuse is listed with its reason. */
 const tryable = (def: SpecStepDef) => !def.room && def.key !== 'fill-bay' && Object.values(def.fields).every(f => REFS.has(f.is));
 
-function fieldOffer(field: StepField, design: EditorState, offer: StepOffer, bay: number, { door, fitting }: PartRef): Param | null {
+function fieldOffer(field: StepField, design: EditorState, offer: StepOffer, bay: number, door?: string): Param | null {
   if (REFS.has(field.is)) return null;
   if (field.is === 'number') {
     const range = allowedRange(field, design, offer);
@@ -97,7 +97,7 @@ function fieldOffer(field: StepField, design: EditorState, offer: StepOffer, bay
       ...(field.optional ? { optional: true } : {}) };
   }
   if (field.is !== 'choice') return null;
-  const given = { door, fitting }, values = field.of(design, offer, bay, given), notes = field.notes?.(design, offer, door) ?? {}, refused = field.refused?.(design, offer, bay, given) ?? {};
+  const values = field.of(design, offer, bay, { door }), notes = field.notes?.(design, offer, door) ?? {}, refused = field.refused?.(design, offer) ?? {};
   const listed = values.length <= LISTED_VALUES ? { values } : { count: values.length, catalog: catalogQuery(field, {}), first: values.slice(0, 10) };
   return { type: 'choice', what: field.what, ...listed, ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(refused).length ? { notNow: refused } : {}),
     ...(field.optional ? { optional: true } : {}) };
@@ -129,7 +129,7 @@ function stepOffer(def: SpecStepDef, design: EditorState, offer: StepOffer, ref:
     else if (field.is === 'fitting') example.fitting = ref.fitting;
     else if (field.is === 'board') example.board = ref.board;
     else if (field.is === 'door') example.door = ref.door;
-    const described = fieldOffer(field, design, offer, bay, ref);
+    const described = fieldOffer(field, design, offer, bay, ref.door);
     if (!described) continue;
     fields[name] = described;
     if (!('optional' in described)) example[name] = Array.isArray(described.values) ? described.values[0] : 'min' in described ? described.min : (described.first as unknown[] | undefined)?.[0];

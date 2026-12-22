@@ -10,7 +10,7 @@ import { findDecor, getDecor } from '../../domain/materials/decor-catalog';
 import { apartOffset, type Vec3 } from '../../domain/make/make-measures';
 import type { MakePart, MakePiece } from '../../domain/make/make-parts';
 import { tiltRotation, type Motion } from '../../domain/make/front-motions';
-import { boardGeometry, isCutOut } from '../viewport/board-solid-3d';
+import { boardGeometry } from '../viewport/board-solid-3d';
 import { boardSeed, boardUVs, scanMapping } from '../viewport/board-geometry';
 import { profiledBoardGeometry } from '../viewport/profiled-board-3d';
 import { createDecorMaterial } from '../viewport/cabinet-materials';
@@ -229,7 +229,7 @@ export function createMake3d(studioCtx: StudioContext, resources: Resources, sce
         const place = isFront(part) && !board.behindDoor ? figure(board) : undefined;
         boardUVs(geometry, boardSeed(centre.x, centre.y, centre.z), sku?.grainDirection, sku && scanMapping(sku), place);
         // The outline of the board as cut, a plain box (the shaded board's eased edges would draw every facet).
-        const plain = isCutOut(board) ? geometry : board.profile ? profiledBoardGeometry(board, 0) : new THREE.BoxGeometry(board.x1 - board.x0, board.y1 - board.y0, board.z1 - board.z0);
+        const plain = board.outline || board.sideOutline ? geometry : board.profile ? profiledBoardGeometry(board, 0) : new THREE.BoxGeometry(board.x1 - board.x0, board.y1 - board.y0, board.z1 - board.z0);
         const outline = new THREE.EdgesGeometry(plain, 25);
         if (plain !== geometry) plain.dispose();
         const face = new THREE.Mesh(geometry, lines.face), edges = new LineSegments2(new LineSegmentsGeometry().fromEdgesGeometry(outline), lines.edge);
@@ -310,7 +310,7 @@ export function createMake3d(studioCtx: StudioContext, resources: Resources, sce
       for (const b of boards) {
         b.face.geometry.computeBoundingBox();
         const at = new THREE.Vector3(b.rest.x + b.apart[0] * t, b.rest.y + b.apart[1] * t, b.rest.z + b.apart[2] * t);
-        one.copy(b.face.geometry.boundingBox!).translate(isCutOut(b.board) ? new THREE.Vector3(b.apart[0] * t, b.apart[1] * t, b.apart[2] * t) : at);
+        one.copy(b.face.geometry.boundingBox!).translate(b.board.outline || b.board.sideOutline ? new THREE.Vector3(b.apart[0] * t, b.apart[1] * t, b.apart[2] * t) : at);
         box.union(one);
       }
       return box.applyMatrix4(group.matrixWorld);

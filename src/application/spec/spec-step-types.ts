@@ -19,8 +19,7 @@ export interface StepOffer {
   readonly limits: ParameterLimits;
 }
 
-/** The step's fields as given so far, for a choice whose names follow another field (a handle's sizes follow its kind) or the
- * part it is of (`fitting`, by number from 1). */
+/** The step's fields as given so far, for a choice whose names follow another field (a handle's sizes follow its kind). */
 export type GivenFields = Readonly<Record<string, unknown>>;
 
 /** A field of a step, as the guide names it and as it is checked before the command runs. */
@@ -53,7 +52,7 @@ export type StepField =
     readonly notes?: (design: EditorState, offer: StepOffer, door?: string) => Readonly<Record<string, string>>;
     /** The names it does not offer on this piece now, each with why (a door layout no space takes): said by the
      * actions tool beside the values, and in the refusal of one. */
-    readonly refused?: (design: EditorState, offer: StepOffer, bay: number, given: GivenFields) => Readonly<Record<string, string>> };
+    readonly refused?: (design: EditorState, offer: StepOffer) => Readonly<Record<string, string>> };
 
 /** The piece a step runs on, standing in its room: the steps that are room commands (how it stands, a kitchen setting) need it. */
 export interface PieceContext {
