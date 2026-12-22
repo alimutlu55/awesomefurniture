@@ -9,6 +9,7 @@ import { piecePreset } from '../../domain/furniture/piece-presets';
 import { kneeSpaceWeights, resizedBayWeights } from '../../domain/furniture/preset-builder';
 import type { Pose } from '../../domain/pieces/piece-model';
 import { carriesWorktop, isWorktopFixture } from '../../domain/kitchen/kitchen-units';
+import { setCabinetWidths } from '../../domain/kitchen/kitchen-fit';
 import { pieceMobility } from '../../domain/pieces/piece-kinds';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';

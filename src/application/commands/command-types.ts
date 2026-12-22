@@ -19,6 +19,8 @@ export interface ItemEdit {
     cargoMount?: 'left' | 'right' | 'bottom';
     /** How a shoe pull-out's tray lies (shoe-tray.ts). */
     tray?: 'flat' | 'angled';
+    /** The tall or the low set of a fitting bought in fixed sizes (fitting-sets.ts). */
+    set?: 'tall' | 'low';
 }
 export interface ItemMovePlan {
     valid: boolean;

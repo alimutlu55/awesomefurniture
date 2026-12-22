@@ -47,6 +47,7 @@ import { topReach } from '../../domain/wardrobe/top-reach';
 import { hasOwnTop, topThicknessMm } from '../../domain/wardrobe/top-values';
 import { type TopLoadKey, topLoadOf } from '../../domain/engine/physics/top-loads';
 import { heightsFor, type WorkingHeightKey } from '../../domain/ergonomics/working-heights';
+import { setChoiceIn, type SetChoice } from '../../domain/wardrobe/fitting-sets';
 import { hasHob, hobKindOf } from '../../domain/kitchen/hob-kinds';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';

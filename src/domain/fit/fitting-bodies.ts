@@ -12,10 +12,12 @@ import { innerFront, wardrobePanelThickness } from '../wardrobe/carcass';
 import { drawerBoxWallThickness } from '../make/board-values';
 import { shoeTray, trayFrontHeight, trayReach } from '../wardrobe/shoe-tray';
 import type { FittingKind } from '../wardrobe/fittings';
+import { nearestSet, setIn } from '../wardrobe/fitting-sets';
 import { railDropOf, railRadius } from '../wardrobe/interior-values';
 import { slides } from '../wardrobe/sliding-doors';
 import { cargoBody } from './cargo-body';
 import { laundryBasketBody } from './laundry-basket-body';
+import { wasteBinsBody } from './waste-bins-body';
 import { type BodySolids, type Solid, solidAt } from './solid';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -119,6 +121,8 @@ export const FITTING_BODIES = {
   basket: { solids: o => o.showsFront
     ? laundryBasketBody({ x0: o.x0, x1: o.x1, floor: o.y0, height: o.y1 - o.y0, depth: o.depth, rear: o.rear })
     : behindDoors(o.studioCtx, o, wireBasketBody) },
+  bins: { solids: o => wasteBinsBody((setIn(o.studioCtx, o.design, o.item, o.x1 - o.x0, o.y1 - o.y0) ?? nearestSet(o.item.k, o.x1 - o.x0)).set,
+    { x0: o.x0, x1: o.x1, floor: o.y0, depth: o.depth }) },
   pants: { solids: o => behindDoors(o.studioCtx, o, trouserRackBody) },
   short: { solids: rail }, long: { solids: rail }, lift: { solids: rail },
   corner: { solids: o => {

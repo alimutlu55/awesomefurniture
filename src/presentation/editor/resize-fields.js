@@ -4,6 +4,9 @@ import { createHobKindField } from './hob-kind-field';
 import { syncPieceUserField } from './piece-user-field';
 import { createWallStripFields } from './wall-strip-fields';
 import { furnitureModule } from '../../domain/furniture/furniture';
+import { setCabinetWidths } from '../../domain/kitchen/kitchen-fit';
+import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { measureNumber, unitSuffix } from './editor-format.js';
 import { bindGuideField, bindSizeSlider, syncSizeRange } from './size-control';
 import { createCabinetSizeRange } from '../../application/commands/cabinet-size-range';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
@@ -58,6 +61,16 @@ export function createResizeFields({ studioCtx }) {
           if (range) syncSizeRange(range, editingSize === axis ? range.min : min, editingSize === axis ? range.max : max, String(design[axis]));
           input.value = String(design[axis]);
       }
+      syncMadeWidths(dom, design, sizes.w[0], sizes.w[1]);
+  }
+
+  /** Under the width, the ones a cabinet can have for what is made in set widths in it (waste bins); nothing for any other. */
+  function syncMadeWidths(dom, design, least, most) {
+      const made = (setCabinetWidths(studioCtx, design, sectionWidths(studioCtx, design)) ?? []).map(s => s.usual).filter(w => w >= least && w <= most);
+      const note = dom.$('#made-widths');
+      if (!note) return;
+      note.hidden = !made.length;
+      if (made.length) note.textContent = 'Can be ' + made.map(measureNumber).join(', ') + unitSuffix() + ', for what it holds';
   }
   return { syncCabinetSizeLimits };
 }

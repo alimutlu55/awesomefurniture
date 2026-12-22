@@ -1,5 +1,6 @@
 import { FITTINGS, fitting, hasTrait, suits, type FittingDef } from '../wardrobe/fittings';
 import { kitchenUnit, unitHangsOnWall } from './kitchen-units';
+import { madeWidths } from '../wardrobe/fitting-sets';
 import { fittingHeightsOf, fittingUsualHeightOf, type FittingSizeDesign } from '../wardrobe/fitting-size-values';
 import type { KitchenUnitKey } from './kitchen-units';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -72,14 +73,49 @@ export function kitchenOffers(kind: string, unit: KitchenUnitKey | undefined, in
 /** Whether a bay `width` cm wide is within the widths a fitting is made for. */
 export const withinMadeWidth = (kind: string, width: number) => width <= (fitting(kind)?.fits.maxWidth ?? Infinity) + .01;
 
+type SizedUnit = Pick<EditorDesign, 'n' | 'secs'> & PanelStockDesign;
+const acrossBay = (design: SizedUnit, i: number, w: number) => (design.secs[i] ?? []).filter(it => !it.w || it.w >= w - .01);
+
 /** The widest a kitchen unit can be while every fitting across a whole bay stays within the width it is made in (an
  * oven housing stays an oven housing), given its bays' inside `widths` now. Infinity when nothing limits it. */
-export function widestKitchenWidth(studioCtx: StudioContext, design: Pick<EditorDesign, 'n' | 'secs'> & PanelStockDesign, widths: readonly number[]): number {
+export function widestKitchenWidth(studioCtx: StudioContext, design: SizedUnit, widths: readonly number[]): number {
   const ws = widths.slice(0, design.n), inner = ws.reduce((s, w) => s + w, 0);
   let most = Infinity;
   ws.forEach((w, i) => {
-    const limit = Math.min(...(design.secs[i] ?? []).filter(it => !it.w || it.w >= w - .01).map(it => fitting(it.k)?.fits.maxWidth ?? Infinity));
+    const limit = Math.min(...acrossBay(design, i, w).map(it => fitting(it.k)?.fits.maxWidth ?? Infinity));
     if (Number.isFinite(limit) && w > 0) most = Math.min(most, limit * inner / w);
   });
   return Number.isFinite(most) ? Math.floor((most + (design.n + 1) * wardrobePanelThickness(studioCtx, design)) * 10) / 10 : Infinity;
+}
+
+/** The outside widths a kitchen unit can have while a set made in fixed widths (waste bins) across a whole bay still goes in,
+ * narrowest first, given its bays' inside `widths` now; null when it holds none. `usual` is the width of each a new one is
+ * given: the cabinet the set is sold for where that is one of them, else the narrowest. */
+export function setCabinetWidths(studioCtx: StudioContext, design: SizedUnit, widths: readonly number[]): readonly SetCabinetWidth[] | null {
+  const ws = widths.slice(0, design.n), inner = ws.reduce((s, w) => s + w, 0), boards = (design.n + 1) * wardrobePanelThickness(studioCtx, design);
+  let found: SetCabinetWidth[] | null = null;
+  ws.forEach((w, i) => {
+    for (const it of acrossBay(design, i, w)) {
+      const made = madeWidths(it.k).map(set => {
+        const min = Math.ceil((set.min * inner / w + boards) * 10 - 1e-6) / 10, max = Math.floor((set.max * inner / w + boards) * 10 + 1e-6) / 10;
+        return { min, max, usual: set.cabinet >= min && set.cabinet <= max ? set.cabinet : min };
+      });
+      if (!made.length) continue;
+      const others = found;
+      found = !others ? made : made.flatMap(a => others.flatMap(b => {
+        const min = Math.max(a.min, b.min), max = Math.min(a.max, b.max);
+        return min > max ? [] : [{ min, max, usual: [a.usual, b.usual].find(v => v >= min && v <= max) ?? min }];
+      }));
+    }
+  });
+  return found;
+}
+export interface SetCabinetWidth { readonly min: number; readonly max: number; readonly usual: number }
+
+/** The width nearest `requested` at which the unit still holds its set: as asked where a set goes in, else the usual width of
+ * the nearest. */
+export function nearestSetWidth(made: readonly SetCabinetWidth[], requested: number): number {
+  const off = ({ min, max }: SetCabinetWidth) => Math.max(min - requested, requested - max, 0);
+  const nearest = [...made].sort((a, b) => off(a) - off(b))[0];
+  return !nearest || off(nearest) < .001 ? requested : nearest.usual;
 }

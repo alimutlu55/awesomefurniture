@@ -39,6 +39,7 @@ import { RAIL_ENTRY, RAIL_SUPPORT_ENTRY, SHELF_PIN_ENTRY } from './rails-support
 import { BISCUIT_ENTRY, DOMINO_ENTRY } from './joiner-hardware';
 import { CABINEO_ENTRY, CLAMEX_ENTRY } from './knockdown-hardware';
 import { PULL_DOWN_RAIL_ENTRY, TROUSER_RACK_ENTRY, WIRE_BASKET_ENTRY } from './pullout-hardware';
+import { WASTE_BINS_ENTRY } from './waste-bin-hardware';
 
 export {
   APPLIANCE_KIT_ENTRY,
@@ -72,6 +73,7 @@ export {
   TROUSER_RACK_ENTRY,
   VENT_GRILLE_ENTRY,
   WALL_BRACKET_ENTRY,
+  WASTE_BINS_ENTRY,
   WIRE_BASKET_ENTRY,
 };
 
@@ -305,6 +307,7 @@ export const HARDWARE: readonly HardwareEntry[] = [
   PULL_DOWN_RAIL_ENTRY,
   TROUSER_RACK_ENTRY,
   WIRE_BASKET_ENTRY,
+  WASTE_BINS_ENTRY,
   CONFIRMAT_ENTRY,
   CAM_ENTRY,
   BOLT_ENTRY,

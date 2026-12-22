@@ -1,4 +1,5 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
+import { setShortfall } from '../wardrobe/fitting-sets';
 import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fitting, hasTrait, suits, type FittingDef, type FittingKind } from '../wardrobe/fittings';
 import { carriesWorktop, hangsOnWall } from './piece-stand';
 import { piecePreset } from './piece-presets';
@@ -9,6 +10,7 @@ import type { StudioContext } from '../catalog/studio-context';
 /**
  * Whether a fitting goes in a piece (D4: fit rules, not product). One rule for every kind of piece, read from the fitting's
  * `fits` (fittings.ts): the opening's width (the least, and the most where it is made in set widths), the piece's depth,
+ * for one bought in fixed sizes the set there is for that opening (wardrobe/fitting-sets.ts),
  * how the piece must stand (a sink or a hob under a worktop it sits in, a hood in a piece hung on a wall), and whether a
  * built-in appliance can show its own front (never behind a wardrobe's doors). What the
  * piece is called decides what Add fitting offers (addKinds): what goes inside a piece of its kind. Centimetres.
@@ -39,6 +41,9 @@ export function fittingFit(studioCtx: StudioContext, design: FitDesign, kind: st
   if (wide < fits.minWidth - .01) return no(`Needs ${cm(fits.minWidth)} of width`);
   if (fits.maxWidth !== undefined && wide > fits.maxWidth + .01) return no(`Made up to ${cm(fits.maxWidth)} wide`);
   if (design.d < fits.minDepth - .01) return no(`Needs ${cm(fits.minDepth)} of depth`);
+  // Made in set sizes with nothing between them (waste bins): the opening is one of theirs, and deep enough for its set.
+  const set = setShortfall(studioCtx, design, kind, wide);
+  if (set) return no(set.what === 'depth' ? `Needs ${cm(set.need)} of depth` : `Needs a width up to ${cm(set.under)}, or from ${cm(set.over)}`);
   return YES;
 }
 /** Whether fitting `kind` goes in the piece at all: in some bay of it. */

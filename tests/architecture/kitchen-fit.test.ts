@@ -113,7 +113,7 @@ test('kitchen fit · Add fitting offers what goes inside the unit, and leaves ou
     const geometry = createWardrobeGeometry(PLATFORM_STUDIO, () => state as never, () => 0);
     return createAddSuggestions(PLATFORM_STUDIO, () => state as never, geometry as never, PLATFORM_OFFER.offersFitting).addSuggestions().list.map(x => x.k);
   };
-  assert.deepEqual(cards('base', 60), ['drawer', 'basket', 'shelf', 'divider'], 'an empty base unit: drawers, a basket, a shelf board, a divider');
+  assert.deepEqual(cards('base', 60), ['drawer', 'bins', 'basket', 'shelf', 'divider'], 'an empty base unit: drawers, waste bins, a basket, a shelf board, a divider');
   assert.deepEqual(cards('upper', 60), ['shelf', 'divider'], 'a wall unit: no pull-out above reach');
   assert.ok(cards('tall', 60).includes('pantry'), 'a tall unit takes a pantry pull-out');
   assert.ok(!cards('base', 60).includes('corner'), 'a corner pull-out only where it fits');

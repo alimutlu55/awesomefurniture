@@ -148,7 +148,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     fields: { bay: { is: 'bay' } }, tools: ['fitting:remove'],
     fits: (design, at) => design.secs[at.bay]?.length || design.dividers?.some(d => d.i === at.bay) ? true : 'The bay is empty already.',
     run: ({ commands, at }) => { commands.clearSection(at.bay); } },
-  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, a cargo pull-out\'s baskets, the side its door hangs on, its front\'s finish, or how a shoe pull-out\'s tray lies.',
+  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, a cargo pull-out\'s baskets, the side its door hangs on, its front\'s finish, how a shoe pull-out\'s tray lies, or which set of waste bins it is.',
     fields: {
       bay: { is: 'bay' }, fitting: { is: 'fitting' },
       kind: { is: 'choice', what: 'Its new type', of: kinds, refused: kindsRefused, optional: true, topic: 'fittings' },
@@ -164,11 +164,11 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
       return !!it && Object.entries(value).every(([name, v]) => is[name] === v);
     },
     run: ({ commands, at, value }) => {
-      const { kind, purpose, tiers, hinge, decor, tray } = value;
+      const { kind, purpose, tiers, hinge, decor, tray, set } = value;
       commands.editItem(at.bay, at.fitting, {
         ...(kind === undefined ? {} : { kind: kind as FittingKind }), ...(purpose === undefined ? {} : { purpose: purpose as never }),
         ...(tiers === undefined ? {} : { tiers: Number(tiers) }), ...(hinge === undefined ? {} : { hinge: hinge as 'left' | 'right' }),
-        ...(decor === undefined ? {} : { decor: String(decor) }), ...(tray === undefined ? {} : { tray: tray as ShoeTrayLie }),
+        ...(decor === undefined ? {} : { decor: String(decor) }), ...(tray === undefined ? {} : { tray: tray as ShoeTrayLie }), ...(set === undefined ? {} : { set: set as SetChoice }),
       });
     } },
   { key: 'fitting-height', does: 'Sets a fitting\'s height, as when its edge is dragged; refused where it is stopped short, saying where.',

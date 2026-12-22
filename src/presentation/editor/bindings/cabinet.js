@@ -36,9 +36,10 @@ export function bindCabinetDimensions(ports) {
         $('#sliders').insertAdjacentHTML('beforeend', sizeControlMarkup({ label: t, min: mi, max: ma, valueLabelId: id + 'v',
             inputAttributes: { id, inputmode: 'decimal', 'aria-label': id === 'y' ? 'Height above the floor' : 'Wardrobe ' + t.toLowerCase() },
             rangeAttributes: { id: id + '-range', 'data-dimension': id, 'aria-label': id === 'y' ? 'Adjust height above the floor' : 'Adjust wardrobe ' + t.toLowerCase() } }));
-        // A kitchen unit with a gap beside it, between the wall or its neighbours: one tap widens it to fill the room.
+        // A cabinet for waste bins: the widths there is a set for (resize-fields.js). A kitchen unit with a gap beside it,
+        // between the wall or its neighbours: one tap widens it to fill the room.
         if (id === 'w') {
-            $('#sliders').insertAdjacentHTML('beforeend', '<button type="button" id="fill-gap" class="fill-gap" hidden></button>');
+            $('#sliders').insertAdjacentHTML('beforeend', '<small id="made-widths" class="room-field-hint" hidden></small><button type="button" id="fill-gap" class="fill-gap" hidden></button>');
             lifetime.listen($('#fill-gap'), 'click', () => { if (sceneCommands.fillSpace()) inspector.update(true); });
         }
         const el = $('#' + id);

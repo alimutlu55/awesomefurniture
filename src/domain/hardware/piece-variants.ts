@@ -63,6 +63,8 @@ export function ownHardwareItem(studioCtx: StudioContext, kind: string, item: st
  * states what it costs. Undefined for the rest, which a list adds up by what they are ("Hinge 110°"). */
 export function listedProduct(studioCtx: StudioContext, kind: string, item: string | undefined): Pick<HardwareVariantSpec, 'name' | 'code' | 'priceEur'> | undefined {
   const entry = hardware(kind), key = entry?.itemsIn ?? entry?.collection?.key, found = key && item !== undefined ? studioCtx.get(key, item) : undefined;
+  // A set made in fixed sizes is no business's choice: the one the opening takes, by name, at its own price.
+  if (entry?.variantChoice === 'sizes') return entry.variants?.find(v => v.key === item && v.set);
   const product = found?.item as Pick<HardwareVariantSpec, 'name' | 'code' | 'priceEur'> | undefined;
   return found?.layer === 'own' || product?.priceEur !== undefined ? product : undefined;
 }

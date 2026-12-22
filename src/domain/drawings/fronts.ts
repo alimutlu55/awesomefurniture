@@ -19,6 +19,8 @@ import { furnitureModule } from '../furniture/furniture';
 import { frontOwn } from '../wardrobe/made-fronts';
 import { FRONT_TYPES, fittingFrontType, type FrontMotionKind, type FrontTypeKey } from '../wardrobe/front-types';
 import { type FaceWidth } from '../kitchen/corner-widths';
+import { setTravel, wasteBinsBody } from '../fit/waste-bins-body';
+import { setIn } from '../wardrobe/fitting-sets';
 
 import type { StudioContext } from '../catalog/studio-context';
 /** Whether a piece's fittings show their own fronts over its carcass (FurnitureModule.fittingFronts): a kitchen unit's. */
@@ -36,6 +38,9 @@ export interface Front extends Box {
   readonly name: string;
   /** A pull-out front with nothing built behind it in Make: its fitting pulls out on its own hardware (B80: the basket). */
   readonly drawerBox?: false | undefined;
+  /** How far the set behind it brings it out, cm, where the set's maker says (waste bins come all the way out); absent: as
+   * far as its runners or slides do. */
+  readonly pullsOut?: number | undefined;
   /** The appliance's own front (an oven): nothing is cut for it. */
   readonly own?: boolean | undefined;
   readonly installation?: boolean | undefined;
@@ -68,8 +73,8 @@ export interface Front extends Box {
   /** A sliding door leaf (opens 'slide'): its track, depth, grip and panels (sliding-doors.ts). */
   readonly sliding?: SlidingLeaf | undefined;
 }
-/** What is inside, behind the fronts: fittings and boards, rails, and a cupboard's shelves. */
-export interface Inside extends Box { readonly kind: 'box' | 'rail' | 'shelf' }
+/** What is inside, behind the fronts: fittings and boards, rails, a cupboard's shelves, and the bins on a waste pull-out. */
+export interface Inside extends Box { readonly kind: 'box' | 'rail' | 'shelf' | 'bin' }
 /** A blind-corner pull-out mechanism inside a kitchen bay: its blind panel, hinged door, pivot post and swing-out trays. */
 export type CornerPullout = ReturnType<typeof cornerPulloutGeometry> & {
   readonly bayIndex: number;
@@ -193,7 +198,13 @@ export function piecefronts(studioCtx: StudioContext, design: EditorDesign, face
           }
         }
       // A pull-out on its own hardware, not on drawer runners (B80: the laundry basket on its runners): no box is built behind it.
-      } else fronts.push({ ...r, opens, type, label, name, own, ...decor, ...(row === undefined ? {} : leafOf(studioCtx, row)), ...(opens === 'pull' && !def.hardware?.includes('runners') ? { drawerBox: false as const } : {}) });
+      } else {
+        const set = setIn(studioCtx, design, it, pos.w, it.h)?.set, x0 = bayL + pos.off;
+        const body = set && wasteBinsBody(set, { x0, x1: x0 + pos.w, floor: pos.y0, depth: design.d });
+        for (const s of body?.moving ?? []) if (s.name === 'Bin') inside.push({ kind: 'bin', x0: s.x0, x1: s.x1, y0: s.y0, y1: s.y1 });
+        fronts.push({ ...r, opens, type, label, name, own, ...decor, ...(row === undefined ? {} : leafOf(studioCtx, row)),
+          ...(opens === 'pull' && !def.hardware?.includes('runners') ? { drawerBox: false as const } : {}), ...(set ? { pullsOut: setTravel(set) } : {}) });
+      }
     }
     if (!overlay) {
       for (const d of geometry.sectionDividers(i)) {

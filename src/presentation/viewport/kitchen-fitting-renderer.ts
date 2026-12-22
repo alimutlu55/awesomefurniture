@@ -14,7 +14,9 @@ import { tiltAngle } from '../../domain/make/front-motions';
 import { applianceKit } from './front-mechanism-3d';
 import { laundryBasket } from './laundry-basket-3d';
 import { cargoPullout3d } from './cargo-pullout-3d';
+import { wasteBins3d } from './waste-bins-3d';
 import { tiltedFront } from './front-swing';
+import { nearestSet, type FittingSet } from '../../domain/wardrobe/fitting-sets';
 import { hasTrait, ownsFront } from '../../domain/wardrobe/fittings';
 import { hangsItsFront } from '../../domain/kitchen/fitting-fronts';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
@@ -42,7 +44,7 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFace, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
   panelThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, faceWidths = [],
   cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, handle, reveal, shelfSpan, seatSpan = { z0: rearFace, z1: d }, frontStyle, styleMaterials,
-  ownFront, ownHandle, opens = false, cornerSide, figure, runner }: {
+  ownFront, ownHandle, opens = false, cornerSide, figure, setAt, runner }: {
   /** Where the figure runs on from front to front (running-figure.ts). */
   figure?: Parameters<typeof createFrontParts>[0]['figure'];
   /** What its drawers run on (piece-runner.ts). */
@@ -55,6 +57,8 @@ export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFac
   opens?: boolean;
   /** The side a blind corner's door is on, as its opening has it (fitting-fronts.ts cornerDoorSideAt). */
   cornerSide?(it: EditorItem): 'left' | 'right';
+  /** The set a fitting made in fixed sizes is in an opening this wide (fitting-sets.ts setIn). */
+  setAt?(it: EditorItem, width: number): FittingSet | undefined;
   handleless?: boolean; shelfThickness?: number; panelThickness?: number; drawerThickness?: number;
   handle?: Parameters<typeof createFrontParts>[0]['handle'];
   /** The unit's reveal round its fronts (front-values.ts frontRevealOf). Cm. */
@@ -251,6 +255,15 @@ export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFac
       case 'basket': {
         const slide = laundryBasket(group, box, steel, cx, y, sw, hh, d, rearFace);
         pull(x1 - x0, frontCentre, mid, false, slide, panel(x0, x1, y0, y1, undefined, slide));
+        break;
+      }
+      case 'bins': {
+        // Waste bins on their frame (waste-bins-3d.ts): the set this opening takes, its front near the top as a cargo's.
+        const { set } = setAt?.(it, sw) ?? nearestSet(it.k, sw);
+        // Set back by their slope: seen from the front their walls stand edge on, and would show through it as thin lines.
+        const plastic = (colour: string) => { const m = materials.M(colour, { roughness: .6, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); owned.push(m); return m; };
+        const slide = wasteBins3d(group, box, set, { cx, sw, floor: y, d }, { steel, plastic });
+        pull(x1 - x0, frontCentre, y1 - 5, false, slide, panel(x0, x1, y0, y1, undefined, slide));
         break;
       }
       case 'pantry': {

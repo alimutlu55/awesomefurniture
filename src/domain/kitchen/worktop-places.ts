@@ -1,6 +1,7 @@
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { fitting, hasTrait } from '../wardrobe/fittings';
+import { setIn } from '../wardrobe/fitting-sets';
 import { NATURES } from '../wardrobe/part-natures';
 import { installationKind, kitchenUnit } from './kitchen-units';
 import type { KitchenSpan, UnitPose } from './kitchen-runs';
@@ -31,9 +32,11 @@ const WANTS: Readonly<Record<OnWorktop, { readonly apart: OnWorktop; readonly be
   sink: { apart: 'hob', beside: 0, unsuited(studioCtx, state) {
     const geometry = createWardrobeGeometry(studioCtx, () => ({ ...state, sel: 0, item: -1, divider: -1, space: null }));
     return state.secs.slice(0, state.n).some((items, bay) => geometry.computeLayout(bay).some((at, i) => {
-      const def = fitting(items[i]!.k)!;
+      const it = items[i]!, def = fitting(it.k)!, set = setIn(studioCtx, state, it, at.x1 - at.x0, it.h)?.set;
+      // Bins on a frame stand no higher than their set, whatever their front closes: a low set leaves the bowl its room.
+      const top = set ? at.y0 + set.heightMm / 10 : at.y1;
       // A room between shelves is free; a drawer, an oven, a washing machine is not. A sink's own fitting is what goes there.
-      return NATURES[def.nature].made && def.nature !== 'room' && !hasTrait(def.key, 'worktop') && at.y1 > state.h - BOWL_ROOM;
+      return NATURES[def.nature].made && def.nature !== 'room' && !hasTrait(def.key, 'worktop') && top > state.h - BOWL_ROOM;
     }));
   } },
   // A pan set down on each side of it; water and cold under it, not an oven or a drawer: what

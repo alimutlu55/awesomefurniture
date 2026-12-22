@@ -4,6 +4,8 @@ const {chromium}=require('playwright');
 const fs=require('node:fs');
 const base=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 const out='public/assets/furniture';
+// Shut, its one front says nothing of what is behind it: shown open, from its side and above.
+const shownOpen=new Set(['kitchen-bins']);
 (async()=>{
   fs.mkdirSync(out,{recursive:true});
   const browser=await chromium.launch();
@@ -17,7 +19,8 @@ const out='public/assets/furniture';
       const response=await r.fetch();
       const body=(await response.text()).replace(/canvas.width = 960/,'canvas.width = 480')
         .replace(/canvas.height = 1200/,'canvas.height = 360').replace(/SAMPLES = 40/,'SAMPLES = 10')
-        .replace('camera.lookAt(target);', 'if(size.y < size.x * .48) camera.position.y += distance * .69; camera.lookAt(target);')
+        .replace(/(["']angle["'] \? )(\.43)/,'$1window.shownOpen ? .85 : $2')
+        .replace('camera.lookAt(target);', 'if(window.shownOpen) camera.position.y += distance * .42; else if(size.y < size.x * .48) camera.position.y += distance * .69; camera.lookAt(target);')
         .replace(/1536, 1536/,'1024, 1024').replace(/shot\(["']front["']\)/,'shot("angle")');
       await r.fulfill({response,body});
     });
@@ -46,6 +49,11 @@ const out='public/assets/furniture';
         await page.waitForFunction(()=>window.furnidraw.describe().wardrobes.length===1,null,{timeout:4000});
       }catch{ console.warn('Skipped',key);await page.locator('[data-fc-back]').click();continue; }
       await page.waitForTimeout(380);
+      await page.evaluate(open=>{window.shownOpen=open},shownOpen.has(key));
+      if(shownOpen.has(key)){
+        await page.locator('[data-editor-id="toolbar"] [data-action="open-fronts"]').first().evaluate(b=>b.click());
+        await page.waitForTimeout(2500);
+      }
       await page.locator('.product-open').evaluate(b=>b.click());
       const modal=page.locator('.product-preview');
       await modal.locator('.product-save:enabled').waitFor({state:'attached',timeout:45000});
