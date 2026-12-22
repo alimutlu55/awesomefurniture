@@ -66,11 +66,12 @@ test('every preset of every category: a piece, a hinged door, a drawer and a she
   for (const [name, preset] of presets) {
     const design = furnished(preset), kind = furnitureKind(design), module = furnitureModule(design), can = pieceCapabilities(PLATFORM_STUDIO, design), form = pieceForm(design);
     // The piece: derived from its physical form (cabinet, standalone board, or worktop appliance); a cabinet's kind states Sketch and Auto design.
-    const own = form === 'cabinet' ? [...module.autoDesign ? ['auto'] : [], ...module.sketch ? ['sketch'] : []] : [];
+    // What a piece stands on and its top are its own, but a kitchen cabinet's, which are its row's.
+    const own = form === 'cabinet' ? [...module.sharedPlinth ? [] : ['legs-top'], ...module.autoDesign ? ['auto'] : [], ...module.sketch ? ['sketch'] : []] : [];
     const expectedBar = form === 'board' ? BOARD_PIECE : form === 'appliance' ? APPLIANCE_PIECE : PIECE;
     const expectedMore = form === 'cabinet' ? PIECE_MORE : SIMPLE_MORE;
     assert.deepEqual(tools(kind, can).filter(k => !own.includes(k)), expectedBar, `${name}: piece tools`);
-    assert.deepEqual(tools(kind, can).filter(k => own.includes(k)), own, `${name}: Auto design and Sketch as its kind states`);
+    assert.deepEqual(tools(kind, can).filter(k => own.includes(k)), own, `${name}: Legs & top, Auto design and Sketch as its kind states`);
     assert.deepEqual(keys(furnitureMoreFor(kind, false, undefined, can)!), expectedMore, `${name}: More`);
     assert.equal(bin(kind, can), 'remove', `${name}: the piece is removed by the bin`);
     for (const f of piecefronts(PLATFORM_STUDIO, design).fronts) {

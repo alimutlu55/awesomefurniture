@@ -42,8 +42,9 @@ export function createWardrobeSizeBackend({ studioCtx, model, sceneCommands, his
     primary: () => 'front',
     neighbours: () => model.scene.wardrobes.filter(c => c.id !== model.activeCabinet().id).map(c => ({ x: 0, y: (c.y || 0) + c.state.h })),
     fields(s, points, pick) {
+      // How far it is from the floor is a size only of a piece that is off it: hung on the wall, or raised.
       const hung = hangsOnWall(model.activeCabinet().state);
-      const fields = shapeFields(s, points, pick).filter(f => pick || (f.key !== 'left' && (hung || f.key !== 'floor')))
+      const fields = shapeFields(s, points, pick).filter(f => pick || (f.key !== 'left' && (hung || f.key !== 'floor' || f.value > .05)))
         .map(f => !pick && f.key === 'width' ? { ...f, label: s.view === 'front' ? 'Width' : 'Depth' } : f);
       if (!pick) {
         if (s.view === 'front') fields.splice(2, 0, { key: 'depth', label: 'Depth', value: model.activeCabinet().state.d });

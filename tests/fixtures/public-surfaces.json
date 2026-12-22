@@ -108,6 +108,10 @@
           "Fronts"
         ],
         [
+          "legs-top",
+          "Legs & top"
+        ],
+        [
           "auto",
           "Auto design"
         ],
@@ -115,10 +119,6 @@
           "sketch",
           "Sketch",
           "Redraw it as a sketch"
-        ],
-        [
-          "open-fronts",
-          "Open / close"
         ],
         [
           "more",
