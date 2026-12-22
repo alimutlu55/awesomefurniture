@@ -250,3 +250,15 @@ export function keepDoorsEqual(studioCtx: StudioContext, before: EditorDesign, a
   if (!made || 'refused' in made) return null;
   return made.equal === false ? made.placed : same ? null : placed;
 }
+
+/**
+ * A piece the app lays out itself (a preset, a wardrobe planned for what it holds) with its hinged doors equally wide, as a
+ * workshop sets it out; as it is where they are equal, none stand side by side, or what stands behind leaves no room.
+ * `most`: how far a bay may change (cm), where the bays were set out on purpose and only the doors' overlaps differ.
+ */
+export function laidOutEqual<D extends EditorDesign>(studioCtx: StudioContext, design: D, most = Infinity): D {
+  const made = equalDoors(studioCtx, design);
+  if (!made || !('placed' in made)) return design;
+  const next = { ...design, ...made.placed }, was = sectionWidths(studioCtx, design);
+  return sectionWidths(studioCtx, next).every((w, i) => Math.abs(w - was[i]!) <= most) ? next : design;
+}
