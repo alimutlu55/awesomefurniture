@@ -128,3 +128,13 @@ test('beside an open dishwasher on the sink\'s side there is room to stand: a co
   assert.deepEqual(told([...row([['dishwasher', 60], ['base', 80]], 63), ...side, { unit: 'sink-top', against: 1, from: 130, width: 60 }]), [], 'the sink on its other side');
   assert.deepEqual(told([...row([['dishwasher', 60], ['base', 46]], 394), { unit: 'sink-top', against: 1, from: 457, width: 40 }]).length, 1, 'a wall at the sink\'s other side');
 });
+
+test('a hob right against a tall cabinet is said once, with what the thin strip of board does, and its one tap clears it', () => {
+  const scene = kitchen([...row([['base', 60], ['base', 80], ['base', 60], ['tall', 60]]), { unit: 'hob-top', against: 1, from: 137 }]);
+  hobOf(scene).x += 3;
+  const all = () => evaluate(studioCtx, buildModel(studioCtx, input(scene))).findings.filter(f => f.piece === hobOf(scene).id && f.pack !== 'clearance' && !f.title.includes('hood'));
+  const [finding, ...more] = all();
+  assert.deepEqual([more.map(f => f.id), finding!.id.split(':').slice(0, 2), finding!.severity], [[], ['practice', 'beside-hob'], 'warning']);
+  assert.match(finding!.why, /thin strip of board that breaks/);
+  assert.deepEqual(sides(tap(scene, finding!).scene).map(has => has >= BESIDE_HOB), [true, true]);
+});

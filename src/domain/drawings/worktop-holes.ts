@@ -1,6 +1,6 @@
 import type { StudioContext } from '../catalog/studio-context';
 import { type KitchenSpan, kitchenSpans } from '../kitchen/kitchen-runs';
-import { type WorktopCutout, worktopCutouts } from '../kitchen/worktop-cutouts';
+import { bowlUnder, cornersIn, hasBowl, type WorktopCutout, worktopCutouts } from '../kitchen/worktop-cutouts';
 import { hasTrait } from '../wardrobe/fittings';
 import { mm } from './drawing';
 import type { PlacedPiece } from './room-pieces';
@@ -32,6 +32,18 @@ export function cutoutWords({ mark, length, width, along, across, board, radius,
 }
 /** What every list says after its holes: the maker's sheet decides. */
 export const TEMPLATE_DECIDES = "check against the maker's template";
+
+/** What a cabinet's own top board is told where a sink's bowl hangs through it: from where the bowl's middle is on the
+ * cabinet, left and back (cm). A top of two rails is open there already. */
+export function bowlsThrough(studioCtx: StudioContext, pieces: readonly PlacedPiece[]): readonly { readonly cabinet: PlacedPiece['id']; readonly x: number; readonly z: number; readonly note: string }[] {
+  const units = pieces.map(p => ({ ...p, state: p.design })), tops = kitchenSpans(studioCtx, units).filter(s => s.kind === 'worktop');
+  return markedCutouts(studioCtx, tops, pieces).filter(cut => hasBowl(cut.of)).flatMap(cut => {
+    const under = bowlUnder(studioCtx, tops, units, cut);
+    if (!under) return [];
+    const { cabinet: { id, state }, bowl } = under, points = cornersIn(cut.of, bowl, under.cabinet), middle = (of: (p: { x: number; z: number }) => number) => points.reduce((sum, p) => sum + of(p), 0) / points.length;
+    return [{ cabinet: Number(id), x: middle(p => p.x) + state.w / 2, z: middle(p => p.z) + state.d / 2, note: `cut open for the bowl of ${cut.mark}, or set the cabinet to rails under the worktop` }];
+  });
+}
 
 /** Every hole of a kitchen's worktops, as the parts its runs share list them (run-parts.ts). */
 export const worktopHoles = (studioCtx: StudioContext, pieces: readonly PlacedPiece[]): RunCutout[] =>

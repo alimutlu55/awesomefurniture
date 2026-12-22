@@ -1,4 +1,5 @@
 import type { Severity } from '../engine/rules/engine-rules';
+import { leastBoard } from '../kitchen/on-worktop';
 import { BESIDE_HOB } from '../kitchen/worktop-room';
 import { REACH } from './front-room';
 import type { PieceFacts } from './piece-facts';
@@ -160,9 +161,11 @@ function shortBeside(room: RoomOutline, { piece, left, right }: WorkRoom['hobs']
   const hot = side.tall, by = Math.ceil(limit - side.has), spare = other.has - (at(other.by)?.fixture === 'sink' ? TO_SINK : limit), way = name === 'left' ? 'right' : 'left';
   const longer = `Make the cabinet beside the hob ${Math.ceil(2 * limit - left.has - right.has)} cm wider, or put a base cabinet ${hot ? 'between it and the tall one' : 'there'}.`;
   const apart = `Put a base cabinet ${hot ? 'between the hob and the tall one' : 'at that side'}, or make room for the hob and its hood further to the ${way}.`;
-  return [{ pieces: [piece], measured: side.has, ...(hot ? { severity: 'warning' as const } : {}),
+  // So near the edge the hole itself is too near it, whatever stands there.
+  const breaks = side.has < leastBoard() ? ' A cut-out this close to the edge leaves a thin strip of board that breaks.' : '';
+  return [{ pieces: [piece], measured: side.has, ...(hot || breaks ? { severity: 'warning' as const } : {}),
     says: `the hob has only ${list(sides.map(([where, { has, tall }]) => `${has} cm of worktop to its ${where}${tall ? ', then a tall cabinet: heat and grease on its side' : ''}`))}`,
-    ...(spare >= by - LINE ? { fix: `Move the hob at least ${by} cm to the ${way}, over a single cabinet.`, else: apart } : { fix: longer }) }];
+    ...(spare >= by - LINE ? { fix: `Move the hob at least ${by} cm to the ${way}, over a single cabinet.${breaks}`, else: apart + breaks } : { fix: longer + breaks }) }];
 }
 
 export const PRACTICE_RULES: readonly PracticeRule[] = [
@@ -302,6 +305,12 @@ export function accessPairs(room: RoomOutline): ReadonlySet<string> {
     const way = faults.has(p.piece) ? room.ways.ahead.get(p.id) : undefined, by = p.stopped?.by ?? p.inFrontBy;
     return way && by !== undefined && way.across === (by === 'wall' ? 'wall' : by > 0 ? 'piece' : 'thing') ? [way.pair] : [];
   }));
+}
+
+/** The hobs, by their scene ids, `beside-hob` speaks for already: a cut-out near the side of the worktop is said once, with it. */
+export function hobsBeside(room: RoomOutline): ReadonlySet<number> {
+  const rule = PRACTICE_RULES.find(r => r.key === 'beside-hob')!, told = new Set(rule.find(room, rule.limit!).flatMap(f => f.pieces));
+  return new Set(room.pieces.filter(p => told.has(p.piece)).map(p => p.id));
 }
 
 /** Everything the rules find in a room, warnings first. */

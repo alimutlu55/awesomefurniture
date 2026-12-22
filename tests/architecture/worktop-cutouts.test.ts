@@ -87,6 +87,16 @@ test('the cutting list, the schedule, the set-out sheet and the factory job give
   assert.ok(dxf?.kind === 'polyline' && dxf.points.length === 8 && dxf.points.some(p => p.bulge), 'its corners are rounded in the drawing for the router');
 });
 
+test("the top board of the cabinet a bowl hangs in is listed as cut open; two rails under the worktop are open already", () => {
+  const tops = (method?: string) => {
+    const units = [...bases(), unit(3, 'sink-top', -40, 1)], sinkCabinet = units[0]!;
+    if (method) Object.assign(sinkCabinet.state, { construction: { ...(sinkCabinet.state as { construction?: object }).construction, methods: { carcass: method } } });
+    return cuttingList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, { pieces: pieces(units) })).flatMap(t => t.rows).filter(row => /^Top/.test(row[1]!)).map(row => [row[0], row[1], /cut open for the bowl of K3/.test(row[8]!)]);
+  };
+  assert.deepEqual(tops(), [['K1', 'Top', true], ['K2', 'Top', false]]);
+  assert.deepEqual(tops('rail-top').filter(row => row[0] === 'K1'), [['K1', 'Top rail', false], ['K1', 'Top rail', false]]);
+});
+
 test("the factory's holes stay sensible from a 40 cm sink to a 90 cm hob, and a turned one is cut by hand", () => {
   const hole = (fixture: WorktopUnit) => compileFactoryJob(PLATFORM_STUDIO, { pieces: pieces([...bases(), fixture]) }).tree.runs.find(r => r.kind === 'worktop')!.parts[0]!;
   assert.deepEqual(hole(unit(3, 'sink-top', 0, 1, { w: 40 })).cutouts!.map(c => [c.lengthMm, c.widthMm]), [[380, 480]]);
