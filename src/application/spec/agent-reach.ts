@@ -1,7 +1,7 @@
 import { personTools } from '../../domain/wardrobe/contextual-actions.js';
 import { FURNITURE } from '../../domain/furniture/furniture';
 import { FEATURES } from '../../domain/features/feature-registry';
-import { SPEC_STEPS } from './spec-steps';
+import { AGENT_STEPS } from './spec-steps';
 import { ROOM_STEPS } from './room-steps';
 
 /**
@@ -11,7 +11,7 @@ import { ROOM_STEPS } from './room-steps';
  * `NOT_REACHED` with what is missing. A new tool, kind or feature fails `tests/architecture/agent-reach.test.ts` until
  * it is given a way here; `NOT_REACHED` may only shrink.
  *
- * - a step: the editor's own command, run from a spec's `steps` (`SPEC_STEPS`, which name the tools they stand for, or
+ * - a step: the editor's own command, run from a spec's `steps` (`AGENT_STEPS`, which name the tools they stand for, or
  *   the `hand` that does it where no tool does: a drag, a typed size);
  * - a field of the design spec, written as the result wanted;
  * - a tool of the agents' server and page (`design_guide`, `check_design`, `inspect_design`, `make_design`, `share_design`, `design_link`);
@@ -35,7 +35,7 @@ export const personCan = (): readonly string[] => [
 
 /** Reached by writing the result in the design spec: the field, as a path in the spec's schema. */
 const BY_SPEC: Readonly<Record<string, string>> = {
-  'piece:auto': 'wardrobes.for', 'piece:resize': 'wardrobes.width', 'piece:sketch': 'wardrobes.layout', 'piece:handles': 'wardrobes.handle',
+  'piece:resize': 'wardrobes.width', 'piece:sketch': 'wardrobes.layout', 'piece:handles': 'wardrobes.handle',
   // A spec lists the pieces there are: one more entry is a copy, one fewer a piece removed, one without steps a piece reset.
   'piece:duplicate': 'wardrobes', 'piece:remove': 'wardrobes', 'piece:reset': 'wardrobes.steps',
   'front:leaf-hinge': 'wardrobes.fronts', 'front:leaf-front': 'wardrobes.fronts',
@@ -43,7 +43,7 @@ const BY_SPEC: Readonly<Record<string, string>> = {
   'none:add': 'wardrobes', 'add:wardrobe': 'wardrobes',
   'studio:new': 'room', 'wall:new': 'room.openings', 'wall:wall-size': 'room.height',
   'opening:opening-size': 'room.openings', 'opening:remove': 'room.openings', 'ceiling:ceiling-size': 'ceilings', 'ceiling:remove': 'ceilings',
-  'feature:auto-design': 'wardrobes.for', 'feature:sketch': 'wardrobes.layout', 'feature:studio': 'room',
+  'feature:sketch': 'wardrobes.layout', 'feature:studio': 'room',
   // Ready-made furniture: a set by id, laid out by the same commands; a ready-made room is a room and its sets (the guide lists both).
   'feature:furniture-sets': 'sets', 'feature:room-templates': 'sets',
   // Storage pieces and kitchen units, each from its preset; a kitchen's standalone parts (a sink, a hob, a filler, an end
@@ -92,12 +92,15 @@ const PERSONS_OWN: readonly string[] = ['feature:credits'];
 const MISSING = {
   drawings: 'Technical drawings, the workshop cut list (sizes after banding, drilling, machining) and their PDF are made in the editor only, with the person\'s credits.',
   images: 'AI images of a design are made in the editor only, with the person\'s credits.',
+  planning: 'Auto design, which plans a wardrobe\'s inside, is the person\'s, in the editor: you set it out yourself.',
 } as const;
 
-/** What an agent does not reach: what a person pays for with credits. May only shrink (agent-reach.test.ts counts it). */
+/** What an agent does not reach: what a person pays for with credits, and Auto design, a person's own by the owner's
+ * decision (2026-12-22, agent-planning.ts). May only shrink (agent-reach.test.ts counts it). */
 export const NOT_REACHED: Readonly<Record<string, keyof typeof MISSING>> = {
   'piece:drawings': 'drawings', 'feature:drawings': 'drawings',
   'feature:ai-images': 'images',
+  'piece:auto': 'planning', 'feature:auto-design': 'planning',
 };
 
 /** Why each thing in `NOT_REACHED` is not reached, once each: what the agents' guide says these tools do not do. */
@@ -106,7 +109,7 @@ export const notReached = (): readonly string[] => [...new Set(Object.values(NOT
 /** Every way an agent does what a person does with `can` (a step and a spec field may both reach it); empty when the
  * map does not know it. */
 export function agentReach(can: string): readonly AgentReach[] {
-  const steps = [...SPEC_STEPS, ...ROOM_STEPS].filter(step => step.tools.includes(can)).map(step => step.key);
+  const steps = [...AGENT_STEPS, ...ROOM_STEPS].filter(step => step.tools.includes(can)).map(step => step.key);
   return [
     ...(steps.length ? [{ by: 'steps' as const, steps }] : []),
     ...(BY_SPEC[can] ? [{ by: 'spec' as const, field: BY_SPEC[can] }] : []),
@@ -127,19 +130,21 @@ export function agentReach(can: string): readonly AgentReach[] {
  *
  * - `inner`: the editor's own housekeeping after another command, a question it asks, or a redraw: never a person's action;
  * - `other`: the same result by the step or field named;
+ * - `person`: Auto design's own, which is a person's (NOT_REACHED);
  * - `open`: not reached.
  */
-export interface Unstepped { readonly why: 'inner' | 'other' | 'open'; readonly by: string }
-const inner = (by: string): Unstepped => ({ why: 'inner', by }), other = (by: string): Unstepped => ({ why: 'other', by });
+export interface Unstepped { readonly why: 'inner' | 'other' | 'person' | 'open'; readonly by: string }
+const inner = (by: string): Unstepped => ({ why: 'inner', by }), other = (by: string): Unstepped => ({ why: 'other', by }), persons = (by: string): Unstepped => ({ why: 'person', by });
 export const COMMANDS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   run: inner('one undo step round another command'), watching: inner('says what sliding doors newly close off'),
   normalizeSelection: inner('what is chosen, never the design'), restoreSection: inner('a drag put back when it is let go nowhere'),
   clampWidths: inner('bays kept within their limits after a size change'), fitColumns: inner('fittings kept in their bay after a size change'),
   compressBay: inner('a bay made to fit after a size change'), fitToShape: inner('fittings kept under a shaped top'), refitAfterSize: inner('the inside refitted after a size change'),
+  moveSides: inner('shelves and fittings kept to the sides of a bay whose width changes'), sidesHeld: inner('whether a bay\'s width would leave a shelf no room'),
   limitWidth: inner('the widest a kitchen unit can be for what it holds'), shelfOpenEnd: inner('which end of a shelf board is open'),
   slidingAccess: inner('which pull-outs sliding doors close off'), slidingRemedies: inner('what would free a pull-out'),
   alignDividerTo: inner('a board snapping to a line while it is dragged: a step gives its exact place'), setReachLine: inner('a line drawn in the view, never the design'),
-  applyProposal: other('wardrobes.for, fill-bay'), setPreferences: other('wardrobes.for'),
+  applyProposal: persons('a plan of Auto design\'s taken'), setPreferences: persons('what Auto design plans for'),
   setDecor: other('finish'), finishCabinet: other('finish'), setFinish: other('finish'), setLinkedDecors: other('finish'), applyDesignerPalette: other('finish'),
   removeTop: other('remove-fitting'),
   addPossessionShelf: other('place-fitting, change-fitting'), removeShelfBoard: other('remove-fitting, fitting-height'),
@@ -154,7 +159,7 @@ export const ROOM_EDITS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
 
 /** Every name the map holds, for the test that none is stale. */
 export const reachNames = (): readonly string[] => [...Object.keys(BY_SPEC), ...Object.keys(BY_TOOL), ...VIEW_ONLY, ...PERSONS_OWN, ...Object.keys(NOT_REACHED),
-  ...SPEC_STEPS.flatMap(step => step.tools), ...ROOM_STEPS.flatMap(step => step.tools)];
+  ...AGENT_STEPS.flatMap(step => step.tools), ...ROOM_STEPS.flatMap(step => step.tools)];
 
 /** What agents cannot do yet, for the guide: one line each, so an agent says so instead of trying. */
 export const notReachedGuide = (): string => [...new Set(Object.values(NOT_REACHED))].map(key => '- ' + MISSING[key]).join('\n');

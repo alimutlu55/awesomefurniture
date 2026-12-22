@@ -3,11 +3,11 @@ import { isTrayFront } from '../wardrobe/shoe-tray';
 import { frontMotionKind, piecefronts } from '../drawings/fronts';
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import type { PlacedPiece } from '../drawings/room-pieces';
-import { APPLIANCE_KIT_ENTRY, HINGE_ENTRY, LIFT_FITTING_ENTRY, RUNNER_ENTRY } from '../hardware/hardware-registry';
+import { APPLIANCE_KIT_ENTRY, CARGO_MECHANISM_ENTRY, HINGE_ENTRY, LIFT_FITTING_ENTRY } from '../hardware/hardware-registry';
+import { pieceRunner } from '../hardware/piece-runner';
 import { FRONT_TYPES, frontHangsOn } from '../wardrobe/front-types';
 import { backFaceOf, type PanelStockDesign } from '../wardrobe/carcass';
-import { drawerExtension } from '../wardrobe/drawer-runners';
-import { drawerTravel } from '../wardrobe/drawer-mechanism';
+import { drawerExtension, drawerTravel, pullOutSlides, runnerUnder } from '../wardrobe/drawer-runners';
 import { resolveHinge } from '../wardrobe/hinges';
 import { buildHingeConfig, type HingeKinematicsConfig } from '../wardrobe/hinge-kinematics';
 import { doorFit } from '../wardrobe/door-layout';
@@ -25,10 +25,15 @@ import type { StudioContext } from '../catalog/studio-context';
 export type Motion = { readonly kind: 'swing'; readonly pivot: readonly [number, number]; readonly dir: 1 | -1; readonly angle: number; readonly hinge?: HingeKinematicsConfig | undefined }
   | { readonly kind: 'tilt'; readonly edge: 'top' | 'bottom'; readonly pivot: readonly [number, number]; readonly angle: number }
   | { readonly kind: 'slide'; readonly by: number } | { readonly kind: 'glide'; readonly by: number };
-const OPEN_PULL_RATIO = RUNNER_ENTRY.motion?.kind === 'telescope' ? RUNNER_ENTRY.motion.openPullRatio : .7;
-/** How far a pull-out frame (a cargo's, a larder's) comes out on its runners: the share of their length they open to. */
+const OPEN_PULL_RATIO = CARGO_MECHANISM_ENTRY.motion?.kind === 'telescope' ? CARGO_MECHANISM_ENTRY.motion.openPullRatio : .7;
+/** How far a pull-out frame (a cargo's, a larder's) comes out on its own runners: the share of their length they open to. */
 export const cargoTravel = (cargo: { readonly runners: { readonly length: number } }) => cargo.runners.length * OPEN_PULL_RATIO;
-export const drawerPull = (studioCtx: StudioContext, design: PanelStockDesign & { d: number }) => drawerTravel(drawerExtension(design.d, backFaceOf(studioCtx, design)));
+/** How far a front that pulls out comes out, by the depth of its piece: with a drawer's box on the piece's runners, else on
+ * the slides of the set behind it. */
+export function drawerPull(studioCtx: StudioContext, design: PanelStockDesign & { d: number }, onBox = true): number {
+  const slides = pullOutSlides(studioCtx, design, onBox);
+  return drawerTravel(slides, drawerExtension(slides, design.d, backFaceOf(studioCtx, design)));
+}
 
 const DEGREE = Math.PI / 180;
 const openingDeg = (entry: typeof LIFT_FITTING_ENTRY) => entry.motion && 'maxAngleDeg' in entry.motion ? entry.motion.maxAngleDeg : 90;
@@ -53,6 +58,9 @@ export function tiltPoint(motion: Extract<Motion, { kind: 'tilt' }>, travel: num
  */
 export function frontMotions(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], drawers: readonly DrawerBox[] = []): (Motion | null)[] {
   const { fronts } = piecefronts(studioCtx, piece.design, cornerFaceWidths(studioCtx, piece, pieces)), out: (Motion | null)[] = boards.map(() => null), reveal = doorFit(studioCtx, piece.design).reveal;
+  const runner = pieceRunner(studioCtx, piece.design);
+  /** The length of the runner under a box `deep` front to back: longer than the box by what its maker says. */
+  const lengthUnder = (deep: number) => { const { lengthMm, boxMm } = runnerUnder(runner, deep); return deep + (lengthMm - boxMm) / 10; };
   boards.forEach((b, i) => {
     if (b.stock !== 'door' && b.stock !== 'front' && !isTrayFront(b)) return;
     // A shoe tray's front slides out with its box, as a drawer's (shoe-tray.ts).
@@ -75,7 +83,7 @@ export function frontMotions(studioCtx: StudioContext, piece: PlacedPiece, piece
     } else if (moves === 'slide') {
       const drawer = drawers.find(d => (d.applied ?? d.front) === i);
       const cargo = onPulloutFrame(b) ? cargoPulloutGeometry((b.x0 + b.x1) / 2, b.y0, b.x1 - b.x0, b.y1 - b.y0, piece.design.d) : undefined;
-      const travel = cargo ? cargoTravel(cargo) : drawer ? drawerTravel(boards[drawer.front]!.z0 - boards[drawer.back]!.z0) : drawerPull(studioCtx, piece.design);
+      const travel = cargo ? cargoTravel(cargo) : drawer ? drawerTravel(runner, lengthUnder(boards[drawer.front]!.z0 - boards[drawer.back]!.z0)) : drawerPull(studioCtx, piece.design, f?.drawerBox !== false);
       const motion: Motion = { kind: 'slide', by: travel };
       out[i] = motion;
       if (drawer) for (const k of [drawer.front, ...drawer.sides, drawer.back, drawer.bottom]) out[k] = motion;

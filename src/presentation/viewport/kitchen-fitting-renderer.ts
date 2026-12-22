@@ -42,7 +42,9 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFace, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
   panelThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, faceWidths = [],
   cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, handle, reveal, shelfSpan, seatSpan = { z0: rearFace, z1: d }, frontStyle, styleMaterials,
-  ownFront, ownHandle, opens = false, cornerSide }: {
+  ownFront, ownHandle, opens = false, cornerSide, runner }: {
+  /** What its drawers run on (piece-runner.ts). */
+  runner: Parameters<typeof createFrontParts>[0]['runner'];
   /** A fitting's own handle (its `handle`) and that handle's metal; absent: the unit's. */
   ownHandle?(it: EditorItem): { readonly handle: NonNullable<Parameters<typeof createFrontParts>[0]['handle']>; readonly metal: THREE.Material };
   /** A fitting's front in its own decor (its `decor`, itemFrontTools), at the unit's front thickness; absent: the unit's. */
@@ -73,7 +75,7 @@ export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFac
   const frontThickness = materials.front.userData.panelThickness ?? DEFAULT_THICKNESS;
   const face = d / 2 + frontThickness / 2;
   /** The parts fronts are made of: in the unit's front and door materials, handle and style, or as one fitting's front has its own. */
-  const partsIn = (front: THREE.Material, door: THREE.Material, it?: EditorItem, own = it?.handle ? ownHandle?.(it) : undefined) => createFrontParts({ studioCtx, box, group, face, depth: d, rearFace, front, inside: materials.inside,
+  const partsIn = (front: THREE.Material, door: THREE.Material, it?: EditorItem, own = it?.handle ? ownHandle?.(it) : undefined) => createFrontParts({ studioCtx, runner, box, group, face, depth: d, rearFace, front, inside: materials.inside,
     door, drawer: materials.drawer ?? materials.inside, metal: materials.hardware ?? steel, ...(own ? { pullMetal: own.metal } : {}), handleless: own ? own.handle.none : handleless, shelfThickness,
     frontThickness, drawerThickness, ...(own ? { handle: own.handle } : handle ? { handle } : {}),
     ...(frontStyle ? { frontStyle: (f: Parameters<typeof frontStyle>[0]) => frontStyle({ ...f, ...(it?.decor ? { decorId: it.decor } : {}), ...(it?.style ? { style: it.style } : {}) }) } : {}),

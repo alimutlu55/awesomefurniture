@@ -28,7 +28,7 @@ export function createInstallationReconciliation({ studioCtx }: { readonly studi
     const solids = plan.boxes.filter(p => !isFixture(p.state));
     const collision = createCabinetGeometry(studioCtx, () => solids, () => studioObstacles(scene.studio));
     const spans = kitchenSpans(studioCtx, [...solids, ...automaticInstallationParts(studioCtx, solids)]);
-    if (solids.some(p => collision.cabinetCollides(p))) return false;
+    if (collision.anyCollides()) return false;
     for (const p of moved.filter(p => !isFixture(p.state))) {
       const extra = spans.find(s => s.kind === 'worktop' && s.units.includes(p.id))?.height ?? 0, shape = resolveShape(studioCtx, p.state);
       if (collision.cabinetCollides(p) || ceilingClearance(scene.studio, { ...p, w: p.state.w, d: p.state.d }, 1e-5)({ ...shape,

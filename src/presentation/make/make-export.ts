@@ -12,6 +12,7 @@ import { marksToPdf, type PdfImage } from '../drawings/pdf-writer';
 import { PAPER } from '../drawings/sheet-layout';
 import { duration, createAssemblyPlanText } from './assembly-plan-text';
 import { createMakePanelTabs } from './make-panel-tabs';
+import { sheetNotes } from '../../domain/hardware/piece-variants';
 import { createMakeStepsPdf } from './make-steps-pdf';
 import type { StepPicture } from './make-pictures';
 import { drawnBanding, drillingSummary, holeSize, partDrilling } from './make-sheet';
@@ -152,7 +153,7 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
       if (k + 2 >= info.cut.sheets.length) {
         // Under the tallest sheet on the page.
         const y = M + 24 + Math.max(...page.map(sheet => sheet.stock.width * scale(sheet)));
-        info.cut.band.forEach((b, i) => marks.push(words(P(M + 4, y + 6 * i), `Edge banding · ${info.material(b.decorId)}: ${b.metres} m`, 'note')));
+        info.cut.band.forEach((b, i) => marks.push(words(P(M + 4, y + 6 * i), `Edge banding · ${info.material(b.decorId)}${b.boardMm ? ` · ${b.boardMm} mm` : ''}: ${b.metres} m`, 'note')));
         if (info.cut.oversize.length) marks.push(words(P(M + 4, y + 6 * info.cut.band.length), `Longer than a sheet: ${[...new Set(info.cut.oversize)].join(', ')}`, 'check'));
       }
       pages.push({ heading: 'Cut layout', marks });
@@ -160,6 +161,7 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
     const marks: Mark[] = [words(P(M + 4, M + 10), 'Hardware', 'heading')];
     piece.buy.forEach((b, i) => { const d = hardwareDisplay(b); marks.push(words(P(M + 4, M + 18 + i * 5.5), d.name + (d.size ? '  ' + d.size : ''), 'list'),
       words(P(M + 150, M + 18 + i * 5.5), '×' + b.qty, 'listMark', 'end')); });
+    sheetNotes(studioCtx, piece.buy).forEach((note, i) => marks.push(words(P(M + 4, M + 22 + (piece.buy.length + i) * 5.5), note, 'note')));
     const joints = METHODS.method('joints', piece.construction.joints).label, back = METHODS.method('back', piece.construction.back).label.toLowerCase();
     marks.push(words(P(M + 4, PH - M - TITLE - 6), `Joints: ${joints} · back: ${back} · holes in mm from the part's lower left corner, face up; dashed: from the face under it.`, 'small'));
     pages.push({ heading: 'Hardware', marks });

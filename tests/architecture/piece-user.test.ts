@@ -32,7 +32,8 @@ function hanging() {
   piece.state.n = 1;
   piece.state.secs[0] = [{ k: 'short', h: 100, y: 0, purpose: 'short' }] as never;
   const rail = () => railHeight(studioCtx, piece.state, 0, 0);
-  piece.state.secs[0]![0]!.y! += 180 - rail();
+  const [garments] = piece.state.secs[0] as { y: number }[];
+  garments!.y += 180 - rail();
   assert.ok(Math.abs(rail() - 180) < .05);
   return { ...room, piece, scene: room.held.scene };
 }
@@ -71,7 +72,7 @@ test('a rail at 180 is in reach of an adult; for a child it is said for whom, an
 });
 
 test('the home\'s own height and reach are for the pieces nobody else uses', () => {
-  const { scene, scenes, piece } = hanging();
+  const { scenes, piece } = hanging();
   scenes.setPieceUser({ key: 'child', height: 100 });
   const reach = piece.state.profile.reach, adults = scenes.addCabinet(false, 'regular', undefined, { w: 90 })!;
   scenes.setPersonHeight(190); scenes.setMaxReach(210);

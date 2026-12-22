@@ -37,6 +37,9 @@ function specSchema(studioCtx: StudioContext): SchemaNode {
   return schema;
 }
 
+/** Whether `add` takes a thing of this name. */
+export const addable = (what: string): boolean => what in ADD_LISTS || what in ROOM_ADD_LISTS;
+
 export function addFields(studioCtx: StudioContext, what: string): Readonly<Record<string, AddField>> {
   const top = specSchema(studioCtx).properties ?? {};
   const entry = what in ADD_LISTS ? top[ADD_LISTS[what]!]?.items : top.room?.properties?.[ROOM_ADD_LISTS[what] ?? '']?.items;

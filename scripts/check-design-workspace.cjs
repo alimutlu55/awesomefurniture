@@ -21,7 +21,7 @@ const output='docs/verification/design-workspace';
   const spec={specVersion:1,name:'Untitled design',room:{template:'bedroom'},wardrobes:[{against:1,width:240,for:{short:20,shoes:10}}]};
   await page.goto(base+'/#spec='+encodeURIComponent(JSON.stringify(spec)));await back().waitFor({timeout:60000});
   // A design from a link is kept only once it changes (the link still holds it): change it.
-  assert.equal((await page.evaluate(s=>window.furnidraw.build(s),{...spec,wardrobes:[{...spec.wardrobes[0],width:239}]})).ok,true);
+  assert.equal((await page.evaluate(s=>window.furnidraw.build(s),{...spec,wardrobes:[{against:1,width:239}]})).ok,true);
   assert.equal((await snapshot()).wardrobes.length,1);
   // Once kept, the design's address names it.
   await page.waitForURL(/[?&]session=/);

@@ -20,6 +20,7 @@ import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kin
 import { createHingeAssembly3D, type HingeAssembly3D } from './hinge-3d';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { drawerPull } from '../../domain/make/front-motions';
+import { isDrawerBoxFitting } from '../../domain/make/board-values';
 import { slidingPart } from './drawer-slide';
 import { swingingFronts } from './front-swing';
 import { frontMotionKind, kitchenFrontMotion, kitchenFrontSwings, piecefronts, type Front } from '../../domain/drawings/fronts';
@@ -65,7 +66,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       // swings (a blind corner's trays) opens by its door.
       const slidesOut = (k: string) => (hasTrait(k, 'pullout') || kitchenFrontMotion(k) === 'slide') && !kitchenFrontSwings(k);
       for (const { group: fitting, hit, it } of items.filter(x => slidesOut(x.it.k))) {
-          const { part, travel } = slidingPart(fitting, drawerPull(studioCtx, design));
+          const { part, travel } = slidingPart(fitting, drawerPull(studioCtx, design, isDrawerBoxFitting(it.k)));
           part.userData.item = it;
           registerFront(part, group, { kind: 'slide', by: travel }, undefined, hit);
           pivots.push(part);
@@ -123,7 +124,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       ((group.userData.ownedMaterials ??= []) as Material[]).push(hingeSteel, hingePin);
       // The leaves as they hang, clipped where a corner's return covers them (owned-fronts.ts clipToFaceWidths, as the drawings clip them).
       const stock = wardrobePanelThickness(studioCtx, design), leaves: HungLeaf[] = [...design.doors === 'none' ? [] : clipToFaceWidths(cabinetDoorLeaves(studioCtx, design, widths)
-          .map(l => ({ ...l, key: leafKey(l.bay, l.row, l.leaf), opening: leafKey(l.bay, l.row), opens: unitOpens(l.type), hangsOn: frontHangsOn(l.type ?? 'hinged', false), name: 'Door' })), faceWidths), ...hung];
+          .map(l => ({ ...l, key: leafKey(l.bay, l.row, l.leaf), opening: leafKey(l.bay, l.row), opens: unitOpens(l.type), hangsOn: frontHangsOn(l.type ?? 'hinged', false), name: 'Door' })), faceWidths, fit.reveal), ...hung];
       // Upright inner faces in cabinet-local X (from left outer face): bay boundaries + vertical dividers.
       const bayBounds: { x0: number; x1: number }[] = [];
       let bayX = stock;

@@ -30,7 +30,7 @@ export const roundedParts: Rule = (studioCtx: StudioContext, _input, pieces) => 
       for (const gap of gaps) out.push({ id: `formed:${mark}:${i}:${gap}`, severity: 'critical', area: 'assembly', marks: [mark],
         message: `${mark} ${b.name}: ${gap}`, rule: 'A formed part has complete production data before manufacture' });
     }
-    if (b.contour) for (const text of contourProblems(b, tapeMmOf(studioCtx, decorOf(b, design)), param(studioCtx, design, 'contourLeastRadius'))) {
+    if (b.contour) for (const text of contourProblems(b, tapeMmOf(studioCtx, decorOf(studioCtx, b, design)), param(studioCtx, design, 'contourLeastRadius'))) {
       out.push({ id: `contour:${mark}:${i}`, severity: 'critical', area: 'assembly', marks: [mark],
         message: `${mark} ${text}`, rule: 'A rounded edge is no tighter than the edgebander tapes' });
     }

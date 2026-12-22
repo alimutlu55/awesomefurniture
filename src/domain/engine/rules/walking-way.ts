@@ -79,6 +79,13 @@ export function inFront(studioCtx: StudioContext, model: BuildModel, solids: rea
   return { away: ` There is ${cm(gap.distance)} cm between them.`, fixes: move ? [move.fix] : [] };
 }
 
+/** The move that clears the floor before `piece` of what faces it there: a piece by its scene id, or a wall. */
+export function moveClear(studioCtx: StudioContext, model: BuildModel, solids: readonly Obstacle[], piece: PlacedPiece, by: number | 'wall'): Fix | undefined {
+  const facing = solids.filter(s => by === 'wall' ? s.name === 'wall' : s.owners.includes(by)), gap = clearance(piece, facing, walkedPast);
+  const other = gap && pieceAcross(model.placed, gap);
+  return gap && widened(studioCtx, model, solids, gap, other, floorNeeded(piece, other).width)?.fix;
+}
+
 /** Every way between two runs under its figure, but not between the pairs `said` already (a front there cannot open). */
 export function tightWays(studioCtx: StudioContext, model: BuildModel, solids: readonly Obstacle[], openings: ReadonlyMap<number, readonly Opening[]>, said: ReadonlySet<string>): EngineFinding[] {
   return narrowWays(model.placed, solids).filter(gap => !said.has(pairOf(gap))).map(gap => {

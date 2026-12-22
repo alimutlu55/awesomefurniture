@@ -1,3 +1,4 @@
+import { createKeepFronts } from './keep-fronts';
 import { createDividerCommands } from './divider-commands';
 import { createDividerAlign } from './divider-align';
 import { createSizingCommands } from './sizing-commands';
@@ -6,6 +7,7 @@ import { createLayoutCommands } from './layout-commands';
 import { createAppearanceCommands } from './appearance-commands';
 import { createFrontCommands } from './front-commands';
 import { createSlidingCommands } from './sliding-commands';
+import { createDrawerRunnerCommands } from './drawer-runner-commands';
 import { createDrawerSizingCommands } from './drawer-sizing-commands';
 import { createBaySplitCommands } from './bay-split-commands';
 import { createBayFloorCommands } from './bay-floor-commands';
@@ -46,11 +48,13 @@ export interface DesignCommandOptions {
 /** Compatibility facade: compose independent command families around one workflow. */
 export function createDesignCommands(studioCtx: StudioContext, getDesign: () => EditorState, supplied: CommandEffects, options: DesignCommandOptions) {
     const { items: offered, limits } = options;
-    const { effects, run, batchChanges } = createCommandWorkflow(getDesign, supplied);
+    const { effects, run: step, batchChanges } = createCommandWorkflow(getDesign, supplied);
+    const keepFronts = createKeepFronts({ studioCtx, getDesign });
+    const run = (mutate: () => void) => step(() => keepFronts(mutate));
     /** The materials the business offers, for a drawer's stock (B78). */
     const materials = () => offered.offered('materials').map(entry => entry.item);
     const rules = createWardrobeGeometry(studioCtx, getDesign, effects.getBudget, { fittings: options.fittings });
-    const dividers = createDividerCommands({ studioCtx, getDesign, effects, rules, run });
+    const dividers = createDividerCommands({ studioCtx, getDesign, effects, rules, run, keepFronts });
     const dividerAlign = createDividerAlign({ studioCtx, getDesign, rules, moveDividerTo: dividers.moveDividerTo });
     const setDividerClearance: typeof dividers.setDividerClearance = (index, side, value) => {
         if (!Number.isFinite(value) || value < 0 || side !== 'before' && side !== 'after') return false;
@@ -66,14 +70,15 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
         return true;
     };
     const sizing = createSizingCommands({ studioCtx, getDesign, effects, rules });
-    const sliding = createSlidingCommands({ studioCtx, getDesign, run, effects, items: offered });
+    const sliding = createSlidingCommands({ studioCtx, getDesign, run, effects, items: offered, moveSides: sizing.moveSides, sidesHeld: sizing.sidesHeld });
     // A fitting added, moved or resized behind sliding doors: say if the doors now stand in front of a drawer.
     const items = createItemCommands({ studioCtx, getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard }, limits, materials });
     const comfort = createComfortCommands({ studioCtx, getDesign, effects, run: fn => sliding.watching(() => run(fn)) });
-    const layouts = createLayoutCommands({ studioCtx, getDesign, effects, rules, limits, materials });
+    const layouts = createLayoutCommands({ studioCtx, getDesign, effects, rules, limits, materials, keepFronts });
     const appearance = createAppearanceCommands({ studioCtx, getDesign, effects, run, items: offered, limits });
     const fronts = createFrontCommands({ studioCtx, getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
     const drawerSizing = createDrawerSizingCommands({ studioCtx, getDesign, run, effects });
+    const drawerRunner = createDrawerRunnerCommands({ studioCtx, getDesign, run, effects });
     const baySplit = createBaySplitCommands({ studioCtx, getDesign, effects });
     const bayFloor = createBayFloorCommands({ studioCtx, getDesign, effects }), cableHole = createCableHoleCommands({ studioCtx, getDesign, effects });
     const kitchenFit = createKitchenFitCommands({ studioCtx, getDesign, rules, report: effects.report });
@@ -123,9 +128,10 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
         if (kitchenFit.underWorktop(i, before)) effects.changed(true);
     });
     /** After a new size, a kitchen unit's fronts that closed it grow with it (`grownBy`: how much taller it is). */
-    const refitAfterSize = (grownBy = 0) => {
-        sizing.refitAfterSize();
+    const refitAfterSize = (grownBy = 0, was?: readonly number[]) => {
+        const tight = sizing.refitAfterSize(was);
         for (let i = 0; i < getDesign().n; i++) kitchenFit.closeGaps(i, grownBy);
+        return tight;
     };
     /** A fitting's own decor, front style and handle keep to what the business offers (B68); clearing one never is refused. */
     const itemRefused = (collection: CollectionKey, id: string | null | undefined) => {
@@ -150,5 +156,5 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     // afterward could compact or remove the very fittings the command preserves.
     const changeSections: typeof layouts.changeSections = delta => layouts.changeSections(delta);
     return { run, ...dividers, addShelfBoard, ...dividerAlign, setDividerClearance, ...sizing, ...items, addMod, editItem, addPossessionShelf,
-        ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...drawerSizing, ...baySplit, ...bayFloor, ...cableHole, ...comfort, refitAfterSize, limitWidth: kitchenFit.limitWidth };
+        ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...drawerSizing, ...drawerRunner, ...baySplit, ...bayFloor, ...cableHole, ...comfort, refitAfterSize, limitWidth: kitchenFit.limitWidth };
 }

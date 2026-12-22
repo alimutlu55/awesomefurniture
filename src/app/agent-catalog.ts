@@ -36,10 +36,12 @@ function colourDistance(a: readonly number[], b: readonly number[]) {
   return Math.sqrt((2 + mean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - mean) / 256) * db * db);
 }
 
+const QUERY = ['topic', 'part', 'type', 'maker', 'search', 'colour', 'page'];
+
 export type CatalogAnswer =
   | { readonly topics: readonly { topic: string; title: string; items: number; filters: readonly string[] }[]; readonly hint: string }
   | { readonly topic: string; readonly title: string; readonly total: number; readonly page: number; readonly pages: number;
-    readonly items: readonly CatalogItem[]; readonly types?: readonly string[]; readonly next?: Record<string, unknown> }
+    readonly items: readonly CatalogItem[]; readonly types?: readonly string[]; readonly next?: Record<string, unknown>; readonly ignored?: string }
   | { readonly error: string };
 
 export async function agentCatalog(catalog: Catalog, query: CatalogQuery = {}, origin = ''): Promise<CatalogAnswer> {
@@ -72,11 +74,14 @@ function answerCatalog(catalog: Catalog, query: CatalogQuery, origin: string): C
   if (query.colour && !target) return { error: 'Give the colour as "#rrggbb".' };
   if (target) items = items.filter(item => rgb(item.hex)).map(item => ({ item, d: colourDistance(rgb(item.hex)!, target) }))
     .sort((a, b) => a.d - b.d).map(x => x.item);
+  // A filter the catalog does not have changes nothing: said, or the whole list reads as what was asked for.
+  const unknown = Object.keys(query).filter(name => !QUERY.includes(name));
   const pages = Math.max(1, Math.ceil(items.length / CATALOG_PAGE)), page = Math.min(Math.max(1, Math.floor(query.page ?? 1)), pages);
   const types = [...new Set(all.map(item => item.type).filter((t): t is string => typeof t === 'string'))];
   const absolute = (item: CatalogItem): CatalogItem => typeof item.picture === 'string' && item.picture.startsWith('/') ? { ...item, picture: origin + item.picture } : item;
   return {
     topic: topic.key, title: topic.title, total: items.length, page, pages,
+    ...(unknown.length ? { ignored: `The catalog has no ${unknown.map(n => `"${n}"`).join(', ')}: it was not used. It takes ${QUERY.join(', ')}.` } : {}),
     items: items.slice((page - 1) * CATALOG_PAGE, page * CATALOG_PAGE).map(absolute),
     ...(types.length > 1 ? { types } : {}),
     ...(page < pages ? { next: { ...query, page: page + 1 } } : {}),

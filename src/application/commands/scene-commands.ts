@@ -43,7 +43,8 @@ interface SceneCommandOptions {
     checkpoint?: () => void;
     discardCheckpoint?: () => void;
     report?: (message: string) => void;
-    /** What a person must read at every screen size: what came with a sink or hob, or why it has no place. */
+    /** What a person must read at every screen size (`CommandEffects.announce`): what came with a sink or hob, or why it has
+     * no place; a finish not listed in a thickness the piece has. Not given: `report` says it. */
     announce?: (message: string) => void;
     track?: TrackEvent;
     /** What the studio offers (materials for stock-backed fronts, the kitchen presets `addKitchenUnit` adds) and what a
@@ -62,7 +63,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     const offer = furnitureOffer(studioCtx), fittings = offer.fittingLimit;
     const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(getScene().studio));
     const geometry = createWardrobeGeometry(studioCtx, () => active().state, undefined, { fittings });
-    const design = createDesignCommands(studioCtx, () => active().state, { report }, { fittings, items: studioCtx, limits: studioCtx.limits });
+    const design = createDesignCommands(studioCtx, () => active().state, { report, announce }, { fittings, items: studioCtx, limits: studioCtx.limits });
     const studio = createStudioCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report });
     const ceilings = createCeilingCommands(studioCtx, getScene, report, { fittings, items: studioCtx, limits: studioCtx.limits });
     /** A kitchen unit added from Add furniture goes into the middle of the room (the room in view), inside its walls (the piece's
@@ -151,7 +152,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         ...fill,
         ...createReachCommands(getScene, { checkpoint, report }),
         ...createPieceUserCommands(getScene, { checkpoint, report }),
-        ...createPaintCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, fittings, items: studioCtx, limits: studioCtx.limits }),
+        ...createPaintCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, announce, fittings, items: studioCtx, limits: studioCtx.limits }),
         /** Room edits reshape the wardrobes under any ceiling they move. */
         placeStudio(id: Parameters<typeof studio.placeStudio>[0]) {
             const ok = studio.placeStudio(id);
@@ -218,6 +219,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             const h = maxHeight(shape), widthChanged = frame && frame.w !== state.w;
             if (JSON.stringify(shape) === JSON.stringify(state.shape) && (!frame || (frame.w === state.w && frame.x === cabinet.x && frame.z === cabinet.z))) return false;
             if (recordHistory) checkpoint();
+            const widthsBefore = geometry.widths();
             if (frame) { state.w = frame.w; cabinet.x = frame.x; cabinet.z = frame.z; }
             state.shape = structuredClone(shape);
             if (state.shape.template === 'room') state.shape.template = 'custom';
@@ -226,8 +228,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             // Live previews skip refitting so a drag never destroys fittings; the
             // final commit refits once.
             if (refit) {
-                if (widthChanged) design.refitAfterSize();
-                design.fitToShape();
+                design.fitToShape(widthChanged ? design.refitAfterSize(0, widthsBefore) : []);
             }
             return true;
         },

@@ -9,7 +9,6 @@ import { designFromLink, designLink } from '../../src/app/design-link';
 import { mendedCode } from '../../src/app/link-code';
 import { STUDIO_TEMPLATES } from '../../src/domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../src/domain/studio/studio-ceiling';
-import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import type { ProjectDocument } from '../../src/domain/project/project';
 import { featuresPort } from '../../src/domain/features/feature-on';
@@ -29,9 +28,9 @@ test('public/llms.txt is the guide the page gives: regenerate with npm run agent
   assert.equal(readFileSync('public/llms.txt', 'utf8'), agentGuide({ studioCtx: platformStudio() }));
 });
 
-test('the guide names every built-in room, ceiling shape and possession, and its example builds', () => {
+test('the guide names every built-in room and ceiling shape, and its example builds', () => {
   const guide = agentGuide({ studioCtx: platformStudio() });
-  for (const name of [...STUDIO_TEMPLATES.map(t => t.id), ...CEILING_SHAPES.map(c => c.id), ...POSSESSION_KEYS]) assert.ok(guide.includes('`' + name + '`'), name);
+  for (const name of [...STUDIO_TEMPLATES.map(t => t.id), ...CEILING_SHAPES.map(c => c.id)]) assert.ok(guide.includes('`' + name + '`'), name);
   assert.equal(checkSpec(PLATFORM_STUDIO, EXAMPLE_SPEC).result.ok, true);
 });
 

@@ -29,6 +29,8 @@ export interface CreationSize { w?: number; h?: number; d?: number; from?: numbe
   keeps?: Purpose;
   /** Who uses it, where that is not the person the home is for: it starts at heights that suit them. */
   usedBy?: PieceUser;
+  /** How high a piece that hangs is hung, to its underside, cm; left out, where the business hangs one. It is placed at that height. */
+  bottom?: number;
   /** A copy: where its original stands, to be put beside it. */
   beside?: Pose;
   /** Which face of the wall it goes against: its room side unless this says its back. */

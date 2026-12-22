@@ -2,7 +2,7 @@ import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor
 import { hasTrait } from '../wardrobe/fittings';
 import { itemName } from '../wardrobe/catalog.js';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { horizontalDividerOrdinate } from '../make/board-values';
+import { horizontalDividerOrdinate, wardrobeShelfThickness } from '../make/board-values';
 import { interiorOf, type InteriorBay, type InteriorBoard, type InteriorUpright, type Rect } from './interior';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -15,6 +15,9 @@ import type { StudioContext } from '../catalog/studio-context';
  * board a product stands on stays, and the answer says which product. Nothing here moves a limit.
  */
 export interface ShelfBoardRef { readonly bay: number; readonly item: number; readonly edge: 'top' | 'bottom' }
+
+/** The open space a new shelf board needs, cm: itself with 15 clear above and below, and 25 of width. */
+export const roomForShelf = (studioCtx: StudioContext, design: EditorDesign) => ({ w: 25, h: 30 + wardrobeShelfThickness(studioCtx, design) });
 
 export type ShelfBoardRemoval =
   | { readonly ok: true; readonly secs: EditorItem[]; readonly dividers: EditorDivider[];
