@@ -86,9 +86,9 @@ export function presetPiece(studioCtx: StudioContext, preset: PiecePreset, size:
   return buildStoragePiece(studioCtx, preset, { ...presetDesign(preset), w: size.w, h: size.h, ...(size.d === undefined ? {} : { d: size.d }) }, takes).design;
 }
 
-/** What a new storage piece is asked for that its preset does not start with: its width (cm), what its shelves are for, and
- * how tall the person it is for is (cm; the height it starts at follows, catalog/suited-height.ts). */
-export interface PresetAsk { readonly w?: number | undefined; readonly keeps?: Purpose | undefined; readonly person?: number | undefined }
+/** What a new storage piece is asked for that its preset does not start with: its width and depth (cm), what its shelves are
+ * for, and how tall the person it is for is (cm; the height it starts at follows, catalog/suited-height.ts). */
+export interface PresetAsk { readonly w?: number | undefined; readonly d?: number | undefined; readonly keeps?: Purpose | undefined; readonly person?: number | undefined }
 
 /** A layout whose shelves are for `keeps`. */
 const keeping = (node: SketchNode, keeps: Purpose): SketchNode => isSplit(node) ? { ...node, a: keeping(node.a, keeps), b: keeping(node.b, keeps) }
@@ -101,9 +101,10 @@ const keeping = (node: SketchNode, keeps: Purpose): SketchNode => isSplit(node) 
  * the piece back as it is. A layout the profile's checks let through always applies: one that does not throws, never
  * opening the piece empty without saying why. `asked`: laid out for the width and the use it is asked for; one too narrow
  * for the layout is given it as it is drawn, at the width it starts at (a row of alike bays has none narrower: it is empty).
+ * It opens as deep as it starts, under a top strong enough for the depth it is asked for: a narrower board bends more.
  */
 export function withPresetLayout(
-  studioCtx: StudioContext, design: EditorDesign, preset: PiecePreset, offersFitting: OffersFitting, materials: readonly BoardDecorSKU[], { w = design.w, keeps }: PresetAsk = {},
+  studioCtx: StudioContext, design: EditorDesign, preset: PiecePreset, offersFitting: OffersFitting, materials: readonly BoardDecorSKU[], { w = design.w, d = design.d, keeps }: PresetAsk = {},
 ): EditorDesign {
   const own = preset.layout && keeps ? { ...preset, layout: keeping(preset.layout, keeps) } : preset, piece = { ...design, w }, takes: PresetTakes = { offersFitting, materials };
   let built: ReturnType<typeof buildPreset> = buildStoragePiece(studioCtx, own, piece, takes);
@@ -115,6 +116,7 @@ export function withPresetLayout(
     if (!preset.basedOn) next = buildPreset(studioCtx, emptyCarcass(preset), piece, takes).design;
     else throw new Error(`${preset.name}'s layout does not fit a new one: ${built.problems.map(p => `${p.path}: ${p.message}`).join('; ')}`);
   }
+  if (d < design.d && preset.layout && !built.problems.length) next = { ...withStrongTop(studioCtx, { ...next, d }, newHeight(studioCtx, next)), d: next.d };
   if (preset.frontStyle !== undefined) next = withFrontStyle(studioCtx, next, preset.frontStyle);
   if (preset.handle !== undefined) {
     const handled = withHandle(studioCtx, next, preset.handle);

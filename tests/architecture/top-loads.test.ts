@@ -24,6 +24,8 @@ import { thickerTop } from '../../src/domain/engine/physics/thicker-top';
 import { evaluate } from '../../src/domain/engine/rules/rule-packs';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESETS, type PiecePreset } from '../../src/domain/furniture/piece-presets';
+import type { SetLeg } from '../../src/domain/sets/furniture-set';
+import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/domain/project/project';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
@@ -112,6 +114,15 @@ test('every storage preset starts with a top that holds what it starts with, at 
       assert.deepEqual(aboutTop(piece, added.y || 0).map(f => f.title), [], `${preset.id} ${w} cm wide`);
     }
   }
+});
+test('no ready-made set opens with a finding about a top, a shallower piece of one included', () => {
+  for (const set of FURNITURE_SETS) for (const leg of set.legs as readonly SetLeg[]) for (const slot of leg.floor) {
+    if (!('piece' in slot) || !('storage' in slot.piece)) continue;
+    const { piece: preset, width: w, depth: d } = slot.piece.storage, added = room().commands.addCabinet(false, undefined, undefined, { preset, ...(w ? { w } : {}), ...(d ? { d } : {}) })!;
+    assert.deepEqual(aboutTop(added.state, added.y || 0).map(f => f.title), [], `${set.id}: ${preset}`);
+  }
+  const shallow = room().commands.addCabinet(false, undefined, undefined, { preset: 'tv-unit', d: 35 })!.state;
+  assert.deepEqual([shallow.d, topThicknessMm(S, shallow)], [35, 38], 'as wide as one 40 cm deep, which takes 25 mm');
 });
 test('a new bench or window seat starts with the thinnest seat that holds people, as high as before, for anyone\'s height', () => {
   for (const [id, h] of [['storage-bench', 45], ['window-seat', 48]] as const) {
