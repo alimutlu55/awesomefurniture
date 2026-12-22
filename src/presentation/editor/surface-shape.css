@@ -77,6 +77,8 @@
 .resize-recovery .refit-action{order:1}
 /* A wardrobe's split/merge controls live beside its other dimensions. */
 #app #left[data-shaped][data-context-section="resize"]:not([data-room-resize]) [data-wardrobe-controls="sections"]{display:block}
+#app #left[data-context-section="resize"] [data-wardrobe-controls="sections"]>h2{display:none!important}
+#left[data-context-section="resize"] #section-row{margin:12px 0 0}
 #left[data-context-section="resize"] #section-row>span{font-size:13px}
 #left[data-context-section="resize"] #nseg{padding:3px;gap:0;border-radius:12px;background:var(--seg)}
 #app #left[data-context-section="resize"] #nseg button{height:36px;min-height:36px;border-radius:8px;background:transparent}
@@ -102,7 +104,7 @@
 #wardrobe-size-drawing .surface-shape-svg{max-height:min(34vh,300px)}
 @media(max-width:900px){
  /* The sizes, the drawing, the fit and the sections on one screen. */
- #app.props-open:not(.inspecting):has(#left[data-shaped][data-context-section="resize"]:not([data-room-resize])){--mobile-settings-sheet-height:min(56vh,calc(100vh - 176px - var(--safe-top) - var(--safe-bottom)))}
- #wardrobe-size-drawing .surface-shape-svg{max-height:clamp(150px,calc(50vh - 206px),260px)}
+ #app.props-open:not(.inspecting):has(#left[data-shaped][data-context-section="resize"]:not([data-room-resize])){--mobile-sheet-max-height:56vh;--mobile-settings-sheet-height:min(56vh,calc(100vh - 176px - var(--safe-top) - var(--safe-bottom)))}
+ #wardrobe-size-drawing .surface-shape-svg{max-height:clamp(150px,calc(50vh - 212px),260px)}
  #wardrobe-size-drawing .surface-shape-stage{margin-inline:0}
 }
