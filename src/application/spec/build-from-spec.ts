@@ -15,6 +15,7 @@ import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
+import { laidOutEqual } from '../../domain/wardrobe/equal-doors';
 import { POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
 import { DEFAULT_FRONT, frontsProblems, madeIn, offeredIds, savedFronts, type DesignFronts, type SlidingFronts } from '../../domain/wardrobe/front-styles';
 import { SLIDING_START_CARRIAGE, slidingStart, slidingSystem } from '../../domain/wardrobe/sliding-doors';
@@ -292,6 +293,8 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
       const fronts = savedFronts(offer.studioCtx, w.layout ? { ...given, leaves } : given, cabinet.state);
       if (fronts) cabinet.state.fronts = fronts;
     }
+    // Planned by the app, not set out by hand: its doors are as wide as each other, as a workshop would make them.
+    if (!w.layout && (w.autoDesign ?? !!w.for)) Object.assign(cabinet.state, laidOutEqual(offer.studioCtx, cabinet.state));
     // Rounded corners, last: what they leave a door's hinges is read on the piece as built (corner-commands.ts).
     if (w.corners) {
       const rounded = createCornerChanges({ studioCtx: offer.studioCtx }).cornerChange(cabinet.state, w.corners);

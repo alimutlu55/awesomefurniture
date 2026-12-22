@@ -12,6 +12,8 @@ import { piecePreset } from './piece-presets';
 import { frontStacks, proportionFronts } from '../wardrobe/drawer-stacks';
 import { cableHolesOf, cableSetting } from '../wardrobe/cable-hole';
 import { cablePlace } from '../wardrobe/cable-hole-rules';
+import { wardrobePanelThickness } from '../wardrobe/carcass';
+import { laidOutEqual } from '../wardrobe/equal-doors';
 import { openFloorsOf } from '../wardrobe/open-floor';
 import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 
@@ -109,6 +111,8 @@ export function buildPreset(studioCtx: StudioContext, form: CabinetPresetForm & 
   }
   const layout = presetLayoutAt(form, design);
   if (layout && form.fittings) ({ design, problems } = presetLayoutDesign(studioCtx, { name: form.name, fittings: form.fittings, ...(form.basedOn ? { basedOn: form.basedOn } : {}) }, layout, design, takes.offersFitting, takes.materials));
+  // Bays set out alike have end doors that cover more of the boards than the middle ones: the bays give way by that much.
+  if (layout) design = laidOutEqual(studioCtx, design, wardrobePanelThickness(studioCtx, design));
   // A cable hole there is no room for at the piece's size is left out: the rest opens as it is.
   if (design.cableHoles) design = { ...design, cableHoles: cableSetting(design.n, cableHolesOf(design).filter(hole => 'place' in cablePlace(studioCtx, design, hole))) };
   return { design, problems };
