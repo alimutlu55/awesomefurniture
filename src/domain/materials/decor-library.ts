@@ -76,9 +76,13 @@ export const libraryDecors: readonly BoardDecorSKU[] = [
  * Boards for drawer boxes alone. Riga Lacquer (Riga Wood, Latvijas Finieris; data sheet of 9/2023): birch plywood with a
  * clear UV lacquer, semi-gloss (25 gloss units), 15 mm in 11 plies (14.3 to 15.3 mm) and 12 mm in 9 (11.5 to 12.5 mm),
  * sheets up to 1250 x 2500 and longer, its edges sealed on request. It is thinner than a cabinet is built of, so it
- * is offered for the drawers of a piece whose runners take it. The app draws it: no maker's picture is used.
+ * is offered for the drawers of a piece whose runners take it. 9 mm, in 7 plies (8.8 to 9.5 mm), is for the inserts that
+ * stand in a drawer (wardrobe/drawer-inserts.ts): no runner and no box joint takes a wall that thin. The app draws it: no
+ * maker's picture is used.
  */
 const BIRCH_ID = 'riga-wood-riga-lacquer';
+/** The board drawer inserts are cut from. */
+export const INSERT_BOARD_ID = `${BIRCH_ID}-board-9`;
 const BIRCH = sku('Riga Wood', 'Riga Lacquer', '', 'Birch plywood', 'natural_veneer',
   'clear-lacquered birch plywood drawer boxes: pale creamy birch faces with fine straight grain, the thin light and dark layers of the plywood visible along every edge',
   { allowedZones: ['drawers'], thicknessMm: 15, plies: 11, construction: 'plywood', grainDirection: 'horizontal',
@@ -87,6 +91,7 @@ const BIRCH = sku('Riga Wood', 'Riga Lacquer', '', 'Birch plywood', 'natural_ven
     pbr: { baseHex: '#e4cfa9', roughness: .5, metalness: 0, textureSizeCm: [120, 60], relief: 'pores' } });
 export const drawerDecors: readonly BoardDecorSKU[] = [
   { ...BIRCH, id: BIRCH_ID }, { ...BIRCH, id: `${BIRCH_ID}-board-12`, stockOf: BIRCH_ID, thicknessMm: 12, plies: 9 },
+  { ...BIRCH, id: INSERT_BOARD_ID, stockOf: BIRCH_ID, thicknessMm: 9, plies: 7 },
 ];
 
 export const glassDecors: readonly BoardDecorSKU[] = [
