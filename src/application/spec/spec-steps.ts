@@ -3,7 +3,9 @@ import type { EditorState } from '../projects/editor-scene';
 import type { SpecProblem, SpecStep } from '../../domain/spec/design-spec';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { boardFinishZones } from '../../domain/materials/configured-materials';
-import { boardChoices } from '../../domain/materials/material-stocks';
+import { drawerBoards } from '../../domain/make/drawer-stock';
+import type { TargetZone } from '../../domain/materials/decor-types';
+import { boardChoices, forBoxesAlone } from '../../domain/materials/material-stocks';
 import { doorLayoutRefusals, doorLayouts } from '../../domain/wardrobe/door-plans';
 import { DOOR_SIDES } from '../../domain/wardrobe/door-groups';
 import { FITTINGS, type FittingKind } from '../../domain/wardrobe/fittings';
@@ -38,8 +40,15 @@ export type { StepOffer, SpecStepDef } from './spec-step-types';
 /** The fittings a bay of this piece takes: those the business offers that fit it (fitting-fit.ts). */
 const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.filter(f => f.key !== 'void' && offer.offersFitting(f.key) && fittingFit(offer.studioCtx, design, f.key, bay).ok).map(f => f.key);
 /** The boards a part takes, each once: its thickness follows the part (`boardChoices`), as in the Finish panel. */
-const decors = (zone: (design: EditorState) => readonly string[]) => (design: EditorState, offer: StepOffer) =>
-  boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item)).filter(decor => zone(design).some(z => (decor.allowedZones as readonly string[]).includes(z))).map(decor => decor.id);
+const decors = (zone: (design: EditorState) => readonly TargetZone[]) => (design: EditorState, offer: StepOffer) => {
+  const items = boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item)), zones = zone(design);
+  // A board for drawers alone is offered where the piece's drawer boxes can be cut from it.
+  const boxes = zones.includes('drawers') ? new Set(drawerBoards(offer.studioCtx, design, items)) : undefined;
+  return items.filter(decor => decor.allowedZones.some(z => zones.includes(z) && (z !== 'drawers' || boxes!.has(decor)))).map(decor => decor.id);
+};
+/** What a drawer's own front may be made of: every board for fronts or for drawers but one for their boxes alone. */
+const drawerFrontDecors = (_design: EditorState, offer: StepOffer) => boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item))
+  .filter(decor => !forBoxesAlone(decor) && decor.allowedZones.some(z => z === 'fronts' || z === 'drawers')).map(decor => decor.id);
 const SHELF_HOLDS = ['pins', 'fixed'] as const, BAY_FLOORS = ['board', 'open'] as const, SIDES = ['left', 'right'] as const, DOOR_HANGS = ['left', 'right', 'auto'] as const;
 /** A spec's steps checked under the studio's items. */
 export function createSpecSteps({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -121,7 +130,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
       purpose: { is: 'choice', what: 'What it stores', of: () => ALL_PURPOSES, optional: true, topic: 'stored-items' },
       tiers: { is: 'number', what: 'How many tiers', min: 1, max: 12, optional: true },
       hinge: { is: 'choice', what: 'The side its door hangs on', of: () => SIDES, names: SIDES, optional: true },
-      decor: { is: 'choice', what: 'Its front\'s finish, a decor id', of: decors(() => ['fronts', 'drawers']), optional: true, topic: 'finishes' },
+      decor: { is: 'choice', what: 'Its front\'s finish, a decor id', of: drawerFrontDecors, optional: true, topic: 'finishes' },
       tray: { is: 'choice', what: 'How a shoe pull-out\'s tray lies: flat, or angled down towards the front', of: () => SHOE_TRAY_LIES, names: SHOE_TRAY_LIES, optional: true },
     }, tools: ['fitting:stores', 'fitting:item-hinge', 'fitting:drawer-material'],
     run: ({ commands, at, value }) => {

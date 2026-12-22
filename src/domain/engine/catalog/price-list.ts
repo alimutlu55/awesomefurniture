@@ -27,6 +27,12 @@ export const BOARD_EUR_M2: Readonly<Partial<Record<NonNullable<BoardDecorSKU['co
  * above), since the chipboard is most of what is paid for. No price list was found to take the difference from: to confirm
  * with a workshop. A thinner one keeps the price of 18 mm. */
 const thickBoardShare = (thicknessCm: number) => Math.max(1, thicknessCm * 10 / DEFAULT_BOARD_MM);
+/** Clear-lacquered birch plywood by its thickness (mm): £112.75 and £127.93 before VAT for a 2440 x 1220 mm sheet of UV
+ * lacquered birch, 12 and 15 mm, in a British sheet shop's public list (sheetmaterialswholesale.co.uk, December 2026), at
+ * about 1.15 euro to the pound. To confirm with a workshop. Another thickness costs what the next one up does. A
+ * business's own plywood is priced by its construction, as before. */
+const LACQUERED_BIRCH_EUR_M2 = [{ mm: 12, eur: 44 }, { mm: 15, eur: 49 }] as const;
+const birchEurM2 = (thicknessCm: number) => (LACQUERED_BIRCH_EUR_M2.find(p => thicknessCm * 10 <= p.mm + .01) ?? LACQUERED_BIRCH_EUR_M2.at(-1)!).eur;
 /** A thin back or drawer bottom (HDF), per square metre. */
 export const THIN_BOARD_EUR_M2 = 4.5;
 /** Thinner than this (centimetres), a chipboard or MDF board is priced as HDF. */
@@ -68,7 +74,11 @@ export const perEuro = (currency: CreditCurrency) => CURRENCY_COSTS[currency].pe
 /** Price per square metre of a board of `decorId`, `thicknessCm` thick. An unknown decor is priced as melamine. */
 export function boardEurM2(studioCtx: StudioContext, decorId: string, thicknessCm: number): number {
   let construction: NonNullable<BoardDecorSKU['construction']> = 'melamine';
-  try { construction = getDecor(studioCtx, decorId).construction ?? 'melamine'; } catch { /* unknown decor: melamine */ }
+  try {
+    const decor = getDecor(studioCtx, decorId);
+    if (decor.plies) return birchEurM2(thicknessCm);
+    construction = decor.construction ?? 'melamine';
+  } catch { /* unknown decor: melamine */ }
   // A thin board is HDF only where the substrate is (substrate.ts): thin glass, a mirror or compact laminate keeps its price.
   if (thicknessCm < THIN && substrateOf(studioCtx, decorId, thicknessCm).key === SUBSTRATES.hdf.key) return THIN_BOARD_EUR_M2;
   const eur = BOARD_EUR_M2[construction] ?? BOARD_EUR_M2.melamine!;

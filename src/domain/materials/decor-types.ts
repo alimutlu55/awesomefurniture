@@ -38,6 +38,9 @@ export interface BoardDecorSKU {
   readonly edgeBandingSpec: string;
   readonly grainDirection: 'vertical' | 'horizontal' | 'none';
   readonly construction?: BoardConstruction;
+  /** How many layers its raw edge shows, on a plywood left unbanded so that they are seen: no tape goes on its edges and
+   * the app draws its look (`plywood-look.ts`). Absent: its edges are banded, or show nothing. */
+  readonly plies?: number | undefined;
   readonly glassStyle?: 'smoked' | 'fluted' | 'silver_mirror' | 'bronze_mirror';
   readonly pbr: {
     readonly baseHex: string; readonly roughness: number; readonly metalness: number;

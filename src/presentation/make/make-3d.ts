@@ -80,6 +80,8 @@ export function createMake3d(studioCtx: StudioContext, resources: Resources, sce
   function getDecorDirection(id: string): 'vertical' | 'horizontal' | 'none' | undefined {
     try { return getDecor(studioCtx, id).grainDirection; } catch { return undefined; }
   }
+  /** A plywood's layers and grain, for the boards its look is drawn on; any other board keeps the plain mapping. */
+  const plyMapping = (id: string) => { const mapping = decor(id).userData.boardMapping; return mapping?.plies ? mapping : undefined; };
 
   const group = new THREE.Group();
   group.userData.make = true;
@@ -244,7 +246,7 @@ export function createMake3d(studioCtx: StudioContext, resources: Resources, sce
       const top = Math.max(...piece.boards.map(b => b.y1));
       for (const part of piece.parts) part.boards.forEach((board, k) => {
         const { geometry, centre } = boardGeometry(board, piece.size);
-        boardUVs(geometry, boardSeed(centre.x, centre.y, centre.z), getDecorDirection(part.decorId));
+        boardUVs(geometry, boardSeed(centre.x, centre.y, centre.z), getDecorDirection(part.decorId), plyMapping(part.decorId));
         // The outline of the board as cut, a plain box (the shaded board's eased edges would draw every facet).
         const plain = board.outline || board.sideOutline ? geometry : new THREE.BoxGeometry(board.x1 - board.x0, board.y1 - board.y0, board.z1 - board.z0);
         const outline = new THREE.EdgesGeometry(plain, 25);

@@ -126,7 +126,7 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
     items: studioCtx => offered(studioCtx, 'wardrobe-shapes').map(e => ({ ...base(e), description: e.item.description })) },
   { key: 'sketches', title: 'Ready-made sketches a piece can start from', collections: ['sketch-templates'], filters: ['type'],
     items: studioCtx => offered(studioCtx, 'sketch-templates').map(e => ({ ...base(e), type: e.item.group })) },
-  { key: 'building-methods', title: 'How a piece is built (carcass, joints, back): `build-method` and `methods`', collections: [],
+  { key: 'building-methods', title: 'How a piece is built (carcass, joints, back, drawer boxes): `build-method` and `methods`', collections: [],
     items: (_known, catalog) => METHODS.families.filter(f => f.inMake).flatMap(family => studioContext(catalog).offeredMethods(family.key)
       .map(m => ({ id: m.key, name: m.label, type: family.key, family: family.label }))) },
   { key: 'wall-paints', title: 'Wall paints by maker (`room.paint`: its id and colour)', collections: [], filters: ['maker', 'colour'],

@@ -33,7 +33,7 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
 /** Overlay fronts on a carcass whose front face is at `face`: panels, drawer boxes, shelves, pulls. Doors are the door
  * system's (door-renderer.ts). */
-export function createFrontParts({ studioCtx, box, group, face, depth, rearFace, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6,
+export function createFrontParts({ studioCtx, box, group, face, depth, rearFace, front, inside, metal, door = front, drawer = inside, drawerBottom = drawer, handleless = false, shelfThickness = 1.6,
   frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS,
   handle: givenHandle, pullMetal = metal, reveal, shelfSpan, frontStyle, styleMaterials, pieceLeft = 0, runner }: {
   handleless?: boolean; shelfThickness?: number; frontThickness?: number; drawerThickness?: number;
@@ -56,6 +56,8 @@ export function createFrontParts({ studioCtx, box, group, face, depth, rearFace,
   /** The back's face, from the rear of the carcass (backFaceOf): where a drawer box's runners end. */
   rearFace: number;
   door?: THREE.Material; drawer?: THREE.Material;
+  /** The drawers' bottoms, where they are another board than their walls. */
+  drawerBottom?: THREE.Material;
 } & { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createFrontParts');
   const handle = givenHandle ?? resolveHandle(studioCtx, undefined);
@@ -94,7 +96,7 @@ export function createFrontParts({ studioCtx, box, group, face, depth, rearFace,
    * runners. Returns the part that travels, for the front and its pull to go on. */
   const drawerBox = (cx: number, y: number, w: number, h: number) => drawerSlide(group, box, drawerMechanism(runner, {
     x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h, frontBack: depth / 2 - runner.setbackMm / 10, rear: rearFace - depth / 2, applied: true, thickness: drawerThickness,
-  }), { box: drawer, metal });
+  }), { box: drawer, bottom: drawerBottom, metal });
   return { panel, shelves, drawerBox, pull };
 }
 

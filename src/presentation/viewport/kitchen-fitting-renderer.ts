@@ -24,7 +24,7 @@ const DEEP_DRAWER = 25;
 
 /** What a kitchen front is drawn with. Fronts use the unit's finish; appliances their own metal and glass. */
 export interface KitchenFrontMaterials {
-  door?: THREE.Material; drawer?: THREE.Material;
+  door?: THREE.Material; drawer?: THREE.Material; drawerBottom?: THREE.Material;
   front: THREE.Material;
   inside: THREE.Material;
   hardware?: THREE.Material;
@@ -76,7 +76,8 @@ export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFac
   const face = d / 2 + frontThickness / 2;
   /** The parts fronts are made of: in the unit's front and door materials, handle and style, or as one fitting's front has its own. */
   const partsIn = (front: THREE.Material, door: THREE.Material, it?: EditorItem, own = it?.handle ? ownHandle?.(it) : undefined) => createFrontParts({ studioCtx, runner, box, group, face, depth: d, rearFace, front, inside: materials.inside,
-    door, drawer: materials.drawer ?? materials.inside, metal: materials.hardware ?? steel, ...(own ? { pullMetal: own.metal } : {}), handleless: own ? own.handle.none : handleless, shelfThickness,
+    door, drawer: materials.drawer ?? materials.inside, ...(materials.drawerBottom ? { drawerBottom: materials.drawerBottom } : {}),
+    metal: materials.hardware ?? steel, ...(own ? { pullMetal: own.metal } : {}), handleless: own ? own.handle.none : handleless, shelfThickness,
     frontThickness, drawerThickness, ...(own ? { handle: own.handle } : handle ? { handle } : {}),
     ...(frontStyle ? { frontStyle: (f: Parameters<typeof frontStyle>[0]) => frontStyle({ ...f, ...(it?.decor ? { decorId: it.decor } : {}), ...(it?.style ? { style: it.style } : {}) }) } : {}),
     ...(styleMaterials ? { styleMaterials } : {}), pieceLeft: -cabinetWidth / 2, reveal, shelfSpan });

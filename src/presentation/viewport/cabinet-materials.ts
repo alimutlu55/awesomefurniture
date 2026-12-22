@@ -8,6 +8,7 @@ import type { createViewportResources } from './viewport-resources.js';
 import { applyBoardColorRendering } from './board-color-rendering';
 import { boardScan } from '../../domain/materials/board-scans';
 import { applyMaterialRelief } from './material-relief';
+import { applyPlywoodLook } from './plywood-look';
 import { startLoadingShimmer } from './loading-shimmer';
 import { applyGlassSeeThrough } from './glass-see-through';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
@@ -61,9 +62,10 @@ export function createDecorMaterial(resources: Resources, sku: BoardDecorSKU) {
   material.userData.glassStyle = sku.glassStyle;
   material.userData.panelThickness = sku.thicknessMm / 10;
   material.userData.grainDirection = sku.grainDirection;
-  material.userData.boardMapping = { sizeCm: sku.pbr.textureSizeCm ?? [231.1, 130], grainAxis: sku.pbr.textureGrainAxis ?? 'u' };
+  material.userData.boardMapping = { sizeCm: sku.pbr.textureSizeCm ?? [231.1, 130], grainAxis: sku.pbr.textureGrainAxis ?? 'u', ...(sku.plies ? { plies: sku.plies } : {}) };
   if (!physical && sku.category !== 'metallic_brushed') applyBoardColorRendering(material, resources.boardLight, sku.category === 'unicolor_matte');
   applyMaterialRelief(material, sku);
+  if (sku.plies) applyPlywoodLook(material, sku.pbr.baseHex);
   if (sku.pbr.textureUrl && resources.decorTexture) showScan(material, sku.pbr.textureUrl, resources.decorTexture);
   return material;
 }
@@ -86,7 +88,9 @@ export function createCabinetMaterials(studioCtx: StudioContext, resources: Reso
   const handleFinish = handleFinishDef(studioCtx, materials.handleFinish), accessoryFinish = accessoryFinishDef(studioCtx, materials.internalAccessoryFinish);
   door.userData.frameColor = handleFinish.frameColour ?? FRAME_COLOUR;
   const back = createDecorMaterial(resources, getDecor(studioCtx, materials.backingDecorId ?? carcass.id)), plinth = createDecorMaterial(resources, carcass);
-  const drawer = createDecorMaterial(resources, getDecor(studioCtx, materials.drawerDecorId ?? carcass.id));
+  const boxBoard = getDecor(studioCtx, materials.drawerDecorId ?? carcass.id), drawer = createDecorMaterial(resources, boxBoard);
+  // Under plywood walls a drawer's bottom is the back's board, as Make cuts it (drawer-box.ts).
+  const drawerBottom = boxBoard.plies ? back : drawer;
   panel.userData.finishZone = plinth.userData.finishZone = 'carcass';
   door.userData.finishZone = front.userData.finishZone = 'fronts';
   back.userData.finishZone = materials.backingDecorId ? 'backing' : 'carcass';
@@ -94,5 +98,5 @@ export function createCabinetMaterials(studioCtx: StudioContext, resources: Reso
   const hardware = createHandleMaterial(resources, handleFinish);
   const accessory = resources.M(accessoryFinish.colour, { ...SHEEN_LOOK[accessoryFinish.sheen] });
   accessory.userData.noAmbientShade = true;
-  return { panel, front, door, back, drawer, plinth, hardware, accessory, owned: [...new Set([panel, front, door, back, drawer, plinth, hardware, accessory])] };
+  return { panel, front, door, back, drawer, drawerBottom, plinth, hardware, accessory, owned: [...new Set([panel, front, door, back, drawer, plinth, hardware, accessory])] };
 }

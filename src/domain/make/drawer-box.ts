@@ -4,6 +4,7 @@ import { piecefronts } from '../drawings/fronts';
 import { pieceRunner } from '../hardware/piece-runner';
 import { mountingOf, type RunnerGeometry } from '../hardware/runner-geometry';
 import { resolveMaterials } from '../materials/configured-materials';
+import { findDecor } from '../materials/decor-catalog';
 import { stockAt } from '../materials/material-stocks';
 import { backFaceOf } from '../wardrobe/carcass';
 import { drawerBoxWallStock } from './board-values';
@@ -123,17 +124,20 @@ export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards
     // A shoe tray's box is as low as its front, the upstand over its bottom (shoe-tray.ts).
     const tall = isTrayFront(d.f) ? d.f.y1 - d.f.y0 - lift : Math.min(BOX_HEIGHT.most, d.f.y1 - d.f.y0 - BOX_HEIGHT.underFront, ...alike.map(o => o.room - lift - over));
     const { f, x0, x1, applied, face, zb, sideFront, stock: T, decor } = d, ys = f.y0 + lift;
+    // A plywood wall shows its layers: no tape on its top edge.
+    const raw = !!findDecor(studioCtx, decor)?.plies, top = raw ? '—' : 'L1';
     // The bottom stays 6 mm (B30): cut from the backing board's own 6 mm stock where it is made in one, saved with the
-    // backing (`withBacking`, B72); a design saved before has it picked as it is read.
-    const bottomDecor = m.drawerBottomDecorId ?? (m.backingDecorId ? legacyDrawerBottomStock(studioCtx, m.backingDecorId) : decor);
+    // backing (`withBacking`, B72); a design saved before has it picked as it is read. Under plywood walls, which are not
+    // sold that thin for a groove, it is the inside's board.
+    const bottomDecor = m.drawerBottomDecorId ?? (m.backingDecorId ? legacyDrawerBottomStock(studioCtx, m.backingDecorId) : raw ? m.carcassDecorId : decor);
     // The groove for the bottom must be in the front: an inner front reaching too little below it gets a box front.
     const none: NoBox | undefined = x1 - x0 < 4 * T ? 'narrow' : sideFront - zb < 10 ? 'shallow' : tall < BOX_HEIGHT.least ? 'low' : undefined;
     if (none) { without?.(f, none); continue; }
     const yb = ys + runner.bottomUpMm / 10, into = GROOVE_DEPTH - BOTTOM_PLAY;
-    if (applied) out.push(part('Box front', 'drawer-box', x0, x1, ys, ys + tall, face - T, face, 0, 'L1', decor));
-    out.push(part('Box side', 'drawer-box', x0, x0 + T, ys, ys + tall, zb + T, sideFront, 2, 'L1', decor),
-      part('Box side', 'drawer-box', x1 - T, x1, ys, ys + tall, zb + T, sideFront, 2, 'L1', decor),
-      part('Box back', 'drawer-box', x0, x1, ys, ys + tall, zb, zb + T, 0, 'L1', decor),
+    if (applied) out.push(part('Box front', 'drawer-box', x0, x1, ys, ys + tall, face - T, face, 0, top, decor));
+    out.push(part('Box side', 'drawer-box', x0, x0 + T, ys, ys + tall, zb + T, sideFront, 2, top, decor),
+      part('Box side', 'drawer-box', x1 - T, x1, ys, ys + tall, zb + T, sideFront, 2, top, decor),
+      part('Box back', 'drawer-box', x0, x1, ys, ys + tall, zb, zb + T, 0, top, decor),
       part('Box bottom', 'drawer-bottom', x0 + T - into, x1 - T + into, yb, yb + BOTTOM_THICKNESS, zb + T - into, sideFront + into, 0, '—', bottomDecor));
   }
   return out;

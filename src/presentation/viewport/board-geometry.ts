@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createRenderAssetCache } from './render-asset-cache';
+import { plyLayers } from './plywood-look';
 import { VENEER_TILE } from './wood-textures';
 
 /** A sanded, lacquered board edge: 1.5 mm, enough to catch a line of light, not a rounded edge. */
@@ -18,11 +19,18 @@ export function boardBox(w: number, h: number, d: number) {
  * that contains it, and each board starts at its own place on the sheet (`seed`, from where it stands), so
  * boards do not repeat one another and keep their figure when the wardrobe is rebuilt.
  * Works for any geometry: each vertex is mapped in the plane its normal faces most. */
-interface BoardMapping { readonly sizeCm: readonly [number, number]; readonly grainAxis: 'u' | 'v' }
+interface BoardMapping {
+  readonly sizeCm: readonly [number, number];
+  readonly grainAxis: 'u' | 'v';
+  /** A plywood's layers, drawn on its raw edges (plywood-look.ts): its geometry then carries the `ply` attribute. */
+  readonly plies?: number | undefined;
+}
 export function boardUVs(geometry: THREE.BufferGeometry, seed: number, direction?: 'vertical' | 'horizontal' | 'none', mapping?: BoardMapping) {
   geometry.computeBoundingBox();
   const box = geometry.boundingBox!, size = box.getSize(new THREE.Vector3());
-  const grain = direction === 'vertical' && size.y > Math.min(size.x, size.z) ? 1 : direction === 'horizontal' ? 0 : size.y > size.x ? 1 : 0;
+  // Plywood is cut with its face grain along the part, whichever way the part stands.
+  const longest = [0, 1, 2].reduce((best, a) => size.getComponent(a) > size.getComponent(best) + 1e-6 ? a : best, 0);
+  const grain = mapping?.plies ? longest : direction === 'vertical' && size.y > Math.min(size.x, size.z) ? 1 : direction === 'horizontal' ? 0 : size.y > size.x ? 1 : 0;
   const pos = geometry.attributes.position as THREE.BufferAttribute, normal = geometry.attributes.normal as THREE.BufferAttribute | undefined;
   const uv = (geometry.attributes.uv as THREE.BufferAttribute | undefined) ?? new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2);
   const du = fraction(seed * 12.9898), dv = fraction(seed * 78.233);
@@ -48,6 +56,7 @@ export function boardUVs(geometry: THREE.BufferGeometry, seed: number, direction
   }
   uv.needsUpdate = true;
   geometry.setAttribute('uv', uv);
+  if (mapping?.plies) plyLayers(geometry, mapping.plies);
   return geometry;
 }
 
@@ -61,7 +70,7 @@ function fraction(x: number) { return x - Math.floor(x); }
 export function createBoardGeometryCache() {
   const cache = createRenderAssetCache();
   function get(w: number, h: number, d: number, seed: number, direction?: Parameters<typeof boardUVs>[2], mapping?: BoardMapping) {
-    const key = JSON.stringify([w, h, d, seed, direction, mapping?.sizeCm, mapping?.grainAxis]);
+    const key = JSON.stringify([w, h, d, seed, direction, mapping?.sizeCm, mapping?.grainAxis, mapping?.plies]);
     return cache.geometry(key, () => boardUVs(boardBox(w, h, d), seed, direction, mapping));
   }
   return { ...cache, get };

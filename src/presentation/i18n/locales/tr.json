@@ -807,6 +807,7 @@
   "These cabinets cannot share that length: at their widest the kitchen is {0:n} cm long.": "Bu dolaplar o uzunluğu paylaşamıyor: en geniş hâlleriyle mutfak {0} cm uzunluğunda.",
   "{0} cannot be {1:n} cm wide.": "{0}, {1} cm genişliğinde olamaz.",
   "{0} is not listed {1:n} mm thick, and this piece has boards that thick. Ask your supplier, or choose another finish.": "{0} için {1} mm kalınlık listelenmiyor ve bu mobilyada o kalınlıkta paneller var. Tedarikçinize sorun ya da başka bir yüzey seçin.",
+  "{0} is for the boxes of drawers, not for their fronts.": "{0} çekmece kasaları içindir, ön yüzleri için değil.",
   "There is no room for {0} once the kitchen is fitted.": "Mutfak sığdırılınca {0} için yer kalmıyor.",
   "Empty room": "Boş oda",
   "All furniture": "Tüm mobilyalar",

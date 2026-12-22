@@ -13,6 +13,13 @@ import { resolveBoardStock, type BoardStockResult } from './stock-match';
 export const drawerWallRange = (studioCtx: StudioContext, design: EditorDesign) =>
   rangeForParameter(studioCtx, { boards: ['drawer-box'], platform: DRAWER_WALL_MM, unit: 'mm' }, design);
 
+/** The boards of `items` a piece's drawer boxes may be cut from: sold for drawers, in a thickness its runners and joints
+ * take. Finish offers these, so nothing in its list is refused for being too thick or too thin. */
+export function drawerBoards(studioCtx: StudioContext, design: EditorDesign, items: readonly BoardDecorSKU[]): BoardDecorSKU[] {
+  const { min, max } = drawerWallRange(studioCtx, design);
+  return items.filter(item => item.allowedZones.includes('drawers') && item.thicknessMm >= min && item.thicknessMm <= max);
+}
+
 export interface InheritedDrawerResolution {
   readonly drawerDecorId: string | undefined;
   readonly addDrawerRole: boolean;
