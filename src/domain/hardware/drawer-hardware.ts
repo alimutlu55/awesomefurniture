@@ -59,7 +59,7 @@ export const RUNNER_ENTRY: HardwareEntry = {
   mountsOn: ['side', 'partition', 'drawer-box', 'front'],
   sizesMm: LENGTHS.map(l => l.lengthMm),
   // Bottom-mounted roller and ball runners for knock-down drawers are commonly rated about 25 kg a pair.
-  variants: [{ key: 'bottom-mount', name: 'Drawer runners, bottom-mounted', sizeLabel: '450 mm bottom-mounted, rear hook and front lock', loadKg: 25, runner: BOTTOM_MOUNT }],
+  variants: [{ key: 'bottom-mount', name: 'Drawer runners, bottom-mounted', short: 'Bottom-mounted', sizeLabel: '450 mm bottom-mounted, rear hook and front lock', loadKg: 25, runner: BOTTOM_MOUNT }],
   defaultVariant: 'bottom-mount',
   variantChoice: 'alternatives',
   ownVariant: OWN_RUNNER,

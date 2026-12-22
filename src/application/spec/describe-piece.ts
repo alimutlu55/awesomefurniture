@@ -9,6 +9,8 @@ import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { standOf, type PieceStand } from '../../domain/furniture/piece-stand';
 import { drawerFrontChoices } from '../../domain/wardrobe/drawer-fronts';
 import { frontStacks, sizingOf, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
+import { runnerProduct } from '../../domain/hardware/piece-runner';
+import { hasDrawers } from '../../domain/make/board-values';
 import { PARAMETERS, applies, param } from '../../domain/construction/parameters';
 import { KITCHEN_PRESETS } from '../../domain/kitchen/kitchen-design';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
@@ -21,7 +23,7 @@ export interface FrontOwnDress { style?: string; handle?: string; finish?: strin
 /**
  * How a piece is dressed and built, as the report gives it beside its inside: what each part is finished in, its handles,
  * its doors (none, hinged, glass, sliding; their style, how they sit, the gap round them, and each door that differs),
- * how it stands, how its drawers show their fronts, and a kitchen unit's own settings, each by the key its step sets.
+ * how it stands, how its drawers show their fronts and what they run on, and a kitchen unit's own settings, each by the key its step sets.
  * Every value is an id the catalog and the steps name, so a report can be read back into steps.
  */
 export interface PieceDress {
@@ -48,6 +50,9 @@ export interface PieceDress {
   /** How the fronts of its drawers standing one over another share their height (drawer-stacks.ts): every stack equal, or
    * growing towards the floor. Null where they are neither, or no such fronts show. */
   readonly drawerSizing: DrawerSizing | null;
+  /** The runner its drawers run on (a step's `drawer-runner`): whether it shuts them softly, and the kilograms a pair
+   * carries. Null without drawers. */
+  readonly drawerRunner: { readonly id: string; readonly softClose: boolean; readonly loadKg: number | null } | null;
   /** A kitchen unit's settings, by the step that sets each (`plinth-height`...), in the parameter's unit. */
   readonly settings: Readonly<Record<string, number>>;
 }
@@ -103,7 +108,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       const entry = ownOf(leaf);
       if (Object.keys(entry).length) own[key] = entry;
     }
-    const kitchen = standsInRuns(state) && !isFixture(state);
+    const kitchen = standsInRuns(state) && !isFixture(state), runner = hasDrawers(state) ? runnerProduct(studioCtx, state) : null;
     return {
       finishes,
       handle: doors || (state.secs ?? []).flat().length ? { kind: handle.kind.key, size: handle.size ?? null, finish: handle.finish } : null,
@@ -121,6 +126,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       stand: standOf(state),
       drawerFronts: drawerFrontChoices(state).length ? state.drawerFronts ?? 'inner' : null,
       drawerSizing: sizingOf(state, frontStacks(studioCtx, state)),
+      drawerRunner: runner && { id: runner.key, softClose: !!runner.softClose, loadKg: runner.loadKg ?? null },
       settings: kitchen ? Object.fromEntries(KITCHEN_FIELDS.filter(p => applies(studioCtx, state, p.key)).map(p => [kebab(p.key), Math.round(param(studioCtx, state, p.key) * 10) / 10])) : {},
     };
   }

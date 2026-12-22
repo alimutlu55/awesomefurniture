@@ -75,12 +75,16 @@ function drawerFront(studioCtx: StudioContext, f: Board, piece: PlacedPiece): bo
   return f.name === 'Drawer front' || isTrayFront(f) || (f.stock === 'front' && opening === 'pull' && front?.drawerBox !== false && !f.name.startsWith('Cargo') && !f.name.startsWith('Pantry'));
 }
 
+/** Why a front has no box behind it: the piece is not deep enough for the runner's shortest length, or the opening leaves none
+ * as wide or as high as one can be made. */
+export type NoBox = 'shallow' | 'narrow' | 'low';
+
 /**
  * The boards of every drawer box: two sides, a back as wide as the box, a bottom in their grooves and, for an applied
  * front, a box front. Clear of each upright and of the board under it by the room its runner needs, and as long as the
- * runner takes.
+ * runner takes. A front the runner leaves no room for a box behind has none, and `without` is told why.
  */
-export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards: readonly Board[]): MountedBoard[] {
+export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards: readonly Board[], without?: (front: Board, why: NoBox) => void): MountedBoard[] {
   const { design } = piece, out: MountedBoard[] = [], h = design.h;
   const m = resolveMaterials(design);
   const runner = pieceRunner(studioCtx, design), standoff = runner.setbackMm / 10, under = runner.underMm / 10, over = runner.overMm / 10;
@@ -101,7 +105,7 @@ export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards
     // inside the box pull it onto the box, never across a gap.
     const face = applied && f.z0 < design.d + .01 ? Math.min(f.z0, left.b.z1, right.b.z1) - standoff : f.z0;
     const fits = runnerForSpace(runner, face - backFaceOf(studioCtx, design) - runner.depthBeyondMm / 10);
-    if (!fits) continue;
+    if (!fits) { without?.(f, 'shallow'); continue; }
     const length = fits.boxMm / 10;
     const across = boards.filter(b => b.stock === 'carcass' && thinAxis(b) === 'y' && b.x0 < x1 && b.x1 > x0);
     const floor = Math.max(f.y0, left.b.y0, ...across.filter(b => b.y1 <= cy).map(b => b.y1));
@@ -131,7 +135,8 @@ export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards
     // backing (`withBacking`, B72); a design saved before has it picked as it is read.
     const bottomDecor = m.drawerBottomDecorId ?? (m.backingDecorId ? legacyDrawerBottomStock(studioCtx, m.backingDecorId) : decor);
     // The groove for the bottom must be in the front: an inner front reaching too little below it gets a box front.
-    if (x1 - x0 < 4 * T || sideFront - zb < 10 || tall < BOX_HEIGHT.least) continue;
+    const none: NoBox | undefined = x1 - x0 < 4 * T ? 'narrow' : sideFront - zb < 10 ? 'shallow' : tall < BOX_HEIGHT.least ? 'low' : undefined;
+    if (none) { without?.(f, none); continue; }
     const yb = ys + runner.bottomUpMm / 10, into = GROOVE_DEPTH - BOTTOM_PLAY;
     if (applied) out.push(part('Box front', 'drawer-box', x0, x1, ys, ys + tall, face - T, face, 0, 'L1', decor));
     out.push(part('Box side', 'drawer-box', x0, x0 + T, ys, ys + tall, zb + T, sideFront, 2, 'L1', decor),

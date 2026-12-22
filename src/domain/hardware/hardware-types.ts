@@ -268,6 +268,8 @@ export interface HardwareVariantSpec {
   readonly code?: string;
   readonly supplier?: string;
   readonly picture?: string;
+  /** What a row of choices calls it, where its name is long. */
+  readonly short?: string;
   /** The maker's sheet its numbers are from, by name and edition (an own drawer runner's). Make shows it with the product. */
   readonly sheet?: string;
   readonly role?: string;
