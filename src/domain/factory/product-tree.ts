@@ -187,7 +187,7 @@ function explodeUnit(studioCtx: StudioContext, built: BuiltPiece, options: Produ
     for (const bi of boardSet) {
       const b = make.boards[bi]!;
       const mp = make.parts.find(p => p.ids.includes(bi))!;
-      const decorId = decorOf(b, design);
+      const decorId = decorOf(studioCtx, b, design);
       const banding = resolveBanding(studioCtx, b, decorId, bandingOpt);
       const cut = cutSizeFromBanding(b.cut, banding);
       const tag = shortCode(b.name);
@@ -232,7 +232,7 @@ function explodeUnit(studioCtx: StudioContext, built: BuiltPiece, options: Produ
     usedBoards.add(i);
     const asmCode = `${mark}-FR${idx + 1}`;
     const mp = make.parts.find(p => p.ids.includes(i))!;
-    const decorId = decorOf(b, design);
+    const decorId = decorOf(studioCtx, b, design);
     const { style, spec } = b.behindDoor
       ? { style: undefined, spec: { buildMode: 'slab' as const, subParts: [], faceOps: [], hardware: [] } }
       : frontManufacturingSpec(studioCtx, design, b, b.cut.thickness, mm(b.x0));

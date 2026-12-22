@@ -88,6 +88,7 @@ export const HINGE_ENTRY: HardwareEntry = {
   sizesMm: [35],
   defaultVariant: 'standard',
   variantChoice: 'alternatives',
+  itemsIn: 'hinges',
   variants: HINGE_VARIANTS,
   ownVariant: {
     fields: [

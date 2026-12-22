@@ -1,6 +1,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { pieceRunner } from '../../src/domain/hardware/piece-runner';
 import { parameter, parameterRange } from '../../src/domain/construction/parameters';
 import { pieceConstruction } from '../../src/domain/construction/piece-construction';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
@@ -71,7 +72,7 @@ test('backs · an 8 mm grooved back with a 6 mm lip on a 60 cm wardrobe', () => 
   near(backFaceOf(PLATFORM_STUDIO, design), 1.4, 'the back stands 6 mm in and is 8 mm thick');
   near(fittingDepthOf(PLATFORM_STUDIO, design).depth, 57.2, 'fitting depth 60 − 1.4 − 1.4');
   near(interiorDepth(PLATFORM_STUDIO, design), 58.6, 'interior depth');
-  assert.equal(drawerExtension(60, backFaceOf(PLATFORM_STUDIO, design)), 55, '57.6 cm left: still a 55 cm runner');
+  assert.equal(drawerExtension(pieceRunner(PLATFORM_STUDIO, {}), 60, backFaceOf(PLATFORM_STUDIO, design)), 55, '57.6 cm left: still a 55 cm runner');
   near(partitionDepthOf(PLATFORM_STUDIO, design).z0, 0, 'grooved partitions run to the rear');
   near(baseDepthOf(PLATFORM_STUDIO, design).z0, .8, 'the base envelope starts at the back’s thickness, as cabinetBoards cuts it');
 
@@ -99,8 +100,8 @@ test('backs · a thicker back leaves a shallow drawer a shorter runner, and Make
   // (A wardrobe's inner drawer is sized from its own front, set further in.)
   const shallow = { ...createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers'), d: 57 } as EditorDesign;
   const thin = nailed(shallow), thick = assign('backThickness', grooved(shallow), 8);
-  assert.equal(drawerExtension(57, backFaceOf(PLATFORM_STUDIO, thin)), 55, 'nailed 6 mm: 55.4 cm left');
-  assert.equal(drawerExtension(57, backFaceOf(PLATFORM_STUDIO, thick)), 50, 'grooved 8 mm with a 6 mm lip: 54.6 cm left');
+  assert.equal(drawerExtension(pieceRunner(PLATFORM_STUDIO, {}), 57, backFaceOf(PLATFORM_STUDIO, thin)), 55, 'nailed 6 mm: 55.4 cm left');
+  assert.equal(drawerExtension(pieceRunner(PLATFORM_STUDIO, {}), 57, backFaceOf(PLATFORM_STUDIO, thick)), 50, 'grooved 8 mm with a 6 mm lip: 54.6 cm left');
   for (const [design, runner] of [[thin, 55], [thick, 50]] as const) {
     const mp = make(design), box = mp.drawers[0]!;
     assert.ok(box, 'the drawer has a box');

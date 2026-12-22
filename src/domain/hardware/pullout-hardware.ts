@@ -1,5 +1,12 @@
 import type { HardwareEntry } from './hardware-types';
 import { withOwnProducts } from './own-product-fields';
+import type { PullOutSlides } from './runner-geometry';
+
+/** The slides a pull-out bought whole comes on (a laundry basket, a wire basket, a trouser rack): its maker's, never the
+ * runners the piece's drawers have. Usual ones: full extension, 12.5 mm wide each. */
+export const SET_SLIDES: PullOutSlides & { readonly sideMm: number } = {
+  lengths: [250, 270, 300, 350, 400, 450, 500, 550, 600].map(lengthMm => ({ lengthMm })), depthBeyondMm: 10, opens: 1, sideMm: 12.5,
+};
 
 /**
  * Counterbalanced pull-down wardrobe lift rail mechanism.

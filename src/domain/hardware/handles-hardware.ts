@@ -66,6 +66,7 @@ export const HANDLE_ENTRY: HardwareEntry = {
   sizesMm: CENTRES,
   defaultVariant: 'bar',
   variantChoice: 'alternatives',
+  itemsIn: 'handles',
   variants: HANDLE_VARIANTS,
   ownVariant: {
     fields: [

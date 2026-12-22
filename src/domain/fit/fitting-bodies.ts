@@ -2,11 +2,14 @@ import { cargoPulloutGeometry } from '../kitchen/cargo-pullout';
 import { isTallCargo } from '../kitchen/cargo-sizes';
 import { cornerPulloutGeometry } from '../kitchen/kitchen-fronts';
 import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
-import { drawerTravel } from '../wardrobe/drawer-mechanism';
-import { drawerExtension, RUNNER_CLEARANCE } from '../wardrobe/drawer-runners';
+import { pieceRunner } from '../hardware/piece-runner';
+import { SET_SLIDES } from '../hardware/pullout-hardware';
+import type { PullOutSlides } from '../hardware/runner-geometry';
+import { drawerExtension, drawerTravel, runnerSideGap } from '../wardrobe/drawer-runners';
 import { fittingDepthOf, frontInside } from '../wardrobe/door-layout';
 import { innerFrontFit } from '../wardrobe/front-values';
 import { innerFront, wardrobePanelThickness } from '../wardrobe/carcass';
+import { drawerBoxWallThickness } from '../make/board-values';
 import { shoeTray, trayFrontHeight, trayReach } from '../wardrobe/shoe-tray';
 import type { FittingKind } from '../wardrobe/fittings';
 import { railDropOf, railRadius } from '../wardrobe/interior-values';
@@ -46,8 +49,8 @@ export type FittingBody =
   | { readonly boards: string };
 
 const stays = (...still: readonly Solid[]): BodySolids => ({ still, moving: [], travel: 0 });
-/** How far a pull-out in a wardrobe comes out on its runners. */
-const pull = (o: BodyOpening, depth = o.depth) => drawerTravel(drawerExtension(depth, o.rear));
+/** How far a pull-out in a wardrobe comes out on what it slides on. */
+const pull = (o: BodyOpening, slides: PullOutSlides, depth = o.depth) => drawerTravel(slides, drawerExtension(slides, depth, o.rear));
 /** The depth a basket or a rack has behind a wardrobe's doors, from the piece's back: short of a sliding front's tracks or
  * of a door that stands inside the carcass (door-layout.ts frontInside). */
 export const depthBehindDoors = (studioCtx: StudioContext, design: EditorDesign): number => design.d - frontInside(studioCtx, design);
@@ -89,20 +92,21 @@ export function wireBasketBody(o: Pick<BodyOpening, 'x0' | 'x1' | 'y0' | 'y1' | 
     solidAt('Basket pull', Math.max(4, w - 7), 2, 2, cx, o.y1 - 7, o.depth - 3)];
 }
 
-/** A pull-out on its own runners in the depth the doors leave it. */
+/** A pull-out set on its own slides in the depth the doors leave it. */
 const behindDoors = (studioCtx: StudioContext, o: BodyOpening, body: (o: BodyOpening) => readonly Solid[]): BodySolids => {
   const depth = depthBehindDoors(studioCtx, o.design);
-  return { still: [], moving: body({ ...o, depth }), travel: pull(o, depth) };
+  return { still: [], moving: body({ ...o, depth }), travel: pull(o, SET_SLIDES, depth) };
 };
 
 /** A shoe tray laid at an angle: the room its box takes over its front, its back raised (shoe-tray-3d.ts draws it). One
  * laid flat is its boards. */
 const leaningTray = (o: BodyOpening): BodySolids => {
   const { studioCtx: known } = o;
-  const stock = wardrobePanelThickness(known, o.design), z1 = innerFront(o.depth, o.y0, trayFrontHeight(), innerFrontFit(o.design), frontInside(known, o.design), stock).z0;
+  const runner = pieceRunner(known, o.design), front = trayFrontHeight(runner), side = runnerSideGap(runner, drawerBoxWallThickness(known, o.design));
+  const stock = wardrobePanelThickness(known, o.design), z1 = innerFront(o.depth, o.y0, front, innerFrontFit(o.design), frontInside(known, o.design), stock).z0;
   const room = o.y1 - o.y0, length = z1 - o.rear - 1, { angle, lip } = shoeTray(o.item, room, length);
-  return { still: [], travel: pull(o), moving: angle ? [{ name: 'Shoe tray', x0: o.x0 + RUNNER_CLEARANCE, x1: o.x1 - RUNNER_CLEARANCE,
-    y0: o.y0 + trayFrontHeight() - lip, y1: o.y0 + trayReach(o.item, room, length), z0: o.rear + 1, z1 }] : [] };
+  return { still: [], travel: pull(o, runner), moving: angle ? [{ name: 'Shoe tray', x0: o.x0 + side, x1: o.x1 - side,
+    y0: o.y0 + front - lip, y1: o.y0 + trayReach(runner, o.item, room, length), z0: o.rear + 1, z1 }] : [] };
 };
 
 export const FITTING_BODIES = {

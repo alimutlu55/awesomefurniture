@@ -13,7 +13,7 @@ export function createAssemblyNotes({ studioCtx }: { readonly studioCtx: StudioC
   const { hardwareDisplay } = createMakePanelTabs({ studioCtx });
 
   /** A hardware count as a step lists it: name, size, how many. */
-  function countText(c: { kind: FittingKind; size?: string; qty: number }) {
+  function countText(c: { kind: FittingKind; size?: string; item?: string; qty: number }) {
     const d = hardwareDisplay(c);
     return `${d.name}${d.size ? ' ' + d.size : ''} ×${c.qty}`;
   }

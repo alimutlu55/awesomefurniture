@@ -11,7 +11,7 @@ import { resolveMaterials } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
 import {
   APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY, HANDLE_ENTRY, HINGE_ENTRY, SCREW_ENTRY,
-  RAIL_ENTRY, RUNNER_ENTRY, SHELF_BRACKET_ENTRY,
+  RAIL_ENTRY, SHELF_BRACKET_ENTRY,
   SHELF_PIN_ENTRY, WALL_BRACKET_ENTRY, hardware as hardwareEntry,
 } from '../hardware/hardware-registry';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
@@ -30,19 +30,18 @@ import { cargoPulloutGeometry, onPulloutFrame } from '../kitchen/cargo-pullout';
 import { slidingHardware } from './make-sliding';
 import { frontGrips } from '../wardrobe/made-fronts';
 import { withPieceItem } from '../hardware/piece-variants';
+import { pieceRunner } from '../hardware/piece-runner';
+import { runnerUnder } from '../wardrobe/drawer-runners';
 import { pieceMethodFittings } from './method-parts';
 import { cableGrommets } from './cable-grommets';
 
 import type { StudioContext } from '../catalog/studio-context';
-/** The System 32 line: holes for plates, runners and pins sit 37 mm in from a board's front edge. */
-export const SYSTEM_LINE = (RUNNER_ENTRY.rules.systemLineMm ?? 37) / 10;
-/** One System 32 step: runner slots and shelf pin rows are this far apart. A runner screw hole, mm. */
-const PITCH = (RUNNER_ENTRY.rules.pitchMm ?? 32) / 10;
+/** The System 32 line: holes for plates and pins sit 37 mm in from a board's front edge. */
+export const SYSTEM_LINE = (SHELF_PIN_ENTRY.rules.systemLineMm ?? 37) / 10;
+/** One System 32 step: shelf pin rows are this far apart. */
+const PITCH = (SHELF_PIN_ENTRY.rules.pitchMm ?? 32) / 10;
 const HANDLE_THROUGH_HOLE = HANDLE_ENTRY.drilling[0]!;
 const HANDLE_BACK_HOLE = HANDLE_ENTRY.drilling[1]!;
-const RUNNER_HOLE = RUNNER_ENTRY.drilling[0]!;
-const RUNNER_SCREW = { d: RUNNER_HOLE.dMm, depth: RUNNER_HOLE.depthMm } as const;
-const RUNNER_PEG = { d: RUNNER_ENTRY.drilling[1]?.dMm ?? 5, depth: RUNNER_ENTRY.drilling[1]?.depthMm ?? 12 } as const;
 
 /** Whether a hole drilled into an upright's face at `at` (going in along x, `sign` the way it faces out) is in another
  * hole's way: any bore already in that board that it would come within 2 mm of, in three dimensions (bore-clearance.ts):
@@ -200,15 +199,17 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
       }
     }
   });
-  // Runners: a pair for every drawer box, bottom-mounted: each rail stands in the gap under a box side and is screwed to
-  // the upright through its front bracket (two System 32 holes); its rear peg sits in a System 32 hole near its end.
-  const rearPeg = (RUNNER_ENTRY.drilling[1]?.stationsMm?.[0] ?? 20) / 10, foot = (RUNNER_ENTRY.rules.clearanceMm.bottomGap ?? 15) / 20;
+  // Runners: a pair for every drawer box, each rail screwed to the upright beside it through its front bracket, its rear
+  // peg in a hole near its end: where the piece's runner says for its length (piece-runner.ts).
+  const slide = pieceRunner(studioCtx, design), { slotMm, screwHole, pegHole } = slide.cabinet, foot = slide.cabinet.belowBoxMm / 10;
+  // A hole this far behind the first screw, counted in the steps its rail's own holes repeat at where they do.
+  const behind = (mm: number) => slotMm ? mm / slotMm * (slotMm / 10) : mm / 10;
   boards.forEach((b, i) => {
     if (b.name !== 'Box side') return;
-    // The runner is as long as the box: from its front face to the back's rear face.
+    // Its length goes with the box's, from its front face to the back's rear face.
     const back = boards.find(q => q.name === 'Box back' && Math.abs(q.y0 - b.y0) < .01 && q.x0 <= b.x0 + .01 && q.x1 >= b.x1 - .01);
     const boxFront = boards.find(q => q.name === 'Box front' && Math.abs(q.y0 - b.y0) < .01 && q.x0 <= b.x0 + .01 && q.x1 >= b.x1 - .01);
-    const runner = Number((((boxFront?.z1 ?? b.z1) - (back?.z0 ?? b.z0)) * 10).toPrecision(12));
+    const runner = runnerUnder(slide, (boxFront?.z1 ?? b.z1) - (back?.z0 ?? b.z0));
     const [cx, cy] = centre(b), { left, right } = uprightsAround(boards, cx, cy, h);
     if (!left || !right) return;
     const upright = b.x0 - left.b.x1 < right.b.x0 - b.x1 ? left : right, sign = upright === left ? -1 : 1, y = b.y0 - foot;
@@ -216,18 +217,16 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
     const strip = boards.findIndex(q => q.name === 'Hinge spacer' && q.y0 < y && q.y1 > y && (sign < 0 ? q.x1 <= b.x0 && q.x0 >= upright.b.x1 - .01 : q.x0 >= b.x1 && q.x1 <= upright.b.x0 + .01));
     const post = strip < 0 ? upright : { b: boards[strip]!, i: strip }, face = sign < 0 ? post.b.x1 : post.b.x0;
     // One fitting is the pair: the left side adds it, the right side's holes are for it too.
-    if (sign < 0) fittings.push({ kind: 'runner', at: [face, y, (back?.z0 ?? b.z0) + runner / 20], axis: 0, boards: [i, post.i], size: String(runner) });
+    if (sign < 0) fittings.push({ kind: 'runner', at: [face, y, (back?.z0 ?? b.z0) + runner.lengthMm / 20 + (runner.boxMm - runner.lengthMm) / 10], axis: 0, boards: [i, post.i], size: String(runner.lengthMm) });
     const of = fittings.map((f, k) => f.kind === 'runner' && Math.abs(f.at[1] - y) < .01 ? k : -1).reduce((m, k) => Math.max(m, k), -1);
-    const stationsCm = (RUNNER_HOLE.stationsMm ?? [0, 32]).map(mm => mm / 10);
-    // The rear peg's hole: the System 32 slot nearest `rearPeg` in from the runner's rear end.
-    const rear = Math.round((runner / 10 - rearPeg - SYSTEM_LINE) / PITCH) * PITCH;
-    for (const [k, back] of [...stationsCm, rear].entries()) {
-      // The front bracket's screws go into pilot holes; the rear peg into a 5 mm hole.
-      const bore = k < stationsCm.length ? RUNNER_SCREW : RUNNER_PEG;
+    const first = runner.screwsMm[0]!, steps = slotMm ? [0, -1, -2, -3, ...strip < 0 ? [1, 2] : [-4, -5]] : [0];
+    for (const [k, inMm] of [...runner.screwsMm, runner.pegMm].entries()) {
+      // The front bracket's screws go into pilot holes; the rear peg into a hole of its own.
+      const hole = k < runner.screwsMm.length ? screwHole : pegHole, bore = { d: hole.dMm, depth: hole.depthMm };
       // A screw in another hole's way (a hinge plate's, or a runner's from the other face of a partition with drawers
-      // level either side) goes in the runner's next free slot back, a System 32 step at a time, or else forward.
-      const z = upright.b.z1 - SYSTEM_LINE - back, free = (z: number) => !inTheWay(boards, [...drilled, ...holes], post, [face, y, z], sign, bore);
-      const slots = [0, -1, -2, -3, ...strip < 0 ? [1, 2] : [-4, -5]].map(k => z + k * PITCH).filter(s => s >= post.b.z0 + 2 && s <= post.b.z1 - 2);
+      // level either side) goes in the runner's next free slot back, a step at a time, or else forward.
+      const z = upright.b.z1 - first / 10 - behind(inMm - first), free = (z: number) => !inTheWay(boards, [...drilled, ...holes], post, [face, y, z], sign, bore);
+      const slots = steps.map(k => z + k * (slotMm / 10)).filter(s => s >= post.b.z0 + 2 && s <= post.b.z1 - 2);
       holes.push({ board: post.i, kind: 'runner', at: [face, y, slots.find(free) ?? z], axis: 0, sign, ...bore, of });
     }
   });
@@ -342,7 +341,7 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
   }
   const grooves: Groove[] = []; // a sliding front's track grooves (make-sliding.ts)
   slidingHardware(studioCtx, piece, boards, grooves, fittings);
-  completeDrawerHardware(boards, fittings, holes);
+  completeDrawerHardware(slide, boards, fittings, holes);
   // A cable hole's grommet, last: it is bored where the piece's rule puts it (cable-hole-rules.ts), clear of the rest.
   for (const g of cableGrommets(studioCtx, design, boards)) { holes.push({ ...g.hole, of: fittings.length }); fittings.push(g.fitting); }
   return { holes, fittings: fittings.map(f => withPieceItem(studioCtx, design, f)), grooves };

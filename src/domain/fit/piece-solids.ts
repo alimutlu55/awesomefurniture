@@ -1,7 +1,8 @@
 import type { Board } from '../drawings/cabinet-boards';
 import type { Motion } from '../make/front-motions';
 import type { MakePiece } from '../make/make-parts';
-import { RUNNER_CLEARANCE } from '../wardrobe/drawer-runners';
+import { pieceRunner } from '../hardware/piece-runner';
+import { runnerSideGap } from '../wardrobe/drawer-runners';
 import { hingeFixedBox } from '../wardrobe/hinge-kinematics';
 import { EDGE_LIP_CM, handleExtent, handleOfFitting, handleOnEdge } from '../wardrobe/handles';
 import { isTrayFront } from '../wardrobe/shoe-tray';
@@ -30,11 +31,11 @@ export interface PieceSolid extends Solid {
 }
 
 /** The runner members of every drawer box: one screwed to the upright, in the gap beside the box. */
-function runners(mp: MakePiece): PieceSolid[] {
-  const gap = RUNNER_CLEARANCE * .2;
+function runners(studioCtx: StudioContext, mp: MakePiece): PieceSolid[] {
+  const runner = pieceRunner(studioCtx, mp.piece.design), under = runner.underMm / 10, up = (runner.railMm + 2 - runner.underMm) / 10;
   return mp.drawers.flatMap(d => d.sides.map((s, n) => {
-    const side = mp.boards[s]!, x0 = n === 0 ? side.x0 - RUNNER_CLEARANCE : side.x1 + gap;
-    return { name: 'Drawer runner', motion: null, x0, x1: x0 + RUNNER_CLEARANCE - gap, y0: side.y0 - 1.5, y1: side.y0 + 1.7, z0: mp.boards[d.back]!.z0, z1: side.z1 - .3 };
+    const side = mp.boards[s]!, room = runnerSideGap(runner, side.x1 - side.x0), gap = room * .2, x0 = n === 0 ? side.x0 - room : side.x1 + gap;
+    return { name: 'Drawer runner', motion: null, x0, x1: x0 + room - gap, y0: side.y0 - under, y1: side.y0 + up, z0: mp.boards[d.back]!.z0, z1: side.z1 - .3 };
   }));
 }
 
@@ -74,6 +75,6 @@ export function pieceSolids(studioCtx: StudioContext, mp: MakePiece): PieceSolid
       const door = f.boards[0], m = f.kind === 'hinge' && door !== undefined ? mp.opens[door] : null;
       return m?.kind === 'swing' && m.hinge ? [{ name: 'Hinge', motion: null, hinges: door!, ...hingeFixedBox(m.hinge, m.dir, f.at[1]) }] : [];
     }),
-    ...handles(studioCtx, mp), ...runners(mp), ...bodies(studioCtx, mp),
+    ...handles(studioCtx, mp), ...runners(studioCtx, mp), ...bodies(studioCtx, mp),
   ];
 }

@@ -1,6 +1,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { pieceRunner } from '../../src/domain/hardware/piece-runner';
 import * as THREE from 'three';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { cargoPulloutGeometry } from '../../src/domain/kitchen/cargo-pullout';
@@ -30,7 +31,7 @@ function drawn(design: EditorDesign) {
     (parent ?? group).add(mesh);
     return mesh;
   };
-  const renderer = createKitchenFittingRenderer({ studioCtx: PLATFORM_STUDIO, box, group, d: design.d, rearFace: .6, unit: design.unit as never,
+  const renderer = createKitchenFittingRenderer({ studioCtx: PLATFORM_STUDIO, runner: pieceRunner(PLATFORM_STUDIO, {}), box, group, d: design.d, rearFace: .6, unit: design.unit as never,
     materials: { front: M('#fff'), inside: M('#eee'), M } as never, reveal: .3, shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_STUDIO, design, x0, x1) });
   // The fixed boards a frame brings for its runners are cut in its space and drawn with it (kitchen-seats.ts).
   const room = pulloutRoom(item, { y0: FLOOR, w: sw }, undefined, { floor: FLOOR, ceiling: top, stock: 1.8 });

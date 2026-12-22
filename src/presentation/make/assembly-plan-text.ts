@@ -33,7 +33,7 @@ export function createAssemblyPlanText({ studioCtx }: { readonly studioCtx: Stud
 
   /** What a fix is, counted: "3 × Connector screw 7 × 50". */
   function fixName(f: PlanFix): string {
-    const shown = hardwareDisplay({ kind: f.kind, ...(f.size ? { size: f.size } : {}) });
+    const shown = hardwareDisplay({ kind: f.kind, ...(f.size ? { size: f.size } : {}), ...(f.item ? { item: f.item } : {}) });
     return `${f.qty} × ${shown.name}${shown.size ? ' ' + shown.size : ''}`;
   }
 
