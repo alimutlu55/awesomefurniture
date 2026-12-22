@@ -96,7 +96,7 @@ export const productPages: readonly Guide[] = [
       ],
       [
         'How does FurniDraw handle uneven walls and ceilings?',
-        'You can configure perimeter scribing fillets (typically 25–40 mm wide) on the left, right, and top edges. '
+        'You can configure perimeter scribing fillets (typically 30–50 mm wide) on the left, right, and top edges. '
           + 'Your joiner cuts these fillers on-site to match wall irregularities and skirting boards.',
       ],
       [
@@ -294,8 +294,8 @@ export const productPages: readonly Guide[] = [
       {
         title: 'Scribing to rake angles & handling stringer obstructions.',
         body: 'Stair undersides often feature protruding carriage timbers, drywall plaster beads, and electrical wiring. '
-          + 'The planner incorporates scribing fillets and top infill panels, giving installers the necessary tolerance '
-          + 'to scribe panels neatly to the stair profile on-site.',
+          + 'The planner adds filler strips at the side walls, cut wider than their gap so the installer can scribe them on-site. '
+          + 'The top follows the rake without a strip, so measure the stairs at several points.',
       },
     ],
     faqs: [
@@ -319,7 +319,7 @@ export const productPages: readonly Guide[] = [
       ],
       [
         'What tolerances should be allowed for uneven stairs?',
-        'We recommend allowing a 25–40 mm scribing fillet along the sloped ceiling and side walls to accommodate plaster variations.',
+        'Allow a 30–50 mm filler strip at each side wall. The slope has no strip: design to its lowest point and ask your joiner how much room to leave.',
       ],
     ],
   },

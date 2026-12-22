@@ -207,15 +207,15 @@ export const nichePages: readonly Guide[] = [
           + 'the chimney breast face or recesses slightly to maintain architectural shadow gaps.',
         list: [
           'Built-in scribing fillets for out-of-plumb walls and uneven plasterwork.',
-          'Plinth and scribing options to suit tall skirting boards.',
-          'Full-height ceiling infill panels.',
+          'Skirting boards of any usual size: taken off behind the wardrobe, or its sides cut round them.',
+          'A filler strip up to a level ceiling.',
         ],
       },
       {
         title: 'Maximize alcove depth for hanging rails, shelves & drawers.',
         body: 'Standard alcove depth is often around 40–50 cm, which is slightly shallower than standard 60 cm hanger depth. '
-          + 'FurniDraw allows you to either project the wardrobe forward with custom side end panels or utilize pull-out '
-          + 'hanging rails to preserve shallow alcove aesthetics.',
+          + 'You can let the wardrobe stand forward of the chimney breast, its sides in view, or keep it shallow: '
+          + 'the hanging rail then faces the front, so clothes hang one behind the other, facing you.',
       },
       {
         title: 'Workshop elevations & cut lists with fitting tolerances.',
@@ -226,13 +226,13 @@ export const nichePages: readonly Guide[] = [
     faqs: [
       [
         'What if my alcove walls are not parallel or plumb?',
-        'Measure the narrowest width at the bottom, middle, and top of the alcove. FurniDraw designs the carcass to fit '
-          + 'the smallest dimension and adds side scribing fillets that your joiner cuts to match wall irregularities.',
+        'Measure the width at the bottom, middle, and top of the alcove and type all three in. FurniDraw designs the carcass to fit '
+          + 'the smallest, and cuts the filler strips at the sides wider by the difference, for your joiner to cut to the walls on site.',
       ],
       [
         'What should I do if my alcove is too shallow for coat hangers?',
-        'If your alcove is under 55 cm deep, you can either extend the wardrobe carcass forward into the room with finished side gables '
-          + 'or install front-facing pull-out hanging rails.',
+        'If your alcove is under 55 cm deep, you can either extend the wardrobe carcass forward into the room with finished sides '
+          + 'or hang clothes on rails that face the front.',
       ],
       [
         'Can I build an alcove cupboard with drawers in the lower half?',
@@ -240,7 +240,8 @@ export const nichePages: readonly Guide[] = [
       ],
       [
         'Does the software account for high Victorian skirting boards?',
-        'Yes. You can set the plinth (toe kick) height and scribing fillets to work around tall skirting boards.',
+        'Yes. Set the height and thickness of the skirting board in the room. For each wardrobe, choose whether it is taken off behind it '
+          + 'or the bottom back corners of its sides are cut round it. To cut round a tall one, the plinth (toe kick) has to be at least as high as the skirting.',
       ],
     ],
   },

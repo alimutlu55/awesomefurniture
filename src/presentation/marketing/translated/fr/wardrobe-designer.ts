@@ -105,7 +105,7 @@ export const page: Guide = {
     ],
     [
       'Comment FurniDraw gère-t-il les murs et plafonds irréguliers ?',
-      'Vous pouvez prévoir des fileurs d’ajustement (en général de 25 à 40 mm de large) à gauche, à droite et en haut. '
+      'Vous pouvez prévoir des fileurs d’ajustement (en général de 30 à 50 mm de large) à gauche, à droite et en haut. '
         + 'Votre menuisier les recoupe sur place pour épouser les défauts des murs et les plinthes.',
     ],
     [

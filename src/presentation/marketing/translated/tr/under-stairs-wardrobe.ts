@@ -52,8 +52,8 @@ export const page: Guide = {
     {
       title: 'Eğime göre traşlama ve merdiven taşıyıcılarındaki engeller.',
       body: 'Merdivenlerin alt yüzünde çoğu zaman çıkıntı yapan taşıyıcı kirişler, sıva köşe profilleri ve elektrik kabloları bulunur. '
-        + 'Planlayıcı dolgu parçaları ve üst dolgu panelleri ekler; böylece montajcılar panelleri yerinde merdiven profiline göre '
-        + 'düzgünce traşlamak için gereken toleransa sahip olur.',
+        + 'Planlayıcı yan duvarlara, boşluktan daha geniş kesilen dolgu parçaları ekler; montajcı bunları yerinde duvara göre keser. '
+        + 'Dolabın üstü eğimi dolgu parçası olmadan izler, bu yüzden merdiveni birkaç noktada ölç.',
     },
   ],
   faqs: [
@@ -77,7 +77,8 @@ export const page: Guide = {
     ],
     [
       'Düzgün olmayan merdivenler için ne kadar tolerans bırakılmalı?',
-      "Sıva farklılıklarını karşılamak için eğimli tavan ve yan duvarlar boyunca 25–40 mm'lik bir dolgu payı bırakmanı öneririz.",
+      'Her yan duvarda, yerinde sıvaya göre kesilecek 30–50 mm genişliğinde bir dolgu parçası bırak. Eğimin altında dolgu parçası yoktur: '
+        + 'yüksekliği birkaç noktada ölç, en düşüğüne göre tasarla ve orada ne kadar boşluk bırakılacağını ustana sor.',
     ],
   ],
 };
