@@ -234,6 +234,9 @@ export interface DesignSpec {
   /** Changes to pieces already there: those of the design a person has open (the page's `change`), before the spec's
    * own pieces are added. */
   readonly edit?: readonly SpecEdit[] | undefined;
+  /** Pieces made as long as their wall has room for once all else is built, each by its number: those the design had, then
+   * this spec's own in the order they are built. A kitchen cabinet's whole row is fitted. */
+  readonly fit?: readonly number[] | undefined;
 }
 
 /** Why part of a spec could not be built: where in the spec (`wardrobes[0].from`) and what to do. */

@@ -49,6 +49,7 @@ import { createPiecePlacing, placePose, standAt } from './place-piece';
 import { createPlaceRefusal } from './place-refusal';
 import { setEntries } from './build-spec-sets';
 import { buildEdits } from './build-spec-edit';
+import { createSpecFit } from './build-spec-fit';
 import { createSpecMethods } from './spec-methods';
 
 /** What a business offers that a spec is held to (B23), and the items it knows (B67): its own hinges, styles and decors
@@ -113,7 +114,7 @@ export function buildFromSpec(
   const commands = createSceneCommands(() => scene, { report: m => said.push(m), studioCtx: offer.studioCtx });
   const numbers = new Map(options.onto?.wardrobes.map((c, i) => [c.id, i + 1]));
   const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, numberOf: id => numbers.get(id), heard: () => said.at(-1), listen: () => { said = []; } };
-  const { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx }), { whyNotThere } = createPlaceRefusal({ studioCtx: offer.studioCtx });
+  const { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx }), { whyNotAdded } = createPlaceRefusal({ studioCtx: offer.studioCtx });
   const wallId = (n: number) => 'w' + n;
 
   // The room, its openings and ceilings: each checked as it is added, so a problem says where it came from.
@@ -202,10 +203,7 @@ export function buildFromSpec(
     if (!cabinet || refused) {
       const why = (refused ?? said.at(-1) ?? 'It does not fit in this studio.').replace(' It went where there is room.', '');
       if (w.against === undefined) return problems.push({ path, message: why });
-      // Tried as it would have stood: a wardrobe with no width of its own takes what is free, from the narrowest up.
-      const state = fresh ?? createEditorState(offer.studioCtx), size = { w: w.width ?? fresh?.w ?? dimensions.width[0]!, h: w.height ?? state.h, d: w.depth ?? state.d };
-      const tried = cabinet ?? { id: scene.nextWardrobeId, name: noun, x: 0, y: w.bottom ?? 0, z: 0, angle: 0, state: { ...state, ...size } };
-      const there = whyNotThere(build, { wall: w.against, side: w.side, from: w.from, width: size.w, bottom: tried.y || 0, height: size.h }, why, tried);
+      const there = whyNotAdded(build, { ...w, against: w.against, width: w.width ?? fresh?.w ?? dimensions.width[0]! }, why, { cabinet, state: fresh ?? createEditorState(offer.studioCtx) });
       return problems.push({ path: path + (w.from === undefined ? '.against' : '.from'), message: `The ${noun} does not fit there on wall ${w.against}: ${there}` });
     }
     const unhung = w.bottom === undefined ? null : placePiece(build, cabinet, { bottom: w.bottom }, path, { its: 'Its', it: `The ${noun}` });
@@ -292,6 +290,7 @@ export function buildFromSpec(
   if (!problems.length) createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, spec.kitchen, offer);
   if (!problems.length) createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen.map(entry => entry.path));
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
+  if (!problems.length) createSpecFit({ studioCtx: offer.studioCtx }).buildFits(build, spec.fit, [...numbers.keys()]);
   if (problems.length) return { ok: false, problems };
   // Nothing an agent builds may be a piece that cannot stand shut, open or shut again: the editor keeps no such edit either.
   const misfit = options.opening ? null : createMisfit({ studioCtx: offer.studioCtx }).newMisfit(options.onto ?? null, scene);

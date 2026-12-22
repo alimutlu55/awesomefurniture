@@ -11,7 +11,8 @@ import { worktopTopAt } from '../../domain/kitchen/worktop-solids';
 import { type FreeStretch, rowBetween, type RowPiece } from '../../domain/practice/read-room';
 import { placeOnWall, r1 } from '../../domain/practice/wall-place';
 import { designInput } from '../engine/engine-service';
-import type { EditorCabinet } from '../projects/editor-scene';
+import type { SpecStorage } from '../../domain/spec/design-spec';
+import type { EditorCabinet, EditorState } from '../projects/editor-scene';
 import type { RoomBuild } from './build-spec-room';
 
 /**
@@ -152,6 +153,14 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
         : `Nothing is free for it on wall ${at.wall} at its height.`,
     ].join(' ');
   }
+  /** Why a piece a spec adds does not stand on its wall. Tried as it would have stood, in `state` at the size asked; one
+   * with no width of its own takes what is free, so it is asked for at the narrowest it is made (`width`). */
+  function whyNotAdded(room: Room, asked: Pick<SpecStorage, 'side' | 'from' | 'height' | 'depth' | 'bottom'> & { readonly against: number; readonly width: number }, refused: string,
+    { cabinet, state }: { readonly cabinet: EditorCabinet | null; readonly state: EditorState }): string {
+    const size = { w: asked.width, h: asked.height ?? state.h, d: asked.depth ?? state.d };
+    const tried = cabinet ?? { id: room.scene.nextWardrobeId, name: '', x: 0, y: asked.bottom ?? 0, z: 0, angle: 0, state: { ...state, ...size } };
+    return whyNotThere(room, { wall: asked.against, side: asked.side, from: asked.from, width: size.w, bottom: tried.y || 0, height: size.h }, refused, tried);
+  }
   /** Where a piece stands on its wall. */
   function standing(scene: Room['scene'], cabinet: EditorCabinet) {
     const { w, d, h } = cabinet.state, { against: wall, from, side } = placeOnWall(scene.studio, { x: cabinet.x, z: cabinet.z, angle: cabinet.angle, w, d });
@@ -177,6 +186,6 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
     const inWay = at?.row.filter(q => shares(spanOf(q), own!.span) && topOf(q) > bottom + TOUCH) ?? [];
     return inWay.length ? inWay.map(q => `${at!.name(q.piece)} is in the way, ${q.bottom > bottom ? `from ${q.bottom} cm up` : `up to ${topOf(q)} cm`}.`).join(' ') : refused;
   }
-  return { whyNotThere, whyNotWider, whyNotHung };
+  return { whyNotThere, whyNotAdded, whyNotWider, whyNotHung };
 }
 const upper = (text: string) => text[0]!.toUpperCase() + text.slice(1);

@@ -56,6 +56,11 @@ export function changeSpec(actions: readonly AgentAction[]): ChangeSpec | { read
       // A piece sized and moved is one change of it: each field goes back to the action that gave it.
       origins.push([editPath(piece), at], ...Object.keys(rest).map((name): [string, string] => [`${editPath(piece)}.${name}`, `${at}.${name}`]));
       Object.assign(target, key === 'remove' ? { remove: true } : rest);
+    } else if (key === 'fit-to-wall') {
+      if (piece === undefined) return needsPiece();
+      const items = list(spec, 'fit');
+      origins.push([`fit[${items.length}]`, at]);
+      items.push(piece);
     } else if (SPEC_STEPS.some(step => step.key === key)) {
       if (piece === undefined) return needsPiece();
       const steps = list(edit(piece), 'steps'), { piece: _piece, ...rest } = fields;

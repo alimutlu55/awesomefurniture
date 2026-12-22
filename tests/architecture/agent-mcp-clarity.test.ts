@@ -300,5 +300,5 @@ test('the guide leaves nothing to find out by trying: one change at a time, what
   assert.match(guide, /cannot/i, 'it says what these tools do not do');
   const actions = (await answer('guide', { topic: 'actions' })).text;
   for (const step of [...SPEC_STEPS, ...ROOM_STEPS]) assert.ok(actions.includes('`' + step.key + '`'), `the list of actions names ${step.key}`);
-  for (const own of ['add', 'paint', 'resize', 'move', 'remove', 'undo']) assert.ok(actions.includes('`' + own + '`'), `the list of actions names ${own}`);
+  for (const own of ['add', 'paint', 'resize', 'move', 'fit-to-wall', 'remove', 'undo']) assert.ok(actions.includes('`' + own + '`'), `the list of actions names ${own}`);
 });

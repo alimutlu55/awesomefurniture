@@ -1,6 +1,7 @@
 import { wallFace } from '../domain/studio/studio';
 import type { EditorScene, EditorState } from '../application/projects/editor-scene';
 import { SPEC_STEPS, runSpecSteps, type SpecStepDef, type StepOffer } from '../application/spec/spec-steps';
+import { createSpecFit } from '../application/spec/build-spec-fit';
 import type { StepField } from '../application/spec/spec-step-types';
 import { allowedRange, catalogQuery, LISTED_VALUES } from '../application/spec/step-values';
 import { ROOM_STEPS, PREFIX, isPart, roomPartNumbers, type RoomPart, type RoomStepDef } from '../application/spec/room-steps';
@@ -47,6 +48,8 @@ const OWN = {
   move: 'Stands the piece against a wall, its left side `from` cm along the wall inside the room (`side: "back"` for the wall\'s other face), or anywhere on the floor with `place`: its middle (x, z) and its turn in degrees. '
     + 'A piece that hangs goes up and down with `bottom`.',
   remove: 'Takes the piece out of the design.',
+  'fit-to-wall': 'Makes a kitchen row as long as its wall has room for, done last: its cabinets share the length, a gap a whole cabinet fits in gets one, and the wall cabinets follow. '
+    + 'Name any cabinet of the row. Any other piece grows to fill the stretch between the walls or pieces on either side of it.',
   paint: 'Paints a wall, or every wall without `wall`.',
   'change-fixture': 'Changes a fixture (by its number in view_design) as `room.fixtures` changes one, moves it along its wall with `at`, or takes it out with "remove": true.',
   'change-furnishing': 'Changes a furnishing (by its number in view_design), moves and turns it with `place` (x, z, turn), or takes it out with "remove": true.',
@@ -170,6 +173,8 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
     // No taller than the room over where it stands; a ceiling that comes down over it stops it lower still, with the reason.
     const most = { w: range.w[1], d: range.d[1], h: scene.studio ? Math.max(range.h[0], Math.min(range.h[1], roomHeight(scene.studio) - (cabinet.y ?? 0))) : range.h[1] };
     const bottom = { type: 'number' as const, min: 0, optional: true, what: 'How high its underside hangs off the floor', ...(scene.studio ? { max: Math.round((roomHeight(scene.studio) - design.h) * 10) / 10 } : {}) };
+    const unfit = createSpecFit({ studioCtx: offer.studioCtx }).whyNotFitted(scene, cabinet);
+    if (unfit) notNow.push({ do: 'fit-to-wall', why: unfit });
     actions.push(
       { do: 'resize', does: OWN.resize,
         example: { do: 'resize', piece: ref.piece, width: design.w },
@@ -179,6 +184,7 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
           from: { type: 'number', min: 0, optional: true },
           ...(hangsOnWall(design) ? { bottom } : {}),
           place: { type: 'object', optional: true, what: 'Instead of a wall: {"x", "z", "turn"}, the middle of its footprint on the floor (the plan\'s x and z, cm) and the way it faces (degrees, 0 towards +z)' } } },
+      ...(unfit ? [] : [{ do: 'fit-to-wall', does: OWN['fit-to-wall'], example: { do: 'fit-to-wall', piece: ref.piece }, fields: {} }]),
       { do: 'remove', does: OWN.remove, example: { do: 'remove', piece: ref.piece }, fields: {} },
     );
   }
@@ -250,7 +256,7 @@ export function everyAction(): readonly { readonly part: ActionPart; readonly do
     ...ADDS.map(a => ({ part: 'room' as const, do: 'add', does: `with "${a.what}": ${a.does}` })),
     ...ROOM_STEPS.map(step => ({ part: roomStepPart(step), do: step.key, does: step.does })),
     ...(['paint', 'change-fixture', 'change-furnishing'] as const).map(key => ({ part: 'room' as const, do: key, does: OWN[key] })),
-    ...(['resize', 'move', 'remove'] as const).map(key => ({ part: 'piece' as const, do: key, does: OWN[key] })),
+    ...(['resize', 'move', 'fit-to-wall', 'remove'] as const).map(key => ({ part: 'piece' as const, do: key, does: OWN[key] })),
     ...SPEC_STEPS.map(step => ({ part: stepPart(step), do: step.key, does: step.does })),
   ];
 }

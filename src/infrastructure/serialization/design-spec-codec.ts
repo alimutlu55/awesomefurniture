@@ -208,6 +208,8 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
       width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
       steps: stepsOf,
     })).max(40).describe('Changes to pieces the design already has (the design shown, with change_design), before this spec\'s own pieces are added').optional(),
+    fit: z.array(z.number().int().min(1)).max(20).describe('Pieces made as long as their wall has room for, once the rest is built, each by its number (those the design had, then this spec\'s own): '
+      + 'a kitchen cabinet\'s whole row, or a piece between two walls or neighbours').optional(),
     kitchen: z.array(kitchenUnit).max(40).describe('Kitchen units, in order along their runs: the first of a run against its wall, the next ones beside it').optional(),
     sets: z.array(z.strictObject({
       set: collectionId('furniture-sets').describe('The furniture set: ' + studioCtx.offered('furniture-sets').map(s => `"${s.id}" (${s.label})`).join(', ')),
