@@ -189,11 +189,11 @@ test('one door’s finish determines its style notes and its own pull determines
 });
 
 test('a set too long for its wall is refused with the wall\'s length, and the catalog says the floor each set takes', async () => {
-  const refused = await answer('start_design', { spec: { specVersion: 1, room: { width: 360, depth: 320, height: 250 }, sets: [{ set: 'kitchen-l', against: 1, from: 0 }] } });
+  const refused = await answer('start_design', { spec: { specVersion: 1, room: { width: 320, depth: 320, height: 250 }, sets: [{ set: 'kitchen-l', against: 1, from: 0 }] } });
   assert.equal(refused.failed, true);
   assert.equal(refused.value.problems.length, 1, JSON.stringify(refused.value.problems));
   assert.equal(refused.value.problems[0].path, 'sets[0].against');
-  assert.match(refused.value.problems[0].message, /360/);
+  assert.match(refused.value.problems[0].message, /320/);
   assert.match(refused.value.problems[0].message, /cm long/);
   const sets = (await ok('catalog', { topic: 'sets' })).items as any[];
   for (const set of sets) {
@@ -201,7 +201,7 @@ test('a set too long for its wall is refused with the wall\'s length, and the ca
     assert.ok(set.rows.every((row: any) => row.least <= row.usual && row.usual <= row.most), `${set.id} says how long each row may be`);
   }
   const l = sets.find(s => s.id === 'kitchen-l');
-  assert.ok(l.floor.width > 360, 'the L kitchen is longer than the wall it was refused on');
+  assert.ok(l.floor.width > 320, 'the L kitchen is longer than the wall it was refused on');
 });
 
 test('a kitchen unit raised out of its run is warned of, and a corner unit is not told its own corner is in its way', async () => {

@@ -3,14 +3,14 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { equalDoors } from '../../domain/wardrobe/equal-doors';
 import { currentLengthUnit, lengthWithUnit } from './length-unit-state';
 
-/** Puts the button in Fronts, under the doors' layouts (door-mode.ts puts those straight after the title): what it does,
+/** Puts the button first in Fronts' Doors; the doors' layouts (door-panel.ts) are put over it then: what it does,
  * and what the doors come to. Hidden until there is something to offer. */
 export function appendEqualDoors(root: HTMLElement, commands: { makeDoorsEqual(): boolean }) {
   const button = root.ownerDocument.createElement('button');
-  button.type = 'button'; button.className = 'dm-draw dm-equal'; button.dataset.doorsEqual = ''; button.hidden = true;
+  button.type = 'button'; button.className = 'dm-equal'; button.dataset.doorsEqual = ''; button.hidden = true;
   button.innerHTML = '<span>Make doors equal</span><small></small>';
   button.onclick = () => commands.makeDoorsEqual();
-  root.querySelector('[data-doors-title]')?.after(button);
+  root.prepend(button);
 }
 
 export interface EqualDoorsOfferPorts {
@@ -28,7 +28,7 @@ export interface EqualDoorsOfferPorts {
 /**
  * Offers equal doors (wardrobe/equal-doors.ts) where they differ and can be made equal, with the width each comes to; a
  * piece whose fittings stop it, or whose doors are equal, is offered nothing. Runs each frame while the panel is on show,
- * as the door layouts do (door-mode.ts), and works the doors out again only when a piece changed.
+ * as the door layouts do (door-panel.ts), and works the doors out again only when a piece changed.
  */
 export function createEqualDoorsOffer({ studioCtx, panel, designs, lifetime, window: win }: EqualDoorsOfferPorts) {
   requireStudioCtx(studioCtx, 'createEqualDoorsOffer');

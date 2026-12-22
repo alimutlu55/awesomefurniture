@@ -9,7 +9,7 @@ import { createDoorChoiceArt } from './door-choice-art';
 import { icon } from './editor-format.js';
 
 /** What decides a piece's doors: a change to any of it draws what shows them again. */
-export const doorsState = (piece: EditorState | undefined): unknown[] => [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.d, piece?.n, piece?.wt?.join(),
+export const doorsState = (piece: EditorState | undefined): unknown[] => [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.d, piece?.n, piece?.wt?.join(), piece?.openFloors?.join(),
   piece?.construction, piece?.materials, piece?.doorHang, piece?.corners,
   // What a door closes decides too (door-contents.ts): the fittings, by kind, height and place.
   piece?.secs.map(bay => bay.map(it => [it.k, it.h, it.y ?? '', it.x ?? '', it.w ?? ''].join(':')).join()).join('|')];

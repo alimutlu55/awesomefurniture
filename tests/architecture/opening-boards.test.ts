@@ -97,3 +97,12 @@ test('where something stands in the way it says what, and nothing is changed', (
   assert.equal(c.said.length, 1);
   assert.equal(JSON.stringify(s), before);
 });
+
+test('a bay made two leaves the bays after it as they were: the one open to the floor, and its cable hole', () => {
+  const s = piece({ w: 260, n: 2, wt: [195, 60, 100, 100, 100, 100], secs: [[{ k: 'rail', h: 100, p: 60 } as never], [], [], [], [], []], openFloors: [1], cableHoles: [{ bay: 1, in: 'back' }] });
+  const { misfits } = offers(s), wide = misfits.find(o => o.openings[0]!.bay === 0)!;
+  assert.ok(wide, 'the wide bay takes no hinged doors as it is');
+  const { placeBoard } = commands(s);
+  assert.equal(placeBoard(wide.key, 'divider', 100), true);
+  assert.deepEqual([s.n, s.openFloors, s.cableHoles], [3, [2], [{ bay: 2, in: 'back' }]]);
+});

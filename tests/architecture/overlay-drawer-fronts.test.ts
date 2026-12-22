@@ -15,7 +15,7 @@ import { drawerFronts } from '../../src/domain/drawings/drawer-fronts';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { backFaceOf } from '../../src/domain/wardrobe/carcass';
 import { cabinetDoorLeaves, doorFit } from '../../src/domain/wardrobe/door-layout';
-import { doorsEverywhere } from '../../src/domain/wardrobe/door-shaping';
+import { doorsEverywhere } from '../../src/domain/wardrobe/door-plans';
 import { leafKey } from '../../src/domain/wardrobe/front-styles';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
@@ -100,7 +100,10 @@ const cutFronts = (design: EditorDesign) => {
   return { made, faces, drawers: faces.filter(f => f.drawer), doors: faces.filter(f => !f.drawer) };
 };
 /** The piece with a door on every space that takes one, its drawers on show beside and under them. */
-const withDoors = (design: EditorDesign): EditorDesign => ({ ...design, doors: 'hinged', fronts: { ...design.fronts, ...doorsEverywhere(PLATFORM_STUDIO, design, widths(design)) } });
+const withDoors = (design: EditorDesign): EditorDesign => {
+  const hung = doorsEverywhere(PLATFORM_STUDIO, design, widths(design), 'hinged');
+  return 'reason' in hung ? design : { ...design, doors: hung.doors, fronts: { ...design.fronts, ...hung.fronts } };
+};
 /** Doors and drawer fronts whose heights share a stretch: seen side by side. */
 const besides = ({ drawers, doors }: ReturnType<typeof cutFronts>) => drawers.flatMap(a => doors.filter(b => b.y0 < a.y1 && b.y1 > a.y0).map(b => [a, b] as const));
 
