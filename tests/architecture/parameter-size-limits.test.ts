@@ -122,7 +122,7 @@ test('size limits · fallbacks are the platform ends, a wardrobe\'s lowest heigh
     .map(key => param(PLATFORM_STUDIO, wardrobe, key as ParameterKey)), [200, 6000, 1800, 3000, 150, 900]);
   assert.equal(param(PLATFORM_STUDIO, { ...wardrobe, h: 150 }, 'wardrobeMinHeight'), 600);
   const base = createKitchenDesign(PLATFORM_STUDIO, 'base');
-  assert.deepEqual(Object.values(sizeLimitKeys('baseUnit')).flatMap(({ min, max }) => [param(PLATFORM_STUDIO, base, min), param(PLATFORM_STUDIO, base, max)]), [150, 1500, 700, 1000, 300, 800]);
+  assert.deepEqual(Object.values(sizeLimitKeys('baseUnit')).flatMap(({ min, max }) => [param(PLATFORM_STUDIO, base, min), param(PLATFORM_STUDIO, base, max)]), [150, 1500, 700, 1100, 300, 800]);
   // The pair rule: a minimum may not rise above the piece's maximum, a maximum may not fall below its minimum.
   const narrowed = withLimits(base, { kind: 'baseUnit', w: { min: 300, max: 900 } });
   assert.deepEqual(parameterRange(PLATFORM_STUDIO, narrowed, 'baseUnitMinWidth'), { min: 150, max: 900 });
@@ -266,7 +266,7 @@ test('size limits · the modules narrow today\'s ranges by the saved limits; wit
   };
   // The public app: the table under "What exists today".
   assert.deepEqual(sizes(createInitialDesign()), { w: [20, 600], h: [180, 300], d: [15, 90] });
-  assert.deepEqual(sizes(createKitchenDesign(PLATFORM_STUDIO, 'base')), { w: [15, 150], h: [70, 100], d: [30, 80] });
+  assert.deepEqual(sizes(createKitchenDesign(PLATFORM_STUDIO, 'base')), { w: [15, 150], h: [70, 110], d: [30, 80] });
   assert.deepEqual(sizes(createKitchenDesign(PLATFORM_STUDIO, 'upper')), { w: [30, 150], h: [35, 130], d: [25, 70] });
   assert.deepEqual(sizes(createKitchenDesign(PLATFORM_STUDIO, 'tall')), { w: [30, 100], h: [150, 270], d: [30, 80] });
   for (const preset of KITCHEN_PRESETS) {
@@ -276,7 +276,7 @@ test('size limits · the modules narrow today\'s ranges by the saved limits; wit
   }
   // With a saved record, its own kind narrows; the other axes stay.
   const base = withLimits(createKitchenDesign(PLATFORM_STUDIO, 'base'), { kind: 'baseUnit', w: { min: 300, max: 900 }, d: { max: 600 } });
-  assert.deepEqual(sizes(base), { w: [30, 90], h: [70, 100], d: [30, 60] });
+  assert.deepEqual(sizes(base), { w: [30, 90], h: [70, 110], d: [30, 60] });
   const wardrobe = withLimits(createInitialDesign(), { kind: 'wardrobe', w: { max: 3000 }, h: { max: 2600 } });
   assert.deepEqual(sizes(wardrobe), { w: [20, 300], h: [180, 260], d: [15, 90] });
   // A saved lowest height under the resize's own minimum never widens it.

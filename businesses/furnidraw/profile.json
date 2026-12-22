@@ -572,7 +572,7 @@
     },
     "baseUnitDefaultHeight": {
       "min": 700,
-      "max": 1000,
+      "max": 1100,
       "defaults": {
         "kitchen": 860
       }
@@ -1300,16 +1300,16 @@
     },
     "baseUnitMinHeight": {
       "min": 700,
-      "max": 1000,
+      "max": 1100,
       "defaults": {
         "kitchen": 700
       }
     },
     "baseUnitMaxHeight": {
       "min": 700,
-      "max": 1000,
+      "max": 1100,
       "defaults": {
-        "kitchen": 1000
+        "kitchen": 1100
       }
     },
     "baseUnitMinDepth": {

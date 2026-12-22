@@ -36,7 +36,7 @@ test('kitchen-studio · a new base unit is stamped with its 30–90 cm widths', 
   assert.ok(base);
   assert.equal(base.state.w, 60);
   assert.deepEqual(base.state.construction?.sizeLimitsMm, { kind: 'baseUnit', w: { min: 300, max: 900 } });
-  assert.deepEqual(sizes(base.state), { w: [30, 90], h: [70, 100], d: [30, 80] });
+  assert.deepEqual(sizes(base.state), { w: [30, 90], h: [70, 110], d: [30, 80] });
   const drawers = commands.addKitchenUnit('drawers');
   assert.ok(drawers);
   assert.deepEqual(sizes(drawers.state).w, [30, 90]);

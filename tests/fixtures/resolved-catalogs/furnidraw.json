@@ -2950,7 +2950,7 @@
       "limit": {
         "kind": "range",
         "min": 700,
-        "max": 1000,
+        "max": 1100,
         "step": 1
       },
       "starts": {
@@ -4094,7 +4094,7 @@
       "limit": {
         "kind": "range",
         "min": 700,
-        "max": 1000,
+        "max": 1100,
         "step": 1
       },
       "starts": {
@@ -4105,11 +4105,11 @@
       "limit": {
         "kind": "range",
         "min": 700,
-        "max": 1000,
+        "max": 1100,
         "step": 1
       },
       "starts": {
-        "kitchen": 1000
+        "kitchen": 1100
       }
     },
     "baseUnitMinDepth": {
