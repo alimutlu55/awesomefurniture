@@ -235,7 +235,7 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     requires: ['wall', 'plinth-board', 'sliding-test'],
     title: 'Fit the filler strips',
     summary: 'Hold each strip upright in front of its gap with its raw edge against the wall, and draw the line of the wall on it with a block as wide as the strip stands over its place. '
-      + 'Cut to that line, try it, push it back into the gap flush with the front and screw it on from inside the piece, with the doors open and the drawer beside it taken out.',
+      + 'Cut to that line, try it, push it back into the gap flush with the front and screw it on from inside the piece, with any doors open and any drawer beside it taken out.',
     avoid: ['Do not cut a strip before the piece stands level where it will stay.', 'Do not screw a strip on from the front.'],
   },
 ];

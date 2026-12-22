@@ -41,7 +41,7 @@ export interface PlanSetOut {
   readonly on: number;
   readonly from: 'left end' | 'bottom edge' | 'back edge';
   readonly mm: readonly number[];
-  readonly line?: { readonly from: 'front edge' | 'left end' | 'bottom edge'; readonly mm: number } | undefined;
+  readonly line?: { readonly from: 'front edge' | 'left end' | 'bottom edge' | 'banded edge'; readonly mm: number } | undefined;
 }
 /** One joint made or one kind of hardware fitted on one part. */
 export interface PlanFix {
@@ -112,6 +112,14 @@ const NOTES: Readonly<Record<NonNullable<JointChoice['instead']>, string>> = {
 
 /** Which gap a filler strip closes, in words. */
 const STRIP_GAPS = { left: 'at the left end', right: 'at the right end', top: 'under the ceiling' } as const satisfies Readonly<Record<StripSide, string>>;
+
+/** How a filler strip, an L by now, is cut to the wall and screwed on: the block draws the wall's line as far into the
+ * strip as it was cut over. The strip is one of the boards the screws join to the carcass through its batten. */
+function stripNote(mp: MakePiece, side: StripSide): string {
+  const line = side === 'top' ? 'ceiling' : 'wall', over = mm(mp.boards.find(b => b.strip?.side === side && b.strip.over)?.strip?.over ?? 0), doors = mp.boards.some(b => b.stock === 'door');
+  return `Once the glue holds, hold the strip in front of its gap, its raw edge against the ${line}, and draw the line of the ${line} on it with a ${over} mm block. Cut to the line, try it `
+    + `and push it back into the gap, level with the ${doors ? 'doors' : 'front of the piece'}. Then screw it on from inside the piece into the batten, ${doors ? 'the doors open and ' : ''}any drawer beside it taken out.`;
+}
 
 function partsOf(mp: MakePiece, step: Step): PlanPart[] {
   return mp.parts.flatMap(p => {
@@ -184,7 +192,7 @@ function fixes(mp: MakePiece, step: Step, partOf: (i: number) => number): PlanFi
     const choice = boards.length === 2 ? mp.joints.find(c => c.joint.face === boards[0] && c.joint.edge === boards[1]) : undefined;
     const note = choice?.instead ? NOTES[choice.instead] : choice?.access === 'closed' ? 'Push the part onto them as it goes in.'
       : choice?.access === 'inside' ? 'Bring the parts together first, then tighten each from inside.'
-      : first.purpose === 'strip-fixing' ? 'From inside the piece into the batten, with the strip held in its place: the doors open and the drawer beside it taken out.'
+      : first.purpose === 'strip-fixing' ? stripNote(mp, first.boards.flatMap(b => mp.boards[b]!.strip?.side ?? [])[0]!)
       : first.kind === 'nail' ? 'Into every board behind the back: the sides, the base, the top, the partitions and the fixed shelves.' : undefined;
     const after = first.boards.filter(b => step.boards.includes(b)).sort((p, q) => mp.sequence.rank[q]! - mp.sequence.rank[p]!)[0];
     return {
@@ -208,7 +216,10 @@ function setOut(mp: MakePiece, group: readonly Fitting[], boards: readonly numbe
   const at = [...new Set(group.map(f => mm(f.at[along] - lo(ref)[along])))].sort((p, q) => p - q);
   // The line they stand on, when they share one: from the front edge through the depth, else from the board's low end.
   const reach = mm(hi(ref)[other] - lo(ref)[other]), back = mm(group[0]!.at[other] - lo(ref)[other]);
-  const line = spread(other) > 1e-6 ? undefined : other === 2 ? { from: 'front edge' as const, mm: Math.round((reach - back) * 10) / 10 } : { from: (['left end', 'bottom edge'] as const)[other], mm: back };
+  // A filler strip is marked lying face down with the part to cut away still on: its banded edge is the one to measure from.
+  const strip = ref.strip?.part === 'face' ? ref.strip.side : undefined;
+  const line = spread(other) > 1e-6 ? undefined : strip ? { from: 'banded edge' as const, mm: strip === 'left' ? Math.round((reach - back) * 10) / 10 : back }
+    : other === 2 ? { from: 'front edge' as const, mm: Math.round((reach - back) * 10) / 10 } : { from: (['left end', 'bottom edge'] as const)[other], mm: back };
   return { on: partOf(on), from, mm: at, line: line && line.mm > .05 && line.mm < reach - .05 ? line : undefined };
 }
 

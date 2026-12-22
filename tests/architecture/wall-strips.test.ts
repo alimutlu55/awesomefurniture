@@ -23,6 +23,7 @@ import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
 import { drawPlan } from '../../src/domain/studio/studio-draw';
 import { HINGE_ENTRY } from '../../src/domain/hardware/hinges-hardware';
+import { assemblyPlan } from '../../src/domain/make/assembly-plan';
 import { flatHoles, flatOutline } from '../../src/domain/make/make-assembly';
 import { pieceAllPartDxf } from '../../src/domain/make/part-dxf';
 import { unheldBattens } from '../../src/domain/make/strip-joints';
@@ -137,6 +138,20 @@ test('strips · held: dowels in blind holes behind the face, screws from inside 
   const screw = mp.fittings.find(f => f.purpose === 'strip-fixing' && f.axis === 0)!, inside = mp.boards.findIndex(b => b.name === 'Partition');
   const shut = { ...mp, boards: mp.boards.map((b, i) => i === inside ? { ...b, x0: 3, x1: 5, y0: screw.at[1] - 5, y1: screw.at[1] + 5, z0: 0, z1: 60 } : b) };
   assert.ok(say(shut).some(x => x.includes('cannot be reached')), 'a board in the driver\'s way');
+});
+
+test('strips · the step in words: the batten\'s dowels from the banded edge, then held to the wall, its line drawn, cut to and screwed on from inside', () => {
+  const step = (over: Partial<EditorState>) => assemblyPlan(make(wardrobe(over))!).steps.at(-1)!;
+  const said = step({ wallStrips: { ...both, top: 5 } }), glued = said.fixes.filter(f => f.kind === 'dowel'), screwed = said.fixes.filter(f => f.kind === 'screw');
+  assert.equal(said.stage, 'wall-strips');
+  assert.deepEqual(glued.map(f => f.at!.line), [8, 8, 9].map(mm => ({ from: 'banded edge', mm })), 'whichever way it lies, and with the part to cut away still on');
+  assert.equal(screwed.length, 3);
+  for (const [i, f] of screwed.entries()) {
+    const line = i < 2 ? 'wall' : 'ceiling';
+    assert.match(f.note!, new RegExp(`raw edge against the ${line}.* draw the line of the ${line} .*15 mm block.* Cut .* screw it on from inside`));
+    assert.match(f.note!, /level with the doors.*doors open/);
+  }
+  assert.doesNotMatch(step({ wallStrips: both, doors: 'none' }).fixes.map(f => f.note).join(), /doors/);
 });
 
 test('strips · the part lying flat, the machine program and the factory job all have the board as it is sawn', () => {
