@@ -164,7 +164,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
     scene.studio = next;
   });
   if (!problems.length) buildPaint(build, spec.room?.paint);
-  if (!problems.length) buildEdits(build, spec.edit, offer);
+  const edits = problems.length ? null : buildEdits(build, spec.edit, offer, options.onto ?? null);
   if (!problems.length) buildRoomPieces(build, 'fixture', spec.room?.fixtures);
   if (problems.length) return { ok: false, problems };
   // The furniture sets, laid out and turned into pieces with places, built below with the spec's own (build-spec-sets.ts).
@@ -306,6 +306,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   asSets(() => [...fromSets.wardrobes, ...fromSets.storage].forEach(makePiece));
   if (!problems.length) createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, spec.kitchen, offer);
   if (!problems.length) asSets(() => createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen));
+  if (!problems.length) edits?.onWorktops();
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
   if (!problems.length) createSpecFit({ studioCtx: offer.studioCtx }).buildFits(build, spec.fit, [...numbers.keys()]);
   if (problems.length) return { ok: false, problems };

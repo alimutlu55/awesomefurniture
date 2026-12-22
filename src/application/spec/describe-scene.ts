@@ -1,5 +1,7 @@
 import { interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { type LostCableHole, cableHoleLost } from '../projects/cable-settling';
+import type { PieceNote } from './build-spec-room';
+import { unitUnder, worktopsOf } from '../../domain/kitchen/on-worktop';
+import { isWorktopFixture } from '../../domain/kitchen/kitchen-units';
 import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor-scene';
 import { createAlignTargets } from '../commands/align-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';

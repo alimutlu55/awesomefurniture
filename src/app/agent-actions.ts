@@ -11,6 +11,7 @@ import { roomHeight } from '../domain/studio/studio';
 import { addFields, addable } from './agent-add-fields';
 import { cabinetDoors } from '../domain/wardrobe/door-layout';
 import { leafKey } from '../domain/wardrobe/front-styles';
+import { isWorktopFixture } from '../domain/kitchen/kitchen-units';
 import { createWardrobeGeometry } from '../domain/geometry/wardrobe-geometry.js';
 import { PERSON_HEIGHT } from '../domain/ergonomics/working-heights';
 import { MAX_REACH, MIN_REACH } from '../domain/wardrobe/max-reach';

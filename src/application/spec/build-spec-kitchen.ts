@@ -73,11 +73,12 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
       if (!commands.setKitchenConstruction(key, value) && sidePanelThickness(studioCtx, cabinet.state, side === 'left' ? -1 : 1) !== value) {
         return refuse({ path: `${path}.panels.${side}`, message: build.heard() ?? `The ${side} panel cannot be ${value} cm there.` });
       }
-      // How it is built (its carcass, joints, back), before what is done to it.
-      problems.push(...runSpecMethods(cabinet.state, u.methods, path));
-      if (u.steps?.length) problems.push(...runSpecSteps(cabinet.state, u.steps, offer, path + '.steps', { scene, cabinet, commands }));
-      if (u.openingStops?.length) problems.push(...fitOpeningStops(cabinet.state, u.openingStops, path));
-    });
+    }
+    // How it is built (its carcass, joints, back), before what is done to it.
+    problems.push(...runSpecMethods(cabinet.state, u.methods, path));
+    if (u.steps?.length) problems.push(...runSpecSteps(cabinet.state, u.steps, offer, path + '.steps', { scene, cabinet, commands }));
+    if (u.openingStops?.length) problems.push(...fitOpeningStops(cabinet.state, u.openingStops, path));
+    return cabinet;
   }
   return { buildKitchen };
 }

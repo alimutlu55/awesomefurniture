@@ -30,6 +30,9 @@ export interface FixPorts {
   readonly fitHeight?: (piece: number, to: number) => boolean;
   /** Stands pieces at other places on the floor, together (cabinet-piece-commands.ts movePieces); false, with the reason said, where one cannot. */
   readonly movePieces?: (to: readonly PlacedAt[]) => boolean;
+  /** A sink or hob off its worktop: onto the nearest one, or given a cabinet of its own (worktop-commands.ts). */
+  readonly moveOntoWorktop?: (piece: number) => boolean;
+  readonly putCabinetUnder?: (piece: number) => boolean;
 }
 
 /** Applies `action`; false when its piece or bay no longer exists (the design changed since the finding). */
@@ -90,5 +93,11 @@ export function applyFix(action: FixAction, ports: FixPorts): boolean {
       if (action.to.some(at => !ports.scene().wardrobes.some(w => w.id === at.piece))) return false;
       ports.select(piece.id);
       return ports.movePieces?.(action.to) ?? false;
+    case 'onto-worktop':
+      ports.select(piece.id);
+      return ports.moveOntoWorktop?.(piece.id) ?? false;
+    case 'cabinet-under':
+      ports.select(piece.id);
+      return ports.putCabinetUnder?.(piece.id) ?? false;
   }
 }

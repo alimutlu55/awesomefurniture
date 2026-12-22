@@ -8,7 +8,6 @@ import * as THREE from 'three';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createSketchCommands } from '../../src/application/commands/sketch-commands';
-import { type LostCableHole, cableHoleLost } from '../../src/application/projects/cable-settling';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { EditorCabinet, EditorScene, EditorState } from '../../src/application/projects/editor-scene';
@@ -191,10 +190,10 @@ test('cable hole · it goes with its section as sections are split, added and jo
 const sceneOf = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'Piece 1', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 }) as EditorScene;
 /** A scene with the editor's own history over it, so what every edit passes is there (reporting-history.ts). */
 function editor(state: EditorState) {
-  const model = createEditorModel(S, sceneOf(state)), lost: LostCableHole[] = [];
-  const { history } = createReportingHistory(S, model, undefined, undefined, l => { lost.push(...l); });
+  const model = createEditorModel(S, sceneOf(state)), said: string[] = [];
+  const { history } = createReportingHistory(S, model, undefined, undefined, words => { said.push(...words); });
   const effects = { checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint };
-  return { history, said: () => lost.map(cableHoleLost), scene: createSceneCommands(() => model.scene, { studioCtx: S, ...effects }),
+  return { history, said: () => said, scene: createSceneCommands(() => model.scene, { studioCtx: S, ...effects }),
     design: createDesignCommands(S, () => model.scene.wardrobes[0]!.state, effects, { fittings: undefined, items: S, limits: S.limits }), state: () => model.scene.wardrobes[0]!.state };
 }
 const settled = () => new Promise<void>(done => { setImmediate(done); });

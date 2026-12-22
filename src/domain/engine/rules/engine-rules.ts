@@ -49,7 +49,11 @@ export type FixAction =
   /** Leave out the floor board of bay `bay`: open to the room's floor. */
   | { readonly kind: 'bay-floor'; readonly piece: number; readonly bay: number }
   /** Stand the piece, with what moves as one with it (an island's cabinets), at these places on the floor (cm, degrees). */
-  | { readonly kind: 'move-pieces'; readonly piece: number; readonly to: readonly PlacedAt[] };
+  | { readonly kind: 'move-pieces'; readonly piece: number; readonly to: readonly PlacedAt[] }
+  /** Move a sink or hob to the nearest place on a worktop with board all round it: that place (worktop-commands.ts). */
+  | { readonly kind: 'onto-worktop'; readonly piece: number; readonly place: { readonly x: number; readonly z: number; readonly turn: number } }
+  /** Put a base cabinet under a sink or hob that has no worktop to go to (worktop-commands.ts). */
+  | { readonly kind: 'cabinet-under'; readonly piece: number };
 
 /** Where a piece is moved to: the middle of its footprint and the way it faces. */
 export interface PlacedAt { readonly piece: number; readonly x: number; readonly z: number; readonly angle: number }

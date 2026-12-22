@@ -8,7 +8,10 @@ import type { PresetAsk } from '../../domain/furniture/new-storage-piece';
 import { piecePreset } from '../../domain/furniture/piece-presets';
 import { kneeSpaceWeights, resizedBayWeights } from '../../domain/furniture/preset-builder';
 import type { Pose } from '../../domain/pieces/piece-model';
+import { carriesWorktop, isWorktopFixture } from '../../domain/kitchen/kitchen-units';
+import { pieceMobility } from '../../domain/pieces/piece-kinds';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
+import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { sectionsUnder } from '../../domain/studio/studio-fit';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
@@ -59,7 +62,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
   const { active, initialDesign, collision, ceilings, blockedMessage, growFrontShape, duplicateKitchenUnit,
     checkpoint, discardCheckpoint, report, items, limits, fittings } = options;
   const { refitDrawers } = createDrawerRefits({ studioCtx });
-  const room = () => roomOf(studioCtx, getScene().studio, getScene().wardrobes);
+  const room = (cabinets = getScene().wardrobes) => roomOf(studioCtx, getScene().studio, cabinets);
 
   /** An edit of the whole piece, round which its doors stay as they are hung. */
   const keepingFronts = <T>(cabinet: EditorCabinet, edit: () => T): T => createKeepFronts({ studioCtx, getDesign: () => cabinet.state })(edit);
@@ -275,8 +278,9 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         if (!cabinet) return false;
         const moved = pieceOf(studioCtx, cabinet).move(room(), { ...pose, angle: cabinet.angle }).value;
         if (!moved) return false;
-        const { x, y, z } = moved;
-        Object.assign(cabinet, { x, y, z });
+        const { x, y, z, angle } = moved, turns = pieceMobility(cabinet.state) === 'on-worktop';
+        // A sink or hob taken to a worktop that faces another way faces that way.
+        Object.assign(cabinet, { x, y, z }, turns ? { angle } : {});
         return true;
     },
     restorePose(id: number, pose: Partial<Pick<EditorCabinet, 'x' | 'y' | 'z' | 'angle'>>) {

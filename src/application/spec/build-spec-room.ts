@@ -1,5 +1,5 @@
 import type { createSceneCommands } from '../commands/scene-commands';
-import type { EditorScene } from '../projects/editor-scene';
+import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import type { SpecProblem, SpecRoom, SpecRoomPiece } from '../../domain/spec/design-spec';
 import { wallFace } from '../../domain/studio/studio';
 import { paintWalls } from '../../domain/studio/studio-paint';
@@ -33,6 +33,7 @@ export interface RoomBuild {
   /** Where in the spec each piece it adds was asked for, by its id. */
   readonly askedAt: Map<number, string>;
 }
+export interface PieceNote { readonly piece: EditorCabinet; readonly said: string }
 
 const wallId = (n: number) => 'w' + n;
 const numbers = (scene: EditorScene) => (scene.studio?.walls ?? []).map(w => w.id.replace(/^w/, '')).join(', ');
