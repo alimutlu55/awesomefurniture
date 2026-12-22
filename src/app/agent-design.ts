@@ -79,6 +79,7 @@ function piecesGuide(studioCtx: StudioContext): string {
   const ids = (items: readonly { id: string }[]) => items.map(item => `\`${item.id}\``).join(', ');
   const named = (items: readonly { id: string; label: string }[]) => items.map(item => `\`${item.id}\` (${item.label})`).join(', ');
   const finishes = <G extends string>(groups: readonly G[], all: Readonly<Record<G, readonly { id: string }[]>>) => groups.map(g => `${g}: ${all[g].map(f => f.id).join(', ')}`).join('; ');
+  const hobs = studioCtx.offered('hob-kinds').map(kind => `\`${kind.id}\``).join(', ');
   return [
     storage.length ? `## Storage pieces (\`storage[]\`)
 \`{ "piece": "chest", "against": 1, "from": 20 }\`: a storage piece built as its preset builds it, at its own size unless you give
@@ -95,6 +96,9 @@ A sink or a hob is always on a worktop, with ${leastBoard()} cm of it or more on
 worktop of the unit before it, once every cabinet stands; where no worktop has room, a base cabinet comes with it and the
 report says so. Given \`from\` or \`place\`, it stands there along the worktop, in the middle of its depth; off the worktop it is
 refused with the nearest that works. A change to the cabinet under it takes it along.
+A hob is one of ${hobs}: give \`hob\` with it, or the \`hob-kind\` step. A hood given no place hangs over the hob that has none,
+as wide as it, at the height its kind needs or level with the wall units beside it, and goes along with the hob. List it after the
+hob; the wall units with no place are hung round it.
 \`width\`, \`height\`, \`depth\` within the unit's own limits. \`"empty": true\` leaves its fittings out. A unit starts without
 doors: hang them with the \`doors\` or \`door-on\` step; fit an oven, a dishwasher or drawers with \`add-fitting\`; set the
 worktop, backsplash and fronts with \`finish\`. The worktop and plinth run along units that stand side by side.

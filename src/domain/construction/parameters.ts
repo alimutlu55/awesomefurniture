@@ -1,6 +1,6 @@
 import { parameterRegistry } from './parameter-registry';
 import { gateByMethods } from './method-parameters';
-import { KITCHEN_PARAMETERS } from '../kitchen/kitchen-parameters';
+import { HOOD_GAP_PARAMETERS, KITCHEN_PARAMETERS } from '../kitchen/kitchen-parameters';
 import { BOARD_PARAMETERS } from '../make/board-parameters';
 import { BACK_PARAMETERS } from '../make/back-parameters';
 import { FRONT_PARAMETERS } from '../make/front-parameters';
@@ -17,7 +17,8 @@ import { STARTING_PARAMETERS } from '../furniture/starting-size-parameters';
 // A method's own parameters apply only while it is the piece's (B26); with no method declaring one, nothing is gated.
 export const { PARAMETERS, parameter, param, parameterRange, applies } = parameterRegistry(gateByMethods([
   ...KITCHEN_PARAMETERS, ...BOARD_PARAMETERS, ...BACK_PARAMETERS, ...FRONT_PARAMETERS, ...INTERIOR_PARAMETERS, ...STOCK_PARAMETERS, ...CORNER_PARAMETERS,
-  ...CARCASS_PARAMETERS,
+  // How high a hood hangs over each kind of hob: read, saved on no piece.
+  ...CARCASS_PARAMETERS, ...HOOD_GAP_PARAMETERS,
   // Generated from the fitting entries (B50); last, so each kind's lowest height stamps before its highest.
   ...FITTING_HEIGHT_PARAMETERS,
   // What size a new piece starts at (B51): after everything that changes a unit's height or boards, before the limits.

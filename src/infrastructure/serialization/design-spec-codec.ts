@@ -168,6 +168,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
   const kitchenUnit = z.strictObject({
     unit: collectionId('kitchen-presets').describe('The kitchen unit: ' + studioCtx.offered('kitchen-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
     empty: z.boolean().describe('Without the fittings its preset comes with').optional(),
+    hob: collectionId('hob-kinds').describe('Of a hob only, the kind it is: ' + studioCtx.offered('hob-kinds').map(k => `"${k.id}" (${k.label})`).join(', ') + '. A hood hangs higher over gas').optional(),
     against: wall.describe('The wall it stands against; without it, it joins the run of the unit before it').optional(),
     side: wallSide,
     from: cm("From the wall's left end inside to its left side").min(0).optional(),

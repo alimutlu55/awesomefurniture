@@ -1004,5 +1004,19 @@
   "Equal doors do not fit here: section {0:n} would be {1} cm wide, and at least {2} cm is needed.": "Gleich breite Türen passen hier nicht: Fach {0} wäre {1} cm breit, nötig sind mindestens {2} cm.",
   "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at least {2} cm is needed.": "Gleich breite Türen passen hier nicht: {0} wäre {1} cm breit, nötig sind mindestens {2} cm.",
   "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at most {2} cm is allowed.": "Gleich breite Türen passen hier nicht: {0} wäre {1} cm breit, erlaubt sind höchstens {2} cm.",
-  "Equal doors do not fit here: what stands behind them leaves no room.": "Gleich breite Türen passen hier nicht: Was dahinter steht, lässt keinen Platz."
+  "Equal doors do not fit here: what stands behind them leaves no room.": "Gleich breite Türen passen hier nicht: Was dahinter steht, lässt keinen Platz.",
+  "Kind of hob": "Art des Kochfelds",
+  "Induction": "Induktion",
+  "Ceramic": "Glaskeramik",
+  "Gas": "Gas",
+  "Raise the hood to {0}": "Haube auf {0} anheben",
+  "Now {0} over the hob. {1:ui} needs at least {2}.": "Jetzt {0} über dem Kochfeld. {1} braucht mindestens {2}.",
+  "Centre it over the hob": "Über dem Kochfeld zentrieren",
+  "Raise it": "Anheben",
+  "Make it {0} cm wide": "{0} cm breit machen",
+  "{0} hangs over the hob, so the hood is {1} off its middle. Move or take out the cabinet, then centre the hood in Design check.": "{0} hängt über dem Kochfeld, deshalb sitzt die Haube {1} neben der Mitte. Den Schrank verschieben oder entfernen und die Haube dann in der Entwurfsprüfung zentrieren.",
+  "{0} hangs over the hob. Move it or take it out, then add the hood.": "{0} hängt über dem Kochfeld. Verschieben oder entfernen, dann die Haube hinzufügen.",
+  "There is no room for a hood over the hob: something is in the way, or the ceiling is too low.": "Über dem Kochfeld ist kein Platz für eine Haube: Etwas ist im Weg oder die Decke ist zu niedrig.",
+  "There is no room for the hood over the middle of the hob.": "Über der Mitte des Kochfelds ist kein Platz für die Haube.",
+  "That kind of hob is not offered here.": "Diese Art Kochfeld wird hier nicht angeboten."
 }

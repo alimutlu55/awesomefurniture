@@ -4,9 +4,10 @@ import { unitAxes, type Pose, type UnitPose } from '../../domain/kitchen/kitchen
 import { isWorktopFixture, kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { hasBoardRound, nearestPlace, onWorktop, turnOn, unitUnder, type WorktopStand, worktopStand, worktopsOf } from '../../domain/kitchen/on-worktop';
 import type { EditorCabinet, EditorScene } from './editor-scene';
+import { createHoodFollowing, samePlace } from './hood-following';
 
 /** What an edit did to a sink or hob it left without its worktop: went along with the cabinet under it, was put at the
- * nearest place that holds it (`to` another cabinet), or was taken out with the worktop. */
+ * nearest place that holds it (`to` another cabinet), or was taken out with the worktop; to a hood: went along with its hob. */
 export interface SettledOnWorktop { readonly piece: EditorCabinet; readonly how: 'carried' | 'moved' | 'removed' }
 
 /** What is said of it; one that went along with its cabinet needs no word. */
@@ -17,9 +18,9 @@ export const worktopSettled = ({ piece, how }: SettledOnWorktop): string | null 
 };
 
 const SAME = .01;
+const moved = (a: UnitPose, b: UnitPose) => !samePlace(a, b);
 /** How high the worktop is that a sink or hob stands on. */
 const surfaceOf = ({ top }: WorktopStand): number | null => top && top.y + top.height;
-const moved = (a: UnitPose, b: UnitPose) => (['x', 'z', 'angle'] as const).some(key => Math.abs(a[key] - b[key]) > SAME) || Math.abs((a.y ?? 0) - (b.y ?? 0)) > SAME;
 
 /** Where a piece on a cabinet goes when the cabinet is moved, turned or made deeper: the same way along it from its
  * middle, the same way out from its back. */
@@ -34,15 +35,20 @@ function carried(piece: Pose, from: UnitPose, to: UnitPose): Pose {
  * sink or hob stays with its worktop, whatever was done to the kitchen. It goes along with the cabinet under its middle;
  * where the worktop no longer holds it, it goes to the nearest place that does; where none does, it is taken out with it.
  * One that stood off a worktop before the edit is left alone: an old project opens and is changed as it was, and Design
- * check names it (engine/rules/on-worktop.ts).
+ * check names it (engine/rules/on-worktop.ts). A hood then goes along with its hob (hood-following.ts).
  */
 export function createWorktopSettling({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createWorktopSettling');
+  const { followHobs, hoodsRiding } = createHoodFollowing({ studioCtx });
 
   /** `except`: those whose own place is still to be set (an edit of a design spec). */
   function settleOnWorktops(before: EditorScene | null, after: EditorScene, except: readonly EditorCabinet[] = []): SettledOnWorktop[] {
     const fixtures = after.wardrobes.filter(piece => isWorktopFixture(piece.state) && !except.includes(piece)), done: SettledOnWorktop[] = [];
-    if (!before || !fixtures.length) return done;
+    if (!before) return done;
+    if (fixtures.length) settleFixtures(before, after, fixtures, done);
+    return [...done, ...followHobs(before, after, except).map(piece => ({ piece, how: 'carried' as const }))];
+  }
+  function settleFixtures(before: EditorScene, after: EditorScene, fixtures: readonly EditorCabinet[], done: SettledOnWorktop[]): void {
     const old = new Map(before.wardrobes.map(piece => [piece.id, piece])), oldTops = worktopsOf(studioCtx, before.wardrobes);
     const tops = worktopsOf(studioCtx, after.wardrobes);
     const looked = fixtures.flatMap(piece => {
@@ -73,16 +79,21 @@ export function createWorktopSettling({ studioCtx }: { readonly studioCtx: Studi
       if (!moved({ ...piece, ...from }, piece)) continue;
       done.push({ piece, how: unitUnder(tops, after.wardrobes, piece)?.id === under?.id ? 'carried' : 'moved' });
     }
-    return done;
   }
 
-  /** What rides on a cabinet while it is dragged or turned: where each sink and hob on it stands with the cabinet at `to`,
-   * the same place it is settled in when the cabinet is let go. */
+  /** What goes along with a cabinet while it is dragged or turned: where each sink and hob on it stands with the cabinet at
+   * `to`, and the hood over a hob of it, the same places they are settled in when the cabinet is let go. */
   function riding(scene: EditorScene, id: number): (to: UnitPose) => { readonly id: number; readonly pose: Pose }[] {
     const tops = worktopsOf(studioCtx, scene.wardrobes), cabinet = scene.wardrobes.find(unit => unit.id === id);
     const riders = !cabinet ? [] : scene.wardrobes.filter(piece => isWorktopFixture(piece.state) && onWorktop(worktopStand(tops, piece)) && unitUnder(tops, scene.wardrobes, piece)?.id === id);
     const from = cabinet && { ...cabinet };
-    return to => riders.map(piece => ({ id: piece.id, pose: carried(piece, from!, to) }));
+    if (!cabinet || !from) return () => [];
+    const hoods = hoodsRiding(scene, cabinet, riders);
+    return to => {
+      const along = riders.map(piece => ({ id: piece.id, pose: carried(piece, from, to) })), { x, y, z, angle } = to;
+      const at = new Map<number, object>([[id, { x, y, z, angle }], ...along.map(one => [one.id, one.pose] as const)]);
+      return [...along, ...hoods(to, scene.wardrobes.map(piece => ({ ...piece, ...at.get(piece.id) })))];
+    };
   }
   return { settleOnWorktops, riding };
 }

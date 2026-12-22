@@ -1004,5 +1004,19 @@
   "Equal doors do not fit here: section {0:n} would be {1} cm wide, and at least {2} cm is needed.": "As portas iguais não cabem aqui: a seção {0} teria {1} cm de largura e são necessários pelo menos {2} cm.",
   "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at least {2} cm is needed.": "As portas iguais não cabem aqui: {0} teria {1} cm de largura e são necessários pelo menos {2} cm.",
   "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at most {2} cm is allowed.": "As portas iguais não cabem aqui: {0} teria {1} cm de largura e são permitidos no máximo {2} cm.",
-  "Equal doors do not fit here: what stands behind them leaves no room.": "As portas iguais não cabem aqui: o que está atrás delas não deixa espaço."
+  "Equal doors do not fit here: what stands behind them leaves no room.": "As portas iguais não cabem aqui: o que está atrás delas não deixa espaço.",
+  "Kind of hob": "Tipo de placa",
+  "Induction": "Indução",
+  "Ceramic": "Vitrocerâmica",
+  "Gas": "Gás",
+  "Raise the hood to {0}": "Subir o exaustor para {0}",
+  "Now {0} over the hob. {1:ui} needs at least {2}.": "Agora a {0} acima da placa. {1}: pelo menos {2}.",
+  "Centre it over the hob": "Centrar sobre a placa",
+  "Raise it": "Subir",
+  "Make it {0} cm wide": "Fazer com {0} cm de largura",
+  "{0} hangs over the hob, so the hood is {1} off its middle. Move or take out the cabinet, then centre the hood in Design check.": "{0} está sobre a placa, por isso o exaustor fica a {1} do centro. Mova ou retire o armário e depois centre o exaustor na verificação do projeto.",
+  "{0} hangs over the hob. Move it or take it out, then add the hood.": "{0} está sobre a placa. Mova-o ou retire-o e depois adicione o exaustor.",
+  "There is no room for a hood over the hob: something is in the way, or the ceiling is too low.": "Não há espaço para um exaustor sobre a placa: algo está no caminho ou o teto é demasiado baixo.",
+  "There is no room for the hood over the middle of the hob.": "Não há espaço para o exaustor sobre o centro da placa.",
+  "That kind of hob is not offered here.": "Esse tipo de placa não é oferecido aqui."
 }

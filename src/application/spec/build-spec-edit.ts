@@ -1,6 +1,7 @@
 import type { SpecEdit } from '../../domain/spec/design-spec';
 import { isWorktopFixture, kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
+import { samePlace } from '../projects/hood-following';
 import { createWorktopSettling, worktopSettled } from '../projects/worktop-settling';
 import type { RoomBuild } from './build-spec-room';
 import { createPiecePlacing } from './place-piece';
@@ -13,12 +14,13 @@ import { runSpecSteps, type StepOffer } from './spec-steps';
  * first and what goes somewhere else is lifted before anything is set down, so a row moves along whichever piece is named
  * first. The numbers a spec gives stay the ones the report listed. A sink or hob is changed after everything else, the
  * cabinets this change adds too (`onWorktops`): it goes with its worktop first (projects/worktop-settling.ts), and its new
- * place is held to the kitchen as it then stands.
+ * place is held to the kitchen as it then stands. The hood over a hob goes along each time, unless this change gives the
+ * hood a place of its own.
  */
 export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefined, offer: StepOffer, before: EditorScene | null): { readonly onWorktops: () => void } {
   const { scene, commands, problems } = build, pieces = [...scene.wardrobes], none = { onWorktops: () => {} };
   const { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx }), { settleOnWorktops } = createWorktopSettling({ studioCtx: offer.studioCtx });
-  const lifted = new Set<EditorCabinet>(), gone = new Set((edits ?? []).filter(e => e.remove).map(e => pieces[e.piece - 1]!));
+  const stood = new Map(pieces.map(({ id, x, y, z, angle }) => [id, { x, y, z, angle }])), lifted = new Set<EditorCabinet>(), gone = new Set((edits ?? []).filter(e => e.remove).map(e => pieces[e.piece - 1]!));
   for (const [k, e] of (edits ?? []).entries()) {
     const path = `edit[${k}]`, cabinet = pieces[e.piece - 1];
     if (!cabinet) {
@@ -55,11 +57,18 @@ export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefi
   for (const cabinet of gone) commands.removeCabinet(cabinet.id);
   change(c => !onTop(c), pieces);
   if (problems.length) return none;
+  /** Those this change itself put elsewhere: they stay where it says. */
+  const own = pieces.filter(c => !gone.has(c) && !samePlace(stood.get(c.id)!, c));
   // What stood on a cabinet that was changed goes along with it, as in the editor; one given a place waits where it was.
   scene.wardrobes = [...pieces.filter(c => !gone.has(c)), ...scene.wardrobes.filter(c => !pieces.includes(c))];
   for (const one of settleOnWorktops(before, scene, placed)) {
     const said = worktopSettled(one), piece = one.how === 'removed' ? scene.wardrobes[0] : one.piece;
     if (said && piece) build.notes.push({ piece, said });
   }
-  return { onWorktops: () => { for (const c of placed) lifted.add(c); change(onTop, [...scene.wardrobes]); } };
+  return { onWorktops() {
+    const was = placed.length ? structuredClone(scene) : null;
+    for (const c of placed) lifted.add(c);
+    change(onTop, [...scene.wardrobes]);
+    settleOnWorktops(was, scene, [...own, ...placed]);
+  } };
 }

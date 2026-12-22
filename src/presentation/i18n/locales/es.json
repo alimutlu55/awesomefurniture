@@ -1004,5 +1004,19 @@
   "Equal doors do not fit here: section {0:n} would be {1} cm wide, and at least {2} cm is needed.": "Las puertas iguales no caben aquí: la sección {0} mediría {1} cm de ancho y se necesitan al menos {2} cm.",
   "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at least {2} cm is needed.": "Las puertas iguales no caben aquí: {0} mediría {1} cm de ancho y se necesitan al menos {2} cm.",
   "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at most {2} cm is allowed.": "Las puertas iguales no caben aquí: {0} mediría {1} cm de ancho y se permiten como máximo {2} cm.",
-  "Equal doors do not fit here: what stands behind them leaves no room.": "Las puertas iguales no caben aquí: lo que hay detrás no deja sitio."
+  "Equal doors do not fit here: what stands behind them leaves no room.": "Las puertas iguales no caben aquí: lo que hay detrás no deja sitio.",
+  "Kind of hob": "Tipo de placa",
+  "Induction": "Inducción",
+  "Ceramic": "Vitrocerámica",
+  "Gas": "Gas",
+  "Raise the hood to {0}": "Subir la campana a {0}",
+  "Now {0} over the hob. {1:ui} needs at least {2}.": "Ahora a {0} sobre la placa. {1} necesita al menos {2}.",
+  "Centre it over the hob": "Centrarla sobre la placa",
+  "Raise it": "Subirla",
+  "Make it {0} cm wide": "Hacerla de {0} cm de ancho",
+  "{0} hangs over the hob, so the hood is {1} off its middle. Move or take out the cabinet, then centre the hood in Design check.": "{0} está sobre la placa, así que la campana queda a {1} del centro. Mueve o quita el mueble y luego centra la campana en la revisión del diseño.",
+  "{0} hangs over the hob. Move it or take it out, then add the hood.": "{0} está sobre la placa. Muévelo o quítalo y luego añade la campana.",
+  "There is no room for a hood over the hob: something is in the way, or the ceiling is too low.": "No hay sitio para una campana sobre la placa: algo estorba o el techo es demasiado bajo.",
+  "There is no room for the hood over the middle of the hob.": "No hay sitio para la campana sobre el centro de la placa.",
+  "That kind of hob is not offered here.": "Ese tipo de placa no se ofrece aquí."
 }

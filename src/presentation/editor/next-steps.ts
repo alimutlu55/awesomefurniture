@@ -9,6 +9,8 @@ import { lengthWithUnit } from './length-unit-state';
 export interface NextStepsPorts {
   readonly model: { readonly scene: EditorScene };
   readonly studioCtx: StudioContext;
+  /** A hood that hangs too low over the selected hob, or is the selected piece (hood-offer.ts). */
+  readonly hood?: (() => readonly Suggestion[]) | undefined;
   /** Heights that suit the person, for what stands there at another (height-offer.ts): offered whatever piece is selected. */
   readonly heights?: (() => readonly Suggestion[]) | undefined;
 }
@@ -16,16 +18,18 @@ export interface NextStepsPorts {
 /**
  * The next thing to do with what is selected, offered over the toolbar (toolbar-suggestion.ts), most useful first. The
  * toolbar shows the first whose tool the selection has and can use now, so nothing is offered that would be refused:
+ * a hood too low for the hob under it is raised (the one step a hob on the worktop has);
  * what stands at another height than suits the person who has just said how tall they are is set to it; a kitchen that
  * stops short of its wall is fitted to it; a piece with nothing inside is planned by Auto design; one that
  * holds something is shown as it is built. Each is one tap, and each can be closed.
  */
-export function createNextSteps({ model, studioCtx, heights = () => [] }: NextStepsPorts) {
+export function createNextSteps({ model, studioCtx, hood = () => [], heights = () => [] }: NextStepsPorts) {
   requireStudioCtx(studioCtx, 'createNextSteps');
   const { fittableGap } = createRunFit({ studioCtx });
   const isPiece = (selection: string) => (furnitureContexts as readonly string[]).includes(selection);
   return function nextSteps(selection: string): Suggestion[] {
     const scene = model.scene, piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe), out: Suggestion[] = [];
+    if (selection === 'fixture' || isPiece(selection)) out.push(...hood());
     if (['none', 'all', 'run'].includes(selection) || isPiece(selection)) out.push(...heights());
     if (!piece || (selection !== 'run' && !isPiece(selection))) return out;
     if (standsInRuns(piece.state)) {

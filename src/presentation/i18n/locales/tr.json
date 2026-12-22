@@ -1004,5 +1004,19 @@
   "Equal doors do not fit here: section {0:n} would be {1} cm wide, and at least {2} cm is needed.": "Eşit kapaklar buraya sığmıyor: bölme {0} {1} cm geniş olurdu, en az {2} cm gerekiyor.",
   "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at least {2} cm is needed.": "Eşit kapaklar buraya sığmıyor: {0} {1} cm geniş olurdu, en az {2} cm gerekiyor.",
   "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at most {2} cm is allowed.": "Eşit kapaklar buraya sığmıyor: {0} {1} cm geniş olurdu, en çok {2} cm olabilir.",
-  "Equal doors do not fit here: what stands behind them leaves no room.": "Eşit kapaklar buraya sığmıyor: arkalarında duranlar yer bırakmıyor."
+  "Equal doors do not fit here: what stands behind them leaves no room.": "Eşit kapaklar buraya sığmıyor: arkalarında duranlar yer bırakmıyor.",
+  "Kind of hob": "Ocak türü",
+  "Induction": "İndüksiyon",
+  "Ceramic": "Seramik",
+  "Gas": "Gaz",
+  "Raise the hood to {0}": "Davlumbazı {0} yüksekliğe çıkar",
+  "Now {0} over the hob. {1:ui} needs at least {2}.": "Şimdi ocağın {0} üstünde. {1}: en az {2}.",
+  "Centre it over the hob": "Ocağın üstüne ortala",
+  "Raise it": "Yükselt",
+  "Make it {0} cm wide": "Genişliğini {0} cm yap",
+  "{0} hangs over the hob, so the hood is {1} off its middle. Move or take out the cabinet, then centre the hood in Design check.": "{0} ocağın üstünde asılı, bu yüzden davlumbaz ortadan {1} uzakta. Dolabı taşıyın veya kaldırın, sonra davlumbazı tasarım kontrolünde ortalayın.",
+  "{0} hangs over the hob. Move it or take it out, then add the hood.": "{0} ocağın üstünde asılı. Taşıyın veya kaldırın, sonra davlumbazı ekleyin.",
+  "There is no room for a hood over the hob: something is in the way, or the ceiling is too low.": "Ocağın üstünde davlumbaza yer yok: önünde bir şey var veya tavan çok alçak.",
+  "There is no room for the hood over the middle of the hob.": "Ocağın ortasının üstünde davlumbaza yer yok.",
+  "That kind of hob is not offered here.": "Bu ocak türü burada sunulmuyor."
 }

@@ -17,6 +17,7 @@ import { PARAMETERS, applies, param } from '../../domain/construction/parameters
 import { fieldChoices } from '../../domain/construction/field-choices';
 import { frontRevealChoices } from '../../domain/construction/front-reveal-choices';
 import { METHODS } from '../../domain/construction/methods';
+import { HOB_KINDS, type HobKind, hasHob } from '../../domain/kitchen/hob-kinds';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
 import type { GivenFields, SpecStepDef, StepOffer } from './spec-step-types';
@@ -162,6 +163,10 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     fields: { stand: { is: 'choice', what: 'How it stands', of: (design, offer) => furnitureModule(design).stands(design, offer.studioCtx), names: PIECE_STANDS } }, tools: ['piece:resize'], room: true,
     applies: (design, offer) => furnitureModule(design).stands(design, offer.studioCtx).length > 1 ? true : `A ${furnitureModule(design).noun} stands one way only.`,
     run: ({ piece, value }) => { piece!.commands.setPieceStand(value.stand as PieceStand); } },
+  { key: 'hob-kind', sets: true, does: 'Sets the kind of hob, on a hob or a cabinet with one built in. A hood over it may then hang too low: check names it with the height it needs.',
+    fields: { kind: { is: 'choice', what: 'The kind of hob', of: (_d, offer) => ids(offer, 'hob-kinds'), names: HOB_KINDS.map(kind => kind.key) } }, tools: ['piece:resize'], room: true,
+    offeredOn: design => hasHob(design), applies: design => hasHob(design) ? true : 'It has no hob.',
+    run: ({ piece, value }) => { piece!.commands.setHobKind(value.kind as HobKind, piece!.cabinet); } },
   { key: 'drawer-fronts', sets: true, does: 'Sets how the drawers show their fronts where no door covers them: set inside the carcass (inner) or over its edges (overlay).',
     fields: { form: { is: 'choice', what: 'How they show', of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:resize'], room: true,
     applies: design => drawerFrontChoices(design).length ? true : 'Its drawer fronts are set one way only.',

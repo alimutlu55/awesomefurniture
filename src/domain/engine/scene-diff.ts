@@ -1,6 +1,7 @@
 import type { DrawingInput, DrawingPiece } from '../drawings/room-pieces';
 import { fitting } from '../wardrobe/fittings';
 import type { EditorDesign } from '../wardrobe/editor-design';
+import { hobKindOf } from '../kitchen/hob-kinds';
 import { cableHolesOf } from '../wardrobe/cable-hole';
 import { openFloorsOf } from '../wardrobe/open-floor';
 
@@ -54,6 +55,7 @@ function pieceChanges(a: DrawingPiece, b: DrawingPiece): SceneChange[] {
   else if (!same(d0.wt.slice(0, d0.n), d1.wt.slice(0, d1.n))) out.push({ kind: 'bays', ...at, text: b.name + ': bay widths changed' });
   else if (!same([...openFloorsOf(d0)], [...openFloorsOf(d1)])) out.push({ kind: 'bays', ...at, text: b.name + ': bays open to the floor changed' });
   if (!same(cableHolesOf(d0), cableHolesOf(d1))) out.push({ kind: 'bays', ...at, text: b.name + ': cable holes changed' });
+  if (hobKindOf(d0).key !== hobKindOf(d1).key) out.push({ kind: 'interior', ...at, text: b.name + ': hob ' + hobKindOf(d0).label.toLowerCase() + ' → ' + hobKindOf(d1).label.toLowerCase() });
   const inside = interior(d0, d1);
   if (inside) out.push({ kind: 'interior', ...at, text: b.name + ': ' + inside });
   if (d0.fin !== d1.fin || !same(d0.materials, d1.materials)) out.push({ kind: 'finish', ...at, text: b.name + ': finish changed' });

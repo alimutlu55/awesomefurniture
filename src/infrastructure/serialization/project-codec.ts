@@ -26,6 +26,7 @@ import { STUDIO_TEMPLATES, type StudioTemplateId } from '../../domain/studio/stu
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { cleanStudio } from '../../domain/studio/studio-clean';
 import type { Studio } from '../../domain/studio/studio';
+import type { HobKind } from '../../domain/kitchen/hob-kinds';
 import { installationKind, kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { cargoTierRange } from '../../domain/kitchen/cargo-sizes';
 import { cornerConstructionSchema, cornersSchema } from './corner-schema';
@@ -126,7 +127,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
       endPanelThickness: construction('endPanelThickness'),
       endPanelSides: z.array(z.union([z.literal(-1), z.literal(1)])).max(2).optional(),
       ventilationWidth: construction('ventilationWidth'), ventilationHeight: construction('ventilationHeight'),
-      frontThickness: construction('frontThickness'), worktopThickness: construction('worktopThickness'),
+      frontThickness: construction('frontThickness'), worktopThickness: construction('worktopThickness'), hobKind: collectionId<HobKind>('hob-kinds').optional(),
       doors: z.enum(['none', 'solid', 'glass']),
       fronts: createFrontsSchema(studioCtx).optional(),
       sections: z.array(sectionFor()),

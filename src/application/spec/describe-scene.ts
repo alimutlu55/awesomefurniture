@@ -28,6 +28,7 @@ import { piecefronts } from '../../domain/drawings/fronts';
 import { type Footing, placeOnWall, r1, turned, wallNumber } from '../../domain/practice/wall-place';
 import { type FrontOwnDress, createPieceDescriber, type PieceDress } from './describe-piece';
 import { heightsFor, type WorkingHeightKey } from '../../domain/ergonomics/working-heights';
+import { hasHob, hobKindOf } from '../../domain/kitchen/hob-kinds';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
@@ -88,6 +89,8 @@ export interface WardrobeReport extends PieceDress {
   readonly name: string;
   /** What it is: a wardrobe, a storage piece by its preset, or a kitchen unit by its unit type. */
   readonly kind: string;
+  /** Its kind of hob (`hob-kind`), on a hob and on a cabinet with one built in. */
+  readonly hob?: string;
   readonly against: number | string | null;
   readonly from: number | null;
   /** With `against`: the wall's back face, where the piece stands behind the wall (in the room at its back). */
@@ -250,7 +253,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     const doors = cabinetDoors(studioCtx, state, widths), dress = describeDress(state, doors.some(d => d.of > 0));
     warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c), ...pairWarnings(state, doors), ...notes.filter(one => one.piece.id === c.id).map(one => one.said));
     return {
-      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, standing(c), under && standing(under)), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
+      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...(hasHob(state) ? { hob: hobKindOf(state).key } : {}), ...placeOnWall(scene.studio, standing(c), under && standing(under)), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
       top: resolveShape(studioCtx, state).top.map(p => [r1(p.x), r1(p.y)] as const),
       sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10),

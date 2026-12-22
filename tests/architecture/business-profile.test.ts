@@ -33,7 +33,7 @@ test('business defaults belong to workshop standards that apply to a new piece',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
     'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap',
     'stockLength', 'stockWidth', 'sawKerf', 'stockTrim', 'edgePreMill',
-    'contourLeastRadius', 'cornerRadius', 'kerfWidth', 'kerfSkin', 'kerfLeastRadius', 'laminateLayer', 'laminateLeastRadius', 'topRailDepth',
+    'contourLeastRadius', 'cornerRadius', 'kerfWidth', 'kerfSkin', 'kerfLeastRadius', 'laminateLayer', 'laminateLeastRadius', 'topRailDepth', 'inductionHoodGap', 'ceramicHoodGap', 'gasHoodGap',
     ...FITTING_HEIGHT_PARAMETERS.map(parameter => parameter.key), ...STARTING_PARAMETERS.map(parameter => parameter.key),
     ...SIZE_LIMIT_PARAMETERS.map(parameter => parameter.key),
   ]);

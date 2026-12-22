@@ -968,7 +968,8 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "hob-kinds": null
     },
     "parameters": {
      "longMinHeight": {
@@ -1150,7 +1151,10 @@
       "defaults": {
        "kitchen": 1000
       }
-     }
+     },
+     "inductionHoodGap": null,
+     "ceramicHoodGap": null,
+     "gasHoodGap": null
     },
     "features": {
      "furniture-sets": null,
@@ -1946,7 +1950,8 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "hob-kinds": null
     },
     "parameters": {
      "longMinHeight": {
@@ -2128,7 +2133,10 @@
       "defaults": {
        "kitchen": 1000
       }
-     }
+     },
+     "inductionHoodGap": null,
+     "ceramicHoodGap": null,
+     "gasHoodGap": null
     },
     "features": {
      "furniture-sets": null,
@@ -2926,7 +2934,8 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "hob-kinds": null
     },
     "parameters": {
      "longMinHeight": {
@@ -3108,7 +3117,10 @@
       "defaults": {
        "kitchen": 1000
       }
-     }
+     },
+     "inductionHoodGap": null,
+     "ceramicHoodGap": null,
+     "gasHoodGap": null
     },
     "features": {
      "furniture-sets": null,
@@ -3890,7 +3902,8 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "hob-kinds": null
     },
     "parameters": {
      "longMinHeight": {
@@ -4072,7 +4085,10 @@
       "defaults": {
        "kitchen": 1000
       }
-     }
+     },
+     "inductionHoodGap": null,
+     "ceramicHoodGap": null,
+     "gasHoodGap": null
     },
     "features": {
      "furniture-sets": null,

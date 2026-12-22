@@ -5,6 +5,7 @@ import { type DrawingInput, type PlacedPiece, placedOnce } from '../drawings/roo
 import { furnitureModule } from '../furniture/furniture';
 import { narrowSizes } from '../furniture/size-limit-values';
 import { cornerLeast, cornerStripBeside } from '../kitchen/corner-widths';
+import { holdsHood } from '../kitchen/hob-kinds';
 import { unitAxes, worktopSteps } from '../kitchen/kitchen-runs';
 import { installationKind, kitchenUnit, type KitchenUnitKey } from '../kitchen/kitchen-units';
 import { furnishingBoxes } from '../studio/furnishings/furnishing-place';
@@ -13,7 +14,7 @@ import { roomHeight, type Studio, type StudioWall, wallFace, wallLine, type Wall
 import { ceilingAt } from '../studio/studio-ceiling';
 import { wallSides } from '../studio/studio-draw';
 import { type Ahead, clearAhead } from './front-room';
-import { holdsHood, type PieceFacts, pieceFacts } from './piece-facts';
+import { type PieceFacts, pieceFacts } from './piece-facts';
 import { type PieceReading, readPiece } from './read-piece';
 import { roomSolids } from './room-solids';
 import { type Footing, r1, turned, wallNumber } from './wall-place';

@@ -31,7 +31,7 @@ export const practicePack: RulePack = {
   label: 'Planning',
   evaluate: (model, studioCtx) => {
     const room = roomOutline(studioCtx, model), ids = new Map(room.pieces.map(p => [p.piece, p.id]));
-    const marks = new Map(model.pieces.map(p => [p.piece.id, p.piece.mark])), seen = new Map<string, number>();
+    const marks = new Map(model.placed.filter(p => p.attachedTo === undefined).map(p => [p.id, p.mark])), seen = new Map<string, number>();
     return toldOnce(practiceFindings(room).filter(f => !f.toldBy)).map((f): EngineFinding => {
       const pieces = f.pieces.flatMap(n => ids.get(n) ?? []), names = pieces.map(id => marks.get(id) ?? ''), [first] = pieces;
       const key = ['practice', f.rule, ...(f.wall === undefined ? [] : ['wall-' + f.wall]), ...names].join(':'), again = seen.get(key) ?? 0;

@@ -1004,5 +1004,19 @@
   "Equal doors do not fit here: section {0:n} would be {1} cm wide, and at least {2} cm is needed.": "Des portes égales ne tiennent pas ici : la section {0} ferait {1} cm de large, et il faut au moins {2} cm.",
   "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at least {2} cm is needed.": "Des portes égales ne tiennent pas ici : {0} ferait {1} cm de large, et il faut au moins {2} cm.",
   "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at most {2} cm is allowed.": "Des portes égales ne tiennent pas ici : {0} ferait {1} cm de large, et {2} cm au plus sont autorisés.",
-  "Equal doors do not fit here: what stands behind them leaves no room.": "Des portes égales ne tiennent pas ici : ce qui se trouve derrière ne laisse pas la place."
+  "Equal doors do not fit here: what stands behind them leaves no room.": "Des portes égales ne tiennent pas ici : ce qui se trouve derrière ne laisse pas la place.",
+  "Kind of hob": "Type de plaque",
+  "Induction": "Induction",
+  "Ceramic": "Vitrocéramique",
+  "Gas": "Gaz",
+  "Raise the hood to {0}": "Relever la hotte à {0}",
+  "Now {0} over the hob. {1:ui} needs at least {2}.": "Actuellement {0} au-dessus de la plaque. {1} : au moins {2}.",
+  "Centre it over the hob": "La centrer au-dessus de la plaque",
+  "Raise it": "La relever",
+  "Make it {0} cm wide": "La faire de {0} cm de large",
+  "{0} hangs over the hob, so the hood is {1} off its middle. Move or take out the cabinet, then centre the hood in Design check.": "{0} est au-dessus de la plaque : la hotte est donc à {1} du centre. Déplacez ou retirez le meuble, puis centrez la hotte dans la vérification du projet.",
+  "{0} hangs over the hob. Move it or take it out, then add the hood.": "{0} est au-dessus de la plaque. Déplacez-le ou retirez-le, puis ajoutez la hotte.",
+  "There is no room for a hood over the hob: something is in the way, or the ceiling is too low.": "Pas de place pour une hotte au-dessus de la plaque : quelque chose gêne ou le plafond est trop bas.",
+  "There is no room for the hood over the middle of the hob.": "Pas de place pour la hotte au-dessus du centre de la plaque.",
+  "That kind of hob is not offered here.": "Ce type de plaque n'est pas proposé ici."
 }
