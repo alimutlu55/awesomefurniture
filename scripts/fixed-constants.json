@@ -471,5 +471,15 @@
       "reason": "not-construction",
       "note": "The widest hole a drill bit makes; a wider one is cut with a hole saw or milled round. It says how a hole is made and written for the machines, never where or how big it is. To confirm with a workshop."
     }
+  },
+  "src/domain/wardrobe/skirting-cut.ts": {
+    "SKIRTING_PLAY_CM": {
+      "reason": "platform-proven-limit",
+      "note": "How much higher and deeper than the skirting board the notch in a side is cut: 5 mm, so it clears a wall or a skirting that is not straight and the round corner the cutter leaves. To confirm with a workshop."
+    },
+    "SKIRTING_CUT_LEAST_DEPTH_CM": {
+      "reason": "platform-proven-limit",
+      "note": "The shallowest piece whose sides can be cut round a skirting: measured with the build check over every joint system, a shallower one has no room for the plinth frame's screws in front of the notch. To confirm with a workshop."
+    }
   }
 }

@@ -8,6 +8,8 @@ import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { roomHeight, wallFace, wallLine } from '../../domain/studio/studio';
 import { skirtingOf, type Skirting } from '../../domain/studio/skirting';
+import { skirtingTakenOff } from '../../domain/pieces/piece-skirting';
+import { skirtingNotchOf } from '../../domain/wardrobe/skirting-cut';
 import type { Studio } from '../../domain/studio/studio';
 import { ceilingFrame } from '../../domain/studio/studio-ceiling';
 import { areaOf, insideOutline, planRooms } from '../../domain/studio/room-polygons';
@@ -130,6 +132,9 @@ export interface WardrobeReport extends PieceDress {
   /** For each possession it was planned for: how many it holds of how many asked. */
   readonly holds: Readonly<Record<string, { asked: number; holds: number }>>;
   readonly warnings: readonly string[];
+  /** What is done with the skirting board it stands in (`skirting-behind`): taken off along it, or its sides cut round it,
+   * with how high and deep the cut in each is (cm). Null where it stands in none. */
+  readonly skirting: { readonly behind: 'taken-off' } | { readonly behind: 'cut-round'; readonly height: number; readonly depth: number } | null;
 }
 
 /** Where a piece stands on the floor plan. */
@@ -153,6 +158,12 @@ function besideWall(studio: Studio, f: { readonly x: number; readonly z: number;
 }
 
 /** A scene described for an agent under the studio's items. */
+/** What is done with the skirting board a piece stands in. */
+const skirtingDone = (scene: EditorScene, c: EditorCabinet): WardrobeReport['skirting'] => {
+  const notch = skirtingNotchOf(c.state);
+  return notch ? { behind: 'cut-round', height: notch.height, depth: notch.depth } : skirtingTakenOff(scene.studio, { ...c, design: c.state }).length ? { behind: 'taken-off' } : null;
+};
+
 export function createSceneDescriber({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSceneDescriber');
   const { describeDress, ownFront } = createPieceDescriber({ studioCtx });
@@ -269,7 +280,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
         height: r1((Number.isFinite(d.y1) ? d.y1 : Math.max(...doorTop(studioCtx, state, d.x0, d.x1).map(p => p.y))) - d.y0) })),
       // Fitted under a ceiling that comes down, it meets the ceiling: no gap above.
       gaps: { left: gap('left'), right: gap('right'), back: gap('back'), front, top: state.shape?.template === 'room' ? 0 : gap('top') },
-      holds, warnings, ...dress,
+      holds, warnings, skirting: skirtingDone(scene, c), ...dress,
     };
   }
 

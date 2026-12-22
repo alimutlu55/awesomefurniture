@@ -160,7 +160,8 @@ export const ROOM_STEPS: readonly RoomStepDef[] = [
     refusal: 'Only a ceiling that runs along its wall (stairs, a box) is turned round.', run: ({ room, at }) => flipCeiling(room, at.ceiling) },
   { key: 'remove-ceiling', does: 'Takes a ceiling shape out.', fields: { ceiling: { is: 'ceiling' } }, tools: ['ceiling:remove'],
     refusal: 'That ceiling shape cannot be taken out.', run: ({ room, at }) => removeCeiling(room, at.ceiling) },
-  { key: 'skirting', does: `Sets the skirting board along the foot of the walls, which runs behind the furniture unless it is taken off or the furniture's sides are cut round it: its height and thickness, or none (\`board\`). A room starts with one ${DEFAULT_SKIRTING.height} cm high and ${DEFAULT_SKIRTING.thickness} cm thick.`,
+  { key: 'skirting', does: 'Sets the skirting board along the foot of the walls: its height and thickness, or none (`board`). It is taken off where furniture stands in it, or the '
+    + `furniture is cut round it (a piece's \`skirting-behind\`). A room starts with one ${DEFAULT_SKIRTING.height} cm high and ${DEFAULT_SKIRTING.thickness} cm thick.`,
     fields: { board: { is: 'choice', what: 'Whether the walls have one', names: ['on', 'none'], optional: true },
       height: { is: 'number', what: 'Its height, cm', min: SKIRTING_LIMITS.minHeight, max: SKIRTING_LIMITS.maxHeight, optional: true },
       thickness: { is: 'number', what: 'Its thickness, cm', min: SKIRTING_LIMITS.minThickness, max: SKIRTING_LIMITS.maxThickness, optional: true } }, tools: ['studio:room-size'],

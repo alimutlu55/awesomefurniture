@@ -214,7 +214,12 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         if (!Number.isFinite(value)) return;
         const write = preview && resize ? resize.preview : editStudio;
         if (key.startsWith('room-')) {
-            write(r => { const plan = rectangleRoom(r); return key === 'room-skirting-height' ? setSkirting(r, { height: value }) : key === 'room-skirting-thickness' ? setSkirting(r, { thickness: value }) : key === 'room-height' ? setRoomHeight(studioCtx, r, value) : plan ? setInsideLength(studioCtx, r, key === 'room-length' ? plan.along : plan.across, value) : null; });
+            const skirting = key === 'room-skirting-height' ? { height: value } : key === 'room-skirting-thickness' ? { thickness: value } : null;
+            write(r => {
+                if (skirting) return setSkirting(r, skirting);
+                const plan = rectangleRoom(r);
+                return key === 'room-height' ? setRoomHeight(studioCtx, r, value) : plan ? setInsideLength(studioCtx, r, key === 'room-length' ? plan.along : plan.across, value) : null;
+            });
             if (!preview) { refresh(); render(); }
             return;
         }

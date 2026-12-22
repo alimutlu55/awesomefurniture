@@ -6,7 +6,7 @@ import { makePlacedPiece } from '../../domain/make/make-parts';
 import { verifyPiece } from '../../domain/make/make-verify';
 import { assemblyPlan } from '../../domain/make/assembly-plan';
 import { getDecor } from '../../domain/materials/decor-catalog';
-import { skirtingTakenOff } from '../../domain/pieces/piece-skirting';
+import { skirtingInPlan } from '../../domain/pieces/piece-skirting';
 import { roomHeight } from '../../domain/studio/studio';
 import { type DoorFacts, pieceDoorFacts } from '../../domain/drawings/door-facts';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -57,7 +57,7 @@ export function createMakeReport({ studioCtx }: { readonly studioCtx: StudioCont
     const pieces = placed.flatMap((piece, index) => {
       const made = makePlacedPiece(studioCtx, piece, placed);
       if (!made) return [];
-      const defects = verifyPiece(studioCtx, made), plan = assemblyPlan(made, { ceiling, skirting: skirtingTakenOff(input.studio, piece) });
+      const defects = verifyPiece(studioCtx, made), plan = assemblyPlan(made, { ceiling, ...skirtingInPlan(input.studio, piece) });
       return [{
         piece: index + 1, name: piece.name, width: made.size.w, height: made.size.h, depth: made.size.d,
         parts: made.parts.map(part => ({ part: part.n, name: part.name, qty: part.boards.length, length: mm(part.cut.length), width: mm(part.cut.width),

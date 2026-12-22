@@ -22,6 +22,8 @@ export interface DesignPiece extends RoomPiece, RoomFor {
   readonly noDoor?: readonly (Extent & { readonly door: string })[];
   /** How far its sides, back and top are off the nearest thing; null where nothing is near. */
   readonly gaps: Readonly<Record<'left' | 'right' | 'back' | 'top', number | null>>;
+  /** What is done with the skirting board it stands in, where it stands in one. */
+  readonly skirting?: WardrobeReport['skirting'];
   readonly holds?: WardrobeReport['holds'];
   readonly warnings?: readonly string[];
 }
@@ -38,7 +40,7 @@ export function dressedPiece(read: RoomPiece, w: WardrobeReport): DesignPiece {
     ...read, dress: Object.fromEntries(DRESS.map(k => [k, w[k]])) as unknown as PieceDress,
     ...(open.length ? { noDoor: open.map(d => ({ door: d.door, across: [d.from, r1(d.from + d.width)] as const, up: [r1(y + d.bottom), r1(y + d.bottom + d.height)] as const })) } : {}),
     gaps: { left: w.gaps.left, right: w.gaps.right, back: w.gaps.back, top: w.gaps.top },
-    ...(Object.keys(w.holds).length ? { holds: w.holds } : {}), ...(w.warnings.length ? { warnings: w.warnings } : {}),
+    ...(w.skirting ? { skirting: w.skirting } : {}), ...(Object.keys(w.holds).length ? { holds: w.holds } : {}), ...(w.warnings.length ? { warnings: w.warnings } : {}),
   };
 }
 

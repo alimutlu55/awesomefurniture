@@ -29,6 +29,7 @@ import { frontMotionKind, overlaysFronts, piecefronts } from './fronts';
 import { hingePosts } from './hinge-posts';
 import { bandOuterEnds } from './outer-ends';
 import { near, overPartitions, partitionLines, seamsOf } from './split-boards';
+import { skirtingNotched } from './skirting-notch';
 import { stripBoards, type StripPart } from './strip-boards';
 import { FRONT_TYPES } from '../wardrobe/front-types';
 import { frontsBehindDoors } from '../wardrobe/door-contents';
@@ -61,6 +62,9 @@ export interface Board extends FrontOwn {
   readonly outline?: readonly P[] | undefined;
   /** Side-elevation `(z, y)` outline for boards sloped front-to-back (attic eaves top, trapezoidal sides/partitions). */
   readonly sideOutline?: readonly P[] | undefined;
+  /** Its bottom back corner is cut out round the skirting board (skirting-notch.ts), this high and this deep from that
+   * corner: the step in its `sideOutline`. */
+  readonly notch?: { readonly height: number; readonly depth: number } | undefined;
   /** Its face is a rectangle with rounded corners, cut on a CNC (board-shape.ts). */
   readonly contour?: BoardContour | undefined;
   /** It is formed to a curve about the depth: a rounded carcass corner (board-shape.ts); `outline` is its band. */
@@ -173,13 +177,13 @@ export function legacyPartStock(studioCtx: StudioContext, carcassDecorId: string
  * fittings and the shelves, the fronts or doors, and a wardrobe drawer's own front. A kitchen run's worktop and plinth
  * belong to the run, not to a unit. Where a door's hinges stand in the way of what pulls out behind it, the piece is cut
  * again with strips that hold it clear of them (hinge-spacers.ts). The ends seen from outside the piece are banded last,
- * once every board is in its place (outer-ends.ts). Its filler strips against the walls and the ceiling stand outside it
- * (strip-boards.ts).
+ * once every board is in its place (outer-ends.ts), then its uprights are cut round the skirting behind it where it has
+ * one to clear (skirting-notch.ts). Its filler strips against the walls and the ceiling stand outside it (strip-boards.ts).
  */
 export function cabinetBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
   const plain = cutBoards(studioCtx, design, faceWidths, []), doors = overlaysFronts(design) ? [] : hingesInTheWay(studioCtx, design, plain, piecefronts(studioCtx, design, faceWidths).fronts);
-  const boards = bandOuterEnds(design, doors.length ? cutBoards(studioCtx, design, faceWidths, doors) : plain), strips = stripBoards(studioCtx, design, boards, board);
-  return strips.length ? [...boards, ...strips] : boards;
+  const boards = skirtingNotched(design, bandOuterEnds(design, doors.length ? cutBoards(studioCtx, design, faceWidths, doors) : plain)), strips = stripBoards(studioCtx, design, boards, board);
+  return strips.length ? [...boards, ...strips] : [...boards];
 }
 
 function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[], hingesMet: readonly HingesInTheWay[]): MountedBoard[] {

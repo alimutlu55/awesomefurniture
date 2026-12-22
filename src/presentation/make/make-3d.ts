@@ -11,6 +11,7 @@ import { apartOffset, type Vec3 } from '../../domain/make/make-measures';
 import type { MakePart, MakePiece } from '../../domain/make/make-parts';
 import { tiltRotation, type Motion } from '../../domain/make/front-motions';
 import { boardBox, boardSeed, boardUVs } from '../viewport/board-geometry';
+import { twoViewGeometry } from '../viewport/two-view-geometry';
 import { createDecorMaterial } from '../viewport/cabinet-materials';
 import type { createViewportResources } from '../viewport/viewport-resources.js';
 import { createAssemblyVisibility } from './assembly-visibility';
@@ -52,6 +53,11 @@ function lying(lie: 'x' | 'z' | null, spin: boolean, tilt = 0, flip = false) {
 
 /** A board's solid in the piece group's frame (centred across and through the piece, up from the floor). */
 function boardGeometry(b: Board, size: MakePiece['size']) {
+  if (b.notch) {
+    // Cut round the skirting: what its front and its side profile both allow, a sloped top and the notch in one solid.
+    const front = b.outline ?? [{ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, { x: b.x0, y: b.y1 }];
+    return { geometry: twoViewGeometry([front.map(p => ({ x: p.x - size.w / 2, y: p.y }))], b.sideOutline!.map(p => ({ x: p.x - size.d / 2, y: p.y }))), centre: new THREE.Vector3() };
+  }
   if (b.outline) {
     const shape = new THREE.Shape(b.outline.map(p => new THREE.Vector2(p.x - size.w / 2, p.y)));
     const g = new THREE.ExtrudeGeometry(shape, { depth: b.z1 - b.z0, bevelEnabled: false });

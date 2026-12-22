@@ -3,6 +3,7 @@ import { createKitchenConstructionCommands } from './kitchen-construction';
 import { createPieceStandCommands } from './piece-stand-commands';
 import { createCornerCommands } from './corner-commands';
 import { createWallStripCommands } from './wall-strip-commands';
+import { createSkirtingCommands } from './skirting-commands';
 import { hangingHeight } from '../../domain/catalog/starting-values';
 import { growRearWithFront } from './front-growth';
 import { ceilingClearance, CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
@@ -132,6 +133,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx) }),
         ...createCornerCommands(studioCtx, { checkpoint, report, active }),
         ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, resize: (axis, value) => late.size(axis, value) }),
+        ...createSkirtingCommands(studioCtx, getScene, { checkpoint, report, active }),
         /** A new default design, replacing every wardrobe and the entire room in one undo step. */
         resetScene() {
             checkpoint();

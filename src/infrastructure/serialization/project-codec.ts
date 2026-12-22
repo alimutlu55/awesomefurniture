@@ -23,6 +23,7 @@ import { CABLE_BOARDS } from '../../domain/wardrobe/cable-hole';
 import { createFrontsSchema, createHandleOverrideSchema } from './fronts-schema';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { STUDIO_TEMPLATES, type StudioTemplateId } from '../../domain/studio/studio-templates';
+import { SKIRTING_LIMITS } from '../../domain/studio/skirting';
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { cleanStudio } from '../../domain/studio/studio-clean';
 import type { Studio } from '../../domain/studio/studio';
@@ -122,6 +123,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
       materials: createMaterialsSchema(studioCtx).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
       plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(),
       wallStrips: wallStripsSchema.optional(),
+      skirtingCut: z.strictObject({ height: z.number().finite().min(SKIRTING_LIMITS.minHeight).max(SKIRTING_LIMITS.maxHeight), reach: z.number().finite().min(0).max(SKIRTING_LIMITS.maxThickness) }).optional(),
       fridgeSplit: construction('fridgeSplit'),
       leftPanelThickness: construction('leftPanelThickness'),
       rightPanelThickness: construction('rightPanelThickness'),

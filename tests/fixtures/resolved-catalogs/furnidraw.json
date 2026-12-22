@@ -6285,6 +6285,15 @@
         "wardrobe": "nailed",
         "kitchen": "nailed"
       }
+    },
+    "skirting": {
+      "offered": [
+        "taken-off",
+        "cut-round"
+      ],
+      "defaults": {
+        "wardrobe": "taken-off"
+      }
     }
   },
   "pieces": {

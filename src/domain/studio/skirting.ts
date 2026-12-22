@@ -33,8 +33,9 @@ export function skirtingProblem(skirting: Studio['skirting']): string | null {
 
 /** The room with this skirting: none, or a board whose sizes left out stay as they are (the usual board's where there
  * was none). */
-export function setSkirting(studio: Studio, to: 'none' | Partial<Skirting>): Studio {
-  return { ...studio, skirting: to === 'none' ? to : { ...skirtingOf(studio) ?? DEFAULT_SKIRTING, ...to } };
+export function setSkirting(studio: Studio, to: 'none' | { readonly height?: number | undefined; readonly thickness?: number | undefined }): Studio {
+  const { height, thickness } = skirtingOf(studio) ?? DEFAULT_SKIRTING;
+  return { ...studio, skirting: to === 'none' ? to : { height: to.height ?? height, thickness: to.thickness ?? thickness } };
 }
 
 /** Lengths along a wall, from its corner `a` as an opening's offset. */

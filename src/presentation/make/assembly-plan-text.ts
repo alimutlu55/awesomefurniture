@@ -1,7 +1,7 @@
 import type { EditorScene } from '../../application/projects/editor-scene';
 import { type AssemblyPlan, assemblyPlan, type PlanCheck, type PlanFix, type PlanStep } from '../../domain/make/assembly-plan';
 import type { MakePiece } from '../../domain/make/make-parts';
-import { skirtingTakenOff } from '../../domain/pieces/piece-skirting';
+import { skirtingInPlan } from '../../domain/pieces/piece-skirting';
 import { roomHeight } from '../../domain/studio/studio';
 import { createMakePanelTabs } from './make-panel-tabs';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
@@ -15,7 +15,7 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
 export function planFor(piece: MakePiece, scene: EditorScene): AssemblyPlan {
   const room = scene.studio, wall = piece.piece.wall ? room?.walls.find(w => w.id === piece.piece.wall) : undefined;
   const height = room ? wall?.height ?? roomHeight(room) : undefined;
-  return assemblyPlan(piece, { ceiling: height !== undefined && Number.isFinite(height) ? height : undefined, skirting: skirtingTakenOff(room, piece.piece) });
+  return assemblyPlan(piece, { ceiling: height !== undefined && Number.isFinite(height) ? height : undefined, ...skirtingInPlan(room, piece.piece) });
 }
 
 /** Whether the plan builds the piece lying down and stands it up: the film then shows it that way. */

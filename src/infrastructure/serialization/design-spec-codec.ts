@@ -93,7 +93,9 @@ const room = z.strictObject({
     + 'An end on a corner joins it; an end on a wall (its face or its middle) splits that wall there and joins it, so the rooms close').optional(),
   height: cm('Wall height, where the flat ceiling is').positive().optional(),
   thickness: cm('Wall thickness').positive().optional(),
-  skirting: z.union([z.literal('none'), z.strictObject({ height: cm('Its height').min(SKIRTING_LIMITS.minHeight).max(SKIRTING_LIMITS.maxHeight).optional(), thickness: cm('Its thickness').min(SKIRTING_LIMITS.minThickness).max(SKIRTING_LIMITS.maxThickness).optional() })])
+  skirting: z.union([z.literal('none'), z.strictObject({
+    height: cm('Its height').min(SKIRTING_LIMITS.minHeight).max(SKIRTING_LIMITS.maxHeight).optional(),
+    thickness: cm('Its thickness').min(SKIRTING_LIMITS.minThickness).max(SKIRTING_LIMITS.maxThickness).optional() })])
     .describe(`The skirting board along the foot of the walls, or "none"; left out, one ${DEFAULT_SKIRTING.height} cm high and ${DEFAULT_SKIRTING.thickness} cm thick`).optional(),
   openings: z.array(opening).optional(),
   steps: z.array(z.object({ do: z.enum(ROOM_STEPS.map(s => s.key) as [string, ...string[]]) }).catchall(z.union([z.string().max(80), z.number().finite(), point])))
