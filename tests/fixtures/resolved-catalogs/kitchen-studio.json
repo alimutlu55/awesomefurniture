@@ -1307,6 +1307,29 @@
         }
       }
     },
+    "furniture-legs": {
+      "known": [
+        "tapered-leg | Tapered leg | platform",
+        "turned-leg | Turned leg | platform",
+        "square-leg | Square leg | platform",
+        "slim-metal-leg | Slim metal leg | platform",
+        "metal-frame | Metal frame | platform"
+      ],
+      "offered": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "tapered-leg",
+          "kitchen": "tapered-leg"
+        }
+      }
+    },
     "wall-unit-hangers": {
       "known": [
         "wall-unit-hanger | Cabinet hanger, adjustable | platform"
@@ -1725,29 +1748,6 @@
       ],
       "retired": [],
       "defaults": {}
-    },
-    "furniture-legs": {
-      "known": [
-        "tapered-leg | Tapered leg | platform",
-        "turned-leg | Turned leg | platform",
-        "square-leg | Square leg | platform",
-        "slim-metal-leg | Slim metal leg | platform",
-        "metal-frame | Metal frame | platform"
-      ],
-      "offered": [
-        "tapered-leg",
-        "turned-leg",
-        "square-leg",
-        "slim-metal-leg",
-        "metal-frame"
-      ],
-      "retired": [],
-      "defaults": {
-        "pieces": {
-          "wardrobe": "tapered-leg",
-          "kitchen": "tapered-leg"
-        }
-      }
     },
     "hob-kinds": {
       "known": [
@@ -5792,15 +5792,6 @@
         "kitchen": "nailed"
       }
     },
-    "drawer-box": {
-      "offered": [
-        "knock-down"
-      ],
-      "defaults": {
-        "wardrobe": "knock-down",
-        "kitchen": "knock-down"
-      }
-    },
     "top-edge": {
       "offered": [
         "square",
@@ -5809,6 +5800,15 @@
       ],
       "defaults": {
         "wardrobe": "square"
+      }
+    },
+    "drawer-box": {
+      "offered": [
+        "knock-down"
+      ],
+      "defaults": {
+        "wardrobe": "knock-down",
+        "kitchen": "knock-down"
       }
     },
     "skirting": {
@@ -9384,9 +9384,9 @@
       "h": 75,
       "d": 45,
       "n": 3,
-      "wt[0]": 576,
-      "wt[1]": 576,
-      "wt[2]": 576,
+      "wt[0]": 57.6,
+      "wt[1]": 58.1,
+      "wt[2]": 57.1,
       "wt[3]": 100,
       "wt[4]": 100,
       "wt[5]": 100,
@@ -9412,13 +9412,13 @@
       "secs[1][0].h": 32.6,
       "secs[1][0].purpose": "dishes",
       "secs[1][0].x": 0,
-      "secs[1][0].w": 57.6,
+      "secs[1][0].w": 58.1,
       "secs[1][0].y": 30.8,
       "secs[2][0].k": "shelf",
       "secs[2][0].h": 32.6,
       "secs[2][0].purpose": "dishes",
       "secs[2][0].x": 0,
-      "secs[2][0].w": 57.6,
+      "secs[2][0].w": 57.1,
       "secs[2][0].y": 30.8,
       "secs[3]": [],
       "secs[4]": [],

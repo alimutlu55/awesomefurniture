@@ -1194,5 +1194,22 @@
   "{0}: its sides are no longer cut round the skirting. {1:ui}": "{0} : ses côtés ne sont plus découpés autour de la plinthe murale. {1}",
   "The sides of {0:n} pieces are no longer cut round the skirting. {1:ui}": "Les côtés de {0} meubles ne sont plus découpés autour de la plinthe murale. {1}",
   "Take the skirting board off": "Retirer la plinthe murale",
-  "notched {0:n} × {1:n} mm at the bottom back corner, round the skirting": "découpe de {0} × {1} mm à l’angle bas arrière, autour de la plinthe murale"
+  "notched {0:n} × {1:n} mm at the bottom back corner, round the skirting": "découpe de {0} × {1} mm à l’angle bas arrière, autour de la plinthe murale",
+  "Fit between walls": "Ajuster entre les murs",
+  "Fit between walls · {0}": "Ajuster entre les murs · {0}",
+  "Up to the ceiling": "Jusqu’au plafond",
+  "Up to the ceiling · {0}": "Jusqu’au plafond · {0}",
+  "Fill the {0} gap beside it": "Combler l’espace de {0} à côté",
+  "Stands between two walls {0} apart.": "Placé entre deux murs distants de {0}.",
+  "Fitted between the walls.": "Ajusté entre les murs.",
+  "Fitted up to the ceiling.": "Ajusté jusqu’au plafond.",
+  "This is as wide as one piece can be. A second one fits beside it.": "Un seul meuble ne peut pas être plus large. Un second tient à côté.",
+  "There is no gap over this piece to fill.": "Il n’y a pas d’espace à combler au-dessus de ce meuble.",
+  "What is inside this piece does not take that size.": "Ce qui est à l’intérieur de ce meuble ne permet pas cette dimension.",
+  "This space is too narrow: it is {0:n} cm wide, and this piece takes at least {1:n} cm.": "Cet espace est trop étroit : il mesure {0} cm de large et ce meuble demande au moins {1} cm.",
+  "The ceiling is too high for this piece: at its tallest, {0:n} cm, a filler strip does not reach it.": "Le plafond est trop haut pour ce meuble : à sa hauteur maximale, {0} cm, un fileur ne l’atteint pas.",
+  "The ceiling is too low for this piece: it is at least {0:n} cm high.": "Le plafond est trop bas pour ce meuble : il mesure au moins {0} cm de haut.",
+  "The ceiling is not level over this piece, so no filler strip closes the gap under it.": "Le plafond n’est pas de niveau au-dessus de ce meuble : aucun fileur ne ferme l’espace en dessous.",
+  "{0} is as wide as the space between the walls: it will not go in": "{0} est aussi large que l’espace entre les murs : il ne pourra pas y entrer",
+  "Walls are never quite straight or square, so a piece has to be narrower than its space to be put in. Filler strips, cut on site to follow the walls, then close the gaps beside it.": "Les murs ne sont jamais parfaitement droits : un meuble doit être plus étroit que son emplacement pour pouvoir y entrer. Des fileurs, coupés sur place pour suivre les murs, ferment ensuite les espaces de chaque côté."
 }

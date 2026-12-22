@@ -349,11 +349,12 @@ svg.kitchen-art{filter:none}
 .piece-user-note{margin:10px 0 0;font-size:13px;line-height:1.4;color:#57534c}
 #app #left[data-used-by][data-context-section] [data-wardrobe-controls]>:not(.piece-user){display:none!important}
 #left[data-used-by] .piece-user .door-hang>span{display:none}
-/* Filler strips in Size: one row a wall, its strip's width while it is on, and a switch (wall-strip-fields.ts). */
+/* Filler strips in Size: the two taps that fit the piece with them, then one row a wall, its strip's width while it is on, and a switch (wall-strip-fields.ts). */
 .wall-strips{margin:16px 0 6px;padding-top:12px;border-top:1px solid var(--line,#d9cfbd);font-size:13px}
 .wall-strips[hidden],.strip-row [hidden],.strip-row[hidden]{display:none!important}
 .wall-strips>b{font-weight:600}
 .wall-strips>p{margin:3px 0 6px;font-size:12px;line-height:1.35;color:var(--mute,#66625b)}
+#app .wall-strips .fill-gap{width:100%;min-height:44px;margin:8px 0}#app .wall-strips .fill-gap[aria-disabled="true"]{opacity:.5}
 .strip-row{display:flex;align-items:center;gap:10px;min-height:46px}
 .strip-row>span{flex:1;min-width:0;color:#64615b}
 .strip-width{display:flex;align-items:center;gap:4px;box-sizing:border-box;width:92px;height:36px;padding:0 10px;border-radius:12px;background:var(--seg,#fff7)}

@@ -36,6 +36,7 @@ export function tap(source: EditorScene, action: FixAction) {
   const done = applyFix(action, { scene: () => held.scene, select: id => { held.scene.activeWardrobe = id; }, splitSelectedBay: refuse, thickerShelves: refuse, setConstruction: refuse,
     setSliding: refuse, raiseItem: refuse, setBayWidths: design.setBayWidths,
     comfort: { lowerFittings: design.lowerFittings, toPullDownRail: design.toPullDownRail, setBayFloor: design.setBayFloor, hangAt: y => scenes.setCabinetPose('y', y) },
+    fitBetweenWalls: () => scenes.fillSpace(),
     fitHeight: (id, to) => {
       const step = heightStep(held.scene, id, to), fit = step && fitHeight(held.scene, step);
       if (!fit || !fit.ok) return false;

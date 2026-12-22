@@ -39,7 +39,7 @@ test('check builds without changing the editor; build shows it as one undo step 
   assert.equal(api.check(api.example()).ok, true);
   assert.equal(e.loaded.length, 0, 'check leaves the editor alone');
   const built = api.build(api.example());
-  assert.ok(built.ok && built.report.wardrobes[0]!.width === 330);
+  assert.ok(built.ok && built.report.wardrobes[0]!.width === 325, 'the stretch under the stairs, less the filler strip at the wall');
   assert.equal(e.loaded.length, 1);
   assert.match(e.said[0]!, /Undo restores yours/);
   const bad = api.build({ specVersion: 1, wardrobes: [{ against: 3 }] });

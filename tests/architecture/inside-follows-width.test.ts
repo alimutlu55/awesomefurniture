@@ -40,8 +40,8 @@ test('a shelf made too long for its board is said, not left short', async () => 
   assert.deepEqual(inTheOpen(after), []); assert.equal(ready, false);
 });
 test('everything in a planned wardrobe reaches its sides once it is as wide as its wall', async () => {
-  const { before, after, ready } = await changed(wardrobe(288), { do: 'fit-to-wall' });
-  assert.equal(after.to - after.from, 300);
+  const { before, after, ready } = await changed(wardrobe(278), { do: 'fit-to-wall' });
+  assert.equal(after.to - after.from, 290, 'the wall, less a filler strip at each end');
   assert.equal(after.inside.length, before.inside.length); assert.deepEqual(inTheOpen(after), []);
   assert.equal(ready, true);
 });

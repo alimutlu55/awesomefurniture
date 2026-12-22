@@ -131,14 +131,15 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx),
     }, addKitchenUnit, studioCtx });
     const align = createAlignCommands(studioCtx, getScene, collision);
-    const late = { resize: (_width: number) => false, size: (_axis: 'w' | 'h', _value: number) => false };
-    const fill = createFillCommands({ studioCtx, getScene, active, checkpoint, discardCheckpoint, report, resize: width => late.resize(width) });
+    const late = { size: (_axis: 'w' | 'h', _value: number) => false };
+    // Pressed in the Size panel, which hides a passing message: what they say has to be read there.
+    const fill = createFillCommands({ studioCtx, getScene, active, checkpoint, discardCheckpoint, report: announce, resize: (axis, value) => late.size(axis, value) });
     const commands = {
         ...createKitchenConstructionCommands(studioCtx, getScene, checkpoint, report),
         ...createPieceStandCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, refused: announce, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
             hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx) }),
         ...createCornerCommands(studioCtx, { checkpoint, report, active }),
-        ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, resize: (axis, value) => late.size(axis, value) }),
+        ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report: announce, active, resize: (axis, value) => late.size(axis, value) }),
         ...createSkirtingCommands(studioCtx, getScene, { checkpoint, report: announce, active }),
         ...createTopCommands(studioCtx, { checkpoint, refused: announce, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('That top', c) : null }),
         ...createTopLoadCommands(studioCtx, { checkpoint, refused: announce, active }),
@@ -262,6 +263,5 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         },
     };
     late.size = (axis, value) => commands.setCabinetSize(axis, value, false);
-    late.resize = width => late.size('w', width);
     return commands;
 }

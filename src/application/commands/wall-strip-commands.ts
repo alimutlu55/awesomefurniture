@@ -22,7 +22,14 @@ export interface WallStripOffer {
 
 const TENTH = .1 - 1e-6;
 /** How many things stand in a piece: a strip never costs one of them. */
-const held = ({ n, secs, dividers }: EditorState) => n + dividers.length + secs.slice(0, n).reduce((sum, bay) => sum + bay.length, 0);
+export const held = ({ n, secs, dividers }: EditorState) => n + dividers.length + secs.slice(0, n).reduce((sum, bay) => sum + bay.length, 0);
+/** Puts a piece back as it was before an edit that did not come off, its design the same object the editor holds. */
+export function putBack(cabinet: EditorCabinet, before: EditorCabinet): void {
+  const { state } = cabinet;
+  Object.assign(cabinet, before, { state });
+  for (const key of Object.keys(state)) if (!Object.hasOwn(before.state, key)) delete state[key as keyof typeof state];
+  Object.assign(state, before.state);
+}
 
 /**
  * Filler strips on the chosen piece, side by side: put on, taken off, made wider or narrower, each one undo step. A strip
@@ -70,9 +77,7 @@ export function createWallStripCommands(studioCtx: StudioContext, getScene: () =
         cabinet.x += Math.cos(turn) * shift; cabinet.z -= Math.sin(turn) * shift;
         const inside = held(state), reached = resize(axis, size) ? gapOf(getScene(), cabinet, side) : undefined;
         if (reached === undefined || Math.abs(reached - wanted) > TENTH || held(state) < inside) {
-          Object.assign(cabinet, before, { state });
-          for (const key of Object.keys(state)) if (!Object.hasOwn(before.state, key)) delete state[key as keyof typeof state];
-          Object.assign(state, before.state);
+          putBack(cabinet, before);
           discardCheckpoint();
           report(give > 0 ? 'There is no room for that strip: what is inside needs the piece as it is.' : 'This piece cannot be made that much larger, so the strip stays as wide as it is.');
           return false;

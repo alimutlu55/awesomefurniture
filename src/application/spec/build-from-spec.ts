@@ -222,6 +222,8 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
       return problems.push({ path: path + (w.from === undefined ? '.against' : '.from'), message: `The ${noun} does not fit there on wall ${w.against}: ${there}` });
     }
     build.askedAt.set(cabinet.id, path);
+    const stretch = fill && w.against !== undefined;
+    if (stretch) strips.fitEmptyStretch({ scene, cabinet }, w);
     if (w.keeps && !cabinet.state.secs.flat().some(it => hasTrait(it.k, 'openShelf'))) return problems.push({ path: path + '.keeps', message: `This ${noun} opens with no shelves: leave out "keeps".` });
     const unhung = w.bottom === undefined ? null : placePiece(build, cabinet, { bottom: w.bottom }, path, { its: 'Its', it: `The ${noun}` });
     if (unhung) return problems.push(unhung);
@@ -306,6 +308,12 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
     }
     // How it is built, as Make's switches set it; then what is done to it, one action each, by the editor's own commands (spec-steps.ts).
     problems.push(...createSpecMethods({ studioCtx: offer.studioCtx }).runSpecMethods(cabinet.state, w.methods, path));
+    if (stretch) {
+      const { left, right } = w.strips ?? {}, wide = (side: number | true | undefined) => side === true ? undefined : side;
+      problems.push(...strips.runSpecStrips({ scene, cabinet }, { left: wide(left), right: wide(right) }, path));
+      const unfit = strips.fitStretch({ scene, cabinet }, w);
+      if (unfit) build.notes.push({ piece: cabinet, said: unfit });
+    }
     problems.push(...strips.runSpecStrips({ scene, cabinet }, w.strips, path));
     if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', inBuild(build, cabinet)));
     if (w.doors === 'hinged' || w.doors === 'glass') hangWhereTooTall(cabinet.state, offer);

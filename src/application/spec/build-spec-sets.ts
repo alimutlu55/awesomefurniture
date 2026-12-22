@@ -1,10 +1,13 @@
 import type { DesignSpec, SpecKitchenUnit, SpecSet, SpecStorage, SpecWardrobe } from '../../domain/spec/design-spec';
 import { cornerStripWidth } from '../../domain/kitchen/corner-widths';
-import { setPieceItem, type FurnitureSet, type SetPiece } from '../../domain/sets/furniture-set';
+import { isPieceSlot, setPieceItem, type FurnitureSet, type SetPiece } from '../../domain/sets/furniture-set';
 import { setRefusals } from '../../domain/sets/set-requirements';
 import { layoutSet, legRange, mirroredLayout, setFootprint, type LaidPiece, type SetRow, type SetSizes } from '../../domain/sets/set-layout';
 import { flushAgainst } from '../../domain/studio/studio-placement';
 import { wallFace } from '../../domain/studio/studio';
+import { stripGap } from '../../domain/studio/strip-gap';
+import { startingStrip } from '../../domain/catalog/starting-values';
+import { stripProblem } from '../../domain/wardrobe/wall-strips';
 import { unitAxes } from '../../domain/kitchen/kitchen-runs';
 import { createKitchenDesign } from '../../domain/kitchen/kitchen-design';
 import { endPanelWidthOf } from '../../domain/kitchen/panel-values';
@@ -12,6 +15,7 @@ import { kitchenUnitStart, stampNewPiece } from '../../domain/catalog/stamp';
 import { followsWorktop, suitedWorktop } from '../../domain/catalog/suited-height';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import type { FurnitureDesign } from '../../domain/furniture/furniture-module';
+import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { createEditorState } from '../projects/editor-state';
@@ -87,6 +91,9 @@ function readSetSizes(offer: SpecOffer): SetSizes {
     const { w } = furnitureModule(design).sizes(studioCtx, design);
     return { w: design.w, d: design.d, wRange: [w[0]!, w[1]!] as const };
   };
+  /** The same of a new wardrobe or storage piece, with the filler strip it closes to a wall by. */
+  const withStrip = (design: EditorDesign) =>
+    ({ ...sized(design), ...(stripProblem(design, 'left') ? {} : { strip: startingStrip(design, 'left', studioCtx.stamp.parameters) }) });
   return {
     cornerGap,
     size(piece: SetPiece) {
@@ -95,9 +102,9 @@ function readSetSizes(offer: SpecOffer): SetSizes {
         return design ? { ...sized(design), panel: endPanelWidthOf(studioCtx, design) } : `There is no kitchen unit "${piece.kitchen.unit}" here.`;
       }
       if ('storage' in piece) {
-        return offer.offersPreset(piece.storage.piece) ? sized(createEditorState(studioCtx, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;
+        return offer.offersPreset(piece.storage.piece) ? withStrip(createEditorState(studioCtx, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;
       }
-      return offer.offersKind('wardrobe') ? sized(createEditorState(studioCtx)) : 'Wardrobes are not offered here.';
+      return offer.offersKind('wardrobe') ? withStrip(createEditorState(studioCtx)) : 'Wardrobes are not offered here.';
     },
   };
 }
@@ -130,6 +137,28 @@ function fillLength(scene: EditorScene, placement: SpecSet): number | undefined 
   return face ? Math.floor((face.length - (placement.from ?? 0)) * 10) / 10 : undefined;
 }
 
+/** The ends of a `fill` set's first row that come to a wall, a filler strip's width off it, as Fit between walls leaves
+ * them (commands/fill-commands.ts), and the row between them. None at an end whose piece takes no strip (a kitchen, open
+ * floor), where another row turns the corner, where no wall stands beside it, or where the row cannot be made that much
+ * shorter. */
+interface Stretch { readonly length: number | undefined; readonly frame: Frame; readonly strips: { readonly left: boolean; readonly right: boolean } }
+function stretchOf(scene: EditorScene, placement: SpecSet, set: FurnitureSet, sizes: SetSizes, frame: Frame): Stretch {
+  const length = fillLength(scene, placement), [leg, ...others] = set.legs, bare = { length, frame, strips: { left: false, right: false } };
+  if (length === undefined || !leg) return bare;
+  const { u, v } = unitAxes(frame.turn), turned = (at: 'left' | 'right') => others.some(other => other.turn === at);
+  const strip = (at: 'left' | 'right'): number => {
+    const own = (at === 'left') === !placement.mirrored, slot = own ? leg.floor[0] : leg.floor.at(-1), size = slot && isPieceSlot(slot) ? sizes.size(slot.piece) : undefined;
+    if (!size || typeof size === 'string' || !size.strip || leg.clear?.[own ? 0 : 1] || turned(own ? 'left' : 'right')) return 0;
+    // A small piece stood a strip's width off that end: whether there is a wall for a strip to close it to.
+    const w = 10, x = at === 'left' ? size.strip + w / 2 : length - size.strip - w / 2;
+    const probe = { id: 0, x: frame.x + u.x * x + v.x * size.d / 2, z: frame.z + u.z * x + v.z * size.d / 2, angle: frame.turn, w, d: size.d, h: 200 };
+    return Math.abs((stripGap(probe, [], scene.studio, at) ?? 0) - size.strip) < .15 ? size.strip : 0;
+  };
+  const left = strip('left'), right = strip('right'), between = Math.round((length - left - right) * 10) / 10, range = legRange(leg, sizes);
+  if (typeof range === 'string' || between < range[0]) return bare;
+  return { length: between, frame: { ...frame, x: frame.x + u.x * left, z: frame.z + u.z * left }, strips: { left: !!left, right: !!right } };
+}
+
 /** The set's pieces as the placement builds them: the other way round where it says `mirrored`. */
 const handed = (layout: { readonly pieces: readonly LaidPiece[]; readonly lengths: readonly number[] }, placement: SpecSet) =>
   placement.mirrored ? mirroredLayout(layout.pieces, layout.lengths[0]) : layout.pieces;
@@ -154,11 +183,11 @@ export function setFootprints(scene: EditorScene, placement: SpecSet, offer: Spe
   const set = offer.furnitureSets.find(entry => entry.id === placement.set)?.item;
   const frame = set && frameOf(offer, scene, placement, '');
   if (!set || !frame || 'problem' in frame) return null;
-  const lengths = (placement.lengths ?? []).map(n => n ?? undefined);
-  if (placement.fill) lengths[0] = fillLength(scene, placement);
+  const lengths = (placement.lengths ?? []).map(n => n ?? undefined), stretch = placement.fill ? stretchOf(scene, placement, set, setSizes(offer), frame) : undefined;
+  if (stretch) lengths[0] = stretch.length;
   const layout = layoutSet(set, setSizes(offer), lengths);
   if ('problems' in layout) return null;
-  return handed(layout, placement).map(laid => ({ ...placeOf(laid, frame), w: laid.w, d: laid.d, row: laid.row, ...(laid.ends ? { ends: laid.ends } : {}) }));
+  return handed(layout, placement).map(laid => ({ ...placeOf(laid, stretch?.frame ?? frame), w: laid.w, d: laid.d, row: laid.row, ...(laid.ends ? { ends: laid.ends } : {}) }));
 }
 
 /** What a set takes before it stands anywhere, for the catalog: the floor at the lengths its rows start at (`width` along
@@ -187,13 +216,14 @@ function tooLongFor(scene: EditorScene, placement: SpecSet, set: FurnitureSet, s
   return `Its first row is ${length} cm long and wall ${placement.against} has ${free} cm from ${from}: ${fits}.`;
 }
 
-/** A laid piece as the spec's own entry, standing where the frame puts it. */
-function entryOf(laid: LaidPiece, frame: Frame) {
+/** A laid piece as the spec's own entry, standing where the frame puts it, with the filler strips of the row's ends. */
+function entryOf(laid: LaidPiece, frame: Frame, ends: NonNullable<SpecWardrobe['strips']>) {
   const place = placeOf(laid, frame);
   const piece = laid.piece;
   if ('kitchen' in piece) return { kitchen: { ...piece.kitchen, place } as SpecKitchenUnit };
-  if ('storage' in piece) return { storage: { ...piece.storage, place } as SpecStorage };
-  return { wardrobe: { ...piece.wardrobe, place } as SpecWardrobe };
+  const strips = Object.keys(ends).length ? { strips: ends } : {};
+  if ('storage' in piece) return { storage: { ...strips, ...piece.storage, place } as SpecStorage };
+  return { wardrobe: { ...strips, ...piece.wardrobe, place } as SpecWardrobe };
 }
 
 /**
@@ -220,14 +250,17 @@ export function setEntries(scene: EditorScene, spec: Pick<DesignSpec, 'sets'>, o
     const frame = frameOf(offer, scene, placement, path);
     if ('problem' in frame) return problems.push(frame.problem);
     const lengths = (placement.lengths ?? []).map(n => n ?? undefined);
-    if (placement.fill) lengths[0] = fillLength(scene, placement);
+    const stretch = placement.fill ? stretchOf(scene, placement, set, sizes, frame) : undefined;
+    if (stretch) lengths[0] = stretch.length;
     const layout = layoutSet(set, sizes, lengths);
     if ('problems' in layout) return problems.push(...layout.problems.map(p => ({ path: `${path}.${p.path}`, message: p.message })));
     const long = tooLongFor(scene, placement, set, sizes, layout.lengths[0]!);
     if (long) return problems.push({ path: path + '.against', message: long });
     const worktop = setWorktop(scene, layout.pieces, offer);
-    for (const laid of handed(layout, placement)) {
-      const entry = entryOf(laid, frame), at = `${path}.${laid.path}`;
+    const pieces = handed(layout, placement), row = pieces.filter(laid => laid.leg === 0 && laid.row === 'floor').sort((a, b) => a.x - b.x);
+    for (const laid of pieces) {
+      const strips = { ...(stretch?.strips.left && laid === row[0] ? { left: true as const } : {}), ...(stretch?.strips.right && laid === row.at(-1) ? { right: true as const } : {}) };
+      const entry = entryOf(laid, stretch?.frame ?? frame, strips), at = `${path}.${laid.path}`;
       if ('kitchen' in entry) out.kitchen.push({ u: entry.kitchen, path: at, worktop });
       else if ('storage' in entry) out.storage.push({ w: entry.storage, path: at });
       else out.wardrobes.push({ w: entry.wardrobe, path: at });
