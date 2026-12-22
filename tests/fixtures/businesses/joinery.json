@@ -3578,6 +3578,89 @@
         "bottom-mount"
       ],
       "declined": [],
+      "own": [
+        {
+          "id": "test-runner",
+          "name": "Test runner",
+          "code": "TEST-R30",
+          "supplier": "Test maker",
+          "priceEur": 21.5,
+          "sheet": "Test runner sheet, edition 1: made-up numbers for tests",
+          "mounting": "under-sides",
+          "loadKg": 30,
+          "softClose": "yes",
+          "opensPercent": 87.5,
+          "lengths": [
+            {
+              "lengthMm": 260,
+              "boxMm": 248,
+              "firstScrewMm": 35,
+              "secondScrewMm": 83,
+              "pegMm": 227
+            },
+            {
+              "lengthMm": 310,
+              "boxMm": 298,
+              "firstScrewMm": 35,
+              "secondScrewMm": 83,
+              "pegMm": 275
+            },
+            {
+              "lengthMm": 360,
+              "boxMm": 348,
+              "firstScrewMm": 35,
+              "secondScrewMm": 83,
+              "pegMm": 323
+            },
+            {
+              "lengthMm": 410,
+              "boxMm": 398,
+              "firstScrewMm": 35,
+              "secondScrewMm": 83,
+              "pegMm": 371
+            },
+            {
+              "lengthMm": 460,
+              "boxMm": 448,
+              "firstScrewMm": 35,
+              "secondScrewMm": 83,
+              "pegMm": 419
+            },
+            {
+              "lengthMm": 510,
+              "boxMm": 498,
+              "firstScrewMm": 35,
+              "secondScrewMm": 83,
+              "pegMm": 467
+            }
+          ],
+          "widthLessMm": 27,
+          "depthBeyondMm": 14,
+          "underMm": 18,
+          "overMm": 12,
+          "setbackMm": 3,
+          "wallMinMm": 15,
+          "wallMaxMm": 20,
+          "bottomUpMm": 10,
+          "boardMinMm": 15,
+          "boardMaxMm": 22,
+          "railMm": 34,
+          "holesUpMm": 11,
+          "slotMm": 24,
+          "screwDiameterMm": 3.5,
+          "screwLengthMm": 14,
+          "screwHoleDiameterMm": 2,
+          "screwHoleDepthMm": 13,
+          "pegHoleDiameterMm": 6,
+          "pegHoleDepthMm": 11,
+          "hookInMm": 8,
+          "hookHoleDiameterMm": 5,
+          "hookHoleDepthMm": 9,
+          "pinInsideMm": 17,
+          "pinBehindMm": 34,
+          "pinHoleDiameterMm": 8
+        }
+      ],
       "defaults": {
         "pieces": {
           "wardrobe": "bottom-mount",

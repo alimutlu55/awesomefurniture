@@ -956,6 +956,18 @@
        "kronospan-5981-bs"
       ]
      },
+     "drawer-runners": {
+      "allow": [
+       "bottom-mount"
+      ],
+      "declined": [],
+      "defaults": {
+       "pieces": {
+        "wardrobe": "bottom-mount",
+        "kitchen": "bottom-mount"
+       }
+      }
+     },
      "cable-grommets": null
     },
     "parameters": {

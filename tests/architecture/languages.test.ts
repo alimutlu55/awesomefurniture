@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { APP_LANGUAGES, chooseLanguage, supportedLanguage } from '../../src/presentation/i18n/languages';
 import { translateMessage } from '../../src/presentation/i18n/message';
 
@@ -46,4 +46,10 @@ test('exact translation preserves whitespace, technical values and unknown messa
   assert.equal(translateMessage('Get credits', counted), 'Get credits');
   assert.equal(translateMessage('1,200 credits', counted), 'Kredyty: 1,200');
   assert.equal(translateMessage('Look: Midday', { 'Look: {0:ui}': 'Wygląd: {0}', Midday: 'Południe' }), 'Wygląd: Południe');
+});
+
+test('nothing in the interface is looked up by its words: in another language it is not found, and stays hidden', () => {
+  const files = readdirSync('src/presentation', { recursive: true, encoding: 'utf8' }).filter(file => /\.(ts|js)$/.test(file));
+  assert.ok(files.length > 100);
+  assert.deepEqual(files.filter(file => /\[(aria-label|title|placeholder)[*^$~|]?=/.test(readFileSync(`src/presentation/${file}`, 'utf8'))), []);
 });

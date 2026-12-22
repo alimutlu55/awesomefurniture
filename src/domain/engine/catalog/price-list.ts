@@ -6,6 +6,7 @@ import { SUBSTRATES, substrateOf } from '../../materials/substrate';
 import { DEFAULT_BOARD_MM } from '../../make/board-stock';
 import { hardware } from '../../hardware/hardware-registry';
 import type { HardwareCategory } from '../../hardware/hardware-types';
+import { listedProduct } from '../../hardware/piece-variants';
 
 import type { StudioContext } from '../../catalog/studio-context';
 /**
@@ -81,10 +82,11 @@ export function runPartEurM2(studioCtx: StudioContext, kind: 'worktop' | 'backsp
   return kind === 'worktop' ? Math.max(board, WORKTOP_EUR_M2) : board;
 }
 
-/** Price of one item of hardware `key` (a pair, a piece, a set), or of one of `sizeMm` length for hardware sold by the metre. */
-export function hardwareEur(key: string, sizeMm?: number): number {
+/** Price of one item of hardware `key` (a pair, a piece, a set), or of one of `sizeMm` length for hardware sold by the metre:
+ * what the product `item` states, else what this kind of hardware usually costs. */
+export function hardwareEur(studioCtx: StudioContext, key: string, sizeMm?: number, item?: string): number {
   const entry = hardware(key);
   if (!entry) return HARDWARE_FALLBACK_EUR.fixing;
-  const each = entry.rules.costEur ?? HARDWARE_FALLBACK_EUR[entry.category];
+  const each = listedProduct(studioCtx, key, item)?.priceEur ?? entry.rules.costEur ?? HARDWARE_FALLBACK_EUR[entry.category];
   return entry.unit === 'm' && sizeMm ? each * sizeMm / 1000 : each;
 }

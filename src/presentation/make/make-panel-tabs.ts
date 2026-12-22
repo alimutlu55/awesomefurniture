@@ -12,7 +12,7 @@ import type { MakePiece } from '../../domain/make/make-parts';
 import type { Stage } from '../../domain/make/make-assembly';
 import { findHandleKind, handleDisplayName } from '../../domain/wardrobe/handles';
 import { findHinge, hingeDisplayName } from '../../domain/wardrobe/hinges';
-import { hardwareVariantName, ownHardwareItem } from '../../domain/hardware/piece-variants';
+import { hardwareVariantName, ownHardwareItem, sheetNotes } from '../../domain/hardware/piece-variants';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -61,8 +61,8 @@ export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioC
       if (def?.code) return { name: handleDisplayName(def), size: sold(b.size) };
     }
     // An own product of an entry with a collection (an own leg, an own flap stay) by its name and code (B48).
-    const own = ownHardwareItem(studioCtx, b.kind, b.item);
-    if (own) return { name: hardwareVariantName(own), size: sold(b.size) };
+    const own = ownHardwareItem(studioCtx, b.kind, b.item), pair = b.kind === 'runner' && b.size ? `${b.size} mm pair` : undefined;
+    if (own) return { name: hardwareVariantName(own), size: pair ?? sold(b.size) };
     if (b.size?.includes('cargo frame') || (b.kind === 'support' && b.size?.includes('cargo'))) {
       const v = CARGO_MECHANISM_ENTRY.variants?.find(x => x.key === 'frame');
       return { name: v?.name ?? 'Cargo pull-out frame', size: 'steel chassis + 4 slide brackets (2–3 pręt)' };
@@ -80,7 +80,7 @@ export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioC
     }
     // A pair, left and right: the size is the rails' length. Nothing is said of the extension or a soft close the runner
     // registry does not give (bottom-mounted with a rear hook and front lock; a cargo pull-out's slides say theirs in its steps).
-    if (b.kind === 'runner' && b.size) return { name: 'Drawer runners, left and right', size: `${b.size} mm pair` };
+    if (pair) return { name: 'Drawer runners, left and right', size: pair };
     // A variant with a name of its own (a wooden or an expanding dowel, a drawer lock's plate or lever) is called that.
     const variant = b.size ? hardware(b.kind)?.variants?.find(v => v.sizeLabel === b.size && v.label) : undefined;
     if (variant) return { name: variant.label!, size: variant.sizeText ?? sold(b.size) };
@@ -119,7 +119,8 @@ export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioC
       return allowAssembly
         ? `<button type="button" class="make-row make-buy" data-hardware="${b.kind}" data-size="${esc(b.size ?? '')}" title="View assembly stages">${inner}</button>`
         : `<div class="make-row make-buy">${inner}</div>`;
-    }).join('')}</div>`;
+    }).join('')}</div>`
+      + sheetNotes(studioCtx, piece.buy).map(note => `<p class="make-sub">${esc(note)}</p>`).join('');
   }
   return { hardwareDisplay, hardwareTab };
 }
