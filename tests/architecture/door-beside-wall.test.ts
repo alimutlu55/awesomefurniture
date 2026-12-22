@@ -19,7 +19,7 @@ import { readPiece } from '../../src/domain/practice/read-piece';
 import { hinge, STOP_90 } from '../../src/domain/wardrobe/hinges';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { manufacturingPack } from '../../src/domain/engine/rules/manufacturing-pack';
-import { evaluate } from '../../src/domain/engine/rules/rule-packs';
+import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
 import { fixAsActions } from '../../src/application/spec/fix-actions';
 import { asAgent, tap } from '../helpers/comfort';
 import { verifyPiece } from '../../src/domain/make/make-verify';
@@ -130,6 +130,7 @@ test('against the wall Design check asks for 40 mm, and its button puts that str
     const { state } = after.wardrobes[0]!;
     assert.deepEqual([state.wallStrips, state.w], [{ left: 4 }, 56], 'the carcass gives way to the strip, its other side stays');
     assert.deepEqual(found(after), [], 'the door opens square');
+    assert.deepEqual(evaluate(S, buildModel(S, designInput(after)), RULE_PACKS).findings.filter(q => /left over|filler/.test(q.title + q.why)), [], 'and nothing asks for the strip that is there');
     assert.equal(read(after).plan, 90);
   }
 });

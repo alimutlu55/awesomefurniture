@@ -12,6 +12,7 @@ import type { PlacedBox } from '../studio/scene-gaps';
 import { roomHeight, type Studio, type StudioWall, wallFace, wallLine, type WallSide } from '../studio/studio';
 import { ceilingAt } from '../studio/studio-ceiling';
 import { wallSides } from '../studio/studio-draw';
+import { wallStripsOf } from '../wardrobe/wall-strips';
 import { type Ahead, clearAhead } from './front-room';
 import { holdsHood, type PieceFacts, pieceFacts } from './piece-facts';
 import { type PieceReading, readPiece } from './read-piece';
@@ -38,7 +39,7 @@ export interface WallReading {
   readonly standing?: readonly WallThing[];
   /** What stands along it at the height of base cabinets, and at the height of wall cabinets (a tall piece is in both). */
   readonly floorRow: readonly RowPiece[]; readonly wallRow: readonly RowPiece[];
-  /** Stretches a corner strip or an end panel closes: taken, though no piece stands there. */
+  /** Stretches a corner strip, an end panel or a piece's own filler strip closes: taken, though no piece stands there. */
   readonly closed?: readonly (readonly [number, number])[];
   /** Where nothing stands at base cabinet height; where nothing hangs and no window is at wall cabinet height; and where
    * it is clear from the floor to a tall cabinet's height. */
@@ -122,7 +123,9 @@ function readWall(studioCtx: StudioContext, studio: Studio, w: StudioWall, side:
   const row = (band: Span): RowPiece[] => pieces.filter(q => overlaps(q.height, band)).sort((a, b) => a.span[0] - b.span[0] || a.height[0] - b.height[0])
     .map(q => ({ piece: q.p.n, from: r1(q.span[0]), to: r1(q.span[1]), bottom: r1(q.height[0]), top: r1(q.height[1]), ...(q.facing ? {} : { sideOn: true as const }) }));
   const all = [...onWall.filter(q => q.p.fixture !== 'sink' && q.p.fixture !== 'hob'), ...openings, ...standing];
-  const panels = onWall.filter(q => q.p.attachedTo !== undefined);
+  const fillers = pieces.filter(q => q.facing).flatMap(q => { const { left, right } = wallStripsOf(q.p.design), [from, to] = q.span;
+    return [...(left ? [[from - left, from] as const] : []), ...(right ? [[to, to + right] as const] : [])].map(span => ({ span, height: q.height })); });
+  const panels = [...onWall.filter(q => q.p.attachedTo !== undefined), ...fillers];
   /** The gap a strip or a panel stands in, whole: what is beside it there is the front it meets. */
   const shut = (band: Span) => left(length, pieces.filter(q => overlaps(q.height, band)).map(q => q.span)).filter(gap => {
     const by = panels.filter(q => overlaps(q.height, band) && overlaps(q.span, gap));
