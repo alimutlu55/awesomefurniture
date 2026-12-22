@@ -2,14 +2,11 @@ import { furnitureModule } from '../../domain/furniture/furniture';
 import { PIECE_STANDS, STAND_LABELS, standOf, type PieceStand } from '../../domain/furniture/piece-stand';
 import { DRAWER_FRONT_LABELS, drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
+import { choiceRow, syncChoiceRow } from './choice-row';
 import type { BindPieceStandPorts } from './piece-stand-fields.ports';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 const mounted = new WeakMap<BindPieceStandPorts['dom'], HTMLElement>();
-
-/** One row of choice buttons in the Size panel, as the door-hang rows are drawn. */
-const row = (name: string, label: string) =>
-  `<div class="door-hang" role="group" aria-label="${label}" data-${name}-row hidden><span>${label}</span><div class="door-hang-seg"></div></div>`;
 
 /**
  * The Size panel's rows for how the chosen piece stands (on a plinth, on the floor, on the wall: the ways its kind allows,
@@ -20,7 +17,7 @@ export function bindPieceStandFields({ dom, inspector, sceneCommands, lifetime }
   const root = dom.document.createElement('details');
   root.className = 'construction-options';
   root.id = 'piece-stand'; root.hidden = true;
-  root.insertAdjacentHTML('beforeend', '<summary>Construction</summary>' + row('stand', 'Stands') + row('drawer-fronts', 'Drawers sit'));
+  root.insertAdjacentHTML('beforeend', '<summary>Construction</summary>' + choiceRow('stand', 'Stands') + choiceRow('drawer-fronts', 'Drawers sit'));
   // After the size fields, as the wardrobe's panel thickness row is: shown for every kind of piece (#sliders holds only a
   // kitchen unit's fields).
   dom.$('#sliders').after(root);
@@ -35,20 +32,6 @@ export function bindPieceStandFields({ dom, inspector, sceneCommands, lifetime }
   });
 }
 
-function syncRow(group: HTMLElement, attribute: string, values: readonly string[], labels: Readonly<Record<string, string>>, chosen: string) {
-  group.hidden = values.length < 2;
-  if (group.hidden) return;
-  const seg = group.querySelector<HTMLElement>('.door-hang-seg')!, key = values.join();
-  if (seg.dataset.choices !== key) {
-    seg.dataset.choices = key;
-    seg.innerHTML = values.map(v => `<button type="button" data-${attribute}="${v}">${labels[v]}</button>`).join('');
-  }
-  for (const button of seg.querySelectorAll<HTMLButtonElement>('button')) {
-    const on = button.getAttribute(`data-${attribute}`) === chosen;
-    button.classList.toggle('on', on); button.setAttribute('aria-pressed', String(on));
-  }
-}
-
 /** How a piece stands, as the Size panel offers it under the studio's items. */
 export function createPieceStandFields({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createPieceStandFields');
@@ -58,8 +41,8 @@ export function createPieceStandFields({ studioCtx }: { readonly studioCtx: Stud
     const root = mounted.get(dom);
     if (!root) return;
     const stands = PIECE_STANDS.filter(s => furnitureModule(d).stands(d, studioCtx).includes(s)), fronts = drawerFrontChoices(d);
-    syncRow(root.querySelector<HTMLElement>('[data-stand-row]')!, 'stand', stands, STAND_LABELS, standOf(d));
-    syncRow(root.querySelector<HTMLElement>('[data-drawer-fronts-row]')!, 'drawer-fronts', fronts, DRAWER_FRONT_LABELS, d.drawerFronts ?? 'inner');
+    syncChoiceRow(root.querySelector<HTMLElement>('[data-stand-row]')!, 'stand', stands, STAND_LABELS, standOf(d));
+    syncChoiceRow(root.querySelector<HTMLElement>('[data-drawer-fronts-row]')!, 'drawer-fronts', fronts, DRAWER_FRONT_LABELS, d.drawerFronts ?? 'inner');
     root.hidden = stands.length < 2 && fronts.length < 2;
   }
   return { syncPieceStandFields };
