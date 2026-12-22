@@ -158,7 +158,18 @@
      "carcass": null,
      "joints": null,
      "back": null,
-     "top-edge": null
+     "top-edge": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "legs",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -973,6 +984,7 @@
       }
      },
      "cable-grommets": null,
+     "furniture-legs": null,
      "hob-kinds": null
     },
     "parameters": {
@@ -1332,7 +1344,18 @@
      "carcass": null,
      "joints": null,
      "back": null,
-     "top-edge": null
+     "top-edge": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "plinth",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -1964,6 +1987,7 @@
       }
      },
      "cable-grommets": null,
+     "furniture-legs": null,
      "hob-kinds": null
     },
     "parameters": {
@@ -2320,7 +2344,18 @@
      "carcass": null,
      "joints": null,
      "back": null,
-     "top-edge": null
+     "top-edge": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "plinth",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -2957,6 +2992,7 @@
       }
      },
      "cable-grommets": null,
+     "furniture-legs": null,
      "hob-kinds": null
     },
     "parameters": {
@@ -3312,7 +3348,18 @@
      "carcass": null,
      "joints": null,
      "back": null,
-     "top-edge": null
+     "top-edge": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "plinth",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -3934,6 +3981,7 @@
       }
      },
      "cable-grommets": null,
+     "furniture-legs": null,
      "hob-kinds": null
     },
     "parameters": {

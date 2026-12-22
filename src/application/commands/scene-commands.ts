@@ -164,7 +164,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     }
     const commands = {
         ...createKitchenConstructionCommands(studioCtx, getScene, checkpoint, report),
-        ...createPieceStandCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
+        ...createPieceStandCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, refused: announce, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
             hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx) }),
         ...createCornerCommands(studioCtx, { checkpoint, report, active }),
         ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, resize: (axis, value) => late.size(axis, value) }),

@@ -20,6 +20,7 @@ import { cornerFaceWidths, cornerWidthStops, withStripStops } from './corner-wid
 import { stripFronts } from './strip-marks';
 import { stripOverOf, wallStripsOf } from '../wardrobe/wall-strips';
 import { cornerCallouts, cornerSections } from './corner-callouts';
+import { legsFromFront, legsFromSide, legsNote } from './leg-drawing';
 import { acrossTop, topFace, topNote, topSection } from './top-drawing';
 import { topReach } from '../wardrobe/top-reach';
 import { topThickness } from '../wardrobe/top-values';
@@ -134,6 +135,7 @@ function insideView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly M
     const cut = b.outline ?? (b.profile && topFace(b));
     out.push(cut ? { kind: 'line', stroke: 'outline', closed: true, points: cut.map(q => at(q.x, q.y)) } : rect(mm(b.x0), mm(b.y0), mm(b.x1), mm(b.y1), 'outline'));
   }
+  out.push(...legsFromFront(studioCtx, d, at));
   const { fronts, inside, cornerPullouts, cargoPullouts } = piecefronts(studioCtx, d, cornerFaceWidths(studioCtx, p, pieces));
   for (const r of inside.filter(q => q.kind === 'rail')) out.push(line(at(r.x0 + 2, r.y0), at(r.x1 - 2, r.y0), 'centre'));
   for (const c of cornerPullouts) {
@@ -202,6 +204,7 @@ function sectionView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly 
   const profile = (b: Board, stroke: 'thin' | 'cut', fill?: 'hatch'): Item => ({ kind: 'line', stroke, closed: true, ...(fill ? { fill } : {}),
     points: b.sideOutline!.map(q => at(q.x, q.y)) });
   if (side) out.push(side.sideOutline ? profile(side, 'thin') : rect(mm(side.z0), mm(side.y0), mm(side.z1), mm(heightsAt(side, side.x1)[1]), 'thin'));
+  out.push(...legsFromSide(studioCtx, d, at, 'thin'));
   const cutThrough = boards.filter(b => b.x0 <= cx + .01 && b.x1 >= cx - .01);
   for (const b of cutThrough) {
     if (b.sideOutline) { out.push(profile(b, 'cut', 'hatch')); continue; }
@@ -264,7 +267,7 @@ export function unitDetailLegend(studioCtx: StudioContext, p: PlacedPiece, piece
   const joints = fronts.length ? [...new Set([...frontSpans(fronts.map(b => [b.x0, b.x1] as const), 0, d.w).joints, ...frontSpans(fronts.map(b => [b.y0, b.y1] as const), 0, top).joints])].sort((a, b) => a - b) : [];
   const back = mm(wardrobeBackThickness(studioCtx, d)), shelf = mm(fittingDepthOf(studioCtx, d).z1 - backFaceOf(studioCtx, d)), setback = mm(d.d - fittingDepthOf(studioCtx, d).z1);
   const lip = isGroovedBack(d) ? mm(backLipOf(d)) + ' groove lip + ' : '';
-  const own = topNote(studioCtx, d);
+  const own = [topNote(studioCtx, d), legsNote(studioCtx, d)].filter(Boolean).join(' · ');
   const stated = 'All dimensions in mm · boards ' + (thick.join(' / ') || '—') + ' mm thick, not repeated in the strings' + (own ? ' · ' + own : '');
   const joined = joints.length ? ' · joints between fronts ' + joints.join(' / ') + ' mm, not dimensioned' : '';
   const installation = cornerWidthStops(studioCtx, p, pieces).length > 2

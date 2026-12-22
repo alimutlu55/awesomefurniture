@@ -1,5 +1,6 @@
 import type { EditorState } from '../projects/editor-scene';
 import { createMethodChoices } from '../commands/method-commands';
+import { createLegOffer } from '../commands/leg-offer';
 import { createTopChanges, type TopOffer } from '../commands/top-commands';
 import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
@@ -94,6 +95,18 @@ const topOptions = (design: EditorState, offer: StepOffer, row: keyof TopOffer) 
 const topValues = (row: keyof TopOffer) => (design: EditorState, offer: StepOffer) => topOptions(design, offer, row).map(o => o.key);
 const topRefused = (row: keyof TopOffer) => (design: EditorState, offer: StepOffer) =>
   Object.fromEntries(topOptions(design, offer, row).flatMap(o => o.blocked ? [[o.key, o.blocked]] : []));
+/** The piece as legs would first carry it, for what they offer it; one on legs as it is. */
+const onSomeLegs = (design: EditorState, offer: StepOffer) => onFurnitureLegs(design) ? { design } : withLegs(offer.studioCtx, design);
+const stoodHeights = (design: EditorState, offer: StepOffer, style: unknown) => {
+  const leg = offeredLegs(offer.studioCtx).find(l => l.key === style) ?? pieceVariant(offer.studioCtx, design, FURNITURE_LEG_ENTRY);
+  return legHeights(offer.studioCtx, design, leg).map(mm => String(mm / 10));
+};
+/** The heights the piece cannot stand at as it is, each with why. */
+const legsRefused = (design: EditorState, offer: StepOffer): Record<string, string> => {
+  const stood = onSomeLegs(design, offer);
+  if ('refusal' in stood) return Object.fromEntries(stoodHeights(design, offer, undefined).map(cm => [cm, stood.refusal]));
+  return Object.fromEntries(createLegOffer({ studioCtx: offer.studioCtx }).legOffer(stood.design).heights.flatMap(h => h.blocked ? [[String(h.mm / 10), h.blocked]] : []));
+};
 const methodFamilies = METHODS.families.filter(family => family.inMake);
 
 const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [

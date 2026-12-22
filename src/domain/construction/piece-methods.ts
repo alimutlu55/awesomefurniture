@@ -142,6 +142,8 @@ export function methodLimitsFor(
       const { min, max } = variant.heightMm;
       found.push({ limit: { kind: 'range', min: fromMillimetres(min, unit), max: fromMillimetres(max, unit), step: fromMillimetres(1, unit) }, label: variant.name });
     }
+    // A furniture leg is sold in set heights and does not adjust.
+    if (variant?.leg) found.push({ limit: { kind: 'list', values: variant.leg.heightsMm.map(mm => fromMillimetres(mm, unit)) }, label: variant.name });
     return found;
   });
 }

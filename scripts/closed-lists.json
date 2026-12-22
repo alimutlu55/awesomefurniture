@@ -490,6 +490,9 @@
       "collection": "joint-methods",
       "opens": "B58"
     },
+    "legFinish": {
+      "platform": "The colours a wooden furniture leg is drawn and ordered in (leg-finishes.ts LEG_FINISHES). Which legs there are is the business's furniture-legs collection."
+    },
     "openFloor": {
       "platform": "A saved bay with no floor board: a flag, true or left out."
     },

@@ -3829,6 +3829,22 @@
         }
       }
     },
+    "furniture-legs": {
+      "allow": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "tapered-leg",
+          "kitchen": "tapered-leg"
+        }
+      }
+    },
     "wall-unit-hangers": {
       "allow": [
         "wall-unit-hanger"
@@ -4219,7 +4235,8 @@
     "base": {
       "allow": [
         "plinth",
-        "legs"
+        "legs",
+        "open-legs"
       ],
       "declined": [],
       "defaults": {
