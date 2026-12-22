@@ -84,6 +84,8 @@ export interface Wardrobe {
   /** The filler strips that close the gap beside a wall or under the ceiling, each as wide as its gap in centimetres
    * (wall-strips.ts); absent: none. */
   wallStrips?: import('./wall-strips').WallStrips | undefined;
+  /** How much wider those at the side walls are cut where the wall behind was measured at three heights, centimetres; absent: as usual. */
+  stripsWider?: import('./wall-strips').StripsWider | undefined;
   /** The skirting board behind it that its sides are cut round (skirting-cut.ts); absent: none. */
   skirtingCut?: import('./skirting-cut').SkirtingCut | undefined;
   /** Specified finished assembly thicknesses (cm); absent uses selected stock or legacy construction. */

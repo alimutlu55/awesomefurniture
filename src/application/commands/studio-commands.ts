@@ -3,7 +3,7 @@ import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { createStudio, studioTemplate } from '../../domain/studio/studio-templates';
 import type { StudioTemplateId } from '../../domain/studio/studio-templates';
-import { addOpening, setInsideLength, suggestWall, translateStudio } from '../../domain/studio/studio-edit';
+import { addOpening, setInsideLength, setWallWidths, suggestWall, translateStudio } from '../../domain/studio/studio-edit';
 import { addCeiling } from '../../domain/studio/studio-ceiling';
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { newWallClash } from '../../domain/studio/wall-solids';
@@ -12,7 +12,8 @@ import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { flushAgainst, placeAgainstWall, pushOutOfWalls, snapToWall, wallSpot } from '../../domain/studio/studio-placement';
 import type { Pose } from '../../domain/studio/studio-placement';
 import { cornerDegree, STUDIO_LIMITS, wallFace, wallLine } from '../../domain/studio/studio';
-import type { OpeningKind, Studio } from '../../domain/studio/studio';
+import type { OpeningKind, Studio, StudioWall } from '../../domain/studio/studio';
+import { narrowest, widthsProblem, type WallWidths } from '../../domain/studio/wall-widths';
 import { isWallUtility, openingNoun } from '../../domain/studio/wall-utilities';
 import { MIN_WARDROBE_WIDTH } from '../../domain/wardrobe/cabinet-limits';
 import { cabinetBox } from '../../domain/pieces/pieces';
@@ -135,24 +136,44 @@ export function createStudioCommands(studioCtx: StudioContext, getScene: () => E
     return true;
   }
 
-  /** The single Length field can resize either end. Prefer a free end so joined walls stay put;
-   * if that candidate is blocked, try the other end before refusing. Rejected attempts never mutate the room. */
+  /** The room with a wall as long inside as asked, or why it cannot be. A wall can grow or shrink at either end. Prefer a free
+   * end so joined walls stay put; if that candidate is blocked, try the other end before refusing. */
+  function withWallLength(room: Studio, wall: StudioWall, length: number): { next?: Studio; reason?: string | null } {
+    const ends = cornerDegree(room, wall.a) < cornerDegree(room, wall.b) ? [true, false] : [false, true];
+    let reason: string | null = null;
+    for (const fromEnd of ends) {
+      const next = setInsideLength(studioCtx, room, wall.id, length, fromEnd);
+      if (!next) continue;
+      const problem = studioProblem(next);
+      if (!problem) return { next };
+      reason ??= problem;
+    }
+    return { reason };
+  }
+  /** What the single Length field does. Rejected attempts never mutate the room. */
   function resizeWallLength(id: string, length: number, recordHistory = true, quiet = false) {
     const room = getScene().studio, wall = room?.walls.find(w => w.id === id), face = room && wall && wallFace(room, wall);
     if (!room || !wall || !face || !Number.isFinite(length)) return false;
     if (length < STUDIO_LIMITS.minWallLength || length > STUDIO_LIMITS.maxWallLength) return false;
     if (Math.abs(length - face.length) < .05) return false;
-    const ends = cornerDegree(room, wall.a) < cornerDegree(room, wall.b) ? [true, false] : [false, true];
-    let reason: string | null = null;
-    for (const fromEnd of ends) {
-      const next = setInsideLength(studioCtx, room, id, length, fromEnd);
-      if (!next) continue;
-      const problem = studioProblem(next);
-      if (!problem) return editStudio(() => next, recordHistory, quiet);
-      reason ??= problem;
-    }
+    const { next, reason } = withWallLength(room, wall, length);
+    if (next) return editStudio(() => next, recordHistory, quiet);
     if (reason && !quiet) report(reason);
     return false;
+  }
+
+  /** A wall as it was measured at three heights (studio/wall-widths.ts): as long inside as the narrowest, by the rule its
+   * Length has; none: its one length again. Whether the wall is so now; refused with the reason. */
+  function measureWall(id: string, widths: WallWidths | null): boolean {
+    const room = getScene().studio, wall = room?.walls.find(w => w.id === id), face = room && wall && wallFace(room, wall);
+    if (!room || !wall || !face) return false;
+    const problem = widths && widthsProblem(widths);
+    if (problem) { report(problem); return false; }
+    const length = widths ? narrowest(widths) : face.length;
+    const { next, reason } = Math.abs(length - face.length) < .05 ? { next: room } : withWallLength(room, wall, length);
+    if (!next) { if (reason) report(reason); return false; }
+    const measured = setWallWidths(studioCtx, next, id, widths ?? undefined)!;
+    return JSON.stringify(measured.walls) === JSON.stringify(room.walls) || editStudio(() => measured);
   }
 
   /** Adds a wall: from a free wall end (the selected wall's first), else free-standing in the room. With
@@ -264,5 +285,5 @@ export function createStudioCommands(studioCtx: StudioContext, getScene: () => E
     return collision.cabinetCollides({ ...cabinet, ...snapped }) ? null : snapped;
   }
 
-  return { placeStudio, addStudioRoom, editStudio, resizeWallLength, studioProblem, standingAgainst, carryWardrobes, addStudioWall, addStudioOpening, addStudioCeiling, placeNewCabinet, fillWall, wallSnap };
+  return { placeStudio, addStudioRoom, editStudio, resizeWallLength, measureWall, studioProblem, standingAgainst, carryWardrobes, addStudioWall, addStudioOpening, addStudioCeiling, placeNewCabinet, fillWall, wallSnap };
 }

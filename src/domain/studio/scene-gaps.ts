@@ -21,6 +21,8 @@ export interface Gap {
   readonly target: 'wall' | 'wardrobe' | 'ceiling' | 'floor' | 'wall-end';
   /** The wardrobe it reaches, for alignment. */
   readonly other?: number;
+  /** The wall it reaches. */
+  readonly wall?: string;
 }
 export interface Alignment { readonly kind: 'centred' | 'flush' | 'fronts' | 'tops'; readonly sides?: readonly GapSide[]; readonly other?: number; readonly a?: P3; readonly b?: P3 }
 
@@ -32,7 +34,7 @@ const axes = (angle: number) => {
   const a = angle * Math.PI / 180;
   return { u: { x: Math.cos(a), z: -Math.sin(a) }, f: { x: Math.sin(a), z: Math.cos(a) } };
 };
-type Rect = { cx: number; cz: number; hu: number; hf: number; u: { x: number; z: number }; f: { x: number; z: number }; target: Gap['target']; other?: number };
+type Rect = { cx: number; cz: number; hu: number; hf: number; u: { x: number; z: number }; f: { x: number; z: number }; target: Gap['target']; other?: number; wall?: string };
 
 /** Distance along a ray to a rectangle on the floor, or null if it misses (or starts inside, beyond `SAME`). */
 function hit(o: { x: number; z: number }, dir: { x: number; z: number }, r: Rect): number | null {
@@ -82,7 +84,7 @@ export function gapsAround(box: PlacedBox, others: readonly PlacedBox[], studio:
   }
   for (const w of studio?.walls ?? []) {
     const b = wallBox(studio!, w);
-    if (b) { const a = axes(b.angle); rects.push({ cx: b.x, cz: b.z, hu: b.length / 2, hf: b.thickness / 2, u: a.u, f: a.f, target: 'wall' }); }
+    if (b) { const a = axes(b.angle); rects.push({ cx: b.x, cz: b.z, hu: b.length / 2, hf: b.thickness / 2, u: a.u, f: a.f, target: 'wall', wall: w.id }); }
   }
   // Side gaps are drawn high on the wardrobe, clear of its own height and width measurements.
   const mid = y0 + box.h * .8, at = (s: number, t: number) => ({ x: box.x + u.x * s + f.x * t, z: box.z + u.z * s + f.z * t });
@@ -127,7 +129,8 @@ export function gapsAround(box: PlacedBox, others: readonly PlacedBox[], studio:
     if (!best) continue;
     // Drawn where the smallest reading was: beside it at the height a person reads it, in front or behind on the floor.
     const o = best.o, end = { x: o.x + dir.x * best.t, z: o.z + dir.z * best.t }, y = along ? mid : y0 + 2;
-    out.push({ side, distance: Math.round(best.t * 10) / 10, from: { x: o.x, y, z: o.z }, to: { x: end.x, y, z: end.z }, target: best.r.target, ...(best.r.other !== undefined ? { other: best.r.other } : {}) });
+    const { target, other, wall } = best.r;
+    out.push({ side, distance: Math.round(best.t * 10) / 10, from: { x: o.x, y, z: o.z }, to: { x: end.x, y, z: end.z }, target, ...(other !== undefined ? { other } : {}), ...(wall ? { wall } : {}) });
   }
   return out;
 }
