@@ -7,13 +7,13 @@ const toilet=fixturePiece(PLATFORM_STUDIO, {id:'f1',kind:'toilet',type:'wall-hun
 // Every bar is ranked by use: a wide bar holds eight tools, a phone's five, the rest lead More. Taking a selection out is
 // the bin beside its name (removeTool), not a tool of the bar. Auto design and Sketch are a wardrobe's, not a kitchen cabinet's.
 const FURNITURE_TOOLS=['add-item','resize','make','fronts','handles','open-fronts','more'];
-for(const [selection,expected] of [['none',['add','more']],['studio',['new','room-size','room-paint']],['room-fixture',['fixture-type','fixture-size','fixture-finish','duplicate']],['wardrobe',['add-item','resize','make','fronts','handles','auto','sketch','open-fronts','more']],['kitchen',FURNITURE_TOOLS],['item',['resize','drawer-front','drawer-material','open-drawer','stores','item-hinge','duplicate']],['divider',['resize','duplicate']]]) {
+for(const [selection,expected] of [['none',['add','more']],['studio',['new','room-size','room-paint']],['room-fixture',['fixture-type','fixture-size','fixture-finish','duplicate']],['wardrobe',['add-item','resize','make','fronts','handles','legs-top','auto','sketch','more']],['kitchen',FURNITURE_TOOLS],['item',['resize','drawer-front','drawer-material','open-drawer','stores','item-hinge','duplicate']],['divider',['resize','duplicate']]]) {
  test(selection+' exposes its editing commands with persistent history',()=>assert.deepEqual(contextualActions(selection,selection==='room-fixture'?toilet:undefined).map(([key])=>key),[...expected,'undo','redo']));
 }
-test('a wardrobe on a phone keeps Fittings, Size, Make, Finish and Fronts on its bar; Auto design, Sketch and Open / close lead More',()=>{
- assert.deepEqual(overflowActions('wardrobe').map(([key])=>key),[]);
+test('a wardrobe on a phone keeps Fittings, Size, Make, Finish and Fronts on its bar; Legs & top, Auto design, Sketch and Open / close lead More',()=>{
+ assert.deepEqual(overflowActions('wardrobe').map(([key])=>key),['open-fronts']);
  assert.deepEqual(contextualActions('wardrobe',undefined,true).map(([key])=>key),['add-item','resize','make','fronts','handles','more','undo','redo']);
- assert.deepEqual(overflowActions('wardrobe',undefined,true).map(([key])=>key),['auto','sketch','open-fronts']);
+ assert.deepEqual(overflowActions('wardrobe',undefined,true).map(([key])=>key),['legs-top','auto','sketch','open-fronts']);
  assert.deepEqual(furnitureMoreFor('wardrobe',true),wardrobeMoreActions);
  assert.deepEqual(furnitureMoreFor('wardrobe'),wardrobeMoreActions);
  assert.deepEqual(furnitureMoreFor('kitchen',true),furnitureMoreActions.kitchen);
