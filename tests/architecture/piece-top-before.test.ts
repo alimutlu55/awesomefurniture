@@ -1,8 +1,8 @@
 // A piece that says nothing of its top (its own thickness, how far it stands out, its edge) is built as it was before a
-// top could have any of them: every storage preset, a wardrobe with hinged, sliding and no doors, a sloped one, and one
-// with its sides running through. tests/fixtures/tops-built-before.json holds what the code before them built (boards and
-// Make, hashed). A later change that means to build these pieces otherwise records them again (UPDATE_GOLDEN=1) and says
-// why in its commit.
+// top could have any of them: every storage preset, a wardrobe with hinged, sliding and no doors, a sloped one, one of
+// thick boards, and one with its sides running through. tests/fixtures/tops-built-before.json holds what the code before
+// them built (boards and Make, hashed). A later change that means to build these pieces otherwise records them again
+// (UPDATE_GOLDEN=1) and says why in its commit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -47,6 +47,12 @@ const CASES: readonly Case[] = [
     assert.ok(createDesignCommands(PLATFORM_STUDIO, () => design(scene), { report: () => {} }, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits }).setSlidingDoors({}));
   } },
   { name: 'wardrobe, sloped', change: (_scene, commands) => { commands.applyShapeTemplate('sloped'); } },
+  // Thick boards all round, and a thick shelf over an upright: joined with the screws they always were.
+  { name: 'wardrobe, 30 mm boards', change: scene => { design(scene).construction = { joints: 'confirmat', back: 'nailed', panelThicknessMm: 30 } as never; } },
+  { name: 'wardrobe, sloped, 30 mm boards', change: (scene, commands) => { commands.applyShapeTemplate('sloped'); design(scene).construction = { joints: 'confirmat', back: 'nailed', panelThicknessMm: 30 } as never; } },
+  { name: 'wardrobe, an upright under a 36 mm shelf', change: scene => {
+    Object.assign(design(scene), { w: 100, n: 1, secs: [[], [], [], [], [], []], dividers: [{ i: 0, orientation: 'horizontal', y: 80, x0: 0, x1: 96.4, thicknessMm: 36 }, { i: 0, orientation: 'vertical', x: 48, y0: 0, y1: 79.1 }] });
+  } },
   { name: 'sideboard, sides through', preset: 'sideboard', change: method('carcass', 'sides-through') },
 ];
 for (const one of CASES) test(`a piece that says nothing of its top is built as before · ${one.name}`, () => {

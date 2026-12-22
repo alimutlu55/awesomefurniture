@@ -4,7 +4,7 @@ import type { AssemblyStage } from '../hardware/hardware-types';
 import type { DrawerBox } from './drawer-box';
 import type { Construction, JointSystem } from './make-construction';
 import { type Axis, connectorStations, type Joint, hi, isTilted, lo } from './make-joints';
-import { confirmatReaches } from './make-connectors';
+import { confirmatHolds } from './make-connectors';
 import { thinAxis, type Vec3 } from './make-measures';
 import { backMaking } from '../construction/back-methods';
 import { jointMaking } from '../construction/joint-methods';
@@ -164,7 +164,7 @@ export function chooseConnectors(boards: readonly Board[], joints: readonly Join
   const out: JointChoice[] = [];
   for (const board of [...new Set(structural.map(later))].sort((a, b) => rank[a]! - rank[b]!)) {
     const mine = structural.filter(j => later(j) === board), placed = boards.map((_, i) => i).filter(i => rank[i]! < rank[board]!);
-    const thick = (j: Joint) => !confirmatReaches(Math.round((hi(boards[j.face]!)[j.axis] - lo(boards[j.face]!)[j.axis]) * 100) / 10);
+    const thick = (j: Joint) => !confirmatHolds(boards[j.face]!, boards[j.edge]!);
     const reach = new Map(mine.map(j => [j, thick(j) ? null : screwAccess(boards, placed, j)]));
     // The way the incoming board travels to close each joint, and whether it is free to start that far back.
     const way = (j: Joint) => { const sign = board === j.edge ? -j.side : j.side; return `${j.axis}:${sign}`; };
