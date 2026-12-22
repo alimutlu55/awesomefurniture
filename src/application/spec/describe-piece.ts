@@ -1,5 +1,6 @@
 import type { EditorState } from '../projects/editor-scene';
 import { boardFinishZones, materialZoneFields, resolveMaterials } from '../../domain/materials/configured-materials';
+import { chosenBoard } from '../../domain/materials/material-stocks';
 import { resolveHandle } from '../../domain/wardrobe/handles';
 import { DEFAULT_FRONT, madeStyle, type LeafSettings } from '../../domain/wardrobe/front-styles';
 import { carriesFront } from '../../domain/drawings/fronts';
@@ -95,7 +96,11 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
     const materials = resolveMaterials(state), zones = boardFinishZones(state);
     // The back and the drawers follow the carcass until they are given their own.
     const follows = (zone: string) => zone === 'backing' || zone === 'drawers' ? materials.carcassDecorId : null;
-    const finishes = Object.fromEntries(zones.map(zone => [zone, materials[materialZoneFields[zone as keyof typeof materialZoneFields]] ?? follows(zone)]));
+    // The board, as the finish step takes it, whatever thickness of it the piece is cut from.
+    const finishes = Object.fromEntries(zones.map(zone => {
+      const id = materials[materialZoneFields[zone as keyof typeof materialZoneFields]] ?? follows(zone);
+      return [zone, id && chosenBoard(studioCtx, id)];
+    }));
     const doors = pieceCapabilities(studioCtx, state).doors === true, handle = resolveHandle(studioCtx, materials), fronts = state.fronts, sliding = fronts?.sliding;
     const set = fronts?.style ?? DEFAULT_FRONT.style, ownOf = ownDress(state);
     const own: Record<string, FrontOwnDress> = {};

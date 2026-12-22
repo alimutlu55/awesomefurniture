@@ -3,6 +3,7 @@ import type { EditorState } from '../projects/editor-scene';
 import type { SpecProblem, SpecStep } from '../../domain/spec/design-spec';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { boardFinishZones } from '../../domain/materials/configured-materials';
+import { boardChoices } from '../../domain/materials/material-stocks';
 import { doorLayoutRefusals, doorLayouts } from '../../domain/wardrobe/door-plans';
 import { DOOR_SIDES } from '../../domain/wardrobe/door-groups';
 import { FITTINGS, type FittingKind } from '../../domain/wardrobe/fittings';
@@ -31,8 +32,9 @@ export type { StepOffer, SpecStepDef } from './spec-step-types';
 
 /** The fittings a bay of this piece takes: those the business offers that fit it (fitting-fit.ts). */
 const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.filter(f => f.key !== 'void' && offer.offersFitting(f.key) && fittingFit(offer.studioCtx, design, f.key, bay).ok).map(f => f.key);
+/** The boards a part takes, each once: its thickness follows the part (`boardChoices`), as in the Finish panel. */
 const decors = (zone: (design: EditorState) => readonly string[]) => (design: EditorState, offer: StepOffer) =>
-  offer.studioCtx.offered('materials').filter(entry => zone(design).some(z => (entry.item.allowedZones as readonly string[]).includes(z))).map(entry => entry.id);
+  boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item)).filter(decor => zone(design).some(z => (decor.allowedZones as readonly string[]).includes(z))).map(decor => decor.id);
 const SHELF_HOLDS = ['pins', 'fixed'] as const, BAY_FLOORS = ['board', 'open'] as const, SIDES = ['left', 'right'] as const, DOOR_HANGS = ['left', 'right', 'auto'] as const;
 /** A spec's steps checked under the studio's items. */
 export function createSpecSteps({ studioCtx }: { readonly studioCtx: StudioContext }) {
