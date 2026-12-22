@@ -22,6 +22,7 @@ import { FloorPiece } from './floor-piece';
 import { HangingPiece } from './wall-piece';
 import type { Aim, Body, Mobility, MoveOptions, MoveOutcome, Obstruction, PieceKey, PieceTarget, Pose, ResizeAnchor, Room, Size, SizedPose, SizeLimits } from './piece-model';
 import { worktopTopAt } from '../kitchen/worktop-solids';
+import { outerWidthOf } from '../wardrobe/top-reach';
 import type { StudioContext } from '../catalog/studio-context';
 
 /** A cabinet as the room sees it: the fields of the editor's cabinet that say where it is and how big. */
@@ -57,10 +58,13 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
     get needs() { return cabinetPieceKind(this.studioCtx, this.data.state).needs; }
     /** Its guides are the editor's (scene-smart-guides), which know its kitchen run. */
     protected override get linesUp() { return false; }
+    /** As wide as it stands: to its top's ends where they stand out past its sides (`outerWidthOf`), so what lines up with
+     * it, measures to it or fills the gap beside it stops at them. Its own size is its carcass's (`size`). */
     body(_studio: Studio | undefined): Body {
       const c = this.data;
-      return { key: this.key, noun: this.noun, blocks: true, x: c.x, y: c.y || 0, z: c.z, angle: c.angle, width: c.state.w, depth: c.state.d, height: c.state.h };
+      return { key: this.key, noun: this.noun, blocks: true, x: c.x, y: c.y || 0, z: c.z, angle: c.angle, width: outerWidthOf(this.studioCtx, c.state as never), depth: c.state.d, height: c.state.h };
     }
+    override size(_room: Room): Size { const s = this.data.state; return { width: s.w, depth: s.d, height: s.h }; }
     limits(): SizeLimits {
       const s = furnitureModule(this.data.state).sizes(this.studioCtx, this.data.state as never);
       return { width: [s.w[0], s.w[1]], depth: [s.d[0], s.d[1]], height: [s.h[0], s.h[1]] };

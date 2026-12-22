@@ -18,8 +18,7 @@ export interface BoardProfile {
   readonly left?: EdgeSection | undefined;
   readonly right?: EdgeSection | undefined;
 }
-export const PROFILE_EDGES = ['front', 'left', 'right'] as const;
-export type ProfileEdge = typeof PROFILE_EDGES[number];
+export type ProfileEdge = 'front' | 'left' | 'right';
 
 /** The straight pieces a milled quarter circle is drawn with. */
 const ARC_STEPS = 6;
@@ -43,11 +42,4 @@ export function insetAt(section: EdgeSection | undefined, up: number): number {
   if (k <= 0) return section[k < 0 ? section.length - 1 : 0]!.in;
   const a = section[k - 1]!, b = section[k]!;
   return b.up - a.up < 1e-9 ? b.in : a.in + (b.in - a.in) * (up - a.up) / (b.up - a.up);
-}
-
-/** The heights at which any of a profile's edges turns, from the underside up, cm: between them the board's outline moves
- * in or out evenly. */
-export function profileLevels(profile: BoardProfile, thickness: number): number[] {
-  const ups = PROFILE_EDGES.flatMap(edge => profile[edge]?.map(p => p.up) ?? []);
-  return [0, thickness, ...ups].sort((a, b) => a - b).filter((up, k, all) => !k || up - all[k - 1]! > 1e-6);
 }

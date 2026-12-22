@@ -46,7 +46,7 @@ export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefi
       const refused = standAt(build, cabinet, placePose(e.place));
       if (refused) return problems.push({ path: path + '.place', message: `It does not fit there: ${refused}` });
     }
-    if (e.steps?.length) problems.push(...runSpecSteps(cabinet.state, e.steps, offer, path + '.steps', { scene, cabinet, commands }));
+    if (e.steps?.length) problems.push(...runSpecSteps(cabinet.state, e.steps, offer, path + '.steps', { scene, cabinet, commands, heard: build.heard, listen: build.listen }));
   });
   if (problems.length) return;
   for (const e of [...(edits ?? [])].filter(x => x.remove).sort((a, b) => b.piece - a.piece)) {

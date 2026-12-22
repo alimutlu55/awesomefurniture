@@ -4,6 +4,7 @@ import { rearShape } from '../../domain/wardrobe/shape/depth-shape';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { Box3, Matrix4, type Material, type Mesh, type Object3D } from 'three';
 import { bendFormedBoard } from './formed-board-3d';
+import { profileBoard } from './profiled-board-3d';
 import { backLipOf, baseDepthOf, isGroovedBack, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
@@ -64,7 +65,10 @@ export function createFrameGeometry({ studioCtx }: { readonly studioCtx: StudioC
                   const drawn = panel(b.outline.map(p=>({x:p.x-w/2,y:p.y})), b.z1-b.z0, (b.z0+b.z1-d)/2, material);
                   if (b.form) bendFormedBoard(drawn as Mesh, b.form.line.map(p => ({ x: p.x - w / 2, y: p.y })));
               }
-              else box(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0,(b.x0+b.x1-w)/2,(b.y0+b.y1)/2,(b.z0+b.z1-d)/2,material);
+              else {
+                  const drawn = box(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0,(b.x0+b.x1-w)/2,(b.y0+b.y1)/2,(b.z0+b.z1-d)/2,material);
+                  if (b.profile) profileBoard(drawn as Mesh, b);
+              }
           }
           return;
       }

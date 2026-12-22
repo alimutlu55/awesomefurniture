@@ -11,6 +11,7 @@ import { apartOffset, type Vec3 } from '../../domain/make/make-measures';
 import type { MakePart, MakePiece } from '../../domain/make/make-parts';
 import { tiltRotation, type Motion } from '../../domain/make/front-motions';
 import { boardBox, boardSeed, boardUVs } from '../viewport/board-geometry';
+import { profiledBoardGeometry } from '../viewport/profiled-board-3d';
 import { createDecorMaterial } from '../viewport/cabinet-materials';
 import type { createViewportResources } from '../viewport/viewport-resources.js';
 import { createAssemblyVisibility } from './assembly-visibility';
@@ -66,7 +67,7 @@ function boardGeometry(b: Board, size: MakePiece['size']) {
     g.translate(b.x1 - size.w / 2, 0, 0);
     return { geometry: g, centre: new THREE.Vector3() };
   }
-  const g = boardBox(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0);
+  const g = b.profile ? profiledBoardGeometry(b) : boardBox(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0);
   return { geometry: g, centre: new THREE.Vector3((b.x0 + b.x1) / 2 - size.w / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2 - size.d / 2) };
 }
 
@@ -246,7 +247,7 @@ export function createMake3d(studioCtx: StudioContext, resources: Resources, sce
         const { geometry, centre } = boardGeometry(board, piece.size);
         boardUVs(geometry, boardSeed(centre.x, centre.y, centre.z), getDecorDirection(part.decorId));
         // The outline of the board as cut, a plain box (the shaded board's eased edges would draw every facet).
-        const plain = board.outline || board.sideOutline ? geometry : new THREE.BoxGeometry(board.x1 - board.x0, board.y1 - board.y0, board.z1 - board.z0);
+        const plain = board.outline || board.sideOutline ? geometry : board.profile ? profiledBoardGeometry(board, 0) : new THREE.BoxGeometry(board.x1 - board.x0, board.y1 - board.y0, board.z1 - board.z0);
         const outline = new THREE.EdgesGeometry(plain, 25);
         if (plain !== geometry) plain.dispose();
         const face = new THREE.Mesh(geometry, lines.face), edges = new LineSegments2(new LineSegmentsGeometry().fromEdgesGeometry(outline), lines.edge);

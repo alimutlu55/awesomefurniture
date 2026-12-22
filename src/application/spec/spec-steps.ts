@@ -238,13 +238,15 @@ export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], of
       const fits = def.fits?.(design, read.at, offer) ?? true;
       if (fits !== true) return [{ path: at, message: fits }];
       if (piece) piece.scene.activeWardrobe = piece.cabinet.id;
+      piece?.listen();
       try { def.run({ design, commands, offer, at: read.at, value: read.value, piece }); } catch (error) {
         return [{ path: at, message: (error as Error).message }];
       }
       // A room command may give the piece a new design (kitchen settings do): the steps go on with it, in the same object.
       if (piece && piece.cabinet.state !== design) keepDesign(design, piece);
-      if (JSON.stringify({ ...design, ...chosen }) === before && !(def.sets && said.length === heard)) {
-        return [{ path: at, message: said.slice(heard).at(-1) ?? 'Nothing changed: the piece already is this way, or there is no room for it.' }];
+      const refused = said.slice(heard).at(-1) ?? piece?.heard();
+      if (JSON.stringify({ ...design, ...chosen }) === before && !(def.sets && !refused)) {
+        return [{ path: at, message: refused ?? 'Nothing changed: the piece already is this way, or there is no room for it.' }];
       }
     }
     return [];
