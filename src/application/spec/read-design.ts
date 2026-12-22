@@ -7,7 +7,7 @@ import { derivingOnce } from '../../domain/drawings/derive-once';
 import { type PracticeReview, practiceReview } from '../../domain/practice/practice-rules';
 import { outlineRoom, readPieces, type RoomPiece, type RoomReading } from '../../domain/practice/read-room';
 import { r1 } from '../../domain/practice/wall-place';
-import { createSceneDescriber, type SceneReport, type WardrobeReport } from './describe-scene';
+import { type CableHoleReport, createSceneDescriber, type SceneReport, type WardrobeReport } from './describe-scene';
 import type { PieceDress } from './describe-piece';
 import { createRoomCounter, type RoomFor } from './room-for';
 
@@ -16,18 +16,16 @@ import { createRoomCounter, type RoomFor } from './room-for';
  * piece is dressed, what the scene's report warns of, and the places a door could still go. One reading, told at three
  * lengths: the whole in short, one piece in full, or everything at once.
  */
-export interface DesignPiece extends RoomPiece, RoomFor {
+export interface DesignPiece extends Omit<RoomPiece, 'inside'>, RoomFor, Partial<Pick<WardrobeReport, Kept>> {
   readonly dress: PieceDress;
-  /** The kind of its hob (`hob-kind`), on a hob and on a cabinet with one built in. */
-  readonly hob?: string;
+  readonly inside: readonly (RoomPiece['inside'][number] & FittingOwn)[];
+  /** The bays with no floor board (`bay-floor`), and the cable holes (`cable-hole`), each with its bay. */
+  readonly openFloor?: readonly number[];
+  readonly cableHoles?: readonly (CableHoleReport & { readonly bay: number })[];
   /** The openings no door hangs on, as an action names each. */
   readonly noDoor?: readonly (Extent & { readonly door: string })[];
   /** How far its sides, back and top are off the nearest thing; null where nothing is near. */
   readonly gaps: Readonly<Record<'left' | 'right' | 'back' | 'top', number | null>>;
-  /** What is done with the skirting board it stands in, where it stands in one. */
-  readonly skirting?: WardrobeReport['skirting'];
-  readonly holds?: WardrobeReport['holds'];
-  readonly warnings?: readonly string[];
 }
 export interface DesignReading extends Omit<RoomReading, 'pieces'> { readonly pieces: readonly DesignPiece[]; readonly person?: SceneReport['person']; readonly room: SceneReport['room']; readonly ceilings: SceneReport['ceilings'];
   /** What is badly planned in it (practice-rules.ts). */
@@ -57,13 +55,13 @@ function ownOf(w: WardrobeReport, { bay, fitting }: FittingReading): FittingOwn 
 /** A piece read exactly, with what its report adds. */
 export function dressedPiece(read: RoomPiece, w: WardrobeReport): DesignPiece {
   const open = read.bays ? w.doors.filter(d => d.leaves === 0) : [], y = read.bottom;
+  const openFloor = w.sections.flatMap((s, i) => s.floor === 'open' ? [i + 1] : []), cableHoles = w.sections.flatMap((s, i) => (s.cable ?? []).map(hole => ({ bay: i + 1, ...hole })));
   return {
     ...read, dress: Object.fromEntries(DRESS.map(k => [k, w[k]])) as unknown as PieceDress, ...Object.fromEntries(KEPT.flatMap(k => nothing(w[k]) ? [] : [[k, w[k]]])),
     inside: read.inside.map(f => ({ ...f, ...ownOf(w, f) })),
     ...(openFloor.length ? { openFloor } : {}),
     ...(open.length ? { noDoor: open.map(d => ({ door: d.door, across: [d.from, r1(d.from + d.width)] as const, up: [r1(y + d.bottom), r1(y + d.bottom + d.height)] as const })) } : {}),
     gaps: { left: w.gaps.left, right: w.gaps.right, back: w.gaps.back, top: w.gaps.top },
-    ...(w.skirting ? { skirting: w.skirting } : {}), ...(Object.keys(w.holds).length ? { holds: w.holds } : {}), ...(w.warnings.length ? { warnings: w.warnings } : {}),
   };
 }
 
@@ -79,18 +77,20 @@ export function createDesignReader({ studioCtx }: { readonly studioCtx: StudioCo
   return { readDesign };
 }
 
-/** How the pieces are dressed, each value once with the pieces that have it ("all": every piece of the design, which has `of`). */
+/** How the pieces are dressed, each value once with the pieces that have it ("all": every piece of the design, which has `of`);
+ * what a piece has nothing of is not said of it. */
 export function sharedDress(pieces: readonly DesignPiece[], parts: readonly (keyof PieceDress)[] = DRESS, of = pieces.length) {
-  return Object.fromEntries(parts.map(part => {
+  return Object.fromEntries(parts.flatMap(part => {
     const groups = new Map<string, { value: unknown; pieces: number[] }>();
     for (const p of pieces) {
+      if (p.dress[part] === undefined) continue;
       const key = JSON.stringify(p.dress[part]), group = groups.get(key) ?? { value: p.dress[part], pieces: [] };
       group.pieces.push(p.piece); groups.set(key, group);
     }
-    return [part, [...groups.values()].map(g => {
+    return groups.size ? [[part, [...groups.values()].map(g => {
       const which = g.pieces.length === of ? 'all' as const : g.pieces;
       return g.value && typeof g.value === 'object' ? { pieces: which, ...g.value } : { pieces: which, value: g.value };
-    })];
+    })]] : [];
   }));
 }
 
@@ -106,7 +106,7 @@ function counted(p: DesignPiece): Record<string, number> {
 function shortPiece(p: DesignPiece) {
   const has = counted(p), empty = !!p.bays && !Object.keys(has).length;
   return {
-    piece: p.piece, kind: p.kind, ...(p.hob ? { hob: p.hob } : {}), against: p.against, ...(p.side ? { side: p.side } : {}), from: p.from, to: p.to, bottom: p.bottom, top: p.top, depth: p.depth,
+    piece: p.piece, kind: p.kind, ...(p.hob ? { hob: p.hob } : {}), ...(p.usedBy ? { usedBy: p.usedBy } : {}), against: p.against, ...(p.side ? { side: p.side } : {}), from: p.from, to: p.to, bottom: p.bottom, top: p.top, depth: p.depth,
     ...(p.against === null ? { x: p.x, z: p.z, turn: p.turn, width: p.width } : {}), ...(p.hidden ? { hidden: p.hidden } : {}),
     ...(empty ? { empty: true } : p.bays ? { has } : {}), ...(p.bays && p.bays.length > 1 ? { bays: p.bays.length } : {}),
     ...(p.noDoor ? { noDoor: p.noDoor.map(d => d.door) } : {}), ...(p.roomFor ? { roomFor: p.roomFor } : {}), ...(p.notCounted ? { notCounted: p.notCounted } : {}), ...(p.warnings ? { warnings: p.warnings } : {}),

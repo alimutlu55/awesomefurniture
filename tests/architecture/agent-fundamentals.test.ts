@@ -194,11 +194,27 @@ test('an example the actions tool gives is written as the part takes it: never r
       const { failed, value } = await answer('apply', { design, revision, actions: [action.example] });
       tried++;
       // Refused by the design as it stands is fair; refused for a field left out or a value the field does not take is not.
-      if (failed) assert.doesNotMatch(value.problems[0].message, /needs "|: one of |a number from |: give "|^There is no /, `${JSON.stringify(action.example)}: ${JSON.stringify(value.problems[0])}`);
+      if (failed) assert.doesNotMatch(value.problems[0].message, /needs "|: one of |a number from |: give "|^Give the |^There is no /, `${JSON.stringify(action.example)}: ${JSON.stringify(value.problems[0])}`);
       else revision = (await ok('apply', { design, revision: value.revision, actions: [{ do: 'undo' }] })).revision;
     }
   }
   assert.ok(tried > 60, `${tried} examples tried`);
+});
+
+test('a setting made of parts that may each be left out still gives an example, and one the piece takes: its top, its handles, its working height', async () => {
+  const { design, apply, actions } = await working({ room: { width: 500, depth: 400 }, wardrobes: [{ against: 1, from: 0, width: 120, height: 220, depth: 60 }],
+    storage: [{ piece: 'desk', against: 2, from: 0 }, { piece: 'storage-bench', against: 3, from: 0 }], kitchen: [{ unit: 'base', against: 1, from: 200 }, { unit: 'drawers', against: 1, from: 260 }] });
+  let revision = (await apply({ do: 'place-fitting', piece: 1, bay: 1, kind: 'drawer', from: 0, height: 20 }, { do: 'door-on', piece: 1, door: '0.0' })).revision as number;
+  const tried = new Set<string>();
+  for (const ref of [{ piece: 1 }, { piece: 1, door: '0.0' }, { piece: 1, bay: 1, fitting: 1 }, { piece: 2 }, { piece: 3 }, { piece: 4 }, { piece: 5 }]) {
+    for (const { do: what, example } of (await actions(ref)).actions as { do: string; example: Record<string, unknown> }[]) {
+      if (!['top', 'handle', 'leaf-handle', 'fitting-handle', 'working-height'].includes(what)) continue;
+      const said = await ok('apply', { design, revision, actions: [example] });
+      tried.add(`${what} ${ref.piece}`);
+      revision = said.revision;
+    }
+  }
+  for (const each of ['top 1', 'top 2', 'top 3', 'handle 1', 'leaf-handle 1', 'fitting-handle 1', 'working-height 2', 'working-height 3', 'working-height 4', 'working-height 5']) assert.ok(tried.has(each), `${each}: ${[...tried]}`);
 });
 
 test('every action of the room and of a piece says what it stands for: a tool a person taps, or what their hand does', () => {

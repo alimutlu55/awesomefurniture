@@ -1,5 +1,7 @@
 import { createHeightFit, heightRefusal, keepFitted } from '../commands/height-fit';
 import { followedHeight } from '../../domain/catalog/height-steps';
+import { worktopOn } from '../../domain/catalog/suited-height';
+import { standsInRuns } from '../../domain/furniture/furniture';
 import { hangsOnWall } from '../../domain/furniture/piece-stand';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
@@ -49,6 +51,7 @@ export const COMFORT_STEPS: readonly SpecStepDef[] = [
     tools: ['piece:resize'], hand: 'Set it to a height, tapped in Design check or over the toolbar once the person\'s height is set.',
     offeredOn: design => design.unit === undefined ? design.piecePreset !== undefined : !!kitchenUnit(design.unit).heightFor,
     applies: (design, offer) => followsPerson(design, offer) ? true : 'Only a kitchen cabinet under a worktop, a desk or a bench follows a working height: resize sets any piece\'s.',
+    sample: (design, _at, offer) => ({ height: r1(standsInRuns(design) ? worktopOn(offer.studioCtx, design) : design.h) }),
     run: ({ piece, offer, value }) => {
       const { scene, cabinet } = piece!, { heightStep, fitHeight } = createHeightFit(offer), step = heightStep(scene, cabinet.id, Number(value.height));
       if (!step) return;
