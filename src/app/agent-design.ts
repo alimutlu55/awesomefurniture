@@ -27,6 +27,7 @@ import { FURNITURE } from '../domain/furniture/furniture';
 import { HINGE_SOURCE } from '../domain/wardrobe/hinges';
 import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
 import { METHODS } from '../domain/construction/methods';
+import { WALL_STRIP_MM } from '../domain/wardrobe/wall-strips';
 
 /**
  * What an agent designs with, for the studio context it is given: the guide, a spec checked and built, its design check
@@ -311,6 +312,13 @@ ${fronts.hinges}
 Left out, each piece is built the business's usual way. A method the business does not offer, or one the piece cannot
 be built with, is refused at its path (\`wardrobes[0].methods.carcass\`) with the reason.
 ${methodsGuide()}
+
+## Filler strips (\`strips\` on a wardrobe or a storage piece)
+\`"strips": { "left": true, "right": true, "top": 5 }\`: narrow boards in the fronts' colour that close the gap to the wall on
+its left, on its right, or to the ceiling, ${WALL_STRIP_MM.min / 10} to ${WALL_STRIP_MM.max / 10} cm wide and cut on site to follow it. \`true\` takes the gap there is, else the usual
+width. The piece's \`width\` and \`height\` stay its carcass: between two walls, give no width and both strips, and the carcass is
+what is left. Each strip keeps to its wall: when an edit changes the gap, the strip changes with it, and one whose gap is gone is
+taken off, said in the piece's \`warnings\`. Kitchen units take none.
 
 ## Example
 \`\`\`json

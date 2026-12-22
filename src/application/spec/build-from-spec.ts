@@ -48,6 +48,7 @@ import { createSpecKitchen, placePose, standAt } from './build-spec-kitchen';
 import { setEntries } from './build-spec-sets';
 import { buildEdits } from './build-spec-edit';
 import { createSpecMethods } from './spec-methods';
+import { createSpecStrips } from './spec-strips';
 
 /** What a business offers that a spec is held to (B23), and the items it knows (B67): its own hinges, styles and decors
  * pass the fronts checks, and their texts name what it offers. Made by `specOffer`, from one catalog. */
@@ -104,7 +105,7 @@ export function buildFromSpec(
      * does, and the editor says so (editor/fit-notices.ts). */
     readonly opening?: boolean | undefined },
 ): SpecBuild {
-  const { offer } = options, fittings = { fittings: offer.fittingLimit };
+  const { offer } = options, fittings = { fittings: offer.fittingLimit }, strips = createSpecStrips({ studioCtx: offer.studioCtx });
   const problems: SpecProblem[] = [];
   const scene: EditorScene = options.onto ? structuredClone(options.onto) : { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   let said: string[] = [];
@@ -274,6 +275,7 @@ export function buildFromSpec(
     // What is done to it afterwards, one action each, by the editor's own commands (spec-steps.ts).
     // How it is built (its carcass, joints, back), as Make's switches set it.
     problems.push(...createSpecMethods({ studioCtx: offer.studioCtx }).runSpecMethods(cabinet.state, w.methods, path));
+    problems.push(...strips.runSpecStrips({ scene, cabinet }, w.strips, path));
     if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands }));
     if (w.openingStops?.length) problems.push(...createSpecSteps({ studioCtx: offer.studioCtx }).fitOpeningStops(cabinet.state, w.openingStops, path));
   });
@@ -281,12 +283,13 @@ export function buildFromSpec(
   if (!problems.length) createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen.map(entry => entry.path));
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
   if (problems.length) return { ok: false, problems };
+  const gone = strips.followSpecWalls(scene);
   // Nothing an agent builds may be a piece that cannot stand shut, open or shut again: the editor keeps no such edit either.
   const misfit = options.opening ? null : createMisfit({ studioCtx: offer.studioCtx }).newMisfit(options.onto ?? null, scene);
   if (misfit) return { ok: false, problems: [{ path: '', message: `${misfit.piece.name} would not work that way: ${misfit.what}. Change its size or what is in it.` }] };
 
   const project = createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, spec.name?.trim() || 'Design'), scene);
-  return { ok: true, project, report: createSceneDescriber({ studioCtx: offer.studioCtx }).describeScene(scene) };
+  return { ok: true, project, report: strips.withGone(createSceneDescriber({ studioCtx: offer.studioCtx }).describeScene(scene), gone) };
 }
 
 /** One item id a spec sets, at its path below the wardrobe's; `keep` narrows the "use …" list (hinges by role). */

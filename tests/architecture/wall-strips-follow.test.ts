@@ -90,7 +90,7 @@ test('strips · refused with the reason where the inside does not fit, there is 
   assert.equal(JSON.stringify(full.piece()), held, 'a drawer is never the price of a strip');
   const open = editor(wardrobe(), room(400));
   assert.equal(open.commands.setWallStrip('left'), false);
-  assert.match(open.said.at(-1)!, /no wall/);
+  assert.match(open.said.at(-1)!, /No wall/);
   assert.deepEqual(open.commands.wallStripOffers(), [{ side: 'top' }]);
 });
 

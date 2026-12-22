@@ -3,6 +3,7 @@ import { createMethodChoices } from '../commands/method-commands';
 import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { PIECE_STANDS, type PieceStand } from '../../domain/furniture/piece-stand';
+import { STRIP_SIDES, WALL_STRIP_MM, stripProblem, takesWallStrips, type StripSide } from '../../domain/wardrobe/wall-strips';
 import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
 import { DRAWER_SIZINGS, frontStacks, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
 import { carriedFronts, showsFronts } from '../../domain/drawings/drawer-fronts';
@@ -15,6 +16,7 @@ import { frontRevealChoices } from '../../domain/construction/front-reveal-choic
 import { METHODS } from '../../domain/construction/methods';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
+import { createSpecStrips } from './spec-strips';
 import type { GivenFields, SpecStepDef, StepOffer } from './spec-step-types';
 
 /**
@@ -155,6 +157,19 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     fields: { stand: { is: 'choice', what: 'How it stands', of: (design, offer) => furnitureModule(design).stands(design, offer.studioCtx), names: PIECE_STANDS } }, tools: ['piece:resize'], room: true,
     applies: (design, offer) => furnitureModule(design).stands(design, offer.studioCtx).length > 1 ? true : `A ${furnitureModule(design).noun} stands one way only.`,
     run: ({ piece, value }) => { piece!.commands.setPieceStand(value.stand as PieceStand); } },
+  { key: 'filler-strip', sets: true, does: 'Puts a filler strip on one side of the piece, sets how wide it is, or takes it off, as Size does: a narrow board in the fronts\' colour that closes the gap to '
+    + 'the wall beside it or to the ceiling. Where the gap is another one, the carcass gives way on that side and its other side stays.',
+    fields: {
+      side: { is: 'choice', what: 'Which side: the wall on its left, on its right, or the ceiling', of: design => STRIP_SIDES.filter(side => !stripProblem(design, side)), names: STRIP_SIDES,
+        refused: design => Object.fromEntries(STRIP_SIDES.flatMap(side => { const why = stripProblem(design, side); return why ? [[side, why]] : []; })) },
+      width: { is: 'number', what: 'Its width in cm; left out, the gap there is, else the usual width', min: WALL_STRIP_MM.min / 10, max: WALL_STRIP_MM.max / 10, optional: true },
+      strip: { is: 'choice', what: 'Put it on (left out) or take it off', of: () => ['on', 'off'], names: ['on', 'off'], optional: true },
+    }, tools: ['piece:resize'], room: true, offeredOn: takesWallStrips,
+    applies: design => STRIP_SIDES.map(side => stripProblem(design, side)).every(why => why !== null) ? stripProblem(design, 'left')! : true,
+    run: ({ piece, offer, value }) => {
+      const refused = createSpecStrips({ studioCtx: offer.studioCtx }).putStrip(piece!, value.side as StripSide, value.strip === 'off' ? null : value.width as number | undefined);
+      if (refused) throw new Error(refused);
+    } },
   { key: 'drawer-fronts', sets: true, does: 'Sets how the drawers show their fronts where no door covers them: set inside the carcass (inner) or over its edges (overlay).',
     fields: { form: { is: 'choice', what: 'How they show', of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:resize'], room: true,
     applies: design => drawerFrontChoices(design).length ? true : 'Its drawer fronts are set one way only.',

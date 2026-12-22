@@ -54,7 +54,7 @@ export function createWallStripCommands(studioCtx: StudioContext, getScene: () =
       }
       const problem = stripProblem(state, side), gap = problem ? undefined : gapOf(getScene(), cabinet, side);
       if (gap === undefined) {
-        report(problem ?? (side === 'top' ? 'There is no level ceiling close over this piece to fill up to.' : 'There is no wall close beside this piece to fill up to.'));
+        report(problem ?? (side === 'top' ? 'No level ceiling is close enough over this piece for a filler strip.' : 'No wall is close enough beside this piece for a filler strip.'));
         return false;
       }
       const wanted = Math.round((width ?? was ?? (offers(cabinet, side, gap) ? gap : startingStrip(state, side, studioCtx.stamp.parameters))) * 10) / 10;

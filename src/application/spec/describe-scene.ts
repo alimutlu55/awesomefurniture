@@ -105,7 +105,7 @@ export interface WardrobeReport extends PieceDress {
    * there (0: an open space a door can go on), how the door there opens (null with none), and its place on the front,
    * from the left side and the floor. */
   readonly doors: readonly { door: string; leaves: number; type: string | null; from: number; bottom: number; width: number; height: number }[];
-  /** Gaps to the walls, neighbours and ceiling; null where nothing is near. */
+  /** Gaps from the carcass to the walls, neighbours and ceiling, a filler strip or none in them; null where nothing is near. */
   readonly gaps: Readonly<Record<'left' | 'right' | 'back' | 'front' | 'top', number | null>>;
   /** For each possession it was planned for: how many it holds of how many asked. */
   readonly holds: Readonly<Record<string, { asked: number; holds: number }>>;

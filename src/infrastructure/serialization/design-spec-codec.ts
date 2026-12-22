@@ -1,4 +1,5 @@
 import { cornersSchema } from './corner-schema';
+import { specStripsSchema } from './strip-schema';
 import { METHODS } from '../../domain/construction/methods';
 import { CORNER_CURVES } from '../../domain/wardrobe/shape/corners';
 import { z } from 'zod';
@@ -157,7 +158,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     from: cm("From the wall's left end inside to its left side").min(0).optional(),
     place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
-    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, steps: stepsOf,
+    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, strips: specStripsSchema.optional(), steps: stepsOf,
   }).superRefine(dressed);
   const kitchenUnit = z.strictObject({
     unit: collectionId('kitchen-presets').describe('The kitchen unit: ' + studioCtx.offered('kitchen-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
@@ -190,7 +191,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     layout: sketchNodeSchema.describe('Its front as drawn: the boards inside it and what each space holds and how it closes, instead of Auto design. Its doors follow the spaces').optional(),
     corners: cornersSchema.describe(`Its rounded corners: "r" the leg in cm, "curve" (${CORNER_CURVES.map(c => `"${c.key}" (${c.label})`).join(', ')}) `
       + 'and which corners are rounded ("topLeft", "topRight", "bottomLeft", "bottomRight": true). Only where the workshop makes them').optional(),
-    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, steps: stepsOf,
+    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, strips: specStripsSchema.optional(), steps: stepsOf,
   }).superRefine(dressed);
   const schema = z.strictObject({
     specVersion: z.literal(DESIGN_SPEC_VERSION),
