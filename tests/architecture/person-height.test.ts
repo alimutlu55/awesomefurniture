@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import { buildFromSpec, createSpecOffer } from '../../src/application/spec/build-from-spec';
 import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import { createGuestWork } from '../../src/application/account/guest-work';
@@ -138,4 +139,38 @@ test('a size asked for wins over the person\'s', () => {
   const { commands } = editor();
   commands.setPersonHeight(190);
   assert.equal(commands.addCabinet(false, 'regular', undefined, { preset: 'desk', h: 72 })!.state.h, 72);
+});
+
+const offer = createSpecOffer(PLATFORM_STUDIO);
+const withSet = (set: string, person?: number) => {
+  const { scene, commands } = editor({ wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 });
+  if (person !== undefined) commands.setPersonHeight(person);
+  const built = buildFromSpec({ specVersion: 1, sets: [{ set }] }, 'home', { offer, onto: scene });
+  assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
+  return projectToScene(built.project)!;
+};
+
+test('a ready-made kitchen comes at the person\'s height as one kitchen: one worktop, what hangs moved with it, tall units as they are', () => {
+  const usual = withSet('kitchen-l'), names = (scene: EditorScene) => scene.wardrobes.map(({ state }) => state.unit);
+  for (const person of [150, 190]) {
+    const scene = withSet('kitchen-l', person);
+    assert.deepEqual(names(scene), names(usual));
+    const tops = new Set(scene.wardrobes.filter(({ state }) => kitchenUnit(state.unit).heightFor).map(top));
+    assert.equal(tops.size, 1, `${person} cm: one worktop, ${[...tops]}`);
+    const [worktop] = tops, moved = Math.round((worktop! - 90) * 10) / 10;
+    assert.ok(person === 150 ? worktop! < 90 && worktop! >= 85 : worktop! > 97 && worktop! <= 110, `${worktop}`);
+    scene.wardrobes.forEach((piece, k) => {
+      const was = usual.wardrobes[k]!;
+      if (kitchenUnit(piece.state.unit).heightFor) return;
+      assert.ok(Math.abs(piece.y - was.y - (was.y ? moved : 0)) < .05, `${piece.name}: ${was.y} to ${piece.y}`);
+      assert.equal(piece.state.h, was.state.h, piece.name);
+    });
+  }
+});
+
+test('a set that does not build at the heights that suit the person comes as it is with none given', () => {
+  // Auto design finds no layout for this one's coats under a reach of 163 cm.
+  const usual = withSet('hallway-coats-shoes'), scene = withSet('hallway-coats-shoes', 150);
+  assert.deepEqual(scene.wardrobes.map(({ state }) => [state.h, state.secs]), usual.wardrobes.map(({ state }) => [state.h, state.secs]));
+  assert.deepEqual([scene.personHeight, scene.maxReach, scene.wardrobes[0]!.state.profile.reach], [150, 163, 163], 'the project keeps its person');
 });
