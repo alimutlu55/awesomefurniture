@@ -237,7 +237,8 @@ export const PRACTICE_RULES: readonly PracticeRule[] = [
     find: room => { const beside = hoodsBeside(room);
       return (room.work?.hobs ?? []).filter(h => !h.over).map(h => { const hood = beside.get(h.piece);
         // The hood that hangs beside it is what the clearance pack names, with the tap that puts it over the hob.
-        return { pieces: [h.piece], says: 'no cooker hood over it', ...(hood === undefined ? { fix: 'Hang a cooker hood over it, as wide as the hob.' } : { fix: `Move the hood, piece ${hood}, over the middle of it.`, toldBy: 'clearance' as const }) }; }); } },
+        const fix = hood === undefined ? 'Hang a cooker hood over it, as wide as the hob.' : `Move the hood, piece ${hood}, over the middle of it.`;
+        return { pieces: [h.piece], says: 'no cooker hood over it', fix, ...(hood === undefined ? {} : { toldBy: 'clearance' as const }) }; }); } },
   { key: 'dishes', severity: 'advice', limit: 91, source: 'NKBA planning guideline', why: 'Plates go from the sink to the dishwasher by hand: it stands within about 91 cm of it.',
     find: (room, limit) => { const sinks = room.pieces.filter(p => p.fixture === 'sink');
       return !sinks.length ? [] : room.pieces.filter(p => p.works.includes('dishes')).flatMap(p => { const far = r1(Math.min(...sinks.map(s => between(p, s))));

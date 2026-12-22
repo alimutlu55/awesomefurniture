@@ -41,7 +41,8 @@ export function hoodFindings(studioCtx: StudioContext, model: BuildModel): Engin
       const y = raisedOver(studioCtx, room, over.hob, hood);
       found.push({ ...about, id: 'clearance:hood-low:' + p.mark, severity: kind.look === 'burners' ? 'warning' : 'advice',
         title: `${p.mark}: the hood is ${cm(over.gap)} cm over the hob`,
-        why: `Over ${kind.label.toLowerCase()} a hood usually hangs ${cm(least)} cm or more above the worktop, so the heat does not harm it and there is room for tall pans. The sheet of the hood you buy gives its own distance: that one counts.`,
+        why: `Over ${kind.label.toLowerCase()} a hood usually hangs ${cm(least)} cm or more above the worktop, so the heat does not harm it and there is room for tall pans. `
+          + 'The sheet of the hood you buy gives its own distance: that one counts.',
         measured: mm(over.gap), limit: mm(least), fixes: [...(y === null ? [] : [{ label: 'Raise it', action: { kind: 'hang-at' as const, piece: p.id, y: cm(y) } }]), show] });
     }
     if (Math.abs(over.off) > OFF_CENTRE + SAME) found.push({ ...about, id: 'clearance:hood-off:' + p.mark, severity: 'advice',
