@@ -12,10 +12,11 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 import type { PickLoad } from './piece-picker.ports';
 import { handleFinishDef } from '../../domain/wardrobe/handles';
+import { createDrawerRunnerRow } from './drawer-runner-row';
 import { createSlidingDoorsPanel, syncSlidingDoors, type SlidingPanelCommands } from './sliding-doors-panel';
 
 type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'finishCabinet' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
-  | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal' | 'setDrawerSizing' | 'makeDoorsEqual'> & SlidingPanelCommands;
+  | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal' | 'setDrawerSizing' | 'makeDoorsEqual' | 'setDrawerRunner'> & SlidingPanelCommands;
 /** Select in the panels: the pieces a person picks take the shown finish (piece-picker.ts). */
 export interface AllPorts { pick(load: PickLoad): void; pieces(): number }
 /** The Finish panel's decor picker, offering the studio's materials. */
@@ -23,6 +24,7 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
   requireStudioCtx(studioCtx, 'createDecorPicker');
   const { appendSlidingDoors } = createSlidingDoorsPanel({ studioCtx });
   const { syncDoorStyle } = createDoorStylePicker({ studioCtx });
+  const { appendDrawerRunners, syncDrawerRunners } = createDrawerRunnerRow({ studioCtx });
   const decorPick = (zone: TargetZone, id: string): PickLoad => {
     const sku = getDecor(studioCtx, id);
     return { change: { kind: 'decor', zone, id }, colour: sku.pbr.baseHex, image: sku.pbr.swatchUrl ?? sku.pbr.textureUrl, name: sku.name };
@@ -82,6 +84,7 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
     handles.replaceChildren(doors.element);
     appendEqualDoors(doors.doors, commands);
     appendDoorStyle(doors.doors, commands, studioCtx);
+    appendDrawerRunners(doors.doors, id => commands.setDrawerRunner(id));
     appendSlidingDoors(doors.doors, commands);
     handlePanels.set(root, { panel: doors, root: handles, limits: studioCtx.limits });
   }
@@ -106,7 +109,7 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
       summary.textContent = id ? decorBadge(getDecor(studioCtx, id)) : 'Same as the inside';
     }
     const doors = handlePanels.get(root);
-    if (doors) { doors.panel.sync(design); syncDoorStyle(doors.root, design, doors.limits); syncSlidingDoors(doors.panel.doors, design); }
+    if (doors) { doors.panel.sync(design); syncDoorStyle(doors.root, design, doors.limits); syncDrawerRunners(doors.panel.doors, design); syncSlidingDoors(doors.panel.doors, design); }
   }
   return { bindDecorPicker, syncDecorPicker };
 }

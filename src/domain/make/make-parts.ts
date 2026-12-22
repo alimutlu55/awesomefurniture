@@ -4,6 +4,7 @@ import type { Board, BoardStock } from '../drawings/cabinet-boards';
 import { type DrawingInput, type PlacedPiece, placePieces } from '../drawings/room-pieces';
 import { pieceBoards } from '../drawings/unit-detail';
 import { resolveMaterials } from '../materials/configured-materials';
+import { boardStock } from '../materials/material-stocks';
 import { hardware as hardwareEntry } from '../hardware/hardware-registry';
 import { boreableCm } from '../materials/substrate';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -15,6 +16,8 @@ import { workingMotions } from './front-mechanism';
 import { slidingTrackGrooves } from './make-sliding';
 import { slidingAssembly, type SlidingAssembly } from './sliding-film';
 import { type DrawerBox, drawerBoxes, drawerBoxJoints } from './drawer-box';
+import type { HardwareVariantSpec } from '../hardware/hardware-types';
+import { runnerGeometry, runnerProduct } from '../hardware/piece-runner';
 import { fixingScrews } from './make-fixings';
 import { backFixing, findJoints, type Fitting, type Groove, type Hole, jointFittings } from './make-joints';
 import { type BuildSequence, buildSequence, chooseConnectors, type JointChoice, stageOrder } from './make-sequence';
@@ -49,6 +52,8 @@ export interface MakePiece {
   /** Optional purchased-kit installation viewed separately from this project's fabrication. */
   readonly pax?: PaxLayout;
   readonly sliding?: SlidingAssembly | undefined;
+  /** The product its drawers run on (piece-runner.ts). */
+  readonly runner: HardwareVariantSpec;
   readonly piece: PlacedPiece;
   readonly parts: readonly MakePart[];
   readonly size: { readonly w: number; readonly h: number; readonly d: number };
@@ -74,13 +79,14 @@ export interface MakePiece {
   readonly joints: readonly JointChoice[];
 }
 
-/** The decor a board is cut from. */
-export function decorOf(b: Board, design: EditorDesign): string {
+/** The decor a board is cut from. A board of the carcass's material is cut from its stock in the board's own thickness: a
+ * 25 mm shelf of an 18 mm piece is the same decor's 25 mm board (`boardStock`). */
+export function decorOf(studioCtx: StudioContext, b: Board, design: EditorDesign): string {
   if (b.decorId) return b.decorId;
   const m = resolveMaterials(design);
   if (b.stock === 'door' || b.stock === 'front') return m.frontDecorId;
-  if (b.stock === 'back') return m.backingDecorId ?? m.carcassDecorId;
-  return m.carcassDecorId;
+  if (b.stock === 'back' && m.backingDecorId) return m.backingDecorId;
+  return boardStock(studioCtx, m.carcassDecorId, Math.round(b.cut.thickness * 10));
 }
 
 /** What makes two boards the same part: name, style, stock, exact cutting size, banding, decor, the shape of a
@@ -102,7 +108,7 @@ function sameness(b: Board, decor: string, drilling: string): string {
 export function makeParts(studioCtx: StudioContext, boards: readonly Board[], design: EditorDesign, holes: readonly Hole[] = []): MakePart[] {
   const groups = new Map<string, { decor: string; boards: Board[]; ids: number[] }>();
   boards.forEach((b, i) => {
-    const decor = decorOf(b, design), key = sameness(b, decor, drillingSignature(b, holes.filter(h => h.board === i))), group = groups.get(key);
+    const decor = decorOf(studioCtx, b, design), key = sameness(b, decor, drillingSignature(b, holes.filter(h => h.board === i))), group = groups.get(key);
     if (group) { group.boards.push(b); group.ids.push(i); } else groups.set(key, { decor, boards: [b], ids: [i] });
   });
   // The piece's edgebander pre-mills each banded edge (stock-parameters.ts): Make's cut sizes take it, as the job's do.
@@ -131,9 +137,9 @@ export function makePlacedPiece(studioCtx: StudioContext, piece: PlacedPiece, pi
 function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly PlacedPiece[]): MakePiece | null {
   const cut = pieceBoards(studioCtx, piece, pieces);
   if (!cut.length) return null;
-  const boards = [...cut, ...drawerBoxes(studioCtx, piece, cut)], construction = constructionOf(piece.design);
+  const boards = [...cut, ...drawerBoxes(studioCtx, piece, cut)], construction = constructionOf(piece.design), runner = runnerProduct(studioCtx, piece.design);
   // A drawer box is joined its own way (drawer-box.ts), whatever joints the carcass has.
-  const box = drawerBoxJoints(boards), members = new Set(box.drawers.flatMap(d => [d.front, ...d.sides, d.back, d.bottom]));
+  const box = drawerBoxJoints(runnerGeometry(runner), boards), members = new Set(box.drawers.flatMap(d => [d.front, ...d.sides, d.back, d.bottom]));
   const carcass = findJoints(boards).filter(j => !(members.has(j.face) && members.has(j.edge)));
   // The order it is built in, and the connector each joint can be made with in that order (make-sequence.ts).
   const sliding = slidingAssembly(studioCtx, piece.design, boards);
@@ -168,9 +174,9 @@ function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly P
     piece, parts: makeParts(studioCtx, boards, piece.design, holes), size: { w, h, d }, boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,
     steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings),
     // A bore is checked against what can be bored: a mirror door's carrier, not its glass (substrate.ts boreableCm).
-    findings: drillingChecks(boards, holes, tracks, b => boreableCm(studioCtx, decorOf(b, piece.design), b.cut.thickness) * 10),
+    findings: drillingChecks(boards, holes, tracks, b => boreableCm(studioCtx, decorOf(studioCtx, b, piece.design), b.cut.thickness) * 10),
     ...(opens => ({ opens, motions: workingMotions(boards, opens, fittings, box.drawers).motions }))(frontMotions(studioCtx, piece, pieces, boards, box.drawers)),
-    drawers: box.drawers, sequence, joints: choices, sliding,
+    drawers: box.drawers, sequence, joints: choices, sliding, runner,
   };
 }
 

@@ -13,8 +13,11 @@ import type { EditorState } from '../../application/projects/editor-scene';
 import { drawerBoxWallThickness } from '../../domain/make/board-values';
 import { backFaceOf, baseDepthOf, besideInnerFrontDepth, innerFront, interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import type { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
-import { drawerMechanism, drawerTravel } from '../../domain/wardrobe/drawer-mechanism';
-import { drawerExtension } from '../../domain/wardrobe/drawer-runners';
+import { pieceRunner } from '../../domain/hardware/piece-runner';
+import { SET_SLIDES } from '../../domain/hardware/pullout-hardware';
+import type { PullOutSlides } from '../../domain/hardware/runner-geometry';
+import { drawerMechanism } from '../../domain/wardrobe/drawer-mechanism';
+import { drawerExtension, drawerTravel } from '../../domain/wardrobe/drawer-runners';
 import { drawerSlide, travelling } from './drawer-slide';
 import { fittingDepthOf, frontInside } from '../../domain/wardrobe/door-layout';
 import { railDropOf, railRadius } from '../../domain/wardrobe/interior-values';
@@ -133,8 +136,11 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     // Kitchen cabinets draw the fronts their fittings carry (drawers, appliances, pull-outs); the fronts hung on the carcass
     // (doors, a fridge's doors, a flap, a blind corner's) are door-renderer.ts's.
     let corners: ReturnType<typeof cornerDoorSides> | undefined;
-    const design = getRenderDesign(), kitchen = fittingsShowFronts(design)
-        ? createKitchenFittingRenderer({ studioCtx, box, group, d, rearFace: backFaceOf(studioCtx, design), unit: design.unit, doorHang: design.doorHang, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h,
+    const design = getRenderDesign(), runner = pieceRunner(studioCtx, design);
+    /** What travels of a pull-out in a piece this deep, on the slides it comes on: the piece's drawer runners or a set's own. */
+    const sliding = (slides: PullOutSlides, depth: number) => travelling(group, drawerTravel(slides, drawerExtension(slides, depth, backFaceOf(studioCtx, design))));
+    const kitchen = fittingsShowFronts(design)
+        ? createKitchenFittingRenderer({ studioCtx, runner, box, group, d, rearFace: backFaceOf(studioCtx, design), unit: design.unit, doorHang: design.doorHang, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h,
             plinthHeight: plinthOf(design),
             materials: { front: mf, inside: mp, drawer: md, door, hardware: mh, M: resources.M },
             handleless: resolveHandle(studioCtx, resolveMaterials(design)).none,
@@ -198,7 +204,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const sp = overlay ? { left: 0, right: 0 } : hingeSpacers(cx, sw, front!.y0, front!.y1, P);
             const inL = inL0 + sp.left, inR = inR0 + sp.right;
             const capped = y + hh < ceiling - .05 && topSpans.length > 0, floor = base;
-            const mechanism = drawerMechanism({ x0: coreX - coreW / 2 + inL, x1: coreX + coreW / 2 - inR, floor, ceiling: y + coreH - (capped ? shelf : 0),
+            const mechanism = drawerMechanism(runner, { x0: coreX - coreW / 2 + inL, x1: coreX + coreW / 2 - inR, floor, ceiling: y + coreH - (capped ? shelf : 0),
                 frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, rear: backFaceOf(studioCtx, design) - d / 2, applied: !!overlay, thickness: drawerBoxWallThickness(studioCtx, design, frontStock) });
             const slide = drawerSlide(group, box, mechanism, { box: D, metal: mh });
             const frontW = overlay ? overlay.x1 - overlay.x0 : sw - sp.left - sp.right - 2 * fit.side, frontCx = overlay ? (overlay.x0 + overlay.x1) / 2 - rd.w / 2 : cx + (sp.left - sp.right) / 2;
@@ -222,9 +228,9 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         }
         else if (isShoeTray(k)) {
             // A shoe pull-out: its low tray box behind its board upstand, set where a drawer's inner front is (shoe-tray.ts).
-            const stock = wardrobePanelThickness(studioCtx, design), up = innerFront(d, base, trayFrontHeight(), fit, inside, stock);
+            const stock = wardrobePanelThickness(studioCtx, design), up = innerFront(d, base, trayFrontHeight(runner), fit, inside, stock);
             const sp = hingeSpacers(cx, sw, up.y0, up.y1, P);
-            drawShoeTray({ box, still: group, slide: travelling(group, drawerTravel(drawerExtension(d, backFaceOf(studioCtx, design)))), it, cx: coreX + (sp.left - sp.right) / 2, width: coreW - sp.left - sp.right,
+            drawShoeTray({ box, still: group, slide: sliding(runner, d), it, runner, cx: coreX + (sp.left - sp.right) / 2, width: coreW - sp.left - sp.right,
                 gap: fit.side, floor: base,
                 frontZ0: up.z0 - d / 2, frontZ1: up.z1 - d / 2, rearZ: backFaceOf(studioCtx, design) - d / 2 + 1, room: coreH - riseAt(), wall: drawerBoxWallThickness(studioCtx, design),
                 materials: { panel: P, box: D, metal: mh, leather: matte }, pairs: Math.max(1, WardrobePlanner.geo.shoePairs(coreW)), pitch: WardrobePlanner.geo.shoeW() });
@@ -290,7 +296,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             }
             else if (k === 'basket') {
                 // The basket and its pull travel on their runners; the shelf over it stays.
-                const depth = depthBehindDoors(studioCtx, { ...design, d }), slide = travelling(group, drawerTravel(drawerExtension(depth, backFaceOf(studioCtx, design))));
+                const depth = depthBehindDoors(studioCtx, { ...design, d }), slide = sliding(SET_SLIDES, depth);
                 // As the fit proof checks it (domain/fit/fitting-bodies.ts): its cage, and the pull on its front edge.
                 for (const [n, b] of wireBasketBody({ x0: coreX - coreW / 2, x1: coreX + coreW / 2, y0: base, y1: y + coreH, depth }).entries())
                     box(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1 - d) / 2, n ? mh : resources.M('#8d99ae', { wireframe: true }), slide);
@@ -303,7 +309,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             if (trouserPullOut) {
                 const drop = Math.max(5, Math.min(60, coreH - riseAt() - 12));
                 const depth = depthBehindDoors(studioCtx, { ...design, d });
-                trouserPullOut(travelling(group, drawerTravel(drawerExtension(depth, backFaceOf(studioCtx, design)))), coreX, y + coreH - 7, (depth - d) / 2, coreW, Math.min(depth - 10, 44), drop, count, resolveMaterials(design).internalAccessoryFinish);
+                trouserPullOut(sliding(SET_SLIDES, depth), coreX, y + coreH - 7, (depth - d) / 2, coreW, Math.min(depth - 10, 44), drop, count, resolveMaterials(design).internalAccessoryFinish);
             } else {
                 box(Math.max(4, coreW - 5), 1.5, d - 8, coreX, y + coreH - 7, -1, ma);
                 for (let j = 0; j < count; j++) {

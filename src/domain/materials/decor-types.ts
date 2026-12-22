@@ -31,6 +31,9 @@ export interface BoardDecorSKU {
   readonly allowedZones: readonly TargetZone[];
   /** Configurator's finished stock/assembly thickness, not the raw laminate/veneer sheet. */
   readonly thicknessMm: number;
+  /** The board (its id) this is another thickness of. A person or an agent chooses the board, and a part takes the
+   * thickness it is cut in (`boardStock`), so a list of finishes shows the board alone (`boardChoices`). */
+  readonly stockOf?: string | undefined;
   readonly edgeBand: { readonly thicknessMm: number; readonly matching: boolean };
   readonly edgeBandingSpec: string;
   readonly grainDirection: 'vertical' | 'horizontal' | 'none';

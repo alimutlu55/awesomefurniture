@@ -141,7 +141,7 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     stage: 'drawer-runners',
     requires: ['carcass', 'partitions', 'drawer-back'],
     title: 'Mount the drawer runners',
-    summary: 'Screw each runner to the cabinet side with two screws at the front; its rear peg goes into its 5 mm hole.',
+    summary: RUNNER_ENTRY.assembly.instructions.summary,
     avoid: ["Do not swap the runners: each has a left and a right; the hooks go at the back.", "Do not screw anything into the drawer box."],
   },
   {
