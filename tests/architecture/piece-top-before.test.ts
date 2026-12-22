@@ -17,8 +17,7 @@ import { createProject } from '../../src/domain/project/project';
 import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { makePiece } from '../../src/domain/make/make-parts';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
-import type { EditorState } from '../../src/application/projects/editor-state';
+import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 
 const FILE = 'tests/fixtures/tops-built-before.json';
 const recorded = (() => { try { return JSON.parse(readFileSync(FILE, 'utf8')) as Record<string, string>; } catch { return {}; } })();
@@ -26,7 +25,7 @@ const update = process.env.UPDATE_GOLDEN === '1', now: Record<string, string> = 
 const codec = createProjectCodec({ studioCtx: PLATFORM_STUDIO }), mapper = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 /** The scene saved and opened again: what a saved design builds. */
 const reopened = (scene: EditorScene): EditorScene =>
-  mapper.projectToScene(codec.deserializeProject(codec.serializeProject(mapper.sceneToProject(createProject('t', 'T'), scene))), startingScene()) as EditorScene;
+  mapper.projectToScene(codec.deserializeProject(codec.serializeProject(mapper.sceneToProject(createProject('t', 'T'), scene)))) as EditorScene;
 function hashOf(scene: EditorScene): string {
   const opened = reopened(scene), piece = opened.wardrobes[0]!;
   const input = { studio: opened.studio, pieces: opened.wardrobes.map(p => ({ id: p.id, name: p.name, x: p.x, y: p.y || 0, z: p.z, angle: p.angle, design: p.state })) };

@@ -42,7 +42,7 @@ const designs = parameterDesigns();
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} is not ${b}`);
 const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Parameters'), { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
 
-test('parameters · the registry holds the thirty-six settings, the generated fitting heights, starting values and size limits, once each, in a stable order', () => {
+test('parameters · the registry holds the forty-one settings, the generated fitting heights, starting values and size limits, once each, in a stable order', () => {
   const heights = FITTING_HEIGHT_PARAMETERS.map(p => p.key), sizes = SIZE_LIMIT_PARAMETERS.map(p => p.key);
   const starting = STARTING_PARAMETERS.map(p => p.key);
   // C4 merged the cutlery and pan drawers into the drawer and the niche into the shelf: two heights each fewer, 34; the
@@ -52,15 +52,15 @@ test('parameters · the registry holds the thirty-six settings, the generated fi
   assert.equal(sizes.length, 162);
   // The wine cooler's width and the bar-height cabinet's height: 100.
   assert.equal(starting.length, 100);
-  // B53's storage kinds bring nine each: 155; B16's stock sheet four more: 159; B81's four dressing kinds nine each: 195; C4's three merged kinds two heights each fewer: 189; C5's two hanging heights: 191; the Shelves' two heights gone: 189; rounded corners' seven: 196; the shoe pull-out's two heights: 198; the ready-made rooms' fifteen storage pieces nine each and four hanging heights: 337; the wine cooler's width and the bar-height cabinet's height: 339; the edgebander's pre-mill: 340; the rail top's rail depth: 341 in all.
-  assert.equal(PARAMETERS.length, 341);
+  // B53's storage kinds bring nine each: 155; B16's stock sheet four more: 159; B81's four dressing kinds nine each: 195; C4's three merged kinds two heights each fewer: 189; C5's two hanging heights: 191; the Shelves' two heights gone: 189; rounded corners' seven: 196; the shoe pull-out's two heights: 198; the ready-made rooms' fifteen storage pieces nine each and four hanging heights: 337; the wine cooler's width and the bar-height cabinet's height: 339; the edgebander's pre-mill: 340; the rail top's rail depth: 341; a top's own thickness, its two reaches and its edge's two numbers: 346 in all.
+  assert.equal(PARAMETERS.length, 346);
   assert.deepEqual(PARAMETERS.map(p => p.key), ['plinthHeight', 'plinthSetback', 'cornerStrip', 'leftPanelThickness', 'rightPanelThickness', 'endPanelThickness',
     'endPanelDefaultThickness', 'frontThickness', 'worktopThickness', 'worktopOverhang', 'ventilationWidth', 'ventilationHeight',
     'ventGrilleWidth', 'ventGrilleHeight', 'fridgeSplit', 'carcassThickness', 'shelfThickness', 'drawerThickness',
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
     'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap',
-    'stockLength', 'stockWidth', 'sawKerf', 'stockTrim', 'edgePreMill', 'contourLeastRadius', 'cornerRadius', 'kerfWidth', 'kerfSkin', 'kerfLeastRadius', 'laminateLayer', 'laminateLeastRadius', 'topRailDepth', ...heights, ...starting, ...sizes]);
+    'stockLength', 'stockWidth', 'sawKerf', 'stockTrim', 'edgePreMill', 'contourLeastRadius', 'cornerRadius', 'kerfWidth', 'kerfSkin', 'kerfLeastRadius', 'laminateLayer', 'laminateLeastRadius', 'topRailDepth', 'topThickness', 'topFrontReach', 'topSideReach', 'topEdgeRadius', 'topSlantEdge', ...heights, ...starting, ...sizes]);
   assert.equal(parameter('plinthHeight').key, 'plinthHeight');
   assert.throws(() => parameter('nothing' as never), /Unknown parameter/);
   assert.throws(() => parameterRegistry([PARAMETERS[0], PARAMETERS[0]] as const), /share a key/);
@@ -68,7 +68,7 @@ test('parameters · the registry holds the thirty-six settings, the generated fi
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
     'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap',
-    'stockLength', 'stockWidth', 'sawKerf', 'stockTrim', 'edgePreMill', 'contourLeastRadius', 'cornerRadius', 'kerfWidth', 'kerfSkin', 'kerfLeastRadius', 'laminateLayer', 'laminateLeastRadius', 'topRailDepth', ...heights, ...sizes];
+    'stockLength', 'stockWidth', 'sawKerf', 'stockTrim', 'edgePreMill', 'contourLeastRadius', 'cornerRadius', 'kerfWidth', 'kerfSkin', 'kerfLeastRadius', 'laminateLayer', 'laminateLeastRadius', 'topRailDepth', 'topThickness', 'topFrontReach', 'topSideReach', 'topEdgeRadius', 'topSlantEdge', ...heights, ...sizes];
   // B51's starting values are a business's only: a piece never sets them.
   for (const p of PARAMETERS) {
     const levels = (starting as readonly string[]).includes(p.key) ? ['business']

@@ -107,6 +107,7 @@ export const FRONT_GEOMETRIES = [
     fits: (leaf, n) => leaf.rectangular && leaf.height > frontNumber(n, 'heightMm') / 10 + 4,
     overlays: (overlay: OverlayHang) => proud(overlay),
     grips: true,
+    topGripMm: n => frontChoice(n, 'side') === 'top' ? frontNumber(n, 'heightMm') : null,
     label: n => `${frontNumber(n, 'heightMm')}/${frontNumber(n, 'depthMm')}`,
     describe: n => frontChoice(n, 'kind') === 'j-pull'
       ? `a ${frontNumber(n, 'heightMm')}mm-high aluminium J-pull profile fitted along the ${frontChoice(n, 'side')} edge of every front`

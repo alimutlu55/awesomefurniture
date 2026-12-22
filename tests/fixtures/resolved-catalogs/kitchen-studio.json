@@ -2049,6 +2049,61 @@
         "kitchen": 100
       }
     },
+    "topThickness": {
+      "limit": {
+        "kind": "range",
+        "min": 18,
+        "max": 40,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 18
+      }
+    },
+    "topFrontReach": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 30,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 0
+      }
+    },
+    "topSideReach": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 30,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 0
+      }
+    },
+    "topEdgeRadius": {
+      "limit": {
+        "kind": "range",
+        "min": 2,
+        "max": 20,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 8
+      }
+    },
+    "topSlantEdge": {
+      "limit": {
+        "kind": "range",
+        "min": 6,
+        "max": 30,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 12
+      }
+    },
     "drawerMinHeight": {
       "limit": {
         "kind": "range",
@@ -5433,6 +5488,16 @@
       "defaults": {
         "wardrobe": "nailed",
         "kitchen": "nailed"
+      }
+    },
+    "top-edge": {
+      "offered": [
+        "square",
+        "rounded",
+        "slanted"
+      ],
+      "defaults": {
+        "wardrobe": "square"
       }
     }
   },

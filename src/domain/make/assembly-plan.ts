@@ -106,6 +106,7 @@ const WALK = 80;
 const NOTES: Readonly<Record<NonNullable<JointChoice['instead']>, string>> = {
   covered: 'Dowels here, glued: a screw\'s head would be behind a part already in place. Push the part onto them as it goes in.',
   underneath: 'Dowels here, glued: a screw would have to be driven from under the piece. Lower the part onto them.',
+  thick: 'Dowels here, glued: this board is too thick for a screw to reach through it. Lower it onto them.',
   captured: 'Screwed here: between parts already in place this one cannot travel onto dowels, loose tenons, biscuits or cam bolts.',
 };
 

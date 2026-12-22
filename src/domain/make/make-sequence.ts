@@ -4,6 +4,7 @@ import type { AssemblyStage } from '../hardware/hardware-types';
 import type { DrawerBox } from './drawer-box';
 import type { Construction, JointSystem } from './make-construction';
 import { type Axis, connectorStations, type Joint, hi, isTilted, lo } from './make-joints';
+import { confirmatReaches } from './make-connectors';
 import { thinAxis, type Vec3 } from './make-measures';
 import { backMaking } from '../construction/back-methods';
 import { jointMaking } from '../construction/joint-methods';
@@ -136,8 +137,9 @@ export interface JointChoice {
   readonly access: JointAccess;
   /** The piece's own connector could not be used here, and why: the other kind was. */
   /** `covered`: its screw heads would be behind a board already in. `underneath`: they would go in from under the
-   * piece. `captured`: the board cannot travel onto dowels or cams here, so it is screwed. */
-  readonly instead?: 'covered' | 'underneath' | 'captured' | undefined;
+   * piece. `thick`: the board is too thick for its screw to reach through. `captured`: the board cannot travel onto dowels
+   * or cams here, so it is screwed. */
+  readonly instead?: 'covered' | 'underneath' | 'thick' | 'captured' | undefined;
   /** It can be made neither way: the piece cannot be built as drawn. */
   readonly stuck?: boolean | undefined;
 }
@@ -160,7 +162,8 @@ export function chooseConnectors(boards: readonly Board[], joints: readonly Join
   const out: JointChoice[] = [];
   for (const board of [...new Set(structural.map(later))].sort((a, b) => rank[a]! - rank[b]!)) {
     const mine = structural.filter(j => later(j) === board), placed = boards.map((_, i) => i).filter(i => rank[i]! < rank[board]!);
-    const reach = new Map(mine.map(j => [j, screwAccess(boards, placed, j)]));
+    const thick = (j: Joint) => !confirmatReaches(Math.round((hi(boards[j.face]!)[j.axis] - lo(boards[j.face]!)[j.axis]) * 100) / 10);
+    const reach = new Map(mine.map(j => [j, thick(j) ? null : screwAccess(boards, placed, j)]));
     // The way the incoming board travels to close each joint, and whether it is free to start that far back.
     const way = (j: Joint) => { const sign = board === j.edge ? -j.side : j.side; return `${j.axis}:${sign}`; };
     const free = (j: Joint) => travelsFree(boards, placed, board, j.axis, (board === j.edge ? -j.side : j.side) as 1 | -1);
@@ -178,7 +181,7 @@ export function chooseConnectors(boards: readonly Board[], joints: readonly Join
     }).sort((a, b) => a.stuck - b.stuck || (travels ? 0 : a.below - b.below) || b.n - a.n || a.below - b.below)[0];
     for (const j of mine) {
       const access = reach.get(j) ?? null, closes = !!chosen && chosen.n > 0 && way(j) === chosen.w && wants(j);
-      if (closes) out.push({ joint: j, system: travels ? construction.joints : other, access: 'closed', ...(travels ? {} : { instead: access ? 'underneath' as const : 'covered' as const }) });
+      if (closes) out.push({ joint: j, system: travels ? construction.joints : other, access: 'closed', ...(travels ? {} : { instead: access ? 'underneath' as const : thick(j) ? 'thick' as const : 'covered' as const }) });
       else if (access) out.push({ joint: j, system: 'confirmat', access, ...(travels ? { instead: 'captured' as const } : {}) });
       else out.push({ joint: j, system: construction.joints, access: travels ? 'closed' : 'driven', stuck: true });
     }

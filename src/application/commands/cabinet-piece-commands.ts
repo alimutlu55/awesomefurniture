@@ -14,6 +14,7 @@ import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass'
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { friendlyProblem, isRegularShape, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { savedShape, toppedShape } from '../../domain/wardrobe/shape/own-top';
 import { createPiecePresetCommands } from './piece-preset-commands';
 import { createBoardFinishes } from './board-finish-command';
 import type { ItemOffer } from '../../domain/catalog/offered-item';
@@ -224,7 +225,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             if (blocked && requested > state.h) {
                 const original = resolveShape(studioCtx, state), front = growFrontShape(cabinet,
                     { ...top, template: 'custom', back: original.back ?? original.top.map(p => p.y) }, original, { w: state.w, x: pose.x, z: pose.z });
-                if (!ceilings.shapeBlocked({ ...cabinet, ...pose }, front)) { next = front; blocked = null; }
+                if (!ceilings.shapeBlocked({ ...cabinet, ...pose }, front)) { next = savedShape(front); blocked = null; }
                 else if (pose.y >= requested - state.h) {
                     const lowered = { ...pose, y: pose.y - (requested - state.h) };
                     if (!collision.cabinetCollides({ ...cabinet, ...lowered, state: { ...state, h: requested } })
@@ -234,7 +235,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             if (blocked) return false;
         }
         if (next && key !== 'd') {
-            const problem = shapeProblems(next, key === 'w' ? requested : state.w, wardrobePanelThickness(studioCtx, state), plinthOf(state))[0];
+            const problem = shapeProblems(toppedShape({ ...state, shape: next }, next), key === 'w' ? requested : state.w, wardrobePanelThickness(studioCtx, state), plinthOf(state))[0];
             if (problem) {
                 report(friendlyProblem(problem));
                 return false;
