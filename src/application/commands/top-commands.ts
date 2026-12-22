@@ -96,7 +96,7 @@ export function createTopChanges({ studioCtx }: { readonly studioCtx: StudioCont
     return {
       thickness: thickness.map(mm => ({ key: String(mm), mm: mm === carcass ? null : mm, label: `${mm} mm`, chosen: topThicknessMm(studioCtx, design) === mm })),
       front: [{ key: 'flush', mm: null, label: 'Flush', chosen: front === undefined || front === 0 && !level.length },
-        ...[...level, ...fronts].map(mm => ({ key: String(mm), mm, ...(mm ? {} : { label: 'Level with the fronts' }), chosen: front === mm, ...blocked }))],
+        ...[...level, ...fronts].map(mm => ({ key: String(mm), mm, ...(mm ? {} : { label: 'Level with fronts' }), chosen: front === mm, ...blocked }))],
       side: [{ key: '0', mm: 0, label: 'Flush', chosen: !side }, ...sides.map(mm => ({ key: String(mm), mm, chosen: side === mm, ...blocked }))],
       edge: edges.map(method => {
         const set = method.key === built ? undefined : withEdge(design, method.key);
