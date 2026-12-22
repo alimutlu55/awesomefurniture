@@ -1,5 +1,5 @@
 import { defineParameter, type ParameterAssignContext, type ParameterDesign } from '../construction/parameter-registry';
-import { resolveBoardStock } from '../make/board-stock-selection';
+import { resolveBoardStock } from '../make/stock-match';
 import { withFrontStock, withoutFrontStock } from '../make/front-stock';
 import { hasFronts, hasLegacyWholePieceStock, isKitchenCarcass } from '../make/board-values';
 import { resolveMaterials } from '../materials/configured-materials';

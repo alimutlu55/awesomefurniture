@@ -5,13 +5,15 @@ import { plinthOf, supportsNailedBack } from '../wardrobe/carcass';
 import { fitting } from '../wardrobe/fittings';
 import { fittingHeightsOf } from '../wardrobe/fitting-size-values';
 import { BOARD_MM, validBoardMillimetres } from './board-stock';
-import { resolveBoardStock, resolveInheritedDrawerStock, withPartStocks } from './board-stock-selection';
+import { withPartStocks } from './board-stock-selection';
 import {
   carcassFallbackMm, carcassThicknessMm, drawerFallbackMm, hasCarcass, hasStockBackedRole, savedCarcassThicknessMm,
   savedDrawerThicknessMm, savedShelfThicknessMm, shelfFallbackMm,
 } from './board-values';
+import { resolveInheritedDrawerStock } from './drawer-stock';
 import { constructionOf, withStockBackedRole } from './make-construction';
 import { fitPanelThickness } from './panel-thickness';
+import { resolveBoardStock } from './stock-match';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**

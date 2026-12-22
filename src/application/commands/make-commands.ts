@@ -2,7 +2,7 @@ import { isKitchen } from '../../domain/furniture/furniture';
 import { type Construction, constructionOf, isDefaultConstruction, validShelfThickness } from '../../domain/make/make-construction';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { CARCASS_THICKNESS, DRAWER_THICKNESS, SHELF_THICKNESS } from '../../domain/make/board-parameters';
-import { resolveBoardStock } from '../../domain/make/board-stock-selection';
+import { resolveBoardStock } from '../../domain/make/stock-match';
 import { hasStockBackedRole } from '../../domain/make/board-values';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';

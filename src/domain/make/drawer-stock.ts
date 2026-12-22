@@ -1,0 +1,114 @@
+import type { StudioContext } from '../catalog/studio-context';
+import { rangeForParameter } from '../construction/parameter-limits';
+import { resolveMaterials, type ConfiguredMaterialsState } from '../materials/configured-materials';
+import type { BoardDecorSKU } from '../materials/decor-types';
+import { stocksOf } from '../materials/material-stocks';
+import type { EditorDesign } from '../wardrobe/editor-design';
+import { BOARD_MM, DEFAULT_BOARD_MM } from './board-stock';
+import { drawerThicknessMm, hasCarcass, hasDrawers, hasStockBackedRole, savedDrawerThicknessMm } from './board-values';
+import { constructionOf, withStockBackedRole } from './make-construction';
+import { resolveBoardStock, type BoardStockResult } from './stock-match';
+
+export interface InheritedDrawerResolution {
+  readonly drawerDecorId: string | undefined;
+  readonly addDrawerRole: boolean;
+}
+
+/**
+ * Resolve drawer stock when a piece's carcass material or thickness changes.
+ * Preserves any explicit `drawerDecorId`; otherwise allows inheriting `carcass` only if `carcass` is
+ * eligible for `'drawers'` and within the B07 drawer range. If the cabinet has drawers and `carcass`
+ * cannot serve them, resolves an offered drawer-compatible sibling at the existing drawer thickness or fails.
+ */
+export function resolveInheritedDrawerStock(
+  studioCtx: StudioContext,
+  design: EditorDesign,
+  carcass: BoardDecorSKU,
+  materials: ConfiguredMaterialsState,
+  offered: readonly BoardDecorSKU[], options: { readonly requireForDrawers?: boolean } = {},
+): BoardStockResult<InheritedDrawerResolution> {
+  if (materials.drawerDecorId) {
+    return { ok: true, value: { drawerDecorId: materials.drawerDecorId, addDrawerRole: false } };
+  }
+  const drawerRange = rangeForParameter(studioCtx, { boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design);
+  const savedDrawerMm = savedDrawerThicknessMm(design);
+  if (hasStockBackedRole(design, 'drawer') && savedDrawerMm !== undefined) {
+    const drawerStock = resolveBoardStock(offered, carcass.id, savedDrawerMm, 'drawers');
+    if (drawerStock.ok === false) return drawerStock;
+    if (drawerStock.value.thicknessMm < drawerRange.min || drawerStock.value.thicknessMm > drawerRange.max) {
+      return {
+        ok: false, reason: 'outside-range',
+        message: `drawerThickness ${drawerStock.value.thicknessMm} mm is outside ${drawerRange.min}–${drawerRange.max} mm`,
+      };
+    }
+    return {
+      ok: true,
+      value: {
+        drawerDecorId: drawerStock.value.id === carcass.id ? undefined : drawerStock.value.id,
+        addDrawerRole: false,
+      },
+    };
+  }
+  const carcassFitsDrawers = carcass.allowedZones.includes('drawers')
+    && carcass.thicknessMm >= drawerRange.min && carcass.thicknessMm <= drawerRange.max;
+  if (carcassFitsDrawers) {
+    return { ok: true, value: { drawerDecorId: undefined, addDrawerRole: false } };
+  }
+  if (!options.requireForDrawers && !hasDrawers(design)) {
+    return { ok: true, value: { drawerDecorId: undefined, addDrawerRole: false } };
+  }
+  const targetMm = drawerThicknessMm(studioCtx, design);
+  let sibling = resolveBoardStock(offered, carcass.id, targetMm, 'drawers');
+  if (sibling.ok === false && targetMm !== DEFAULT_BOARD_MM) {
+    sibling = resolveBoardStock(offered, carcass.id, DEFAULT_BOARD_MM, 'drawers');
+  }
+  if (sibling.ok === false) {
+    const anyDrawerSibling = stocksOf(offered, carcass.id, 'drawers')[0];
+    if (anyDrawerSibling && (anyDrawerSibling.thicknessMm < drawerRange.min || anyDrawerSibling.thicknessMm > drawerRange.max)) {
+      return {
+        ok: false, reason: 'outside-range',
+        message: `drawerThickness ${anyDrawerSibling.thicknessMm} mm is outside ${drawerRange.min}–${drawerRange.max} mm`,
+      };
+    }
+    return {
+      ok: false, reason: 'missing-stock',
+      message: `${carcass.name} is not eligible for drawers and has no offered drawer-compatible sibling`,
+    };
+  }
+  if (sibling.value.thicknessMm < drawerRange.min || sibling.value.thicknessMm > drawerRange.max) {
+    return {
+      ok: false, reason: 'outside-range',
+      message: `drawerThickness ${sibling.value.thicknessMm} mm is outside ${drawerRange.min}–${drawerRange.max} mm`,
+    };
+  }
+  return { ok: true, value: { drawerDecorId: sibling.value.id, addDrawerRole: true } };
+}
+
+/**
+ * Ensure a stock-backed cabinet has eligible drawer stock before adding a drawer fitting.
+ * Returns the updated design (resolving an offered drawer sibling if carcass is carcass-only) or a rejection.
+ */
+export function ensureDrawerStock<D extends EditorDesign>(
+  studioCtx: StudioContext,
+  design: D, offered: readonly BoardDecorSKU[],
+): BoardStockResult<D> {
+  if (!hasCarcass(design)) return { ok: true, value: design };
+  const materials = { ...resolveMaterials(design) };
+  if (materials.drawerDecorId) return { ok: true, value: design };
+  const carcass = offered.find(item => item.id === materials.carcassDecorId);
+  if (!carcass) return { ok: true, value: design };
+  const res = resolveInheritedDrawerStock(studioCtx, design, carcass, materials, offered, { requireForDrawers: true });
+  if (res.ok === false) return res;
+  if (!res.value.drawerDecorId) return { ok: true, value: design };
+  materials.drawerDecorId = res.value.drawerDecorId;
+  const now = constructionOf(design);
+  const nextStockBacked = res.value.addDrawerRole ? withStockBackedRole(now.stockBacked, 'drawer') : now.stockBacked;
+  return {
+    ok: true,
+    value: {
+      ...design,
+      materials,
+      construction: constructionOf({ construction: { ...now, ...(nextStockBacked ? { stockBacked: nextStockBacked } : {}) } }),
+    },
+  };
+}
