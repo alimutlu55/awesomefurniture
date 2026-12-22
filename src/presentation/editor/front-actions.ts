@@ -41,9 +41,8 @@ export interface LeafActionPorts {
 const chosen = ({ selectionState, model }: Pick<LeafActionPorts, 'selectionState' | 'model'>) =>
     model.scene.wardrobes.length ? chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().state) : null;
 /** The front that moves when the chosen leaf is opened: its own, or the sliding leaf that slides over one that stays. */
-const opensWith = ({ model, studioCtx }: Pick<LeafActionPorts, 'model' | 'studioCtx'>, key: string) =>
-    doorFrontKey(model.scene.activeWardrobe, parseLeafKey(key) ? key
-        : 'sliding:' + slidingOpener(slidingLeaves(studioCtx, model.activeCabinet().state), Number(key.split(':')[1])));
+const opensWith = (wardrobe: number, key: string, sliding: ReturnType<typeof slidingLeaves>) =>
+    doorFrontKey(wardrobe, parseLeafKey(key) ? key : 'sliding:' + slidingOpener(sliding, Number(key.split(':')[1])));
 /** The toolbar's context while a door leaf is chosen ('leaf'), else undefined. */
 export const leafContext = (selectionState: SelectionState, model: Model) => chosen({ selectionState, model }) ? 'leaf' as const : undefined;
 
@@ -54,7 +53,7 @@ export const leafContext = (selectionState: SelectionState, model: Model) => cho
  */
 export function leafAction(key: string, ports: LeafActionPorts): boolean {
     const key0 = chosen(ports);
-    if (key === 'leaf-open' && key0) return ports.frontMotion.start([opensWith(ports, key0)]);
+    if (key === 'leaf-open' && key0) return ports.frontMotion.start([opensWith(ports.model.scene.activeWardrobe, key0, slidingLeaves(ports.studioCtx, ports.model.activeCabinet().state))]);
     const leaf = key0 ? parseLeafKey(key0) : undefined;
     // A sliding leaf's style and finish are its piece's, in Fronts; Finish opens with this leaf picked there.
     if (key0 && !leaf && (key === 'leaf-front' || key === 'leaf-material')) {
@@ -244,7 +243,7 @@ export function createFrontActions({ studioCtx }: { readonly studioCtx: StudioCo
               }
               if (key === 'leaf-open') {
                   const leaf = chosen(ports);
-                  return leaf ? ports.frontMotion.label(opensWith({ model: ports.model, studioCtx }, leaf)) : undefined;
+                  return leaf ? ports.frontMotion.label(opensWith(cabinet, leaf, slidingLeaves(studioCtx, ports.model.activeCabinet().state))) : undefined;
               }
               return undefined;
           },
