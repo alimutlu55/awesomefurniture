@@ -54,7 +54,7 @@ const shots = process.env.SHOT_DIR || '/tmp';
    };
    const context = () => page.locator('#editor [data-context]').first().getAttribute('data-context');
    const handles = () => page.locator('#editor .item-resize-handle:not([hidden])').evaluateAll(list => list.map(h => h.dataset.edge).sort());
-   const said = page.locator('#editor .mobile-feedback');
+   const said = page.locator('#editor .edit-notice');
    const undo = async () => { await page.keyboard.press('ControlOrMeta+z'); await page.waitForTimeout(200); };
    const remove = async key => {
     if (key) await page.keyboard.press('Delete'); else await page.locator('#editor .tb[data-action="remove"]').click();

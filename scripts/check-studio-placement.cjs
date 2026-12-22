@@ -59,7 +59,7 @@ const roomSpec={specVersion:1,room:{width:150,depth:115,height:270,openings:[{wa
     await page.mouse.move(view.x+view.width*.5,view.y+view.height-100);await page.mouse.down();
     await page.mouse.move(view.x+view.width*.5-55,view.y+view.height-100,{steps:10});await page.mouse.up();await page.waitForTimeout(400);
     await page.locator('[data-view-mode="studio"]').click();await page.waitForTimeout(1000);
-    await page.locator('.mobile-feedback').waitFor({state:'hidden'});
+    await page.locator('.edit-notice').waitFor({state:'hidden'});
     const suffix=withDoor?'door':width===375?'mobile':'desktop';
     await page.screenshot({path:'/tmp/wardrobe-studio-ui-'+suffix+'.png'});
    }

@@ -8,7 +8,7 @@ const seats = (width: number) => [{ kind: 'sofa', wall: 3, at: width / 2 }, { ki
 export const LIVING_ROOMS = [
   {
     id: 'living-media-wall', name: 'Living room with a media wall', layout: 'Storage wall round the TV', room: 'living',
-    description: 'A TV unit between bookcases with cupboards on the long wall of a 4.8 × 4 m living room',
+    description: 'A TV unit between bookcases with cupboards, along one wall',
     spec: {
       specVersion: 1,
       room: { width: 480, depth: 400, openings: [{ wall: 4, kind: 'door', from: 280 }, { wall: 3, kind: 'window', width: 180 }], paint: [{ color: '#e6e1d8' }],
@@ -18,7 +18,7 @@ export const LIVING_ROOMS = [
   },
   {
     id: 'living-tv-unit', name: 'Living room with a low TV unit', layout: 'Low TV unit', room: 'living',
-    description: 'A 2 m low TV unit with shelves hung either side of the screen, in a 4.2 × 3.6 m room',
+    description: 'A low TV unit along the wall, with room for the screen over it',
     spec: {
       specVersion: 1,
       room: { width: 420, depth: 360, openings: [{ wall: 4, kind: 'door', from: 260 }, { wall: 2, kind: 'window', width: 160 }], paint: [{ color: '#e8e3da' }],
@@ -28,7 +28,7 @@ export const LIVING_ROOMS = [
   },
   {
     id: 'living-alcoves', name: 'Living room with alcove units', layout: 'Alcoves', room: 'living',
-    description: 'Cupboards with shelves above in the alcoves either side of a chimney breast, in a 2.8 × 3.6 m snug',
+    description: 'Cupboards with shelves above in the alcoves either side of a chimney breast',
     spec: {
       specVersion: 1,
       room: { width: 280, depth: 360, openings: [{ wall: 4, kind: 'door', from: 260 }, { wall: 3, kind: 'window', width: 140 }], paint: [{ color: '#e7e2d9' }],
@@ -39,7 +39,7 @@ export const LIVING_ROOMS = [
   },
   {
     id: 'living-bookcases', name: 'Living room with a bookcase wall', layout: 'Bookcase wall', room: 'living',
-    description: 'Three bookcases along one wall, cupboards in the middle one, armchairs to read in, in a 4 × 3.6 m room',
+    description: 'Bookcases along one wall with closed cupboards in the middle, and a seat to read in',
     spec: {
       specVersion: 1,
       room: { width: 400, depth: 360, openings: [{ wall: 4, kind: 'door', from: 260 }, { wall: 2, kind: 'window', width: 140 }], paint: [{ color: '#e5e0d6' }],
@@ -49,7 +49,7 @@ export const LIVING_ROOMS = [
   },
   {
     id: 'living-display', name: 'Living room with display cabinets', layout: 'Sideboard and display', room: 'living',
-    description: 'A sideboard between two glass display cabinets, in a 4.2 × 3.6 m room',
+    description: 'A sideboard between two glass display cabinets',
     spec: {
       specVersion: 1,
       room: { width: 420, depth: 360, openings: [{ wall: 4, kind: 'door', from: 260 }, { wall: 2, kind: 'window', width: 160 }], paint: [{ color: '#e9e4dc' }],
@@ -59,7 +59,7 @@ export const LIVING_ROOMS = [
   },
   {
     id: 'living-tv-sideboard', name: 'Living room with a TV unit and sideboard', layout: 'TV unit and sideboard', room: 'living',
-    description: 'A long TV unit with a sideboard beside it and shelves over, in a 4.2 × 3.6 m room',
+    description: 'A long TV unit with a sideboard beside it',
     spec: {
       specVersion: 1,
       room: { width: 420, depth: 360, openings: [{ wall: 4, kind: 'door', from: 260 }, { wall: 2, kind: 'window', width: 160 }], paint: [{ color: '#e6e2da' }],
@@ -69,7 +69,7 @@ export const LIVING_ROOMS = [
   },
   {
     id: 'living-window-seat', name: 'Living room with a window seat', layout: 'Window seat', room: 'living',
-    description: 'A seat with drawers under the window and a bookcase either side, in a 4 × 3.6 m room',
+    description: 'A seat with drawers under the window and a bookcase either side',
     spec: {
       specVersion: 1,
       room: { width: 400, depth: 360, openings: [{ wall: 1, kind: 'window', from: 130, width: 140 }, { wall: 4, kind: 'door', from: 260 }], paint: [{ color: '#e8e4dc' }],

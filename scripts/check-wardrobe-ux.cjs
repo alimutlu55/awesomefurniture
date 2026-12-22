@@ -45,7 +45,7 @@ async function translatedToolbar(browser,lang) {
    await page.goto(base+'/editor/?welcome=owned');
    await el('.xp-next').waitFor();
    await page.waitForTimeout(1400);
-   await el('.mobile-feedback:visible').waitFor({state:'hidden',timeout:16000});
+   await el('.edit-notice:visible').waitFor({state:'hidden',timeout:16000});
    await shot('welcome');
    await tap('[data-space="alcove"]');
    await tap('.xp-manual');
@@ -73,7 +73,7 @@ async function translatedToolbar(browser,lang) {
    await el('.xp-thing input').waitFor();
    const colors = await el('.xp-next').evaluate(e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor]);
    assert.notEqual(colors[1],'rgb(227, 221, 211)');
-   await el('.mobile-feedback:visible').waitFor({state:'hidden',timeout:16000});
+   await el('.edit-notice:visible').waitFor({state:'hidden',timeout:16000});
    await shot('counts');
    await el('.xp-thing input').fill('42');
    await tap('[data-persona=two]');
