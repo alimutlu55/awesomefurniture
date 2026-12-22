@@ -46,6 +46,16 @@ export function uprightsAround(boards: readonly Board[], x: number, y: number, h
   return { left, right };
 }
 
+/** Two uprights are in line when their faces and front edges are, cm. */
+const IN_LINE = .06;
+/** The uprights in line with `post`, itself among them, from the floor up: a divider under a shelf and one over it, or two
+ * standing one on the other. A door that covers them all hangs on them all. */
+export function uprightLine(boards: readonly Board[], post: Board): UprightMatch[] {
+  const near = (a: number, b: number) => Math.abs(a - b) < IN_LINE;
+  return boards.map((b, i) => ({ b, i })).filter(({ b }) => b === post || b.stock === 'carcass' && b.name !== 'Hinge spacer' && thinAxis(b) === 'x' && b.note !== 'drawer box'
+    && near(b.x0, post.x0) && near(b.x1, post.x1) && near(b.z1, post.z1)).sort((p, q) => p.b.y0 - q.b.y0);
+}
+
 /** Heights (cm above `door.y0`) of drawers and pullouts sliding within `past` of `post`'s face, so past hinges on it, behind `door`. */
 export function pulloutSpans(boards: readonly Board[], post: Board, side: 'left' | 'right', door: Board, past = PAST_HINGES_CM): [number, number][] {
   const face = side === 'left' ? post.x1 : post.x0;
@@ -68,11 +78,11 @@ export function shelfObstructionSpans(boards: readonly Board[], post: Board, sid
     .map(q => [q.y0 - door.y0, q.y1 - door.y0]);
 }
 
-/** The boards whose front edges a hinge's plate and arm could meet on `post`: shelves, the base and the top that end
- * against its face, straight, sloped or cut to a shape. */
-function besidePlate(boards: readonly Board[], post: UprightMatch, side: 'left' | 'right', plateZ: number, past: number): Board[] {
-  const face = side === 'left' ? post.b.x1 : post.b.x0, reach = side === 'left' ? [face, face + past] : [face - past, face];
-  return boards.filter((q, i) => i !== post.i && (q.stock === 'carcass' || q.stock === 'shelf') && q.note !== 'drawer box' && !q.form && !q.sideOutline
+/** The boards whose front edges a hinge's plate and arm could meet on the uprights in `line`: shelves, the base and the top
+ * that end against their face or run past it, straight, sloped or cut to a shape. */
+function besidePlate(boards: readonly Board[], line: readonly UprightMatch[], side: 'left' | 'right', plateZ: number, past: number): Board[] {
+  const face = side === 'left' ? line[0]!.b.x1 : line[0]!.b.x0, reach = side === 'left' ? [face, face + past] : [face - past, face];
+  return boards.filter((q, i) => !line.some(u => u.i === i) && (q.stock === 'carcass' || q.stock === 'shelf') && q.note !== 'drawer box' && !q.form && !q.sideOutline
     && (thinAxis(q) !== 'x' || !!tiltOf(q)) && q.x0 < reach[1]! - .01 && q.x1 > reach[0]! + .01 && q.z1 > plateZ - 1.2 && q.z0 < plateZ + 3.5);
 }
 
@@ -81,7 +91,9 @@ export interface SolvedDoorHinges {
   readonly edgeX: number;
   readonly foot: number;
   readonly edgeTop: number;
+  /** The upright its foot hangs on, and the one a hinge at a height is screwed to: another in line with it, over a shelf. */
   readonly post: UprightMatch | undefined;
+  readonly postAt: (y: number) => UprightMatch | undefined;
   readonly faceX: number;
   readonly sign: 1 | -1;
   /** The depth its plates are screwed at, from the piece's back. */
@@ -135,7 +147,9 @@ export function solveDoorHinges(
   const pitchCm = kind.plate.pitch / 10;
   // How high the upright stands on the plate's line: lower than its box under a roof sloping to the back or front.
   const plateZ = post ? post.b.z1 - plateSetback(kind.plate.line, (door.z0 - post.b.z1) * 10) / 10 : 0;
-  const postTop = post ? uprightTopAt(post.b, plateZ) : door.y1;
+  const line = post ? uprightLine(boards, post.b).filter(u => u.b.y1 > foot).map(u => ({ ...u, top: uprightTopAt(u.b, plateZ) })) : [];
+  const postAt = (y: number): UprightMatch | undefined => line.find(u => y >= u.b.y0 && y <= u.top) ?? post;
+  const postTop = line.length ? Math.max(...line.map(u => u.top)) : door.y1;
   const edgeTop = Math.min(door.y1, postTop, edge.y1);
   const faceX = post ? (hinge === 'left' ? post.b.x1 : post.b.x0) : 0;
   const sign: 1 | -1 = hinge === 'left' ? -1 : 1;
@@ -152,17 +166,17 @@ export function solveDoorHinges(
   const count = hingesCarrying(Math.round((edgeTop - foot) * 10), frontKg(studioCtx, design, door), kind.loadKg);
   const margin = options.endMarginCm ?? 3;
   // Its plate and arm stand clear of the boards that end on the upright, as well as its screws of the upright's ends.
-  const beside = post ? besidePlate(boards, post, hinge, plateZ, past) : [];
+  const beside = line.length ? besidePlate(boards, line, hinge, plateZ, past) : [];
   const body = (y: number) => rectangle({ x0: sign < 0 ? faceX : faceX - past, x1: sign < 0 ? faceX + past : faceX, ...hingeRise(y) });
   const defaultClear = (y: number) =>
     y >= door.y0 + margin && y <= edgeTop - margin
     && beside.every(q => common(q.outline ?? rectangle(q), body(y)).length < 3 || hingeRise(y).y0 >= q.y1 - .01 || hingeRise(y).y1 <= q.y0 + .01)
-    && (!post || (y - pitchCm / 2 >= post.b.y0 + 2 && y + pitchCm / 2 <= postTop - 2));
+    && (!post || line.some(u => y - pitchCm / 2 >= u.b.y0 + 2 && y + pitchCm / 2 <= u.top - 2));
   const clear = (y: number) =>
-    defaultClear(y) && (options.isClear ? options.isClear(y, post, pitchCm, kind, plateZ) : true);
+    defaultClear(y) && (options.isClear ? options.isClear(y, postAt(y), pitchCm, kind, plateZ) : true);
 
   const stations = staggerHingeStations(foot, edgeTop, spans.map(([a, b]): [number, number] => [a + door.y0 - foot, b + door.y0 - foot]), pitchCm, clear, count);
   const plateHeight: SolvedDoorHinges['plateHeight'] = crank < -0.5 && kind.key === 'zero' ? '9 mm' : '0 mm';
 
-  return { hinge, edgeX, foot, edgeTop, post, faceX, sign, plateZ, kind, count, stations, cranking, plateHeight, past, standsIn, spans, pullouts, clear };
+  return { hinge, edgeX, foot, edgeTop, post, postAt, faceX, sign, plateZ, kind, count, stations, cranking, plateHeight, past, standsIn, spans, pullouts, clear };
 }

@@ -88,6 +88,9 @@ export interface Wardrobe {
   stripsWider?: import('./wall-strips').StripsWider | undefined;
   /** The skirting board behind it that its sides are cut round (skirting-cut.ts); absent: none. */
   skirtingCut?: import('./skirting-cut').SkirtingCut | undefined;
+  /** Its doors were hung reading every upright, one standing on a drawer or stopping short too (fronts-kept.ts). Saved only
+   * where that makes a difference; without it such a piece was saved before, and its doors are carried over. */
+  dividersPartDoors?: true | undefined;
   /** Specified finished assembly thicknesses (cm); absent uses selected stock or legacy construction. */
   frontThickness?: number | undefined;
   worktopThickness?: number | undefined;

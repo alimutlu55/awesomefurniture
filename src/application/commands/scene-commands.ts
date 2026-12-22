@@ -32,6 +32,7 @@ import { createStudioRoomEdits } from './studio-room-edits';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { createDesignCommands } from './design-commands.js';
+import { createKeepFronts } from './keep-fronts';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { savedShape, toppedShape } from '../../domain/wardrobe/shape/own-top';
@@ -72,6 +73,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     const offer = furnitureOffer(studioCtx), fittings = offer.fittingLimit;
     const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(getScene().studio));
     const geometry = createWardrobeGeometry(studioCtx, () => active().state, undefined, { fittings });
+    const keepFronts = createKeepFronts({ studioCtx, getDesign: () => active().state });
     const design = createDesignCommands(studioCtx, () => active().state, { report, announce }, { fittings, items: studioCtx, limits: studioCtx.limits });
     const studio = createStudioCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report });
     const ceilings = createCeilingCommands(studioCtx, getScene, report, { fittings, items: studioCtx, limits: studioCtx.limits });
@@ -136,6 +138,35 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     const late = { size: (_axis: 'w' | 'h', _value: number) => false };
     // Pressed in the Size panel, which hides a passing message: what they say has to be read there.
     const fill = createFillCommands({ studioCtx, getScene, active, checkpoint, discardCheckpoint, report: announce, resize: (axis, value) => late.size(axis, value) });
+    /** The active piece under a new outline, its inside refitted unless it is a live preview. */
+    function reshape(asked: WardrobeShape, recordHistory: boolean, refit: boolean, frame?: ShapeFrame): boolean {
+        const shape = savedShape(asked), cabinet = active(), state = cabinet.state, problem = shapeEditProblem(shape, frame);
+        if (problem) {
+            // Room boundaries silently stop the edit. Keep feedback for
+            // malformed skeletons, such as a panel that is too narrow.
+            const geometryProblem = shapeProblems(toppedShape({ ...state, shape }, shape), frame?.w ?? state.w, wardrobePanelThickness(studioCtx, state), plinthOf(state))[0];
+            if (geometryProblem) report(friendlyProblem(geometryProblem));
+            return false;
+        }
+        const h = maxHeight(shape), widthChanged = frame && frame.w !== state.w;
+        if (JSON.stringify(shape) === JSON.stringify(state.shape) && (!frame || (frame.w === state.w && frame.x === cabinet.x && frame.z === cabinet.z))) return false;
+        const previous = { ...state };
+        if (recordHistory) checkpoint();
+        const widthsBefore = geometry.widths();
+        if (frame) { state.w = frame.w; cabinet.x = frame.x; cabinet.z = frame.z; }
+        state.shape = shape;
+        if (state.shape.template === 'room') state.shape.template = 'custom';
+        state.h = h;
+        state.proposal = null;
+        // Live previews skip refitting so a drag never destroys fittings; the
+        // final commit refits once.
+        if (refit) {
+            const equal = widthChanged ? keepDoorsEqual(studioCtx, previous, state) : null;
+            if (equal) Object.assign(state, equal);
+            design.fitToShape(widthChanged ? design.refitAfterSize(0, equal ? undefined : widthsBefore) : []);
+        }
+        return true;
+    }
     const commands = {
         ...createKitchenConstructionCommands(studioCtx, getScene, checkpoint, report),
         ...createPieceStandCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, refused: announce, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
@@ -214,43 +245,21 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
                 return false;
             }
             checkpoint();
-            Object.assign(state, next);
-            if (!next.openFloors) delete state.openFloors;
-            setCableHoles(state, next.cableHoles);
-            if (template === 'regular') delete state.shape;
-            state.proposal = null;
-            design.fitToShape();
+            keepFronts(() => {
+                Object.assign(state, next);
+                if (!next.openFloors) delete state.openFloors;
+                setCableHoles(state, next.cableHoles);
+                if (template === 'regular') delete state.shape;
+                state.proposal = null;
+                design.fitToShape();
+            });
             return true;
         },
         /** Commit an edited skeleton. Invalid geometry is rejected with its reason;
          * fittings and shelf boards that no longer fit are compacted or removed. */
-        setShape(asked: WardrobeShape, recordHistory = true, refit = true, frame?: ShapeFrame) {
-            const shape = savedShape(asked), cabinet = active(), state = cabinet.state, problem = shapeEditProblem(shape, frame);
-            if (problem) {
-                // Room boundaries silently stop the edit. Keep feedback for
-                // malformed skeletons, such as a panel that is too narrow.
-                const geometryProblem = shapeProblems(toppedShape({ ...state, shape }, shape), frame?.w ?? state.w, wardrobePanelThickness(studioCtx, state), plinthOf(state))[0];
-                if (geometryProblem) report(friendlyProblem(geometryProblem));
-                return false;
-            }
-            const h = maxHeight(shape), widthChanged = frame && frame.w !== state.w;
-            if (JSON.stringify(shape) === JSON.stringify(state.shape) && (!frame || (frame.w === state.w && frame.x === cabinet.x && frame.z === cabinet.z))) return false;
-            const previous = { ...state };
-            if (recordHistory) checkpoint();
-            const widthsBefore = geometry.widths();
-            if (frame) { state.w = frame.w; cabinet.x = frame.x; cabinet.z = frame.z; }
-            state.shape = shape;
-            if (state.shape.template === 'room') state.shape.template = 'custom';
-            state.h = h;
-            state.proposal = null;
-            // Live previews skip refitting so a drag never destroys fittings; the
-            // final commit refits once.
-            if (refit) {
-                const equal = widthChanged ? keepDoorsEqual(studioCtx, previous, state) : null;
-                if (equal) Object.assign(state, equal);
-                design.fitToShape(widthChanged ? design.refitAfterSize(0, equal ? undefined : widthsBefore) : []);
-            }
-            return true;
+        setShape(shape: WardrobeShape, recordHistory = true, refit = true, frame?: ShapeFrame): boolean {
+            const edit = () => reshape(shape, recordHistory, refit, frame);
+            return refit ? keepFronts(edit) : edit(); // A live preview changes the outline alone: the doors wait for the commit.
         },
         resetCabinet() {
             const cabinet = active(), state = resetCabinetState(cabinet.state, initialDesign);

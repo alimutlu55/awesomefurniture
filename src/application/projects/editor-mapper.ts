@@ -15,6 +15,7 @@ import { horizontalDividerOrdinate, horizontalDividerUnderside, wardrobeDividerT
 import { cableBoardsIn, cableSetting } from '../../domain/wardrobe/cable-hole';
 import { openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { savedFronts } from '../../domain/wardrobe/front-styles';
+import { dividersPartDoors } from '../../domain/wardrobe/fronts-kept';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
@@ -62,6 +63,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      ...(s.stands===undefined?{}:{stands:s.stands}), ...(s.drawerFronts===undefined?{}:{drawerFronts:s.drawerFronts}), ...(s.onTop===undefined?{}:{onTop:s.onTop}),
      ...(s.wallStrips===undefined?{}:{wallStrips:{...s.wallStrips}}), ...(s.stripsWider===undefined?{}:{stripsWider:{...s.stripsWider}}),
      ...(s.skirtingCut===undefined?{}:{skirtingCut:{...s.skirtingCut}}),
+     ...(dividersPartDoors(studioCtx,s)?{dividersPartDoors:true as const}:{}),
      ...(s.leftPanelThickness===undefined?{}:{leftPanelThickness:s.leftPanelThickness}),
      ...(s.rightPanelThickness===undefined?{}:{rightPanelThickness:s.rightPanelThickness}),
      ...(s.endPanelSides===undefined?{}:{endPanelSides:[...s.endPanelSides]}),

@@ -456,6 +456,9 @@
     "cargoMount@2": {
       "platform": "Geometry identifies which surface the cargo assembly mounts on."
     },
+    "dividersPartDoors": {
+      "platform": "A saved mark: how its doors were read when they were hung (fronts-kept.ts); true or absent, never offered."
+    },
     "doors": {
       "platform": "The field distinguishes an open cabinet from hinged or glazed door geometry."
     },

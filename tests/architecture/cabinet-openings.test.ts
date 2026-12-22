@@ -94,8 +94,9 @@ const wardrobes: [string, EditorDesign][] = [
     dividers: [{ i: 0, orientation: 'horizontal', x0: 0, x1: 78.2, y: 100 }, { i: 1, orientation: 'vertical', x: 39, y0: 0, y1: 300 }] } as Partial<EditorDesign>)],
   ['a half-overlay wardrobe', wardrobe({ w: 120, n: 2, doors: 'hinged', fronts: { overlay: 'half' } } as Partial<EditorDesign>)],
 ];
+// Read as a design was before a divider that stops short parted its doors (door-columns.ts): what a saved one is carried over from.
 for (const [name, design] of wardrobes) test(`${name}: its openings are the leaves it had`, () => {
-  const widths = sectionWidths(PLATFORM_STUDIO, design), now = cabinetOpenings(PLATFORM_STUDIO, design, widths), before = legacyOpenings(design, widths);
+  const widths = sectionWidths(PLATFORM_STUDIO, design), now = cabinetOpenings(PLATFORM_STUDIO, design, widths, 'full height'), before = legacyOpenings(design, widths);
   assert.equal(now.length, before.length);
   now.forEach((o: DoorOpening, i) => { assert.equal(o.bay, before[i]!.bay); assert.equal(o.row, before[i]!.row); near(o, before[i]!, `${name} ${o.bay}.${o.row}`); });
   assert.deepEqual(now, before, `${name}: exactly`);

@@ -128,7 +128,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
         methods: methodsSchema(methods).optional(), hardware: createHardwareSchema(studioCtx).optional() }).transform(withoutDroppedMethods).optional(),
       materials: createMaterialsSchema(studioCtx).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
       plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(), onTop: z.enum(TOP_LOAD_KEYS).optional(),
-      wallStrips: wallStripsSchema.optional(), stripsWider: stripsWiderSchema.optional(),
+      dividersPartDoors: z.literal(true).optional(), wallStrips: wallStripsSchema.optional(), stripsWider: stripsWiderSchema.optional(),
       skirtingCut: z.strictObject({ height: z.number().finite().min(SKIRTING_LIMITS.minHeight).max(SKIRTING_LIMITS.maxHeight), reach: z.number().finite().min(0).max(SKIRTING_LIMITS.maxThickness) }).optional(),
       fridgeSplit: construction('fridgeSplit'),
       leftPanelThickness: construction('leftPanelThickness'),

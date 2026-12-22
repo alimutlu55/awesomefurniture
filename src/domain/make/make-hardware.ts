@@ -84,10 +84,10 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
     if (f && frontHangsOn(f.type, !!f.label) === HINGE_ENTRY.key) {
       // One answer for Make and the 3D view (piece-hinges.ts).
       const solved = hung.get(b)!;
-      const { hinge, edgeX, post, faceX: face, sign, kind, stations, cranking, plateHeight, plateZ: z } = solved;
+      const { hinge, edgeX, postAt, faceX: face, sign, kind, stations, cranking, plateHeight, plateZ: z } = solved;
       const pitch = kind.plate.pitch / 10;
       for (const y of stations) {
-        const inset = (kind.cup?.fromEdge ?? 22.5) / 10, cup: Vec3 = [edgeX + (hinge === 'left' ? inset : -inset), y, b.z0];
+        const inset = (kind.cup?.fromEdge ?? 22.5) / 10, cup: Vec3 = [edgeX + (hinge === 'left' ? inset : -inset), y, b.z0], post = solved.post && postAt(y);
         if (kind.cup) holes.push({ board: i, kind: 'cup', at: cup, axis: 2, sign: 1, d: kind.cup.d, depth: kind.cup.depth, of: fittings.length });
         fittings.push({ kind: 'hinge', at: cup, axis: 2, boards: post ? [i, post.i] : [i], size: kind.size, purpose: cranking, item: kind.key });
         if (!post) continue;

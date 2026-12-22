@@ -7,6 +7,7 @@ import { shelfSpan } from './shelf-span';
 import { hangingDepth } from './hanging-depth';
 import { frontClash } from './front-clash';
 import { swing } from './swing';
+import { doorHeld } from './door-held';
 import { hingeDrawer } from './hinge-drawer';
 import { sliding } from './sliding';
 import { fittingSeat } from './fitting-seat';
@@ -31,6 +32,7 @@ export const RULES: readonly Rule[] = [
   hangingDepth,
   frontClash,
   swing,
+  doorHeld,
   hingeDrawer,
   sliding,
   fittingSeat,
