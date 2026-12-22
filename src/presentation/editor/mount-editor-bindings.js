@@ -18,6 +18,7 @@ import { bindSecMinus, bindSecPlus, bindSectionDiagram } from './bindings/sectio
 import { bindCabinetDimensions, bindFinishSwatches, bindDoorChoice, renderDoorChoices, bindWardrobeSelect, bindWardrobeAdd, bindResetAll } from './bindings/cabinet.js';
 import { bindPillAddMenu, bindPillMenuDismiss, bindAddPanel } from './bindings/add-menu.js';
 import { bindUndoButton, bindRedoButton, bindEditShortcuts } from './bindings/history.js';
+import { createInsertRow } from './insert-row';
 import { bindItemResizeEscape, bindItemResizeBlur, bindItemDimensions, bindItemPanelClose, bindItemPanel, populateStoragePurposes, bindItemPurpose } from './bindings/item.js';
 import { bindSwapMode, bindMoveCancel, bindMovePreviewKeydown, bindMovePreviewKeyup } from './bindings/move.js';
 import { bindEmptySceneDismiss, bindLaunchWizard, bindEmptySceneLaunch, bindCloseWizard, bindWizardInputs, bindIdeaApply, bindWizardBackdropClose, bindWizardFocusTrap } from './bindings/wizard.js';
@@ -47,7 +48,7 @@ export function mountEditorBindings(ports) {
     const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track, heights, comfort} = ports;
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
-    const { chosenBoard } = createBoardFocus({ studioCtx });
+    const { chosenBoard } = createBoardFocus({ studioCtx }), { lookIntoDrawer } = createInsertRow({ studioCtx });
     const { $, document } = dom;
     bindTactileCanvas({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState,
         renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, offer, studioCtx });
@@ -122,7 +123,7 @@ export function mountEditorBindings(ports) {
     bindMovePreviewKeyup({ dom, interactions, interactionState, lifetime });
     bindItemDimensions({ dom, camera, interactions, inspector, lifetime });
     bindItemPanelClose({ dom, inspector });
-    bindItemPanel({ studioCtx, dom, interactions, inspector, selectionState, renderState, geometry, model, commands, lifetime });
+    bindItemPanel({ dom, interactions, inspector, selectionState, geometry, model, commands, lifetime, lookIntoDrawer: () => lookIntoDrawer(model.scene, renderState.frontMotion) });
     populateStoragePurposes({ dom, });
     bindItemPurpose({ dom, model, commands });
     bindEmptySceneDismiss({ dom, plannerState });

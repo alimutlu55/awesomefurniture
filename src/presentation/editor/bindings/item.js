@@ -1,6 +1,6 @@
 import { PURPOSE } from '../../../domain/wardrobe/catalog.js';
 import { DRAWER_SIZING_ROW, drawerSizingChoices } from '../drawer-sizing-row';
-import { NO_INSERT_CHOICE, createInsertRow, insertRowMarkup, showEveryInsert } from '../insert-row';
+import { NO_INSERT_CHOICE, insertRowMarkup, showEveryInsert } from '../insert-row';
 /** The selected item: its panel, size fields, purpose, and edge resizing.
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 /** @param {import('./item.ports').BindItemResizeEscapePorts} ports */
@@ -51,8 +51,8 @@ export function bindItemPanelClose({ dom, inspector }) {
     $('#ix').onclick = inspector.hidePop;
 }
 /** @param {import('./item.ports').BindItemPanelPorts} ports */
-export function bindItemPanel({ studioCtx, dom, interactions, inspector, selectionState, renderState, geometry, model, commands, lifetime }) {
-    const { $ } = dom, { lookIntoDrawer } = createInsertRow({ studioCtx });
+export function bindItemPanel({ dom, interactions, inspector, selectionState, geometry, model, commands, lookIntoDrawer, lifetime }) {
+    const { $ } = dom;
     const align = $('#ialign');
     if (align?.insertAdjacentHTML && !$('#pop3')?.querySelector?.('#ihinge')) {
         align.insertAdjacentHTML('afterend', '<div class="pr door-hang" id="ihinge" role="group" aria-label="Door handle and hinge side" hidden><span>Handle side</span><div class="door-hang-seg">'
@@ -114,7 +114,7 @@ export function bindItemPanel({ studioCtx, dom, interactions, inspector, selecti
         }
         else if (d.insert) {
             commands.editItem(i, j, { insert: d.insert === NO_INSERT_CHOICE ? null : /** @type {import('../../../domain/wardrobe/drawer-inserts').DrawerInsertKey} */ (d.insert) });
-            lookIntoDrawer(model.scene, renderState.frontMotion);
+            lookIntoDrawer();
         }
         else if (d.insertMore !== undefined) {
             showEveryInsert(b);
