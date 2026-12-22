@@ -18,6 +18,7 @@ import { placeCabinet, type CabinetPlaceHint } from './cabinet-placement';
 import { piecePoint } from './piece-motion';
 import { sizeAxes, type Piece } from './piece';
 import { wallAgainst } from '../studio/scene-gaps';
+import { placeOnWall } from '../practice/wall-place';
 import { FloorPiece } from './floor-piece';
 import { HangingPiece } from './wall-piece';
 import type { Aim, Body, Mobility, MoveOptions, MoveOutcome, Obstruction, PieceKey, PieceTarget, Pose, ResizeAnchor, Room, Size, SizedPose, SizeLimits } from './piece-model';
@@ -105,7 +106,8 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
       return { ...solidsOf(this.studioCtx, room).safeCabinetTranslation(this.at(from).data, to), angle: this.data.angle };
     }
     protected override swing(room: Room, angle: number) { return solidsOf(this.studioCtx, room).safeCabinetRotation(this.data, angle); }
-    /** Each changed size in turn: grown about its middle, or along the wall it stands against; deeper from its back. */
+    /** Each changed size in turn: grown about its middle, or along the wall it stands against; deeper from its back. A piece
+     * whose back is on a wall is made shallower from its front: its back never comes off the wall. */
     protected override fitSize(room: Room, change: Partial<Size>, keep: ResizeAnchor): SizedPose | null {
       const solids = solidsOf(this.studioCtx, room);
       let next = this.data;
@@ -113,7 +115,8 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
         const value = change[axis];
         if (value === undefined || value === next.state[dimension[axis]]) continue;
         const state = { ...next.state, [dimension[axis]]: value };
-        if (axis === 'depth' && keep === 'back') {
+        const onWall = axis === 'depth' && value < next.state.d && placeOnWall(room.studio, { x: next.x, z: next.z, angle: next.angle, w: next.state.w, d: next.state.d }).against !== null;
+        if (onWall || axis === 'depth' && keep === 'back') {
           const candidate = { ...next, ...piecePoint(next, 0, (value - next.state.d) / 2), state };
           if (solids.cabinetCollides(candidate)) return null;
           next = candidate;

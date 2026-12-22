@@ -1,0 +1,8 @@
+{"spec": {"specVersion": 1,
+ "room": {"width":300,"depth":360,"height":260,"openings":[{"kind":"door","wall":3,"from":100,"width":80}]},
+ "wardrobes": [{"against":1,"from":0,"width":300,"height":257,"steps":[{"do":"bays","count":4},
+  {"do":"place-fitting","bay":1,"kind":"long","from":0,"height":180},{"do":"place-fitting","bay":1,"kind":"seasonal","from":180,"height":60},
+  {"do":"place-fitting","bay":2,"kind":"short","from":0,"height":90},{"do":"place-fitting","bay":2,"kind":"short","from":90,"height":90},{"do":"place-fitting","bay":2,"kind":"seasonal","from":180,"height":60},
+  {"do":"place-fitting","bay":3,"kind":"drawer","from":0,"height":24},{"do":"place-fitting","bay":3,"kind":"drawer","from":24,"height":24},{"do":"place-fitting","bay":3,"kind":"sdrawer","from":48,"height":16},{"do":"place-fitting","bay":3,"kind":"sdrawer","from":64,"height":16},{"do":"place-fitting","bay":3,"kind":"folded","from":80,"height":33},{"do":"place-fitting","bay":3,"kind":"folded","from":113,"height":33},{"do":"place-fitting","bay":3,"kind":"seasonal","from":146,"height":34},{"do":"place-fitting","bay":3,"kind":"seasonal","from":180,"height":60},
+  {"do":"place-fitting","bay":4,"kind":"shoe","from":0,"height":18},{"do":"place-fitting","bay":4,"kind":"shoe","from":18,"height":18},{"do":"place-fitting","bay":4,"kind":"shoe","from":36,"height":18},{"do":"place-fitting","bay":4,"kind":"shoe","from":54,"height":18},{"do":"place-fitting","bay":4,"kind":"shoe","from":72,"height":18},{"do":"place-fitting","bay":4,"kind":"short","from":90,"height":90},{"do":"place-fitting","bay":4,"kind":"seasonal","from":180,"height":60},
+  {"do":"doors","layout":"rows"}]}]}}

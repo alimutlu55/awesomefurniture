@@ -29,7 +29,7 @@ export interface MountedEditor {
 
 /** Checks and builds a spec without touching the editor. `opening`: a design someone was given a link to, which opens with
  * what it has (the editor says what does not work in it) where a new one would be refused. */
-export function checkSpec(studioCtx: StudioContext, value: unknown, options: { readonly sketch?: boolean; readonly opening?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
+export function checkSpec(studioCtx: StudioContext, value: unknown, options: { readonly sketch?: boolean; readonly opening?: boolean; readonly planned?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
   return checkSpecFor(studioCtx, value, options);
 }
 

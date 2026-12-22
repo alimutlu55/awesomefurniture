@@ -218,6 +218,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             if (JSON.stringify(shape) === JSON.stringify(state.shape) && (!frame || (frame.w === state.w && frame.x === cabinet.x && frame.z === cabinet.z))) return false;
             const previous = { ...state };
             if (recordHistory) checkpoint();
+            const widthsBefore = geometry.widths();
             if (frame) { state.w = frame.w; cabinet.x = frame.x; cabinet.z = frame.z; }
             state.shape = structuredClone(shape);
             if (state.shape.template === 'room') state.shape.template = 'custom';
@@ -226,11 +227,9 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             // Live previews skip refitting so a drag never destroys fittings; the
             // final commit refits once.
             if (refit) {
-                if (widthChanged) {
-                    Object.assign(state, keepDoorsEqual(studioCtx, previous, state));
-                    design.refitAfterSize();
-                }
-                design.fitToShape();
+                const equal = widthChanged ? keepDoorsEqual(studioCtx, previous, state) : null;
+                if (equal) Object.assign(state, equal);
+                design.fitToShape(widthChanged ? design.refitAfterSize(0, equal ? undefined : widthsBefore) : []);
             }
             return true;
         },

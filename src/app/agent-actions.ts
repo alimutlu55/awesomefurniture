@@ -1,12 +1,14 @@
 import { wallFace } from '../domain/studio/studio';
 import type { EditorScene, EditorState } from '../application/projects/editor-scene';
-import { SPEC_STEPS, runSpecSteps, type SpecStepDef, type StepOffer } from '../application/spec/spec-steps';
+import { AGENT_STEPS, runSpecSteps, type SpecStepDef, type StepOffer } from '../application/spec/spec-steps';
+import { createSpecFit } from '../application/spec/build-spec-fit';
 import type { StepField } from '../application/spec/spec-step-types';
 import { allowedRange, catalogQuery, LISTED_VALUES } from '../application/spec/step-values';
 import { ROOM_STEPS, PREFIX, isPart, roomPartNumbers, type RoomPart, type RoomStepDef } from '../application/spec/room-steps';
 import { furnitureModule } from '../domain/furniture/furniture';
+import { hangsOnWall } from '../domain/furniture/piece-stand';
 import { roomHeight } from '../domain/studio/studio';
-import { addFields } from './agent-add-fields';
+import { addFields, addable } from './agent-add-fields';
 import { cabinetDoors } from '../domain/wardrobe/door-layout';
 import { leafKey } from '../domain/wardrobe/front-styles';
 import { isWorktopFixture } from '../domain/kitchen/kitchen-units';
@@ -19,7 +21,7 @@ import type { StudioContext } from '../domain/catalog/studio-context';
  * What can be done to one part of a design now, as the editor's tools would offer it (the `actions` tool): each action
  * with every field it takes, what a number may be on this part (its range, or the list a business allows) and every value
  * a choice takes here (or the catalog query that lists a long one); and the actions that cannot be done now, each with
- * the editor's reason. Read from the step registry (SPEC_STEPS, ROOM_STEPS): a new step is offered here with no change.
+ * the editor's reason. Read from the step registry (AGENT_STEPS, ROOM_STEPS): a new step is offered here with no change.
  */
 export interface PartRef {
   readonly part?: 'room' | undefined;
@@ -32,22 +34,29 @@ export interface PartRef {
   readonly fitting?: number | undefined;
   readonly board?: number | undefined;
   readonly door?: string | undefined;
+  /** One of the things the room's `add` takes, set out in full; without it the room's answer names their fields only. */
+  readonly add?: string | undefined;
 }
 type Param = Readonly<Record<string, unknown>>;
-export interface ActionOffer { readonly do: string; readonly does: string; readonly fields: Readonly<Record<string, Param>>; readonly example: Param }
+export interface ActionOffer { readonly do: string; readonly does: string; readonly fields: Readonly<Record<string, Param>> | readonly string[]; readonly example: Param }
 export interface PartActions {
   readonly part: PartRef;
   readonly actions: readonly ActionOffer[];
   readonly notNow: readonly { readonly do: string; readonly why: string }[];
   /** The parts inside this one an action can name next (its bays, fittings, boards, doors). */
   readonly inside?: Param;
+  /** How to have set out what this answer only names. */
+  readonly more?: string;
 }
 
 /** The actions that are not steps of a registry: what each does, said once here for the actions tool and the guide. */
 const OWN = {
   resize: 'Sets the piece\'s outside width, height or depth (cm). What stands beside it, the walls and the ceiling stop it, with the reason.',
-  move: 'Stands the piece against a wall, its left side `from` cm along the wall inside the room (`side: "back"` for the wall\'s other face), or anywhere on the floor with `place`: its middle (x, z) and its turn in degrees.',
+  move: 'Stands the piece against a wall, its left side `from` cm along the wall inside the room (`side: "back"` for the wall\'s other face), or anywhere on the floor with `place`: its middle (x, z) and its turn in degrees. '
+    + 'A piece that hangs goes up and down with `bottom`.',
   remove: 'Takes the piece out of the design.',
+  'fit-to-wall': 'Makes a kitchen row as long as its wall has room for, done last: its cabinets share the length, a gap a whole cabinet fits in gets one, and the wall cabinets follow. '
+    + 'Name any cabinet of the row. Any other piece grows to fill the stretch between the walls or pieces on either side of it.',
   paint: 'Paints a wall, or every wall without `wall`.',
   person: 'Says who the design is for: with `height`, how tall they are, kitchens, desks and benches added from then on take heights '
     + 'that suit them, and wardrobes are planned within their reach; `reach` sets the highest they reach on its own. '
@@ -57,7 +66,7 @@ const OWN = {
 } as const;
 /** What `add` puts in a room: the spec's name for it, the catalog topic that lists its ids, and what it does. */
 const ADDS = [
-  { what: 'wardrobe', topic: 'shapes', does: 'Adds a wardrobe; with "for" (what it should hold, catalog topic stored-items) Auto design plans its inside.',
+  { what: 'wardrobe', topic: 'shapes', does: 'Adds a wardrobe, open and empty; with "steps" ("bays", then "place-fitting" in each) its inside is set out in the same call.',
     example: (wall: number) => ({ against: wall, from: 0, width: 150, height: 240, depth: 60 }) },
   { what: 'storage', topic: 'storage-pieces', does: 'Adds a storage piece (chest, sideboard, TV unit…).', example: (wall: number) => ({ piece: 'chest', against: wall }) },
   { what: 'kitchen', topic: 'kitchen-units', does: 'Adds a kitchen unit, joined to the run on its wall.', example: (wall: number) => ({ unit: 'base', against: wall }) },
@@ -114,7 +123,9 @@ function stepOffer(def: SpecStepDef, design: EditorState, offer: StepOffer, ref:
   const applies = def.applies?.(design, offer) ?? true;
   if (applies !== true) return { why: applies };
   const bay = (ref.bay ?? 1) - 1, fields: Record<string, Param> = {}, example: Record<string, unknown> = { do: def.key, piece: ref.piece };
+  const item = design.secs[bay]?.[(ref.fitting ?? 1) - 1];
   for (const [name, field] of Object.entries(def.fields)) {
+    if ('has' in field && field.has && item && !field.has(item)) continue;
     if (field.is === 'bay') example.bay = ref.bay;
     else if (field.is === 'fitting') example.fitting = ref.fitting;
     else if (field.is === 'board') example.board = ref.board;
@@ -159,7 +170,7 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
     : ref.fitting !== undefined && !(ref.fitting >= 1 && ref.fitting <= fittings) ? `There is no fitting ${ref.fitting} in bay ${ref.bay ?? 1}: it has ${fittings}.`
       : ref.board !== undefined && !(ref.board >= 1 && ref.board <= boards) ? `There is no board ${ref.board}: the piece has ${boards} loose board${boards === 1 ? '' : 's'}.` : null;
   if (absent) return { part: ref, actions: [], notNow: [{ do: '', why: absent }] };
-  for (const def of SPEC_STEPS.filter(d => stepPart(d) === kind && (d.offeredOn?.(design) ?? true))) {
+  for (const def of AGENT_STEPS.filter(d => stepPart(d) === kind && (d.offeredOn?.(design) ?? true))) {
     const found = stepOffer(def, design, offer, ref);
     if ('why' in found) { notNow.push({ do: def.key, why: found.why }); continue; }
     if (tryable(def)) {
@@ -174,6 +185,9 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
     const range = furnitureModule(design).sizes(offer.studioCtx, design), walls = (scene.studio?.walls ?? []).map(w => Number(w.id.replace(/^w/, '')));
     // No taller than the room over where it stands; a ceiling that comes down over it stops it lower still, with the reason.
     const most = { w: range.w[1], d: range.d[1], h: scene.studio ? Math.max(range.h[0], Math.min(range.h[1], roomHeight(scene.studio) - (cabinet.y ?? 0))) : range.h[1] };
+    const bottom = { type: 'number' as const, min: 0, optional: true, what: 'How high its underside hangs off the floor', ...(scene.studio ? { max: Math.round((roomHeight(scene.studio) - design.h) * 10) / 10 } : {}) };
+    const unfit = createSpecFit({ studioCtx: offer.studioCtx }).whyNotFitted(scene, cabinet);
+    if (unfit) notNow.push({ do: 'fit-to-wall', why: unfit });
     actions.push(
       { do: 'resize', does: OWN.resize,
         example: { do: 'resize', piece: ref.piece, width: design.w },
@@ -182,7 +196,9 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
         example: { do: 'move', piece: ref.piece, ...(onTop ? { place: { x: at(cabinet.x), z: at(cabinet.z), turn: at(cabinet.angle) } } : { against: walls[0] ?? 1, from: 0 }) },
         fields: { against: { type: 'choice', values: walls, optional: true }, side: { type: 'choice', values: ['front', 'back'], optional: true, what: 'The wall\'s face: its back where a room is behind it' },
           from: { type: 'number', min: 0, optional: true },
+          ...(hangsOnWall(design) ? { bottom } : {}),
           place: { type: 'object', optional: true, what: 'Instead of a wall: {"x", "z", "turn"}, the middle of its footprint on the floor (the plan\'s x and z, cm) and the way it faces (degrees, 0 towards +z)' } } },
+      ...(unfit ? [] : [{ do: 'fit-to-wall', does: OWN['fit-to-wall'], example: { do: 'fit-to-wall', piece: ref.piece }, fields: {} }]),
       { do: 'remove', does: OWN.remove, example: { do: 'remove', piece: ref.piece }, fields: {} },
     );
   }
@@ -205,9 +221,14 @@ function roomActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartAc
   const lengths = room ? room.walls.map(w => [Number(w.id.slice(1)), wallFace(room, w)?.length ?? 0] as const).sort((a, b) => b[1] - a[1]) : [];
   const roomiest = lengths[0]?.[0] || walls[0] || 1;
   const add = ({ what, topic, does, example }: typeof ADDS[number]): ActionOffer =>
-    ({ do: 'add', does, fields: { [what]: { type: 'object', fields: addFields(offer.studioCtx, what),
+    ({ do: 'add', does, fields: ref.add === undefined ? Object.keys(addFields(offer.studioCtx, what)) : { [what]: { type: 'object', fields: addFields(offer.studioCtx, what),
       what: `A ${what}, with these fields${topic ? `; its ids are in catalog {"topic":"${topic}"}` : ''}. A field that is itself an object is set out in guide {"topic":"spec"}` } },
       example: { do: 'add', [what]: example(ref.wall ?? roomiest) } });
+  // One thing asked for by name is set out in full; the room's whole list names their fields, so it stays short enough to read.
+  if (ref.add !== undefined) {
+    return addable(ref.add) ? { part: ref, actions: ADDS.filter(a => a.what === ref.add).map(add), notNow: [] }
+      : { part: ref, actions: [], notNow: [{ do: 'add', why: `"${ref.add}" is not added: ${ADDS.map(a => `"${a.what}"`).join(', ')} are.` }] };
+  }
   const stepOffer = (step: RoomStepDef): ActionOffer => {
     const fields: Record<string, Param> = {}, example: Record<string, unknown> = { do: step.key };
     for (const [name, field] of Object.entries(step.fields)) {
@@ -247,6 +268,7 @@ function roomActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartAc
     part: ref, notNow: [...steps.flatMap(step => { const why = missing(step); return why ? [{ do: step.key, why }] : []; }), ...none],
     actions: [...steps.filter(step => !missing(step)).map(stepOffer), ...own],
     ...(room && scope === 'room' ? { inside: Object.fromEntries(ROOM_PARTS.map(part => [part === 'opening' ? 'openings' : part + 's', numbers(part)])) } : {}),
+    ...(own.length ? { more: 'An "add" lists the names of its fields: "add": "wardrobe" here sets out each one of a wardrobe\'s.' } : {}),
   };
 }
 
@@ -258,8 +280,8 @@ export function everyAction(): readonly { readonly part: ActionPart; readonly do
     ...ADDS.map(a => ({ part: 'room' as const, do: 'add', does: `with "${a.what}": ${a.does}` })),
     ...ROOM_STEPS.map(step => ({ part: roomStepPart(step), do: step.key, does: step.does })),
     ...(['person', 'paint', 'change-fixture', 'change-furnishing'] as const).map(key => ({ part: 'room' as const, do: key, does: OWN[key] })),
-    ...(['resize', 'move', 'remove'] as const).map(key => ({ part: 'piece' as const, do: key, does: OWN[key] })),
-    ...SPEC_STEPS.map(step => ({ part: stepPart(step), do: step.key, does: step.does })),
+    ...(['resize', 'move', 'fit-to-wall', 'remove'] as const).map(key => ({ part: 'piece' as const, do: key, does: OWN[key] })),
+    ...AGENT_STEPS.map(step => ({ part: stepPart(step), do: step.key, does: step.does })),
   ];
 }
 

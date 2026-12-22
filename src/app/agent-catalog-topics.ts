@@ -56,6 +56,13 @@ function pieceSizes(catalog: Catalog, preset: string) {
   return { width: axis('w'), height: axis('h'), depth: axis('d'), stands: furnitureModule(design).stands(design, known) };
 }
 
+/** The sizes a new piece can be in this studio: a wardrobe's, and how low its lowest storage piece is (one that stands is
+ * asked as a low one: a tall one is not made low by resizing it). */
+export function studioSizes(studioCtx: StudioContext) {
+  const range = (preset?: string) => { const design = { ...createEditorState(studioCtx, preset), h: 0 }; return furnitureModule(design).sizes(studioCtx, design); };
+  return { tall: range(), low: Math.min(...offered(studioCtx, 'piece-presets').map(e => range(e.id).h[0])) };
+}
+
 const doorStyle = (studioCtx: StudioContext) => (entry: CollectionEntry<FrontStyleDef>) => {
   const style = entry.item, geometry = frontGeometry(style.geometry);
   // What this style is, from its own numbers (a profiled edge is a slab with a moulded edge, not a plain slab).
@@ -137,7 +144,7 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
       setups: 'setups' in f ? (f.setups as readonly { id: string; name: string }[]).map(s => s.id) : [], finishes: f.finishes })) },
   { key: 'furnishings', title: 'Beds, rugs and other loose furniture: `room.furnishings`', collections: [],
     items: () => FURNISHINGS.map(f => ({ id: f.key, name: f.name, description: f.description, types: f.types.map(t => ({ id: t.id, name: t.name, size: t.size })), finishes: f.finishes })) },
-  { key: 'stored-items', title: 'What a wardrobe is planned for (`for`) and what a fitting stores (`purpose`)', collections: [],
+  { key: 'stored-items', title: 'What a wardrobe is asked to hold (`roomFor`) and what a fitting stores (`purpose`)', collections: [],
     items: () => [...POSSESSIONS.map(p => ({ id: p.key, name: p.label, type: 'possession', usual: p.need.default, most: p.need.max })),
       ...PURPOSES.filter(p => !POSSESSIONS.some(x => x.key === p.key)).map(p => ({ id: p.key, name: p.label, type: 'purpose' }))] },
 ];

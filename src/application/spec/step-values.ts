@@ -35,6 +35,7 @@ export function createStepValues({ studioCtx }: { readonly studioCtx: StudioCont
   function choiceProblem(name: string, field: Extract<StepField, { is: 'choice' }>, fields: Readonly<Record<string, unknown>>,
     allowed: readonly string[], design: EditorState, offer: StepOffer, bay: number): string {
     const given = fields[name], takes = `${field.what}: ${listedValues(field, allowed, fields)}.`;
+    if (!allowed.length && field.none) return field.none;
     if (typeof given !== 'string') return takes;
     if (name === 'kind' && fitting(given) && field.topic === 'fittings') {
       const fit = offer.offersFitting(given) ? fittingFit(studioCtx, design, given as FittingKind, bay) : undefined;

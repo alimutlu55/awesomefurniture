@@ -4,10 +4,11 @@ import { recutToFaces } from '../make/panel-thickness';
 import { interiorFloorOf, wardrobeDividerThickness } from './carcass';
 import { itemName } from './catalog.js';
 import { autoLeafCount, cabinetDoorLeaves, cabinetDoors, DOOR_LIMITS, doorFit, doorLeafCount, type CabinetDoor } from './door-layout';
-import type { EditorDesign } from './editor-design';
+import type { EditorDesign, EditorDivider } from './editor-design';
 import { fitting, hasTrait } from './fittings';
 import { leafKey, MAX_LEAVES, resolveFronts } from './front-styles';
 import { itemWidthIn, railFacing } from './interior-values';
+import { MIN_CUT_BOARD } from './shape/angle-cut';
 import { sectionOrigins, sectionWidths } from './shape/wardrobe-shape';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -146,10 +147,10 @@ function widthProblem(studioCtx: StudioContext, before: EditorDesign, after: Edi
 const NO_ROOM = 'Equal doors do not fit here: what stands behind them leaves no room.';
 
 /** `next`, the same piece with its bays or uprights elsewhere, with its boards and fittings recut to them and its rails
- * faced as their new width says; null where something there no longer stands. */
+ * faced as their new width says; null where something there no longer stands, or a shelf would be cut shorter than one is. */
 function recut(studioCtx: StudioContext, was: EditorDesign, next: EditorDesign): Placed | null {
-  const made = recutToFaces(studioCtx, was, { ...next });
-  if (!made) return null;
+  const made = recutToFaces(studioCtx, was, { ...next }), long = (d: EditorDivider) => d.orientation === 'horizontal' ? d.x1! - d.x0! : Infinity;
+  if (!made || made.dividers.some((d, j) => long(d) < Math.min(long(was.dividers[j]!), MIN_CUT_BOARD) - .01)) return null;
   const had = sectionWidths(studioCtx, was), widths = sectionWidths(studioCtx, made);
   const secs = made.secs.map((items, bay) => bay >= widths.length || Math.abs(widths[bay]! - had[bay]!) < 1e-6 ? items : items.map(it => {
     const front = hasTrait(it.k, 'fixedRail') && railFacing(studioCtx, made, it.k, itemWidthIn(it, widths[bay]!));

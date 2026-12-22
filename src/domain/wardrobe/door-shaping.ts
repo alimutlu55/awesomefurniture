@@ -8,7 +8,7 @@ import type { EditorDesign } from './editor-design';
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import { DOOR_LIMITS, autoLeafCount, doorSpaces, cabinetDoors, doorFit, doorJoinAcross, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
-import { groupOf, neighbourOpening, type DoorSide } from './door-groups';
+import { groupOf, openingsBeside, type DoorSide } from './door-groups';
 
 import { fitting, hasTrait, ownsFront } from './fittings';
 import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
@@ -32,10 +32,10 @@ export function doorAt(studioCtx: StudioContext, design: Design, widths: readonl
  * door, and that door is exactly as wide (above, below) or as tall (beside), so the two make one rectangle. */
 function besideDoor(studioCtx: StudioContext, design: Design, widths: readonly number[], door: CabinetDoor, side: DoorSide): CabinetDoor | undefined {
     const openings = doorSpaces(studioCtx, design, widths), doors = cabinetDoors(studioCtx, design, widths), across = doorJoinAcross(studioCtx, design);
-    const edge = door.openings.filter(o => !door.openings.includes(neighbourOpening(door.openings, o, side, across) as DoorOpening));
-    const others = edge.map(o => neighbourOpening(openings, o, side, across));
-    if (!others.length || others.some(o => !o)) return undefined;
-    const found = others.map(o => groupOf(doors, o!.bay, o!.row));
+    const edge = door.openings.filter(o => !openingsBeside(door.openings, o, side, across).length);
+    const others = edge.map(o => openingsBeside(openings, o, side, across));
+    if (!others.length || others.some(o => !o.length)) return undefined;
+    const found = others.flat().map(o => groupOf(doors, o.bay, o.row));
     const other = found[0];
     if (!other || found.some(g => g !== other)) return undefined;
     const vertical = side === 'up' || side === 'down', same = (a: number, b: number) => a === b || Math.abs(a - b) < .05;
@@ -108,8 +108,7 @@ export function joinDoors(studioCtx: StudioContext, design: Design, widths: read
     const [low, high] = side === 'up' || side === 'right' ? [door, other] : [other, door], saved: DoorJoin = side === 'up' || side === 'down' ? 'up' : 'right';
     const dir: DoorSide = saved === 'up' ? 'up' : 'right', across = doorJoinAcross(studioCtx, design);
     for (const o of low.openings) {
-        const n = neighbourOpening(high.openings, o, dir, across);
-        if (!n) continue;
+        if (!openingsBeside(high.openings, o, dir, across).length) continue;
         const k = leafKey(o.bay, o.row), join = leaves[k]?.join ?? [];
         leaves[k] = { ...leaves[k], join: join.includes(saved) ? join : [...join, saved] };
     }

@@ -124,7 +124,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       ((group.userData.ownedMaterials ??= []) as Material[]).push(hingeSteel, hingePin);
       // The leaves as they hang, clipped where a corner's return covers them (owned-fronts.ts clipToFaceWidths, as the drawings clip them).
       const stock = wardrobePanelThickness(studioCtx, design), leaves: HungLeaf[] = [...design.doors === 'none' ? [] : clipToFaceWidths(cabinetDoorLeaves(studioCtx, design, widths)
-          .map(l => ({ ...l, key: leafKey(l.bay, l.row, l.leaf), opening: leafKey(l.bay, l.row), opens: unitOpens(l.type), hangsOn: frontHangsOn(l.type ?? 'hinged', false), name: 'Door' })), faceWidths), ...hung];
+          .map(l => ({ ...l, key: leafKey(l.bay, l.row, l.leaf), opening: leafKey(l.bay, l.row), opens: unitOpens(l.type), hangsOn: frontHangsOn(l.type ?? 'hinged', false), name: 'Door' })), faceWidths, fit.reveal), ...hung];
       // Upright inner faces in cabinet-local X (from left outer face): bay boundaries + vertical dividers.
       const bayBounds: { x0: number; x1: number }[] = [];
       let bayX = stock;

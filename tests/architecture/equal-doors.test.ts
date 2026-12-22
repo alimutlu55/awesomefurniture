@@ -265,6 +265,17 @@ test('equal doors · the shelves and uprights behind equal doors go with them, w
   }
 });
 
+test('equal doors · an upright between two doors of one bay goes to where they meet; a board put in behind equal doors leaves them so', () => {
+  const { state, design, said } = inRoom(160, 2, { wt: [105, 50, 100, 100, 100, 100], dividers: [upright(0, 52, 215)] });
+  assert.equal(design.makeDoorsEqual(), true, said.join());
+  const doors = leavesAt(state), x = state.dividers[0]!.x!;
+  assert.ok(doors.length === 3 && spread(doors) <= 1.001 && x !== 52, `${doors} at ${x}`);
+  state.sel = 1;
+  design.addShelfBoard();
+  assert.deepEqual(leavesAt(state, 30), doors);
+  assert.deepEqual(leavesAt(state, 150), doors);
+});
+
 test('equal doors · another overlay, gap or board keeps them equal; doors a person left unequal stay as they are', () => {
   const { state, design, make, id, step } = inRoom(231.3, 4);
   design.makeDoorsEqual();
