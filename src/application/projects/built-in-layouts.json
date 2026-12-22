@@ -1099,7 +1099,7 @@
   "bedroom-wardrobes": {
     "specVersion": 1,
     "room": {
-      "width": 402,
+      "width": 410,
       "depth": 360,
       "height": 260,
       "openings": [{"wall": 4, "kind": "window", "width": 120, "height": 140, "sill": 90, "from": 130}],
@@ -1108,8 +1108,9 @@
     "wardrobes": [
       {
         "against": 1,
-        "from": 1,
+        "from": 5,
         "width": 400,
+        "strips": {"left": true, "right": true},
         "height": 256,
         "depth": 60,
         "fronts": {"style": "slab", "overlay": "full"},
@@ -1173,7 +1174,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "0.1.0", "5.0.1", "5.1.1"]
       }
     ]
@@ -1239,7 +1240,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["4.0.1", "4.1.1"]
       },
       {
@@ -1290,16 +1291,17 @@
   "bedroom-bed-wall": {
     "specVersion": 1,
     "room": {
-      "width": 427,
+      "width": 430,
       "depth": 360,
       "height": 260,
-      "furnishings": [{"kind": "bed", "type": "double", "wall": 1, "at": 213.5}, {"kind": "rug", "type": "large"}]
+      "furnishings": [{"kind": "bed", "type": "double", "wall": 1, "at": 215}, {"kind": "rug", "type": "large"}]
     },
     "wardrobes": [
       {
         "against": 1,
-        "from": 3.5,
+        "from": 5,
         "width": 115,
+        "strips": {"left": true},
         "height": 256,
         "depth": 60,
         "fronts": {"style": "slab", "overlay": "full"},
@@ -1338,13 +1340,14 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "0.1.0"]
       },
       {
         "against": 1,
-        "from": 308.5,
+        "from": 310,
         "width": 115,
+        "strips": {"right": true},
         "height": 256,
         "depth": 60,
         "fronts": {"style": "slab", "overlay": "full"},
@@ -1379,7 +1382,7 @@
             "b": {"fill": "fittings", "front": "pair", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["1.0.1", "1.1.1"]
       }
     ]
@@ -1387,7 +1390,7 @@
   "bedroom-alcoves": {
     "specVersion": 1,
     "room": {
-      "width": 397,
+      "width": 400,
       "depth": 360,
       "height": 260,
       "openings": [{"wall": 4, "kind": "window", "width": 110, "height": 130, "sill": 90, "from": 130}],
@@ -1397,10 +1400,12 @@
     "wardrobes": [
       {
         "against": 1,
-        "from": 3.5,
+        "from": 5,
         "width": 145,
+        "strips": {"left": true},
         "height": 256,
         "depth": 58,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "shaker", "overlay": "inset"},
         "handle": {"kind": "knob"},
         "layout": {
@@ -1423,10 +1428,12 @@
       },
       {
         "against": 1,
-        "from": 248.5,
+        "from": 250,
         "width": 145,
+        "strips": {"right": true},
         "height": 256,
         "depth": 58,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "shaker", "overlay": "inset"},
         "handle": {"kind": "knob"},
         "layout": {
@@ -1598,7 +1605,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "0.1.0", "5.0.0", "5.1.0"]
       }
     ]
@@ -1606,19 +1613,21 @@
   "bedroom-window": {
     "specVersion": 1,
     "room": {
-      "width": 417,
+      "width": 420,
       "depth": 360,
       "height": 260,
-      "openings": [{"wall": 1, "kind": "window", "width": 120, "height": 135, "sill": 85, "from": 148.5}],
+      "openings": [{"wall": 1, "kind": "window", "width": 120, "height": 135, "sill": 85, "from": 150}],
       "furnishings": [{"kind": "bed", "type": "double", "wall": 2, "at": 225}, {"kind": "rug", "type": "medium"}]
     },
     "wardrobes": [
       {
         "against": 1,
-        "from": 3.5,
+        "from": 5,
         "width": 135,
+        "strips": {"left": true},
         "height": 256,
         "depth": 60,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "shaker", "overlay": "inset"},
         "handle": {"kind": "knob"},
         "layout": {
@@ -1636,7 +1645,7 @@
       },
       {
         "against": 1,
-        "from": 138.5,
+        "from": 140,
         "width": 140,
         "height": 46,
         "depth": 52,
@@ -1646,10 +1655,12 @@
       },
       {
         "against": 1,
-        "from": 278.5,
+        "from": 280,
         "width": 135,
+        "strips": {"right": true},
         "height": 256,
         "depth": 60,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "shaker", "overlay": "inset"},
         "handle": {"kind": "knob"},
         "layout": {
@@ -1687,6 +1698,7 @@
         "strips": {"left": true, "right": true},
         "height": 256,
         "depth": 58,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "slab", "overlay": "inset"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -1744,14 +1756,16 @@
   },
   "walk-in-l-room": {
     "specVersion": 1,
-    "room": {"width": 330, "depth": 270, "height": 260, "furnishings": [{"kind": "rug", "type": "medium"}]},
+    "room": {"width": 335, "depth": 273, "height": 260, "furnishings": [{"kind": "rug", "type": "medium"}]},
     "wardrobes": [
       {
         "against": 1,
         "from": 45,
         "width": 285,
+        "strips": {"right": true},
         "height": 256,
         "depth": 58,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "slab", "overlay": "inset"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -1797,10 +1811,12 @@
       },
       {
         "against": 4,
-        "from": 2,
+        "from": 5,
         "width": 210,
+        "strips": {"left": true},
         "height": 256,
         "depth": 45,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "slab", "overlay": "inset"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -1842,6 +1858,7 @@
         "width": 220,
         "height": 256,
         "depth": 58,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "slab", "overlay": "inset"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -1876,6 +1893,7 @@
         "width": 230,
         "height": 256,
         "depth": 58,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "slab", "overlay": "inset"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -1915,6 +1933,7 @@
         "width": 232,
         "height": 256,
         "depth": 42,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "slab", "overlay": "inset"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -1963,6 +1982,7 @@
         "strips": {"left": true, "right": true},
         "height": 256,
         "depth": 58,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "slab", "overlay": "inset"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -2063,14 +2083,16 @@
   },
   "walk-in-dressing-room": {
     "specVersion": 1,
-    "room": {"width": 350, "depth": 280, "height": 260, "furnishings": [{"kind": "rug", "type": "medium"}]},
+    "room": {"width": 355, "depth": 284, "height": 260, "furnishings": [{"kind": "rug", "type": "medium"}]},
     "wardrobes": [
       {
         "against": 1,
         "from": 56,
         "width": 294,
+        "strips": {"right": true},
         "height": 256,
         "depth": 58,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "slab", "overlay": "inset"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -2135,10 +2157,12 @@
       },
       {
         "against": 4,
-        "from": 1,
+        "from": 5,
         "width": 220,
+        "strips": {"left": true},
         "height": 256,
         "depth": 56,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "slab", "overlay": "inset"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -2193,6 +2217,7 @@
         "strips": {"left": true, "right": true},
         "height": 256,
         "depth": 44,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "rail", "overlay": "full"},
         "layout": {
           "axis": "v",
@@ -2319,15 +2344,17 @@
   },
   "living-alcoves": {
     "specVersion": 1,
-    "room": {"width": 390, "depth": 360, "height": 260, "furnishings": [{"kind": "armchair", "wall": 4, "at": 225}, {"kind": "rug", "type": "medium"}]},
+    "room": {"width": 400, "depth": 360, "height": 260, "furnishings": [{"kind": "armchair", "wall": 4, "at": 225}, {"kind": "rug", "type": "medium"}]},
     "ceilings": [{"wall": 1, "shape": "pillar", "depth": 45}],
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 5,
         "width": 145,
+        "strips": {"left": true},
         "height": 256,
         "depth": 42,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "shaker", "overlay": "inset"},
         "handle": {"kind": "knob"},
         "layout": {
@@ -2370,10 +2397,12 @@
       },
       {
         "against": 1,
-        "from": 245,
+        "from": 250,
         "width": 145,
+        "strips": {"right": true},
         "height": 256,
         "depth": 42,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "shaker", "overlay": "inset"},
         "handle": {"kind": "knob"},
         "layout": {
@@ -2587,6 +2616,7 @@
         "width": 100,
         "height": 256,
         "depth": 44,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "profiled", "overlay": "full"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -2667,6 +2697,7 @@
         "width": 100,
         "height": 256,
         "depth": 44,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "profiled", "overlay": "full"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -2778,19 +2809,21 @@
   "living-window-seat": {
     "specVersion": 1,
     "room": {
-      "width": 400,
+      "width": 410,
       "depth": 360,
       "height": 260,
-      "openings": [{"wall": 1, "kind": "window", "width": 140, "height": 140, "sill": 80, "from": 130}],
+      "openings": [{"wall": 1, "kind": "window", "width": 140, "height": 140, "sill": 80, "from": 135}],
       "furnishings": [{"kind": "armchair", "wall": 2, "at": 235}, {"kind": "rug", "type": "medium"}]
     },
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 5,
         "width": 120,
+        "strips": {"left": true},
         "height": 256,
         "depth": 45,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "shaker", "overlay": "inset"},
         "handle": {"kind": "knob"},
         "layout": {
@@ -2803,7 +2836,7 @@
       },
       {
         "against": 1,
-        "from": 120,
+        "from": 125,
         "width": 160,
         "height": 45,
         "depth": 54,
@@ -2813,10 +2846,12 @@
       },
       {
         "against": 1,
-        "from": 280,
+        "from": 285,
         "width": 120,
+        "strips": {"right": true},
         "height": 256,
         "depth": 45,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "shaker", "overlay": "inset"},
         "handle": {"kind": "knob"},
         "layout": {
@@ -2832,7 +2867,7 @@
   "entrance-hall": {
     "specVersion": 1,
     "room": {
-      "width": 302,
+      "width": 310,
       "depth": 225,
       "height": 260,
       "openings": [{"wall": 4, "kind": "door", "width": 90, "from": 70}],
@@ -2841,8 +2876,9 @@
     "wardrobes": [
       {
         "against": 1,
-        "from": 1,
+        "from": 5,
         "width": 300,
+        "strips": {"left": true, "right": true},
         "height": 256,
         "depth": 56,
         "fronts": {"style": "slab", "overlay": "full"},
@@ -2887,7 +2923,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "0.1.0", "3.0.1", "3.1.1"]
       }
     ]
@@ -2943,7 +2979,7 @@
             "b": {"fill": "fittings", "front": "door", "glass": "mirror", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "0.1.0"]
       },
       {
@@ -2971,12 +3007,13 @@
   },
   "entrance-slim": {
     "specVersion": 1,
-    "room": {"width": 262, "depth": 175, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 85, "from": 45}]},
+    "room": {"width": 266, "depth": 175, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 85, "from": 45}]},
     "wardrobes": [
       {
         "against": 1,
-        "from": 1,
+        "from": 5,
         "width": 60,
+        "strips": {"left": true},
         "height": 256,
         "depth": 35,
         "fronts": {"style": "slab", "overlay": "full"},
@@ -3005,7 +3042,7 @@
       },
       {
         "against": 1,
-        "from": 61,
+        "from": 65,
         "width": 200,
         "height": 98,
         "depth": 35,
@@ -3113,19 +3150,20 @@
             }
           }
         },
-        "steps": [{"do": "thicker-shelves", "bay": 1}, {"do": "thicker-shelves", "bay": 2}, {"do": "thicker-shelves", "bay": 3}, {"do": "thicker-shelves", "bay": 4}, {"do": "equal-doors"}],
+        "steps": [{"do": "thicker-shelves", "bay": 1}, {"do": "thicker-shelves", "bay": 2}, {"do": "thicker-shelves", "bay": 3}, {"do": "thicker-shelves", "bay": 4}, {"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.2.0", "3.2.1"]
       }
     ]
   },
   "entrance-drop-zone": {
     "specVersion": 1,
-    "room": {"width": 292, "depth": 225, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 90, "from": 70}]},
+    "room": {"width": 300, "depth": 225, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 90, "from": 70}]},
     "wardrobes": [
       {
         "against": 1,
-        "from": 1,
+        "from": 5,
         "width": 290,
+        "strips": {"left": true, "right": true},
         "height": 256,
         "depth": 56,
         "fronts": {"style": "slab", "overlay": "full"},
@@ -3209,7 +3247,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.4.0", "3.0.0", "3.1.0"]
       }
     ]
@@ -3224,6 +3262,7 @@
         "width": 120,
         "height": 256,
         "depth": 58,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "slab", "overlay": "full"},
         "handle": {"kind": "profile", "size": "full"},
         "layout": {
@@ -3407,7 +3446,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["4.1.1", "4.6.1"]
       }
     ]
@@ -3415,19 +3454,21 @@
   "office-window": {
     "specVersion": 1,
     "room": {
-      "width": 360,
+      "width": 370,
       "depth": 320,
       "height": 260,
-      "openings": [{"wall": 1, "kind": "window", "width": 140, "height": 140, "sill": 85, "from": 110}],
-      "furnishings": [{"kind": "desk", "wall": 1, "at": 180}, {"kind": "rug", "type": "medium"}]
+      "openings": [{"wall": 1, "kind": "window", "width": 140, "height": 140, "sill": 85, "from": 115}],
+      "furnishings": [{"kind": "desk", "wall": 1, "at": 185}, {"kind": "rug", "type": "medium"}]
     },
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 5,
         "width": 100,
+        "strips": {"left": true},
         "height": 256,
         "depth": 44,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "shaker", "overlay": "inset"},
         "handle": {"kind": "knob"},
         "layout": {
@@ -3473,10 +3514,12 @@
       },
       {
         "against": 1,
-        "from": 260,
+        "from": 265,
         "width": 100,
+        "strips": {"right": true},
         "height": 256,
         "depth": 44,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "shaker", "overlay": "inset"},
         "handle": {"kind": "knob"},
         "layout": {
@@ -3592,7 +3635,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}, {"do": "thicker-shelves", "bay": 3}],
+        "steps": [{"do": "equal-doors"}, {"do": "thicker-shelves", "bay": 3}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.2.0", "4.2.1"]
       }
     ]
@@ -3727,14 +3770,14 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.1.0", "0.6.0", "4.1.1", "4.6.1"]
       }
     ]
   },
   "office-sideboard": {
     "specVersion": 1,
-    "room": {"width": 360, "depth": 320, "height": 260, "furnishings": [{"kind": "desk", "wall": 4, "at": 110}, {"kind": "rug", "type": "medium"}]},
+    "room": {"width": 365, "depth": 320, "height": 260, "furnishings": [{"kind": "desk", "wall": 4, "at": 110}, {"kind": "rug", "type": "medium"}]},
     "wardrobes": [
       {
         "against": 1,
@@ -3779,8 +3822,10 @@
         "against": 1,
         "from": 260,
         "width": 100,
+        "strips": {"right": true},
         "height": 256,
         "depth": 45,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "profiled", "overlay": "full"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -3904,7 +3949,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "0.1.0", "0.2.0", "4.0.1", "4.1.1", "4.2.1"]
       }
     ]
@@ -3987,7 +4032,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "0.1.0", "0.2.0", "4.0.1", "4.1.1"]
       }
     ]
@@ -4096,7 +4141,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "0.1.0", "0.2.0", "5.0.1", "5.1.1", "5.2.1"]
       }
     ]
@@ -4230,7 +4275,7 @@
             }
           }
         },
-        "steps": [{"do": "thicker-shelves", "bay": 2}, {"do": "equal-doors"}],
+        "steps": [{"do": "thicker-shelves", "bay": 2}, {"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "0.1.0", "3.0.1", "3.1.1", "3.2.1"]
       },
       {
@@ -4609,7 +4654,7 @@
           },
           "b": {"axis": "h", "at": 194, "a": {"fill": "shelves", "front": "pair", "count": 5}, "b": {"fill": "empty", "front": "pair"}}
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "1.0.1", "1.1.1"]
       }
     ]
@@ -4937,7 +4982,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.1.0", "0.5.0", "3.1.1", "3.5.1"]
       }
     ]
@@ -5081,12 +5126,13 @@
   },
   "garage-drop-room": {
     "specVersion": 1,
-    "room": {"width": 367, "depth": 340, "height": 260},
+    "room": {"width": 370, "depth": 340, "height": 260},
     "wardrobes": [
       {
         "against": 1,
-        "from": 3.5,
+        "from": 5,
         "width": 360,
+        "strips": {"left": true, "right": true},
         "height": 256,
         "depth": 56,
         "fronts": {"style": "slab", "overlay": "full"},
@@ -5192,19 +5238,20 @@
             }
           }
         },
-        "steps": [{"do": "thicker-shelves", "bay": 3}, {"do": "thicker-shelves", "bay": 4}, {"do": "equal-doors"}],
+        "steps": [{"do": "thicker-shelves", "bay": 3}, {"do": "thicker-shelves", "bay": 4}, {"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "0.1.0", "4.0.1", "4.3.1", "4.7.1"]
       }
     ]
   },
   "garage-sports-room": {
     "specVersion": 1,
-    "room": {"width": 387, "depth": 340, "height": 260},
+    "room": {"width": 390, "depth": 340, "height": 260},
     "wardrobes": [
       {
         "against": 1,
-        "from": 3.5,
+        "from": 5,
         "width": 380,
+        "strips": {"left": true, "right": true},
         "height": 256,
         "depth": 56,
         "fronts": {"style": "slab", "overlay": "full"},
@@ -5364,7 +5411,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "0.1.0", "4.0.1", "4.3.1", "4.7.1"]
       }
     ]
@@ -5545,7 +5592,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.1.0", "0.6.0", "3.1.1", "3.6.1"]
       }
     ]
@@ -5594,13 +5641,14 @@
   },
   "dining-alcove-bar": {
     "specVersion": 1,
-    "room": {"width": 390, "depth": 340, "height": 260, "furnishings": [{"kind": "rug", "type": "medium"}]},
+    "room": {"width": 400, "depth": 340, "height": 260, "furnishings": [{"kind": "rug", "type": "medium"}]},
     "ceilings": [{"wall": 1, "shape": "pillar", "depth": 50}],
     "wardrobes": [
       {
         "against": 1,
-        "from": 0,
+        "from": 5,
         "width": 145,
+        "strips": {"left": true},
         "height": 256,
         "depth": 48,
         "fronts": {"style": "shaker", "overlay": "inset"},
@@ -5635,13 +5683,14 @@
             "b": {"fill": "shelves", "count": 4, "front": "pair", "glass": "glass"}
           }
         },
-        "steps": [{"do": "thicker-shelves", "bay": 1}, {"do": "equal-doors"}],
+        "steps": [{"do": "thicker-shelves", "bay": 1}, {"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.1.0", "0.2.0"]
       },
       {
         "against": 1,
-        "from": 245,
+        "from": 250,
         "width": 145,
+        "strips": {"right": true},
         "height": 256,
         "depth": 48,
         "fronts": {"style": "shaker", "overlay": "inset"},
@@ -5671,7 +5720,7 @@
             "b": {"axis": "h", "at": 190, "a": {"fill": "empty", "front": "open"}, "b": {"fill": "shelves", "count": 2, "front": "pair", "glass": "glass"}}
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["1.0.1", "1.2.1"]
       }
     ]
@@ -5768,6 +5817,7 @@
         "width": 100,
         "height": 256,
         "depth": 45,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "profiled", "overlay": "full"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -5861,6 +5911,7 @@
         "width": 100,
         "height": 256,
         "depth": 45,
+        "steps": [{"do": "up-to-ceiling"}],
         "fronts": {"style": "profiled", "overlay": "full"},
         "handle": {"kind": "edge", "size": 160},
         "layout": {
@@ -6180,19 +6231,20 @@
   "bathroom-slim": {
     "specVersion": 1,
     "room": {
-      "width": 226,
+      "width": 230,
       "depth": 205,
       "height": 260,
       "fixtures": [
-        {"kind": "basin", "type": "vanity", "wall": 1, "at": 136, "width": 70},
+        {"kind": "basin", "type": "vanity", "wall": 1, "at": 140, "width": 70},
         {"kind": "toilet", "type": "wall-hung", "setup": "wall-hung", "wall": 2, "at": 115}
       ]
     },
     "wardrobes": [
       {
         "against": 1,
-        "from": 1,
+        "from": 5,
         "width": 50,
+        "strips": {"left": true},
         "height": 256,
         "depth": 35,
         "fronts": {"style": "slab", "overlay": "full"},
@@ -6401,7 +6453,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.1.0", "0.2.0", "4.1.1", "4.2.1"]
       }
     ]
@@ -6500,7 +6552,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["3.0.1", "3.1.1"]
       },
       {
@@ -6564,14 +6616,14 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}]
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}]
       }
     ]
   },
   "gym-hidden-room": {
     "specVersion": 1,
     "room": {
-      "width": 362,
+      "width": 370,
       "depth": 320,
       "height": 260,
       "openings": [{"wall": 4, "kind": "door", "width": 85, "from": 70}],
@@ -6580,8 +6632,9 @@
     "wardrobes": [
       {
         "against": 1,
-        "from": 1,
+        "from": 5,
         "width": 360,
+        "strips": {"left": true, "right": true},
         "height": 256,
         "depth": 58,
         "fronts": {"style": "slab", "overlay": "full"},
@@ -6631,7 +6684,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "0.1.0", "4.0.1", "4.1.1"]
       }
     ]
@@ -6714,7 +6767,7 @@
             }
           }
         },
-        "steps": [{"do": "equal-doors"}],
+        "steps": [{"do": "equal-doors"}, {"do": "up-to-ceiling"}],
         "openingStops": ["0.0.0", "0.1.0", "4.0.1", "4.1.1"]
       }
     ]

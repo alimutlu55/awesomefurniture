@@ -34,7 +34,8 @@ function fromDefect(p: BuiltPiece, d: BuildDefect, k: number): EngineFinding {
 
 function standUp(model: BuildModel, p: BuiltPiece): EngineFinding[] {
   const studio = model.input.studio, { h, d } = overallOf(p.make);
-  if (!studio || p.piece.hung || p.piece.fixture) return [];
+  // One board (an end panel) is turned up on its face, its thickness the only depth it has.
+  if (!studio || p.piece.hung || p.piece.fixture || p.make.boards.length < 2) return [];
   const wall = p.piece.wall ? studio.walls.find(w => w.id === p.piece.wall) : undefined, ceiling = wall?.height ?? roomHeight(studio), needs = standUpHeight(h, d);
   if (!Number.isFinite(ceiling) || needs <= ceiling) return [];
   return [{
