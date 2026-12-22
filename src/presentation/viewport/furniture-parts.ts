@@ -99,7 +99,8 @@ export function createFrontParts({ studioCtx, box, group, face, depth, rearFace,
   /** A drawer behind its applied front as it is built and hung (drawer-mechanism.ts): its own box front, open box and
    * runners. Returns the part that travels, for the front and its pull to go on; `stand` puts in it what stands in the box. */
   const drawerBox = (cx: number, y: number, w: number, h: number, stand?: (mechanism: DrawerMechanism, slide: THREE.Object3D) => void) => {
-    const mechanism = drawerMechanism(runner, { x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h, frontBack: depth / 2 - runner.setbackMm / 10, rear: rearFace - depth / 2, applied: true, thickness: drawerThickness });
+    const mechanism = drawerMechanism(runner, { x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h,
+      frontBack: depth / 2 - runner.setbackMm / 10, rear: rearFace - depth / 2, applied: true, thickness: drawerThickness });
     const slide = drawerSlide(group, box, mechanism, { box: drawer, bottom: drawerBottom, metal });
     stand?.(mechanism, slide);
     return slide;

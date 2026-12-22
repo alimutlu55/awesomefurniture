@@ -122,7 +122,7 @@ export function mountEditorBindings(ports) {
     bindMovePreviewKeyup({ dom, interactions, interactionState, lifetime });
     bindItemDimensions({ dom, camera, interactions, inspector, lifetime });
     bindItemPanelClose({ dom, inspector });
-    bindItemPanel({ dom, interactions, inspector, selectionState, geometry, model, commands, lifetime });
+    bindItemPanel({ studioCtx, dom, interactions, inspector, selectionState, renderState, geometry, model, commands, lifetime });
     populateStoragePurposes({ dom, });
     bindItemPurpose({ dom, model, commands });
     bindEmptySceneDismiss({ dom, plannerState });

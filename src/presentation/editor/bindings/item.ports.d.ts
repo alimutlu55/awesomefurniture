@@ -28,10 +28,12 @@ readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-present
 export interface BindItemPanelPorts {
 readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;
 readonly interactions: Readonly<Pick<ReturnType<typeof import('../editor-gestures.js').createEditorGestures>, 'performMove'>>;
-readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'update'>>;
+readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'itemUI' | 'update'>>;
 readonly selectionState: Pick<ReturnType<typeof import('../selection-state.js').createSelectionState>, 'pillOn'>;
 readonly geometry: Readonly<Pick<ReturnType<typeof import('../../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'planItemMove' | 'verticalNeighbor'>>;
-readonly model: Pick<ReturnType<typeof import('../../../application/projects/editor-model.js').createEditorModel>, 'activeCabinet'>;
+readonly model: Pick<ReturnType<typeof import('../../../application/projects/editor-model.js').createEditorModel>, 'activeCabinet' | 'scene'>;
+readonly renderState: Pick<ReturnType<typeof import('../../viewport/render-state.js').createRenderState>, 'frontMotion'>;
+readonly studioCtx: import('../../../domain/catalog/studio-context').StudioContext;
 readonly commands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/design-commands.js').createDesignCommands>, 'deleteItem' | 'duplicateItem' | 'editItem' | 'setDrawerSizing'>>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;
 }

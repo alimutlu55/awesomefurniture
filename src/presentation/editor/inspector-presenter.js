@@ -298,7 +298,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             selectionState.focusOn = true;
         }
         commands.normalizeSelection(!!chosenShelf());
-        // The doors Add fitting opened close once their piece is no longer the chosen one.
+        // The doors Add fitting opened close once their piece is no longer the chosen one, a drawer looked into once it is not.
         renderState.frontMotion.leaveDoors(selectionState.focusOn ? model.scene.activeWardrobe : null);
         rendering.build();
         shell.check();
