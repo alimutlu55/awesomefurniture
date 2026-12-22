@@ -9,6 +9,7 @@ import { piecePreset } from '../../domain/furniture/piece-presets';
 import { kneeSpaceWeights, resizedBayWeights } from '../../domain/furniture/preset-builder';
 import type { Pose } from '../../domain/pieces/piece-model';
 import { carriesWorktop, isWorktopFixture } from '../../domain/kitchen/kitchen-units';
+import { setCabinetWidths } from '../../domain/kitchen/kitchen-fit';
 import { pieceMobility } from '../../domain/pieces/piece-kinds';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
@@ -231,11 +232,13 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         if (!axis || !range || !Number.isFinite(value)) {
             return false;
         }
-        let requested = Math.max(range[0]!, Math.min(range[1]!, Math.round(value * 10) / 10));
+        const asked = Math.max(range[0]!, Math.min(range[1]!, Math.round(value * 10) / 10));
+        let requested = asked;
         if (key === 'w') {
-            requested = design.limitWidth(Math.max(requested, geometry.minTotal())); // an appliance housing: no wider than its appliance
+            requested = design.limitWidth(requested, Math.max(range[0]!, geometry.minTotal()), range[1]!); // an appliance housing: no wider than its appliance; a set of bins: the widths it is made for
         }
-        if (state[key as 'w' | 'h' | 'd'] === requested) return false;
+        // A width between two sets of waste bins, and the one it has is the nearer: it is where that width takes it.
+        if (state[key as 'w' | 'h' | 'd'] === requested) return key === 'w' && requested !== asked && !!setCabinetWidths(studioCtx, state, geometry.widths());
         // The sinks and hobs on its worktop go with it (projects/worktop-settling.ts): they are not in its way.
         const scene = getScene(), around = carriesWorktop(state) ? scene.wardrobes.filter(one => !isWorktopFixture(one.state)) : scene.wardrobes;
         const inTheWay = createCabinetGeometry(studioCtx, () => around, () => studioObstacles(scene.studio)).cabinetCollides;

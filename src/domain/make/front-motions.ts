@@ -83,7 +83,7 @@ export function frontMotions(studioCtx: StudioContext, piece: PlacedPiece, piece
     } else if (moves === 'slide') {
       const drawer = drawers.find(d => (d.applied ?? d.front) === i);
       const cargo = onPulloutFrame(b) ? cargoPulloutGeometry((b.x0 + b.x1) / 2, b.y0, b.x1 - b.x0, b.y1 - b.y0, piece.design.d) : undefined;
-      const travel = cargo ? cargoTravel(cargo) : drawer ? drawerTravel(runner, lengthUnder(boards[drawer.front]!.z0 - boards[drawer.back]!.z0)) : drawerPull(studioCtx, piece.design, f?.drawerBox !== false);
+      const travel = cargo ? cargoTravel(cargo) : drawer ? drawerTravel(runner, lengthUnder(boards[drawer.front]!.z0 - boards[drawer.back]!.z0)) : f?.pullsOut ?? drawerPull(studioCtx, piece.design, f?.drawerBox !== false);
       const motion: Motion = { kind: 'slide', by: travel };
       out[i] = motion;
       if (drawer) for (const k of [drawer.front, ...drawer.sides, drawer.back, drawer.bottom]) out[k] = motion;

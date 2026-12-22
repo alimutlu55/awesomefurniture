@@ -24,7 +24,7 @@ export interface GeneralPurposeDef {
  * narrow or tall cabinet, then drawers, then shelves; a way left out is not one it is kept in. Common kitchen practice, as
  * the platform's own drawer unit and wall cabinets are set out. */
 export interface Kept {
-  /** It goes in a pull-out larder or cargo, where the cabinet takes one. */
+  /** It goes in a pull-out made for it (a larder, a cargo, waste bins), where the cabinet takes one. */
   readonly pullout?: true;
   /** The front of a drawer deep enough for it. */
   readonly drawer?: number;
@@ -51,6 +51,9 @@ export const GENERAL_PURPOSES = [
   { key: 'drinks', label: 'Bottles & glasses', load: { kgPerM2: 120 } },
   { key: 'food', label: 'Food & pantry', load: { kgPerM2: 60, stackCm: 25 }, kept: { pullout: true, drawer: 28, shelf: 25 } },
   { key: 'cleaning', label: 'Cleaning & bins', load: { kgPerM2: 40 }, kept: { pullout: true, shelf: 30 } },
+  // A full bin of kitchen waste, 275 kg to the cubic metre (food waste, 463 lb to the cubic yard: the US EPA's volume-to-weight
+  // factors, 2016), given for a layer as deep as a low bin.
+  { key: 'waste', label: 'Waste & recycling', load: { kgPerM2: 110, stackCm: 40 }, kept: { pullout: true } },
   { key: 'appliance', label: 'Appliance', load: { kgPerM2: 0 } },
 ] as const satisfies readonly GeneralPurposeDef[];
 

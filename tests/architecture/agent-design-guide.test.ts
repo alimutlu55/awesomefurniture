@@ -23,7 +23,8 @@ test('it is a way of working for any furniture: no part of it is about one kind,
   const guide = await text({ topic: 'design' }), titles = [...guide.matchAll(/^#+ (.*)$/gm)].map(m => m[1]!);
   assert.ok(titles.length >= 7);
   for (const title of titles) assert.doesNotMatch(title, /kitchen|wardrobe|bedroom|shirt/i);
-  assert.ok(guide.length < 9500, `${guide.length} characters`);
+  // It lists every fitting there is: the waste bins and what they keep took it from under 9,500 letters to under 9,700.
+  assert.ok(guide.length < 9700, `${guide.length} characters`);
 });
 test('it says why of every planning rule in the rule\'s own words, and what a cabinet can be filled for', async () => {
   const guide = await text({ topic: 'design' });

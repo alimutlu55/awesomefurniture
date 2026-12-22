@@ -1424,6 +1424,7 @@
         "dryer | Tumble dryer | platform",
         "hood | Cooker hood | platform",
         "cargo | Cargo pull-out | platform",
+        "bins | Waste bins | platform",
         "pantry | Pantry pull-out | platform",
         "corner | Corner pull-out | platform",
         "cover | Filler cover | platform"
@@ -1454,6 +1455,7 @@
         "dryer",
         "hood",
         "cargo",
+        "bins",
         "pantry",
         "corner",
         "cover"
@@ -1504,6 +1506,7 @@
         "microwave | Microwave wall unit | platform",
         "hood | Cooker hood | platform",
         "cargo | Cargo pull-out | platform",
+        "bins | Waste bins | platform",
         "corner | Corner pull-out | platform",
         "tall | Tall cabinet | platform",
         "cargo-tall | Tall cargo | platform",
@@ -1537,6 +1540,7 @@
         "microwave",
         "hood",
         "cargo",
+        "bins",
         "corner",
         "tall",
         "cargo-tall",
@@ -3359,6 +3363,28 @@
       },
       "starts": {
         "kitchen": 2000
+      }
+    },
+    "binsMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 370,
+        "max": 1100,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 370
+      }
+    },
+    "binsMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 370,
+        "max": 1100,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 1100
       }
     },
     "pantryMinHeight": {
@@ -8778,6 +8804,59 @@
       "design.secs[0][0].k": "cargo",
       "design.secs[0][0].h": 74.4,
       "design.secs[0][0].purpose": "food",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.needs.books": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "egger-w1100-st9",
+      "design.materials.frontDecorId": "egger-w1100-st9",
+      "design.materials.handleFinish": "brushed_brass",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": true,
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "skipped": []
+    },
+    "kitchen:bins": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 86,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "bins",
+      "design.secs[0][0].h": 74.4,
+      "design.secs[0][0].purpose": "waste",
       "design.secs[1]": [],
       "design.secs[2]": [],
       "design.secs[3]": [],

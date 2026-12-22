@@ -19,6 +19,7 @@ import { CABLE_BOARDS, CABLE_CHOICES, type CableChoice, cableChoiceBoards, cable
 import { grommetSizes, offersGrommets } from '../../domain/wardrobe/cable-hole-rules';
 import { openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
+import { comesInSets, SET_CHOICES, type SetChoice } from '../../domain/wardrobe/fitting-sets';
 import { hasBaskets } from '../../domain/kitchen/cargo-pullout';
 import { isShoeTray, SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
 import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-step-types';
@@ -136,7 +137,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'clear-bay', does: 'Takes every fitting and board out of a bay.',
     fields: { bay: { is: 'bay' } }, tools: ['fitting:remove'],
     run: ({ commands, at }) => { commands.clearSection(at.bay); } },
-  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, a cargo pull-out\'s baskets, the side its door hangs on, its front\'s finish, or how a shoe pull-out\'s tray lies.',
+  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, a cargo pull-out\'s baskets, the side its door hangs on, its front\'s finish, how a shoe pull-out\'s tray lies, or which set of waste bins it is.',
     fields: {
       bay: { is: 'bay' }, fitting: { is: 'fitting' },
       kind: { is: 'choice', what: 'Its new type', of: kinds, optional: true, topic: 'fittings' },
@@ -145,17 +146,18 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
       hinge: { is: 'choice', what: 'The side its door hangs on', of: () => SIDES, names: SIDES, optional: true },
       decor: { is: 'choice', what: 'Its front\'s finish, a decor id', of: drawerFrontDecors, optional: true, topic: 'finishes' },
       tray: { is: 'choice', what: 'How a shoe pull-out\'s tray lies: flat, or angled down towards the front', of: () => SHOE_TRAY_LIES, names: SHOE_TRAY_LIES, optional: true, has: it => isShoeTray(it.k) },
+      set: { is: 'choice', what: 'Which waste bins, where a tall and a low set go in: the low one leaves a sink\'s bowl its room', of: () => SET_CHOICES, names: SET_CHOICES, optional: true, has: it => comesInSets(it.k) },
     }, tools: ['fitting:stores', 'fitting:item-hinge', 'fitting:drawer-material'],
     already: ({ design, at, value }) => {
       const it = design.secs[at.bay]?.[at.fitting], is: Record<string, unknown> = { kind: it?.k, purpose: it?.purpose };
       return !!it && Object.entries(value).every(([name, v]) => is[name] === v);
     },
     run: ({ commands, at, value }) => {
-      const { kind, purpose, tiers, hinge, decor, tray } = value;
+      const { kind, purpose, tiers, hinge, decor, tray, set } = value;
       commands.editItem(at.bay, at.fitting, {
         ...(kind === undefined ? {} : { kind: kind as FittingKind }), ...(purpose === undefined ? {} : { purpose: purpose as never }),
         ...(tiers === undefined ? {} : { tiers: Number(tiers) }), ...(hinge === undefined ? {} : { hinge: hinge as 'left' | 'right' }),
-        ...(decor === undefined ? {} : { decor: String(decor) }), ...(tray === undefined ? {} : { tray: tray as ShoeTrayLie }),
+        ...(decor === undefined ? {} : { decor: String(decor) }), ...(tray === undefined ? {} : { tray: tray as ShoeTrayLie }), ...(set === undefined ? {} : { set: set as SetChoice }),
       });
     } },
   { key: 'fitting-height', does: 'Sets a fitting\'s height; what stops it short is said, as when its edge is dragged.',

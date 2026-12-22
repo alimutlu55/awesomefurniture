@@ -87,6 +87,10 @@ export function keepIn(studioCtx: StudioContext, design: EditorDesign, bay: numb
       return plan(fittings, height - at > LEAST ? shelves(at, true) : []);
     }
   }
+  if (!kept.shelf && !kept.drawer) {
+    const own = FITTINGS.find(f => (f.purposes as readonly Purpose[]).includes(purpose) && hasTrait(f.key, 'pullout')), fit = own && fittingFit(studioCtx, design, own.key, bay);
+    return { refused: `${def.label}: ${own?.name.toLowerCase() ?? 'a pull-out'}, which come out of a cabinet that stands on the floor, away from the corner.${fit?.ok === false ? ` ${fit.reason}.` : ''}` };
+  }
   if (!kept.shelf) {
     const least = FITTINGS.find(f => (f.purposes as readonly Purpose[]).includes(purpose) && hasTrait(f.key, 'drawerBox'))?.fits;
     return { refused: `${def.label} go in drawers, which are looked down into: keep them in a cabinet that stands on the floor, ${least?.minWidth ?? 25} cm wide inside or more, away from the corner.` };

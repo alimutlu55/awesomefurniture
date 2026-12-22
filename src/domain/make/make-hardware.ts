@@ -17,6 +17,7 @@ import {
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { hasPlinth, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fitting, FITTING_HARDWARE_KEYS, hasTrait, type FittingHardware } from '../wardrobe/fittings';
+import { setIn } from '../wardrobe/fitting-sets';
 import { pulloutSpans, uprightsAround } from '../wardrobe/door-hinges';
 import { handleFittingSize, handlePlacement, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
 import { doorHandleHeight } from '../wardrobe/front-values';
@@ -281,7 +282,9 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
         // A flap's lift fitting carries its front; so does a pull-out set behind a kitchen front (B80: the basket on its runners).
         const carries = kind === 'liftFitting' || (kitchen && hasTrait(it?.k, 'pullout'));
         const on = kind === 'cornerMechanism' ? (base >= 0 ? [base] : []) : [...(carries && front >= 0 ? [front] : []), ...[left, right].flatMap(u => u ? [u.i] : [])];
-        fittings.push({ kind, at: [x, y, design.d / 2], axis: kind === 'cornerMechanism' ? 1 : 0, boards: on, size: 'for ' + Math.round(pos.w * 10) + ' wide' });
+        // One made in fixed sizes is bought as the set that goes in there (fitting-sets.ts): its size, its bins, its price.
+        const set = it && setIn(studioCtx, design, it, pos.w, it.h);
+        fittings.push({ kind, at: [x, y, design.d / 2], axis: kind === 'cornerMechanism' ? 1 : 0, boards: on, size: set?.sizeLabel ?? 'for ' + Math.round(pos.w * 10) + ' wide', ...(set ? { item: set.key } : {}) });
       }
     });
     bayLeft += sw + stock;

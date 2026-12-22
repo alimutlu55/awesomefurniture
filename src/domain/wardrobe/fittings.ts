@@ -15,21 +15,15 @@
  * Sizes are centimetres. Prices are the catalogue's relative price units.
  */
 import { cargoLeastWidth } from '../kitchen/cargo-sizes';
+import { WASTE_BIN_ROOM } from '../hardware/waste-bin-hardware';
 import { ZONE_PRIORITY as Z } from './zone-style';
 import type { ZoneStyle } from './zone-style';
 import type { Purpose } from './purposes';
 import type { Nature } from './part-natures';
 import { SHELF_POSSESSIONS } from './possessions';
 import {
-  CARGO_MECHANISM_ENTRY,
-  CORNER_MECHANISM_ENTRY,
-  LIFT_FITTING_ENTRY,
-  PULL_DOWN_RAIL_ENTRY,
-  RAIL_ENTRY,
-  RUNNER_ENTRY,
-  SHELF_PIN_ENTRY,
-  TROUSER_RACK_ENTRY,
-  WIRE_BASKET_ENTRY,
+  CARGO_MECHANISM_ENTRY, CORNER_MECHANISM_ENTRY, LIFT_FITTING_ENTRY, PULL_DOWN_RAIL_ENTRY, RAIL_ENTRY, RUNNER_ENTRY, SHELF_PIN_ENTRY,
+  TROUSER_RACK_ENTRY, WASTE_BINS_ENTRY, WIRE_BASKET_ENTRY,
 } from '../hardware/hardware-registry';
 
 import type { KitchenUnitKey } from '../kitchen/kitchen-units';
@@ -69,6 +63,7 @@ export const FITTING_HARDWARE = Object.freeze({
   pullDownRail: PULL_DOWN_RAIL_ENTRY.display.listLine.label,
   trouserRack: TROUSER_RACK_ENTRY.display.listLine.label,
   basket: WIRE_BASKET_ENTRY.display.listLine.label,
+  wasteBins: WASTE_BINS_ENTRY.display.listLine.label,
   liftFitting: `${LIFT_FITTING_ENTRY.display.listLine.label}, one ${LIFT_FITTING_ENTRY.display.listLine.unit}`,
   shelfSupports: `${SHELF_PIN_ENTRY.display.listLine.label}s, four to a shelf`,
   cornerMechanism: CORNER_MECHANISM_ENTRY.display.listLine.label,
@@ -80,6 +75,7 @@ export const FITTING_HARDWARE_KEYS = Object.freeze({
   pullDownRail: PULL_DOWN_RAIL_ENTRY.key,
   trouserRack: TROUSER_RACK_ENTRY.key,
   basket: WIRE_BASKET_ENTRY.key,
+  wasteBins: WASTE_BINS_ENTRY.key,
   liftFitting: LIFT_FITTING_ENTRY.key,
   shelfSupports: SHELF_PIN_ENTRY.key,
   cornerMechanism: CORNER_MECHANISM_ENTRY.key,
@@ -295,6 +291,10 @@ export const FITTINGS = [
     purposes: KITCHEN_PURPOSES, menu: { order: 22, group: 'storage' }, zone: { ...KITCHEN, label: 'Cargo' },
     icon: 'M8 3h8v18H8zM8 8h8M8 13h8M8 18h8M12 3v18', opens: 'pull', hardware: ['runners', 'cargoMechanism'], traits: ['pullout', 'front', 'cargoPullout'],
     kitchen: { score: 42, why: 'Slim pull-out for bottles, jars and tins', whole: ['base'] } },
+  // A waste pull-out: bins on a frame bought whole, in fixed sizes (fitting-sets.ts), the cabinet's front fixed to it.
+  { key: 'bins', nature: 'assembly', name: 'Waste bins', code: 'N', height: 72, min: WASTE_BIN_ROOM.height, max: 110, fits: { ...WASTE_BIN_ROOM.fits, ownFront: true }, price: 190, purpose: 'waste',
+    purposes: ['waste'], menu: { order: 22.5, group: 'storage' }, zone: { ...KITCHEN, label: 'Bins' }, icon: 'M4 8h7v12H4zM13 8h7v12h-7zM3 8h9M12 8h9M9 4h6', opens: 'pull', hardware: ['wasteBins'],
+    traits: ['pullout', 'front'], kitchen: { score: 46, why: 'Waste pull-out: bins that come out with the front, for sorting', whole: ['base'] } },
   { key: 'pantry', nature: 'assembly', name: 'Pantry pull-out', code: 'T', height: 160, min: 90, max: 200, fits: { minWidth: 26, maxWidth: 57, minDepth: 45 }, price: 260, purpose: 'food',
     purposes: KITCHEN_PURPOSES, menu: { order: 20, group: 'storage' }, zone: { ...KITCHEN, label: 'Pantry' },
     icon: 'M7 3h10v18H7zM7 8h10M7 13h10M12 17v1', opens: 'pull', hardware: ['runners', 'cargoMechanism'], traits: ['pullout', 'front', 'sideHandle'], kitchen: { score: 45, why: 'Tall pull-out larder for food' } },

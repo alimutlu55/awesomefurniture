@@ -3,7 +3,8 @@ import { addKinds, fittingFit, type FitDesign } from '../../domain/furniture/fit
 import { kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { unitTypeOf } from '../../domain/kitchen/kitchen-unit-types';
 import { kitchenInside } from '../../domain/kitchen/kitchen-design';
-import { kitchenOffers, wholeFrontProblem, withinMadeWidth } from '../../domain/kitchen/kitchen-fit';
+import { kitchenOffers, takesWholeFront, wholeFrontProblem, withinMadeWidth } from '../../domain/kitchen/kitchen-fit';
+import { setShortfall, setsOf } from '../../domain/wardrobe/fitting-sets';
 import { wardrobePanelThickness, type PanelStockDesign } from '../../domain/wardrobe/carcass';
 import type { EditorState } from '../../application/projects/editor-scene';
 import type { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -26,9 +27,12 @@ export function createKitchenSuggestions({ studioCtx }: { readonly studioCtx: St
     const inside = kitchenInside(design.h, unit.key as KitchenUnitKey);
     const has = (k: FittingKind) => design.secs.slice(0, design.n).some(items => items.some(it => it.k === k));
     // What goes inside a kitchen unit (fitting-fit.ts addKinds), leaving out what can never go in this one: its fit rules over
-    // the whole bay, the widths it is made in, the unit's inside height (kitchen-fit.ts kitchenOffers).
-    const offered = addKinds(studioCtx, design as FitDesign).filter(a => offersFitting(a.kind) && a.more === more && fittingFit(studioCtx, design as FitDesign, a.kind, design.sel).ok
-      && withinMadeWidth(a.kind, w) && kitchenOffers(a.kind, unit.key as KitchenUnitKey, inside, rules.effectiveMin(a.kind))), kinds = offered.map(a => a.kind);
+    // the whole bay, the widths it is made in, the unit's inside height (kitchen-fit.ts kitchenOffers). What is made only in
+    // set sizes (waste bins) stays, greyed with what it needs: the next cabinet width may take it.
+    const inSets = (k: FittingKind) => setsOf(k).length > 0 && takesWholeFront(k, unit.key as KitchenUnitKey);
+    const offered = addKinds(studioCtx, design as FitDesign).filter(a => offersFitting(a.kind) && a.more === more && (inSets(a.kind)
+      || fittingFit(studioCtx, design as FitDesign, a.kind, design.sel).ok
+      && withinMadeWidth(a.kind, w) && kitchenOffers(a.kind, unit.key as KitchenUnitKey, inside, rules.effectiveMin(a.kind)))), kinds = offered.map(a => a.kind);
     const list: { k: string; o: number; fit: boolean; s: number; why: string; hint: string; warn: boolean; more?: boolean; label?: string }[] = offered.map(({ kind: k }, o) => {
       const def = fitting(k)!, mn = rules.effectiveMin(k), H = free;
       // A dishwasher or corner pull-out in a base unit is its whole front; an oven or cargo is made in set widths.
@@ -36,8 +40,10 @@ export function createKitchenSuggestions({ studioCtx }: { readonly studioCtx: St
       const fit = placed.ok && rules.itemFeasible(k, w) && mn <= H + .01 && !whole && !!rules.spaceSpan(design.sel, sp, mn, def.fits.minWidth);
       const needs = (cm: number, what: string) => 'Needs ' + measureNumber(cm) + unitSuffix() + ' ' + what;
       const tooWide = !withinMadeWidth(k, w) ? 'Made up to ' + measureNumber(def.fits.maxWidth!) + unitSuffix() + ' wide' : '';
+      const set = setShortfall(studioCtx, design, k, w), offSize = set?.what === 'depth' ? needs(set.need, 'depth')
+        : set ? 'Needs a width up to ' + measureNumber(set.under) + unitSuffix() + ', or from ' + measureNumber(set.over) + unitSuffix() : '';
       const hint = fit ? '' : placed.ok === false && def.fits.stands ? placed.reason : w < def.fits.minWidth - .01 ? needs(def.fits.minWidth, 'width')
-        : tooWide || (design.d < def.fits.minDepth ? needs(def.fits.minDepth, 'depth') : whole || needs(mn, 'height'));
+        : tooWide || offSize || (design.d < def.fits.minDepth ? needs(def.fits.minDepth, 'depth') : whole || needs(mn, 'height'));
       const s = (def.kitchen?.score ?? 20) - (hasTrait(k, 'worktop') && has(k) ? 40 : 0);
       return { k: k as string, o, fit, s, why: def.kitchen?.why ?? def.name, hint, warn: false, ...(more ? { more } : {}),
         // What a kitchen unit calls it, where it differs (an open shelf).

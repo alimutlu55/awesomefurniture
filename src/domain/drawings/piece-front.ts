@@ -71,10 +71,10 @@ export function pieceFront(studioCtx: StudioContext, p: PlacedPiece, left: numbe
   if (plinth > foot) out.push(line(at(0, plinth), at(d.w, plinth), 'thin'));
   const { fronts, inside, covered } = piecefronts(studioCtx, d, faceWidths), behind = covered || fronts.length > 0, stock = topThickness(studioCtx, d);
   for (const b of showInside ? inside : []) {
-    const y1 = Math.min(b.y1, under((b.x0 + b.x1) / 2) - stock), stroke = behind ? 'hidden' : b.kind === 'rail' ? 'centre' : 'thin';
+    const y1 = Math.min(b.y1, under((b.x0 + b.x1) / 2) - stock), stroke = behind ? 'hidden' : b.kind === 'rail' ? 'centre' : 'thin', solid = b.kind === 'box' || b.kind === 'bin';
     // Behind the fronts each outline stands a little in, so two dashed edges never merge into what reads as a solid one.
-    const k = behind && b.kind === 'box' ? Math.min(INSET, (b.x1 - b.x0) / 4, (y1 - b.y0) / 4) : 0;
-    out.push(b.kind === 'box' ? rect(mm(left + b.x0 + k), mm(p.y + b.y0 + k), mm(left + b.x1 - k), mm(p.y + y1 - k), stroke) : line(at(b.x0 + 2, b.y0), at(b.x1 - 2, b.y0), stroke));
+    const k = behind && solid ? Math.min(INSET, (b.x1 - b.x0) / 4, (y1 - b.y0) / 4) : 0;
+    out.push(solid ? rect(mm(left + b.x0 + k), mm(p.y + b.y0 + k), mm(left + b.x1 - k), mm(p.y + y1 - k), stroke) : line(at(b.x0 + 2, b.y0), at(b.x1 - 2, b.y0), stroke));
   }
   for (const f of fronts) {
     const y1 = (x: number) => Math.min(f.y1, level, under(x));

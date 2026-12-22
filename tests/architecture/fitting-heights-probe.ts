@@ -33,7 +33,9 @@ export function pieceFor(kind: HeightSetKind, heights?: Heights, known: StudioCo
     const unit = (['tall', 'base', 'upper'] as const).find(u => fittingFit(known, createKitchenDesign(known, u), kind).ok) ?? 'tall';
     const base = createKitchenDesign(known, unit);
     const w = Math.max(Math.min(base.w, def.fits.maxWidth ?? Infinity), def.fits.minWidth + 4);
-    design = { ...base, w, secs: base.secs.map(() => []) };
+    const wide = (w: number) => ({ ...base, w, secs: base.secs.map(() => []) });
+    // A kind made in set widths (waste bins) goes in the unit's usual width where the widest is between two of them.
+    design = fittingFit(known, wide(w), kind).ok ? wide(w) : wide(base.w);
   } else {
     const base = createInitialDesign();
     design = { ...base, w: 120, n: 2, wt: [1, 1, 1, 1, 1, 1], secs: base.secs.map(() => []), profile: { ...base.profile, allowLift: true } };

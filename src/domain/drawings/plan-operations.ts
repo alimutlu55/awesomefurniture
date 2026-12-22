@@ -73,7 +73,7 @@ export function pieceOperations(studioCtx: StudioContext, p: PlacedPiece, pieces
     seen.add(key);
     bottom = p.y + f.y0; top = p.y + Math.min(f.y1, Math.max(topAt(studioCtx, d, f.x0), topAt(studioCtx, d, f.x1)));
     if (f.opens === 'side') side(studioCtx, f);
-    else if (f.opens === 'pull') extend(f.x0, f.x1, pullsOut(f.drawerBox !== false));
+    else if (f.opens === 'pull') extend(f.x0, f.x1, f.pullsOut ?? pullsOut(f.drawerBox !== false));
     else if (f.opens === 'down') extend(f.x0, f.x1, f.y1 - f.y0);
   }
   // Wardrobe pull-outs have no external kitchen front; their bay layout supplies their real width.

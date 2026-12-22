@@ -15,6 +15,7 @@
   "preset microwave": "3640552ea458301fe13baf97b8315c546d347262edf646c8cc6b1d196c2cce3e",
   "preset hood": "d6e67aabac23e8dd5210079c8a9b76ed2b8b21fc3a5f8a718b648ab204dbf30b",
   "preset cargo": "573c90bf5876fa8a490955bd136ced48e2f4c9ab8bc0ce0057c5298e5829e941",
+  "preset bins": "d6f5cdfc903d786e41546789ee410ac0323415f2068833fb6da4733b3ced6193",
   "preset corner": "91c14c6a28269d5b9f73f0f3c76ffb9139cac9f513715e2b62b3cbe95d518f42",
   "preset tall": "a9a3c94931d1db7b9d1fe34189d46c8b749951f0243f56925203def0dbecfc0f",
   "preset cargo-tall": "2a801810c5b03c25e403f154eb1c7143b390a3d21b246d6b7f6a3950a0417a2d",
@@ -53,6 +54,7 @@
   "fixture kitchen-preset:microwave": "3640552ea458301fe13baf97b8315c546d347262edf646c8cc6b1d196c2cce3e",
   "fixture kitchen-preset:hood": "d6e67aabac23e8dd5210079c8a9b76ed2b8b21fc3a5f8a718b648ab204dbf30b",
   "fixture kitchen-preset:cargo": "573c90bf5876fa8a490955bd136ced48e2f4c9ab8bc0ce0057c5298e5829e941",
+  "fixture kitchen-preset:bins": "d6f5cdfc903d786e41546789ee410ac0323415f2068833fb6da4733b3ced6193",
   "fixture kitchen-preset:corner": "91c14c6a28269d5b9f73f0f3c76ffb9139cac9f513715e2b62b3cbe95d518f42",
   "fixture kitchen-preset:tall": "a9a3c94931d1db7b9d1fe34189d46c8b749951f0243f56925203def0dbecfc0f",
   "fixture kitchen-preset:cargo-tall": "2a801810c5b03c25e403f154eb1c7143b390a3d21b246d6b7f6a3950a0417a2d",
@@ -96,5 +98,6 @@
   "_evenFronts": "Drawer fronts are set out first and the drawers behind them after (wardrobe/drawer-stacks.ts), so new units of these presets have other drawer heights: the drawer unit's two pan drawers show equal fronts (27.9 and 27.9 cm became 27.4 and 29.2, the shallow drawer over them 18.6 became 17.8), and so do the oven tower's two (28 and 30 became 28.1 and 29.9). The four cases that build a new one of them (as presets and as fixtures) are recorded again with only that change: nothing but those heights differs in the designs, and the designs as they were, built by this code, still give the hashes recorded before, so a saved kitchen opens and is built as it was.",
   "_outerEnds": "The ends of a board seen from outside the piece are banded (drawings/outer-ends.ts): both ends of a top laid over the sides (one, where the other meets a step), and the foot of a hung unit's sides. The 40 cases with such a board (wall and tall units, the golden wardrobes) are recorded again with only that change: with the edge codes of those tops and sides written as L1 again, each build gives the hash recorded before.",
   "_openShelves": "A shelf on show may sag half as far as one behind doors (engine/physics/shelf-sag.ts), so Auto design cuts the shelves of a bay that would bend further from a thicker board when a plan is applied (engine/physics/thicker-shelves.ts). Three of the golden wardrobes, planned with no doors, have such a bay, and are recorded again with only that change: the plans are the same, and applied without the thicker boards each gives the hash recorded before.",
-  "_thickBoards": "The makers' melamine boards have a 25 mm stock (materials/decor-catalog.ts), and a part that thick is cut from it (make-parts.ts decorOf). The three golden wardrobes with 25 mm shelves are recorded again with only that change: with each `-board-25` written as its board again, each gives the hash recorded before."
+  "_thickBoards": "The makers' melamine boards have a 25 mm stock (materials/decor-catalog.ts), and a part that thick is cut from it (make-parts.ts decorOf). The three golden wardrobes with 25 mm shelves are recorded again with only that change: with each `-board-25` written as its board again, each gives the hash recorded before.",
+  "_wasteBins": "The waste bins are a new kitchen preset (hardware/waste-bin-hardware.ts): its two cases are recorded as they are built now, as a new case is. No other case changes."
 }
