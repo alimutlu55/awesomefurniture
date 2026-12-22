@@ -8,7 +8,7 @@ import { fitRun, type RunFitPiece } from '../../domain/kitchen/run-fit';
 import { rememberEndPanels } from '../../domain/kitchen/end-panels';
 import { sidePanelClearance } from '../../domain/kitchen/panel-clearance';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
-import { setsOf } from '../../domain/wardrobe/fitting-sets';
+import { comesInSets } from '../../domain/wardrobe/fitting-sets';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { createSceneCommands } from './scene-commands';
 import { createAlignTargets } from './align-commands';
@@ -227,5 +227,5 @@ export type FittedRun =
   | { readonly ok: false; readonly message: string };
 
 /** What a cabinet holds is made for its width: an appliance, or a set made in fixed widths (waste bins). */
-const madeToWidth = (piece: EditorCabinet) => piece.state.secs.some(items => items.some(item => hasTrait(item.k, 'appliance') || setsOf(item.k).length > 0));
+const madeToWidth = (piece: EditorCabinet) => piece.state.secs.some(items => items.some(item => hasTrait(item.k, 'appliance') || comesInSets(item.k)));
 const side = (unit: EditorCabinet, sign: -1 | 1) => along(unit, unit.angle) + sign * unit.state.w / 2;
