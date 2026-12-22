@@ -1,6 +1,6 @@
 import type { EditorState } from '../projects/editor-scene';
 import type { CommandEffects } from './command-effects';
-import { openFloorsOf, withOpenFloors } from '../../domain/wardrobe/open-floor';
+import { openFloorsOf, setOpenFloors, withOpenFloors } from '../../domain/wardrobe/open-floor';
 import { openFloorProblem } from '../../domain/wardrobe/open-floor-rules';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
@@ -18,7 +18,7 @@ export function createBayFloorCommands({ studioCtx, getDesign, effects }: { read
     if (problem) { effects.report(`Section ${bay + 1} cannot be open to the floor: ${problem}.`); return false; }
     effects.checkpoint();
     design.proposal = null;
-    design.openFloors = withOpenFloors(design, open ? [...was, bay] : [...was].filter(i => i !== bay)).openFloors;
+    setOpenFloors(design, withOpenFloors(design, open ? [...was, bay] : [...was].filter(i => i !== bay)).openFloors);
     effects.changed();
     return true;
   }

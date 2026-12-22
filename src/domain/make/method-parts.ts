@@ -99,7 +99,7 @@ const RAIL_TOP: MethodParts = {
 const PLINTH_FRAME: MethodParts = {
   sidesFrom: () => 0,
   boards({ design, stock, inside, board, across, floors }) {
-    const { d } = design, lift = plinthOf(design);
+    const { w, d } = design, lift = plinthOf(design);
     // The plinth: a frame of a front and a back rail with a bearer between them at each end and one under each rail end
     // where rails are split to fit the sheet, set back as the 3D plinth.
     // Keep the plinth screws behind the routed track grooves with custom stock.
@@ -112,7 +112,7 @@ const PLINTH_FRAME: MethodParts = {
       const rear = across(run.x0, run.x1, (x0, x1) => board('Plinth rail', 'plinth', 'plinth', { x0, x1, ...inner, z0, z1: z0 + stock }, '—', 'x'));
       // Where the rails are split, a bearer stands under each end of the base beside the partition that runs through it,
       // so the base, the rails and the bearers are all screwed through the middle of a board.
-      return [...front, ...rear, bearer(run.x0), ...front.slice(1).flatMap(r => [bearer(r.x0 - stock * 1.5), bearer(r.x0 + stock / 2)]), bearer(run.x1 - stock)];
+      return [...front, ...rear, bearer(run.x0), ...front.slice(1).flatMap(r => [bearer(r.x0 - stock * 1.5), bearer(r.x0 + stock / 2)]), bearer(run.x1 < w - stock ? run.x1 - stock : w - 2 * stock)];
     });
   },
   fittings: () => [],

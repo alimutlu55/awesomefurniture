@@ -6,7 +6,7 @@ import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.
 import { toMm } from '../../domain/geometry/millimetres';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fitting } from '../../domain/wardrobe/fittings';
-import { openFloorsSplit } from '../../domain/wardrobe/open-floor';
+import { openFloorsSplit, setOpenFloors } from '../../domain/wardrobe/open-floor';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
@@ -60,8 +60,8 @@ export function createBaySplitCommands({ studioCtx, getDesign, effects }: { read
       wt: nextWidths.concat(Array(MAX_BAYS).fill(100)).slice(0, MAX_BAYS),
       secs: [...state.secs.slice(0, i), ...halves, ...state.secs.slice(i + 1)].map(s => structuredClone(s ?? [])).concat([[], [], [], [], [], []]).slice(0, MAX_BAYS),
       dividers: state.dividers.map(d => d.i > i ? { ...structuredClone(d), i: d.i + 1 } : structuredClone(d)),
-      openFloors: openFloorsSplit(state, i),
       sel: i, item: -1, divider: -1, space: null, proposal: null };
+    setOpenFloors(candidate, openFloorsSplit(state, i));
     const geometry = createWardrobeGeometry(studioCtx, () => candidate);
     for (let k = 0; k < candidate.n; k++) if (!geometry.sectionLayoutValid(k)) return { ok: false, reason: 'The fittings would not fit the bays once split' };
     if (!candidate.dividers.every((d, k) => geometry.dividerValid(d, k))) return { ok: false, reason: 'The dividers would not fit the bays once split' };

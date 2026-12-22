@@ -6,7 +6,7 @@ import type { PlannerProposal } from '../../domain/planner/wardrobe-planner';
 import { selectStorageLayouts,scoreLayout } from '../../domain/planner/selection-planner';
 import { buildDemand } from '../../domain/planner/selection-config';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { openFloorsJoined, openFloorsOf, openFloorsSplit } from '../../domain/wardrobe/open-floor';
+import { openFloorsJoined, openFloorsOf, openFloorsSplit, setOpenFloors } from '../../domain/wardrobe/open-floor';
 import { withFloorsSettled } from '../../domain/wardrobe/open-floor-rules';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -31,7 +31,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
     function settleFloors(was: number, sameBays = true) {
         if (!was) return;
         const openFloors = sameBays ? withFloorsSettled(studioCtx, getDesign()).openFloors : undefined;
-        getDesign().openFloors = openFloors;
+        setOpenFloors(getDesign(), openFloors);
         if ((openFloors?.length ?? 0) < was) effects.report('The section open to the floor has its floor board back: the new layout stands on it.');
     }
     /** The bays open to the floor once a section is split (`delta` 1) or joined with its neighbour. */
@@ -100,12 +100,14 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         const candidate = { ...structuredClone(getDesign()), n: p.sections.length,
             wt: p.sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),
             secs: p.sections.map(s=>structuredClone(s.items)).concat([[],[],[],[],[],[]]).slice(0,6),
-            dividers: structuredClone(p.dividers??[]), openFloors: floors.openFloors, sel: plan.selected, item: -1, divider: -1, space: null, proposal: null };
+            dividers: structuredClone(p.dividers??[]), sel: plan.selected, item: -1, divider: -1, space: null, proposal: null };
+        setOpenFloors(candidate, floors.openFloors);
         const geometry = createWardrobeGeometry(studioCtx, ()=>candidate);
         if(!candidate.secs.slice(0,candidate.n).every((_,i)=>geometry.sectionLayoutValid(i)) ||
             !candidate.dividers.every((d,i)=>geometry.dividerValid(d,i)))return false;
         effects.checkpoint();
         Object.assign(getDesign(),candidate);
+        setOpenFloors(getDesign(), floors.openFloors);
         if(floors.given)effects.report(FLOOR_GIVEN);
         effects.changed();
         return true;
@@ -124,7 +126,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         const floors=floorsAfter(delta,delta>0||getDesign().sel<getDesign().n-1?getDesign().sel:getDesign().sel-1);
         effects.checkpoint();
         getDesign().n=n;
-        getDesign().openFloors=floors.openFloors;
+        setOpenFloors(getDesign(), floors.openFloors);
         if(floors.given)effects.report(FLOOR_GIVEN);
         getDesign().wt=Array(6).fill(100);
         getDesign().sel=Math.min(getDesign().sel,n-1);

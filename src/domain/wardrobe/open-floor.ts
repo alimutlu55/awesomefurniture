@@ -53,6 +53,11 @@ export function withOpenFloors<D extends OpenFloorDesign>(design: D, bays: Itera
   return (openFloors ? { ...rest, openFloors } : rest) as D;
 }
 
+/** Sets it on a live design: one with no bay open keeps no setting, as an old design has it. */
+export function setOpenFloors(design: { openFloors?: number[] | undefined }, bays: number[] | undefined): void {
+  if (bays?.length) design.openFloors = bays; else delete design.openFloors;
+}
+
 /** The setting once bay `bay` is split by a partition: both halves are as it was. */
 export const openFloorsSplit = (design: OpenFloorDesign, bay: number): number[] | undefined =>
   settingOf(design.n + 1, [...openFloorsOf(design)].flatMap(i => i < bay ? [i] : i > bay ? [i + 1] : [i, i + 1]));
