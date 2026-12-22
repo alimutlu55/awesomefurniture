@@ -27,7 +27,7 @@ export function assignFacadeGrainGroups(
     asm.parts.forEach((part, partIdx) => {
       if (part.qty !== 1 || !part.boardIndices?.length || !hasGrain(studioCtx, part.decorId)) return;
       const board = boards[part.boardIndices[0]!]!;
-      if ((board.stock !== 'front' && board.stock !== 'door') || board.behindDoor) return;
+      if ((board.stock !== 'front' && board.stock !== 'door') || board.behindDoor || board.strip) return;
       // Exploded multi-part fronts (e.g. 5-piece Shaker stiles/rails) have distinct dimensions from the parent leaf.
       if (Math.abs(Math.round(board.cut.length * 10) - Math.round(part.finishedMm.length)) > 1
         || Math.abs(Math.round(board.cut.width * 10) - Math.round(part.finishedMm.width)) > 1) return;

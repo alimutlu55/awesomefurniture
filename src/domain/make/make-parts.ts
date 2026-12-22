@@ -19,6 +19,8 @@ import { backFixing, findJoints, type Fitting, type Groove, type Hole, jointFitt
 import { type BuildSequence, buildSequence, chooseConnectors, type JointChoice } from './make-sequence';
 import { cutSizeFromBanding, pieceBanding, resolveBanding, type EdgeBandMap } from '../factory/part-edges';
 import { edgePreMillOf } from './stock-sheet';
+import { stripJoints } from './strip-joints';
+import { plinthOf } from '../wardrobe/carcass';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -152,7 +154,10 @@ function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly P
   const held = [...joints.fittings, ...back.fittings, ...box.fittings, ...hardware.fittings];
   const drilled = [...joints.holes, ...box.holes.map(h => h.of === undefined ? h : { ...h, of: h.of + before }), ...hardware.holes.map(h => h.of === undefined ? h : { ...h, of: h.of + shift })];
   // The screws each piece of hardware is held by, after the hardware itself (make-fixings.ts).
-  const fittings = [...held, ...fixingScrews(boards, held, drilled)];
+  const carcassFittings = [...held, ...fixingScrews(boards, held, drilled)];
+  // The filler strips go on last, their screws where the rest leaves room to drive them from inside (strip-joints.ts).
+  const strips = stripJoints(boards, carcassFittings, drilled, [...tracks, ...box.grooves], members, plinthOf(piece.design));
+  const fittings = [...carcassFittings, ...strips.fittings];
   // A box's hook hole and pin holes are its runner pair's.
   const runnerOf = (board: number) => {
     const d = box.drawers.find(q => [q.back, q.bottom].includes(board));
@@ -160,7 +165,7 @@ function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly P
   };
   const holes = [...joints.holes,
     ...box.holes.map(h => h.of !== undefined ? { ...h, of: h.of + before } : h.kind === 'runner' && runnerOf(h.board) >= 0 ? { ...h, of: runnerOf(h.board) } : h),
-    ...hardware.holes.map(h => h.of === undefined ? h : { ...h, of: h.of + shift })];
+    ...hardware.holes.map(h => h.of === undefined ? h : { ...h, of: h.of + shift }), ...strips.holes];
   const { w, h, d } = piece.design;
   return {
     piece, parts: makeParts(studioCtx, boards, piece.design, holes), size: { w, h, d }, boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,

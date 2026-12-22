@@ -57,6 +57,8 @@ export interface Fitting {
     | 'fixing'
     /** A screw that fixes the piece to the building (a wall plug and screw): the fixing follows the wall. */
     | 'wall-fixing'
+    /** A screw through a side or the top into the batten of a filler strip, from inside the piece (strip-joints.ts). */
+    | 'strip-fixing'
     /** Concealed hinge cranking application derived from actual overlay on the upright. */
     | 'full-overlay' | 'half-overlay' | 'inset';
   /** The fitting a `fixing` screw holds, by its place in the piece's fitting list. */

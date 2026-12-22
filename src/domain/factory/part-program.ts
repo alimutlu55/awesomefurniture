@@ -330,7 +330,7 @@ export function compilePartProgram(
   }
 
   // 4. Front-style CNC face milling (routed Shaker pocket, fluted grooves, J-pull/routed finger grip).
-  if ((b.stock === 'door' || b.stock === 'front') && !b.behindDoor) {
+  if ((b.stock === 'door' || b.stock === 'front') && !b.behindDoor && !b.strip) {
     const { spec } = frontManufacturingSpec(studioCtx, piece.piece.design, b, b.cut.thickness, round1(mm(b.x0)));
     for (const faceOp of spec.faceOps) operations.push(mapFrontFaceOp(faceOp, b, offset));
   }

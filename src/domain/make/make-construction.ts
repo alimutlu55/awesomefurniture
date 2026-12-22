@@ -96,6 +96,8 @@ export interface Construction {
   readonly laminateLeastRadiusMm?: number | undefined;
   /** How deep each of a rail top's two rails is, front to back, in whole millimetres (carcass-parameters.ts). */
   readonly topRailDepthMm?: number | undefined;
+  /** How much wider than its gap a filler strip is cut, to cut away on site, in whole millimetres (strip-parameters.ts). */
+  readonly wallStripOverMm?: number | undefined;
   /** The lowest and highest height a piece takes for each fitting kind with height settings (B50), in whole millimetres. */
   readonly fittingHeightsMm?: FittingHeightsMm | undefined;
   /** The narrowest and widest outer sizes a piece of one size kind may take (B15), in whole millimetres. */
@@ -193,12 +195,17 @@ export const CORNER_CONSTRUCTION_MM = {
 export const CARCASS_CONSTRUCTION_MM = {
   topRailDepthMm: { min: 50, max: 200, step: 1 },
 } as const;
+/** What the saved format accepts for a filler strip's cut, in whole millimetres: the platform range of the parameter that
+ * sets it (strip-parameters.ts). Under 5 mm leaves nothing to follow a wall with; 30 mm is a wall no strip hides. */
+export const STRIP_CONSTRUCTION_MM = {
+  wallStripOverMm: { min: 5, max: 30, step: 1 },
+} as const;
 /** A vent grille's width when it is switched on, in whole millimetres: the grille entry's sizes (D5), read from the entry. */
 const grilleSizesMm = VENT_GRILLE_ENTRY.sizesMm ?? [];
 export const VENT_GRILLE_WIDTH_MM = { min: Math.min(...grilleSizesMm), max: Math.max(...grilleSizesMm), step: 1 } as const;
 const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM, ...KITCHEN_CONSTRUCTION_MM,
   ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM, ...STOCK_CONSTRUCTION_MM, ...EDGE_CONSTRUCTION_MM, ...CORNER_CONSTRUCTION_MM,
-  ...CARCASS_CONSTRUCTION_MM } as const;
+  ...CARCASS_CONSTRUCTION_MM, ...STRIP_CONSTRUCTION_MM } as const;
 export type MmConstructionField = keyof typeof MM_RANGES;
 const MM_FIELDS = Object.keys(MM_RANGES) as MmConstructionField[];
 const validMmField = (field: MmConstructionField, mm: unknown): mm is number => {

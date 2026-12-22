@@ -2,6 +2,7 @@ import { boreMeetsGroove, boresClash, meantToMeet } from './bore-clearance';
 import { boreMaterial } from './bore-material';
 import type { DrawerBox } from './drawer-box';
 import type { Board } from '../drawings/cabinet-boards';
+import { asCut } from '../drawings/strip-boards';
 import { bandingFromCode } from '../factory/part-edges';
 import { hardware } from '../hardware/hardware-registry';
 import { type Axis, type Fitting, type Groove, type Hole, type HoleKind, hi, lo } from './make-joints';
@@ -28,7 +29,8 @@ export function flatFrame(b: Board): { along: Axis; across: Axis; thin: Axis } {
   return { along, across: others.find(a => a !== along)!, thin };
 }
 /** The cut face in the same length/width axes used for drilling, centimetres. */
-export function flatOutline(b: Board): { x: number; y: number }[] {
+export function flatOutline(board: Board): { x: number; y: number }[] {
+  const b = asCut(board);
   if (b.outline && thinAxis(b) === 'z') {
     const { along, across } = flatFrame(b), origin = lo(b);
     return b.outline.map(p => {
@@ -47,8 +49,8 @@ export function flatOutline(b: Board): { x: number; y: number }[] {
 }
 
 /** A board's holes as marked on it lying flat. */
-export function flatHoles(b: Board, holes: readonly Hole[]): FlatHole[] {
-  const { along, across, thin } = flatFrame(b), tilt = tiltOf(b), depthTilt = depthTiltOf(b);
+export function flatHoles(board: Board, holes: readonly Hole[]): FlatHole[] {
+  const b = asCut(board), { along, across, thin } = flatFrame(b), tilt = tiltOf(b), depthTilt = depthTiltOf(b);
   const slopeU = tilt ? b.cut.length / (hi(b)[along] - lo(b)[along]) : 1;
   const slopeV = depthTilt ? b.cut.width / (hi(b)[across] - lo(b)[across]) : 1;
   return holes.map(h => {

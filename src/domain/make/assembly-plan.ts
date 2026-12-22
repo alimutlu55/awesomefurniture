@@ -11,6 +11,7 @@ import { standUpHeight } from './stand-up';
 import { backMaking } from '../construction/back-methods';
 import { jointMaking } from '../construction/joint-methods';
 import { METHODS } from '../construction/methods';
+import type { StripSide } from '../wardrobe/wall-strips';
 
 /**
  * The assembly plan: a piece's steps written out the way someone at a bench needs them, worked out from the piece and
@@ -109,6 +110,9 @@ const NOTES: Readonly<Record<NonNullable<JointChoice['instead']>, string>> = {
   captured: 'Screwed here: between parts already in place this one cannot travel onto dowels, loose tenons, biscuits or cam bolts.',
 };
 
+/** Which gap a filler strip closes, in words. */
+const STRIP_GAPS = { left: 'at the left end', right: 'at the right end', top: 'under the ceiling' } as const satisfies Readonly<Record<StripSide, string>>;
+
 function partsOf(mp: MakePiece, step: Step): PlanPart[] {
   return mp.parts.flatMap(p => {
     const qty = p.ids.filter(i => step.boards.includes(i)).length;
@@ -129,6 +133,10 @@ function place(mp: MakePiece, board: number, stage: Stage, partOf: (i: number) =
     return say(leaf?.build === 'aluminium' ? `Seat ${label} in leaf ${leaf.index + 1}'s profiles and transom channels on a protected bench.`
       : `Support ${label} face down on a protected bench while fitting the carrying gear and guides.`);
   }
+  // A filler strip is made into an L with its batten, then cut to the wall and screwed on (strip-joints.ts).
+  if (b.strip?.part === 'face') return say(`Lay ${label} face down on a soft mat: it closes the gap ${STRIP_GAPS[b.strip.side]}, `
+    + `${mm(b.strip.over!)} mm wider than the gap, to cut to the ${b.strip.side === 'top' ? 'ceiling' : 'wall'} once the piece stands.`);
+  if (b.strip) return say(`Glue ${label} on its dowels to the back of the strip, along its banded edge, and leave the two clamped until the glue holds.`);
   if (b.stock === 'door') return say(`Hang ${label}: hold it in front of its opening, slide each hinge arm onto its plate and press until it clicks.`);
   if (b.stock === 'front') return say(`Offer up ${label} to its place and hold it there while it is fixed.`);
   if (b.stock === 'back') {
@@ -176,6 +184,7 @@ function fixes(mp: MakePiece, step: Step, partOf: (i: number) => number): PlanFi
     const choice = boards.length === 2 ? mp.joints.find(c => c.joint.face === boards[0] && c.joint.edge === boards[1]) : undefined;
     const note = choice?.instead ? NOTES[choice.instead] : choice?.access === 'closed' ? 'Push the part onto them as it goes in.'
       : choice?.access === 'inside' ? 'Bring the parts together first, then tighten each from inside.'
+      : first.purpose === 'strip-fixing' ? 'From inside the piece into the batten, with the strip held in its place: the doors open and the drawer beside it taken out.'
       : first.kind === 'nail' ? 'Into every board behind the back: the sides, the base, the top, the partitions and the fixed shelves.' : undefined;
     const after = first.boards.filter(b => step.boards.includes(b)).sort((p, q) => mp.sequence.rank[q]! - mp.sequence.rank[p]!)[0];
     return {
@@ -263,6 +272,8 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
     for (const gap of new Set(doorGaps(mp).map(m => mm(m.length)))) out.push({ text: 'Doors adjusted on their hinges to an even gap', value: gap, tolerance: .5 });
     out.push({ text: 'Every door closes without touching its neighbour and stays shut' });
   }
+  if (step.stage === 'wall-strips') out.push({ text: !B.some(b => b.stock === 'door') ? 'Each strip is flush with the front of the piece and closes on the wall'
+    : 'Each strip is flush with the doors, with the same gap to the door beside it all the way along, and closes on the wall' });
   if (step.stage === 'wall') out.push({ text: 'The piece stands level and plumb before it is fixed, and its fixings suit the wall (plug and screw in masonry, a screw into a stud in timber)' });
   return out;
 }

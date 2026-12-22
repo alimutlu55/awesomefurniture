@@ -111,7 +111,7 @@ function places(items: readonly number[], at: (i: number) => Vec3) {
  * door or cargo front with no neighbour, to the top of the piece. Centimetres; Make draws them while adjusting. */
 export function doorGaps(piece: MakePiece): Measure[] {
   const doors = piece.boards.filter(b => b.stock === 'door' || onPulloutFrame(b));
-  const top = Math.max(...piece.boards.map(b => b.y1)), out: Measure[] = [];
+  const top = Math.max(...piece.boards.filter(b => !b.strip).map(b => b.y1)), out: Measure[] = [];
   for (const a of doors) {
     const next = doors.filter(b => b.x0 >= a.x1 - .01 && b.x0 - a.x1 < 1 && b.y0 < a.y1 && b.y1 > a.y0).sort((p, q) => p.x0 - q.x0)[0];
     const z = Math.max(a.z1, next?.z1 ?? a.z1);

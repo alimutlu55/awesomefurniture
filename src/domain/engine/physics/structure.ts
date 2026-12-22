@@ -208,7 +208,7 @@ function tipOverCheck(studioCtx: StudioContext, make: MakePiece, contents: reado
   if (piece.hung || standsInRuns(design) || !motions.some(m => m?.kind === 'slide')) return [];
   // The front line it stands on: the front edge of what reaches the floor, or the front of its front legs.
   const foot = (LEG_ENTRY.rules.footprintMm ?? 0) / 20;
-  const stands = [...boards.flatMap((b, i) => b.y0 <= .5 && !motions[i] ? [b.z1] : []), ...make.fittings.flatMap(f => f.kind === LEG_ENTRY.key ? [f.at[2] + foot] : [])];
+  const stands = [...boards.flatMap((b, i) => b.y0 <= .5 && !b.strip && !motions[i] ? [b.z1] : []), ...make.fittings.flatMap(f => f.kind === LEG_ENTRY.key ? [f.at[2] + foot] : [])];
   if (!stands.length) return [];
   const pivot = Math.max(...stands);
   let over = 0, holds = 0, reach = -Infinity, moved = 0;
