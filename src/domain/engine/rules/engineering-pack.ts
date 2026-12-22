@@ -3,7 +3,7 @@ import { purposeDef } from '../../wardrobe/purposes';
 import type { BuildModel, BuiltPiece } from '../build-model';
 import { bayAt } from '../physics/contents';
 import { SAG_LIMIT } from '../physics/shelf-sag';
-import type { LoadCheck, LoadCheckKind } from '../physics/structure';
+import { type LoadCheck, type LoadCheckKind, NEAR } from '../physics/structure';
 import { type EngineFinding, type Fix, type RulePack, type Severity, showPiece } from './engine-rules';
 
 import type { StudioContext } from '../../catalog/studio-context';
@@ -16,12 +16,9 @@ import type { StudioContext } from '../../catalog/studio-context';
  * (release-blockers.ts). The blocking rules on spans stay in the manufacturing check.
  */
 
-/** From this share of its limit, a part is reported as near it. */
-export const NEAR = .85;
-
-const KIND: Readonly<Record<LoadCheckKind, { what: string; why: string; fix?: string }>> = {
-  'shelf-sag': { what: 'bends', why: 'A shelf should not sag more than 1/' + Math.round(1 / SAG_LIMIT) + ' of its span after years under what is kept on it '
-    + '(beam on two supports, the board\'s stiffness and creep, what the space over it holds).', fix: 'Split the bay' },
+const KIND: Readonly<Record<LoadCheckKind, { what: string; why: string | ((l: LoadCheck) => string); fix?: string }>> = {
+  'shelf-sag': { what: 'bends', why: l => (l.onShow ? 'A shelf on show should not sag more than 1/' + Math.round(1 / SAG_LIMIT.onShow) : 'A shelf behind doors should not sag more than 1/' + Math.round(1 / SAG_LIMIT.hidden))
+    + ' of its span after years under what is kept on it (beam on two supports, the board\'s stiffness and creep, what the space over it holds).', fix: 'Split the bay' },
   'rail-span': { what: 'spans', why: 'A hanging rail longer than its rated span bows under clothes without a centre support; under coats the span is shorter.', fix: 'Split the bay' },
   'rail-load': { what: 'carries', why: 'A hanging rail carries at most what its maker rates it for.', fix: 'Split the bay' },
   'lift-load': { what: 'lifts', why: 'A pull-down rail lifts at most its rated load; heavier clothes make it drop or stick.' },
@@ -77,7 +74,7 @@ function finding(studioCtx: StudioContext, p: BuiltPiece, l: LoadCheck): EngineF
         + (l.wallFixed ? '' : ', and nothing fixes it') + ' (' + percentOf(l.utilisation) + '% of what holds it down)'
       : p.piece.mark + what + ' ' + k.what + ' ' + round(l.measured, unit) + ' ' + unit + held + (of ? ' (' + of + ')' : '')
         + ', ' + percentOf(l.utilisation) + '% of its limit',
-    why: k.why, piece: p.piece.id, mark: p.piece.mark, board: l.board,
+    why: typeof k.why === 'string' ? k.why : k.why(l), piece: p.piece.id, mark: p.piece.mark, board: l.board,
     measured: { value: round(l.measured, unit), unit }, limit: { value: round(l.limit, unit), unit }, fixes: fixesFor(studioCtx, p, l),
   };
 }

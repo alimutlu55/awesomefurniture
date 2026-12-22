@@ -167,7 +167,7 @@ test('engine · shelf sag is a beam on two supports: it grows with the fourth po
   assert.equal(substrateOf(PLATFORM_STUDIO, 'unknown-decor', 1.8).key, 'chipboard');
   assert.equal(substrateOf(PLATFORM_STUDIO, 'unknown-decor', .3).key, 'hdf');
   // An 80 cm, 18 mm chipboard shelf under folded clothes stays inside the limit; at 120 cm it does not.
-  const folded = (span: number) => sag(span, 1.8, 30 * span / 100 * .5) / (span * 10 * SAG_LIMIT);
+  const folded = (span: number) => sag(span, 1.8, 30 * span / 100 * .5) / (span * 10 * SAG_LIMIT.hidden);
   assert.ok(folded(80) < 1 && folded(120) > 1);
   // Creep: the board's own weight stays for good and grows by (1 + kDef); what is kept grows by (1 + STAYS · kDef).
   const chip = SUBSTRATES.chipboard, L = 800, t = 18, first = (pressure: number) => 5 * pressure * L ** 4 / (32 * chip.bendingModulusMpa * t ** 3);

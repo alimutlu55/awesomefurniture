@@ -1,11 +1,20 @@
-// What stands on a shelf and whether the shelf carries it (engine/physics): a storage preset says what its shelves are for.
+// What stands on a shelf and whether the shelf carries it (engine/physics): a storage preset says what its shelves are for,
+// and a shelf on show may sag half as far as one behind doors.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
+import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
 import { PIECE_PRESETS, type PiecePreset } from '../../src/domain/furniture/piece-presets';
 import { takesPurpose } from '../../src/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { buildModel } from '../../src/domain/engine/build-model';
+import { SAG_LIMIT } from '../../src/domain/engine/physics/shelf-sag';
+import { closedKitchen } from '../helpers/closed-kitchen';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
 import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
 
@@ -36,4 +45,62 @@ test('a bookcase from before its shelves were for books keeps them as they are, 
   assert.ok(read.ok);
   assert.deepEqual(sketchToDesign(PLATFORM_STUDIO, read.sketch, () => true, old, []).design.secs, old.secs);
   assert.ok(!JSON.stringify(read.sketch).includes('"fittings"'), 'read as shelves, not as fittings one by one');
+});
+
+/** Every shelf check of a piece standing alone, each with its limit as a share of the shelf's span. */
+const sags = (design: EditorDesign) => {
+  const piece = buildModel(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, design }] }).pieces[0]!;
+  return piece.loads.filter(l => l.kind === 'shelf-sag').map(l => ({ ...l, board: piece.make.boards[l.board!]!, share: l.limit / ((piece.make.boards[l.board!]!.x1 - piece.make.boards[l.board!]!.x0) * 10) }));
+};
+const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+
+test('a shelf on show may sag 1/200 of its span, one behind a door 1/100; glass shows it, a mirror hides it', () => {
+  assert.deepEqual(SAG_LIMIT, { onShow: 1 / 200, hidden: 1 / 100 });
+  const shelves = [{ k: 'shelf', h: 40, purpose: 'accessories' }, { k: 'shelf', h: 40, y: 40, purpose: 'accessories' }];
+  const piece = (more: Partial<EditorDesign>) => ({ ...createInitialDesign(), w: 60, h: 120, d: 40, n: 1, wt: [100], secs: [shelves, [], [], [], [], []], ...more }) as EditorDesign;
+  const limits = (design: EditorDesign) => { const all = sags(design); assert.ok(all.length, 'its shelf is checked'); return all.map(l => l.share); };
+  const decor = (kind: 'glass' | 'mirror') => PLATFORM_STUDIO.offered('materials').map(m => m.item).find(m => m.construction === kind)!.id;
+  assert.ok(limits(piece({})).every(share => near(share, 1 / 200)), 'open');
+  assert.ok(limits(piece({ doors: 'hinged' })).every(share => near(share, 1 / 100)), 'behind a door');
+  assert.ok(limits(piece({ doors: 'glass' })).every(share => near(share, 1 / 200)), 'behind glass doors');
+  const leaf = (id: string) => piece({ doors: 'hinged', fronts: { leaves: { '0.0': { decor: id } } } });
+  assert.ok(limits(leaf(decor('glass'))).every(share => near(share, 1 / 200)), 'behind a glass leaf');
+  assert.ok(limits(leaf(decor('mirror'))).every(share => near(share, 1 / 100)), 'behind a mirror');
+  // Sliding doors run over every space: whatever stands behind them is hidden with them shut.
+  assert.ok(limits(piece({ w: 180, doors: 'hinged', fronts: { sliding: {} } })).every(share => near(share, 1 / 100)), 'behind sliding doors');
+});
+
+test('a shelf between an open space and a closed one is on show; so is a kitchen unit\'s open shelf, not the one an oven stands on', () => {
+  // A fixed board with a door under it and nothing over it: seen from above.
+  const half = { ...createInitialDesign(), w: 60, h: 120, d: 40, n: 1, wt: [100], doors: 'hinged', fronts: { leaves: { '0.1': { leaves: 0 } } },
+    dividers: [{ i: 0, orientation: 'horizontal', x0: 0, x1: 56.4, y: 50 }],
+    secs: [[{ k: 'shelf', h: 30, y: 51.8, purpose: 'dishes' }], [], [], [], [], []] } as unknown as EditorDesign;
+  assert.ok(sags(half).length && sags(half).every(l => near(l.share, 1 / 200)));
+  // A kitchen unit's Open shelf shows its opening as its front: the unit's doors close what is left.
+  const shelf = [{ k: 'shelf', h: 35, purpose: 'dishes' }, { k: 'shelf', h: 35, purpose: 'dishes' }];
+  const unit = { ...closedKitchen('upper', PLATFORM_STUDIO), dividers: [], secs: [shelf, [], [], [], [], []] } as EditorDesign;
+  assert.ok(sags(unit).length && sags(unit).every(l => near(l.share, 1 / 200)));
+  // The shelf an oven stands on is behind the oven's own face and the fronts under it.
+  const tower = sags(closedKitchen('tall', PLATFORM_STUDIO, 'oven-tower')).filter(l => l.sure !== undefined);
+  assert.ok(tower.length && tower.every(l => near(l.share, 1 / 100)));
+});
+
+test('Auto design gives a bay whose open shelves would bend too far thicker boards, and leaves the plan as it is', () => {
+  const design = (doors: 'none' | 'hinged') => ({ ...createEditorState(PLATFORM_STUDIO), doors });
+  const apply = (state: ReturnType<typeof design>, plan: unknown) => {
+    createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits }).applyProposal(plan as never);
+    return state;
+  };
+  const plans = (state: ReturnType<typeof design>) => generateDesignedLayouts(PLATFORM_STUDIO, createWardrobeGeometry(PLATFORM_STUDIO, () => state).plannerConfig());
+  const thick = (state: EditorDesign) => cabinetBoards(PLATFORM_STUDIO, state).filter(b => b.name === 'Shelf' && b.cut.thickness > 1.81);
+  let thickened = 0;
+  for (const plan of plans(design('none'))) {
+    const open = apply(design('none'), plan), planned = plan.sections.map(s => s.items);
+    assert.deepEqual(sags(open).filter(l => l.utilisation > 1), [], plan.title);
+    assert.deepEqual(open.secs.slice(0, open.n).map(items => items.map(it => [it.k, it.purpose])), planned.map(items => items.map(it => [it.k, it.purpose])));
+    thickened += thick(open).length;
+  }
+  assert.ok(thickened > 0, 'an open bay 73 cm wide needs them');
+  // Behind doors the same plan carries its things in 18 mm.
+  for (const plan of plans(design('hinged'))) assert.deepEqual(thick(apply(design('hinged'), plan)), [], plan.title);
 });

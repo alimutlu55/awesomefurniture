@@ -2,7 +2,6 @@ import { faceOutline, polygonArea } from '../../drawings/board-shape';
 import { thinAxis } from '../../make/make-measures';
 import { standsInRuns } from '../../furniture/furniture';
 import type { Board } from '../../drawings/cabinet-boards';
-import { clearSpan } from '../../drawings/manufacturing-rules/shelf-span';
 
 import { LIFT_FITTING_ENTRY, hardware } from '../../hardware/hardware-registry';
 import type { HardwareEntry } from '../../hardware/hardware-types';
@@ -13,6 +12,7 @@ import { type MakePiece, decorOf } from '../../make/make-parts';
 import { boardMass, substrateOf } from '../../materials/substrate';
 import { HINGES, DEFAULT_HINGE, findHinge } from '../../wardrobe/hinges';
 import type { Content } from './contents';
+import { shelfLoads } from './shelf-loads';
 import { SAG_LIMIT, shelfSag } from './shelf-sag';
 
 import type { StudioContext } from '../../catalog/studio-context';
@@ -22,8 +22,9 @@ import type { StudioContext } from '../../catalog/studio-context';
  *
  * - Shelf sag: a shelf as a beam resting on its two supports, under its own weight and an even load of what stands on it.
  *   Mid-span deflection 5·p·L⁴ / (32·E·t³) per unit of depth on the first day, grown by the substrate's creep over the
- *   years (`finalSag`), against a limit of span / 100. The span table in carcass.ts (decision D2) stays the blocking rule
- *   for how long a shelf may be; this check says whether what is put on it bends it.
+ *   years (`finalSag`), against a share of the span, half as much for a shelf on show (`SAG_LIMIT`, shelf-loads.ts).
+ *   The span table in carcass.ts (decision D2) stays the blocking rule for how long a shelf may be; this check says
+ *   whether what is put on it bends it.
  * - Rail span: a hanging rail or lift no wider than its hardware's span without a centre support; a rail of heavy
  *   clothes (coats) no wider than the hardware's shorter span for them.
  * - Rated loads: what a rail, a pull-down rail, a pair of runners or a pull-out frame carries (a drawer with its own
@@ -57,9 +58,14 @@ export interface LoadCheck {
    * estimated to be kept in it. Over 1, the part is overloaded however the piece is used. Absent where the load is all
    * estimate (a rail of clothes, a drawer's contents). */
   readonly sure?: number | undefined;
+  /** A shelf's sag: it is seen with the piece shut, so it may bend half as far (shelf-sag.ts SAG_LIMIT). */
+  readonly onShow?: boolean | undefined;
   /** A tip-over check: the piece is fixed to the wall (Make's wall brackets), so it stands as long as they are fitted. */
   readonly wallFixed?: boolean | undefined;
 }
+
+/** From this share of its limit, a part is reported as near it. */
+export const NEAR = .85;
 
 /** What a drawer's own box and front add to what is in it where Make built no box, kilograms. */
 export const DRAWER_SELF_KG = 3;
@@ -100,34 +106,22 @@ function railSpanMm(entry: HardwareEntry, kgPerMetre: number): number | undefine
   return heavy && kgPerMetre >= heavy.fromKgPerMetre ? Math.min(plain, heavy.maxSpanMm) : plain;
 }
 
-/** What stands on each board: things kept there, and what is there for good (an appliance). Kilograms. */
-function kgByBoard(contents: readonly Content[]): Map<number, { kept: number; fixed: number }> {
-  const byBoard = new Map<number, { kept: number; fixed: number }>();
-  for (const c of contents) if (c.carried.kind === 'boards') for (const s of c.carried.shares) {
-    const on = byBoard.get(s.board) ?? { kept: 0, fixed: 0 };
-    byBoard.set(s.board, s.fixed ? { ...on, fixed: on.fixed + s.kg } : { ...on, kept: on.kept + s.kg });
-  }
-  return byBoard;
-}
-
 function shelfChecks(studioCtx: StudioContext, make: MakePiece, contents: readonly Content[]): LoadCheck[] {
-  const out: LoadCheck[] = [], pinKg = ratedKg(studioCtx, make, SHELF_PIN_ENTRY);
-  for (const [board, on] of kgByBoard(contents)) {
-    const b = make.boards[board], kg = on.kept + on.fixed;
-    if (!b || b.name !== 'Shelf' || kg <= 0) continue;
-    const decor = decorOf(b, make.piece.design);
-    const span = clearSpan(b, make.boards), sag = shelfSag(studioCtx, b, span, on.kept, decor, on.fixed), limit = span * 10 * SAG_LIMIT;
-    // What is certain of it: the shelf's own weight and an appliance standing on it.
-    const sure = on.fixed > 0 ? shelfSag(studioCtx, b, span, 0, decor, on.fixed) / limit : undefined;
-    out.push({ kind: 'shelf-sag', board, utilisation: sag / limit, measured: sag, limit, unit: 'mm', kg, sure });
+  const design = make.piece.design, pinKg = ratedKg(studioCtx, make, SHELF_PIN_ENTRY);
+  return shelfLoads(studioCtx, design, make.boards, contents).flatMap(({ board, span, sag, limit, kept, fixed, onShow }) => {
+    const b = make.boards[board]!, decor = decorOf(b, design), kg = kept + fixed;
+    // What is certain of it: the shelf's own weight and an appliance standing on it. It blocks when the shelf bends too far
+    // wherever it is, not when it only shows.
+    const sure = fixed > 0 ? shelfSag(studioCtx, b, span, 0, decor, fixed) / (span * 10 * SAG_LIMIT.hidden) : undefined;
+    const out: LoadCheck[] = [{ kind: 'shelf-sag', board, utilisation: sag / limit, measured: sag, limit, unit: 'mm', kg, sure, onShow }];
     // A shelf on supports with a rating: its weight and what stands on it, shared by them.
     const pins = make.fittings.filter(f => f.kind === SHELF_PIN_ENTRY.key && f.boards[0] === board).length;
     if (pinKg && pins) {
       const own = weightOf(studioCtx, b, decor), each = (kg + own) / pins;
-      out.push({ kind: 'support-load', board, utilisation: each / pinKg, measured: each, limit: pinKg, unit: 'kg', kg: kg + own, sure: (on.fixed + own) / pins / pinKg });
+      out.push({ kind: 'support-load', board, utilisation: each / pinKg, measured: each, limit: pinKg, unit: 'kg', kg: kg + own, sure: (fixed + own) / pins / pinKg });
     }
-  }
-  return out;
+    return out;
+  });
 }
 
 const RATED: Readonly<Record<Exclude<Content['carried']['kind'], 'boards'>, LoadCheckKind>> = {

@@ -1,0 +1,61 @@
+import type { BoardRect } from '../geometry/shared-board-spans';
+import { shelfContact } from '../geometry/wardrobe-rules/board-contact.js';
+import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
+import { interiorOf, type InteriorBoard } from '../interior/interior';
+import { resolveMaterials } from '../materials/configured-materials';
+import type { BoardDecorSKU } from '../materials/decor-types';
+import { stocksOf } from '../materials/material-stocks';
+import { SHELF_SPAN } from '../wardrobe/carcass';
+import type { EditorDesign } from '../wardrobe/editor-design';
+import { fittingMinHeightOf } from '../wardrobe/fitting-size-values';
+import { hasTrait } from '../wardrobe/fittings';
+import { SHELF_THICKNESS } from './board-parameters';
+import { resolveBoardStock } from './board-stock-selection';
+import { hasStockBackedRole, wardrobeShelfThickness } from './board-values';
+import { fitPanelThickness } from './panel-thickness';
+
+import type { StudioContext } from '../catalog/studio-context';
+/** Whether a piece's inside boards are cut from a stock it saved, so a new thickness is another stock of that board. */
+export const insideStockBacked = (design: EditorDesign) => hasStockBackedRole(design, 'carcass') || hasStockBackedRole(design, 'shelf');
+
+/** The thicknesses a piece's shelves may be cut from, whole millimetres, thinnest first: the stocks the business offers of
+ * its board where the piece is cut from saved stock, else the thicknesses the span table lists (carcass.ts SHELF_SPAN). */
+export const shelfStocks = (design: EditorDesign, materials: readonly BoardDecorSKU[]): number[] => (insideStockBacked(design)
+  ? stocksOf(materials, resolveMaterials(design).carcassDecorId, 'carcass').map(stock => stock.thicknessMm)
+  : Object.keys(SHELF_SPAN).map(Number)).sort((a, b) => a - b);
+
+const fine = (v: number) => Math.round(v * 1000) / 1000;
+
+/**
+ * `design` with every shelf in bay `bay` cut `mm` thick, so the shelves of one bay stay alike: its loose shelves and the
+ * boards its open rooms bring with them, a thicker one left as it is. The board a product brings (over a stack of
+ * drawers) is one of them only where `carries` says something stands on it. No board moves: a loose shelf grows up from
+ * its underside, and the room standing on it (things on a shelf, clothes on a rail) gives up that much of its height. A
+ * kitchen unit's shelves share one thickness, set on the piece. Null where a stock of that thickness is not offered, or
+ * the bay has no room for it.
+ */
+export function withBayShelves<Design extends EditorDesign>(
+  studioCtx: StudioContext, design: Design, bay: number, mm: number, materials: readonly BoardDecorSKU[], carries: (board: InteriorBoard) => boolean,
+): Design | null {
+  const backed = insideStockBacked(design);
+  // A piece whose shelves are no boards of their own (a kitchen unit) reads its one thickness whatever a shelf asks for.
+  const ownBoards = wardrobeShelfThickness(studioCtx, design, { thicknessMm: mm }) === mm / 10;
+  if (!ownBoards) return SHELF_THICKNESS.assign!(design, mm, studioCtx, backed ? { materials } : undefined) as Design | null;
+  const stock = backed ? resolveBoardStock(materials, resolveMaterials(design).carcassDecorId, mm, 'carcass') : undefined;
+  if (stock?.ok === false) return null;
+  const candidate = structuredClone(design), items = candidate.secs[bay] ?? [];
+  const lay = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: bay, item: -1, divider: -1, space: null })).computeLayout(bay) as BoardRect[];
+  for (const board of interiorOf(studioCtx, design)[bay]?.boards ?? []) {
+    const loose = 'divider' in board.owner ? candidate.dividers[board.owner.divider] : undefined;
+    const item = 'item' in board.owner ? items[board.owner.item] : undefined, part = loose ?? item, grows = fine(mm / 10 - (board.y1 - board.y0));
+    if (!part || grows <= 0 || item && !hasTrait(item.k, 'opening') && !carries(board)) continue;
+    part.thicknessMm = mm;
+    if (stock) part.decorId = stock.value.id;
+    else delete part.decorId;
+    if (loose) items.forEach((over, j) => {
+      const room = hasTrait(over.k, 'opening') || hasTrait(over.k, 'hanging');
+      if (room && shelfContact(lay[j]!, board) === 'top' && over.h - grows >= fittingMinHeightOf(design, over.k)) over.h = fine(over.h - grows);
+    });
+  }
+  return fitPanelThickness(studioCtx, design, candidate);
+}

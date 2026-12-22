@@ -3,17 +3,27 @@ import { substrateOf } from '../../materials/substrate';
 
 import type { StudioContext } from '../../catalog/studio-context';
 /**
- * How far a shelf bends under what stands on it, and how far it may: the one sum the load checks (structure.ts), a
- * preset's shelves and a finding's fix all read.
+ * How far a shelf bends under what stands on it, and how far it may: the one sum the load checks (structure.ts) and the
+ * thicker board a shelf takes (thicker-shelves.ts) both read.
  */
 
 const G = 9.81;
 /**
- * Allowed sag of a shelf after years under its load, as a share of its clear span: 1/100, the deflection furniture
- * practice accepts for a loaded storage shelf (a millimetre in ten centimetres: seen when looked for, never a defect).
- * It goes with `finalSag`: the first day's sag is about a third of it for chipboard.
+ * How far a shelf may sag after years under what stands on it, as a share of its clear span. It goes with `finalSag`: the
+ * first day's sag is about a third of it for chipboard.
+ *
+ * - `onShow`, a shelf no door covers, or only a glass one: 1/200. The furniture test laboratory CATAS says most technical
+ *   specifications ask 0.5 % of the span, 3.8 mm on 760 mm
+ *   (https://catas.com/uploads/media/mobili-e-ripiani-imbarcati-alcune-considerazioni-eng.pdf; the same page tests a shelf
+ *   at home with 100 kg/m², 150 in a kitchen), and the first-day target woodworkers use, 0.02 inch a foot (1/600, the
+ *   Sagulator's), is about 1/200 once chipboard has crept.
+ * - `hidden` behind doors: 1/100, the deflection furniture practice accepts for a loaded storage shelf (a millimetre in ten
+ *   centimetres: seen when looked for, never a defect).
+ *
+ * What a board bends is the same in every workshop, so these are the check's own figures, as the span table is
+ * (carcass.ts SHELF_SPAN), not settings of a business.
  */
-export const SAG_LIMIT = 1 / 100;
+export const SAG_LIMIT = { onShow: 1 / 200, hidden: 1 / 100 } as const;
 /**
  * The share of what is kept that stays on a shelf for good (Eurocode 0's quasi-permanent factor for storage, ψ2 = 0.8):
  * that part creeps, the rest comes and goes. Checked in December 2026 against a published summary of EN 1990's table
