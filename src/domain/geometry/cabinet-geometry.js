@@ -27,12 +27,12 @@ export function createCabinetGeometry(studioCtx, getCabinets, getObstacles = () 
         const all = bodies(candidate), parts = panels(candidate), body = all.find(p => p.id === candidate.id) ?? candidate;
         const mine = [body, ...parts.filter(p => p.ownerId === candidate.id)];
         const rest = [...all.filter(p => p.id !== candidate.id), ...parts.filter(p => p.ownerId !== candidate.id)];
-        return { all, mine, rest };
+        return { all, mine, rest, others: parts.filter(p => p.ownerId !== candidate.id) };
     };
     const solids = candidate => {
         if (!candidate) return solidParts([...bodies(), ...panels(), ...getObstacles()], bodies(), []);
-        const { all, rest } = split(candidate);
-        return [...solidParts([...all, ...panels(candidate).filter(p => p.ownerId !== candidate.id), ...getObstacles()], all, [candidate]), ...worktopSolids(studioCtx, rest)];
+        const { all, rest, others } = split(candidate);
+        return [...solidParts([...all, ...others, ...getObstacles()], all, [candidate]), ...worktopSolids(studioCtx, rest)];
     };
     const owned = candidate => {
         const { all, mine } = split(candidate);
@@ -49,6 +49,18 @@ export function createCabinetGeometry(studioCtx, getCabinets, getObstacles = () 
     function cabinetCollides(candidate) {
         const { moving, fixed } = assembly(candidate);
         return moving.some(part => fixed.some(other => installationPair(part, other) && cabinetOverlaps(part, other)));
+    }
+    /** Whether any cabinet collides where it stands: `cabinetCollides` for each of them, their panels and strips worked out once. */
+    function anyCollides() {
+        const all = bodies(), parts = automaticInstallationParts(studioCtx, all), room = getObstacles();
+        return getCabinets().some(({ id }) => {
+            const body = all.find(p => p.id === id);
+            if (!body) return false;
+            const mine = [body, ...parts.filter(p => p.ownerId === id)], rest = [...all.filter(p => p.id !== id), ...parts.filter(p => p.ownerId !== id)];
+            const moving = [...solidParts(mine, all), ...worktopSolids(studioCtx, mine)];
+            const fixed = [...solidParts([...rest, ...room], all, [body]), ...worktopSolids(studioCtx, rest)];
+            return moving.some(part => fixed.some(other => installationPair(part, other) && cabinetOverlaps(part, other)));
+        });
     }
     /** The solid that would block the cabinet in this pose: a wall, shape, fixture, furnishing, another cabinet or one of
      * its installation parts (which carry their cabinet's `ownerId`). */
@@ -159,7 +171,7 @@ export function createCabinetGeometry(studioCtx, getCabinets, getObstacles = () 
         let t = 0;
         // Conservative advancement: no corner travels farther than the available gap.
         for (let i = 0; i < 512 && t < 1; i++) {
-            const pose = { ...w, angle: start + delta * t }, gap = Math.min(...owned(pose).flatMap(p => solids(pose).filter(o => o.id !== w.id && installationPair(p, o)).map(o => cabinetGap(p, o)))), step = Math.min(1 - t, Math.max(1e-7, gap * .8 / speed)), next = t + step, candidate = { ...w, angle: start + delta * next };
+            const pose = { ...w, angle: start + delta * t }, around = solids(pose), gap = Math.min(...owned(pose).flatMap(p => around.filter(o => o.id !== w.id && installationPair(p, o)).map(o => cabinetGap(p, o)))), step = Math.min(1 - t, Math.max(1e-7, gap * .8 / speed)), next = t + step, candidate = { ...w, angle: start + delta * next };
             if (cabinetCollides(candidate)) {
                 let lo = t, hi = next;
                 for (let n = 0; n < 24; n++) {
@@ -188,6 +200,6 @@ export function createCabinetGeometry(studioCtx, getCabinets, getObstacles = () 
         const clamp = (v, lo) => Math.max(lo, Math.min(SCENE_EXTENT, v));
         return { x: clamp(origin.x + (delta.x || 0), -SCENE_EXTENT), y: clamp((origin.y || 0) + (delta.y || 0), 0), z: clamp(origin.z + (delta.z || 0), -SCENE_EXTENT) };
     }
-    return { cabinetBounds, cabinetAxes, cabinetRadius, cabinetGap, cabinetOverlaps, cabinetCollides, cabinetHit, cabinetHits,
+    return { cabinetBounds, cabinetAxes, cabinetRadius, cabinetGap, cabinetOverlaps, cabinetCollides, anyCollides, cabinetHit, cabinetHits,
         cabinetResizePose, safeCabinetTranslation, safeCabinetRotation, sceneBounds, cabinetTranslation };
 }

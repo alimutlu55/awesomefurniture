@@ -18,6 +18,18 @@ export interface GeneralPurposeDef {
   readonly zone?: ZoneStyle;
   /** How heavy what it holds is (storage-load.ts): an empty purpose (free space, an appliance's own) weighs nothing. */
   readonly load: StorageLoad;
+  readonly kept?: Kept;
+}
+/** How a cabinet is fitted out for it (furniture/keep-in.ts), centimetres. The best way first: the pull-out made for a
+ * narrow or tall cabinet, then drawers, then shelves; a way left out is not one it is kept in. Common kitchen practice, as
+ * the platform's own drawer unit and wall cabinets are set out. */
+export interface Kept {
+  /** It goes in a pull-out larder or cargo, where the cabinet takes one. */
+  readonly pullout?: true;
+  /** The front of a drawer deep enough for it. */
+  readonly drawer?: number;
+  /** The clear height it takes on a shelf, a hand's room over it included. */
+  readonly shelf?: number;
 }
 
 const TINT = { color: '#b78a4d', priority: Z.tint } as const;
@@ -31,14 +43,14 @@ export const GENERAL_PURPOSES = [
   { key: 'linen', label: 'Bedding & linen', load: { kgPerM2: 35, stackCm: 30 }, zone: TINT },
   { key: 'laundry', label: 'Laundry', load: { kgPerM2: 25, stackCm: 30 } },
   // Kitchen cabinets.
-  { key: 'dishes', label: 'Plates & glasses', load: { kgPerM2: 80, stackCm: 25 } },
-  { key: 'utensils', label: 'Cutlery & utensils', load: { kgPerM2: 40, stackCm: 10 } },
-  { key: 'cookware', label: 'Pots & pans', load: { kgPerM2: 50, stackCm: 25 } },
+  { key: 'dishes', label: 'Plates & glasses', load: { kgPerM2: 80, stackCm: 25 }, kept: { drawer: 28, shelf: 20 } },
+  { key: 'utensils', label: 'Cutlery & utensils', load: { kgPerM2: 40, stackCm: 10 }, kept: { drawer: 18 } },
+  { key: 'cookware', label: 'Pots & pans', load: { kgPerM2: 50, stackCm: 25 }, kept: { drawer: 28, shelf: 30 } },
   // Half a shelf of bottles, half of glasses: a full wine bottle is about 1.3 kg on 8 × 8 cm, 200 kg/m² standing close;
   // glasses about .25 kg on the same, 40 kg/m². They stand in one layer, whatever the room over them.
   { key: 'drinks', label: 'Bottles & glasses', load: { kgPerM2: 120 } },
-  { key: 'food', label: 'Food & pantry', load: { kgPerM2: 60, stackCm: 25 } },
-  { key: 'cleaning', label: 'Cleaning & bins', load: { kgPerM2: 40 } },
+  { key: 'food', label: 'Food & pantry', load: { kgPerM2: 60, stackCm: 25 }, kept: { pullout: true, drawer: 28, shelf: 25 } },
+  { key: 'cleaning', label: 'Cleaning & bins', load: { kgPerM2: 40 }, kept: { pullout: true, shelf: 30 } },
   { key: 'appliance', label: 'Appliance', load: { kgPerM2: 0 } },
 ] as const satisfies readonly GeneralPurposeDef[];
 
@@ -46,7 +58,7 @@ export type GeneralPurpose = typeof GENERAL_PURPOSES[number]['key'];
 export type Purpose = GeneralPurpose | PossessionKey;
 
 /** One entry per purpose, general ones first, with its label and zone style. */
-export const PURPOSES: readonly { readonly key: Purpose; readonly label: string; readonly zone?: ZoneStyle | undefined; readonly load: StorageLoad }[] = [
+export const PURPOSES: readonly { readonly key: Purpose; readonly label: string; readonly zone?: ZoneStyle | undefined; readonly load: StorageLoad; readonly kept?: Kept }[] = [
   ...GENERAL_PURPOSES,
   ...POSSESSIONS.map(p => ({
     key: p.key, label: p.label, load: p.load,
@@ -57,3 +69,5 @@ export const PURPOSES: readonly { readonly key: Purpose; readonly label: string;
 
 export const ALL_PURPOSES = PURPOSES.map(p => p.key);
 export const purposeDef = (key: string | undefined) => PURPOSES.find(p => p.key === key);
+/** The things a cabinet can be fitted out for in one go: those that say how they are kept. */
+export const KEPT_PURPOSES = PURPOSES.filter(p => p.kept).map(p => p.key);

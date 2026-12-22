@@ -5,7 +5,7 @@ import { handleAgentMcp } from '../../src/app/agent-mcp';
 import { AGENT_MCP_PATH } from '../../src/infrastructure/business/entry-serving';
 import { memoryDesignStores } from '../../src/application/spec/agent-design-store';
 import { studioContext } from '../../src/domain/catalog/studio-context';
-import { SPEC_STEPS } from '../../src/application/spec/spec-steps';
+import { AGENT_STEPS } from '../../src/application/spec/spec-steps';
 import { ROOM_STEPS } from '../../src/application/spec/room-steps';
 import { fixAsActions } from '../../src/application/spec/fix-actions';
 import { STUDIO_TEMPLATES } from '../../src/domain/studio/studio-templates';
@@ -34,7 +34,11 @@ async function ok(name: string, args: unknown) {
   return value;
 }
 const ROOM = { width: 400, depth: 350, height: 250 };
-const wardrobeIn = (wardrobe: Record<string, unknown>) => ok('start_design', { spec: { specVersion: 1, room: ROOM, wardrobes: [{ against: 1, from: 60, width: 150, ...wardrobe }] } });
+const wardrobeIn = (wardrobe: Record<string, unknown>) => {
+  const spec = { specVersion: 1, room: ROOM, wardrobes: [{ against: 1, from: 60, width: 150, ...wardrobe }] };
+  // One planned by Auto design comes from a person's link: an assistant cannot ask for one (agent-own-planning.test.ts).
+  return ok('start_design', wardrobe.for ? { from: `${ORIGIN}/editor#spec=${encodeURIComponent(JSON.stringify(spec))}` } : { spec });
+};
 const decors = () => studioContext(FURNIDRAW_BUSINESS.catalog).offered('materials').map(entry => entry.item as BoardDecorSKU & { id: string });
 const frontDecor = (category: string) => decors().find(d => d.category === category && (d.allowedZones as readonly string[]).includes('fronts'))!.id;
 
@@ -57,17 +61,17 @@ test('a door style the fronts\' finish is not made in is said: as a warning, as 
   const wood = frontDecor('wood_melamine'), plain = frontDecor('unicolor_matte');
   const styled = await ok('apply', { design: design.design, revision: design.revision, actions: [
     { do: 'finish', piece: 1, part: 'fronts', decor: wood }, { do: 'doors', piece: 1, layout: 'bay' }, { do: 'door-style', piece: 1, style: 'shaker' }] });
-  assert.ok((styled.pieces[0].warnings ?? []).some((w: string) => /shaker/i.test(w) && /slab/i.test(w)), JSON.stringify(styled.pieces[0].warnings));
+  assert.ok((styled.changed.pieces[0].warnings ?? []).some((w: string) => /shaker/i.test(w) && /slab/i.test(w)), JSON.stringify(styled.changed.pieces[0].warnings));
   const piece = await ok('view_design', { design: design.design, piece: 1 });
-  assert.equal(piece.fronts.style, 'shaker');
-  assert.equal(piece.fronts.madeAs, 'slab', 'the report says what the fronts are made as');
+  assert.equal(piece.dress.fronts.style, 'shaker');
+  assert.equal(piece.dress.fronts.madeAs, 'slab', 'the report says what the fronts are made as');
   const offered = await ok('actions', { design: design.design, piece: 1 });
   const style = offered.actions.find((a: any) => a.do === 'door-style').fields.style;
   assert.match(style.notes.shaker, /slab/i, 'the action says which styles this finish is not made in');
   assert.equal(style.notes.slab, undefined);
   const made = await ok('apply', { design: design.design, revision: styled.revision, actions: [{ do: 'finish', piece: 1, part: 'fronts', decor: plain }] });
-  assert.ok(!(made.pieces[0].warnings ?? []).some((w: string) => /shaker/i.test(w)), 'in a finish it is made in, nothing is said');
-  assert.equal((await ok('view_design', { design: design.design, piece: 1 })).fronts.madeAs, undefined);
+  assert.ok(!(made.changed.pieces[0].warnings ?? []).some((w: string) => /shaker/i.test(w)), 'in a finish it is made in, nothing is said');
+  assert.equal((await ok('view_design', { design: design.design, piece: 1 })).dress.fronts.madeAs, undefined);
 });
 
 test('a piece\'s height is offered, and refused, by the room it stands in', async () => {
@@ -87,11 +91,11 @@ test('actions counts fittings once per bay, and tells the spaces a door can go f
   assert.ok(inside.doorSpaces.length > 0);
   assert.deepEqual(inside.doors, [], 'a wardrobe starts open: no door hangs');
   const piece = await ok('view_design', { design: design.design, piece: 1 });
-  assert.ok(piece.doors.every((d: any) => d.leaves === 0 && d.type === null), 'a space with no door has no way of opening');
+  assert.ok(piece.noDoor.length > 0 && !piece.fronts.some((f: any) => f.opens === 'side'), 'its openings are given as places a door can go');
   const hung = await ok('apply', { design: design.design, revision: design.revision, actions: [{ do: 'doors', piece: 1, layout: 'bay' }] });
   assert.ok(hung);
   assert.ok((await ok('actions', { design: design.design, piece: 1 })).inside.doors.length > 0);
-  assert.ok((await ok('view_design', { design: design.design, piece: 1 })).doors.some((d: any) => d.leaves > 0 && d.type === 'hinged'));
+  assert.ok((await ok('view_design', { design: design.design, piece: 1 })).fronts.some((f: any) => f.door === '0.0.0' && f.opens === 'side'));
 });
 
 test('the catalog says what each door style is, in its own words', async () => {
@@ -131,24 +135,24 @@ test('apply takes catalog handle sizes and round-trips the new styles through vi
     { do: 'finish', piece: 1, part: 'fronts', decor: 'egger-u963-st9' }, { do: 'doors', piece: 1, layout: 'bay' },
     { do: 'door-style', piece: 1, style: 'fluted' }, { do: 'handle', piece: 1, kind: 'bridge', size: 192, finish: 'dark_bronze' }] });
   const piece = await ok('view_design', { design, piece: 1 });
-  assert.equal(piece.fronts.style, 'fluted');
-  assert.equal(piece.fronts.madeAs, undefined);
-  assert.deepEqual(piece.handle, { kind: 'bridge', size: 192, finish: 'dark_bronze' });
+  assert.equal(piece.dress.fronts.style, 'fluted');
+  assert.equal(piece.dress.fronts.madeAs, undefined);
+  assert.deepEqual(piece.dress.handle, { kind: 'bridge', size: 192, finish: 'dark_bronze' });
   assert.match(JSON.stringify((await ok('make', { design, piece: 1 })).hardware), /bridge pull 192 mm .*dark bronze/i);
   const ref = { piece: 1, door: '0.0.0' };
   const styled = await ok('apply', { design, revision: changed.revision, actions: [
     { do: 'door-style', piece: 1, style: 'slim' }, { do: 'leaf-style', ...ref, style: 'arched' },
     { do: 'leaf-handle', ...ref, kind: 'bow', size: '128', finish: 'satin_nickel' }] });
-  const own = (await ok('view_design', { design, piece: 1 })).fronts;
+  const own = (await ok('view_design', { design, piece: 1 })).dress.fronts;
   assert.equal(own.style, 'slim');
   assert.deepEqual(own.own[ref.door], { style: 'arched', handle: 'bow 128 satin_nickel' });
   assert.match(JSON.stringify((await ok('make', { design, piece: 1 })).hardware), /bow pull 128 mm .*satin nickel/i);
   await ok('apply', { design, revision: styled.revision, actions: [
     { do: 'leaf-style', piece: 1, door: '0.0', style: 'slatted' }, { do: 'leaf-handle', ...ref, kind: 'tbar' }] });
   const after = await ok('view_design', { design, piece: 1 });
-  assert.equal(after.fronts.own['0.0'].style, 'slatted');
-  assert.equal(after.fronts.own[ref.door].handle, 'tbar satin_nickel');
-  assert.equal(after.finishes.fronts, 'egger-u963-st9');
+  assert.equal(after.dress.fronts.own['0.0'].style, 'slatted');
+  assert.equal(after.dress.fronts.own[ref.door].handle, 'tbar satin_nickel');
+  assert.equal(after.dress.finishes.fronts, 'egger-u963-st9');
 });
 
 test('a size-only handle edit is visible on the chosen leaf and in the purchase list', async () => {
@@ -158,7 +162,7 @@ test('a size-only handle edit is visible on the chosen leaf and in the purchase 
     { do: 'doors', piece: 1, layout: 'bay' }, { do: 'handle', piece: 1, kind: 'bridge', size: 192, finish: 'satin_nickel' },
     { do: 'leaf-handle', piece: 1, door, size: 320 }] });
   const piece = await ok('view_design', { design, piece: 1 });
-  assert.equal(piece.fronts.own[door].handle, 'bridge 320');
+  assert.equal(piece.dress.fronts.own[door].handle, 'bridge 320');
   const { hardware } = await ok('make', { design, piece: 1 });
   const handles = hardware.filter((line: any) => line.Item === 'Handle');
   assert.deepEqual(handles.map((line: any) => line.Size).sort(), ['Bridge pull 192 mm · satin nickel', 'Bridge pull 320 mm · satin nickel']);
@@ -176,7 +180,7 @@ test('one door’s finish determines its style notes and its own pull determines
   const styles = actions.find((a: any) => a.do === 'leaf-style').fields.style;
   assert.ok(styles.notes.fluted.includes(wood));
   assert.equal(styles.notes.slim, undefined);
-  const own = (await ok('view_design', { design, piece: 1 })).fronts.own[ref.door];
+  const own = (await ok('view_design', { design, piece: 1 })).dress.fronts.own[ref.door];
   assert.deepEqual(own, { handle: 'bridge 320', finish: wood });
   for (const action of [{ do: 'leaf-handle', ...ref, size: 999 }, { do: 'leaf-style', piece: 1, door: '8.0.0', style: 'arched' }]) {
     const refused = await answer('apply', { design, revision: set.revision, actions: [action] });
@@ -207,9 +211,9 @@ test('a kitchen unit raised out of its run is warned of, and a corner unit is no
   const base = kitchen.pieces.find((p: any) => p.kind === 'kitchen:base');
   const plinth = (await ok('actions', { design: kitchen.design, piece: base.piece })).actions.find((a: any) => a.do === 'plinth-height');
   assert.match(plinth.does, /this unit/i, 'the action says it changes one unit');
-  const settings = (await ok('view_design', { design: kitchen.design, piece: base.piece })).settings;
+  const settings = (await ok('view_design', { design: kitchen.design, piece: base.piece })).dress.settings;
   const raised = await ok('apply', { design: kitchen.design, revision: kitchen.revision, actions: [{ do: 'plinth-height', piece: base.piece, value: settings['plinth-height'] + 4 }] });
-  const now = raised.pieces.find((p: any) => p.piece === base.piece);
+  const now = raised.changed.pieces.find((p: any) => p.piece === base.piece);
   assert.ok((now.warnings ?? []).some((w: string) => /worktop/i.test(w) && /4 cm/.test(w)), JSON.stringify(now.warnings));
 });
 
@@ -285,7 +289,12 @@ test('a wardrobe with drawers behind its doors takes a door layout, and its hing
 
 test('each thing the room can add is offered with its own fields, so the whole spec need not be read to add one', async () => {
   const design = await ok('start_design', { room: ROOM });
-  const adds = (await ok('actions', { design: design.design })).actions.filter((a: { do: string }) => a.do === 'add');
+  const named = (await ok('actions', { design: design.design })).actions.filter((a: { do: string }) => a.do === 'add');
+  const adds = (await Promise.all(named.map(async (a: { example: Record<string, unknown>; fields: string[] }) => {
+    const what = Object.keys(a.example).find(k => k !== 'do')!, [one] = (await ok('actions', { design: design.design, add: what })).actions;
+    assert.deepEqual(a.fields, Object.keys(one.fields[what].fields), `${what}: the room's list names the same fields`);
+    return one;
+  })));
   assert.deepEqual(adds.map((a: { example: Record<string, unknown> }) => Object.keys(a.example).find(k => k !== 'do')),
     ['wardrobe', 'storage', 'kitchen', 'set', 'fixture', 'furnishing', 'opening', 'ceiling']);
   for (const add of adds) {
@@ -296,7 +305,7 @@ test('each thing the room can add is offered with its own fields, so the whole s
   }
   const of = (what: string) => adds.find((a: { example: Record<string, unknown> }) => what in a.example).fields[what].fields;
   assert.match(of('wardrobe').against.what, /wall/i);
-  assert.ok(of('wardrobe').for, 'what a wardrobe should hold is a field of it');
+  assert.ok(of('wardrobe').steps, 'its inside is set out in the same call');
   assert.equal(of('storage').piece.required, true);
   assert.deepEqual(of('opening').kind.values, ['door', 'window', 'archway']);
   assert.equal(of('furnishing').change, undefined, 'changing one already there is its own action, not a field of add');
@@ -304,13 +313,14 @@ test('each thing the room can add is offered with its own fields, so the whole s
 
 test('undo takes back the whole last apply, and a second undo puts it back', async () => {
   const design = await wardrobeIn({});
-  const before = design.pieces[0].finishes.carcass, wood = decors().find(d => d.id !== before && (d.allowedZones as readonly string[]).includes('carcass'))!.id;
+  const look = async () => { const p = await ok('view_design', { design: design.design, piece: 1 }); return [p.dress.finishes.carcass, p.width]; };
+  const [before] = await look(), wood = decors().find(d => d.id !== before && (d.allowedZones as readonly string[]).includes('carcass'))!.id;
   const changed = await ok('apply', { design: design.design, revision: design.revision, actions: [{ do: 'finish', piece: 1, part: 'carcass', decor: wood }, { do: 'resize', piece: 1, width: 160 }] });
-  assert.equal(changed.pieces[0].width, 160);
+  assert.deepEqual(await look(), [wood, 160]);
   const undone = await ok('apply', { design: design.design, revision: changed.revision, actions: [{ do: 'undo' }] });
-  assert.deepEqual([undone.pieces[0].finishes.carcass, undone.pieces[0].width], [before, 150], 'both actions of the apply are taken back');
-  const again = await ok('apply', { design: design.design, revision: undone.revision, actions: [{ do: 'undo' }] });
-  assert.deepEqual([again.pieces[0].finishes.carcass, again.pieces[0].width], [wood, 160], 'a second undo puts the apply back');
+  assert.deepEqual(await look(), [before, 150], 'both actions of the apply are taken back');
+  await ok('apply', { design: design.design, revision: undone.revision, actions: [{ do: 'undo' }] });
+  assert.deepEqual(await look(), [wood, 160], 'a second undo puts the apply back');
 });
 
 test('the guide leaves nothing to find out by trying: one change at a time, what undo takes back, the units, every action there is', async () => {
@@ -320,8 +330,8 @@ test('the guide leaves nothing to find out by trying: one change at a time, what
   assert.match(guide, /millimetres/i, 'check and make measure in millimetres');
   assert.match(guide, /cannot/i, 'it says what these tools do not do');
   const actions = (await answer('guide', { topic: 'actions' })).text;
-  for (const step of [...SPEC_STEPS, ...ROOM_STEPS]) assert.ok(actions.includes('`' + step.key + '`'), `the list of actions names ${step.key}`);
-  for (const own of ['add', 'paint', 'resize', 'move', 'remove', 'undo']) assert.ok(actions.includes('`' + own + '`'), `the list of actions names ${own}`);
+  for (const step of [...AGENT_STEPS, ...ROOM_STEPS]) assert.ok(actions.includes('`' + step.key + '`'), `the list of actions names ${step.key}`);
+  for (const own of ['add', 'paint', 'resize', 'move', 'fit-to-wall', 'remove', 'undo']) assert.ok(actions.includes('`' + own + '`'), `the list of actions names ${own}`);
 });
 
 test('an agent says who the design is for before it adds, and can set what is there to their heights', async () => {
@@ -330,11 +340,13 @@ test('an agent says who the design is for before it adds, and can set what is th
   const offered = (await ok('actions', { design: design.design })).actions.find((a: any) => a.do === 'person');
   assert.deepEqual([offered.fields.height.min, offered.fields.height.max], [120, 215]);
   const said = await ok('apply', { design: design.design, revision: design.revision, actions: [{ do: 'person', height: 160 }, { do: 'add', storage: { piece: 'desk', against: 2 } }] });
-  assert.deepEqual([said.person.height, said.person.heights.worktop, said.pieces.map((p: any) => p.height)], [160, 91, [86, 71]]);
+  const tops = async () => (await ok('view_design', { design: design.design })).pieces.map((p: any) => p.top);
+  assert.deepEqual([said.changed.person.height, said.changed.person.heights.worktop, await tops()], [160, 91, [86, 71]]);
   const fitted = await ok('apply', { design: design.design, revision: said.revision, actions: [{ do: 'person', fit: true }] });
-  assert.deepEqual(fitted.pieces.map((p: any) => p.height), [87, 71]);
+  assert.deepEqual([fitted.changed.person, await tops()], [undefined, [87, 71]], 'the person is as they were');
+  assert.equal((await ok('view_design', { design: design.design })).person.height, 160);
   const refused = await answer('apply', { design: design.design, revision: fitted.revision, actions: [{ do: 'person', tall: 160 }] });
   assert.match(refused.value.problems[0].message, /"height", "reach", "fit"/);
   const low = await answer('apply', { design: design.design, revision: fitted.revision, actions: [{ do: 'person', height: 90 }] });
-  assert.equal(low.value.problems[0].path, 'actions[0]');
+  assert.equal(low.value.problems[0].path, 'actions[0].height');
 });

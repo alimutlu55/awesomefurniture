@@ -32,7 +32,9 @@ export function leafSwing(studioCtx: StudioContext, p: PlacedPiece, f: Front) {
   // An appliance's door opens on the appliance's own hinges: drawn square.
   const glass = f.glass ?? isPane(studioCtx, resolveMaterials(d).frontDecorId), angle = f.label ? 90 : resolveHinge(studioCtx, f, d, glass, p.sides).angle;
   const arc = swingArc(at, hingeX, 0, f.x1 - f.x0, right ? -1 : 1, angle), pivot = at(hingeX, 0);
-  return { pivot, arc, angle, points: [pivot, ...arc] as readonly P[] };
+  /** What it has swept once it is `degrees` open. */
+  const swept = (degrees: number): readonly P[] => [pivot, ...swingArc(at, hingeX, 0, f.x1 - f.x0, right ? -1 : 1, degrees)];
+  return { pivot, arc, angle, swept, points: [pivot, ...arc] as readonly P[] };
 }
 
 /** An opening's swept footprint in drawing millimetres, used for both drawing and clash checks. */
