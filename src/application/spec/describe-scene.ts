@@ -44,6 +44,7 @@ import { topReach } from '../../domain/wardrobe/top-reach';
 import { hasOwnTop, topThicknessMm } from '../../domain/wardrobe/top-values';
 import { type TopLoadKey, topLoadOf } from '../../domain/engine/physics/top-loads';
 import { heightsFor, type WorkingHeightKey } from '../../domain/ergonomics/working-heights';
+import { insertHeld, type DrawerInsertKey } from '../../domain/wardrobe/drawer-inserts';
 import { setChoiceIn, type SetChoice } from '../../domain/wardrobe/fitting-sets';
 import { hasHob, hobKindOf } from '../../domain/kitchen/hob-kinds';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -129,7 +130,7 @@ export interface WardrobeReport extends PieceDress {
    * out where it has none: the hole across and its middle from the bay's left side (`left`), and from the piece's back edge in
    * the top (`behind`) or above the inside floor in the back (`from`). */
   readonly sections: readonly { width: number; left: number; floor?: 'open'; cable?: readonly CableHoleReport[];
-    fittings: readonly { kind: string; purpose: string | null; width: number; height: number; from: number; left: number; front?: FrontOwnDress; set?: SetChoice }[] }[];
+    fittings: readonly { kind: string; purpose: string | null; width: number; height: number; from: number; left: number; front?: FrontOwnDress; set?: SetChoice; insert?: DrawerInsertKey }[] }[];
   /** The inside floor above the floor the piece stands on (its plinth and bottom board): what every height inside the
    * piece is measured from. */
   readonly insideFloor: number;
@@ -259,7 +260,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       width: r1(width), left: r1(origins[i] ?? 0), ...(open.has(i) ? { floor: 'open' as const } : {}), ...cables(state, i, origins[i] ?? 0),
       fittings: geometry.computeLayout(i).map((q, j) => {
         const it = state.secs[i]![j]!, set = setChoiceIn(studioCtx, state, it, q.w, it.h);
-        return { kind: it.k, purpose: it.purpose ?? null, width: r1(q.w), height: r1(q.h), from: r1(q.relY0), left: r1(q.x0), ...ownFront(state, it), ...(set ? { set } : {}) };
+        return { kind: it.k, purpose: it.purpose ?? null, width: r1(q.w), height: r1(q.h), from: r1(q.relY0), left: r1(q.x0), ...ownFront(state, it), ...(set ? { set } : {}), ...insertHeld(it) };
       }),
     }));
     const { gaps } = measureAround(scene, c, ['left', 'right', 'back', 'front', 'top']), gap = (side: string) => {

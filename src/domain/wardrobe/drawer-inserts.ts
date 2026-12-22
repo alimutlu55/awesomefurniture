@@ -51,18 +51,18 @@ export const DRAWER_INSERTS = [
   { key: 'spices', name: 'Spices', holds: 'Rows for spice jars lying down, their labels up',
     across: { least: 104, aim: 210 }, deep: { least: 116, aim: 130 }, height: { least: 40, aim: 50 },
     stores: ['food'], stands: ['kitchen'] },
-  { key: 'jewellery', name: 'Jewellery', holds: 'Small squares for rings, watches and chains',
-    across: { least: 60, aim: 70 }, deep: { least: 60, aim: 70 }, height: { least: 30, aim: 40 },
-    stores: ['accessories'], stands: ['wardrobe'] },
   { key: 'socks', name: 'Socks and underwear', holds: 'A place for each rolled pair',
     across: { least: 90, aim: 100 }, deep: { least: 100, aim: 120 }, height: { least: 90, aim: 100 },
     stores: ['small'], stands: ['wardrobe'] },
+  { key: 'jewellery', name: 'Jewellery', holds: 'Small squares for rings, watches and chains',
+    across: { least: 60, aim: 70 }, deep: { least: 60, aim: 70 }, height: { least: 30, aim: 40 },
+    stores: ['accessories'], stands: ['wardrobe'] },
 ] as const satisfies readonly DrawerInsertDef[];
 export type DrawerInsertKey = typeof DRAWER_INSERTS[number]['key'];
 /** Whether a fitting is a drawer an insert stands in: a box with a front of its own, not a shoe tray and not a basket. */
 export const takesInsert = (kind: string | undefined): boolean => hasTrait(kind, 'drawerBox') && !!fitting(kind)?.innerFront;
 /** The insert a fitting holds. */
-export const insertIn = (item: Pick<EditorItem, 'k' | 'insert'> | undefined): DrawerInsertKey | undefined => item && takesInsert(item.k) ? item.insert : undefined;
+export const insertIn = (item: Pick<EditorItem, 'k' | 'insert'> | undefined): DrawerInsertKey | undefined => item && takesInsert(item.k) ? drawerInsert(item.insert)?.key : undefined;
 /** The insert a drawer holds, as its front says it (cabinet-boards.ts `Board.insert`); nothing where it holds none. */
 export const insertHeld = (item: Parameters<typeof insertIn>[0]): { readonly insert?: DrawerInsertKey } => { const insert = insertIn(item); return insert ? { insert } : {}; };
 export const drawerInsert = (key: string | undefined): (DrawerInsertDef & { readonly key: DrawerInsertKey }) | undefined => DRAWER_INSERTS.find(def => def.key === key);
