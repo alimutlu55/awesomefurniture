@@ -17,6 +17,11 @@ import { makePlacedPiece } from '../../src/domain/make/make-parts';
 import { PUSH_TO_OPEN } from '../../src/domain/wardrobe/handles';
 import { readPiece } from '../../src/domain/practice/read-piece';
 import { hinge, STOP_90 } from '../../src/domain/wardrobe/hinges';
+import { buildModel } from '../../src/domain/engine/build-model';
+import { manufacturingPack } from '../../src/domain/engine/rules/manufacturing-pack';
+import { evaluate } from '../../src/domain/engine/rules/rule-packs';
+import { fixAsActions } from '../../src/application/spec/fix-actions';
+import { asAgent, tap } from '../helpers/comfort';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { MENU_KINDS, hasTrait, suits } from '../../src/domain/wardrobe/fittings';
 import { fittingHeightsOf } from '../../src/domain/wardrobe/fitting-size-values';
@@ -107,6 +112,26 @@ test('a hinge chosen for the door or for doors by a wall is kept, with the stop'
 test('over a basket it is the zero-protrusion hinge, stopped the same', () => {
   const door = read(besideWall(5, state => { state.secs = [[{ k: 'basket', h: 32 }], [], [], [], [], []] as never; }));
   assert.deepEqual([door.bought, door.make, door.view], [[size('zero') + ' + ' + STOP_90], [90], [90]]);
+});
+
+test('against the wall Design check asks for 40 mm, and its button puts that strip on in one undo step, as an agent\'s action does', () => {
+  const scene = besideWall(0), id = scene.wardrobes[0]!.id, found = (s: EditorScene) => evaluate(S, buildModel(S, designInput(s)), [manufacturingPack]).findings.filter(f => f.id.includes('swing:'));
+  const [f, ...more] = found(scene);
+  assert.ok(f);
+  assert.deepEqual(more, []);
+  assert.deepEqual([f.limit, f.measured], [{ value: 40, unit: 'mm' }, { value: 0, unit: 'mm' }]);
+  const fix = f.fixes[0]!;
+  assert.deepEqual(fix, { label: 'Add a 40 mm filler strip', action: { kind: 'wall-strip', piece: id, side: 'left', width: 4 } });
+  assert.deepEqual(fixAsActions(fix.action, 1), [{ do: 'filler-strip', piece: 1, side: 'left', width: 4 }]);
+  const tapped = tap(scene, fix.action), agent = asAgent(scene, fix.action);
+  assert.deepEqual([tapped.done, tapped.undo, tapped.said], [true, 1, []]);
+  assert.deepEqual(agent.problems, []);
+  for (const after of [tapped.scene, agent.scene!]) {
+    const { state } = after.wardrobes[0]!;
+    assert.deepEqual([state.wallStrips, state.w], [{ left: 4 }, 56], 'the carcass gives way to the strip, its other side stays');
+    assert.deepEqual(found(after), [], 'the door opens square');
+    assert.equal(read(after).plan, 90);
+  }
 });
 
 test('whatever pulls out behind a door stopped by a wall still comes out: drawers, baskets, racks, trays', () => {

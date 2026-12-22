@@ -37,6 +37,7 @@ export function fixAsActions(action: FixAction, piece: number, numberOf: (id: nu
     case 'pull-down-rail': return [{ do: action.kind, piece, bay: action.bay + 1, fitting: action.item + 1, reach: action.reach }];
     case 'hang-at': return [{ do: 'hang-height', piece, height: action.y }];
     case 'fit-height': return [{ do: 'working-height', piece, height: action.to }];
+    case 'wall-strip': return [{ do: 'filler-strip', piece, side: action.side, width: action.width }];
     case 'bay-floor': return [{ do: action.kind, piece, bay: action.bay + 1, floor: 'open' }];
     case 'onto-worktop': return [{ do: 'move', piece, place: action.place }];
     default: return null;

@@ -60,9 +60,10 @@ test('a door that meets something says how far it opens first', async () => {
   const said = (await agent.call('check', { design: made.design })).findings.filter((f: any) => /door/.test(f.title) && /meets/.test(f.title));
   assert.equal(said.length, 1); assert.match(said[0].title, /door opens \d+° of \d+°, then meets wall/);
   const [opens, full] = said[0].title.match(/\d+(?=°)/g).map(Number);
-  assert.ok(opens >= 88 && opens < full, said[0].title);
-  // A third of one kitchen's calls went on a door that opened 97 degrees: square is open enough to use, and no filler is wanted.
-  assert.equal(said[0].severity, 'advice'); assert.match(said[0].why, /open enough to use/); assert.doesNotMatch(said[0].why, /filler/i);
+  assert.ok(opens >= 85 && full === 90, said[0].title);
+  // A third of one kitchen's calls went on a door that opened 97 degrees: a door by a wall is stopped square now, and nothing is
+  // said of it. This one's handle meets the wall just before that: still open enough to use, and what it lacks is said, 4 cm.
+  assert.equal(said[0].severity, 'advice'); assert.match(said[0].why, /open enough to use; a filler 40 mm wide/);
 });
 test('a door that stops short of square is a warning still', async () => {
   const { agent, made } = await start({ kitchen: [{ unit: 'upper', against: 2, from: 0, width: 100, steps: [{ do: 'fill', bay: 1, purpose: 'dishes' }, { do: 'doors', layout: 'bay' }] }, { unit: 'upper', against: 1, from: 260, width: 50 }] });
