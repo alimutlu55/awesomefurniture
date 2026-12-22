@@ -1,7 +1,9 @@
 import type { BuildModel, BuiltRunPart } from '../engine/build-model';
 import { installationKind } from '../kitchen/kitchen-units';
+import { rimAlong } from '../kitchen/worktop-cutouts';
 import { RUN_TOLERANCE, unitAxes } from '../kitchen/kitchen-runs';
 import { plainWorktop, runPartEdges } from '../drawings/run-parts';
+import { cutoutWords, TEMPLATE_DECIDES } from '../drawings/worktop-holes';
 import { bandingFromCode, cutSizeFromBanding, edgeMapTag, pieceBanding, resolveBanding } from './part-edges';
 import { edgePreMillOf } from '../make/stock-sheet';
 import type { FactoryPart, ProductTreeOptions, WorktopCutout } from './product-tree';
@@ -73,30 +75,8 @@ export function buildRunTree(studioCtx: StudioContext, model: BuildModel, option
       { edges: edgeCode, banding: bandingFromCode(edgeCode), decorId, stock: run.kind === 'plinth' ? 'plinth' : 'carcass' }, decorId,
       run.decorId ? pieceBanding(edgePreMillOf(run.design), options) : undefined,
     );
-    const { u, v } = unitAxes(run.span.angle);
-
-    // Project sink & hob fixtures onto this worktop span as nominal CNC cutouts.
-    const footprints: [number, number][] = [];
-    const allCutouts: WorktopCutout[] = run.kind === 'worktop'
-      ? run.cutouts.flatMap(fixtureMark => {
-          const fx = model.placed.find(p => p.mark === fixtureMark);
-          if (!fx || (fx.fixture !== 'sink' && fx.fixture !== 'hob')) return [];
-          const alongFromCenterCm = (fx.x - run.span.x) * u.x + (fx.z - run.span.z) * u.z;
-          const acrossFromCenterCm = (fx.x - run.span.x) * v.x + (fx.z - run.span.z) * v.z;
-          const cutL = Math.max(200, mm(fx.design.w) - 40);
-          const cutW = Math.max(200, Math.min(widthMm - 100, 490));
-          const centerAlongMm = round1(totalLengthMm / 2 + mm(alongFromCenterCm));
-          // No seam under a sink or hob: its whole footprint, which is wider than its cut-out.
-          const half = Math.max(cutL, mm(fx.design.w)) / 2;
-          footprints.push([centerAlongMm - half, centerAlongMm + half]);
-          return [{
-            fixtureMark, fixtureKind: fx.fixture,
-            centerAlongMm,
-            centerAcrossMm: Math.round((widthMm / 2 + mm(acrossFromCenterCm)) * 10) / 10,
-            lengthMm: cutL, widthMm: cutW, status: 'nominal-confirm-template' as const,
-          }];
-        })
-      : [];
+    // The holes for its sinks and hobs, as the cutting list gives them (kitchen/worktop-cutouts.ts); no seam under a rim.
+    const footprints = run.cutouts.map(cut => rimAlong(cut).map(mm) as [number, number]);
 
     const kindTag = run.kind === 'worktop' ? 'WT' : run.kind === 'backsplash' ? 'BS' : 'PL';
     const label = run.kind === 'worktop' ? 'Worktop slab' : run.kind === 'backsplash' ? 'Backsplash' : 'Run plinth';
@@ -104,9 +84,13 @@ export function buildRunTree(studioCtx: StudioContext, model: BuildModel, option
     const parts: FactoryPart[] = ends.map((sEnd, sIdx) => {
       const sStart = ends[sIdx - 1] ?? 0, slabLengthMm = round1(sEnd - sStart);
       // A cut-out is routed only inside its slab: never past either end.
-      const slabCutouts = allCutouts.flatMap(c => {
-        const lo = Math.max(sStart, c.centerAlongMm - c.lengthMm / 2), hi = Math.min(sEnd, c.centerAlongMm + c.lengthMm / 2);
-        return hi > lo ? [{ ...c, centerAlongMm: round1((lo + hi) / 2 - sStart), lengthMm: round1(hi - lo) }] : [];
+      const here = run.cutouts.filter(cut => mm(cut.along) > sStart && mm(cut.along) <= sEnd);
+      const slabCutouts = run.cutouts.flatMap((cut): WorktopCutout[] => {
+        const full = mm(cut.length), centre = mm(cut.along), lo = Math.max(sStart, centre - full / 2), hi = Math.min(sEnd, centre + full / 2);
+        if (hi <= lo) return [];
+        const lengthMm = round1(hi - lo);
+        return [{ fixtureMark: cut.mark, fixtureKind: cut.of.kind, centerAlongMm: round1((lo + hi) / 2 - sStart), centerAcrossMm: mm(cut.across),
+          lengthMm, widthMm: mm(cut.width), cornerRadiusMm: lengthMm < full ? 0 : mm(cut.radius), turnDeg: round1(cut.turn), status: 'nominal-confirm-template' }];
       });
       const cutCm = cutSizeFromBanding(
         { length: slabLengthMm / 10, width: widthMm / 10, thickness: thicknessMm / 10 },
@@ -114,7 +98,7 @@ export function buildRunTree(studioCtx: StudioContext, model: BuildModel, option
       );
       const notes: string[] = [];
       if (slabCount > 1) notes.push(`slab ${sIdx + 1} of ${slabCount}; join with dogbone bolts`);
-      if (slabCutouts.length) notes.push(`cutouts (${slabCutouts.map(c => c.fixtureMark).join(', ')}): confirm manufacturer template`);
+      if (slabCutouts.length) notes.push(...here.map(cut => cutoutWords(cut, sStart / 10) + (cut.turn ? ', cut by hand' : '')), TEMPLATE_DECIDES);
       return {
         code: `${code}-${kindTag}${sIdx + 1}`,
         unitMark: run.run, assemblyCode: code, assemblyKind: 'run',
