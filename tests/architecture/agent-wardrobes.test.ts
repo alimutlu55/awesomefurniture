@@ -86,7 +86,7 @@ test('made as wide as its wall, a wardrobe stops before the room’s door', asyn
   const { agent, made } = await start({ width: 300 });
   const done = await agent.call('apply', { design: made.design, revision: 1, actions: [{ do: 'fit-to-wall', piece: 1 }] });
   assert.equal(done.ok, true, JSON.stringify(done.problems));
-  assert.equal(done.changed.pieces[0].width, 370);
+  assert.equal(done.changed.pieces[0].width, 365, 'and a filler strip short of the wall at its other end');
 });
 
 test('a piece that stands in front of the room’s door is said', async () => {

@@ -83,6 +83,8 @@
 .make-ico circle.through{fill:var(--ink)}
 .make-row.make-buy,.make-row.make-check{grid-template-columns:22px minmax(0,1fr) auto;cursor:default}
 .make-row.make-buy:hover{background:transparent}
+/* What to buy is read whole, its size too: a long name goes over two lines. */
+.make-row.make-buy .make-name{white-space:normal;overflow-wrap:anywhere;text-align:left}
 .make-row.make-check{grid-template-columns:22px 22px minmax(0,1fr) auto}
 .make-row.make-check.bad{cursor:pointer}
 .make-mark{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:10px;font-size:12px;font-weight:700;background:var(--seg);color:var(--ink)}

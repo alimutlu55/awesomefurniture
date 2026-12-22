@@ -8,6 +8,7 @@ import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port
 import { materialItemIds, paletteMaterials } from '../../domain/catalog/material-items';
 import { designerPalettes } from '../../domain/materials/designer-palettes';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
+import { boxesChangedSaid } from '../../domain/make/runner-fit';
 import { unlistedThickness } from '../../domain/make/unlisted-thickness';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
@@ -96,10 +97,10 @@ export function createPaintCommands(studioCtx: StudioContext, getScene: () => Ed
     for (const cabinet of pieces) {
       try { paint(createDesignCommands(studioCtx, () => cabinet.state, {}, { fittings, items, limits }), cabinet.state); } catch { /* This piece cannot take this decor: it stays as it was. */ }
     }
-    const changed = pieces.flatMap((p, i) => look(p) === before[i] ? [] : [unlistedThickness(studioCtx, JSON.parse(before[i]!), p.state)]);
+    const changed = pieces.flatMap((p, i) => look(p) === before[i] ? [] : [{ was: JSON.parse(before[i]!) as typeof p.state, now: p.state }]);
     if (!changed.length) discardCheckpoint();
-    // Said once, however many of the pieces have boards the finish is not listed for.
-    for (const text of new Set(changed)) if (text) announce(text);
+    // Said once, however many of the pieces have boards the finish is not listed for, or got other drawer boxes.
+    for (const text of new Set(changed.flatMap(({ was, now }) => [unlistedThickness(studioCtx, was, now), boxesChangedSaid(studioCtx, was, now)]))) if (text) announce(text);
     return changed.length;
   }
   const everyPiece = (paint: PaintPiece) => paintPieces(getScene().wardrobes, paint);

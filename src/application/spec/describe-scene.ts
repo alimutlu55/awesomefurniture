@@ -1,4 +1,5 @@
 import { interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { pieceUser, settledUser, type PieceUser } from '../../domain/ergonomics/piece-users';
 import type { PieceNote } from './build-spec-room';
 import { unitUnder, worktopsOf } from '../../domain/kitchen/on-worktop';
 import { isWorktopFixture } from '../../domain/kitchen/kitchen-units';
@@ -7,6 +8,9 @@ import { createAlignTargets } from '../commands/align-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { roomHeight, wallFace, wallLine } from '../../domain/studio/studio';
+import { skirtingOf, type Skirting } from '../../domain/studio/skirting';
+import { skirtingTakenOff } from '../../domain/pieces/piece-skirting';
+import { skirtingNotchOf } from '../../domain/wardrobe/skirting-cut';
 import type { Studio } from '../../domain/studio/studio';
 import { ceilingFrame } from '../../domain/studio/studio-ceiling';
 import { areaOf, insideOutline, planRooms } from '../../domain/studio/room-polygons';
@@ -27,7 +31,23 @@ import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
 import { piecefronts } from '../../domain/drawings/fronts';
 import { type Footing, placeOnWall, r1, turned, wallNumber } from '../../domain/practice/wall-place';
 import { type FrontOwnDress, createPieceDescriber, type PieceDress } from './describe-piece';
+import { builtMethodKeys } from '../../domain/construction/piece-methods';
+import { TOP_EDGE } from '../../domain/construction/top-edge-methods';
+import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
+import { legFeet, legPlaces } from '../../domain/make/leg-places';
+import { DEFAULT_LEG_FINISH } from '../../domain/hardware/leg-finishes';
+import { FURNITURE_LEG_ENTRY, legForm } from '../../domain/hardware/furniture-legs-hardware';
+import { pieceVariant } from '../../domain/hardware/piece-variants';
+import { onFurnitureLegs } from '../../domain/furniture/stand-choice';
+import { plinthOf } from '../../domain/wardrobe/plinth-values';
+import { overallSize } from '../../domain/drawings/overall-size';
+import { carcassThicknessMm } from '../../domain/make/board-values';
+import type { EditorDesign } from '../../domain/wardrobe/editor-design';
+import { topReach } from '../../domain/wardrobe/top-reach';
+import { hasOwnTop, topThicknessMm } from '../../domain/wardrobe/top-values';
+import { type TopLoadKey, topLoadOf } from '../../domain/engine/physics/top-loads';
 import { heightsFor, type WorkingHeightKey } from '../../domain/ergonomics/working-heights';
+import { hasHob, hobKindOf } from '../../domain/kitchen/hob-kinds';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
@@ -57,6 +77,8 @@ export interface SceneReport {
   readonly person?: { readonly height?: number; readonly maxReach?: number; readonly heights?: Readonly<Record<WorkingHeightKey, number>> };
   readonly room: null | {
     readonly height: number;
+    /** The skirting board along the foot of the walls; null where there is none. */
+    readonly skirting: Skirting | null;
     /** The plan's corners, numbered as an action names one: where each is on the floor (cm; x to the right, z down the
      * page of a floor plan, towards the viewer in 3D). A piece's `place` and a wall's ends use the same x and z. */
     readonly corners: readonly { corner: number | string; x: number; z: number }[];
@@ -88,6 +110,10 @@ export interface WardrobeReport extends PieceDress {
   readonly name: string;
   /** What it is: a wardrobe, a storage piece by its preset, or a kitchen unit by its unit type. */
   readonly kind: string;
+  /** Its kind of hob (`hob-kind`), on a hob and on a cabinet with one built in. */
+  readonly hob?: string;
+  /** Who uses it (`used-by`), left out where that is the person the home is for. */
+  readonly usedBy?: PieceUser;
   readonly against: number | string | null;
   readonly from: number | null;
   /** With `against`: the wall's back face, where the piece stands behind the wall (in the room at its back). */
@@ -112,6 +138,15 @@ export interface WardrobeReport extends PieceDress {
   readonly insideFloor: number;
   /** The thickness of its carcass boards, in millimetres (`carcass-thickness`). */
   readonly boardThicknessMm: number;
+  /** Its top board, where it is not one more carcass board (`top` step): how thick, how far past the fronts (0 level with
+   * them, null behind them) and past each side, its edge, and the piece's overall width and depth with it. */
+  readonly topBoard?: { thicknessMm: number; pastFrontsMm: number | null; pastSidesMm: number; edge: string; overallWidth: number; overallDepth: number };
+  /** What stands or sits on its top (`on-top` step), which Design check counts the top, the legs or the hangers for; left out where
+   * nothing is put on it (a tall piece, a shaped top, a kitchen unit). */
+  readonly onTop?: TopLoadKey;
+  /** The legs in sight it stands on (`stand` step), left out where it stands on none: which, how tall (cm), a wooden one's
+   * colour, and where their feet stand (`feet`: from the piece's left side and back, cm). */
+  readonly legs?: { style: string; height: number; colour?: string; feet: readonly (readonly [number, number])[] };
   /** Its loose boards, numbered as a step names them (`board`): a shelf board or a partition, the bay it is in, and
    * where it is (a shelf board's height above the inside floor, a partition's distance from the left: `move-board`'s `to`).
    * Its extent as it is cut: `left` and `width` along the bay, `bottom` and `height` above the inside floor (a shelf
@@ -127,6 +162,9 @@ export interface WardrobeReport extends PieceDress {
   /** For each possession it was planned for: how many it holds of how many asked. */
   readonly holds: Readonly<Record<string, { asked: number; holds: number }>>;
   readonly warnings: readonly string[];
+  /** What is done with the skirting board it stands in (`skirting-behind`): taken off along it, or its sides cut round it,
+   * with how high and deep the cut in each is (cm). Null where it stands in none. */
+  readonly skirting: { readonly behind: 'taken-off' } | { readonly behind: 'cut-round'; readonly height: number; readonly depth: number } | null;
 }
 
 /** Where a piece stands on the floor plan. */
@@ -154,6 +192,11 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
   requireStudioCtx(studioCtx, 'createSceneDescriber');
   const { describeDress, ownFront } = createPieceDescriber({ studioCtx });
   const { measureAround } = createAlignTargets({ studioCtx });
+  /** What is done with the skirting board a piece stands in. */
+  const skirtingDone = (scene: EditorScene, c: EditorCabinet): WardrobeReport['skirting'] => {
+    const notch = skirtingNotchOf(c.state);
+    return notch ? { behind: 'cut-round', height: notch.height, depth: notch.depth } : skirtingTakenOff(studioCtx, scene.studio, { ...c, design: c.state }).length ? { behind: 'taken-off' } : null;
+  };
 
   /** A door style its fronts' finish is not made in: said, with what the fronts are made as and the finishes it is made in. */
   function styleWarnings(state: EditorCabinet['state'], dress: PieceDress): string[] {
@@ -249,11 +292,14 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     if (widths.some((_, i) => !geometry.sectionFits(i))) warnings.push('Some fittings rise into the top.');
     const doors = cabinetDoors(studioCtx, state, widths), dress = describeDress(state, doors.some(d => d.of > 0));
     warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c), ...pairWarnings(state, doors), ...notes.filter(one => one.piece.id === c.id).map(one => one.said));
+    const user = pieceUser(state);
     return {
-      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, standing(c), under && standing(under)), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
+      wardrobe: k + 1, name: c.name, kind: pieceKind(state),
+      ...(hasHob(state) ? { hob: hobKindOf(state).key } : {}), ...(user ? { usedBy: settledUser(user) } : {}),
+      ...placeOnWall(scene.studio, standing(c), under && standing(under)), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
       top: resolveShape(studioCtx, state).top.map(p => [r1(p.x), r1(p.y)] as const),
-      sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10),
+      sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10), ...ownTop(state), ...legsUnder(state), ...onTop(state, c.y || 0),
       boards: (state.dividers ?? []).map((d, n) => {
         const r = geometry.visibleRect(d), cut = { left: r1(r.x0), width: r1(r.x1 - r.x0), bottom: r1(r.y0), height: r1(r.y1 - r.y0), thicknessMm: Math.round(wardrobeDividerThickness(studioCtx, state, d) * 10) };
         return d.orientation === 'horizontal'
@@ -266,8 +312,30 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
         height: r1((Number.isFinite(d.y1) ? d.y1 : Math.max(...doorTop(studioCtx, state, d.x0, d.x1).map(p => p.y))) - d.y0) })),
       // Fitted under a ceiling that comes down, it meets the ceiling: no gap above.
       gaps: { left: gap('left'), right: gap('right'), back: gap('back'), front, top: state.shape?.template === 'room' ? 0 : gap('top') },
-      holds, warnings, ...dress,
+      holds, warnings, skirting: skirtingDone(scene, c), ...dress,
     };
+  }
+
+  /** The piece's top board as it is built, where it is a board of its own. */
+  function ownTop(state: EditorDesign): Pick<WardrobeReport, 'topBoard'> {
+    const reach = topReach(studioCtx, state), edge = builtMethodKeys(state)[TOP_EDGE.key], thicknessMm = topThicknessMm(studioCtx, state);
+    if (!hasOwnTop(state) || thicknessMm === carcassThicknessMm(studioCtx, state) && reach.front === undefined && !reach.side) return {};
+    const { w: width, d: depth } = overallSize(studioCtx, state);
+    return { topBoard: { thicknessMm, pastFrontsMm: reach.front === undefined ? null : Math.round(reach.front * 10), pastSidesMm: Math.round(reach.side * 10), edge: edge!,
+      overallWidth: r1(width), overallDepth: r1(depth) } };
+  }
+
+  /** What is on the piece's top, where something may be. */
+  function onTop(state: EditorDesign, y: number): Pick<WardrobeReport, 'onTop'> {
+    const load = topLoadOf(studioCtx, state, y);
+    return load ? { onTop: load.key } : {};
+  }
+
+  /** The legs in sight it stands on. */
+  function legsUnder(state: EditorDesign): Pick<WardrobeReport, 'legs'> {
+    if (!onFurnitureLegs(state)) return {};
+    const leg = pieceVariant(studioCtx, state, FURNITURE_LEG_ENTRY), feet = legPlaces(studioCtx, state, cabinetBoards(studioCtx, state)).flatMap(place => legFeet(place.x, place.z, place.leg));
+    return { legs: { style: leg.key, height: r1(plinthOf(state)), ...(legForm(leg).material === 'wood' ? { colour: state.construction?.legFinish ?? DEFAULT_LEG_FINISH } : {}), feet: feet.map(([x, z]) => [r1(x), r1(z)] as const) } };
   }
 
   /** The room of a scene, without its furniture: its plan, openings, ceilings, fixtures and furnishings. */
@@ -284,7 +352,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     });
     const numbered = (index: number | null | undefined) => index === null || index === undefined ? null : order.indexOf(index) + 1;
     const room = studio ? {
-      height: roomHeight(studio),
+      height: roomHeight(studio), skirting: skirtingOf(studio) ?? null,
       corners: byNumber(studio.corners).map(c => ({ corner: partNumber(c.id), x: r1(c.x), z: r1(c.z) })),
       walls: byNumber(studio.walls).map(w => {
         const face = wallFace(studio, w), behind = numbered(faced.get(w.id)?.back), line = wallLine(studio, w);

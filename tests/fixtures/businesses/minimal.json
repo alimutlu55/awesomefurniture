@@ -296,6 +296,27 @@
         "kitchen": 100
       }
     },
+    "inductionHoodGap": {
+      "min": 450,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 500
+      }
+    },
+    "ceramicHoodGap": {
+      "min": 450,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 550
+      }
+    },
+    "gasHoodGap": {
+      "min": 450,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 650
+      }
+    },
     "wallStripSide": {
       "min": 30,
       "max": 150,
@@ -315,6 +336,41 @@
       "max": 30,
       "defaults": {
         "wardrobe": 15
+      }
+    },
+    "topThickness": {
+      "min": 18,
+      "max": 40,
+      "defaults": {
+        "wardrobe": "unsaved"
+      }
+    },
+    "topFrontReach": {
+      "min": 0,
+      "max": 30,
+      "defaults": {
+        "wardrobe": "unsaved"
+      }
+    },
+    "topSideReach": {
+      "min": 0,
+      "max": 30,
+      "defaults": {
+        "wardrobe": "unsaved"
+      }
+    },
+    "topEdgeRadius": {
+      "min": 2,
+      "max": 20,
+      "defaults": {
+        "wardrobe": 8
+      }
+    },
+    "topSlantEdge": {
+      "min": 6,
+      "max": 30,
+      "defaults": {
+        "wardrobe": 12
       }
     },
     "drawerMinHeight": {
@@ -947,7 +1003,7 @@
       }
     },
     "deskPieceDefaultHeight": {
-      "min": 600,
+      "min": 510,
       "max": 3000,
       "defaults": {
         "wardrobe": 750
@@ -968,7 +1024,7 @@
       }
     },
     "storageBenchPieceDefaultHeight": {
-      "min": 420,
+      "min": 430,
       "max": 3000,
       "defaults": {
         "wardrobe": 450
@@ -989,7 +1045,7 @@
       }
     },
     "windowSeatPieceDefaultHeight": {
-      "min": 420,
+      "min": 430,
       "max": 3000,
       "defaults": {
         "wardrobe": 480
@@ -2032,14 +2088,14 @@
       }
     },
     "deskPieceMinHeight": {
-      "min": 600,
+      "min": 510,
       "max": 3000,
       "defaults": {
-        "wardrobe": 600
+        "wardrobe": 510
       }
     },
     "deskPieceMaxHeight": {
-      "min": 600,
+      "min": 510,
       "max": 3000,
       "defaults": {
         "wardrobe": 3000
@@ -2074,14 +2130,14 @@
       }
     },
     "storageBenchPieceMinHeight": {
-      "min": 420,
+      "min": 430,
       "max": 3000,
       "defaults": {
-        "wardrobe": 420
+        "wardrobe": 430
       }
     },
     "storageBenchPieceMaxHeight": {
-      "min": 420,
+      "min": 430,
       "max": 3000,
       "defaults": {
         "wardrobe": 3000
@@ -2116,14 +2172,14 @@
       }
     },
     "windowSeatPieceMinHeight": {
-      "min": 420,
+      "min": 430,
       "max": 3000,
       "defaults": {
-        "wardrobe": 420
+        "wardrobe": 430
       }
     },
     "windowSeatPieceMaxHeight": {
-      "min": 420,
+      "min": 430,
       "max": 3000,
       "defaults": {
         "wardrobe": 3000
@@ -2988,7 +3044,9 @@
         "egger-f800-st9-backsplash-12",
         "fenix-0724-ntm-compact-12",
         "fenix-0748-ntm-compact-12",
-        "fenix-0750-ntm-compact-12"
+        "fenix-0750-ntm-compact-12",
+        "riga-wood-riga-lacquer",
+        "riga-wood-riga-lacquer-board-12"
       ],
       "defaults": {
         "carcass": {
@@ -3376,7 +3434,9 @@
       "allow": [
         "bottom-mount"
       ],
-      "declined": [],
+      "declined": [
+        "hidden-mount"
+      ],
       "defaults": {
         "pieces": {
           "wardrobe": "bottom-mount",
@@ -3455,6 +3515,16 @@
           "kitchen": "adjustable-leg"
         }
       }
+    },
+    "furniture-legs": {
+      "allow": [],
+      "declined": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ]
     },
     "wall-unit-hangers": {
       "allow": [
@@ -3690,6 +3760,19 @@
         "gym-lockers-room"
       ],
       "declined": []
+    },
+    "hob-kinds": {
+      "allow": [
+        "induction",
+        "ceramic",
+        "gas"
+      ],
+      "declined": [],
+      "defaults": {
+        "starting": {
+          "kitchen": "induction"
+        }
+      }
     }
   },
   "features": {
@@ -3772,7 +3855,9 @@
         "plinth",
         "legs"
       ],
-      "declined": [],
+      "declined": [
+        "open-legs"
+      ],
       "defaults": {
         "wardrobe": "plinth",
         "kitchen": "legs"
@@ -3829,6 +3914,39 @@
       "defaults": {
         "wardrobe": "nailed",
         "kitchen": "nailed"
+      }
+    },
+    "top-edge": {
+      "allow": [
+        "square",
+        "rounded",
+        "slanted"
+      ],
+      "declined": [],
+      "defaults": {
+        "wardrobe": "square"
+      }
+    },
+    "drawer-box": {
+      "allow": [
+        "knock-down"
+      ],
+      "declined": [
+        "dowelled"
+      ],
+      "defaults": {
+        "wardrobe": "knock-down",
+        "kitchen": "knock-down"
+      }
+    },
+    "skirting": {
+      "allow": [
+        "taken-off",
+        "cut-round"
+      ],
+      "declined": [],
+      "defaults": {
+        "wardrobe": "taken-off"
       }
     }
   }

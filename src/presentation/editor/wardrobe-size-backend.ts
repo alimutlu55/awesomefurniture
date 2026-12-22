@@ -6,6 +6,8 @@ import { withRear } from '../../domain/wardrobe/shape/depth-shape';
 import { wardrobeDrawingProfile, wardrobeDrawingRoof } from '../../domain/wardrobe/shape/size-drawing-profile';
 import type { ShapeEditorBackend } from './shape-editor-backend';
 import { shapeFields } from './surface-shape-fields';
+import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
+import { pieceOf } from '../../domain/pieces/pieces';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 export interface WardrobeSizeBackendPorts {
@@ -49,6 +51,14 @@ export function createWardrobeSizeBackend({ studioCtx, model, sceneCommands, his
     field(key, value, profile) {
       if (key === 'depth' || (key === 'width' && resolveShape(studioCtx, model.activeCabinet().state).top.length === 2)) {
         const axis = key === 'width' && profile.view === 'front' ? 'w' : 'd';
+        const piece = model.activeCabinet(), range = pieceOf(studioCtx, piece).limits()[axis === 'w' ? 'width' : 'depth'];
+        const least = axis === 'w' ? createWardrobeGeometry(studioCtx, () => piece.state).minTotal() : 0;
+        // A size typed is that size or none. One the piece is not made in is not tried at the nearest it could be: what that
+        // would have cost ("2 modules no longer fit") would be said of a change that was never kept.
+        if (range && !(value >= Math.max(range[0], least) - .001 && value <= range[1] + .001)) {
+          if (axis === 'w') blocked?.(value); else report('Keep the depth within the wardrobe size limits.');
+          return false;
+        }
         let bay: number | undefined;
         const ok = atomic(true, () => {
           const c = model.activeCabinet();

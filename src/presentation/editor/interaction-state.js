@@ -28,3 +28,6 @@ export function createInteractionState() {
         ray: new THREE.Raycaster()
     };
 }
+/** A press or a drag is on in the view, whichever part takes it.
+ * @param {ReturnType<typeof createInteractionState>} state */
+export const pressed = state => state.ptrs.size > 0 || !!(state.wardrobeGesture || state.rotationGesture || state.dividerGesture || state.itemEdgeGesture || state.drag || state.moveMode);

@@ -3,7 +3,9 @@ import type { EditorState } from '../projects/editor-scene';
 import type { SpecProblem, SpecStep } from '../../domain/spec/design-spec';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { boardFinishZones } from '../../domain/materials/configured-materials';
-import { boardChoices } from '../../domain/materials/material-stocks';
+import { drawerBoards } from '../../domain/make/drawer-stock';
+import type { TargetZone } from '../../domain/materials/decor-types';
+import { boardChoices, forBoxesAlone } from '../../domain/materials/material-stocks';
 import { doorLayoutRefusals, doorLayouts, takesNoDoors } from '../../domain/wardrobe/door-plans';
 import { DOOR_SIDES } from '../../domain/wardrobe/door-groups';
 import { FITTINGS, type FittingKind } from '../../domain/wardrobe/fittings';
@@ -23,6 +25,7 @@ import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-ste
 import { SETTING_STEPS } from './setting-steps';
 import { BLOCK_STEPS, boardHeld, takesShelf } from './block-steps';
 import { COMFORT_STEPS } from './comfort-steps';
+import { USER_STEPS } from './user-steps';
 import { FILL_STEP } from './fill-step';
 import { doorTooTall, hangInRows, hasDoors, tallerThanADoor } from './door-rows';
 import { allowedRange, createStepValues } from './step-values';
@@ -41,8 +44,15 @@ export type { StepOffer, SpecStepDef } from './spec-step-types';
 /** The fittings a bay of this piece takes: those the business offers that fit it (fitting-fit.ts). */
 const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.filter(f => f.key !== 'void' && offer.offersFitting(f.key) && fittingFit(offer.studioCtx, design, f.key, bay).ok).map(f => f.key);
 /** The boards a part takes, each once: its thickness follows the part (`boardChoices`), as in the Finish panel. */
-const decors = (zone: (design: EditorState) => readonly string[]) => (design: EditorState, offer: StepOffer) =>
-  boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item)).filter(decor => zone(design).some(z => (decor.allowedZones as readonly string[]).includes(z))).map(decor => decor.id);
+const decors = (zone: (design: EditorState) => readonly TargetZone[]) => (design: EditorState, offer: StepOffer) => {
+  const items = boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item)), zones = zone(design);
+  // A board for drawers alone is offered where the piece's drawer boxes can be cut from it.
+  const boxes = zones.includes('drawers') ? new Set(drawerBoards(offer.studioCtx, design, items)) : undefined;
+  return items.filter(decor => decor.allowedZones.some(z => zones.includes(z) && (z !== 'drawers' || boxes!.has(decor)))).map(decor => decor.id);
+};
+/** What a drawer's own front may be made of: every board for fronts or for drawers but one for their boxes alone. */
+const drawerFrontDecors = (_design: EditorState, offer: StepOffer) => boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item))
+  .filter(decor => !forBoxesAlone(decor) && decor.allowedZones.some(z => z === 'fronts' || z === 'drawers')).map(decor => decor.id);
 /** A finish made for another part is refused with the one of its colour this part takes: a back is a thin board with an id of its own. */
 function ofThatPart(offer: StepOffer, part: string, id: string) {
   const all = offer.studioCtx.offered('materials').map(entry => entry.item), asked = all.find(d => d.id === id), takes = (d: typeof all[number]) => (d.allowedZones as readonly string[]).includes(part);
@@ -133,7 +143,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
       purpose: { is: 'choice', what: 'What it stores', of: () => ALL_PURPOSES, optional: true, topic: 'stored-items' },
       tiers: { is: 'number', what: 'How many baskets a cargo pull-out has', min: 1, max: 12, optional: true, has: hasBaskets },
       hinge: { is: 'choice', what: 'The side its door hangs on', of: () => SIDES, names: SIDES, optional: true },
-      decor: { is: 'choice', what: 'Its front\'s finish, a decor id', of: decors(() => ['fronts', 'drawers']), optional: true, topic: 'finishes' },
+      decor: { is: 'choice', what: 'Its front\'s finish, a decor id', of: drawerFrontDecors, optional: true, topic: 'finishes' },
       tray: { is: 'choice', what: 'How a shoe pull-out\'s tray lies: flat, or angled down towards the front', of: () => SHOE_TRAY_LIES, names: SHOE_TRAY_LIES, optional: true, has: it => isShoeTray(it.k) },
     }, tools: ['fitting:stores', 'fitting:item-hinge', 'fitting:drawer-material'],
     already: ({ design, at, value }) => {
@@ -227,7 +237,7 @@ export function hangWhereTooTall(design: EditorState, offer: StepOffer): void {
 }
 /** Every step: what is done inside a piece, its parts put and sized exactly (block-steps.ts), then how the whole piece
  * is dressed, stood and built (setting-steps.ts). */
-export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...COMFORT_STEPS, ...SETTING_STEPS];
+export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...COMFORT_STEPS, ...USER_STEPS, ...SETTING_STEPS];
 /** The steps an assistant is offered: every one but Auto design's. */
 export const AGENT_STEPS: readonly SpecStepDef[] = SPEC_STEPS.filter(step => !step.plans);
 
@@ -306,13 +316,15 @@ export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], of
       const fits = def.fits?.(design, read.at, offer) ?? true;
       if (fits !== true) return [{ path: at, message: fits }];
       if (piece) piece.scene.activeWardrobe = piece.cabinet.id;
+      piece?.listen();
       try { def.run({ design, commands, offer, at: read.at, value: read.value, piece }); } catch (error) {
         return [{ path: at, message: (error as Error).message }];
       }
       // A room command may give the piece a new design (kitchen settings do): the steps go on with it, in the same object.
       if (piece && piece.cabinet.state !== design) keepDesign(design, piece);
-      if (JSON.stringify({ ...design, ...chosen }) === before && !(def.sets && said.length === heard) && !def.already?.({ design, at: read.at, value: read.value, offer })) {
-        return [{ path: at, message: said.slice(heard).at(-1) ?? 'Nothing changed: the piece already is this way, or there is no room for it.' }];
+      const refused = said.slice(heard).at(-1) ?? piece?.heard();
+      if (JSON.stringify({ ...design, ...chosen }) === before && !(def.sets && !refused) && !def.already?.({ design, at: read.at, value: read.value, offer })) {
+        return [{ path: at, message: refused ?? 'Nothing changed: the piece already is this way, or there is no room for it.' }];
       }
     }
     return [];

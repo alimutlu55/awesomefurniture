@@ -2,10 +2,12 @@ import type { EditorScene } from '../projects/editor-scene';
 import { designInput } from '../engine/engine-service';
 import { placePieces } from '../../domain/drawings/room-pieces';
 import { hardwareList } from '../../domain/drawings/hardware-list';
+import { overallOf } from '../../domain/drawings/overall-size';
 import { makePlacedPiece } from '../../domain/make/make-parts';
 import { verifyPiece } from '../../domain/make/make-verify';
 import { assemblyPlan } from '../../domain/make/assembly-plan';
 import { getDecor } from '../../domain/materials/decor-catalog';
+import { skirtingInPlan } from '../../domain/pieces/piece-skirting';
 import { roomHeight } from '../../domain/studio/studio';
 import { type DoorFacts, pieceDoorFacts } from '../../domain/drawings/door-facts';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -36,8 +38,9 @@ export interface MakeReport {
     /** Whether it can be built as set out; when not, each thing wrong and the rule it breaks. */
     readonly buildable: boolean;
     readonly defects: readonly { what: string; why: string }[];
-    /** How it goes together: where it is built, how many people, how long, the tools, and each step in order. */
-    readonly assembly: { posture: string; people: number; minutes: number; tools: readonly string[]; steps: readonly { step: number; title: string; summary: string; minutes: number }[] };
+    /** How it goes together: where it is built, how many people, how long, the tools, what to do in the room before the
+     * piece goes in (the skirting taken off, with its lengths), and each step in order. */
+    readonly assembly: { posture: string; people: number; minutes: number; tools: readonly string[]; before: readonly { title: string; text: string }[]; steps: readonly { step: number; title: string; summary: string; minutes: number }[] };
   }[];
   /** The hardware to buy for the whole design, as the hardware list names it. */
   readonly hardware: readonly Readonly<Record<string, string>>[];
@@ -55,15 +58,15 @@ export function createMakeReport({ studioCtx }: { readonly studioCtx: StudioCont
     const pieces = placed.flatMap((piece, index) => {
       const made = makePlacedPiece(studioCtx, piece, placed);
       if (!made) return [];
-      const defects = verifyPiece(studioCtx, made), plan = assemblyPlan(made, { ceiling });
+      const defects = verifyPiece(studioCtx, made), plan = assemblyPlan(made, { ceiling, ...skirtingInPlan(studioCtx, input.studio, piece) });
       return [{
-        piece: index + 1, name: piece.name, width: made.size.w, height: made.size.h, depth: made.size.d,
+        piece: index + 1, name: piece.name, width: overallOf(made).w, height: overallOf(made).h, depth: overallOf(made).d,
         parts: made.parts.map(part => ({ part: part.n, name: part.name, qty: part.boards.length, length: mm(part.cut.length), width: mm(part.cut.width),
           thickness: mm(part.cut.thickness), material: getDecor(studioCtx, part.decorId).name })),
         doors: pieceDoorFacts(studioCtx, input, piece.id),
         buildable: defects.length === 0,
         defects: defects.map(defect => ({ what: defect.what, why: defect.why })),
-        assembly: { posture: plan.method.posture, people: plan.people, minutes: plan.minutes, tools: plan.tools,
+        assembly: { posture: plan.method.posture, people: plan.people, minutes: plan.minutes, tools: plan.tools, before: plan.before,
           steps: plan.steps.map(step => ({ step: step.n, title: step.title, summary: step.summary, minutes: step.minutes })) },
       }];
     });

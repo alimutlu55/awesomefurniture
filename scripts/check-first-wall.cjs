@@ -22,7 +22,7 @@ const {chromium}=require('playwright');
   await el('pop2').locator('[data-add-room="wall"]:visible').first().click();await page.waitForTimeout(350);
   // Studio may open with a starting wall: adding one adds exactly one more.
   const after=await report();assert.equal(after.room.walls.length,(before.room?.walls.length??0)+1);assert.equal(after.wardrobes.length,before.wardrobes.length);
-  assert.doesNotMatch((await page.locator('.mobile-feedback').allTextContents()).join(' '),/no free space for another wall/i);
+  assert.doesNotMatch((await page.locator('.edit-notice').allTextContents()).join(' '),/no free space for another wall/i);
   await page.keyboard.press('ControlOrMeta+z');await page.waitForTimeout(250);assert.deepEqual(await report(),before,'One undo restores the empty scene');
   await page.keyboard.press('ControlOrMeta+Shift+z');await page.waitForTimeout(250);assert.deepEqual(await report(),after);
   if(removedLast)await page.screenshot({path:'/tmp/wardrobe-first-wall-'+width+'.png'});

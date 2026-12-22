@@ -37,11 +37,12 @@ const plinth = (design: EditorDesign, cm: number) => parameter('plinthHeight').a
 const blocking = (input: DrawingInput) => inspect(PLATFORM_STUDIO, input, { profiles: [] }).evaluation.findings.filter(f => f.severity === 'blocking');
 
 test('base · the public app: wardrobes and storage pieces on a plinth frame, kitchen units on legs', () => {
-  // Wardrobes and storage pieces also read the corner family's default, square (rounded-corners.md); kitchen units have none.
+  // Wardrobes and storage pieces also read the corner family's default, square (rounded-corners.md), and the top's edge,
+  // square; kitchen units have neither.
   // Every kind reads the carcass, joints and back families' defaults: the top over the sides, confirmats, a nailed back.
-  const everyKind = { carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed' };
-  assert.deepEqual(pieceMethods(createInitialDesign()), { base: 'plinth', corner: 'butt', ...everyKind });
-  for (const preset of PIECE_PRESETS) assert.deepEqual(pieceMethods(createPresetDesign(PLATFORM_STUDIO, preset.id)!), { base: 'plinth', corner: 'butt', ...everyKind }, preset.id);
+  const everyKind = { carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed', 'drawer-box': 'knock-down' };
+  assert.deepEqual(pieceMethods(createInitialDesign()), { base: 'plinth', corner: 'butt', 'top-edge': 'square', ...everyKind, skirting: 'taken-off' });
+  for (const preset of PIECE_PRESETS) assert.deepEqual(pieceMethods(createPresetDesign(PLATFORM_STUDIO, preset.id)!), { base: 'plinth', corner: 'butt', 'top-edge': 'square', ...everyKind, skirting: 'taken-off' }, preset.id);
   for (const unit of KITCHEN_UNIT_KEYS) assert.deepEqual(pieceMethods(createKitchenDesign(PLATFORM_STUDIO, unit)), { base: 'legs', ...everyKind }, unit);
   // After the base's own: the confirmats with the dowels Make switches to, and the back's nails (joints and back families).
   const joined = ['confirmat', 'dowel', 'nail'];
@@ -172,12 +173,13 @@ test('base · the clip-on plinth board goes on after the piece stands on its leg
 
 test('base · certified on the buildability designs (the frame not tried on kitchen units)', () => {
   const designs = [...constructionCases.map(([, design]) => design), ...goldenWardrobes().map(([, design]) => design)];
-  assert.deepEqual(certifyFamily(PLATFORM_STUDIO, METHODS, 'base', designs), { plinth: [], legs: [] });
+  assert.deepEqual(certifyFamily(PLATFORM_STUDIO, METHODS, 'base', designs), { plinth: [], legs: [], 'open-legs': [] });
 });
 
-test('base · walked through every consumer for both methods', () => {
+test('base · walked through every consumer for each method', () => {
   const designs = [...constructionCases.map(([, design]) => design), ...goldenWardrobes().map(([, design]) => design)];
-  walkMethodFamily(METHODS, 'base', METHOD_MODELS, { designs });
+  // Furniture legs are sold in set heights: a studio that starts pieces on them says at which.
+  walkMethodFamily(METHODS, 'base', METHOD_MODELS, { designs, starting: { 'open-legs': { parameters: { plinthHeight: { defaults: { wardrobe: 15 } } } } } });
 });
 
 test('base · no branch on the kind or the method decides the base', () => {

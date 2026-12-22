@@ -96,9 +96,10 @@ svg.kitchen-art{filter:none}
 #labels .lbl.dim.space-ruler.net,#labels .lbl.dim.hover-dim.net{text-decoration:underline dashed #a8987c;text-underline-offset:3px}
 #labels .lbl.dim.rail-height{background:transparent;border:0;box-shadow:none;padding:1px 4px;color:#5d5342;font-size:11px;font-weight:500;text-shadow:0 1px 3px #fff,0 0 5px #fff}
 #labels .lbl.dim.rail-height.over-reach{color:#9a4b2c}
-/* Measurements follow the camera every frame; their position never transitions (reduced motion would otherwise turn
-   each frame's placement into a restarting transition and leave a label behind its line). */
-#labels .lbl.dim{transition-property:background-color,border-color,color,opacity!important}
+/* Whatever is written over the model follows the camera every frame, and is moved aside for another in the same frame; its
+   position never transitions (reduced motion would otherwise turn each frame's placement into a restarting transition,
+   leave a label behind its line and make one moved aside jump). One rule for every label, whatever its class. */
+#labels .lbl{transition-property:background-color,border-color,color,box-shadow,opacity!important}
 /* Units in the menu: a labelled segmented choice that does not close the menu. */
 #menu .mi.unit-row{display:flex;align-items:center;gap:10px;cursor:default}
 #menu .unit-row span:first-of-type{flex:1;min-width:0}
@@ -140,6 +141,18 @@ svg.kitchen-art{filter:none}
 .door-hang-seg{display:inline-flex;gap:3px;padding:3px;border-radius:12px;background:rgba(0,0,0,.05)}
 .door-hang-seg button{min-width:48px;height:28px;min-height:28px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ink,#3d3528);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 /* Four choices on one line; in a language whose words are longer they go under the row's name. */
+.leg-styles{margin:10px 0 4px}
+.leg-styles[hidden]{display:none!important}
+.leg-styles>span{display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--mute,#7d725f)}
+.leg-styles>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+@media(max-width:900px){.leg-styles>div{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#app .leg-styles button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-width:0;height:auto;min-height:44px;padding:0 2px 6px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink,#3d3528);font:inherit;font-size:11px;font-weight:600;line-height:1.2;overflow:hidden;cursor:pointer}
+.leg-styles svg{width:100%;height:58px}
+.leg-styles .leg-piece{fill:color-mix(in srgb,var(--ink,#3d3528) 14%,transparent)}
+.leg-styles .leg-shape{fill:color-mix(in srgb,var(--ink,#3d3528) 62%,transparent)}
+#app .leg-styles button:is(.on,[aria-pressed="true"]){border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.leg-colours button{display:inline-flex;align-items:center;gap:5px;min-width:0;padding:0 8px}
+.leg-colours i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 .door-hang[data-cable-hole-row]{flex-wrap:wrap}
 .door-hang[data-cable-hole-row] button{min-width:0;padding:0 7px;white-space:nowrap}
 #app .door-hang-seg button:is(.on,[aria-pressed="true"]):not(:disabled){background:var(--acc);color:var(--panel,#fff)}
@@ -323,11 +336,25 @@ svg.kitchen-art{filter:none}
 .run-size-field input::-webkit-inner-spin-button{-webkit-appearance:none}.run-size-field small{font-size:12px;color:#66625b}
 .fill-gap.run-fit{width:100%;height:50px;margin:10px 0;border:0;border-radius:12px;background:#35352f;color:#f6f3ee;font-size:15px;font-weight:600}
 .run-size-note{margin:0;font-size:13px;line-height:1.4;color:#57534c}
-/* Filler strips in Size: one row a wall, its strip's width while it is on, and a switch (wall-strip-fields.ts). */
+/* Who uses the piece (piece-user-field.ts), in Size; for several picked pieces it is all the panel holds. */
+#left .piece-user .door-hang{flex-wrap:wrap}
+#left .piece-user .door-hang-seg button{min-width:0;padding:0 9px;white-space:nowrap}
+#app #left .piece-user .piece-user-height{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 0;color:var(--mute);font-size:12px}
+#app #left .piece-user-height .size-field{display:flex;align-items:center;gap:2px;box-sizing:border-box;width:88px;flex:none;height:44px;margin:0;padding:0 8px;border:1px solid transparent;border-radius:12px;background:var(--seg)}
+#app #left .piece-user-height .size-field:focus-within{border-color:var(--ink);background:var(--panel)}
+#app #left .piece-user-height input{flex:1;width:100%!important;min-width:0;min-height:0;height:100%;padding:0!important;border:0;outline:0;background:none;color:var(--ink);font:400 16px system-ui;appearance:textfield}
+.piece-user-height input::-webkit-inner-spin-button{appearance:none}
+#app #left .piece-user-height small{font-size:11px;color:var(--mute)}
+#left .piece-user :is(.piece-user-height,.piece-user-note,button)[hidden]{display:none!important}
+.piece-user-note{margin:10px 0 0;font-size:13px;line-height:1.4;color:#57534c}
+#app #left[data-used-by][data-context-section] [data-wardrobe-controls]>:not(.piece-user){display:none!important}
+#left[data-used-by] .piece-user .door-hang>span{display:none}
+/* Filler strips in Size: the two taps that fit the piece with them, then one row a wall, its strip's width while it is on, and a switch (wall-strip-fields.ts). */
 .wall-strips{margin:16px 0 6px;padding-top:12px;border-top:1px solid var(--line,#d9cfbd);font-size:13px}
 .wall-strips[hidden],.strip-row [hidden],.strip-row[hidden]{display:none!important}
 .wall-strips>b{font-weight:600}
 .wall-strips>p{margin:3px 0 6px;font-size:12px;line-height:1.35;color:var(--mute,#66625b)}
+#app .wall-strips .fill-gap{width:100%;min-height:44px;margin:8px 0}#app .wall-strips .fill-gap[aria-disabled="true"]{opacity:.5}
 .strip-row{display:flex;align-items:center;gap:10px;min-height:46px}
 .strip-row>span{flex:1;min-width:0;color:#64615b}
 .strip-width{display:flex;align-items:center;gap:4px;box-sizing:border-box;width:92px;height:36px;padding:0 10px;border-radius:12px;background:var(--seg,#fff7)}

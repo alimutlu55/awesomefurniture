@@ -66,6 +66,10 @@ const driven = (kind: 'confirmat' | 'screw'): ConnectorBuilder => ({ joint: j, a
 const LO = (b: Board): Vec3 => [b.x0, b.y0, b.z0], HI = (b: Board): Vec3 => [b.x1, b.y1, b.z1];
 /** A board's thickness along `axis`, millimetres. */
 const thickMm = (b: Board, axis: Axis) => Math.round((HI(b)[axis] - LO(b)[axis]) * 100) / 10;
+/** Whether a connector screw holds the board under this face board: not through a top of its own, thicker than the boards it
+ * lies on and than the screw is made for, which leaves too little of the screw in them. */
+export const confirmatHolds = (face: Board, edge: Board): boolean => face.name !== 'Top' || face.cut.thickness <= edge.cut.thickness + 1e-6
+  || Math.round(face.cut.thickness * 100) / 10 <= CONFIRMAT_ENTRY.rules.boardThicknessMm.max;
 /** The face of the edge board a pocket or an access hole goes in: the one turned towards the middle of the face board,
  * the inside of the piece (a base's top face, a partition's face towards the middle). Where it is, and the way into the board. */
 function insideFace({ face, edge, across: tb }: ConnectorJoint): { at: number; sign: 1 | -1 } {
@@ -130,7 +134,7 @@ const clamex: ConnectorBuilder = c => {
  * screw a plinth is joined with. One entry per connector, so a new connector is an entry, never a branch.
  */
 export const CONNECTORS: Readonly<Record<string, Connector>> = Object.freeze({
-  confirmat: { build: driven('confirmat') },
+  confirmat: { build: driven('confirmat'), fits: ({ face, edge }) => confirmatHolds(face, edge) },
   screw: { build: driven('screw') },
   /** Glued dowels in both boards (a short one from inside where a rising roof leaves no room for the full one). */
   dowel: { build: ({ joint: j, at: p, first, short }) => {

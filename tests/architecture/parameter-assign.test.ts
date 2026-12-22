@@ -51,8 +51,9 @@ test('business parameters round-trip across each applicable new piece without mu
           // Shelves without a saved thickness follow the carcass stock; legacy whole-wardrobe carcass edits also size drawer walls,
           // and the doors of a whole-piece stock follow its carcass (as they always did; B13 made that the frontThickness value).
           // An end panel with no thickness of its own is the carcass board (B54's endPanelDefaultThickness fallback).
+          // A top with no thickness of its own is a carcass board (make/top-parameters.ts).
           const followsCarcass = entry.key === 'carcassThickness'
-            && (other.key === 'shelfThickness' || other.key === 'endPanelDefaultThickness'
+            && (other.key === 'shelfThickness' || other.key === 'topThickness' || other.key === 'endPanelDefaultThickness'
               || (module.key === 'wardrobe' && other.key === 'drawerThickness')
               || (design.product !== 'kitchen' && other.key === 'frontThickness'));
           const expected = followsCarcass ? (other.unit === entry.unit ? value : value / 10) : param(PLATFORM_STUDIO, design, other.key);

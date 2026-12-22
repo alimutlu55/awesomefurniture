@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import { DESIGN_REFERENCE_WIDTH, DESIGN_REFERENCE_HEIGHT, DESIGN_REFERENCE_JPEG_QUALITY, type DesignReferenceImage } from '../../application/projects/design-image';
+import { roomSkirtingTakenOff } from '../../domain/pieces/piece-skirting';
 import { createStudioRenderer } from './studio-renderer';
 import { DesignImageUserError } from '../ai/design-image-errors';
 import { designReferenceCameras } from './design-reference-camera';
@@ -70,7 +71,8 @@ export function createCaptureDesignReferences({ studioCtx }: { readonly studioCt
     const pixels = new Uint8Array(width * height * 4);
     try {
       if (!context) throw new DesignImageUserError('CAPTURE_FAILED');
-      studio.sync(design.studio, design.wardrobes.map(w => ({ x: w.x, z: w.z, angle: w.angle, w: w.state.w, d: w.state.d })));
+      studio.sync(design.studio, design.wardrobes.map(w => ({ x: w.x, z: w.z, angle: w.angle, w: w.state.w, d: w.state.d })),
+        roomSkirtingTakenOff(studioCtx, design.studio, design.wardrobes));
       neutral = neutralReferenceMaterials(photo);
       renderer.shadowMap.enabled = false;
       renderer.toneMapping = THREE.NoToneMapping; renderer.toneMappingExposure = 1;

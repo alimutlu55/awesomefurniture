@@ -3,7 +3,7 @@ import type { AssemblyGate } from '../../domain/engine/assembly-gate';
 import type { Quote } from '../../domain/engine/catalog/quote';
 import { hours, money } from '../insight/insight-markup';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
-import { cutOnSite, cutWithBand, type MakePiece } from '../../domain/make/make-parts';
+import { cutWithBand, partSays, type MakePiece } from '../../domain/make/make-parts';
 import type { LengthText } from './make-marks';
 import type { MakePlayer } from './make-player';
 import { stockSheetOf } from '../../domain/make/stock-sheet';
@@ -103,7 +103,7 @@ export function partDetail(ports: PanelView) {
   const part = piece.parts.find(p => p.n === selected);
   if (!part) return '';
   const cut = cutWithBand(studioCtx, part, band), decor = material(part.decorId), banded = part.edges !== '—', drilling = partDrilling(piece, part);
-  const deducted = cut.length !== part.cut.length || cut.width !== part.cut.width, onSite = cutOnSite(part);
+  const deducted = cut.length !== part.cut.length || cut.width !== part.cut.width, says = partSays(part);
   const holes = drillingSummary(drilling);
   const studioShortcut = assembly
     ? `<button type="button" class="make-studio-shortcut" data-assembly-part="${part.n}">View this assembly stage <span>→</span></button>`
@@ -111,7 +111,8 @@ export function partDetail(ports: PanelView) {
   return studioShortcut
     + `<div class="make-size" translate="no">${length(part.cut.length)} × ${length(part.cut.width)} × ${length(part.cut.thickness)}</div>`
     + `<p class="make-sub">${part.boards.length > 1 ? `×${part.boards.length} · ` : ''}${esc(decor)}${banded && deducted ? ` · cut ${length(cut.length)} × ${length(cut.width)}` : ''}</p>`
-    + (onSite ? `<p class="make-sub">${esc(onSite)}</p>` : '')
+    + (says ? `<p class="make-sub">${esc(says)}</p>` : '')
+    + (part.boards[0]!.profile ? `<p class="make-sub make-edge">${esc(part.boards[0]!.profile.note)}</p>` : '')
     + partSheetSvg(part, length, decor, band, true, drilling)
     + (holes.length ? `<div class="make-chips" translate="no">${holes.map(h => `<span class="make-chip"><svg class="make-ico" viewBox="0 0 24 24" aria-hidden="true">`
       + (h.slot ? '<rect x="3" y="9" width="18" height="6" rx="3"/>' : `<circle cx="12" cy="12" r="6"${h.depth ? '' : ' class="through"'}/>`) + `</svg><span>${holeSize(h)} ×${h.qty}</span></span>`).join('')}</div>` : '')

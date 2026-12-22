@@ -35,7 +35,7 @@ async function kitchenDrawers(browser, width, height, touch) {
   assert.equal(await page.locator('#editor .door-bar [data-door-layout="space"]').count(), 0);
   assert.equal((await read()).leaves.length, 0, `${width} kitchen drawers: 1 per space hangs none`);
   await tap(await at(before.w / 2, 40));
-  const said = page.locator('#editor .mobile-feedback');
+  const said = page.locator('#editor .edit-notice');
   assert.ok(await said.isVisible(), `${width} kitchen drawers: the reason is shown`);
   assert.match(await said.textContent(), /Drawers alone take no door: their own fronts close the space/, `${width} kitchen drawers: and says why`);
   assert.equal((await read()).leaves.length, 0, `${width} kitchen drawers: still no door`);
@@ -107,7 +107,7 @@ async function kitchenDrawers(browser, width, height, touch) {
       await tapAt(cell(0, 0).x, cell(0, 0).y);
       assert.equal(await openSpaces(), 6, `${width}: a tap on the single drawer's space hangs nothing`);
       assert.equal(await hung(), 'none:0', `${width}: still no door`);
-      const said = page.locator('.mobile-feedback');
+      const said = page.locator('.edit-notice');
       assert.ok(await said.isVisible(), `${width}: the reason is shown`);
       assert.match(await said.textContent(), /A drawer alone takes no door: its own front closes the space/, `${width}: and says the drawer's own front closes the space`);
       await shot('refused');

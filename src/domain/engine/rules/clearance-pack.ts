@@ -8,6 +8,7 @@ import { REACH } from '../../practice/front-room';
 import { accessPairs } from '../../practice/practice-rules';
 import type { BuildModel, BuiltPiece } from '../build-model';
 import { type EngineFinding, type RulePack, showPiece } from './engine-rules';
+import { hoodFindings } from './hood-over-hob';
 import { roomOutline } from './room-outline';
 import { called, inFront, tightWays, type Opening } from './walking-way';
 
@@ -19,7 +20,8 @@ import type { StudioContext } from '../../catalog/studio-context';
  * oven's, a dishwasher's) its height laid flat, a drawer or pull-out the depth it comes out; a piece with no front that
  * moves needs REACH in front of it. A blocked front is a warning: the piece is built as designed, but it cannot be used
  * where it stands. Where a wall or another piece is in the way, it is said elsewhere: of a hinged door by the manufacturing
- * check (manufacturing-rules/swing.ts), of anything else by the planning rule `access` (practice/practice-rules.ts).
+ * check (manufacturing-rules/swing.ts), of anything else by the planning rule `access` (practice/practice-rules.ts). A
+ * hood's place over its hob is hood-over-hob.ts.
  */
 
 /** Less overlap than this (a furnishing that grazes the corner of a sweep) is not counted, centimetres. */
@@ -80,5 +82,5 @@ export function clearanceFindings(studioCtx: StudioContext, model: BuildModel): 
 export const clearancePack: RulePack = {
   key: 'clearance',
   label: 'Room clearances',
-  evaluate: (model, studioCtx) => clearanceFindings(studioCtx, model),
+  evaluate: (model, studioCtx) => [...clearanceFindings(studioCtx, model), ...hoodFindings(studioCtx, model)],
 };

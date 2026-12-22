@@ -1,10 +1,11 @@
-import { boreMeetsGroove, boresClash, meantToMeet } from './bore-clearance';
+import { boreMeetsGroove, boresClash, meantToMeet, MIN_BEHIND } from './bore-clearance';
 import { boreMaterial } from './bore-material';
 import type { DrawerBox } from './drawer-box';
 import type { Board } from '../drawings/cabinet-boards';
 import { asCut } from '../drawings/strip-boards';
 import { bandingFromCode } from '../factory/part-edges';
 import { hardware } from '../hardware/hardware-registry';
+import type { LegFinishKey } from '../hardware/leg-finishes';
 import { type Axis, type Fitting, type Groove, type Hole, type HoleKind, hi, lo } from './make-joints';
 import { depthTiltOf, thinAxis, tiltOf } from './make-measures';
 import { type BuildSequence, STAGES, type Stage } from './make-sequence';
@@ -83,15 +84,17 @@ export function drillingSignature(b: Board, holes: readonly Hole[]): string {
       const u = Number((flipU ? L - h.u : h.u).toPrecision(12)), v = Number((flipV ? W - h.v : h.v).toPrecision(12));
       return `${h.kind}${h.depth === 0 && (face === '+' || face === '-') ? '±' : face}${h.d}/${h.depth}${h.slot ? `~${h.slot.length}${h.slot.dir}` : ''}@${u},${v}`;
     }).sort()].join(' ');
-  return turns.map(([u, v, over]) => sign(u, v, over)).sort()[0]!;
+  // A board with a corner cut out round the skirting (skirting-notch.ts) goes one way up only.
+  return (b.notch ? turns.slice(0, 1) : turns).map(([u, v, over]) => sign(u, v, over)).sort()[0]!;
 }
 
 /** What a step does, in the order resolved from each stage's prerequisites in the hardware registry. */
 export { STAGES, type Stage };
-type Product = Pick<Fitting, 'kind' | 'size' | 'item' | 'handleFinish'>;
-const productKey = (f: Fitting) => [f.kind, f.size, f.item, f.handleFinish].join('|');
+type Product = Pick<Fitting, 'kind' | 'size' | 'item' | 'handleFinish'> & { readonly finish?: LegFinishKey };
+const productKey = (f: Fitting) => [f.kind, f.size, f.item, f.handleFinish, ...(f.leg?.finish ? [f.leg.finish] : [])].join('|');
 const product = (f: Fitting): Product => ({ kind: f.kind, ...(f.size ? { size: f.size } : {}),
-  ...(f.item ? { item: f.item } : {}), ...(f.handleFinish ? { handleFinish: f.handleFinish } : {}) });
+  ...(f.item ? { item: f.item } : {}), ...(f.handleFinish ? { handleFinish: f.handleFinish } : {}),
+  ...(f.leg?.finish ? { finish: f.leg.finish } : {}) });
 /** One step of putting the piece together: the boards it adds, in the order they go in, and the hardware that holds them. */
 export interface Step {
   readonly n: number;
@@ -111,14 +114,16 @@ export interface Step {
  */
 export function assemblySteps(boards: readonly Board[], fittings: readonly Fitting[], sequence: BuildSequence, drawers: readonly DrawerBox[] = []): Step[] {
   const order = sequence.stages, steps = sequence.stage;
+  // On furniture legs every leg goes on in one step, the plain one that helps in the middle with the others.
+  const legsAfter = fittings.some(f => hardware(f.kind)?.assembly.stage === 'legs');
   const fittingStep = (f: Fitting, i: number): Stage => {
     // A screw that holds a piece of hardware goes in with it; what goes into the wall goes in last.
     if (f.purpose === 'wall-fixing') return 'wall';
     if (f.purpose === 'fixing' && f.of !== undefined) return fittingStep(fittings[f.of]!, f.of);
     if (f.purpose === 'box-front') return 'drawer-boxes';
     if (f.purpose === 'box-sides') return 'drawer-sides';
-    if (f.purpose === 'box-back') return 'drawer-back';
-    if (f.purpose === 'drawer-plate') return 'drawers';
+    if (f.purpose === 'box-back' || f.purpose === 'box-bottom') return 'drawer-back';
+    if (f.purpose === 'drawer-plate' || f.purpose === 'drawer-catch') return 'drawers';
     if (f.purpose === 'drawer-lock') return 'drawer-lock';
     if (f.purpose === 'cargo-lock') return 'drawers';
     if (f.purpose === 'runner-mount') return 'drawer-runners';
@@ -135,6 +140,7 @@ export function assemblySteps(boards: readonly Board[], fittings: readonly Fitti
       if (b && (b.stock === 'front' || drawers.some(d => d.front === f.boards[0] || d.applied === f.boards[0]))) return 'fronts';
     }
     const hw = hardware(f.kind);
+    if (legsAfter && hw?.category === 'leg') return 'legs';
     // Hardware with a stage of its own (rails, runners, wall fixings) goes in there; a connector, a hinge, a handle or a
     // leg goes in with the later of the boards it holds.
     if (hw && !hw.assembly.fittedFirst && !['connector', 'fixing', 'hinge', 'handle', 'leg'].includes(hw.category)) {
@@ -189,7 +195,7 @@ export function drillingChecks(boards: readonly Board[], holes: readonly Hole[],
     for (const h of mine.filter(onFace)) {
       const edge = Math.min(h.u, L - h.u, h.v, W - h.v) - h.d / 2;
       if (edge < 3 && h.kind !== 'connector' && h.kind !== 'screw' && !out.some(f => f.board === i && f.a === h && f.kind === 'edge')) out.push({ board: i, kind: 'edge', a: h, gap: Math.round(edge * 10) / 10 });
-      if (h.depth > 0 && h.depth > T - 2.5 && !out.some(f => f.board === i && f.a === h && f.kind === 'breakout')) out.push({ board: i, kind: 'breakout', a: h, gap: Math.round((T - h.depth) * 10) / 10 });
+      if (h.depth > 0 && h.depth > T - MIN_BEHIND && !out.some(f => f.board === i && f.a === h && f.kind === 'breakout')) out.push({ board: i, kind: 'breakout', a: h, gap: Math.round((T - h.depth) * 10) / 10 });
     }
     // Every pair of bores in the board, in three dimensions (bore-clearance.ts): side by side, crossing, end to end.
     for (let p = 0; p < own.length; p++) for (let q = p + 1; q < own.length; q++) {

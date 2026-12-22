@@ -92,6 +92,9 @@ export interface FrontGeometryDef {
   overlays(overlay: OverlayHang, numbers: FrontNumbers): boolean;
   /** The front is its own grip: no handle anywhere. */
   readonly grips: boolean;
+  /** How high the grip is cut along its upper edge, mm: the room it brings for fingers under a top standing out over it
+   * (top-over-fronts.ts). Null, or absent: it is not taken hold of there. */
+  topGripMm?(numbers: FrontNumbers): number | null;
   /** The short numbers Make prints after the style's name (`80/8`); empty when it has none worth printing. */
   label(numbers: FrontNumbers): string;
   /** How every front is made, in words for a picture prompt. */

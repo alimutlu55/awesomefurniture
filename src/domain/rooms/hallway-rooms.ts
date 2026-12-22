@@ -5,7 +5,7 @@ import type { RoomTemplate } from './room-template';
 export const HALLWAY_ROOMS = [
   {
     id: 'entrance-hall', name: 'Entrance hall with a bench', layout: 'Bench between cupboards', room: 'hallway',
-    description: 'A storage bench between two tall cupboards, opposite the front door, in a 3.2 × 2.2 m hall',
+    description: 'A storage bench between two tall cupboards',
     spec: {
       specVersion: 1,
       room: { width: 320, depth: 220, openings: [{ wall: 3, kind: 'door', from: 200 }, { wall: 4, kind: 'door' }], paint: [{ color: '#ebe7df' }],
@@ -15,7 +15,7 @@ export const HALLWAY_ROOMS = [
   },
   {
     id: 'entrance-coats-shoes', name: 'Entrance hall with coats and shoes', layout: 'Coats and shoes', room: 'hallway',
-    description: 'A coat cupboard beside a shoe cabinet, in a 3.2 × 2 m hall',
+    description: 'A coat cupboard beside a shoe cabinet',
     spec: {
       specVersion: 1,
       room: { width: 320, depth: 200, openings: [{ wall: 3, kind: 'door', from: 40 }, { wall: 2, kind: 'door' }], paint: [{ color: '#e9e6df' }],
@@ -25,7 +25,7 @@ export const HALLWAY_ROOMS = [
   },
   {
     id: 'entrance-slim', name: 'Slim entrance hall', layout: 'Slim wall', room: 'hallway',
-    description: 'Two shallow shoe cabinets along a narrow 3.4 × 1.6 m hall, leaving a metre to walk through',
+    description: 'Shallow cabinets along a narrow hall, leaving a metre or more to walk through',
     spec: {
       specVersion: 1,
       room: { width: 340, depth: 160, openings: [{ wall: 4, kind: 'door' }, { wall: 2, kind: 'door' }], paint: [{ color: '#ecebe5' }],
@@ -35,7 +35,7 @@ export const HALLWAY_ROOMS = [
   },
   {
     id: 'entrance-lockers', name: 'Entrance hall with lockers', layout: 'Lockers', room: 'hallway',
-    description: 'Lockers for coats and bags beside a shoe cabinet, in a 3 × 2.2 m hall',
+    description: 'Lockers for coats and bags, one for each of the family',
     spec: {
       specVersion: 1,
       room: { width: 300, depth: 220, openings: [{ wall: 3, kind: 'door', from: 40 }, { wall: 4, kind: 'door' }], paint: [{ color: '#e8e5de' }],
@@ -45,7 +45,7 @@ export const HALLWAY_ROOMS = [
   },
   {
     id: 'entrance-drop-zone', name: 'Entrance hall with a drop zone', layout: 'Drop zone', room: 'hallway',
-    description: 'A sideboard for keys and post with shelves over it and a tall cupboard beside, in a 3.4 × 2.2 m hall',
+    description: 'A low cabinet for keys and post with a tall cupboard beside it',
     spec: {
       specVersion: 1,
       room: { width: 340, depth: 220, openings: [{ wall: 3, kind: 'door', from: 40 }, { wall: 4, kind: 'door' }], paint: [{ color: '#eae6de' }],
@@ -55,7 +55,7 @@ export const HALLWAY_ROOMS = [
   },
   {
     id: 'entrance-bench-cupboard', name: 'Entrance hall with a bench and coat cupboard', layout: 'Bench and coat cupboard', room: 'hallway',
-    description: 'A coat cupboard and a storage bench with shelves over it, in a 3.2 × 2.2 m hall',
+    description: 'A coat cupboard and a storage bench',
     spec: {
       specVersion: 1,
       room: { width: 320, depth: 220, openings: [{ wall: 3, kind: 'door', from: 40 }, { wall: 2, kind: 'door' }], paint: [{ color: '#ebe8e1' }] },

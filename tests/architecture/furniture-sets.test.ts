@@ -81,6 +81,21 @@ test('a leg takes a length within its pieces\' widths, flex pieces sharing it, a
   assert.match(refused.problems[0]!.message, /This leg is/);
 });
 
+test('a set of wardrobes that fills its wall leaves a filler strip at each end that meets a wall', () => {
+  const row = (extra: object, room: object = {}) => {
+    const built = build({ room: { width: 400, depth: 340, height: 260, ...room }, sets: [{ set: 'wardrobe-wall', against: 1, from: 0, fill: true, ...extra }] });
+    assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
+    return projectToScene(built.project)!.wardrobes.sort((a, b) => a.x - b.x).map(p => [p.x - p.state.w / 2, p.x + p.state.w / 2, p.state.wallStrips ?? {}] as const);
+  };
+  const both = row({});
+  assert.deepEqual([both[0]![2], both.at(-1)![2]], [{ left: 5 }, { right: 5 }]);
+  const wide = Math.round((both.at(-1)![1] - both[0]![0]) * 10) / 10;
+  assert.equal(wide, 390, 'the row is what is left between the strips');
+  assert.ok(both.slice(1, -1).every(p => !Object.keys(p[2]).length), 'none between its own pieces');
+  const one = row({ from: 60 });
+  assert.deepEqual([one[0]![2], one.at(-1)![2]], [{}, { right: 5 }], 'an open end gets none');
+});
+
 test('a set against a wall fills it, and a set at a place stands there', () => {
   const filled = build({ room: { width: 400, depth: 300 }, sets: [{ set: 'kitchen-straight', against: 1, from: 0, fill: true }] });
   assert.ok(filled.ok, JSON.stringify(!filled.ok && filled.problems));

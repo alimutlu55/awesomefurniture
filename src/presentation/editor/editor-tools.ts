@@ -1,6 +1,7 @@
 import { type StudioContext, requireStudioCtx } from '../../domain/catalog/studio-context';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import type { PickLoad } from './piece-picker.ports';
+import { KITCHEN_USER, takesUser } from '../../application/commands/piece-user-commands';
 import { createSeveralCommands, type SeveralResult } from '../../application/commands/several-commands';
 import { TOOL_ACTIONS } from '../../domain/wardrobe/contextual-actions.js';
 import { frontStyle, madeIn } from '../../domain/wardrobe/front-styles';
@@ -23,7 +24,7 @@ export interface EditorToolsPorts {
   readonly picking: MeasureToolPorts['picking'] & { pieceAt(event: PointerEvent): number | undefined; pieceScreen(id: number): { x: number; y: number } | null };
   readonly selectionState: { viewMode: string; focusOn: boolean };
   readonly inspector: { update(keep?: boolean): void; histUI(): void; clearFocus(): void };
-  readonly shell: { toast(message: string, action?: undefined, hold?: number, always?: boolean): void };
+  readonly shell: { toast(message: string): void };
   /** The panels' Select: the pieces that take a finish (piece-picker.ts). */
   readonly finishPicker: { start(load: PickLoad): void; active(): boolean; tap(event: PointerEvent): boolean };
   /** One appearance command on each of some pieces, in one undo step (paint-commands.ts). */
@@ -53,7 +54,7 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
   requireStudioCtx(studioCtx, 'createEditorTools');
   const { lineUpPieces, duplicatePieces } = createSeveralCommands({ studioCtx });
   const { takesDoorKind } = createDoorKinds({ studioCtx });
-  const view = dom.$('#view'), toast = (message: string) => shell.toast(message, undefined, 4000, true);
+  const view = dom.$('#view'), toast = (message: string) => shell.toast(message);
   const measure = createMeasureTool({ view, keys: dom.window, lifetime, picking, closePanel: () => dom.$('#left-close')?.click(), feel });
   const marks = createPieceMarks(view, id => picking.pieceScreen(id));
   lifetime.cleanup(() => { measure.dispose(); marks.dispose(); });
@@ -135,8 +136,15 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
         if (picked && !ids.length) { toast('Tap the pieces to change first.'); return true; }
         openPanel(key === 'all-finish' ? 'fronts' : 'handles', key === 'all-finish' ? 'Finish' : 'Fronts');
       }
-      // Fit to wall, from the suggestion over the bar: the Size panel's own button (run-fit-offer.ts).
-      else if (key === 'fit-run') { const fit = dom.$('#fit-run'); fit.dataset.from = 'suggestion'; fit.click(); }
+      // Who uses them: the Size panel's row alone (piece-user-field.ts), for every piece picked.
+      else if (key === 'all-user') {
+        if (!pieces().some(piece => ids.includes(piece.id) && takesUser(piece))) { toast(ids.length ? KITCHEN_USER : 'Tap the pieces first.'); return true; }
+        dom.$('#left').dataset.usedBy = '';
+        openPanel('resize', 'Used by');
+      }
+      // Fit to wall and Fit between walls, from the suggestion over the bar: the Size panel's own buttons (run-fit-offer.ts,
+      // wall-strip-fields.ts).
+      else if (key === 'fit-run' || key === 'fit-walls') { const fit = dom.$('#' + key); fit.dataset.from = 'suggestion'; fit.click(); }
       else if (key === 'add') openAdd();
       else if (key === 'share') share();
       else return false;

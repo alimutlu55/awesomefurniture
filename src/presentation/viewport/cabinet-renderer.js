@@ -8,6 +8,7 @@ import { createStudioOverlay } from './studio-overlay';
 import { syncFurnitureTransparency } from './wardrobe-occlusion';
 import { createViewCutaway } from './view-cutaway';
 import { roomPieceKey } from '../../domain/pieces/pieces';
+import { roomSkirtingTakenOff } from '../../domain/pieces/piece-skirting';
 import { createWardrobeAssist, SIZE_SIDES } from './assist-overlay';
 import { createSmartGuideOverlay } from './smart-guide-overlay';
 import * as THREE from "three";
@@ -28,6 +29,7 @@ import { createCabinetBuildCache, sceneGeometryFingerprint, wardrobeDesignFinger
 import { createLabelLayout } from './label-layout.js';
 import { chosenLeaf } from '../editor/selection-state.js';
 import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
+import { ownReach } from '../../domain/wardrobe/max-reach';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./cabinet-renderer.ports').CreateCabinetRendererPorts} ports */
@@ -82,9 +84,10 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     const assist = (sides, mode = 'move') => wardrobeAssist?.show(model.scene, model.scene.wardrobes.length ? model.activeCabinet() : null, sides, mode, selectionState.editingSize);
     /** Where the wardrobes stand, so the room leaves out door and window trim hidden behind one. */
     const wardrobeFootprints = () => model.scene.wardrobes.map(c => ({ x: c.x, z: c.z, angle: c.angle, w: c.state.w, d: c.state.d }));
+    const syncStudio = () => studio?.sync(model.scene.studio, wardrobeFootprints(), roomSkirtingTakenOff(studioCtx, model.scene.studio, model.scene.wardrobes));
     /** Redraws only the room and its handles: a wall drag never rebuilds the wardrobes. */
     function redrawStudio() {
-        studio?.sync(model.scene.studio, wardrobeFootprints());
+        syncStudio();
         studio?.select(studioEditor?.valid() ?? null);
         syncWallGhosting();
         overlay?.draw();
@@ -109,10 +112,10 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         resources.R.setClearColor(c.getPropertyValue('--scene').trim(), 0);
     }
     const boards = createBoardGeometryCache();
-    function box(w, h, d, x, y, z, m, g) {
+    function box(w, h, d, x, y, z, m, g, place) {
         // Wood boards: eased edges and veneer at true scale, grain along the board.
         const board = m?.userData?.board;
-        const geo = board ? boards.get(w, h, d, boardSeed(x, y, z), m.userData.grainDirection, m.userData.boardMapping) : new THREE.BoxGeometry(w, h, d);
+        const geo = board ? boards.get(w, h, d, boardSeed(x, y, z), m.userData.grainDirection, m.userData.boardMapping, place) : new THREE.BoxGeometry(w, h, d);
         const o = new THREE.Mesh(geo, m);
         o.position.set(x, y, z);
         o.castShadow = o.receiveShadow = true;
@@ -121,9 +124,9 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     }
     /** Extruded front-elevation outline for angled or notched panels. UVs span the
      * panel like a box face so wood grain keeps its scale. */
-    function prism(points, depth, z, m, g, back) {
+    function prism(points, depth, z, m, g, back, place) {
         const geo = loftGeometry(points, depth, z, back);
-        if (m?.userData?.board) boardUVs(geo, boardSeed(points[0].x, points[0].y, z), m.userData.grainDirection, m.userData.boardMapping);
+        if (m?.userData?.board) boardUVs(geo, boardSeed(points[0].x, points[0].y, z), m.userData.grainDirection, m.userData.boardMapping, place);
         else planarUVs(geo);
         const o = new THREE.Mesh(geo, m);
         o.castShadow = o.receiveShadow = true;
@@ -224,14 +227,14 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     const beside = createRoomBeside({ studioCtx }), sideRoom = () => beside.sidesOf((renderState.renderCabinet ?? model.activeCabinet()).id);
     /** @type {ReadonlyMap<number, string>} */
     let doorsBeside = new Map();
-    const { buildCabinet, moveSplitHandles } = createCabinetLayoutRenderer({ studioCtx, maxReach: () => model.scene.maxReach, getWidthSegments: widthSegments, getSideRoom: sideRoom, dom, createDividerClearances, renderState,
+    const { buildCabinet, moveSplitHandles } = createCabinetLayoutRenderer({ studioCtx, maxReach: () => ownReach(renderDesign) ?? model.scene.maxReach, getWidthSegments: widthSegments, getSideRoom: sideRoom, dom, createDividerClearances, renderState,
         geometry, resources, getRenderDesign: () => renderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
         trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState });
 
     let frontSceneKey, designsKey;
     function build() {
         if (!model.scene.wardrobes.length) selectionState.shapeEditing = false;
-        studio?.sync(model.scene.studio, wardrobeFootprints());
+        syncStudio();
         fitLight();
         studio?.select(studioEditor?.valid() ?? null);
         const selected = model.activeCabinet(), widths = new Map(model.scene.wardrobes.map(w => [w.id, cornerCabinetWidths(studioCtx, w, model.scene.wardrobes)])),

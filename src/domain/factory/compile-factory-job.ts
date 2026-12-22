@@ -63,13 +63,13 @@ function standaloneProgram(studioCtx: StudioContext, part: FactoryPart, datum: P
   const offset = datum === 'pre-edge' ? { u: deductions.u0, v: deductions.v0 } : { u: 0, v: 0 };
   const L = datum === 'pre-edge' ? part.cutMm.length : part.finishedMm.length;
   const W = datum === 'pre-edge' ? part.cutMm.width : part.finishedMm.width;
-  const operations: MachiningOp[] = (part.cutouts ?? []).map(c => ({
+  const operations: MachiningOp[] = (part.cutouts ?? []).filter(c => !c.turnDeg).map(c => ({
     kind: 'pocket', face: 'top',
     u0Mm: Math.round((c.centerAlongMm - c.lengthMm / 2 - offset.u) * 10) / 10,
     v0Mm: Math.round((c.centerAcrossMm - c.widthMm / 2 - offset.v) * 10) / 10,
     u1Mm: Math.round((c.centerAlongMm + c.lengthMm / 2 - offset.u) * 10) / 10,
     v1Mm: Math.round((c.centerAcrossMm + c.widthMm / 2 - offset.v) * 10) / 10,
-    depthMm: 0, purpose: 'cutout',
+    depthMm: 0, purpose: 'cutout', cornerRadiusMm: c.cornerRadiusMm,
   }));
   const outlineFinishedMm = [
     { u: 0, v: 0 }, { u: part.finishedMm.length, v: 0 },

@@ -2,7 +2,7 @@
  * The pieces the fit proof (src/domain/fit/fit-proof.ts) is run over: each kitchen unit and storage piece and a wardrobe
  * with its doors on at the smallest, the starting and the largest of each of its sizes, resized by the editor's own command
  * (with a step given, every size between: `--step=.1` walks every millimetre of width, by hand, not on every push); a wardrobe under every shape of top, empty and with a fitting in it; every fitting kind in a wardrobe behind every
- * kind of door; sliding doors of every count; every space of the welcome, every ready-made set and room. `scripts/check-fit.ts` runs them.
+ * kind of door; sliding doors of every count; every storage piece and a wardrobe under a top of its own, in each thickness and reach, and on legs in sight; every space of the welcome, every ready-made set and room. `scripts/check-fit.ts` runs them.
  */
 import { PLATFORM_OFFER } from '../../tests/architecture/platform-offer';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -13,10 +13,13 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
+import { leafSize } from '../../src/domain/drawings/manufacturing-rules/leaf-size';
+import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
+import { offeredLegs } from '../../src/domain/furniture/stand-choice';
+import { legHeights } from '../../src/domain/wardrobe/legs-change';
 import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
 import type { FurnitureSet } from '../../src/domain/sets/furniture-set';
@@ -26,6 +29,7 @@ import { maxHeight, type ShapeTemplateId } from '../../src/domain/wardrobe/shape
 import { PERSONAS, personaBelongings, SPACES, spaceSpec } from '../../src/presentation/experience/spaces';
 import { FITTINGS, startingPurpose, type FittingDef } from '../../src/domain/wardrobe/fittings';
 import { withFrontOverlay } from '../../src/domain/wardrobe/front-styles';
+import { topOverFrontsProblem } from '../../src/domain/wardrobe/top-over-fronts';
 import { slidingProblem } from '../../src/domain/wardrobe/sliding-doors';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 
@@ -94,6 +98,35 @@ const sliding = (w: number, leaves: number): FitCase => ({ group: 'wardrobes', n
   return slidingProblem(platform, state) ? null : inputOf(sceneOf(state));
 } });
 
+/** A piece under a top of its own, set by the editor's own command as `[thickness, past the fronts, past the sides]`
+ * millimetres; null where the editor refuses it, a size its fronts cannot take under it too (top-over-fronts.ts). Its doors
+ * and drawers open under what stands out over them. */
+const topped = (make: () => EditorDesign, [thicknessMm, frontMm, sideMm]: readonly [number, number | null, number]): EditorDesign | null => {
+  scene = sceneOf(make());
+  return commands.setTop({ thicknessMm, frontMm, sideMm }) ? scene.wardrobes[0]!.state : null;
+};
+function underTops(name: string, make: () => EditorDesign, step: number | undefined): FitCase[] {
+  const each = [18, 25, 38].flatMap(t => [null, 0, 20].flatMap(f => [0, 20].map(s => [t, f, s] as const))).filter(([t, f, s]) => t !== 18 || f !== null || s);
+  return [...each.map((top): FitCase => ({ group: 'tops', name: `${name} under a top ${top[0]} mm thick, ${top[1] ?? 'not'} past its fronts, ${top[2]} past its sides`, input: () => topped(make, top) && inputOf(scene) })),
+    ...sized('tops', name + ' under a thick top', () => topped(make, [38, 20, 20]) ?? topped(make, [25, 20, 20])!, step)
+      .map((c): FitCase => ({ ...c, input: () => { const input = c.input(); return input?.pieces.some(p => topOverFrontsProblem(platform, p.design)) ? null : input; } }))];
+}
+
+/** A piece on legs in sight, put there by the editor's own command: each leg at each height it is sold in, and the first and the
+ * frame at every size the piece comes in; none where the editor refuses it (a section open to the floor, a piece too low, a
+ * size that leaves a door too short for its hinges, whose handle then stands past its edge: misfit.ts keeps no such edit). */
+const onLegs = (make: () => EditorDesign, style: string, heightMm?: number): EditorDesign | null => {
+  scene = sceneOf(make());
+  return commands.setLegs({ style, heightMm }) ? scene.wardrobes[0]!.state : null;
+};
+function standingOnLegs(name: string, make: () => EditorDesign, step: number | undefined): FitCase[] {
+  const legs = offeredLegs(platform);
+  return [...legs.flatMap(leg => legHeights(platform, make(), leg).map((mm): FitCase => ({ group: 'legs', name: `${name} on ${leg.name.toLowerCase()} ${mm / 10} cm`,
+    input: () => onLegs(make, leg.key, mm) && inputOf(scene) }))),
+  ...[legs[0]!, legs.at(-1)!].flatMap(leg => onLegs(make, leg.key) ? sized('legs', `${name} on ${leg.name.toLowerCase()}`, () => onLegs(make, leg.key)!, step) : [])
+    .map((c): FitCase => ({ ...c, input: () => { const input = c.input(); return input && leafSize(platform, input, placePieces(platform, input)).length ? null : input; } }))];
+}
+
 const fromSpec = (group: string, name: string, spec: object): FitCase => ({ group, name, input: () => {
   const built = buildFromSpec(parseDesignSpec({ specVersion: 1, ...spec }), 'fit', { offer: PLATFORM_OFFER });
   // Auto design with no room for what was asked says so, and builds nothing.
@@ -113,6 +146,10 @@ export function fitCases(fine?: number): FitCase[] {
     ...[140, 180, 220, 240, 260, 280, 300].flatMap(w => [2, 3, 4].map(leaves => sliding(w, leaves))),
     ...SHAPE_TEMPLATES.flatMap(t => [...shaped(t.id), ...shapedWith(t.id)]),
     ...PIECE_PRESETS.flatMap(p => sized('storage', p.id, () => createEditorState(platform, p.id), coarse)),
+    ...PIECE_PRESETS.flatMap(p => underTops(p.id, () => createEditorState(platform, p.id), coarse)),
+    ...underTops('wardrobe with doors', () => ({ ...createEditorState(platform), doors: 'hinged' }), coarse),
+    ...PIECE_PRESETS.flatMap(p => standingOnLegs(p.id, () => createEditorState(platform, p.id), coarse)),
+    ...standingOnLegs('wardrobe with doors', () => ({ ...createEditorState(platform), doors: 'hinged' }), coarse),
     ...(FITTINGS as readonly FittingDef[]).flatMap(f => [40, 60].flatMap(d => [30, 40, 50, 60, 80, 100, 120].map(w => behindDoors(f, w, d)))),
     ...(FITTINGS as readonly FittingDef[]).flatMap(f => ['glass ', 'inset ', 'half overlay '].flatMap(doors => [45, 60, 100].map(w => behindDoors(f, w, 60, doors)))),
     ...(FITTINGS as readonly FittingDef[]).flatMap(f => [140, 200, 300].flatMap(w => [1, 2].map(n => behindDoors(f, w, 60, 'sliding ', n)))),

@@ -1,9 +1,11 @@
 import { type BuildDefect, verifyPiece } from '../../make/make-verify';
+import { overallOf } from '../../drawings/overall-size';
 import { standUpHeight } from '../../make/stand-up';
 import { roomHeight } from '../../studio/studio';
 import type { BuildModel, BuiltPiece } from '../build-model';
 import { type EngineFinding, type RulePack, showPiece } from './engine-rules';
 import { worktopFindings } from './on-worktop';
+import { wallToWallFindings } from './wall-to-wall';
 
 import type { StudioContext } from '../../catalog/studio-context';
 /**
@@ -14,8 +16,8 @@ import type { StudioContext } from '../../catalog/studio-context';
  * the drilling pack's, from the same check.
  *
  * It also says, as advice, when a piece is too tall to be stood up in its room after being built lying down
- * (make/stand-up.ts): the steps then have to be done standing, where it goes. And a sink or hob with no worktop to be let
- * into blocks (on-worktop.ts).
+ * (make/stand-up.ts): the steps then have to be done standing, where it goes; it warns of one too wide to go in between its
+ * walls (wall-to-wall.ts). And a sink or hob with no worktop to be let into blocks (on-worktop.ts).
  */
 
 const mm = (cm: number) => Math.round(cm * 10);
@@ -31,7 +33,7 @@ function fromDefect(p: BuiltPiece, d: BuildDefect, k: number): EngineFinding {
 }
 
 function standUp(model: BuildModel, p: BuiltPiece): EngineFinding[] {
-  const studio = model.input.studio, { h, d } = p.piece.design;
+  const studio = model.input.studio, { h, d } = overallOf(p.make);
   if (!studio || p.piece.hung || p.piece.fixture) return [];
   const wall = p.piece.wall ? studio.walls.find(w => w.id === p.piece.wall) : undefined, ceiling = wall?.height ?? roomHeight(studio), needs = standUpHeight(h, d);
   if (!Number.isFinite(ceiling) || needs <= ceiling) return [];
@@ -46,7 +48,7 @@ function standUp(model: BuildModel, p: BuiltPiece): EngineFinding[] {
 export const buildabilityPack: RulePack = {
   key: 'buildability',
   label: 'Buildability',
-  evaluate: (model: BuildModel, studioCtx: StudioContext) => [...worktopFindings(studioCtx, model), ...model.pieces.flatMap(p => [
+  evaluate: (model: BuildModel, studioCtx: StudioContext) => [...worktopFindings(studioCtx, model), ...wallToWallFindings(studioCtx, model), ...model.pieces.flatMap(p => [
     // Drilling defects are reported by the drilling pack, from the same findings.
     ...verifyPiece(studioCtx, p.make).filter(d => d.kind !== 'bore').map((d, k) => fromDefect(p, d, k)),
     ...standUp(model, p),

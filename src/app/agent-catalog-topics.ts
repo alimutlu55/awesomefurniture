@@ -2,10 +2,12 @@ import type { Catalog } from '../domain/catalog/resolve-catalog';
 import { studioContext, type StudioContext } from '../domain/catalog/studio-context';
 import type { CollectionEntry } from '../domain/catalog/collection-registry';
 import { HARDWARE_COLLECTIONS } from '../domain/hardware/hardware-collections';
+import { leastHoodGap } from '../domain/kitchen/hood-over-hob';
 import { createEditorState } from '../application/projects/editor-state';
 import { createSpecOffer } from '../application/spec/build-from-spec';
 import { setExtent } from '../application/spec/build-spec-sets';
-import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
+import { type BuiltInStudioId, createStudio, STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
+import type { RoomTemplate } from '../domain/rooms/room-template';
 import { furnitureModule } from '../domain/furniture/furniture';
 import { frontGeometry } from '../domain/wardrobe/front-geometries';
 import { madeIn, styleOverlays, type FrontStyleDef } from '../domain/wardrobe/front-styles';
@@ -63,6 +65,13 @@ export function studioSizes(studioCtx: StudioContext) {
   return { tall: range(), low: Math.min(...offered(studioCtx, 'piece-presets').map(e => range(e.id).h[0])) };
 }
 
+/** A ready-made room's size from wall to wall, cm: its spec's, or that of the built-in room it stands in. */
+function roomSize({ width, depth, template }: NonNullable<RoomTemplate['spec']['room']>) {
+  if (width && depth || !template) return { width, depth };
+  const { corners, walls } = createStudio(template as BuiltInStudioId), across = (axis: 'x' | 'z') => Math.max(...corners.map(c => c[axis])) - Math.min(...corners.map(c => c[axis])) - walls[0]!.thickness;
+  return { width: across('x'), depth: across('z') };
+}
+
 const doorStyle = (studioCtx: StudioContext) => (entry: CollectionEntry<FrontStyleDef>) => {
   const style = entry.item, geometry = frontGeometry(style.geometry);
   // What this style is, from its own numbers (a profiled edge is a slab with a moulded edge, not a plain slab).
@@ -114,10 +123,11 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
     items: (studioCtx, catalog) => [
       ...offered(studioCtx, 'furniture-kinds').map(e => ({ ...base(e), type: 'kind' })),
       ...offered(studioCtx, 'piece-presets').map(e => ({ ...base(e), type: e.item.category, description: e.item.description, holds: e.item.holds, ...pieceSizes(catalog, e.id) }))] },
-  { key: 'kitchen-units', title: 'Kitchen units: `kitchen[].unit`', collections: ['kitchen-presets', 'kitchen-units'], filters: ['type'],
+  { key: 'kitchen-units', title: 'Kitchen units: `kitchen[].unit`, and the kinds of hob: `kitchen[].hob`', collections: ['kitchen-presets', 'kitchen-units', 'hob-kinds'], filters: ['type'],
     items: studioCtx => [
       ...offered(studioCtx, 'kitchen-units').map(e => ({ ...base(e), type: 'unit type', unit: e.item.unit, description: e.item.description })),
-      ...offered(studioCtx, 'kitchen-presets').map(e => ({ ...base(e), type: e.item.unit, contains: (e.item.parts as readonly (readonly [string])[]).map(p => p[0]).filter(Boolean) }))] },
+      ...offered(studioCtx, 'kitchen-presets').map(e => ({ ...base(e), type: e.item.unit, contains: (e.item.parts as readonly (readonly [string])[]).map(p => p[0]).filter(Boolean) })),
+      ...offered(studioCtx, 'hob-kinds').map(e => ({ ...base(e), type: 'hob', hoodOver: leastHoodGap(studioCtx, e.item.key) }))] },
   { key: 'categories', title: 'Furniture categories and rooms, as Add furniture files them', collections: ['furniture-categories', 'rooms'],
     items: studioCtx => [...offered(studioCtx, 'furniture-categories').map(e => ({ ...base(e), type: 'category', parent: e.item.parent ?? null, rooms: e.item.rooms ?? [] })),
       ...offered(studioCtx, 'rooms').map(e => ({ ...base(e), type: 'room' }))] },
@@ -126,14 +136,14 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
     collections: ['furniture-sets'], filters: ['type'],
     items: studioCtx => offered(studioCtx, 'furniture-sets').map(e => ({ ...base(e), type: e.item.category, description: e.item.description, rooms: e.item.rooms, shape: e.item.shape,
       ...setExtent(e.item, createSpecOffer(studioCtx)) })) },
-  { key: 'rooms', title: 'Ready-made rooms, each a room with its furniture in it: start_design `{"template": id}`. '
+  { key: 'rooms', title: 'Ready-made rooms, each a room with its furniture in it: start_design `{"template": id}`. `size`: the room from wall to wall. '
       + `An empty room by its shape (${STUDIO_TEMPLATES.map(t => t.id).join(', ')}) is \`template\` too`, collections: ['room-templates'], filters: ['type'],
-    items: studioCtx => offered(studioCtx, 'room-templates').map(e => ({ ...base(e), type: e.item.room, layout: e.item.layout, description: e.item.description })) },
+    items: studioCtx => offered(studioCtx, 'room-templates').map(e => ({ ...base(e), type: e.item.room, layout: e.item.layout, description: e.item.description, size: roomSize(e.item.spec.room ?? {}) })) },
   { key: 'shapes', title: 'Wardrobe shapes (a sloped top, under stairs…): `wardrobes[].shape`', collections: ['wardrobe-shapes'],
     items: studioCtx => offered(studioCtx, 'wardrobe-shapes').map(e => ({ ...base(e), description: e.item.description })) },
   { key: 'sketches', title: 'Ready-made sketches a piece can start from', collections: ['sketch-templates'], filters: ['type'],
     items: studioCtx => offered(studioCtx, 'sketch-templates').map(e => ({ ...base(e), type: e.item.group })) },
-  { key: 'building-methods', title: 'How a piece is built (carcass, joints, back): `build-method` and `methods`', collections: [],
+  { key: 'building-methods', title: 'How a piece is built (carcass, joints, back, drawer boxes): `build-method` and `methods`', collections: [],
     items: (_known, catalog) => METHODS.families.filter(f => f.inMake).flatMap(family => studioContext(catalog).offeredMethods(family.key)
       .map(m => ({ id: m.key, name: m.label, type: family.key, family: family.label }))) },
   { key: 'wall-paints', title: 'Wall paints by maker (`room.paint`: its id and colour)', collections: [], filters: ['maker', 'colour'],

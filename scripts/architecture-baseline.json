@@ -96,10 +96,6 @@
     "src/domain/make/drawer-bottom.ts": [
       "BOTTOM_THICKNESS"
     ],
-    "src/domain/make/drawer-box.ts": [
-      "BOTTOM_PLAY",
-      "GROOVE_WIDTH"
-    ],
     "src/domain/make/make-fixings.ts": [
       "FLANGE",
       "MIN_COVER",

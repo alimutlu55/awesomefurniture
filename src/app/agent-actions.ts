@@ -56,7 +56,8 @@ const OWN = {
     + 'A piece that hangs goes up and down with `bottom`.',
   remove: 'Takes the piece out of the design.',
   'fit-to-wall': 'Makes a kitchen row as long as its wall has room for, done last: its cabinets share the length, a gap a whole cabinet fits in gets one, and the wall cabinets follow. '
-    + 'Name any cabinet of the row. Any other piece grows to fill the stretch between the walls or pieces on either side of it.',
+    + 'Name any cabinet of the row. Any other piece fills the stretch between the walls or pieces on either side of it: at a wall it stops a filler strip\'s width short, '
+    + 'so it can be put in, the strip closes the gap, and its doors are made equally wide.',
   paint: 'Paints a wall, or every wall without `wall`.',
   person: 'Says who the design is for: with `height`, how tall they are, kitchens, desks and benches added from then on take heights '
     + 'that suit them, and wardrobes are planned within their reach; `reach` sets the highest they reach on its own. '

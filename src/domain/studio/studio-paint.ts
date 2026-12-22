@@ -18,9 +18,9 @@ export const wallAppearance = (wall?: Pick<StudioWall, 'color' | 'finish' | 'pai
     ...(wall?.paint ? { paint: wall.paint } : {}),
 } as { color: string; finish: WallFinish; paint?: string });
 
-/** Appearance edits cannot introduce collisions or require furniture to follow a new ceiling. */
+/** Appearance edits (paint, the skirting board) cannot introduce collisions or require furniture to follow a new ceiling. */
 export function sameStudioStructure(before: Studio | undefined, after: Studio | undefined): boolean {
-    const structure = (room: Studio | undefined) => room && ({ ...room,
+    const structure = (room: Studio | undefined) => room && ({ ...room, skirting: undefined,
         walls: room.walls.map(({ color: _color, finish: _finish, paint: _paint, ...wall }) => wall) });
     return JSON.stringify(structure(before)) === JSON.stringify(structure(after));
 }

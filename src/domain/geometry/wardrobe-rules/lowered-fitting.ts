@@ -3,8 +3,10 @@ import { createWardrobeGeometry } from '../wardrobe-geometry.js';
 import { furnitureOffer } from '../../furniture/furniture-offer';
 import { fittingFit } from '../../furniture/fitting-fit';
 import { interiorFloorOf } from '../../wardrobe/carcass';
+import { stretchStacks } from '../../wardrobe/drawer-stacks';
+import { fittingHeightsOf } from '../../wardrobe/fitting-size-values';
 import type { EditorDesign } from '../../wardrobe/editor-design';
-import { FITTINGS, type FittingDef, type FittingKind, hasTrait } from '../../wardrobe/fittings';
+import { fitting, FITTINGS, type FittingDef, type FittingKind, hasTrait } from '../../wardrobe/fittings';
 import { railDropOf } from '../../wardrobe/interior-values';
 import { openFloorsProblem } from '../../wardrobe/open-floor-rules';
 
@@ -12,7 +14,7 @@ import type { StudioContext } from '../../catalog/studio-context';
 /**
  * A fitting that is too high for the person brought within reach, as a person would do it by hand: a drawer to the highest
  * place its top edge is low enough, into free room or changing places with what is under it; a rail down with its garments,
- * or changed for one that pulls down. Each gives the design as it would be, or nothing where the bay has no such place, so
+ * or changed for one that pulls down; an oven or a microwave with what it stands on, whose drawers give the height. Each gives the design as it would be, or nothing where the bay has no such place, so
  * what the Comfort check offers (engine/rules/comfort-reach.ts) is what the command does (application/commands/
  * comfort-commands.ts) and an agent's step. Heights are over the piece's inside floor, as a fitting's own `y` is. Centimetres.
  */
@@ -107,6 +109,41 @@ function railLowered(studioCtx: StudioContext, design: EditorDesign, bay: number
   return holds(studioCtx, next, bay) ? next : null;
 }
 
+/** Within this over an appliance a loose board lies on it, and comes down with it. */
+const LIES_ON = 2;
+/** An appliance brought down until its top is at `top`, with what it stands on, in the same order: into the free room under
+ * them, or as far as the drawers there give up of their height, sharing it as their fronts do. */
+function applianceLowered(studioCtx: StudioContext, design: EditorDesign, bay: number, j: number, top: number): EditorDesign | null {
+  const items = design.secs[bay]!, geometry = geometryOf(studioCtx, design), places = placesIn(studioCtx, design, bay), here = places[j]!, by = tenth(here.y1 - top + .04);
+  const boards = (geometry.sectionDividers(bay) as EditorDesign['dividers']).filter(board => board.orientation === 'horizontal')
+    .map(board => ({ board, place: geometry.dividerRect(board) as Rect })).filter(({ place }) => across(place, here));
+  const under = [...places.map((place, k) => ({ k, place, board: null })), ...boards.map(({ board, place }) => ({ k: -1, place, board }))]
+    .filter(({ k, place }) => k !== j && across(place, here) && place.y1 <= here.y0 + EPS).sort((a, b) => b.place.y1 - a.place.y1);
+  const down = new Set<number>([j]), along = new Set(boards.filter(({ place }) => place.y0 >= here.y1 - EPS && place.y0 <= here.y1 + LIES_ON).map(({ board }) => board));
+  let low = here.y0, giver = -1;
+  for (const { k, place, board } of under) {
+    if (low - place.y1 >= by) break;
+    if (board) along.add(board);
+    else if (hasTrait(items[k]!.k, 'drawerBox')) { giver = k; break; } else down.add(k);
+    low = place.y0;
+  }
+  if (giver < 0 && low < by && !under.some(({ place }) => low - place.y1 >= by)) return null;
+  const secs = giver < 0 ? design.secs : drawersGiving(studioCtx, design, bay, giver, by);
+  if (!secs) return null;
+  const gave = { ...design, secs }, now = placesIn(studioCtx, gave, bay);
+  const next = { ...stoodAt(studioCtx, gave, bay, places.map((q, k) => down.has(k) ? { ...q, y0: q.y0 - by, y1: q.y1 - by } : now[k]!)),
+    dividers: design.dividers.map(board => along.has(board) ? { ...board, y: tenth(board.y! - by) } : board) };
+  return holds(studioCtx, next, bay) ? next : null;
+}
+/** The fittings once drawer `k` and those it shares its fronts with are `by` lower together; the drawer alone where no
+ * other stands with it. */
+function drawersGiving(studioCtx: StudioContext, design: EditorDesign, bay: number, k: number, by: number): EditorDesign['secs'] | null {
+  const drawer = design.secs[bay]![k]!, shared = stretchStacks(studioCtx, design, one => one === drawer ? -by : 0);
+  if (shared[bay] !== design.secs[bay]) return shared;
+  const h = tenth(drawer.h - by);
+  return h < fittingHeightsOf(design, drawer.k).min - EPS ? null : design.secs.map((list, i) => i === bay ? list.map(item => item === drawer ? { ...item, h } : item) : list);
+}
+
 /** Fittings `items` of bay `bay`, the lowest first, each brought down until its top is at `top` or under it. */
 export function loweredFittings(studioCtx: StudioContext, design: EditorDesign, bay: number, items: readonly number[], top: number): EditorDesign | null {
   const places = placesIn(studioCtx, design, bay), limit = Math.floor(top * 10 + 1e-6) / 10;
@@ -115,7 +152,8 @@ export function loweredFittings(studioCtx: StudioContext, design: EditorDesign, 
   for (const j of [...items].sort((a, b) => places[a]!.y0 - places[b]!.y0)) {
     if (!next) return null;
     if (placesIn(studioCtx, next, bay)[j]!.y1 <= limit + EPS) continue;
-    next = hasTrait(design.secs[bay]![j]!.k, 'hanging') ? railLowered(studioCtx, next, bay, j, limit) : pulloutLowered(studioCtx, next, bay, j, limit);
+    const { k } = design.secs[bay]![j]!, lower = hasTrait(k, 'hanging') ? railLowered : fitting(k)?.works === 'hot' ? applianceLowered : pulloutLowered;
+    next = lower(studioCtx, next, bay, j, limit);
   }
   return next === design ? null : next;
 }

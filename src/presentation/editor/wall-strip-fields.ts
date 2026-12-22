@@ -3,6 +3,7 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
 import { fieldChoices } from '../../domain/construction/field-choices';
 import { stripWidthKeyOf } from '../../domain/make/strip-parameters';
 import { STRIP_SIDES, WALL_STRIP_MM, type StripSide } from '../../domain/wardrobe/wall-strips';
+import { furnitureKind } from '../../domain/furniture/furniture';
 import { lengthWithUnit } from './length-unit-state';
 import { bindSizeNumber } from './size-control';
 import { syncValueButtons } from './value-buttons';
@@ -18,18 +19,35 @@ const row = (side: StripSide) => `<div class="strip-row" data-strip="${side}" hi
   + `<button type="button" class="strip-switch" role="switch" aria-checked="false" aria-label="Filler strip: ${STRIP_WALLS[side]}"><i></i></button></div>`;
 
 /**
- * The Size panel's filler strips (wall-strips.ts): a switch for each wall beside the chosen piece and for the ceiling, where
- * one is within reach or has a strip, and the strip's width while it is on. Each press or typed width is one command, one
- * undo step; what refuses it says why.
+ * The Size panel's filler strips (wall-strips.ts), and the two taps that fit the piece with them (wall-fit.ts): between its
+ * walls, and up to the ceiling. Under them a switch for each wall beside the chosen piece and for the ceiling, where one is
+ * within reach or has a strip, and the strip's width while it is on. Each press or typed width is one command, one undo
+ * step; what refuses it says why. The suggestion over the toolbar (next-steps.ts) presses the same button.
  */
-export function bindWallStripFields({ dom, model, inspector, sceneCommands, lifetime }: BindWallStripPorts) {
+export function bindWallStripFields({ dom, model, inspector, sceneCommands, lifetime, shell, track }: BindWallStripPorts) {
   const root = dom.document.createElement('div');
   root.className = 'wall-strips'; root.id = 'wall-strips'; root.hidden = true;
   root.setAttribute('role', 'group'); root.setAttribute('aria-label', 'Filler strips');
-  root.innerHTML = '<b>Filler strips</b><p>Closes the gap to the wall. Cut on site to follow it.</p>' + STRIP_SIDES.map(row).join('');
+  root.innerHTML = '<b>Filler strips</b><p>Closes the gap to the wall. Cut on site to follow it.</p>'
+    + '<button type="button" class="fill-gap" id="fit-walls" hidden></button><button type="button" class="fill-gap" id="fit-ceiling" hidden></button>' + STRIP_SIDES.map(row).join('');
   dom.$('#sliders').after(root);
   mounted.set(dom, { root, model, sceneCommands });
   const set = (side: StripSide, width?: number | null) => { sceneCommands.setWallStrip(side, width); inspector.update(true); };
+  /** One tap: the piece fitted, said and counted. */
+  const fit = (button: HTMLElement, to: 'walls' | 'ceiling', run: () => boolean, said: string | undefined) => {
+    const from = button.dataset.from === 'suggestion' ? 'suggestion' : 'size', { state } = model.activeCabinet(), before = Object.keys(state.wallStrips ?? {}).length;
+    delete button.dataset.from;
+    if (!run()) return;
+    if (said) shell.toast(said, undefined, 4000);
+    track?.('piece_fitted_to_room', { to, from, product: furnitureKind(state), strips_added: Object.keys(state.wallStrips ?? {}).length - before });
+    inspector.update(true);
+  };
+  const walls = dom.$('#fit-walls'), ceiling = dom.$('#fit-ceiling');
+  lifetime.listen(walls, 'click', () => {
+    const between = sceneCommands.fillOffer()?.between;
+    fit(walls, 'walls', () => sceneCommands.fillSpace(), between === 'walls' ? 'Fitted between the walls.' : between === 'wall' ? 'Fitted to the wall.' : undefined);
+  });
+  lifetime.listen(ceiling, 'click', () => { fit(ceiling, 'ceiling', () => sceneCommands.fillHeight(), 'Fitted up to the ceiling.'); });
   for (const side of STRIP_SIDES) {
     const line = root.querySelector<HTMLElement>(`[data-strip="${side}"]`)!, input = line.querySelector('input')!, toggle = line.querySelector<HTMLButtonElement>('.strip-switch')!;
     lifetime.listen(toggle, 'click', () => { set(side, toggle.getAttribute('aria-checked') === 'true' ? null : undefined); });
@@ -45,12 +63,22 @@ export function bindWallStripFields({ dom, model, inspector, sceneCommands, life
 export function createWallStripFields({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createWallStripFields');
 
+  /** The two taps, each only where it changes the piece. One the room does not allow says why when it is pressed. */
+  function syncFits(dom: BindWallStripPorts['dom'], sceneCommands: BindWallStripPorts['sceneCommands']) {
+    const walls = dom.$('#fit-walls'), ceiling = dom.$('#fit-ceiling'), fill = sceneCommands.fillOffer(), up = sceneCommands.ceilingOffer();
+    walls.hidden = !fill; ceiling.hidden = !up;
+    if (fill) walls.textContent = fill.between === 'pieces' ? 'Fill the ' + lengthWithUnit(fill.space) + ' gap beside it' : (fill.between === 'walls' ? 'Fit between walls · ' : 'Fit to wall · ') + lengthWithUnit(fill.space);
+    if (up) ceiling.textContent = 'refused' in up ? 'Up to the ceiling' : 'Up to the ceiling · ' + lengthWithUnit(up.height);
+    ceiling.setAttribute('aria-disabled', String(!!up && 'refused' in up));
+    return !!fill || !!up;
+  }
   /** Shows the rows for the chosen piece (resize-fields.js calls it with the Size panel's other fields). */
   function syncWallStripFields(dom: BindWallStripPorts['dom']) {
     const held = mounted.get(dom);
     if (!held) return;
     const { root, model, sceneCommands } = held, offers = sceneCommands.wallStripOffers(), design = model.activeCabinet().state;
-    root.hidden = !offers.length;
+    root.hidden = !syncFits(dom, sceneCommands) && !offers.length;
+    for (const words of root.querySelectorAll<HTMLElement>(':scope>b,:scope>p')) words.hidden = !offers.length;
     for (const side of STRIP_SIDES) {
       const line = root.querySelector<HTMLElement>(`[data-strip="${side}"]`)!, offer = offers.find(o => o.side === side), width = offer?.width;
       line.hidden = !offer;

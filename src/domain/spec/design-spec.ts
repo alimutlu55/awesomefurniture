@@ -43,6 +43,8 @@ export interface SpecRoom {
   /** Wall height (the flat ceiling), and wall thickness. */
   readonly height?: number | undefined;
   readonly thickness?: number | undefined;
+  /** The skirting board along the foot of its walls: its size where it is not the usual one, or none. */
+  readonly skirting?: 'none' | { readonly height?: number | undefined; readonly thickness?: number | undefined } | undefined;
   readonly openings?: readonly SpecOpening[] | undefined;
   /** Its walls changed one action at a time, in order, before anything stands in it (ROOM_STEPS): a wall split in two or
    * taken out. */
@@ -127,7 +129,8 @@ export interface SpecWardrobe {
   readonly against?: number | undefined;
   /** Which face of that wall: its front (its room side, the default) or its back, for a wall between two rooms. */
   readonly side?: 'front' | 'back' | undefined;
-  /** Fill the wall's free stretch, as wide as it allows. The default when no width is given. */
+  /** Fill the wall's free stretch, as Fit between walls does: the carcass and a filler strip at each wall together as wide
+   * as it allows, the doors equal. The default when no width is given. */
   readonly fill?: boolean | undefined;
   /** From the wall's left end inside to the wardrobe's left side. */
   readonly from?: number | undefined;
@@ -152,7 +155,8 @@ export interface SpecWardrobe {
    * joints, the back): a method the business offers that can build it, as Make's switches set it. */
   readonly methods?: Readonly<Record<string, string>> | undefined;
   /** Its filler strips to the walls beside it and the ceiling (wall-strips.ts): each as wide as the gap it closes (cm), or
-   * true for the gap there is, else the usual width. Where the gap is another one, the carcass gives way on that side. */
+   * true for the gap there is, else the usual width, or 0 for none. Where the gap is another one, the carcass gives way on
+   * that side. A wardrobe that fills its stretch of wall has one at each wall it comes to, unless this says otherwise. */
   readonly strips?: Readonly<Partial<Record<import('../wardrobe/wall-strips').StripSide, number | true | undefined>>> | undefined;
   /** Its doors: none (open, the default), hinged, or glass. */
   readonly doors?: 'none' | 'hinged' | 'glass' | undefined;
@@ -160,6 +164,8 @@ export interface SpecWardrobe {
   readonly fronts?: import('../wardrobe/front-styles').DesignFronts | undefined;
   /** Its handles (HANDLES, HANDLE_FINISHES): kind, centre-to-centre size in mm (or "full"), finish. */
   readonly handle?: { readonly kind?: string | undefined; readonly size?: number | 'full' | undefined; readonly finish?: string | undefined } | undefined;
+  /** Who uses it, where that is not the person the home is for (PIECE_USERS): it starts at heights that suit them. */
+  readonly usedBy?: import('../ergonomics/piece-users').PieceUser | undefined;
   /** What is done to it after everything above is built, one action each, in order (SPEC_STEPS): add, change or take
    * out a fitting, set a bay's width, a part's finish, a door. Each step is the editor's own command and is refused as
    * the editor refuses it. */
@@ -168,7 +174,7 @@ export interface SpecWardrobe {
 
 /** A storage piece that is not a wardrobe (PIECE_PRESETS: a chest of drawers, a sideboard, a TV unit...), built as its
  * preset builds it at the size asked; its fronts, handles and steps as a wardrobe's. */
-export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'methods' | 'strips' | 'steps'> {
+export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'methods' | 'strips' | 'usedBy' | 'steps'> {
   /** The preset by id. */
   readonly piece: string;
   /** How high its underside hangs off the floor, for one that hangs on its wall. */
@@ -191,6 +197,8 @@ export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'ag
   readonly bottom?: number | undefined;
   /** Empty: without the fittings its preset comes with. */
   readonly empty?: boolean | undefined;
+  /** The kind of hob a hob, or a cabinet with one built in, has (kitchen/hob-kinds.ts). */
+  readonly hob?: string | undefined;
   /** Its end panels, as Size sets them (Left panel, Right panel): each side's thickness in cm, 0 none, or `true` for the
    * unit's own (`endPanelWidthOf`: the workshop's end panel, else its carcass board). A panel stands outside the unit's
    * width, so a unit with a left panel against a wall starts that far from it. */

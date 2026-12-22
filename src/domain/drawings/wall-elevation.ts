@@ -4,6 +4,7 @@ import { elevationDimensions } from './elevation-dimensions';
 import { elevationShell } from './shell-boundaries';
 import { kitchenSpans, unitAxes } from '../kitchen/kitchen-runs';
 import { plinthOf } from '../wardrobe/carcass';
+import { legsFromSide, outlineFrom } from './leg-drawing';
 import { type Dimensions, type Item, line, mm, rect, stops } from './drawing';
 import { type PlacedPiece, wallGeometry } from './room-pieces';
 import { pieceFront, pieceHeights } from './piece-front';
@@ -15,6 +16,7 @@ import { stripFronts } from './strip-marks';
 import { pieceBoards } from './unit-detail';
 import { wallStripsOf } from '../wardrobe/wall-strips';
 
+import { acrossTop } from './top-drawing';
 import type { StudioContext } from '../catalog/studio-context';
 /** How far the floor line runs past the wall's ends. Millimetres. */
 const FLOOR_RUN = 300;
@@ -65,10 +67,11 @@ export function wallElevation(studioCtx: StudioContext, studio: Studio, wallId: 
   }).filter(r => r.near);
   const blindReturns = new Set(installedCorners(studioCtx, pieces).filter(j => j.blind && j.owner.wall === wallId).map(j => j.other.id));
   for (const { p, t0, t1 } of returns) {
-    const top = Math.max(...pieceHeights(studioCtx, p)), plinth = plinthOf(p.design);
-    out.push(rect(mm(x(t0)), mm(p.y), mm(x(t1)), mm(top), 'outline'));
+    const top = Math.max(...pieceHeights(studioCtx, p)), plinth = plinthOf(p.design), foot = outlineFrom(p.design), { v } = unitAxes(p.angle), faces = v.x * l.ux + v.z * l.uz;
+    out.push(rect(mm(x(t0)), mm(p.y + foot), mm(x(t1)), mm(top), 'outline'));
+    out.push(...legsFromSide(studioCtx, p.design, (z, y) => ({ x: mm(x(faces > 0 ? t0 + z : t1 - z)), y: mm(p.y + y) })));
     if (blindReturns.has(p.id)) out.push(rect(mm(x(t0)), mm(p.y + plinth), mm(x(t1)), mm(top), 'outline', 'hatch'));
-    if (plinth > 0) out.push(line({ x: mm(x(t0)), y: mm(p.y + plinth) }, { x: mm(x(t1)), y: mm(p.y + plinth) }, 'thin'));
+    if (plinth > foot) out.push(line({ x: mm(x(t0)), y: mm(p.y + plinth) }, { x: mm(x(t1)), y: mm(p.y + plinth) }, 'thin'));
     if (p.id > 0) out.push({ kind: 'tag', at: { x: mm(x((t0 + t1) / 2)), y: mm((p.y + top) / 2) }, text: p.mark });
   }
   // The overview's return depth includes its rear service void, as in a wall-to-front installation
@@ -117,6 +120,9 @@ export function pieceElevation(studioCtx: StudioContext, p: PlacedPiece, studio?
   const widths = withStripStops(p, cornerWidthStops(studioCtx, p, pieces));
   out.push({ kind: 'dims', origin: { x: 0, y: mm(p.y) }, dir: { x: 1, y: 0 }, side: -1, clear: 0, row: 0, stops: stops(widths.map(mm)) });
   if (widths.length > 2) out.push({ kind: 'dims', origin: { x: 0, y: mm(p.y) }, dir: { x: 1, y: 0 }, side: -1, clear: 0, row: 1, stops: stops([Math.min(...widths), Math.max(p.design.w, ...widths)].map(mm)) });
+  // Its width over its top's ends, under its carcass's.
+  const over = acrossTop(studioCtx, p.design);
+  if (over.length > 2) out.push({ kind: 'dims', origin: { x: 0, y: mm(p.y) }, dir: { x: 1, y: 0 }, side: -1, clear: 0, row: 1, stops: stops([over[0]!, over.at(-1)!].map(mm)) });
   out.push(...elevationDimensions(studioCtx, [p], [], studio ? roomHeight(studio) : Math.max(p.y + p.design.h, ...pieceHeights(studioCtx, p))));
   return out;
 }

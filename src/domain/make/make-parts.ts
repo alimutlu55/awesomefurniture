@@ -1,6 +1,7 @@
 import { derivedFor } from '../drawings/derive-once';
 import type { PaxLayout } from './pax-assembly';
 import type { Board, BoardStock } from '../drawings/cabinet-boards';
+import { overallSize } from '../drawings/overall-size';
 import { type DrawingInput, type PlacedPiece, placePieces } from '../drawings/room-pieces';
 import { pieceBoards } from '../drawings/unit-detail';
 import { resolveMaterials } from '../materials/configured-materials';
@@ -16,6 +17,7 @@ import { workingMotions } from './front-mechanism';
 import { slidingTrackGrooves } from './make-sliding';
 import { slidingAssembly, type SlidingAssembly } from './sliding-film';
 import { type DrawerBox, drawerBoxes, drawerBoxJoints } from './drawer-box';
+import { drawerBoxMethod } from './drawer-box-corners';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
 import { runnerGeometry, runnerProduct } from '../hardware/piece-runner';
 import { fixingScrews } from './make-fixings';
@@ -53,6 +55,8 @@ export interface MakePart {
 /** What is still cut away on site from a part as it leaves the workshop (a filler strip's edge at the wall), in words that go
  * wherever its cut size does; none for a part that is made to size. */
 export const cutOnSite = (part: Pick<MakePart, 'boards' | 'note'>) => part.boards[0]!.strip?.over ? part.note : undefined;
+/** What a part's drawing says under its sizes: what is still cut on site, or the corner cut out round the skirting. */
+export const partSays = (part: Pick<MakePart, 'boards' | 'note'>) => part.boards[0]!.notch ? part.note : cutOnSite(part);
 export interface MakePiece {
   /** Optional purchased-kit installation viewed separately from this project's fabrication. */
   readonly pax?: PaxLayout;
@@ -62,6 +66,8 @@ export interface MakePiece {
   readonly piece: PlacedPiece;
   readonly parts: readonly MakePart[];
   readonly size: { readonly w: number; readonly h: number; readonly d: number };
+  /** Its size over all, where its top stands out past it (drawings/overall-size.ts); read by `overallOf`. */
+  readonly overall?: MakePiece['size'] | undefined;
   /** Every board: the cutting list's, then the drawer boxes Make adds for side-mount runners. */
   readonly boards: readonly Board[];
   readonly construction: Construction;
@@ -105,7 +111,8 @@ function sameness(b: Board, decor: string, drilling: string): string {
   const machining = b.machining?.map(m => ({ ...m, z0: identityNumber(m.z0-b.z0), z1: identityNumber(m.z1-b.z0),
     outline: m.outline.map(p => ({x:identityNumber(p.x-b.x0),y:identityNumber(p.y-b.y0)})) }));
   return [b.name, b.styleLabel ?? '', b.stock, identityNumber(b.cut.length), identityNumber(b.cut.width), identityNumber(b.cut.thickness),
-    b.edges, decor, b.styleKey ?? '', outline, drilling, JSON.stringify(machining), JSON.stringify(b.contour ?? null), b.form ? `${b.form.corner}:${b.form.curve}:${b.form.r}` : ''].join('|');
+    b.edges, decor, b.styleKey ?? '', outline, drilling, JSON.stringify(machining), JSON.stringify(b.contour ?? null), JSON.stringify(b.notch ?? null),
+    b.form ? `${b.form.corner}:${b.form.curve}:${b.form.r}` : '', ...(b.profile ? [JSON.stringify(b.profile)] : [])].join('|');
 }
 
 /** The boards of a piece as numbered parts. Numbers follow the order the boards are built in (`cabinetBoards`); boards
@@ -144,7 +151,7 @@ function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly P
   if (!cut.length) return null;
   const boards = [...cut, ...drawerBoxes(studioCtx, piece, cut)], construction = constructionOf(piece.design), runner = runnerProduct(studioCtx, piece.design);
   // A drawer box is joined its own way (drawer-box.ts), whatever joints the carcass has.
-  const box = drawerBoxJoints(runnerGeometry(runner), boards), members = new Set(box.drawers.flatMap(d => [d.front, ...d.sides, d.back, d.bottom]));
+  const box = drawerBoxJoints(runnerGeometry(runner), boards, drawerBoxMethod(piece.design)), members = new Set(box.drawers.flatMap(d => [d.front, ...d.sides, d.back, d.bottom]));
   const carcass = findJoints(boards).filter(j => !(members.has(j.face) && members.has(j.edge)));
   // The order it is built in, and the connector each joint can be made with in that order (make-sequence.ts).
   const sliding = slidingAssembly(studioCtx, piece.design, boards);
@@ -177,9 +184,10 @@ function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly P
   const holes = [...joints.holes,
     ...box.holes.map(h => h.of !== undefined ? { ...h, of: h.of + before } : h.kind === 'runner' && runnerOf(h.board) >= 0 ? { ...h, of: runnerOf(h.board) } : h),
     ...hardware.holes.map(h => h.of === undefined ? h : { ...h, of: h.of + shift }), ...strips.holes];
-  const { w, h, d } = piece.design;
+  const { w, h, d } = piece.design, overall = overallSize(studioCtx, piece.design);
   return {
-    piece, parts: makeParts(studioCtx, boards, piece.design, holes), size: { w, h, d }, boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,
+    piece, parts: makeParts(studioCtx, boards, piece.design, holes), size: { w, h, d }, ...(overall.w > w || overall.d > d ? { overall } : {}),
+    boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,
     steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings),
     // A bore is checked against what can be bored: a mirror door's carrier, not its glass (substrate.ts boreableCm).
     findings: drillingChecks(boards, holes, tracks, b => boreableCm(studioCtx, decorOf(studioCtx, b, piece.design), b.cut.thickness) * 10),

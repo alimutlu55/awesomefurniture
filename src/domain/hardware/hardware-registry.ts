@@ -8,8 +8,9 @@ import {
   NAIL_ENTRY,
   SCREW_ENTRY,
 } from './connectors-hardware';
-import { DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from './drawer-hardware';
-export { DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from './drawer-hardware';
+import { DRAWER_CATCH_ENTRY, DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from './drawer-hardware';
+export { DRAWER_CATCH_ENTRY, DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from './drawer-hardware';
+import { FURNITURE_LEG_ENTRY } from './furniture-legs-hardware';
 import { HANDLE_ENTRY, PUSH_TO_OPEN_ENTRY } from './handles-hardware';
 import type {
   AssemblyStage,
@@ -50,6 +51,7 @@ export {
   CONFIRMAT_ENTRY,
   CORNER_MECHANISM_ENTRY,
   DOWEL_ENTRY,
+  FURNITURE_LEG_ENTRY,
   HANDLE_ENTRY,
   HINGE_ENTRY,
   LEG_ENTRY,
@@ -111,38 +113,44 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     avoid: ["Do not fix the back before the two diagonals are equal."],
   },
   {
+    stage: 'legs',
+    requires: ['back'],
+    byHardware: true,
+    title: 'Screw on the legs',
+    summary: 'With the carcass still lying down, screw the legs to the base, then stand the piece up on them.',
+    avoid: ["Do not stand the piece up on two legs and tip it over them: two people lift it and set it down on all of them."],
+  },
+  {
     stage: 'inside',
     requires: ['back'],
     title: 'Fit the interior shelves and rails',
     summary: 'Push the shelf support pins into their 5 mm holes, rest the adjustable shelves, and hang the rails.',
   },
+  // What is done in a drawer box's three steps is said by the way it is built (construction/drawer-box-methods.ts), and what is
+  // done to put it on its runners by their mounting (runner-geometry.ts).
   {
     stage: 'drawer-boxes',
     requires: ['inside'],
     title: 'Start the drawer boxes: fronts and bottoms',
-    summary: 'Lay each drawer front face down on a soft mat, screw in its cam bolts, and slide the bottom into its groove, centred.',
-    avoid: ["Do not build a drawer on a hard floor: its front lies face down on a soft mat.", "Do not push the bottom in flat or bend it: set it in the groove at an angle and swing it up."],
+    summary: 'Lay each drawer front face down on a soft mat and slide the bottom into its groove.',
   },
   {
     stage: 'drawer-sides',
     requires: ['drawer-boxes'],
     title: 'Fit the drawer sides',
-    summary: 'Push the dowels in, set each side over the cam bolts with the bottom in its groove, and turn the cams to lock.',
-    avoid: ["Do not turn a cam before its side sits tight against the front."],
+    summary: 'Join each side to its front, the bottom in its groove.',
   },
   {
     stage: 'drawer-back',
     requires: ['drawer-sides'],
     title: 'Fit the drawer backs',
-    summary: 'Hook the back over the edge of the bottom, swing it into place, and hammer the expanding dowels through it into the sides.',
-    avoid: ["Do not hammer the dowels in before the back sits square against both sides."],
+    summary: 'Join the back to the ends of the sides, over the edge of the bottom.',
   },
   {
     stage: 'drawer-runners',
     requires: ['carcass', 'partitions', 'drawer-back'],
     title: 'Mount the drawer runners',
     summary: RUNNER_ENTRY.assembly.instructions.summary,
-    avoid: ["Do not swap the runners: each has a left and a right; the hooks go at the back.", "Do not screw anything into the drawer box."],
   },
   {
     stage: 'cargo-frame',
@@ -160,15 +168,13 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     stage: 'drawers',
     requires: ['drawer-runners', 'cargo-baskets'],
     title: 'Put the drawers on their runners',
-    summary: 'Pull the runners out, hook each drawer back onto the rear hooks and lower the front onto the front pins through the locking plates.',
-    avoid: ["Do not push a drawer home before both front pins are through its bottom."],
+    summary: 'Pull the runners out, put each drawer on them and push it home.',
   },
   {
     stage: 'drawer-lock',
     requires: ['drawers'],
     title: 'Lock the drawers to the runners',
-    summary: 'Screw a locking lever onto each front pin under the drawer and turn it to lock the drawer to its runners.',
-    avoid: ["Do not use a tool on the levers: turn them by hand."],
+    summary: DRAWER_LOCK_ENTRY.assembly.instructions.summary,
   },
   {
     stage: 'fronts',
@@ -180,7 +186,7 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     stage: 'drawer-test',
     requires: ['fronts'],
     title: 'Test drawer travel',
-    summary: 'Open and close each drawer in turn to check smooth travel, parallel reveals and that both locks hold.',
+    summary: 'Open and close each drawer in turn to check smooth travel and parallel reveals.',
   },
   {
     stage: 'doors',
@@ -285,6 +291,7 @@ export function assemblyStageSpec(stage: AssemblyStage): AssemblyStageSpec | und
 export const HARDWARE: readonly HardwareEntry[] = [
   RUNNER_ENTRY,
   DRAWER_LOCK_ENTRY,
+  DRAWER_CATCH_ENTRY,
   HINGE_ENTRY,
   PLATE_ENTRY,
   SLIDING_TRACK_ENTRY,
@@ -309,6 +316,7 @@ export const HARDWARE: readonly HardwareEntry[] = [
   SCREW_ENTRY,
   NAIL_ENTRY,
   LEG_ENTRY,
+  FURNITURE_LEG_ENTRY,
   PLINTH_CLIP_ENTRY,
   CABINET_HANGER_ENTRY,
   WALL_BRACKET_ENTRY,
@@ -339,6 +347,10 @@ export function requireHardware(key: string): HardwareEntry {
 export function hardwareByCategory(category: HardwareCategory): HardwareEntry[] {
   return HARDWARE.filter(h => h.category === category);
 }
+
+/** When a fitting goes in: its variant's own turn where it has one, else its entry's. */
+export const fittingPhase = (kind: string, size?: string) =>
+  (size ? hardware(kind)?.variants?.find(v => v.sizeLabel === size)?.phase : undefined) ?? hardware(kind)?.assembly.phase;
 
 /** The tools a fitting goes in with and how: its variant's own (a wooden or an expanding dowel), else its entry's. */
 export function fittingTools(kind: string, size?: string): { tools: readonly ToolKey[]; cue: string } {

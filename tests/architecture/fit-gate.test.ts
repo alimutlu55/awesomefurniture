@@ -140,8 +140,8 @@ test('a unit moved so that it covers another\'s front is held to what that one c
 
 test('what was not kept is said at every screen size, over an open Size panel too', () => {
   const css = (file: string) => readFileSync('src/presentation/editor/' + file, 'utf8'), shell = css('editor-shell.js'), runtime = css('editor-runtime.ts');
-  assert.match(shell, /className = always \? 'edit-notice' : 'mobile-feedback'/);
+  assert.match(shell, /notice\?\.say\(message, hold\)/, 'one way for every message (edit-notice.test.ts)');
   assert.match(css('mobile.css').split('@media')[0]!, /\.edit-notice\{position:absolute/, 'styled outside the phone rules');
   assert.doesNotMatch(css('focused-editing.css'), /edit-notice/, 'and not hidden while a size is set');
-  for (const said of ['editRefused(misfit)', 'notice']) assert.ok(new RegExp('shell\\.toast\\(' + said.replace(/[()]/g, '\\$&') + ', undefined, \\d+, true\\)').test(runtime), said);
+  for (const said of ['editRefused(misfit)', 'notice']) assert.ok(new RegExp('shell\\.toast\\(' + said.replace(/[()]/g, '\\$&') + '(, undefined, \\d+)?\\)').test(runtime), said);
 });

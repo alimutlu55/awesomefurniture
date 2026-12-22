@@ -10,7 +10,12 @@ const sides = <Side extends z.ZodType>(side: (key: StripSide) => Side) =>
 export const wallStripsSchema = sides(() => width.optional());
 
 const AT = { left: 'The strip to the wall on its left', right: 'The strip to the wall on its right', top: 'The strip to the ceiling' } as const satisfies Readonly<Record<StripSide, string>>;
-/** The same in a design spec, where true is the gap there is, else the usual width. */
-export const specStripsSchema = sides(key => z.union([width.describe(`Its width in cm, ${LEAST} to ${MOST}`), z.literal(true).describe('The gap there is, else the usual width')]).describe(AT[key]).optional())
+/** The same in a design spec, where true is the gap there is, else the usual width, and 0 is none. */
+const asked = z.union([
+  width.describe(`Its width in cm, ${LEAST} to ${MOST}`),
+  z.literal(true).describe('The gap there is, else the usual width'),
+  z.literal(0).describe('None there, where one would be put on'),
+]);
+export const specStripsSchema = sides(key => asked.describe(AT[key]).optional())
   .describe('Filler strips: narrow boards in the fronts\' colour that close the gap to a wall within 15 cm or to the ceiling, cut on site to follow it. '
     + 'The piece\'s width and height stay its carcass; where the gap is not the strip\'s width the carcass gives way on that side, the other side staying');

@@ -110,7 +110,7 @@ interface PackUnit {
   members: SubPlacement[];
 }
 
-function buildPackUnits(items: readonly FactoryPart[], kerf: number, grain: boolean, maxL: number, maxW: number): PackUnit[] {
+function buildPackUnits(items: readonly FactoryPart[], grain: boolean, maxL: number, maxW: number): PackUnit[] {
   const units: PackUnit[] = [];
   const grouped = new Map<string, FactoryPart[]>();
   for (const p of items) {
@@ -131,34 +131,15 @@ function buildPackUnits(items: readonly FactoryPart[], kerf: number, grain: bool
     }
   }
   for (const list of grouped.values()) {
-    list.sort((a, b) => a.grainGroup!.order - b.grainGroup!.order);
-    const axis = list[0]!.grainGroup!.axis;
-    let chunk: FactoryPart[] = [], curL = 0, curW = 0;
-    const flush = () => {
-      if (!chunk.length) return;
-      const members: SubPlacement[] = [];
-      let offset = 0;
-      for (const p of chunk) {
-        const l = p.cutMm.length, w = p.cutMm.width;
-        members.push({
-          partCode: p.code, unitMark: p.unitMark, name: p.name,
-          dx: axis === 'along' ? offset : 0, dy: axis === 'across' ? offset : 0, l, w,
-        });
-        offset += (axis === 'along' ? l : w) + kerf;
-      }
-      units.push({ partCodes: chunk.map(p => p.code), l: curL, w: curW, grain: true, turned: false, members });
-      chunk = []; curL = 0; curW = 0;
-    };
-    for (const p of list) {
-      const l = p.cutMm.length, w = p.cutMm.width;
-      const nextL = axis === 'along' ? (chunk.length ? curL + kerf + l : l) : Math.max(curL, l);
-      const nextW = axis === 'across' ? (chunk.length ? curW + kerf + w : w) : Math.max(curW, w);
-      if (chunk.length && (nextL > maxL || nextW > maxW)) flush();
-      const fl = axis === 'along' ? (chunk.length ? curL + kerf + l : l) : Math.max(curL, l);
-      const fw = axis === 'across' ? (chunk.length ? curW + kerf + w : w) : Math.max(curW, w);
-      chunk.push(p); curL = fl; curW = fw;
-    }
-    flush();
+    // Cut as one panel, each front where the rule of running grain puts it (make/running-grain.ts), which keeps a panel to
+    // one sheet; on another sheet it does not fit, its fronts are cut one by one.
+    const members = list.sort((a, b) => a.grainGroup!.order - b.grainGroup!.order).map(p => ({
+      partCode: p.code, unitMark: p.unitMark, name: p.name,
+      dx: p.grainGroup!.alongMm, dy: p.grainGroup!.acrossMm, l: p.cutMm.length, w: p.cutMm.width,
+    }));
+    const l = Math.max(...members.map(m => m.dx + m.l)), w = Math.max(...members.map(m => m.dy + m.w));
+    if (l <= maxL && w <= maxW) units.push({ partCodes: list.map(p => p.code), l, w, grain: true, turned: false, members });
+    else for (const m of members) units.push({ partCodes: [m.partCode], l: m.l, w: m.w, grain: true, turned: false, members: [{ ...m, dx: 0, dy: 0 }] });
   }
   return units.sort((a, b) => b.w - a.w || b.l - a.l);
 }
@@ -219,7 +200,7 @@ export function optimizeJobNesting(studioCtx: StudioContext, model: BuildModel, 
 
   for (const g of groups.values()) {
     const L = g.stock.length - 2 * g.stock.trim, W = g.stock.width - 2 * g.stock.trim, kerf = g.stock.kerf;
-    const units = buildPackUnits(g.items, kerf, hasGrain(studioCtx, g.decorId), L, W);
+    const units = buildPackUnits(g.items, hasGrain(studioCtx, g.decorId), L, W);
     const matchingOffcuts: OpenSheet[] = (options.availableOffcuts ?? [])
       .filter(o => !usedOffcutIds.has(o.id) && o.decorId === g.decorId && Math.abs(o.thicknessMm - g.thicknessMm) < 0.2)
       .map(o => ({
@@ -330,6 +311,10 @@ export function jobCutListCsv(
     'FinishedLengthMm', 'FinishedWidthMm', 'CutLengthMm', 'CutWidthMm',
     'Grain', 'EdgeMap_F_B_L_R', 'EdgeCode', 'Route', 'CncFile', 'Note',
   ];
+  // Fronts cut as one panel say so and in what order, or the saw's own optimizer would scatter them.
+  const inPanel = new Map<string, number>();
+  for (const { grainGroup: g } of parts) if (g) inPanel.set(g.id, (inPanel.get(g.id) ?? 0) + 1);
+  const panelNote = (g: FactoryPart['grainGroup']) => g ? `grain runs on, cut as one panel: ${g.id} ${g.order + 1}/${inPanel.get(g.id)}` : undefined;
   const rows = parts.map(p => {
     const prog = programs.get(p.code);
     const route = prog?.route ?? 'saw';
@@ -337,7 +322,7 @@ export function jobCutListCsv(
     return [
       p.code, p.unitMark, p.assemblyCode, p.name, p.qty, p.material ?? materialName(p.decorId), p.finishedMm.thickness,
       p.finishedMm.length, p.finishedMm.width, p.cutMm.length, p.cutMm.width,
-      hasGrain(studioCtx, p.decorId) ? 'length' : 'none', p.edgeMap, p.edgeCode, route, cncFile, p.note ?? '',
+      hasGrain(studioCtx, p.decorId) ? 'length' : 'none', p.edgeMap, p.edgeCode, route, cncFile, [p.note, panelNote(p.grainGroup)].filter(Boolean).join('; '),
     ];
   });
   return [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';

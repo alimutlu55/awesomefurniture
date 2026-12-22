@@ -15,6 +15,7 @@ import { unitAxes } from '../kitchen/kitchen-runs';
 import { DOOR_LIMITS } from '../wardrobe/door-layout';
 import { NOTHING_BESIDE, type SideRoom } from '../wardrobe/door-room';
 
+import { outerWidthOf } from '../wardrobe/top-reach';
 import type { StudioContext } from '../catalog/studio-context';
 /** A piece of furniture where it stands: centre on the floor, height of its base, turn (degrees). Centimetres. */
 export interface DrawingPiece {
@@ -81,11 +82,12 @@ export function placePieces(studioCtx: StudioContext, { studio, pieces }: Drawin
     }
   }
   // What stands beside each piece: another piece (its own attached panels are part of it), a wall where its doors swing.
-  const boxes = placed.map(p => ({ id: p.id, x: p.x, z: p.z, y: p.y, angle: p.angle, w: p.design.w, d: p.design.d, h: p.design.h, owner: p.attachedTo ?? p.id }));
+  const boxes = placed.map(p => ({ id: p.id, x: p.x, z: p.z, y: p.y, angle: p.angle, w: outerWidthOf(studioCtx, p.design), d: p.design.d, h: p.design.h, owner: p.attachedTo ?? p.id }));
   for (const p of placed) {
     const own = p.attachedTo ?? p.id, box = boxes.find(b => b.id === p.id)!, { v } = unitAxes(p.angle), out = (p.design.d + DOOR_LIMITS.width) / 2;
     const beside = gapsAround(box, boxes.filter(b => b.owner !== own), studio, ['left', 'right']);
-    const walls = gapsAround({ ...box, x: p.x + v.x * out, z: p.z + v.z * out, d: DOOR_LIMITS.width }, [], studio, ['left', 'right']);
+    // A wall is as far off as the side the doors hang from, whatever the top stands out past it.
+    const walls = gapsAround({ ...box, w: p.design.w, x: p.x + v.x * out, z: p.z + v.z * out, d: DOOR_LIMITS.width }, [], studio, ['left', 'right']);
     const at = (side: 'left' | 'right') => ({ piece: beside.find(g => g.side === side && g.target === 'wardrobe')?.distance ?? Infinity, wall: walls.find(g => g.side === side)?.distance ?? Infinity });
     p.sides = { left: at('left'), right: at('right') };
   }

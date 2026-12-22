@@ -20,8 +20,11 @@ import { createCollectionIds } from './collection-id';
 import { AGENT_STEPS, MAX_SPEC_STEPS, SPEC_STEPS } from '../../application/spec/spec-steps';
 import { ROOM_STEPS } from '../../application/spec/room-steps';
 import { PERSON_HEIGHT } from '../../domain/ergonomics/working-heights';
+import { usedBy } from './project-schema-parts';
+import { PIECE_USERS, type PieceUserDef } from '../../domain/ergonomics/piece-users';
 import { MAX_REACH, MIN_REACH } from '../../domain/wardrobe/max-reach';
 import { WALL_FINISHES } from '../../domain/studio/studio-paint';
+import { DEFAULT_SKIRTING, SKIRTING_LIMITS } from '../../domain/studio/skirting';
 import { FINISHES, FIXTURES } from '../../domain/studio/fixtures/fixture-kinds';
 import { FURNISHING_FINISHES, FURNISHINGS } from '../../domain/studio/furnishings/furnishing-kinds';
 
@@ -92,6 +95,10 @@ const room = z.strictObject({
     + 'An end on a corner joins it; an end on a wall (its face or its middle) splits that wall there and joins it, so the rooms close').optional(),
   height: cm('Wall height, where the flat ceiling is').positive().optional(),
   thickness: cm('Wall thickness').positive().optional(),
+  skirting: z.union([z.literal('none'), z.strictObject({
+    height: cm('Its height').min(SKIRTING_LIMITS.minHeight).max(SKIRTING_LIMITS.maxHeight).optional(),
+    thickness: cm('Its thickness').min(SKIRTING_LIMITS.minThickness).max(SKIRTING_LIMITS.maxThickness).optional() })])
+    .describe(`The skirting board along the foot of the walls, or "none"; left out, one ${DEFAULT_SKIRTING.height} cm high and ${DEFAULT_SKIRTING.thickness} cm thick`).optional(),
   openings: z.array(opening).optional(),
   steps: z.array(z.object({ do: z.enum(ROOM_STEPS.map(s => s.key) as [string, ...string[]]) }).catchall(z.union([z.string().max(80), z.number().finite(), point])))
     .max(MAX_SPEC_STEPS).describe('Its walls, corners, doors and windows changed one action at a time, in order, before anything stands in it: '
@@ -153,6 +160,8 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     const keys = METHODS.methodsOf(family.key).map(method => method.key) as [string, ...string[]];
     return [family.key, z.enum(keys).describe(`${family.label}: ${METHODS.methodsOf(family.key).map(m => `"${m.key}" (${m.label})`).join(', ')}`).optional()];
   }))).describe('How it is built, where the workshop offers a choice; refused with the reason where it cannot be built so').optional();
+  const user = usedBy.describe('Who uses it, where that is not the person the home is for: ' + PIECE_USERS.map((u: PieceUserDef) => `{ "key": "${u.key}"${u.height ? `, "height": ${u.height.start}` : ''} } (${u.label.toLowerCase()}`
+    + `${u.height ? `, ${u.height.least} to ${u.height.most} cm tall` : ''})`).join(' or ') + '. It starts at heights that suit them, and its comfort notes are for them').optional();
   const storage = z.strictObject({
     piece: collectionId('piece-presets').describe('The storage piece: ' + studioCtx.offered('piece-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
     empty: z.boolean().describe('Its empty carcass, not the piece as its preset builds it').optional(),
@@ -164,11 +173,12 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
     bottom: cm('How high its underside hangs off the floor, for a piece that hangs on its wall').min(0).optional(),
-    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, strips: specStripsSchema.optional(), steps: stepsOf,
+    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, strips: specStripsSchema.optional(), usedBy: user, steps: stepsOf,
   }).superRefine(dressed);
   const kitchenUnit = z.strictObject({
     unit: collectionId('kitchen-presets').describe('The kitchen unit: ' + studioCtx.offered('kitchen-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
     empty: z.boolean().describe('Without the fittings its preset comes with').optional(),
+    hob: collectionId('hob-kinds').describe('Of a hob only, the kind it is: ' + studioCtx.offered('hob-kinds').map(k => `"${k.id}" (${k.label})`).join(', ') + '. A hood hangs higher over gas').optional(),
     against: wall.describe('The wall it stands against; without it, it joins the run of the unit before it').optional(),
     side: wallSide,
     from: cm("From the wall's left end inside to its left side").min(0).optional(),
@@ -186,7 +196,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     openingStops,
     against: wall.describe('The wall it stands against; without it, it stands on the open floor beside the others').optional(),
     side: wallSide,
-    fill: z.boolean().describe("Fill the wall's free stretch, as wide as it allows (the default when no width is given)").optional(),
+    fill: z.boolean().describe("Fill the wall's free stretch, a filler strip closing the gap at each wall it meets, its doors equally wide (the default when no width is given)").optional(),
     from: cm("From the wall's left end inside to the wardrobe's left side").min(0).optional(),
     place: place.optional(),
     width: cm('Width').optional(),
@@ -198,7 +208,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     layout: sketchNodeSchema.describe('Its front as drawn: the boards inside it and what each space holds and how it closes. Its doors follow the spaces').optional(),
     corners: cornersSchema.describe(`Its rounded corners: "r" the leg in cm, "curve" (${CORNER_CURVES.map(c => `"${c.key}" (${c.label})`).join(', ')}) `
       + 'and which corners are rounded ("topLeft", "topRight", "bottomLeft", "bottomRight": true). Only where the workshop makes them').optional(),
-    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, strips: specStripsSchema.optional(), steps: stepsOf,
+    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, strips: specStripsSchema.optional(), usedBy: user, steps: stepsOf,
   }).superRefine(dressed);
   const schema = z.strictObject({
     specVersion: z.literal(DESIGN_SPEC_VERSION),
@@ -224,13 +234,13 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
       steps: stepsOf,
     })).max(40).describe('Changes to pieces the design already has (the design shown, with change_design), before this spec\'s own pieces are added').optional(),
     fit: z.array(z.number().int().min(1)).max(20).describe('Pieces made as long as their wall has room for, once the rest is built, each by its number (those the design had, then this spec\'s own): '
-      + 'a kitchen cabinet\'s whole row, or a piece between two walls or neighbours').optional(),
+      + 'a kitchen cabinet\'s whole row, or a piece between two walls or neighbours, with a filler strip at each wall').optional(),
     kitchen: z.array(kitchenUnit).max(40).describe('Kitchen units, in order along their runs: the first of a run against its wall, the next ones beside it').optional(),
     sets: z.array(z.strictObject({
       set: collectionId('furniture-sets').describe('The furniture set: ' + studioCtx.offered('furniture-sets').map(s => `"${s.id}" (${s.label})`).join(', ')),
       against: wall.describe("The wall its first leg stands against, its other legs turning round the room's corners").optional(),
       from: cm("From the wall's left end inside to the set's left side").min(0).optional(),
-      fill: z.boolean().describe("Its first leg runs the wall's free stretch from \"from\" to the wall's right end").optional(),
+      fill: z.boolean().describe("Its first leg runs the wall's free stretch from \"from\" to the wall's right end, a filler strip where a wardrobe or storage piece meets a wall").optional(),
       place: place.describe('Where its back left corner stands, and the way its first leg faces, instead of a wall').optional(),
       lengths: z.array(cm('How long that leg is').positive().nullable()).max(4).describe("How long each leg is, in order; null keeps that leg's own").optional(),
       mirrored: z.boolean().describe('Built the other way round: a row it turns at its left end turns at its right end (an L or a corner the other hand)').optional(),

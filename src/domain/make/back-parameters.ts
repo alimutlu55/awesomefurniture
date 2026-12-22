@@ -5,7 +5,8 @@ import { findDecor } from '../materials/decor-catalog';
 import {
   DEFAULT_BACK_LIP_MM, DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, DEFAULT_PARTITION_SETBACK_MM, savedBackThicknessMm,
 } from '../wardrobe/back-values';
-import { resolveBoardStock, withBackStock } from './board-stock-selection';
+import { withBackStock } from './board-stock-selection';
+import { resolveBoardStock } from './stock-match';
 import { hasCarcass, hasLegacyWholePieceStock } from './board-values';
 import { saveField, savedField } from './construction-fields';
 import { BACK_CONSTRUCTION_MM, constructionOf } from './make-construction';

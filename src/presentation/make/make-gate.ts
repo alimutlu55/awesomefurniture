@@ -2,7 +2,7 @@ import { findingRule, type AssemblyGate } from '../../domain/engine/assembly-gat
 import type { CutLayout } from '../../domain/make/make-cut-layout';
 import type { MakePiece } from '../../domain/make/make-parts';
 import { saveFile } from '../components/save-file';
-import { planFor } from './assembly-plan-text';
+import { createScenePlan } from './assembly-plan-text';
 import { createMakeExport, partsListCsv } from './make-export';
 import { pieceAllPartDxf } from '../../domain/make/part-dxf';
 import { compilePartProgram } from '../../domain/factory/part-program';
@@ -39,6 +39,7 @@ interface Host {
 
 export function createMakeGate(studioCtx: StudioContext, host: Host) {
   requireStudioCtx(studioCtx, 'createMakeGate');
+  const { planFor } = createScenePlan({ studioCtx });
   const { makePdf, cutListCsv } = createMakeExport({ studioCtx });
   let shut: { gate: AssemblyGate; wanted: Wanted } | null = null;
   /** True when nothing blocks building the piece; otherwise the panel shows what does. */

@@ -4,6 +4,7 @@ import type { OwnItemBuildContext } from '../catalog/collection-registry';
 /** Domain hardware registry types. Every dimension in a hardware entry is in millimetres (mm) and angles in degrees.
  * Pure data only: no DOM, no Three.js, no brand-locked templates. */
 import type { HardwareRulesSpec } from './hardware-rules';
+import type { LegFormKey } from './leg-shapes';
 import type { RunnerGeometry } from './runner-geometry';
 export type { CargoFrameRules, FrameProfileGeometry, HardwareExclusionRule, HardwareRulesSpec } from './hardware-rules';
 
@@ -46,6 +47,8 @@ export type AssemblyStage =
   | 'partitions'
   | 'top'
   | 'back'
+  /** The legs it stands on in sight, while it still lies down. */
+  | 'legs'
   | 'inside'
   | 'drawer-boxes'
   | 'drawer-sides'
@@ -111,6 +114,8 @@ export interface FixingSpec {
   readonly fromFace: HoleFace;
   readonly fastenerKind: 'screw' | 'bolt' | 'pin' | 'nail' | 'cam' | 'confirmat' | 'dowel';
   readonly size: string;
+  /** The size that stays inside a board thinner than this, where the usual one would come out of it. */
+  readonly thin?: { readonly belowMm: number; readonly size: string };
   readonly qtyPerUnit: number;
   readonly purpose?: 'runner-mount' | 'drawer-front' | 'cargo-lock';
   readonly pilotHole?: {
@@ -255,6 +260,8 @@ export interface HardwareDisplaySpec {
   };
 }
 
+interface DrilledHole { readonly dMm: number; readonly depthMm: number }
+
 export interface HardwareVariantSpec {
   readonly key: string;
   readonly name: string;
@@ -287,9 +294,16 @@ export interface HardwareVariantSpec {
    * entry's `costEur`. */
   readonly priceEur?: number;
   readonly boardThicknessMm?: { readonly min: number; readonly max: number };
+  /** In a corner of a drawer's box: the walls it joins, and its holes in the face of one and the end of the other. Millimetres. */
+  readonly boxCorner?: { readonly wallMm: { readonly min: number; readonly max: number }; readonly face: DrilledHole; readonly end: DrilledHole };
+  /** When it goes in, where that differs from its entry's `assembly.phase` (a dowel hammered through a board in place). */
+  readonly phase?: AssemblyStepSpec['phase'];
   /** How far the product adjusts, floor to the underside of what it carries (B85: an own leg's height range). A method's
    * `hardwareLimits` limits a parameter to it. Millimetres. */
   readonly heightMm?: { readonly min: number; readonly max: number };
+  /** A furniture leg: which shape it has (leg-shapes.ts) and the heights it is sold in, floor to the underside of the base.
+   * A method's `hardwareLimits` limits a parameter to them. Millimetres. */
+  readonly leg?: { readonly form: LegFormKey; readonly heightsMm: readonly number[] };
   /** The hole it is pressed into, across (a cable grommet's). Millimetres. */
   readonly boreMm?: number;
   /** A sliding door gear: what carries the leaves and how much room its tracks take (sliding-doors.ts). Millimetres. */

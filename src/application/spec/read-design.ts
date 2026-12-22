@@ -18,10 +18,14 @@ import { createRoomCounter, type RoomFor } from './room-for';
  */
 export interface DesignPiece extends RoomPiece, RoomFor {
   readonly dress: PieceDress;
+  /** The kind of its hob (`hob-kind`), on a hob and on a cabinet with one built in. */
+  readonly hob?: string;
   /** The openings no door hangs on, as an action names each. */
   readonly noDoor?: readonly (Extent & { readonly door: string })[];
   /** How far its sides, back and top are off the nearest thing; null where nothing is near. */
   readonly gaps: Readonly<Record<'left' | 'right' | 'back' | 'top', number | null>>;
+  /** What is done with the skirting board it stands in, where it stands in one. */
+  readonly skirting?: WardrobeReport['skirting'];
   readonly holds?: WardrobeReport['holds'];
   readonly warnings?: readonly string[];
 }
@@ -35,10 +39,10 @@ const DRESS = ['finishes', 'handle', 'metal', 'fronts', 'stand', 'drawerFronts',
 export function dressedPiece(read: RoomPiece, w: WardrobeReport): DesignPiece {
   const open = read.bays ? w.doors.filter(d => d.leaves === 0) : [], y = read.bottom;
   return {
-    ...read, dress: Object.fromEntries(DRESS.map(k => [k, w[k]])) as unknown as PieceDress,
+    ...read, dress: Object.fromEntries(DRESS.map(k => [k, w[k]])) as unknown as PieceDress, ...(w.hob ? { hob: w.hob } : {}),
     ...(open.length ? { noDoor: open.map(d => ({ door: d.door, across: [d.from, r1(d.from + d.width)] as const, up: [r1(y + d.bottom), r1(y + d.bottom + d.height)] as const })) } : {}),
     gaps: { left: w.gaps.left, right: w.gaps.right, back: w.gaps.back, top: w.gaps.top },
-    ...(Object.keys(w.holds).length ? { holds: w.holds } : {}), ...(w.warnings.length ? { warnings: w.warnings } : {}),
+    ...(w.skirting ? { skirting: w.skirting } : {}), ...(Object.keys(w.holds).length ? { holds: w.holds } : {}), ...(w.warnings.length ? { warnings: w.warnings } : {}),
   };
 }
 
@@ -81,7 +85,7 @@ function counted(p: DesignPiece): Record<string, number> {
 function shortPiece(p: DesignPiece) {
   const has = counted(p), empty = !!p.bays && !Object.keys(has).length;
   return {
-    piece: p.piece, kind: p.kind, against: p.against, ...(p.side ? { side: p.side } : {}), from: p.from, to: p.to, bottom: p.bottom, top: p.top, depth: p.depth,
+    piece: p.piece, kind: p.kind, ...(p.hob ? { hob: p.hob } : {}), against: p.against, ...(p.side ? { side: p.side } : {}), from: p.from, to: p.to, bottom: p.bottom, top: p.top, depth: p.depth,
     ...(p.against === null ? { x: p.x, z: p.z, turn: p.turn, width: p.width } : {}), ...(p.hidden ? { hidden: p.hidden } : {}),
     ...(empty ? { empty: true } : p.bays ? { has } : {}), ...(p.bays && p.bays.length > 1 ? { bays: p.bays.length } : {}),
     ...(p.noDoor ? { noDoor: p.noDoor.map(d => d.door) } : {}), ...(p.roomFor ? { roomFor: p.roomFor } : {}), ...(p.notCounted ? { notCounted: p.notCounted } : {}), ...(p.warnings ? { warnings: p.warnings } : {}),

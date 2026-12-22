@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { checkSpecFor } from '../../src/app/agent-design';
 import { createMakeReport } from '../../src/application/spec/make-report';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 
 const S = PLATFORM_STUDIO;
@@ -23,6 +24,37 @@ test('a spec\'s strips: true takes the gap or the usual width, a number that wid
   assert.deepEqual([wide.strips, wide.from], [{ left: 6 }, 6]);
   const own = built(check({ room: alcove, wardrobes: [{ against: 1, from: 0, width: 150, strips: { left: 8 } }] })).wardrobes[0];
   assert.deepEqual([own.strips, own.width, own.from], [{ left: 8 }, 142, 8]);
+});
+
+test('a wardrobe that fills its stretch of wall comes out as Fit between walls makes it: the same without a width, with fill, with both strips asked for, and by fit', () => {
+  const like = (spec: Record<string, unknown>, onto?: EditorScene) => {
+    const made = check(spec, onto), [{ strips, width, from }] = built(made).wardrobes as [any];
+    return { strips, width, from, bays: sectionWidths(S, sceneOf(made).wardrobes[0]!.state) };
+  };
+  const first = like({ room: alcove, wardrobes: [{ against: 1, doors: 'hinged', height: 230 }] });
+  assert.deepEqual([first.strips, first.width, first.from], [{ left: 5, right: 5 }, 210, 5]);
+  assert.deepEqual(like({ room: alcove, wardrobes: [{ against: 1, fill: true, doors: 'hinged', height: 230 }] }), first);
+  assert.deepEqual(like({ room: alcove, wardrobes: [{ against: 1, doors: 'hinged', height: 230, strips: { left: true, right: true } }] }), first);
+  const wide = sceneOf(check({ room: alcove, wardrobes: [{ against: 1, from: 0, width: 220, doors: 'hinged', height: 230 }] }));
+  assert.deepEqual(like({ fit: [1] }, wide), first);
+  // A neighbour at one end: no strip there.
+  const beside = built(check({ room: alcove, wardrobes: [{ against: 1, from: 0, width: 80, height: 230 }, { against: 1, height: 230 }] }));
+  assert.deepEqual(beside.wardrobes.map(w => [w.from, w.width, w.strips]), [[0, 80, {}], [80, 135, { right: 5 }]]);
+});
+
+test('what a spec says itself of a stretch it fills is kept: a strip\'s width, none at a side, a drawn layout\'s bays', () => {
+  const one = (over: Record<string, unknown>) => { const [w] = built(check({ room: alcove, wardrobes: [{ against: 1, doors: 'hinged', height: 230, ...over }] })).wardrobes; return [w.strips, w.from, w.width]; };
+  assert.deepEqual(one({ strips: { left: 8 } }), [{ left: 8, right: 5 }, 8, 207]);
+  assert.deepEqual(one({ strips: { left: 0 } }), [{ right: 5 }, 0, 215]);
+  assert.deepEqual(one({ strips: { left: 0, right: 0 } }), [{}, 0, 220]);
+  const cell = { fill: 'shelves', count: 3, front: 'pair' }, drawn = sceneOf(check({ room: alcove, wardrobes: [{ against: 1, height: 230, layout: { axis: 'v', at: 95, a: cell, b: cell } }] })).wardrobes[0]!.state;
+  assert.deepEqual([drawn.wallStrips, drawn.w, Math.round(sectionWidths(S, drawn)[0]!)], [{ left: 5, right: 5 }, 210, 94]);
+});
+
+test('a stretch too narrow for the least wardrobe and its strips keeps its wardrobe as wide as it is, and the report says why', () => {
+  const [w] = built(check({ room: { width: 27, depth: 300, height: 250 }, wardrobes: [{ against: 1, height: 200 }] })).wardrobes;
+  assert.deepEqual([w.width, w.strips], [27, {}]);
+  assert.match(w.warnings.join(), /too narrow/);
 });
 
 test('a strip that cannot be put on is refused at its path with the editor\'s reason', () => {
@@ -49,6 +81,18 @@ test('the filler-strip step puts one on, sets its width and takes it off; moved 
   assert.match(problem(step(unit, { do: 'filler-strip', side: 'left' })).message, /takes no filler strips/);
 });
 
+test('the up-to-ceiling step makes a piece as high as it can be stood up, a strip closing the rest; asked again it is done, out of reach it says why', () => {
+  const up = (height: number, over: Record<string, unknown> = {}, steps: unknown[] = [{ do: 'up-to-ceiling' }]) => check({ room: { ...alcove, height }, wardrobes: [{ against: 1, from: 5, width: 150, height: 210, depth: 60, ...over, steps }] });
+  const [w] = built(up(250)).wardrobes;
+  assert.ok(w.height <= 241.6 && w.height > 235, 'it still goes up: ' + w.height);
+  assert.deepEqual(w.strips, { top: Math.round((250 - w.height) * 10) / 10 });
+  assert.equal(built(up(250, {}, [{ do: 'up-to-ceiling' }, { do: 'up-to-ceiling' }])).wardrobes[0].height, w.height);
+  const high = problem(up(400));
+  assert.equal(high.path, 'wardrobes[0].steps[0]');
+  assert.match(high.message, /ceiling is too high/);
+  assert.match(problem(up(250, { corners: { r: 20, topLeft: true } })).message, /rounded corner/);
+});
+
 test('Make for agents lists the strips at what is cut, their battens and the step that fits them; the check finds nothing wrong with them', () => {
   const made = check({ room: alcove, wardrobes: [{ against: 1, doors: 'hinged', height: 230, strips: { left: true, right: true } }] });
   const { pieces } = createMakeReport({ studioCtx: S }).makeReport(sceneOf(made)), [piece] = pieces;
@@ -56,4 +100,28 @@ test('Make for agents lists the strips at what is cut, their battens and the ste
   assert.deepEqual(parts.map(p => [p.name, p.qty, p.width]), [['Filler strip', 2, 65], ['Strip batten', 1, 60], ['Strip batten', 1, 60]]);
   assert.ok(piece!.buildable, JSON.stringify(piece!.defects));
   assert.ok(piece!.assembly.steps.some(s => /filler strip/i.test(s.title)));
+});
+
+test('a cable hole in the top and a strip under the ceiling stand clear of each other, however shallow the piece', () => {
+  for (const depth of [30, 40, 60]) for (const width of [60, 100]) {
+    const made = check({ room: alcove, wardrobes: [{ against: 1, width, height: 245, depth, strips: { top: true }, steps: [{ do: 'cable-hole', bay: 1, in: 'top' }] }] });
+    assert.deepEqual(built(made).wardrobes[0].strips, { top: 5 }, `${width} x ${depth}`);
+    const { pieces, hardware } = createMakeReport({ studioCtx: S }).makeReport(sceneOf(made));
+    assert.ok(pieces[0]!.buildable, `${width} x ${depth}: ${JSON.stringify(pieces[0]!.defects)}`);
+    assert.match(JSON.stringify(hardware), /grommet/i, `${width} x ${depth}`);
+  }
+});
+
+test('a top of the piece\'s own beside its strips: one that stands out in front leaves them, one that stands out at the sides takes theirs, with the reason', () => {
+  const start = (steps: unknown[]) => check({ room: alcove, wardrobes: [{ against: 1, doors: 'hinged', height: 245, strips: { left: true, right: true, top: true }, steps }] });
+  for (const thickness of [18, 25, 38]) for (const front of [0, 20]) for (const edge of ['square', 'rounded', 'slanted']) {
+    const name = `${thickness} mm, ${front} out, ${edge}`, made = start([{ do: 'top', thickness, front }]);
+    const shaped = check({ edit: [{ piece: 1, steps: [{ do: 'top', edge }] }] }, sceneOf(made)), kept = shaped.result.ok ? shaped : made;
+    assert.deepEqual(built(kept).wardrobes[0].strips, { left: 5, right: 5, top: 5 }, name);
+    const piece = createMakeReport({ studioCtx: S }).makeReport(sceneOf(kept)).pieces[0]!;
+    assert.ok(piece.buildable, `${name}: ${JSON.stringify(piece.defects)}`);
+  }
+  const out = built(check({ edit: [{ piece: 1, steps: [{ do: 'top', sides: 20 }] }] }, sceneOf(start([])))).wardrobes[0];
+  assert.deepEqual([out.strips, out.topBoard.pastSidesMm], [{ top: 5 }, 20]);
+  assert.match(out.warnings.join(' '), /left wall is gone\. The top stands out past the sides here.*right wall is gone\. The top stands/);
 });

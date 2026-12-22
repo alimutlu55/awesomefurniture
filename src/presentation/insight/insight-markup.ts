@@ -14,17 +14,19 @@ export const money = (amount: number, currency: string, digits = 0) => new Intl.
 
 export const hours = (minutes: number) => minutes < 90 ? Math.round(minutes) + ' min' : Math.round(minutes / 6) / 10 + ' h';
 
-const SEVERITY: Readonly<Record<Severity, { label: string; plural: string }>> = {
-  blocking: { label: 'Must fix', plural: 'to fix before building' },
-  warning: { label: 'Check', plural: 'to check' },
-  advice: { label: 'Note', plural: 'notes' },
+const SEVERITY: Readonly<Record<Severity, { label: string; one: string; several: string }>> = {
+  blocking: { label: 'Must fix', one: 'to fix before building', several: 'to fix before building' },
+  warning: { label: 'Check', one: 'to check', several: 'to check' },
+  advice: { label: 'Note', one: 'note', several: 'notes' },
 };
 
 /** The headline: ready to build, or what stands in the way. */
 export function statusMarkup(e: Evaluation | null): string {
   if (!e) return '<p class="in-status">Add furniture to check it.</p>';
   if (!e.findings.length) return '<p class="in-status ok"><i class="in-dot"></i><b>Manufacturing checks passed</b><span>Check the dimensions against your room before building.</span></p>';
-  const parts = (['blocking', 'warning', 'advice'] as const).filter(s => e.counts[s]).map(s => `${e.counts[s]} ${SEVERITY[s].plural}`);
+  // Each count in an element of its own: a language has a message for one count, never for their combinations.
+  const parts = (['blocking', 'warning', 'advice'] as const).filter(s => e.counts[s])
+    .map(s => `<span>${e.counts[s]} ${SEVERITY[s][e.counts[s] === 1 ? 'one' : 'several']}</span>`);
   return `<p class="in-status ${e.ready ? 'warn' : 'bad'}"><i class="in-dot"></i><b>${e.ready ? 'No blocking issues' : 'Not ready to build'}</b><span>${parts.join(' · ')}</span></p>`;
 }
 
@@ -49,8 +51,8 @@ function grouped(e: Evaluation): { finding: EngineFinding; index: number; count:
   return out;
 }
 
-/** For whom the heights are checked, and the way to say it: `height` as the reader reads it. */
-export const personMarkup = (height: string) => `<p class="in-person"><span>${escape(`Heights checked for a person ${height} tall`)}</span><button type="button" data-person>Change</button></p>`;
+/** For whom the heights are checked, and the way to say it: `who` as the end of "for ...". */
+export const personMarkup = (who: string) => `<p class="in-person"><span>${escape(`Heights checked for ${who}`)}</span><button type="button" data-person>Change</button></p>`;
 
 export function findingsMarkup(e: Evaluation | null): string {
   if (!e) return '';

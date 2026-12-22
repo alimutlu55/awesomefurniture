@@ -21,6 +21,7 @@ import { measureNumber, capWord, esc, icon, ICONP, RANKS, unitSuffix } from './e
 import { scoreLayout } from '../../domain/planner/layout-score';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { createFittingOptionsPresenter } from './fitting-options-presenter';
+import { ownReach } from '../../domain/wardrobe/max-reach';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./inspector-presenter.ports').CreateInspectorPresenterPorts} ports */
@@ -149,9 +150,9 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             $('#' + key + 'v').textContent = measureNumber(value) + unitSuffix();
             if (i.type === 'range') i.setAttribute('aria-valuetext', measureNumber(Number(i.value)) + unitSuffix());
         });
-        // The room beside a kitchen unit that it could grow to fill.
+        // The room beside a kitchen unit that it could grow to fill; any other piece is offered it with its filler strips.
         const fill = /** @type {HTMLButtonElement} */ ($('#fill-gap')), room = sceneCommands.fillableSpace();
-        fill.hidden = room < .05;
+        fill.hidden = room < .05 || !!sceneCommands.fillOffer();
         if (!fill.hidden) fill.textContent = 'Fill the ' + measureNumber(room) + unitSuffix() + ' gap beside it';
         syncCabinetSize(model.activeCabinet().state, selectionState.editingSize);
         for (const panel of [shapeInspector, studioPanel, kitchenPanel, roomFields]) panel?.render();
@@ -412,11 +413,9 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
                 // Boards and front follow the top's angle; the working part keeps a full rectangle.
                 rows.splice(1, 0, ['Cut to the top', 'angled · usable ' + f(q.core.w) + ' × ' + f(q.core.h) + unitSuffix()]);
             }
-            if (model.activeCabinet().state.profile.engaged && model.scene.maxReach !== undefined) {
+            if (model.activeCabinet().state.profile.engaged && (ownReach(model.activeCabinet().state) ?? model.scene.maxReach) !== undefined) {
                 rows.push(['Max reach', f(model.activeCabinet().state.profile.reach) + unitSuffix()], ['Access height', f(A.height) + unitSuffix() + (A.height > model.activeCabinet().state.profile.reach + .03 ? ' · above max reach' : '')]);
-                if (A.limit) {
-                    rows.push(['Comfortable access limit', f(A.limit) + unitSuffix()]);
-                }
+                if (A.limit) rows.push(['Comfortable access limit', f(A.limit) + unitSuffix()]);
             }
             $('#imeas').innerHTML = rows.map(r => '<b>' + r[0] + '</b><span>' + esc(r[1]) + '</span>').join('');
         }

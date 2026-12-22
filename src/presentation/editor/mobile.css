@@ -1,12 +1,12 @@
 /* Shared controls use the mobile interaction design at every screen size. All viewport units are
    scoped to the editor container by scopeEditorStyles. */
 :root{--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);padding:0}
-.mobile-settings-label,.mobile-section-label,.mobile-cancel-move,.mobile-feedback{display:none}
+.mobile-settings-label,.mobile-section-label,.mobile-cancel-move{display:none}
 .size-range{display:block;width:100%;height:44px;margin:0 0 12px;accent-color:#796648;cursor:pointer;touch-action:none}
 .mobile-sheet-handle{display:none}
-/* What was not kept, and why: at every size and over an open Size panel, where most sizes are set. */
-.edit-notice{position:absolute;z-index:40;left:50%;top:calc(68px + var(--safe-top));transform:translateX(-50%);box-sizing:border-box;max-width:min(560px,calc(100% - 24px));width:max-content;padding:10px 14px;background:var(--ink);color:var(--panel);border-radius:12px;font-size:13px;text-align:center;pointer-events:none}
-.edit-notice[hidden]{display:none}
+/* What the editor says (edit-notice.ts): at every size, in the room beside an open panel (`--panel-side`: what it takes of the
+   left on a desktop, mobile-sheet.css), under the top bars. Not hidden while a size is set: most refusals are of a size. */
+.edit-notice{position:absolute;z-index:40;left:calc(50% + var(--panel-side,0px)/2);top:calc(68px + var(--safe-top));transform:translateX(-50%);box-sizing:border-box;max-width:min(560px,calc(100% - 24px - var(--panel-side,0px)));width:max-content;padding:10px 14px;background:var(--ink);color:var(--panel);border-radius:12px;font-size:13px;text-align:center;pointer-events:none}
 .mobile-add-browser{display:none}
 /* Top tools share a single glass surface, with no inner elevated containers. */
 #topright{right:28px;padding:5px;gap:2px;border-radius:28px}
@@ -49,7 +49,6 @@
  #sidebar-toggle .tb{display:flex;align-items:center;gap:5px;width:auto;height:44px;min-width:44px;min-height:44px;padding:0 10px;background:var(--panel);border-radius:16px}
  .mobile-settings-label{display:inline;font-size:12px}
  .mobile-cancel-move{display:block;position:absolute;z-index:13;left:50%;bottom:12px;transform:translateX(-50%);min-height:44px;padding:0 16px;background:var(--panel);box-shadow:0 3px 16px #0002}
- .mobile-feedback{display:block;position:absolute;z-index:25;left:50%;top:calc(68px + var(--safe-top));transform:translateX(-50%);max-width:calc(100% - 24px);width:max-content;padding:10px 14px;background:var(--ink);color:var(--panel);border-radius:12px;font-size:13px;text-align:center;pointer-events:none}
  #topleft{right:max(8px,env(safe-area-inset-right,0px));top:calc(10px + var(--safe-top));padding:3px}
  #topright{right:max(8px,env(safe-area-inset-right,0px));top:calc(10px + var(--safe-top));padding:5px}
  #toolbar{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:calc(8px + var(--safe-bottom));padding:5px;gap:2px;justify-content:space-between}
