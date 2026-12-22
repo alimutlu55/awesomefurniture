@@ -6,6 +6,7 @@ import { placePose, standAt, standOnWall } from './build-spec-kitchen';
 import { runSpecSteps, type StepOffer } from './spec-steps';
 import { createSpecWorktop } from './build-spec-worktop';
 import type { EditorScene } from '../projects/editor-scene';
+import { samePlace } from '../projects/hood-following';
 import { createWorktopSettling, worktopSettled } from '../projects/worktop-settling';
 import { isWorktopFixture, kitchenUnit } from '../../domain/kitchen/kitchen-units';
 
@@ -15,7 +16,8 @@ import { isWorktopFixture, kitchenUnit } from '../../domain/kitchen/kitchen-unit
  * person does to it with its tools), or the piece taken out (Remove). Run by the editor's own commands, so each is
  * refused where the editor refuses it. Removals come last, highest number first, so the numbers a spec gives stay the
  * ones the report listed. A sink or hob is changed after everything else: it goes with its worktop first
- * (projects/worktop-settling.ts), and its new place is held to the kitchen as it then stands (build-spec-worktop.ts).
+ * (projects/worktop-settling.ts), and its new place is held to the kitchen as it then stands (build-spec-worktop.ts). The
+ * hood over a hob goes along each time, unless its own change gives it another place.
  */
 const AXES = [['width', 'w'], ['height', 'h'], ['depth', 'd']] as const;
 
@@ -63,7 +65,10 @@ export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefi
   };
   const all = edits ?? [], placed = (e: SpecEdit) => e.against !== undefined || e.from !== undefined || !!e.place;
   const fixtures = all.filter(e => { const piece = pieces[e.piece - 1]; return !!piece && isWorktopFixture(piece.state); });
+  const stood = new Map(scene.wardrobes.map(({ id, x, y, z, angle }) => [id, { x, y, z, angle }]));
   all.forEach((e, k) => { if (!fixtures.includes(e)) change(e, k); });
+  /** Those a change itself put elsewhere: they stay where it says. */
+  const own = scene.wardrobes.filter(piece => { const was = stood.get(piece.id); return was && !samePlace(was, piece); });
   if (problems.length) return none;
   for (const e of [...(edits ?? [])].filter(x => x.remove).sort((a, b) => b.piece - a.piece)) {
     const cabinet = pieces[e.piece - 1];
@@ -75,5 +80,9 @@ export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefi
     const said = worktopSettled(one), piece = one.how === 'removed' ? scene.wardrobes[0] : one.piece;
     if (said && piece) build.notes.push({ piece, said });
   }
-  return { onWorktops: () => fixtures.forEach(e => change(e, all.indexOf(e))) };
+  return { onWorktops() {
+    const was = structuredClone(scene);
+    fixtures.forEach(e => change(e, all.indexOf(e)));
+    if (fixtures.length) settleOnWorktops(was, scene, own);
+  } };
 }

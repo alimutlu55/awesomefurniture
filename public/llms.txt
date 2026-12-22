@@ -138,6 +138,9 @@ A sink or a hob is always on a worktop, with 3 cm of it or more on every side. G
 worktop of the unit before it, once every cabinet stands; where no worktop has room, a base cabinet comes with it and the
 report says so. Given `from` or `place`, it stands there along the worktop, in the middle of its depth; off the worktop it is
 refused with the nearest that works. A change to the cabinet under it takes it along.
+A hob is one of `induction`, `ceramic`, `gas`: give `hob` with it, or the `hob-kind` step. A hood given no place hangs over the hob that has none,
+as wide as it, at the height its kind needs or level with the wall units beside it, and goes along with the hob. List it after the
+hob; the wall units with no place are hung round it.
 `width`, `height`, `depth` within the unit's own limits. `"empty": true` leaves its fittings out. A unit starts without
 doors: hang them with the `doors` or `door-on` step; fit an oven, a dishwasher or drawers with `add-fitting`; set the
 worktop, backsplash and fronts with `finish`. The worktop and plinth run along units that stand side by side.
@@ -428,6 +431,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `"do": "fitting-handle"`: `bay`, `fitting`, `kind`? (its handle), `size`? (its size: centre-to-centre mm, or "full"), `finish`? (its colour). Gives the front of one fitting (a drawer, a pull-out, a dishwasher) its own handle: the handle, its size or its colour; or "piece" as kind to follow the piece's.
 - `"do": "leaf-finish"`: `door`, `decor` (its finish, a decor id). Gives one door its own finish (a glass or mirror door among wood ones), or "piece" to follow the piece's fronts.
 - `"do": "stand"`: `stand` (how it stands: "plinth", "floor", "wall"). Sets how the piece stands: on a plinth, on the floor (on legs or its own base), or hung on the wall, as Size offers for its kind.
+- `"do": "hob-kind"`: `kind` (the kind of hob: "induction", "ceramic", "gas"). Sets the kind of hob, on a hob or a cabinet with one built in. A hood over it may then hang too low: check names it with the height it needs.
 - `"do": "drawer-fronts"`: `form` (how they show: "inner", "overlay"). Sets how the drawers show their fronts where no door covers them: set inside the carcass (inner) or over its edges (overlay).
 - `"do": "drawer-sizing"`: `way` (how the fronts share their height: "equal", "growing"), `bay`? (one bay only, by number, 1 the left one; left out, the whole piece). Sets out the fronts of drawers standing one over another, where they show over the carcass: all equal, or growing towards the floor (each a little taller than the one over it). The drawers follow their fronts. For the whole piece, or one bay.
 - `"do": "build-method"`: `family` (which: "carcass", "joints", "back"), `method` (the method). Sets how the piece is built, for one family of methods (its carcass, joints or back), as Make's switches do.

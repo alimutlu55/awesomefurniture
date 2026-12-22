@@ -184,6 +184,8 @@ export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'ag
   readonly unit: string;
   /** Empty: without the fittings its preset comes with. */
   readonly empty?: boolean | undefined;
+  /** The kind of hob a hob, or a cabinet with one built in, has (kitchen/hob-kinds.ts). */
+  readonly hob?: string | undefined;
   /** Its end panels, as Size sets them (Left panel, Right panel): each side's thickness in cm, 0 none, or `true` for the
    * unit's own (`endPanelWidthOf`: the workshop's end panel, else its carcass board). A panel stands outside the unit's
    * width, so a unit with a left panel against a wall starts that far from it. */
