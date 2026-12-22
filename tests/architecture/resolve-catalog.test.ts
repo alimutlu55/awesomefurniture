@@ -102,7 +102,7 @@ function fixture(business: string) {
 test('business fixtures resolve to their own offers and workshop defaults', () => {
   const minimal = fixture('minimal');
   const offers = [
-    ['materials', ['kronospan-k7166-bs', 'kronospan-k7166-bs-backing-6']],
+    ['materials', ['kronospan-k7166-bs', 'kronospan-k7166-bs-board-25', 'kronospan-k7166-bs-backing-6']],
     ['handle-finishes', ['matte_black']], ['front-styles', ['shaker']], ['handles', ['knob']],
     ['furniture-kinds', ['wardrobe']],
   ] as const;

@@ -116,9 +116,9 @@ test('a shaped edge is named on its part, and a slanted one takes a second tape 
 
 test('a thick top weighs and costs as the board it is cut from', () => {
   const [plain, thick] = [sideboard(), sideboard(OUT)], top = (m: typeof thick.made) => m.boards.find(b => b.name === 'Top')!;
-  const kg = (m: typeof thick) => weightOf(S, top(m.made), decorOf(top(m.made), m.d)), size = (m: typeof thick) => { const { cut } = top(m.made); return cut.length * cut.width * cut.thickness; };
+  const kg = (m: typeof thick) => weightOf(S, top(m.made), decorOf(S, top(m.made), m.d)), size = (m: typeof thick) => { const { cut } = top(m.made); return cut.length * cut.width * cut.thickness; };
   assert.ok(Math.abs(kg(thick) / kg(plain) - size(thick) / size(plain)) < 1e-6);
-  const decor = decorOf(top(thick.made), thick.d);
+  const decor = decorOf(S, top(thick.made), thick.d);
   assert.ok(boardEurM2(S, decor, 3.8) >= 2 * boardEurM2(S, decor, 1.8), 'two boards\' worth of core');
   const boardsOf = (m: typeof thick) => quote(S, buildModel(S, m.input), BUILDER_PROFILES[0], 'eur').lines.filter(l => l.group === 'boards');
   assert.equal(boardsOf(thick).filter(l => l.label.includes(', 38 mm')).length, 1, 'bought as a sheet of its own');

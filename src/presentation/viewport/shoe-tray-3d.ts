@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import { shoeTray, trayFrontHeight } from '../../domain/wardrobe/shoe-tray';
 import { drawerMechanism } from '../../domain/wardrobe/drawer-mechanism';
-import { RUNNER_CLEARANCE } from '../../domain/wardrobe/drawer-runners';
+import { runnerSideGap } from '../../domain/wardrobe/drawer-runners';
+import type { RunnerGeometry } from '../../domain/hardware/runner-geometry';
 import type { BoxBuilder } from './frame-geometry';
 import { shoe, SHOE_COLOURS } from './fabric';
 
@@ -20,6 +21,8 @@ export interface ShoeTrayPorts {
   /** The travelling part the tray is built in (drawer-slide.ts). */
   readonly slide: THREE.Object3D;
   readonly it: EditorItem;
+  /** What it runs on: the piece's drawer runners (piece-runner.ts). */
+  readonly runner: RunnerGeometry;
   /** The tray's middle, its width between the runners' clearances, the gap its upstand keeps either side, and the floor the
    * runners stand on. */
   readonly cx: number;
@@ -42,11 +45,11 @@ export interface ShoeTrayPorts {
 const BOTTOM = .6;
 
 export function drawShoeTray(p: ShoeTrayPorts): void {
-  const { box, slide, cx, floor, frontZ0, frontZ1, rearZ, wall, materials: m } = p;
-  const length = frontZ0 - rearZ, front = trayFrontHeight(), standoff = front - shoeTray(p.it, p.room, length).lip;
-  const { angle, lip } = shoeTray(p.it, p.room, length), w = Math.max(4, p.width - 2 * RUNNER_CLEARANCE);
+  const { box, slide, cx, floor, frontZ0, frontZ1, rearZ, wall, runner, materials: m } = p;
+  const length = frontZ0 - rearZ, front = trayFrontHeight(runner), standoff = front - shoeTray(p.it, p.room, length).lip;
+  const { angle, lip } = shoeTray(p.it, p.room, length), w = Math.max(4, p.width - 2 * runnerSideGap(runner, wall));
   // Its runners are a drawer's (drawer-mechanism.ts): one member on the upright, one level under the tray's side.
-  for (const r of drawerMechanism({ x0: cx - p.width / 2, x1: cx + p.width / 2, floor, ceiling: floor + p.room, frontY1: floor + front, frontBack: frontZ0, rear: rearZ - 1, thickness: wall }).runners)
+  for (const r of drawerMechanism(runner, { x0: cx - p.width / 2, x1: cx + p.width / 2, floor, ceiling: floor + p.room, frontY1: floor + front, frontBack: frontZ0, rear: rearZ - 1, thickness: wall }).runners)
     box(r.w, r.h, r.d, r.x, r.y, r.z, m.metal, r.role === 'drawer' ? slide : p.still);
   box(p.width - 2 * p.gap, front, frontZ1 - frontZ0, cx, floor + front / 2, (frontZ0 + frontZ1) / 2, m.panel, slide);
   // The box behind it, turned about its front lower edge and as far back as its leaning sides need: its children are placed

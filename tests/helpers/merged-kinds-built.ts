@@ -19,8 +19,9 @@ export function mergedKindsBuilt(scene: Scene): string {
   // `banding` (new with the factory per-edge model) is strictly additive on Board/MakePart alongside legacy `edges`.
   const withoutBanding = (v: unknown): unknown => Array.isArray(v) ? v.map(withoutBanding)
     : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'banding').map(([k, val]) => [k, withoutBanding(val)])) : v;
-  const make = pieces.map(p => { const m = makePlacedPiece(PLATFORM_STUDIO, p, pieces); if (!m) return null; const { piece: _p, opens: _o, ...rest } = m; return withoutBanding(rest); });
-  // `opens` (new with front mechanisms) is each front's motion as designed; `motions` keeps what actually moves.
+  const make = pieces.map(p => { const m = makePlacedPiece(PLATFORM_STUDIO, p, pieces); if (!m) return null; const { piece: _p, opens: _o, runner: _r, ...rest } = m; return withoutBanding(rest); });
+  // `opens` (new with front mechanisms) is each front's motion as designed; `motions` keeps what actually moves. `runner` (new
+  // with own drawer runners) is the product its drawers run on, looked up from the design.
   const fronts = pieces.map(p => piecefronts(PLATFORM_STUDIO, p.design, cornerFaceWidths(PLATFORM_STUDIO, p, pieces)).fronts.map(({ type: _t, leaf: _l, ...f }) => f));
   return NAMES.reduce((s, [from, to]) => s.replace(from, to), JSON.stringify({ make, hardware: hardwareList(PLATFORM_STUDIO, pieces), fronts }));
 }

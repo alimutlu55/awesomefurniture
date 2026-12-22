@@ -6,6 +6,7 @@ import { doorGaps } from './make-fixing';
 import { type Fitting, type FittingKind, isTilted, WIDEST_BIT_MM } from './make-joints';
 import { overallOf } from '../drawings/overall-size';
 import type { MakePiece } from './make-parts';
+import { runnerInstructions } from './make-instructions';
 import { thinAxis } from './make-measures';
 import { isStructural, type JointChoice, type Stage } from './make-sequence';
 import { standUpHeight } from './stand-up';
@@ -46,6 +47,8 @@ export interface PlanSetOut {
 /** One joint made or one kind of hardware fitted on one part. */
 export interface PlanFix {
   readonly kind: FittingKind;
+  /** The product's catalog id, where the fitting names one. */
+  readonly item?: string | undefined;
   readonly size?: string | undefined;
   readonly qty: number;
   /** What it is called to do, and how, from the hardware registry. */
@@ -181,8 +184,8 @@ function fixes(mp: MakePiece, step: Step, partOf: (i: number) => number): PlanFi
       : first.kind === 'nail' ? 'Into every board behind the back: the sides, the base, the top, the partitions and the fixed shelves.' : undefined;
     const after = first.boards.filter(b => step.boards.includes(b)).sort((p, q) => mp.sequence.rank[q]! - mp.sequence.rank[p]!)[0];
     return {
-      kind: first.kind, size: first.size, qty: items.length, items,
-      title: text?.title ?? entry?.name ?? first.kind, how: text?.fix ?? text?.place ?? text?.summary ?? '',
+      kind: first.kind, item: first.item, size: first.size, qty: items.length, items,
+      title: text?.title ?? entry?.name ?? first.kind, how: mp.drawers.some(d => first.runner?.moving.includes(d.sides[0])) ? runnerInstructions(mp).fix : text?.fix ?? text?.place ?? text?.summary ?? '',
       parts: [...new Set(boards.map(partOf))], at: setOut(mp, items.map(i => mp.fittings[i]!), boards, partOf),
       with: [...held].map(([size, qty]) => ({ size, qty })), note, after,
     };
@@ -331,7 +334,7 @@ export function assemblyPlan(mp: MakePiece, options: PlanOptions = {}): Assembly
   const steps = mp.steps.map((step): PlanStep => {
     const spec = assemblyStageSpec(step.stage), fitted = step.items.reduce((s, i) => s + fitMinutes(mp.fittings[i]!.kind), 0);
     return {
-      n: step.n, stage: step.stage, title: spec?.title ?? step.stage, summary: slidingInstruction(mp, step.stage) ?? spec?.summary ?? '', parts: partsOf(mp, step),
+      n: step.n, stage: step.stage, title: spec?.title ?? step.stage, summary: slidingInstruction(mp, step.stage) ?? (step.stage === 'drawer-runners' ? runnerInstructions(mp).summary : spec?.summary) ?? '', parts: partsOf(mp, step),
       places: step.boards.map(i => place(mp, i, step.stage, partOf)), fixes: fixes(mp, step, partOf), checks: checks(mp, step),
       minutes: Math.max(1, Math.round(step.boards.length * BOARD_MINUTES + fitted)), people: heavy(step) || step.stage === 'sliding-hang' || step.stage === 'wall' && tall ? 2 : 1,
     };

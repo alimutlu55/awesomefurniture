@@ -1,6 +1,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { pieceRunner } from '../../src/domain/hardware/piece-runner';
 import * as THREE from 'three';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { makePiece } from '../../src/domain/make/make-parts';
@@ -31,7 +32,7 @@ test('each box side runs on the upright beside it, either side of the divider', 
   for (const runner of piece.fittings.filter(f => f.runner)) {
     const [left, right] = runner.runner!.fixed.map(i => piece.boards[i]!), [l, r] = runner.runner!.moving.map(i => piece.boards[i]!);
     assert.ok(left!.x1 <= l!.x0 && right!.x0 >= r!.x1, 'uprights listed left then right, outside the box');
-    const meshes = drawerRunnerMeshes(piece, runner, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial());
+    const meshes = drawerRunnerMeshes(pieceRunner(PLATFORM_STUDIO, piece.piece.design), piece, runner, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial());
     // A rail's foot reaches only from its upright to under the box side, never across the bay.
     for (const { mesh } of meshes) for (const bar of mesh.children) assert.ok(bar.scale.x < 4, `rail ${bar.scale.x} cm wide`);
   }

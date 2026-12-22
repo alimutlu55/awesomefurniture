@@ -9,7 +9,7 @@ import { hingeDrawer } from '../../src/domain/drawings/manufacturing-rules/hinge
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { alone, goldenWardrobes } from './rule-fixtures';
-import { BOTTOM_GROOVE, BOTTOM_PLAY, GROOVE_WIDTH } from '../../src/domain/make/drawer-box';
+import { BOTTOM_PLAY, GROOVE_WIDTH } from '../../src/domain/make/drawer-box';
 import { HARDWARE, RUNNER_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { TOOLS } from '../../src/domain/hardware/tools';
 import { drawerHand, stepNotes } from '../../src/domain/make/make-instructions';
@@ -23,6 +23,8 @@ const { hardwareDisplay } = createMakePanelTabs({ studioCtx: PLATFORM_STUDIO });
 
 // Drawers at the bottom of the left bay, behind hinged doors: the reference flat-pack manual moves drawers a hole up for
 // hinged doors; a made wardrobe moves the hinges.
+/** The groove for a drawer's bottom, as deep as a flat-pack drawer's is cut. Cm. */
+const GROOVE_DEPTH = .8;
 const wardrobe: EditorDesign = { ...createInitialDesign(), w: 100, h: 220, d: 60, n: 2, wt: [1, 1], doors: 'hinged',
   secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [{ k: 'long', h: 160 }]] };
 const made = (design: EditorDesign) => makePiece(PLATFORM_STUDIO, alone(design), 1)!;
@@ -64,11 +66,11 @@ test('the bottom slides into its grooves with an equal gap each end; the grooves
   const mp = made(wardrobe);
   for (const d of mp.drawers ?? []) {
     const bottom = mp.boards[d.bottom]!, [l, r] = d.sides.map(k => mp.boards[k]!) as [typeof bottom, typeof bottom];
-    const gapLeft = Math.round((bottom.x0 - (l.x1 - BOTTOM_GROOVE.depth)) * 100) / 100, gapRight = Math.round((r.x0 + BOTTOM_GROOVE.depth - bottom.x1) * 100) / 100;
+    const gapLeft = Math.round((bottom.x0 - (l.x1 - GROOVE_DEPTH)) * 100) / 100, gapRight = Math.round((r.x0 + GROOVE_DEPTH - bottom.x1) * 100) / 100;
     assert.equal(gapLeft, BOTTOM_PLAY); assert.equal(gapRight, BOTTOM_PLAY);
     for (const k of [d.front, ...d.sides, d.back]) {
       const g = mp.grooves.find(q => q.board === k)!, depth = Math.min(...[0, 2].map(a => g.hi[a]! - g.lo[a]!));
-      assert.equal(Math.round(depth * 100) / 100, BOTTOM_GROOVE.depth, `${mp.boards[k]!.name} groove depth`);
+      assert.equal(Math.round(depth * 100) / 100, GROOVE_DEPTH, `${mp.boards[k]!.name} groove depth`);
     }
   }
 });
