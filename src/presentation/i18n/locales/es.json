@@ -1320,6 +1320,7 @@
   "No board made for drawer boxes fits these runners.": "Ningún tablero para cajas de cajón encaja con estas guías.",
   "Some doors keep their hinges: no soft closing ones are offered for them.": "Algunas puertas conservan sus bisagras: no se ofrecen con cierre suave para ellas.",
   "{0:ui} Some doors keep their hinges: no soft closing ones are offered for them.": "{0} Algunas puertas conservan sus bisagras: no se ofrecen con cierre suave para ellas.",
+  "The back stays as it is: a groove would take {0:n} mm of depth that clothes on hangers need.": "La trasera se queda como está: una ranura quitaría {0} mm de fondo que la ropa en perchas necesita.",
   "The back stays as it is: {0:ui}.": "La trasera se queda como está: {0}.",
   "The drawer runners stay as they are: {0:ui}.": "Las guías de cajón se quedan como están: {0}.",
   "The drawer boxes stay as they are: {0:ui}.": "Las cajas de cajón se quedan como están: {0}.",

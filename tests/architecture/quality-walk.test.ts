@@ -64,8 +64,9 @@ for (const [name, make] of PIECES) test(`${name}: through the levels and back to
   let last = { design: piece, eur: price(piece) };
   for (const level of [good!, best!]) {
     const taken = take(last.design, level.level);
-    // A panel, a shelf or a worktop fixture on its own has no back, drawers or doors: Good is what it is already.
-    if (hasCarcass(piece)) assert.equal(read([taken.design]).at?.id, level.id);
+    // A panel, a shelf or a worktop fixture on its own has no back, drawers or doors: Good is what it is already. So it is of
+    // lockers, whose coats need the depth a groove would take: the level says so.
+    if (hasCarcass(piece) && (taken.design !== piece || !taken.kept.length)) assert.equal(read([taken.design]).at?.id, level.id);
     else if (level === good) assert.equal(plain(taken.design), plain(piece));
     assert.deepEqual(faults(taken.design), faults(piece));
     // Dearer where a person gets more, never cheaper; the back alone costs the same here, for a workshop grooves it at every level.

@@ -1320,6 +1320,7 @@
   "No board made for drawer boxes fits these runners.": "Aucun panneau pour caissons de tiroir ne convient à ces coulisses.",
   "Some doors keep their hinges: no soft closing ones are offered for them.": "Certaines portes gardent leurs charnières : aucune à fermeture douce n'est proposée pour elles.",
   "{0:ui} Some doors keep their hinges: no soft closing ones are offered for them.": "{0} Certaines portes gardent leurs charnières : aucune à fermeture douce n'est proposée pour elles.",
+  "The back stays as it is: a groove would take {0:n} mm of depth that clothes on hangers need.": "Le dos reste tel quel : une rainure prendrait {0} mm de profondeur dont les vêtements sur cintres ont besoin.",
   "The back stays as it is: {0:ui}.": "Le dos reste tel quel : {0}.",
   "The drawer runners stay as they are: {0:ui}.": "Les coulisses de tiroir restent telles quelles : {0}.",
   "The drawer boxes stay as they are: {0:ui}.": "Les caissons de tiroir restent tels quels : {0}.",

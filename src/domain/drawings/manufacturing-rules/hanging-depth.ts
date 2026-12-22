@@ -1,5 +1,5 @@
 import { depthForFitting } from '../../wardrobe/carcass';
-import { minHangingDepthOf } from '../../wardrobe/interior-values';
+import { minHangingDepthOf, shortHangers } from '../../wardrobe/interior-values';
 import { fittingDepthOf, frontInside } from '../../wardrobe/door-layout';
 import { hasTrait } from '../../wardrobe/fittings';
 import { isKitchen } from '../../furniture/furniture';
@@ -18,16 +18,14 @@ export const hangingDepth: Rule = (studioCtx: StudioContext, _input, pieces) => 
   for (const p of pieces) {
     if (p.fixture || isKitchen(p.design)) continue;
     const need = minHangingDepthOf(p.design), measured = mm(fittingDepthOf(studioCtx, p.design).depth), limit = mm(need);
-    if (measured >= limit) continue;
     const doors = p.design.doors !== 'none';
-    p.design.secs.slice(0, p.design.n).forEach((items, bay) => items.forEach((it, j) => {
-      if (!hasTrait(it.k, 'hanging') || it.front) return;
-      const deep = Math.ceil(depthForFitting(studioCtx, need, p.design) + frontInside(studioCtx, p.design)), fixed = hasTrait(it.k, 'fixedRail');
+    for (const { bay, at: j } of shortHangers(studioCtx, p.design)) {
+      const it = p.design.secs[bay]![j]!, deep = Math.ceil(depthForFitting(studioCtx, need, p.design) + frontInside(studioCtx, p.design)), fixed = hasTrait(it.k, 'fixedRail');
       const fix = fixed ? 'Use a front-facing rail' : 'Make it ' + deep + ' cm deep';
       out.push({ id: 'hanging-depth:' + p.mark + ':' + bay + ':' + j, severity: doors ? 'critical' : 'warning', area: 'assembly', marks: [p.mark],
         message: p.mark + ' section ' + (bay + 1) + ': hangers need ' + limit + ' mm, the fitting depth is ' + measured + ' mm',
         rule: 'A side-facing rail needs ' + limit + ' mm of clear depth', limit, measured, fix, at: { mark: p.mark }, ...(fixed ? {} : { resize: { d: deep } }) });
-    }));
+    }
   }
   return out;
 };
