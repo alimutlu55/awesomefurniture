@@ -109,6 +109,8 @@ export const PRACTICE_RULES: readonly PracticeRule[] = [
   { key: 'access', severity: 'warning', limit: 50, source: 'common practice', why: 'Someone has to stand in front of a cabinet to use it: about 50 cm of floor at the least, more where its doors need more.',
     find: (room, limit) => cabinets(room).flatMap((p): Found[] => {
       const has = p.inFront, out = p.comesOut, fix = 'Move it, or what stands in front of it.';
+      if (p.blockedBays.length) return [{ pieces: [p.piece], measured: 0, says: `what comes out of bay ${list(p.blockedBays.map(String))} meets the piece that stands against it there`,
+        fix: 'Keep rails and shelves in that bay, and what pulls out in the bays beside it.' }];
       if (has === null || !out) return [];
       const short = (needs: number, says: string): Found[] => [{ pieces: [p.piece], measured: has, limit: needs, says, fix }];
       if (out.drawer > has + LINE) return short(out.drawer, `its drawers come out ${out.drawer} cm and have ${has}`);

@@ -2,6 +2,7 @@ import type { StudioContext } from '../catalog/studio-context';
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import { piecefronts } from '../drawings/fronts';
 import type { PlacedPiece } from '../drawings/room-pieces';
+import { bayExtents } from '../engine/physics/contents';
 import { furnitureModule } from '../furniture/furniture';
 import { pieceKind } from '../furniture/piece-kind';
 import { installationKind } from '../kitchen/kitchen-units';
@@ -29,6 +30,8 @@ export interface PieceFacts {
   readonly emptyBays: readonly number[]; readonly bays: number;
   /** The clear floor in front of where it opens; null where nothing is near. */
   readonly inFront: number | null;
+  /** Bays with something that pulls out into the piece that stands right against this one's end, from 1. */
+  readonly blockedBays: readonly number[];
   /** How far its fronts come into the room as they open. Asked only of a piece with something near its front. */
   readonly comesOut?: ComesOut;
   /** It holds something that comes out of its front; that is one made for a corner; it is a cooker hood; what part of a
@@ -50,7 +53,14 @@ export function frontsComeOut(studioCtx: StudioContext, design: PlacedPiece['des
   return { door: most('side', f => f.x1 - f.x0), falls: most('down', f => Number.isFinite(f.y1) ? f.y1 - f.y0 : 0), drawer: most('pull', () => drawerExtension(design.d, backFaceOf(studioCtx, design))) };
 }
 
-export function pieceFacts(studioCtx: StudioContext, p: PlacedPiece & { readonly n: number }, all: readonly PlacedPiece[], studio: Studio | undefined, inFront: number | null, asked: boolean): PieceFacts {
+/** The bays whose drawers and pull-outs come out where `behind` says something stands. A bay's drawer is as wide as the bay. */
+function blockedBays(studioCtx: StudioContext, design: PlacedPiece['design'], behind: readonly (readonly [number, number])[]): number[] {
+  if (!behind.length) return [];
+  return bayExtents(studioCtx, design).flatMap((bay, i) => behind.some(([a, b]) => Math.min(b, bay.x1) - Math.max(a, bay.x0) > .1) && design.secs[i]?.some(q => hasTrait(q.k, 'pullout')) ? [i + 1] : []);
+}
+
+export function pieceFacts(studioCtx: StudioContext, p: PlacedPiece & { readonly n: number }, all: readonly PlacedPiece[], studio: Studio | undefined,
+  { inFront, asked, behind }: { readonly inFront: number | null; readonly asked: boolean; readonly behind: readonly (readonly [number, number])[] }): PieceFacts {
   const { design } = p, faces = p.fixture ? [] : cornerFaceWidths(studioCtx, p, all), bays = design.secs.slice(0, design.n), fittings = bays.flat().map(q => q.k);
   const at = placeOnWall(studio, { x: p.x, z: p.z, angle: p.angle, w: design.w, d: design.d }), wide = (list: typeof faces) => list.reduce((sum, s) => sum + s.to - s.from, 0);
   const cabinet = !p.fixture && !installationKind(design), from = at.from ?? 0;
@@ -60,7 +70,7 @@ export function pieceFacts(studioCtx: StudioContext, p: PlacedPiece & { readonly
     against: at.against, ...(at.side ? { side: at.side } : {}), from, to: r1(from + design.w), x: p.x, z: p.z, turn: turned(p.angle), bottom: r1(p.y), top: r1(p.y + design.h), width: r1(design.w), depth: r1(design.d),
     hidden: r1(wide(faces.filter(s => s.covered))), reached: r1(wide(faces.filter(s => !s.covered && !s.strip))),
     emptyBays: cabinet && (design.h > NICHE || things.every(n => !n)) ? things.flatMap((n, i) => n ? [] : [i + 1]) : [], bays: cabinet ? things.length : 0,
-    inFront, ...(asked ? { comesOut: frontsComeOut(studioCtx, design, faces) } : {}),
+    inFront, blockedBays: blockedBays(studioCtx, design, behind), ...(asked ? { comesOut: frontsComeOut(studioCtx, design, faces) } : {}),
     cornerPullout: fittings.some(k => hasTrait(k, 'blindCorner')), pullsOut: fittings.some(k => hasTrait(k, 'pullout')),
     hood: holdsHood(design), works: [...new Set(fittings.flatMap(k => fitting(k)?.works ?? []))],
   };

@@ -66,6 +66,19 @@ test('drawers and a drop-down door with a cabinet in their way are said, by how 
   assert.equal(washer.length, 1); assert.match(washer[0][3], /door falls open \d+ cm and has 60/);
 });
 
+test('open wardrobes that turn a corner: the end behind the next one is no fault, unless something there pulls out', async () => {
+  const walkIn = async (kind: string) => {
+    const said = await practiceAgent().call('start_design', { spec: { specVersion: 1, room: { width: 320, depth: 300, height: 260 }, wardrobes: [
+      { against: 1, from: 58, width: 200, depth: 58 }, { against: 4, from: 70, width: 230, depth: 58, steps: [{ do: 'bays', count: 3 }, { do: 'add-fitting', bay: 3, kind }] }] } });
+    assert.equal(said.ok, true, JSON.stringify(said));
+    return (said.review?.found ?? []).filter((f: any) => f.rule === 'access').map((f: any) => [f.pieces, f.says]);
+  };
+  assert.deepEqual(await walkIn('short'), []);
+  const drawers = await walkIn('drawer');
+  assert.deepEqual(drawers.map((f: any) => f[0]), [[2]]);
+  assert.match(drawers[0][1], /what comes out of bay 3 meets/);
+});
+
 test('a change is answered with what is newly wrong, the worst first, at most five and how many more; nothing when nothing is', async () => {
   const agent = practiceAgent(), good = await agent.open(await practiceDocument('good-u-kitchen'));
   const quiet = await agent.call('apply', { design: good.id, revision: good.revision, actions: [{ do: 'finish', piece: 10, part: 'fronts', decor: 'egger-u963-st9' }] });

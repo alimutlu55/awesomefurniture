@@ -142,10 +142,25 @@ function readWall(studioCtx: StudioContext, studio: Studio, w: StudioWall, side:
 
 const boxOf = (p: PlacedPiece): PlacedBox => ({ id: p.id, x: p.x, y: p.y, z: p.z, angle: p.angle, w: p.design.w, d: p.design.d, h: p.design.h });
 
-/** The clear floor in front of where a piece opens: past the part of a corner unit the other row stands in front of. */
+/** The end of a piece's front that a piece on the next wall stands right against, from its left side: the corner of a
+ * walk-in, whose end is reached from beside it. Kitchen rows that turn have their own strips (cornerFaceWidths). */
+function endBehind(p: PlacedPiece, all: readonly PlacedPiece[]): Span[] {
+  const { u, v } = unitAxes(p.angle), w = p.design.w;
+  return all.filter(q => q.id !== p.id && !q.fixture && q.attachedTo === undefined && overlaps([p.y, top(p)], [q.y, top(q)]) && Math.abs(turned(q.angle - p.angle)) === 90).flatMap(q => {
+    const at = corners(q).map(c => ({ s: (c.x - p.x) * u.x + (c.z - p.z) * u.z + w / 2, o: (c.x - p.x) * v.x + (c.z - p.z) * v.z - p.design.d / 2 }));
+    const near = Math.min(...at.map(c => c.o)), from = Math.max(0, Math.min(...at.map(c => c.s))), to = Math.min(w, Math.max(...at.map(c => c.s)));
+    return Math.abs(near) <= TAKES && to - from > TOUCH && to - from < w - TOUCH && (from <= TOUCH || to >= w - TOUCH) ? [[from, to] as Span] : [];
+  });
+}
+/** The part of a piece's front that opens into the room: past a corner, whichever kind of row turns there. */
+function reachedOf(studioCtx: StudioContext, p: PlacedPiece, all: readonly PlacedPiece[]): Span {
+  const face = cornerFaceWidths(studioCtx, p, all), kitchen = face.filter(s => !s.covered && !s.strip).map(s => [s.from, s.to] as Span);
+  const open = face.some(s => s.covered) ? kitchen : left(p.design.w, endBehind(p, all));
+  return [Math.min(...open.map(s => s[0]), p.design.w), Math.max(...open.map(s => s[1]), 0)];
+}
+/** The clear floor in front of where a piece opens: past the part of it the other row stands in front of. */
 function roomInFront(studioCtx: StudioContext, p: PlacedPiece, all: readonly PlacedPiece[], boxes: readonly PlacedBox[], studio: Studio | undefined): number | null {
-  const box = boxOf(p), reached = cornerFaceWidths(studioCtx, p, all).filter(s => !s.covered && !s.strip);
-  const from = Math.min(...reached.map(s => s.from), box.w), to = Math.max(...reached.map(s => s.to), 0);
+  const box = boxOf(p), [from, to] = reachedOf(studioCtx, p, all);
   if (to <= from) return null;
   const { u } = unitAxes(p.angle), shift = (from + to) / 2 - box.w / 2;
   const gap = gapsAround({ ...box, x: box.x + u.x * shift, z: box.z + u.z * shift, w: to - from }, boxes, studio, ['front'])[0];
@@ -196,7 +211,7 @@ export function outlineRoom(studioCtx: StudioContext, input: DrawingInput): Room
     all.filter(q => q.attachedTo === p.id).map(q => [q.mark.at(-1), q.design.w]), steps.filter(s => s.unit === p.id).map(s => [number.get(Number(s.beside)), s.by])])]));
   const walls = studio ? readWalls(studioCtx, studio, placed) : [], faced = new Set(walls.flatMap(w => [...w.freeAtFloor, ...w.freeAtWallCabinets].flatMap(g => g.facedBy?.map(f => f.piece) ?? [])));
   const pieces = placed.filter(p => p.attachedTo === undefined).sort((p, q) => p.n - q.n).map(p => { const clear = inFront.get(p.id) ?? null;
-    return pieceFacts(studioCtx, p, all, studio, clear, clear !== null && clear < NEAR || faced.has(p.n)); });
+    return pieceFacts(studioCtx, p, all, studio, { inFront: clear, asked: clear !== null && clear < NEAR || faced.has(p.n), behind: endBehind(p, all) }); });
   return { walls, work: readWork(placed, inFront), inFront, keys, pieces, hangs: bandsOf(studioCtx).wall[0],
     narrowest: { floor: narrowest(studioCtx, 'base'), wall: narrowest(studioCtx, 'upper') } };
 }
