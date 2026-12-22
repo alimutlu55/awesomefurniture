@@ -62,14 +62,31 @@ test('a cabinet made higher for a bar stays', () => {
   assert.equal(fitted(scene).wardrobes.find(piece => piece.id === bar.id)!.state.h, 100);
 });
 
-test('an appliance that cannot go that low or high is named with the heights it can, and nothing changes', () => {
+test('beside an appliance the kitchen is brought as near to the person as that goes, never refused', () => {
   const { scene, commands } = editor();
   commands.addKitchenUnit('base', { beside: false });
   const washer = commands.addKitchenUnit('dishwasher')!;
-  commands.setPersonHeight(150);
-  const [step] = heightSteps(scene), fit = fitHeight(scene, step!);
-  assert.deepEqual(fit, { ok: false, piece: washer.name, range: [86, 104] });
+  for (const [person, suits, to] of [[150, 85, 86], [200, 116, 104]] as const) {
+    commands.setPersonHeight(person);
+    const [step] = heightSteps(scene);
+    assert.deepEqual([step?.from, step?.to, step?.suits], [90, to, suits]);
+    const now = fitted(scene);
+    assert.deepEqual([...new Set(under(now).map(top))], [to]);
+    assert.deepEqual(heightSteps(now), [], 'as near as it goes: nothing is left to offer');
+  }
+  const asked = { ...heightSteps(scene)[0]!, to: 108 }, fit = fitHeight(scene, asked);
+  assert.deepEqual(fit, { ok: false, piece: washer.name, range: [86, 104] }, 'a height asked for by name is still said to be too much');
   assert.match(heightRefusal(fit as never, 'worktop'), new RegExp(washer.name + ' needs the worktop at 86 cm to 104 cm'));
+});
+
+test('a desk between a shelf over it and the floor goes as high as there is room for', () => {
+  const { scene, commands } = editor(), desk = commands.addCabinet(false, 'regular', undefined, { preset: 'desk' })!;
+  scene.wardrobes.push({ ...structuredClone(desk), id: desk.id + 1, y: 80 });
+  scene.wardrobes[1]!.state.h = 40;
+  commands.setPersonHeight(200);
+  const [step] = heightSteps(scene).filter(({ pieces }) => pieces.includes(desk.id));
+  assert.deepEqual([step?.suits, step?.to], [88, 80]);
+  assert.ok(fitHeight(scene, step!).ok);
 });
 
 test('a desk, a bench and a window seat already there take the person\'s heights, each kind in one step', () => {
@@ -130,12 +147,13 @@ test('setting the height offers the kitchen there at the worktop that suits, tak
   assert.equal(said.length, 1);
 });
 
-test('a height the kitchen cannot take is said, and nothing changes', () => {
+test('where the kitchen cannot go all the way, the offer says so and still does it in one tap', () => {
   const { model, commands, offer, undo, said } = offering();
   commands.setPersonHeight(150);
   offer.heightSet();
-  const before = model.snapshot();
-  offer.offers()[0]!.run!();
-  assert.match(said[0]!, /Dishwasher \d+ needs the worktop at 86 cm to 104 cm\. Nothing was changed\./);
-  assert.deepEqual([model.snapshot(), undo.length], [before, 0]);
+  const [first] = offer.offers(), before = model.snapshot();
+  assert.deepEqual([first!.text, first!.action], ['Now at 90 cm. Nearest to your height:', 'Set the worktop to 88 cm']);
+  first!.run!();
+  assert.deepEqual([...new Set(under(model.scene).map(top))], [88]);
+  assert.deepEqual([said, undo, offer.offers()], [['Set to 88 cm.'], [before], []]);
 });

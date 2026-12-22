@@ -1,6 +1,7 @@
 import type { BuildModel } from '../build-model';
 import { buildabilityPack } from './buildability-pack';
 import { clearancePack } from './clearance-pack';
+import { comfortPack } from './comfort-pack';
 import { drillingPack } from './drilling-pack';
 import { type Evaluation, type RulePack, evaluateRules } from './engine-rules';
 import { engineeringPack } from './engineering-pack';

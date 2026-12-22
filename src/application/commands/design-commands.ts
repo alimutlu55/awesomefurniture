@@ -10,6 +10,7 @@ import { createSlidingCommands } from './sliding-commands';
 import { createDrawerSizingCommands } from './drawer-sizing-commands';
 import { createBaySplitCommands } from './bay-split-commands';
 import { createBayFloorCommands } from './bay-floor-commands';
+import { createComfortCommands } from './comfort-commands';
 import { createCableHoleCommands } from './cable-hole-commands';
 import { createOpeningBoardCommands } from './opening-boards';
 import { createCommandWorkflow } from './command-workflow';
