@@ -28,6 +28,6 @@ export const createInsightFixes = ({ model, commands, sceneCommands, makeCommand
     resize: (axis, value) => sceneCommands.setCabinetSize(axis, value, true),
     comfort: { lowerFittings: commands.lowerFittings, toPullDownRail: commands.toPullDownRail, setBayFloor: commands.setBayFloor,
       hangAt: y => drawn(sceneCommands.setCabinetPose('y', y)) },
-    fitHeight,
+    fitHeight, movePieces: to => drawn(sceneCommands.movePieces(to)),
   });
 };

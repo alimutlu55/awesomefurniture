@@ -1102,7 +1102,7 @@
       "depth": 360,
       "height": 260,
       "openings": [{"wall": 4, "kind": "window", "width": 120, "height": 140, "sill": 90, "from": 130}],
-      "furnishings": [{"kind": "bed", "type": "double", "wall": 2, "at": 220}, {"kind": "rug", "type": "large"}]
+      "furnishings": [{"kind": "bed", "type": "double", "wall": 2, "at": 225}, {"kind": "rug", "type": "large"}]
     },
     "wardrobes": [
       {
@@ -1446,7 +1446,7 @@
     "specVersion": 1,
     "room": {
       "width": 420,
-      "depth": 360,
+      "depth": 365,
       "height": 260,
       "furnishings": [{"kind": "bed", "type": "double", "wall": 3, "at": 210}, {"kind": "rug", "type": "medium"}]
     },
@@ -1470,7 +1470,7 @@
     "specVersion": 1,
     "room": {
       "width": 400,
-      "depth": 360,
+      "depth": 365,
       "height": 260,
       "furnishings": [{"kind": "bed", "type": "double", "wall": 3, "at": 200}, {"kind": "rug", "type": "medium"}]
     },
@@ -3807,7 +3807,7 @@
     "specVersion": 1,
     "room": {
       "width": 340,
-      "depth": 340,
+      "depth": 360,
       "height": 260,
       "openings": [{"wall": 2, "kind": "door", "width": 85, "from": 225}],
       "furnishings": [{"kind": "bed", "type": "single", "wall": 3, "at": 245}, {"kind": "desk", "wall": 4, "at": 145}, {"kind": "rug", "type": "medium"}]
@@ -4074,7 +4074,7 @@
       "depth": 340,
       "height": 260,
       "openings": [{"wall": 1, "kind": "window", "width": 140, "height": 110, "sill": 130, "from": 120}],
-      "furnishings": [{"kind": "bed", "type": "single", "wall": 4, "at": 215}, {"kind": "rug", "type": "medium"}]
+      "furnishings": [{"kind": "bed", "type": "single", "wall": 4, "at": 158}, {"kind": "rug", "type": "medium"}]
     },
     "wardrobes": [
       {

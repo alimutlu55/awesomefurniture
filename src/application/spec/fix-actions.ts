@@ -9,8 +9,14 @@ import { METHODS } from '../../domain/construction/methods';
 export type FixActions = readonly Readonly<Record<string, unknown>>[];
 const AXES = { w: 'width', h: 'height', d: 'depth' } as const;
 
-export function fixAsActions(action: FixAction, piece: number): FixActions | null {
+/** `numberOf`: another piece's number in the report, for a fix that moves several together. */
+export function fixAsActions(action: FixAction, piece: number, numberOf: (id: number) => number | undefined = id => id === action.piece ? piece : undefined): FixActions | null {
   switch (action.kind) {
+    // An island's cabinets are moved one after another, each straight back, so none runs into the next.
+    case 'move-pieces': {
+      const moves = action.to.map(({ piece: id, x, z, angle }) => ({ do: 'move', piece: numberOf(id), place: { x, z, turn: angle } }));
+      return moves.every(m => m.piece !== undefined) ? moves : null;
+    }
     case 'set-size': return [{ do: 'resize', piece, [AXES[action.axis]]: action.value }];
     // A report counts bays from 1, a design from 0.
     case 'thicker-shelves': case 'split-bay': return [{ do: action.kind, piece, bay: action.bay + 1 }];
