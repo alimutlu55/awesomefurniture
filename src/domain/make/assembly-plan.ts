@@ -202,7 +202,8 @@ function fixes(mp: MakePiece, step: Step, partOf: (i: number) => number): PlanFi
     const after = first.boards.filter(b => step.boards.includes(b)).sort((p, q) => mp.sequence.rank[q]! - mp.sequence.rank[p]!)[0];
     return {
       kind: first.kind, item: first.item, size: first.size, qty: items.length, items,
-      title: text?.title ?? entry?.name ?? first.kind, how: mp.drawers.some(d => first.runner?.moving.includes(d.sides[0])) ? runnerInstructions(mp).fix : text?.fix ?? text?.place ?? text?.summary ?? '',
+      title: text?.title ?? entry?.name ?? first.kind, how: mp.drawers.some(d => first.runner?.moving.includes(d.sides[0])) ? runnerInstructions(mp).fix
+        : text?.fix ?? text?.place ?? text?.summary ?? '',
       parts: [...new Set(boards.map(partOf))], at: setOut(mp, items.map(i => mp.fittings[i]!), boards, partOf),
       with: [...held].map(([size, qty]) => ({ size, qty })), note, after,
     };
@@ -296,21 +297,26 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
   return out;
 }
 
+/** Whether the piece is stood up on legs screwed on while it lies (the `legs` stage). */
+export const standsUpOnLegs = (mp: Pick<MakePiece, 'steps'>) => mp.steps.some(s => s.stage === 'legs');
+
 function method(mp: MakePiece, options: PlanOptions): PlanMethod {
   const { w, h, d } = overallOf(mp), needs = mm(standUpHeight(h, d)), ceiling = options.ceiling === undefined ? undefined : mm(options.ceiling);
-  const floor = [mm(w + 2 * WALK), mm(h + 2 * WALK)] as const, hung = mp.piece.hung;
+  const floor = [mm(w + 2 * WALK), mm(h + 2 * WALK)] as const, hung = mp.piece.hung, legs = standsUpOnLegs(mp);
   if (h < TALL || hung) {
     return { posture: 'bench', standUp: needs, ceiling, floor, text: 'Build it on a bench or a clean floor covered with a blanket or cardboard, in the order of the steps.'
-      + (hung ? ' It is hung on the wall last, with a second person to lift it.' : '') };
+      + (hung ? ' It is hung on the wall last, with a second person to lift it.' : '')
+      + (legs ? ' Its legs go on while it still lies down; then two people lift it and set it down on all of them.' : '') };
   }
   if (ceiling !== undefined && needs > ceiling) {
     return { posture: 'standing', standUp: needs, ceiling, floor, text: `Build it standing where it goes. Lying down it could not be stood up: turning upright it needs ${needs} mm`
-      + ` (its diagonal across height and depth), and the ceiling is ${ceiling} mm. Every joint in the steps can be made standing: none is screwed from underneath.` };
+      + ` (its diagonal across height and depth), and the ceiling is ${ceiling} mm. Every joint in the steps can be made standing: none is screwed from underneath.`
+        + `${legs ? ' Screw the legs to the floor board first, before the sides stand on it.' : ''}` };
   }
   return { posture: 'lying', standUp: needs, ceiling, floor, text: `Build the carcass lying on its front edges on a blanket or cardboard, on a floor at least ${floor[0]} × ${floor[1]} mm clear,`
-    + ` up to and including the back. Then stand it up with a second person: turning upright it needs ${needs} mm of height`
+    + ` up to and including the ${legs ? 'legs' : 'back'}. Then stand it up with a second person: turning upright it needs ${needs} mm of height`
     + (ceiling === undefined ? ' (its diagonal across height and depth), so measure the ceiling first.' : `, and the ceiling is ${ceiling} mm.`)
-    + ' Everything after the back is done with it standing in place.' };
+    + ` Everything after the ${legs ? 'legs' : 'back'} is done with it standing in place.` };
 }
 
 /** What the piece's own hardware and holes call for, and what every piece needs. */
@@ -358,7 +364,7 @@ export function assemblyPlan(mp: MakePiece, options: PlanOptions = {}): Assembly
     return {
       n: step.n, stage: step.stage, title: spec?.title ?? step.stage, summary: slidingInstruction(mp, step.stage) ?? (step.stage === 'drawer-runners' ? runnerInstructions(mp).summary : spec?.summary) ?? '', parts: partsOf(mp, step),
       places: step.boards.map(i => place(mp, i, step.stage, partOf)), fixes: fixes(mp, step, partOf), checks: checks(mp, step),
-      minutes: Math.max(1, Math.round(step.boards.length * BOARD_MINUTES + fitted)), people: heavy(step) || step.stage === 'sliding-hang' || step.stage === 'wall' && tall ? 2 : 1,
+      minutes: Math.max(1, Math.round(step.boards.length * BOARD_MINUTES + fitted)), people: heavy(step) || step.stage === 'sliding-hang' || step.stage === 'legs' || step.stage === 'wall' && tall ? 2 : 1,
     };
   });
   return { method: method(mp, options), people: tall || steps.some(s => s.people === 2) ? 2 : 1, minutes: steps.reduce((s, x) => s + x.minutes, 0), tools: tools(mp), steps };

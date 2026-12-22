@@ -1,5 +1,5 @@
 import type { EditorScene } from '../../application/projects/editor-scene';
-import { type AssemblyPlan, assemblyPlan, type PlanCheck, type PlanFix, type PlanStep } from '../../domain/make/assembly-plan';
+import { type AssemblyPlan, assemblyPlan, standsUpOnLegs, type PlanCheck, type PlanFix, type PlanStep } from '../../domain/make/assembly-plan';
 import type { MakePiece } from '../../domain/make/make-parts';
 import { roomHeight } from '../../domain/studio/studio';
 import { createMakePanelTabs } from './make-panel-tabs';
@@ -17,8 +17,9 @@ export function planFor(piece: MakePiece, scene: EditorScene): AssemblyPlan {
   return assemblyPlan(piece, { ceiling: height !== undefined && Number.isFinite(height) ? height : undefined });
 }
 
-/** Whether the plan builds the piece lying down and stands it up: the film then shows it that way. */
-export const buildsLying = (piece: MakePiece, scene: EditorScene) => planFor(piece, scene).method.posture === 'lying';
+/** Whether the plan builds the piece lying down and stands it up: the film then shows it that way. So is one, however low, whose
+ * legs go on while it lies. */
+export const buildsLying = (piece: MakePiece, scene: EditorScene) => { const { posture } = planFor(piece, scene).method; return posture === 'lying' || posture === 'bench' && standsUpOnLegs(piece); };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 /** A time someone plans by: minutes under an hour, then hours and quarters. */

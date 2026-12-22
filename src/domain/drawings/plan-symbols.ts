@@ -7,6 +7,7 @@ import { fitting, hasTrait, kitchenFrontOpening } from '../wardrobe/fittings';
 import { isKitchen, fittingsShowFronts } from '../furniture/furniture';
 import { type Item, type P, line, mm } from './drawing';
 import { piecefronts } from './fronts';
+import { legsFromAbove } from './leg-drawing';
 import type { PlacedPiece } from './room-pieces';
 
 import { outerWidthOf } from '../wardrobe/top-reach';
@@ -28,7 +29,7 @@ const kinds = (p: PlacedPiece) => p.design.secs.flat().map(it => it.k);
 /**
  * What a plan says about a piece beyond its outline, as kitchen and joinery plans draw it: a cross over a tall unit (it
  * stands floor to top); a dashed cross over a base unit housing an appliance (a dishwasher, an oven) under the worktop; an
- * arrow out of a unit whose fronts pull out (drawers). Kinematic envelopes are drawn by plan-operations.
+ * arrow out of a unit whose fronts pull out (drawers); dashed, the feet of legs in sight. Kinematic envelopes are drawn by plan-operations.
  */
 export function pieceSymbols(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[] = [p]): Item[] {
   const out: Item[] = [], w = p.design.w, d = p.design.d, at = (s: number, t: number) => local(p, s, t);
@@ -39,6 +40,7 @@ export function pieceSymbols(studioCtx: StudioContext, p: PlacedPiece, pieces: r
   // A kitchen unit's fronts open as its fittings' kitchen fronts (a basket pulls out, B80); a wardrobe's as their entries say.
   const opening = fittingsShowFronts(p.design) ? kitchenFrontOpening : (k: string) => fitting(k)?.opens;
   if (!p.raised && kinds(p).some(k => opening(k) === 'pull')) out.push({ kind: 'arrow', at: at(0, d / 2), dir: dirOf(at(0, 0), at(0, 1)) });
+  out.push(...legsFromAbove(studioCtx, p.design, (x, z) => at(x - w / 2, z - d / 2)));
   const { cornerPullouts } = piecefronts(studioCtx, p.design, cornerFaceWidths(studioCtx, p, pieces));
   if (!p.raised) {
     for (const c of cornerPullouts) {

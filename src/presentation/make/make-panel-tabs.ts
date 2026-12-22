@@ -12,6 +12,8 @@ import type { MakePiece } from '../../domain/make/make-parts';
 import type { Stage } from '../../domain/make/make-assembly';
 import { findHandleKind, handleDisplayName } from '../../domain/wardrobe/handles';
 import { findHinge, hingeDisplayName } from '../../domain/wardrobe/hinges';
+import { legLineName } from '../../domain/hardware/leg-line';
+import type { LegFinishKey } from '../../domain/hardware/leg-finishes';
 import { hardwareVariantName, ownHardwareItem, sheetNotes } from '../../domain/hardware/piece-variants';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
@@ -22,7 +24,7 @@ export const FITTING_NAMES: Record<FittingKind, string> = {
   confirmat: 'Connector screw', cam: 'Cam connector', bolt: 'Cam bolt', dowel: 'Dowel',
   domino: DOMINO_ENTRY.display.listLine.label, biscuit: BISCUIT_ENTRY.display.listLine.label,
   cabineo: CABINEO_ENTRY.display.listLine.label, clamex: CLAMEX_ENTRY.display.listLine.label, screw: 'Screw', nail: 'Nail', pin: 'Shelf pin', hinge: 'Hinge',
-  plate: 'Hinge plate', runner: 'Runners, pair', handle: 'Handle', rail: 'Hanging rail', support: 'Rail support', leg: 'Leg', plinthClip: 'Plinth clip',
+  plate: 'Hinge plate', runner: 'Runners, pair', handle: 'Handle', rail: 'Hanging rail', support: 'Rail support', leg: 'Leg', furnitureLeg: 'Furniture leg', plinthClip: 'Plinth clip',
   hanger: 'Hangers, pair', bracket: 'Wall bracket', drawerLock: 'Drawer lock',
   pullDownRail: 'Pull-down rail', trouserRack: 'Trouser rack', basket: 'Pull-out basket', liftFitting: 'Flap lift, set', cornerMechanism: 'Corner mechanism',
   applianceKit: 'Appliance door kit', shelfBracket: 'Shelf bracket',
@@ -35,7 +37,7 @@ const ICONS: Record<FittingKind, string> = {
   domino: 'M4 9h16v6H4zM7 9v6M17 9v6', biscuit: 'M4 12a8 4 0 1 0 16 0a8 4 0 1 0-16 0',
   cabineo: 'M5 8h14v8H5zM8 12h11M17 10v4', clamex: 'M3 9h8v6H3zM13 9h8v6h-8zM11 12h2M7 12a1 1 0 1 0 0.1 0', nail: 'M8 4h8M12 4v16', pin: 'M9 6h6v5H9zM12 11v8',
   hinge: 'M7 12a4 4 0 1 0 .01 0zM11 12h9M16 9v6', plate: 'M5 8h14v8H5zM9 12h.01M15 12h.01', runner: 'M3 9h18v6H3zM3 12h18',
-  handle: 'M5 9h14M7 9v6M17 9v6', rail: 'M3 10h18v4H3z', support: 'M8 6v8a4 4 0 0 0 8 0V6', leg: 'M9 4h6v13H9zM8 20h8', plinthClip: 'M6 8h12v8H6zM10 8V5h4v3',
+  handle: 'M5 9h14M7 9v6M17 9v6', rail: 'M3 10h18v4H3z', support: 'M8 6v8a4 4 0 0 0 8 0V6', leg: 'M9 4h6v13H9zM8 20h8', furnitureLeg: 'M5 4h14v2H5zM8 6h7L13 21h-2z', plinthClip: 'M6 8h12v8H6zM10 8V5h4v3',
   hanger: 'M5 6h14v5H5zM9 11l3 6 3-6', bracket: 'M7 4v16h10', drawerLock: 'M4 10h16v3H4zM12 13v4M9 17h7',
   pullDownRail: 'M4 6h16M6 6v9a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V6', trouserRack: 'M4 7h16M7 7v10M11 7v10M15 7v10M19 7v10', basket: 'M4 8h16l-2 10H6zM9 8v10M15 8v10',
   liftFitting: 'M5 19 17 7M17 7h-5M17 7v5M5 19h4', cornerMechanism: 'M12 4a8 8 0 1 0 8 8h-8z', applianceKit: 'M6 4h12v16H6zM9 8h6M9 12h6', shelfBracket: 'M6 5v14h12M6 19 16 9',
@@ -51,7 +53,9 @@ export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioC
   requireStudioCtx(studioCtx, 'createMakePanelTabs');
 
   /** Formats hardware items into readable titles and dimensions for buy lists, tables, and chips. */
-  function hardwareDisplay(b: { kind: FittingKind; size?: string; item?: string }): { name: string; size: string } {
+  function hardwareDisplay(b: { kind: FittingKind; size?: string; item?: string; finish?: LegFinishKey }): { name: string; size: string } {
+    const leg = legLineName(studioCtx, b);
+    if (leg) return { name: leg, size: sold(b.size) };
     if (b.kind === 'hinge' && b.item) {
       const def = findHinge(studioCtx, b.item);
       if (def?.code) return { name: hingeDisplayName(def), size: sold(b.size) };
@@ -139,7 +143,7 @@ const FINDINGS = { clash: 'Holes overlap', edge: 'Near the edge', breakout: 'Thr
 
 /** What each step does, as its chapter is called. */
 export const STAGE_NAMES: Record<Stage, string> = {
-  plinth: 'Plinth', carcass: 'Base and sides', partitions: 'Partitions', top: 'Top', back: 'Back', inside: 'Inside',
+  plinth: 'Plinth', carcass: 'Base and sides', partitions: 'Partitions', top: 'Top', back: 'Back', legs: 'Screw on the legs', inside: 'Inside',
   'drawer-boxes': 'Drawer fronts and bottoms', 'drawer-sides': 'Drawer sides', 'drawer-back': 'Drawer backs',
   'drawer-runners': 'Mount runners', 'cargo-frame': 'Prepare cargo frame', 'cargo-baskets': 'Hook on cargo baskets', drawers: 'Put drawers on', 'drawer-lock': 'Lock drawers', 'drawer-test': 'Test drawer travel',
   fronts: 'Fronts', doors: 'Doors', wall: 'Fix to the wall', 'plinth-board': 'Clip on the plinth board',

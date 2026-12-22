@@ -5,6 +5,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { plinthOf } from '../wardrobe/carcass';
 import { doorFit, doorTop } from '../wardrobe/door-layout';
 import { topThickness } from '../wardrobe/top-values';
+import { legsFromFront, outlineFrom } from './leg-drawing';
 import { standingTop, topFace } from './top-drawing';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { type Item, type Line, type P, line, mm, note, rect } from './drawing';
@@ -49,7 +50,7 @@ function swing(f: Front, at: (x: number, y: number) => P, top: (x: number) => nu
 }
 
 /** A piece seen from the front, its left face `left` along the elevation and its bottom at its own height: the outline
- * (following a sloped or stepped top), the plinth, its fronts with how each opens and what appliance it is, what is
+ * (following a sloped or stepped top), the plinth or the legs in sight under it, its fronts with how each opens and what appliance it is, what is
  * behind them dashed (a cupboard's shelves, a wardrobe's fittings and rails), and its mark. A sink or hob is its centre
  * line on the worktop; a shelf its board. Millimetres. */
 export function pieceFront(studioCtx: StudioContext, p: PlacedPiece, left: number, { inside: showInside = true, faceWidths = [] }: { inside?: boolean; faceWidths?: readonly FaceWidth[] } = {}): Item[] {
@@ -62,10 +63,12 @@ export function pieceFront(studioCtx: StudioContext, p: PlacedPiece, left: numbe
   const top = resolveShape(studioCtx, d).top, out: Item[] = [], under = (x: number) => topAt(studioCtx, d, Math.min(d.w, Math.max(0, x)));
   // A top that stands out: its ends past the sides, and its underside where the fronts end under it.
   const board = standingTop(studioCtx, d), over = board && topFace(board), level = doorFit(studioCtx, d).underTop ? Math.min(...doorTop(studioCtx, d, 0, d.w).map(q => q.y)) : Infinity;
-  out.push({ kind: 'line', stroke: 'outline', closed: true, points: [at(0, 0), at(d.w, 0), ...(over ? over.map(q => at(q.x, q.y)) : top.slice().reverse().map(q => at(q.x, q.y)))] });
+  const foot = outlineFrom(d);
+  out.push({ kind: 'line', stroke: 'outline', closed: true, points: [at(0, foot), at(d.w, foot), ...(over ? over.map(q => at(q.x, q.y)) : top.slice().reverse().map(q => at(q.x, q.y)))] });
   if (over && Number.isFinite(level)) out.push(line(at(over.at(-1)!.x, over.at(-1)!.y), at(over[0]!.x, over[0]!.y), 'outline'));
   const plinth = plinthOf(d);
-  if (plinth > 0) out.push(line(at(0, plinth), at(d.w, plinth), 'thin'));
+  out.push(...legsFromFront(studioCtx, d, at));
+  if (plinth > foot) out.push(line(at(0, plinth), at(d.w, plinth), 'thin'));
   const { fronts, inside, covered } = piecefronts(studioCtx, d, faceWidths), behind = covered || fronts.length > 0, stock = topThickness(studioCtx, d);
   for (const b of showInside ? inside : []) {
     const y1 = Math.min(b.y1, under((b.x0 + b.x1) / 2) - stock), stroke = behind ? 'hidden' : b.kind === 'rail' ? 'centre' : 'thin';

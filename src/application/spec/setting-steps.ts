@@ -1,9 +1,14 @@
 import type { EditorState } from '../projects/editor-scene';
 import { createMethodChoices } from '../commands/method-commands';
+import { createLegOffer } from '../commands/leg-offer';
 import { createTopChanges, type TopOffer } from '../commands/top-commands';
 import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
-import { PIECE_STANDS, type PieceStand } from '../../domain/furniture/piece-stand';
+import { STAND_CHOICES, offeredLegs, onFurnitureLegs, standChoices, type StandChoice } from '../../domain/furniture/stand-choice';
+import { FURNITURE_LEG_ENTRY } from '../../domain/hardware/furniture-legs-hardware';
+import { LEG_FINISH_KEYS, type LegFinishKey } from '../../domain/hardware/leg-finishes';
+import { pieceVariant } from '../../domain/hardware/piece-variants';
+import { legHeights, withLegs } from '../../domain/wardrobe/legs-change';
 import { STRIP_SIDES, WALL_STRIP_MM, stripProblem, takesWallStrips, type StripSide } from '../../domain/wardrobe/wall-strips';
 import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
 import { DRAWER_SIZINGS, frontStacks, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
@@ -82,6 +87,18 @@ const topOptions = (design: EditorState, offer: StepOffer, row: keyof TopOffer) 
 const topValues = (row: keyof TopOffer) => (design: EditorState, offer: StepOffer) => topOptions(design, offer, row).map(o => o.key);
 const topRefused = (row: keyof TopOffer) => (design: EditorState, offer: StepOffer) =>
   Object.fromEntries(topOptions(design, offer, row).flatMap(o => o.blocked ? [[o.key, o.blocked]] : []));
+/** The piece as legs would first carry it, for what they offer it; one on legs as it is. */
+const onSomeLegs = (design: EditorState, offer: StepOffer) => onFurnitureLegs(design) ? { design } : withLegs(offer.studioCtx, design);
+const stoodHeights = (design: EditorState, offer: StepOffer, style: unknown) => {
+  const leg = offeredLegs(offer.studioCtx).find(l => l.key === style) ?? pieceVariant(offer.studioCtx, design, FURNITURE_LEG_ENTRY);
+  return legHeights(offer.studioCtx, design, leg).map(mm => String(mm / 10));
+};
+/** The heights the piece cannot stand at as it is, each with why. */
+const legsRefused = (design: EditorState, offer: StepOffer): Record<string, string> => {
+  const stood = onSomeLegs(design, offer);
+  if ('refusal' in stood) return Object.fromEntries(stoodHeights(design, offer, undefined).map(cm => [cm, stood.refusal]));
+  return Object.fromEntries(createLegOffer({ studioCtx: offer.studioCtx }).legOffer(stood.design).heights.flatMap(h => h.blocked ? [[String(h.mm / 10), h.blocked]] : []));
+};
 const methodFamilies = METHODS.families.filter(family => family.inMake);
 
 const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
@@ -169,10 +186,25 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       of: (_d, offer) => ['piece', ...offer.studioCtx.offered('materials').filter(m => (m.item.allowedZones as readonly string[]).includes('fronts')).map(m => m.id)] } },
     tools: ['front:leaf-material'], applies: hasFronts,
     run: ({ commands, at, value }) => { commands.setLeafDecor(leafKeyOf(at), value.decor === 'piece' ? null : String(value.decor)); } },
-  { key: 'stand', sets: true, does: 'Sets how the piece stands: on a plinth, on the floor (on legs or its own base), or hung on the wall, as Size offers for its kind.',
-    fields: { stand: { is: 'choice', what: 'How it stands', of: (design, offer) => furnitureModule(design).stands(design, offer.studioCtx), names: PIECE_STANDS } }, tools: ['piece:resize'], room: true,
-    applies: (design, offer) => furnitureModule(design).stands(design, offer.studioCtx).length > 1 ? true : `A ${furnitureModule(design).noun} stands one way only.`,
-    run: ({ piece, value }) => { piece!.commands.setPieceStand(value.stand as PieceStand); } },
+  { key: 'stand', sets: true, does: 'Sets how the piece stands: on a plinth, on legs in sight, on the floor, or hung on the wall, as Size offers for its kind. On legs, `legs` is which ones, `height` how tall '
+      + '(the piece keeps its height: the inside gives up the difference) and `colour` a wooden leg\'s; metal legs take the handles\' colour. Give only what changes: a piece already on legs keeps the rest.',
+    fields: {
+      stand: { is: 'choice', what: 'How it stands', of: (design, offer) => standChoices(offer.studioCtx, design), names: STAND_CHOICES },
+      legs: { is: 'choice', what: 'Which legs, with "legs"', of: (_d, offer) => offeredLegs(offer.studioCtx).map(leg => leg.key), optional: true, topic: 'hardware' },
+      height: { is: 'choice', what: 'How tall the legs are, in cm', of: (design, offer, _bay, given) => stoodHeights(design, offer, given.legs), refused: legsRefused, acceptNumber: true, optional: true },
+      colour: { is: 'choice', what: 'A wooden leg\'s colour', of: () => LEG_FINISH_KEYS, names: LEG_FINISH_KEYS, optional: true },
+    }, tools: ['piece:resize'], room: true,
+    applies: (design, offer) => standChoices(offer.studioCtx, design).length > 1 ? true : `A ${furnitureModule(design).noun} stands one way only.`,
+    run: ({ piece, value }) => {
+      const { legs: style, height, colour } = value, chosen = style !== undefined || height !== undefined || colour !== undefined;
+      if (value.stand !== 'legs') {
+        if (chosen) throw new Error('"legs", "height" and "colour" are for a piece on legs: give "stand": "legs" with them.');
+        piece!.commands.setPieceStand(value.stand as StandChoice);
+        return;
+      }
+      if (chosen) piece!.commands.setLegs({ style: style === undefined ? undefined : String(style), heightMm: height === undefined ? undefined : Math.round(Number(height) * 10), finish: colour as LegFinishKey | undefined });
+      else piece!.commands.setPieceStand('legs');
+    } },
   { key: 'hob-kind', sets: true, does: 'Sets the kind of hob, on a hob or a cabinet with one built in. A hood over it may then hang too low: check names it with the height it needs.',
     fields: { kind: { is: 'choice', what: 'The kind of hob', of: (_d, offer) => ids(offer, 'hob-kinds'), names: HOB_KINDS.map(kind => kind.key) } }, tools: ['piece:resize'], room: true,
     offeredOn: design => hasHob(design), applies: design => hasHob(design) ? true : 'It has no hob.',
