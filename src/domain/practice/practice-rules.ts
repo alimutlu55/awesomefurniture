@@ -162,7 +162,7 @@ function shortBeside(room: RoomOutline, { piece, left, right }: WorkRoom['hobs']
   const apart = `Put a base cabinet ${hot ? 'between the hob and the tall one' : 'at that side'}, or make room for the hob and its hood further to the ${way}.`;
   return [{ pieces: [piece], measured: side.has, ...(hot ? { severity: 'warning' as const } : {}),
     says: `the hob has only ${list(sides.map(([where, { has, tall }]) => `${has} cm of worktop to its ${where}${tall ? ', then a tall cabinet: heat and grease on its side' : ''}`))}`,
-    ...(spare >= by - LINE ? { fix: `Move the hob ${by} cm to the ${way}.`, else: apart } : { fix: longer }) }];
+    ...(spare >= by - LINE ? { fix: `Move the hob at least ${by} cm to the ${way}, over a single cabinet.`, else: apart } : { fix: longer }) }];
 }
 
 export const PRACTICE_RULES: readonly PracticeRule[] = [
