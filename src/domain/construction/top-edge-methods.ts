@@ -43,7 +43,7 @@ const standsOut = (design: EditorDesign) => (['topFrontReachMm', 'topSideReachMm
   ? undefined : 'Needs a top that stands out past the fronts or the sides';
 
 const TOP_EDGE_ENTRIES = methodsWithMaking<'top-edge', TopEdgeMaking>([
-  { family: 'top-edge', key: 'square', label: 'Square edge', model3d: 'carcass-boards', making: { cuts: () => null, says: () => '' } },
+  { family: 'top-edge', key: 'square', label: 'Square edge', short: 'Square', model3d: 'carcass-boards', making: { cuts: () => null, says: () => '' } },
   { family: 'top-edge', key: 'rounded', label: 'Rounded edge', short: 'Rounded', model3d: 'carcass-boards', parameters: ['topEdgeRadius'],
     cannotBuild: ownTop,
     // The lower corner is round only where the edge stands clear of what is under it.

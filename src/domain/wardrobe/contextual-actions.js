@@ -10,11 +10,12 @@ import { moduleCapabilities } from '../furniture/part-capabilities';
  */
 const PART_TOOLS = {
     // A selected piece, ranked by how many people use each tool (production, 2026-12): its inside, Size, Make, Finish (its
-    // boards), Fronts (its doors, laid out and drawn there too, and every front's style and handle), then Auto design and Sketch where its kind has
-    // them and Open / close (every front of the piece: a preview, not an undo step, never saved). A bar shows the first
+    // boards), Fronts (its doors, laid out and drawn there too, and every front's style and handle), Legs & top (what it stands on, its top board and
+    // the strips beside it, on a piece that has its own), then Auto design and Sketch where its kind has them and Open / close (every front of the piece: a preview, not an undo step, never saved). A bar shows the first
     // of these (barTools) and the rest lead More.
     piece: [['add-item', 'Fittings', undefined, 'addInside'], ['resize', 'Size', undefined, 'size'], ['make', 'Make', 'Make: every part, measured', 'make'],
-        ['fronts', 'Finish', undefined, 'finish'], ['handles', 'Fronts', undefined, 'doors'], ['auto', 'Auto design', undefined, 'autoDesign'],
+        ['fronts', 'Finish', undefined, 'finish'], ['handles', 'Fronts', undefined, 'doors'], ['legs-top', 'Legs & top', undefined, 'legsTop'],
+        ['auto', 'Auto design', undefined, 'autoDesign'],
         ['sketch', 'Sketch', 'Redraw it as a sketch', 'sketch'], ['open-fronts', 'Open / close', undefined, 'open'], ['more', 'More']],
     /** More: duplicate, its technical drawings, reset. Remove is the bin beside the piece's name (removeTool). */
     pieceMore: [['duplicate', 'Duplicate', undefined, 'duplicate'], ['drawings', 'Drawings', undefined, 'drawings'], ['reset', 'Reset', undefined, 'reset'],

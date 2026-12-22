@@ -79,7 +79,6 @@ interface EditorControls {
     "#sec-minus": HTMLElementTagNameMap["button"];
     "#section-count": HTMLElementTagNameMap["span"];
     "#sec-plus": HTMLElementTagNameMap["button"];
-    "#section-diagram": HTMLElementTagNameMap["div"];
     "#fins": HTMLElementTagNameMap["div"];
     "#hnds": HTMLElementTagNameMap["div"];
     "#open": HTMLElementTagNameMap["button"];

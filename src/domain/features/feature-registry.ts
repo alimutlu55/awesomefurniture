@@ -147,6 +147,7 @@ export const CORE_ACTIONS: Readonly<Record<string, string>> = Object.freeze({
   more: 'Open the secondary actions menu for the current selection',
   fronts: 'Choose board materials and finishes for the selected piece',
   handles: 'Choose door type, front style and handles for the selected piece',
+  'legs-top': 'Choose what the selected piece stands on, its top board and the filler strips beside it',
   duplicate: 'Copy the selected piece, fitting, divider or room item',
   reset: 'Reset the selected piece back to its defaults',
   remove: 'Remove the selected piece, fitting, divider, opening, ceiling or room item',
