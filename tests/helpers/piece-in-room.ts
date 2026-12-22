@@ -1,0 +1,32 @@
+// The editor's scene, commands and history with one piece in a plain room, as the filler strip and wall fit tests use it.
+import assert from 'node:assert/strict';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import { createEditorModel } from '../../src/application/projects/editor-model.js';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
+import type { Misfit } from '../../src/application/projects/misfit';
+import { drawPlan } from '../../src/domain/studio/studio-draw';
+import type { Studio } from '../../src/domain/studio/studio';
+import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
+import { PLATFORM_STUDIO } from './platform-catalog';
+
+const S = PLATFORM_STUDIO;
+export const r = (n: number) => Math.round(n * 1000) / 1000;
+/** A room `wide` between its side walls' faces, middle at 0, its back wall's face at z 0, 240 cm high. */
+export const room = (wide: number, high = 240): Studio => {
+  const x = wide / 2 + 5, plan = drawPlan(S, [{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: high }, () => null);
+  assert.equal(plan.refused, undefined);
+  return plan.studio;
+};
+export const wardrobe = (over: Partial<EditorState> = {}): EditorState => ({ ...createEditorState(S), w: 210, h: 230, d: 60, n: 3, secs: [[], [], [], [], [], []], doors: 'hinged', ...over }) as EditorState;
+/** The editor's scene, commands and history, with one piece in the room. */
+export function editor(state: EditorState, studio: Studio, x = 0) {
+  const scene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x, y: 0, z: 30, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2, studio } as EditorScene;
+  const model = createEditorModel(S, scene), refused: Misfit[] = [], gone: string[] = [], said: string[] = [];
+  const { history, sceneHistory } = createReportingHistory(S, model, undefined, m => { refused.push(m); }, said => { gone.push(...said); });
+  const commands = createSceneCommands(() => model.scene, { studioCtx: S, checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint, report: m => said.push(m) });
+  const piece = () => model.scene.wardrobes[0]!;
+  return { model, history, sceneHistory, commands, refused, gone, said, piece, strips: () => piece().state.wallStrips, edges: () => [r(piece().x - piece().state.w / 2), r(piece().x + piece().state.w / 2)] };
+}
+/** After an edit's own turn: the strips have followed their walls, and the undo step is whole. */
+export const settled = () => new Promise<void>(done => { setImmediate(done); });
