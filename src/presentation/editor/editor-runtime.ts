@@ -8,7 +8,7 @@ import { mountKitchenEditing } from './kitchen-editing';
 import { createFurnitureFraming } from './furniture-framing';
 import { viewedPlacement } from './viewed-placement';
 import { bindLengthUnits } from './length-units-menu';
-import { bindMaxReachMenu } from './max-reach-menu';
+import { bindMaxReachMenu } from './person-menu';
 import { bindDrawingsViewer } from '../drawings/drawings-viewer';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import type { EditorScene } from '../../application/projects/editor-scene';
