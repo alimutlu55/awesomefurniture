@@ -1,6 +1,7 @@
 import { derivedFor } from '../drawings/derive-once';
 import type { PaxLayout } from './pax-assembly';
 import type { Board, BoardStock } from '../drawings/cabinet-boards';
+import { overallSize } from '../drawings/overall-size';
 import { type DrawingInput, type PlacedPiece, placePieces } from '../drawings/room-pieces';
 import { pieceBoards } from '../drawings/unit-detail';
 import { resolveMaterials } from '../materials/configured-materials';
@@ -51,6 +52,8 @@ export interface MakePiece {
   readonly piece: PlacedPiece;
   readonly parts: readonly MakePart[];
   readonly size: { readonly w: number; readonly h: number; readonly d: number };
+  /** Its size over all, where its top stands out past it (drawings/overall-size.ts); read by `overallOf`. */
+  readonly overall?: MakePiece['size'] | undefined;
   /** Every board: the cutting list's, then the drawer boxes Make adds for side-mount runners. */
   readonly boards: readonly Board[];
   readonly construction: Construction;
@@ -93,7 +96,8 @@ function sameness(b: Board, decor: string, drilling: string): string {
   const machining = b.machining?.map(m => ({ ...m, z0: identityNumber(m.z0-b.z0), z1: identityNumber(m.z1-b.z0),
     outline: m.outline.map(p => ({x:identityNumber(p.x-b.x0),y:identityNumber(p.y-b.y0)})) }));
   return [b.name, b.styleLabel ?? '', b.stock, identityNumber(b.cut.length), identityNumber(b.cut.width), identityNumber(b.cut.thickness),
-    b.edges, decor, b.styleKey ?? '', outline, drilling, JSON.stringify(machining), JSON.stringify(b.contour ?? null), b.form ? `${b.form.corner}:${b.form.curve}:${b.form.r}` : ''].join('|');
+    b.edges, decor, b.styleKey ?? '', outline, drilling, JSON.stringify(machining), JSON.stringify(b.contour ?? null),
+    b.form ? `${b.form.corner}:${b.form.curve}:${b.form.r}` : '', ...(b.profile ? [JSON.stringify(b.profile)] : [])].join('|');
 }
 
 /** The boards of a piece as numbered parts. Numbers follow the order the boards are built in (`cabinetBoards`); boards
@@ -161,9 +165,10 @@ function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly P
   const holes = [...joints.holes,
     ...box.holes.map(h => h.of !== undefined ? { ...h, of: h.of + before } : h.kind === 'runner' && runnerOf(h.board) >= 0 ? { ...h, of: runnerOf(h.board) } : h),
     ...hardware.holes.map(h => h.of === undefined ? h : { ...h, of: h.of + shift })];
-  const { w, h, d } = piece.design;
+  const { w, h, d } = piece.design, overall = overallSize(studioCtx, piece.design);
   return {
-    piece, parts: makeParts(studioCtx, boards, piece.design, holes), size: { w, h, d }, boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,
+    piece, parts: makeParts(studioCtx, boards, piece.design, holes), size: { w, h, d }, ...(overall.w > w || overall.d > d ? { overall } : {}),
+    boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,
     steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings),
     // A bore is checked against what can be bored: a mirror door's carrier, not its glass (substrate.ts boreableCm).
     findings: drillingChecks(boards, holes, tracks, b => boreableCm(studioCtx, decorOf(b, piece.design), b.cut.thickness) * 10),

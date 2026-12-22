@@ -9,6 +9,7 @@ import { type Item, type P, line, mm } from './drawing';
 import { piecefronts } from './fronts';
 import type { PlacedPiece } from './room-pieces';
 
+import { outerWidthOf } from '../wardrobe/top-reach';
 import type { StudioContext } from '../catalog/studio-context';
 /** A point of the room seen from above, in millimetres: x to the right, the room's back (−z) up the sheet. */
 export const plan = (x: number, z: number): P => ({ x: mm(x), y: -mm(z) });
@@ -17,7 +18,7 @@ export function local(p: Pick<PlacedPiece, 'x' | 'z' | 'angle'>, s: number, t: n
   const { u, v } = unitAxes(p.angle);
   return plan(p.x + u.x * s + v.x * t, p.z + u.z * s + v.z * t);
 }
-export const box = (p: PlacedPiece): PlacedBox => ({ id: p.id, x: p.x, z: p.z, y: p.y, angle: p.angle, w: p.design.w, d: p.design.d, h: p.design.h });
+export const box = (studioCtx: StudioContext, p: PlacedPiece): PlacedBox => ({ id: p.id, x: p.x, z: p.z, y: p.y, angle: p.angle, w: outerWidthOf(studioCtx, p.design), d: p.design.d, h: p.design.h });
 
 /** A kitchen unit standing floor to top with no worktop: a tall unit. */
 const tallUnit = (p: PlacedPiece) => isKitchen(p.design) && !p.raised && !p.fixture && !kitchenUnit(p.design.unit).worktop && kitchenUnit(p.design.unit).plinth;
@@ -61,8 +62,8 @@ const dirOf = (a: P, b: P): P => { const n = Math.hypot(b.x - a.x, b.y - a.y) ||
 
 /** Where a piece standing free is: its distance to what is behind it and to the nearer thing beside it (a wall or another
  * piece), so a fitter can set it out. */
-export function freePosition(p: PlacedPiece, pieces: readonly PlacedPiece[], studio: Studio | undefined): Item[] {
-  const gaps = gapsAround(box(p), pieces.filter(q => q.attachedTo !== p.id || q.design.unit === 'filler').map(box), studio, ['back', 'left', 'right']);
+export function freePosition(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[], studio: Studio | undefined): Item[] {
+  const gaps = gapsAround(box(studioCtx, p), pieces.filter(q => q.attachedTo !== p.id || q.design.unit === 'filler').map(q => box(studioCtx, q)), studio, ['back', 'left', 'right']);
   const side = gaps.filter(g => g.side !== 'back').sort((a, b) => a.distance - b.distance)[0], back = gaps.find(g => g.side === 'back');
   return [back, side].filter(g => g && g.distance > .5).map(g => {
     const a = plan(g!.from.x, g!.from.z), b = plan(g!.to.x, g!.to.z);

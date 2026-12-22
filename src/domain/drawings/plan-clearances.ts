@@ -8,6 +8,7 @@ import { pieceOperations, quarterArc, type Operation } from './plan-operations';
 import { clearanceRule, type ClearanceProfile } from './view-policy';
 import { wallGeometry, type PlacedPiece } from './room-pieces';
 
+import { extentCorners, planExtent } from './top-drawing';
 import type { StudioContext } from '../catalog/studio-context';
 /** A design-review reference, in mm; this is not a building-code certification. */
 export const AISLE_REFERENCE = 900;
@@ -24,7 +25,7 @@ const group = (p: PlacedPiece) => {
  * Floor-level doors/archways are gaps. Window walls still obstruct walking underneath their sills. */
 export function obstacles(studioCtx: StudioContext, studio: Studio | undefined, pieces: readonly PlacedPiece[]): Obstacle[] {
   const out: Obstacle[] = pieces.filter(p => !p.fixture).map(p => ({ key: 'piece:' + p.id, group: group(p), owners: [p.id],
-    points: footprint(p, p.design.w, p.design.d), bottom: p.y, top: p.y + p.design.h, facing: unitAxes(p.angle).v, circulation: p.y < .5 }));
+    points: extentCorners(p, planExtent(studioCtx, p.design)), bottom: p.y, top: p.y + p.design.h, facing: unitAxes(p.angle).v, circulation: p.y < .5 }));
   for (const span of kitchenSpans(studioCtx, pieces.map(p => ({ ...p, state: p.design })))) {
     if (span.kind !== 'worktop') continue;
     const owners = span.units.map(Number), owner = pieces.find(p => p.id === owners[0])!;

@@ -2,6 +2,7 @@ import { cornerCabinetWidths, cornerLeastAt, cornerReturnJoints, cornerStrips, c
 import { unitAxes } from '../kitchen/kitchen-runs';
 import type { PlacedPiece } from './room-pieces';
 
+import { topReach } from '../wardrobe/top-reach';
 import type { StudioContext } from '../catalog/studio-context';
 const pose = (q: PlacedPiece) => ({ ...q, state: q.design });
 /** Installation stops from the cabinet's left edge, in model centimetres, shared with the editor rulers. */
@@ -48,5 +49,7 @@ export function installationWidthStops(studioCtx: StudioContext, p: PlacedPiece,
     const gap = corner.joint.bodyGap;
     return corner.side < 0 ? [p.design.w - gap, p.design.w] : [0, gap];
   }
-  return cornerWidthStops(studioCtx, p, pieces);
+  // A top standing out past the sides is what a neighbour or a wall is set out from.
+  const widths = cornerWidthStops(studioCtx, p, pieces), { side } = topReach(studioCtx, p.design);
+  return side ? [-side, ...widths, p.design.w + side] : widths;
 }

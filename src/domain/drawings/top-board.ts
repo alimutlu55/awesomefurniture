@@ -16,6 +16,12 @@ const NEAR = .01;
 const covers = (front: MountedBoard, top: MountedBoard) => (front.stock === 'front' || front.stock === 'door') && front.z1 > top.z1 + NEAR
   && front.y1 > top.y0 + NEAR && front.x1 > top.x0 + NEAR && front.x0 < top.x1 - NEAR;
 
+/** The shaped edges and their cuts, as the part's note says them: each cut once, with the edges it runs along. */
+function edgesNote(label: string, edges: readonly { readonly edge: ProfileEdge; readonly says: string }[]): string {
+  const name = (of: readonly ProfileEdge[]) => [...(of.includes('front') ? ['front'] : []), ...(of.includes('left') && of.includes('right') ? ['both ends'] : of.filter(e => e !== 'front').map(e => e + ' end'))].join(' and ');
+  return label + ', ' + [...new Set(edges.map(e => e.says))].map(says => name(edges.filter(e => e.says === says).map(e => e.edge)) + ': ' + says).join('; ');
+}
+
 /**
  * The piece's boards with its own top (wardrobe/top-values.ts) made as it is set: cut from the stock its thickness is sold
  * in, standing out past the outermost front and past the sides, its edge shaped. Everything else stays where it is, and a
@@ -24,7 +30,7 @@ const covers = (front: MountedBoard, top: MountedBoard) => (front.stock === 'fro
  */
 export function withOwnTop(studioCtx: StudioContext, design: EditorDesign, boards: readonly MountedBoard[], stockOf: (mm: number) => string | undefined): readonly MountedBoard[] {
   const own = savedTop(design, 'topThicknessMm'), reach = topReach(studioCtx, design), key = hasOwnTop(design) && design.construction ? builtMethodKeys(design)[TOP_EDGE.key] : undefined;
-  const thickness = topThicknessMm(studioCtx, design), { cuts } = topEdgeMaking(key ?? TOP_EDGE.default as string);
+  const thickness = topThicknessMm(studioCtx, design), { cuts, says } = topEdgeMaking(key ?? TOP_EDGE.default as string);
   if (own === undefined && reach.front === undefined && !reach.side && !key) return boards;
   const face = Math.max(design.d, ...boards.filter(b => b.stock === 'front' || b.stock === 'door').map(b => b.z1));
   const decorId = own !== undefined && hasStockBackedRole(design, 'carcass') ? stockOf(own) : undefined;
@@ -33,14 +39,12 @@ export function withOwnTop(studioCtx: StudioContext, design: EditorDesign, board
     const left = b.x0 < NEAR, right = b.x1 > design.w - NEAR, x0 = left ? b.x0 - reach.side : b.x0, x1 = right ? b.x1 + reach.side : b.x1;
     const z1 = reach.front === undefined ? b.z1 : face + reach.front;
     const out = (cm: number) => ({ thickness, out: Math.round(cm * 10), radius: topEdgeRadiusMm(studioCtx, design), visible: topSlantEdgeMm(studioCtx, design) });
-    const shaped = (edge: ProfileEdge, seen: boolean, past: number) => {
-      const cut = seen ? cuts(out(past)) : null;
-      return cut ? { [edge]: edgeSection(cut, thickness) } : {};
-    };
-    const edges = { ...shaped('front', reach.front !== undefined || !boards.some(f => covers(f, b)), reach.front ?? 0),
-      ...shaped('left', left && reach.side > 0, reach.side), ...shaped('right', right && reach.side > 0, reach.side) };
-    const profile: BoardProfile | undefined = key && Object.keys(edges).length ? { key, label: METHODS.method(TOP_EDGE.key, key).label, ...edges } : undefined;
+    const seen: readonly (readonly [ProfileEdge, boolean, number])[] = [['front', reach.front !== undefined || !boards.some(f => covers(f, b)), reach.front ?? 0],
+      ['left', left && reach.side > 0, reach.side], ['right', right && reach.side > 0, reach.side]];
+    const edges = seen.flatMap(([edge, shows, past]) => { const cut = shows ? cuts(out(past)) : null; return cut ? [{ edge, cut, says: says(cut, thickness) }] : []; });
+    const profile: BoardProfile | undefined = key && edges.length ? { key, label: METHODS.method(TOP_EDGE.key, key).label, note: edgesNote(METHODS.method(TOP_EDGE.key, key).label, edges),
+      retaped: edges.filter(e => !e.cut.round).map(e => e.edge), ...Object.fromEntries(edges.map(e => [e.edge, edgeSection(e.cut, thickness)])) } : undefined;
     if (z1 === b.z1 && x0 === b.x0 && x1 === b.x1 && !decorId && !profile) return b;
-    return { ...b, x0, x1, z1, cut: { ...b.cut, length: x1 - x0, width: z1 - b.z0 }, ...(decorId ? { decorId } : {}), ...(profile ? { profile } : {}) };
+    return { ...b, x0, x1, z1, cut: { ...b.cut, length: x1 - x0, width: z1 - b.z0 }, ...(decorId ? { decorId } : {}), ...(profile ? { profile, note: profile.note } : {}) };
   });
 }

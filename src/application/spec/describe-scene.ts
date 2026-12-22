@@ -262,7 +262,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
   function ownTop(state: EditorDesign): Pick<WardrobeReport, 'topBoard'> {
     const reach = topReach(studioCtx, state), edge = builtMethodKeys(state)[TOP_EDGE.key], thicknessMm = topThicknessMm(studioCtx, state);
     if (!hasOwnTop(state) || thicknessMm === carcassThicknessMm(studioCtx, state) && reach.front === undefined && !reach.side) return {};
-    const { width, depth } = overallSize(studioCtx, state);
+    const { w: width, d: depth } = overallSize(studioCtx, state);
     return { topBoard: { thicknessMm, pastFrontsMm: reach.front === undefined ? null : Math.round(reach.front * 10), pastSidesMm: Math.round(reach.side * 10), edge: edge!,
       overallWidth: r1(width), overallDepth: r1(depth) } };
   }

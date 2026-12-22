@@ -12,6 +12,7 @@ import { cornerFaceWidths, cornerWidthStops, installationWidthStops } from './co
 import { cornerChainLabels, cornerElevationSetout } from './corner-setout';
 import { installedCorners } from './corner-joints';
 
+import { acrossTop } from './top-drawing';
 import type { StudioContext } from '../catalog/studio-context';
 /** How far the floor line runs past the wall's ends. Millimetres. */
 const FLOOR_RUN = 300;
@@ -104,6 +105,9 @@ export function pieceElevation(studioCtx: StudioContext, p: PlacedPiece, studio?
   const widths = cornerWidthStops(studioCtx, p, pieces);
   out.push({ kind: 'dims', origin: { x: 0, y: mm(p.y) }, dir: { x: 1, y: 0 }, side: -1, clear: 0, row: 0, stops: stops(widths.map(mm)) });
   if (widths.length > 2) out.push({ kind: 'dims', origin: { x: 0, y: mm(p.y) }, dir: { x: 1, y: 0 }, side: -1, clear: 0, row: 1, stops: [0, mm(p.design.w)] });
+  // Its width over its top's ends, under its carcass's.
+  const over = acrossTop(studioCtx, p.design);
+  if (over.length > 2) out.push({ kind: 'dims', origin: { x: 0, y: mm(p.y) }, dir: { x: 1, y: 0 }, side: -1, clear: 0, row: 1, stops: stops([over[0]!, over.at(-1)!].map(mm)) });
   out.push(...elevationDimensions(studioCtx, [p], [], studio ? roomHeight(studio) : Math.max(p.y + p.design.h, ...pieceHeights(studioCtx, p))));
   return out;
 }

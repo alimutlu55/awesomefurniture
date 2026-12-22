@@ -13,6 +13,10 @@ export interface BoardProfile {
   /** The edge method's key and its name as Make and the cutting list say it. */
   readonly key: string;
   readonly label: string;
+  /** The edges and their cuts in a workshop's words ("Rounded edge, front: R8 mm above"). */
+  readonly note: string;
+  /** The shaped edges with a flat face cut under or over them, which takes a tape of its own beside the edge's. */
+  readonly retaped: readonly ProfileEdge[];
   /** The edges it runs along: the front one, and the ends that stand out. Absent: that edge stays square. */
   readonly front?: EdgeSection | undefined;
   readonly left?: EdgeSection | undefined;

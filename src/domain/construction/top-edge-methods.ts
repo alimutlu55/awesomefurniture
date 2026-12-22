@@ -29,7 +29,11 @@ export interface EdgeCuts {
   readonly upper?: { readonly in: number; readonly up: number } | undefined;
   readonly lower?: { readonly in: number; readonly up: number } | undefined;
 }
-export interface TopEdgeMaking { readonly cuts: (edge: TopEdgeCut) => EdgeCuts | null }
+export interface TopEdgeMaking {
+  readonly cuts: (edge: TopEdgeCut) => EdgeCuts | null;
+  /** The cuts in a workshop's words, for the part's note on a board this thick. */
+  readonly says: (cuts: EdgeCuts, thickness: number) => string;
+}
 
 /** Refuses a top that is an ordinary board of the carcass, its front edge like every other. */
 const ownTop = (design: EditorDesign) => (['topThicknessMm', 'topFrontReachMm', 'topSideReachMm'] as const).some(field => savedTop(design, field) !== undefined)
@@ -39,19 +43,20 @@ const standsOut = (design: EditorDesign) => (['topFrontReachMm', 'topSideReachMm
   ? undefined : 'Needs a top that stands out past the fronts or the sides';
 
 const TOP_EDGE_ENTRIES = methodsWithMaking<'top-edge', TopEdgeMaking>([
-  { family: 'top-edge', key: 'square', label: 'Square edge', short: 'Square', model3d: 'carcass-boards', making: { cuts: () => null } },
+  { family: 'top-edge', key: 'square', label: 'Square edge', model3d: 'carcass-boards', making: { cuts: () => null, says: () => '' } },
   { family: 'top-edge', key: 'rounded', label: 'Rounded edge', short: 'Rounded', model3d: 'carcass-boards', parameters: ['topEdgeRadius'],
     cannotBuild: ownTop,
     // The lower corner is round only where the edge stands clear of what is under it.
     making: { cuts: ({ thickness, out, radius }) => {
       const r = Math.min(radius, thickness / 2);
       return { round: true, upper: { in: r, up: r }, ...(out >= r ? { lower: { in: r, up: r } } : {}) };
-    } } },
+    }, says: ({ upper, lower }) => `R${upper!.in} mm ${lower ? 'above and below' : 'above'}` } },
   { family: 'top-edge', key: 'slanted', label: 'Slanted edge', short: 'Slanted', model3d: 'carcass-boards', parameters: ['topSlantEdge'],
     needs: { carcass: ['top-over-sides'] },
     cannotBuild: standsOut,
     // From what is under it out to the edge, as far as the board stands out, leaving the visible edge at the top.
-    making: { cuts: ({ thickness, out, visible }) => out > 0 && visible < thickness ? { round: false, lower: { in: out, up: thickness - visible } } : null } },
+    making: { cuts: ({ thickness, out, visible }) => out > 0 && visible < thickness ? { round: false, lower: { in: out, up: thickness - visible } } : null,
+      says: ({ lower }, thickness) => `cut back ${lower!.in} mm underneath, ${thickness - lower!.up} mm left to see` } },
 ]);
 
 export const TOP_EDGE_METHODS = TOP_EDGE_ENTRIES.methods;

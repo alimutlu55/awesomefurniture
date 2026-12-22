@@ -4,6 +4,7 @@ import { assemblyStageSpec, hardware } from '../hardware/hardware-registry';
 import type { Step } from './make-assembly';
 import { doorGaps } from './make-fixing';
 import { type Fitting, type FittingKind, isTilted } from './make-joints';
+import { overallOf } from '../drawings/overall-size';
 import type { MakePiece } from './make-parts';
 import { thinAxis } from './make-measures';
 import { isStructural, type JointChoice, type Stage } from './make-sequence';
@@ -226,8 +227,10 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
   const B = mp.boards, out: PlanCheck[] = [], carcass = B.filter(b => isStructural(b) || isTilted(b));
   const box = (boards: readonly Board[]) => ({ w: Math.max(...boards.map(b => b.x1)) - Math.min(...boards.map(b => b.x0)), h: Math.max(...boards.map(b => b.y1)) - Math.min(...boards.map(b => b.y0)),
     d: Math.max(...boards.map(b => b.z1)) - Math.min(...boards.map(b => b.z0)) });
+  // The carcass is measured corner to corner on its sides: a top that stands out past them is over those corners.
+  const square = overallOf(mp).w > mp.size.w ? carcass.filter(b => b.x0 > -.01) : carcass;
   if (clampStep(mp) === step) {
-    const size = box(carcass), held = 'leave it clamped until the glue holds (the glue maker\'s clamping time)';
+    const size = box(square), held = 'leave it clamped until the glue holds (the glue maker\'s clamping time)';
     const flat = !B.some(isTilted) && carcass.some(b => thinAxis(b) === 'y' && b.y1 > mp.size.h - .05);
     out.push(step.stage === 'back'
       ? { text: `Close the carcass in a case clamp (or with long bar clamps) before the back is fixed, every glued joint shut and square in the clamp. Fix the back while it is held, and ${held}` }
@@ -247,7 +250,7 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
     if (bays.length) out.push({ text: 'Clear width of each bay, left to right: ' + bays.join(', ') + ' mm, the same at the front and the back' });
   }
   if (step.stage === 'back' && carcass.length > 1) {
-    const size = box(carcass), flat = !B.some(isTilted) && carcass.filter(b => thinAxis(b) === 'y' && b.y1 > mp.size.h - .05).length > 0;
+    const size = box(square), flat = !B.some(isTilted) && carcass.filter(b => thinAxis(b) === 'y' && b.y1 > mp.size.h - .05).length > 0;
     const squaring = clampStep(mp) === step ? 'Set the clamp until they do' : 'Push the longer one in until they do';
     if (flat) out.push({ text: `Before the back is fixed the carcass is square: corner to corner, both diagonals measure the same. ${squaring}`,
       value: mm(Math.hypot(size.w, size.h)), tolerance: 1 });
@@ -269,7 +272,7 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
 }
 
 function method(mp: MakePiece, options: PlanOptions): PlanMethod {
-  const { w, h, d } = mp.size, needs = mm(standUpHeight(h, d)), ceiling = options.ceiling === undefined ? undefined : mm(options.ceiling);
+  const { w, h, d } = overallOf(mp), needs = mm(standUpHeight(h, d)), ceiling = options.ceiling === undefined ? undefined : mm(options.ceiling);
   const floor = [mm(w + 2 * WALK), mm(h + 2 * WALK)] as const, hung = mp.piece.hung;
   if (h < TALL || hung) {
     return { posture: 'bench', standUp: needs, ceiling, floor, text: 'Build it on a bench or a clean floor covered with a blanket or cardboard, in the order of the steps.'

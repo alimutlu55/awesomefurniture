@@ -17,6 +17,9 @@ import { pieceFront } from './piece-front';
 import type { PlacedPiece } from './room-pieces';
 import { cornerFaceWidths, cornerWidthStops } from './corner-widths';
 import { cornerCallouts, cornerSections } from './corner-callouts';
+import { acrossTop, topFace, topNote, topSection } from './top-drawing';
+import { topReach } from '../wardrobe/top-reach';
+import { topThickness } from '../wardrobe/top-values';
 
 import type { StudioContext } from '../catalog/studio-context';
 const at = (x: number, y: number): P => ({ x: mm(x), y: mm(y) });
@@ -89,6 +92,13 @@ function heightsAt(b: Board, x: number): [number, number] {
   return ys.length ? [Math.min(...ys), Math.max(...ys)] : [b.y0, b.y1];
 }
 
+/** The width over all, on the string's own row; under one with the carcass and the reach at each end where its top stands out
+ * past its sides. */
+function overallWidths(studioCtx: StudioContext, p: PlacedPiece, row: number): Item[] {
+  const ends = acrossTop(studioCtx, p.design), over = ends.length > 2;
+  return [...(over ? [across(0, ends, -1, row)] : []), across(0, [ends[0]!, ends.at(-1)!], -1, row + Number(over))];
+}
+
 /** Front: the piece with its fronts or doors, each front's width × height written on it, and strings of where the
  * fronts start and end across and up, then the whole width and height. */
 function frontView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly Board[], pieces: readonly PlacedPiece[]): Item[] {
@@ -102,16 +112,19 @@ function frontView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly Bo
   }
   const widths = cornerWidthStops(studioCtx, p, pieces), row = fronts.length ? 1 : 0;
   if (widths.length > 2) out.push(across(0, widths, -1, row));
-  out.push(across(0, [0, p.design.w], -1, row + Number(widths.length > 2)), vertical(0, [0, top], 1, fronts.length ? 1 : 0));
+  out.push(...overallWidths(studioCtx, p, row + Number(widths.length > 2)), vertical(0, [0, top], 1, fronts.length ? 1 : 0));
   return out;
 }
 
 /** Inside: the fronts taken off. Every board's front edge (sides, top, base, partitions, shelves), rails, where each front
  * goes (dashed); the clear width of each section between the boards, the clear heights up each section, the carcass
  * heights on the left. The line of Section A–A through the first section. */
-function insideView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly Board[], pieces: readonly PlacedPiece[]): Item[] {
+function insideView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly MountedBoard[], pieces: readonly PlacedPiece[]): Item[] {
   const d = p.design, out: Item[] = [], carcass = boards.filter(b => b.stock !== 'front' && b.stock !== 'door' && b.stock !== 'back' && !(b.stock === 'plinth' && b.z1 < d.d - 5));
-  for (const b of carcass) out.push(b.outline ? { kind: 'line', stroke: 'outline', closed: true, points: b.outline.map(q => at(q.x, q.y)) } : rect(mm(b.x0), mm(b.y0), mm(b.x1), mm(b.y1), 'outline'));
+  for (const b of carcass) {
+    const cut = b.outline ?? (b.profile && topFace(b));
+    out.push(cut ? { kind: 'line', stroke: 'outline', closed: true, points: cut.map(q => at(q.x, q.y)) } : rect(mm(b.x0), mm(b.y0), mm(b.x1), mm(b.y1), 'outline'));
+  }
   const { fronts, inside, cornerPullouts, cargoPullouts } = piecefronts(studioCtx, d, cornerFaceWidths(studioCtx, p, pieces));
   for (const r of inside.filter(q => q.kind === 'rail')) out.push(line(at(r.x0 + 2, r.y0), at(r.x1 - 2, r.y0), 'centre'));
   for (const c of cornerPullouts) {
@@ -165,7 +178,7 @@ function insideView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly B
     bayL += sw + stock;
   });
   const top = Math.max(...resolveShape(studioCtx, d).top.map(q => q.y)), cut = stock + widths[0]! / 2;
-  out.push(...clearWidths, across(0, [0, d.w], -1, 1), ...chain((v, q) => vertical(0, v, 1, 0, q), [[0, lift], [iy, top - stock]]), vertical(0, [0, top], 1, 1));
+  out.push(...clearWidths, ...overallWidths(studioCtx, p, 1), ...chain((v, q) => vertical(0, v, 1, 0, q), [[0, lift], [iy, top - topThickness(studioCtx, d)]]), vertical(0, [0, top], 1, 1));
   out.push(line(at(cut, -8), at(cut, top + 8), 'centre'), { kind: 'view-mark', at: at(cut, top + 14), dir: { x: 1, y: 0 }, text: 'A' });
   return out;
 }
@@ -173,9 +186,9 @@ function insideView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly B
 /** Section A–A: cut upright through the middle of the first section, seen from its right; the back on the left, the
  * front on the right. Boards cut through are hatched, the side beyond is a thin outline; the worktop and the run's plinth
  * where a kitchen unit has them. Along the bottom: back board, shelf setback, carcass front, front; on the left the heights. */
-function sectionView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly Board[], pieces: readonly PlacedPiece[]): Item[] {
+function sectionView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly MountedBoard[], pieces: readonly PlacedPiece[]): Item[] {
   const d = p.design, out: Item[] = [], stock = wardrobePanelThickness(studioCtx, d), cx = stock + createWardrobeGeometry(studioCtx, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null })).widths()[0]! / 2;
-  const top = Math.max(...resolveShape(studioCtx, d).top.map(q => q.y)), side = boards.find(b => b.name === 'Side');
+  const top = Math.max(...resolveShape(studioCtx, d).top.map(q => q.y)), side = boards.find(b => b.name === 'Side'), under = top - topThickness(studioCtx, d);
   // A board cut to a front-to-back slope is drawn as its side profile (board-grain.ts), the rest as their boxes.
   const profile = (b: Board, stroke: 'thin' | 'cut', fill?: 'hatch'): Item => ({ kind: 'line', stroke, closed: true, ...(fill ? { fill } : {}),
     points: b.sideOutline!.map(q => at(q.x, q.y)) });
@@ -183,6 +196,7 @@ function sectionView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly 
   const cutThrough = boards.filter(b => b.x0 <= cx + .01 && b.x1 >= cx - .01);
   for (const b of cutThrough) {
     if (b.sideOutline) { out.push(profile(b, 'cut', 'hatch')); continue; }
+    if (b.profile) { out.push({ kind: 'line', stroke: 'cut', closed: true, fill: 'hatch', points: topSection(b).map(q => at(q.x, q.y)) }); continue; }
     const [y0, y1] = heightsAt(b, cx); out.push(rect(mm(b.z0), mm(y0), mm(b.z1), mm(y1), 'cut', 'hatch'));
   }
   const { inside, cornerPullouts } = piecefronts(studioCtx, d, cornerFaceWidths(studioCtx, p, pieces)), sectionCorners = cornerPullouts.filter(c => c.bayIndex === 0);
@@ -209,7 +223,9 @@ function sectionView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly 
   const trayDepths = sectionCorners.flatMap(c => [c.trays[0]!.base.z0, c.trays[0]!.base.z1]);
   // A grooved back stands its lip in from the rear: the back board's two faces are both dimensioned.
   const lip = isGroovedBack(d) ? backLipOf(d) : 0;
-  const depths = [0, lip, lip + wardrobeBackThickness(studioCtx, d), ...(kitchen ? trayDepths : [fittingDepthOf(studioCtx, d).z1]), d.d, front];
+  const depths = [0, lip, lip + wardrobeBackThickness(studioCtx, d), ...(kitchen ? trayDepths : [fittingDepthOf(studioCtx, d).z1]), d.d,
+    // Under a top that stands out past them, the fronts' own face.
+    ...(topReach(studioCtx, d).front === undefined ? [] : cutThrough.filter(b => b.stock === 'front' || b.stock === 'door').map(b => b.z1)), front];
   if (unit?.worktop) {
     out.push(rect(0, mm(d.h), mm(d.d + worktopOverhangOf(d)), mm(d.h + worktopThickness(studioCtx, d)), 'cut', 'hatch'));
     depths.push(d.d + worktopOverhangOf(d));
@@ -220,11 +236,11 @@ function sectionView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly 
     depths.push(z);
   }
   // Heights: the carcass build-up and the top of each shelf or swing-out tray cut through, set out from the floor.
-  const lift = plinthOf(d), shelves = cutThrough.filter(b => (b.stock === 'carcass' || b.stock === 'shelf') && lies(b)).map(b => heightsAt(b, cx)).filter(([lo, hi]) => lo > lift + stock - .05 && hi < top - stock + .05);
+  const lift = plinthOf(d), shelves = cutThrough.filter(b => (b.stock === 'carcass' || b.stock === 'shelf') && lies(b)).map(b => heightsAt(b, cx)).filter(([lo, hi]) => lo > lift + stock - .05 && hi < under + .05);
   const trays = sectionCorners.flatMap(c => c.trays.map(t => [t.base.y0, t.base.y1] as const));
   const highest = unit?.worktop ? d.h + worktopThickness(studioCtx, d) : top, open = openFloorsOf(d).has(0);
   out.push(across(0, depths, -1, 0), across(0, [0, front], -1, 1),
-    ...chain((v, q) => vertical(0, v, 1, 0, q), [...(open ? [] : [[0, lift] as const]), ...clearSpaces([...shelves, ...trays], open ? 0 : lift + stock, top - stock), ...(unit?.worktop ? [[d.h, highest] as const] : [])]),
+    ...chain((v, q) => vertical(0, v, 1, 0, q), [...(open ? [] : [[0, lift] as const]), ...clearSpaces([...shelves, ...trays], open ? 0 : lift + stock, under), ...(unit?.worktop ? [[d.h, highest] as const] : [])]),
     vertical(0, [0, highest], 1, 1));
   return out;
 }
@@ -239,7 +255,8 @@ export function unitDetailLegend(studioCtx: StudioContext, p: PlacedPiece, piece
   const joints = fronts.length ? [...new Set([...frontSpans(fronts.map(b => [b.x0, b.x1] as const), 0, d.w).joints, ...frontSpans(fronts.map(b => [b.y0, b.y1] as const), 0, top).joints])].sort((a, b) => a - b) : [];
   const back = mm(wardrobeBackThickness(studioCtx, d)), shelf = mm(fittingDepthOf(studioCtx, d).z1 - backFaceOf(studioCtx, d)), setback = mm(d.d - fittingDepthOf(studioCtx, d).z1);
   const lip = isGroovedBack(d) ? mm(backLipOf(d)) + ' groove lip + ' : '';
-  const stated = 'All dimensions in mm · boards ' + (thick.join(' / ') || '—') + ' mm thick, not repeated in the strings';
+  const own = topNote(studioCtx, d);
+  const stated = 'All dimensions in mm · boards ' + (thick.join(' / ') || '—') + ' mm thick, not repeated in the strings' + (own ? ' · ' + own : '');
   const joined = joints.length ? ' · joints between fronts ' + joints.join(' / ') + ' mm, not dimensioned' : '';
   const installation = cornerWidthStops(studioCtx, p, pieces).length > 2
     ? ' · Installation: exposed + covered carcass widths, not front cutting sizes; covered door leaves are fixed return panels, without handles or hinges' : '';
