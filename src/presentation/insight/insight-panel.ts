@@ -92,13 +92,19 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
     if (tab === 'changes') body.innerHTML = changesMarkup(engine.history(), Date.now());
     badge();
   }
+  /** The line that says for whom follows the piece chosen. Nothing else is drawn again, or the summary would be read out again. */
+  function nameUser() {
+    const who = heightsFor(), line = body.querySelector('.in-person');
+    if (line && who !== named) line.outerHTML = personMarkup(named = who);
+  }
   /** While open: re-check once the design has stayed the same for SETTLE_MS, and follow the piece chosen. */
   function poll() {
     timer = 0;
     if (!open()) return;
     const key = engine.keyOf(ports.scene()), now = Date.now();
     if (key !== seen) { seen = key; since = now; }
-    else if (now - since >= SETTLE_MS && refresh() || tab === 'check' && engine.current() && named !== heightsFor()) draw();
+    else if (now - since >= SETTLE_MS && refresh()) draw();
+    else nameUser();
     timer = lifetime.timeout(poll, POLL_MS);
   }
   function show() {
