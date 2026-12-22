@@ -3016,7 +3016,9 @@
         "egger-f800-st9-backsplash-12",
         "fenix-0724-ntm-compact-12",
         "fenix-0748-ntm-compact-12",
-        "fenix-0750-ntm-compact-12"
+        "fenix-0750-ntm-compact-12",
+        "riga-wood-riga-lacquer",
+        "riga-wood-riga-lacquer-board-12"
       ],
       "declined": [],
       "defaults": {
@@ -3386,7 +3388,8 @@
     },
     "drawer-runners": {
       "allow": [
-        "bottom-mount"
+        "bottom-mount",
+        "hidden-mount"
       ],
       "declined": [],
       "defaults": {
@@ -3876,6 +3879,17 @@
       "defaults": {
         "wardrobe": "nailed",
         "kitchen": "nailed"
+      }
+    },
+    "drawer-box": {
+      "allow": [
+        "knock-down",
+        "dowelled"
+      ],
+      "declined": [],
+      "defaults": {
+        "wardrobe": "knock-down",
+        "kitchen": "knock-down"
       }
     },
     "top-edge": {

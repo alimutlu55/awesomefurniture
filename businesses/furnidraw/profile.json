@@ -92,7 +92,7 @@
       }
     },
     "drawerThickness": {
-      "min": 18,
+      "min": 12,
       "max": 40,
       "defaults": {
         "wardrobe": "unsaved",
@@ -3044,7 +3044,9 @@
         "egger-f800-st9-backsplash-12",
         "fenix-0724-ntm-compact-12",
         "fenix-0748-ntm-compact-12",
-        "fenix-0750-ntm-compact-12"
+        "fenix-0750-ntm-compact-12",
+        "riga-wood-riga-lacquer",
+        "riga-wood-riga-lacquer-board-12"
       ],
       "declined": [],
       "defaults": {
@@ -3413,7 +3415,8 @@
     },
     "drawer-runners": {
       "allow": [
-        "bottom-mount"
+        "bottom-mount",
+        "hidden-mount"
       ],
       "declined": [],
       "defaults": {
@@ -3914,6 +3917,17 @@
       "declined": [],
       "defaults": {
         "wardrobe": "square"
+      }
+    },
+    "drawer-box": {
+      "allow": [
+        "knock-down",
+        "dowelled"
+      ],
+      "declined": [],
+      "defaults": {
+        "wardrobe": "knock-down",
+        "kitchen": "knock-down"
       }
     }
   }

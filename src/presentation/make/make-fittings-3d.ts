@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Fitting, Hole } from '../../domain/make/make-joints';
 import type { MakePiece } from '../../domain/make/make-parts';
 import { WAIT } from '../../domain/make/make-fixing';
-import { drawerRunnerMeshes } from './drawer-runner-3d';
+import { drawerHoldMesh, drawerRunnerMeshes } from './drawer-runner-3d';
 import { pieceRunner } from '../../domain/hardware/piece-runner';
 import { hardware } from '../../domain/hardware/hardware-registry';
 import { onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
@@ -178,19 +178,7 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
     }
     if (f.kind === 'hanger' || f.kind === 'bracket') return tag(wallBracketOrHangerMesh(f.kind, at, bar, metal));
     if (f.kind === 'support') return tag(railEndSupportMesh(at, disc, metal));
-    if (f.kind === 'drawerLock') {
-      const g = new THREE.Group();
-      g.position.copy(at);
-      if (f.size === 'plate' || f.purpose === 'drawer-plate') {
-        g.add(solid(bar, metal, new THREE.Vector3(0, 0, 0), new THREE.Vector3(6, .24, 1.8)));
-      } else {
-        g.add(
-          solid(rod, metal, new THREE.Vector3(0, -.7, 0), new THREE.Vector3(.45, 1.4, .45)),
-          solid(bar, metal, new THREE.Vector3(1.1, -1.2, 0), new THREE.Vector3(2.6, .35, .9)),
-        );
-      }
-      return tag(g);
-    }
+    if (f.kind === 'drawerCatch' || f.kind === 'drawerLock') return tag(drawerHoldMesh(f, at, { bar, rod }, { metal, darkMetal }));
     return null;
   }
   function visible() {

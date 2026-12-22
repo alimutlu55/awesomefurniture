@@ -13,6 +13,8 @@ import type { PlacedPiece } from './room-pieces';
 import { ROWS_PER_SHEET, type Table } from './drawing';
 import { frontStyle, type FrontStyleDef } from '../wardrobe/front-styles';
 import { pieceBoards } from './unit-detail';
+import { pieceRunner } from '../hardware/piece-runner';
+import { mountingOf } from '../hardware/runner-geometry';
 import { frontGeometry } from '../wardrobe/front-geometries';
 import { styleLabel } from '../wardrobe/made-fronts';
 
@@ -66,7 +68,7 @@ export function materialSchedule(studioCtx: StudioContext, pieces: readonly Plac
       'Front board SKU applies to solid fronts and drawer panels; retain glazed outer doors.']);
     rows.push([piece.mark, 'Hardware Spec', hardwareDescription(studioCtx, materials.handleFinish), '—',
       (glazed ? 'Frame/carrier-compatible glass or mirror door hinges; glazing rebates and safety backing confirmed by fabricator. '
-        : 'Concealed hinges, 35mm cup, each door\'s kind on the hardware list; ') + 'Drawer runners where configured: bottom-mounted pairs with a rear hook and a front lock. '
+        : 'Concealed hinges, 35mm cup, each door\'s kind on the hardware list; ') + `Drawer runners where configured: ${mountingOf(pieceRunner(studioCtx, piece.design)).listed}. `
       + (resolveHandle(studioCtx, materials).none ? 'Use push-to-open compatible hinges and runners; confirm load rating and drilling with supplier.' : 'Confirm hinge/runner load rating and drilling with supplier.')]);
     rows.push([piece.mark, 'Internal accessories', accessoryDescription(studioCtx, materials.internalAccessoryFinish), '—', 'Rails and internal metal fittings.']);
     for (const style of madeStyles(studioCtx, piece, pieces)) rows.push([piece.mark, 'Front style', styleLabel(style), '—',

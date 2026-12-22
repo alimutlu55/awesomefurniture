@@ -165,7 +165,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             bindRuler(el, a, b, axis);
             return el;
         };
-        const { mod } = createFittingRenderer({ studioCtx, resources, mp, md: materials.drawer, mf, ma, door: materials.door, geometry, h, box, d, mh,
+        const { mod } = createFittingRenderer({ studioCtx, resources, mp, md: materials.drawer, mb: materials.drawerBottom, mf, ma, door: materials.door, geometry, h, box, d, mh,
             group: renderState.Gr, getRenderDesign, garment, handbag, trouserPullOut, faceWidths: getWidthSegments(), boards });
         const itemDims = (i, j) => drawItemDims(i, j, w, d, h, maxReach());
         const stock = wardrobePanelThickness(studioCtx, getRenderDesign()), open = openFloorsOf(getRenderDesign());

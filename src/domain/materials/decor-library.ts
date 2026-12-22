@@ -72,6 +72,23 @@ export const libraryDecors: readonly BoardDecorSKU[] = [
       pbr: { baseHex: '#a2937f', roughness: .52, metalness: 0, textureGrainAxis: 'v', textureSizeCm: [70, 55], relief: 'pores' } }),
 ];
 
+/**
+ * Boards for drawer boxes alone. Riga Lacquer (Riga Wood, Latvijas Finieris; data sheet of 9/2023): birch plywood with a
+ * clear UV lacquer, semi-gloss (25 gloss units), 15 mm in 11 plies (14.3 to 15.3 mm) and 12 mm in 9 (11.5 to 12.5 mm),
+ * sheets up to 1250 x 2500 and longer, its edges sealed on request. It is thinner than a cabinet is built of, so it
+ * is offered for the drawers of a piece whose runners take it. The app draws it: no maker's picture is used.
+ */
+const BIRCH_ID = 'riga-wood-riga-lacquer';
+const BIRCH = sku('Riga Wood', 'Riga Lacquer', '', 'Birch plywood', 'natural_veneer',
+  'clear-lacquered birch plywood drawer boxes: pale creamy birch faces with fine straight grain, the thin light and dark layers of the plywood visible along every edge',
+  { allowedZones: ['drawers'], thicknessMm: 15, plies: 11, construction: 'plywood', grainDirection: 'horizontal',
+    edgeBand: { thicknessMm: 0, matching: false }, edgeBandingSpec: 'No tape: the layers show, sanded and sealed with clear lacquer',
+    sourceUrl: 'https://www.finieris.com/wp-content/uploads/2025/02/Riga-Lacquer-datasheet-EN.pdf',
+    pbr: { baseHex: '#e4cfa9', roughness: .5, metalness: 0, textureSizeCm: [120, 60], relief: 'pores' } });
+export const drawerDecors: readonly BoardDecorSKU[] = [
+  { ...BIRCH, id: BIRCH_ID }, { ...BIRCH, id: `${BIRCH_ID}-board-12`, stockOf: BIRCH_ID, thicknessMm: 12, plies: 9 },
+];
+
 export const glassDecors: readonly BoardDecorSKU[] = [
   sku('AGC Glass', 'Planibel Grey', 'Float', 'Smoked Grey Glass', 'glass_mirror',
     'smoked grey body-tinted glass with exterior reflections and softly visible shelves and garments behind it',
