@@ -6,8 +6,12 @@ import { ibIcon, icon } from './editor-format.js';
  * (toolbar-drawer.ts). Remove is always here, never a tool among the others (contextual-actions.js removeTool).
  */
 
-/** What a selection is called on the bar. `up`: it is part of something the back arrow goes to. */
-export interface ToolbarTitle { readonly name: string; readonly detail?: string | undefined; readonly up?: boolean | undefined }
+/** What a selection is called on the bar. `up`: it is part of something the back arrow goes to. `bad`: what
+ * `detail` says is wrong with it. */
+export interface ToolbarTitle {
+  readonly name: string; readonly detail?: string | undefined; readonly up?: boolean | undefined;
+  readonly bad?: boolean | undefined;
+}
 
 export interface ToolbarHead {
   readonly element: HTMLElement;
@@ -53,6 +57,7 @@ export function createToolbarHead(document: Document, { undo, redo, up, remove }
       name.textContent = next.name;
       detail.textContent = next.detail ?? '';
       detail.hidden = !next.detail;
+      detail.classList.toggle('bad', !!next.bad);
       back.hidden = !next.up;
       back.setAttribute('aria-label', 'Back');
       bin.hidden = !removal;

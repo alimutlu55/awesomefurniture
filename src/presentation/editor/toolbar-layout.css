@@ -130,6 +130,7 @@
 #app #toolbar .contextual-head .th-remove{color:var(--bad)}
 #app #toolbar .contextual-head .contextual-history{display:flex!important;flex:none!important;margin:0!important;padding:0!important;gap:0!important;width:auto!important}
 #app #toolbar .contextual-head .contextual-history::before,#app #toolbar .contextual-head .contextual-history-label{display:none!important}
+#toolbar .th-detail.bad{color:var(--bad);font-weight:600}
 /* The tool marked as the next thing to do. */
 @media(min-width:901px){
  #app #toolbar[data-context]{min-width:400px;padding:6px 8px!important}
@@ -202,3 +203,14 @@
 #app #toolbar :is(.contextual-defaults,.contextual-actions) .tb:is([aria-expanded="true"],[aria-pressed="true"],.on):not(:disabled){
  background:var(--acc);color:var(--panel)
 }
+
+/* What ends placing a board (door-bar.ts), in the bar in place of tools. */
+#app #toolbar[data-context]:has(.door-row:not([hidden])){flex-wrap:wrap}
+#toolbar .door-row{flex:1 0 100%;grid-column:1/-1;box-sizing:border-box;display:flex;gap:8px;min-width:0;padding:8px 6px 6px}
+#toolbar .door-row[hidden]{display:none!important}
+#app #toolbar .door-row .door-act{
+ flex:1 1 0;width:auto!important;max-width:none!important;height:46px!important;min-height:46px!important;margin:0!important;padding:0 12px!important;border:0!important;border-radius:999px!important;
+ background:var(--seg)!important;color:var(--ink)!important;font:600 13px system-ui!important;white-space:nowrap;box-shadow:none!important;cursor:pointer
+}
+#app #toolbar .door-row .door-act.main{flex-grow:1.4;background:#1d1d1f!important;color:#fff!important}
+#app #toolbar .door-row .door-act:disabled{opacity:.4;cursor:default}

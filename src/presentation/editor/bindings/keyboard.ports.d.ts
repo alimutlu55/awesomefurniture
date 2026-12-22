@@ -15,5 +15,7 @@ readonly commands: Readonly<Pick<ReturnType<typeof import('../../../application/
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/scene-commands').createSceneCommands>, 'previewRotation' | 'settleCabinet' | 'restorePose'>>;
 readonly history: { checkpoint(snapshot: string): void };
 readonly make?: { readonly active: boolean } | null;
+/** Fronts on the piece (door-mode.ts): one step back out of it. */
+readonly doors?: { back(): boolean };
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;
 }

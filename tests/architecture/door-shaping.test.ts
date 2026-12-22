@@ -103,13 +103,13 @@ test('a piece without doors gets one door where it is put, and the rest stay ope
   assert.deepEqual(frontsProblems(platformStudio(), savedFronts(PLATFORM_STUDIO, s.fronts, s)!, undefined), []);
 });
 
-test('a piece put on doors from the panel gets them on every space again', () => {
+test('a piece put on doors from the panel gets one over each bay, its shelves behind it', () => {
   const s = grid('none'), c = createDesignCommands(PLATFORM_STUDIO, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits });
   c.putDoorOn('0.0');
   c.takeDoorOff('0.0.0');
   assert.equal(s.doors, 'none');
   c.setDoors('hinged');
-  assert.equal(doors(s).length, 8);
+  assert.deepEqual(doors(s), ['0.0+0.1+0.2+0.3: 1', '1.0+1.1+1.2+1.3: 1']);
 });
 
 test('joins too big to hang are refused with the reason', () => {

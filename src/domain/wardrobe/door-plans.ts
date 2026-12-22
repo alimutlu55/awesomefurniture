@@ -7,7 +7,7 @@ import type { EditorDesign } from './editor-design';
 import { autoLeafCount, doorSpaces, cabinetDoors, doorFit, doorJoinAcross, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
 import { groupOf, groupOpenings, joinsWithin, neighbourOpening } from './door-groups';
 import { coverProblem } from './door-contents';
-import { doorsEverywhere, doorsHung, look, noDoorProblem, sagProblem, shortProblem, sizeProblem, type DoorShapeResult } from './door-shaping';
+import { doorsHung, look, noDoorProblem, sagProblem, shortProblem, sizeProblem, type DoorShapeResult } from './door-shaping';
 import { leafKey, parseLeafKey, resolveFronts, type LeafSettings } from './front-styles';
 import { doorBuildProblem } from './door-build';
 import { interiorOf } from '../interior/interior';
@@ -135,6 +135,33 @@ function trial(studioCtx: StudioContext, design: Design, widths: readonly number
 /** Whether the piece has no space a door could close: its fittings' own fronts (drawers, appliances) close it all. */
 export const takesNoDoors = (studioCtx: StudioContext, design: Design, widths: readonly number[]): boolean => doorSpaces(studioCtx, design, widths).length === 0;
 
+/** Whether the piece has hinged or glass doors to show: hung now, or kept under its sliding ones from before them. */
+const hasHungDoors = ({ doors, fronts }: Design) => doors !== 'none' && (!fronts?.sliding || !!fronts.openByDefault
+    || Object.values(fronts.leaves ?? {}).some(l => l?.leaves !== undefined || l?.join !== undefined));
+
+/**
+ * What the Hinged and Glass buttons make of the piece's fronts: the doors it has stay as they are hung; one without any,
+ * or with sliding doors alone, gets them over each opening. Why, when none goes on.
+ */
+export function doorsOfKind(studioCtx: StudioContext, design: Design, widths: readonly number[], kind: 'glass' | 'hinged'): DoorShapeResult {
+    if (!hasHungDoors(design)) return doorsEverywhere(studioCtx, design, widths, kind);
+    const { sliding: _tracks, ...fronts } = design.fronts ?? {};
+    return { fronts, doors: kind, key: '' };
+}
+
+/**
+ * The doors of `kind` the Hinged and Glass buttons put on a piece without any: one over each opening with all the shelves in
+ * it, as the "1 per bay" layout and the plus on the piece hang them, never one for each room between two shelves. Spaces
+ * that take no door (a drawer's own front, too wide, too short to hinge) stay open. Why, when none takes one.
+ */
+export function doorsEverywhere(studioCtx: StudioContext, design: Design, widths: readonly number[], kind: 'glass' | 'hinged'): DoorShapeResult {
+    const { sliding: _tracks, ...settings } = design.fronts ?? {}, base: Design = { ...design, doors: 'none', fronts: settings };
+    const blocks = planned(studioCtx, base, widths, LAYOUTS.find(l => l.id === 'bay')!);
+    if (!blocks.length) return { reason: noDoorProblem(studioCtx, base, widths, doorSpaces(studioCtx, base, widths)) ?? 'No space here takes a door.' };
+    const made = hang(studioCtx, base, widths, blocks.map(openings => ({ openings })));
+    return 'reason' in made ? made : { ...made, doors: kind };
+}
+
 /**
  * Why hinged or glass doors cannot be hung on the piece, in words for the person; nothing when they can. The Hinged
  * and Glass buttons keep existing groups and replace sliding tracks. Glass is not hung over a built-in appliance: its
@@ -144,9 +171,9 @@ export function hangDoorsProblem(studioCtx: StudioContext, design: Design, width
     if (takesNoDoors(studioCtx, design, widths)) return 'Its drawers and appliances close this piece with their own fronts.';
     if (doors === 'glass' && design.secs.some(bay => bay.some(it => hasTrait(it.k, 'appliance')))) return 'A piece with a built-in appliance takes no glass doors.';
     const { sliding: _tracks, ...settings } = design.fronts ?? {};
-    const base = { ...design, fronts: settings };
-    const fronts = design.doors === 'none' ? doorsEverywhere(studioCtx, base, widths) : settings;
-    const candidate = { ...base, doors, fronts };
+    const base = { ...design, fronts: settings }, made = doorsOfKind(studioCtx, design, widths, doors);
+    if ('reason' in made) return made.reason;
+    const candidate = { ...base, doors, fronts: made.fronts };
     if (!cabinetDoors(studioCtx, candidate, widths).some(d => d.of > 0)) return noDoorProblem(studioCtx, base, widths, doorSpaces(studioCtx, base, widths)) ?? 'No space here takes a door.';
     // What the build check finds is a workshop's word for it: said after the plain one.
     const built = doorBuildProblem(studioCtx, candidate);

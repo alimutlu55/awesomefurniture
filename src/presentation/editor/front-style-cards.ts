@@ -22,6 +22,9 @@ export function panelPhoto(kind: string | undefined) {
   return photo(panel);
 }
 
+/** What a door type's card shows: its photo and its name. */
+export const typeCard = (kind: string, name: string) => `<span class="door-art">${photo('panel-' + kind)}</span><span>${name}</span>`;
+
 function photo(name: string) {
   return `<span class="door-photo" aria-hidden="true" style="background-image:url('/assets/picker/fronts/${encodeURIComponent(name)}.webp')"></span>`;
 }

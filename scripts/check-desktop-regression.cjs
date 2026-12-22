@@ -84,7 +84,7 @@ const baseURL = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
   // The wardrobe's boards are its Finish; its doors and handles have their own sheet.
   await action('fronts').click();await waitLayout();assert.equal(await el('fins').isVisible(),true);await closeSettings();
   await action('handles').click();await waitLayout();
-  const doors = el('hnds').getByRole('tab', {name:'Doors & style'}), handles = el('hnds').getByRole('tab', {name:'Handles'});
+  const doors = el('hnds').getByRole('tab', {name:'Doors',exact:true}), handles = el('hnds').getByRole('tab', {name:'Handles'});
   const doorType = page.locator('[data-d="hinged"]'), bar = page.locator('[data-handle-kind="bar"]');
   assert.equal(await doors.getAttribute('aria-selected'),'true');
   assert.equal(await doorType.isVisible(),true);
@@ -93,6 +93,8 @@ const baseURL = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
   assert.equal(await doorType.isVisible(),false);
   assert.equal(await bar.isVisible(),true);
   await handles.press('ArrowLeft');
+  assert.equal(await doorType.isVisible(),false);assert.equal(await bar.isVisible(),false);
+  await doors.click();
   assert.equal(await doorType.isVisible(),true);
   assert.equal(await bar.isVisible(),false);
   await closeSettings();

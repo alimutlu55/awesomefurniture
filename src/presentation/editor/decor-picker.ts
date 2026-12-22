@@ -79,7 +79,7 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
         colour: handleFinishDef(studioCtx, h.finish).colour, name: 'these handles' }) } : {}),
     });
     handles.replaceChildren(doors.element);
-    appendDoorStyle(doors.doors, commands, studioCtx);
+    appendDoorStyle(doors.style, commands, studioCtx);
     appendSlidingDoors(doors.doors, commands);
     handlePanels.set(root, { panel: doors, root: handles, limits: studioCtx.limits });
   }
@@ -114,3 +114,4 @@ const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createH
 
 export function enterFinish(root: HTMLElement) { panels.get(root)?.enter(); }
 export function enterDoors(root: HTMLElement) { handlePanels.get(root)?.panel.enter(); }
+export function offerDoors(root: HTMLElement, takes: boolean) { handlePanels.get(root)?.panel.offerDoors(takes); }

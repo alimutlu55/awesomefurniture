@@ -1,6 +1,7 @@
 import { MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../../../domain/wardrobe/cabinet-limits';
 import { createDecorPicker } from '../decor-picker';
 import { createPiecePicker } from '../piece-picker';
+import { typeCard } from '../front-style-cards';
 import { sizeControlMarkup, bindSizeNumber, bindSizeSlider } from '../size-control';
 import { measureNumber, unitSuffix } from '../editor-format.js';
 import { createTactileEdits } from '../../../application/commands/tactile-edits';
@@ -89,18 +90,19 @@ export function bindFinishSwatches(ports) {
 /** @param {import('./cabinet.ports').BindDoorChoicePorts} ports */
 export function bindDoorChoice({ dom, commands, openFronts }) {
     const { $, document } = dom;
-    // The doors' type moves into Fronts as one row of the panel's own segmented controls, under the layouts
-    // (door-mode.ts) and above the doors' style; Open / close becomes a button of its own under it.
+    // The doors' type moves into Fronts as photo cards under the layouts (door-panel.ts), as the styles are; Open / close
+    // becomes a small button beside their heading.
     const doorGrid = document.querySelector('[data-d]')?.parentElement, doorSlot = $('#hnds')?.querySelector('.hp-doors');
     // Open / close: every front of the piece, as More › Open / close (a preview, never saved).
     const open = $('#open');
     if (doorGrid && doorSlot) {
         const row = document.createElement('div');
-        row.className = 'door-hang door-type'; row.dataset.doorType = ''; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Door type');
-        row.innerHTML = '<span>Door type</span>';
-        doorGrid.className = 'door-hang-seg'; row.append(doorGrid);
-        doorSlot.insertBefore(row, doorSlot.querySelector('[data-door-style]'));
-        if (open) { open.className = 'hp-open'; row.after(open); }
+        row.className = 'door-type'; row.dataset.doorType = ''; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Door type');
+        row.innerHTML = '<div class="hp-handle-heading"><h4>Door type</h4></div>';
+        for (const b of /** @type {NodeListOf<HTMLElement>} */ (doorGrid.querySelectorAll('[data-d]'))) b.innerHTML = typeCard(b.dataset.d ?? '', b.textContent ?? '');
+        doorGrid.className = 'door-grid door-styles'; row.append(doorGrid);
+        doorSlot.insertBefore(row, doorSlot.querySelector('[data-sliding-doors]'));
+        if (open) { open.className = 'mp-pick hp-open'; row.firstElementChild?.append(open); }
     }
     if (open) open.onclick = () => { openFronts(); };
     /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-d]')).forEach(b => b.onclick = () => commands.setDoors(/** @type {import('../../../domain/wardrobe/editor-design').EditorDesign['doors']} */ (b.dataset.d)));
@@ -122,7 +124,6 @@ export function bindDoorChoice({ dom, commands, openFronts }) {
 export function renderDoorChoices({ dom, }) {
     const { document } = dom;
     for (const b of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-d]'))) {
-        // One row of the panel's segmented buttons: the name alone, as Gap and Handle side are.
         const k = b.dataset.d;
         b.setAttribute('type', 'button');
         b.setAttribute('aria-label', k === 'none' ? 'No doors' : k + ' doors');

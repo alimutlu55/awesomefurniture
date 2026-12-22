@@ -13,7 +13,7 @@ import { carriesFront, piecefronts } from '../../src/domain/drawings/fronts';
 import { FRONT_TYPES, fittingFrontType, type FrontTypeKey } from '../../src/domain/wardrobe/front-types';
 import { hangsItsFront } from '../../src/domain/kitchen/fitting-fronts';
 import { boardCapabilities, fittingCapabilities, frontCapabilities, frontLeafCount, pieceCapabilities } from '../../src/domain/furniture/part-capabilities';
-import { blockedReason, contextualActions, furnitureMoreFor, hasOwnMore, leafCountActionsFor, overflowActions, removeTool } from '../../src/domain/wardrobe/contextual-actions.js';
+import { blockedReason, contextualActions, furnitureMoreFor, hasOwnMore, overflowActions, removeTool } from '../../src/domain/wardrobe/contextual-actions.js';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -49,9 +49,10 @@ const PIECE_MORE = ['duplicate', 'drawings', 'reset', 'remove'];
 const BOARD_PIECE = ['resize', 'fronts', 'more', 'undo', 'redo'];
 const APPLIANCE_PIECE = ['resize', 'more', 'undo', 'redo'];
 const SIMPLE_MORE = ['duplicate', 'remove'];
-/** A single door's: a pair's leaf has no Hinge side. Taking a part out is not on its bar: it is the bin beside its name
- * (`removeTool`). */
-const DOOR = ['leaf-front', 'leaf-material', 'leaf-open', 'leaf-hinge', 'leaf-leaves', 'leaf-facts', 'undo', 'redo'];
+/** A door's: how many hang in its opening first. Taking a part out is not on its bar: it is the bin beside its name
+ * (`removeTool`). What only some doors can do (joined to the one beside, separated) is left out here by `common`. */
+const DOOR = ['leaves-1', 'leaves-2', 'leaf-hinge', 'leaf-open', 'leaf-front', 'leaf-material', 'leaf-facts', 'undo', 'redo'];
+const common = (tools: readonly string[]) => tools.filter(k => !k.startsWith('leaf-join-') && k !== 'leaf-separate');
 const DRAWER = ['resize', 'drawer-front', 'drawer-material', 'open-drawer', 'stores', 'duplicate', 'undo', 'redo'];
 const SHELF = ['resize', 'stores', 'duplicate', 'undo', 'redo'];
 const bin = (selection: string, can: object) => removeTool(selection, can)?.[0];
@@ -70,9 +71,12 @@ test('every preset of every category: a piece, a hinged door, a drawer and a she
     assert.equal(bin(kind, can), 'remove', `${name}: the piece is removed by the bin`);
     for (const f of piecefronts(PLATFORM_STUDIO, design).fronts) {
       if (f.type !== 'hinged' || !f.leaf) continue;
+      const can = frontCapabilities(PLATFORM_STUDIO, design, f.leaf);
+      // One too wide even for a pair (the plain wardrobe's single bay) offers a divider in place of the counts; one too tall a shelf.
+      const expected = 'divide' in can ? ['leaf-divide', ...DOOR.filter(k => !k.startsWith('leaves-'))] : 'shelve' in can ? ['leaf-shelf', ...DOOR] : DOOR;
+      assert.deepEqual(common(tools('leaf', can)), expected, `${name}: ${f.name} ${f.leaf}`);
       // A leaf of a pair hangs one each side: it has no side to choose, on every kind.
-      const expected = frontLeafCount(f, f.leaf) > 1 ? DOOR.filter(k => k !== 'leaf-hinge') : DOOR;
-      assert.deepEqual(tools('leaf', frontCapabilities(PLATFORM_STUDIO, design, f.leaf)), expected, `${name}: ${f.name} ${f.leaf}`);
+      assert.equal(!!blockedReason('leaf', can, 'leaf-hinge'), frontLeafCount(f, f.leaf) > 1, `${name}: ${f.name} ${f.leaf} Hinge side`);
       assert.equal(bin('leaf', frontCapabilities(PLATFORM_STUDIO, design, f.leaf)), 'leaf-remove', `${name}: ${f.name} is taken off by the bin`);
       seen.doors.add(f.item ? 'fitting' : furnitureKind(design));
     }
@@ -88,23 +92,24 @@ test('every preset of every category: a piece, a hinged door, a drawer and a she
   assert.deepEqual([...seen.shelves].sort(), ['kitchen', 'wardrobe']);
 });
 
-test('a tool present but blocked shows with its reason: a fridge door\'s leaves, an oven alone\'s Open / close; a pair\'s leaf has no side', () => {
-  const pair = state({ ...createEditorState(platform), w: 50, doors: 'hinged', fronts: { leaves: { '0.0': { leaves: 2 } } } } as EditorDesign);
-  assert.deepEqual(tools('leaf', frontCapabilities(PLATFORM_STUDIO, pair, '0.0.0')), DOOR.filter(k => k !== 'leaf-hinge'), 'a pair hangs one leaf each side');
-  assert.equal(blockedReason('leaf', frontCapabilities(PLATFORM_STUDIO, pair, '0.0.0'), 'leaf-open'), undefined);
+test('a tool present but blocked shows with its reason: a pair\'s side, one door too wide, a fridge door\'s leaves, an oven alone\'s Open / close', () => {
+  const pair = state({ ...createEditorState(platform), w: 50, doors: 'hinged', fronts: { leaves: { '0.0': { leaves: 2 } } } } as EditorDesign), ofPair = frontCapabilities(PLATFORM_STUDIO, pair, '0.0.0');
+  assert.deepEqual(common(tools('leaf', ofPair)), DOOR);
+  assert.equal(blockedReason('leaf', ofPair, 'leaf-hinge'), 'A pair hangs one door on each side.');
+  assert.deepEqual(['leaf-open', 'leaves-1', 'leaves-2'].map(k => blockedReason('leaf', ofPair, k)), [undefined, undefined, undefined]);
+  const wide = state({ ...createEditorState(platform), w: 90, n: 1, wt: [1], secs: [[]], dividers: [], doors: 'hinged' } as unknown as EditorDesign);
+  assert.match(blockedReason('leaf', frontCapabilities(PLATFORM_STUDIO, wide, '0.0.0'), 'leaves-1') ?? '', /^One door here would be \d+ cm wide\. 60 at most\.$/);
   const fridge = state(closedKitchen('tall', PLATFORM_STUDIO, 'fridge')), door = piecefronts(PLATFORM_STUDIO, fridge).fronts.find(f => f.label && f.leaf)!;
   const can = frontCapabilities(PLATFORM_STUDIO, fridge, door.leaf!);
-  assert.equal(blockedReason('leaf', can, 'leaf-leaves'), 'It comes with its fridge');
-  assert.deepEqual(keys(leafCountActionsFor(undefined, can)), ['leaves-1', 'leaves-2', 'leaves-0'], 'Separate only on a door over several spaces');
-  assert.equal(blockedReason('leaf', can, 'leaves-0'), 'It comes with its fridge');
+  assert.deepEqual(['leaves-1', 'leaves-2', 'leaf-remove'].map(k => blockedReason('leaf', can, k)), Array(3).fill('It comes with its fridge'));
   const oven = state({ ...closedKitchen('base', PLATFORM_STUDIO, 'base'), doors: 'none', secs: [[{ k: 'oven', h: 72 }]] } as EditorDesign);
   assert.equal(blockedReason('kitchen', pieceCapabilities(PLATFORM_STUDIO, oven), 'open-fronts'), 'Nothing on it opens');
   assert.ok(tools('kitchen', pieceCapabilities(PLATFORM_STUDIO, oven)).includes('open-fronts'), 'still shown');
 });
 
-test('a lift-up flap offers what its type does: front, finish, open, remove; no hinge side, doors or details', () => {
+test('a lift-up flap offers what its type does: open, style, finish, remove; no hinge side, doors or details', () => {
   const lift = state(closedKitchen('upper', PLATFORM_STUDIO, 'lift')), flap = piecefronts(PLATFORM_STUDIO, lift).fronts.find(f => f.type === 'lift-up')!;
-  assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(PLATFORM_STUDIO, lift, flap.leaf!))), ['leaf-front', 'leaf-material', 'leaf-open', 'undo', 'redo']);
+  assert.deepEqual(keys(contextualActions('leaf', frontCapabilities(PLATFORM_STUDIO, lift, flap.leaf!))), ['leaf-open', 'leaf-front', 'leaf-material', 'undo', 'redo']);
   assert.equal(bin('leaf', frontCapabilities(PLATFORM_STUDIO, lift, flap.leaf!)), 'leaf-remove');
   assert.deepEqual(keys(overflowActions('leaf', frontCapabilities(PLATFORM_STUDIO, lift, flap.leaf!))), []);
   assert.deepEqual(keys(contextualActions('divider', boardCapabilities('divider'))), ['resize', 'duplicate', 'undo', 'redo']);
@@ -129,4 +134,23 @@ test('every front offers the tools its type has: Front where it takes a style or
     }));
   }
   for (const type of ['hinged', 'lift-up', 'fixed', 'drawer', 'pull-out', 'drop-down']) assert.ok(seen.has(type), type);
+});
+
+/** A wardrobe of these bays, empty, as Fronts finds it. */
+const bays = (w: number, n: number, more: Partial<EditorDesign> = {}) => state({ ...createEditorState(platform), w, n, wt: Array(n).fill(1), secs: Array.from({ length: n }, () => []), dividers: [], doors: 'none', ...more } as unknown as EditorDesign);
+test('a door grown too wide for a pair offers a divider first and no count; one too wide alone offers two; one too tall a shelf', () => {
+  const chosen = (design: EditorDesign, key: string) => { const can = frontCapabilities(PLATFORM_STUDIO, design, key); return tools('leaf', can).filter(k => !blockedReason('leaf', can, k)); };
+  const wide = chosen(bays(160, 1, { doors: 'hinged', fronts: { leaves: { '0.0': { leaves: 2 } } } as never }), '0.0.0');
+  assert.equal(wide[0], 'leaf-divide');
+  assert.ok(!wide.some(k => k.startsWith('leaves-')), String(wide));
+  const alone = chosen(bays(90, 1, { doors: 'hinged', fronts: { leaves: { '0.0': { leaves: 1 } } } as never }), '0.0.0');
+  assert.ok(alone.includes('leaves-2') && !alone.includes('leaf-divide'), String(alone));
+  const tall = chosen(bays(60, 1, { h: 270, doors: 'hinged' }), '0.0.0');
+  assert.equal(tall[0], 'leaf-shelf', String(tall));
+});
+
+test('a door over several spaces is separated, and one with a door beside it that it can join says which side', () => {
+  const two = bays(100, 2, { doors: 'hinged' }), can = frontCapabilities(PLATFORM_STUDIO, two, '0.0.0');
+  assert.ok(!tools('leaf', can).includes('leaf-separate'));
+  assert.ok(tools('leaf', can).includes('leaf-join-right') && !tools('leaf', can).includes('leaf-join-left'), String(tools('leaf', can)));
 });

@@ -18,6 +18,7 @@ import studioStylesheet from './studio.css?raw';
 import fixturesStylesheet from './fixtures.css?raw';
 import surfaceShapeStylesheet from './surface-shape.css?raw';
 import toolbarLayoutStylesheet from './toolbar-layout.css?raw';
+import doorMarksStylesheet from './door-marks.css?raw';
 import furnitureStylesheet from './furniture.css?raw';
 import focusedEditingStylesheet from './focused-editing.css?raw';
 import tactileStylesheet from './tactile-controls.css?raw';
@@ -102,7 +103,7 @@ export function mountEditor({
     const style = root.ownerDocument.createElement('style');
     const controlIds = new Set([...markup.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]!).concat(['item-bar', 'item-type-menu', 'ctx-menu', 'studio-2d-planner']));
     const styles = scopeEditorStyles([stylesheet, mobileStylesheet, mobileSheetStylesheet,
-        shapeStylesheet, studioStylesheet, studio2DStylesheet, fixturesStylesheet, surfaceShapeStylesheet, toolbarLayoutStylesheet, furnitureStylesheet, focusedEditingStylesheet, tactileStylesheet,
+        shapeStylesheet, studioStylesheet, studio2DStylesheet, fixturesStylesheet, surfaceShapeStylesheet, toolbarLayoutStylesheet, doorMarksStylesheet, furnitureStylesheet, focusedEditingStylesheet, tactileStylesheet,
         measurementStylesheet, smartGuideStylesheet, drawingsStylesheet, designImageStylesheet, designImageLoadingStylesheet,
         creditsStylesheet, accountStylesheet, decorStylesheet, experienceStylesheet, welcomeStylesheet, firstVisitStyles, wardrobeStepsStyles, loadingStylesheet, languageStylesheet,
         makeStylesheet, sketchStylesheet, sketchPhoneStylesheet, introCardStylesheet, backdropStylesheet, insightStylesheet, returnCardStylesheet, usageConsentStylesheet].join('\n'), controlIds);

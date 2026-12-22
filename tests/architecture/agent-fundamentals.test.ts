@@ -154,21 +154,24 @@ test('a block does exactly what was asked or nothing: the refusal says the neare
 });
 
 test('a door is hung over exactly the spaces named, with the leaves and on the side named; a sliding leaf and each of its panels take their own finish', async () => {
-  const { apply, refused, piece } = await working(WARDROBE);
+  const { apply, refused, piece } = await working({ ...WARDROBE, wardrobes: [{ ...WARDROBE.wardrobes[0], width: 120 }] });
   await apply({ do: 'place-shelf', piece: 1, bay: 1, at: 120 });
   assert.deepEqual((await piece()).noDoor.map((d: any) => d.door), ['0.0', '0.1', '1.0']);
   await apply({ do: 'door-across', piece: 1, door: '0.0', to: '0.1' }, { do: 'door-leaves', piece: 1, door: '0.0', leaves: 1 }, { do: 'door-hinge', piece: 1, door: '0.0', side: 'right' });
   let built = await piece();
   assert.deepEqual([built.fronts.map((f: any) => [f.door, f.hinges]), built.noDoor.map((d: any) => d.door)], [[['0.0.0', 'right']], ['1.0']], 'one door over both spaces of bay 1; bay 2 stays open');
   assert.match((await refused({ do: 'door-leaves', piece: 1, door: '0.0', leaves: 5 })).message, /cannot hang 5|from 0 to/);
+  const wide = await working(WARDROBE);
+  await wide.apply({ do: 'door-on', piece: 1, door: '0.0' });
+  assert.match((await wide.refused({ do: 'door-leaves', piece: 1, door: '0.0', leaves: 1 })).message, /^One door here would be \d+ cm wide\. 60 at most\./, 'no leaf wider than hangs true');
   const mirror = (await ok('catalog', { topic: 'finishes', part: 'fronts', type: 'glass_mirror' })).items[0].id;
-  assert.match((await refused({ do: 'sliding-leaf-finish', piece: 1, leaf: 1, decor: mirror })).message, /do not slide/);
-  await apply({ do: 'door-kind', piece: 1, kind: 'sliding' }, { do: 'sliding', piece: 1, leaves: 3, build: 'aluminium' });
-  await apply({ do: 'sliding-leaf-finish', piece: 1, leaf: 2, decor: mirror }, { do: 'sliding-panels', piece: 1, leaf: 1, layout: 'two' },
+  assert.match((await wide.refused({ do: 'sliding-leaf-finish', piece: 1, leaf: 1, decor: mirror })).message, /do not slide/);
+  await wide.apply({ do: 'door-kind', piece: 1, kind: 'sliding' }, { do: 'sliding', piece: 1, leaves: 3, build: 'aluminium' });
+  await wide.apply({ do: 'sliding-leaf-finish', piece: 1, leaf: 2, decor: mirror }, { do: 'sliding-panels', piece: 1, leaf: 1, layout: 'two' },
     { do: 'sliding-panel-finish', piece: 1, leaf: 1, panel: 2, decor: mirror });
-  built = await piece();
+  built = await wide.piece();
   assert.deepEqual(built.dress.fronts.sliding.own, [{ leaf: 1, panels: [null, mirror] }, { leaf: 2, decor: mirror }]);
-  assert.match((await refused({ do: 'sliding-leaf-finish', piece: 1, leaf: 4, decor: mirror })).message, /3 sliding leaves/);
+  assert.match((await wide.refused({ do: 'sliding-leaf-finish', piece: 1, leaf: 4, decor: mirror })).message, /3 sliding leaves/);
 });
 
 test('the design is drawn to check by eye: the plan from above and a piece from the front, every part labelled as an action names it', async () => {

@@ -1,8 +1,8 @@
 // Kitchen runs of the door checks (C3: the editor on the one model), each on its own fixture page (kitchen-fixture.cjs):
 // a tap on a shut door of a base cupboard, a wall cabinet or a fridge housing chooses that door as a wardrobe door is
 // chosen, with a wardrobe door's tools; a tap on a drawer front, a dishwasher's door, an oven's face or a cargo front
-// chooses its fitting (kitchenSelection). On a chosen kitchen door Hinge side flips it, Doors › 2 doors splits it, Take
-// door off leaves its opening open with its shelves showing, and Undo restores each; a fridge's door flips, its Doors
+// chooses its fitting (kitchenSelection). On a chosen kitchen door Hinge side flips it, 2 doors splits it, the bin
+// leaves its opening open with its shelves showing, and Undo restores each; a fridge's door flips, its 1 door and 2 doors
 // blocked as its fridge's (kitchenLeafTools).
 const assert = require('node:assert/strict');
 const { mountKitchen } = require('./kitchen-fixture.cjs');
@@ -10,8 +10,8 @@ const { mountKitchen } = require('./kitchen-fixture.cjs');
 const BASE = () => process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 /** A kitchen unit starts without doors (Fronts hangs them): the runs that choose a unit's door hang them first. */
 const HUNG = 'design.doors = "hinged";';
-/** A single door's tools, a wardrobe's and a kitchen's alike. */
-const DOOR_TOOLS = ['leaf-front', 'leaf-material', 'leaf-open', 'leaf-hinge', 'leaf-leaves', 'leaf-facts'];
+/** A single door's tools, a wardrobe's and a kitchen's alike: a phone's bar holds five, the rest in More. */
+const DOOR_TOOLS = touch => ['leaves-1', 'leaves-2', 'leaf-hinge', 'leaf-open', 'leaf-front', ...(touch ? [] : ['leaf-material', 'leaf-facts']), 'more'];
 
 async function open(browser, width, height, touch, unit, preset, edit = '') {
   const page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
@@ -52,7 +52,7 @@ async function kitchenSelection(browser, width, height, touch) {
     await k.tap(await k.centre(door));
     assert.equal(await k.el('app').getAttribute('data-leaf'), door.leaf, `${width} ${label}: a tap on its shut door chooses that door`);
     assert.equal(await k.toolbar.getAttribute('data-context'), 'leaf', `${width} ${label}: the door's toolbar`);
-    assert.deepEqual(await k.tools(), DOOR_TOOLS, `${width} ${label}: a wardrobe door's tools`);
+    assert.deepEqual(await k.tools(), DOOR_TOOLS(touch), `${width} ${label}: a wardrobe door's tools`);
     if (process.env.SHOT_DIR) await k.page.screenshot({ path: `${process.env.SHOT_DIR}/kitchen-door-${preset}-${width}x${height}.png` });
     assert.deepEqual(k.errors, [], `${width} ${label}: no page errors`);
     await k.page.close();
@@ -74,7 +74,7 @@ async function kitchenSelection(browser, width, height, touch) {
   }
 }
 
-/** On a chosen kitchen door: Hinge side, Doors › 2 doors, Take door off, each undone in one step; a fridge door flips. */
+/** On a chosen kitchen door: Hinge side, 2 doors, the bin, each undone in one step; a fridge door flips. */
 async function kitchenLeafTools(browser, width, height, touch) {
   for (const [unit, preset, label] of [['base', 'base', 'base cupboard'], ['upper', 'upper', 'wall cabinet'], ['tall', 'fridge', 'fridge housing']]) {
     const k = await open(browser, width, height, touch, unit, preset, HUNG), first = await k.read();
@@ -82,35 +82,32 @@ async function kitchenLeafTools(browser, width, height, touch) {
     await k.tap(await k.centre(door)); await k.tap(await k.centre(door));
     assert.equal(await k.el('app').getAttribute('data-leaf'), door.leaf, `${width} ${label}: its door is chosen`);
     // Hinge side flips it, at once; Undo hangs it back.
-    const side = await k.toolbar.locator('[data-action="leaf-hinge"]').textContent();
     await k.use('leaf-hinge');
     assert.equal((await hinged())[0].hinge, door.hinge === 'left' ? 'right' : 'left', `${width} ${label}: Hinge side flips it`);
-    assert.equal(await k.toolbar.locator('[data-action="leaf-hinge"]').textContent(), side.endsWith('left') ? 'Hinged right' : 'Hinged left');
+    assert.match(await k.toolbar.innerText(), new RegExp(`hinges ${door.hinge === 'left' ? 'right' : 'left'}`), `${width} ${label}: and the bar says so`);
     await k.press(k.el('undo2'));
     assert.equal((await hinged())[0].hinge, door.hinge, `${width} ${label}: Undo hangs it back`);
-    const menu = k.page.locator('#editor .contextual-popover[role="menu"]'), doors = k.toolbar.locator('[data-action="leaf-leaves"]');
+    const doors = k.toolbar.locator('.contextual-actions [data-action="leaves-2"]');
     if (preset === 'fridge') {
-      // A fridge's door comes with its fridge: Doors is there, blocked, saying why (on the bar, or in More where the bar folds it).
+      // A fridge's door comes with its fridge: 2 doors is there, blocked, saying why (on the bar, or in More where the bar folds it).
       let blockedDoors = doors;
       if (!await doors.isVisible()) {
         await k.press(k.toolbar.locator('.contextual-actions [data-action="more"]'));
-        blockedDoors = k.page.locator('#editor .contextual-popover [data-action="leaf-leaves"]');
+        blockedDoors = k.page.locator('#editor .contextual-popover [data-action="leaves-2"]');
       }
       assert.ok(await blockedDoors.isDisabled(), `${width} ${label}: its Doors are its fridge's`);
       assert.equal(await blockedDoors.getAttribute('data-blocked'), 'It comes with its fridge', `${width} ${label}: and it says so`);
       if (blockedDoors !== doors) { await k.page.keyboard.press('Escape'); await k.page.waitForTimeout(300); }
     } else {
-      await k.use('leaf-leaves');
-      // Doors › 2 doors splits it; Undo makes it one again.
-      await k.press(menu.locator('[data-action="leaves-2"]'));
+      // 2 doors splits it; Undo makes it one again.
+      await k.use('leaves-2');
       assert.equal((await hinged()).length, 2, `${width} ${label}: 2 doors splits it`);
       await k.press(k.el('undo2'));
       assert.equal((await hinged()).length, 1, `${width} ${label}: Undo makes it one door again`);
-      // Take door off: the opening is open, its Shelves stay; Undo hangs it back.
+      // The bin takes it off: the opening is open, its Shelves stay; Undo hangs it back.
       await k.tap(await k.centre(door));
       assert.equal(await k.el('app').getAttribute('data-leaf'), door.leaf);
-      await k.use('leaf-leaves');
-      await k.press(menu.locator('[data-action="leaves-0"]'));
+      await k.press(k.toolbar.locator('[data-action="leaf-remove"]'));
       const off = await k.read();
       assert.equal(off.fronts.filter(f => f.type === 'hinged').length, 0, `${width} ${label}: Take door off leaves the opening open`);
       assert.deepEqual(off.items[0], first.items[0], `${width} ${label}: its Shelves stay`);
@@ -120,7 +117,7 @@ async function kitchenLeafTools(browser, width, height, touch) {
     }
     assert.deepEqual(k.errors, [], `${width} ${label}: no page errors`);
     await k.page.close();
-    console.log(`${width}×${height}: a ${label}'s door: ${preset === 'fridge' ? 'Hinge side, Undo, Doors blocked as its fridge\'s' : 'Hinge side, Doors, Take door off, Undo'}: ok`);
+    console.log(`${width}×${height}: a ${label}'s door: ${preset === 'fridge' ? 'Hinge side, Undo, 2 doors blocked as its fridge\'s' : 'Hinge side, 2 doors, the bin, Undo'}: ok`);
   }
 }
 

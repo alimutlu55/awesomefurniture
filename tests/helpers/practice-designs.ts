@@ -45,6 +45,7 @@ async function make(name: PracticeDesign): Promise<ProjectDocument> {
   if (name === 'good-u-kitchen') return createProjectCodec({ studioCtx: PLATFORM_STUDIO }).deserializeProject(JSON.stringify(saved));
   const agent = practiceAgent();
   // The bedroom was planned by Auto design, as an agent could then: it is a person's design now, and its changes are the agent's.
+  // (Its call to hang hinged doors on the 265 cm tall piece 2 is left out: a door that tall is refused now, and it made them sliding next.)
   let design = await (saved.start.spec ? agent.start(saved.start.spec) : agent.call('start_design', saved.start));
   for (const step of saved.applies) design = await agent.call('apply', { ...step, design: design.design, revision: design.revision });
   return agent.document();

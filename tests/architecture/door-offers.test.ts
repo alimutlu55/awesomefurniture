@@ -6,6 +6,7 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { cabinetDoors } from '../../src/domain/wardrobe/door-layout';
 import { doorOffers, leafCountProblem, putDoors } from '../../src/domain/wardrobe/door-offers';
 import { leafKey } from '../../src/domain/wardrobe/front-styles';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 
 /** What Fronts shows on a piece (door-offers.ts): the doors each opening would get, the openings doors do not fit and why,
@@ -99,4 +100,13 @@ test('one door where it would be wider than 60 cm is refused with its width; a p
   assert.equal(leafCountProblem(PLATFORM_STUDIO, s, widths(s), '0.0.0', 2), undefined);
   const narrow = put(piece({ w: 110 }));
   assert.equal(leafCountProblem(PLATFORM_STUDIO, narrow, widths(narrow), '0.0.0', 1), undefined);
+});
+
+test('one door over a wide kitchen cabinet is not called too wide: the row round a corner may cover part of it', () => {
+  const s = { ...piece(), ...createKitchenDesign(PLATFORM_STUDIO, 'upper', undefined, true), w: 80, doors: 'hinged', fronts: { leaves: { '0.0': { leaves: 1 } } } } as EditorState;
+  assert.deepEqual(hung(s), ['0.0: 1']);
+  assert.deepEqual(offersOf(s).faults, []);
+  assert.equal(leafCountProblem(PLATFORM_STUDIO, { ...s, fronts: {} }, widths(s), '0.0.0', 1), undefined);
+  const wide = { ...s, w: 140, fronts: {} } as EditorState;
+  assert.deepEqual(offersOf(wide).faults.map(f => [f.problem, f.leaves]), [['wide', 2]], 'a pair too wide is too wide everywhere');
 });

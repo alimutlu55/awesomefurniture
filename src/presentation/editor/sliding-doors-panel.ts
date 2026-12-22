@@ -11,6 +11,7 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 import { type StudioContext, requireStudioCtx } from '../../domain/catalog/studio-context';
 import { createSlidingDoorsChoices, type SlidingChoice } from './sliding-doors-choices';
+import { typeCard } from './front-style-cards';
 
 export type SlidingPanelCommands = Pick<ReturnType<typeof createDesignCommands>,
   'setSlidingDoors' | 'setSlidingLeafDecor' | 'setSlidingPanels' | 'setSlidingPanelDecor' | 'applyRemedy'>;
@@ -136,7 +137,7 @@ function applyDecor(mine: Mounted, id: string | null) {
   else commands.setSlidingPanelDecor(pick.leaf, pick.panel, id);
 }
 
-/** The Sliding choice in the doors' type row, right after Hinged and Glass and one of its segmented buttons as they are: put
+/** The Sliding choice among the doors' type cards, right after Hinged and Glass and a card as they are: put
  * there once the row is found in the editor's own root (a shadow root when mounted in one). */
 function slidingCard(root: HTMLElement, commands: SlidingPanelCommands): HTMLElement | null {
   const scope = root.getRootNode() as ParentNode, grid = scope.querySelector<HTMLElement>('[data-d]')?.parentElement;
@@ -145,7 +146,7 @@ function slidingCard(root: HTMLElement, commands: SlidingPanelCommands): HTMLEle
   if (had) return had;
   const card = root.ownerDocument.createElement('button');
   card.type = 'button'; card.dataset.dSliding = ''; card.setAttribute('aria-label', 'Sliding doors');
-  card.textContent = 'Sliding';
+  card.innerHTML = typeCard('sliding', 'Sliding');
   card.onclick = () => commands.setSlidingDoors({});
   [...grid.querySelectorAll('[data-d]')].at(-1)?.after(card);
   return card;

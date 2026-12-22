@@ -15,7 +15,7 @@ const { kitchenSelection } = require('./lib/kitchen-door-run.cjs');
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto((process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173') + '/#spec=' + encodeURIComponent(JSON.stringify({ specVersion: 1, wardrobes: [{ width: 200, height: 230, depth: 60, doors: 'hinged' }] })));
       const el = id => page.locator(`[data-editor-id="${id}"]`), app = el('app');
-      await el('add-furniture-btn').waitFor(); await page.waitForTimeout(800);
+      await el('view').waitFor(); await page.waitForTimeout(3000);
       const tap = async (fx, fy) => {
         const view = await el('view').boundingBox(), x = view.x + view.width * fx, y = view.y + view.height * fy;
         if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);

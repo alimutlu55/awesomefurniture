@@ -14,6 +14,7 @@ import { areaOf, chunks, columns, hang, keptDoor } from './door-plans';
 import { doorAt, type DoorShapeResult } from './door-shaping';
 import { MAX_LEAVES, leafKey, resolveFronts } from './front-styles';
 import { slides, slidingProblem } from './sliding-doors';
+import { standsInRuns } from '../furniture/furniture';
 
 type Design = EditorDesign;
 /** An opening, by its first space (bay.row), with where it is on the front (from the left outer face and the floor, cm). */
@@ -32,6 +33,17 @@ const each = (width: number, leaves: number, reveal: number) => (width - (leaves
 /** Whether an opening this wide is more than its widest pair closes. */
 export const tooWideForDoors = (width: number, reveal: number): boolean => each(width, MAX_LEAVES, reveal) > DOOR_LIMITS.width + OVER;
 export const tooTallForDoors = (height: number): boolean => height > DOOR_LIMITS.height + OVER;
+
+/** Whether one leaf over an opening a pair closes is left to the design check: on a cabinet of a run, the row round the corner
+ * may stand in front of part of it, and only the room says how wide its door is then (corner-widths.ts). */
+const mayTurnCorner = (design: Design, width: number, leaves: number, reveal: number) => leaves === 1 && standsInRuns(design) && !tooWideForDoors(width, reveal);
+
+/** What a hinged door as hung is too much of to hang true: each leaf's width, or its height; nothing when it hangs true. */
+export function doorFault(studioCtx: StudioContext, design: Design, door: { readonly openings: readonly DoorOpening[]; readonly of: number }): Pick<DoorFault, 'problem' | 'size'> | undefined {
+  if (door.of < 1) return undefined;
+  const area = areaOf(design, door.openings), { reveal } = doorFit(studioCtx, design), width = area.x1 - area.x0, wide = each(width, door.of, reveal), tall = area.y1 - area.y0;
+  return wide > DOOR_LIMITS.width + OVER && !mayTurnCorner(design, width, door.of, reveal) ? { problem: 'wide', size: wide } : tooTallForDoors(tall) ? { problem: 'tall', size: tall } : undefined;
+}
 
 const opening = (design: Design, openings: readonly DoorOpening[]): Opening => {
   const lead = [...openings].sort((a, b) => a.bay - b.bay || a.row - b.row)[0]!;
@@ -60,21 +72,21 @@ export function doorOffers(studioCtx: StudioContext, design: Design, widths: rea
   if (design.doors !== 'none') for (const d of doors.filter(q => q.of > 0)) {
     // A flap or a fixed panel is not hung by its side: its own fit rule speaks for it (front-type-fit.ts).
     if ((settings[leafKey(d.bay, d.row)]?.type ?? 'hinged') !== 'hinged') continue;
-    const it = opening(design, d.openings), wide = each(it.area.x1 - it.area.x0, d.of, reveal), tall = it.area.y1 - it.area.y0;
-    if (wide > DOOR_LIMITS.width + OVER) faults.push({ ...it, problem: 'wide', size: wide, leaves: d.of });
-    else if (tooTallForDoors(tall)) faults.push({ ...it, problem: 'tall', size: tall, leaves: d.of });
+    const fault = doorFault(studioCtx, design, d);
+    if (fault) faults.push({ ...opening(design, d.openings), ...fault, leaves: d.of });
   }
   return { offers, misfits, faults };
 }
 
 /** The doors the openings named `keys` offer hung on them (every opening's without `keys`), every door there is kept as it
- * was hung and every other opening left open; or why they cannot be. */
-export function putDoors(studioCtx: StudioContext, design: Design, widths: readonly number[], keys?: readonly string[]): DoorShapeResult {
+ * was hung and every other opening left open; or why they cannot be. `kind`: hinged or glass, on a piece without doors. */
+export function putDoors(studioCtx: StudioContext, design: Design, widths: readonly number[], keys?: readonly string[], kind?: 'hinged' | 'glass'): DoorShapeResult {
   const chosen = doorOffers(studioCtx, design, widths).offers.filter(o => !keys || keys.includes(o.key));
   if (!chosen.length) return { reason: keys ? 'There is no space here for a door.' : 'Every space that takes a door has one.' };
   const { leaves } = resolveFronts(studioCtx, design), hung = design.doors === 'none' ? [] : cabinetDoors(studioCtx, design, widths).filter(d => d.of > 0);
-  const made = hang(studioCtx, design, widths, [...hung.map(d => keptDoor(leaves, d)), ...chosen.map(o => ({ openings: o.openings }))], chosen[0]!.key + '.0');
-  if ('reason' in made) return made;
+  const shaped = hang(studioCtx, design, widths, [...hung.map(d => keptDoor(leaves, d)), ...chosen.map(o => ({ openings: o.openings }))], chosen[0]!.key + '.0');
+  if ('reason' in shaped) return shaped;
+  const made = design.doors === 'none' && kind ? { ...shaped, doors: kind } : shaped;
   const problem = doorBuildProblem(studioCtx, { ...design, doors: made.doors, fronts: made.fronts });
   return problem ? { reason: problem } : made;
 }
@@ -83,7 +95,7 @@ export function putDoors(studioCtx: StudioContext, design: Design, widths: reado
 export function leafCountProblem(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string, count: number): string | undefined {
   const door = doorAt(studioCtx, design, widths, key);
   if (!door || count < 1 || count >= door.of) return undefined;
-  const wide = each(door.x1 - door.x0, count, doorFit(studioCtx, design).reveal);
-  if (wide <= DOOR_LIMITS.width + OVER) return undefined;
+  const width = door.x1 - door.x0, { reveal } = doorFit(studioCtx, design), wide = each(width, count, reveal);
+  if (wide <= DOOR_LIMITS.width + OVER || mayTurnCorner(design, width, count, reveal)) return undefined;
   return `${count === 1 ? 'One door here would be' : count + ' doors here would each be'} ${Math.round(wide)} cm wide. ${DOOR_LIMITS.width} at most.`;
 }

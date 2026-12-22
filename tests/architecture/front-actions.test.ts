@@ -19,7 +19,7 @@ test('a selected drawer requests only its own motion and uses the achieved posit
   const frontMotion = createFrontMotionState();
   const key = frontMotion.itemKey(1, d0), neighbor = frontMotion.itemKey(1, d1), door = doorFrontKey(1, '0.0.0');
   frontMotion.bind(new Map([[key, { geometry: 'drawer' }], [neighbor, { geometry: 'drawer' }], [door, { geometry: 'door' }]]));
-  const tool = leafToolState({ selectionState: { leaf: null } as never, model, widths: () => [80], frontMotion });
+  const tool = leafToolState({ selectionState: { leaf: null } as never, model, frontMotion });
 
   assert.equal(tool.label('open-drawer'), 'Open');
   assert.ok(openAction('open-drawer', { studioCtx: PLATFORM_STUDIO, model, frontMotion }));
@@ -52,7 +52,7 @@ test('per-leaf contextual actions: Open/Close, Style, Handle and Material act on
   const model = { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) } as never;
   const frontMotion = createFrontMotionState(), door = doorFrontKey(1, '0.0.0'), drawer = frontMotion.itemKey(1, d0);
   frontMotion.bind(new Map([[door, { geometry: 'door' }], [drawer, { geometry: 'drawer' }]]));
-  const tool = leafToolState({ selectionState, model, widths: () => [116.4], frontMotion });
+  const tool = leafToolState({ selectionState, model, frontMotion });
   const click = () => leafAction('leaf-open', { selectionState, model, commands, openControls: () => {}, $: () => null, frontMotion, studioCtx: platform });
 
   assert.equal(tool.label('leaf-open'), 'Open');
@@ -86,7 +86,7 @@ test('Open / close on a piece opens every front it has, then closes them; not an
   const model = { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) } as never;
   const frontMotion = createFrontMotionState(), door = doorFrontKey(1, '0.0.0'), drawer = frontMotion.itemKey(1, d0), other = doorFrontKey(2, '0.0.0');
   frontMotion.bind(new Map([[door, { geometry: 'door', shutTravel: .001 }], [drawer, { geometry: 'drawer' }], [other, { geometry: 'door', shutTravel: .001 }]]));
-  const tool = leafToolState({ selectionState: { leaf: null } as never, model, widths: () => [80], frontMotion });
+  const tool = leafToolState({ selectionState: { leaf: null } as never, model, frontMotion });
   const saved = JSON.stringify(state);
   assert.equal((partCapabilitiesFor('wardrobe', { selectionState: { leaf: null } as never, model }) as { open: unknown }).open, true);
   assert.equal(tool.label('open-fronts'), 'Open');
@@ -174,4 +174,13 @@ test('a door opens smoothly: from rest, with no leap in any frame, and settles o
   assert.equal(at.at(-1), 1);
   assert.ok(steps.every(step => step >= 0 && step < .04), 'no frame moves it more than twice the even pace');
   assert.ok(steps[0]! < .005 && steps.at(-1)! < .005, 'it starts and ends slowly');
+});
+
+test('a door taken off is let go before the bar is drawn again: it never speaks of a door that is gone', () => {
+  const state = { ...createEditorState(platform), w: 60, h: 230, d: 60, n: 1, doors: 'hinged' as const, open: false, secs: [[], [], [], [], [], []] };
+  const selectionState = { focusOn: true, deep: true, leaf: { wardrobe: 1, bay: 0, key: '0.0.0' } } as { leaf: unknown }, heldWhenDrawn: unknown[] = [];
+  const commands = createFrontCommands({ studioCtx: PLATFORM_STUDIO, getDesign: () => state, widths: () => [56.4], run: fn => { fn(); heldWhenDrawn.push(selectionState.leaf); }, items: platform, limits: platform.limits });
+  const ports = { selectionState, model: { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) }, commands, openControls() {}, $: () => null, frontMotion: createFrontMotionState(), studioCtx: platform } as never;
+  assert.ok(leafAction('leaf-remove', ports));
+  assert.deepEqual([state.doors, heldWhenDrawn, selectionState.leaf], ['none', [null], null]);
 });

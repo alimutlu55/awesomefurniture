@@ -4,6 +4,7 @@ import { createMakeCommands } from '../commands/make-commands';
 import { edgeEdit } from '../commands/item-edge-resize';
 import { roomForShelf } from '../../domain/interior/shelf-boards';
 import { cabinetDoors, cabinetDoorLeaves, DOOR_LIMITS } from '../../domain/wardrobe/door-layout';
+import { leafCountProblem } from '../../domain/wardrobe/door-offers';
 import type { ItemMovePlan } from '../commands/command-types';
 import { MAX_LEAVES, MAX_SLIDING_LEAVES, leafKey } from '../../domain/wardrobe/front-styles';
 import { slidingSetup, type PanelLayout } from '../../domain/wardrobe/sliding-doors';
@@ -225,7 +226,7 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
       left: { is: 'number', what: 'A distance from the bay\'s left side inside that is in the space it goes in, in cm', min: 0, max: 300, optional: true },
       width: { is: 'number', what: 'Its width in cm, where it is shorter than the space', min: 5, max: 300, optional: true },
       open: { is: 'choice', what: 'The end that stops in the air when it is cut shorter', of: () => ENDS, names: ENDS, optional: true } },
-    tools: ['piece:add-item'], hand: 'A shelf board added, then dragged to its height.', fits: takesShelf, sample: shelfExample,
+    tools: ['piece:add-item', 'front:leaf-shelf'], hand: 'A shelf board added, then dragged to its height.', fits: takesShelf, sample: shelfExample,
     run: placeShelf },
   { key: 'place-partition',
     does: 'Stands a partition at an exact place: its centre line `at` cm from the bay\'s left side inside (the report\'s `at`), in the open space that holds the height `level`. '
@@ -233,7 +234,7 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
     fields: { bay: { is: 'bay' }, at: { is: 'number', what: 'Its centre line from the bay\'s left side inside, in cm', min: 0, max: 300 },
       level: { is: 'number', what: 'A height above the inside floor that is in the space it goes in, in cm', min: 0, max: 400, optional: true },
       height: { is: 'number', what: 'Its height in cm, where it stops short of the space\'s top', min: 15, max: 400, optional: true } },
-    tools: ['piece:add-item'], hand: 'A partition added, then dragged to its place.',
+    tools: ['piece:add-item', 'front:leaf-divide'], hand: 'A partition added, then dragged to its place.',
     sample: (design, at, offer) => ({ at: r1(rulesOf(offer, design).widths()[at.bay]! / 2) }),
     run: ({ design, commands, offer, at, value }) => {
       const before = design.dividers?.length ?? 0;
@@ -289,8 +290,10 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
     run: ({ commands, at, value }) => { commands.doorAcross(at.door, String(value.to)); } },
   { key: 'door-leaves', does: 'Sets how many leaves hang in a door: 1, 2 (a pair that meets in the middle) or more where it is wide enough; 0 takes the door off.',
     fields: { door: { is: 'door' }, leaves: { is: 'number', what: `How many leaves: a hinged one is at most ${DOOR_LIMITS.width} cm wide to be built`, min: 0, max: MAX_LEAVES } },
-    tools: ['front:leaf-leaves', 'front:leaves-0', 'front:leaves-1', 'front:leaves-2'], sets: true,
+    tools: ['front:leaves-1', 'front:leaves-2'], sets: true,
     run: ({ design, commands, offer, at, value }) => {
+      const tooWide = leafCountProblem(offer.studioCtx, design, rulesOf(offer, design).widths(), at.door, Number(value.leaves));
+      if (tooWide) refuse(tooWide);
       commands.setOpeningLeaves(at.leaf, Number(value.leaves));
       const hung = cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).find(d => d.openings.some(o => leafKey(o.bay, o.row) === at.door))?.of;
       if (hung !== Number(value.leaves)) refuse(hung === undefined ? 'There is no door space there: the report lists them (`doors`).' : `It hangs ${hung} there and cannot hang ${value.leaves}.`);

@@ -140,7 +140,8 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
         const { bay, ...rest } = doorLayoutRefusals(offer.studioCtx, design, widths(offer, design));
         return { ...rest, ...(bay ? { bay: inRows(design, offer) ? `${bay} Use "${ROWS}": it puts a shelf board at one height in every bay and hangs two rows.` : bay } : {}) };
       } } }, tools: ['piece:handles'],
-    already: ({ design, offer, value }) => shutByFittings(design, offer) || value.layout === ROWS && hasDoors(design, offer),
+    already: ({ design, offer, value }) => shutByFittings(design, offer) || (value.layout === ROWS ? hasDoors(design, offer)
+      : doorLayouts(offer.studioCtx, design, widths(offer, design)).some(layout => layout.current && layout.id === value.layout)),
     run: step => { if (step.value.layout === ROWS) hangInRows(step); else step.commands.layOutDoors(step.value.layout as never); } },
   { key: 'door-hang', sets: true, does: 'Sets the side every door of the piece hangs on: \'left\' (its handle on the right), \'right\', or \'auto\' (each on the side nearer the piece\'s end), as Fronts offers.',
     fields: { side: { is: 'choice', what: 'The side its doors hang on', of: () => DOOR_HANGS, names: DOOR_HANGS } }, tools: ['piece:handles'],
@@ -149,13 +150,13 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     fields: { door: { is: 'door' } }, tools: ['piece:handles'],
     run: ({ commands, at }) => { commands.putDoorOn(at.door); } },
   { key: 'door-off', does: 'Takes a door off its spaces.',
-    fields: { door: { is: 'door' } }, tools: ['front:leaf-remove', 'front:leaves-0'],
+    fields: { door: { is: 'door' } }, tools: ['front:leaf-remove'],
     run: ({ commands, at }) => { commands.takeDoorOff(at.door); } },
   { key: 'join-doors', does: 'Makes one door of a door and the one beside, above or below it.',
-    fields: { door: { is: 'door' }, with: { is: 'choice', what: 'The door on which side', of: () => DOOR_SIDES, names: DOOR_SIDES } }, tools: ['front:leaf-leaves'],
+    fields: { door: { is: 'door' }, with: { is: 'choice', what: 'The door on which side', of: () => DOOR_SIDES, names: DOOR_SIDES } }, tools: ['front:leaf-join-up', 'front:leaf-join-down', 'front:leaf-join-left', 'front:leaf-join-right'],
     run: ({ commands, at, value }) => { commands.joinDoor(at.door, value.with as never); } },
   { key: 'separate-doors', does: 'Splits a door over several spaces back into one door on each.',
-    fields: { door: { is: 'door' } }, tools: ['front:leaf-leaves', 'front:leaf-separate'],
+    fields: { door: { is: 'door' } }, tools: ['front:leaf-separate'],
     run: ({ commands, at }) => { commands.separateDoors(at.door); } },
   { key: 'door-type', sets: true, does: 'Sets how a door opens: hinged, lift-up, or a fixed panel, where its hardware can hang it.',
     fields: { door: { is: 'door' }, type: { is: 'choice', what: 'How it opens', of: () => HUNG_FRONT_TYPES, names: HUNG_FRONT_TYPES } }, tools: ['front:leaf-front'],

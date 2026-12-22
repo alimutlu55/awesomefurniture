@@ -1,7 +1,7 @@
 import type { EditorState } from '../projects/editor-scene';
 import type { CommandEffects } from './command-effects';
 import type { EditorDivider } from '../../domain/wardrobe/editor-design';
-import { planBaySplit } from './bay-split-commands';
+import { createBaySplitPlan } from './bay-split-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { fittingsShowFronts } from '../../domain/furniture/furniture';
 import { dividerBoardRect, horizontalDividerCenterOffset, horizontalDividerOrdinate, interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
@@ -48,6 +48,7 @@ type Effects = Required<Pick<CommandEffects, 'checkpoint' | 'changed' | 'report'
 
 export function createOpeningBoardCommands({ studioCtx, getDesign, effects }: { readonly studioCtx: StudioContext; getDesign(): EditorState; readonly effects: Effects }) {
   requireStudioCtx(studioCtx, 'createOpeningBoardCommands');
+  const planBaySplit = createBaySplitPlan({ studioCtx });
   const rulesOf = (state: EditorState) => createWardrobeGeometry(studioCtx, () => state);
 
   /** The opening named `key` when doors do not fit it, with no doors or with ones that have become too large. */
@@ -69,7 +70,7 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, effects }: { 
     const all = [...items, ...boards], low = area.y0 - floor, high = area.y1 - floor;
     const stopped = (q: { readonly name: string }) => ({ reason: `The ${q.name.toLowerCase()} is in the way here.` });
     const added: EditorDivider[] = [];
-    if (kind === 'shelf') {
+    if (kind !== 'divider') {
       const thickness = wardrobeShelfThickness(studioCtx, state), y0 = at - floor - thickness / 2, y1 = y0 + thickness, mid = (area.x0 + area.x1) / 2 - bayLeft(state, i, widths);
       const sides = boards.filter(q => q.upright && q.y0 < y1 && q.y1 > y0);
       const x0 = Math.max(0, ...sides.filter(q => q.x1 <= mid).map(q => q.x1)), x1 = Math.min(bw, ...sides.filter(q => q.x0 >= mid).map(q => q.x0));
@@ -90,7 +91,7 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, effects }: { 
       if (block || mine.some(([a, b]) => b - a < LEAST_DIVIDER)) {
         const whole = !items.some(q => q.y1 <= low + .01 || q.y0 >= high - .01) && !boards.some(q => q.upright);
         if (fittingsShowFronts(state) || !whole) return stopped(block ?? { name: 'Shelf' });
-        const split = planBaySplit(studioCtx, { ...state, sel: i }, x);
+        const split = planBaySplit({ ...state, sel: i }, x);
         return 'reason' in split ? { reason: split.reason } : { state: split.state };
       }
       added.push(...mine.map(([y0, y1]) => rules.clampDivider({ i, orientation: 'vertical' as const, x, y0, y1, area: { x0: 0, x1: bw, y0, y1 } })));

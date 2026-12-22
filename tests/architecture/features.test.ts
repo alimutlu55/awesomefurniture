@@ -24,7 +24,7 @@ import { starterDesignFromUrl, starterDesignHref, STARTER_WARDROBE_SHAPES, START
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
 import {
   contextualActions, furnitureMoreActionsFor, furnitureMoreFor, installationMoreActions, itemMoreActions,
-  leafCountActions, makeViewActions, makeViewActionsFor, studioMoreActions,
+  makeViewActions, makeViewActionsFor, studioMoreActions,
 } from '../../src/domain/wardrobe/contextual-actions.js';
 import { businessProfileSchema, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
@@ -58,7 +58,6 @@ test('public catalog surfaces match the recorded public-surfaces fixture', () =>
     itemMore: itemMoreActions,
     studioMore: studioMoreActions,
     makeView: makeViewActions,
-    leafCount: leafCountActions,
   }, publicSurfaces.menus);
 
   const tools: string[] = [];

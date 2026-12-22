@@ -148,7 +148,7 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves
   pivots.forEach(p => Object.assign(p.userData, { state: design, wardrobe: 1 }));
   const frontMotion = createFrontMotionState(), animate = createFrontAnimation(PLATFORM_STUDIO, frontMotion);
   const model = { scene: { wardrobes: [{ id: 1, state: design }], activeWardrobe: 1 }, activeCabinet: () => ({ state: design }) } as never;
-  const tool = leafToolState({ selectionState: { leaf: null } as never, model, widths: () => widths, frontMotion });
+  const tool = leafToolState({ selectionState: { leaf: null } as never, model, frontMotion });
   const toggleDrawer = () => assert.ok(openAction('open-drawer', { studioCtx: PLATFORM_STUDIO, model, frontMotion }));
   const step = (advance = 1) => animate(pivots, scene, advance);
   const drawer = frontMotion.itemKey(1, d0), neighborDrawer = frontMotion.itemKey(1, d1);

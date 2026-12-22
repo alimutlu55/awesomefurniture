@@ -1,4 +1,5 @@
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
+import type { DoorSide } from '../../domain/wardrobe/door-groups';
 import type { FrontTypeKey } from '../../domain/wardrobe/front-types';
 import { hungFrontAt, itemFrontTools, opensAFront } from '../../domain/drawings/fronts';
 import { fittingHingeSide } from '../../domain/kitchen/fitting-fronts';
@@ -23,7 +24,7 @@ type SelectionState = ReturnType<typeof createSelectionState>;
 export interface LeafActionPorts {
     readonly selectionState: SelectionState;
     readonly model: Model;
-    readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'flipLeafHinge' | 'setOpeningLeaves' | 'setFrontType' | 'setLeafStyle' | 'setLeafHandle' | 'setLeafDecor' | 'separateDoors' | 'takeDoorOff'>
+    readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'flipLeafHinge' | 'setOpeningLeaves' | 'setFrontType' | 'setLeafStyle' | 'setLeafHandle' | 'setLeafDecor' | 'joinDoor' | 'separateDoors' | 'takeDoorOff'>
         & Partial<Pick<ReturnType<typeof createDesignCommands>, 'editItem'>>;
     /** Opens a section of the settings panel, as the toolbar's own tools do. */
     readonly openControls: (key: string) => void;
@@ -42,9 +43,9 @@ const chosen = ({ selectionState, model }: Pick<LeafActionPorts, 'selectionState
 export const leafContext = (selectionState: SelectionState, model: Model) => chosen({ selectionState, model }) ? 'leaf' as const : undefined;
 
 /**
- * Runs a chosen leaf's tool (contextual-actions `leaf` and its Leaves menu): hang it on its other side, split its opening
- * into that many leaves (the leaf stays chosen, or the last one left when it is gone), or open its Front (style
- * and handle) or Finish panel. False when `key` is not a leaf tool or no leaf is chosen.
+ * Runs a chosen leaf's tool (contextual-actions `leaf`): hang it on its other side, split its opening into that many leaves
+ * (the leaf stays chosen, or the last one left when it is gone), join it with the door beside it, part it again, take it
+ * off, or open its Style (style and handle) or Finish panel. False when `key` is not a leaf tool or no leaf is chosen.
  */
 export function leafAction(key: string, ports: LeafActionPorts): boolean {
     const key0 = chosen(ports);
@@ -52,14 +53,19 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
     const leaf = key0 ? parseLeafKey(key0) : undefined;
     if (!key0 || !leaf || !(key.startsWith('leaf-') || key.startsWith('leaves-'))) return false;
     if (key === 'leaf-hinge') ports.commands.flipLeafHinge(key0);
-    else if (key === 'leaf-separate' || key === 'leaves-0' || key === 'leaf-remove') {
-        // The door keeps being chosen under its first space's name, or lets go when it was taken off (More › Remove too).
-        if (key === 'leaf-remove') key = 'leaves-0';
-        const was = ports.selectionState.leaf, next = key === 'leaves-0' ? ports.commands.takeDoorOff(key0) : ports.commands.separateDoors(key0);
+    else if (key === 'leaf-remove') {
+        // Let go before the command redraws: the bar is the piece's again, not the door's that is gone.
+        const was = ports.selectionState.leaf;
+        ports.selectionState.leaf = null;
+        if (ports.commands.takeDoorOff(key0) === null) ports.selectionState.leaf = was;
+        ports.redraw?.();
+    } else if (key === 'leaf-separate' || key.startsWith('leaf-join-')) {
+        // The door keeps being chosen under its first space's name.
+        const was = ports.selectionState.leaf, next = key === 'leaf-separate' ? ports.commands.separateDoors(key0) : ports.commands.joinDoor(key0, key.slice('leaf-join-'.length) as DoorSide);
         if (was && next) {
             const at = parseLeafKey(next)!;
-            ports.selectionState.leaf = key === 'leaves-0' ? null : { ...was, bay: at.bay, key: next };
-            if (key !== 'leaves-0') ports.model.activeCabinet().state.sel = at.bay;
+            ports.selectionState.leaf = { ...was, bay: at.bay, key: next };
+            ports.model.activeCabinet().state.sel = at.bay;
             ports.redraw?.();
         }
     } else if (key.startsWith('leaves-')) {
@@ -195,14 +201,14 @@ export function createFrontActions({ studioCtx }: { readonly studioCtx: StudioCo
   }
 
   /**
-   * What the chosen leaf's tools show now (the toolbar's `state`): the side it hangs on ("Hinged left"), how many doors its
-   * opening has ("2 doors"), and that count checked in the Doors menu. Nothing when no leaf is chosen.
+   * What the tools of doors show now (the toolbar's `state`): Open or Close, and how many doors the chosen one's opening has
+   * (that count is dark).
    */
-  function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'model' | 'frontMotion'> & { readonly widths: () => readonly number[] }) {
+  function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'model' | 'frontMotion'>) {
       /** The chosen front (a door leaf, a fitting's hung front) and how many leaves hang in its opening. */
       const leaf = () => {
           const key = chosen(ports), front = key ? hungFrontAt(studioCtx, ports.model.activeCabinet().state, key) : undefined;
-          return front && key ? { hinge: front.hinge ?? 'left', of: frontLeafCount(front, key) } : undefined;
+          return front && key ? frontLeafCount(front, key) : undefined;
       };
       return {
           label(key: string | undefined) {
@@ -224,13 +230,10 @@ export function createFrontActions({ studioCtx }: { readonly studioCtx: StudioCo
                   const leaf = chosen(ports);
                   return leaf ? ports.frontMotion.label(doorFrontKey(cabinet, leaf)) : undefined;
               }
-              if (key !== 'leaf-hinge' && key !== 'leaf-leaves') return undefined;
-              const l = leaf();
-              return !l ? undefined : key === 'leaf-hinge' ? (l.hinge === 'left' ? 'Hinged left' : 'Hinged right') : l.of === 1 ? '1 door' : l.of + ' doors';
+              return undefined;
           },
           checked(key: string) {
-              if (!key.startsWith('leaves-') || key === 'leaves-0') return undefined;
-              return leaf()?.of === Number(key.slice('leaves-'.length));
+              return key.startsWith('leaves-') ? leaf() === Number(key.slice('leaves-'.length)) : undefined;
           },
       };
   }

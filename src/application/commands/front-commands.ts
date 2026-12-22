@@ -95,8 +95,8 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
     const layOutDoors = (id: DoorLayoutId) => shape(layDoors(studioCtx, getDesign(), widths(), id));
     /** The doors the opening `key` (bay.row) offers hung on it, every other opening left as it is (door-offers.ts). */
     const putOpeningDoors = (key: string) => shape(putDoors(studioCtx, getDesign(), widths(), [key]));
-    /** The doors every open opening offers, the doors there are staying as they were hung. */
-    const putAllDoors = () => shape(putDoors(studioCtx, getDesign(), widths()));
+    /** The doors every open opening offers, the doors there are staying as they were hung; hinged or glass on a piece that had none. */
+    const putAllDoors = (kind?: 'hinged' | 'glass') => shape(putDoors(studioCtx, getDesign(), widths(), undefined, kind));
     /** One door over the rectangle of spaces dragged from one (bay.row) to another. */
     const doorAcross = (from: string, to: string) => shape(doorOver(studioCtx, getDesign(), widths(), from, to));
     /** Splits the leaf's opening into `count` leaves (1 to MAX_LEAVES), or takes its door off (0). The settings of leaves
@@ -227,5 +227,6 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         });
         return true;
     }
-    return { flipLeafHinge, setOpeningLeaves, setFrontType, setLeafStyle, setLeafHandle, setLeafDecor, joinDoor, separateDoors, takeDoorOff, putDoorOn, putOpeningDoors, putAllDoors, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal };
+    return { flipLeafHinge, setOpeningLeaves, setFrontType, setLeafStyle, setLeafHandle, setLeafDecor, joinDoor, separateDoors, takeDoorOff, putDoorOn,
+        putOpeningDoors, putAllDoors, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal };
 }

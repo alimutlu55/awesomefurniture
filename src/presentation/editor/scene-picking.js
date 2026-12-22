@@ -265,6 +265,13 @@ export function createScenePicking({ studioCtx, dom, interactionState, renderSta
         const r = getRect(), q = from.set(point.x, point.y, point.z).project(resources.cam);
         return { x: (q.x * .5 + .5) * r.width, y: (-q.y * .5 + .5) * r.height, behind: q.z > 1 };
     }
+    /** Where a point of the chosen piece's front is on screen, in the pixels of the view the canvas stands in: `x` from its left
+     * outer face, `y` from its floor, `inward` centimetres behind the front. */
+    function frontScreen(x, y, inward = 0) {
+        const { w, d } = model.activeCabinet().state, view = resources.cv.parentElement?.getBoundingClientRect() ?? getRect(), r = getRect();
+        const p = screenAt(renderState.Gr.localToWorld(new THREE.Vector3(x - w / 2, y, d / 2 - inward)));
+        return { x: p.x + r.left - view.left, y: p.y + r.top - view.top, behind: p.behind };
+    }
     /** A line of the room on screen (canvas pixels), cut where it passes behind the eye; null: all of it is behind. */
     function screenLine(p, q) {
         const cam = resources.cam, near = -(cam.near + .01), r = getRect();
@@ -285,5 +292,5 @@ export function createScenePicking({ studioCtx, dom, interactionState, renderSta
         into.getContext('2d')?.drawImage(resources.cv, 0, 0);
         return resources.cv.width / getRect().width;
     }
-    return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt, frontBlocks, measureAt, screenAt, screenLine, viewCopy };
+    return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt, frontBlocks, measureAt, screenAt, frontScreen, screenLine, viewCopy };
 }

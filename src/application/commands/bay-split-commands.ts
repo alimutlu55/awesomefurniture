@@ -49,50 +49,55 @@ function boardsOfSplitBay(dividers: readonly EditorDivider[], i: number, x0: num
   return result;
 }
 
-/** The bay `state.sel` split in two, or why it cannot be: under its middle, or with the partition's centre at `at` (from
- * the bay's left inside face) and the loose boards carried on in both halves. Never changes `state`. */
-export function planBaySplit(studioCtx: StudioContext, state: EditorState, at?: number): BaySplitPlan {
-  const i = state.sel, items = state.secs[i] ?? [];
-  if (i < 0 || i >= state.n) return { ok: false, reason: 'Select a bay to split' };
-  if (state.n >= MAX_BAYS) return { ok: false, reason: 'A piece has at most ' + MAX_BAYS + ' bays' };
-  if (at === undefined && state.dividers.some(d => d.i === i)) return { ok: false, reason: 'Remove the dividers in this bay first, then split it' };
-  const stock = wardrobePanelThickness(studioCtx, state), widths = sectionWidths(studioCtx, state), bw = widths[i]!, inner = toMm(bw - stock);
-  const first = at === undefined ? Math.floor(inner / 2) : toMm(at - stock / 2), left = first / 10, right = (inner - first) / 10;
-  const boards = boardsOfSplitBay(state.dividers, i, left, left + stock, bw);
-  if (!boards) return { ok: false, reason: 'A divider is in the way here.' };
-  const halves: [EditorItem[], EditorItem[]] = [[], []], layout = WardrobePlanner.layoutSection(items, bw);
-  for (let j = 0; j < items.length; j++) {
-    const it = items[j]!, pos = layout[j]!, min = fitting(it.k)?.fits.minWidth ?? 0, pinned = { ...structuredClone(it), y: pos.y0 };
-    delete pinned.id;
-    if (pos.w >= bw - WHOLE) {
-      if (min > Math.min(left, right) + .01) return { ok: false, reason: nameOf(it) + ' needs ' + min + ' cm; each half would be ' + Math.min(left, right) + ' cm' };
-      const { x: _x, w: _w, ax: _ax, ...whole } = pinned;
-      halves[0].push({ ...whole }); halves[1].push({ ...whole });
-      continue;
+/** Plans a bay split for one studio: the board its carcass is made of. */
+export function createBaySplitPlan({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createBaySplitPlan');
+  /** The bay `state.sel` split in two, or why it cannot be: under its middle, or with the partition's centre at `at` (from
+   * the bay's left inside face) and the loose boards carried on in both halves. Never changes `state`. */
+  return function planBaySplit(state: EditorState, at?: number): BaySplitPlan {
+    const i = state.sel, items = state.secs[i] ?? [];
+    if (i < 0 || i >= state.n) return { ok: false, reason: 'Select a bay to split' };
+    if (state.n >= MAX_BAYS) return { ok: false, reason: 'A piece has at most ' + MAX_BAYS + ' bays' };
+    if (at === undefined && state.dividers.some(d => d.i === i)) return { ok: false, reason: 'Remove the dividers in this bay first, then split it' };
+    const stock = wardrobePanelThickness(studioCtx, state), widths = sectionWidths(studioCtx, state), bw = widths[i]!, inner = toMm(bw - stock);
+    const first = at === undefined ? Math.floor(inner / 2) : toMm(at - stock / 2), left = first / 10, right = (inner - first) / 10;
+    const boards = boardsOfSplitBay(state.dividers, i, left, left + stock, bw);
+    if (!boards) return { ok: false, reason: 'A divider is in the way here.' };
+    const halves: [EditorItem[], EditorItem[]] = [[], []], layout = WardrobePlanner.layoutSection(items, bw);
+    for (let j = 0; j < items.length; j++) {
+      const it = items[j]!, pos = layout[j]!, min = fitting(it.k)?.fits.minWidth ?? 0, pinned = { ...structuredClone(it), y: pos.y0 };
+      delete pinned.id;
+      if (pos.w >= bw - WHOLE) {
+        if (min > Math.min(left, right) + .01) return { ok: false, reason: nameOf(it) + ' needs ' + min + ' cm; each half would be ' + Math.min(left, right) + ' cm' };
+        const { x: _x, w: _w, ax: _ax, ...whole } = pinned;
+        halves[0].push({ ...whole }); halves[1].push({ ...whole });
+        continue;
+      }
+      const side = pos.x0 + pos.w / 2 < left + stock / 2 ? 0 : 1, room = side ? right : left;
+      if (pos.w > room + .01) return { ok: false, reason: nameOf(it) + ' is ' + Math.round(pos.w * 10) / 10 + ' cm wide; a half is ' + room + ' cm' };
+      const x = side ? Math.max(0, pos.x0 - left - stock) : Math.min(pos.x0, left - pos.w);
+      halves[side].push({ ...pinned, x: Math.min(x, room - pos.w), w: pos.w });
     }
-    const side = pos.x0 + pos.w / 2 < left + stock / 2 ? 0 : 1, room = side ? right : left;
-    if (pos.w > room + .01) return { ok: false, reason: nameOf(it) + ' is ' + Math.round(pos.w * 10) / 10 + ' cm wide; a half is ' + room + ' cm' };
-    const x = side ? Math.max(0, pos.x0 - left - stock) : Math.min(pos.x0, left - pos.w);
-    halves[side].push({ ...pinned, x: Math.min(x, room - pos.w), w: pos.w });
-  }
-  const nextWidths = [...widths.slice(0, i), left, right, ...widths.slice(i + 1)];
-  const candidate: EditorState = { ...structuredClone(state), n: state.n + 1,
-    wt: nextWidths.concat(Array(MAX_BAYS).fill(100)).slice(0, MAX_BAYS),
-    secs: [...state.secs.slice(0, i), ...halves, ...state.secs.slice(i + 1)].map(s => structuredClone(s ?? [])).concat([[], [], [], [], [], []]).slice(0, MAX_BAYS),
-    dividers: boards,
-    sel: i, item: -1, divider: -1, space: null, proposal: null };
-  if (state.fronts?.leaves) candidate.fronts = { ...candidate.fronts, leaves: leavesOfSplitBay(studioCtx, state, candidate, i) };
-  const geometry = createWardrobeGeometry(studioCtx, () => candidate);
-  for (let k = 0; k < candidate.n; k++) if (!geometry.sectionLayoutValid(k)) return { ok: false, reason: 'The fittings would not fit the bays once split' };
-  if (!candidate.dividers.every((d, k) => geometry.dividerValid(d, k))) return { ok: false, reason: 'The dividers would not fit the bays once split' };
-  return { ok: true, state: candidate };
+    const nextWidths = [...widths.slice(0, i), left, right, ...widths.slice(i + 1)];
+    const candidate: EditorState = { ...structuredClone(state), n: state.n + 1,
+      wt: nextWidths.concat(Array(MAX_BAYS).fill(100)).slice(0, MAX_BAYS),
+      secs: [...state.secs.slice(0, i), ...halves, ...state.secs.slice(i + 1)].map(s => structuredClone(s ?? [])).concat([[], [], [], [], [], []]).slice(0, MAX_BAYS),
+      dividers: boards,
+      sel: i, item: -1, divider: -1, space: null, proposal: null };
+    if (state.fronts?.leaves) candidate.fronts = { ...candidate.fronts, leaves: leavesOfSplitBay(studioCtx, state, candidate, i) };
+    const geometry = createWardrobeGeometry(studioCtx, () => candidate);
+    for (let k = 0; k < candidate.n; k++) if (!geometry.sectionLayoutValid(k)) return { ok: false, reason: 'The fittings would not fit the bays once split' };
+    if (!candidate.dividers.every((d, k) => geometry.dividerValid(d, k))) return { ok: false, reason: 'The dividers would not fit the bays once split' };
+    return { ok: true, state: candidate };
+  };
 }
 
 export function createBaySplitCommands({ studioCtx, getDesign, effects }: { readonly studioCtx: StudioContext; getDesign: () => EditorState; effects: BaySplitEffects }) {
   requireStudioCtx(studioCtx, 'createBaySplitCommands');
+  const planBaySplit = createBaySplitPlan({ studioCtx });
   /** Splits the selected bay, keeping its layout on both sides; reports why when it cannot. */
   function splitBay(): boolean {
-    const plan = planBaySplit(studioCtx, getDesign());
+    const plan = planBaySplit(getDesign());
     if ('reason' in plan) { effects.report(plan.reason); return false; }
     effects.checkpoint();
     Object.assign(getDesign(), plan.state);

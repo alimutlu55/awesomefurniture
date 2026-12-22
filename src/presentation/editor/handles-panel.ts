@@ -22,7 +22,8 @@ export interface HandlesPanelPorts {
   studioCtx: StudioContext;
 }
 
-/** Keep both tabs mounted so changing tabs preserves the choices and the door layout bindings. */
+/** Fronts: where the doors go and their type, how they look, and their handles, a tab for each. Every tab stays mounted, so
+ * changing tabs keeps the choices and the door layout bindings. */
 export function createHandlesPanel(document: Document, ports: HandlesPanelPorts) {
   const offeredHandles = ports.studioCtx.offered('handles').map(entry => entry.item);
   // The finishes the business offers (B82): push to open is a card among the handles, only where it is offered; the
@@ -43,13 +44,14 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     return `<button type="button" class="mp-card mp-handle" data-handle-kind="${esc(h.key)}">${pic}<b>${esc(h.name)}</b>${h.code ? `<small class="mp-hcode">${esc(h.code)}</small>` : ''}</button>`;
   };
   panel.innerHTML = `<div class="hp-head"><div class="hp-tabs" role="tablist" aria-label="Fronts">
-      <button type="button" role="tab" id="hp-tab-doors" aria-controls="hp-doors" aria-selected="true">Doors &amp; style</button>
+      <button type="button" role="tab" id="hp-tab-doors" aria-controls="hp-doors" aria-selected="true">Doors</button>
+      <button type="button" role="tab" id="hp-tab-style" aria-controls="hp-style" aria-selected="false" tabindex="-1">Style</button>
       <button type="button" role="tab" id="hp-tab-handles" aria-controls="hp-handles" aria-selected="false" tabindex="-1">Handles</button>
     </div></div>
     <div class="hp-doors" id="hp-doors" role="tabpanel" aria-labelledby="hp-tab-doors">
-      <h4 class="hp-title" data-doors-title>Doors</h4>
       <p class="hp-empty">No doors</p>
     </div>
+    <div class="hp-style" id="hp-style" role="tabpanel" aria-labelledby="hp-tab-style" hidden></div>
     <div class="hp-handles" id="hp-handles" role="tabpanel" aria-labelledby="hp-tab-handles" hidden>
       <section class="mp-row" data-row="style">
         <div class="hp-handle-heading"><h4>Handle</h4><button type="button" class="mp-pick" data-hp-pick hidden>Select</button></div>
@@ -65,7 +67,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   const tabs = all<HTMLButtonElement>('[role="tab"]');
   const pages = all('[role="tabpanel"]');
   const showTab = bindPanelTabs(tabs, pages);
-  let design: EditorDesign | null = null, sizesShown = '';
+  let design: EditorDesign | null = null, sizesShown = '', takesDoors = true;
   const mark = (b: HTMLElement, on: boolean) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
   const current = () => design && slides(design) ? slidingPull(ports.studioCtx, design) : resolveHandle(ports.studioCtx, resolveMaterials(design ?? {}));
   const restoreColour = () => resolveMaterials(design ?? {}).handleFinish === PUSH_TO_OPEN ? firstColour : undefined;
@@ -101,6 +103,10 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
 
   function render() {
     if (!design) return;
+    // Sliding leaves have no style: their look is set with them, under Doors. A piece its drawers close takes no doors.
+    tabs[1]!.hidden = slides(design); tabs[0]!.hidden = !takesDoors;
+    const shown = pages.findIndex(page => !page.hidden);
+    if (tabs[shown]?.hidden) showTab(tabs.findIndex(tab => !tab.hidden));
     const m = resolveMaterials(design), slid = slides(design), h = slid ? slidingPull(ports.studioCtx, design) : resolveHandle(ports.studioCtx, m);
     const grip = !slid && showsFronts(design) && styleGrips(madeStyle(ports.studioCtx, { ...design, materials: m }));
     const help = $<HTMLElement>('[data-grip-note]');
@@ -149,7 +155,10 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   return {
     element: panel,
     doors: $<HTMLElement>('.hp-doors'),
-    enter() { showTab(0); },
+    style: $<HTMLElement>('.hp-style'),
+    enter() { showTab(tabs.findIndex(tab => !tab.hidden)); },
+    /** Whether the piece takes doors at all: without, there is no Doors tab (door-panel.ts tells). */
+    offerDoors(takes: boolean) { if (takes !== takesDoors) { takesDoors = takes; render(); } },
     sync(next: EditorDesign) { design = next; render(); },
   };
 }
