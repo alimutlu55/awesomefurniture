@@ -3,9 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { PLATFORM_OFFER } from './platform-offer';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { buildFromSpec, createSpecOffer } from '../../src/application/spec/build-from-spec';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
-import { designInput } from '../../src/application/engine/engine-service';
+import { createEngineReport } from '../../src/application/engine/engine-report';
+import { createEngineService, designInput } from '../../src/application/engine/engine-service';
+import { createOfferedFixes } from '../../src/application/engine/offered-fixes';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
@@ -133,6 +135,35 @@ test('against the wall Design check asks for 40 mm, and its button puts that str
     assert.deepEqual(evaluate(S, buildModel(S, designInput(after)), RULE_PACKS).findings.filter(q => /left over|filler/.test(q.title + q.why)), [], 'and nothing asks for the strip that is there');
     assert.equal(read(after).plan, 90);
   }
+});
+
+// The ready-made wardrobe with a chest beside it, in a corner: made 4 cm narrower, the long hanging beside its drawers would
+// have no room, so the strip was offered and then refused.
+test('where the inside needs the piece as wide as it is, the strip stays in words: nothing to tap, no action for an agent', () => {
+  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 600, depth: 500 }, sets: [{ set: 'wardrobe-chest', against: 1, from: 0 }] }), 'p', { offer: createSpecOffer(S) });
+  assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
+  /** The finding on the door by the wall, as the panel shows it and as an agent is told it. */
+  const shown = (scene: EditorScene) => {
+    const service = createEngineService({ studioCtx: S, currency: () => 'eur' });
+    service.refresh(scene);
+    const told = createEngineReport({ studioCtx: S }).engineReport(designInput(scene), 'eur', { includePrices: false, asActions: true }).findings.filter(f => f.title.includes('then meets wall'));
+    return { panel: service.current()!.evaluation.findings.filter(f => f.id.includes('swing:')), told };
+  };
+  const scene = projectToScene(built.project)! as EditorScene, { panel: [f, ...more], told } = shown(scene);
+  assert.ok(f);
+  assert.deepEqual(more, []);
+  const strip = { label: 'Add a 40 mm filler strip', action: { kind: 'wall-strip' as const, piece: scene.wardrobes[0]!.id, side: 'left' as const, width: 4 } };
+  assert.equal(tap(scene, strip.action).done, false, 'the editor refuses it');
+  assert.deepEqual(f.fixes.map(x => x.action.kind), ['select-piece']);
+  assert.match(f.why, /a filler at least 40 mm wide beside it gives its handle room/);
+  assert.deepEqual(told.map(t => [t.fixes, t.apply]), [[[], undefined]]);
+  // Said as the rule alone, a finding gets the words of the button it loses.
+  const input = designInput(scene), bare = { ...f, why: 'A door opens clear of walls', fixes: [strip, ...f.fixes] }, all = { revision: '', ready: true, counts: { blocking: 0, warning: 1, advice: 0 } };
+  assert.deepEqual(createOfferedFixes({ studioCtx: S }).offered(input, { ...all, findings: [bare] }).findings, [{ ...bare, why: 'A door opens clear of walls. Add a 40 mm filler strip.', fixes: f.fixes }]);
+  // Where it goes on, it is offered to both.
+  const goes = shown(besideWall(0));
+  assert.deepEqual(goes.panel.map(q => q.fixes.map(x => x.action.kind)), [['wall-strip', 'select-piece']]);
+  assert.deepEqual(goes.told.map(t => t.apply), [[{ fix: strip.label, actions: [{ do: 'filler-strip', piece: 1, side: 'left', width: 4 }] }]]);
 });
 
 test('whatever pulls out behind a door stopped by a wall still comes out: drawers, baskets, racks, trays', () => {

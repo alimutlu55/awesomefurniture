@@ -3,6 +3,7 @@ import type { PaxLayout } from './pax-assembly';
 import type { Board, BoardStock } from '../drawings/cabinet-boards';
 import { overallSize } from '../drawings/overall-size';
 import { type DrawingInput, type PlacedPiece, placePieces } from '../drawings/room-pieces';
+import { stripOnSite } from '../drawings/strip-boards';
 import { pieceBoards } from '../drawings/unit-detail';
 import { resolveMaterials } from '../materials/configured-materials';
 import { boardStock } from '../materials/material-stocks';
@@ -55,7 +56,7 @@ export interface MakePart {
 }
 /** What is still cut away on site from a part as it leaves the workshop (a filler strip's edge at the wall), in words that go
  * wherever its cut size does; none for a part that is made to size. */
-export const cutOnSite = (part: Pick<MakePart, 'boards' | 'note'>) => part.boards[0]!.strip?.over ? part.note : undefined;
+export const cutOnSite = ({ boards: [board] }: Pick<MakePart, 'boards'>) => board!.strip && stripOnSite(board!.strip);
 /** What a part's drawing says under its sizes: what is still cut on site, or the corner cut out round the skirting. */
 export const partSays = (part: Pick<MakePart, 'boards' | 'note'>) => part.boards[0]!.notch ? part.note : cutOnSite(part);
 export interface MakePiece {

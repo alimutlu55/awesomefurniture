@@ -108,9 +108,11 @@ export function compileFactoryJob(studioCtx: StudioContext, input: DrawingInput,
         ? built.make.parts.find(p => p.n === part.makePartNumber)
         : undefined;
       // Multi-part exploded front sub-parts have distinct dimensions from the parent door envelope -> standalone program.
+      // A filler strip's finished width is without what is cut away on site (product-tree.ts); Make's board has it on.
+      const over = mp?.boards[0]!.strip?.over ?? 0;
       const matchesMakePart = !!mp && !!built
         && Math.abs(Math.round(mp.cut.length * 10) - Math.round(part.finishedMm.length)) <= 1
-        && Math.abs(Math.round(mp.cut.width * 10) - Math.round(part.finishedMm.width)) <= 1;
+        && Math.abs(Math.round((mp.cut.width - over) * 10) - Math.round(part.finishedMm.width)) <= 1;
 
       const prog = matchesMakePart
         ? compilePartProgram(studioCtx, built.make, mp, {

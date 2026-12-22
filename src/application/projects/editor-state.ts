@@ -1,6 +1,7 @@
 import { withoutFittingFrontSettings } from '../../domain/kitchen/fitting-fronts';
 import { stampNewPiece } from '../../domain/catalog/stamp';
 import { suitedStorageStart } from '../../domain/catalog/suited-height';
+import { hangOnBays } from '../../domain/wardrobe/bay-fronts';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { buildStoragePiece, type PresetAsk, withPresetLayout } from '../../domain/furniture/new-storage-piece';
 import { isCoverUnit } from '../../domain/kitchen/kitchen-design';
@@ -34,7 +35,10 @@ export function createCabinetStates({ studioCtx }: { readonly studioCtx: StudioC
     // Steps in a fitted top can follow the partitions between sections.
     const fittedSections = shape ? { n: current.n, wt: current.wt } : {};
     // The fronts the old fittings hung go with them (kitchen/fitting-fronts.ts).
-    const state = { ...withoutFittingFrontSettings(studioCtx, current), ...defaults, w, h, d, shape, ...fittedSections, openFloors: defaults.openFloors, cableHoles: defaults.cableHoles, onTop: defaults.onTop, open: false };
+    const state = { ...withoutFittingFrontSettings(studioCtx, current), ...defaults, w, h, d, shape, ...fittedSections,
+      openFloors: defaults.openFloors, cableHoles: defaults.cableHoles, onTop: defaults.onTop, hobKind: defaults.hobKind, open: false };
+    // What was set on the doors of a section the piece no longer has goes with it.
+    if (!defaults.fronts) hangOnBays(studioCtx, current, state, 'anew');
     // The reset finish and its stock-backed construction are one choice, including an unset construction.
     if (!inherits && isStockBacked(current)) state.construction = defaults.construction;
     const own = design ? undefined : piecePreset(studioCtx, preset);

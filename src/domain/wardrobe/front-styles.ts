@@ -306,10 +306,11 @@ function slidingProblems(
 }
 
 /** The fronts as they are saved: defaults left out, and nothing at all when everything is the default. The reveal is left
- * out only when it is the piece's own fallback (front-values.ts): 2 mm on a wardrobe, 3 mm on a kitchen unit. */
+ * out only when it is the piece's own fallback (front-values.ts): 2 mm on a wardrobe, 3 mm on a kitchen unit. What was set
+ * on a bay the piece no longer has is left out too: a design that kept it could never be saved again. */
 export function savedFronts(studioCtx: StudioContext, fronts: DesignFronts | undefined, design: RevealDesign): DesignFronts | undefined {
   if (!fronts) return undefined;
-  const leaves = Object.fromEntries(Object.entries(fronts.leaves ?? {})
+  const leaves = Object.fromEntries(Object.entries(fronts.leaves ?? {}).filter(([key]) => (parseLeafKey(key)?.bay ?? 0) < (design.n ?? Infinity))
     .map(([key, leaf]) => [key, Object.fromEntries(Object.entries(leaf).filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length)))] as const)
     .filter(([, leaf]) => Object.keys(leaf).length > 0).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })));
   const style = fronts.style === undefined || fronts.style === DEFAULT_FRONT.style ? undefined : fronts.style;

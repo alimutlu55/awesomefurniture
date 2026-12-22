@@ -1,4 +1,5 @@
-import { PLATFORM_CATALOG, PLATFORM_STUDIO } from '../helpers/platform-catalog';
+import { PLATFORM_CATALOG, PLATFORM_STUDIO, pageCatalogOf } from '../helpers/platform-catalog';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
@@ -8,9 +9,12 @@ import { createEditorMapper } from '../../src/application/projects/editor-mapper
 import { designInput } from '../../src/application/engine/engine-service';
 import { CATALOG_TOPICS } from '../../src/app/agent-catalog-topics';
 import { startDesign } from '../../src/app/agent-designs';
+import { appSpecOffer } from '../../src/app/audience';
+import { studioContext } from '../../src/domain/catalog/studio-context';
+import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { memoryDesignStores } from '../../src/application/spec/agent-design-store';
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
-import { starterLayouts } from '../../src/application/projects/starter-layouts';
+import { roomSpecs, starterLayouts } from '../../src/application/projects/starter-layouts';
 import { BUILT_IN_LAYOUTS } from '../../src/application/projects/built-in-layouts';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
@@ -60,4 +64,15 @@ test('an assistant starts from the room the gallery opens, and is told its size 
   assert.deepEqual(assistants.studio, gallerys.studio);
   const { corners, walls } = projectToScene(assistants)!.studio!, inside = (axis: 'x' | 'z') => Math.max(...corners.map(c => c[axis])) - Math.min(...corners.map(c => c[axis])) - walls[0]!.thickness;
   assert.deepEqual(listed.find(room => room.id === id)!['size'], { width: inside('x'), depth: inside('z') });
+});
+
+test('a studio that makes other sizes than the gallery\'s layout opens the room all the same, laid out by its sets', async () => {
+  const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
+  const page = pageCatalogOf({ business: 'joinery', profile, assets: '/businesses/joinery/' }), studioCtx = studioContext(page.catalog), offer = appSpecOffer(page), id = 'home-office';
+  const [layout, bySets] = roomSpecs(starterLayouts(offer, true).find(room => room.id === id)!);
+  assert.equal(buildFromSpec(layout!, id, { offer }).ok, false, 'the layout is wider than this studio makes');
+  assert.equal(buildFromSpec(bySets!, id, { offer }).ok, true);
+  assert.ok(buildStarterDesign({ kind: 'room', room: id }, id, offer)?.wardrobes.length);
+  const ctx = { studioCtx, business: 'joinery', store: memoryDesignStores()({ studioCtx, business: 'joinery' }), origin: 'https://example.com', sketch: true, shareable: false, readyRooms: true, prices: false };
+  assert.ok(((await startDesign(ctx, { template: id })) as { value: { ok?: boolean } }).value.ok);
 });
