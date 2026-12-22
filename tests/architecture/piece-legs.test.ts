@@ -73,6 +73,7 @@ for (const preset of CASES) test(`legs · a ${preset ?? 'wardrobe'} on every leg
     const plan = assemblyPlan(mp);
     assert.match(plan.method.text, /legs/);
     assert.equal(plan.steps[legs]!.people, 2, at + ': two people stand it up on its legs');
+    for (const f of plan.steps[legs]!.fixes) assert.match(f.how, f.kind === 'leg' ? /between the legs that show/ : /drive its screws up into the base/, at);
     // In the film they are screwed to the lying piece and stand up with it.
     assert.ok(mp.fittings.filter(f => f.kind === 'furnitureLeg' || f.kind === 'leg').every(f => ridesOnBoard(mp, f)), at);
   }

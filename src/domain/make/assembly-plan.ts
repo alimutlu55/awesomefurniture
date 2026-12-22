@@ -176,6 +176,9 @@ function place(mp: MakePiece, board: number, stage: Stage, partOf: (i: number) =
   return say(`${verb} ${label}${meets}: ${where.join(', ')}.`);
 }
 
+/** A plain leg that helps a piece on legs in sight, between them: it only takes over what the floor board cannot span. */
+const HELPING_LEG = 'Screw it on where it is marked, between the legs that show. When the piece stands, wind its foot down until it just touches the floor.';
+
 /** The fittings of a step gathered as someone fits them: one joint, or one kind of hardware on one part. */
 function fixes(mp: MakePiece, step: Step, partOf: (i: number) => number): PlanFix[] {
   const groups = new Map<string, number[]>();
@@ -202,7 +205,8 @@ function fixes(mp: MakePiece, step: Step, partOf: (i: number) => number): PlanFi
     const after = first.boards.filter(b => step.boards.includes(b)).sort((p, q) => mp.sequence.rank[q]! - mp.sequence.rank[p]!)[0];
     return {
       kind: first.kind, item: first.item, size: first.size, qty: items.length, items,
-      title: text?.title ?? entry?.name ?? first.kind, how: mp.drawers.some(d => first.runner?.moving.includes(d.sides[0])) ? runnerInstructions(mp).fix : text?.fix ?? text?.place ?? text?.summary ?? '',
+      title: text?.title ?? entry?.name ?? first.kind, how: mp.drawers.some(d => first.runner?.moving.includes(d.sides[0])) ? runnerInstructions(mp).fix
+        : step.stage === 'legs' && !first.leg ? HELPING_LEG : text?.fix ?? text?.place ?? text?.summary ?? '',
       parts: [...new Set(boards.map(partOf))], at: setOut(mp, items.map(i => mp.fittings[i]!), boards, partOf),
       with: [...held].map(([size, qty]) => ({ size, qty })), note, after,
     };
