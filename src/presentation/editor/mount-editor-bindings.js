@@ -45,7 +45,7 @@ import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings(ports) {
-    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track, heights, comfort } = ports;
+    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track } = ports;
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
     const { partContext } = createPieceContext({ studioCtx, selectionState, model, renderState }), { lookIntoDrawer } = createInsertRow({ studioCtx });
@@ -75,7 +75,7 @@ export function mountEditorBindings(ports) {
         finishPicker: { start: load => finishPicker.start(load), active: () => finishPicker.active(), tap: e => finishPicker.tap(e) },
         openPanel: (section, title) => { openControls(section); leftTitle.textContent = title; }, openAdd: () => shellBindings.openSceneAdd({ dom, inspector, shell }, 'furniture'), share: () => $('#share-menu').click(),
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
-    const { hood } = bindSizeRows({ dom, model, commands, sceneCommands, heights, several: tools.several, rendering, inspector, lifetime, shell, track });
+    bindSizeRows({ dom, model, commands, sceneCommands, inspector, lifetime, shell, track });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
     const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
@@ -332,7 +332,7 @@ export function mountEditorBindings(ports) {
     });
     const frontMotion = renderState.frontMotion;
     const title = createSelectionTitle({ studioCtx, model, selectionState, inspector, geometry, tools, doors });
-    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), suggest: createNextSteps({ model, studioCtx, hood: hood.offers, heights: heights.offers, comfort }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
+    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: () => doors.placing() ? [] : tools.tools(), suggest: createNextSteps({ model, studioCtx }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
         used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState({ selectionState, model, frontMotion }),
         allowed: key => features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined),
         getSelection: () => {

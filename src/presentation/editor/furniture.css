@@ -126,9 +126,6 @@ svg.kitchen-art{filter:none}
 #app #menu .reach-field input::-webkit-outer-spin-button,#app #menu .reach-field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 #app #menu .reach-field small{font-size:12px;line-height:1;color:var(--mute,#8a8172)}
 #app #menu .reach-menu-row.is-off .reach-field{opacity:.4}
-/* Your height: what it comes to, under the whole row, in line with its name. */
-#menu .reach-menu-row:has(.reach-note){flex-wrap:wrap}
-#app #menu .reach-note{flex:0 0 100%;box-sizing:border-box;margin-top:-6px;padding-left:28px;font-size:12px;line-height:1.35;color:var(--mute,#8a8172);white-space:normal;text-wrap:balance}
 #app #menu .reach-menu-row .reach-switch{flex:none;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;width:38px;height:22px;min-width:0;min-height:0;padding:2px;border:0;border-radius:12px;background:var(--line,#d9cfbd);cursor:pointer;transition:background .18s}
 @media (min-width:769px){#app #menu:has(.reach-menu-row){width:284px!important;min-width:284px!important}}
 #app #menu .reach-switch i{flex:none;width:18px;height:18px;margin:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
@@ -353,19 +350,6 @@ svg.kitchen-art{filter:none}
 .run-size-field input::-webkit-inner-spin-button{-webkit-appearance:none}.run-size-field small{font-size:12px;color:#66625b}
 .fill-gap.run-fit{width:100%;height:50px;margin:10px 0;border:0;border-radius:12px;background:#35352f;color:#f6f3ee;font-size:15px;font-weight:600}
 .run-size-note{margin:0;font-size:13px;line-height:1.4;color:#57534c}
-/* Who uses the piece (piece-user-field.ts), in Size; for several picked pieces it is all the panel holds. */
-#left .piece-user .door-hang{flex-wrap:wrap}
-#left .piece-user .door-hang-seg button{min-width:0;padding:0 9px;white-space:nowrap}
-#app #left .piece-user .piece-user-height{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 0;color:var(--mute);font-size:12px}
-#app #left .piece-user-height .size-field{display:flex;align-items:center;gap:2px;box-sizing:border-box;width:88px;flex:none;height:44px;margin:0;padding:0 8px;border:1px solid transparent;border-radius:12px;background:var(--seg)}
-#app #left .piece-user-height .size-field:focus-within{border-color:var(--ink);background:var(--panel)}
-#app #left .piece-user-height input{flex:1;width:100%!important;min-width:0;min-height:0;height:100%;padding:0!important;border:0;outline:0;background:none;color:var(--ink);font:400 16px system-ui;appearance:textfield}
-.piece-user-height input::-webkit-inner-spin-button{appearance:none}
-#app #left .piece-user-height small{font-size:11px;color:var(--mute)}
-#left .piece-user :is(.piece-user-height,.piece-user-note,button)[hidden]{display:none!important}
-.piece-user-note{margin:10px 0 0;font-size:13px;line-height:1.4;color:#57534c}
-#app #left[data-used-by][data-context-section] [data-wardrobe-controls]>:not(.piece-user){display:none!important}
-#left[data-used-by] .piece-user .door-hang>span{display:none}
 /* Filler strips in Size: the two taps that fit the piece with them, then one row a wall, its strip's width while it is on, and a switch (wall-strip-fields.ts). */
 .wall-strips{margin:16px 0 6px;padding-top:12px;border-top:1px solid var(--line,#d9cfbd);font-size:13px}
 .wall-strips[hidden],.strip-row [hidden],.strip-row[hidden]{display:none!important}

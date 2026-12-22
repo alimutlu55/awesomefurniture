@@ -1,5 +1,4 @@
 import { interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { pieceUser, settledUser, type PieceUser } from '../../domain/ergonomics/piece-users';
 import type { PieceNote } from './build-spec-room';
 import { unitUnder, worktopsOf } from '../../domain/kitchen/on-worktop';
 import { isWorktopFixture } from '../../domain/kitchen/kitchen-units';
@@ -46,7 +45,6 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { topReach } from '../../domain/wardrobe/top-reach';
 import { hasOwnTop, topThicknessMm } from '../../domain/wardrobe/top-values';
 import { type TopLoadKey, topLoadOf } from '../../domain/engine/physics/top-loads';
-import { heightsFor, type WorkingHeightKey } from '../../domain/ergonomics/working-heights';
 import { insertHeld, type DrawerInsertKey } from '../../domain/wardrobe/drawer-inserts';
 import { setChoiceIn, type SetChoice } from '../../domain/wardrobe/fitting-sets';
 import { hasHob, hobKindOf } from '../../domain/kitchen/hob-kinds';
@@ -68,15 +66,10 @@ const partNumber = (id: string) => Number(id.slice(1)) || id;
 
 /** A section's cable hole, centimetres. */
 export interface CableHoleReport { readonly in: CableBoard; readonly across: number; readonly left: number; readonly behind?: number; readonly from?: number }
-/** The person of the project, none where neither their height nor their reach is set. */
-export const personOf = ({ personHeight, maxReach }: EditorScene): Pick<SceneReport, 'person'> => personHeight === undefined && maxReach === undefined ? {}
-  : { person: { ...(personHeight === undefined ? {} : { height: personHeight }), ...(maxReach === undefined ? {} : { maxReach }), ...(personHeight === undefined ? {} : { heights: heightsFor(personHeight) }) } };
-
 export interface SceneReport {
   readonly reportVersion: typeof SCENE_REPORT_VERSION;
-  /** The person the design is for, where it says: how tall they are, the highest they reach, and the heights over the floor
-   * that suit them (ergonomics/working-heights.ts), which new pieces start at as near as they can be made. */
-  readonly person?: { readonly height?: number; readonly maxReach?: number; readonly heights?: Readonly<Record<WorkingHeightKey, number>> };
+  /** The highest the person reaches without a step (cm), where the design says it. */
+  readonly maxReach?: number;
   readonly room: null | {
     readonly height: number;
     /** The skirting board along the foot of the walls; null where there is none. */
@@ -114,8 +107,6 @@ export interface WardrobeReport extends PieceDress {
   readonly kind: string;
   /** Its kind of hob (`hob-kind`), on a hob and on a cabinet with one built in. */
   readonly hob?: string;
-  /** Who uses it (`used-by`), left out where that is the person the home is for. */
-  readonly usedBy?: PieceUser;
   readonly against: number | string | null;
   readonly from: number | null;
   /** With `against`: the wall's back face, where the piece stands behind the wall (in the room at its back). */
@@ -293,10 +284,9 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     if (widths.some((_, i) => !geometry.sectionFits(i))) warnings.push('Some fittings rise into the top.');
     const doors = cabinetDoors(studioCtx, state, widths), dress = describeDress(state, doors.some(d => d.of > 0));
     warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c), ...pairWarnings(state, doors), ...notes.filter(one => one.piece.id === c.id).map(one => one.said));
-    const user = pieceUser(state);
     return {
       wardrobe: k + 1, name: c.name, kind: pieceKind(state),
-      ...(hasHob(state) ? { hob: hobKindOf(state).key } : {}), ...(user ? { usedBy: settledUser(user) } : {}),
+      ...(hasHob(state) ? { hob: hobKindOf(state).key } : {}),
       ...placeOnWall(scene.studio, standing(c), under && standing(under)), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
       top: resolveShape(studioCtx, state).top.map(p => [r1(p.x), r1(p.y)] as const),
@@ -383,6 +373,6 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
   }
   /** The report for a scene (the editor's or one built from a spec), with what building it did that was not asked for. */
   const describeScene = (scene: EditorScene, notes: readonly PieceNote[] = []): SceneReport =>
-    ({ reportVersion: SCENE_REPORT_VERSION, ...personOf(scene), ...describeRoom(scene), wardrobes: scene.wardrobes.map((c, k) => describeWardrobe(scene, c, k, notes)) });
+    ({ reportVersion: SCENE_REPORT_VERSION, ...(scene.maxReach === undefined ? {} : { maxReach: scene.maxReach }), ...describeRoom(scene), wardrobes: scene.wardrobes.map((c, k) => describeWardrobe(scene, c, k, notes)) });
   return { describeScene, describeRoom, describePiece: describeWardrobe };
 }

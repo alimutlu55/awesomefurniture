@@ -10,9 +10,9 @@ import type { EditorState } from '../projects/editor-scene';
 import type { SpecStepDef, StepOffer, StepRun } from './spec-step-types';
 
 /**
- * What brings a piece to the person who uses it, as Design check's comfort notes do in one tap: a fitting lowered to where
+ * What brings a piece within reach, as Design check's comfort notes do in one tap: a fitting lowered to where
  * it is seen into or reached, a rail that pulls down, a cabinet hung lower, a kitchen, a desk or a bench made as high as
- * suits them. A finding's fix is given to an agent as these (fix-actions.ts).
+ * suits most people. A finding's fix is given to an agent as these (fix-actions.ts).
  */
 const r1 = (cm: number) => Math.round(cm * 10) / 10;
 const refuse = (message: string): never => { throw new Error(message); };
@@ -46,9 +46,9 @@ export const COMFORT_STEPS: readonly SpecStepDef[] = [
       if (Math.abs(cabinet.y - to) >= .11) refuse(`It cannot hang ${to} cm over the floor there: something is in the way.`);
     } },
   { key: 'working-height', sets: true, room: true, does: 'Makes what a person works or sits at a height: a desk or a bench by itself, or, on any floor cabinet of a kitchen, the top of the whole kitchen\'s worktop, the sink, the hob and '
-      + 'the wall cabinets moving with it. `fitHeights` with `personHeight` does it for everything at once.',
+      + 'the wall cabinets moving with it.',
     fields: { height: { is: 'number', what: 'How high: the top of the worktop, the desk or the seat above the room\'s floor, in cm', min: 25, max: 130 } },
-    tools: ['piece:resize'], hand: 'Set it to a height, tapped in Design check or over the toolbar once the person\'s height is set.',
+    tools: ['piece:resize'], hand: 'Set it to a height, tapped in Design check.',
     offeredOn: design => design.unit === undefined ? design.piecePreset !== undefined : !!kitchenUnit(design.unit).heightFor,
     applies: (design, offer) => followsPerson(design, offer) ? true : 'Only a kitchen cabinet under a worktop, a desk or a bench follows a working height: resize sets any piece\'s.',
     sample: (design, _at, offer) => ({ height: r1(standsInRuns(design) ? worktopOn(offer.studioCtx, design) : design.h) }),

@@ -36,17 +36,15 @@ function before(room: keyof typeof BUILT_IN_LAYOUTS, undo: (text: string) => str
   return JSON.parse(old);
 }
 
-test('a room of the gallery has doors alike, knee room under its desk, heights for who uses it and room to stand', () => {
+test('a room of the gallery has doors alike, knee room under its desk, everything in reach and room to stand', () => {
   for (const room of ['home-office', 'kids-corner-room', 'under-stairs-drawers-room'] as const) assert.deepEqual(faults(BUILT_IN_LAYOUTS[room]), [], room);
 });
 
-test('uneven doors, a floor board under a desk, a rail over a child and too little room to stand are each found', () => {
+test('uneven doors, a floor board under a desk and too little room to stand are each found', () => {
   const office = faults(before('home-office', text => text.replace('{"do":"equal-doors"},', '').replace(',"floor":"open"', '')));
   assert.equal(office.length, 2);
   assert.match(office[0]!, /not equally wide/);
   assert.match(office[1]!, /section 3 is sat at/);
-  const kids = faults(before('kids-corner-room', text => text.replace('"height":120', '"height":95')));
-  assert.ok(kids.some(fault => /rail .* out of reach/.test(fault)), kids.join());
   const stairs = faults(before('under-stairs-drawers-room', text => text.replace('"depth":150', '"depth":130').replace('"from":45', '"from":25')));
   assert.equal(stairs.length, 1);
   assert.match(stairs[0]!, /^70 cm between/);

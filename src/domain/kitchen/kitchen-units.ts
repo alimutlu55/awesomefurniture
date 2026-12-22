@@ -23,8 +23,7 @@ export interface KitchenUnitDef {
   readonly sizes: { readonly w: readonly [number, number]; readonly h: readonly [number, number]; readonly d: readonly [number, number] };
   /** It stands under the worktop that runs along neighbouring base units. */
   readonly worktop: boolean;
-  /** What its height follows once the project says how tall the person is (catalog/suited-height.ts): the top of the
-   * worktop on it. */
+  /** What its height is checked for (engine/rules/comfort-heights.ts): the top of the worktop on it. */
   readonly heightFor?: HeightFor;
   /** It stands on a plinth that runs along neighbouring units on the floor. */
   readonly plinth: boolean;

@@ -5,6 +5,10 @@
 type Raw = Record<string, unknown>;
 const object = (v: unknown): v is Raw => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+/** Saved with the whole design: how tall the person it is for is. */
+const DESIGN = ['personHeight'] as const;
+/** Saved with a piece: who uses it. */
+const PIECE = ['usedBy'] as const;
 /** Saved with how a piece is built (`construction`): a thicker tape on the edges people touch, which only the quality levels set. */
 const CONSTRUCTION = ['edgeTapeMm'] as const;
 
@@ -12,12 +16,13 @@ const without = (from: Raw, keys: readonly string[]): Raw => keys.some(k => k in
 
 function piece(w: unknown): unknown {
   if (!object(w)) return w;
-  return { ...w, ...(object(w.construction) ? { construction: without(w.construction, CONSTRUCTION) } : {}) };
+  const kept = without(w, PIECE);
+  return object(kept.construction) ? { ...kept, construction: without(kept.construction, CONSTRUCTION) } : kept;
 }
 
 /** The document without the settings that are gone. */
 export function withoutRetiredSettings(document: unknown): unknown {
   if (!object(document) || !Array.isArray(document.wardrobes)) return document;
-  const saved = JSON.stringify(document.wardrobes);
-  return CONSTRUCTION.some(k => saved.includes(`"${k}"`)) ? { ...document, wardrobes: document.wardrobes.map(piece) } : document;
+  const kept = without(document, DESIGN), saved = JSON.stringify(document.wardrobes);
+  return [...PIECE, ...CONSTRUCTION].some(k => saved.includes(`"${k}"`)) ? { ...kept, wardrobes: document.wardrobes.map(piece) } : kept;
 }

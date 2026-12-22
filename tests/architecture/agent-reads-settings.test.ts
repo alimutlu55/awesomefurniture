@@ -48,7 +48,6 @@ test('every part of how a piece is dressed is read back: of the piece by itself 
 
 /** One change each: the action, the piece, and where its answer is read. `short`: said in the design in short too. */
 const CHANGES: readonly { readonly does: { readonly do: string; readonly [field: string]: unknown }; readonly piece: number; readonly reads: (piece: any) => unknown; readonly is: unknown; readonly short?: string }[] = [
-  { does: { do: 'used-by', who: 'child', height: 140 }, piece: DESK, reads: p => p.usedBy, is: { key: 'child', height: 140 }, short: 'usedBy' },
   { does: { do: 'on-top', what: 'television' }, piece: CHEST, reads: p => p.onTop, is: 'television' },
   { does: { do: 'top', thickness: '25' }, piece: CHEST, reads: p => p.topBoard?.thicknessMm, is: 25 },
   { does: { do: 'stand', stand: 'legs', legs: 'square-leg', height: '15' }, piece: CHEST, reads: p => [p.dress.stand, !!p.legs], is: ['legs', true] },

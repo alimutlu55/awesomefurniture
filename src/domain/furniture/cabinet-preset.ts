@@ -26,8 +26,8 @@ export type PresetPart = readonly [string, number] | readonly [string, number, P
  *   as long as each bay beside it is at least `beside` wide (cm). Any other width shares out as the bays do.
  * - `row`: its bays are all alike, one place after another (a locker for each person): a new piece has as many as stand
  *   across its width, each at least as wide as what is in it needs. Absent: as many bays as its layout draws.
- * - `heightFor`: what its height follows once the project says how tall the person is (catalog/suited-height.ts): its top
- *   is their desk or their seat. A kitchen unit's says so on the unit (kitchen-units.ts).
+ * - `heightFor`: what its height is checked for (engine/rules/comfort-heights.ts): its top
+ *   is a desk or a seat. A kitchen unit's says so on the unit (kitchen-units.ts).
  * - `onTop`: what its top is for (engine/physics/top-loads.ts): people on a bench, a television on a TV unit. A new one starts with
  *   a top that holds it, and Design check weighs it. Absent: everyday things.
  * - `drawerFronts`: a drawer with no door over it shows an overlay front (wardrobe/drawer-fronts.ts).

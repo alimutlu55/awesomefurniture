@@ -1,6 +1,6 @@
 import type { EditorScene, EditorState } from '../projects/editor-scene';
 import { drawingInputOf } from '../engine/scene-input';
-import { heightSteps as stepsFor, heightUnder, piecesAbove, raisedAbove, stepOfPiece, type HeightStep } from '../../domain/catalog/height-steps';
+import { heightUnder, piecesAbove, raisedAbove, stepOfPiece, type HeightStep } from '../../domain/catalog/height-steps';
 import { nearestStand } from '../../domain/catalog/suited-height';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 import type { HeightFor } from '../../domain/ergonomics/working-heights';
@@ -14,7 +14,7 @@ import { isRegularShape, resolveShape } from '../../domain/wardrobe/shape/wardro
 import { createSceneCommands } from './scene-commands';
 
 /**
- * What stands in the project already, made as high as suits the person: which pieces, and how high, is the domain's
+ * What stands in the project already, made another height to work or sit at: which pieces, and how high, is the domain's
  * (catalog/height-steps.ts); this makes them so with the editor's own size command. Worked out on a copy of the scene, so
  * nothing is half done; the editor puts the copy in as one undo step.
  */
@@ -47,9 +47,6 @@ export function keepFitted(scene: EditorScene, fitted: EditorScene): void {
 
 export function createHeightFit({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createHeightFit');
-  /** What stands at another height than suits the person who uses it, each with the nearest height it can be made at. None
-   * where nothing says who that is. */
-  const heightSteps = (scene: EditorScene): HeightStep[] => stepsFor(studioCtx, drawingInputOf(scene));
   /** The kitchen, the desk or the bench piece `id` belongs to, brought to `to`. */
   const heightStep = (scene: EditorScene, id: number, to: number): HeightStep | null => stepOfPiece(studioCtx, drawingInputOf(scene), id, to);
 
@@ -86,5 +83,5 @@ export function createHeightFit({ studioCtx }: { readonly studioCtx: StudioConte
     rememberEndPanels(studioCtx, scene.wardrobes);
     return { ok: true, scene };
   }
-  return { heightSteps, heightStep, fitHeight };
+  return { heightStep, fitHeight };
 }

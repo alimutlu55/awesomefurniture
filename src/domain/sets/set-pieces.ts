@@ -30,5 +30,5 @@ export const storage = (piece: string, more: StoragePiece = {}): SetPiece => ({ 
 export const storageHung = (piece: string, side: 'left' | 'right', more: StoragePiece = {}): SetPiece =>
   storage(piece, { ...more, steps: [{ do: 'door-hang', side }, ...(more.steps ?? [])] });
 /** A wardrobe, its inside planned by Auto design for what it is to hold: hinged doors, or open (a walk-in's). */
-export const wardrobe = (width: number, holds: NonNullable<SpecWardrobe['for']>, doors: 'hinged' | 'none' = 'hinged', more: Pick<SpecWardrobe, 'usedBy'> = {}): SetPiece =>
-  ({ wardrobe: { width, for: holds, doors, ...more } });
+export const wardrobe = (width: number, holds: NonNullable<SpecWardrobe['for']>, doors: 'hinged' | 'none' = 'hinged'): SetPiece =>
+  ({ wardrobe: { width, for: holds, doors } });

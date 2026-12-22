@@ -29,7 +29,6 @@ import { createCabinetBuildCache, sceneGeometryFingerprint, wardrobeDesignFinger
 import { createLabelLayout } from './label-layout.js';
 import { chosenLeaf } from '../editor/selection-state.js';
 import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
-import { ownReach } from '../../domain/wardrobe/max-reach';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./cabinet-renderer.ports').CreateCabinetRendererPorts} ports */
@@ -227,7 +226,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     const beside = createRoomBeside({ studioCtx }), sideRoom = () => beside.sidesOf((renderState.renderCabinet ?? model.activeCabinet()).id);
     /** @type {ReadonlyMap<number, string>} */
     let doorsBeside = new Map();
-    const { buildCabinet, moveSplitHandles } = createCabinetLayoutRenderer({ studioCtx, maxReach: () => ownReach(renderDesign) ?? model.scene.maxReach, getWidthSegments: widthSegments, getSideRoom: sideRoom, dom, createDividerClearances, renderState,
+    const { buildCabinet, moveSplitHandles } = createCabinetLayoutRenderer({ studioCtx, maxReach: () => model.scene.maxReach, getWidthSegments: widthSegments, getSideRoom: sideRoom, dom, createDividerClearances, renderState,
         geometry, resources, getRenderDesign: () => renderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
         trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState });
 
@@ -238,7 +237,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         fitLight();
         studio?.select(studioEditor?.valid() ?? null);
         const selected = model.activeCabinet(), widths = new Map(model.scene.wardrobes.map(w => [w.id, cornerCabinetWidths(studioCtx, w, model.scene.wardrobes)])),
-            reach = ownReach(selected.state) ?? model.scene.maxReach, widthKey = JSON.stringify([[...widths], !!selectionState.editingSize, reach]),
+            reach = model.scene.maxReach, widthKey = JSON.stringify([[...widths], !!selectionState.editingSize, reach]),
             designs = sceneGeometryFingerprint(model.scene, selectionState, interactionState) + widthKey, activeId = model.scene.activeWardrobe;
         const poseKey = JSON.stringify([model.scene.studio, model.scene.wardrobes.map(w => [w.id, w.x, w.y, w.z, w.angle])]);
         if (poseKey !== frontSceneKey || designs !== designsKey) {

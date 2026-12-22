@@ -8,9 +8,7 @@ import { mountKitchenEditing } from './kitchen-editing';
 import { createFurnitureFraming } from './furniture-framing';
 import { viewedPlacement } from './viewed-placement';
 import { bindLengthUnits } from './length-units-menu';
-import { bindPersonMenu } from './person-menu';
-import { createHeightOffer } from './height-offer';
-import { createComfortOffer } from './comfort-offer';
+import { bindMaxReachMenu } from './max-reach-menu';
 import { bindDrawingsViewer } from '../drawings/drawings-viewer';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import type { EditorScene } from '../../application/projects/editor-scene';
@@ -56,7 +54,7 @@ import { createInspectorPresenter } from './inspector-presenter.js';
 import { createPlannerPresenter } from './planner-presenter.js';
 import { createEditorShell } from './editor-shell.js';
 import { createCameraState } from '../viewport/camera-state.js';
-import { createInteractionState, pressed } from './interaction-state.js';
+import { createInteractionState } from './interaction-state.js';
 import { createRenderState } from '../viewport/render-state.js';
 import { createSelectionState } from './selection-state.js';
 import { createPlannerState } from './planner-state.js';
@@ -80,8 +78,7 @@ import { emptyPieceIndex, type NextStep } from '../../domain/project/next-step';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import type { StudioSettings } from '../../domain/catalog/business-profile';
 import type { SpecOffer } from '../../application/spec/build-from-spec';
-import { homePerson } from '../../application/engine/scene-input';
-import { suitedStorageSize, suitedWorktop } from '../../domain/catalog/suited-height';
+import { storagePieceSize } from '../../domain/catalog/stamp';
 import type { FeaturesPort } from '../../domain/features/feature-on';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */
 export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink: ((scene: EditorScene) => Promise<string>) | undefined,
@@ -106,11 +103,11 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             selectionState.pendingStudioAction = null;
             inspector.update(true); inspector.histUI();
             shell.toast(editRefused(misfit));
-        }, said => { inspector.update(true); if (said.length) shell.toast(said); }, before => comfortOffer.edited(before));
+        }, said => { inspector.update(true); if (said.length) shell.toast(said); });
         // Auto design keeps to the fittings the business offers (B23); the platform's configuration is unchanged.
         const fittings = { fittings: offer.fittingLimit };
-        // The size a new storage piece starts at under this business (B53) and for the person, for the Add sheet's cards and Sketch.
-        const startOf = (preset: string) => suitedStorageSize(catalog, preset, homePerson(model.scene));
+        // The size a new storage piece starts at under this business (B53), for the Add sheet's cards and Sketch.
+        const startOf = (preset: string) => storagePieceSize(catalog, preset);
         const geometry = createWardrobeGeometry(specOffered.studioCtx, () => model.activeCabinet().state, () => settings.budget, fittings);
         const cabinetGeometry = createCabinetGeometry(specOffered.studioCtx, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
         const plannerService = createPlannerService(specOffered.studioCtx);
@@ -219,7 +216,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             ...(studioPanel ? { studioPanel } : {}), kitchenPanel,
             ...(room ? { roomFields: { render() { room.fields.render(); if (room.shape.active() && !room.shape.dragging()) room.shape.render(); } } } : {}),
             offer, startOf, allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn,
-            readyMade: createReadyMade({ offer: specOffered, features, track, snapshot: model.snapshot, person: () => model.scene,
+            readyMade: createReadyMade({ offer: specOffered, features, track, snapshot: model.snapshot,
                 replace: replaceDesign, active: () => !lifetime.disposed, toast: message => shell.toast(message) }) }));
         plannerPort.connect(createPlannerPresenter({ catalogSource: catalog.source, studioCtx: known, dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track,
             allowAutoDesign: piece => features.on('auto-design', piece) }));
@@ -244,23 +241,15 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             studioCtx: catalog, offer, startOf,
             addPiece: size => inspector.addCabinet(false, 'regular', undefined, size) ? model.activeCabinet() : null,
             refresh: () => { rendering.build(); inspector.update(true); inspector.histUI(); }, closePanels }) : undefined;
-        // What stands at another height, offered the person's once they have set it; what an edit left uncomfortable.
-        const heightOffer = createHeightOffer({ model, studioCtx: catalog, history, inspector, shell });
-        const fix = createInsightFixes({ model, commands, sceneCommands, makeCommands, rendering, inspector, fitHeight: heightOffer.fit });
-        const comfortOffer = createComfortOffer({ model, studioCtx: catalog, lifetime, dragging: () => pressed(interactionState), heightOffered: heightOffer.speaksOf, fix,
-            changed: () => refreshContextualToolbar(dom.$('#toolbar')) });
         mountEditorBindings({
             dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState,
             plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements,
             ...(room ? { room } : {}), kitchenArray, ...(make ? { make } : {}), ...(sketch ? { sketch } : {}),
-            ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features, studioCtx: catalog, offer, studio, track, heights: heightOffer, comfort: comfortOffer.offers });
+            ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features, studioCtx: catalog, offer, studio, track });
         bindKitchenConstruction({ studioCtx: specOffered.studioCtx, dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, limits: catalog.limits });
         bindShareMenu({ dom, shell, model, lifetime, shareLink: features.on('sharing') ? shareLink : undefined, track });
         bindLengthUnits({ dom, lifetime, redraw: () => { rendering.build(); inspector.update(true); rendering.redrawStudio(); } });
-        const personSet = () => { rendering.build(); inspector.update(true); };
-        const person = bindPersonMenu({ dom, lifetime, current: () => model.scene, worktopFor: person => suitedWorktop(specOffered.studioCtx, person),
-            setReach: value => { if (sceneCommands.setMaxReach(value)) personSet(); },
-            setHeight: value => { if (sceneCommands.setPersonHeight(value)) { heightOffer.heightSet(); personSet(); } } });
+        bindMaxReachMenu({ dom, lifetime, current: () => model.scene.maxReach, set: value => { if (sceneCommands.setMaxReach(value)) { rendering.build(); inspector.update(true); } } });
         if (legalPages) bindLegalMenu({ dom, lifetime, closeMenu: () => shell.closeDD() });
         // Signing in, first in the menu; the coin balance and wallet, whose credits need an account.
         const account = features.on('account') && accountPlatform ? bindAccount({ dom, lifetime, platform: accountPlatform, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message), track,
@@ -274,9 +263,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const engine = createEngineService({ studioCtx: specOffered.studioCtx, currency: () => currency });
         const insight = designCheckOn ? bindInsightPanel({ dom, lifetime, scene: () => model.scene, engine, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message),
             currency, setCurrency: next => { currency = next; }, priceEstimates: priceEstimatesOn,
-            shown: () => selectionState.focusOn ? model.activeCabinet() : model.scene.wardrobes.length === 1 ? model.scene.wardrobes[0]! : null,
-            // Who uses a piece is set in its Size panel.
-            showPerson: whose => { if (whose === 'home') person.show(); else editWardrobe(true); }, fix }) : null;
+            fix: createInsightFixes({ model, studioCtx: catalog, commands, sceneCommands, makeCommands, rendering, inspector, history, shell }) }) : null;
         const { imageDesignSpecification } = createImageSpecifications({ studioCtx: specOffered.studioCtx });
         if (features.on('ai-images')) bindDesignImageViewer({ studioCtx: specOffered.studioCtx, dom, lifetime, credits,
             analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.neutral(() => {

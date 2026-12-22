@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHeightFit, keepFitted } from '../../src/application/commands/height-fit';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import { startingScene } from '../../src/application/projects/editor-mapper';
@@ -20,8 +21,6 @@ import { hobUnder, hobsOf, leastHoodGap } from '../../src/domain/kitchen/hood-ov
 import { worktopsOf } from '../../src/domain/kitchen/on-worktop';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { createWorktopSettling } from '../../src/application/projects/worktop-settling';
-import { createHoodOffer } from '../../src/presentation/editor/hood-offer';
-import { createNextSteps } from '../../src/presentation/editor/next-steps';
 import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
 import { setSizes } from '../../src/application/spec/build-spec-sets';
 import { practiceFindings } from '../../src/domain/practice/practice-rules';
@@ -36,12 +35,11 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
  * A cooker hood belongs over a hob: a new one is hung there, at the least distance for the kind of hob or higher, it goes
  * along with the hob, and Design check names one that hangs anywhere else.
  */
-const studioCtx = PLATFORM_STUDIO;
+const studioCtx = PLATFORM_STUDIO, { heightStep, fitHeight } = createHeightFit({ studioCtx });
 
-function kitchen(keys: readonly string[] = [], { room = false, tall }: { readonly room?: boolean; readonly tall?: number } = {}) {
+function kitchen(keys: readonly string[] = [], { room = false }: { readonly room?: boolean } = {}) {
   const scene: EditorScene = { ...startingScene(), wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, said: string[] = [];
   if (room) scene.studio = rectangleStudio(500, 400); else delete scene.studio;
-  if (tall !== undefined) scene.personHeight = tall;
   let steps = 0;
   const commands = createSceneCommands(() => scene, { studioCtx, checkpoint: () => { steps++; }, report: message => { said.push(message); } });
   const add = (key: string, beside = true) => commands.addKitchenUnit(key, { beside })!;
@@ -98,8 +96,12 @@ test('over gas it is higher, and over a worktop of 74 or 104 cm as far over it a
   const k = kitchen(['base', 'base', 'hob-top']);
   setKind(k.units[2]!, 'gas');
   near(over(k, k.add('hood'))!.gap, 65);
-  for (const tall of [140, 195]) {
-    const other = kitchen(['base', 'base', 'hob-top'], { tall }), hob = other.units[2]!, hood = other.add('hood');
+  for (const top of [74, 104]) {
+    const other = kitchen(['base', 'base', 'hob-top']), { scene } = other, fit = fitHeight(scene, heightStep(scene, other.units[0]!.id, top)!);
+    assert.ok(fit.ok);
+    keepFitted(scene, fit.scene);
+    const hob = other.units[2]!, hood = other.add('hood');
+    near(hob.y, top);
     near(hood.y - hob.y, 52, `worktop at ${hob.y}`);
   }
 });
@@ -294,34 +296,14 @@ test('no fix is offered where the place over the hob is taken', () => {
   assert.deepEqual(said(k), [['advice', 'K5: the hood hangs over no hob', 'Show']]);
 });
 
-test('a hob set to gas: the hood it leaves too low is offered its new height, one tap, one step', () => {
+test('a hob set to gas is one step, and the hood it leaves too low is named with its new height', () => {
   const k = kitchen(['base', 'base', 'hob-top', 'hood']), hob = k.units[2]!, hood = k.units[3]!, steps = k.steps();
   k.scene.activeWardrobe = hob.id;
-  assert.equal(k.commands.hoodToRaise(), null);
   assert.ok(k.commands.setHobKind('gas'));
   assert.equal(k.commands.setHobKind('gas'), false, 'set already');
   assert.equal(k.steps(), steps + 1);
   near(hood.y, 142);
-  assert.equal(k.commands.hoodToRaise()!.to, 155);
-  k.scene.activeWardrobe = k.units.find(unit => unit !== hob && unit !== hood)!.id;
-  assert.equal(k.commands.hoodToRaise(), null, 'nothing is offered on another cabinet');
-  k.scene.activeWardrobe = hob.id;
-  assert.ok(k.commands.raiseHood());
-  near(hood.y, 155);
-  assert.equal(k.steps(), steps + 2);
-});
-
-test('the offer to raise it stands over the toolbar of the hob, and goes once it is taken', () => {
-  const k = kitchen(['base', 'base', 'hob-top', 'hood'], { room: true }), hob = k.units[2]!;
-  const hood = createHoodOffer({ sceneCommands: k.commands, refresh: () => {} }), steps = createNextSteps({ model: k, studioCtx, hood: hood.offers });
-  k.scene.activeWardrobe = hob.id;
-  assert.deepEqual(steps('fixture'), []);
-  k.commands.setHobKind('gas');
-  const [offer, ...more] = steps('fixture');
-  assert.deepEqual([offer!.step, offer!.action, more.length], ['hood-height', 'Raise the hood to 155 cm', 0]);
-  offer!.run!();
-  near(k.units[3]!.y, 155);
-  assert.deepEqual(steps('fixture'), []);
+  assert.deepEqual(said(k), [['warning', 'K4: the hood is 52 cm over the hob', 'Raise it']]);
 });
 
 test('what stands over the hood is not run into: nothing is offered where there is no room to raise it', () => {
@@ -329,7 +311,6 @@ test('what stands over the hood is not run into: nothing is offered where there 
   Object.assign(wall, { x: hood.x, y: hood.y + hood.state.h });
   k.scene.activeWardrobe = k.units[2]!.id;
   k.commands.setHobKind('gas');
-  assert.equal(k.commands.hoodToRaise(), null);
   assert.deepEqual(said(k), [['warning', 'K4: the hood is 52 cm over the hob', 'Show']]);
 });
 

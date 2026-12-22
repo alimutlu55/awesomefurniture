@@ -62,7 +62,7 @@ const BY_SPEC: Readonly<Record<string, string>> = {
   // Several pieces at once are each piece's own fields: a finish step and a handle on each, a copy as one more entry,
   // a line of fronts as each piece's place, a kitchen's width as its units' widths. Copy finish is the same finish step.
   'all:all-finish': 'wardrobes.steps', 'all:all-doors': 'wardrobes.handle', 'all:line-up': 'wardrobes.against',
-  'all:several-duplicate': 'wardrobes', 'all:all-user': 'wardrobes.usedBy', 'tools:copy-finish': 'wardrobes.steps',
+  'all:several-duplicate': 'wardrobes', 'tools:copy-finish': 'wardrobes.steps',
 };
 
 /** Reached by a tool of the agents' server and page. */
@@ -150,7 +150,7 @@ export const COMMANDS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   putAllDoors: other('doors'), removeTop: other('remove-fitting'),
   addPossessionShelf: other('place-fitting, change-fitting'), removeShelfBoard: other('remove-fitting, fitting-height'),
   raiseItem: other('move-fitting'), applyRemedy: other('move-fitting, bay-width'),
-  setWardrobeReach: other('maxReach, personHeight'),
+  setWardrobeReach: other('maxReach'),
 };
 export const ROOM_EDITS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   setWallLength: other('wall-length'), setInsideLength: other('wall-length'), addWall: other('add-wall'), extendFromCorner: other('add-wall'),

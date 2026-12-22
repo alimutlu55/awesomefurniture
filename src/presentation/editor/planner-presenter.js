@@ -14,7 +14,6 @@ import { POSSESSION_KEYS, possession } from '../../domain/wardrobe/possessions';
 import { piecePreset, presetNeeds } from '../../domain/furniture/piece-presets';
 import { planInBackground } from './planner-worker-client';
 import { createLoadingState, createLoadingPlaceholder } from '../components/loading-state';
-import { ownReach } from '../../domain/wardrobe/max-reach';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** wizard presentation behavior; the view ports provide transient UI state and application commands. */
 /** @param {import('./planner-presenter.ports').CreatePlannerPresenterPorts} ports */
@@ -113,7 +112,7 @@ export function createPlannerPresenter({ studioCtx, catalogSource, dom, inspecto
             needs[k] = bounded('#need-' + k, 0, possession(k)?.need.max ?? 80, p.needs[k] ?? 0);
         }
         const reachStd = p.reachStd ?? p.reach ?? 185;
-        return { ...p, reach: ownReach(design) ?? reachStd, reachStd, needs: preset ? presetNeeds(preset, needs) : needs,
+        return { ...p, reach: p.accessible ? 122 : reachStd, reachStd, needs: preset ? presetNeeds(preset, needs) : needs,
             jackets: preset ? 0 : bounded('#jackets', 0, needs.short, 0), coats: preset ? 0 : bounded('#coats', 0, needs.long, 0), engaged: true };
     }
     function refreshIdeas(read = false) {

@@ -61,7 +61,6 @@ First read \`guide {"topic": "design"}\`: one way of working for anything built 
 2. **start_design**: from an empty room (\`{"room": {"width": 400, "depth": 350, "height": 250}}\`), a plan drawn by its
    measurements (below), ${template},
    a whole design spec (\`{"spec": ...}\`) or the person's link (\`{"from": url}\`). Keep the \`design\` id and its \`revision\`.
-   Ask how tall the person is and say it first: \`{"do": "person", "height": 165}\`.
 3. **actions**: what can be done now to a part, each action with its fields and every value it may take there, and what
    cannot be done now with the reason. \`{"design"}\` is the room (adding pieces, walls, paint); \`"wall"\`, \`"corner"\`,
    \`"opening"\` or \`"ceiling"\` one part of it; \`{"design", "piece": 1}\` a piece; add \`"bay"\`, \`"fitting"\`, \`"board"\` or

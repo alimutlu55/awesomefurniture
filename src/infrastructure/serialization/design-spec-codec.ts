@@ -19,9 +19,6 @@ import { handleSizeFits, type HandleDef, type HandleSize } from '../../domain/wa
 import { createCollectionIds } from './collection-id';
 import { AGENT_STEPS, MAX_SPEC_STEPS, SPEC_STEPS } from '../../application/spec/spec-steps';
 import { ROOM_STEPS } from '../../application/spec/room-steps';
-import { PERSON_HEIGHT } from '../../domain/ergonomics/working-heights';
-import { usedBy } from './project-schema-parts';
-import { PIECE_USERS, type PieceUserDef } from '../../domain/ergonomics/piece-users';
 import { MAX_REACH, MIN_REACH } from '../../domain/wardrobe/max-reach';
 import { WALL_FINISHES } from '../../domain/studio/studio-paint';
 import { DEFAULT_SKIRTING, SKIRTING_LIMITS } from '../../domain/studio/skirting';
@@ -160,8 +157,6 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     const keys = METHODS.methodsOf(family.key).map(method => method.key) as [string, ...string[]];
     return [family.key, z.enum(keys).describe(`${family.label}: ${METHODS.methodsOf(family.key).map(m => `"${m.key}" (${m.label})`).join(', ')}`).optional()];
   }))).describe('How it is built, where the workshop offers a choice; refused with the reason where it cannot be built so').optional();
-  const user = usedBy.describe('Who uses it, where that is not the person the home is for: ' + PIECE_USERS.map((u: PieceUserDef) => `{ "key": "${u.key}"${u.height ? `, "height": ${u.height.start}` : ''} } (${u.label.toLowerCase()}`
-    + `${u.height ? `, ${u.height.least} to ${u.height.most} cm tall` : ''})`).join(' or ') + '. It starts at heights that suit them, and its comfort notes are for them').optional();
   const storage = z.strictObject({
     piece: collectionId('piece-presets').describe('The storage piece: ' + studioCtx.offered('piece-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
     empty: z.boolean().describe('Its empty carcass, not the piece as its preset builds it').optional(),
@@ -173,7 +168,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
     bottom: cm('How high its underside hangs off the floor, for a piece that hangs on its wall').min(0).optional(),
-    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, strips: specStripsSchema.optional(), usedBy: user, steps: stepsOf,
+    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, strips: specStripsSchema.optional(), steps: stepsOf,
   }).superRefine(dressed);
   const kitchenUnit = z.strictObject({
     unit: collectionId('kitchen-presets').describe('The kitchen unit: ' + studioCtx.offered('kitchen-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
@@ -208,16 +203,13 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     layout: sketchNodeSchema.describe('Its front as drawn: the boards inside it and what each space holds and how it closes. Its doors follow the spaces').optional(),
     corners: cornersSchema.describe(`Its rounded corners: "r" the leg in cm, "curve" (${CORNER_CURVES.map(c => `"${c.key}" (${c.label})`).join(', ')}) `
       + 'and which corners are rounded ("topLeft", "topRight", "bottomLeft", "bottomRight": true). Only where the workshop makes them').optional(),
-    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, strips: specStripsSchema.optional(), usedBy: user, steps: stepsOf,
+    doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, strips: specStripsSchema.optional(), steps: stepsOf,
   }).superRefine(dressed);
   const schema = z.strictObject({
     specVersion: z.literal(DESIGN_SPEC_VERSION),
     name: z.string().trim().min(1).max(120).optional(),
-    personHeight: z.number().min(PERSON_HEIGHT.least).max(PERSON_HEIGHT.most).nullable()
-      .describe('How tall the person is who uses the furniture most (cm): new kitchens, desks and benches take heights that suit them, and maxReach follows; null: no longer set').optional(),
     maxReach: z.number().min(MIN_REACH).max(MAX_REACH).nullable()
       .describe('The highest the person reaches (cm), which wardrobes are planned by; null: no longer set').optional(),
-    fitHeights: z.boolean().describe('Sets the kitchens, desks and benches the design has already to the heights that suit the person').optional(),
     room: room.optional(),
     ceilings: z.array(ceiling).optional(),
     wardrobes: z.array(wardrobe).max(20).optional(),
