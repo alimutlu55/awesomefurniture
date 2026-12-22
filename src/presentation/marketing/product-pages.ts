@@ -319,8 +319,7 @@ export const productPages: readonly Guide[] = [
       ],
       [
         'What tolerances should be allowed for uneven stairs?',
-        'Allow a 30–50 mm filler strip at each side wall, to be cut to the plaster on site. The slope has no strip: '
-          + 'measure its height at several points, design to the lowest, and ask your joiner how much room to leave under it.',
+        'Allow a 30–50 mm filler strip at each side wall. The slope has no strip: design to its lowest point and ask your joiner how much room to leave.',
       ],
     ],
   },

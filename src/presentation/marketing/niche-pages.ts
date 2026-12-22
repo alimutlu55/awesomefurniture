@@ -241,7 +241,7 @@ export const nichePages: readonly Guide[] = [
       [
         'Does the software account for high Victorian skirting boards?',
         'Yes. Set the height and thickness of the skirting board in the room. For each wardrobe, choose whether it is taken off behind it '
-          + 'or the bottom back corners of its sides are cut round it. To cut round a tall one, the plinth (toe kick) has to be higher than the skirting.',
+          + 'or the bottom back corners of its sides are cut round it. To cut round a tall one, the plinth (toe kick) has to be at least as high as the skirting.',
       ],
     ],
   },
