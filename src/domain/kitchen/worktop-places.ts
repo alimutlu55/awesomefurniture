@@ -5,6 +5,7 @@ import { NATURES } from '../wardrobe/part-natures';
 import { installationKind, kitchenUnit } from './kitchen-units';
 import type { KitchenSpan, UnitPose } from './kitchen-runs';
 import { type WorktopPlace, footprintOn, placeOnTop } from './on-worktop';
+import { BESIDE_HOB } from './worktop-room';
 import type { StudioContext } from '../catalog/studio-context';
 
 /**
@@ -16,6 +17,8 @@ import type { StudioContext } from '../catalog/studio-context';
 
 /** Worktop between a sink and a hob: room to prepare food. To confirm with a workshop. */
 const BETWEEN = 60;
+/** Whether a place `gap` from a sink is as good for a hob as asked, or as one `now` from it. */
+export const clearOfSink = (gap: number, now = Infinity) => gap >= Math.min(BETWEEN, now) - .01;
 /** What a sink's bowl and its trap take under the worktop. To confirm with a workshop. */
 const BOWL_ROOM = 25;
 
@@ -33,11 +36,14 @@ const WANTS: Readonly<Record<OnWorktop, { readonly apart: OnWorktop; readonly be
       return NATURES[def.nature].made && def.nature !== 'room' && !hasTrait(def.key, 'worktop') && at.y1 > state.h - BOWL_ROOM;
     }));
   } },
-  // A pan set down on each side of it (to confirm with a workshop); water and cold under it, not an oven or a drawer: what
+  // A pan set down on each side of it; water and cold under it, not an oven or a drawer: what
   // washes (a sink, a dishwasher, a washing machine) and what keeps food cool.
-  hob: { apart: 'sink', beside: 30, unsuited: (_studioCtx, state) =>
+  hob: { apart: 'sink', beside: BESIDE_HOB, unsuited: (_studioCtx, state) =>
     state.secs.slice(0, state.n).flat().some(item => hasTrait(item.k, 'appliance') && fitting(item.k)?.purpose !== 'appliance') },
 };
+
+/** Whether a cabinet suits a hob over it: nothing under it that washes or keeps cold. */
+export const suitsHob = (studioCtx: StudioContext, state: WorktopUnit['state']) => !WANTS.hob.unsuited(studioCtx, state);
 
 /** Every place over a cabinet of these worktops where a new one can stand, the best first. `near`: what it is added beside
  * (the selected unit), which breaks a tie. */

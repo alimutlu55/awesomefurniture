@@ -1,5 +1,5 @@
 import { kitchenUnitStart, stampNewPiece } from '../../domain/catalog/stamp';
-import { suitedUnit, suitedWorktop } from '../../domain/catalog/suited-height';
+import { hungUnderShoulder, suitedUnit, suitedWorktop } from '../../domain/catalog/suited-height';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { parameter } from '../../domain/construction/parameters';
 import { expandedEndPanels } from '../../domain/kitchen/explicit-panel-fit';
@@ -111,13 +111,15 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
   }
 
   /** A new unit at the height that suits the person, once the project says how tall they are (suited-height.ts): under, on
-   * or over the worktop of the run it joins, else of their own. A wall unit stays under the room's ceiling. */
+   * or over the worktop of the run it joins, else of their own. A wall unit stays under the room's ceiling, and one with a
+   * microwave under the shoulder. */
   function suited(design: EditorDesign, start: ReturnType<typeof kitchenUnitStart>, joins: EditorCabinet | null, worktop?: number) {
-    const { personHeight, studio } = getScene();
-    if (personHeight === undefined) return { design, elevation: start.elevation };
+    const { personHeight, studio } = getScene(), hangs = unitHangsOnWall(kitchenUnit(design.unit));
+    const under = (elevation: number) => hangs ? hungUnderShoulder(studioCtx, design, elevation, personHeight) : elevation;
+    if (personHeight === undefined) return { design, elevation: under(start.elevation) };
     const made = suitedUnit(studioCtx, start, design, worktop ?? (joins ? worktopOf(joins) : undefined) ?? suitedWorktop(studioCtx, personHeight));
-    if (!studio || !unitHangsOnWall(kitchenUnit(design.unit))) return made;
-    return { ...made, elevation: Math.min(made.elevation, Math.max(start.elevation, roomHeight(studio) - design.h)) };
+    if (!studio || !hangs) return { ...made, elevation: under(made.elevation) };
+    return { ...made, elevation: under(Math.min(made.elevation, Math.max(start.elevation, roomHeight(studio) - design.h))) };
   }
 
   /** Adds a placed unit, or says why there was no room for it. */

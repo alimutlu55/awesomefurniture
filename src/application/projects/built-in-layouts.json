@@ -244,13 +244,13 @@
         "unit": "microwave",
         "against": 1,
         "from": 1.8,
-        "height": 114,
+        "height": 118.8,
         "panels": {"left": 1.8},
         "steps": [
           {"do": "add-shelf", "bay": 1},
           {"do": "move-board", "board": 1, "to": 46.9},
           {"do": "add-shelf", "bay": 1},
-          {"do": "move-board", "board": 2, "to": 68.3},
+          {"do": "move-board", "board": 2, "to": 73.1},
           {"do": "add-shelf", "bay": 1},
           {"do": "doors", "layout": "bay"}
         ],
@@ -464,10 +464,10 @@
           {"do": "doors", "layout": "bay"}
         ]
       },
-      {"unit": "base", "against": 1, "from": 179, "width": 35, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
-      {"unit": "base", "against": 1, "from": 214, "width": 80, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
-      {"unit": "drawers", "against": 1, "from": 294},
-      {"unit": "hob-top", "against": 1, "from": 214, "width": 80},
+      {"unit": "base", "against": 1, "from": 179, "width": 40, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
+      {"unit": "base", "against": 1, "from": 219, "width": 80, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
+      {"unit": "drawers", "against": 1, "from": 299, "width": 55},
+      {"unit": "hob-top", "against": 1, "from": 219, "width": 80},
       {"unit": "corner", "against": 2, "from": 0, "steps": [{"do": "change-fitting", "bay": 1, "fitting": 1, "hinge": "right"}]},
       {"unit": "base", "steps": [{"do": "doors", "layout": "bay"}], "openingStops": ["0.0.0"]},
       {"unit": "dishwasher"},
@@ -477,7 +477,7 @@
         "unit": "upper",
         "against": 1,
         "from": 179,
-        "width": 35,
+        "width": 40,
         "height": 114,
         "steps": [
           {"do": "add-shelf", "bay": 1},
@@ -493,7 +493,7 @@
       {
         "unit": "hood",
         "against": 1,
-        "from": 214,
+        "from": 219,
         "width": 80,
         "height": 114,
         "steps": [
@@ -507,7 +507,8 @@
       {
         "unit": "upper",
         "against": 1,
-        "from": 294,
+        "from": 299,
+        "width": 55,
         "height": 114,
         "panels": {"right": 1.8},
         "steps": [
@@ -653,11 +654,11 @@
           {"do": "doors", "layout": "bay"}
         ]
       },
-      {"unit": "base", "against": 1, "from": 123.6, "width": 33.6, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
-      {"unit": "base", "against": 1, "from": 157.2, "width": 80, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
-      {"unit": "drawers", "against": 1, "from": 237.2, "width": 50},
+      {"unit": "base", "against": 1, "from": 123.6, "width": 40, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
+      {"unit": "base", "against": 1, "from": 163.6, "width": 80, "steps": [{"do": "add-shelf", "bay": 1}, {"do": "doors", "layout": "bay"}]},
+      {"unit": "drawers", "against": 1, "from": 243.6, "width": 43.6},
       {"unit": "cargo", "against": 1, "from": 287.2, "width": 30, "panels": {"right": 1.8}},
-      {"unit": "hob-top", "against": 1, "from": 157.2, "width": 80},
+      {"unit": "hob-top", "against": 1, "from": 163.6, "width": 80},
       {"unit": "drawers", "against": 3, "from": 35},
       {"unit": "base", "steps": [{"do": "doors", "layout": "bay"}]},
       {"unit": "dishwasher"},
@@ -667,7 +668,7 @@
         "unit": "upper",
         "against": 1,
         "from": 123.6,
-        "width": 33.6,
+        "width": 40,
         "height": 114,
         "steps": [
           {"do": "add-shelf", "bay": 1},
@@ -683,7 +684,7 @@
       {
         "unit": "hood",
         "against": 1,
-        "from": 157.2,
+        "from": 163.6,
         "width": 80,
         "height": 114,
         "steps": [
@@ -697,8 +698,8 @@
       {
         "unit": "upper",
         "against": 1,
-        "from": 237.2,
-        "width": 80,
+        "from": 243.6,
+        "width": 73.6,
         "height": 114,
         "panels": {"right": 1.8},
         "steps": [

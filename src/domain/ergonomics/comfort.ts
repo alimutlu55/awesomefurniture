@@ -6,8 +6,9 @@ export interface HomePerson {
   readonly height?: number | undefined; readonly reach?: number | undefined;
   /** Who they are where a piece has its own user, as the end of "for ...": "a child 120 cm tall". */
   readonly who?: string | undefined;
-  /** The highest they see into a drawer, the heights they work and sit at, and the room their knees take. */
+  /** The highest they see into a drawer, how high their shoulder is, the heights they work and sit at, and the room their knees take. */
   readonly drawer?: number | undefined;
+  readonly shoulder?: number | undefined;
   readonly heights?: Partial<Readonly<Record<HeightFor, ComfortRange>>> | undefined;
   readonly knees?: { readonly width: number; readonly clear: number } | undefined;
 }
@@ -30,6 +31,8 @@ export const statureOf = (person: HomePerson | undefined): number => person?.hei
 export const reachOf = (person: HomePerson | undefined): number => person?.reach ?? workingHeight('reach', statureOf(person));
 /** The highest a drawer's top edge is seen into. */
 export const drawerLimitOf = (person: HomePerson | undefined): number => person?.drawer ?? workingHeight('drawer', statureOf(person));
+/** How high their shoulder is: the highest something hot is lifted out from. */
+export const shoulderOf = (person: HomePerson | undefined): number => person?.shoulder ?? workingHeight('shoulder', statureOf(person));
 /** The room under a desk their knees take. */
 export const kneesOf = (person: HomePerson | undefined): { readonly width: number; readonly clear: number } => person?.knees ?? COMFORT.knees;
 /** Whether something at `height` is over a limit by more than a stretch. */

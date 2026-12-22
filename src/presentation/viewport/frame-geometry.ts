@@ -70,6 +70,8 @@ export function createFrameGeometry({ studioCtx }: { readonly studioCtx: StudioC
               else {
                   const drawn = box(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0,(b.x0+b.x1-w)/2,(b.y0+b.y1)/2,(b.z0+b.z1-d)/2,material);
                   if (b.profile) profileBoard(drawn as Mesh, b);
+                  // Opened where the bowl of a sink in the worktop over it hangs (kitchen-run-renderer.ts).
+                  else if (b.role === 'top') drawn.userData.carcassTop = true;
               }
           }
           return;

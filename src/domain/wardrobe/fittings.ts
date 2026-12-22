@@ -157,8 +157,9 @@ export interface FittingDef {
   readonly weightKg?: number;
   readonly weightByHeight?: boolean;
   /** The part of a kitchen's work it does, which a kitchen is planned round (practice/practice-rules.ts): it keeps food
-   * cold, or washes the dishes. */
-  readonly works?: 'cold' | 'dishes';
+   * cold, washes the dishes, or is what one lifts something hot out of (an oven, a microwave): that wants worktop near, and
+   * hangs under the shoulder (engine/rules/comfort-reach.ts). */
+  readonly works?: 'cold' | 'dishes' | 'hot';
   /** Inside a wardrobe, it has a front of its own cut from board (a drawer behind the doors). */
   readonly innerFront?: boolean;
   /** What it is built with (see FITTING_HARDWARE). */
@@ -257,7 +258,7 @@ export const FITTINGS = [
     icon: 'M3 6h18v12H3zM8.5 10a1.5 1.5 0 1 0 0 .01M15.5 10a1.5 1.5 0 1 0 0 .01M8.5 15h.01M15.5 15h.01', opens: 'pull', hardware: ['runners'], traits: ['front', 'appliance', 'worktop'],
     kitchen: { score: 35, why: 'Cooktop in the worktop over a shallow drawer' } },
   { key: 'oven', nature: 'assembly', name: 'Built-in oven', code: 'E', height: 60, min: 58, max: 60, weightKg: 35, fits: { minWidth: 55, maxWidth: 57, minDepth: 55, ownFront: true }, price: 320, purpose: 'appliance',
-    purposes: ['appliance'], menu: { order: 18, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Oven' },
+    works: 'hot', purposes: ['appliance'], menu: { order: 18, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Oven' },
     icon: 'M4 4h16v16H4zM4 8h16M7 12h10v5H7z', opens: 'down', ownFront: true, traits: ['front', 'appliance', 'seated'], kitchen: { score: 35, why: 'Oven at a comfortable height' } },
   { key: 'fridge', nature: 'assembly', name: 'Integrated fridge', code: 'G', height: 178, min: 70, max: 220, weightKg: 55, weightByHeight: true, fits: { minWidth: 55, maxWidth: 57, minDepth: 55, ownFront: true }, price: 450,
     works: 'cold', purpose: 'food', purposes: ['food'], menu: { order: 19, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Fridge' },
@@ -268,7 +269,7 @@ export const FITTINGS = [
     purpose: 'food', purposes: ['food'], menu: { order: 19.5, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Wine' },
     icon: 'M6 3h12v18H6zM9 7h6M9 11h6M9 15h6', opens: 'side', traits: ['front', 'sideHandle', 'appliance', 'seated'], kitchen: { score: 30, why: 'Wine cooler under the worktop, behind a matching door', whole: ['base'] } },
   { key: 'microwave', nature: 'assembly', name: 'Built-in microwave', code: 'W', height: 38, min: 36, max: 46, weightKg: 18, fits: { minWidth: 55, maxWidth: 57, minDepth: 30, ownFront: true }, price: 240, purpose: 'appliance',
-    purposes: ['appliance'], menu: { order: 21, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Microwave' },
+    works: 'hot', purposes: ['appliance'], menu: { order: 21, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Microwave' },
     icon: 'M3 6h18v12H3zM15 6v12M6 9.5h6v5H6zM17.5 9h.01M17.5 12h.01', opens: 'fixed', ownFront: true, traits: ['front', 'appliance', 'seated'],
     kitchen: { score: 36, why: 'Microwave at eye level, out of the worktop' } },
   { key: 'dishwasher', nature: 'assembly', name: 'Built-in dishwasher', code: 'X', height: 74, min: 70, max: 89, weightKg: 38, fits: { minWidth: 41, maxWidth: 57, minDepth: 55, ownFront: true }, price: 420, purpose: 'cleaning',

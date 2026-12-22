@@ -19,6 +19,7 @@ import { type PieceReading, readPiece } from './read-piece';
 import { roomSolids } from './room-solids';
 import { type Footing, r1, turned, wallNumber } from './wall-place';
 import { readWays, type RoomWays } from './ways';
+import { readWorkRoom, type WorkRoom } from './work-room';
 
 /**
  * A room and the furniture in it as text, for someone who cannot see it (an agent): along each wall, from its left end,
@@ -206,7 +207,7 @@ export interface RoomOutline {
   readonly walls: readonly WallReading[]; readonly work: WorkReading | null;
   readonly inFront: ReadonlyMap<number, number | null>; readonly keys: ReadonlyMap<number, string>;
   /** What the practice rules ask of each piece; the narrowest cabinet this studio stands and hangs, and how high it hangs one. */
-  readonly pieces: readonly PieceFacts[]; readonly ways: RoomWays; readonly narrowest: { readonly floor: number; readonly wall: number }; readonly hangs: number;
+  readonly pieces: readonly PieceFacts[]; readonly ways: RoomWays; readonly working: WorkRoom; readonly narrowest: { readonly floor: number; readonly wall: number }; readonly hangs: number;
 }
 /** Nearer than this in front of a piece, or beside a stretch it opens into, it is asked what its fronts need, cm. */
 const NEAR = 120;
@@ -224,7 +225,7 @@ export function outlineRoom(studioCtx: StudioContext, input: DrawingInput): Room
     return pieceFacts(studioCtx, p, all, studio, { inFront: clear, asked: clear !== null && clear.has < NEAR || faced.has(p.n), behind: endBehind(p, all),
       ahead: (across, up) => clearAhead(p, across, up, boxes, studio) }); });
   const ways = readWays(studioCtx, input, placed);
-  return { walls, work: readWork(placed, ways), inFront, keys, pieces, ways, hangs: bandsOf(studioCtx).wall[0],
+  return { walls, work: readWork(placed, ways), inFront, keys, pieces, ways, working: readWorkRoom(studioCtx, placed, studio), hangs: bandsOf(studioCtx).wall[0],
     narrowest: { floor: narrowest(studioCtx, 'base'), wall: narrowest(studioCtx, 'upper') } };
 }
 

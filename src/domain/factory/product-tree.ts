@@ -24,6 +24,7 @@ export type { FactoryRun, InterCabinetJoint } from './run-tree';
 
 export type AssemblyKind = 'carcass' | 'plinth' | 'back' | 'interior' | 'drawer' | 'front' | 'installation' | 'run';
 
+/** A hole in a worktop slab for a sink or hob (kitchen/worktop-cutouts.ts), in millimetres from the slab's left end and back. */
 export interface WorktopCutout {
   readonly fixtureMark: string;
   readonly fixtureKind: string;
@@ -31,6 +32,9 @@ export interface WorktopCutout {
   readonly centerAcrossMm: number;
   readonly lengthMm: number;
   readonly widthMm: number;
+  readonly cornerRadiusMm: number;
+  /** How it stands turned on the worktop, degrees; 0: straight. A turned one is not in the slab's program: it is cut by hand. */
+  readonly turnDeg: number;
   readonly status: 'nominal-confirm-template';
 }
 

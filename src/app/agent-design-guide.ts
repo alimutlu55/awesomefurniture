@@ -64,7 +64,7 @@ thing on the list gets a place, near where it is first used; every place has som
 it is not finished, unless it is open on purpose (knees, pipes, something to look at): then say so to the person.
 
 ## 3. Divide the walls
-- First what can only be in one place: the corners, what needs water, the tallest, a seat. The rest shares what is left.
+- First what can only be in one place: the corners, what needs water, the tallest, a seat.
 - A wall has two levels, what stands on the floor and what hangs. Plan both along its whole length, their sides over each
   other and their tops level.
 - Widths are a sum: side by side they make the wall, with no strip over. \`fit-to-wall\` makes a row as long as its wall; a
@@ -75,7 +75,7 @@ it is not finished, unless it is open on purpose (knees, pipes, something to loo
   needs a door's width of its front left open. Facing wall 1, wall 2 is on its right: wall 1's right end is where wall 2 starts, at 0.
 - A shelf in 18 mm board spans ${shelfSpanFor(1.8)} cm. Wider than that: more \`bays\`.
 
-Three kinds of cabinet, all divided and filled in the same way. The name is only where each is written in the spec:
+Three kinds of cabinet, all divided and filled in the same way:
 - \`wardrobes\`: anything on the floor, a wall of it or one narrow piece, ${span(tall.h)} high, ${span(tall.w)} wide, ${span(tall.d)} deep. It starts open and empty.
 - \`storage\`: from ${low} high, so what is low, or sat on, or hung on the wall (\`stand\`). A ready piece by name, or its shell to
   set out yourself: \`{"piece": id, "empty": true, "width": ..., "height": ..., "steps": [...]}\`.
@@ -85,8 +85,7 @@ Three kinds of cabinet, all divided and filled in the same way. The name is only
 ## 4. Fill each bay from the floor up
 - Heights are a sum too: each thing starts where the one under it ends, all of them to the top. \`place-fitting\` (\`kind\`,
   \`from\`, \`height\`), \`place-shelf\` and \`place-partition\` (\`at\`) put them there exactly, or are refused with what fits.
-- A space is as high as what is kept in it and room for a hand; what hangs needs its own length and 15 cm. Things differ
-  in size, and so do the spaces for them.
+- A space is as high as what is kept in it and room for a hand; what hangs needs its own length and 15 cm.
 - What is used every day goes between knee and eye, what is heavy low, what is seldom used on top. A hand reaches ${DEFAULT_REACH} cm off
   the floor: over that a rail or a shelf is not counted. A drawer is looked down into: none over about a metre.
 - \`{"do": "fill", "bay": 1, "purpose": ...}\` sets a cabinet's bay out for ${KEPT_PURPOSES.map(key => `\`${key}\``).join(', ')} at once. Before its doors.
