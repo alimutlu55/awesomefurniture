@@ -32,24 +32,24 @@ function shared(a: Board, b: Board): number {
 
 /** Every defect of the piece's drawer inserts; none for a piece without one. */
 export function insertDefects(mp: MakePiece): BuildDefect[] {
-  const why = 'An insert stands loose in its drawer: it lifts out.', out: BuildDefect[] = [], held = new Set(mp.drawers.flatMap(d => d.insert));
+  const why = 'An insert stands loose in its drawer: it lifts out.', out: BuildDefect[] = [], held = new Set(mp.drawers.flatMap(d => d.insert ?? []));
   mp.boards.forEach((b, board) => {
     if (b.stock === 'insert' && !held.has(board)) out.push({ kind: 'insert', board, what: `${b.name} stands in no drawer`, why });
   });
   for (const d of mp.drawers) {
     const inside = boxInside(mp.boards, d);
-    for (const board of d.insert) {
+    for (const board of d.insert ?? []) {
       const b = mp.boards[board]!, fault = (what: string, rule: string, measured?: number, limit?: number) => out.push({ kind: 'insert', board, what: `${b.name} ${what}`, why: rule, measured, limit });
       const clear = Math.min(b.x0 - inside.x0, inside.x1 - b.x1, b.z0 - inside.z0, inside.z1 - b.z1);
       if (clear < INSERT_FIT.sideMm / 10 - EPS) fault('is too tight in its drawer to lift out', why, mm(clear), INSERT_FIT.sideMm);
       if (inside.y1 - b.y1 < INSERT_FIT.underTopMm / 10 - EPS) fault('stands too near the top of its drawer', why, mm(inside.y1 - b.y1), INSERT_FIT.underTopMm);
       if (Math.abs(b.y0 - inside.y0) > EPS) fault('does not stand on the bottom of its drawer', 'An insert stands on the drawer\'s bottom.', mm(b.y0 - inside.y0), 0);
-      for (const other of d.insert) {
+      for (const other of d.insert ?? []) {
         const o = mp.boards[other]!, through = other > board ? shared(b, o) : 0;
         if (through > EPS) fault(`does not go past ${o.name}: no slot takes ${mm(through)} mm of it`, 'Where two dividers cross, the slot of each takes what is left of the other.', mm(through), 0);
       }
       // One crossing another holds it up; alone it would fall over.
-      if (!d.insert.some(k => thinAxis(mp.boards[k]!) !== thinAxis(b))) fault('has no slot with another in it', 'Loose dividers hold each other up.');
+      if (!d.insert!.some(k => thinAxis(mp.boards[k]!) !== thinAxis(b))) fault('has no slot with another in it', 'Loose dividers hold each other up.');
     }
   }
   return out;

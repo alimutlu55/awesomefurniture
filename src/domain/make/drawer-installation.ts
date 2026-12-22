@@ -89,7 +89,7 @@ export function drawerBoardOffset(piece: MakePiece, tl: Timeline, ph: Playhead, 
   // A drawer whose insert is being set in stands out from the first divider to the last, and goes home with it.
   if (piece.steps[ph.step]?.stage === 'drawer-inserts') {
     const s = tl.steps[ph.step]!, over = (from: number, to: number) => ease((ph.t - from) / Math.max(.001, to - from));
-    if (!piece.drawers.some(d => d.insert.length && piece.motions[d.applied ?? d.front] === motion)) return [0, 0, 0];
+    if (!piece.drawers.some(d => d.insert && piece.motions[d.applied ?? d.front] === motion)) return [0, 0, 0];
     return [0, 0, motion.by * over(s.start, s.place[0]) * (1 - over(s.place[1], s.end))];
   }
   if (piece.steps[ph.step]?.stage === 'fronts') {
@@ -117,7 +117,7 @@ export function drawerBoardOffset(piece: MakePiece, tl: Timeline, ph: Playhead, 
 /** The pair belonging to a box panel or its decorative front; separate bays never share moving parts. */
 export function drawerRunnerForBoard(piece: MakePiece, board: number): Fitting | undefined {
   const b = piece.boards[board]!;
-  const drawer = (piece.drawers ?? []).find(d => [d.front, d.applied, d.back, d.bottom, ...d.sides, ...d.insert].includes(board));
+  const drawer = (piece.drawers ?? []).find(d => [d.front, d.applied, d.back, d.bottom, ...d.sides, ...(d.insert ?? [])].includes(board));
   return piece.fittings.find(f => {
     if (!f.runner) return false;
     if (f.runner.moving.includes(board)) return true;

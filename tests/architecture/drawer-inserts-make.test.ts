@@ -55,7 +55,7 @@ test('every insert stands loose in its drawer, comes out with it, and is proved 
     // A chest is deep enough for each; its drawers are high enough for socks.
     const piece = made(holding(chest(), key)), own = dividers(piece), drawer = piece.drawers.find(d => piece.boards[d.applied ?? d.front]!.insert)!, inside = boxInside(piece.boards, drawer);
     assert.ok(own.length >= 2, key);
-    assert.deepEqual([...drawer.insert].sort((a, b) => a - b), own.map(o => o.i));
+    assert.deepEqual([...drawer.insert!].sort((a, b) => a - b), own.map(o => o.i));
     for (const { board: b, i } of own) {
       assert.equal(b.decorId, INSERT_BOARD.id);
       assert.ok(Math.abs(b.cut.thickness - .9) < 1e-9);
@@ -110,12 +110,12 @@ test('it goes in last of the drawers, in one step', () => {
 
 test('in the film its drawer stands out while the dividers go in, and goes home with them', () => {
   const piece = made(holding(chest(), 'cutlery')), tl = assemblyTimeline(piece), k = piece.steps.findIndex(s => s.stage === 'drawer-inserts'), s = tl.steps[k]!;
-  const drawer = piece.drawers.find(d => d.insert.length)!, other = piece.drawers.find(d => !d.insert.length)!, out = (board: number, t: number) => drawerBoardOffset(piece, tl, playhead(tl, t), board)[2];
+  const drawer = piece.drawers.find(d => d.insert)!, other = piece.drawers.find(d => !d.insert)!, out = (board: number, t: number) => drawerBoardOffset(piece, tl, playhead(tl, t), board)[2];
   const middle = (s.place[0] + s.place[1]) / 2, by = piece.motions[drawer.applied ?? drawer.front]!;
   assert.ok(s.place[0] > s.start, 'pulled out first');
-  for (const b of [drawer.front, drawer.bottom, ...drawer.insert]) assert.equal(out(b, middle), by.kind === 'slide' ? by.by : NaN);
+  for (const b of [drawer.front, drawer.bottom, ...drawer.insert!]) assert.equal(out(b, middle), by.kind === 'slide' ? by.by : NaN);
   assert.equal(out(other.front, middle), 0, 'the others stay shut');
-  assert.ok(out(drawer.insert[0]!, s.end - .01) < .1);
+  assert.ok(out(drawer.insert![0]!, s.end - .01) < .1);
 });
 
 test('the estimate counts its plywood by area', () => {
