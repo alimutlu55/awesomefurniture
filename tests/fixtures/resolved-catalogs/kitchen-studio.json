@@ -1763,6 +1763,16 @@
           "kitchen": "induction"
         }
       }
+    },
+    "piece-styles": {
+      "known": [
+        "calm-modern | Calm modern | platform",
+        "scandinavian | Scandinavian | platform",
+        "classic | Classic | platform"
+      ],
+      "offered": [],
+      "retired": [],
+      "defaults": {}
     }
   },
   "parameters": {

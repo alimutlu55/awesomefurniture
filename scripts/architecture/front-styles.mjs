@@ -11,6 +11,9 @@ const OWNERS = [
   /^src\/presentation\/viewport\/front-[\w-]*3d\.ts$/, /^src\/presentation\/viewport\/front-style-geometry\.ts$/,
   /^src\/presentation\/editor\/front-style-art\.ts$/,
 ];
+/** Data that points at a front style by its key, as a set points at its pieces: each finished style names the one its fronts
+ * have. It may write the key in an entry; comparing one or reading a style's numbers is refused there as anywhere. */
+const LISTS = [/^src\/domain\/furniture\/piece-styles\.ts$/];
 /** Where a style or geometry key would be chosen: a property, a comparison with one of these fields, a call to these. */
 const FIELDS = new Set(['style', 'geometry', 'fallback', 'frontStyle']);
 const CALLS = new Set(['frontStyle', 'withFrontStyle', 'setFrontStyle', 'setLeafStyle', 'frontGeometry', 'madeStyle']);
@@ -46,11 +49,11 @@ const fieldOf = node => ts.isPropertyAccessExpression(node) ? node.name.text
 /** Where a source names a style or geometry key, or reads a style's numbers by name, outside the files that own them. */
 export function frontStyleIssues(source, keys) {
   if (OWNERS.some(owner => owner.test(source.fileName))) return [];
-  const issues = [], at = node => `${source.fileName}:${lineAt(source, node.getStart(source))}`;
+  const mayList = LISTS.some(list => list.test(source.fileName)), issues = [], at = node => `${source.fileName}:${lineAt(source, node.getStart(source))}`;
   walk(source, node => {
     if (ts.isStringLiteralLike(node) && keys.has(node.text)) {
       const parent = node.parent;
-      const chosen = (ts.isPropertyAssignment(parent) && parent.initializer === node && FIELDS.has(parent.name.getText(source).replace(/['"]/g, '')))
+      const chosen = (!mayList && ts.isPropertyAssignment(parent) && parent.initializer === node && FIELDS.has(parent.name.getText(source).replace(/['"]/g, '')))
         || (ts.isBinaryExpression(parent) && equality.has(parent.operatorToken.kind) && FIELDS.has(fieldOf(parent.left === node ? parent.right : parent.left) ?? ''))
         || (ts.isCallExpression(parent) && CALLS.has(named(parent.expression) ?? '') && parent.arguments.includes(node))
         // `case 'shaker':` in a `switch (style.geometry)`.
