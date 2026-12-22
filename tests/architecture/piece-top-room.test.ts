@@ -19,6 +19,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { topEditOf } from '../../src/presentation/editor/top-fields';
 import { PLATFORM_OFFER } from './platform-offer';
 
 /** Two sideboards on the wall of a wide room, `apart` between their sides; the first is chosen. */
@@ -114,6 +115,17 @@ test('the rows offer what the piece can have: the edge once the top is its own, 
   assert.deepEqual(Object.values(topOffer(sloped)).flat(), [], 'a sloped top is its shape\'s');
 });
 
+test('a press on a row asks for that row\'s change alone, "as the carcass has it" giving it back', () => {
+  const press = (name: string, value: string) => topEditOf({ getAttribute: (k: string) => k === name ? value : null } as HTMLElement);
+  assert.deepEqual(press('data-top-thickness', '38'), { thicknessMm: 38 });
+  assert.deepEqual(press('data-top-thickness', 'none'), { thicknessMm: null });
+  assert.deepEqual(press('data-top-front', '0'), { frontMm: 0 }, 'level with the fronts is a reach of its own');
+  assert.deepEqual(press('data-top-front', 'none'), { frontMm: null });
+  assert.deepEqual(press('data-top-side', '10'), { sideMm: 10 });
+  assert.deepEqual(press('data-top-edge', 'slanted'), { edge: 'slanted' });
+  assert.equal(press('data-stand', 'wall'), null);
+});
+
 test('an agent sets a top as a person does and reads it back', () => {
   const { parseDesignSpec } = createDesignSpecCodec({ studioCtx: S });
   const build = (top: object) => buildFromSpec(parseDesignSpec({ specVersion: 1, storage: [{ piece: 'sideboard', steps: [{ do: 'top', ...top }] }] }), 'p', { offer: PLATFORM_OFFER });
@@ -121,9 +133,9 @@ test('an agent sets a top as a person does and reads it back', () => {
   assert.ok(done.ok, JSON.stringify(done));
   const piece = done.report.wardrobes[0]!, design = createEditorMapper({ studioCtx: S }).projectToScene(done.project)!.wardrobes[0]!.state as EditorDesign;
   assert.deepEqual(piece.topBoard, { thicknessMm: 38, pastFrontsMm: 20, pastSidesMm: 20, edge: 'slanted',
-    overallWidth: Math.round(overallSize(S, design).width * 10) / 10, overallDepth: Math.round(overallSize(S, design).depth * 10) / 10 });
+    overallWidth: Math.round(overallSize(S, design).w * 10) / 10, overallDepth: Math.round(overallSize(S, design).d * 10) / 10 });
   assert.equal(piece.width, design.w, 'its own width is its carcass\'s');
-  near(overallSize(S, design).width, design.w + 4, 'overall');
+  near(overallSize(S, design).w, design.w + 4, 'overall');
   const plain = build({ front: 'flush' });
   assert.ok(plain.ok && !('topBoard' in plain.report.wardrobes[0]!), 'a piece whose top is its carcass\'s says nothing of it');
   const refused = build({ edge: 'slanted' });

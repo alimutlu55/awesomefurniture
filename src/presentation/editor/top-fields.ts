@@ -5,7 +5,7 @@ import { currentLengthUnit, lengthWithUnit } from './length-unit-state';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 type Row = keyof TopOffer;
-const ROWS = [['thickness', 'Top'], ['front', 'Top stands out in front'], ['side', 'Top stands out at the sides'], ['edge', 'Top edge']] as const satisfies readonly (readonly [Row, string])[];
+const ROWS = [['thickness', 'Top thickness'], ['front', 'Top stands out in front'], ['side', 'Top stands out at the sides'], ['edge', 'Top edge']] as const satisfies readonly (readonly [Row, string])[];
 
 /** The Size panel's rows for the chosen piece's top (application/commands/top-commands.ts), under Construction with how it
  * stands (piece-stand-fields.ts): how thick it is, how far it stands out past the fronts and past the sides, and its edge.
