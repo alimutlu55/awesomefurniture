@@ -3,7 +3,8 @@ import { drawingInputOf } from '../../application/engine/scene-input';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 import { comfortOfPiece } from '../../domain/engine/rules/comfort-pack';
-import type { FixAction } from '../../domain/engine/rules/engine-rules';
+import type { ComfortNote } from '../../domain/engine/rules/comfort-context';
+import type { Fix, FixAction } from '../../domain/engine/rules/engine-rules';
 import { lengthWithUnit } from './length-unit-state';
 import type { Suggestion } from './toolbar-suggestion';
 
@@ -49,10 +50,15 @@ export function createComfortOffer({ model, studioCtx, lifetime, dragging, heigh
     return [...new Set(now.map(({ rule }) => rule))].flatMap(rule => {
       const all = now.filter(one => one.rule === rule), old = then.filter(one => one.rule === rule), places = new Set(old.map(({ note }) => note.at));
       if (all.length <= old.length && !waiting.has(rule)) return [];
-      const fixable = all.flatMap(({ note }) => { const first = note.fixes.find(({ action }) => action.kind !== 'select-piece'); return first ? [{ note, first }] : []; });
-      const one = fixable.find(({ note }) => !places.has(note.at)) ?? fixable[0];
-      if (!one || one.first.action.kind === 'fit-height' && heightOffered(id)) return [];
-      const { note, first: { label, action } } = one, key = ['comfort', id, rule].join(':'), times = taken.get(key) ?? 0;
+      // The place this edit broke first, and no further than the first that can be put right: trying a fix takes the longest.
+      const ordered = [...all.filter(({ note }) => !places.has(note.at)), ...all.filter(({ note }) => places.has(note.at))];
+      let best: Fix | undefined, note: ComfortNote | undefined;
+      for (const one of ordered) {
+        best = one.note.help()?.fixes[0];
+        if (best) { note = one.note; break; }
+      }
+      if (!best || !note || best.action.kind === 'fit-height' && heightOffered(id)) return [];
+      const { label, action } = best, key = ['comfort', id, rule].join(':'), times = taken.get(key) ?? 0;
       return [{ key: key + ':' + times, step: 'comfort-' + rule, tool: action.kind, text: note.said, action: word(label, action), run: () => { taken.set(key, times + 1); fix(action); } }];
     });
   }

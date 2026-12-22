@@ -13,30 +13,33 @@ import { openFloorProblem, openFloorsProblem } from '../../wardrobe/open-floor-r
 import { openFloorsOf, withOpenFloors } from '../../wardrobe/open-floor';
 import type { BuiltPiece } from '../build-model';
 import { cmText, type ComfortContext, type ComfortNote, type ComfortRule, forWhom, setHeight, userOf } from './comfort-context';
-import { type Fix, showPiece } from './engine-rules';
+import type { Fix } from './engine-rules';
 
 /** What a person works or sits at: a worktop, a desk, a seat at a height that suits them, and room for the knees. */
 const NAMES: Readonly<Record<HeightFor, string>> = { worktop: 'the worktop', desk: 'the desk', seat: 'the seat' };
 const SAID: Readonly<Record<HeightFor, string>> = { worktop: 'The worktop', desk: 'The desk', seat: 'The seat' };
 
-/** What is said of one height, with the step that brings it as near as it goes; nothing where it is comfortable. */
-function heightNote(person: HomePerson | undefined, piece: BuiltPiece, what: HeightFor, height: number, step: HeightStep | null): ComfortNote[] {
-  const side = discomfort(what, height, person, !step);
+/** What is said of one height; nothing where it is comfortable. `stepTo`: the step that brings it as near a height as it goes. */
+function heightNote(person: HomePerson | undefined, piece: BuiltPiece, what: HeightFor, height: number, stepTo: (best: number) => HeightStep | null): ComfortNote[] {
+  const side = discomfort(what, height, person, false);
   if (!side) return [];
-  const { most, best } = comfortRange(what, person), short = step && Math.abs(step.to - best) >= .05 ? ` ${cmText(step.to)} is as near as this one goes.` : '';
-  const { piece: { id, mark } } = piece;
-  return [{ piece, measured: height, ...side < 0 ? {} : { limit: most }, fixes: [...step ? [setHeight(id, step)] : [], showPiece(id)],
+  const { most, best } = comfortRange(what, person), { piece: { id, mark } } = piece;
+  const help: ComfortNote['help'] = () => {
+    const step = stepTo(best);
+    if (!step) return discomfort(what, height, person, true) ? { fixes: [] } : null;
+    return { fixes: [setHeight(id, step)], ...Math.abs(step.to - best) >= .05 ? { more: ` ${cmText(step.to)} is as near as this one goes.` } : {} };
+  };
+  return [{ piece, measured: height, ...side < 0 ? {} : { limit: most }, help,
     title: `${mark}: ${NAMES[what]} at ${cmText(height)} is too ${side < 0 ? 'low' : 'high'} ${forWhom(person)}.`,
     said: `${SAID[what]} is too ${side < 0 ? 'low' : 'high'}.`,
-    why: `${WORKING_HEIGHTS.find(rule => rule.key === what)!.reason} Best at ${cmText(best)}${person?.height === undefined && !person?.who ? ` for a person ${cmText(statureOf(person))} tall` : ''}.${short}` }];
+    why: `${WORKING_HEIGHTS.find(rule => rule.key === what)!.reason} Best at ${cmText(best)}${person?.height === undefined && !person?.who ? ` for a person ${cmText(statureOf(person))} tall` : ''}.` }];
 }
 
 const worktopHeight: ComfortRule = {
   key: 'worktop-height', measures: 'The top of each kitchen\'s worktop against the height that suits the person',
   evaluate: context => kitchensOf(context.input).flatMap(kitchen => {
     const { studioCtx, person, model } = context, now = worktopOf(studioCtx, kitchen), piece = now && now.units.flatMap(unit => model.pieces.find(built => built.piece.id === unit.id) ?? [])[0];
-    if (!now || !piece || !discomfort('worktop', now.top, person, false)) return [];
-    return heightNote(person, piece, 'worktop', now.top, worktopStep(studioCtx, context.input, kitchen, comfortRange('worktop', person).best));
+    return now && piece ? heightNote(person, piece, 'worktop', now.top, best => worktopStep(studioCtx, context.input, kitchen, best)) : [];
   }),
 };
 
@@ -45,8 +48,8 @@ const storageHeight = (what: HeightFor): ComfortRule => ({
   key: what + '-height', measures: `The height of each piece that is ${NAMES[what].replace('the', 'a')} against the height that suits the person`,
   evaluate: context => context.model.pieces.flatMap(piece => {
     const { studioCtx, input } = context, person = userOf(context, piece), { design, id } = piece.piece, stands = input.pieces.find(p => p.id === id);
-    if (!stands || followedHeight(studioCtx, design) !== what || !onFloor(piece.piece) || hangsOnWall(design) || !discomfort(what, design.h, person, false)) return [];
-    return heightNote(person, piece, what, design.h, storageStep(studioCtx, input, stands, comfortRange(what, person).best));
+    if (!stands || followedHeight(studioCtx, design) !== what || !onFloor(piece.piece) || hangsOnWall(design)) return [];
+    return heightNote(person, piece, what, design.h, best => storageStep(studioCtx, input, stands, best));
   }),
 });
 
@@ -89,12 +92,12 @@ function kneeFix(context: ComfortContext, piece: BuiltPiece, bays: readonly Knee
 const kneeRoom: ComfortRule = {
   key: 'knee-room', measures: 'The room under a desk for the knees: a section open to the floor, wide and high enough to sit at',
   evaluate: context => context.model.pieces.flatMap((piece): ComfortNote[] => {
-    const { design, mark, id } = piece.piece;
+    const { design, mark } = piece.piece;
     if (piecePreset(context.studioCtx, design.piecePreset)?.heightFor !== 'desk' || hangsOnWall(design)) return [];
     const bays = kneeBays(context, design), open = bays.filter(bay => bay.open), person = userOf(context, piece), knees = kneesOf(person), { width: WIDE, clear: CLEAR } = knees;
     if (bays.some(bay => sitsAt(bay, knees))) return [];
-    const widest = Math.max(0, ...open.map(bay => bay.width)), narrow = widest < WIDE - .05, fix = kneeFix(context, piece, bays);
-    return [{ piece, measured: narrow ? widest : Math.max(...open.map(bay => bay.clear)), fixes: [...fix ? [fix] : [], showPiece(id)],
+    const widest = Math.max(0, ...open.map(bay => bay.width)), narrow = widest < WIDE - .05;
+    return [{ piece, measured: narrow ? widest : Math.max(...open.map(bay => bay.clear)), help: () => { const fix = kneeFix(context, piece, bays); return { fixes: fix ? [fix] : [] }; },
       title: !open.length ? `${mark}: there is no room for the knees under it.`
         : narrow ? `${mark}: its knee space is ${cmText(widest)} wide, too narrow to sit at.` : `${mark}: what is over the knees comes too low to sit at.`,
       said: !open.length ? 'There is no room for the knees.' : narrow ? 'The knee space is too narrow.' : 'What is over the knees comes too low.',

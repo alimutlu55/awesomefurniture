@@ -17,7 +17,7 @@ export interface ComfortContext {
   readonly builds: (piece: BuiltPiece, design: EditorDesign) => boolean;
 }
 
-/** What a rule found: a sentence, why, and what puts it right. */
+/** What a rule found: a sentence, why, and how to put it right. */
 export interface ComfortNote {
   readonly piece: BuiltPiece;
   /** Where on the piece, where a piece can have more than one (its bay). */
@@ -29,7 +29,14 @@ export interface ComfortNote {
   /** How high it is (cm), and the most it should be; none where it is a least it is under. */
   readonly measured: number;
   readonly limit?: number;
+  /** What puts it right, worked out only when it is asked for: a way is tried on the piece first, which takes far longer
+   * than finding what is wrong. null: there is none and what stands there suits someone, so it is not said at all. */
+  readonly help: () => ComfortHelp | null;
+}
+export interface ComfortHelp {
   readonly fixes: readonly Fix[];
+  /** What the way there leaves to say, after `why`. */
+  readonly more?: string;
 }
 
 /** One thing that can be uncomfortable: `measures` says what is held against what. */
