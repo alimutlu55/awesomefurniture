@@ -68,7 +68,7 @@ test('starting sizes · a hundred parameters: eighty-one starting sizes, twelve 
     [2000, 2300, 600, 600, 860, 580, 600, 700, 350, 600, 2150, 580, 800, 900, 450, 1800, 750, 450, 2000, 500, 400, 800, 1200, 350,
       1000, 2510, 600, 1000, 2510, 600, 600, 2510, 600, 600, 2510, 600,
       800, 2000, 350, 800, 2000, 350, 800, 600, 250, 800, 600, 350, 800, 1900, 400, 1000, 1200, 450, 1400, 750, 600, 1200, 450, 400,
-      1600, 480, 500, 1200, 1900, 500, 600, 2000, 450, 1200, 800, 400, 800, 920, 500, 400, 1700, 350, 600, 700, 200]);
+      1600, 480, 500, 1200, 1900, 550, 600, 2000, 450, 1200, 800, 400, 800, 920, 500, 400, 1700, 350, 600, 700, 200]);
   // Preset sizes: each axis a preset declares, on its unit's platform, its own size as the fallback.
   const sized = KITCHEN_PRESETS.flatMap(preset => 'size' in preset ? (['w', 'h'] as const).filter(axis => axis in preset.size).map(axis => {
     const kind = SIZE_KINDS.find(kind => kind.unit === preset.unit)!, own = (preset.size as { w?: number; h?: number })[axis]!;

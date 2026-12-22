@@ -77,10 +77,11 @@ for (const preset of DRESSINGS) test(`dressings · ${preset.name} opens furnishe
     const kinds = design.secs.flat().map(item => item.k);
     assert.ok(kinds.length > 0, 'it opens furnished');
     for (const kind of kinds) assert.ok(allowsPresetFitting(preset, kind), kind);
-    // What it opens with reads back as its layout.
+    // What it opens with reads back as its layout, which leaves unsaid what each fitting is for (sketch-fittings.ts says it).
     const read = designToSketch(PLATFORM_STUDIO, design, () => true);
     assert.ok(read.ok, read.ok ? '' : read.message);
-    assert.deepEqual(JSON.parse(JSON.stringify(read.sketch.root)), JSON.parse(JSON.stringify(preset.layout)));
+    const drawn = (layout: unknown) => JSON.parse(JSON.stringify(layout, (key, value) => key === 'purpose' ? undefined : value));
+    assert.deepEqual(drawn(read.sketch.root), drawn(preset.layout));
     for (const joints of JOINT_SYSTEMS) {
       const mp = makePiece(PLATFORM_STUDIO, alone({ ...design, construction: { joints, back: 'nailed' } }), 1);
       assert.ok(mp, 'Make takes it down');

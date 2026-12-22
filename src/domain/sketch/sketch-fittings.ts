@@ -1,6 +1,7 @@
 import { fitting, type FittingKind } from '../wardrobe/fittings';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { wardrobeShelfThickness } from '../wardrobe/carcass';
+import { railFacing } from '../wardrobe/interior-values';
 import { frontStacks, sizeFronts } from '../wardrobe/drawer-stacks';
 import { suitedKinds } from '../furniture/fitting-fit';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
@@ -25,7 +26,7 @@ const own = (size: { readonly w: number; readonly h: number }): SketchRect => ({
  * the highest shelf runs up to it, so no board is added where the room ends. */
 export function spaceItems(studioCtx: StudioContext, design: EditorDesign, rules: Rules, cell: SketchCell, rect: SketchRect, local: SketchRect, offersFitting: OffersFitting, top = local.y1): EditorItem[] {
   const h = mm(local.y1 - local.y0), place = { x: local.x0, w: mm(local.x1 - local.x0) };
-  if (cell.fill === 'fittings') return (cell.items ?? []).map(it => placed(it, local));
+  if (cell.fill === 'fittings') return (cell.items ?? []).map(it => placed(studioCtx, design, rules, it, local));
   if (cell.fill === 'rail') {
     const kind = railKind(studioCtx, design, rect, offersFitting);
     return kind ? [{ ...rules.newItem(kind, h), ...place, y: local.y0 }] : [];
@@ -64,11 +65,14 @@ export function evenFills(studioCtx: StudioContext, design: EditorDesign, fills:
   }, design.secs);
 }
 
-/** A kept fitting placed in its space (`local`, its bay's coordinates): never wider than the space, nor out of it. */
-function placed({ x, y, w, ...rest }: SketchItem, local: SketchRect): EditorItem {
+/** A kept fitting placed in its space (`local`, its bay's coordinates): never wider than the space, nor out of it. What
+ * a layout leaves unsaid is as one added there would have it: what it is for, and a rail facing the front where the piece
+ * is too shallow for one from side to side. */
+function placed(studioCtx: StudioContext, design: EditorDesign, rules: Rules, { x, y, w, ...rest }: SketchItem, local: SketchRect): EditorItem {
   const span = mm(local.x1 - local.x0), width = w === undefined ? span : Math.min(w, span);
   const at = x === undefined ? 0 : Math.min(Math.max(0, x), mm(span - width));
-  return { ...rest, x: mm(local.x0 + at), w: mm(width), y: mm(local.y0 + y) };
+  const purpose = rest.purpose ?? rules.newItem(rest.k, rest.h).purpose, front = rest.front ?? (railFacing(studioCtx, design, rest.k, width) || undefined);
+  return { ...rest, ...(purpose ? { purpose } : {}), ...(front === undefined ? {} : { front }), x: mm(local.x0 + at), w: mm(width), y: mm(local.y0 + y) };
 }
 
 /** A fitting of the editor as a sketch keeps it, from where it is laid out (`at`, its bay's coordinates) in `space`. */

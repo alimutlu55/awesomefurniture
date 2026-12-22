@@ -32,8 +32,13 @@ import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { fittingMinHeightOf } from '../../src/domain/wardrobe/fitting-size-values';
 import { presetPiece } from '../../src/domain/furniture/new-storage-piece';
 import { fitting } from '../../src/domain/wardrobe/fittings';
+import { frontRailNeeds } from '../../src/domain/wardrobe/interior-values';
+import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
 import { openFloorsOf } from '../../src/domain/wardrobe/open-floor';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
+import { setPieces, type FurnitureSet } from '../../src/domain/sets/furniture-set';
+import { doubledBoards } from '../helpers/doubled-boards';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -200,4 +205,46 @@ test('piece presets · a design whose preset nothing knows opens and resets with
   assert.equal(state.product, undefined);
   assert.deepEqual(createEditorState(platformPort, 'no-such-piece' as PiecePresetId), createEditorState(platformPort), 'a new piece of it is a plain wardrobe');
   assert.equal(createPresetDesign(PLATFORM_STUDIO, 'no-such-piece' as PiecePresetId), undefined);
+});
+
+test('no storage piece has two boards one right over the other: not at the size it opens with, any width, or in a ready-made set', () => {
+  for (const preset of PIECE_PRESETS) {
+    const own = createEditorState(PLATFORM_STUDIO, preset.id), [least, most] = furnitureModule(own).sizes(PLATFORM_STUDIO, own).w;
+    assert.deepEqual(doubledBoards(PLATFORM_STUDIO, own), [], preset.id);
+    for (let w = least; w <= Math.min(most, 300); w += 20) assert.deepEqual(doubledBoards(PLATFORM_STUDIO, createEditorState(PLATFORM_STUDIO, preset.id, false, { w })), [], `${preset.id} ${w} cm wide`);
+  }
+  for (const set of FURNITURE_SETS as readonly FurnitureSet[]) for (const { piece } of setPieces(set)) {
+    if (!('storage' in piece)) continue;
+    const { piece: id, width: w, keeps } = piece.storage;
+    assert.deepEqual(doubledBoards(PLATFORM_STUDIO, createEditorState(PLATFORM_STUDIO, id, false, { w, keeps })), [], `${set.id}: ${id}`);
+  }
+  // The racks of a shoe cabinet stand one on another from its floor to its top.
+  const racks = createEditorState(PLATFORM_STUDIO, 'shoe-cabinet').secs[0]!;
+  assert.equal(new Set(racks.map(it => it.h)).size, 1, 'alike');
+});
+
+test('lockers: each has a coat rail under a shelf and room under the coats, as many as stand in the width, one door each', () => {
+  assert.equal(createEditorState(PLATFORM_STUDIO, 'lockers').n, 2);
+  const LEAST = fitting('long')!.fits.minWidth, board = 1.8;
+  for (let w = 50; w <= 300; w += 5) {
+    const piece = createEditorState(PLATFORM_STUDIO, 'lockers', false, { w }), label = `${w} cm wide`, widths = sectionWidths(PLATFORM_STUDIO, piece).slice(0, piece.n);
+    for (const items of piece.secs.slice(0, piece.n)) {
+      assert.deepEqual(items.map(it => it.k), ['long', 'shelf'], label);
+      assert.ok(items[0]!.h >= 140 && !items[0]!.front, `${label}: a coat on a rail from side to side, shoes or a bag under it`);
+    }
+    assert.ok(widths.every(width => width >= LEAST - 1e-6), `${label}: ${widths}`);
+    const inside = widths.reduce((sum, width) => sum + width, 0);
+    if (piece.n < 6) assert.ok((inside - board) / (piece.n + 1) < LEAST, `${label}: another would be too narrow for its rail`);
+    const made = makePiece(PLATFORM_STUDIO, alone(piece), 1)!, doors = made.boards.filter(b => b.stock === 'door');
+    assert.ok(doors.every(d => d.x1 - d.x0 <= DOOR_LIMITS.width), label);
+    if (widths.every(width => width + 2 * board <= DOOR_LIMITS.width)) assert.equal(doors.length, piece.n, `${label}: one door each`);
+    assert.deepEqual([doubledBoards(PLATFORM_STUDIO, piece), verifyPiece(PLATFORM_STUDIO, made).map(d => d.kind + ': ' + d.what)], [[], []], label);
+  }
+  assert.equal(createEditorState(PLATFORM_STUDIO, 'lockers', false, { w: 145 }).n, 3);
+  // Too narrow for a rail, it is a cupboard to fill, never a rail no hanger goes on.
+  assert.deepEqual(createEditorState(PLATFORM_STUDIO, 'lockers', false, { w: 40 }).secs.flat(), []);
+  // In a shallower piece, a business's own, the rail faces the front and each is as wide as that needs.
+  const shallow = presetPiece(PLATFORM_STUDIO, PIECE_PRESETS.find(p => p.id === 'lockers')!, { w: 180, h: 190, d: 50 });
+  assert.equal(shallow.n, 3);
+  assert.ok(shallow.secs.slice(0, 3).every(items => items[0]!.front) && sectionWidths(PLATFORM_STUDIO, shallow).slice(0, 3).every(width => width >= frontRailNeeds().width));
 });

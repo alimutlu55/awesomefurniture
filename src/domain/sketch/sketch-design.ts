@@ -2,6 +2,7 @@ import { horizontalDividerOrdinate, plinthOf, wardrobePanelThickness, wardrobeSh
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { findDecor, isMirror, type BoardDecorSKU } from '../materials/decor-catalog';
 import { createInitialDesign } from '../wardrobe/default-design';
+import { offersGrommets } from '../wardrobe/cable-hole-rules';
 import { cabinetOpenings, cabinetDoorLeaves, doorJoinAcross, type DoorOpening } from '../wardrobe/door-layout';
 import { slides } from '../wardrobe/sliding-doors';
 import { groupOpenings, joinsWithin } from '../wardrobe/door-groups';
@@ -9,7 +10,7 @@ import { leafKey, savedFronts, type LeafSettings } from '../wardrobe/front-style
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import type { SketchLeaf } from './sketch-rules';
 import { evenFills, placedBoard, spaceItems, type DrawerFill } from './sketch-fittings';
-import { sketchGeometry, fillRoom, isSplit, layoutSketch, mm, openBays, sketchBays, sketchInterior, splitRect, ownThickness } from './sketch';
+import { sketchGeometry, fillRoom, isSplit, layoutSketch, mm, openBays, sketchBays, sketchCables, sketchInterior, splitRect, ownThickness } from './sketch';
 import type { PlacedCell, Sketch, SketchCell, SketchGlass, SketchNode, SketchRect } from './sketch';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -35,6 +36,8 @@ export function sketchToDesign(
     wt: [...widths.map(w => Math.round(w * 10)), ...Array(Math.max(0, 6 - bays.length)).fill(100)],
     secs: Array.from({ length: Math.max(6, bays.length) }, () => []), dividers: [], shape: undefined, proposal: null,
     openFloors: openBays(s, panel, plinthOf(base)),
+    // Only where the business offers a grommet, or the piece redrawn has one already.
+    cableHoles: offersGrommets(studioCtx) || base.cableHoles?.length ? sketchCables(s) : undefined,
     doors: 'none', fronts: savedFronts(studioCtx, keptFronts, base),
   };
   // The frame's corners are the sketch's (its method is set by the command that builds it, sketch-commands.ts).

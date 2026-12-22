@@ -6,8 +6,11 @@ import { shelfThicknessMm } from '../make/board-values';
 import type { BoardDecorSKU } from '../materials/decor-types';
 import { isSplit, mm, SKETCH_BOARD, sketchInterior, type SketchCell, type SketchNode } from '../sketch/sketch';
 import { SKETCH_MAX_BAYS } from '../sketch/sketch-rules';
+import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { DOOR_LIMITS } from '../wardrobe/door-layout';
 import type { EditorDesign } from '../wardrobe/editor-design';
+import { fitting } from '../wardrobe/fittings';
+import { frontRailNeeds, railFacesFront } from '../wardrobe/interior-values';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -71,13 +74,35 @@ function sideBySide(bays: readonly Column[]): SketchNode {
   return from(0, 0);
 }
 
+/** The clear width what stands in a column needs at least: a rail that faces the front in this piece needs a hanger's. */
+const leastWidth = (studioCtx: StudioContext, design: EditorDesign, node: SketchNode): number => isSplit(node)
+  ? Math.max(leastWidth(studioCtx, design, node.a), leastWidth(studioCtx, design, node.b))
+  : Math.max(0, ...(node.items ?? []).map(it => railFacesFront(studioCtx, design, it.k) ? frontRailNeeds().width : fitting(it.k)?.fits.minWidth ?? 0));
+
+/** Every door a pair instead: what closes over a space too wide for one leaf. */
+function paired(node: SketchNode): SketchNode {
+  if (isSplit(node)) return { ...node, a: paired(node.a), b: paired(node.b) };
+  const { hinge: _hinge, ...cell } = node;
+  return node.front === 'door' ? { ...cell, front: 'pair' } : node;
+}
+
+/** A preset's row of alike bays (`row`, cabinet-preset.ts) across `base`: its first one as many times as stands side by
+ * side, each as wide as what is in it needs, with a door each or (`doors`) a pair each. None where not even one stands. */
+export function rowAcross(studioCtx: StudioContext, layout: SketchNode, base: EditorDesign, doors: 'one' | 'pair'): SketchNode | undefined {
+  const { W } = sketchInterior(base), first = columnsOf(layout, 0, W)[0]!.node, node = doors === 'pair' ? paired(first) : first;
+  const board = wardrobePanelThickness(studioCtx, base), clear = sketchInterior(base, board).W;
+  const count = Math.min(SKETCH_MAX_BAYS, Math.floor((clear + board) / (leastWidth(studioCtx, base, node) + board) + 1e-9));
+  return count < 1 ? undefined : sideBySide(shareMillimetres(toMm(W - (count - 1) * SKETCH_BOARD), Array<number>(count).fill(1)).map(w => ({ node, width: w / 10 })));
+}
+
 /**
  * `layout` on `base` with what its shelves need, as `build` builds it: for each column the fewest bays, then the thinnest
  * board, that hold what stands on them (a thicker board changes nothing of the layout, and an upright is lighter to look
  * at than a board thicker still). Columns alike stay alike, and the piece's shelves are one thickness. Built as it is
- * where it holds already, or where what would hold it does not fit.
+ * where it holds already, or where what would hold it does not fit. `row`: as many bays as go in it already (rowAcross),
+ * so only a thicker board.
  */
-export function strongPiece(studioCtx: StudioContext, laid: Laid, materials: readonly BoardDecorSKU[], build: (laid: Laid) => Built): Laid & Built {
+export function strongPiece(studioCtx: StudioContext, laid: Laid, materials: readonly BoardDecorSKU[], build: (laid: Laid) => Built, row = false): Laid & Built {
   const plain = { ...laid, ...build(laid) };
   if (!plain.problems.length && !weakBays(studioCtx, plain.design).size) return plain;
   const { layout, base } = laid, own = shelfThicknessMm(studioCtx, base);
@@ -87,7 +112,7 @@ export function strongPiece(studioCtx: StudioContext, laid: Laid, materials: rea
     const thicker = shelfThicknessMm(studioCtx, boards[board]!);
     return { layout: raised(sideBySide(bays), (thicker - own) / 10), base: boards[board]! };
   };
-  const most = Math.max(1, Math.floor(SKETCH_MAX_BAYS / columns.length));
+  const most = row ? 1 : Math.max(1, Math.floor(SKETCH_MAX_BAYS / columns.length));
   /** Each kind of column's bays and board (its place in `boards`), once found. */
   const found = new Map<string, { readonly bays: number; readonly board: number }>();
   for (let n = 1; n <= most; n++) for (let board = 0; board < boards.length && kinds.some(kind => !found.has(kind)); board++) {
