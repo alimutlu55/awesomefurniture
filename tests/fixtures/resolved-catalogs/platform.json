@@ -3536,7 +3536,7 @@
     "storageBenchPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 450,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -3569,7 +3569,7 @@
     "windowSeatPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 480,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -5274,18 +5274,18 @@
     "storageBenchPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 450,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 450
+        "wardrobe": 420
       }
     },
     "storageBenchPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 450,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -5340,18 +5340,18 @@
     "windowSeatPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 480,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 480
+        "wardrobe": 420
       }
     },
     "windowSeatPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 480,
+        "min": 420,
         "max": 3000,
         "step": 1
       },

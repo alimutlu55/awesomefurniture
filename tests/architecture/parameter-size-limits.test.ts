@@ -12,7 +12,7 @@ import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import type { ParameterAssignRejectReason } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS, param, parameter, parameterRange, type ParameterKey } from '../../src/domain/construction/parameters';
 import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
-import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
+import { PIECE_PRESETS, presetChoice, type PiecePreset } from '../../src/domain/furniture/piece-presets';
 import { SIZE_KINDS, sizeKindOf, type SizeKind } from '../../src/domain/furniture/size-kinds';
 import { SIZE_LIMIT_PARAMETERS, sizeLimitKeys, sizeLimitParameters } from '../../src/domain/furniture/size-limit-parameters';
 import { narrowSizes, savedSizeLimitMm } from '../../src/domain/furniture/size-limit-values';
@@ -60,9 +60,9 @@ test('size limits · a hundred and sixty-two parameters, six per size kind, in k
   assert.deepEqual(SIZE_KINDS[0]!.platform,
     { w: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], h: [60, MAX_OUTER_HEIGHT], d: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH] });
   for (const unit of cabinetUnits) assert.deepEqual(SIZE_KINDS.find(kind => kind.unit === unit.key)!.platform, unit.sizes, unit.key);
-  // A storage piece's is the wardrobe's, from as low as it is made when that is under 60 (B53).
-  for (const preset of PIECE_PRESETS) assert.deepEqual(SIZE_KINDS.find(kind => kind.preset === preset.id)!.platform,
-    { ...SIZE_KINDS[0]!.platform, h: [Math.min(60, preset.size.h), MAX_OUTER_HEIGHT] }, preset.id);
+  // A storage piece's is the wardrobe's, from as low as it is made when that is under 60 (B53), or lower where it says so.
+  for (const preset of PIECE_PRESETS as readonly PiecePreset[]) assert.deepEqual(SIZE_KINDS.find(kind => kind.preset === preset.id)!.platform,
+    { ...SIZE_KINDS[0]!.platform, h: [Math.min(60, preset.leastHeight ?? preset.size.h), MAX_OUTER_HEIGHT] }, preset.id);
 
   // B81's four dressing kinds brought six each: 48 became 72; the ready-made rooms' fifteen storage pieces six each: 162.
   assert.equal(SIZE_LIMIT_PARAMETERS.length, 162);

@@ -24,6 +24,9 @@ export interface PiecePreset extends CabinetPresetForm {
   readonly description: string;
   /** Outer size, centimetres. */
   readonly size: { readonly w: number; readonly h: number; readonly d: number };
+  /** The lowest it may be made (cm), where that is lower than it starts and than furniture usually is: a seat for someone
+   * small. As low as what it opens with still fits in. */
+  readonly leastHeight?: number;
   /** What it is planned for: counts by possession; the rest is zero. */
   readonly holds: Partial<Readonly<Record<PossessionKey, number>>>;
   readonly fittings: readonly FittingKind[];
@@ -168,13 +171,13 @@ function roomPieces() {
     },
     {
       id: 'storage-bench', category: 'benches', name: 'Storage bench', description: 'A seat with drawers under it',
-      size: { w: 120, h: 45, d: 40 }, holds: { shoes: 6, small: 10 },
+      size: { w: 120, h: 45, d: 40 }, leastHeight: 42, holds: { shoes: 6, small: 10 },
       fittings: ['drawer', 'shoe', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor'],
       layout: bays(120, [{ fill: 'drawers', count: 2, front: 'open' }, { fill: 'drawers', count: 2, front: 'open' }]),
     },
     {
       id: 'window-seat', category: 'benches', name: 'Window seat', description: 'A deep seat under a window, drawers below',
-      size: { w: 160, h: 48, d: 50 }, holds: { folded: 16 },
+      size: { w: 160, h: 48, d: 50 }, leastHeight: 42, holds: { folded: 16 },
       fittings: ['drawer', 'folded', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor'],
       layout: bays(160, [0, 1, 2].map(() => ({ fill: 'drawers', count: 2, front: 'open' }) as const)),
     },
