@@ -1,6 +1,6 @@
 import { singleBoardSpec } from '../../domain/kitchen/installation-parts';
 import * as THREE from 'three';
-import { sinkWithTap } from './furniture-parts';
+import { sinkWithTap } from './sink-model';
 import { HOB_MODELS } from './hob-models';
 import { hobKindOf } from '../../domain/kitchen/hob-kinds';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';

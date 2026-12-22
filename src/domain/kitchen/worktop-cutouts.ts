@@ -22,15 +22,15 @@ import { worktopOverhangOf } from './worktop-values';
 
 /** What a sink and a hob ask of the worktop: how far the rim covers it beyond the hole at each end (`side`) and at the front
  * and back (`front`), the radius of the hole's corners, how deep the bowl or the hob's body hangs from the top of the
- * worktop, and how deep, front to back, one built into a cabinet is at the most.
+ * worktop, and how deep, front to back, one built into a cabinet is at the most. `bowl`: open, so one sees into its hole; what has none covers it.
  *
  * Sink: Blanco's Lemis 45 S-IF, 86 × 50 cm, is let into 84 × 48 cm, R15 (https://www.hifkitchens.co.uk/product/blanco-454795-lemis-45-s-if-st-steel/);
  * the bowl's 18 cm is to confirm with a workshop. Hob: Bosch's PUE611BF1B, 59.2 × 52.2 cm and 5.1 cm deep, is let into
  * 56 × 49 cm (https://media3.bosch-home.com/Documents/specsheet/en-GB/PUE611BF1B.pdf); its corners are to confirm with a workshop. */
 const LET_IN = {
-  sink: { side: 1, front: 1, radius: 1.5, hangs: 18, deepest: 50 },
-  hob: { side: 2, front: 1.5, radius: .5, hangs: 5, deepest: 52 },
-} as const satisfies Record<string, { readonly side: number; readonly front: number; readonly radius: number; readonly hangs: number; readonly deepest: number }>;
+  sink: { side: 1, front: 1, radius: 1.5, hangs: 18, deepest: 50, bowl: true },
+  hob: { side: 2, front: 1.5, radius: .5, hangs: 5, deepest: 52, bowl: false },
+} as const satisfies Record<string, { readonly side: number; readonly front: number; readonly radius: number; readonly hangs: number; readonly deepest: number; readonly bowl: boolean }>;
 export type LetInKind = keyof typeof LET_IN;
 const letInKind = (key: string | undefined): LetInKind | undefined => key !== undefined && Object.hasOwn(LET_IN, key) ? key as LetInKind : undefined;
 
@@ -102,7 +102,7 @@ function inside(at: Spot, rect: OwnRect, roomAt: Spot, room: OwnRect): OwnRect |
 const landOf = (top: KitchenSpan) => centred(top.length - 2 * leastBoard(), top.depth - 2 * leastBoard());
 
 /** The sinks and hobs built into a cabinet: each as wide as its own room in its section, in the middle of the worktop's depth. */
-function builtInto(studioCtx: StudioContext, unit: WorktopUnit): LetIn[] {
+export function builtInto(studioCtx: StudioContext, unit: WorktopUnit): LetIn[] {
   const widths = sectionWidths(studioCtx, unit.state), lefts = sectionOrigins(studioCtx, unit.state), y = (unit.y ?? 0) + unit.state.h + worktopThickness(studioCtx, unit.state);
   return unit.state.secs.slice(0, unit.state.n).flatMap((items, i) => {
     if (!items.some(item => letInKind(item.k))) return [];
@@ -148,6 +148,8 @@ export function cutoutCorners({ along, across, length, width, turn, top }: Workt
   return corners(centred(length, width)).map(p => toRoom(middle, p));
 }
 
+/** Whether one sees into its hole: a sink's bowl hangs there, a hob lies over it. */
+export const hasBowl = ({ kind }: LetIn) => LET_IN[kind].bowl;
 /** How far the rim reaches along its worktop, from the worktop's left end. */
 export function rimAlong({ of, top }: WorktopCutout): readonly [number, number] {
   const { x0, x1 } = boundsOf(cornersIn(of, centred(of.w, of.d), top));
