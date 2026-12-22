@@ -1,5 +1,5 @@
 import { piecefronts, type PiecefrontsResult } from '../drawings/fronts';
-import { isKitchen } from '../furniture/furniture-module';
+import { isKitchen } from '../furniture/furniture-traits';
 import { installationKind } from '../kitchen/kitchen-units';
 import { fixedPanelScrew } from '../hardware/fixed-panel-screw';
 import { DRAWER_LOCK_ENTRY, NAIL_ENTRY, SCREW_ENTRY } from '../hardware/hardware-registry';

@@ -1,4 +1,5 @@
-import { FURNITURE, furnitureKind } from '../furniture/furniture';
+import { FURNITURE } from '../furniture/furniture';
+import { furnitureKind } from '../furniture/furniture-traits';
 import { basePresetOf, PIECE_PRESETS, piecePreset } from '../furniture/piece-presets';
 import { KITCHEN_PRESETS } from '../kitchen/kitchen-design';
 import { KITCHEN_UNITS, kitchenUnit, unitHangsOnWall, type KitchenUnitDef } from '../kitchen/kitchen-units';

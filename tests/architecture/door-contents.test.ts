@@ -9,7 +9,7 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { RULES } from '../../src/domain/drawings/manufacturing-rules/index';
 import { doorCover } from '../../src/domain/drawings/manufacturing-rules/door-cover';
-import { isKitchen } from '../../src/domain/furniture/furniture';
+import { isKitchen } from '../../src/domain/furniture/furniture-traits';
 import { horizontalDividerOrdinate } from '../../src/domain/wardrobe/carcass';
 import { closedByOwnFront, doorContents, frontsBehindDoors, leastRoom } from '../../src/domain/wardrobe/door-contents';
 import { drawerFronts } from '../../src/domain/drawings/drawer-fronts';

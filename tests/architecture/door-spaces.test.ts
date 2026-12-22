@@ -7,7 +7,7 @@ import { cabinetOpenings, doorFit, doorSpaces } from '../../src/domain/wardrobe/
 import { FITTINGS, ownsFront } from '../../src/domain/wardrobe/fittings';
 import { kitchenItemFrontRects } from '../../src/domain/kitchen/owned-fronts';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { isKitchen } from '../../src/domain/furniture/furniture-module';
+import { isKitchen } from '../../src/domain/furniture/furniture-traits';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
 const ws = (d: EditorDesign) => createWardrobeGeometry(PLATFORM_STUDIO, () => ({ ...d, sel: 0, item: -1, divider: -1, space: null })).widths() as number[];

@@ -19,7 +19,8 @@ import { topThickness } from './top-values';
 import { doorStandoff, frontThicknessFallback, frontThicknessOf } from './front-values';
 import { ownsFront } from './fittings';
 
-import { furnitureModule, fittingsShowFronts } from '../furniture/furniture';
+import { furnitureModule } from '../furniture/furniture';
+import { fittingsShowFronts } from '../furniture/furniture-traits';
 import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { builtCorners } from './shape/corner-boards';

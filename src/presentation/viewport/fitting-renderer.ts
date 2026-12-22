@@ -1,4 +1,4 @@
-import { fittingsShowFronts } from '../../domain/furniture/furniture';
+import { fittingsShowFronts } from '../../domain/furniture/furniture-traits';
 import { cornerDoorSides } from '../../domain/kitchen/fitting-fronts';
 import { plinthOf } from '../../domain/wardrobe/carcass';
 import { defaultMaterials, resolveMaterials } from '../../domain/materials/configured-materials';

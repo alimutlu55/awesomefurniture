@@ -1,4 +1,4 @@
-import { fittingsShowFronts } from '../furniture/furniture';
+import { fittingsShowFronts } from '../furniture/furniture-traits';
 import { shareMillimetres } from '../geometry/millimetres';
 import { drawerStacks, type BoardRect } from '../geometry/shared-board-spans';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';

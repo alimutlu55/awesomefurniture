@@ -14,7 +14,7 @@ import { areaOf, chunks, columns, hang, keptDoor } from './door-plans';
 import { doorAt, type DoorShapeResult } from './door-shaping';
 import { MAX_LEAVES, leafKey, resolveFronts } from './front-styles';
 import { slides, slidingProblem } from './sliding-doors';
-import { standsInRuns } from '../furniture/furniture';
+import { standsInRuns } from '../furniture/furniture-traits';
 
 type Design = EditorDesign;
 /** An opening, by its first space (bay.row), with where it is on the front (from the left outer face and the floor, cm). */

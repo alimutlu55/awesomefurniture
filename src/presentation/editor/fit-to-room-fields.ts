@@ -1,4 +1,4 @@
-import { furnitureKind } from '../../domain/furniture/furniture';
+import { furnitureKind } from '../../domain/furniture/furniture-traits';
 import { lengthWithUnit } from './length-unit-state';
 import type { BindFitToRoomPorts } from './fit-to-room-fields.ports';
 

@@ -3,7 +3,7 @@ import { createCabinetPieceCommands } from './cabinet-piece-commands';
 import type { createKitchenCommands } from './kitchen-commands';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
-import { furnitureKind } from '../../domain/furniture/furniture';
+import { furnitureKind } from '../../domain/furniture/furniture-traits';
 import { presetChoice } from '../../domain/furniture/piece-presets';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { kitchenPreset } from '../../domain/kitchen/kitchen-design';

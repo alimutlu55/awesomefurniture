@@ -41,7 +41,7 @@ import { handlePurchaseLabel, resolveLeafHandle } from '../wardrobe/handles';
 import { fitting, FITTING_HARDWARE, type FittingHardware } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { installationKind } from '../kitchen/kitchen-units';
-import { isKitchen } from '../furniture/furniture';
+import { isKitchen } from '../furniture/furniture-traits';
 import { mm, ROWS_PER_SHEET, type Table } from './drawing';
 import { piecefronts } from './fronts';
 import { frontThicknessOf } from '../wardrobe/front-values';

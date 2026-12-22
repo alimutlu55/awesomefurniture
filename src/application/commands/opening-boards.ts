@@ -3,7 +3,7 @@ import type { CommandEffects } from './command-effects';
 import type { EditorDivider } from '../../domain/wardrobe/editor-design';
 import { planBaySplit } from '../../domain/geometry/wardrobe-rules/bay-split';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
-import { fittingsShowFronts } from '../../domain/furniture/furniture';
+import { fittingsShowFronts } from '../../domain/furniture/furniture-traits';
 import { dividerBoardRect, horizontalDividerCenterOffset, horizontalDividerOrdinate, interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { autoLeafCount, cabinetDoors, doorFit, type DoorArea, type DoorOpening } from '../../domain/wardrobe/door-layout';
 import { doorOffers, tooTallForDoors, tooWideForDoors } from '../../domain/wardrobe/door-offers';

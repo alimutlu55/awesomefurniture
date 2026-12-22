@@ -1,5 +1,5 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { isKitchen } from '../furniture/furniture-module';
+import { isKitchen } from '../furniture/furniture-traits';
 import { ownsFront } from '../wardrobe/fittings';
 import { doorSpaces } from '../wardrobe/door-layout';
 import { doorsHung } from '../wardrobe/door-shaping';

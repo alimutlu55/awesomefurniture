@@ -73,7 +73,7 @@ import { sceneSummary } from '../../application/analytics/scene-summary';
 import { createMakeUsage } from '../../application/analytics/make-usage';
 import { createPieceQuotes } from '../../application/engine/piece-quotes';
 import { withDesignAnalytics } from './piece-analytics';
-import { furnitureKind } from '../../domain/furniture/furniture';
+import { furnitureKind } from '../../domain/furniture/furniture-traits';
 import { mountVisitCards, type VisitCards } from '../retention/visit-cards';
 import { emptyPieceIndex, type NextStep } from '../../domain/project/next-step';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';

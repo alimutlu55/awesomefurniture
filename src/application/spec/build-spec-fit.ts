@@ -1,6 +1,6 @@
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
-import { standsInRuns } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture-traits';
 import { createRunFit } from '../commands/run-fit';
 import { createSceneCommands } from '../commands/scene-commands';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';

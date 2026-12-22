@@ -3,7 +3,7 @@ import { createInstallationReconciliation } from '../projects/installation-recon
 import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
-import { standsInRuns } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture-traits';
 import type { PresetAsk } from '../../domain/furniture/new-storage-piece';
 import { piecePreset } from '../../domain/furniture/piece-presets';
 import { kneeSpaceWeights, resizedBayWeights } from '../../domain/furniture/preset-builder';

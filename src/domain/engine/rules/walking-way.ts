@@ -3,7 +3,7 @@ import { local } from '../../drawings/plan-symbols';
 import { overlapDepth } from '../../drawings/plan-clearances';
 import type { PlacedPiece } from '../../drawings/room-pieces';
 import { type Clearance, type Obstacle, clearance, floorNeeded, footprint, group, narrowWays, pieceAcross, turnBetween, walkedPast, workedBetween } from '../../drawings/walking-space';
-import { standsInRuns, takesSlidingDoors } from '../../furniture/furniture';
+import { standsInRuns, takesSlidingDoors } from '../../furniture/furniture-traits';
 import { kitchenRuns, unitAxes } from '../../kitchen/kitchen-runs';
 import { studioPlacementObstacles } from '../../studio/studio-obstacles';
 import { wallAgainst } from '../../studio/scene-gaps';

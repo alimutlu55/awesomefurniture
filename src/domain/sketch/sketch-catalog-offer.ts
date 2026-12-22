@@ -1,5 +1,5 @@
 import type { FurnitureOffer } from '../furniture/furniture-offer';
-import { furnitureKind } from '../furniture/furniture';
+import { furnitureKind } from '../furniture/furniture-traits';
 import type { SketchTemplate } from './sketch-catalog';
 import { sketchToDesign } from './sketch-design';
 import { piecePreset, type PiecePreset } from '../furniture/piece-presets';

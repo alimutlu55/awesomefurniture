@@ -1,6 +1,6 @@
 import { faceOutline, polygonArea } from '../../drawings/board-shape';
 import { thinAxis } from '../../make/make-measures';
-import { standsInRuns } from '../../furniture/furniture';
+import { standsInRuns } from '../../furniture/furniture-traits';
 import type { Board } from '../../drawings/cabinet-boards';
 
 import { LIFT_FITTING_ENTRY, hardware } from '../../hardware/hardware-registry';

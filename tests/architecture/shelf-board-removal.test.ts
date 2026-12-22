@@ -12,7 +12,7 @@ import { removeShelfBoard, shelfBoardAt, type ShelfBoardRef } from '../../src/do
 import { horizontalDividerOrdinate } from '../../src/domain/wardrobe/carcass';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { hasTrait } from '../../src/domain/wardrobe/fittings';
-import { isKitchen } from '../../src/domain/furniture/furniture';
+import { isKitchen } from '../../src/domain/furniture/furniture-traits';
 
 /** Taking out a shelf board an opening brings with it (domain/interior/shelf-boards.ts): the two rooms join, no other
  * board changes, and nothing passes the heights set for the piece. */

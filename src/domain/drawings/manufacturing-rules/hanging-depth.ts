@@ -2,7 +2,7 @@ import { depthForFitting } from '../../wardrobe/carcass';
 import { minHangingDepthOf } from '../../wardrobe/interior-values';
 import { fittingDepthOf, frontInside } from '../../wardrobe/door-layout';
 import { hasTrait } from '../../wardrobe/fittings';
-import { isKitchen } from '../../furniture/furniture';
+import { isKitchen } from '../../furniture/furniture-traits';
 import { mm } from '../drawing';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';

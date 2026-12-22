@@ -1,6 +1,7 @@
 import { bindComparison, shortlist } from './compare-layouts';
 import { optionalControl } from './editor-dom.js';
-import { furnitureModule, isKitchen } from '../../domain/furniture/furniture';
+import { furnitureModule } from '../../domain/furniture/furniture';
+import { isKitchen } from '../../domain/furniture/furniture-traits';
 import { createKitchenPlan } from './kitchen-plan';
 import { takeMobilePanel } from './mobile-panel-owner.js';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';

@@ -1,5 +1,6 @@
 import { createDecorPicker } from './decor-picker';
-import { furnitureModule, isKitchen } from '../../domain/furniture/furniture';
+import { furnitureModule } from '../../domain/furniture/furniture';
+import { isKitchen } from '../../domain/furniture/furniture-traits';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 import { fittingHingeSide, hangsItsFront } from '../../domain/kitchen/fitting-fronts';

@@ -25,7 +25,7 @@ import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../doma
 import { createItemDimensions } from './item-dimensions.js';
 import { createDoorDimensions } from './door-dimensions';
 import { createBoardFocus } from '../editor/board-focus';
-import { isKitchen } from '../../domain/furniture/furniture';
+import { isKitchen } from '../../domain/furniture/furniture-traits';
 import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import { placeSpaceAddButton } from './space-add-button.js';

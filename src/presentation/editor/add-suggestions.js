@@ -3,7 +3,7 @@ import { MODS, ADD_ORDER } from '../../domain/wardrobe/catalog.js';
 import { interiorFloorOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { frontRailNeeds, railDropOf, railFacesFront } from '../../domain/wardrobe/interior-values';
-import { isKitchen } from '../../domain/furniture/furniture';
+import { isKitchen } from '../../domain/furniture/furniture-traits';
 import { piecePreset } from '../../domain/furniture/piece-presets';
 import { createKitchenSuggestions } from './kitchen-suggestions';
 import { addKinds } from '../../domain/furniture/fitting-fit';

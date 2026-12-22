@@ -1,4 +1,4 @@
-import { fittingsShowFronts } from '../furniture/furniture';
+import { fittingsShowFronts } from '../furniture/furniture-traits';
 /**
  * The style each front of a piece is made in, on its own leaf: the one rule the 3D view, Make, the hardware list, the
  * piece's hardware and door facts share (madeStyle with the front's decor, its own style and its leaf, so a leaf too

@@ -1,4 +1,4 @@
-import { fittingsShowFronts } from '../furniture/furniture';
+import { fittingsShowFronts } from '../furniture/furniture-traits';
 /**
  * Shaping a cabinet's doors one by one: a door joined with its neighbour over a fixed shelf or a partition, separated
  * back into one door per opening, taken off, or hung on an open space. Each returns the fronts as they become (or why

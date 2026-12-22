@@ -1,4 +1,4 @@
-import { standsInRuns } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture-traits';
 import { productStudio, SAMPLES, type ProductView } from '../viewport/product-studio';
 import type { ExperiencePorts } from './experience';
 

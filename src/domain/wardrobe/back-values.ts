@@ -1,4 +1,4 @@
-import { isKitchen } from '../furniture/furniture-module';
+import { isKitchen } from '../furniture/furniture-traits';
 import { hasLegacyWholePieceStock, type PanelStockDesign } from '../make/board-values';
 import { constructionOf } from '../make/make-construction';
 import { backMaking } from '../construction/back-methods';

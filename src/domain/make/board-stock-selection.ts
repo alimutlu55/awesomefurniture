@@ -1,4 +1,4 @@
-import { isKitchen } from '../furniture/furniture-module';
+import { isKitchen } from '../furniture/furniture-traits';
 import { rangeForParameter } from '../construction/parameter-limits';
 import { resolveMaterials, type ConfiguredMaterialsState } from '../materials/configured-materials';
 import type { BoardDecorSKU, TargetZone } from '../materials/decor-types';

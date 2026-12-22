@@ -1,7 +1,8 @@
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
-import { furnitureModule, standsInRuns } from '../../domain/furniture/furniture';
+import { furnitureModule } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture-traits';
 import { installationKind, isFixture, kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { MAX_ARRAY_COPIES, kitchenAlong, runOf, unitAxes } from '../../domain/kitchen/kitchen-runs';
 import { fitRun, type RunFitPiece } from '../../domain/kitchen/run-fit';

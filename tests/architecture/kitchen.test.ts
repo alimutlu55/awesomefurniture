@@ -11,7 +11,8 @@ import { fittingHeightsOf } from '../../src/domain/wardrobe/fitting-size-values'
 import { KITCHEN_MODULE, kitchenPresetCategory } from '../../src/domain/kitchen/kitchen-module';
 import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { KITCHEN_PRESETS, createKitchenDesign, duplicateKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
-import { FURNITURE, furnitureKind, furnitureModule } from '../../src/domain/furniture/furniture';
+import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
+import { furnitureKind } from '../../src/domain/furniture/furniture-traits';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';

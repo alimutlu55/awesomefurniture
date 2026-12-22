@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { arrayCount, runReach } from '../../domain/kitchen/kitchen-runs';
-import { isKitchen } from '../../domain/furniture/furniture';
+import { isKitchen } from '../../domain/furniture/furniture-traits';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 
 /** Units that can be pulled out into a row: a sink or hob stands alone. */

@@ -3,7 +3,7 @@ import type { EditorScene } from '../../application/projects/editor-scene';
 import type { Suggestion } from './toolbar-suggestion';
 import { createRunFit } from '../../application/commands/run-fit';
 import { furnitureContexts } from '../../domain/wardrobe/contextual-actions.js';
-import { standsInRuns } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture-traits';
 import { lengthWithUnit } from './length-unit-state';
 
 export interface NextStepsPorts {

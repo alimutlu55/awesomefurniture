@@ -1,4 +1,4 @@
-import { takesSlidingDoors } from '../furniture/furniture';
+import { takesSlidingDoors } from '../furniture/furniture-traits';
 /**
  * Sliding doors: leaves that run across a wardrobe's whole front on a track, instead of hinged doors over its openings.
  *

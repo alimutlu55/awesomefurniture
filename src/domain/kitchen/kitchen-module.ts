@@ -1,4 +1,5 @@
 import { startingChanges, type FurnitureModule } from '../furniture/furniture-module';
+import { FURNITURE_TRAITS } from '../furniture/furniture-traits';
 import { kitchenUnit, KITCHEN_UNITS } from './kitchen-units';
 import { kindStand } from '../furniture/piece-stand';
 import { createKitchenDesign, duplicateKitchenDesign, isCoverUnit, reshareKitchenContents } from './kitchen-design';
@@ -18,8 +19,7 @@ export const kitchenPresetCategory = (preset: { readonly key: string; readonly c
  * inside (shelves, a sink) stays when its door comes off. Fittings that show their own front (drawers, appliances,
  * pull-outs, the flap, open shelves: fittings.ts ownsFront) keep it; no door hangs over them. */
 export const KITCHEN_MODULE: FurnitureModule = {
-  key: 'kitchen', category: 'kitchen', label: 'Cabinets', noun: 'cabinet', mark: 'K', addLabel: 'Add cabinet', autoDesign: false, doorFit: { ends: .5, onEdge: true },
-  fittingFronts: 'overlay', shaped: false, sketch: false, sharedPlinth: true, slidingDoors: false, wallStrips: false,
+  ...FURNITURE_TRAITS.kitchen,
   // A unit stands as its unit does: a wall unit hangs, a base or tall unit stands on the run's plinth.
   stands: (design) => [kindStand(design)],
   sizes: (studioCtx: StudioContext, design) => {

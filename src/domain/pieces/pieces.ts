@@ -1,4 +1,4 @@
-import { standsInRuns } from '../furniture/furniture';
+import { standsInRuns } from '../furniture/furniture-traits';
 /**
  * The one place a piece is made from its data: `cabinetPiece`, `fixturePiece`, `furnishingPiece`, and the bodies of a
  * room's own pieces. Every rule, tool and test asks these, never a family's data directly.

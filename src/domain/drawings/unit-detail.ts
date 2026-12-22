@@ -9,7 +9,7 @@ import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { worktopOverhangOf } from '../kitchen/worktop-values';
-import { isKitchen } from '../furniture/furniture';
+import { isKitchen } from '../furniture/furniture-traits';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { type Item, type P, type View, line, mm, note, rect, stops } from './drawing';
 import { type Board, type MountedBoard, cabinetBoards } from './cabinet-boards';

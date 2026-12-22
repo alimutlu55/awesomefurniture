@@ -5,7 +5,7 @@ import { resolveHandle } from '../../domain/wardrobe/handles';
 import { DEFAULT_FRONT, madeStyle, type LeafSettings } from '../../domain/wardrobe/front-styles';
 import { carriesFront } from '../../domain/drawings/fronts';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
-import { standsInRuns } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture-traits';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { type StandChoice, standChoiceOf } from '../../domain/furniture/stand-choice';
 import { drawerFrontChoices } from '../../domain/wardrobe/drawer-fronts';

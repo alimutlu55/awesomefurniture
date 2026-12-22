@@ -1,6 +1,7 @@
 import { KITCHEN_PRESETS } from '../kitchen/kitchen-design';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { furnitureModule, standsInRuns } from './furniture';
+import { furnitureModule } from './furniture';
+import { standsInRuns } from './furniture-traits';
 
 /** What a piece is: a storage piece by its preset, a kitchen unit by the preset its unit and fittings are (a corner pull-out
  * is `kitchen:corner`, not the base unit it is made from), else its kind of furniture. */

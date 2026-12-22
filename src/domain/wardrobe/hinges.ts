@@ -1,4 +1,4 @@
-import { fittingsShowFronts } from '../furniture/furniture';
+import { fittingsShowFronts } from '../furniture/furniture-traits';
 /**
  * Hinges: every kind of concealed hinge a door leaf can hang on, and the one rule for how many a leaf takes and where.
  *
