@@ -54,14 +54,15 @@ interface Clippable { readonly x0: number; readonly x1: number; readonly install
 /**
  * Fronts as a unit stands in a corner (corner-widths.ts): each cut at the widths along its face, the part a
  * perpendicular return covers a fixed "Corner return panel", an installation strip's own front left out (the strip is
- * drawn by itself). Unchanged when no return or strip touches the unit.
+ * drawn by itself). Unchanged when no return or strip touches the unit. Beside the strip a front keeps its half of the
+ * `joint` between two fronts (doorFit's reveal), as at its other edges: cut to the strip itself it could not open.
  */
-export function clipToFaceWidths<F extends Clippable>(fronts: readonly F[], faceWidths: readonly FaceWidth[]): F[] {
+export function clipToFaceWidths<F extends Clippable>(fronts: readonly F[], faceWidths: readonly FaceWidth[], joint: number): F[] {
   if (!faceWidths.some(s => s.strip || s.covered)) return [...fronts];
   return fronts.flatMap(f => {
     if (f.installation) return [];
     return faceWidths.filter(s => !s.strip).flatMap(s => {
-      const x0 = Math.max(f.x0, s.from), x1 = Math.min(f.x1, s.to);
+      const own = s.covered ? 0 : joint / 2, x0 = f.x0 < s.from ? s.from + own : f.x0, x1 = f.x1 > s.to ? s.to - own : f.x1;
       return x1 - x0 > 1e-7 ? [{ ...f, x0, x1, ...(s.covered ? { opens: 'fixed' as const, type: 'fixed' as const, name: 'Corner return panel' } : {}) }] : [];
     });
   });

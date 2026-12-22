@@ -28,7 +28,7 @@ const holds = (design: EditorState, bay: number) => design.secs[bay]?.length || 
 function underSink({ scene, cabinet }: PieceContext): boolean {
   const { u } = unitAxes(cabinet.angle), along = (c: EditorCabinet) => c.x * u.x + c.z * u.z;
   return (kitchenAlong(scene.wardrobes, cabinet) as EditorCabinet[]).some(c => kitchenUnit(c.state.unit).fixture === 'sink'
-    && Math.abs(along(c) - along(cabinet)) < (c.state.w + cabinet.state.w) / 2 - .5);
+    && c.y > cabinet.y + cabinet.state.h / 2 && Math.abs(along(c) - along(cabinet)) < (c.state.w + cabinet.state.w) / 2 - .5);
 }
 /** The bay as keepIn takes it; without the piece's room, as if it stood alone. */
 function placeOf(design: EditorState, offer: StepOffer, bay: number, piece?: PieceContext): KeepPlace {

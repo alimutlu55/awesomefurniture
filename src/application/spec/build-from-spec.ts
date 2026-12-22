@@ -4,7 +4,6 @@ import type { EditorScene } from '../projects/editor-scene';
 import { createSceneCommands } from '../commands/scene-commands';
 import { createDesignCommands } from '../commands/design-commands';
 import { createEditorMapper } from '../projects/editor-mapper';
-import { createMisfit } from '../projects/misfit';
 import { createSceneDescriber, type SceneReport } from './describe-scene';
 import { createProject, type ProjectDocument } from '../../domain/project/project';
 import type { DesignSpec, SpecProblem, SpecStorage, SpecWardrobe } from '../../domain/spec/design-spec';
@@ -49,6 +48,7 @@ import { createPiecePlacing, placePose, standAt } from './place-piece';
 import { createPlaceRefusal } from './place-refusal';
 import { setEntries } from './build-spec-sets';
 import { buildEdits } from './build-spec-edit';
+import { createSpecCornerDoors } from './build-spec-corner-doors';
 import { createSpecFit } from './build-spec-fit';
 import { createSpecMethods } from './spec-methods';
 
@@ -292,10 +292,11 @@ export function buildFromSpec(
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
   if (!problems.length) createSpecFit({ studioCtx: offer.studioCtx }).buildFits(build, spec.fit, [...numbers.keys()]);
   if (problems.length) return { ok: false, problems };
+  const corners = createSpecCornerDoors({ studioCtx: offer.studioCtx }), before = options.onto ?? null;
+  corners.hangAwayFromCorners(before, scene);
   // Nothing an agent builds may be a piece that cannot stand shut, open or shut again: the editor keeps no such edit either.
-  const misfit = options.opening ? null : createMisfit({ studioCtx: offer.studioCtx }).newMisfit(options.onto ?? null, scene);
-  if (misfit) return { ok: false, problems: [{ path: '', message: `${misfit.piece.name} would not work that way: ${misfit.what}. Change its size or what is in it.` }] };
-
+  const misfit = options.opening ? null : corners.misfitProblem(before, scene);
+  if (misfit) return { ok: false, problems: [misfit] };
   const project = createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, spec.name?.trim() || 'Design'), scene);
   // Worked out when it is read, once: an agent's change is answered with what it changed (change-reading.ts), not with this.
   let report: SceneReport | undefined;

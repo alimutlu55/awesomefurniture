@@ -18,6 +18,7 @@ import { cornerReturnJoints } from '../../domain/kitchen/corner-widths';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { wallAppearance } from '../../domain/studio/studio-paint';
 import { pieceKind } from '../../domain/furniture/piece-kind';
+import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
 import { frontsComeOut } from '../../domain/practice/piece-facts';
 import { placeOnWall, r1, turned, wallNumber } from '../../domain/practice/wall-place';
 import { type FrontOwnDress, createPieceDescriber, type PieceDress } from './describe-piece';
@@ -202,7 +203,8 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       ? r1(measureAround({ ...scene, wardrobes: scene.wardrobes.filter(o => !turning.includes(o)) }, c, ['front']).gaps.find(x => x.side === 'front')?.distance ?? 600) : front;
     // What each door sweeps: its own width where it hangs at its side, its own height where it drops down.
     // A drawer and a drop-down door that something stops are the practice rules' (practice-rules.ts `access`).
-    const swept = frontsComeOut(studioCtx, state).door;
+    // At a corner only the part the other row leaves free opens.
+    const swept = frontsComeOut(studioCtx, state, cornerCabinetWidths(studioCtx, c, scene.wardrobes)).door;
     if (clear !== null && clear < swept - .5) warnings.push(`${clear} cm in front: its ${swept} cm door cannot open.`);
     for (const [key, h] of Object.entries(holds)) if (h.holds < h.asked) warnings.push(`Room for ${h.holds} of ${h.asked} ${key}.`);
     if (widths.some((_, i) => !geometry.sectionFits(i))) warnings.push('Some fittings rise into the top.');

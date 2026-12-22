@@ -91,8 +91,9 @@ test('installed drawings and hardware reserve the strip and leave only the expos
   const before = piecefronts(PLATFORM_STUDIO, design).fronts, after = piecefronts(PLATFORM_STUDIO, design, widths).fronts;
   assert.equal(before.length, 2);
   // The doors are leaves of the unit (door-layout.ts): their widths are the leaves' own, the reveals between them taken.
-  // The strip is the 50 mm its bar handles need to be passed (cornerLeast).
-  assert.deepEqual(after.map(f => Math.round((f.x1 - f.x0) * 10)), [548, 578, 50]);
+  // The strip is the 50 mm its bar handles need to be passed (cornerLeast); the door beside it keeps its half of the 3 mm
+  // joint there too, as a corner unit's own door does, or it could not open.
+  assert.deepEqual(after.map(f => Math.round((f.x1 - f.x0) * 10)), [546, 578, 50]);
   assert.deepEqual(after.map(f => f.opens), ['side', 'fixed', 'fixed']);
   const pieces = placePieces(PLATFORM_STUDIO, { pieces: [subject, right].map(p => ({ ...p, name: 'Cabinet', design: p.state })) });
   const hardware = hardwareList(PLATFORM_STUDIO, pieces).flatMap(t => t.rows);

@@ -149,6 +149,8 @@ test('what cannot be kept there is refused with why', async () => {
   assert.match(full.said.problems[0].message, /Bay 1 holds something already.*clear-bay/);
   const sink = await filled([unit('base', 100, 60), { unit: 'sink-top', against: 1, from: 102, width: 56 }], 1, 'cleaning');
   assert.match(sink.said.problems[0].message, /under the sink/);
+  const over = await filled([unit('base', 100, 60), { unit: 'sink-top', against: 1, from: 102, width: 56 }, unit('upper', 100, 60)], 3, 'dishes');
+  assert.equal(over.said.ok, true, 'the wall cabinet over a sink is not under it');
 });
 test('a cabinet is added and filled in one action', async () => {
   const { apply, view } = await design({ kitchen: [] });
