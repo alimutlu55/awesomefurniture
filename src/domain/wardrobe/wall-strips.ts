@@ -24,6 +24,10 @@ export const WALL_STRIP_MM = { min: 30, max: 150, step: 1, usual: 50 } as const;
  * site along the line of a wall that is not straight. To confirm with a workshop. */
 export const STRIP_OVER_MM = 15;
 
+/** How deep the batten behind a strip is, front to back: room for a row of screws well inside both its edges and a glue
+ * face behind the strip. To confirm with a workshop. */
+export const BATTEN_DEPTH_CM = 6;
+
 export interface StripDesign extends StandDesign {
   readonly wallStrips?: WallStrips | undefined;
   readonly product?: 'kitchen' | undefined;
@@ -65,16 +69,6 @@ export function withStrip(strips: WallStrips | undefined, side: StripSide, gap: 
 /** Sets it on a live design: one with no strip keeps no setting. */
 export function setWallStrips(design: { wallStrips?: WallStrips | undefined }, strips: WallStrips | undefined): void {
   if (strips && STRIP_SIDES.some(side => strips[side] !== undefined)) design.wallStrips = { ...strips }; else delete design.wallStrips;
-}
-
-/** A saved setting read back: the sides that hold a gap a strip closes, to a tenth of a centimetre. */
-export function validWallStrips(saved: unknown): WallStrips | undefined {
-  if (!saved || typeof saved !== 'object') return undefined;
-  const record = saved as Readonly<Record<string, unknown>>;
-  return STRIP_SIDES.reduce<WallStrips | undefined>((out, side) => {
-    const cm = record[side];
-    return typeof cm === 'number' && Number.isFinite(cm) && stripCloses(cm) ? withStrip(out, side, Math.round(cm * 10) / 10) : out;
-  }, undefined);
 }
 
 /** How much wider than its gap a strip is cut (centimetres): the piece's own, else the platform's. */

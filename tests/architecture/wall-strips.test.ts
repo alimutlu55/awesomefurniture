@@ -9,6 +9,8 @@ import { cabinetBoards, type MountedBoard } from '../../src/domain/drawings/cabi
 import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import type { WallStrips } from '../../src/domain/wardrobe/wall-strips';
+import { startingStrip } from '../../src/domain/catalog/starting-values';
+import { parameter } from '../../src/domain/construction/parameters';
 import { METHODS } from '../../src/domain/construction/methods';
 import { methodRefusal, withMethod } from '../../src/domain/construction/piece-methods';
 import { buildProductTree } from '../../src/domain/factory/product-tree';
@@ -29,6 +31,7 @@ const wardrobe = (over: Partial<EditorState> = {}): EditorState => ({ ...createE
   secs: [[drawer()], [], [], [], [], []], doors: 'hinged', ...over }) as EditorState;
 const strips = (d: EditorDesign, part: 'face' | 'batten') => cabinetBoards(S, d).filter(b => b.strip?.part === part);
 const both: WallStrips = { left: 5, right: 5 };
+const noteOf = (d: EditorDesign) => strips(d, 'face')[0]!.note;
 
 test('strips · a wardrobe with doors, 5 cm from the wall each side: a strip in the door colour flush with the doors, cut 15 mm over, a batten behind it', () => {
   const d = wardrobe({ wallStrips: both }), boards = cabinetBoards(S, d), doors = boards.filter(b => b.name === 'Door'), faces = strips(d, 'face'), battens = strips(d, 'batten');
@@ -143,4 +146,14 @@ test('strips · a piece with none is built to the digit as before', () => {
   const plain = wardrobe(), { wallStrips: _, ...bare } = wardrobe({ wallStrips: {} });
   assert.deepEqual(cabinetBoards(S, wardrobe({ wallStrips: {} })), cabinetBoards(S, plain));
   assert.deepEqual(make(wardrobe({ wallStrips: {} }))!.fittings, make(bare as EditorDesign)!.fittings);
+});
+
+test('strips · a business sets how wide a new one is, the range it offers and what is cut away; a piece keeps its own', () => {
+  const { parameters } = S.stamp, d = wardrobe({ wallStrips: both });
+  assert.deepEqual([startingStrip(d, 'left', parameters), startingStrip(d, 'top', parameters)], [5, 5]);
+  assert.equal(S.limits.refusal(S, 'wallStripSide', d, 29)?.reason, 'cannot-be-built');
+  assert.equal(S.limits.refusal(S, 'wallStripSide', d, 150), undefined);
+  const wide = parameter('wallStripOver').assign!(d, 20, S)!;
+  assert.equal(r(strips(wide, 'face')[0]!.cut.width), 7);
+  assert.equal(noteOf(wide), '20 mm over, to cut to the wall on site');
 });

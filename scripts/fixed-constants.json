@@ -234,6 +234,12 @@
         "parameter": "topRailDepth"
       },
       "note": "The saved format's range for the carcass methods' own mm values (the topRailDepth parameter's platform range)."
+    },
+    "STRIP_CONSTRUCTION_MM": {
+      "reason": {
+        "parameter": "wallStripOver"
+      },
+      "note": "The saved format's range for what a filler strip is cut wider than its gap (the wallStripOver parameter's platform range)."
     }
   },
   "src/domain/make/make-fixing.ts": {
@@ -428,6 +434,30 @@
     "FOOT_ROOM_CM": {
       "reason": "platform-proven-limit",
       "note": "How far over the floor the back of a bay open to the floor starts: the 120 mm EN 527-1 asks clear for the feet at a desk. Fixed so the back stays as deep as it can be and keeps squaring the piece; to confirm with a workshop."
+    }
+  },
+  "src/domain/make/strip-joints.ts": {
+    "STRIP_HOLD_MM": {
+      "reason": "platform-proven-limit",
+      "note": "How much thread the screws of a filler strip's batten need to hold, and the wood left past their tips. Every strip the app offers is proven against it; to confirm with a workshop."
+    }
+  },
+  "src/domain/wardrobe/wall-strips.ts": {
+    "WALL_STRIP_MM": {
+      "reason": {
+        "parameter": "wallStripSide"
+      },
+      "note": "The gaps a filler strip closes and its usual width: the platform range and choice of the wallStripSide and wallStripTop parameters."
+    },
+    "STRIP_OVER_MM": {
+      "reason": {
+        "parameter": "wallStripOver"
+      },
+      "note": "The wallStripOver parameter's platform default, read by the board code where a piece saves none; to confirm with a workshop."
+    },
+    "BATTEN_DEPTH_CM": {
+      "reason": "platform-proven-limit",
+      "note": "How deep the batten behind a filler strip is, front to back: room for its screws and a glue face behind the strip in every joint system. Fixed so every strip offered is proven with it; to confirm with a workshop."
     }
   }
 }

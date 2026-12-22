@@ -298,6 +298,27 @@
         "kitchen": 100
       }
     },
+    "wallStripSide": {
+      "min": 30,
+      "max": 150,
+      "defaults": {
+        "wardrobe": 50
+      }
+    },
+    "wallStripTop": {
+      "min": 30,
+      "max": 150,
+      "defaults": {
+        "wardrobe": 50
+      }
+    },
+    "wallStripOver": {
+      "min": 5,
+      "max": 30,
+      "defaults": {
+        "wardrobe": 15
+      }
+    },
     "drawerMinHeight": {
       "min": 100,
       "max": 400,

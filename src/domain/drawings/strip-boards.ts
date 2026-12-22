@@ -8,7 +8,7 @@ import { wardrobePanelThickness } from '../wardrobe/carcass';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { frontRevealOf } from '../wardrobe/front-values';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
-import { stripOverOf, wallStripsOf, type StripSide } from '../wardrobe/wall-strips';
+import { BATTEN_DEPTH_CM, stripOverOf, wallStripsOf, type StripSide } from '../wardrobe/wall-strips';
 import type { Board, BoardMaker, MountedBoard } from './cabinet-boards';
 import type { P } from './drawing';
 
@@ -32,9 +32,6 @@ export interface StripPart {
   /** How much of its cutting width is cut away on site to the line of the wall or ceiling, centimetres. */
   readonly over?: number | undefined;
 }
-/** How deep the batten is, front to back: room for a row of screws well inside both its edges and a glue face behind the
- * strip. To confirm with a workshop. */
-export const BATTEN_DEPTH_CM = 6;
 
 const EPS = .01;
 const edge = (side: 'v0' | 'v1', decorId: string | undefined): EdgeBandMap =>
