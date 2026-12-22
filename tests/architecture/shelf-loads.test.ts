@@ -1,9 +1,12 @@
 // What stands on a shelf and whether the shelf carries it (engine/physics): a storage preset says what its shelves are for,
-// and a shelf on show may sag half as far as one behind doors.
+// a shelf on show may sag half as far as one behind doors, and a shelf over its limit offers thicker shelves before a split bay.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
+import { createMakeCommands } from '../../src/application/commands/make-commands';
+import { applyFix } from '../../src/application/engine/engine-fixes';
+import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
@@ -13,6 +16,7 @@ import { takesPurpose } from '../../src/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { buildModel } from '../../src/domain/engine/build-model';
+import { evaluate } from '../../src/domain/engine/rules/rule-packs';
 import { SAG_LIMIT } from '../../src/domain/engine/physics/shelf-sag';
 import { closedKitchen } from '../helpers/closed-kitchen';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
@@ -103,4 +107,66 @@ test('Auto design gives a bay whose open shelves would bend too far thicker boar
   assert.ok(thickened > 0, 'an open bay 73 cm wide needs them');
   // Behind doors the same plan carries its things in 18 mm.
   for (const plan of plans(design('hinged'))) assert.deepEqual(thick(apply(design('hinged'), plan)), [], plan.title);
+});
+
+/** A piece as it was saved before its preset was built for what it keeps: one bay 80 cm wide, its shelves 18 mm. */
+const saved = (preset: 'bookcase' | 'bookcase-cupboard', purpose: 'accessories' | 'books'): EditorState => {
+  const shelf = (y: number, h: number) => ({ k: 'shelf' as const, h, purpose, x: 0, w: 76.4, y });
+  const cupboard = preset === 'bookcase-cupboard';
+  return { ...createEditorState(PLATFORM_STUDIO, preset), w: 80, h: 200, d: 35, n: 1, wt: [764, 100, 100, 100, 100, 100],
+    secs: [cupboard ? [shelf(36.1, 38), shelf(102.6, 28.5), shelf(131.1, 28.5), shelf(159.6, 28.8)] : [29.9, 61.6, 93.3, 125, 156.7].map(y => shelf(y, 31.7)), [], [], [], [], []],
+    dividers: cupboard ? [{ i: 0, orientation: 'horizontal', x0: 0, x1: 76.4, y: 75, area: { x0: 0, x1: 76.4, y0: 0, y1: 188.4 } }] : [],
+    doors: cupboard ? 'hinged' : 'none', fronts: cupboard ? { leaves: { '0.0': { leaves: 2 }, '0.1': { leaves: 0 } } } : undefined };
+};
+/** The piece in a room of its own, with Design check's findings about its shelves and a tap on one of their fixes. */
+const checked = (state: EditorState) => {
+  const scene = { wardrobes: [{ id: 7, name: 'P', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 7, nextWardrobeId: 8 };
+  let steps = 0;
+  const said: string[] = [], checkpoint = () => { steps++; }, report = (message: string) => { said.push(message); };
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint, report }, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
+  const make = createMakeCommands(PLATFORM_STUDIO, () => scene, { checkpoint, report, limits: PLATFORM_STUDIO.limits, materials: PLATFORM_STUDIO.offered('materials').map(m => m.item), methods: PLATFORM_STUDIO });
+  const findings = () => evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, { pieces: [{ id: 7, name: 'P', x: 0, y: 0, z: 0, angle: 0, design: state }] })).findings.filter(f => f.id.startsWith('engineering:shelf-sag'));
+  const tap = (label: string) => applyFix(findings()[0]!.fixes.find(f => f.label === label)!.action, { scene: () => scene, select: () => {}, splitSelectedBay: () => { commands.splitBay(); }, thickerShelves: make.thickerShelves,
+    setConstruction: () => assert.fail(), setBayWidths: () => assert.fail(), setSliding: () => assert.fail(), raiseItem: () => assert.fail() });
+  return { state, findings, tap, make, said, steps: () => steps };
+};
+
+test('a shelf over its limit offers thicker shelves first, then a split bay; each is one undo step and clears the finding', () => {
+  const labels = (piece: ReturnType<typeof checked>) => [...new Set(piece.findings().map(f => f.fixes.map(x => x.label).join(', ')))];
+  const boards = (state: EditorState) => cabinetBoards(PLATFORM_STUDIO, state).filter(b => b.name === 'Shelf');
+  assert.deepEqual(labels(checked(saved('bookcase', 'accessories'))), ['Thicker shelves, Split the bay, Show']);
+
+  const thick = checked(saved('bookcase', 'accessories')), before = structuredClone(thick.state);
+  assert.ok(thick.tap('Thicker shelves'));
+  assert.deepEqual(thick.findings(), []);
+  assert.equal(thick.steps(), 1);
+  assert.ok(boards(thick.state).length === 5 && boards(thick.state).every(b => Math.abs(b.cut.thickness - 2.5) < 1e-6), 'every shelf of the bay, so they stay alike');
+  assert.deepEqual(thick.state.secs[0]!.map(({ thicknessMm: _mm, ...it }) => it), before.secs[0], 'and nothing else of it');
+  assert.equal(thick.make.thickerShelves(7, 0), false, 'thick enough now');
+  assert.match(thick.said.at(-1)!, /hold what stands on them already/);
+
+  const split = checked(saved('bookcase', 'accessories'));
+  assert.ok(split.tap('Split the bay'));
+  assert.deepEqual(split.findings(), []);
+  assert.equal(split.steps(), 1);
+  assert.equal(split.state.n, 2);
+
+  // Books over 80 cm are too much for a 25 mm shelf too: only the split is offered.
+  const books = checked(saved('bookcase', 'books'));
+  assert.deepEqual(labels(books), ['Split the bay, Show']);
+  books.tap('Split the bay');
+  assert.deepEqual(books.findings(), []);
+});
+
+test('splitting a bay keeps its fixed shelf and its doors on both sides: a pair becomes one door on each half', () => {
+  const piece = checked(saved('bookcase-cupboard', 'books'));
+  piece.tap('Split the bay');
+  assert.deepEqual(piece.findings(), []);
+  assert.deepEqual(piece.said, []);
+  assert.equal(piece.state.n, 2);
+  assert.deepEqual(piece.state.dividers.map(d => [d.i, d.y, d.x0]), [[0, 75, 0], [1, 75, 0]]);
+  const doors = cabinetBoards(PLATFORM_STUDIO, piece.state).filter(b => b.stock === 'door');
+  assert.equal(doors.length, 2);
+  assert.ok(doors.every(b => b.y1 < 90), 'under the fixed shelf, as before');
+  assert.deepEqual(piece.state.fronts?.leaves, { '0.0': { leaves: 1, hinge: 'left' }, '1.0': { leaves: 1, hinge: 'right' }, '0.1': { leaves: 0 }, '1.1': { leaves: 0 } });
 });
