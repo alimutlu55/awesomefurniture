@@ -2,7 +2,7 @@ import type { Board } from '../drawings/cabinet-boards';
 import { type ContourCorner, type FaceCorner, faceOutline } from '../drawings/board-shape';
 import { flatFrame, flatHoles, flatOutline, type FlatHole } from '../make/make-assembly';
 import { formedProduction } from '../make/formed-parts';
-import type { Groove, HoleKind } from '../make/make-joints';
+import { type Groove, type HoleKind, WIDEST_BIT_MM } from '../make/make-joints';
 import { cutOnSite, type MakePart, type MakePiece } from '../make/make-parts';
 import { edgePreMillOf, hasGrain } from '../make/stock-sheet';
 import { frontManufacturingSpec, type FrontFaceOp } from '../wardrobe/made-fronts';
@@ -51,6 +51,16 @@ export interface DrillOp {
   readonly purpose: HoleKind;
 }
 
+/** A round hole through the board that no bit is wide enough for (`WIDEST_BIT_MM`): milled round its centre from the top
+ * face, the tool inside it. */
+export interface RoundOp {
+  readonly kind: 'round';
+  readonly uMm: number;
+  readonly vMm: number;
+  readonly diameterMm: number;
+  readonly purpose: HoleKind;
+}
+
 export interface GrooveOp {
   readonly kind: 'groove';
   readonly face: 'top' | 'bottom';
@@ -93,7 +103,7 @@ export interface SlotOp {
   readonly shape?: string | undefined;
 }
 
-export type MachiningOp = DrillOp | GrooveOp | PocketOp | SlotOp;
+export type MachiningOp = DrillOp | RoundOp | GrooveOp | PocketOp | SlotOp;
 
 export interface PartProgram {
   readonly partCode: string;
@@ -277,6 +287,10 @@ export function compilePartProgram(
       });
       return;
     }
+    if (h.depth === 0 && h.d > WIDEST_BIT_MM) {
+      operations.push({ kind: 'round', uMm: round1(h.u - offset.u), vMm: round1(h.v - offset.v), diameterMm: h.d, purpose: h.kind });
+      return;
+    }
     operations.push({
       kind: 'drill',
       face,
@@ -346,7 +360,7 @@ export function compilePartProgram(
 
   const hasCncFeature = contourCornersMm.length > 0
     || !isRect
-    || operations.some(op => op.kind === 'pocket' || op.kind === 'slot' && op.purpose !== 'joint');
+    || operations.some(op => op.kind === 'pocket' || op.kind === 'round' || op.kind === 'slot' && op.purpose !== 'joint');
   const route: MachineRoute = b.form
     ? 'formed'
     : hasCncFeature

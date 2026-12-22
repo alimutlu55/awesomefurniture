@@ -1,11 +1,11 @@
 import { createSceneCommands } from '../commands/scene-commands';
-import { createStripsFollow, stripGoneText } from '../projects/strips-follow';
+import { createStripsFollow, stripsGoneText } from '../projects/strips-follow';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import type { SpecProblem } from '../../domain/spec/design-spec';
 import { STRIP_SIDES, type StripSide } from '../../domain/wardrobe/wall-strips';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
-import type { SceneReport } from './describe-scene';
+import type { PieceNote } from './build-spec-room';
 
 interface StandingPiece { readonly scene: EditorScene; readonly cabinet: EditorCabinet }
 
@@ -35,13 +35,8 @@ export function createSpecStrips({ studioCtx }: { readonly studioCtx: StudioCont
   }
 
   /** Once a design is whole, each strip as wide as its gap now is, as after every edit in the editor. Returns what is said
-   * of each piece whose strip is gone, by its number in the scene. */
-  function followSpecWalls(scene: EditorScene): ReadonlyMap<number, string> {
-    return new Map(followWalls(scene).map(gone => [scene.wardrobes.indexOf(gone.piece), stripGoneText([gone])]));
-  }
-  /** The report with those said among each piece's warnings. */
-  const withGone = (report: SceneReport, gone: ReadonlyMap<number, string>): SceneReport => gone.size
-    ? { ...report, wardrobes: report.wardrobes.map((w, k) => gone.has(k) ? { ...w, warnings: [...w.warnings, gone.get(k)!] } : w) } : report;
+   * of each strip that is gone. */
+  const followSpecWalls = (scene: EditorScene): PieceNote[] => followWalls(scene).flatMap(gone => stripsGoneText([gone]).map(said => ({ piece: gone.piece, said })));
 
-  return { putStrip, runSpecStrips, followSpecWalls, withGone };
+  return { putStrip, runSpecStrips, followSpecWalls };
 }

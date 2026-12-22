@@ -1,4 +1,5 @@
 import type { ToolKey } from './tools';
+import { CABLE_GROMMET_ENTRY } from './cable-hardware';
 import {
   BOLT_ENTRY,
   CAM_ENTRY,
@@ -43,6 +44,7 @@ export {
   BOLT_ENTRY,
   CABINET_HANGER_ENTRY,
   CABINET_LED_ENTRY,
+  CABLE_GROMMET_ENTRY,
   CAM_ENTRY,
   CARGO_MECHANISM_ENTRY,
   CONFIRMAT_ENTRY,
@@ -233,10 +235,18 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
   {
     stage: 'wall-strips',
     requires: ['wall', 'plinth-board', 'sliding-test'],
+    byHardware: true,
     title: 'Fit the filler strips',
     summary: 'Hold each strip upright in front of its gap with its raw edge against the wall, and draw the line of the wall on it with a block as wide as the strip stands over its place. '
       + 'Cut to that line, try it, push it back into the gap flush with the front and screw it on from inside the piece, with any doors open and any drawer beside it taken out.',
     avoid: ['Do not cut a strip before the piece stands level where it will stay.', 'Do not screw a strip on from the front.'],
+  },
+  {
+    stage: 'cable-grommets',
+    requires: ['plinth-board', 'sliding-test'],
+    byHardware: true,
+    title: 'Press in the cable grommets',
+    summary: 'With the piece where it will stay, press each grommet into its hole and set its lid in.',
   },
 ];
 
@@ -309,6 +319,7 @@ export const HARDWARE: readonly HardwareEntry[] = [
   CABINET_LED_ENTRY,
   APPLIANCE_KIT_ENTRY,
   VENT_GRILLE_ENTRY,
+  CABLE_GROMMET_ENTRY,
 ];
 
 const BY_KEY = new Map<string, HardwareEntry>(HARDWARE.map(h => [h.key, h]));

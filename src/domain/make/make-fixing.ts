@@ -58,6 +58,8 @@ export function entryOf(piece: MakePiece, item: number): Entry | null {
     case 'runner': return null;
     // A lock plate and lever go on under the drawer, from below.
     case 'drawerLock': return { at: f.at, dir: [0, 1, 0], board: f.boards[0] ?? null };
+    // A cable grommet is pressed into its hole from the face on show.
+    case 'cableGrommet': return through(mine[0]);
     // A set bought whole is mounted by its maker's template: the film shows its step, not each of its screws.
     default: return null;
   }

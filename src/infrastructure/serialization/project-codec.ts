@@ -1,4 +1,5 @@
 import { SERVICE_STATUSES } from '../../domain/studio/service-status';
+import { PERSON_HEIGHT } from '../../domain/ergonomics/working-heights';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { z } from 'zod';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -18,6 +19,7 @@ import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { isDrawerBoxFitting } from '../../domain/make/board-values';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
 import { horizontalDividerUnderside, PIECE_STANDS, plinthOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { CABLE_BOARDS } from '../../domain/wardrobe/cable-hole';
 import { createFrontsSchema, createHandleOverrideSchema } from './fronts-schema';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { STUDIO_TEMPLATES, type StudioTemplateId } from '../../domain/studio/studio-templates';
@@ -89,7 +91,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
     x: nonnegative, y: nonnegative, length: positive, thickness: positive,
   });
   const sectionFor = () => z.strictObject({
-    id, width: pieceLength('w').positive(), openFloor: z.literal(true).optional(), items: z.array(itemFor()), dividers: z.array(dividerFor()),
+    id, width: pieceLength('w').positive(), openFloor: z.literal(true).optional(), cableHoles: z.array(z.enum(CABLE_BOARDS)).optional(), items: z.array(itemFor()), dividers: z.array(dividerFor()),
   });
   function buildWardrobeSchema(methods: MethodRegistry) {
     return z.strictObject({
@@ -279,6 +281,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
     const project = z.strictObject({
       schemaVersion: z.literal(1), id, name, units: z.literal('cm'), wardrobes: z.array(buildWardrobeSchema(methods)),
       studio: studioFor().optional(), maxReach: z.number().min(100).max(250).optional(),
+      personHeight: z.number().min(PERSON_HEIGHT.least).max(PERSON_HEIGHT.most).optional(),
     }).superRefine((doc, context) => {
       const ids = new Set<string>([doc.id]);
       const cabinetIds = new Set<number>();

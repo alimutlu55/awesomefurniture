@@ -459,5 +459,11 @@
       "reason": "platform-proven-limit",
       "note": "How deep the batten behind a filler strip is, front to back: room for its screws and a glue face behind the strip in every joint system. Fixed so every strip offered is proven with it; to confirm with a workshop."
     }
+  },
+  "src/domain/make/make-joints.ts": {
+    "WIDEST_BIT_MM": {
+      "reason": "not-construction",
+      "note": "The widest hole a drill bit makes; a wider one is cut with a hole saw or milled round. It says how a hole is made and written for the machines, never where or how big it is. To confirm with a workshop."
+    }
   }
 }

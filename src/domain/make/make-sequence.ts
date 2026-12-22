@@ -1,5 +1,5 @@
 import type { Board } from '../drawings/cabinet-boards';
-import { resolveAssemblyStages } from '../hardware/hardware-registry';
+import { assemblyStageSpec, resolveAssemblyStages } from '../hardware/hardware-registry';
 import type { AssemblyStage } from '../hardware/hardware-types';
 import type { DrawerBox } from './drawer-box';
 import type { Construction, JointSystem } from './make-construction';
@@ -37,10 +37,12 @@ const thin = (b: Board) => AX[thinAxis(b)];
  * filler strip's batten. */
 export const isStructural = (b: Board) => b.stock === 'carcass' && !b.strip && b.note !== 'drawer box' && b.note !== 'adjustable' && !isTilted(b);
 
-/** The stages of a piece in the order they are done: a back slid into grooves goes in before the top closes them. */
-export function stageOrder(construction: Construction): Stage[] {
-  if (!backMaking(construction.back).grooved) return [...STAGES];
-  const rest = STAGES.filter(s => s !== 'back'), top = rest.indexOf('top');
+/** The stages of a piece in the order they are done: a back slid into grooves goes in before the top closes them. `brought`:
+ * the stages its hardware, and the boards that go in with theirs, go in at, for those only some bring. */
+export function stageOrder(construction: Construction, brought: ReadonlySet<Stage | undefined> = new Set()): Stage[] {
+  const stages = STAGES.filter(s => !assemblyStageSpec(s)?.byHardware || brought.has(s));
+  if (!backMaking(construction.back).grooved) return stages;
+  const rest = stages.filter(s => s !== 'back'), top = rest.indexOf('top');
   return [...rest.slice(0, top), 'back', ...rest.slice(top)];
 }
 
@@ -84,8 +86,7 @@ function structuralOrder(boards: readonly Board[], joints: readonly Joint[], ids
  * rests or hangs inside; the drawers, built outside the piece; fronts and doors.
  */
 export function buildSequence(boards: readonly Board[], joints: readonly Joint[], drawers: readonly DrawerBox[], construction: Construction, slidingBoards: ReadonlySet<number> = new Set()): BuildSequence {
-  // The filler strips' stage is there only for a piece that has one: any other does it as it always did.
-  const stages = stageOrder(construction).filter(s => s !== 'wall-strips' || boards.some(b => b.strip)), box = new Map<number, Stage>();
+  const stages = stageOrder(construction, new Set(boards.map(b => b.clipped))), box = new Map<number, Stage>();
   for (const d of drawers) {
     box.set(d.front, 'drawer-boxes'); box.set(d.bottom, 'drawer-boxes'); box.set(d.back, 'drawer-back');
     for (const side of d.sides) box.set(side, 'drawer-sides');

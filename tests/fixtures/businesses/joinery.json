@@ -594,7 +594,7 @@
     },
     "baseUnitDefaultHeight": {
       "min": 700,
-      "max": 1000,
+      "max": 1100,
       "defaults": {
         "kitchen": 920
       }
@@ -971,7 +971,7 @@
       }
     },
     "storageBenchPieceDefaultHeight": {
-      "min": 450,
+      "min": 420,
       "max": 3000,
       "defaults": {
         "wardrobe": 450
@@ -992,7 +992,7 @@
       }
     },
     "windowSeatPieceDefaultHeight": {
-      "min": 480,
+      "min": 420,
       "max": 3000,
       "defaults": {
         "wardrobe": 480
@@ -1023,7 +1023,7 @@
       "min": 150,
       "max": 900,
       "defaults": {
-        "wardrobe": 500
+        "wardrobe": 550
       }
     },
     "tallCupboardPieceDefaultWidth": {
@@ -1322,16 +1322,16 @@
     },
     "baseUnitMinHeight": {
       "min": 700,
-      "max": 1000,
+      "max": 1100,
       "defaults": {
         "kitchen": 700
       }
     },
     "baseUnitMaxHeight": {
       "min": 700,
-      "max": 1000,
+      "max": 1100,
       "defaults": {
-        "kitchen": 1000
+        "kitchen": 1100
       }
     },
     "baseUnitMinDepth": {
@@ -2077,14 +2077,14 @@
       }
     },
     "storageBenchPieceMinHeight": {
-      "min": 450,
+      "min": 420,
       "max": 3000,
       "defaults": {
-        "wardrobe": 450
+        "wardrobe": 420
       }
     },
     "storageBenchPieceMaxHeight": {
-      "min": 450,
+      "min": 420,
       "max": 3000,
       "defaults": {
         "wardrobe": 3000
@@ -2119,14 +2119,14 @@
       }
     },
     "windowSeatPieceMinHeight": {
-      "min": 480,
+      "min": 420,
       "max": 3000,
       "defaults": {
-        "wardrobe": 480
+        "wardrobe": 420
       }
     },
     "windowSeatPieceMaxHeight": {
-      "min": 480,
+      "min": 420,
       "max": 3000,
       "defaults": {
         "wardrobe": 3000
@@ -3584,6 +3584,19 @@
         "pieces": {
           "wardrobe": "flap-stay",
           "kitchen": "flap-stay"
+        }
+      }
+    },
+    "cable-grommets": {
+      "allow": [
+        "cable-grommet-60",
+        "cable-grommet-80"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "cable-grommet-60",
+          "kitchen": "cable-grommet-60"
         }
       }
     },

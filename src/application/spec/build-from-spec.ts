@@ -4,21 +4,17 @@ import type { EditorScene } from '../projects/editor-scene';
 import { createSceneCommands } from '../commands/scene-commands';
 import { createDesignCommands } from '../commands/design-commands';
 import { createEditorMapper } from '../projects/editor-mapper';
+import { cableHoleLost, createCableSettling } from '../projects/cable-settling';
 import { createMisfit } from '../projects/misfit';
 import { createSceneDescriber, type SceneReport } from './describe-scene';
 import { createProject, type ProjectDocument } from '../../domain/project/project';
 import type { DesignSpec, SpecProblem, SpecStorage, SpecWardrobe } from '../../domain/spec/design-spec';
-import { STUDIO_DEFAULTS, wallFace } from '../../domain/studio/studio';
-import type { Studio, StudioWall } from '../../domain/studio/studio';
-import { createStudio, rectangleStudio, studioTemplate } from '../../domain/studio/studio-templates';
-import { addOpening, setDoorOperation, setOpeningSize, setWallSize } from '../../domain/studio/studio-edit';
+import { wallFace } from '../../domain/studio/studio';
 import { addCeiling, flipCeiling, setCeilingDepth } from '../../domain/studio/studio-ceiling';
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
-import { newWallClash } from '../../domain/studio/wall-solids';
-import { drawPlan, wallAt } from '../../domain/studio/studio-draw';
 import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
 import { POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
 import { DEFAULT_FRONT, frontsProblems, madeIn, offeredIds, savedFronts, type DesignFronts, type SlidingFronts } from '../../domain/wardrobe/front-styles';
@@ -31,7 +27,8 @@ import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port
 import { resolveHandle, type HandleFinish } from '../../domain/wardrobe/handles';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { isRegularShape, type ShapeTemplateId } from '../../domain/wardrobe/shape/wardrobe-shape';
-import { SKETCH_VERSION, type Sketch } from '../../domain/sketch/sketch';
+import { SKETCH_VERSION, sketchCables, type Sketch } from '../../domain/sketch/sketch';
+import { offersGrommets } from '../../domain/wardrobe/cable-hole-rules';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
 import { createCornerChanges } from '../commands/corner-commands';
 import { sketchProblems } from '../../domain/sketch/sketch-rules';
@@ -42,10 +39,12 @@ import { furnitureModule } from '../../domain/furniture/furniture';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 import { createSpecSteps, runSpecSteps } from './spec-steps';
+import { buildRoom, withOpenings } from './build-spec-plan';
 import { type RoomBuild, buildPaint, buildRoomPieces } from './build-spec-room';
 import { buildRoomSteps } from './room-steps';
 import { createSpecKitchen, placePose, standAt } from './build-spec-kitchen';
-import { setEntries } from './build-spec-sets';
+import { buildPerson } from './build-spec-person';
+import { atUsualHeights, setEntries } from './build-spec-sets';
 import { buildEdits } from './build-spec-edit';
 import { createSpecMethods } from './spec-methods';
 import { createSpecStrips } from './spec-strips';
@@ -95,23 +94,33 @@ export const WARDROBE_SPEC_DIMENSIONS = {
  * Nothing half-built comes back: either the project document (saved like any other) and its report, or
  * every problem found, each with where it is in the spec and what to do. Pure: no storage, no screen.
  */
-export function buildFromSpec(
-  spec: DesignSpec,
-  id: string,
-  options: { readonly sketch?: boolean; readonly offer: SpecOffer;
-    /** The design to add to and change (the one a person has open), left as it is: the build works on a copy. */
-    readonly onto?: EditorScene | undefined;
-    /** A design given to someone before (a link), being opened: it opens with a piece that does not work, as a saved one
-     * does, and the editor says so (editor/fit-notices.ts). */
-    readonly opening?: boolean | undefined },
-): SpecBuild {
+export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions): SpecBuild {
+  const built = buildOnce(spec, id, options, false), person = spec.personHeight === undefined ? options.onto?.personHeight : spec.personHeight;
+  if (built.ok || !spec.sets?.length || !person) return built;
+  // A set that does not build at the heights that suit the person comes as it does with no height set.
+  const usual = buildOnce(spec, id, options, true);
+  return usual.ok ? usual : built;
+}
+
+interface SpecOptions {
+  readonly sketch?: boolean; readonly offer: SpecOffer;
+  /** The design to add to and change (the one a person has open), left as it is: the build works on a copy. */
+  readonly onto?: EditorScene | undefined;
+  /** A design given to someone before (a link), being opened: it opens with a piece that does not work, as a saved one
+   * does, and the editor says so (editor/fit-notices.ts). */
+  readonly opening?: boolean | undefined;
+}
+
+/** One build of a spec; `usualSets`: its sets' pieces as they are with nobody's height set. */
+function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets: boolean): SpecBuild {
   const { offer } = options, fittings = { fittings: offer.fittingLimit }, strips = createSpecStrips({ studioCtx: offer.studioCtx });
   const problems: SpecProblem[] = [];
   const scene: EditorScene = options.onto ? structuredClone(options.onto) : { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   let said: string[] = [];
   const commands = createSceneCommands(() => scene, { report: m => said.push(m), studioCtx: offer.studioCtx });
-  const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, heard: () => said.at(-1), listen: () => { said = []; } };
+  const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, heard: () => said.at(-1), listen: () => { said = []; }, notes: [], opening: !!options.opening };
   const wallId = (n: number) => 'w' + n;
+  buildPerson(build, spec);
 
   // The room, its openings and ceilings: each checked as it is added, so a problem says where it came from.
   if (spec.room) {
@@ -148,11 +157,12 @@ export function buildFromSpec(
     scene.studio = next;
   });
   if (!problems.length) buildPaint(build, spec.room?.paint);
-  if (!problems.length) buildEdits(build, spec.edit, offer);
+  const edits = problems.length ? null : buildEdits(build, spec.edit, offer, options.onto ?? null);
   if (!problems.length) buildRoomPieces(build, 'fixture', spec.room?.fixtures);
   if (problems.length) return { ok: false, problems };
   // The furniture sets, laid out and turned into pieces with places, built below with the spec's own (build-spec-sets.ts).
-  const fromSets = setEntries(scene, spec, offer);
+  const asSets = <T>(make: () => T): T => usualSets ? atUsualHeights(scene, make) : make();
+  const fromSets = asSets(() => setEntries(scene, spec, offer));
   if ('problems' in fromSets) return { ok: false, problems: fromSets.problems };
 
   // The wardrobes, one by one, each against its wall or beside the others, inside the sizes a new one may take: the
@@ -163,9 +173,7 @@ export function buildFromSpec(
   const wardrobeModule = furnitureModule(createEditorState(offer.studioCtx));
   // A storage piece (`storage`) goes the same way from its preset: built as the preset builds it, at its own sizes.
   type Entry = SpecWardrobe & Partial<Pick<SpecStorage, 'piece' | 'empty' | 'keeps'>>;
-  const entries: { w: Entry; path: string }[] = [...(spec.wardrobes ?? []).map((w, k) => ({ w, path: `wardrobes[${k}]` })), ...(spec.storage ?? []).map((w, k) => ({ w, path: `storage[${k}]` })),
-    ...fromSets.wardrobes, ...fromSets.storage];
-  entries.forEach(({ w, path }) => {
+  const makePiece = ({ w, path }: { readonly w: Entry; readonly path: string }) => {
     const preset = w.piece === undefined ? undefined : offer.storagePresets.find(p => p.id === w.piece);
     if (w.piece !== undefined && (!preset || !offer.offersPreset(w.piece))) {
       return problems.push({ path: path + '.piece', message: `There is no storage piece "${w.piece}": use ${offer.storagePresets.map(p => `"${p.id}" (${p.name})`).join(', ')}.` });
@@ -210,6 +218,7 @@ export function buildFromSpec(
       // Drawn: the sketch's boards, fittings and doors, checked by the sketch's own rules (domain/sketch).
       if (!isRegularShape(cabinet.state.shape)) return problems.push({ path: path + '.layout', message: 'A drawn layout needs a regular wardrobe: leave out "shape", or the ceiling over it.' });
       const sketch: Sketch = { version: SKETCH_VERSION, w: cabinet.state.w, h: cabinet.state.h, d: cabinet.state.d, root: w.layout };
+      if (sketchCables(sketch) && !offersGrommets(offer.studioCtx)) return problems.push({ path: path + '.layout', message: 'A cable hole is not offered here: the studio has no cable grommet.' });
       const materials = offer.studioCtx.offered('materials').map(entry => entry.item);
       const { design, leaves } = sketchToDesign(offer.studioCtx, sketch, offer.offersFitting, cabinet.state, materials);
       const wrong = sketchProblems(offer.studioCtx, sketch, design, offer.offersFitting, leaves);
@@ -278,9 +287,13 @@ export function buildFromSpec(
     problems.push(...strips.runSpecStrips({ scene, cabinet }, w.strips, path));
     if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands }));
     if (w.openingStops?.length) problems.push(...createSpecSteps({ studioCtx: offer.studioCtx }).fitOpeningStops(cabinet.state, w.openingStops, path));
-  });
+  };
+  spec.wardrobes?.forEach((w, k) => makePiece({ w, path: `wardrobes[${k}]` }));
+  spec.storage?.forEach((w, k) => makePiece({ w, path: `storage[${k}]` }));
+  asSets(() => [...fromSets.wardrobes, ...fromSets.storage].forEach(makePiece));
   if (!problems.length) createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, spec.kitchen, offer);
-  if (!problems.length) createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen.map(entry => entry.path));
+  if (!problems.length) asSets(() => createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen));
+  if (!problems.length) edits?.onWorktops();
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
   if (problems.length) return { ok: false, problems };
   const gone = strips.followSpecWalls(scene);
@@ -288,8 +301,10 @@ export function buildFromSpec(
   const misfit = options.opening ? null : createMisfit({ studioCtx: offer.studioCtx }).newMisfit(options.onto ?? null, scene);
   if (misfit) return { ok: false, problems: [{ path: '', message: `${misfit.piece.name} would not work that way: ${misfit.what}. Change its size or what is in it.` }] };
 
+  // A cable hole something built after it left no room for is taken out, as in the editor, and the report says so.
+  const lost = options.opening ? [] : createCableSettling({ studioCtx: offer.studioCtx }).settleCableHoles(options.onto ?? null, scene);
   const project = createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, spec.name?.trim() || 'Design'), scene);
-  return { ok: true, project, report: strips.withGone(createSceneDescriber({ studioCtx: offer.studioCtx }).describeScene(scene), gone) };
+  return { ok: true, project, report: createSceneDescriber({ studioCtx: offer.studioCtx }).describeScene(scene, [...build.notes, ...gone, ...lost.map(one => ({ piece: one.piece, said: cableHoleLost(one) }))]) };
 }
 
 /** One item id a spec sets, at its path below the wardrobe's; `keep` narrows the "use …" list (hinges by role). */
@@ -332,57 +347,4 @@ function notOffered(offer: Pick<SpecOffer, 'studioCtx'>, path: string, collectio
   if (found.ok === true) return undefined;
   const use = offeredIds(studioCtx, collection, keep as never);
   return { path, message: found.message.replace(/\.$/, use ? `: use ${use}.` : '.') };
-}
-
-/** The room from its spec: a built-in one or a rectangle, its wall height and thickness, then its openings. */
-export function buildRoom(offer: Pick<SpecOffer, 'studioCtx'>, spec: DesignSpec, problems: SpecProblem[]): Studio | null {
-  const { studioCtx } = offer;
-  const r = spec.room!;
-  let room: Studio;
-  if (r.template !== undefined) {
-    if (!studioTemplate(r.template) || r.template === 'custom') { problems.push({ path: 'room.template', message: `There is no built-in room "${r.template}".` }); return null; }
-    room = createStudio(r.template as never);
-  } else if (r.width !== undefined && r.depth !== undefined) {
-    room = rectangleStudio(r.width, r.depth);
-  } else if (r.outline?.length || r.walls?.length) {
-    // A plan drawn by its measurements: every wall from point to point, with its own size where given.
-    const point = (p: readonly [number, number]) => ({ x: p[0], z: p[1] });
-    const drawn = drawPlan(studioCtx, r.outline?.map(point), (r.walls ?? []).map(w => ({ ...w, from: point(w.from), to: point(w.to) })),
-      { thickness: r.thickness ?? STUDIO_DEFAULTS.thickness, height: r.height ?? STUDIO_DEFAULTS.height }, next => studioProblems(studioCtx, next)[0] ?? newWallClash(undefined, next));
-    if (drawn.refused) { problems.push({ path: `room.${drawn.refused.list}[${drawn.refused.index}]`, message: drawn.refused.reason }); return null; }
-    return withOpenings(offer, drawn.studio, r.openings, problems);
-  } else {
-    problems.push({ path: 'room', message: 'A room needs a "template", a "width" and a "depth", or its walls drawn ("outline", "walls").' });
-    return null;
-  }
-  const size: Partial<Pick<StudioWall, 'height' | 'thickness'>> = { ...(r.height !== undefined ? { height: r.height } : {}), ...(r.thickness !== undefined ? { thickness: r.thickness } : {}) };
-  if (Object.keys(size).length) for (const w of room.walls) room = setWallSize(studioCtx, room, w.id, size) ?? room;
-  const clash = newWallClash(undefined, room), wrong = [...studioProblems(studioCtx, room), ...(clash ? [clash] : [])];
-  if (wrong.length) { problems.push({ path: 'room', message: wrong[0]! }); return null; }
-  return withOpenings(offer, room, r.openings, problems);
-}
-
-/** The room with a spec's doors and windows added, each checked as it goes in; a problem leaves it out. */
-function withOpenings(offer: Pick<SpecOffer, 'studioCtx'>, room: Studio, openings: NonNullable<DesignSpec['room']>['openings'], problems: SpecProblem[]): Studio {
-  const { studioCtx } = offer;
-  openings?.forEach((o, k) => {
-    // By its wall and how far along it, or by where its middle is on the plan (`at`): the wall under that point.
-    const path = `room.openings[${k}]`, under = o.at ? wallAt(room, { x: o.at[0], z: o.at[1] }) : null, wall = under?.wall ?? (o.at ? undefined : room.walls.find(w => w.id === 'w' + o.wall));
-    if (o.at && o.wall !== undefined) return problems.push({ path: path + '.at', message: 'An opening goes on a wall by number ("wall", "from") or at a point of the plan ("at"): give one.' });
-    if (o.at && !wall) return problems.push({ path: path + '.at', message: `No wall runs through [${o.at.join(', ')}]: give a point on a wall, as view_design gives each wall's corners.` });
-    if (!wall) return problems.push({ path: path + '.wall', message: `The room has no wall ${String(o.wall)}; its walls are ${room.walls.map(w => w.id.slice(1)).join(', ')}.` });
-    let next = addOpening(studioCtx, room, wall.id, o.kind);
-    if (!next) return problems.push({ path, message: `Wall ${wall.id.slice(1)} has no room for a ${o.kind} there.` });
-    const added = next.openings.at(-1)!, d = STUDIO_DEFAULTS[o.kind], width = o.width ?? d.width;
-    next = setOpeningSize(studioCtx, next, added.id, { width, height: o.height ?? d.height, sill: o.sill ?? d.sill }) ?? next;
-    if (o.kind === 'door' && (o.hinge || o.swing)) next = setDoorOperation(studioCtx, next, added.id, { hinge: o.hinge, swing: o.swing }) ?? next;
-    if (o.from !== undefined || under) {
-      const face = wallFace(next, wall)!, offset = under ? under.along : face.start + o.from! + width / 2;
-      next = { ...next, openings: next.openings.map(x => x.id === added.id ? { ...x, offset: Math.round(offset * 10) / 10 } : x) };
-    }
-    const wrong = studioProblems(studioCtx, next);
-    if (wrong.length) return problems.push({ path, message: wrong[0]! });
-    room = next;
-  });
-  return room;
 }

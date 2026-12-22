@@ -9,6 +9,8 @@ import { createSlidingCommands } from './sliding-commands';
 import { createDrawerSizingCommands } from './drawer-sizing-commands';
 import { createBaySplitCommands } from './bay-split-commands';
 import { createBayFloorCommands } from './bay-floor-commands';
+import { createComfortCommands } from './comfort-commands';
+import { createCableHoleCommands } from './cable-hole-commands';
 import { createCommandWorkflow } from './command-workflow';
 import { createKitchenFitCommands } from './kitchen-fit-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -67,12 +69,13 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     const sliding = createSlidingCommands({ studioCtx, getDesign, run, effects, items: offered });
     // A fitting added, moved or resized behind sliding doors: say if the doors now stand in front of a drawer.
     const items = createItemCommands({ studioCtx, getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard }, limits, materials });
+    const comfort = createComfortCommands({ studioCtx, getDesign, effects, run: fn => sliding.watching(() => run(fn)) });
     const layouts = createLayoutCommands({ studioCtx, getDesign, effects, rules, limits, materials });
     const appearance = createAppearanceCommands({ studioCtx, getDesign, effects, run, items: offered, limits });
     const fronts = createFrontCommands({ studioCtx, getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
     const drawerSizing = createDrawerSizingCommands({ studioCtx, getDesign, run, effects });
     const baySplit = createBaySplitCommands({ studioCtx, getDesign, effects });
-    const bayFloor = createBayFloorCommands({ studioCtx, getDesign, effects });
+    const bayFloor = createBayFloorCommands({ studioCtx, getDesign, effects }), cableHole = createCableHoleCommands({ studioCtx, getDesign, effects });
     const kitchenFit = createKitchenFitCommands({ studioCtx, getDesign, rules, report: effects.report });
     const shaped = () => !isRegularShape(getDesign().shape);
     /** Outer height a bay planner should assume: the lowest clear point across the bay. */
@@ -147,5 +150,5 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     // afterward could compact or remove the very fittings the command preserves.
     const changeSections: typeof layouts.changeSections = delta => layouts.changeSections(delta);
     return { run, ...dividers, addShelfBoard, ...dividerAlign, setDividerClearance, ...sizing, ...items, addMod, editItem, addPossessionShelf,
-        ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...drawerSizing, ...baySplit, ...bayFloor, refitAfterSize, limitWidth: kitchenFit.limitWidth };
+        ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...drawerSizing, ...baySplit, ...bayFloor, ...cableHole, ...comfort, refitAfterSize, limitWidth: kitchenFit.limitWidth };
 }

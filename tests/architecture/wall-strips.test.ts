@@ -9,6 +9,7 @@ import type { EditorScene, EditorState } from '../../src/application/projects/ed
 import { cabinetBoards, type MountedBoard } from '../../src/domain/drawings/cabinet-boards';
 import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
+import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import type { WallStrips } from '../../src/domain/wardrobe/wall-strips';
 import { startingStrip } from '../../src/domain/catalog/starting-values';
 import { parameter } from '../../src/domain/construction/parameters';
@@ -42,6 +43,7 @@ const wardrobe = (over: Partial<EditorState> = {}): EditorState => ({ ...createE
   secs: [[drawer()], [], [], [], [], []], doors: 'hinged', ...over }) as EditorState;
 const strips = (d: EditorDesign, part: 'face' | 'batten') => cabinetBoards(S, d).filter(b => b.strip?.part === part);
 const both: WallStrips = { left: 5, right: 5 };
+const bays = (i: number) => sectionWidths(S, wardrobe())[i]!;
 const noteOf = (d: EditorDesign) => strips(d, 'face')[0]!.note;
 
 test('strips · a wardrobe with doors, 5 cm from the wall each side: a strip in the door colour flush with the doors, cut 15 mm over, a batten behind it', () => {
@@ -116,10 +118,10 @@ test('strips · a piece with them is built, stands shut, opens, and every screw 
 
 test('strips · a storage piece and a shaped top with them are built too; a shelf under the top that leaves no room for a driver is said', () => {
   for (const p of PIECE_PRESETS) {
-    const found = brought(createEditorState(S, p.id));
-    // The shoe cabinet has a shelf 4 mm under its top: nothing can be screwed on over it.
-    assert.deepEqual(found, p.id === 'shoe-cabinet' ? ['unheld: Strip batten cannot be screwed on from inside'] : [], p.id);
+    assert.deepEqual(brought(createEditorState(S, p.id)), [], p.id);
   }
+  const low = { ...wardrobe({ secs: [[], [], [], [], [], []] }), dividers: [0, 1, 2].map(i => ({ i, orientation: 'horizontal' as const, x0: 0, x1: bays(i), y: 213 })) };
+  assert.deepEqual(brought(low), ['unheld: Strip batten cannot be screwed on from inside']);
   for (const [name, d] of constructionCases.filter(([name]) => name.startsWith('shape-') && name.endsWith('-hinged'))) assert.deepEqual(brought(d), [], name);
 });
 
@@ -138,6 +140,14 @@ test('strips · held: dowels in blind holes behind the face, screws from inside 
   const screw = mp.fittings.find(f => f.purpose === 'strip-fixing' && f.axis === 0)!, inside = mp.boards.findIndex(b => b.name === 'Partition');
   const shut = { ...mp, boards: mp.boards.map((b, i) => i === inside ? { ...b, x0: 3, x1: 5, y0: screw.at[1] - 5, y1: screw.at[1] + 5, z0: 0, z1: 60 } : b) };
   assert.ok(say(shut).some(x => x.includes('cannot be reached')), 'a board in the driver\'s way');
+});
+
+test('strips · a cable hole in a top with a strip over it: both are made, the grommet pressed in once the strips are on', () => {
+  const mp = make(wardrobe({ wallStrips: { ...both, top: 5 }, secs: [[], [], [], [], [], []], cableHoles: [{ bay: 1, in: 'top' }, { bay: 0, in: 'back' }] }))!;
+  assert.deepEqual(say(mp), []);
+  assert.deepEqual(unheldBattens(mp), []);
+  assert.equal(mp.holes.filter(h => h.kind === 'cable').length, 2);
+  assert.deepEqual(mp.steps.slice(-2).map(s => s.stage), ['wall-strips', 'cable-grommets']);
 });
 
 test('strips · the step in words: the batten\'s dowels from the banded edge, then held to the wall, its line drawn, cut to and screwed on from inside', () => {

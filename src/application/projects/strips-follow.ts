@@ -10,9 +10,9 @@ export const STRIP_WALLS = { left: 'Left wall', right: 'Right wall', top: 'Ceili
 /** A strip that is gone after an edit, and why. */
 export interface StripGone { readonly piece: EditorCabinet; readonly side: StripSide; readonly why: string }
 const AT = { left: 'the filler strip at the left wall', right: 'the filler strip at the right wall', top: 'the filler strip under the ceiling' } as const satisfies Readonly<Record<StripSide, string>>;
-/** One short message on the strips an edit left without a gap. */
-export const stripGoneText = (gone: readonly [StripGone, ...StripGone[]]): string =>
-  (gone.length > 1 ? `${gone.length} filler strips are gone. ` : `${gone[0].piece.name}: ${AT[gone[0].side]} is gone. `) + gone[0].why;
+/** One short message on the strips an edit left without a gap; nothing where it left them all one. */
+export const stripsGoneText = ([first, ...more]: readonly StripGone[]): string[] =>
+  first ? [(more.length ? `${more.length + 1} filler strips are gone. ` : `${first.piece.name}: ${AT[first.side]} is gone. `) + first.why] : [];
 
 /**
  * Filler strips keep to their walls. A strip is as wide as the gap it closes, so whatever changes that gap (the piece

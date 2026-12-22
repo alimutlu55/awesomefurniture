@@ -1,5 +1,8 @@
-import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
+import { interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import type { PieceNote } from './build-spec-room';
+import { unitUnder, worktopsOf } from '../../domain/kitchen/on-worktop';
+import { isWorktopFixture } from '../../domain/kitchen/kitchen-units';
+import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor-scene';
 import { createAlignTargets } from '../commands/align-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
@@ -11,14 +14,17 @@ import { wallSides } from '../../domain/studio/studio-draw';
 import { resolveShape, sectionOrigins } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { fixturePlace } from '../../domain/studio/fixtures/fixture-place';
 import { openFloorsOf } from '../../domain/wardrobe/open-floor';
+import { type CableBoard, cableHolesOf } from '../../domain/wardrobe/cable-hole';
+import { cablePlace } from '../../domain/wardrobe/cable-hole-rules';
 import { cabinetDoors, doorTop } from '../../domain/wardrobe/door-layout';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 import { furnitureModule } from '../../domain/furniture/furniture';
-import { unitAxes, worktopSteps } from '../../domain/kitchen/kitchen-runs';
+import { type KitchenSpan, type UnitPose, unitAxes, worktopSteps } from '../../domain/kitchen/kitchen-runs';
 import { cornerReturnJoints } from '../../domain/kitchen/corner-widths';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { wallAppearance } from '../../domain/studio/studio-paint';
 import { type FrontOwnDress, createPieceDescriber, pieceKind, type PieceDress } from './describe-piece';
+import { heightsFor, type WorkingHeightKey } from '../../domain/ergonomics/working-heights';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
@@ -39,8 +45,17 @@ const turned = (angle: number) => { const a = r1(((angle % 360) + 540) % 360 - 1
 /** A corner, opening or ceiling shape by its number: its id without the letter. */
 const partNumber = (id: string) => Number(id.slice(1)) || id;
 
+/** A section's cable hole, centimetres. */
+export interface CableHoleReport { readonly in: CableBoard; readonly across: number; readonly left: number; readonly behind?: number; readonly from?: number }
+/** The person of the project, none where neither their height nor their reach is set. */
+const personOf = ({ personHeight, maxReach }: EditorScene): Pick<SceneReport, 'person'> => personHeight === undefined && maxReach === undefined ? {}
+  : { person: { ...(personHeight === undefined ? {} : { height: personHeight }), ...(maxReach === undefined ? {} : { maxReach }), ...(personHeight === undefined ? {} : { heights: heightsFor(personHeight) }) } };
+
 export interface SceneReport {
   readonly reportVersion: typeof SCENE_REPORT_VERSION;
+  /** The person the design is for, where it says: how tall they are, the highest they reach, and the heights over the floor
+   * that suit them (ergonomics/working-heights.ts), which new pieces start at as near as they can be made. */
+  readonly person?: { readonly height?: number; readonly maxReach?: number; readonly heights?: Readonly<Record<WorkingHeightKey, number>> };
   readonly room: null | {
     readonly height: number;
     /** The plan's corners, numbered as an action names one: where each is on the floor (cm; x to the right, z down the
@@ -88,8 +103,11 @@ export interface WardrobeReport extends PieceDress {
    * with its fittings as they stand: `from` is a fitting's underside above the inside floor, `left` its left edge from
    * the bay's left side inside (what `move-fitting` and `place-fitting` take); `front` what its own front has of its own
    * (`fitting-style`, `fitting-handle`, `change-fitting` decor), left out where it follows the piece. `floor` is "open"
-   * where the bay has no floor board (`bay-floor`), left out where it has one. */
-  readonly sections: readonly { width: number; left: number; floor?: 'open'; fittings: readonly { kind: string; purpose: string | null; width: number; height: number; from: number; left: number; front?: FrontOwnDress }[] }[];
+   * where the bay has no floor board (`bay-floor`), left out where it has one; `cable` its cable holes (`cable-hole`), left
+   * out where it has none: the hole across and its middle from the bay's left side (`left`), and from the piece's back edge in
+   * the top (`behind`) or above the inside floor in the back (`from`). */
+  readonly sections: readonly { width: number; left: number; floor?: 'open'; cable?: readonly CableHoleReport[];
+    fittings: readonly { kind: string; purpose: string | null; width: number; height: number; from: number; left: number; front?: FrontOwnDress }[] }[];
   /** The inside floor above the floor the piece stands on (its plinth and bottom board): what every height inside the
    * piece is measured from. */
   readonly insideFloor: number;
@@ -114,13 +132,15 @@ export interface WardrobeReport extends PieceDress {
 
 /** The wall a piece stands flush and square against, and where along it: on its front face, or on its back (`side`),
  * where `from` is measured from that face's left end as someone facing it sees it. */
-function placeOnWall(studio: Studio | undefined, c: EditorCabinet): { against: number | string | null; from: number | null; side?: 'back' } {
+/** `under`: the cabinet a sink or hob stands on, whose wall is its wall: it stands in the middle of the worktop, not against the wall. */
+function placeOnWall(studio: Studio | undefined, c: EditorCabinet, under: UnitPose = c): { against: number | string | null; from: number | null; side?: 'back' } {
   for (const w of studio?.walls ?? []) {
     const line = wallLine(studio!, w);
     if (!line) continue;
     const turn = ((c.angle - line.angle) % 360 + 360) % 360, a = c.angle * Math.PI / 180;
     const bx = c.x - Math.sin(a) * c.state.d / 2 - line.a.x, bz = c.z - Math.cos(a) * c.state.d / 2 - line.a.z;
-    const along = bx * line.ux + bz * line.uz, across = bx * line.nx + bz * line.nz;
+    const along = bx * line.ux + bz * line.uz;
+    const across = (under.x - Math.sin(a) * under.state.d / 2 - line.a.x) * line.nx + (under.z - Math.cos(a) * under.state.d / 2 - line.a.z) * line.nz;
     for (const side of ['front', 'back'] as const) {
       const face = wallFace(studio!, w, side), back = side === 'back';
       const square = back ? Math.abs(turn - 180) < .5 : turn < .5 || turn > 359.5, flush = Math.abs(across - (back ? -1 : 1) * w.thickness / 2) < 2;
@@ -170,7 +190,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
 
   /** What is read of a scene's kitchen runs once for all its pieces: where the worktop steps, and for each corner unit
    * the units of the run that turns at its blind side. */
-  const runsRead = new WeakMap<EditorScene, { steps: ReturnType<typeof worktopSteps>; turning: Map<number | string, EditorCabinet[]> }>();
+  const runsRead = new WeakMap<EditorScene, { tops: KitchenSpan[]; steps: ReturnType<typeof worktopSteps>; turning: Map<number | string, EditorCabinet[]> }>();
   function runsOf(scene: EditorScene) {
     let read = runsRead.get(scene);
     if (!read) {
@@ -178,7 +198,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       for (const unit of scene.wardrobes) {
         for (const joint of cornerReturnJoints(studioCtx, unit, scene.wardrobes)) turning.set(joint.otherId, [...(turning.get(joint.otherId) ?? []), unit]);
       }
-      runsRead.set(scene, read = { steps: worktopSteps(studioCtx, scene.wardrobes), turning });
+      runsRead.set(scene, read = { tops: worktopsOf(studioCtx, scene.wardrobes), steps: worktopSteps(studioCtx, scene.wardrobes), turning });
     }
     return read;
   }
@@ -194,11 +214,23 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       + 'Give the units of a run the same height and plinth-height.');
   }
 
-  function describeWardrobe(scene: EditorScene, c: EditorCabinet, k: number): WardrobeReport {
+  /** Section `i`'s cable holes, as they are made. */
+  function cables(state: EditorState, i: number, left: number): { cable?: CableHoleReport[] } {
+    const floor = interiorFloorOf(studioCtx, state);
+    const cable = cableHolesOf(state).filter(hole => hole.bay === i).flatMap((hole): CableHoleReport[] => {
+      const answer = cablePlace(studioCtx, state, hole);
+      if (!('place' in answer)) return [];
+      const { at: [x, y, z], d } = answer.place;
+      return [{ in: hole.in, across: d / 10, left: r1(x - left), ...(hole.in === 'top' ? { behind: r1(z) } : { from: r1(y - floor) }) }];
+    });
+    return cable.length ? { cable } : {};
+  }
+
+  function describeWardrobe(scene: EditorScene, c: EditorCabinet, k: number, notes: readonly PieceNote[]): WardrobeReport {
     const state = c.state, geometry = createWardrobeGeometry(studioCtx, () => state), widths = geometry.widths();
     const origins = sectionOrigins(studioCtx, state), open = openFloorsOf(state);
     const sections = widths.map((width, i) => ({
-      width: r1(width), left: r1(origins[i] ?? 0), ...(open.has(i) ? { floor: 'open' as const } : {}),
+      width: r1(width), left: r1(origins[i] ?? 0), ...(open.has(i) ? { floor: 'open' as const } : {}), ...cables(state, i, origins[i] ?? 0),
       fittings: geometry.computeLayout(i).map((q, j) => {
         const it = state.secs[i]![j]!;
         return { kind: it.k, purpose: it.purpose ?? null, width: r1(q.w), height: r1(q.h), from: r1(q.relY0), left: r1(q.x0), ...ownFront(state, it) };
@@ -216,7 +248,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       const metrics = WardrobePlanner.analyze(geometry.currentLayout(), geometry.plannerConfig());
       for (const [key, n] of asked) holds[key] = { asked: n, holds: Math.floor(metrics.capacities[key] ?? 0) };
     }
-    const warnings: string[] = [];
+    const warnings: string[] = [], under = isWorktopFixture(state) ? unitUnder(runsOf(scene).tops, scene.wardrobes, c) : undefined;
     const front = gap('front');
     // The run that turns at a corner unit's blind side stands in front of it by design: the room is read past it.
     const turning = (runsOf(scene).turning.get(c.id) ?? []).filter(o => o.id !== c.id);
@@ -226,9 +258,9 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     for (const [key, h] of Object.entries(holds)) if (h.holds < h.asked) warnings.push(`Room for ${h.holds} of ${h.asked} ${key}.`);
     if (widths.some((_, i) => !geometry.sectionFits(i))) warnings.push('Some fittings rise into the top.');
     const doors = cabinetDoors(studioCtx, state, widths), dress = describeDress(state, doors.some(d => d.of > 0));
-    warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c));
+    warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c), ...notes.filter(one => one.piece.id === c.id).map(one => one.said));
     return {
-      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, c), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
+      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, c, under), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
       top: resolveShape(studioCtx, state).top.map(p => [r1(p.x), r1(p.y)] as const),
       sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10),
@@ -248,8 +280,8 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     };
   }
 
-  /** The report for a scene (the editor's or one built from a spec). */
-  function describeScene(scene: EditorScene): SceneReport {
+  /** The report for a scene (the editor's or one built from a spec), with the cable holes building it took out. */
+  function describeScene(scene: EditorScene, notes: readonly PieceNote[] = []): SceneReport {
     const studio = scene.studio;
     const found = studio ? planRooms(studio) : [], faced = studio ? wallSides(studio, found) : new Map<string, { front: number | null; back: number | null }>();
     const byNumber = <T extends { id: string }>(parts: readonly T[]) => [...parts].sort((p, q) => (Number(p.id.slice(1)) || 0) - (Number(q.id.slice(1)) || 0));
@@ -288,7 +320,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       const fr = ceilingFrame(studio!, c), start = c.run === 'along' ? fr?.face.start ?? 0 : 0;
       return { ceiling: partNumber(c.id), wall: wallNumber(c.wall), run: c.run, depth: r1(c.depth), points: c.profile.map(p => [r1(p.t - start), r1(p.y)] as const) };
     });
-    return { reportVersion: SCENE_REPORT_VERSION, room, ceilings, wardrobes: scene.wardrobes.map((c, k) => describeWardrobe(scene, c, k)) };
+    return { reportVersion: SCENE_REPORT_VERSION, ...personOf(scene), room, ceilings, wardrobes: scene.wardrobes.map((c, k) => describeWardrobe(scene, c, k, notes)) };
   }
   return { describeScene };
 }

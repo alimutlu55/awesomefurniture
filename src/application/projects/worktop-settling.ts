@@ -1,0 +1,85 @@
+import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
+import { unitAxes, type Pose, type UnitPose } from '../../domain/kitchen/kitchen-runs';
+import { isWorktopFixture, kitchenUnit } from '../../domain/kitchen/kitchen-units';
+import { hasBoardRound, nearestPlace, onWorktop, turnOn, unitUnder, worktopStand, worktopsOf } from '../../domain/kitchen/on-worktop';
+import type { EditorCabinet, EditorScene } from './editor-scene';
+
+/** What an edit did to a sink or hob it left without its worktop: went along with the cabinet under it, was put at the
+ * nearest place that holds it (`to` another cabinet), or was taken out with the worktop. */
+export interface SettledOnWorktop { readonly piece: EditorCabinet; readonly how: 'carried' | 'moved' | 'removed' }
+
+/** What is said of it; one that went along with its cabinet needs no word. */
+export const worktopSettled = ({ piece, how }: SettledOnWorktop): string | null => {
+  const noun = kitchenUnit(piece.state.unit).name.toLowerCase();
+  return how === 'removed' ? `The ${noun} is taken out: no worktop has room for it any more.`
+    : how === 'moved' ? `The ${noun} moved to the nearest place on a worktop.` : null;
+};
+
+const SAME = .01;
+const moved = (a: UnitPose, b: UnitPose) => (['x', 'z', 'angle'] as const).some(key => Math.abs(a[key] - b[key]) > SAME) || Math.abs((a.y ?? 0) - (b.y ?? 0)) > SAME;
+
+/** Where a piece on a cabinet goes when the cabinet is moved, turned or made deeper: the same way along it from its
+ * middle, the same way out from its back. */
+function carried(piece: Pose, from: UnitPose, to: UnitPose): Pose {
+  const was = unitAxes(from.angle), is = unitAxes(to.angle), dx = piece.x - from.x, dz = piece.z - from.z;
+  const s = dx * was.u.x + dz * was.u.z, t = dx * was.v.x + dz * was.v.z + (from.state.d - to.state.d) / 2;
+  return { x: to.x + is.u.x * s + is.v.x * t, y: piece.y, z: to.z + is.u.z * s + is.v.z * t, angle: (((piece.angle + to.angle - from.angle) % 360) + 360) % 360 };
+}
+
+/**
+ * Every edit passes here (editor/reporting-history.ts, spec/build-from-spec.ts), as for a cable hole (cable-settling.ts): a
+ * sink or hob stays with its worktop, whatever was done to the kitchen. It goes along with the cabinet under its middle;
+ * where the worktop no longer holds it, it goes to the nearest place that does; where none does, it is taken out with it.
+ * One that stood off a worktop before the edit is left alone: an old project opens and is changed as it was, and Design
+ * check names it (engine/rules/on-worktop.ts).
+ */
+export function createWorktopSettling({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createWorktopSettling');
+
+  /** `except`: those whose own place is still to be set (an edit of a design spec). */
+  function settleOnWorktops(before: EditorScene | null, after: EditorScene, except: readonly EditorCabinet[] = []): SettledOnWorktop[] {
+    const fixtures = after.wardrobes.filter(piece => isWorktopFixture(piece.state) && !except.includes(piece)), done: SettledOnWorktop[] = [];
+    if (!before || !fixtures.length) return done;
+    const old = new Map(before.wardrobes.map(piece => [piece.id, piece])), oldTops = worktopsOf(studioCtx, before.wardrobes);
+    const tops = worktopsOf(studioCtx, after.wardrobes);
+    const looked = fixtures.flatMap(piece => {
+      const was = old.get(piece.id), stood = was && worktopStand(oldTops, was);
+      if (!was || !stood || !onWorktop(stood)) return [];
+      const under = unitUnder(oldTops, before.wardrobes, was), now = under && after.wardrobes.find(unit => unit.id === under.id);
+      const goes = under && now && !moved(was, piece) && (moved(under, now) || under.state.d !== now.state.d);
+      return [{ piece, under, from: { x: piece.x, y: piece.y, z: piece.z, angle: piece.angle }, fine: hasBoardRound(stood), aim: goes ? carried(piece, under, now) : null }];
+    });
+    // All of them go along first, so two on one cabinet are not in each other's way.
+    for (const { piece, aim } of looked) if (aim) Object.assign(piece, aim);
+    for (const { piece, under, from, fine } of looked) {
+      const { top } = worktopStand(tops, piece), level = top ? { ...piece, y: top.y + top.height } : piece, stands = worktopStand(tops, level);
+      // As well as it stood: with board all round, or on the worktop where it had less.
+      if (fine ? hasBoardRound(stands) : onWorktop(stands)) Object.assign(piece, { y: level.y });
+      else {
+        const place = nearestPlace(tops, piece, after.wardrobes, { turn: turnOn(tops, piece) });
+        if (!place) {
+          const at = after.wardrobes.indexOf(piece);
+          after.wardrobes.splice(at, 1);
+          if (after.activeWardrobe === piece.id) after.activeWardrobe = after.wardrobes[Math.min(at, after.wardrobes.length - 1)]?.id ?? 0;
+          done.push({ piece, how: 'removed' });
+          continue;
+        }
+        Object.assign(piece, { x: place.x, y: place.y, z: place.z, angle: place.angle });
+      }
+      if (!moved({ ...piece, ...from }, piece)) continue;
+      done.push({ piece, how: unitUnder(tops, after.wardrobes, piece)?.id === under?.id ? 'carried' : 'moved' });
+    }
+    return done;
+  }
+
+  /** What rides on a cabinet while it is dragged or turned: where each sink and hob on it stands with the cabinet at `to`,
+   * the same place it is settled in when the cabinet is let go. */
+  function riding(scene: EditorScene, id: number): (to: UnitPose) => { readonly id: number; readonly pose: Pose }[] {
+    const tops = worktopsOf(studioCtx, scene.wardrobes), cabinet = scene.wardrobes.find(unit => unit.id === id);
+    const riders = !cabinet ? [] : scene.wardrobes.filter(piece => isWorktopFixture(piece.state) && onWorktop(worktopStand(tops, piece)) && unitUnder(tops, scene.wardrobes, piece)?.id === id);
+    const from = cabinet && { ...cabinet };
+    return to => riders.map(piece => ({ id: piece.id, pose: carried(piece, from!, to) }));
+  }
+  return { settleOnWorktops, riding };
+}

@@ -1,6 +1,6 @@
 import { productContact } from './product-contact';
 import { shadeSection } from './section-shade';
-import { createCabinetAccents, addCabinetVentilation } from './cabinet-accents';
+import { createCabinetAccents } from './cabinet-accents';
 import { createRoofDividerMesh } from './roof-divider-mesh';
 import { MIN_CABINET_DEPTH } from '../../domain/wardrobe/cabinet-limits';
 import * as THREE from "three";
@@ -36,7 +36,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
     const { renderPieceMethods } = createMethodModels({ studioCtx }), { renderWallStrips } = createWallStripModels({ studioCtx });
     const { renderCabinetFrame, renderUpright } = createFrameGeometry({ studioCtx });
     const { renderCabinetDoors } = createDoorRenderer({ studioCtx });
-    const { addCabinetLighting, addFloorShadow } = createCabinetAccents({ studioCtx });
+    const { addCabinetLighting, addCarcassOpenings, addFloorShadow } = createCabinetAccents({ studioCtx });
     const { chosenBoard } = createBoardFocus({ studioCtx });
     const minFittingDepth = () => fittingDepth(MIN_CABINET_DEPTH, 0, backFaceOf(studioCtx, getRenderDesign()), fittingSetbackOf(getRenderDesign())).depth; // in the shallowest cabinet
     const boardFocus = () => chosenBoard(selectionState, renderState.renderCabinet?.id, getRenderDesign(), renderState.buildStamp);
@@ -154,7 +154,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
         // The carcass, then the base its methods build (a plinth frame; legs and their board, a kitchen unit's board the run's).
         // Cut as Make cuts it, with the fronts a corner's return clips (its hinge posts are where those fronts hang).
         const boards = cabinetBoards(studioCtx, getRenderDesign(), getWidthSegments());
-        renderCabinetFrame(rd, box, prism, materials, boards); addCabinetVentilation(rd, box, mh);
+        renderCabinetFrame(rd, box, prism, materials, boards); addCarcassOpenings(rd, boards, renderState.Gr, box, mh);
         renderPieceMethods(rd, renderState.Gr, { box, prism, materials, boards }); renderWallStrips(rd, renderState.Gr, { box, prism, materials, boards, resources });
         /** Section-local outline of a span between the floor and the top (each following a rounded corner's curve), in
          * cabinet-centred coordinates. */

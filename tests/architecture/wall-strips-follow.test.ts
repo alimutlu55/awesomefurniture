@@ -10,10 +10,10 @@ import { createEditorModel } from '../../src/application/projects/editor-model.j
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import type { Misfit } from '../../src/application/projects/misfit';
-import { stripGoneText } from '../../src/application/projects/strips-follow';
 import { drawPlan } from '../../src/domain/studio/studio-draw';
 import { moveWall } from '../../src/domain/studio/studio-edit';
 import type { Studio } from '../../src/domain/studio/studio';
+import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
 
 const S = PLATFORM_STUDIO, r = (n: number) => Math.round(n * 1000) / 1000;
@@ -28,7 +28,7 @@ const wardrobe = (over: Partial<EditorState> = {}): EditorState => ({ ...createE
 function editor(state: EditorState, studio: Studio, x = 0) {
   const scene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x, y: 0, z: 30, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2, studio } as EditorScene;
   const model = createEditorModel(S, scene), refused: Misfit[] = [], gone: string[] = [], said: string[] = [];
-  const { history, sceneHistory } = createReportingHistory(S, model, undefined, m => { refused.push(m); }, ([first, ...rest]) => { if (first) gone.push(stripGoneText([first, ...rest])); });
+  const { history, sceneHistory } = createReportingHistory(S, model, undefined, m => { refused.push(m); }, said => { gone.push(...said); });
   const commands = createSceneCommands(() => model.scene, { studioCtx: S, checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint, report: m => said.push(m) });
   const piece = () => model.scene.wardrobes[0]!;
   return { model, history, sceneHistory, commands, refused, gone, said, piece, strips: () => piece().state.wallStrips, edges: () => [r(piece().x - piece().state.w / 2), r(piece().x + piece().state.w / 2)] };
@@ -128,7 +128,9 @@ test('strips · a copy keeps a strip only where it has the gap, and says nothing
 });
 
 test('strips · one that nothing could screw on from inside is not kept', async () => {
-  const cabinet = createEditorState(S, 'shoe-cabinet'), e = editor({ ...cabinet, sel: 0 } as EditorState, room(cabinet.w + 20, cabinet.h + 5));
+  // A shelf 5 cm under the top leaves no room for a driver.
+  const cabinet = wardrobe(), dividers = sectionWidths(S, cabinet).map((x1, i) => ({ i, orientation: 'horizontal' as const, x0: 0, x1, y: 213 }));
+  const e = editor({ ...cabinet, dividers }, room(220, 235));
   assert.ok(e.commands.setWallStrip('top'), e.said.join());
   await settled();
   assert.equal(e.strips(), undefined);

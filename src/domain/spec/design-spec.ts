@@ -222,6 +222,13 @@ export interface SpecSet {
 export interface DesignSpec {
   readonly specVersion: typeof DESIGN_SPEC_VERSION;
   readonly name?: string | undefined;
+  /** How tall the person is who uses the furniture most (cm): new kitchens, desks and benches take heights that suit them,
+   * and `maxReach` follows. `null`: no longer set. */
+  readonly personHeight?: number | null | undefined;
+  /** The highest they reach (cm), which wardrobes are planned by; `null`: no longer set. */
+  readonly maxReach?: number | null | undefined;
+  /** The kitchens, desks and benches the design has already are set to the heights that suit the person. */
+  readonly fitHeights?: boolean | undefined;
   readonly room?: SpecRoom | undefined;
   readonly ceilings?: readonly SpecCeiling[] | undefined;
   readonly wardrobes?: readonly SpecWardrobe[] | undefined;

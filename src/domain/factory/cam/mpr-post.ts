@@ -1,5 +1,5 @@
 import { programFileName, type PartProgram } from '../part-program';
-import { cutContour, type CutContour } from './cut-contour';
+import { cutContour, roundContour, roundHoles, type CutContour } from './cut-contour';
 
 /**
  * HOMAG WoodWOP (.mpr) CAM post-processor.
@@ -12,7 +12,8 @@ import { cutContour, type CutContour } from './cut-contour';
  * - `<109 \Nuten\` grooves & rebates
  * - `<112 \Tasche\` rectangular pockets & cutouts
  * - `]1` contour and `<105 \Konturfraesen\` routing through the blank, for a shaped part (a side cut to a slope, a top
- *   cut to the angle, rounded corners): its cut outline (`cut-contour.ts`), the tool outside it
+ *   cut to the angle, rounded corners): its cut outline (`cut-contour.ts`), the tool outside it; a further contour and
+ *   routing for each round hole too wide for a bit (a cable hole), the tool inside it
  */
 
 export interface CamProgramFile {
@@ -23,11 +24,10 @@ export interface CamProgramFile {
 
 const f = (n: number) => String(Math.round(n * 100) / 100);
 
-/** A contour as WoodWOP's `]1` section: its start point, then each span a line (`KL`) or an arc (`KA`, `DS=1` anticlockwise,
+/** A contour as WoodWOP's `]n` section: its start point, then each span a line (`KL`) or an arc (`KA`, `DS=1` anticlockwise,
  * with its centre). */
-function contourLines(contour: CutContour | null): string[] {
-  if (!contour) return [];
-  const out = [']1', '$E0', 'KP', `X=${f(contour.start.x)}`, `Y=${f(contour.start.y)}`, 'Z=0', 'KO=00', ''];
+function contourLines(contour: CutContour, n: number): string[] {
+  const out = [`]${n}`, '$E0', 'KP', `X=${f(contour.start.x)}`, `Y=${f(contour.start.y)}`, 'Z=0', 'KO=00', ''];
   contour.spans.forEach((s, i) => {
     out.push(`$E${i + 1}`, s.kind === 'line' ? 'KL' : 'KA', `X=${f(s.x)}`, `Y=${f(s.y)}`, 'Z=0');
     if (s.kind === 'arc') out.push(`DS=${s.anticlockwise ? 1 : 0}`, `I=${f(s.cx)}`, `J=${f(s.cy)}`);
@@ -36,11 +36,17 @@ function contourLines(contour: CutContour | null): string[] {
   return out;
 }
 
+/** The routing along contour `n`, through the board `T` thick. */
+const routing = (n: number, contour: CutContour, side: 'WRKL' | 'WRKR', T: number, name: string): string[] =>
+  ['<105 \\Konturfraesen\\', `EA="${n}:0"`, `EE="${n}:${contour.spans.length}"`, `RK="${side}"`, `TI="${f(T + 2)}"`, `KM="${name}"`, ''];
+
 /** Translate one `PartProgram` into HOMAG WoodWOP `.mpr` text. */
 export function partProgramToMpr(program: PartProgram, filePrefix?: string): CamProgramFile {
   const L = program.datum === 'pre-edge' ? program.cutMm.length : program.finishedMm.length;
   const W = program.datum === 'pre-edge' ? program.cutMm.width : program.finishedMm.width;
-  const T = program.finishedMm.thickness, contour = cutContour(program);
+  const T = program.finishedMm.thickness, outline = cutContour(program);
+  // Contours are numbered as they are written: the holes first, the outline after them.
+  const holes = roundHoles(program).map((op, i) => ({ n: i + 1, op, contour: roundContour(op) })), last = holes.length + 1;
   const lines: string[] = [
     '[H',
     'VERSION="4.0 Alpha"',
@@ -58,7 +64,8 @@ export function partProgramToMpr(program: PartProgram, filePrefix?: string): Cam
     `DI="${f(T)}"`,
     'KM="Thickness"',
     '',
-    ...contourLines(contour),
+    ...holes.flatMap(h => contourLines(h.contour, h.n)),
+    ...(outline ? contourLines(outline, last) : []),
     '<100 \\WerkStck\\',
     'LA="LA"',
     'BR="BR"',
@@ -149,9 +156,11 @@ export function partProgramToMpr(program: PartProgram, filePrefix?: string): Cam
     }
   }
 
-  // The shaped part routed out of its blank last, after every hole and groove, through its thickness: the outline runs
-  // anticlockwise, so the tool keeps to its right (outside the part).
-  if (contour) lines.push('<105 \\Konturfraesen\\', 'EA="1:0"', `EE="1:${contour.spans.length}"`, 'RK="WRKR"', `TI="${f(T + 2)}"`, 'KM="cut outline"', '');
+  // A round hole runs anticlockwise with the tool on its left (inside the hole). The shaped part is routed out of its blank
+  // last, after every hole and groove, through its thickness: its outline too runs anticlockwise, the tool on its right
+  // (outside the part).
+  for (const h of holes) lines.push(...routing(h.n, h.contour, 'WRKL', T, h.op.purpose));
+  if (outline) lines.push(...routing(last, outline, 'WRKR', T, 'cut outline'));
   lines.push('!', '');
   return {
     format: 'mpr',

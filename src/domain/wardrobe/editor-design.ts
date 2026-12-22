@@ -2,6 +2,7 @@ import type { ItemKind, StoragePurpose, WardrobePreferences } from './wardrobe';
 import type { WardrobeShape } from './shape/wardrobe-shape';
 import type { KitchenUnitKey } from '../kitchen/kitchen-units';
 import type { FrontStyle, LeafHandleOverride } from './front-styles';
+import type { CableHole } from './cable-hole';
 
 /** Serializable layout intent: distinguishes stacked/full-width items from
  * pinned coordinates and retains divider travel regions. No camera or selection. */
@@ -89,6 +90,8 @@ export interface EditorDesign {
   /** Its filler strips against the walls beside it and the ceiling, each as wide as the gap it closes, centimetres
    * (wall-strips.ts); absent: none. */
   wallStrips?: import('./wall-strips').WallStrips | undefined;
+  /** The sections with a cable hole, and the board each is in (cable-hole.ts); absent: none. */
+  cableHoles?: CableHole[] | undefined;
   fin: 'Oak' | 'White' | 'Walnut' | 'Graphite' | 'Sage'; doors: 'none' | 'hinged' | 'glass';
   /** Front style, overlay, reveal and per-opening settings (domain/wardrobe/front-styles); absent is slab, full overlay, 2 mm. */
   fronts?: import('./front-styles').DesignFronts | undefined;

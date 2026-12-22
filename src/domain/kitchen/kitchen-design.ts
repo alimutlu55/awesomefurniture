@@ -107,6 +107,11 @@ export function createKitchenFiller(studioCtx: StudioContext, from: EditorDesign
 
 
 
+/** Whether a unit stands at a height its preset gave it for a reason of its own (a bar), not at its kind's usual one: read
+ * from the unit as it is, which does not keep the preset it came from. */
+export const atPresetHeight = (design: Pick<EditorDesign, 'unit' | 'h' | 'secs'>) => KITCHEN_PRESETS.some(preset => preset.unit === design.unit
+  && presetSize(preset).h === design.h && (preset.parts as readonly (readonly [string, ...unknown[]])[]).map(([kind]) => kind).join() === design.secs.flat().map(item => item.k).join());
+
 /** A new kitchen unit with the contents of a preset (or the unit's plain storage), or `empty`. */
 export function createKitchenDesign(studioCtx: StudioContext, unitKey: KitchenUnitKey, presetKey?: string, empty = false): EditorDesign {
   const unit = kitchenUnit(unitKey), preset = kitchenPreset(presetKey);
