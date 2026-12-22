@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { roomFaults } from '../helpers/room-manners';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { buildRoom } from '../../src/application/spec/build-spec-plan';
+import { setEntries } from '../../src/application/spec/build-spec-sets';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { designInput } from '../../src/application/engine/engine-service';
 import { CATALOG_TOPICS } from '../../src/app/agent-catalog-topics';
@@ -100,7 +102,10 @@ test('a studio with numbers of its own opens a room as its sets lay it out, at t
 });
 
 test('a room whose sets do not go on its walls in a studio opens as the gallery drew it', () => {
-  const id = 'under-stairs-desk-room', room = starterLayouts(studio('joinery').offer, true).find(entry => entry.id === id)!;
+  // The room by its sets made too short for them: a studio's own sizes can do the same.
+  const id = 'under-stairs-desk-room', { offer } = studio('joinery'), short = { width: 200, depth: 200, height: 240 };
+  const roomTemplates = offer.roomTemplates.map(entry => entry.id !== id ? entry : { ...entry, item: { ...entry.item, spec: { ...entry.item.spec, room: short } } });
+  const room = starterLayouts({ ...offer, roomTemplates }, true).find(entry => entry.id === id)!;
   assert.equal(room.item.spec, BUILT_IN_LAYOUTS[id]);
 });
 
@@ -118,4 +123,13 @@ test('where Auto design is off, a room it would plan is opened as drawn or not a
   assert.ok(planned.length);
   assert.ok(without.length && without.length <= offer.roomTemplates.length);
   for (const room of without) for (const spec of roomSpecs(room)) assert.equal(roomIsPlanned(spec, setOf), false, room.id);
+});
+
+test('starter rooms · every room\'s own sets go on its walls, so a studio with its own sizes can start from them too', () => {
+  const refused = PLATFORM_OFFER.roomTemplates.flatMap(({ id, item: { spec } }) => {
+    const problems: Parameters<typeof buildRoom>[2] = [], studio = spec.room && buildRoom(PLATFORM_OFFER, { ...spec, name: '' }, problems);
+    const laid = studio && setEntries({ wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio }, spec, PLATFORM_OFFER);
+    return !laid ? [id] : 'problems' in laid ? laid.problems.map(p => id + ': ' + p.message) : [];
+  });
+  assert.deepEqual(refused, []);
 });
