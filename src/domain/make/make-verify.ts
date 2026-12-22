@@ -9,6 +9,7 @@ import { isStructural } from './make-sequence';
 import type { FrontMotionKind } from '../wardrobe/front-types';
 import { stripDefects } from './strip-verify';
 import { insertDefects } from './insert-verify';
+import { grooveDefects } from './groove-verify';
 import { workingMotions } from './front-mechanism';
 import { backMaking } from '../construction/back-methods';
 
@@ -43,6 +44,8 @@ export type DefectKind =
   | 'fastener'
   /** Drilling that cannot be made: bores running into each other, out of the board or through its far face. */
   | 'bore'
+  /** Grooves that leave no board standing between them, or behind them. */
+  | 'groove'
   /** A joint that can be neither screwed nor closed in the build order. */
   | 'joint'
   /** Hardware fitted in a step before the board it goes on is there. */
@@ -379,6 +382,7 @@ export function verifyPiece(studioCtx: StudioContext, mp: MakePiece): BuildDefec
   for (const check of [cutSizes, counts, held, connectors, fasteners, drilling, order]) check(mp, report);
   stripDefects(mp).forEach(report);
   insertDefects(mp).forEach(report);
+  grooveDefects(mp).forEach(report);
   fits(studioCtx, mp, report);
   return out;
 }

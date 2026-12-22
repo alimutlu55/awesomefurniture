@@ -162,7 +162,8 @@ function place(mp: MakePiece, board: number, stage: Stage, partOf: (i: number) =
   if (b.stock === 'door') return say(`Hang ${label}: hold it in front of its opening, slide each hinge arm onto its plate and press until it clicks.`);
   if (b.stock === 'front') return say(`Offer up ${label} to its place and hold it there while it is fixed.`);
   if (b.stock === 'back') {
-    return say(backMaking(mp.construction.back).grooved ? `Slide ${label} down its grooves from the top, good face to the inside, until it sits in the base.`
+    return say(backMaking(mp.construction.back).grooved ? `Slide ${label} down its grooves from the top, good face to the inside, until `
+      + (b.overFeet ? `it stops at the foot of its grooves, ${mm(b.y0)} mm above the floor.` : 'it sits in the base.')
       : `Lay ${label} on the rear of the carcass, good face down, its edges in the rebates.`);
   }
   // The parts already in place that it meets: the ones it stands on, and the ones it stands against or under.

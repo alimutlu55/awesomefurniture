@@ -35,9 +35,6 @@ export const backLipOf = (d: BackDesign) => (constructionOf(d).backLipMm ?? DEFA
 export const isGroovedBack = (d: BackDesign) => backMaking(constructionOf(d).back).grooved;
 /** Where the back's front face is, measured from the rear (z = 0): the back, plus the lip when grooved. Centimetres. */
 export const backFaceOf = (studioCtx: StudioContext, d: BackDesign) => wardrobeBackThickness(studioCtx, d) + (isGroovedBack(d) ? backLipOf(d) : 0);
-/** Where the base and partitions start, measured from the rear: 0 when they are grooved for the back (they run on
- * past it), else the back's thickness (a nailed back covers their rear edges). Centimetres. */
-export const carcassRearFaceOf = (studioCtx: StudioContext, d: BackDesign) => isGroovedBack(d) ? 0 : wardrobeBackThickness(studioCtx, d);
 /** How far the base and free-standing partitions stop behind the front. Centimetres. */
 export const partitionSetbackOf = (d: BackDesign) => (constructionOf(d).partitionSetbackMm ?? DEFAULT_PARTITION_SETBACK_MM) / 10;
 /** Hinged and glass doors clip onto partitions on the 37 mm line, so door-bearing partitions stay flush (unchanged rule).

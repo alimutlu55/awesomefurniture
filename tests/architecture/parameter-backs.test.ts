@@ -73,19 +73,19 @@ test('backs · an 8 mm grooved back with a 6 mm lip on a 60 cm wardrobe', () => 
   near(fittingDepthOf(PLATFORM_STUDIO, design).depth, 57.2, 'fitting depth 60 − 1.4 − 1.4');
   near(interiorDepth(PLATFORM_STUDIO, design), 58.6, 'interior depth');
   assert.equal(drawerExtension(pieceRunner(PLATFORM_STUDIO, {}), 60, backFaceOf(PLATFORM_STUDIO, design)), 55, '57.6 cm left: still a 55 cm runner');
-  near(partitionDepthOf(PLATFORM_STUDIO, design).z0, 0, 'grooved partitions run to the rear');
+  near(partitionDepthOf(PLATFORM_STUDIO, design).z0, 1.4, 'a partition stops in front of the back');
   near(baseDepthOf(PLATFORM_STUDIO, design).z0, .8, 'the base envelope starts at the back’s thickness, as cabinetBoards cuts it');
 
   const mp = make(design), back = mp.boards.find(b => b.name === 'Back')!;
   near(back.z0, .6, 'back rear'); near(back.z1, 1.4, 'back face'); near(back.cut.thickness, .8, 'back thickness');
-  for (const name of ['Base', 'Partition']) {
-    const board = mp.boards.find(b => b.name === name)!;
-    near(board.z0, 0, `${name} rear`);
-    const groove = mp.grooves.find(g => mp.boards[g.board] === board);
-    assert.ok(groove, `${name} is grooved`);
-    near(groove.hi[2]! - groove.lo[2]!, .8, `${name}: the groove is 8 mm wide`);
-    near(groove.lo[2]!, .6, `${name}: the groove stands its lip in`);
-  }
+  const base = mp.boards.findIndex(b => b.name === 'Base'), partition = mp.boards.findIndex(b => b.name === 'Partition');
+  near(mp.boards[base]!.z0, 0, 'the base runs to the rear');
+  const groove = mp.grooves.find(g => g.board === base);
+  assert.ok(groove, 'and is grooved');
+  near(groove.hi[2]! - groove.lo[2]!, .8, 'the groove is 8 mm wide');
+  near(groove.lo[2]!, .6, 'and stands its lip in');
+  near(mp.boards[partition]!.z0, 1.4, 'the back runs behind the partition');
+  assert.ok(!mp.grooves.some(g => g.board === partition), 'which is not grooved for it');
   assert.deepEqual(verifyPiece(PLATFORM_STUDIO, mp).map(f => f.what), []);
 
   const rows = cuttingList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, alone(design))).flatMap(t => t.rows).filter(r => r[1] === 'Back');
