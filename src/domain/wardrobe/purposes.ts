@@ -34,6 +34,9 @@ export const GENERAL_PURPOSES = [
   { key: 'dishes', label: 'Plates & glasses', load: { kgPerM2: 80, stackCm: 25 } },
   { key: 'utensils', label: 'Cutlery & utensils', load: { kgPerM2: 40, stackCm: 10 } },
   { key: 'cookware', label: 'Pots & pans', load: { kgPerM2: 50, stackCm: 25 } },
+  // Half a shelf of bottles, half of glasses: a full wine bottle is about 1.3 kg on 8 × 8 cm, 200 kg/m² standing close;
+  // glasses about .25 kg on the same, 40 kg/m². They stand in one layer, whatever the room over them.
+  { key: 'drinks', label: 'Bottles & glasses', load: { kgPerM2: 120 } },
   { key: 'food', label: 'Food & pantry', load: { kgPerM2: 60, stackCm: 25 } },
   { key: 'cleaning', label: 'Cleaning & bins', load: { kgPerM2: 40 } },
   { key: 'appliance', label: 'Appliance', load: { kgPerM2: 0 } },

@@ -29,7 +29,9 @@ export interface CabinetPresetForm {
   readonly size?: { readonly w?: number; readonly h?: number; readonly d?: number };
   readonly layout?: SketchNode;
   readonly parts?: readonly PresetPart[];
-  /** What a kitchen preset's storage is for where that is not the fitting's usual (a cleaning cupboard). */
+  /** What it is for, where that is not its fittings' usual: a storage piece's shelves (books in a bookcase; its drawers
+   * keep their own purpose), every fitting of a kitchen preset's opening that may be for it (a cleaning cupboard). New
+   * fittings start with it, and the load checks weigh it (engine/physics). A preset built with shelves always says. */
   readonly keeps?: Purpose;
   readonly drawerFronts?: 'overlay';
 }

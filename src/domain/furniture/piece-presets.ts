@@ -84,12 +84,12 @@ function dressings() {
     },
     {
       id: 'dressing-drawers', category: 'dressings', name: 'Drawers and shelves', description: 'Drawers below, open shelves above',
-      size: size(60), holds: { folded: 30, small: 30 }, fittings: ['drawer', 'sdrawer', 'folded', 'shelf'], doors: 'none', sketched: false,
+      size: size(60), holds: { folded: 30, small: 30 }, keeps: 'folded', fittings: ['drawer', 'sdrawer', 'folded', 'shelf'], doors: 'none', sketched: false,
       layout: { axis: 'h', at: 66.9, a: { fill: 'drawers', count: 3, front: 'open' }, b: { fill: 'shelves', count: 4, front: 'open' } },
     },
     {
       id: 'dressing-shoes', category: 'dressings', name: 'Shoe unit', description: 'Shoe racks, a shelf above',
-      size: size(60), holds: { shoes: 24 }, fittings: ['shoe', 'shelf'], doors: 'none', sketched: false,
+      size: size(60), holds: { shoes: 24 }, keeps: 'accessories', fittings: ['shoe', 'shelf'], doors: 'none', sketched: false,
       layout: { axis: 'h', at: 144.9,
         a: { fill: 'fittings', front: 'open', items: [0, 24, 48, 72, 96, 120].map(y => ({ k: 'shoe', h: 24, y })) },
         b: { fill: 'shelves', count: 3, front: 'open' } },
@@ -120,37 +120,37 @@ function roomPieces() {
   return [
     {
       id: 'bookcase', category: 'bookcases', name: 'Bookcase', description: 'Open shelves for books, floor to head height',
-      size: { w: 80, h: 200, d: 35 }, holds: { books: 20 },
+      size: { w: 80, h: 200, d: 35 }, holds: { books: 20 }, keeps: 'books',
       fittings: ['shelf', 'drawer'], doors: 'none', stands: ['plinth', 'floor'],
       layout: { fill: 'shelves', count: 5, front: 'open' },
     },
     {
       id: 'bookcase-cupboard', category: 'bookcases', name: 'Bookcase with cupboard', description: 'Shelves above, a cupboard with doors below',
-      size: { w: 80, h: 200, d: 35 }, holds: { books: 12 },
+      size: { w: 80, h: 200, d: 35 }, holds: { books: 12 }, keeps: 'books',
       fittings: ['shelf', 'drawer'], doors: 'none', stands: ['plinth', 'floor'],
       layout: { axis: 'h', at: 75, a: { fill: 'shelves', count: 1, front: 'pair' }, b: { fill: 'shelves', count: 3, front: 'open' } },
     },
     {
       id: 'wall-shelves', category: 'bookcases', name: 'Wall shelves', description: 'An open shelf unit hung on the wall',
-      size: { w: 80, h: 60, d: 25 }, holds: { books: 4 },
+      size: { w: 80, h: 60, d: 25 }, holds: { books: 4 }, keeps: 'books',
       fittings: ['shelf'], doors: 'none', stands: ['wall', 'floor'], hangsAt: 140,
       layout: { fill: 'shelves', count: 1, front: 'open' },
     },
     {
       id: 'wall-cupboard', category: 'bookcases', name: 'Wall cupboard', description: 'A cupboard with doors hung on the wall',
-      size: { w: 80, h: 60, d: 35 }, holds: { books: 4 },
+      size: { w: 80, h: 60, d: 35 }, holds: { books: 4 }, keeps: 'books',
       fittings: ['shelf'], doors: 'none', stands: ['wall', 'floor'], hangsAt: 140,
       layout: { fill: 'shelves', count: 1, front: 'pair' },
     },
     {
       id: 'display-cabinet', category: 'display-cabinets', name: 'Display cabinet', description: 'Glass doors over shelves',
-      size: { w: 80, h: 190, d: 40 }, holds: { books: 12 },
+      size: { w: 80, h: 190, d: 40 }, holds: { books: 12 }, keeps: 'dishes',
       fittings: ['shelf', 'drawer'], doors: 'none', stands: ['plinth', 'floor'],
       layout: { fill: 'shelves', count: 4, front: 'pair', glass: 'glass' },
     },
     {
       id: 'drinks-cabinet', category: 'display-cabinets', name: 'Drinks cabinet', description: 'Glass doors over bottles and glasses, drawers below',
-      size: { w: 100, h: 120, d: 45 }, holds: { small: 20 }, smallItemsLabel: 'Bottles and glasses',
+      size: { w: 100, h: 120, d: 45 }, holds: { small: 20 }, keeps: 'drinks', smallItemsLabel: 'Bottles and glasses',
       fittings: ['shelf', 'drawer', 'sdrawer'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor'],
       // Two bays, each a glass door over two drawers: an 18 mm shelf spans 80 cm at most (D2), so the piece takes a partition.
       layout: bays(100, (['left', 'right'] as const).map(hinge => ({ axis: 'h', at: 36, a: { fill: 'drawers', count: 2, front: 'open' },
@@ -177,19 +177,19 @@ function roomPieces() {
     },
     {
       id: 'lockers', category: 'cupboards', name: 'Lockers', description: 'Three tall lockers, a coat rail and a shelf in each',
-      size: { w: 120, h: 190, d: 50 }, holds: { long: 6, shoes: 6 },
+      size: { w: 120, h: 190, d: 50 }, holds: { long: 6, shoes: 6 }, keeps: 'accessories',
       fittings: ['long', 'short', 'shelf', 'shoe'], doors: 'none', stands: ['plinth', 'floor'],
       layout: bays(120, [0, 1, 2].map(() => ({ fill: 'shelves', count: 2, front: 'door' }) as const)),
     },
     {
       id: 'tall-cupboard', category: 'cupboards', name: 'Tall cupboard', description: 'Shelves behind one door: linen, cleaning or tools',
-      size: { w: 60, h: 200, d: 45 }, holds: { folded: 20 },
+      size: { w: 60, h: 200, d: 45 }, holds: { folded: 20 }, keeps: 'folded',
       fittings: ['shelf', 'folded', 'drawer'], doors: 'none', stands: ['plinth', 'floor'],
       layout: { fill: 'shelves', count: 5, front: 'door' },
     },
     {
       id: 'toy-storage', category: 'kids-storage', name: 'Toy storage', description: 'Low open cubbies for toys and books, at a child\'s reach',
-      size: { w: 120, h: 80, d: 40 }, holds: { books: 9 },
+      size: { w: 120, h: 80, d: 40 }, holds: { books: 9 }, keeps: 'books',
       fittings: ['shelf', 'drawer'], doors: 'none', stands: ['plinth', 'floor'],
       layout: bays(120, [0, 1, 2].map(() => ({ fill: 'shelves', count: 1, front: 'open' }) as const)),
     },
@@ -201,13 +201,13 @@ function roomPieces() {
     },
     {
       id: 'bathroom-tall', category: 'bathroom-cabinets', name: 'Tall bathroom cabinet', description: 'A narrow cabinet of shelves behind a door',
-      size: { w: 40, h: 170, d: 35 }, holds: { folded: 12 },
+      size: { w: 40, h: 170, d: 35 }, holds: { folded: 12 }, keeps: 'folded',
       fittings: ['shelf', 'folded', 'drawer'], doors: 'none', stands: ['wall', 'floor'],
       layout: { fill: 'shelves', count: 4, front: 'door' },
     },
     {
       id: 'mirror-cabinet', category: 'bathroom-cabinets', name: 'Mirror cabinet', description: 'Mirrored doors over a basin, shelves behind',
-      size: { w: 60, h: 70, d: 20 }, holds: { small: 12 }, smallItemsLabel: 'Toiletries',
+      size: { w: 60, h: 70, d: 20 }, holds: { small: 12 }, keeps: 'accessories', smallItemsLabel: 'Toiletries',
       fittings: ['shelf'], doors: 'none', stands: ['wall'], hangsAt: 120,
       layout: { fill: 'shelves', count: 2, front: 'pair', glass: 'mirror' },
     },
@@ -223,7 +223,7 @@ export const PIECE_PRESETS = [
   },
   {
     id: 'sideboard', category: 'sideboards', name: 'Sideboard', description: 'Low and wide, for a living or dining room',
-    size: { w: 180, h: 75, d: 45 }, holds: { small: 30 }, smallItemsLabel: 'Small items',
+    size: { w: 180, h: 75, d: 45 }, holds: { small: 30 }, keeps: 'dishes', smallItemsLabel: 'Small items',
     fittings: ['shelf', 'drawer', 'sdrawer'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor', 'wall'],
     layout: { axis: 'v', at: 58.5, a: { fill: 'drawers', count: 3, front: 'open' },
       b: { axis: 'v', at: 117.9, a: { fill: 'shelves', count: 1, front: 'pair' }, b: { fill: 'shelves', count: 1, front: 'pair' } } },

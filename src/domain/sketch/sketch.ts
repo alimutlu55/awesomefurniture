@@ -3,6 +3,7 @@ import { DEFAULT_PLINTH_CM, horizontalDividerUnderside } from '../wardrobe/carca
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import type { FrontOverlay, FrontStyle, LeafSettings } from '../wardrobe/front-styles';
+import type { Purpose } from '../wardrobe/purposes';
 import type { PieceCorners } from '../wardrobe/shape/piece-corners';
 import type { StudioContext } from '../catalog/studio-context';
 
@@ -31,6 +32,9 @@ export interface SketchCell {
   readonly fill: SketchFill;
   /** How many shelves or drawers (fills that have a count). */
   readonly count?: number | undefined;
+  /** What its shelves are for, where that is not what a new shelf of the piece is for: a piece built before its preset said
+   * (cabinet-preset.ts `keeps`) or given another use. Carried through a redraw; a design spec's layout does not write it. */
+  readonly purpose?: Purpose | undefined;
   readonly front: SketchFront;
   /** The side a single leaf hinges on; absent: the side nearer the piece's end. */
   readonly hinge?: 'left' | 'right' | undefined;
