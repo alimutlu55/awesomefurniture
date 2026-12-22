@@ -3,6 +3,7 @@ import type { WardrobeShape } from './shape/wardrobe-shape';
 import type { KitchenUnitKey } from '../kitchen/kitchen-units';
 import type { FrontStyle, LeafHandleOverride } from './front-styles';
 import type { CableHole } from './cable-hole';
+import type { DrawerInsertKey } from './drawer-inserts';
 
 /** Serializable layout intent: distinguishes stacked/full-width items from
  * pinned coordinates and retains divider travel regions. No camera or selection. */
@@ -18,6 +19,8 @@ export interface EditorItem {
   /** Which set of a fitting bought in fixed sizes, where a tall and a low one go in (waste bins: fitting-sets.ts); absent: the
    * tall one. */
   set?: 'low' | undefined;
+  /** The insert standing in a drawer (drawer-inserts.ts); absent: none. */
+  insert?: DrawerInsertKey | undefined;
   /** Its own front's style and handle (a drawer's, a pull-out's, a dishwasher's); absent: the piece's. A front its fitting
    * hangs on the carcass keeps its own under its opening instead (`fronts.leaves`). */
   style?: FrontStyle | undefined; handle?: LeafHandleOverride | undefined;

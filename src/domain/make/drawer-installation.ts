@@ -68,7 +68,7 @@ export function runnerTravel(piece: MakePiece, tl: Timeline, ph: Playhead, board
 }
 
 /** A drawer in the cabinet: pulled out while its levers are turned or its applied front is fixed, opened in the travel
- * test; a cargo front carried in. A box on the mat or going onto its runners is drawer-film.ts's. */
+ * test, open for its insert; a cargo front carried in. A box on the mat or going onto its runners is drawer-film.ts's. */
 export function drawerBoardOffset(piece: MakePiece, tl: Timeline, ph: Playhead, board: number): Vec3 {
   const b = piece.boards[board]!, motion = piece.motions[board];
   if (motion?.kind !== 'slide') return [0, 0, 0];
@@ -85,6 +85,12 @@ export function drawerBoardOffset(piece: MakePiece, tl: Timeline, ph: Playhead, 
     if (ph.t < s.fix[0]) return [0, 0, motion.by * ease((ph.t - s.start) / lead)];
     if (ph.t <= s.fix[1]) return [0, 0, motion.by];
     return [0, 0, motion.by * (1 - ease((ph.t - s.fix[1]) / Math.max(.001, s.end - s.fix[1])))];
+  }
+  // A drawer whose insert is being set in stands out from the first divider to the last, and goes home with it.
+  if (piece.steps[ph.step]?.stage === 'drawer-inserts') {
+    const s = tl.steps[ph.step]!, over = (from: number, to: number) => ease((ph.t - from) / Math.max(.001, to - from));
+    if (!piece.drawers.some(d => d.insert.length && piece.motions[d.applied ?? d.front] === motion)) return [0, 0, 0];
+    return [0, 0, motion.by * over(s.start, s.place[0]) * (1 - over(s.place[1], s.end))];
   }
   if (piece.steps[ph.step]?.stage === 'fronts') {
     const s = tl.steps[ph.step]!;
@@ -111,7 +117,7 @@ export function drawerBoardOffset(piece: MakePiece, tl: Timeline, ph: Playhead, 
 /** The pair belonging to a box panel or its decorative front; separate bays never share moving parts. */
 export function drawerRunnerForBoard(piece: MakePiece, board: number): Fitting | undefined {
   const b = piece.boards[board]!;
-  const drawer = (piece.drawers ?? []).find(d => [d.front, d.applied, d.back, d.bottom, ...d.sides].includes(board));
+  const drawer = (piece.drawers ?? []).find(d => [d.front, d.applied, d.back, d.bottom, ...d.sides, ...d.insert].includes(board));
   return piece.fittings.find(f => {
     if (!f.runner) return false;
     if (f.runner.moving.includes(board)) return true;

@@ -1,6 +1,8 @@
 import type { FurnitureKind } from '../furniture/furniture-module';
 import { shareMillimetres } from '../geometry/millimetres';
 import { INSERT_BOARD } from '../materials/decor-library';
+import type { EditorItem } from './editor-design';
+import { fitting, hasTrait } from './fittings';
 import type { Purpose } from './purposes';
 
 /**
@@ -57,20 +59,27 @@ export const DRAWER_INSERTS = [
     stores: ['small'], stands: ['wardrobe'] },
 ] as const satisfies readonly DrawerInsertDef[];
 export type DrawerInsertKey = typeof DRAWER_INSERTS[number]['key'];
+/** Whether a fitting is a drawer an insert stands in: a box with a front of its own, not a shoe tray and not a basket. */
+export const takesInsert = (kind: string | undefined): boolean => hasTrait(kind, 'drawerBox') && !!fitting(kind)?.innerFront;
+/** The insert a fitting holds. */
+export const insertIn = (item: Pick<EditorItem, 'k' | 'insert'> | undefined): DrawerInsertKey | undefined => item && takesInsert(item.k) ? item.insert : undefined;
+/** The insert a drawer holds, as its front says it (cabinet-boards.ts `Board.insert`); nothing where it holds none. */
+export const insertHeld = (item: Parameters<typeof insertIn>[0]): { readonly insert?: DrawerInsertKey } => { const insert = insertIn(item); return insert ? { insert } : {}; };
 export const drawerInsert = (key: string | undefined): (DrawerInsertDef & { readonly key: DrawerInsertKey }) | undefined => DRAWER_INSERTS.find(def => def.key === key);
 
 /**
  * How it is fitted:
- * - It is this much smaller than the drawer inside, both ways, so it lifts out: 1 mm a side (a divider about 1/32 inch short
- *   of its drawer: learn.kregtool.com, kitchen drawer divider). To confirm with a workshop.
+ * - It is smaller than the drawer inside, so it lifts out: 1 mm at each side and behind (a divider about 1/32 inch short of
+ *   its drawer: learn.kregtool.com, kitchen drawer divider), and 4 mm in front, where the heads of a handle's bolts stand in
+ *   the drawer (an M4 pan head is 3.1 mm high: ISO 7045). To confirm with a workshop.
  * - It ends this far under the top of the drawer's sides (at least half an inch: familyhandyman.com, drawer dividers), so
  *   nothing in it meets what the drawer slides under.
  * - Dividers cross in half-lap joints: a slot half the height in each, no glue. The slot is this much wider than the board
  *   and this much past the middle: it takes the thickest sheet the board's maker sends (9.5 mm), and both dividers stand on
  *   the drawer's bottom. To confirm with a workshop.
  */
-export const INSERT_FIT = { playMm: 2, underTopMm: 12, lapMm: .5 } as const;
-const THICK = INSERT_BOARD.thicknessMm;
+export const INSERT_FIT = { sideMm: 1, backMm: 1, frontMm: 4, underTopMm: 12, lapMm: .5 } as const;
+const PLAY = { wide: 2 * INSERT_FIT.sideMm, deep: INSERT_FIT.backMm + INSERT_FIT.frontMm }, THICK = INSERT_BOARD.thicknessMm;
 
 /** The room inside a drawer's box: between its sides, from its back to its front, and from its bottom to the top of its sides. */
 export interface DrawerInside { readonly wide: number; readonly deep: number; readonly high: number }
@@ -92,8 +101,8 @@ function parted(length: number, { least, aim }: InsertSplit, fewest: number): nu
 /** How deep a drawer has to be inside for its rows, how wide for its compartments, how high for its dividers. A divider each
  * way at the least: loose, they hold each other up. */
 const need = ({ across, deep, front, height }: DrawerInsertDef): DrawerInside => ({
-  wide: 2 * across.least + THICK + INSERT_FIT.playMm,
-  deep: deep.least + THICK + (front ?? deep).least + INSERT_FIT.playMm,
+  wide: 2 * across.least + THICK + PLAY.wide,
+  deep: deep.least + THICK + (front ?? deep).least + PLAY.deep,
   high: height.least + INSERT_FIT.underTopMm,
 });
 const LARGER = [['wide', 'wider'], ['deep', 'deeper'], ['high', 'higher']] as const;
@@ -105,7 +114,7 @@ export function insertGrid(def: DrawerInsertDef, inside: DrawerInside): InsertFi
     const short = least[side] - inside[side];
     if (short > 1e-6) return { ok: false, reason: `Needs a drawer ${Math.ceil(short - 1e-6) / 10} cm ${larger}` };
   }
-  const whole = (mm: number) => Math.floor(mm + 1e-6), wide = whole(inside.wide) - INSERT_FIT.playMm, deep = whole(inside.deep) - INSERT_FIT.playMm;
+  const whole = (mm: number) => Math.floor(mm + 1e-6), wide = whole(inside.wide) - PLAY.wide, deep = whole(inside.deep) - PLAY.deep;
   const front = def.front && Math.min(def.front.aim, deep - THICK - def.deep.least);
   const rows = front === undefined ? parted(deep, def.deep, 2) : [...parted(deep - THICK - front, def.deep, 1), front];
   return { ok: true, grid: { wide, deep, high: Math.min(def.height.aim, whole(inside.high) - INSERT_FIT.underTopMm), across: parted(wide, def.across, 2), rows } };

@@ -39,8 +39,8 @@ test('a grid stands loose in its drawer: smaller than it both ways, and under th
   for (const def of INSERTS) for (const inside of insides()) {
     const fit = insertGrid(def, inside);
     if (!fit.ok) continue;
-    assert.equal(inside.wide - fit.grid.wide, INSERT_FIT.playMm);
-    assert.equal(inside.deep - fit.grid.deep, INSERT_FIT.playMm);
+    assert.equal(inside.wide - fit.grid.wide, 2 * INSERT_FIT.sideMm);
+    assert.equal(inside.deep - fit.grid.deep, INSERT_FIT.backMm + INSERT_FIT.frontMm);
     assert.ok(inside.high - fit.grid.high >= INSERT_FIT.underTopMm);
     assert.ok(fit.grid.high >= def.height.least && fit.grid.high <= def.height.aim && Number.isInteger(fit.grid.high));
     // At least one divider each way: they hold each other up.
