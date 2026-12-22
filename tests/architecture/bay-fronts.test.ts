@@ -1,6 +1,8 @@
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { PLATFORM_OFFER as offer } from './platform-offer';
+import { previewRefit } from '../../src/application/commands/preview-refit';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
@@ -9,7 +11,7 @@ import { createCabinetStates, createEditorState } from '../../src/application/pr
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorItem } from '../../src/domain/wardrobe/editor-design';
-import { cabinetDoors } from '../../src/domain/wardrobe/door-layout';
+import { cabinetDoorLeaves, cabinetDoors, DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
 import type { LeafSettings } from '../../src/domain/wardrobe/front-styles';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 
@@ -94,4 +96,92 @@ test('a copy of a fitting that needs a floor board passes a section open to the 
   const s = piece({}, { doors: 'none', openFloors: [1], secs: [[{ k: 'drawer', h: 20, y: 0 }, { k: 'drawer', h: 20, y: 20 }], [], [], [], [], []], h: 45, item: 1 }), e = editor(s);
   e.design.duplicateItem();
   assert.deepEqual([e.state().secs.slice(0, 3).map(bay => bay.length), e.said], [[2, 0, 1], []]);
+});
+
+/** No leaf wider than one that hangs true. */
+const hangs = (s: EditorState, text: string) => {
+  for (const leaf of cabinetDoorLeaves(S, s, widths(s))) assert.ok(leaf.x1 - leaf.x0 < DOOR_LIMITS.width + 1e-6, `${text}: ${leaf.bay}.${leaf.row} is ${(leaf.x1 - leaf.x0).toFixed(1)} cm wide`);
+};
+/** A piece whose doors were all put on in Fronts, which writes down how many leaves each has. */
+const closed = (w: number, n: number) => { const e = editor(piece({}, { w, n, doors: 'none' })); assert.ok(e.design.putAllDoors()); return e; };
+const plan = (...sections: number[]) => ({ title: 'Plan', summary: '', sections: sections.map(width => ({ width, items: [] })), dividers: [] }) as never;
+
+test('a door nobody touched gets the leaves its section needs once the sections share the width anew', () => {
+  for (const [w, n, delta] of [[170, 3, -1], [200, 4, -1], [122, 3, -1], [280, 5, -1], [186, 2, 1]] as const) {
+    const e = closed(w, n);
+    e.design.changeSections(delta);
+    assert.equal(e.state().n, n + delta);
+    hangs(e.state(), `${w} cm, ${n} sections, ${delta}`);
+    assert.ok(doorsOf(e.state()).every(of => of > 0), `${w} cm: every section still has its door`);
+    e.save();
+  }
+  // Under 60 cm between its uprights and over it on them: the door is measured, not the section.
+  const byHand = closed(186, 2);
+  assert.ok(byHand.design.splitBay());
+  hangs(byHand.state(), 'a bay split by hand');
+});
+
+test('a plan of Auto design hangs doors that carry, with other sections or as many at other widths', () => {
+  for (const [n, sections] of [[3, [54.6, 60]], [2, [54.6, 60]]] as const) {
+    const e = closed(120, n);
+    e.design.applyProposal(plan(...sections));
+    assert.deepEqual([e.state().n, doorsOf(e.state())], [2, [1, 2]]);
+    hangs(e.state(), `${n} sections before the plan`);
+    e.save();
+  }
+});
+
+test('a door that is a pair now is made on both leaves as the one was', () => {
+  const e = closed(200, 4);
+  e.design.setLeafHandle('3.0.0', { kind: 'knob' });
+  e.state().sel = 0;
+  e.design.changeSections(-1);
+  const last = cabinetDoorLeaves(S, e.state(), widths(e.state())).filter(leaf => leaf.bay === 2);
+  assert.deepEqual(last.map(leaf => leaf.handle?.kind), ['knob', 'knob']);
+});
+
+test('a door over two sections still closes the one left to it when the other is joined', () => {
+  const e = closed(170, 4);
+  assert.ok(e.design.doorAcross('2.0', '3.0'));
+  e.design.setLeafStyle('2.0.1', 'shaker');
+  e.state().sel = 1;
+  e.design.changeSections(-1);
+  assert.deepEqual([e.state().n, doorsOf(e.state())], [3, [1, 1, 1]], 'no section is left open');
+  hangs(e.state(), 'the section left');
+  const open = editor(piece({ '0.0': OPEN, '1.0': { ...PAIR, join: ['right'] }, '2.0': {} }, { w: 120 }));
+  open.state().sel = 0;
+  open.design.changeSections(-1);
+  assert.deepEqual(cabinetDoors(S, open.state(), widths(open.state())).map(d => [d.of, d.openings.length]), [[2, 2]], 'joined with an open one it is that door still, over both');
+});
+
+test('a door over every section stays a pair when they are fewer, and is a door on each once it is too wide for one', () => {
+  const whole = closed(120, 3);
+  assert.ok(whole.design.doorAcross('0.0', '2.0'));
+  whole.design.changeSections(-1);
+  assert.deepEqual([whole.state().n, doorsOf(whole.state())], [2, [2]]);
+  hangs(whole.state(), 'the pair');
+  const wide = closed(200, 4);
+  assert.ok(wide.design.doorAcross('2.0', '3.0'));
+  wide.design.setLeafHandle('2.0', { kind: 'knob' });
+  wide.state().sel = 0;
+  wide.design.changeSections(-1);
+  assert.deepEqual([wide.state().n, doorsOf(wide.state())], [3, [2, 2, 2]]);
+  hangs(wide.state(), 'the two doors made of one');
+  assert.deepEqual(cabinetDoorLeaves(S, wide.state(), widths(wide.state())).map(leaf => leaf.handle?.kind), [undefined, undefined, 'knob', 'knob', 'knob', 'knob']);
+  wide.save();
+});
+
+test('a wardrobe made narrower and planned again keeps each section as it was closed', async () => {
+  const PLAIN = { openByDefault: true };
+  const narrowed = async (leaves: Record<string, LeafSettings>, ...sections: number[]) => {
+    const { state } = editor(piece({}, { fronts: { leaves, ...PLAIN } })), scene = { wardrobes: [{ id: 1, name: 'Piece 1', x: 0, y: 0, z: 0, angle: 0, state: state() }], activeWardrobe: 1, nextWardrobeId: 2 } as unknown as EditorScene;
+    const made = await previewRefit(scene, 270, offer, async () => [{ ...plan(...sections) as object, metrics: { valid: true } } as never]);
+    assert.ok(made);
+    return made.wardrobes[0]!.state;
+  };
+  const four = [65.3, 65.3, 65.2, 65.2], three = [87.6, 87.6, 87.6];
+  assert.deepEqual(doorsOf(await narrowed({ '1.0': PAIR, '2.0': PAIR }, ...four)), [0, 2, 2, 2], 'the open first section leaves the others closed');
+  assert.deepEqual(doorsOf(await narrowed({ '0.0': PAIR, '2.0': PAIR }, ...three)), [2, 0, 2]);
+  const own = await narrowed({ '0.0': PAIR, '1.0': PAIR, '2.0': { ...PAIR, handle: { kind: 'knob' } } }, ...four);
+  assert.deepEqual([own.fronts?.leaves?.['0.0']?.handle, own.fronts?.leaves?.['3.0']?.handle], [undefined, { kind: 'knob' }]);
 });
