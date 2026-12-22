@@ -6,7 +6,6 @@ import { FURNITURE_LEG_ENTRY } from '../hardware/furniture-legs-hardware';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { hasPlinth } from '../wardrobe/plinth-values';
-import { furnitureModule } from './furniture';
 import { STAND_LABELS, standOf, type PieceStand } from './piece-stand';
 
 /**
@@ -33,11 +32,3 @@ export const standChoiceOf = (design: EditorDesign): StandChoice => onFurnitureL
 /** The furniture legs the business offers, in its order. */
 export const offeredLegs = (studioCtx: Pick<StudioContext, 'offered'>): readonly HardwareVariantSpec[] =>
   studioCtx.offered(FURNITURE_LEG_ENTRY.collection!.key).map(entry => entry.item as HardwareVariantSpec);
-
-/** The ways the piece may stand here: its kind's (`FurnitureModule.stands`), and on legs where it may stand on a plinth and the
- * business offers both the way of building and a leg. */
-export function standChoices(studioCtx: StudioContext, design: EditorDesign): StandChoice[] {
-  const module = furnitureModule(design), stands = module.stands(design, studioCtx);
-  const legs = !module.sharedPlinth && stands.includes('plinth') && offeredLegs(studioCtx).length > 0 && studioCtx.offeredMethods(BASE.key).some(method => method.key === LEGS_METHOD);
-  return STAND_CHOICES.filter(choice => choice === 'legs' ? legs || onFurnitureLegs(design) : stands.includes(choice));
-}

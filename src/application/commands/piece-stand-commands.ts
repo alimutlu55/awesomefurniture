@@ -1,7 +1,8 @@
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { kindStand, type PieceStand } from '../../domain/furniture/piece-stand';
-import { onFurnitureLegs, standChoiceOf, standChoices, STAND_CHOICE_LABELS, type StandChoice } from '../../domain/furniture/stand-choice';
+import { onFurnitureLegs, standChoiceOf, STAND_CHOICE_LABELS, type StandChoice } from '../../domain/furniture/stand-choice';
+import { standChoices } from '../../domain/furniture/stand-choices';
 import { withLegs, withoutLegs, type LegsChange, type LegsChanged } from '../../domain/wardrobe/legs-change';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { interiorFloorOf, plinthOf } from '../../domain/wardrobe/carcass';

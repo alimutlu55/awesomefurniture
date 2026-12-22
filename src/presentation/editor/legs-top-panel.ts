@@ -1,7 +1,8 @@
 import type { createEditorModel } from '../../application/projects/editor-model';
 import type { createSceneCommands } from '../../application/commands/scene-commands';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
-import { standChoiceOf, standChoices, type StandChoice } from '../../domain/furniture/stand-choice';
+import { standChoiceOf, type StandChoice } from '../../domain/furniture/stand-choice';
+import { standChoices } from '../../domain/furniture/stand-choices';
 import { takesWallStrips } from '../../domain/wardrobe/wall-strips';
 import { choiceRow, syncChoiceRow } from './choice-row';
 import { createLegFields, legRows, legsEditOf } from './leg-fields';

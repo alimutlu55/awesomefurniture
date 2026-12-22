@@ -23,7 +23,8 @@ import { offersOpenFloor, openFloorProblem } from '../../src/domain/wardrobe/ope
 import { withOpenFloors } from '../../src/domain/wardrobe/open-floor';
 import { standingLegs } from '../../src/domain/engine/physics/leg-feet';
 import { presetChoice } from '../../src/domain/furniture/piece-presets';
-import { onFurnitureLegs, standChoiceOf, standChoices } from '../../src/domain/furniture/stand-choice';
+import { onFurnitureLegs, standChoiceOf } from '../../src/domain/furniture/stand-choice';
+import { standChoices } from '../../src/domain/furniture/stand-choices';
 import { LEG_FORMS } from '../../src/domain/hardware/leg-shapes';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
