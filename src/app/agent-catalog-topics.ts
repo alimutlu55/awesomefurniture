@@ -2,6 +2,7 @@ import type { Catalog } from '../domain/catalog/resolve-catalog';
 import { studioContext, type StudioContext } from '../domain/catalog/studio-context';
 import type { CollectionEntry } from '../domain/catalog/collection-registry';
 import { HARDWARE_COLLECTIONS } from '../domain/hardware/hardware-collections';
+import { leastHoodGap } from '../domain/kitchen/hood-over-hob';
 import { createEditorState } from '../application/projects/editor-state';
 import { createSpecOffer } from '../application/spec/build-from-spec';
 import { setExtent } from '../application/spec/build-spec-sets';
@@ -114,10 +115,11 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
     items: (studioCtx, catalog) => [
       ...offered(studioCtx, 'furniture-kinds').map(e => ({ ...base(e), type: 'kind' })),
       ...offered(studioCtx, 'piece-presets').map(e => ({ ...base(e), type: e.item.category, description: e.item.description, holds: e.item.holds, ...pieceSizes(catalog, e.id) }))] },
-  { key: 'kitchen-units', title: 'Kitchen units: `kitchen[].unit`', collections: ['kitchen-presets', 'kitchen-units'], filters: ['type'],
+  { key: 'kitchen-units', title: 'Kitchen units: `kitchen[].unit`, and the kinds of hob: `kitchen[].hob`', collections: ['kitchen-presets', 'kitchen-units', 'hob-kinds'], filters: ['type'],
     items: studioCtx => [
       ...offered(studioCtx, 'kitchen-units').map(e => ({ ...base(e), type: 'unit type', unit: e.item.unit, description: e.item.description })),
-      ...offered(studioCtx, 'kitchen-presets').map(e => ({ ...base(e), type: e.item.unit, contains: (e.item.parts as readonly (readonly [string])[]).map(p => p[0]).filter(Boolean) }))] },
+      ...offered(studioCtx, 'kitchen-presets').map(e => ({ ...base(e), type: e.item.unit, contains: (e.item.parts as readonly (readonly [string])[]).map(p => p[0]).filter(Boolean) })),
+      ...offered(studioCtx, 'hob-kinds').map(e => ({ ...base(e), type: 'hob', hoodOver: leastHoodGap(studioCtx, e.item.key) }))] },
   { key: 'categories', title: 'Furniture categories and rooms, as Add furniture files them', collections: ['furniture-categories', 'rooms'],
     items: studioCtx => [...offered(studioCtx, 'furniture-categories').map(e => ({ ...base(e), type: 'category', parent: e.item.parent ?? null, rooms: e.item.rooms ?? [] })),
       ...offered(studioCtx, 'rooms').map(e => ({ ...base(e), type: 'room' }))] },
