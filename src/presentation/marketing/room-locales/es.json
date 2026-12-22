@@ -53,7 +53,7 @@
     },
     "kitchen-peninsula-room": {
       "title": "Cocina con península",
-      "description": "La placa y el fregadero comparten un frente de 4,01 m. La península amplía la encimera."
+      "description": "La placa y el fregadero comparten un frente de 4 m. La península amplía la encimera."
     },
     "bedroom-wardrobes": {
       "title": "Armario de pared a pared",
@@ -101,7 +101,7 @@
     },
     "walk-in-dressing-room": {
       "title": "Vestidor con tocador",
-      "description": "Los módulos abiertos del fondo dan paso a un tocador en la pared lateral."
+      "description": "Entre los módulos abiertos hay un tocador bajo puertas de espejo, y más estantes siguen en la pared lateral."
     },
     "walk-in-slope-room": {
       "title": "Vestidor abuhardillado",
@@ -109,7 +109,7 @@
     },
     "living-media-wall": {
       "title": "Mueble de TV con librerías",
-      "description": "Dos librerías con armarios bajos flanquean el televisor."
+      "description": "Dos librerías flanquean el televisor y una fila de cajones abajo guarda los accesorios."
     },
     "living-tv-unit": {
       "title": "Mueble bajo para TV",
@@ -121,7 +121,7 @@
     },
     "living-bookcases": {
       "title": "Biblioteca en el salón",
-      "description": "Tres librerías y varios sillones forman un rincón de lectura con armarios en el módulo central."
+      "description": "Las librerías llenan la pared junto a un sillón de lectura, con vitrina en el centro y armarios cerrados debajo."
     },
     "living-display": {
       "title": "Salón con vitrinas",
@@ -149,7 +149,7 @@
     },
     "entrance-lockers": {
       "title": "Recibidor familiar",
-      "description": "Junto al zapatero hay compartimentos individuales para abrigos y mochilas."
+      "description": "Cada persona tiene un hueco para abrigo y mochila, con cesta y cajón debajo y un armario encima."
     },
     "entrance-drop-zone": {
       "title": "Consola para llaves",
@@ -161,7 +161,7 @@
     },
     "home-office": {
       "title": "Escritorio entre librerías",
-      "description": "Los estantes sobre la mesa y las librerías laterales mantienen los libros a mano."
+      "description": "Las librerías laterales mantienen los libros a mano y un armario sobre la mesa guarda lo demás."
     },
     "office-window": {
       "title": "Escritorio bajo la ventana",
@@ -169,7 +169,7 @@
     },
     "office-for-two": {
       "title": "Despacho para dos",
-      "description": "Una cajonera compartida separa los escritorios, cada uno con sus estantes."
+      "description": "Una cajonera compartida separa los escritorios, cada uno con un armario encima."
     },
     "office-storage": {
       "title": "Despacho con armarios",
@@ -177,7 +177,7 @@
     },
     "office-sideboard": {
       "title": "Despacho con aparador",
-      "description": "Un archivador largo con vitrina ocupa la pared contigua al escritorio."
+      "description": "Un aparador archivador largo con vitrina ocupa una pared y el escritorio la contigua, con espacio para abrir todos los cajones."
     },
     "kids-room": {
       "title": "Dormitorio con zona de estudio",
@@ -233,7 +233,7 @@
     },
     "garage-drop-room": {
       "title": "Banco junto al acceso a casa",
-      "description": "Las taquillas, el banco y el armario alto quedan junto a la puerta interior."
+      "description": "Las taquillas, el banco y el armario alto recogen abrigos, botas y bolsas antes de entrar en casa."
     },
     "garage-sports-room": {
       "title": "Estantes para material deportivo",
@@ -305,11 +305,11 @@
     },
     "under-stairs-desk-room": {
       "title": "Escritorio bajo el descansillo",
-      "description": "La mesa con cajones deja libre la puerta y los estantes ocupan el extremo bajo."
+      "description": "La mesa bajo el rellano deja libre la puerta y los cajones y estantes ocupan el extremo bajo."
     },
     "gym-mirror-room": {
       "title": "Pared de almacenaje deportivo",
-      "description": "Las columnas y los armarios altos dejan espacio en el centro para entrenar."
+      "description": "Las puertas de espejo en el centro de la pared de armarios permiten ver la postura mientras el material queda guardado."
     },
     "gym-low-room": {
       "title": "Banco con almacenaje",

@@ -53,7 +53,7 @@
     },
     "kitchen-peninsula-room": {
       "title": "Yarımadalı mutfak",
-      "description": "Evye ve ocak 4,01 metrelik duvarı paylaşıyor. Köşeden uzanan yarımada ek çalışma alanı sağlıyor."
+      "description": "Evye ve ocak 4 metrelik duvarı paylaşıyor. Köşeden uzanan yarımada ek çalışma alanı sağlıyor."
     },
     "bedroom-wardrobes": {
       "title": "Duvardan duvara gardırop",
@@ -101,7 +101,7 @@
     },
     "walk-in-dressing-room": {
       "title": "Makyaj köşeli giyinme odası",
-      "description": "Arka duvardaki açık gardıroplar yan duvarda yerini makyaj masasına bırakıyor."
+      "description": "Açık gardıropların arasında, aynalı kapakların altında bir makyaj masası var. Raflar yan duvarda devam ediyor."
     },
     "walk-in-slope-room": {
       "title": "Çatı katında giyinme odası",
@@ -109,7 +109,7 @@
     },
     "living-media-wall": {
       "title": "Kitaplıklı TV duvarı",
-      "description": "Altı kapalı iki kitaplık TV ünitesini çevreliyor. Kitaplar görünürken küçük eşyalar kapak arkasında kalıyor."
+      "description": "İki kitaplık TV ünitesini çevreliyor. Alttaki çekmeceler küçük eşyaları gizliyor."
     },
     "living-tv-unit": {
       "title": "Alçak TV ünitesi",
@@ -121,7 +121,7 @@
     },
     "living-bookcases": {
       "title": "Boydan boya kitaplık",
-      "description": "Üç kitaplık ve okuma koltukları bir duvarı ev kütüphanesine dönüştürüyor."
+      "description": "Kitaplıklar okuma koltuğunun yanındaki duvarı kaplıyor. Ortada cam kapaklar, altta kapalı dolaplar var."
     },
     "living-display": {
       "title": "Cam vitrinli salon",
@@ -149,11 +149,11 @@
     },
     "entrance-lockers": {
       "title": "Bölmeli aile portmantosu",
-      "description": "Ayakkabılığın yanında çantalar ve montlar için ayrı gözler bulunuyor."
+      "description": "Herkesin mont ve çantası için ayrı bir gözü var. Altında sepet ve çekmece, üstünde dolap bulunuyor."
     },
     "entrance-drop-zone": {
       "title": "Anahtarlıklı antre konsolu",
-      "description": "Anahtar ve postalar için ayrılan konsolu üst raflar ve bir boy dolap tamamlıyor."
+      "description": "Anahtar ve postalar için ayrılan konsolu raflar ve bir boy dolap tamamlıyor."
     },
     "entrance-bench-cupboard": {
       "title": "Ayakkabı raflı antre bankı",
@@ -161,7 +161,7 @@
     },
     "home-office": {
       "title": "Kitaplık arası çalışma masası",
-      "description": "Masayı çevreleyen kitaplıklar ve üst raflar kaynak kitapları el altında tutuyor."
+      "description": "Yanlardaki kitaplıklar kaynak kitapları el altında tutuyor. Geri kalanlar masanın üstündeki dolaba sığıyor."
     },
     "office-window": {
       "title": "Pencere önü çalışma masası",
@@ -169,7 +169,7 @@
     },
     "office-for-two": {
       "title": "İki kişilik çalışma odası",
-      "description": "Ortak çekmece ünitesi yan yana iki masayı ayırıyor. Her masanın üzerinde raf var."
+      "description": "Ortak çekmece ünitesi iki masayı ayırıyor. Her masanın üzerinde bir dolap var."
     },
     "office-storage": {
       "title": "Dolaplı çalışma alanı",
@@ -177,7 +177,7 @@
     },
     "office-sideboard": {
       "title": "Dosya dolaplı ev ofisi",
-      "description": "Masanın yan duvarında cam vitrinli uzun bir dosya dolabı yer alıyor."
+      "description": "Bir duvarda cam vitrinli uzun bir dosya dolabı, yan duvarda masa var. Bütün çekmeceler rahatça açılıyor."
     },
     "kids-room": {
       "title": "Ders köşeli çocuk odası",
@@ -233,7 +233,7 @@
     },
     "garage-drop-room": {
       "title": "Ev girişinde garaj bankı",
-      "description": "Eve açılan kapının yanındaki bank, bölmeli dolaplar ve boy dolap dış giyime ayrılıyor."
+      "description": "Bank, bölmeli dolaplar ve boy dolap, eve girmeden önce montları, botları ve çantaları topluyor."
     },
     "garage-sports-room": {
       "title": "Spor ekipmanları için garaj rafları",
@@ -305,11 +305,11 @@
     },
     "under-stairs-desk-room": {
       "title": "Merdiven altı çalışma masası",
-      "description": "Sahanlık altındaki çekmeceli masa kapının önünü açık bırakıyor. Alçak uçta raflar yer alıyor."
+      "description": "Sahanlık altındaki masa kapının önünü açık bırakıyor. Alçak uçta çekmeceler ve raflar yer alıyor."
     },
     "gym-mirror-room": {
       "title": "Spor odası dolap duvarı",
-      "description": "Boy dolaplar ve üst modüller ortada egzersiz için geniş bir alan bırakıyor."
+      "description": "Dolap duvarının ortasındaki aynalı kapaklar duruşunuzu gösteriyor, ekipman ise gözden uzak kalıyor."
     },
     "gym-low-room": {
       "title": "Banklı ev spor salonu",
