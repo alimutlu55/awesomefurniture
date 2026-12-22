@@ -30,7 +30,7 @@ const NO_BOX = 'This drawer has no box for it';
 /** Why an insert does not go in a drawer; undefined where it does. */
 export function insertRefusal(def: DrawerInsertDef, inside: DrawerInside | undefined): string | undefined {
   const fit = inside && insertGrid(def, inside);
-  return !fit ? NO_BOX : fit.ok ? undefined : fit.reason;
+  return !fit ? NO_BOX : fit.ok === false ? fit.reason : undefined;
 }
 
 /** One insert the business offers, for a drawer: whether it suits it, and why it does not go in where it does not. */

@@ -25,7 +25,7 @@ function handlesIn(group: THREE.Object3D, w: number): { x: number; y: number }[]
 }
 
 /** The fittings' 3D (a kitchen unit's fronts, a wardrobe's drawers), each placed as the layout renderer places it (its
- * bay's centre, the shared boards' spans): its handles (count and where), and its front meshes drawn from a style. */
+ * bay's centre, the shared boards' spans): its handles (count and where), its front meshes drawn from a style, and what was drawn. */
 export function renderFittings(design: EditorDesign, known: StudioContext = PLATFORM_STUDIO) {
   const state = stateOf(design), geometry = createWardrobeGeometry(known, () => state), group = new THREE.Group(), materials = createCabinetMaterials(known, { M }, state);
   const renderer = createFittingRenderer({ studioCtx: known, resources: { M, wood: () => M('#d9c8b0'), shade: c => c },
@@ -46,7 +46,7 @@ export function renderFittings(design: EditorDesign, known: StudioContext = PLAT
   let styled = 0;
   group.traverse(o => { if (o instanceof THREE.Mesh && o.geometry.type !== 'BoxGeometry' && (o.material === materials.front || o.material === materials.door)) styled++; });
   const at = handlesIn(group, state.w);
-  return { handles: at.length, at, styled };
+  return { handles: at.length, at, styled, group };
 }
 
 /** The handles 3D draws on a piece's doors (hinged or sliding; a kitchen unit's too), where each is on the piece. */
