@@ -2,6 +2,7 @@ import { createSceneCommands } from '../commands/scene-commands';
 import { createWallFit, type FitAsked } from '../commands/wall-fit';
 import { createStripsFollow, stripsGoneText } from '../projects/strips-follow';
 import { createSkirtingFollow, cutLostText } from '../projects/skirting-follow';
+import { WIDTHS_GONE, createWidthsFollow } from '../projects/widths-follow';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import type { SpecProblem, SpecWardrobe } from '../../domain/spec/design-spec';
 import { STRIP_SIDES, setWallStrips, type StripSide } from '../../domain/wardrobe/wall-strips';
@@ -16,7 +17,7 @@ interface StandingPiece { readonly scene: EditorScene; readonly cabinet: EditorC
  * the skirting behind it (the `skirting-behind` step), by the editor's own commands, with their reason. */
 export function createSpecStrips({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSpecStrips');
-  const { followWalls } = createStripsFollow({ studioCtx }), { followSkirting } = createSkirtingFollow({ studioCtx }), { across, under } = createWallFit({ studioCtx });
+  const { followWalls } = createStripsFollow({ studioCtx }), { followWidths } = createWidthsFollow({ studioCtx }), { followSkirting } = createSkirtingFollow({ studioCtx }), { across, under } = createWallFit({ studioCtx });
 
   /** Runs one of the editor's commands on a piece in its room, as Size does. Returns why it was refused; none where it was
    * done, or the piece is so already. */
@@ -67,11 +68,14 @@ export function createSpecStrips({ studioCtx }: { readonly studioCtx: StudioCont
   }
 
   /** Once a design is whole, each strip as wide as its gap now is and each piece cut round the skirting to the one behind
-   * it, as after every edit in the editor. Returns what is said of each strip and each cut that is gone. */
-  const followSpecWalls = (scene: EditorScene): PieceNote[] => [
-    ...followWalls(scene).flatMap(gone => stripsGoneText([gone]).map(said => ({ piece: gone.piece, said }))),
-    ...followSkirting(scene).flatMap(lost => cutLostText([lost]).map(said => ({ piece: lost.piece, said }))),
-  ];
+   * it, as after every edit in the editor. Returns what is said of each strip and each cut that is gone, and of the strips
+   * that were cut wider for a wall whose three widths are. */
+  function followSpecWalls(scene: EditorScene): PieceNote[] {
+    const strips = followWalls(scene).flatMap(gone => stripsGoneText([gone]).map(said => ({ piece: gone.piece, said })));
+    const wider = scene.wardrobes.filter(c => c.state.stripsWider), unmeasured = followWidths(scene);
+    return [...strips, ...(unmeasured ? wider.filter(c => !c.state.stripsWider).map(piece => ({ piece, said: WIDTHS_GONE })) : []),
+      ...followSkirting(scene).flatMap(lost => cutLostText([lost]).map(said => ({ piece: lost.piece, said })))];
+  }
 
   return { putStrip, putSkirting, runSpecStrips, fitStretch, fitEmptyStretch, fitCeiling, followSpecWalls };
 }

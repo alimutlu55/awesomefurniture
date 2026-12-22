@@ -125,3 +125,23 @@ test('a top of the piece\'s own beside its strips: one that stands out in front 
   assert.deepEqual([out.strips, out.topBoard.pastSidesMm], [{ top: 5 }, 20]);
   assert.match(out.warnings.join(' '), /left wall is gone\. The top stands out past the sides here.*right wall is gone\. The top stands/);
 });
+
+test('a wall measured at three heights: the room step takes them, the wall reads them back drawn at the narrowest, and Make\'s strips are cut wider', () => {
+  const steps = (...room: unknown[]) => ({ room: { width: 240, depth: 300, height: 250, steps: room }, wardrobes: [{ against: 1, doors: 'hinged', height: 230 }] });
+  const measured = { do: 'wall-length', wall: 1, top: 240, middle: 239.6, bottom: 239.1 }, made = check(steps(measured)), { room, wardrobes: [w] } = built(made);
+  assert.deepEqual([room.walls[0].length, room.walls[0].widths, room.walls[1].widths], [239.1, { top: 240, middle: 239.6, bottom: 239.1 }, undefined]);
+  assert.deepEqual([w.width, w.strips, w.warnings ?? []], [229.1, { left: 5, right: 5 }, []]);
+  const piece = createMakeReport({ studioCtx: S }).makeReport(sceneOf(made)).pieces[0]!;
+  assert.deepEqual([piece.parts.filter(p => p.name === 'Filler strip').map(p => [p.qty, p.width]), piece.buildable], [[[2, 74]], true]);
+  // One length makes it a wall measured once; so does another length given later, and the piece says so.
+  assert.equal(built(check(steps(measured, { do: 'wall-length', wall: 1, length: 239.1 }))).room.walls[0].widths, undefined);
+  const later = check({ room: { steps: [{ do: 'wall-length', wall: 1, length: 238 }] } }, sceneOf(made)), after = built(later);
+  assert.deepEqual([after.room.walls[0].length, after.room.walls[0].widths, sceneOf(later).wardrobes[0]!.state.stripsWider], [238, undefined, undefined]);
+  assert.match(after.wardrobes[0].warnings.join(), /three heights are gone/);
+  // Refused at the step: the editor's reason, or what it needs.
+  const refused = (step: Record<string, unknown>) => problem(check(steps({ do: 'wall-length', wall: 1, ...step })));
+  assert.match(refused({ top: 240, middle: 239, bottom: 225 }).message, /too far apart/);
+  assert.match(refused({ top: 240, middle: 239 }).message, /"top", "middle" and "bottom" together/);
+  assert.match(refused({}).message, /"length"/);
+  assert.equal(refused({ length: 240, top: 240, middle: 239, bottom: 239 }).path, 'room.steps[0]');
+});
