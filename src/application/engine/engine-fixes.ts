@@ -16,7 +16,7 @@ export interface FixPorts {
   readonly splitSelectedBay: () => void;
   /** Cuts the shelves of a bay from a thicker board (make-commands.ts); false, with the reason said, where none does. */
   readonly thickerShelves: (piece: number, bay: number) => boolean;
-  /** Cuts the active piece's top this thick, as Size does (top-commands.ts); false, with the reason said, where it cannot be. */
+  /** Cuts the active piece's top this thick, as Legs & top does (top-commands.ts); false, with the reason said, where it cannot be. */
   readonly topThickness?: (mm: number) => boolean;
   readonly setConstruction: (piece: number, change: Partial<Construction>) => void;
   /** On the active piece (select first): bay widths, sliding doors, a fitting raised (sliding-commands.ts). */

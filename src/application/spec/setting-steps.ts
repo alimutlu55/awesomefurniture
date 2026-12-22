@@ -88,7 +88,6 @@ const TOP_EDGE_MEANS = { square: 'As it is cut.', rounded: 'Rounded over at the 
 const SIZING_MEANS: Readonly<Record<DrawerSizing, string>> = { equal: 'All of one height.', growing: 'Each a little taller than the one over it.' };
 /** What a piece's top may be, as Legs & top offers it (commands/top-commands.ts), in the words a step takes. */
 const topOptions = (design: EditorState, offer: StepOffer, row: keyof TopOffer) => createTopChanges({ studioCtx: offer.studioCtx }).topOffer(design)[row];
-/** What may be put on the piece's top, as Size offers it. */
 /** A thickness this piece can give its top as it stands: another than it has, where one goes. */
 const topSample = (design: EditorState, offer: StepOffer) => {
   const { topOffer, topChange } = createTopChanges({ studioCtx: offer.studioCtx }), rows = topOffer(design).thickness;
@@ -197,7 +196,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       of: (_d, offer) => ['piece', ...offer.studioCtx.offered('materials').filter(m => (m.item.allowedZones as readonly string[]).includes('fronts')).map(m => m.id)] } },
     tools: ['front:leaf-material'], applies: hasFronts,
     run: ({ commands, at, value }) => { commands.setLeafDecor(leafKeyOf(at), value.decor === 'piece' ? null : String(value.decor)); } },
-  { key: 'stand', sets: true, does: 'Sets how the piece stands: on a plinth, on legs in sight, on the floor, or hung on the wall, as Size offers for its kind. On legs, `legs` is which ones, `height` how tall '
+  { key: 'stand', sets: true, does: 'Sets how the piece stands: on a plinth, on legs in sight, on the floor, or hung on the wall, as Legs & top does for its kind. On legs, `legs` is which ones, `height` how tall '
       + '(the piece keeps its height: the inside gives up the difference) and `colour` a wooden leg\'s; metal legs take the handles\' colour. Give only what changes: a piece already on legs keeps the rest.',
     fields: {
       stand: { is: 'choice', what: 'How it stands', means: STAND_CHOICE_LABELS, of: (design, offer) => standChoices(offer.studioCtx, design), names: STAND_CHOICES },
@@ -220,7 +219,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     fields: { kind: { is: 'choice', what: 'The kind of hob', means: HOB_MEANS, of: (_d, offer) => ids(offer, 'hob-kinds'), names: HOB_KINDS.map(kind => kind.key) } }, tools: ['piece:resize'], room: true,
     offeredOn: design => hasHob(design), applies: design => hasHob(design) ? true : 'It has no hob.',
     run: ({ piece, value }) => { piece!.commands.setHobKind(value.kind as HobKind, piece!.cabinet); } },
-  { key: 'filler-strip', sets: true, does: 'Puts a filler strip on one side of the piece, sets how wide it is, or takes it off, as Size does: a narrow board in the fronts\' colour that closes the gap to '
+  { key: 'filler-strip', sets: true, does: 'Puts a filler strip on one side of the piece, sets how wide it is, or takes it off, as Legs & top does under Sides: a narrow board in the fronts\' colour that closes the gap to '
     + 'the wall beside it or to the ceiling. Where the gap is another one, the carcass gives way on that side and its other side stays.',
     fields: {
       side: { is: 'choice', what: 'Which side', means: STRIP_MEANS, of: design => STRIP_SIDES.filter(side => !stripProblem(design, side)), names: STRIP_SIDES,
@@ -244,8 +243,8 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     fields: { form: { is: 'choice', what: 'How they show', means: DRAWER_FRONT_MEANS, of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:handles'],
     applies: design => drawerFrontChoices(design).length ? true : 'Its drawer fronts are set one way only.',
     run: ({ commands, value }) => { commands.setDrawerFronts(value.form as DrawerFrontForm); } },
-  { key: 'top', sets: true, does: 'Sets the piece\'s top board, as Size does: cut thicker than the sides (the piece keeps its height, the inside gives up the difference), standing out past the '
-      + 'fronts, which then end under it (`flush` is behind them, 0 level with them), and past both sides, and its edge where it is seen (`slanted` is cut away underneath, so a thick top looks thin). '
+  { key: 'top', sets: true, does: 'Sets the piece\'s top board, as Legs & top does: cut thicker than the sides (the piece keeps its height, the inside gives up the difference), standing out past the '
+      + 'fronts, which then end under it (`flush` is behind them), and past both sides, and its edge where it is seen (`slanted` is cut away underneath, so a thick top looks thin). '
       + 'Give any of them; the piece\'s width and depth stay its carcass\'s, and the report\'s `topBoard` gives the size over all.',
     fields: {
       thickness: { is: 'choice', what: 'How thick, in mm (the thickness of the piece\'s boards gives it back to them)', means: LENGTHS, of: topValues('thickness'), acceptNumber: true, optional: true },

@@ -52,7 +52,7 @@ interface CabinetCommandOptions {
   /** What the studio allows each setting to be: every design command keeps to it (B69). */
   limits: ParameterLimits;
   /** How high a piece hangs when hung, to its underside (cm; the business's, catalog/starting-values.ts hangingHeight): a
-   * new piece whose preset hangs it first (wall shelves, a mirror cabinet) is hung there, as Size hangs one. */
+   * new piece whose preset hangs it first (wall shelves, a mirror cabinet) is hung there, as Legs & top hangs one. */
   hangingHeight?(design: EditorState): number | undefined;
 }
 

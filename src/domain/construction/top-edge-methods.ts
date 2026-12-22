@@ -9,7 +9,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
  * ends that stand out past the sides.
  *
  * What an edge is comes from its `making` alone: which corners of the board's edge it cuts (wardrobe/top-edge.ts), never
- * from its key. Its numbers are parameters (make/top-parameters.ts). It is chosen in Size with the rest of the top, not in
+ * from its key. Its numbers are parameters (make/top-parameters.ts). It is chosen in Legs & top with the rest of the top, not in
  * Make. Keys are permanent.
  */
 export const TOP_EDGE = defineMethodFamily({

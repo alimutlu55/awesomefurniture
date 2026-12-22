@@ -111,7 +111,7 @@ test('a studio\'s limits decide what a top may be: its values are the choices, a
 test('the rows offer what the piece can have: the edge once the top is its own, a blocked choice with its reason', () => {
   const { topOffer } = createTopChanges({ studioCtx: S }), { commands, one } = pair(50), design = one.state as EditorDesign, keys = (row: keyof ReturnType<typeof topOffer>) => topOffer(design)[row].map(o => o.key);
   assert.deepEqual(keys('thickness'), ['18', '25', '38']);
-  assert.deepEqual(keys('front'), ['flush', '0', '10', '20']);
+  assert.deepEqual(keys('front'), ['flush', '10', '20']);
   assert.deepEqual(keys('side'), ['0', '10', '20']);
   assert.deepEqual(keys('edge'), [], 'the top is the carcass\'s own board, its edge behind the fronts');
   commands.setTop({ thicknessMm: 25 });

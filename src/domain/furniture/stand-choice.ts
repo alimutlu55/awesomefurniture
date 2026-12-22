@@ -10,7 +10,7 @@ import { furnitureModule } from './furniture';
 import { STAND_LABELS, standOf, type PieceStand } from './piece-stand';
 
 /**
- * How a piece stands as a person chooses it in Size and an agent sets it: a plinth's piece may stand on legs in sight
+ * How a piece stands as a person chooses it in Legs & top and an agent sets it: a plinth's piece may stand on legs in sight
  * instead. That one is a base method (`construction.methods.base`), the piece raised on its base as on a plinth (`stands` stays `plinth`,
  * `plinthOf` is the legs' height), so everything that reads how high the carcass stands reads it as it always has.
  */
