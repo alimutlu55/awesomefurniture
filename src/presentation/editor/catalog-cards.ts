@@ -27,7 +27,7 @@ export function catalogCard({ kind, id, name, title = name, art }: CatalogCard):
 const photos = new Set([
   ...'regular sloped stepped under-stairs alcove attic window custom'.split(' ').map(id=>'shape-'+id),
   ...'chest chest-empty sideboard sideboard-empty tv-unit shoe-cabinet shoe-cabinet-empty dressing-hanging dressing-hanging-empty dressing-double dressing-drawers dressing-shoes'.split(' ').map(id=>'piece-'+id),
-  ...('base drawers cargo corner oven-under sink-top hob-top dishwasher fridge-under microwave hood fridge fridge-tall oven-tower upper shelf lift tall cargo-tall larder '+
+  ...('base drawers cargo bins corner oven-under sink-top hob-top dishwasher fridge-under microwave hood fridge fridge-tall oven-tower upper shelf lift tall cargo-tall larder '+
     'laundry-washer laundry-dryer laundry-tower laundry-cleaning laundry-baskets laundry-sink laundry-wall filler end-panel base-empty upper-empty tall-empty').split(' ').map(id=>'kitchen-'+id),
 ]);
 export function prepareCards(host: HTMLElement, products: HTMLElement) {

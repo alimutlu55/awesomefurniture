@@ -45,6 +45,7 @@ import { styledPanel } from './front-style-geometry';
 import { frameMetal } from './front-surface';
 import { drawerFronts } from '../../domain/drawings/drawer-fronts';
 import { type Board, cabinetBoards, type MountedBoard } from '../../domain/drawings/cabinet-boards';
+import { setIn } from '../../domain/wardrobe/fitting-sets';
 import { isShoeTray, trayFrontHeight } from '../../domain/wardrobe/shoe-tray';
 import { drawShoeTray } from './shoe-tray-3d';
 import { depthBehindDoors, wireBasketBody } from '../../domain/fit/fitting-bodies';
@@ -148,7 +149,8 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             handle: resolveHandle(studioCtx, resolveMaterials(design)), reveal: frontRevealOf(design),
             shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(studioCtx, design, x0, x1), seatSpan: { z0: backFaceOf(studioCtx, design), z1: baseDepthOf(studioCtx, design).z1 }, frontStyle: f => frontMadeStyle(studioCtx,
                 design, f), styleMaterials,
-            ownFront: kitchenOwnFront, ownHandle: it => pullOf(it.handle), opens: true, cornerSide: it => (corners ??= cornerDoorSides(studioCtx, design)).get(it) ?? cornerDoorSide(it) }) : null;
+            ownFront: kitchenOwnFront, ownHandle: it => pullOf(it.handle), opens: true, cornerSide: it => (corners ??= cornerDoorSides(studioCtx, design)).get(it) ?? cornerDoorSide(it),
+            setAt: (it, w) => setIn(studioCtx, design, it, w, it.h) }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
