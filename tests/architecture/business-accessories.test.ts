@@ -167,7 +167,7 @@ test('hinges slots: a profile leaving by-a-wall with no offered wide hinge fails
   assert.equal(resolved.ok, false, 'must refuse when by-a-wall has no offered wide hinge');
   if (!resolved.ok) {
     assert.ok(
-      resolved.problems.some(p => p.path.includes('defaults.by-a-wall') && /Doors against a wall or a neighbour/i.test(p.message)),
+      resolved.problems.some(p => p.path.includes('defaults.by-a-wall') && /Doors beside another cabinet/i.test(p.message)),
       `expected by-a-wall slot refusal, got ${JSON.stringify(resolved.problems)}`,
     );
   }

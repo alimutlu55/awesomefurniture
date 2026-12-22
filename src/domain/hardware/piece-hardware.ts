@@ -15,7 +15,8 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { fitting, FITTING_HARDWARE_KEYS } from '../wardrobe/fittings';
 import { resolveLeafHandle } from '../wardrobe/handles';
 import { frontThicknessOf } from '../wardrobe/front-values';
-import { hingesByThickness, type HingeDef, type HingeLeaf, type SideRoom } from '../wardrobe/hinges';
+import { hingesByThickness, type HingeDef, type HingeLeaf } from '../wardrobe/hinges';
+import type { SideRoom } from '../wardrobe/door-room';
 import { slidingSetup } from '../wardrobe/sliding-doors';
 import {
   APPLIANCE_KIT_ENTRY, BOLT_ENTRY, CABINET_HANGER_ENTRY, CABLE_GROMMET_ENTRY, CAM_ENTRY, CARGO_MECHANISM_ENTRY,
@@ -137,10 +138,10 @@ function hingeRecords(studioCtx: StudioContext, design: EditorDesign, layout?: P
     const mm = Math.round(front.decorId ? getDecor(studioCtx, front.decorId).thicknessMm : frontThicknessOf(studioCtx, design) * 10);
     return addHinge(mm >= above.min ? thick : thin);
   };
-  const tightRoom = { left: 0, right: 0 };
+  const tight = { piece: 0, wall: 0 }, tightRoom = { left: tight, right: tight };
   for (const front of hinged) {
     addLeaf(studioCtx, front);
-    // Piece-level limits do not know what stands beside the cabinet; an end-hinged leaf may need the by-a-wall hinge.
+    // Piece-level limits do not know what stands beside the cabinet; an end-hinged leaf may need the hinge for a tight side.
     const side = front.hinge ?? 'left';
     const atEnd = side === 'left' ? front.x0 < 2 : front.x1 > design.w - 2;
     if (atEnd) addLeaf(studioCtx, front, tightRoom);
