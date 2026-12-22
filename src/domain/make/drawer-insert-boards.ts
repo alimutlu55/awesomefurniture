@@ -21,8 +21,8 @@ export function boxInside(boards: readonly Board[], { sides, back, bottom }: Pic
 }
 export const insideMm = ({ x0, x1, y0, y1, z0, z1 }: BoxInside): DrawerInside => ({ wide: (x1 - x0) * 10, deep: (z1 - z0) * 10, high: (y1 - y0) * 10 });
 
-/** What an insert's dividers are called in the parts, by the way they run. */
-const NAMES = { across: 'Insert divider, across', deep: 'Insert divider, front to back' } as const;
+/** What an insert's dividers are called in the parts, by the way they run: short, so that the parts list shows how many. */
+const NAMES = { across: 'Insert, across', deep: 'Insert, in depth' } as const;
 
 /** An insert's dividers standing in a drawer's box, in the frame the box is given in: what Make cuts and the editor draws.
  * None where the box is too small for it. */
