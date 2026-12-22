@@ -38,7 +38,12 @@ export function createLabelLayout({
 
         const rank = l => (l.el.classList.contains('shape-handle') ? 2 : 0) + (l.el.classList.contains('reach-dimension') ? 1 : 0);
         let tbRect = null;
-        const getToolbarRect = () => tbRect ??= ($('#toolbar')?.getBoundingClientRect() ?? { top: r.height, height: 0 });
+        // The bar's top is its name line's (toolbar-head.ts), which stands over the row the toolbar's own box is.
+        const barBox = () => {
+            const bar = $('#toolbar'), row = bar?.getBoundingClientRect(), head = bar?.querySelector?.('.contextual-head')?.getBoundingClientRect();
+            return !row ? { top: r.height, height: 0 } : head?.height ? { top: Math.min(row.top, head.top), height: Math.max(row.bottom, head.bottom) - Math.min(row.top, head.top) } : row;
+        };
+        const getToolbarRect = () => tbRect ??= barBox();
 
         renderState.labs.sort((a, b) => rank(b) - rank(a)).forEach(l => {
             renderState.pv.copy(l.p);

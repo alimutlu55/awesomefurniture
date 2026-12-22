@@ -38,9 +38,9 @@ export const ROW_PREVIEW = 6;
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-export const scopeBar = (own: boolean, noun = 'this door') =>
-  `<div class="lp-bar"><span>${own ? `Custom for ${noun}` : 'Using cabinet default'}</span>`
-  + `${own ? '<button type="button" class="lp-reset" data-leaf-reset>Use default</button>' : ''}</div>`;
+/** Over a front's own choices: that they are its own, and the way back to the piece's. Nothing while it follows the piece. */
+export const scopeBar = (own: boolean, noun = 'this door') => own
+  ? `<div class="lp-bar"><span>Custom for ${noun}</span><button type="button" class="lp-reset" data-leaf-reset>Use default</button></div>` : '';
 
 export const decorCardHtml = (sku: BoardDecorSKU, currentId: string, dataAttr: string) => {
   const on = currentId === sku.id;

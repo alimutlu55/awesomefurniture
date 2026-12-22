@@ -93,3 +93,22 @@ test('a fitting is picked only where it draws something, never on its empty spac
     basin.userData.fittingOf = { piece: 2, i: 0, j: 0 };
     assert.equal(shared.cast(through, [volume]), undefined, 'another piece\'s basin does not');
 });
+
+test('a sliding leaf covers what stands behind it where it has slid to, and refuses no gesture', () => {
+    const group = new THREE.Group();
+    group.userData.wardrobe = 1;
+    const pivot = new THREE.Group();
+    pivot.userData = { wardrobe: 1, leaf: 'sliding:0', frontMotion: { motion: { kind: 'slide' } } };
+    // On its track, 4 cm inside the front.
+    pivot.position.set(-25, 80, 26);
+    pivot.add(new THREE.Mesh(new THREE.BoxGeometry(48, 100, 2), new THREE.MeshBasicMaterial()));
+    group.add(pivot);
+    const picking = createScenePicking({ studioCtx: PLATFORM_STUDIO, renderState: { wardrobeGroups: [group], pivots: [pivot], frontMotion: { hasShutFronts: () => false } } });
+    const cabinet = { id: 1, state: { doors: 'sliding', w: 100, d: 60 } };
+    assert.equal(picking.slidingCovers(cabinet, -25, 80), true);
+    assert.equal(picking.slidingCovers(cabinet, 25, 80), false);
+    assert.equal(picking.frontBlocks(cabinet, -25, 80), false);
+    pivot.position.x = 25;
+    assert.equal(picking.slidingCovers(cabinet, -25, 80), false);
+    assert.equal(picking.slidingCovers(cabinet, 25, 80), true);
+});

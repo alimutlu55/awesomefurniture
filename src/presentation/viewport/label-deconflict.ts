@@ -7,7 +7,7 @@
 /** Measurements that may be nudged, most important first: what is being dragged, then sizes, then gaps. */
 const MOVABLE = ['.assist-size', '.assist-gap', '.item-dimension', '.clearance', '.rail-height', '.space-ruler', '.dim:not(.hover-dim):not(.reach-dimension)'];
 /** Things a measurement must never cover. */
-const FIXED = '.item-resize-handle:not([hidden]), .lbl.add, .lbl.shape-handle, .lbl.array-grip, .ground-rotate, .wardrobe-actions, [data-editor-id="toolbar"], '
+const FIXED = '.item-resize-handle:not([hidden]), .lbl.add, .lbl.shape-handle, .lbl.array-grip, .ground-rotate, .wardrobe-actions, [data-editor-id="toolbar"], [data-editor-id="toolbar"] .contextual-head, '
   + '[data-editor-id="view-modes"], [data-editor-id="topright"], [data-editor-id="topleft"], [data-editor-id="bl"], [data-editor-id="br"]';
 const GAP = 3;
 

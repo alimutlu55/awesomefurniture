@@ -1,7 +1,7 @@
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 import { DOOR_LIMITS } from '../../domain/wardrobe/door-layout';
-import { hungFrontAt } from '../../domain/drawings/fronts';
+import { doorFace, hungFrontAt } from '../../domain/drawings/fronts';
 import { doorAt } from '../../domain/wardrobe/door-shaping';
 import { doorFault } from '../../domain/wardrobe/door-offers';
 import { frontLeafCount } from '../../domain/furniture/part-capabilities';
@@ -23,11 +23,12 @@ export function createDoorsTitle({ studioCtx }: { readonly studioCtx: StudioCont
       return { name: board.kind === 'divider' ? 'Divider' : 'Shelf', detail: `${size(first.size)} ${one}, ${size(second.size)} ${other}` };
     }
     if (!key) return { name: 'Door', up: true };
+    const face = doorFace(studioCtx, design, key), sizes = face && lengthText(said(face.x1 - face.x0)) + ' × ' + lengthText(said(face.y1 - face.y0)) + unitSuffix();
+    if (key.startsWith('sliding:')) return { name: 'Door', detail: sizes, up: true };
     const front = hungFrontAt(studioCtx, design, key), of = front ? frontLeafCount(front, key) : 1, door = doorAt(studioCtx, design, widths, key);
     const fault = door && (front?.type ?? 'hinged') === 'hinged' ? doorFault(studioCtx, design, door) : undefined;
     if (fault) return { name: of > 1 ? of + ' doors' : 'Door', up: true, bad: true, detail: fault.problem === 'wide'
       ? `${size(fault.size)} ${of > 1 ? 'each' : 'wide'}, ${size(DOOR_LIMITS.width)} at most` : `${size(fault.size)} tall, ${size(DOOR_LIMITS.height)} at most` };
-    const sizes = front ? lengthText(said(front.x1 - front.x0)) + ' × ' + lengthText(said(Math.min(front.y1, design.h) - front.y0)) + unitSuffix() : undefined;
     return { name: of > 1 ? of + ' doors' : 'Door', detail: !sizes ? undefined : of > 1 ? sizes + ' each' : front!.hinge ? `${sizes}, hinges ${front!.hinge}` : sizes, up: true };
   };
 }

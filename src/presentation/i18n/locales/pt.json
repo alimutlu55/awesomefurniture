@@ -945,6 +945,7 @@
   "Separate doors": "Separar portas",
   "Open or close this door": "Abrir ou fechar esta porta",
   "Take this door off": "Retirar esta porta",
+  "A fixed panel does not open": "Um painel fixo não abre",
   "A pair hangs one door on each side.": "Um par tem uma porta de cada lado.",
   "There is no room for a board here.": "Não há espaço para uma placa aqui.",
   "The {0:ui} is in the way here.": "Aqui está a estorvar: {0}.",

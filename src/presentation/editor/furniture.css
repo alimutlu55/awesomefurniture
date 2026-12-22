@@ -93,6 +93,8 @@ svg.kitchen-art{filter:none}
 /* Net measurements (clear openings between boards: gaps, free space, a rail's drop, a drawer stack, a shelf's
    clear opening) are marked by a dashed rule; outer sizes keep solid pills on extension lines outside the cabinet. */
 #labels .lbl.dim.clearance.net{border:1px dashed #a8987c;background:#fffdf8f2}
+/* A chosen part's own sizes stand on paper as its clearances do: over a dark side panel bare text cannot be read. */
+#labels .lbl.dim.space-ruler.item-dimension:not(.shape-measure){padding:3px 7px;border-radius:8px;background:#faf6eefa;color:#625744;text-shadow:none;box-shadow:0 2px 10px #45372212}
 #labels .lbl.dim.space-ruler.net,#labels .lbl.dim.hover-dim.net{text-decoration:underline dashed #a8987c;text-underline-offset:3px}
 #labels .lbl.dim.rail-height{background:transparent;border:0;box-shadow:none;padding:1px 4px;color:#5d5342;font-size:11px;font-weight:500;text-shadow:0 1px 3px #fff,0 0 5px #fff}
 #labels .lbl.dim.rail-height.over-reach{color:#9a4b2c}
@@ -172,6 +174,14 @@ svg.kitchen-art{filter:none}
 .leaf-panel .door-grid:not(.door-styles){gap:8px}.leaf-panel .door-grid:not(.door-styles) button{display:flex;flex-direction:column;justify-content:flex-start;gap:7px;min-width:0;padding:0;background:transparent;color:var(--ink,#2a2722);font-size:11px;line-height:1.2;text-align:center}
 .leaf-panel .door-grid:not(.door-styles) button:disabled{opacity:.45;cursor:not-allowed}
 .leaf-panel .lp-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute,#7d725f)}
+/* Under the Style and Handle tabs the first heading would say the tab's name again; the rows stand the panel's own gap apart. */
+.leaf-panel>.door-hang{margin:0}.leaf-panel>.door-grid{margin:0}
+.front-panel>.hp-head:not([hidden])~[role="tabpanel"] .leaf-panel>:is(.door-hang:first-child,.lp-bar+.door-hang),
+.front-panel>.hp-head:not([hidden])~[role="tabpanel"] .leaf-panel>[data-row="style"]>h4{display:none}
+/* The Add fitting pill keeps as much room after its words as its plus has before it. */
+#labels .lbl.add.compact{padding-right:14px}
+/* "All 54" starts where its row does. */
+.leaf-panel .mp-more{margin-left:-6px}
 .leaf-panel .lp-reset{padding:5px 11px;border-radius:999px;border:1px solid #0002;background:#fff;color:var(--ink,#2a2722);font-size:12px;font-weight:600;cursor:pointer}
 .leaf-panel .lp-chips{display:flex;flex-wrap:wrap;gap:6px}
 .leaf-panel .lp-chip{padding:7px 13px;border-radius:999px;border:1px solid #0002;background:#fff;color:#2a2722;font-size:12px;font-weight:600;cursor:pointer}

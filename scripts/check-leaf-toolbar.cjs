@@ -46,13 +46,22 @@ const { kitchenFrontType, kitchenLeafTools } = require('./lib/kitchen-door-run.c
         return false;
       };
       const doors = () => page.screenshot({ clip: { x: view.x + view.width * .25, y: view.y + view.height * (touch ? .38 : .2), width: view.width * .5, height: view.height * (touch ? .1 : .3) } });
-      const leaf = () => app.getAttribute('data-leaf'), onBar = key => toolbar.locator(`.contextual-actions [data-action="${key}"]`);
+      const leaf = () => app.getAttribute('data-leaf');
+      // A tile of the open drawer, read and the drawer shut again.
+      const inMore = async (key, attribute) => {
+        const more = toolbar.locator('.contextual-actions [data-action="more"]');
+        await press(more);
+        if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/leaf-more-${key}-${width}x${height}.png` });
+        const value = await page.locator(`.contextual-popover [data-action="${key}"]`).getAttribute(attribute);
+        await press(more);
+        return value;
+      };
       for (let k = 0; k < 3 && !await leaf(); k++) await tap(.5);
       assert.equal(await leaf(), '0.0.0', `${width}: the door is chosen`);
       assert.equal(await toolbar.getAttribute('data-context'), 'leaf', `${width}: the toolbar is the door's`);
-      // How many doors hang in the opening comes first. A phone's bar holds five, the rest in More.
-      assert.deepEqual(await toolbar.locator('.contextual-actions button:not([data-overflow])').evaluateAll(es => es.map(e => e.dataset.action)), ['leaves-1', 'leaves-2', 'leaf-hinge', 'leaf-open', 'leaf-front', ...(touch ? [] : ['leaf-material', 'leaf-facts']), 'more']);
-      assert.equal(await onBar('leaves-1').getAttribute('aria-pressed'), 'true', `${width}: the opening's count is marked`);
+      // Every front has a drawer's bar; how many doors hang in the opening, and its hinge side, are in More.
+      assert.deepEqual(await toolbar.locator('.contextual-actions button:not([data-overflow])').evaluateAll(es => es.map(e => e.dataset.action)), ['resize', 'leaf-front', 'leaf-material', 'leaf-open', 'more']);
+      assert.equal(await inMore('leaves-1', 'aria-checked'), 'true', `${width}: the opening's count is marked`);
       const single = await doors();
       // Hinge side: drawn at once, one undo step back.
       const side = async () => (await toolbar.innerText()).match(/hinges (left|right)/)?.[1], first = await side();
@@ -67,13 +76,13 @@ const { kitchenFrontType, kitchenLeafTools } = require('./lib/kitchen-door-run.c
       // 2 doors: a pair, one hung on each side, so there is no side to choose; one undo makes it one door again.
       await tool('leaves-2');
       assert.ok(await changed(await doors(), single), `${width}: a pair closes the opening`);
-      assert.equal(await onBar('leaves-2').getAttribute('aria-pressed'), 'true', `${width}: the pair is marked`);
-      assert.equal(await onBar('leaf-hinge').getAttribute('data-blocked'), 'A pair hangs one door on each side.', `${width}: a pair has no side to choose`);
+      assert.equal(await inMore('leaves-2', 'aria-checked'), 'true', `${width}: the pair is marked`);
+      assert.equal(await inMore('leaf-hinge', 'data-blocked'), 'A pair hangs one door on each side.', `${width}: a pair has no side to choose`);
       if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/leaf-pair-${width}x${height}.png` });
       await press(el('undo2'));
       for (let k = 0; k < 3 && !await leaf(); k++) await tap(.5);
       assert.ok(await settled(single), `${width}: one undo makes it one door again`);
-      // How it opens (C4), in its Style panel: a 2 m wardrobe door cannot be a lift-up front, and says why; it can be a fixed panel.
+      // How it opens (C4), in its Front panel: a 2 m wardrobe door cannot be a lift-up front, and says why; it can be a fixed panel.
       await tool('leaf-front');
       const opens = page.locator('[data-wardrobe-controls="leaf-panel"] .leaf-panel');
       assert.equal(await opens.locator('[data-front-type="lift-up"]').isDisabled(), true, `${width}: a tall door is no lift-up front`);

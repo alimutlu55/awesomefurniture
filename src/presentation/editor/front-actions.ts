@@ -45,12 +45,23 @@ export const leafContext = (selectionState: SelectionState, model: Model) => cho
 /**
  * Runs a chosen leaf's tool (contextual-actions `leaf`): hang it on its other side, split its opening into that many leaves
  * (the leaf stays chosen, or the last one left when it is gone), join it with the door beside it, part it again, take it
- * off, or open its Style (style and handle) or Finish panel. False when `key` is not a leaf tool or no leaf is chosen.
+ * off, or open its Front (style and handle) or Finish panel. False when `key` is not a leaf tool or no leaf is chosen.
  */
 export function leafAction(key: string, ports: LeafActionPorts): boolean {
     const key0 = chosen(ports);
     if (key === 'leaf-open' && key0) return ports.frontMotion.start([doorFrontKey(ports.model.scene.activeWardrobe, key0)]);
     const leaf = key0 ? parseLeafKey(key0) : undefined;
+    // A sliding leaf's style and finish are its piece's, in Fronts; Finish opens with this leaf picked there.
+    if (key0 && !leaf && (key === 'leaf-front' || key === 'leaf-material')) {
+        ports.openControls('handles');
+        const left = ports.$('#left'), part = () => key === 'leaf-material' ? left?.querySelector<HTMLElement>(`[data-sd-leaf="${key0.split(':')[1]}"]`) : null;
+        if (part()?.getAttribute('aria-pressed') === 'false') part()!.click();
+        // The leaves stand under the door type and style: they are brought to the top, their finishes under them. Only the
+        // panel scrolls (page-viewport.ts); picking a leaf draws them again, so the one there now is read.
+        const drawn = part()?.closest<HTMLElement>('.sd-leaf')?.parentElement;
+        if (left && drawn) left.scrollTop += drawn.getBoundingClientRect().top - left.getBoundingClientRect().top - 64;
+        return true;
+    }
     if (!key0 || !leaf || !(key.startsWith('leaf-') || key.startsWith('leaves-'))) return false;
     if (key === 'leaf-hinge') ports.commands.flipLeafHinge(key0);
     else if (key === 'leaf-remove') {

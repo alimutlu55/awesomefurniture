@@ -262,7 +262,7 @@ export function mountEditorBindings(ports) {
     const closeUp = createPanelCloseUp({ app: elements.app, panel: $('#left'), canvas: $('#view').querySelector('canvas') ?? $('#view'), camera, cameraState, lifetime, piece: () => model.activeCabinet(),
         frontScreen: picking.frontScreen, applies: () => model.scene.wardrobes.length > 1 && !!selectionState.focusOn && !tools.several() });
     const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish',
-        handles: 'Fronts', 'leaf-front': 'Style', 'drawer-front': 'Front', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
+        handles: 'Fronts', 'leaf-front': 'Front', 'drawer-front': 'Front', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
     const openControls = key => {
         if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === key) {
             animateMobileSheetClose($('#left'));
@@ -271,8 +271,8 @@ export function mountEditorBindings(ports) {
             return;
         }
         inspector.hidePop();
-        // Size measures and reshapes the whole piece, outside any selected interior space.
-        const whole = key === 'resize' && (selectionState.deep || model.activeCabinet().state.space);
+        // Size measures and reshapes the whole piece, outside any selected interior space. A chosen door stays chosen.
+        const whole = key === 'resize' && !leafContext(selectionState, model) && (selectionState.deep || model.activeCabinet().state.space);
         if (whole) { selectionState.deep = false; model.activeCabinet().state.space = null; }
         const module = furnitureModule(model.activeCabinet().state);
         const editShape = false;
