@@ -11,6 +11,7 @@ import { apartOffset, type Vec3 } from '../../domain/make/make-measures';
 import type { MakePart, MakePiece } from '../../domain/make/make-parts';
 import { tiltRotation, type Motion } from '../../domain/make/front-motions';
 import { boardBox, boardSeed, boardUVs, scanMapping } from '../viewport/board-geometry';
+import { edgeRounding } from '../viewport/thick-tape-3d';
 import { profiledBoardGeometry } from '../viewport/profiled-board-3d';
 import { createDecorMaterial } from '../viewport/cabinet-materials';
 import { createRunningFigure } from '../viewport/running-figure';
@@ -68,7 +69,7 @@ function boardGeometry(b: Board, size: MakePiece['size']) {
     g.translate(b.x1 - size.w / 2, 0, 0);
     return { geometry: g, centre: new THREE.Vector3() };
   }
-  const g = b.profile ? profiledBoardGeometry(b) : boardBox(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0);
+  const g = b.profile ? profiledBoardGeometry(b) : boardBox(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, edgeRounding(b));
   return { geometry: g, centre: new THREE.Vector3((b.x0 + b.x1) / 2 - size.w / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2 - size.d / 2) };
 }
 
