@@ -5,6 +5,7 @@ import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { PIECE_STANDS, type PieceStand } from '../../domain/furniture/piece-stand';
 import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
 import { DRAWER_SIZINGS, frontStacks, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
+import { equalDoors } from '../../domain/wardrobe/equal-doors';
 import { offeredRunners, runnerProduct } from '../../domain/hardware/piece-runner';
 import { hasDrawers } from '../../domain/make/board-values';
 import { runnerRefusals } from '../../domain/make/runner-fit';
@@ -174,6 +175,15 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     }, tools: ['piece:handles'],
     applies: (design, offer) => frontStacks(offer.studioCtx, design).length ? true : 'No drawers stand one over another in it with their fronts over the carcass.',
     run: ({ commands, value }) => { commands.setDrawerSizing(value.way as DrawerSizing, value.bay === undefined ? {} : { bay: Number(value.bay) - 1 }); } },
+  { key: 'equal-doors', sets: true, does: 'Makes the hinged doors across the piece equally wide, to the millimetre: its partitions move to where the doors meet, and the boards and '
+    + 'fittings behind follow. Where some are pairs and others single only because one is a little too wide for a single door, all come out alike. They stay equal when '
+    + 'the piece is then made wider or narrower.',
+    fields: {}, tools: ['piece:handles'],
+    applies: (design, offer) => {
+      const made = equalDoors(offer.studioCtx, design);
+      return !made ? 'No two hinged doors stand side by side across it.' : 'refused' in made ? made.refused : true;
+    },
+    run: ({ commands }) => { commands.makeDoorsEqual(); } },
   { key: 'drawer-runner', sets: true, does: 'Puts every drawer of the piece on one runner, of those the studio offers: the boxes are cut and the sides drilled for it.',
     fields: { runner: { is: 'choice', what: 'Which runner', topic: 'hardware',
       of: (design, offer) => { const refused = runnerRefusals(offer.studioCtx, design); return offeredRunners(offer.studioCtx).map(r => r.key).filter(id => !(id in refused)); },

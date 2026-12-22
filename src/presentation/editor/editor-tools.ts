@@ -9,6 +9,7 @@ import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { createMeasureTool, type MeasureToolPorts } from './measure-tool';
 import { createPieceMarks } from './piece-marks';
+import { createEqualDoorsOffer } from './equal-doors-offer';
 import { createDoorKinds, createDoorsScope, hasFronts } from './doors-scope';
 
 export interface EditorToolsPorts {
@@ -37,9 +38,9 @@ export interface EditorToolsPorts {
 
 /** What the Finish and Fronts panels choose: each goes to every piece in scope, by that piece's own command. */
 const PANEL_CHOICES = ['setDecor', 'finishCabinet', 'setOwnDecor', 'setLinkedDecors', 'setHandleFinish', 'setHandle', 'setAccessoryFinish', 'applyDesignerPalette',
-  'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDrawerSizing', 'setDrawerRunner', 'setDoors'];
+  'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDrawerSizing', 'makeDoorsEqual', 'setDrawerRunner', 'setDoors'];
 /** Those that are about a piece's fronts: among several pieces they go only to the ones that have a front (not a sink or a hob top). */
-const FRONT_CHOICES: ReadonlySet<string> = new Set(['setHandleFinish', 'setHandle', 'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDrawerSizing']);
+const FRONT_CHOICES: ReadonlySet<string> = new Set(['setHandleFinish', 'setHandle', 'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDrawerSizing', 'makeDoorsEqual']);
 
 /**
  * The tools of More and what is done to several pieces at once. A tool changes what a tap on the furniture does until
@@ -86,8 +87,9 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
   /** The pieces a panel's choice goes to when it is not the selected one's alone: those picked, or, with nothing
    * selected, every piece. Null: the selected piece. */
   const scope = (): number[] | null => several() ?? (furniture() && !selectionState.focusOn && pieces().length > 1 ? pieces().map(piece => piece.id) : null);
-  createDoorsScope({ studioCtx, panel: () => dom.$('#hnds')?.querySelector<HTMLElement>('.hp') ?? null, scope, design: id => pieces().find(piece => piece.id === id)?.state, lifetime,
-    window: view.ownerDocument.defaultView });
+  const fronts = { studioCtx, panel: () => dom.$('#hnds')?.querySelector<HTMLElement>('.hp') ?? null, lifetime, window: view.ownerDocument.defaultView };
+  createDoorsScope({ ...fronts, scope, design: id => pieces().find(piece => piece.id === id)?.state });
+  createEqualDoorsOffer({ ...fronts, designs: () => { const ids = scope() ?? [model.scene.activeWardrobe]; return pieces().filter(piece => ids.includes(piece.id)).map(piece => piece.state); } });
   return {
     /** The piece's commands as the panels call them: a choice made while several pieces are in scope goes to each. */
     scoped<C extends object>(commands: C): C {
