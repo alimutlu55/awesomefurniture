@@ -32,8 +32,11 @@ export function createSelectionState() {
          * lies on. Not saved, not an undo step; read it through chosenBoard (board-focus.ts).
          * @type {import('./board-focus').ChosenBoard | null} */
         board: null,
-        /** Fronts on the chosen piece (door-mode.ts): its open spaces show the doors they take, and a tap hangs them. Not saved. */
-        placingDoors: false
+        /** Fronts on the chosen piece (door-mode.ts): its columns show, and a tap chooses one. Not saved. */
+        placingDoors: false,
+        /** The column of the piece's front its door is chosen for (door-choices.ts), by its first space; null: the whole
+         * piece. Not saved. @type {string | null} */
+        doorColumn: null
     };
 }
 /** The chosen door leaf's key while it stays chosen: its wardrobe is the one given and is focused, and its bay is

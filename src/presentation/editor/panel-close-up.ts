@@ -20,6 +20,8 @@ export interface PanelCloseUpPorts {
   applies(): boolean;
   /** The piece the panel is for: where it stands (centimetres, its turn in degrees) and its size. */
   piece(): { readonly id: number; readonly x: number; readonly z: number; readonly y?: number; readonly angle?: number; readonly state: { readonly w: number; readonly h: number; readonly d: number } } | undefined;
+  /** Where a point of the piece's front is on the view: `x` from its left outer face, `y` from its floor (scene-picking.js). */
+  frontScreen(x: number, y: number): { readonly x: number; readonly y: number; readonly behind: boolean };
   readonly lifetime: { listen(target: EventTarget, type: string, listener: (event: Event) => void): void; cleanup(dispose: () => void): void };
 }
 
@@ -27,14 +29,17 @@ export interface PanelCloseUpPorts {
 const DRAG = 8;
 /** The least box framed, so a narrow cabinet is seen with a little of its neighbours rather than filling the screen. Centimetres. */
 const LEAST = 200;
+/** The view's top the buttons over it cover. Pixels. */
+const BUTTONS = 66;
 
 /**
  * Fronts for one piece among several (a cabinet in a kitchen): the view moves in on the piece while the panel
  * is open, so a change to its doors is seen, follows a tap onto another piece, and goes back to where it was when the
- * panel closes. Once the person moves the view themselves it is theirs: it stays as they left it. Every other panel
+ * panel closes. A piece alone keeps the view it has, unless the sheet a phone shows the panel in leaves part of it out of
+ * view: then the view steps back until it is whole again. Once the person moves the view themselves it is theirs: it stays as they left it. Every other panel
  * leaves the view alone, as before.
  */
-export function createPanelCloseUp({ app, panel, canvas, camera, cameraState, applies, piece, lifetime }: PanelCloseUpPorts) {
+export function createPanelCloseUp({ app, panel, canvas, camera, cameraState, applies, piece, frontScreen, lifetime }: PanelCloseUpPorts) {
   const win = app.ownerDocument.defaultView;
   let before: (Pose & { vs: number; vz: number; height: number }) | null = null, moved = false, shown: number | undefined, down: { x: number; y: number } | null = null, frameId = 0;
   /** The view's height: the camera keeps what it shows the same size as a sheet makes the view shorter (camera-controller.js
@@ -45,12 +50,26 @@ export function createPanelCloseUp({ app, panel, canvas, camera, cameraState, ap
     const p = piece();
     if (!p) return;
     shown = p.id;
-    const across = Math.max(p.state.w, p.state.d, LEAST);
-    camera.frameBox({ x: p.x, z: p.z, w: across, d: across, h: Math.max(p.state.h, LEAST), y: (p.y ?? 0) + p.state.h / 2 }, (p.angle ?? 0) * Math.PI / 180 + .2, .16, 1.2, false, false, true);
+    // Alone it is seen from where it was, only from further back.
+    const { w, d, h } = p.state, turn = (p.angle ?? 0) * Math.PI / 180, y = (p.y ?? 0) + h / 2;
+    if (!applies()) {
+      const now = camera.camNow(), [c, s] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
+      camera.frameBox({ x: p.x, z: p.z, w: w * c + d * s, d: w * s + d * c, h, y }, now.az, now.el, 1.08, false, false, true);
+      return;
+    }
+    const across = Math.max(w, d, LEAST);
+    camera.frameBox({ x: p.x, z: p.z, w: across, d: across, h: Math.max(h, LEAST), y }, turn + .2, .16, 1.2, false, false, true);
   }
   const open = () => app.classList.contains('props-open') && panel.dataset.contextSection === 'handles';
+  /** Whether the piece's front stands whole in the view, clear of the buttons over it. */
+  function whole() {
+    const p = piece(), view = canvas.getBoundingClientRect();
+    if (!p) return true;
+    const { w, h } = p.state;
+    return [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => frontScreen(x!, y!)).every(c => !c.behind && c.x >= 0 && c.x <= view.width && c.y >= BUTTONS && c.y <= view.height);
+  }
   function enter() {
-    if (before || !applies()) return;
+    if (before || (!applies() && whole())) return;
     before = { ...camera.camNow(), vs: cameraState.vsT, vz: cameraState.vzT, height: height() }; moved = false;
     frame();
   }
@@ -82,8 +101,8 @@ export function createPanelCloseUp({ app, panel, canvas, camera, cameraState, ap
   // The sheet a phone shows the panel in leaves less of the view: the piece is fitted again into what is left, a frame
   // after the camera has taken the new size itself.
   const Resize = win?.ResizeObserver, sized = Resize ? new Resize(() => {
-    if (!before || moved || !open() || frameId) return;
-    frameId = win!.requestAnimationFrame(() => { frameId = 0; if (before && !moved && open()) frame(); });
+    if (moved || !open() || frameId) return;
+    frameId = win!.requestAnimationFrame(() => { frameId = 0; if (moved || !open()) return; if (before) frame(); else enter(); });
   }) : null;
   sized?.observe(canvas);
   lifetime.cleanup(() => { watcher?.disconnect(); sized?.disconnect(); if (frameId) win?.cancelAnimationFrame(frameId); });

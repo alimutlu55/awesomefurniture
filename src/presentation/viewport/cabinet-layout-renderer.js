@@ -368,7 +368,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
         }
         // The project's max reach, where it matters: on the selected piece when it rises to that height (a wall unit's floor
         // may be above it; a base unit never reaches it).
-        const reach = maxReach(), cabinetY = renderState.renderCabinet?.y || 0, placing = renderState.renderActive && selectionState.focusOn && selectionState.placingDoors;
+        const reach = maxReach(), cabinetY = renderState.renderCabinet?.y || 0;
         if (renderState.renderActive && selectionState.focusOn && reach !== undefined && cabinetY + h >= reach - 25) {
             const ry = reach - cabinetY, reachGeo = new THREE.BufferGeometry().setFromPoints([new V(-w / 2 - 5, ry, d / 2 + 5), new V(w / 2 + 5, ry, d / 2 + 5)]), reachLine = new THREE.Line(reachGeo, new THREE.LineDashedMaterial({ color: new THREE.Color('#75664f').convertSRGBToLinear(), toneMapped: false, dashSize: 3, gapSize: 2, transparent: true, opacity: .9, depthTest: false }));
             reachLine.computeLineDistances();
@@ -377,7 +377,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             sceneMeasurementBadge(reachLabel, { kind: 'reach' }, 'Max reach height', reach, 'vertical', 100, 250);
             renderState.labs[renderState.labs.length - 1].reachFrom = new V(-w / 2 - 5, ry, d / 2 + 5);
         }
-        renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id, placing }, renderState.itemGroups, getWidthSegments(), getSideRoom(), boards);
+        renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id }, renderState.itemGroups, getWidthSegments(), getSideRoom(), boards);
         placeShapeHandles();
         const design = getRenderDesign();
         productContact(renderState.Gr, null, new THREE.Vector3(0, design.h/2, 0), Math.max(100, design.w, design.h, design.d));

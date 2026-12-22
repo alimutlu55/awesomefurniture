@@ -6,6 +6,7 @@ import { frontCapabilities, frontLeafCount } from '../../domain/furniture/part-c
 import { setFittingHinge } from '../../domain/kitchen/fitting-fronts';
 import { addDoor, joinDoors, removeDoor, separateDoor, type DoorShapeResult } from '../../domain/wardrobe/door-shaping';
 import type { DoorSide } from '../../domain/wardrobe/door-groups';
+import { columnDoors, type ColumnDoors } from '../../domain/wardrobe/door-choices';
 import { leafCountProblem, putDoors } from '../../domain/wardrobe/door-offers';
 import { doorOver, layDoors, type DoorLayoutId } from '../../domain/wardrobe/door-plans';
 import { frontRevealChoices } from '../../domain/construction/front-reveal-choices';
@@ -93,8 +94,9 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
     /** The whole piece's doors laid out one way (door-plans.ts): no doors, one per bay, top and bottom, lower only, one
      * per space. */
     const layOutDoors = (id: DoorLayoutId) => shape(layDoors(studioCtx, getDesign(), widths(), id));
-    /** The doors the opening `key` (bay.row) offers hung on it, every other opening left as it is (door-offers.ts). */
-    const putOpeningDoors = (key: string) => shape(putDoors(studioCtx, getDesign(), widths(), [key]));
+    /** The column `key` (bay.row) of the front closed one way (none, opens left or right, a pair, upper and lower), every
+     * other door left as it is hung (door-choices.ts). */
+    const setColumnDoors = (key: string, id: ColumnDoors) => shape(columnDoors(studioCtx, getDesign(), widths(), key, id));
     /** The doors every open opening offers, the doors there are staying as they were hung; hinged or glass on a piece that had none. */
     const putAllDoors = (kind?: 'hinged' | 'glass') => shape(putDoors(studioCtx, getDesign(), widths(), undefined, kind));
     /** One door over the rectangle of spaces dragged from one (bay.row) to another. */
@@ -228,5 +230,5 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         return true;
     }
     return { flipLeafHinge, setOpeningLeaves, setFrontType, setLeafStyle, setLeafHandle, setLeafDecor, joinDoor, separateDoors, takeDoorOff, putDoorOn,
-        putOpeningDoors, putAllDoors, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal };
+        setColumnDoors, putAllDoors, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal };
 }

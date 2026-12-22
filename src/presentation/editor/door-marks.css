@@ -1,12 +1,17 @@
-/* Fronts on the piece (door-marks.ts): what an open space takes, one too large for doors, a door grown too large, and a board
-   being placed. The same cream plate as the plus and sizes the view draws elsewhere. */
+/* Fronts on the piece (door-marks.ts): its columns, the one chosen lit, a space too large for doors, a door grown too large, and
+   a board being placed. The same cream plate as the plus and sizes the view draws elsewhere. */
 .door-marks{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6;font-family:system-ui,-apple-system,sans-serif}
 .door-marks[hidden],.door-marks.away>*,.door-marks [hidden]{display:none!important}
 .door-marks>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none}
 .door-marks>svg path{fill:none;stroke-linejoin:round;stroke-linecap:round}
 .fd-edge{stroke:#fff;stroke-width:1.6;stroke-dasharray:6 5;filter:drop-shadow(0 0 1.5px #2b1e1066);transition:stroke-width .12s}
 .fd-edge.faint{stroke-opacity:.7}
-.fd-edge.lit{stroke-width:2.4;stroke-dasharray:none}
+.door-marks>svg .fd-column{stroke:none;transition:stroke-width .12s}
+.door-marks>svg .fd-column.open{stroke:#fff;stroke-opacity:.8;stroke-width:1.5;filter:drop-shadow(0 0 1.5px #2b1e1080)}
+.door-marks>svg .fd-column:is(.lit,.focus){stroke:#fff;stroke-opacity:1;stroke-width:2.6;filter:drop-shadow(0 0 1.5px #2b1e1099)}
+/* Lit, in the blue a chosen door is framed in (door-renderer.ts). */
+.door-marks>svg .fd-column.chosen{stroke:#5279a1;stroke-opacity:1;stroke-width:3.5;filter:none}
+.door-marks>svg .fd-column.chosen.open{fill:#fff;fill-opacity:.2}
 .fd-seam{stroke:#fff;stroke-width:1.6;filter:drop-shadow(0 0 1.5px #2b1e1066)}
 .door-marks>svg .fd-fault{fill:#d6383a24;stroke:#d6383a;stroke-width:2}
 .fd-fault-seam{stroke:#d6383a;stroke-width:1.5}
@@ -15,18 +20,7 @@
 .door-marks>svg .fd-board-side.bad{fill:#d6383a24;stroke:#d6383a}
 .fd-board-edge.bad{stroke:#d6383a}
 .door-marks>:not(svg){position:absolute;left:0;top:0;will-change:transform}
-.fd-offer{display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;border:0;background:none;color:#40372b;pointer-events:none}
-.fd-plus{position:relative;box-sizing:border-box;width:44px;height:44px;border-radius:50%;background:rgba(252,250,245,.96);border:1px solid #9b886899;box-shadow:0 3px 12px #49381e26;transition:background .12s}
-.fd-plus::before,.fd-plus::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:2px;margin:-1px 0 0 -8px;background:currentColor}
-.fd-plus::after{transform:rotate(90deg)}
-.fd-count{padding:3px 8px;border-radius:8px;background:rgba(252,250,245,.96);box-shadow:0 1px 5px #49381e22;font:650 12px/15px system-ui;white-space:nowrap}
-.fd-offer.small .fd-count{display:none}
-.fd-offer.small .fd-plus{width:34px;height:34px}
-.fd-offer.least .fd-plus{width:28px;height:28px}
-.fd-offer.least .fd-plus::before,.fd-offer.least .fd-plus::after{width:12px;margin-left:-6px}
-.fd-offer.lit .fd-plus{background:#fff;border-color:#6f5b3b}
-.fd-offer:focus-visible{outline:none}
-.fd-offer:focus-visible .fd-plus{outline:2px solid var(--acc);outline-offset:2px}
+.fd-choose{width:1px;height:1px;min-width:0;min-height:0;padding:0;border:0;opacity:0}
 .fd-misfit{display:flex;flex-direction:column;align-items:center;gap:8px}
 .fd-tag{padding:7px 12px;border-radius:12px;background:#2b2925ed;color:#fff;font:500 13px/17px system-ui;white-space:nowrap;box-shadow:0 3px 12px #21170d33}
 .fd-tag b{font-weight:700}
@@ -47,4 +41,4 @@
 #app:is(.inspecting,.adding,.auto-design-open) .door-marks{visibility:hidden}
 #view.door-offered canvas{cursor:pointer}
 @media (hover:hover){.fd-pill:hover{background:#fff;border-color:#6f5b3b}}
-@media (prefers-reduced-motion:reduce){.fd-edge,.fd-plus{transition:none}}
+@media (prefers-reduced-motion:reduce){.fd-edge,.door-marks>svg .fd-column{transition:none}}

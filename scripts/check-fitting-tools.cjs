@@ -243,7 +243,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     // Fronts puts it back: one door down the bay.
     if (!await toolbar.locator('.contextual-actions [data-action="handles"]').isVisible()) await tap(await at(l.x1 - .5, l.y0 + 2));
     await press(toolbar.locator('[data-action="handles"]'));
-    await page.locator('#editor .hp-doors [data-door-layout="bay"]').click(); await page.waitForTimeout(500);
+    await page.locator('#editor .hp-doors [data-d="hinged"]').click(); await page.waitForTimeout(500);
     const back = await read();
     assert.deepEqual(back.leaves, before.leaves, `${width} ${door}: the door is back where it was`);
     console.log(`PASS ${width} ${door}: leaf chosen, leaf toolbar, Open, Take door off, put back`);
