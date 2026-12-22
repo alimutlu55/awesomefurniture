@@ -14,11 +14,12 @@ import { createFurnishingViews } from './furnishing-views';
 import { createLightShell } from './room-light-shell';
 import { wallFaceShape, type FacePoint } from '../../domain/studio/wall-face';
 import { CASING, LEAF, LOOK, linear, stubFor } from './studio-look';
-import { skirtingOf } from '../../domain/studio/skirting';
+import { skirtingOf, skirtingRuns, type SkirtingStretch } from '../../domain/studio/skirting';
 import { viewCutaway } from '../../domain/studio/view-cutaway';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 
+type TakenOff = Pick<SkirtingStretch, 'wall' | 'from' | 'to'>;
 /** Where a wardrobe stands: its centre, turn (degrees) and size. Centimetres. */
 export interface Footprint { x: number; z: number; angle: number; w: number; d: number }
 
@@ -82,14 +83,16 @@ export function createStudioRenderer(studioCtx: StudioContext, scene: THREE.Scen
   }
 
   let builds = 0;
-  let standing: readonly Footprint[] = [];
-  function sync(studio: Studio | undefined, footprints: readonly Footprint[] = []) {
-    const next = studio ? JSON.stringify([studio, footprints]) : '';
+  let standing: readonly Footprint[] = [], takenOff: readonly TakenOff[] = [];
+  /** `skirtingTaken`: the stretches of the room's skirting that are taken off for the furniture (pieces/piece-skirting.ts). */
+  function sync(studio: Studio | undefined, footprints: readonly Footprint[] = [], skirtingTaken: readonly TakenOff[] = []) {
+    const next = studio ? JSON.stringify([studio, footprints, skirtingTaken]) : '';
     if (next === key) return;
     key = next;
     builds++;
     room = studio;
     standing = footprints;
+    takenOff = skirtingTaken;
     const lifts = new Map(walls.map(v => [v.id, v.lift]));
     clear();
     ceilings.sync(studio);
@@ -176,9 +179,10 @@ export function createStudioRenderer(studioCtx: StudioContext, scene: THREE.Scen
       if (opening) { mesh.userData.studioOpening = opening; hits.push(mesh); }
       parent.add(mesh);
     };
-    // Skirting on the room side, interrupted by doors and archways. It stays on a lowered wall.
-    const floorCuts = openings.filter(o => !isWallUtility(o.kind) && o.sill < 1), skirting = skirtingOf(studio);
-    if (skirting) for (const [s, e] of gaps(start, end, floorCuts)) {
+    // Skirting on the room side, interrupted by doors and archways, and taken off where a piece stands in it. It stays on
+    // a lowered wall.
+    const skirting = skirtingOf(studio), taken = takenOff.filter(t => t.wall === w.id).map(t => [t.from, t.to] as const);
+    if (skirting) for (const [s, e] of skirtingRuns(studio, w, taken)) {
       if (e - s > 1) box(e - s, skirting.height, skirting.thickness, (s + e) / 2, skirting.height / 2, face + skirting.thickness / 2, material(LOOK.skirting), group);
     }
     // Contact shading: on the floor along the wall's foot, up the foot of the wall, and into joined corners.
@@ -368,17 +372,4 @@ function covers(f: Footprint, line: NonNullable<ReturnType<typeof wallLine>>, fr
   });
   const along = corners.map(c => c.along), out = corners.map(c => c.out);
   return Math.max(...along) > from && Math.min(...along) < to && Math.min(...out) < reach && Math.max(...out) > 0;
-}
-
-/** The parts of [start, end] not covered by the openings. */
-function gaps(start: number, end: number, openings: readonly StudioOpening[]): [number, number][] {
-  const out: [number, number][] = [];
-  let at = start;
-  for (const o of [...openings].sort((p, q) => p.offset - q.offset)) {
-    const l = o.offset - o.width / 2 - CASING.width, r = o.offset + o.width / 2 + CASING.width;
-    if (l > at) out.push([at, l]);
-    at = Math.max(at, r);
-  }
-  if (end > at) out.push([at, end]);
-  return out;
 }

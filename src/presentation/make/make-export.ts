@@ -110,7 +110,7 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
     return out;
   }
 
-  /** The assembly plan written out, two columns to a page: how it is built and the tools, then every step with each
+  /** The assembly plan written out, two columns to a page: how it is built, the tools and what to do in the room first, then every step with each
    * board going in, the joints that fix it with their set-out, the hardware and what to check. */
   function assemblyPages(plan: AssemblyPlan): { heading: string; marks: Mark[] }[] {
     const lines: { text: string; style: 'caption' | 'list' | 'small'; indent: number; gap: number }[] = [];
@@ -119,6 +119,7 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
     add(`Before you start  ·  ${plan.people === 1 ? '1 person' : plan.people + ' people'}  ·  about ${duration(plan.minutes)}`, 'caption', 0);
     add(plan.method.text, 'list', 0, 1);
     for (const tool of plan.tools) add('– ' + tool, 'small', 1);
+    for (const before of plan.before) { add(before.title, 'caption', 0, 3); add(before.text, 'list', 1, 1); }
     for (const step of plan.steps) for (const l of stepLines(step)) add(l.text, l.level === 0 ? 'caption' : l.level === 1 ? 'list' : 'small', l.level === 2 ? 3 : l.level, l.level === 0 ? 3 : l.level === 1 ? 1 : 0);
     const pitch = 4.2, top = M + 9, room = PH - M - TITLE - 6 - top, width = (PW - 2 * M - 16) / 2, out: { heading: string; marks: Mark[] }[] = [];
     let marks: Mark[] = [], column = 0, y = 0;

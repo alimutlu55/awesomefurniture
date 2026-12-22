@@ -1,0 +1,32 @@
+import type { StudioContext } from '../catalog/studio-context';
+import { automaticInstallationParts } from '../kitchen/automatic-installation';
+import { pieceFeetIn, pieceSidesFrom } from '../make/method-parts';
+import { skirtingOf, skirtingUnder, type SkirtingStretch } from '../studio/skirting';
+import type { Studio } from '../studio/studio';
+import type { EditorDesign } from '../wardrobe/editor-design';
+import { wallStripsOf } from '../wardrobe/wall-strips';
+
+/**
+ * The room's skirting board (studio/skirting.ts) where a piece of furniture stands in it: it is taken off along the piece.
+ * One reading for the 3D view, which leaves out what is taken off, and the assembly plan. Centimetres.
+ */
+export interface SkirtedPiece { readonly x: number; readonly y?: number | undefined; readonly z: number; readonly angle: number; readonly design: EditorDesign }
+
+/** The skirting taken off for the piece, from edge to edge of it and its filler strips, at every wall it stands in: nothing
+ * where it hangs or stands over it. On legs its sides pass over a skirting no higher than the plinth, and only a very thick
+ * one reaches the legs. */
+export function skirtingTakenOff(studio: Studio | undefined, piece: SkirtedPiece): SkirtingStretch[] {
+  const skirting = skirtingOf(studio), { design, y = 0 } = piece;
+  if (!skirting || y >= skirting.height) return [];
+  const { left = 0, right = 0 } = wallStripsOf(design), turn = piece.angle * Math.PI / 180, aside = (right - left) / 2;
+  const box = { x: piece.x + Math.cos(turn) * aside, z: piece.z - Math.sin(turn) * aside, angle: piece.angle, w: design.w + left + right, d: design.d };
+  const over = y + pieceSidesFrom(design) >= skirting.height - 1e-6, clear = over ? pieceFeetIn(design) : 0;
+  return skirtingUnder(studio, box).filter(s => s.reach > clear);
+}
+
+/** Every stretch of the room's skirting taken off for the furniture in it: for each piece, and for the end panels a run of
+ * kitchen units brings with it, which stand on the floor. */
+export function roomSkirtingTakenOff(studioCtx: StudioContext, studio: Studio | undefined, cabinets: readonly (Omit<SkirtedPiece, 'design'> & { readonly id: number; readonly state: EditorDesign })[]): SkirtingStretch[] {
+  if (!skirtingOf(studio)) return [];
+  return [...cabinets, ...automaticInstallationParts(studioCtx, cabinets)].flatMap(({ x, y, z, angle, state }) => skirtingTakenOff(studio, { x, y, z, angle, design: state }));
+}

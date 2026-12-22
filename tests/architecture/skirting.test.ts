@@ -6,7 +6,10 @@ import { checkSpecFor } from '../../src/app/agent-design';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { DEFAULT_SKIRTING, setSkirting, skirtingOf } from '../../src/domain/studio/skirting';
+import type { PlacedBox } from '../../src/domain/studio/scene-gaps';
+import { DEFAULT_SKIRTING, setSkirting, skirtingOf, skirtingUnder } from '../../src/domain/studio/skirting';
+import { wallFace, type Studio } from '../../src/domain/studio/studio';
+import { drawPlan } from '../../src/domain/studio/studio-draw';
 import { createStudio } from '../../src/domain/studio/studio-templates';
 import { createProject } from '../../src/domain/project/project';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
@@ -64,4 +67,33 @@ test('an agent sets it with the room or by a step, and reads it back', () => {
   assert.deepEqual(roomRead(check({ room: { skirting: { height: 18 } } }, sceneOf(tall))), { height: 18, thickness: DEFAULT_SKIRTING.thickness }, 'asked for what it is, it is done');
   assert.match(refused(check({ room: { ...alcove, skirting: { height: 40 } } })).path, /room.skirting/);
   assert.equal(refused(step({ do: 'skirting', height: 40 })).path, 'room.steps[0].height');
+});
+
+/** A room `wide` between its side walls' faces, middle at 0, its back wall's face at z 0. Walls: 1 back, 2 right, 3 front, 4 left. */
+const square = (wide: number): Studio => {
+  const x = wide / 2 + 5, plan = drawPlan(S, [{ x: -x, z: -5 }, { x, z: -5 }, { x, z: 395 }, { x: -x, z: 395 }], [], { thickness: 10, height: 250 }, () => null);
+  return plan.studio;
+};
+/** The stretches a box stands in, measured inside the room from the wall's left end. */
+const under = (studio: Studio, box: Partial<PlacedBox>) => skirtingUnder(studio, { x: 0, z: 30, angle: 0, w: 200, d: 60, ...box }).map(s => {
+  const start = wallFace(studio, studio.walls.find(w => w.id === s.wall)!)!.start;
+  return { ...s, from: Math.round((s.from - start) * 100) / 100, to: Math.round((s.to - start) * 100) / 100 };
+});
+
+test('a box against a wall stands in its skirting from edge to edge; away from the wall by the skirting\'s thickness, in none', () => {
+  const room = square(400);
+  assert.deepEqual(under(room, {}), [{ wall: 'w1', from: 100, to: 300, reach: 1.5, side: 'back' }]);
+  assert.deepEqual(under(room, { z: 30.5 }), [{ wall: 'w1', from: 100, to: 300, reach: 1, side: 'back' }], 'half a centimetre off the wall');
+  assert.deepEqual(under(room, { z: 31.5 }), []);
+  assert.deepEqual(under(setSkirting(room, { thickness: 4 }), { z: 31.5 }), [{ wall: 'w1', from: 100, to: 300, reach: 2.5, side: 'back' }]);
+  assert.deepEqual(under(setSkirting(room, 'none'), {}), []);
+  assert.deepEqual(skirtingUnder(undefined, { x: 0, z: 30, angle: 0, w: 200, d: 60 }), []);
+});
+
+test('in a corner it stands in the skirting of both walls; turned, in what of it reaches the wall', () => {
+  const room = square(400);
+  assert.deepEqual(under(room, { x: 100 }), [{ wall: 'w1', from: 200, to: 400, reach: 1.5, side: 'back' }, { wall: 'w2', from: 0, to: 60, reach: 1.5, side: 'right' }]);
+  const [turned] = under(room, { angle: 45, w: 60, z: 60 * Math.SQRT1_2 });
+  assert.equal(turned!.side, undefined);
+  assert.ok(Math.abs(turned!.from + turned!.to - 400) < .01 && turned!.to - turned!.from < 3.1 && turned!.to - turned!.from > 2.5, 'only its corner is in it');
 });

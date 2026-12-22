@@ -47,6 +47,9 @@ export interface BaseFittingContext {
 export interface MethodParts {
   /** Where the sides start: the floor (a frame stands between them) or the plinth (legs stand under the base). */
   sidesFrom(design: EditorDesign): number;
+  /** How far in from the piece's back and ends what it stands on starts, where that is not the sides (legs). Absent: at
+   * its outer faces. */
+  feetIn?(): number;
   /** Boards added to the piece (`cabinetBoards`): the frame's rails and bearers, the legs' own plinth board. */
   boards(context: BaseBoardContext): MountedBoard[];
   /** Fittings set out by Make (`make-hardware.ts`): legs and their clips. */
@@ -134,6 +137,7 @@ const frontRowInset = (studioCtx: StudioContext, design: EditorDesign) =>
  * front legs; a kitchen unit's board is its run's (kitchen-runs.ts), drawn and listed by the run. */
 const LEGS: MethodParts = {
   sidesFrom: plinthOf,
+  feetIn: () => (LEG_ENTRY.rules.edgeInsetMm ?? 50) / 10 - legRadius(),
   boards({ design, stock, board, across, studioCtx, floors }) {
     if (sharesRunPlinth(design)) return [];
     // Under a rounded bottom corner the plinth board stops where the underside curves up (bottom-profile.ts).
@@ -190,6 +194,11 @@ function pieceParts(design: EditorDesign): readonly MethodParts[] {
 /** The piece's sides start: the most any built method asks (the floor when none asks). */
 export function pieceSidesFrom(design: EditorDesign): number {
   return Math.max(0, ...pieceParts(design).map(parts => parts.sidesFrom(design)));
+}
+
+/** How far in from its back and ends what the piece stands on starts: the most any built method asks. */
+export function pieceFeetIn(design: EditorDesign): number {
+  return Math.max(0, ...pieceParts(design).map(parts => parts.feetIn?.() ?? 0));
 }
 
 /** The boards the piece's methods add, in family order. */

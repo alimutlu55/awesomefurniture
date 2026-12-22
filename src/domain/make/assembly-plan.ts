@@ -13,6 +13,7 @@ import { backMaking } from '../construction/back-methods';
 import { jointMaking } from '../construction/joint-methods';
 import { METHODS } from '../construction/methods';
 import type { StripSide } from '../wardrobe/wall-strips';
+import type { SkirtingStretch } from '../studio/skirting';
 
 /**
  * The assembly plan: a piece's steps written out the way someone at a bench needs them, worked out from the piece and
@@ -90,8 +91,11 @@ export interface PlanMethod {
   readonly floor: readonly [number, number];
   readonly text: string;
 }
+/** Work in the room before the piece goes in. */
+export interface PlanBefore { readonly title: string; readonly text: string }
 export interface AssemblyPlan {
   readonly method: PlanMethod;
+  readonly before: readonly PlanBefore[];
   readonly people: 1 | 2;
   readonly minutes: number;
   readonly tools: readonly string[];
@@ -100,6 +104,8 @@ export interface AssemblyPlan {
 export interface PlanOptions {
   /** The ceiling over the piece, centimetres; absent when it stands in no room. */
   readonly ceiling?: number | undefined;
+  /** The skirting board taken off for the piece, wall by wall (pieces/piece-skirting.ts); absent when it stands in no room. */
+  readonly skirting?: readonly SkirtingStretch[] | undefined;
 }
 
 /** A piece from this height is built lying on the floor; a lower one on a bench. Two people from here, too. Centimetres. */
@@ -122,6 +128,18 @@ function stripNote(mp: MakePiece, side: StripSide): string {
   const line = side === 'top' ? 'ceiling' : 'wall', over = mm(mp.boards.find(b => b.strip?.side === side && b.strip.over)?.strip?.over ?? 0), doors = mp.boards.some(b => b.stock === 'door');
   return `Once the glue holds, hold the strip in front of its gap, its raw edge against the ${line}, and draw the line of the ${line} on it with a ${over} mm block. Cut to the line, try it `
     + `and push it back into the gap, level with the ${doors ? 'doors' : 'front of the piece'}. Then screw it on from inside the piece into the batten, ${doors ? 'the doors open and ' : ''}any drawer beside it taken out.`;
+}
+
+/** Taking the skirting board off where the piece stands: how much of it, at each side of the piece. */
+function skirtingOff(stretches: readonly SkirtingStretch[]): PlanBefore[] {
+  const lengths = new Map<string, number>();
+  for (const s of stretches) {
+    const at = s.side === 'back' ? 'behind it' : s.side ? `at its ${s.side} end` : 'at the wall it reaches';
+    lengths.set(at, (lengths.get(at) ?? 0) + s.to - s.from);
+  }
+  const off = [...lengths].map(([at, length]) => `${Math.round(length * 10)} mm ${at}`);
+  return off.length ? [{ title: 'Take the skirting board off', text: `Before the piece goes in, take the skirting board off the wall where it will stand: ${off.join(' and ')}. `
+    + 'Cut what stays level with the edges of the piece, so it ends against them.' }] : [];
 }
 
 function partsOf(mp: MakePiece, step: Step): PlanPart[] {
@@ -357,5 +375,5 @@ export function assemblyPlan(mp: MakePiece, options: PlanOptions = {}): Assembly
       minutes: Math.max(1, Math.round(step.boards.length * BOARD_MINUTES + fitted)), people: heavy(step) || step.stage === 'sliding-hang' || step.stage === 'wall' && tall ? 2 : 1,
     };
   });
-  return { method: method(mp, options), people: tall || steps.some(s => s.people === 2) ? 2 : 1, minutes: steps.reduce((s, x) => s + x.minutes, 0), tools: tools(mp), steps };
+  return { method: method(mp, options), before: skirtingOff(options.skirting ?? []), people: tall || steps.some(s => s.people === 2) ? 2 : 1, minutes: steps.reduce((s, x) => s + x.minutes, 0), tools: tools(mp), steps };
 }

@@ -8,6 +8,7 @@ import { createStudioOverlay } from './studio-overlay';
 import { syncFurnitureTransparency } from './wardrobe-occlusion';
 import { createViewCutaway } from './view-cutaway';
 import { roomPieceKey } from '../../domain/pieces/pieces';
+import { roomSkirtingTakenOff } from '../../domain/pieces/piece-skirting';
 import { createWardrobeAssist, SIZE_SIDES } from './assist-overlay';
 import { createSmartGuideOverlay } from './smart-guide-overlay';
 import * as THREE from "three";
@@ -82,9 +83,10 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     const assist = (sides, mode = 'move') => wardrobeAssist?.show(model.scene, model.scene.wardrobes.length ? model.activeCabinet() : null, sides, mode, selectionState.editingSize);
     /** Where the wardrobes stand, so the room leaves out door and window trim hidden behind one. */
     const wardrobeFootprints = () => model.scene.wardrobes.map(c => ({ x: c.x, z: c.z, angle: c.angle, w: c.state.w, d: c.state.d }));
+    const syncStudio = () => studio?.sync(model.scene.studio, wardrobeFootprints(), roomSkirtingTakenOff(studioCtx, model.scene.studio, model.scene.wardrobes));
     /** Redraws only the room and its handles: a wall drag never rebuilds the wardrobes. */
     function redrawStudio() {
-        studio?.sync(model.scene.studio, wardrobeFootprints());
+        syncStudio();
         studio?.select(studioEditor?.valid() ?? null);
         syncWallGhosting();
         overlay?.draw();
@@ -236,7 +238,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
     function build() {
         roomSides = null;
         if (!model.scene.wardrobes.length) selectionState.shapeEditing = false;
-        studio?.sync(model.scene.studio, wardrobeFootprints());
+        syncStudio();
         fitLight();
         studio?.select(studioEditor?.valid() ?? null);
         const selected = model.activeCabinet(), widths = new Map(model.scene.wardrobes.map(w => [w.id, cornerCabinetWidths(studioCtx, w, model.scene.wardrobes)])),
