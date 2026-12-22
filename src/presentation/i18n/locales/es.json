@@ -917,5 +917,7 @@
   "Growing fronts do not fit here: one drawer would be {0} cm high, and {1} to {2} cm is allowed.": "Los frentes crecientes no caben aquí: un cajón mediría {0} cm de alto y se permite de {1} a {2} cm.",
   "These drawers are too low for fronts that grow towards the floor.": "Estos cajones son demasiado bajos para frentes que crecen hacia el suelo.",
   "Equal fronts do not fit under this top.": "Los frentes iguales no caben bajo esta parte superior.",
-  "Growing fronts do not fit under this top.": "Los frentes crecientes no caben bajo esta parte superior."
+  "Growing fronts do not fit under this top.": "Los frentes crecientes no caben bajo esta parte superior.",
+  "Drawers sit": "Cajones",
+  "Over the front edge": "Sobre el canto"
 }

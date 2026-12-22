@@ -63,10 +63,10 @@ function piece(id: string) {
 }
 const drawersOf = (state: EditorDesign, bay = 0) => state.secs[bay]!.map(it => [it.y, it.h]);
 
-test('drawer stacks · a new piece\'s fronts are equal, the odd millimetre one front\'s', () => {
+test('drawer stacks · a new piece\'s fronts are equal, an odd millimetre going to the lowest', () => {
   const FRONTS: Record<string, number[][]> = {
-    chest: [[203, 203, 203, 202]], sideboard: [[221, 221, 221]], 'changing-unit': [[208, 208, 208, 207]], 'drinks-cabinet': [[182, 182], [182, 182]],
-    desk: [[248, 248, 247], [248, 248, 247]],
+    chest: [[203, 203, 202, 202]], sideboard: [[221, 221, 220]], 'changing-unit': [[208, 208, 207, 207]], 'drinks-cabinet': [[182, 182], [182, 182]],
+    desk: [[248, 247, 247], [248, 247, 247]],
   };
   for (const [id, fronts] of Object.entries(FRONTS)) assert.deepEqual(cut(piece(id).state), fronts, id);
 });
@@ -217,10 +217,10 @@ test('drawer stacks · an older chest keeps its fronts: opened, edited and read 
   const { state, commands, design } = piece('chest');
   let y = 0;
   state.secs[0] = state.secs[0]!.map(it => { const at = { ...it, y: Math.round(y * 10) / 10, h: 19.6 }; y += 19.6; return at; });
-  assert.deepEqual(cut(state), [[211, 194, 194, 212]]);
+  assert.deepEqual(cut(state), [[211, 194, 194, 211]]);
   assert.equal(sizingOf(state, frontStacks(S, state)), null);
   design.setFrontReveal(4); design.setFrontReveal(2);
-  assert.deepEqual(cut(state), [[211, 194, 194, 212]]);
+  assert.deepEqual(cut(state), [[211, 194, 194, 211]]);
   commands.setDrawerFronts('inner'); commands.setDrawerFronts('overlay');
   // Its drawers were alike inside, which is equal once their fronts are inset: taken to overlay again, they are made so.
   assert.ok(spread(cut(state)[0]!) <= 1);

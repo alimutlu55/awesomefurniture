@@ -199,7 +199,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const inL = inL0 + sp.left, inR = inR0 + sp.right;
             const capped = y + hh < ceiling - .05 && topSpans.length > 0, floor = base;
             const mechanism = drawerMechanism({ x0: coreX - coreW / 2 + inL, x1: coreX + coreW / 2 - inR, floor, ceiling: y + coreH - (capped ? shelf : 0),
-                frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, rear: backFaceOf(studioCtx, design) - d / 2, thickness: drawerBoxWallThickness(studioCtx, design, frontStock) });
+                frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, rear: backFaceOf(studioCtx, design) - d / 2, applied: !!overlay, thickness: drawerBoxWallThickness(studioCtx, design, frontStock) });
             const slide = drawerSlide(group, box, mechanism, { box: D, metal: mh });
             const frontW = overlay ? overlay.x1 - overlay.x0 : sw - sp.left - sp.right - 2 * fit.side, frontCx = overlay ? (overlay.x0 + overlay.x1) / 2 - rd.w / 2 : cx + (sp.left - sp.right) / 2;
             // A drawer's front on show is made in the piece's front style (made-fronts.ts); behind a door that covers it, it is a

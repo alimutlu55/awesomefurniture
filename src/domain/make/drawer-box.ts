@@ -26,8 +26,8 @@ import type { StudioContext } from '../catalog/studio-context';
  *    lowered on, its back onto the runners' rear hooks and its bottom over their front pins, through a locking plate;
  *    a lever screwed onto each pin locks it.
  *
- * A wardrobe drawer's own front (its inner front) is the box front. A kitchen drawer, whose front is applied over the
- * carcass, has a box front of its own behind it, and the applied front is screwed on from inside the box.
+ * A wardrobe drawer's own front (its inner front) is the box front. A drawer whose front is applied over the carcass (a
+ * kitchen drawer's, a chest's) has a box front of its own behind it, and the applied front is screwed on from inside the box.
  * Centimetres in the piece's frame: x from its left face, y up from the floor, z from its back.
  */
 
@@ -50,7 +50,7 @@ const DOWEL_FACE = DOWEL_ENTRY.drilling[0]!, DOWEL_EDGE = DOWEL_ENTRY.drilling[1
 const EXPANDING_THROUGH = DOWEL_ENTRY.drilling[4]!, EXPANDING_END = DOWEL_ENTRY.drilling[5]!;
 const EXPANDING = DOWEL_ENTRY.variants?.find(v => v.key === 'expanding')?.sizeLabel ?? '8 × 30 expanding';
 
-/** One drawer: its boards by their place in the piece's board list. `applied` is a kitchen drawer's own front. */
+/** One drawer: its boards by their place in the piece's board list. `applied` is its front over the carcass, if it has one. */
 export interface DrawerBox {
   readonly front: number;
   readonly applied: number | null;
@@ -99,7 +99,10 @@ export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards
     // A front at or proud of the carcass's front edge is applied; one inside it is the box's own front. The carcass edge is
     // the deeper upright's: a drawer stack's own side stops behind the fronts, as the boards between drawers do.
     const applied = f.z0 >= Math.max(left.b.z1, right.b.z1) - .01;
-    const face = applied ? Math.min(f.z0, left.b.z1, right.b.z1) - standoff : f.z0;
+    // A front lying on the carcass edge has its box the runner's standoff behind that edge. One standing off it on bumpers,
+    // as a door does (wardrobe/drawer-fronts.ts), has its box come out through the opening to meet it: the screws from
+    // inside the box pull it onto the box, never across a gap.
+    const face = applied && f.z0 < design.d + .01 ? Math.min(f.z0, left.b.z1, right.b.z1) - standoff : f.z0;
     const length = runnerForSpace(face - backFaceOf(studioCtx, design) - RUNNER_REAR_GAP);
     if (length === undefined) continue;
     const across = boards.filter(b => b.stock === 'carcass' && thinAxis(b) === 'y' && b.x0 < x1 && b.x1 > x0);
