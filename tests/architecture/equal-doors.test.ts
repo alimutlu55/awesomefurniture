@@ -359,3 +359,14 @@ test('equal doors · what stands beside a loose upright is not squeezed to nothi
   assert.ok(result && 'refused' in result, JSON.stringify(result));
   assert.match(result.refused, /would be [\d.]+ cm wide, and at least/);
 });
+
+test('equal doors · none is made wider than its hinges carry, nor one under it: two pairs beside single doors stay pairs', () => {
+  // A dressing wardrobe with small doors along the top: single doors of 57 cm either side of two pairs. In six equal bays the
+  // small doors would hang as pairs, and the single doors under the outer ones be 65 cm wide.
+  const over = (below: object, top: object) => ({ axis: 'h', at: 180, a: { fill: 'empty', ...below }, b: { fill: 'empty', ...top } }), single = over({ front: 'door' }, { front: 'door' });
+  const layout = [55.6, 112.1, 192.3, 272.5, 329.4].reduceRight<object>((right, at, bay) => ({ axis: 'v', at, a: bay === 2 || bay === 3 ? over({ front: 'open' }, { front: 'pair' }) : single, b: right }), single);
+  const built = buildFromSpec(createDesignSpecCodec({ studioCtx: S }).parseDesignSpec({ specVersion: 1, room: { width: 500, depth: 400, height: 270 }, wardrobes: [{ against: 1, width: 390, height: 256, layout }] }), 'p', { offer: PLATFORM_OFFER });
+  assert.ok(built.ok, JSON.stringify(built));
+  const after = made(createEditorMapper({ studioCtx: S }).projectToScene(built.project)!.wardrobes[0]!.state);
+  for (const y of [60, 230]) assert.ok(leavesAt(after, y).length && leavesAt(after, y).every(mm => mm <= 600), `${y}: ${leavesAt(after, y)}`);
+});
