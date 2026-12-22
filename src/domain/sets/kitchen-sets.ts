@@ -46,7 +46,7 @@ export const KITCHEN_SETS = [
     legs: [
       {
         floor: [slot(unit('corner')), slot(unit('drawers'), true), slot(closed('base', { width: 80 })), slot(unit('dishwasher')),
-          slot(closed('base', ends('right')), true)],
+          slot(unit('bins', { width: 45, ...ends('right') }))],
         tops: [top('sink-top', 2)],
         wall: [over(closed('upper', ends('left', 'right')), 4)],
       },
@@ -104,7 +104,7 @@ export const KITCHEN_SETS = [
     legs: [
       {
         floor: [slot(unit('fridge', ends('left', 'right'))), slot(unit('drawers'), true), slot(closed('base', { width: 80 })), slot(unit('dishwasher')),
-          slot(closed('base', ends('right')), true)],
+          slot(unit('bins', { width: 45, ...ends('right') }))],
         tops: [top('sink-top', 2)],
         wall: [over(hung('upper', 'right'), 1), over(closed('upper'), 2), over(closed('upper'), 3), over(closed('upper', ends('right')), 4)],
       },
@@ -138,7 +138,7 @@ export const KITCHEN_SETS = [
       },
       {
         turn: 'facing', aisle: 112,
-        floor: [slot(unit('drawers', ends('left')), true), slot(closed('base', { width: 80 })), slot(unit('dishwasher')), slot(closed('base', ends('right')), true)],
+        floor: [slot(unit('drawers', ends('left')), true), slot(closed('base', { width: 80 })), slot(unit('dishwasher')), slot(unit('bins', { width: 45, ...ends('right') }))],
         tops: [top('sink-top', 1)],
       },
     ],
