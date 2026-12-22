@@ -18,5 +18,9 @@
 /* Being worked out: the room its lines take, and what it last said a little fainter if it takes a while. */
 .ql[aria-busy] .ql-lines:empty { min-height:54px; }
 .ql[aria-busy] .ql-card { transition:color .2s .5s; color:#2a272299; }
-/* On a phone the three stand closer, so two and the start of the third show in the half sheet; it scrolls up to the rest. */
-@media (max-width:900px) { #app .ql-card { padding:10px 12px; gap:4px; } .ql-cards { gap:6px; } }
+/* On a phone the three stand closer and the trade's words run on, so two and the start of the third show in the half sheet;
+   it scrolls up to the rest. */
+@media (max-width:900px) {
+ #app .ql-card { padding:10px 12px; gap:4px; } .ql-cards { gap:6px; }
+ .ql-trade { display:block; } .ql-trade span:not(:last-child)::after { content:' · '; }
+}

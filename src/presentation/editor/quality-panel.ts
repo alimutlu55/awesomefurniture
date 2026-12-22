@@ -70,11 +70,11 @@ export function createQualityPanel({ studioCtx, body, lifetime, window: win, sce
   section.onclick = e => {
     const level = (e.target as HTMLElement).closest<HTMLElement>('[data-quality]')?.dataset.quality;
     if (level === undefined || !take(pieces(), level)) return;
-    // The tick is where the finger was at once; what the others cost against it follows (work).
+    // The tick is where the finger was at once; what the others cost against it is not known yet (work).
     for (const b of section.querySelectorAll<HTMLElement>('[data-quality]')) {
       const on = b.dataset.quality === level;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-      if (on) b.querySelector('.ql-price')!.textContent = NOW;
+      b.querySelector('.ql-price')!.textContent = on ? NOW : '';
     }
   };
 
