@@ -99,7 +99,7 @@ export const page: Guide = {
     ],
     [
       'Jak FurniDraw radzi sobie z krzywymi ścianami i sufitem?',
-      'Możesz dodać blendy do docięcia (zwykle o szerokości 25–40 mm) po lewej, po prawej i u góry. '
+      'Możesz dodać blendy do docięcia (zwykle o szerokości 30–50 mm) po lewej, po prawej i u góry. '
         + 'Stolarz docina je na miejscu do nierówności ścian i listew przypodłogowych.',
     ],
     [

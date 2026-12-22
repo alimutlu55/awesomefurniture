@@ -54,8 +54,8 @@ export const page: Guide = {
     {
       title: 'Ajuste ao ângulo da escada e aos obstáculos sob os degraus.',
       body: 'A parte de baixo da escada costuma ter longarinas salientes, cantoneiras de gesso e fiação elétrica. '
-        + 'O planejador inclui réguas de ajuste e painéis de fechamento no topo, dando ao montador a folga necessária '
-        + 'para ajustar os painéis ao perfil da escada na obra.',
+        + 'Nas paredes laterais, o planejador inclui réguas de ajuste mais largas que o vão, para o montador cortar na obra. '
+        + 'O topo do armário acompanha a inclinação sem régua, então meça a escada em vários pontos.',
     },
   ],
   faqs: [
@@ -80,8 +80,8 @@ export const page: Guide = {
     ],
     [
       'Que folga devo deixar para escadas irregulares?',
-      'Recomendamos deixar uma régua de ajuste de 25–40 mm ao longo do teto inclinado e das paredes laterais '
-        + 'para absorver as variações do reboco.',
+      'Deixe uma régua de ajuste de 30–50 mm em cada parede lateral, cortada na obra conforme o reboco. Na inclinação não há régua: '
+        + 'meça a altura em vários pontos, projete pela mais baixa e pergunte ao marceneiro quanta folga deixar ali.',
     ],
   ],
 };

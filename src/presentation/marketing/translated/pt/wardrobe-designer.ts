@@ -103,7 +103,7 @@ export const page: Guide = {
     ],
     [
       'Como o FurniDraw lida com paredes e tetos fora de esquadro?',
-      'Você pode configurar réguas de ajuste no perímetro (normalmente de 25–40 mm de largura) nas laterais esquerda e direita e no topo. '
+      'Você pode configurar réguas de ajuste no perímetro (normalmente de 30–50 mm de largura) nas laterais esquerda e direita e no topo. '
         + 'O marceneiro corta essas réguas na obra para acompanhar as irregularidades da parede e os rodapés.',
     ],
     [

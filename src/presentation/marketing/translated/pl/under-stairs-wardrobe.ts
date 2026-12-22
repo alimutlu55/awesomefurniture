@@ -54,8 +54,8 @@ export const page: Guide = {
     {
       title: 'Docinanie do kąta schodów i przeszkody pod biegiem.',
       body: 'Pod schodami często wystają belki konstrukcyjne, narożniki tynkarskie i przewody elektryczne. '
-        + 'Planer uwzględnia blendy do docięcia i górne panele maskujące, dając monterom zapas potrzebny, '
-        + 'by na miejscu starannie dopasować płyty do profilu schodów.',
+        + 'Przy ścianach bocznych planer dodaje blendy szersze niż szczelina, by monter dociął je na miejscu. '
+        + 'Góra szafy biegnie wzdłuż skosu bez blendy, więc zmierz schody w kilku miejscach.',
     },
   ],
   faqs: [
@@ -79,7 +79,8 @@ export const page: Guide = {
     ],
     [
       'Jaki zapas zostawić na nierówne schody?',
-      'Zalecamy blendę do docięcia o szerokości 25–40 mm wzdłuż skosu i ścian bocznych, by wyrównać nierówności tynku.',
+      'Zostaw przy każdej ścianie bocznej blendę o szerokości 30–50 mm, docinaną na miejscu do tynku. Pod skosem blendy nie ma: '
+        + 'zmierz wysokość w kilku miejscach, projektuj do najniższej i zapytaj stolarza, ile luzu tam zostawić.',
     ],
   ],
 };

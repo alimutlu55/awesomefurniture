@@ -105,7 +105,7 @@ export const page: Guide = {
     ],
     [
       'Wie geht FurniDraw mit schiefen Wänden und Decken um?',
-      'Sie können links, rechts und oben Passleisten vorsehen (meist 25–40 mm breit). '
+      'Sie können links, rechts und oben Passleisten vorsehen (meist 30–50 mm breit). '
         + 'Ihr Tischler schneidet sie vor Ort zu und passt sie an Unebenheiten der Wand und an Sockelleisten an.',
     ],
     [

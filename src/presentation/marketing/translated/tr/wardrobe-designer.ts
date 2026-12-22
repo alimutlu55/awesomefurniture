@@ -100,7 +100,7 @@ export const page: Guide = {
     ],
     [
       'FurniDraw eğri duvarları ve tavanları nasıl ele alıyor?',
-      'Sol, sağ ve üst kenarlara genellikle 25–40 mm genişliğinde dolgu parçaları ekleyebilirsin. Ustan bu dolguları yerinde, '
+      'Sol, sağ ve üst kenarlara genellikle 30–50 mm genişliğinde dolgu parçaları ekleyebilirsin. Ustan bu dolguları yerinde, '
         + 'duvardaki eğrilikleri ve süpürgelikleri takip edecek şekilde keser.',
     ],
     [
