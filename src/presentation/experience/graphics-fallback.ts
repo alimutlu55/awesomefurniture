@@ -1,12 +1,13 @@
 import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
+import type { SpecOffer } from '../../application/spec/build-from-spec';
 import { starterLayouts } from '../../application/projects/starter-layouts';
 import { gallery, type Layout } from './gallery';
 import css from './first-visit.css?raw';
 import { esc } from '../editor/editor-format.js';
 
 /** No renderer is needed to choose a layout or transfer its starter link. */
-export function graphicsFallback(root: ShadowRoot | HTMLElement, offer: FurnitureOffer, auto: boolean, brand: string, initial?: string) {
-  const rooms = starterLayouts(offer, auto);
+export function graphicsFallback(root: ShadowRoot | HTMLElement, offer: FurnitureOffer, spec: SpecOffer, auto: boolean, brand: string, initial?: string) {
+  const rooms = starterLayouts(spec, auto);
   if (!rooms.length) return false;
   const style = document.createElement('style');
   style.textContent = css;
