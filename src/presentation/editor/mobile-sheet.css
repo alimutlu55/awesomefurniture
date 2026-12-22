@@ -157,6 +157,9 @@
  .pop.show{display:block!important;visibility:visible!important;opacity:1;pointer-events:auto;animation:desktop-panel-enter 260ms cubic-bezier(.16,1,.3,1) forwards}
  .pop:not(.show){display:none!important}
 
+ /* What an open panel takes of the left, with its 8px either side. */
+ #app:is(.props-open,:has(.pop.show)){--panel-side:352px}
+
  /* Desktop persistent floating toolbar */
  #app.props-open #toolbar,#app:has(.pop.show) #toolbar,#app:has(.mobile-bottom-sheet.show) #toolbar{display:flex!important}
  #app.props-open .contextual-popover,#app:has(.pop.show) .contextual-popover{display:block}

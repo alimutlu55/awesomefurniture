@@ -50,7 +50,7 @@ const shots = path.join(__dirname, '../docs/verification/studio-wall-items');
       };
       const number = cm => page.locator('.sp2d-dimension-label .sp2d-dim-text').filter({ hasText: new RegExp(`^${Math.round(cm * 10)} mm$`) });
       const shot = async name => {
-        await page.locator('.mobile-feedback').waitFor({ state: 'hidden', timeout: 15000 });
+        await page.locator('.edit-notice').waitFor({ state: 'hidden', timeout: 15000 });
         await page.screenshot({ path: path.join(shots, `${engine}-${width}-${name}.png`) });
       };
       const marker = await hiddenUtility.locator('rect').boundingBox(), cabinet = await body.boundingBox();

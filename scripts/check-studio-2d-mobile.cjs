@@ -42,7 +42,7 @@ const packed = deflateRawSync(createProjectCodec({ studioCtx: platformStudio() }
       await page.locator('[data-studio-format="2d"]').click();
       await page.waitForTimeout(300);
       const shot = async name => {
-        await page.locator('.mobile-feedback').waitFor({ state: 'hidden', timeout: 15000 });
+        await page.locator('.edit-notice').waitFor({ state: 'hidden', timeout: 15000 });
         return page.screenshot({ path: path.join(shots, `${engine}-${name}.png`) });
       };
       const point = locator => locator.evaluate(el => {

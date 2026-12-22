@@ -98,9 +98,10 @@ svg.kitchen-art{filter:none}
 #labels .lbl.dim.space-ruler.net,#labels .lbl.dim.hover-dim.net{text-decoration:underline dashed #a8987c;text-underline-offset:3px}
 #labels .lbl.dim.rail-height{background:transparent;border:0;box-shadow:none;padding:1px 4px;color:#5d5342;font-size:11px;font-weight:500;text-shadow:0 1px 3px #fff,0 0 5px #fff}
 #labels .lbl.dim.rail-height.over-reach{color:#9a4b2c}
-/* Measurements follow the camera every frame; their position never transitions (reduced motion would otherwise turn
-   each frame's placement into a restarting transition and leave a label behind its line). */
-#labels .lbl.dim{transition-property:background-color,border-color,color,opacity!important}
+/* Whatever is written over the model follows the camera every frame, and is moved aside for another in the same frame; its
+   position never transitions (reduced motion would otherwise turn each frame's placement into a restarting transition,
+   leave a label behind its line and make one moved aside jump). One rule for every label, whatever its class. */
+#labels .lbl{transition-property:background-color,border-color,color,box-shadow,opacity!important}
 /* Units in the menu: a labelled segmented choice that does not close the menu. */
 #menu .mi.unit-row{display:flex;align-items:center;gap:10px;cursor:default}
 #menu .unit-row span:first-of-type{flex:1;min-width:0}
