@@ -1,3 +1,4 @@
+import { planBaySplit } from '../../src/domain/geometry/wardrobe-rules/bay-split';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -207,6 +208,17 @@ test('engineering · a heavy shelf, a long rail and an overloaded pull-down rail
   assert.ok(rail.findings.some(f => f.id.startsWith('engineering:rail-span') && f.severity === 'warning'));
   const lift = evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, one(wide([[{ k: 'lift', h: 100, purpose: 'long' }]], 104, 240))));
   assert.ok(lift.findings.some(f => f.id.startsWith('engineering:lift-load') && f.title.includes('% of its limit')));
+});
+
+test('engineering · the bay is split only where what is in it goes in both halves', () => {
+  const offered = (w: number, secs: EditorDesign['secs']) => {
+    const design = wide(secs, w, 240), fixes = evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, one(design))).findings.flatMap(f => f.fixes).filter(f => f.action.kind === 'split-bay');
+    return { plan: planBaySplit(PLATFORM_STUDIO, design, 0), offered: fixes.length > 0 };
+  };
+  const folded = { k: 'shelf', h: 35, purpose: 'linen' }, coats = { k: 'long', h: 150 };
+  const roomy = offered(100, [[folded, folded, coats]]), tight = offered(90, [[folded, folded, coats]]);
+  assert.deepEqual([roomy.plan.ok, roomy.offered], [true, true]);
+  assert.deepEqual([tight.plan, tight.offered], [{ ok: false, reason: 'Long hang needs 45 cm; each half would be 42.3 cm' }, false]);
 });
 
 test('engineering · a rail of coats spans less than a rail of shirts, whatever the carcass is made of', () => {
