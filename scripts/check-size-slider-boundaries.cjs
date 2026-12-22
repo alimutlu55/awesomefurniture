@@ -7,11 +7,11 @@ const { studioContext } = require(root+'/src/domain/catalog/studio-context.ts');
 const { platformCatalog } = require(root+'/src/domain/catalog/platform-catalog.ts');
 const platform = studioContext(platformCatalog());
 const {rectangleStudio}=require(root+'/src/domain/studio/studio-templates.ts');
-const {sceneToProject}=require(root+'/src/application/projects/editor-mapper.ts');
+const {createEditorMapper}=require(root+'/src/application/projects/editor-mapper.ts');
 const {createProject}=require(root+'/src/domain/project/project.ts');
-const {serializeProject}=require(root+'/src/infrastructure/serialization/project-codec.ts');
-const {platformStudio}=require(root+'/src/domain/catalog/studio-context.ts');
-(async()=>{ const pageStudioCtx = (await import('/scripts/lib/platform-mount.mjs')).platformMount().specOffer.studioCtx;
+const {createProjectCodec}=require(root+'/src/infrastructure/serialization/project-codec.ts');
+const {sceneToProject}=createEditorMapper({studioCtx:platform}),{serializeProject}=createProjectCodec({studioCtx:platform});
+(async()=>{
  const browser=await chromium.launch({headless:true});
  try{for(const width of [375,1440]){
   const page=await browser.newPage({viewport:{width,height:1000},hasTouch:true,isMobile:width===375,reducedMotion:'reduce'}),errors=[];
@@ -20,8 +20,8 @@ const {platformStudio}=require(root+'/src/domain/catalog/studio-context.ts');
   await page.route('https://*.supabase.co/**',r=>r.fulfill({status:400,body:'{}'}));
   const state={...createEditorState(platform),w:217.4,h:230,d:60,n:1};
   const scene={studio:rectangleStudio(218.2,300,300),wardrobes:[{id:1,name:'Precision test',x:-0.3,y:0,z:30,angle:0,state}],activeWardrobe:1,nextWardrobeId:2};
-  const project=sceneToProject(createProject('width-gap-test','Width gap test'),scene, pageStudioCtx);
-  const packed=deflateRawSync(serializeProject(project, platformStudio())).toString('base64url');
+  const project=sceneToProject(createProject('width-gap-test','Width gap test'),scene);
+  const packed=deflateRawSync(serializeProject(project)).toString('base64url');
   await page.goto((process.env.MOBILE_TEST_URL||'http://127.0.0.1:4180')+'/#design='+packed);
   const el=id=>page.locator(`[data-editor-id="${id}"]`);
   await el('add-furniture-btn').waitFor();
