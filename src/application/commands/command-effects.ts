@@ -5,6 +5,9 @@ export interface CommandEffects {
         label: string;
         fn(): void;
     }) => void;
+    /** Why a choice in an open panel was not taken: the editor says it over the panel, where `report` is not seen. Absent:
+     * reported as anything else is. */
+    refused?: (reason: string) => void;
     changed?: (keepSelection?: boolean) => void;
     checkpoint?: () => void;
     discardCheckpoint?: () => void;

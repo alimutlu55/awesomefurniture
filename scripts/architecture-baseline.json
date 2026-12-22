@@ -236,7 +236,6 @@
     "src/domain/drawings/manufacturing-rules/fitting-seat.ts": 1,
     "src/domain/drawings/manufacturing-rules/hanging-depth.ts": 1,
     "src/domain/drawings/material-schedule.ts": 2,
-    "src/domain/drawings/plan-clearances.ts": 2,
     "src/domain/drawings/plan-dimensions.ts": 1,
     "src/domain/drawings/plan-operations.ts": 1,
     "src/domain/drawings/plan-symbols.ts": 1,

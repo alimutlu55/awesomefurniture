@@ -33,7 +33,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     const head = createToolbarHead(document, { undo, redo, up: () => { close(); up(); }, remove: (key, trigger) => { close(); run(key, trigger, 'bar'); refresh(); } });
     // A suggestion's tool runs as its button would; Auto design is its own button's.
     const suggestion = createToolbarSuggestion(document, { closed: s => suggested(s.step, 'closed'),
-        take: (s, trigger) => { suggested(s.step, 'taken'); close(); if (s.tool === 'auto' && autoDesign) { used('auto', 'suggestion'); autoDesign.click(); } else run(s.tool, trigger, 'suggestion'); refresh(); } });
+        take: (s, trigger) => { suggested(s.step, 'taken'); close(); if (s.tool === 'auto' && autoDesign) { used('auto', 'suggestion'); autoDesign.click(); }
+            else if (s.run) { used(s.tool, 'suggestion'); s.run(); } else run(s.tool, trigger, 'suggestion'); refresh(); } });
     root.append(suggestion.element, head.element, defaults, row);
     const menu = document.createElement('div');
     menu.className = 'contextual-popover';
@@ -254,7 +255,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         // Offered only where the selection has the tool and can use it now, or the step is the kitchen's own (Fit to wall).
         const has = key => key === 'fit-run' || [...actions, ...(overflowActions(selection, capabilities ?? parts, compact, allowed) ?? []), ...(menuOf('more', selection, capabilities, parts) ?? [])]
             .some(([k]) => k === key) && !blockedReason(selection, parts, key);
-        suggestion.render(suggest(selection).filter(s => has(s.tool)));
+        suggestion.render(suggest(selection).filter(s => s.run || has(s.tool)));
         if (next === context) { refresh(); return; }
         context = next;
         undo.hidden = !actions.some(([key]) => key === 'undo');

@@ -22,6 +22,7 @@ export type HardwareCategory =
   | 'lift'
   | 'mechanism'
   | 'lighting'
+  | 'cable'
   | 'fixing';
 
 export type MountTarget =
@@ -63,7 +64,8 @@ export type AssemblyStage =
   | 'sliding-leaves'
   | 'sliding-hang'
   | 'sliding-adjust'
-  | 'sliding-test';
+  | 'sliding-test'
+  | 'cable-grommets';
 
 export type HoleReference = 'system32' | 'front-edge' | 'rear-edge' | 'joint-line' | 'centre' | 'rebate';
 
@@ -83,7 +85,8 @@ export type HardwareHoleKind =
   | 'screw'
   | 'slot'
   | 'pocket'
-  | 'access';
+  | 'access'
+  | 'cable';
 
 export interface HolePatternSpec {
   readonly reference: HoleReference;
@@ -156,6 +159,8 @@ export interface AssemblyStageSpec {
   readonly stage: AssemblyStage;
   /** Prerequisite stages that must be completed before this stage can run. */
   readonly requires: readonly AssemblyStage[];
+  /** Only the piece that has this stage's hardware names it in its order. Absent: every piece's order does. */
+  readonly byHardware?: true;
   readonly title: string;
   readonly summary: string;
   /** What not to do: the mistakes a flat-pack manual crosses out for this step. */
@@ -219,7 +224,8 @@ export interface HardwareDisplaySpec {
       | 'sliding-track'
       | 'sliding-damper'
       | 'frame-profile'
-      | 'led-strip';
+      | 'led-strip'
+      | 'cable-grommet';
     readonly primitives: readonly Model3DPrimitive[];
     readonly approachVector: readonly [number, number, number];
   };
@@ -235,7 +241,8 @@ export interface HardwareDisplaySpec {
       | 'bracket-corner'
       | 'track-line'
       | 'lift-arc'
-      | 'led-strip';
+      | 'led-strip'
+      | 'cable-ring';
     readonly strokeDash?: readonly number[];
     readonly label?: string;
   };
@@ -281,6 +288,8 @@ export interface HardwareVariantSpec {
   /** How far the product adjusts, floor to the underside of what it carries (B85: an own leg's height range). A method's
    * `hardwareLimits` limits a parameter to it. Millimetres. */
   readonly heightMm?: { readonly min: number; readonly max: number };
+  /** The hole it is pressed into, across (a cable grommet's). Millimetres. */
+  readonly boreMm?: number;
   /** A sliding door gear: what carries the leaves and how much room its tracks take (sliding-doors.ts). Millimetres. */
   readonly track?: SlidingTrackGeometry;
   /** A drawer runner: the box it takes, its holes and how far it opens (runner-geometry.ts). Millimetres. */

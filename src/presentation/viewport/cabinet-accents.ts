@@ -1,5 +1,9 @@
 import { ventilationGrille } from '../../domain/kitchen/ventilation';
+import type { MountedBoard } from '../../domain/drawings/cabinet-boards';
+import { cableGrommets } from '../../domain/make/cable-grommets';
 import type { BoxBuilder } from './frame-geometry';
+import { cableGrommetMesh } from './hardware-models';
+import { linear } from './studio-look';
 import { cabinetLighting } from '../../domain/kitchen/cabinet-lighting';
 import * as THREE from 'three';
 import { LIGHT_UNITS } from './three-compat';
@@ -11,7 +15,7 @@ import { floorRuns } from '../../domain/wardrobe/open-floor';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
-/** A piece's own lighting, under the studio's items. */
+/** A piece's own lighting and cable grommets, under the studio's items. */
 export function createCabinetAccents({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createCabinetAccents');
 
@@ -30,6 +34,27 @@ export function createCabinetAccents({ studioCtx }: { readonly studioCtx: Studio
     (group.userData.ownedMaterials ??= []).push(material);
   }
 
+  /** Each cable hole's grommet where Make bores it: the ring on its board and the dark of the opening. Never what a tap meets. */
+  function addCableGrommets(design: EditorDesign, boards: readonly MountedBoard[], group: THREE.Group) {
+    const grommets = cableGrommets(studioCtx, design, boards);
+    if (!grommets.length) return;
+    const ring = new THREE.MeshLambertMaterial({ color: linear('#3c3e42') }), opening = new THREE.MeshBasicMaterial({ color: linear('#121314') }), disc = new THREE.CylinderGeometry(1, 1, 1, 40);
+    for (const { fitting: { at, axis }, hole } of grommets) {
+      const mesh = cableGrommetMesh(hole.d, new THREE.Vector3().setComponent(axis, 1), disc, ring, opening);
+      mesh.position.set(at[0] - design.w / 2, at[1], at[2] - design.d / 2);
+      mesh.traverse(o => { o.raycast = () => undefined; });
+      mesh.userData.cableGrommet = true;
+      group.add(mesh);
+    }
+    (group.userData.ownedMaterials ??= []).push(ring, opening);
+  }
+
+  /** What is cut through the carcass and shows: a hood's ventilation grille, and the cable grommets. */
+  function addCarcassOpenings(design: EditorDesign, boards: readonly MountedBoard[], group: THREE.Group, box: BoxBuilder, metal: THREE.Material) {
+    addCabinetVentilation(design, box, metal);
+    addCableGrommets(design, boards, group);
+  }
+
   /** The soft contact shadow on the floor under a piece whose cabinet stands `floorY` above the floor: one under each
    * stretch of floor board, so the floor of a bay open to it is lit as the room's is. */
   function addFloorShadow(design: EditorDesign, group: THREE.Group, material: THREE.Material, floorY: number) {
@@ -43,10 +68,10 @@ export function createCabinetAccents({ studioCtx }: { readonly studioCtx: Studio
       group.add(shadow);
     }
   }
-  return { addCabinetLighting, addFloorShadow };
+  return { addCabinetLighting, addCableGrommets, addCarcassOpenings, addFloorShadow };
 }
 
-export function addCabinetVentilation(design: EditorDesign, box: BoxBuilder, material: THREE.Material) {
+function addCabinetVentilation(design: EditorDesign, box: BoxBuilder, material: THREE.Material) {
   const vent = ventilationGrille(design);
   if (!vent) return;
   for (let y = vent.y0; y < vent.y1; y += 1) {

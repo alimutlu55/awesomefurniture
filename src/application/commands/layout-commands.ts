@@ -7,6 +7,7 @@ import { selectStorageLayouts,scoreLayout } from '../../domain/planner/selection
 import { buildDemand } from '../../domain/planner/selection-config';
 import { withStrongShelves } from '../../domain/engine/physics/thicker-shelves';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { carriedCableHoles, setCableHoles } from '../../domain/wardrobe/cable-hole';
 import { openFloorsJoined, openFloorsOf, openFloorsSplit, setOpenFloors } from '../../domain/wardrobe/open-floor';
 import { withFloorsSettled } from '../../domain/wardrobe/open-floor-rules';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
@@ -35,6 +36,8 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         setOpenFloors(getDesign(), openFloors);
         if ((openFloors?.length ?? 0) < was) effects.report('The section open to the floor has its floor board back: the new layout stands on it.');
     }
+    /** The cable holes once the piece's sections are `widths` wide: each goes with the section now where it stood. */
+    const cablesAt = (widths: readonly number[]) => carriedCableHoles(getDesign(), rules.widths(), widths, wardrobePanelThickness(studioCtx, getDesign()));
     /** The bays open to the floor once a section is split (`delta` 1) or joined with its neighbour. */
     function floorsAfter(delta: number, at: number) {
         const state = getDesign(), was = openFloorsOf(state);
@@ -71,8 +74,9 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         // An idea planned for the wardrobe's own bays keeps their exact weights, so steps anchored to
         // bay boundaries do not shift by floating-point noise.
         const current = rules.widths(), sameBays = p.sections.length === getDesign().n && p.sections.every((s, i) => Math.abs(s.width - current[i]!) < .01);
-        const opened = openFloorsOf(getDesign()).size;
+        const opened = openFloorsOf(getDesign()).size, cables = cablesAt(p.sections.map(s => s.width));
         getDesign().n = p.sections.length;
+        setCableHoles(getDesign(), cables);
         if (!sameBays) getDesign().wt = p.sections.map(s => s.width).concat([100, 100, 100, 100, 100, 100]).slice(0, 6);
         getDesign().secs = p.sections.map(s => structuredClone(s.items)).concat([[], [], [], [], [], []]).slice(0, 6);
         getDesign().sel = selected;
@@ -106,12 +110,15 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
             secs: p.sections.map(s=>structuredClone(s.items)).concat([[],[],[],[],[],[]]).slice(0,6),
             dividers: structuredClone(p.dividers??[]), sel: plan.selected, item: -1, divider: -1, space: null, proposal: null };
         setOpenFloors(candidate, floors.openFloors);
+        const cables = cablesAt(p.sections.map(s=>s.width));
+        setCableHoles(candidate, cables);
         const geometry = createWardrobeGeometry(studioCtx, ()=>candidate);
         if(!candidate.secs.slice(0,candidate.n).every((_,i)=>geometry.sectionLayoutValid(i)) ||
             !candidate.dividers.every((d,i)=>geometry.dividerValid(d,i)))return false;
         effects.checkpoint();
         Object.assign(getDesign(),candidate);
         setOpenFloors(getDesign(), floors.openFloors);
+        setCableHoles(getDesign(), cables);
         if(floors.given)effects.report(FLOOR_GIVEN);
         effects.changed();
         return true;
@@ -129,10 +136,12 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         if(n<1||n>rules.maxN()){effects.report('Not enough room for this section count');return;}
         const floors=floorsAfter(delta,delta>0||getDesign().sel<getDesign().n-1?getDesign().sel:getDesign().sel-1);
         effects.checkpoint();
+        const before=getDesign().cableHoles, widths=rules.widths();
         getDesign().n=n;
         setOpenFloors(getDesign(), floors.openFloors);
         if(floors.given)effects.report(FLOOR_GIVEN);
         getDesign().wt=Array(6).fill(100);
+        setCableHoles(getDesign(), carriedCableHoles({n:widths.length,cableHoles:before}, widths, rules.widths(), wardrobePanelThickness(studioCtx, getDesign())));
         getDesign().sel=Math.min(getDesign().sel,n-1);
         getDesign().item=-1;getDesign().divider=-1;getDesign().space=null;getDesign().proposal=null;
         effects.changed();

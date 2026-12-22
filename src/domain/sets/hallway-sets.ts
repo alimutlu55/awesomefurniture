@@ -25,7 +25,7 @@ export const HALLWAY_SETS = [
   {
     id: 'hallway-lockers', name: 'Hallway lockers', description: 'Lockers for coats and bags beside a shoe cabinet',
     category: 'cupboards', rooms: ['hallway'], shape: 'straight',
-    legs: [{ floor: [slot(storage('lockers'), true), slot(storage('shoe-cabinet', { depth: 50 }))] }],
+    legs: [{ floor: [slot(storage('lockers'), true), slot(storage('shoe-cabinet', { depth: 55 }))] }],
   },
   {
     id: 'hallway-drop', name: 'Hallway drop zone', description: 'A sideboard to drop keys and post on, shelves over it, a tall cupboard beside',

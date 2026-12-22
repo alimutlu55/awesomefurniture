@@ -435,5 +435,11 @@
       "reason": "platform-proven-limit",
       "note": "How far over the floor the back of a bay open to the floor starts: the 120 mm EN 527-1 asks clear for the feet at a desk. Fixed so the back stays as deep as it can be and keeps squaring the piece; to confirm with a workshop."
     }
+  },
+  "src/domain/make/make-joints.ts": {
+    "WIDEST_BIT_MM": {
+      "reason": "not-construction",
+      "note": "The widest hole a drill bit makes; a wider one is cut with a hole saw or milled round. It says how a hole is made and written for the machines, never where or how big it is. To confirm with a workshop."
+    }
   }
 }

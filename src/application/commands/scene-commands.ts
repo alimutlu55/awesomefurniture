@@ -26,7 +26,8 @@ import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.
 import { createDesignCommands } from './design-commands.js';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { friendlyProblem, resolveShape, maxHeight, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { carriedCableHoles, setCableHoles } from '../../domain/wardrobe/cable-hole';
+import { friendlyProblem, resolveShape, maxHeight, sectionWidths, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -40,6 +41,8 @@ interface SceneCommandOptions {
     checkpoint?: () => void;
     discardCheckpoint?: () => void;
     report?: (message: string) => void;
+    /** What a person must read at every screen size: what came with a sink or hob, or why it has no place. */
+    announce?: (message: string) => void;
     track?: TrackEvent;
     /** What the studio offers (materials for stock-backed fronts, the kitchen presets `addKitchenUnit` adds) and what a
      * new piece is stamped with: the business's, always given (B78). */
@@ -48,7 +51,7 @@ interface SceneCommandOptions {
     startingRoom?: BuiltInStudioId | undefined;
 }
 export function createSceneCommands(getScene: () => EditorScene, { studioCtx, initialDesign = (preset, empty, asked) => createEditorState(studioCtx, preset, empty, asked), checkpoint = () => { },
-    discardCheckpoint = () => { }, report = () => { }, track = noopAnalytics.track, startingRoom }: SceneCommandOptions) {
+    discardCheckpoint = () => { }, report = () => { }, announce = report, track = noopAnalytics.track, startingRoom }: SceneCommandOptions) {
     const { resetCabinetState } = createCabinetStates({ studioCtx });
     let spare: EditorCabinet | null = null;
     const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(createEditorState(studioCtx));
@@ -81,7 +84,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     };
     /** A platform preset, else a card of a business's own unit type it offers (B73); an own one it does not offer is none. */
     const presetOf = (key: string) => kitchenPreset(key) ?? offer.kitchenPresets.find(entry => entry.id === key)?.item;
-    const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone, presetOf, studioCtx });
+    const kitchen = createKitchenCommands(getScene, { checkpoint, report, announce, placeAlone, presetOf, offered: () => offer.kitchenPresets.map(entry => entry.item), studioCtx });
     /** Adds a unit of a kitchen preset the business offers (B23); one it does not offer is refused, with a message. */
     const addKitchenUnit: typeof kitchen.addKitchenUnit = (presetKey, placement) => {
         const preset = presetOf(presetKey);
@@ -167,7 +170,11 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             const stock = wardrobePanelThickness(studioCtx, state);
             const start = createFromTemplate(template, { studioCtx, w: state.w, h: state.h, maxN: geometry.maxN(), thickness: stock, plinth: plinthOf(state) });
             const next = structuredClone(state);
-            if (empty) { Object.assign(next, { n: start.n, wt: start.wt, sel: Math.min(state.sel, start.n - 1) }); delete next.openFloors; }
+            if (empty) {
+                Object.assign(next, { n: start.n, wt: start.wt, sel: Math.min(state.sel, start.n - 1) });
+                delete next.openFloors;
+                setCableHoles(next, carriedCableHoles(state, sectionWidths(studioCtx, state), sectionWidths(studioCtx, next), stock));
+            }
             const shape = structuredClone(start.shape);
             // Anchored steps follow existing partitions only when those partitions exist.
             if (!empty) shape.top.forEach(p => { if (p.partition !== undefined && p.partition >= next.n - 1) delete p.partition; });
@@ -188,6 +195,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             checkpoint();
             Object.assign(state, next);
             if (!next.openFloors) delete state.openFloors;
+            setCableHoles(state, next.cableHoles);
             if (template === 'regular') delete state.shape;
             state.proposal = null;
             design.fitToShape();

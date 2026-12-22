@@ -1,7 +1,7 @@
 import { hangsOnWall } from '../furniture/piece-stand';
 import { FRONT_TYPES, frontHangsOn } from '../wardrobe/front-types';
 import { FIXED_PANEL_SCREW_SIZE } from '../hardware/fixed-panel-screw';
-import type { Board } from '../drawings/cabinet-boards';
+import type { Board, MountedBoard } from '../drawings/cabinet-boards';
 import { isFrontBoard, piecefronts, type Front } from '../drawings/fronts';
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import type { PlacedPiece } from '../drawings/room-pieces';
@@ -33,6 +33,7 @@ import { withPieceItem } from '../hardware/piece-variants';
 import { pieceRunner } from '../hardware/piece-runner';
 import { runnerUnder } from '../wardrobe/drawer-runners';
 import { pieceMethodFittings } from './method-parts';
+import { cableGrommets } from './cable-grommets';
 
 import type { StudioContext } from '../catalog/studio-context';
 /** The System 32 line: holes for plates and pins sit 37 mm in from a board's front edge. */
@@ -69,7 +70,7 @@ export const frontOf = (fronts: readonly Front[], b: Board) => fronts.find(f => 
 
 /** Hinges, runners, shelf pins and handles, with the holes each needs, and the rails, legs, hangers and wall brackets.
  * `drilled`: the holes the joints already have, which runner screws keep clear of. */
-export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], drilled: readonly Hole[] = []) {
+export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly MountedBoard[], drilled: readonly Hole[] = []) {
   const { design } = piece, holes: Hole[] = [], fittings: Fitting[] = [], h = design.h, kitchen = isKitchen(design);
   const { fronts, inside } = piecefronts(studioCtx, design, cornerFaceWidths(studioCtx, piece, pieces)), handle = resolveHandle(studioCtx, resolveMaterials(design));
   const hung = pieceHinges(studioCtx, design, boards, fronts, piece.sides, drilled);
@@ -341,5 +342,7 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
   const grooves: Groove[] = []; // a sliding front's track grooves (make-sliding.ts)
   slidingHardware(studioCtx, piece, boards, grooves, fittings);
   completeDrawerHardware(slide, boards, fittings, holes);
+  // A cable hole's grommet, last: it is bored where the piece's rule puts it (cable-hole-rules.ts), clear of the rest.
+  for (const g of cableGrommets(studioCtx, design, boards)) { holes.push({ ...g.hole, of: fittings.length }); fittings.push(g.fitting); }
   return { holes, fittings: fittings.map(f => withPieceItem(studioCtx, design, f)), grooves };
 }

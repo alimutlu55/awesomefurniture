@@ -1,5 +1,6 @@
 import { withoutFittingFrontSettings } from '../../domain/kitchen/fitting-fronts';
-import { stampNewPiece, storagePieceStart } from '../../domain/catalog/stamp';
+import { stampNewPiece } from '../../domain/catalog/stamp';
+import { suitedStorageStart } from '../../domain/catalog/suited-height';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { buildStoragePiece, type PresetAsk, withPresetLayout } from '../../domain/furniture/new-storage-piece';
 import { isCoverUnit } from '../../domain/kitchen/kitchen-design';
@@ -33,7 +34,7 @@ export function createCabinetStates({ studioCtx }: { readonly studioCtx: StudioC
     // Steps in a fitted top can follow the partitions between sections.
     const fittedSections = shape ? { n: current.n, wt: current.wt } : {};
     // The fronts the old fittings hung go with them (kitchen/fitting-fronts.ts).
-    const state = { ...withoutFittingFrontSettings(studioCtx, current), ...defaults, w, h, d, shape, ...fittedSections, openFloors: defaults.openFloors, open: false };
+    const state = { ...withoutFittingFrontSettings(studioCtx, current), ...defaults, w, h, d, shape, ...fittedSections, openFloors: defaults.openFloors, cableHoles: defaults.cableHoles, open: false };
     // The reset finish and its stock-backed construction are one choice, including an unset construction.
     if (!inherits && isStockBacked(current)) state.construction = defaults.construction;
     const own = design ? undefined : piecePreset(studioCtx, preset);
@@ -61,12 +62,12 @@ const initialSelection = { sel: 0, item: -1, divider: -1, space: null, open: fal
  * nothing knows gives a plain wardrobe. A business's own preset then opens with its layout, front style and handle
  * (B74), applied once to the stamped piece at its stamped size, with the fittings the business offers. `catalog`: the
  * business's, which stamps the piece and offers the fittings (B78). `asked`: a storage piece asked for at another width
- * than it starts at, or for another use than its preset's: laid out for them. */
+ * than it starts at, for another use than its preset's, or for a person this tall: laid out for them. */
 export function createEditorState(studioCtx: StudioContext, preset?: string, empty = false, asked?: PresetAsk): EditorState {
   const { offeredMaterials } = createCabinetStates({ studioCtx });
   const piece = preset === undefined ? undefined : createPresetDesign(studioCtx, preset);
   const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };
-  const stamped = stampNewPiece(studioCtx, fresh, piece ? storagePieceStart(studioCtx, preset!) : {}).design;
+  const stamped = stampNewPiece(studioCtx, fresh, piece ? suitedStorageStart(studioCtx, preset!, asked?.person) : {}).design;
   const own = piece && piecePreset(studioCtx, preset);
   // Every preset opens built as the one preset builder makes it (its layout, stand and drawer fronts), then its own front
   // style and handle (new-storage-piece.ts withPresetLayout).

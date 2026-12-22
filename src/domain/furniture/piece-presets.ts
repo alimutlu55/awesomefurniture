@@ -24,6 +24,9 @@ export interface PiecePreset extends CabinetPresetForm {
   readonly description: string;
   /** Outer size, centimetres. */
   readonly size: { readonly w: number; readonly h: number; readonly d: number };
+  /** The lowest it may be made (cm), where that is lower than it starts and than furniture usually is: a seat for someone
+   * small. As low as what it opens with still fits in. */
+  readonly leastHeight?: number;
   /** What it is planned for: counts by possession; the rest is zero. */
   readonly holds: Partial<Readonly<Record<PossessionKey, number>>>;
   readonly fittings: readonly FittingKind[];
@@ -80,7 +83,11 @@ function dressings() {
     {
       id: 'dressing-double', category: 'dressings', name: 'Double hanging unit', description: 'Two rails of shirts and jackets',
       size: size(DRESSING_WIDTH), holds: { short: 40 }, fittings: ['short', 'shelf'], doors: 'none', sketched: false,
-      layout: { axis: 'h', at: 119.25, thicknessMm: SPANNING_SHELF_MM, a: { fill: 'rail', front: 'open' }, b: { fill: 'rail', front: 'open' } },
+      // Both rails within reach: each as low as shirts and jackets hang, and boxes over them. How long a jacket the 84 cm under
+      // a rail takes is to confirm with a workshop.
+      layout: { axis: 'h', at: 183.75, thicknessMm: SPANNING_SHELF_MM,
+        a: { axis: 'h', at: 91.25, thicknessMm: SPANNING_SHELF_MM, a: { fill: 'rail', front: 'open' }, b: { fill: 'rail', front: 'open' } },
+        b: { fill: 'empty', front: 'open' } },
     },
     {
       id: 'dressing-drawers', category: 'dressings', name: 'Drawers and shelves', description: 'Drawers below, open shelves above',
@@ -162,27 +169,29 @@ function roomPieces() {
       fittings: ['drawer', 'sdrawer', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['floor', 'plinth'],
       // 60 cm between the drawers for the knees: to confirm with a workshop. Beside it a drawer takes A4 paper: 21 cm
       // inside its box, whose sides and runners take 6.1 cm of the bay.
-      kneeSpace: { width: 60, beside: 27.5 },
+      kneeSpace: { width: 60, beside: 27.5 }, heightFor: 'desk',
       layout: { axis: 'v', at: 37.3, a: { fill: 'drawers', count: 3, front: 'open' },
-        b: { axis: 'v', at: 99.1, a: { fill: 'empty', front: 'open', floor: 'open' }, b: { fill: 'drawers', count: 3, front: 'open' } } },
+        b: { axis: 'v', at: 99.1, a: { fill: 'empty', front: 'open', floor: 'open', cable: ['top'] }, b: { fill: 'drawers', count: 3, front: 'open' } } },
     },
     {
       id: 'storage-bench', category: 'benches', name: 'Storage bench', description: 'A seat with drawers under it',
-      size: { w: 120, h: 45, d: 40 }, holds: { shoes: 6, small: 10 },
+      size: { w: 120, h: 45, d: 40 }, leastHeight: 42, heightFor: 'seat', holds: { shoes: 6, small: 10 },
       fittings: ['drawer', 'shoe', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor'],
       layout: bays(120, [{ fill: 'drawers', count: 2, front: 'open' }, { fill: 'drawers', count: 2, front: 'open' }]),
     },
     {
       id: 'window-seat', category: 'benches', name: 'Window seat', description: 'A deep seat under a window, drawers below',
-      size: { w: 160, h: 48, d: 50 }, holds: { folded: 16 },
+      size: { w: 160, h: 48, d: 50 }, leastHeight: 42, heightFor: 'seat', holds: { folded: 16 },
       fittings: ['drawer', 'folded', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor'],
       layout: bays(160, [0, 1, 2].map(() => ({ fill: 'drawers', count: 2, front: 'open' }) as const)),
     },
     {
-      id: 'lockers', category: 'cupboards', name: 'Lockers', description: 'Three tall lockers, a coat rail and a shelf in each',
-      size: { w: 120, h: 190, d: 50 }, holds: { long: 6, shoes: 6 }, keeps: 'accessories',
+      id: 'lockers', category: 'cupboards', name: 'Lockers', description: 'Tall lockers, a coat rail under a shelf in each',
+      // As deep as a rail from side to side needs for coats on hangers, so a locker may be as narrow as 45 cm inside.
+      size: { w: 120, h: 190, d: 55 }, holds: { long: 12, shoes: 4 }, keeps: 'accessories', row: true,
       fittings: ['long', 'short', 'shelf', 'shoe'], doors: 'none', stands: ['plinth', 'floor'],
-      layout: bays(120, [0, 1, 2].map(() => ({ fill: 'shelves', count: 2, front: 'door' }) as const)),
+      // A coat hangs clear of the floor, with room under it for shoes or a bag; the shelf over the rail reaches the top.
+      layout: bays(120, [0, 1].map(() => ({ fill: 'fittings', front: 'door', items: [{ k: 'long', h: 150, y: 0 }, { k: 'shelf', h: 28.4, y: 150 }] }) as const)),
     },
     {
       id: 'tall-cupboard', category: 'cupboards', name: 'Tall cupboard', description: 'Shelves behind one door: linen, cleaning or tools',
@@ -236,13 +245,14 @@ export const PIECE_PRESETS = [
     size: { w: 200, h: 50, d: 40 }, holds: { small: 24 }, smallItemsLabel: 'Small items',
     fittings: ['shelf', 'drawer', 'sdrawer'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor', 'wall'],
     layout: { axis: 'v', at: 65.2, a: { fill: 'drawers', count: 2, front: 'open' },
-      b: { axis: 'v', at: 131.2, a: { fill: 'empty', front: 'open' }, b: { fill: 'drawers', count: 2, front: 'open' } } },
+      b: { axis: 'v', at: 131.2, a: { fill: 'empty', front: 'open', cable: ['back'] }, b: { fill: 'drawers', count: 2, front: 'open' } } },
   },
   {
     id: 'shoe-cabinet', category: 'shoe-cabinets', name: 'Shoe cabinet', description: 'For the hallway',
     size: { w: 80, h: 120, d: 35 }, holds: { shoes: 16 },
     fittings: ['shoe', 'shelf'], doors: 'none', drawerFronts: 'overlay',
-    layout: { fill: 'fittings', front: 'pair', items: [0, 27, 54, 81].map(y => ({ k: 'shoe', h: 27, y })) },
+    // Four racks share the 108.4 cm between its floor and its top: a last one short of the top would bring a shelf under it.
+    layout: { fill: 'fittings', front: 'pair', items: [0, 27.1, 54.2, 81.3].map(y => ({ k: 'shoe', h: 27.1, y })) },
   },
   ...dressings(),
   ...roomPieces(),

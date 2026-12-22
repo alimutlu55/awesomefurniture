@@ -78,7 +78,7 @@ function presetSizeParameter(preset: SizedPreset, kind: SizeKind, axis: PresetAx
   });
 }
 
-/** From just above a 100 cm base unit with its worktop to the top of a normal room (decided by the orchestrator). */
+/** From just above a usual base unit with its worktop (90 cm) to the top of a normal room (decided by the orchestrator). */
 const ELEVATION_PLATFORM = { min: 1000, max: 2000, step: 1 } as const;
 function elevationParameter(kind: SizeKind) {
   const elevation = Math.round(kitchenUnit(kind.unit).elevation * 10);

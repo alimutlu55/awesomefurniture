@@ -141,10 +141,10 @@ export const COMMANDS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   alignDividerTo: inner('a board snapping to a line while it is dragged: a step gives its exact place'), setReachLine: inner('a line drawn in the view, never the design'),
   applyProposal: other('wardrobes.for, fill-bay'), setPreferences: other('wardrobes.for'),
   setDecor: other('finish'), finishCabinet: other('finish'), setFinish: other('finish'), setLinkedDecors: other('finish'), applyDesignerPalette: other('finish'),
-  setBayWidths: other('bay-width'), removeTop: other('remove-fitting'),
+  removeTop: other('remove-fitting'),
   addPossessionShelf: other('place-fitting, change-fitting'), removeShelfBoard: other('remove-fitting, fitting-height'),
   raiseItem: other('move-fitting'), applyRemedy: other('move-fitting, bay-width'),
-  setWardrobeReach: { why: 'open', by: 'How high the person reaches, which Auto design plans by, is set in the editor only.' },
+  setWardrobeReach: other('maxReach, personHeight'),
 };
 export const ROOM_EDITS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   setWallLength: other('wall-length'), setInsideLength: other('wall-length'), addWall: other('add-wall'), extendFromCorner: other('add-wall'),

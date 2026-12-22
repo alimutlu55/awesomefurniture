@@ -1,4 +1,5 @@
-import { buildFromSpec, buildRoom, type SpecBuild, type SpecOffer } from '../spec/build-from-spec';
+import { buildFromSpec, type SpecBuild, type SpecOffer } from '../spec/build-from-spec';
+import { buildRoom } from '../spec/build-spec-plan';
 import { setFootprints, type SetFootprint } from '../spec/build-spec-sets';
 import { DESIGN_SPEC_VERSION, type DesignSpec, type SpecSet } from '../../domain/spec/design-spec';
 import { boundedRoomPolygons, insideFloor } from '../../domain/studio/room-polygons';

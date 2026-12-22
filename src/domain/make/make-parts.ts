@@ -4,6 +4,7 @@ import type { Board, BoardStock } from '../drawings/cabinet-boards';
 import { type DrawingInput, type PlacedPiece, placePieces } from '../drawings/room-pieces';
 import { pieceBoards } from '../drawings/unit-detail';
 import { resolveMaterials } from '../materials/configured-materials';
+import { hardware as hardwareEntry } from '../hardware/hardware-registry';
 import { boreableCm } from '../materials/substrate';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { assemblySteps, buyList, drillingChecks, drillingSignature, type BuyLine, type Finding, type Step } from './make-assembly';
@@ -18,7 +19,7 @@ import type { HardwareVariantSpec } from '../hardware/hardware-types';
 import { runnerGeometry, runnerProduct } from '../hardware/piece-runner';
 import { fixingScrews } from './make-fixings';
 import { backFixing, findJoints, type Fitting, type Groove, type Hole, jointFittings } from './make-joints';
-import { type BuildSequence, buildSequence, chooseConnectors, type JointChoice } from './make-sequence';
+import { type BuildSequence, buildSequence, chooseConnectors, type JointChoice, stageOrder } from './make-sequence';
 import { cutSizeFromBanding, pieceBanding, resolveBanding, type EdgeBandMap } from '../factory/part-edges';
 import { edgePreMillOf } from './stock-sheet';
 
@@ -141,7 +142,7 @@ function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly P
   // The order it is built in, and the connector each joint can be made with in that order (make-sequence.ts).
   const sliding = slidingAssembly(studioCtx, piece.design, boards);
   const slidingBoards = new Set(sliding?.leaves.flatMap(l => l.boards));
-  const sequence = buildSequence(boards, carcass, box.drawers, construction, slidingBoards), choices = chooseConnectors(boards, carcass, sequence, construction);
+  const planned = buildSequence(boards, carcass, box.drawers, construction, slidingBoards), choices = chooseConnectors(boards, carcass, planned, construction);
   const chosen = new Map(choices.map(c => [c.joint, c.system]));
   // A sliding front's tracks are let into grooves in the top and base: the connectors there keep clear of them.
   const tracks = slidingTrackGrooves(studioCtx, piece, boards);
@@ -157,6 +158,7 @@ function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly P
   const drilled = [...joints.holes, ...box.holes.map(h => h.of === undefined ? h : { ...h, of: h.of + before }), ...hardware.holes.map(h => h.of === undefined ? h : { ...h, of: h.of + shift })];
   // The screws each piece of hardware is held by, after the hardware itself (make-fixings.ts).
   const fittings = [...held, ...fixingScrews(boards, held, drilled)];
+  const sequence = { ...planned, stages: stageOrder(construction, new Set(fittings.map(f => hardwareEntry(f.kind)?.assembly.stage))) };
   // A box's hook hole and pin holes are its runner pair's.
   const runnerOf = (board: number) => {
     const d = box.drawers.find(q => [q.back, q.bottom].includes(board));

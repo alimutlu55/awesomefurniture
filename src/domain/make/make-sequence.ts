@@ -1,5 +1,5 @@
 import type { Board } from '../drawings/cabinet-boards';
-import { resolveAssemblyStages } from '../hardware/hardware-registry';
+import { assemblyStageSpec, resolveAssemblyStages } from '../hardware/hardware-registry';
 import type { AssemblyStage } from '../hardware/hardware-types';
 import type { DrawerBox } from './drawer-box';
 import type { Construction, JointSystem } from './make-construction';
@@ -36,10 +36,12 @@ const thin = (b: Board) => AX[thinAxis(b)];
 /** A carcass board the build order is planned for: joined edge to face, not a front, a back, a loose shelf or a drawer. */
 export const isStructural = (b: Board) => b.stock === 'carcass' && b.note !== 'drawer box' && b.note !== 'adjustable' && !isTilted(b);
 
-/** The stages of a piece in the order they are done: a back slid into grooves goes in before the top closes them. */
-export function stageOrder(construction: Construction): Stage[] {
-  if (!backMaking(construction.back).grooved) return [...STAGES];
-  const rest = STAGES.filter(s => s !== 'back'), top = rest.indexOf('top');
+/** The stages of a piece in the order they are done: a back slid into grooves goes in before the top closes them. `brought`:
+ * the stages its hardware goes in at, for those only some hardware brings. */
+export function stageOrder(construction: Construction, brought: ReadonlySet<Stage | undefined> = new Set()): Stage[] {
+  const stages = STAGES.filter(s => !assemblyStageSpec(s)?.byHardware || brought.has(s));
+  if (!backMaking(construction.back).grooved) return stages;
+  const rest = stages.filter(s => s !== 'back'), top = rest.indexOf('top');
   return [...rest.slice(0, top), 'back', ...rest.slice(top)];
 }
 

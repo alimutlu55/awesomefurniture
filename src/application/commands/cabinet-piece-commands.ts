@@ -8,7 +8,10 @@ import type { PresetAsk } from '../../domain/furniture/new-storage-piece';
 import { piecePreset } from '../../domain/furniture/piece-presets';
 import { kneeSpaceWeights, resizedBayWeights } from '../../domain/furniture/preset-builder';
 import type { Pose } from '../../domain/pieces/piece-model';
+import { carriesWorktop, isWorktopFixture } from '../../domain/kitchen/kitchen-units';
+import { pieceMobility } from '../../domain/pieces/piece-kinds';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
+import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { sectionsUnder } from '../../domain/studio/studio-fit';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
@@ -57,7 +60,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
   const { active, initialDesign, collision, ceilings, blockedMessage, growFrontShape, duplicateKitchenUnit,
     checkpoint, discardCheckpoint, report, items, limits, fittings } = options;
   const { refitDrawers } = createDrawerRefits({ studioCtx });
-  const room = () => roomOf(studioCtx, getScene().studio, getScene().wardrobes);
+  const room = (cabinets = getScene().wardrobes) => roomOf(studioCtx, getScene().studio, cabinets);
 
   function commitPose(cabinet: EditorCabinet, pose: Pose) {
     const before = { x: cabinet.x, y: cabinet.y, z: cabinet.z, angle: cabinet.angle };
@@ -72,23 +75,26 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
     report(problem);
     return false;
   }
+  /** A wardrobe dropped after a drag or a turn takes the ceiling over it. Returns why it cannot stand there. */
+  function settleCabinet(id: number) {
+    const cabinet = getScene().wardrobes.find(w => w.id === id);
+    const problem = cabinet && collision.cabinetCollides(cabinet)
+      ? 'That placement overlaps another cabinet or its corner installation parts.' : cabinet ? ceilings.follow(cabinet) : null;
+    if (problem) report(problem);
+    else if (!reconcileInstallation(getScene())) report('An installation strip or separator does not fit. Adjust the cabinets manually.');
+    return problem;
+  }
   return {
-    /** A wardrobe dropped after a drag or a turn takes the ceiling over it. Returns why it cannot stand there. */
-    settleCabinet(id: number) {
-        const cabinet = getScene().wardrobes.find(w => w.id === id);
-        const problem = cabinet && collision.cabinetCollides(cabinet)
-            ? 'That placement overlaps another cabinet or its corner installation parts.' : cabinet ? ceilings.follow(cabinet) : null;
-        if (problem) report(problem);
-        else if (!reconcileInstallation(getScene())) report('An installation strip or separator does not fit. Adjust the cabinets manually.');
-        return problem;
-    },
+    settleCabinet,
     /** Adds a wardrobe beside the others, or in a room against the first free wall. Given a `wall`, it
      * fills that wall's free stretch instead, as wide as it allows. */
     addCabinet(copy = false, template?: ShapeTemplateId, wall?: string, size: CreationSize = {}, source = active()) {
         // A kitchen unit is copied along its run, without its appliances.
         if (copy && standsInRuns(source.state)) return duplicateKitchenUnit(source.id);
         const scene = getScene(), original = source, bounds = collision.sceneBounds(), id = scene.nextWardrobeId;
-        const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty, size);
+        // As high as suits the person, unless a height is asked for.
+        const person = size.h === undefined ? scene.personHeight : undefined;
+        const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty, { ...size, person });
         const built = structuredClone(state);
         // A storage piece's stamped size is exact, as an asked size is: never shrunk to the room. An axis asked for wins
         // (a sketch of a storage template is drawn at its own size, B75); the stamped size fills the rest.
@@ -118,6 +124,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             const geometry = createWardrobeGeometry(studioCtx, () => cabinet.state);
             Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(studioCtx, cabinet.state)));
             delete cabinet.state.openFloors;
+            delete cabinet.state.cableHoles;
             cabinet.state.sel = Math.min(cabinet.state.sel, cabinet.state.n - 1);
         }
         const fit = createDesignCommands(studioCtx, () => cabinet.state, { report }, { fittings, items, limits }).fitToShape;
@@ -160,8 +167,9 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         if (!cabinet) return false;
         const moved = pieceOf(studioCtx, cabinet).move(room(), { ...pose, angle: cabinet.angle }).value;
         if (!moved) return false;
-        const { x, y, z } = moved;
-        Object.assign(cabinet, { x, y, z });
+        const { x, y, z, angle } = moved, turns = pieceMobility(cabinet.state) === 'on-worktop';
+        // A sink or hob taken to a worktop that faces another way faces that way.
+        Object.assign(cabinet, { x, y, z }, turns ? { angle } : {});
         return true;
     },
     restorePose(id: number, pose: Partial<Pick<EditorCabinet, 'x' | 'y' | 'z' | 'angle'>>) {
@@ -184,6 +192,18 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
     },
     commitCabinetTurn(cabinet: EditorCabinet, angle: number, from?: Pick<Pose, 'x' | 'z'>) {
         return commitPose(cabinet, pieceOf(studioCtx, cabinet).turnTo(room(), angle, from ?? null));
+    },
+    /** Stands pieces at other places on the floor, together and as one undo step (an island's cabinets keep their row): all
+     * of them, or none where one would run into something or does not fit under the ceiling there. */
+    movePieces(to: readonly (Pick<EditorCabinet, 'x' | 'z' | 'angle'> & { readonly piece: number })[]) {
+        const moves = to.flatMap(({ piece, ...pose }) => { const cabinet = getScene().wardrobes.find(w => w.id === piece); return cabinet ? [{ cabinet, pose, before: structuredClone(cabinet) }] : []; });
+        if (!moves.length || moves.length < to.length) return false;
+        checkpoint();
+        for (const { cabinet, pose } of moves) Object.assign(cabinet, pose);
+        if (!moves.some(({ cabinet }) => settleCabinet(cabinet.id))) return true;
+        for (const { cabinet, before } of moves) Object.assign(cabinet, before);
+        discardCheckpoint();
+        return false;
     },
     setCabinetFinish(cabinet: EditorCabinet, group: string, id: string, recordHistory = true) {
         const result = resolveCabinetBoardDecor(cabinet.state, group, id, items, limits);
@@ -210,7 +230,10 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             requested = design.limitWidth(Math.max(requested, geometry.minTotal())); // an appliance housing: no wider than its appliance
         }
         if (state[key as 'w' | 'h' | 'd'] === requested) return false;
-        const fitted = piece.resize(room(), { [axis]: requested }).value;
+        // The sinks and hobs on its worktop go with it (projects/worktop-settling.ts): they are not in its way.
+        const scene = getScene(), around = carriesWorktop(state) ? scene.wardrobes.filter(one => !isWorktopFixture(one.state)) : scene.wardrobes;
+        const inTheWay = createCabinetGeometry(studioCtx, () => around, () => studioObstacles(scene.studio)).cabinetCollides;
+        const fitted = piece.resize(room(around), { [axis]: requested }).value;
         if (!fitted) {
             report(blockedMessage('That size', { ...cabinet, state: { ...state, [key]: requested } }));
             return false;
@@ -227,7 +250,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
                 if (!ceilings.shapeBlocked({ ...cabinet, ...pose }, front)) { next = front; blocked = null; }
                 else if (pose.y >= requested - state.h) {
                     const lowered = { ...pose, y: pose.y - (requested - state.h) };
-                    if (!collision.cabinetCollides({ ...cabinet, ...lowered, state: { ...state, h: requested } })
+                    if (!inTheWay({ ...cabinet, ...lowered, state: { ...state, h: requested } })
                         && !ceilings.shapeBlocked({ ...cabinet, ...lowered }, top)) { Object.assign(pose, lowered); blocked = null; }
                 }
             }
@@ -269,7 +292,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             if (recordHistory) discardCheckpoint();
             return false;
         }
-        if (collision.cabinetCollides(cabinet)) {
+        if (inTheWay(cabinet)) {
             Object.assign(state, previous); Object.assign(cabinet, previousPose); state.shape = previous.shape;
             if (recordHistory) discardCheckpoint();
             return false;

@@ -4,6 +4,7 @@
  "_books": "The ready-made rooms brought a shelf possession, books (possessions.ts): every saved file writes \"books\": 0 in its profile's needs after handbags. Every hash is recorded again with only that line added (checked against the file develop wrote, line for line); the fifteen new storage pieces are recorded as they are written.",
  "_readyMade": "The ready-made rooms added the wine cooler and the bar-height cabinet presets (recorded from the codec as it writes them now, as a new preset is), and stood the oven tower's oven on two pan drawers in place of the room at knee height under it, the microwave lower (designer review): its hash is recorded again with only that change.",
   "_evenFronts": "Drawer fronts are set out first and the drawers behind them after (wardrobe/drawer-stacks.ts): the drawer unit's two pan drawers show equal fronts, and so do the oven tower's two, so a new unit of either writes other drawer heights. The two hashes are recorded again with only that change: line for line, only the drawers' heights and where they stand differ, and the designs as they were are still written as they were.",
+ "_lockers": "The lockers preset is 55 cm deep instead of 50, so that a hanger across its rail clears the doors. A piece of another depth is another file: its one hash is recorded again; the codec writes nothing else of it differently.",
  "saved": {
   "unit:base": "718d96de26d18d7c84ea220079cd56c182b86e16ed3d54419b4cec9f4988d6e9",
   "unit:upper": "d23fa91ffc84487855be9871bc504eefa44c8aef7a8cfad2fe35661a7dda58a6",
@@ -76,7 +77,7 @@
   "piece-preset:desk": "d237019f5fea52362ad3771dc962735d779a4bba6babbcabf5b6cb3e6cfed3d2",
   "piece-preset:storage-bench": "d14fb235fa2f3ed67b155813face9e555e473be4d5e8d50d287eae314f4bde92",
   "piece-preset:window-seat": "9e39a8e73538c6b8a06d8413a3bed0a0302f6c5436119b5f75c89a3bf0e157d6",
-  "piece-preset:lockers": "cd8fbc1dab1ef77da0d75601bb9cce7d13a4c8ffc469b7105d85ca1fc83646e8",
+  "piece-preset:lockers": "895bc1522e3b44a265ef9edd01c08ceab522a0978ca767ea541c3d643f838a9c",
   "piece-preset:tall-cupboard": "ae6a6292c1ed3a7ded7c52216f7577b6b28772ade3c2dc56221d9a7b035b693d",
   "piece-preset:toy-storage": "69dca77d97a7aeb89343d1dad809a1cc37dfe6b98d226a3a08d0a9b926919ae2",
   "piece-preset:changing-unit": "bf64214bddf397438c65778016cb100a79514f667848ae20515ab3b03e892127",
