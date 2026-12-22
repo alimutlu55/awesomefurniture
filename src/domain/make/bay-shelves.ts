@@ -19,10 +19,15 @@ import type { StudioContext } from '../catalog/studio-context';
 export const insideStockBacked = (design: EditorDesign) => hasStockBackedRole(design, 'carcass') || hasStockBackedRole(design, 'shelf');
 
 /** The thicknesses a piece's shelves may be cut from, whole millimetres, thinnest first: the stocks the business offers of
- * its board where the piece is cut from saved stock, else the thicknesses the span table lists (carcass.ts SHELF_SPAN). */
-export const shelfStocks = (design: EditorDesign, materials: readonly BoardDecorSKU[]): number[] => (insideStockBacked(design)
+ * its board where the piece is cut from saved stock, else the thicknesses the span table lists (carcass.ts SHELF_SPAN); of
+ * them, those the business allows a shelf. */
+export const shelfStocks = (studioCtx: StudioContext, design: EditorDesign, materials: readonly BoardDecorSKU[]): number[] => (insideStockBacked(design)
   ? stocksOf(materials, resolveMaterials(design).carcassDecorId, 'carcass').map(stock => stock.thicknessMm)
-  : Object.keys(SHELF_SPAN).map(Number)).sort((a, b) => a - b);
+  : Object.keys(SHELF_SPAN).map(Number)).filter(mm => !studioCtx.limits.refusal(studioCtx, 'shelfThickness', design, mm)).sort((a, b) => a - b);
+
+/** `design` with every shelf cut `mm` thick, as its Size panel sets it; null where a stock of that thickness is not offered. */
+export const withShelfThickness = <Design extends EditorDesign>(studioCtx: StudioContext, design: Design, mm: number, materials: readonly BoardDecorSKU[]): Design | null =>
+  SHELF_THICKNESS.assign!(design, mm, studioCtx, insideStockBacked(design) ? { materials } : undefined) as Design | null;
 
 const fine = (v: number) => Math.round(v * 1000) / 1000;
 
@@ -40,7 +45,7 @@ export function withBayShelves<Design extends EditorDesign>(
   const backed = insideStockBacked(design);
   // A piece whose shelves are no boards of their own (a kitchen unit) reads its one thickness whatever a shelf asks for.
   const ownBoards = wardrobeShelfThickness(studioCtx, design, { thicknessMm: mm }) === mm / 10;
-  if (!ownBoards) return SHELF_THICKNESS.assign!(design, mm, studioCtx, backed ? { materials } : undefined) as Design | null;
+  if (!ownBoards) return withShelfThickness(studioCtx, design, mm, materials);
   const stock = backed ? resolveBoardStock(materials, resolveMaterials(design).carcassDecorId, mm, 'carcass') : undefined;
   if (stock?.ok === false) return null;
   const candidate = structuredClone(design), items = candidate.secs[bay] ?? [];

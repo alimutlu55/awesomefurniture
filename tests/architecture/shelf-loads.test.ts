@@ -1,17 +1,25 @@
 // What stands on a shelf and whether the shelf carries it (engine/physics): a storage preset says what its shelves are for,
-// a shelf on show may sag half as far as one behind doors, and a shelf over its limit offers thicker shelves before a split bay.
+// a shelf on show may sag half as far as one behind doors, every storage preset is built strong enough for what it
+// keeps at the width it is made, and a shelf over its limit offers thicker shelves before a split bay.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createMakeCommands } from '../../src/application/commands/make-commands';
 import { applyFix } from '../../src/application/engine/engine-fixes';
-import type { EditorState } from '../../src/application/projects/editor-scene';
-import { createEditorState } from '../../src/application/projects/editor-state';
+import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
+import { createCabinetStates, createEditorState } from '../../src/application/projects/editor-state';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { PIECE_PRESETS, type PiecePreset } from '../../src/domain/furniture/piece-presets';
+import { furnitureModule } from '../../src/domain/furniture/furniture';
+import { withPresetLayout } from '../../src/domain/furniture/new-storage-piece';
+import { sketchCatalog } from '../../src/domain/sketch/sketch-catalog';
+import { bayExtents, piecesContents } from '../../src/domain/engine/physics/contents';
+import { shelfLoads } from '../../src/domain/engine/physics/shelf-loads';
+import { shelfSpanFor } from '../../src/domain/wardrobe/carcass';
+import { PIECE_PRESETS, platformPreset, type PiecePreset } from '../../src/domain/furniture/piece-presets';
 import { takesPurpose } from '../../src/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
@@ -87,6 +95,90 @@ test('a shelf between an open space and a closed one is on show; so is a kitchen
   // The shelf an oven stands on is behind the oven's own face and the fronts under it.
   const tower = sags(closedKitchen('tall', PLATFORM_STUDIO, 'oven-tower')).filter(l => l.sure !== undefined);
   assert.ok(tower.length && tower.every(l => near(l.share, 1 / 100)));
+});
+
+/** The bays of a piece, clear widths in whole millimetres. */
+const bays = (design: EditorDesign) => bayExtents(PLATFORM_STUDIO, design).map(b => Math.round((b.x1 - b.x0) * 10));
+const shelfBoards = (design: EditorDesign) => cabinetBoards(PLATFORM_STUDIO, design).filter(b => b.name === 'Shelf');
+const thicknesses = (design: EditorDesign) => [...new Set(shelfBoards(design).map(b => Math.round(b.cut.thickness * 10)))];
+/** The shelves of a piece that bend past their limit or span further than their board may. */
+const tooWeak = (design: EditorDesign) => {
+  const boards = cabinetBoards(PLATFORM_STUDIO, design);
+  return shelfLoads(PLATFORM_STUDIO, design, boards, piecesContents(PLATFORM_STUDIO, design, boards))
+    .filter(l => l.sag > l.limit || l.span > shelfSpanFor(boards[l.board]!.cut.thickness)).map(l => `${boards[l.board]!.name} ${Math.round(l.sag / l.limit * 100)}%`);
+};
+/** Wider than this, plates or books are more than six bays of the thickest shelf carry. */
+const WIDEST = 420;
+
+test('every storage preset holds what it keeps, at the size it opens with and at every width it is asked for', () => {
+  for (const preset of PRESETS) {
+    const own = createEditorState(PLATFORM_STUDIO, preset.id), [least, most] = furnitureModule(own).sizes(PLATFORM_STUDIO, own).w;
+    const findings = evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, design: own }] })).findings;
+    assert.deepEqual(findings.filter(f => f.id.startsWith('engineering:shelf-sag')).map(f => f.title), [], preset.id);
+    for (let w = Math.max(least, 30); w <= Math.min(most, WIDEST); w += 20) {
+      const piece = createEditorState(PLATFORM_STUDIO, preset.id, false, w);
+      assert.equal(piece.w, w);
+      assert.deepEqual(tooWeak(piece), [], `${preset.id} ${w} cm wide`);
+      assert.deepEqual(shelvesOf(piece).filter(it => it.purpose !== preset.keeps), [], `${preset.id} ${w} cm wide`);
+    }
+  }
+});
+
+test('a preset takes what is lighter to look at: a thicker shelf where that holds, else uprights in equal bays', () => {
+  const at = (id: string, w: number) => { const piece = createEditorState(PLATFORM_STUDIO, id, false, w); return [bays(piece), thicknesses(piece)]; };
+  assert.deepEqual(at('bookcase', 40), [[364], [18]], 'narrow enough as it is');
+  assert.deepEqual(at('bookcase', 60), [[564], [25]]);
+  assert.deepEqual(at('bookcase', 80), [[373, 373], [18]]);
+  assert.deepEqual(at('wall-cupboard', 80), [[764], [25]], 'behind doors it may bend further');
+  assert.deepEqual(at('sideboard', 180), [[576, 576, 576], [18]], 'its bays hold as they are');
+  // Every bay a preset is given is as wide as its neighbours, to the millimetre a carpenter cuts.
+  for (const id of ['bookcase', 'wall-shelves', 'tall-cupboard']) for (let w = 90; w <= 300; w += 7) {
+    const widths = bays(createEditorState(PLATFORM_STUDIO, id, false, w));
+    assert.ok(Math.max(...widths) - Math.min(...widths) <= 1, `${id} ${w}: ${widths.join()}`);
+    assert.equal(widths.reduce((a, b) => a + b, 0) + (widths.length - 1) * 18, w * 10 - 36);
+  }
+  // What stood behind a pair has a door in each bay, opening from the outer sides as the pair did.
+  const cupboard = createEditorState(PLATFORM_STUDIO, 'bookcase-cupboard');
+  assert.equal(cupboard.n, 2);
+  assert.deepEqual([cupboard.fronts?.leaves?.['0.0'], cupboard.fronts?.leaves?.['1.0']], [{ leaves: 1, hinge: 'left' }, { leaves: 1, hinge: 'right' }]);
+  // A door too wide for one leaf is a pair.
+  const doors = (id: string, w: number) => cabinetBoards(PLATFORM_STUDIO, createEditorState(PLATFORM_STUDIO, id, false, w)).filter(b => b.stock === 'door');
+  assert.equal(doors('tall-cupboard', 60).length, 1);
+  assert.equal(doors('tall-cupboard', 80).length, 2);
+});
+
+test('a business\'s own preset gets the same, by the same rule', () => {
+  const bookcase = PRESETS.find(p => p.id === 'bookcase')!;
+  const own = (w: number, count: number): PiecePreset => ({ ...bookcase, id: 'b:studio:shelves', name: 'Oak shelves', basedOn: 'bookcase', size: { ...bookcase.size, w }, layout: { fill: 'shelves', count, front: 'open' } });
+  const made = (preset: PiecePreset) => withPresetLayout(PLATFORM_STUDIO, { ...createEditorState(PLATFORM_STUDIO, 'bookcase', true), w: preset.size.w }, preset, () => true, []);
+  assert.deepEqual(bays(made(own(120, 3))), [573, 573]);
+  assert.deepEqual(tooWeak(made(own(120, 3))), []);
+  assert.deepEqual(bays(made(own(40, 3))), [364], 'its layout as the business drew it, where that holds');
+});
+
+test('a storage piece added, reset or drawn in Sketch at a width is laid out across that width, as strong', () => {
+  const scene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 } as unknown as EditorScene;
+  const commands = createSceneCommands(() => scene, { studioCtx: PLATFORM_STUDIO });
+  const added = commands.addCabinet(false, undefined, undefined, { preset: 'bookcase', w: 100, h: 220 })!.state;
+  assert.deepEqual([added.w, added.h, bays(added)], [100, 220, [473, 473]]);
+  assert.ok(shelfBoards(added).every(b => Math.abs(b.cut.length - 47.3) < .11), 'each shelf as wide as its bay');
+  assert.deepEqual(tooWeak(added), []);
+
+  added.w = 60;
+  commands.resetCabinet();
+  const reset = scene.wardrobes[0]!.state;
+  assert.deepEqual([reset.w, bays(reset), thicknesses(reset)], [60, [564], [25]]);
+  const narrow = commands.addCabinet(false, undefined, undefined, { preset: 'wall-cupboard' })!.state;
+  assert.deepEqual(thicknesses(narrow), [25]);
+  narrow.w = 40;
+  commands.resetCabinet();
+  assert.deepEqual(thicknesses(scene.wardrobes[1]!.state), [18], 'as one added at that width, not the thicker shelf of a wider one');
+
+  for (const preset of PRESETS.filter(p => p.sketched !== false)) {
+    const made = createEditorState(PLATFORM_STUDIO, preset.id), template = sketchCatalog(id => platformPreset(id)!.size, [], createCabinetStates({ studioCtx: PLATFORM_STUDIO }).openingLayout).find(t => t.id === preset.id)!;
+    const drawn = sketchToDesign(PLATFORM_STUDIO, template.sketch, () => true, made, PLATFORM_STUDIO.offered('materials').map(m => m.item)).design;
+    assert.deepEqual([bays(drawn), drawn.secs, tooWeak(drawn)], [bays(made), made.secs, []], preset.id);
+  }
 });
 
 test('Auto design gives a bay whose open shelves would bend too far thicker boards, and leaves the plan as it is', () => {

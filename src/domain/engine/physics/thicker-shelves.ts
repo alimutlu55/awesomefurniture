@@ -25,10 +25,13 @@ function shelvesByBay(studioCtx: StudioContext, design: EditorDesign): (Omit<She
   });
 }
 
-/** Whether the shelves of bay `bay` hold what stands on them: none over its limit or near it, or longer than its board may
+/** The bays with a shelf that does not hold what stands on it: over its limit or near it, or longer than its board may
  * span (carcass.ts SHELF_SPAN). */
-export const shelvesHold = (studioCtx: StudioContext, design: EditorDesign, bay: number): boolean => shelvesByBay(studioCtx, design)
-  .every(s => s.bay !== bay || s.sag <= s.limit * NEAR && s.span <= shelfSpanFor(s.board.cut.thickness));
+export const weakBays = (studioCtx: StudioContext, design: EditorDesign): ReadonlySet<number> => new Set(shelvesByBay(studioCtx, design)
+  .filter(s => s.sag > s.limit * NEAR || s.span > shelfSpanFor(s.board.cut.thickness)).map(s => s.bay));
+
+/** Whether the shelves of bay `bay` hold what stands on them. */
+export const shelvesHold = (studioCtx: StudioContext, design: EditorDesign, bay: number): boolean => !weakBays(studioCtx, design).has(bay);
 
 /** `design` with the shelves of bay `bay` cut from the thinnest stock that holds what stands on them; null where no
  * stock the business allows does, or the bay has no room for it. */
@@ -37,8 +40,7 @@ export function thickerShelves<Design extends EditorDesign>(studioCtx: StudioCon
   const loaded = shelvesByBay(studioCtx, design).filter(s => s.bay === bay).map(s => s.board);
   const carries = (q: { readonly x0: number; readonly x1: number; readonly y0: number }) =>
     loaded.some(b => Math.abs(b.y0 - q.y0) < SAME && b.x0 < left + q.x1 - SAME && b.x1 > left + q.x0 + SAME);
-  for (const mm of shelfStocks(design, materials)) {
-    if (studioCtx.limits.refusal(studioCtx, 'shelfThickness', design, mm)) continue;
+  for (const mm of shelfStocks(studioCtx, design, materials)) {
     const cut = withBayShelves(studioCtx, design, bay, mm, materials, carries);
     if (cut && shelvesHold(studioCtx, cut, bay)) return cut;
   }

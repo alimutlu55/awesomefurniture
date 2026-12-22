@@ -35,7 +35,7 @@ import { kitchenPreset } from '../../domain/kitchen/kitchen-design';
 import type { BuiltInStudioId } from '../../domain/studio/studio-templates';
 export interface ShapeFrame { w: number; x: number; z: number }
 interface SceneCommandOptions {
-    initialDesign?: (preset?: string, empty?: boolean) => EditorState;
+    initialDesign?: (preset?: string, empty?: boolean, width?: number) => EditorState;
     checkpoint?: () => void;
     discardCheckpoint?: () => void;
     report?: (message: string) => void;
@@ -46,7 +46,7 @@ interface SceneCommandOptions {
     /** The room Reset starts in: the business's starting room (B81), else the bedroom. */
     startingRoom?: BuiltInStudioId | undefined;
 }
-export function createSceneCommands(getScene: () => EditorScene, { studioCtx, initialDesign = (preset, empty) => createEditorState(studioCtx, preset, empty), checkpoint = () => { },
+export function createSceneCommands(getScene: () => EditorScene, { studioCtx, initialDesign = (preset, empty, width) => createEditorState(studioCtx, preset, empty, width), checkpoint = () => { },
     discardCheckpoint = () => { }, report = () => { }, track = noopAnalytics.track, startingRoom }: SceneCommandOptions) {
     const { resetCabinetState } = createCabinetStates({ studioCtx });
     let spare: EditorCabinet | null = null;

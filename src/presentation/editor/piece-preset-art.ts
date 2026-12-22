@@ -37,9 +37,17 @@ export function createPiecePresetArt({ studioCtx }: { readonly studioCtx: Studio
       + `${fronts.map(b => face(b, '#e3c89f', '#9c7b52')).join('')}${handles}</svg>`;
   }
 
+  /** Each card's picture, drawn once: its piece is built for it, and the sheet opens often. */
+  const pictures = new Map<string, string>();
+  function picture(p: PiecePreset, size: ReturnType<PresetStartOf>, empty: boolean): string {
+    const key = [p.id, empty, size.w, size.h].join();
+    if (!pictures.has(key)) pictures.set(key, piecePresetArt(empty ? emptyCarcass(p) : p, size));
+    return pictures.get(key)!;
+  }
+
   const card = (p: PiecePreset, startOf: PresetStartOf, empty: boolean) =>
     `<button type="button" class="shape-product" data-add-piece="${esc(p.id)}"${empty ? ' data-add-empty' : ''} data-product-category="${esc(p.category)}" hidden`
-    + ` title="${esc(empty ? 'An empty carcass, nothing fitted' : p.name + ' · ' + p.description)}">${piecePresetArt(empty ? emptyCarcass(p) : p, startOf(p.id))}`
+    + ` title="${esc(empty ? 'An empty carcass, nothing fitted' : p.name + ' · ' + p.description)}">${picture(p, startOf(p.id), empty)}`
     + `<span>${esc(empty ? 'Empty carcass' : p.name)}</span></button>`;
 
   /** One Add-sheet card per storage piece the business offers (the offer's `storagePresets`, its own ones included, B63),
