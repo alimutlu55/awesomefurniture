@@ -447,9 +447,6 @@
       "collection": "cargo-baskets",
       "opens": "B21"
     },
-    "cableHoles": {
-      "platform": "The two boards of a section a cable passes: the top over it and the back behind it (cable-hole.ts CABLE_BOARDS). The grommet is the business's cable-grommets collection."
-    },
     "cargoMount": {
       "platform": "Geometry identifies which surface the cargo assembly mounts on."
     },
@@ -545,9 +542,6 @@
   "src/infrastructure/serialization/sketch-schema.ts": {
     "axis": {
       "platform": "A section board can run vertically or horizontally."
-    },
-    "cable": {
-      "platform": "The two boards of a section a cable passes: the top over it and the back behind it (cable-hole.ts CABLE_BOARDS). The grommet is the business's cable-grommets collection."
     },
     "fill": {
       "platform": "Saved and drawn ids keep every known fitting kind; a business narrows the kinds offered through fittings (B23)."

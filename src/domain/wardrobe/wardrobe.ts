@@ -1,4 +1,3 @@
-import type { CableBoard } from './cable-hole';
 import type { EditorItem, EditorDivider, EditorLayout } from './editor-design';
 import type { Dimensions, Vector3 } from '../geometry/types';
 import type { WardrobeShape } from './shape/wardrobe-shape';
@@ -41,8 +40,6 @@ export interface Section {
   readonly width: number;
   /** The section has no floor board: it is open down to the room's floor (open-floor.ts). Absent: it has one. */
   readonly openFloor?: true | undefined;
-  /** The boards of the section with a cable hole (cable-hole.ts). Absent: none. */
-  readonly cableHoles?: readonly CableBoard[] | undefined;
   readonly items: readonly WardrobeItem[];
   readonly dividers: readonly Divider[];
 }

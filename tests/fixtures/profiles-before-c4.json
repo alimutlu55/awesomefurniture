@@ -985,7 +985,6 @@
        }
       }
      },
-     "cable-grommets": null,
      "furniture-legs": null,
      "hob-kinds": null
     },
@@ -1992,7 +1991,6 @@
        }
       }
      },
-     "cable-grommets": null,
      "drawer-runners": {
       "allow": [
        "bottom-mount"
@@ -3013,7 +3011,6 @@
        }
       }
      },
-     "cable-grommets": null,
      "drawer-runners": {
       "allow": [
        "bottom-mount"
@@ -4018,7 +4015,6 @@
        }
       }
      },
-     "cable-grommets": null,
      "drawer-runners": {
       "allow": [
        "bottom-mount"

@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import type { SketchGlass, SketchNode } from '../../domain/sketch/sketch';
-import { CABLE_BOARDS } from '../../domain/wardrobe/cable-hole';
 import { FITTING_KINDS, type FittingKind } from '../../domain/wardrobe/fittings';
 
 /**
@@ -13,7 +12,6 @@ const cell = z.strictObject({
   count: z.number().int().min(1).max(40).describe('How many shelves or drawers').optional(),
   front: z.enum(['open', 'door', 'pair']).describe('How the space closes: open, one door, or a pair of doors'),
   floor: z.literal('open').describe('No floor board under it: open down to the room\'s floor (a desk\'s knee space). Only the space at the foot of a section, with nothing standing in it and no door').optional(),
-  cable: z.array(z.enum(CABLE_BOARDS)).min(1).max(CABLE_BOARDS.length).describe('A cable hole with its grommet for this section, in its top, its back or both, where the piece\'s rule puts it. Said by one space of the section').optional(),
   shared: z.string().min(1).max(64).describe('Adjacent spaces with the same identifier share a continuous front').optional(),
   hinge: z.enum(['left', 'right']).describe('The side a single door hinges on').optional(),
   glass: z.enum(['glass', 'mirror'] satisfies readonly SketchGlass[]).describe("Glazed or mirrored doors (the decor catalogue's glass or mirror); left out: the piece's front decor").optional(),

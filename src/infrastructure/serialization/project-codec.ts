@@ -19,7 +19,6 @@ import { isDrawerBoxFitting } from '../../domain/make/board-values';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
 import { LEG_FINISH_KEYS } from '../../domain/hardware/leg-finishes';
 import { horizontalDividerUnderside, PIECE_STANDS, plinthOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { CABLE_BOARDS } from '../../domain/wardrobe/cable-hole';
 import { createFrontsSchema, createHandleOverrideSchema } from './fronts-schema';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { STUDIO_TEMPLATES, type StudioTemplateId } from '../../domain/studio/studio-templates';
@@ -92,7 +91,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
     x: nonnegative, y: nonnegative, length: positive, thickness: positive,
   });
   const sectionFor = () => z.strictObject({
-    id, width: pieceLength('w').positive(), openFloor: z.literal(true).optional(), cableHoles: z.array(z.enum(CABLE_BOARDS)).optional(), items: z.array(itemFor()), dividers: z.array(dividerFor()),
+    id, width: pieceLength('w').positive(), openFloor: z.literal(true).optional(), items: z.array(itemFor()), dividers: z.array(dividerFor()),
   });
   function buildWardrobeSchema(methods: MethodRegistry) {
     return z.strictObject({

@@ -22,12 +22,7 @@ export type Axis = 0 | 1 | 2;
 export type HoleKind = 'connector' | 'pilot' | 'dowel' | 'cam' | 'bolt' | 'screw' | 'cup' | 'plate' | 'runner' | 'pin' | 'handle' | 'slot'
   /** A connector's housing let into a board's face (a Cabineo's), and the hole a tool reaches a connector through (a
    * Clamex's lever). */
-  | 'pocket' | 'access'
-  /** A cable's way through a top or a back, ringed by a grommet (cable-grommets.ts). */
-  | 'cable';
-/** The widest hole bored with a bit (a hinge's 35 mm cup is); a wider one is cut with a hole saw or a router, and milled
- * round on a machine. Millimetres. */
-export const WIDEST_BIT_MM = 40;
+  | 'pocket' | 'access';
 /** One hole: in which board, where its mouth is, which way the drill goes in, how wide and deep (0: right through). */
 export interface Hole {
   readonly board: number;
@@ -52,8 +47,6 @@ export type FittingKind = 'confirmat' | 'dowel' | 'domino' | 'biscuit' | 'cabine
   | 'pullDownRail' | 'trouserRack' | 'basket' | 'wasteBins' | 'liftFitting' | 'cornerMechanism' | 'applianceKit' | 'shelfBracket'
   /** Sliding doors: the gear (head and bottom tracks with rollers or hangers), a soft-close damper, a length of frame profile. */
   | 'slidingTrack' | 'slidingDamper' | 'slidingProfile'
-  /** The ring and lid of a section's cable hole. */
-  | 'cableGrommet'
   /** A leg in sight under the piece, or the frame it stands on (leg-places.ts). */
   | 'furnitureLeg';
 export interface Fitting {

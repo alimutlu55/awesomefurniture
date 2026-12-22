@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import {
   BOLT_ENTRY,
   CABINET_HANGER_ENTRY,
-  CABLE_GROMMET_ENTRY,
   CAM_ENTRY,
   CARGO_MECHANISM_ENTRY,
   CONFIRMAT_ENTRY,
@@ -274,21 +273,6 @@ export function liftStayMesh(
       ),
     );
   }
-  return g;
-}
-
-/**
- * A cable grommet in its hole, driven by `CABLE_GROMMET_ENTRY.display.model3d`: its ring on the board's face and the dark of
- * the opening inside it, as wide as the hole (`dMm`), facing along `axis` from the origin.
- */
-export function cableGrommetMesh(dMm: number, axis: THREE.Vector3, disc: THREE.BufferGeometry, ring: THREE.Material, opening: THREE.Material): THREE.Group {
-  const [rim, inside] = CABLE_GROMMET_ENTRY.display.model3d.primitives, turned = new THREE.Group(), g = new THREE.Group();
-  if (rim) turned.add(buildPrimitive3dMesh(rim, disc, disc, disc, ring));
-  if (inside) turned.add(buildPrimitive3dMesh(inside, disc, disc, disc, opening));
-  const wide = dMm / CABLE_GROMMET_ENTRY.sizesMm[0]!;
-  turned.scale.set(wide, 1, wide);
-  turned.quaternion.setFromUnitVectors(Y_AXIS, axis);
-  g.add(turned);
   return g;
 }
 

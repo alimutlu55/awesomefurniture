@@ -45,13 +45,13 @@ export interface FittingsLayer {
 export function createMakeFittings(studioCtx: StudioContext, layer: number): FittingsLayer {
   requireStudioCtx(studioCtx, 'createMakeFittings');
   const { makeFittingHandleMesh } = createHardware({ studioCtx });
-  const ring = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true), disc = new THREE.CylinderGeometry(1, 1, 1, 18), round = new THREE.CylinderGeometry(1, 1, 1, 40);
+  const ring = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true), disc = new THREE.CylinderGeometry(1, 1, 1, 18);
   const bar = new THREE.BoxGeometry(1, 1, 1), rod = new THREE.CylinderGeometry(1, 1, 1, 14);
   const holeMaterial = new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide });
   const metal = new THREE.MeshLambertMaterial({ color: METAL, emissive: 0x3a3c40, emissiveIntensity: .4 });
   const darkMetal = new THREE.MeshLambertMaterial({ color: 0x676b72, emissive: 0x222428, emissiveIntensity: .35 });
   const highlight = new THREE.MeshLambertMaterial({ color: 0x4976ad, emissive: 0x243b56, emissiveIntensity: .5 });
-  const smallParts = createSmallParts({ bar, rod, round, metal, darkMetal, hole: holeMaterial });
+  const smallParts = createSmallParts({ bar, rod, metal, darkMetal });
   // A ringed hole: a halo 12 mm out from its edge, drawn over the boards so it shows wherever the hole is.
   const halo = new THREE.TorusGeometry(1, .2, 8, 40).rotateX(Math.PI / 2), HALO = 1.2;
   const ringed = new THREE.MeshBasicMaterial({ color: 0x4976ad, depthTest: false, transparent: true });
@@ -103,7 +103,7 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
       return tag(makeFittingHandleMesh(piece, f, at, metal));
     }
     if (f.kind === 'rail' && !f.size?.includes('cargo')) return tag(railTubeMesh(at, size, rod, metal));
-    const small = smallParts.mesh(f, at, size, AXES[f.axis]!);
+    const small = smallParts.mesh(f, at, size);
     if (small) return tag(small);
     if (f.kind === 'support' && (f.size?.includes('cargo frame') || f.size?.includes('cargo pull-out'))) {
       const geo = f.cargo;
@@ -346,13 +346,12 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
             }
           }
         } else {
-          // A grommet goes in square to its board's face.
-          const grommet = f.kind === 'cableGrommet', board = ridesOnBoard(piece, f) ? f.boards[0] ?? null : null, host = board === null ? undefined : meshOf(board);
+          const board = ridesOnBoard(piece, f) ? f.boards[0] ?? null : null, host = board === null ? undefined : meshOf(board);
           if (host && board !== null) {
             mesh.position.sub(rest(board)); host.add(mesh);
             if (f.kind === 'handle') handleBuilt?.(board, mesh);
           } else root.add(mesh);
-          fittings.push({ mesh, index, board: host ? board : null, home: mesh.position.clone(), from: grommet ? AXES[f.axis]! : fromFor(f.kind), size: mesh.scale.clone() });
+          fittings.push({ mesh, index, board: host ? board : null, home: mesh.position.clone(), from: fromFor(f.kind), size: mesh.scale.clone() });
           // A drawer's locking plate and lever sit on its runner's front pin: out with the runner, in with the drawer.
           const under = f.kind === 'drawerLock' ? f.boards[0] : undefined, moving = under === undefined ? undefined : meshOf(under);
           if (moving && under !== undefined) slides.push({ mesh, moving, movingBoard: under, rest: rest(under).z, home: mesh.position.z, max: Infinity, ratio: 1, drawer: true });
@@ -379,7 +378,7 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
     },
     dispose() {
       this.clear();
-      for (const g of [ring, disc, round, bar, rod, halo]) g.dispose();
+      for (const g of [ring, disc, bar, rod, halo]) g.dispose();
       smallParts.dispose(); holeMaterial.dispose(); metal.dispose(); darkMetal.dispose(); highlight.dispose(); ringed.dispose();
     },
   };

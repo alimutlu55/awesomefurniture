@@ -1,5 +1,4 @@
 import type { StudioContext } from '../catalog/studio-context';
-import { sectionAt, sectionInsides } from './cable-hole';
 import { wardrobePanelThickness } from './carcass';
 import { coverProblem } from './door-contents';
 import { groupOf } from './door-groups';
@@ -8,6 +7,19 @@ import type { EditorDesign } from './editor-design';
 import { MAX_LEAVES, leafKey, parseLeafKey, resolveFronts, type DoorJoin, type LeafSettings } from './front-styles';
 import { frontsKept, leavesOfSplitBay } from './fronts-kept';
 import { sectionWidths } from './shape/wardrobe-shape';
+
+/** A section's inside, from where to where across the piece. */
+interface Inside { readonly x0: number; readonly x1: number }
+/** The section `x` is in, by its place from the left, or the nearest one: the left one where `x` is on a partition. */
+function sectionAt(sections: readonly Inside[], x: number): number {
+  const off = (bay: Inside) => Math.max(0, bay.x0 - x, x - bay.x1);
+  return sections.reduce((near, bay, i) => off(bay) < off(sections[near]!) - .11 ? i : near, 0);
+}
+/** Each section's inside, from the piece's left face: `widths` between uprights `stock` thick. Centimetres. */
+const sectionInsides = (widths: readonly number[], stock: number): Inside[] => {
+  let x = stock;
+  return widths.map(width => { const x0 = x; x += width + stock; return { x0, x1: x0 + width }; });
+};
 
 type Leaves = Record<string, LeafSettings>;
 type Space = { readonly bay: number; readonly row: number };
@@ -101,8 +113,8 @@ export type BayChange = { readonly split: number } | { readonly joined: number }
 
 /**
  * Hangs the fronts of `before` on `after`, whose bays are others: its doors go with their bays, as the bays open to the floor
- * and the cable holes do. Without this a door is left on a bay that is gone, which no saved design may hold, or stands on
- * the bay that took its number. A bay split by hand (bay-split.ts) and boards put in or out (fronts-kept.ts) are the same rule.
+ * do. Without this a door is left on a bay that is gone, which no saved design may hold, or stands on the bay that took its
+ * number. A bay split by hand (bay-split.ts) and boards put in or out (fronts-kept.ts) are the same rule.
  * No door is left wider than it hangs true (hangTrue); as many bays laid out anew keep their doors by number.
  */
 export function hangOnBays(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign, change: BayChange): void {

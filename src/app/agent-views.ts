@@ -84,10 +84,6 @@ export function frontSvg(piece: WardrobeReport): string {
     body.push(text(bay.left + bay.width / 2, y(0) + pad / 2, size, `bay ${i + 1}`, SOFT));
     bay.fittings.forEach((f, j) => body.push(box(bay.left + f.left, floor + f.from, f.width, f.height, `fill="${FILL}" stroke="${INK}" stroke-width=".6"`),
       text(bay.left + f.left + f.width / 2, y(floor + f.from + f.height / 2), size, `${i + 1}.${j + 1} ${f.kind}`)));
-    // A cable hole: a round one in the back as it is seen, one in the top as wide as it is cut.
-    for (const c of bay.cable ?? []) body.push(c.from === undefined
-      ? `<line x1="${n(bay.left + c.left - c.across / 2)}" y1="${n(y(tall))}" x2="${n(bay.left + c.left + c.across / 2)}" y2="${n(y(tall))}" stroke="${ACCENT}" stroke-width="${n(t * 1.5)}"/>`
-      : `<circle cx="${n(bay.left + c.left)}" cy="${n(y(floor + c.from))}" r="${n(c.across / 2)}" fill="#ffffff" stroke="${ACCENT}" stroke-width="1.2"/>`);
   });
   for (const b of piece.boards) {
     const left = (piece.sections[b.bay - 1]?.left ?? 0) + b.left;

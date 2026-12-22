@@ -1483,23 +1483,6 @@
         }
       }
     },
-    "cable-grommets": {
-      "known": [
-        "cable-grommet-60 | Cable grommet, 60 mm hole | platform",
-        "cable-grommet-80 | Cable grommet, 80 mm hole | platform"
-      ],
-      "offered": [
-        "cable-grommet-60",
-        "cable-grommet-80"
-      ],
-      "retired": [],
-      "defaults": {
-        "pieces": {
-          "wardrobe": "cable-grommet-60",
-          "kitchen": "cable-grommet-60"
-        }
-      }
-    },
     "furniture-sets": {
       "known": [
         "kitchen-straight | One-wall kitchen | platform",
@@ -10350,8 +10333,6 @@
       "plinthHeight": 12,
       "frontThickness": 1.8,
       "drawerFronts": "overlay",
-      "cableHoles[0].bay": 1,
-      "cableHoles[0].in": "back",
       "sel": 0,
       "item": -1,
       "divider": -1,
@@ -11570,8 +11551,6 @@
       "stands": "floor",
       "drawerFronts": "overlay",
       "openFloors[0]": 1,
-      "cableHoles[0].bay": 1,
-      "cableHoles[0].in": "top",
       "sel": 0,
       "item": -1,
       "divider": -1,

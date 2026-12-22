@@ -2,7 +2,6 @@ import { createSceneHistory } from '../../application/history/scene-history.js';
 import { createEditorMapper } from '../../application/projects/editor-mapper';
 import type { createEditorModel } from '../../application/projects/editor-model.js';
 import type { EditorScene } from '../../application/projects/editor-scene';
-import { cableHoleLost, createCableSettling } from '../../application/projects/cable-settling';
 import { createWorktopSettling, worktopSettled } from '../../application/projects/worktop-settling';
 import { type Misfit, createMisfit } from '../../application/projects/misfit';
 import { createStripsFollow, stripsGoneText } from '../../application/projects/strips-follow';
@@ -16,8 +15,7 @@ type Model = Pick<ReturnType<typeof createEditorModel>, 'snapshot' | 'restore' |
  *   - an edit that leaves a piece whose fronts cannot open or shut, or whose parts stand in each other, is not kept: the
  *     design goes back to how it was and `refused` says why (application/projects/misfit.ts);
  *   - what the edit left no place for follows it, in the same undo step: the filler strips of every piece take the width of
- *     their gaps as they are after it (projects/strips-follow.ts), a cable hole is taken
- *     out (projects/cable-settling.ts), a sink or hob goes along with the cabinet under it, to the nearest place on a worktop,
+ *     their gaps as they are after it (projects/strips-follow.ts), a sink or hob goes along with the cabinet under it, to the nearest place on a worktop,
  *     or out with the worktop (projects/worktop-settling.ts). `settled` hears that it changed, with what is said of it;
  *   - `edited` hears of an edit that is kept, with the design before it;
  *   - the first real design edit is reported once (`onDesignEdit`); a no-op, a rejected edit or a selection change is not one.
@@ -26,7 +24,7 @@ type Model = Pick<ReturnType<typeof createEditorModel>, 'snapshot' | 'restore' |
 export function createReportingHistory(studioCtx: StudioContext, model: Model, onDesignEdit?: (pieceCount: number) => void, refused: (misfit: Misfit) => void = () => {},
     settled: (said: readonly string[]) => void = () => {}, edited: (before: EditorScene) => void = () => {}) {
     requireStudioCtx(studioCtx, 'createReportingHistory');
-    const { newMisfit } = createMisfit({ studioCtx }), { followWalls } = createStripsFollow({ studioCtx }), { settleCableHoles } = createCableSettling({ studioCtx }), { settleOnWorktops } = createWorktopSettling({ studioCtx });
+    const { newMisfit } = createMisfit({ studioCtx }), { followWalls } = createStripsFollow({ studioCtx }), { settleOnWorktops } = createWorktopSettling({ studioCtx });
     const { sceneDesignKey } = createEditorMapper({ studioCtx });
     const sceneHistory = createSceneHistory(model.snapshot, model.restore);
     let reportedEdit = false;
@@ -59,9 +57,9 @@ export function createReportingHistory(studioCtx: StudioContext, model: Model, o
             refused(misfit);
             return;
         }
-        const lost = done.opened ? [] : settleCableHoles(before, model.scene), moved = done.opened ? [] : settleOnWorktops(before, model.scene);
-        if (strips() !== were || lost.length || moved.length) {
-            settled([...stripsGoneText(gone), ...lost.map(cableHoleLost), ...moved.flatMap(one => worktopSettled(one) ?? [])]);
+        const moved = done.opened ? [] : settleOnWorktops(before, model.scene);
+        if (strips() !== were || moved.length) {
+            settled([...stripsGoneText(gone), ...moved.flatMap(one => worktopSettled(one) ?? [])]);
         }
         if (!done.opened) edited(before);
         if (!onDesignEdit || reportedEdit) return;

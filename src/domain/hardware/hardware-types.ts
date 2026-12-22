@@ -23,7 +23,6 @@ export type HardwareCategory =
   | 'lift'
   | 'mechanism'
   | 'lighting'
-  | 'cable'
   | 'fixing';
 
 export type MountTarget =
@@ -68,8 +67,7 @@ export type AssemblyStage =
   | 'sliding-hang'
   | 'sliding-adjust'
   | 'sliding-test'
-  | 'wall-strips'
-  | 'cable-grommets';
+  | 'wall-strips';
 
 export type HoleReference = 'system32' | 'front-edge' | 'rear-edge' | 'joint-line' | 'centre' | 'rebate';
 
@@ -89,8 +87,7 @@ export type HardwareHoleKind =
   | 'screw'
   | 'slot'
   | 'pocket'
-  | 'access'
-  | 'cable';
+  | 'access';
 
 export interface HolePatternSpec {
   readonly reference: HoleReference;
@@ -231,8 +228,7 @@ export interface HardwareDisplaySpec {
       | 'sliding-track'
       | 'sliding-damper'
       | 'frame-profile'
-      | 'led-strip'
-      | 'cable-grommet';
+      | 'led-strip';
     readonly primitives: readonly Model3DPrimitive[];
     readonly approachVector: readonly [number, number, number];
   };
@@ -248,8 +244,7 @@ export interface HardwareDisplaySpec {
       | 'bracket-corner'
       | 'track-line'
       | 'lift-arc'
-      | 'led-strip'
-      | 'cable-ring';
+      | 'led-strip';
     readonly strokeDash?: readonly number[];
     readonly label?: string;
   };
@@ -304,8 +299,6 @@ export interface HardwareVariantSpec {
   /** A furniture leg: which shape it has (leg-shapes.ts) and the heights it is sold in, floor to the underside of the base.
    * A method's `hardwareLimits` limits a parameter to them. Millimetres. */
   readonly leg?: { readonly form: LegFormKey; readonly heightsMm: readonly number[] };
-  /** The hole it is pressed into, across (a cable grommet's). Millimetres. */
-  readonly boreMm?: number;
   /** A sliding door gear: what carries the leaves and how much room its tracks take (sliding-doors.ts). Millimetres. */
   readonly track?: SlidingTrackGeometry;
   /** A drawer runner: the box it takes, its holes and how far it opens (runner-geometry.ts). Millimetres. */

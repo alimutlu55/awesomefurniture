@@ -3,7 +3,6 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { CORNER_STEPS, cornerCurve } from '../wardrobe/shape/corners';
 import { type FaceSide, cornerTaped, partRoute, tapedSides } from './contour-parts';
 import { formedProduction } from './formed-parts';
-import { WIDEST_BIT_MM } from './make-joints';
 import { cutOnSite, type MakePart, type MakePiece } from './make-parts';
 import { thinAxis } from './make-measures';
 import { compilePartProgram } from '../factory/part-program';
@@ -24,8 +23,6 @@ export const DXF_LAYERS = {
   cut: 'CUT_OUTLINE',
   finished: 'FINISHED_OUTLINE',
   drill: (dMm: number, depthMm: number) => `DRILL_D${num(dMm)}_Z${depthMm ? num(depthMm) : 'THRU'}`,
-  /** A round hole right through that no bit is wide enough for: milled. */
-  round: (dMm: number) => `MILL_ROUND_D${num(dMm)}_ZTHRU`,
   edgeDrill: (dMm: number, depthMm: number) => `EDGE_DRILL_D${num(dMm)}_Z${num(depthMm)}`,
   pocket: (kind: string, depthMm: number) => `${kind.toUpperCase()}_Z${num(depthMm)}`,
   slot: (widthMm: number, depthMm: number) => `KERF_SLOT_W${num(widthMm)}_Z${num(depthMm)}`,
@@ -100,7 +97,7 @@ export function contourPartDxf(piece: MakePiece, part: MakePart, name: string, t
     } else if (h.slot && h.axis === it) {
       const half = h.slot.length / 2, run = h.slot.along === ia ? { x: half, y: 0 } : { x: 0, y: half };
       entities.push({ kind: 'line', layer: DXF_LAYERS.jointSlot(h.d, h.depth), a: { x: p.x - run.x, y: p.y - run.y }, b: { x: p.x + run.x, y: p.y + run.y } });
-    } else if (h.axis === it) entities.push({ kind: 'circle', layer: h.depth === 0 && h.d > WIDEST_BIT_MM ? DXF_LAYERS.round(h.d) : DXF_LAYERS.drill(h.d, h.depth), x: p.x, y: p.y, r: h.d / 2 });
+    } else if (h.axis === it) entities.push({ kind: 'circle', layer: DXF_LAYERS.drill(h.d, h.depth), x: p.x, y: p.y, r: h.d / 2 });
     else if (h.slot) {
       const along = h.axis === ia ? { x: h.sign * h.depth, y: 0 } : { x: 0, y: h.sign * h.depth };
       entities.push({ kind: 'line', layer: DXF_LAYERS.jointSlot(h.d, h.depth), a: p, b: { x: p.x + along.x, y: p.y + along.y } });

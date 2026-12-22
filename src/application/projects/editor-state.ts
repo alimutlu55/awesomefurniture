@@ -35,7 +35,7 @@ export function createCabinetStates({ studioCtx }: { readonly studioCtx: StudioC
     const fittedSections = shape ? { n: current.n, wt: current.wt } : {};
     // The fronts the old fittings hung go with them (kitchen/fitting-fronts.ts).
     const state = { ...withoutFittingFrontSettings(studioCtx, current), ...defaults, w, h, d, shape, ...fittedSections,
-      openFloors: defaults.openFloors, cableHoles: defaults.cableHoles, hobKind: defaults.hobKind, open: false };
+      openFloors: defaults.openFloors, hobKind: defaults.hobKind, open: false };
     // What was set on the doors of a section the piece no longer has goes with it.
     if (!defaults.fronts) hangOnBays(studioCtx, current, state, 'anew');
     // The reset finish and its stock-backed construction are one choice, including an unset construction.

@@ -3603,13 +3603,6 @@
         }
       }
     },
-    "cable-grommets": {
-      "allow": [],
-      "declined": [
-        "cable-grommet-60",
-        "cable-grommet-80"
-      ]
-    },
     "furniture-sets": {
       "allow": [
         "kitchen-straight",

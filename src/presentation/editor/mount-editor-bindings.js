@@ -13,8 +13,8 @@ import { createStudio2DPlanner } from './studio-2d-planner';
 import { bindSceneReset } from './scene-reset';
 import { createResizePresenter } from './resize-presenter.js';
 import { mountResizeFields } from './resize-fields.js';
-import { bindSizeRows } from './size-rows';
-import { bindSectionCards, createSectionCards } from './section-cards';
+import { bindFitToRoomFields } from './fit-to-room-fields';
+import { bindKneeSpaceCard } from './knee-space-card';
 import { bindDividerClose, bindDividerGap, bindDividerHeight, bindDividerRemove } from './bindings/divider.js';
 import { bindSecMinus, bindSecPlus } from './bindings/sections.js';
 import { bindCabinetDimensions, bindFinishSwatches, bindDoorChoice, renderDoorChoices, bindWardrobeSelect, bindWardrobeAdd, bindResetAll } from './bindings/cabinet.js';
@@ -75,7 +75,7 @@ export function mountEditorBindings(ports) {
         finishPicker: { start: load => finishPicker.start(load), active: () => finishPicker.active(), tap: e => finishPicker.tap(e) },
         openPanel: (section, title) => { openControls(section); leftTitle.textContent = title; }, openAdd: () => shellBindings.openSceneAdd({ dom, inspector, shell }, 'furniture'), share: () => $('#share-menu').click(),
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
-    bindSizeRows({ dom, model, sceneCommands, inspector, lifetime, shell, track });
+    bindFitToRoomFields({ dom, model, sceneCommands, inspector, lifetime, shell, track });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
     const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
@@ -119,7 +119,7 @@ export function mountEditorBindings(ports) {
     bindPanelHeaderDrag({ dom, inspector, selectionState, lifetime });
     bindPropertiesPanelClose({ dom, inspector });
     bindAddPanel({ dom, inspector, model, commands, lifetime });
-    bindSectionCards({ dom, model, commands, inspector, lifetime }, createSectionCards({ studioCtx }));
+    bindKneeSpaceCard({ dom, model, commands, inspector, lifetime });
     bindItemResizeEscape({ dom, interactions, interactionState, lifetime });
     bindItemResizeBlur({ dom, interactions, lifetime });
     bindSwapMode({ dom, interactions }); bindMoveCancel({ dom, interactions });

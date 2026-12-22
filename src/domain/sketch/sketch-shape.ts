@@ -1,5 +1,4 @@
 import type { SketchFill, SketchFront, SketchGlass, SketchAxis } from './sketch';
-import { CABLE_BOARDS } from '../wardrobe/cable-hole';
 import { FITTING_KINDS } from '../wardrobe/fittings';
 
 /**
@@ -19,7 +18,7 @@ const MAX_COUNT = 40;
 /** The thinnest and thickest board across a spec may name, millimetres. */
 const THINNEST_MM = 16, THICKEST_MM = 40;
 
-const CELL_KEYS = new Set(['fill', 'count', 'front', 'hinge', 'glass', 'items', 'cable']);
+const CELL_KEYS = new Set(['fill', 'count', 'front', 'hinge', 'glass', 'items']);
 const ITEM_KEYS = new Set(['k', 'h', 'y']);
 const SPLIT_KEYS = new Set(['axis', 'at', 'thicknessMm', 'a', 'b']);
 
@@ -66,10 +65,6 @@ export function sketchNodeShapeProblems(value: unknown, path: string): SketchSha
   const count = value['count'];
   if (present('count') && (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1 || count > MAX_COUNT)) {
     out.push({ path: at('count'), message: `must be a whole number from 1 to ${MAX_COUNT}` });
-  }
-  const cable = value['cable'];
-  if (present('cable') && !(Array.isArray(cable) && cable.length > 0 && cable.length <= CABLE_BOARDS.length && cable.every(board => CABLE_BOARDS.some(one => one === board)))) {
-    out.push({ path: at('cable'), message: `must list one or more of: ${CABLE_BOARDS.join(', ')}` });
   }
   const items = value['items'];
   if (present('items')) {

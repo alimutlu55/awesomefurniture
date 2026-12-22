@@ -45,7 +45,6 @@ test('a studio whose tops start thick and standing out opens every storage piece
     // Its drawers are too low to give up 20 mm and stay alike: it opens under a top as thick as its sides.
     assert.ok(Math.abs(top.y1 - top.y0 - (id === 'storage-bench' ? 1.8 : 3.8)) < 1e-9, id);
     assert.deepEqual(topReach(studio, own.design), { front: 2, side: 1 }, id);
-    assert.deepEqual(own.design.cableHoles, plain.design.cableHoles, `${id}: its cable hole goes through the thick top`);
     assert.deepEqual(sizingOf(own.design, frontStacks(studio, own.design)), sizingOf(plain.design, frontStacks(S, plain.design)), `${id}: drawers in the proportions they are drawn in`);
   }
 });
