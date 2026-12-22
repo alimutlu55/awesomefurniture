@@ -1,6 +1,8 @@
 import { startingStrip } from '../../domain/catalog/starting-values';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { stripWidthKeyOf } from '../../domain/make/strip-parameters';
+import { cabinetBox, carcassBox } from '../../domain/pieces/pieces';
+import { wallBehind } from '../../domain/studio/wall-behind';
 import { STRIP_SIDES, setWallStrips, stripProblem, withStrip, type StripSide } from '../../domain/wardrobe/wall-strips';
 import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor-scene';
 import { createStripsFollow } from '../projects/strips-follow';
@@ -48,6 +50,13 @@ export function createWallStripCommands(studioCtx: StudioContext, getScene: () =
         if (stripProblem(cabinet.state, side)) return [];
         return width !== undefined ? [{ side, width }] : gapOf(getScene(), cabinet, side) !== undefined ? [{ side }] : [];
       });
+    },
+    /** The wall behind the chosen piece, by its id, where a side wall stands beside the piece that meets it: what is measured
+     * at three heights for the strips there (studio/wall-widths.ts). */
+    wallToMeasure(): string | null {
+      const cabinet = active(), { wardrobes, studio } = getScene(), others = wardrobes.filter(c => c !== cabinet).map(c => cabinetBox(studioCtx, c));
+      const behind = wallBehind(carcassBox(studioCtx, cabinet), others, studio);
+      return behind?.sides.length ? behind.wall.id : null;
     },
     /** Puts a strip on this side (`width` in cm; none given: the gap there is where a strip closes it, else the business's
      * usual width), or takes it off (null). */

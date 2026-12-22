@@ -7,6 +7,8 @@ export interface SurfaceShapeEditorPorts {
   readonly studioCtx: StudioContext;
     readonly document: Document;
     readonly backend?: import('./shape-editor-backend').ShapeEditorBackend;
+    /** What goes under a wall's Length, seen face on (its three widths, wall-widths-fields.ts); absent where there are no walls. */
+    readonly underWall?: { readonly root: HTMLElement; show(wall: string | null): void } | undefined;
     readonly model: Pick<ReturnType<typeof import('../../application/projects/editor-model.js').createEditorModel>, 'scene' | 'snapshot' | 'restore'>;
     readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../application/commands/scene-commands').createSceneCommands>, 'followCeilings'>> & {
         /** Applies a room edit after the room's rules; `recordHistory` false previews a drag, `quiet` keeps refusals silent. */
