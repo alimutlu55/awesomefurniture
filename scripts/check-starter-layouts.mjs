@@ -9,6 +9,7 @@ import { createMakeReport } from '../src/application/spec/make-report.ts';
 import { createProjectCodec } from '../src/infrastructure/serialization/project-codec.ts';
 import { createDesignSpecCodec } from '../src/infrastructure/serialization/design-spec-codec.ts';
 import { platformStudio } from '../src/domain/catalog/studio-context.ts';
+import { doubledBoards } from '../tests/helpers/doubled-boards.ts';
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -31,6 +32,7 @@ for (const { id, label, item } of rooms) {
     const scene = createEditorMapper({ studioCtx: platformStudio() }).projectToScene(deserializeProject(serializeProject(design)));
     const report = createMakeReport({ studioCtx: platformStudio() }).makeReport(scene);
     assert.ok(report.pieces.length, id);
+    for (const piece of scene.wardrobes) assert.deepEqual(doubledBoards(studioCtx, piece.state), [], id + ' / ' + piece.name);
     pieces += report.pieces.length;
     const { findings } = evaluate(studioCtx, buildModel(studioCtx, designInput(scene)), RULE_PACKS);
     const issues = findings.filter(f => f.severity === 'blocking' || f.severity === 'warning');

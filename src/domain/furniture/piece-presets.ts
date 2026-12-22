@@ -242,7 +242,8 @@ export const PIECE_PRESETS = [
     id: 'shoe-cabinet', category: 'shoe-cabinets', name: 'Shoe cabinet', description: 'For the hallway',
     size: { w: 80, h: 120, d: 35 }, holds: { shoes: 16 },
     fittings: ['shoe', 'shelf'], doors: 'none', drawerFronts: 'overlay',
-    layout: { fill: 'fittings', front: 'pair', items: [0, 27, 54, 81].map(y => ({ k: 'shoe', h: 27, y })) },
+    // Four racks share the 108.4 cm between its floor and its top: a last one short of the top would bring a shelf under it.
+    layout: { fill: 'fittings', front: 'pair', items: [0, 27.1, 54.2, 81.3].map(y => ({ k: 'shoe', h: 27.1, y })) },
   },
   ...dressings(),
   ...roomPieces(),

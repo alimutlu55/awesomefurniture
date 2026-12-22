@@ -34,6 +34,9 @@ import { presetPiece } from '../../src/domain/furniture/new-storage-piece';
 import { fitting } from '../../src/domain/wardrobe/fittings';
 import { openFloorsOf } from '../../src/domain/wardrobe/open-floor';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
+import { setPieces, type FurnitureSet } from '../../src/domain/sets/furniture-set';
+import { doubledBoards } from '../helpers/doubled-boards';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -200,4 +203,20 @@ test('piece presets · a design whose preset nothing knows opens and resets with
   assert.equal(state.product, undefined);
   assert.deepEqual(createEditorState(platformPort, 'no-such-piece' as PiecePresetId), createEditorState(platformPort), 'a new piece of it is a plain wardrobe');
   assert.equal(createPresetDesign(PLATFORM_STUDIO, 'no-such-piece' as PiecePresetId), undefined);
+});
+
+test('no storage piece has two boards one right over the other: not at the size it opens with, any width, or in a ready-made set', () => {
+  for (const preset of PIECE_PRESETS) {
+    const own = createEditorState(PLATFORM_STUDIO, preset.id), [least, most] = furnitureModule(own).sizes(PLATFORM_STUDIO, own).w;
+    assert.deepEqual(doubledBoards(PLATFORM_STUDIO, own), [], preset.id);
+    for (let w = least; w <= Math.min(most, 300); w += 20) assert.deepEqual(doubledBoards(PLATFORM_STUDIO, createEditorState(PLATFORM_STUDIO, preset.id, false, { w })), [], `${preset.id} ${w} cm wide`);
+  }
+  for (const set of FURNITURE_SETS as readonly FurnitureSet[]) for (const { piece } of setPieces(set)) {
+    if (!('storage' in piece)) continue;
+    const { piece: id, width: w, keeps } = piece.storage;
+    assert.deepEqual(doubledBoards(PLATFORM_STUDIO, createEditorState(PLATFORM_STUDIO, id, false, { w, keeps })), [], `${set.id}: ${id}`);
+  }
+  // The racks of a shoe cabinet stand one on another from its floor to its top.
+  const racks = createEditorState(PLATFORM_STUDIO, 'shoe-cabinet').secs[0]!;
+  assert.equal(new Set(racks.map(it => it.h)).size, 1, 'alike');
 });
