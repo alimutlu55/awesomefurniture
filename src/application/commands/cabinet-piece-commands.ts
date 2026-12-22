@@ -11,7 +11,7 @@ import { sectionsUnder } from '../../domain/studio/studio-fit';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
-import { friendlyProblem, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { friendlyProblem, isRegularShape, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { createPiecePresetCommands } from './piece-preset-commands';
 import { createBoardFinishes } from './board-finish-command';
 import type { ItemOffer } from '../../domain/catalog/offered-item';
@@ -19,6 +19,7 @@ import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port
 import { createCabinetPlacement, type CreationSize } from './place-created-cabinet';
 import type { createCeilingCommands } from './ceiling-commands';
 import { createDesignCommands } from './design-commands';
+import { createDrawerRefits } from './drawer-refits';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface CabinetCommandOptions {
@@ -53,6 +54,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
   const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx });
   const { active, initialDesign, collision, ceilings, blockedMessage, growFrontShape, duplicateKitchenUnit,
     checkpoint, discardCheckpoint, report, items, limits, fittings } = options;
+  const { refitDrawers } = createDrawerRefits({ studioCtx });
   const room = () => roomOf(studioCtx, getScene().studio, getScene().wardrobes);
 
   function commitPose(cabinet: EditorCabinet, pose: Pose) {
@@ -262,7 +264,8 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             if (recordHistory) discardCheckpoint();
             return false;
         }
-        design.refitAfterSize(key === 'h' ? state.h - previous.h : 0);
+        if (key === 'h' && isRegularShape(state.shape)) refitDrawers(previous, state, () => design.refitAfterSize(state.h - previous.h));
+        else design.refitAfterSize(key === 'h' ? state.h - previous.h : 0);
         const conflict = state.dividers.find((d, j) => !geometry.dividerValid(d, j));
         if (conflict) {
             onBlocked?.(conflict.i);

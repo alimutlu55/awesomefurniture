@@ -6,7 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { startingScene } from '../../src/application/projects/editor-mapper';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { createPieceDescriber } from '../../src/application/spec/describe-piece';
+import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { drawerFronts } from '../../src/domain/drawings/drawer-fronts';
 import { piecefronts } from '../../src/domain/drawings/fronts';
@@ -15,13 +17,18 @@ import { PIECE_PRESETS, presetChoice, type PiecePreset } from '../../src/domain/
 import { buildPreset } from '../../src/domain/furniture/preset-builder';
 import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { verifyPiece } from '../../src/domain/make/make-verify';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
 import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
 import type { SketchNode } from '../../src/domain/sketch/sketch';
 import { presetDesign } from '../../src/domain/wardrobe/default-design';
-import { frontStacks, sizeFronts, sizingOf } from '../../src/domain/wardrobe/drawer-stacks';
+import { frontStacks, sizeFronts, sizingOf, type DrawerSizing } from '../../src/domain/wardrobe/drawer-stacks';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { fittingHeightsOf } from '../../src/domain/wardrobe/fitting-size-values';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { PLATFORM_OFFER } from './platform-offer';
+import { alone } from './rule-fixtures';
 
 const S = PLATFORM_STUDIO;
 const preset = (id: string) => PIECE_PRESETS.find(p => p.id === id) as PiecePreset;
@@ -52,6 +59,7 @@ function piece(id: string) {
   const design = createDesignCommands(S, () => state, { report: m => said.push(m) }, { fittings: undefined, items: S, limits: S.limits });
   return { state, said, commands, design };
 }
+const drawersOf = (state: EditorDesign, bay = 0) => state.secs[bay]!.map(it => [it.y, it.h]);
 
 test('drawer stacks · a new piece\'s fronts are equal, the odd millimetre one front\'s', () => {
   const FRONTS: Record<string, number[][]> = {
@@ -133,6 +141,89 @@ test('drawer stacks · growing fronts are each taller than the one over them, ad
   assert.ok(set > 15, `${set} pieces set out`);
 });
 
+test('drawer stacks · a way the drawers\' heights do not allow is refused with the reason, and nothing changes', () => {
+  const { state, said, design } = piece('chest'), bay = state.secs[0]!;
+  Object.assign(state, { construction: { ...state.construction, fittingHeightsMm: { drawer: { min: 190, max: 220 } } } });
+  const was = JSON.stringify(bay);
+  assert.equal(design.setDrawerSizing('growing'), false);
+  assert.match(said.at(-1)!, /Growing fronts do not fit here: one drawer would be [\d.]+ cm high, and 19 to 22 cm is allowed\./);
+  assert.equal(JSON.stringify(state.secs[0]), was);
+  assert.equal(piece('bookcase').design.setDrawerSizing('equal'), false, 'no drawers to set out');
+});
+
+test('drawer stacks · one tap sets every stack of the piece as one step, or one bay\'s, and the pressed way is read from the fronts', () => {
+  const { state, design } = piece('desk'), way = () => sizingOf(state, frontStacks(S, state));
+  assert.equal(way(), 'equal');
+  assert.equal(design.setDrawerSizing('equal'), false, 'nothing to change');
+  assert.equal(design.setDrawerSizing('growing'), true);
+  assert.equal(way(), 'growing');
+  assert.deepEqual(cut(state)[0], cut(state)[1]);
+  assert.equal(design.setDrawerSizing('equal', { bay: 0, item: 1 }), true);
+  assert.ok(spread(cut(state)[0]!) <= 1 && spread(cut(state)[1]!) > 50, 'the other side stays');
+  assert.equal(way(), null, 'its stacks differ');
+  design.setDrawerSizing('equal');
+  // A drawer dragged to a height of its own: neither way is pressed.
+  const items = state.secs[0]!;
+  items[0]!.h -= 2; items[1]!.y! -= 2; items[1]!.h += 2;
+  assert.equal(way(), null);
+});
+
+test('drawer stacks · set out equal or growing, a piece still builds clean, and its boxes clear', () => {
+  for (const id of ['chest', 'sideboard', 'desk', 'drinks-cabinet']) for (const way of ['equal', 'growing'] as DrawerSizing[]) {
+    const { state, design } = piece(id);
+    design.setDrawerSizing(way);
+    assert.deepEqual(verifyPiece(S, makePiece(S, alone(state), 1)!).map(x => `${x.kind}: ${x.what}`), [], `${id} ${way}`);
+  }
+});
+
+test('drawer stacks · equal and growing are kept through inset and overlay, the gap and overlay, the stand and a lower piece', () => {
+  for (const way of ['equal', 'growing'] as DrawerSizing[]) {
+    const { state, commands, design } = piece('chest'), now = () => sizingOf(state, frontStacks(S, state));
+    design.setDrawerSizing(way);
+    const start = JSON.stringify(drawersOf(state));
+    commands.setDrawerFronts('inner');
+    const inner = cut(state)[0]!;
+    assert.ok(way === 'equal' ? spread(inner) <= 1 : inner.every((f, k) => k === 0 || inner[k - 1]! > f), `inset ${inner}`);
+    commands.setDrawerFronts('overlay');
+    assert.equal(now(), way, 'overlay again');
+    assert.equal(JSON.stringify(drawersOf(state)), start, 'as it was');
+    assert.equal(design.setFrontOverlay('half'), true);
+    assert.equal(now(), way, 'half overlay');
+    assert.equal(design.setFrontOverlay('full'), true);
+    assert.equal(design.setFrontReveal(4), true);
+    assert.equal(now(), way, 'a 4 mm gap');
+    design.setFrontReveal(2);
+    assert.equal(commands.setPieceStand('floor'), true);
+    assert.equal(now(), way, 'on the floor');
+    assert.equal(commands.setPieceStand('plinth'), true);
+    assert.equal(JSON.stringify(drawersOf(state)), start, 'and back');
+    for (const h of [88, 84]) {
+      assert.equal(commands.setCabinetSize('h', h), true);
+      assert.equal(state.secs[0]!.length, 4, `${h}: no drawer lost`);
+      assert.equal(now(), way, `${h} cm high`);
+    }
+  }
+});
+
+test('drawer stacks · made taller, a piece leaves its drawers the height they are', () => {
+  const { state, commands } = piece('sideboard'), was = drawersOf(state);
+  assert.equal(commands.setCabinetSize('h', 85), true);
+  assert.deepEqual(drawersOf(state), was);
+});
+
+test('drawer stacks · an older chest keeps its fronts: opened, edited and read as a sketch', () => {
+  const { state, commands, design } = piece('chest');
+  let y = 0;
+  state.secs[0] = state.secs[0]!.map(it => { const at = { ...it, y: Math.round(y * 10) / 10, h: 19.6 }; y += 19.6; return at; });
+  assert.deepEqual(cut(state), [[211, 194, 194, 212]]);
+  assert.equal(sizingOf(state, frontStacks(S, state)), null);
+  design.setFrontReveal(4); design.setFrontReveal(2);
+  assert.deepEqual(cut(state), [[211, 194, 194, 212]]);
+  commands.setDrawerFronts('inner'); commands.setDrawerFronts('overlay');
+  // Its drawers were alike inside, which is equal once their fronts are inset: taken to overlay again, they are made so.
+  assert.ok(spread(cut(state)[0]!) <= 1);
+});
+
 /** The fills of a sketch, left to right and from the floor up. */
 const fills = (node: SketchNode): string[] => 'axis' in node ? [...fills(node.a), ...fills(node.b)] : [node.fill + (node.count ?? '')];
 test('drawer stacks · a sketch reads a new chest back as its drawers and builds the same; an older one keeps each drawer as it is', () => {
@@ -148,4 +239,24 @@ test('drawer stacks · a sketch reads a new chest back as its drawers and builds
   const old = { ...chest, secs: chest.secs.map((bay, i) => i ? bay : bay.map((it, k) => ({ ...it, y: Math.round(k * 196) / 10, h: 19.6 }))) }, kept = again(old);
   assert.deepEqual(kept.fills, ['fittings']);
   assert.deepEqual(heights(kept.design), heights(old));
+});
+
+test('drawer stacks · an agent sets a piece or one bay out, reads the way back, and is told where it does not apply', () => {
+  const spec = (storage: object) => buildFromSpec(createDesignSpecCodec({ studioCtx: S }).parseDesignSpec({ specVersion: 1, storage: [storage] }), 'p', { offer: PLATFORM_OFFER });
+  const state = (storage: object) => {
+    const made = spec(storage);
+    assert.ok(made.ok, JSON.stringify(!made.ok && made.problems));
+    return createEditorMapper({ studioCtx: S }).projectToScene(made.project)!.wardrobes[0]!.state;
+  };
+  const { describeDress } = createPieceDescriber({ studioCtx: S }), read = (d: ReturnType<typeof state>) => describeDress(d, true).drawerSizing;
+  const chest = state({ piece: 'chest', steps: [{ do: 'drawer-sizing', way: 'growing' }] });
+  const [fronts] = cut(chest);
+  assert.ok(fronts!.every((f, k) => k === 0 || fronts![k - 1]! > f), `${fronts}`);
+  assert.equal(read(chest), 'growing');
+  assert.equal(read(state({ piece: 'chest' })), 'equal');
+  assert.equal(read(state({ piece: 'bookcase' })), null);
+  const desk = state({ piece: 'desk', steps: [{ do: 'drawer-sizing', way: 'growing', bay: 3 }] });
+  assert.ok(spread(cut(desk)[0]!) <= 1 && spread(cut(desk)[1]!) > 50, 'the right side only');
+  const refused = spec({ piece: 'bookcase', steps: [{ do: 'drawer-sizing', way: 'equal' }] });
+  assert.ok(!refused.ok && /No drawers stand one over another/.test(refused.problems[0]!.message), JSON.stringify(refused));
 });

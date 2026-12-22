@@ -4,6 +4,7 @@ import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/f
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { PIECE_STANDS, type PieceStand } from '../../domain/furniture/piece-stand';
 import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
+import { DRAWER_SIZINGS, frontStacks, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
 import { carriedFronts, showsFronts } from '../../domain/drawings/drawer-fronts';
 import { DEFAULT_FRONT, MAX_SLIDING_LEAVES, SLIDING_TRACKS, leafKey, parseLeafKey, madeStyle, styleOverlays, type FrontOverlay, type FrontStyle, type LeafHandleOverride, type SlidingFronts } from '../../domain/wardrobe/front-styles';
 import { resolveHandle, type HandleFinish, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
@@ -158,6 +159,15 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     fields: { form: { is: 'choice', what: 'How they show', of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:resize'], room: true,
     applies: design => drawerFrontChoices(design).length ? true : 'Its drawer fronts are set one way only.',
     run: ({ piece, value }) => { piece!.commands.setDrawerFronts(value.form as DrawerFrontForm); } },
+  { key: 'drawer-sizing', sets: true, does: 'Sets out the fronts of drawers standing one over another, where they show over the carcass: all equal, or growing towards '
+    + 'the floor (each a little taller than the one over it). The drawers follow their fronts. For the whole piece, or one bay.',
+    fields: {
+      way: { is: 'choice', what: 'How the fronts share their height', of: () => Object.keys(DRAWER_SIZINGS), names: Object.keys(DRAWER_SIZINGS) },
+      bay: { is: 'number', what: 'One bay only, by number, 1 the left one; left out, the whole piece', min: 1, max: 6, optional: true,
+        range: design => ({ kind: 'list', values: Array.from({ length: design.n }, (_, i) => i + 1), title: '', disabled: false }) },
+    }, tools: ['piece:handles'],
+    applies: (design, offer) => frontStacks(offer.studioCtx, design).length ? true : 'No drawers stand one over another in it with their fronts over the carcass.',
+    run: ({ commands, value }) => { commands.setDrawerSizing(value.way as DrawerSizing, value.bay === undefined ? {} : { bay: Number(value.bay) - 1 }); } },
   { key: 'build-method', sets: true, does: 'Sets how the piece is built, for one family of methods (its carcass, joints or back), as Make\'s switches do.',
     fields: {
       family: { is: 'choice', what: 'Which', of: () => methodFamilies.map(f => f.key), names: methodFamilies.map(f => f.key), topic: 'building-methods' },

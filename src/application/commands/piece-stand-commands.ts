@@ -5,6 +5,7 @@ import { interiorFloorOf, plinthOf, wardrobePanelThickness } from '../../domain/
 import { refitToInterior } from '../../domain/furniture/stand-refit';
 import { wallAgainst } from '../../domain/studio/scene-gaps';
 import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
+import { keepSizing, stretchStacks } from '../../domain/wardrobe/drawer-stacks';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface PieceStandOptions {
@@ -42,8 +43,10 @@ export function createPieceStandCommands(studioCtx: StudioContext, getScene: () 
         return false;
       }
       const top = state.h - interiorFloorOf(studioCtx, state) - wardrobePanelThickness(studioCtx, state), plinth = plinthOf(state);
-      const next = { ...state, stands: stand === kindStand(state) ? undefined : stand };
-      const secs = refitToInterior(studioCtx, next, top, plinth - plinthOf(next));
+      const stood = { ...state, stands: stand === kindStand(state) ? undefined : stand }, change = plinth - plinthOf(stood);
+      // Drawers whose fronts were set out equal or growing take the change so again; what is left of it is shared as ever.
+      const next = { ...stood, secs: stretchStacks(studioCtx, state, highest => Math.abs((highest.y ?? NaN) + highest.h - top) < .05 ? change : 0) };
+      const secs = refitToInterior(studioCtx, next, top, change);
       if (!secs) {
         report(`The ${module.noun}'s drawers reaching its top cannot give up the ${plinthOf(next)} cm plinth within their heights: make them lower first.`);
         return false;
@@ -66,8 +69,12 @@ export function createPieceStandCommands(studioCtx: StudioContext, getScene: () 
     setDrawerFronts(form: DrawerFrontForm): boolean {
       const state = active().state;
       if (!drawerFrontChoices(state).includes(form) || (state.drawerFronts ?? 'inner') === form) return false;
+      const { drawerFronts: _was, ...rest } = state, next = form === 'overlay' ? { ...rest, drawerFronts: form } : rest;
+      // Overlay fronts cover the boards round them and inset ones do not: a stack that was equal is made equal again.
+      const secs = keepSizing(studioCtx, state, next);
       checkpoint();
       if (form === 'overlay') state.drawerFronts = 'overlay'; else delete state.drawerFronts;
+      state.secs = secs;
       return true;
     },
   };
