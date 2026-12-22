@@ -487,6 +487,9 @@
       "collection": "joint-methods",
       "opens": "B58"
     },
+    "onTop": {
+      "platform": "What stands on a piece's top is said by the person, and what it weighs is the same everywhere (engine/physics/top-loads.ts TOP_LOADS)."
+    },
     "openFloor": {
       "platform": "A saved bay with no floor board: a flag, true or left out."
     },
