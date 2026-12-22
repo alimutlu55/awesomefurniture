@@ -49,7 +49,7 @@ interface SceneCommandOptions {
     checkpoint?: () => void;
     discardCheckpoint?: () => void;
     report?: (message: string) => void;
-    /** What a person must read at every screen size (`CommandEffects.announce`): what came with a sink or hob, or why it has
+    /** What a person has to know of it (`CommandEffects.announce`): what came with a sink or hob, or why it has
      * no place; a finish not listed in a thickness the piece has; why a top was not set. Not given: `report` says it. */
     announce?: (message: string) => void;
     track?: TrackEvent;

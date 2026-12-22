@@ -148,7 +148,7 @@ const resolve = (values: Record<string, unknown>) => resolveCatalog(completeProf
 
 test('own runner · every number a cut or a hole follows from is asked for by name, none borrowed', () => {
   assert.ok(resolve({}).ok, JSON.stringify(resolve({})).slice(0, 300));
-  for (const field of RUNNER_ENTRY.ownVariant!.fields) {
+  for (const field of RUNNER_ENTRY.ownVariant!.fields.filter(f => !f.when || f.when.values.includes('under-sides'))) {
     const result = resolve({ [field.key]: undefined });
     assert.ok(!result.ok, `${field.key} left out`);
     assert.ok(result.problems.some(p => p.path.endsWith(`own[0].${field.key}`)), `${field.key}: ${result.problems.map(p => p.path).join()}`);

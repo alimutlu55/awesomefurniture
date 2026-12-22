@@ -12,7 +12,7 @@ import { type DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { type MakePiece } from '../../src/domain/make/make-parts';
 import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { boresClash, MIN_WALL } from '../../src/domain/make/bore-clearance';
-import { fixingMisfit, screwLength, throughScrew } from '../../src/domain/make/make-fixings';
+import { fixingMisfit, fixingSize, screwLength, throughScrew } from '../../src/domain/make/make-fixings';
 import { connectorStations, type Hole } from '../../src/domain/make/make-joints';
 import { stageOrder } from '../../src/domain/make/make-sequence';
 import { verifyPiece } from '../../src/domain/make/make-verify';
@@ -102,7 +102,8 @@ test('no fixing in the hardware registry comes out of the thinnest board its har
     // What goes into a wall, joins two boards (a connector's own line) or passes through a first board is not a
     // screw into one face.
     if (f.target === 'wall' || entry.category === 'connector' || entry.category === 'fixing' && f.pilotHole || f.purpose === 'drawer-front' || f.fastenerKind !== 'screw' || f.size.startsWith('M')) continue;
-    assert.equal(fixingMisfit(f.size, entry.rules.boardThicknessMm.min), null, `${entry.key}: ${f.size} into ${entry.rules.boardThicknessMm.min} mm`);
+    const thinnest = entry.rules.boardThicknessMm.min, size = fixingSize(f, thinnest);
+    assert.equal(fixingMisfit(size, thinnest), null, `${entry.key}: ${size} into ${thinnest} mm`);
     // A screw in a pilot hole is no longer than the hole is deep.
     if (f.pilotHole && f.pilotHole.depthMm > 0 && f.pilotHole.kind === 'plate') assert.ok(screwLength(f.size)! <= f.pilotHole.depthMm, entry.key);
   }

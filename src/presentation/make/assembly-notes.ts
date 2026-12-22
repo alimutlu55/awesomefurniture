@@ -37,5 +37,7 @@ export function partText(piece: MakePiece, part: MakePart) {
   return `${part.n} · ${part.name}${hand ? ` (${hand === 'both' ? 'left or right' : hand})` : ''}`;
 }
 /** A runner's place, as its step writes it. */
-export const runnerText = (r: StepNotes['runners'][number]) =>
-  `Part ${r.part}, ${r.face} face: holes ${r.up} mm up from its lower end; screws ${r.screws.join(' and ')} mm and the peg ${r.peg} mm back from its front edge.`;
+export function runnerText({ part, face, up, screws, peg }: StepNotes['runners'][number]) {
+  const all = screws.length > 2 ? `${screws.slice(0, -1).join(', ')} and ${screws.at(-1)}` : screws.join(' and ');
+  return `Part ${part}, ${face} face: holes ${up} mm up from its lower end; screws ${all} mm ${peg === undefined ? '' : `and the peg ${peg} mm `}back from its front edge.`;
+}

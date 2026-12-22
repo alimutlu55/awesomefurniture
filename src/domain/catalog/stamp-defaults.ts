@@ -4,7 +4,7 @@ import type { ParameterKey } from '../construction/parameters';
 import { furnitureModule } from '../furniture/furniture';
 import { CARCASS_THICKNESS } from '../make/board-parameters';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
-import { resolveInheritedDrawerStock } from '../make/board-stock-selection';
+import { resolveInheritedDrawerStock } from '../make/drawer-stock';
 import { hasCarcass, hasDrawers } from '../make/board-values';
 import { constructionOf, withStockBackedRole } from '../make/make-construction';
 import { resolveMaterials } from '../materials/configured-materials';

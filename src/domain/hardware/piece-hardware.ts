@@ -2,13 +2,14 @@ import { hangsOnWall } from '../furniture/piece-stand';
 import { piecefronts, type PiecefrontsResult } from '../drawings/fronts';
 import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
 import { ventilationGrille } from '../kitchen/ventilation';
-import { hasDrawers } from '../make/board-values';
+import { hasRunnerBoxes } from '../make/board-values';
 import { constructionOf } from '../make/make-construction';
 import { resolveMaterials } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
 import { isPane } from '../materials/substrate';
 import { hasPlinth } from '../wardrobe/carcass';
-import { methodHardware } from '../construction/piece-methods';
+import { DRAWER_BOX, drawerBoxMakingOf } from '../construction/drawer-box-methods';
+import { methodHardware, pieceMethods } from '../construction/piece-methods';
 import { METHODS } from '../construction/methods';
 import { cableHolesOf } from '../wardrobe/cable-hole';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -18,14 +19,15 @@ import { frontThicknessOf } from '../wardrobe/front-values';
 import { hingesByThickness, type HingeDef, type HingeLeaf, type SideRoom } from '../wardrobe/hinges';
 import { slidingSetup } from '../wardrobe/sliding-doors';
 import {
-  APPLIANCE_KIT_ENTRY, BOLT_ENTRY, CABINET_HANGER_ENTRY, CABLE_GROMMET_ENTRY, CAM_ENTRY, CARGO_MECHANISM_ENTRY,
-  DOWEL_ENTRY, DRAWER_LOCK_ENTRY, HANDLE_ENTRY, HINGE_ENTRY,
+  APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CABLE_GROMMET_ENTRY, CARGO_MECHANISM_ENTRY,
+  HANDLE_ENTRY, HINGE_ENTRY,
   PLATE_ENTRY, RAIL_ENTRY, RAIL_SUPPORT_ENTRY, RUNNER_ENTRY,
   SCREW_ENTRY, SHELF_BRACKET_ENTRY, SHELF_PIN_ENTRY, SLIDING_DAMPER_ENTRY, SLIDING_PROFILE_ENTRY,
   SLIDING_TRACK_ENTRY, VENT_GRILLE_ENTRY, WALL_BRACKET_ENTRY, requireHardware,
 } from './hardware-registry';
 import type { HardwareEntry, MountTarget } from './hardware-types';
-import { runnerGeometry } from './piece-runner';
+import { pieceRunner, runnerGeometry } from './piece-runner';
+import { mountingOf } from './runner-geometry';
 import { pieceVariant } from './piece-variants';
 import { frontGrips, pieceFront, type FrontOwn } from '../wardrobe/made-fronts';
 import { drawerFronts } from '../drawings/drawer-fronts';
@@ -63,7 +65,12 @@ export function pieceHardware(studioCtx: StudioContext, design: EditorDesign, la
   if (entries.has(RAIL_ENTRY) || entries.has(CARGO_MECHANISM_ENTRY)) entries.add(RAIL_SUPPORT_ENTRY);
   if (entries.has(CARGO_MECHANISM_ENTRY)) entries.add(RAIL_ENTRY).add(RUNNER_ENTRY).add(PLATE_ENTRY);
   if (items.some(item => fitting(item.k)?.hardware?.includes('runners'))) {
-    entries.add(DRAWER_LOCK_ENTRY).add(DOWEL_ENTRY).add(BOLT_ENTRY).add(CAM_ENTRY).add(SCREW_ENTRY);
+    // What holds them on their runners, where that is bought beside the pair (runner-geometry.ts).
+    const { lockedBy } = mountingOf(pieceRunner(studioCtx, design));
+    if (lockedBy) entries.add(requireHardware(lockedBy));
+    // What the boxes' corners are joined with, by the way they are built.
+    for (const key of METHODS.method(DRAWER_BOX.key, pieceMethods(design)[DRAWER_BOX.key]!).hardware) entries.add(requireHardware(key));
+    entries.add(SCREW_ENTRY);
   }
 
   const { fronts, inside } = layout ?? piecefronts(studioCtx, design);
@@ -153,7 +160,7 @@ function hingeRecords(studioCtx: StudioContext, design: EditorDesign, layout?: P
  * from inside its box, as on any runner. A pull-out frame's slides are its own set's. */
 function runnerRecords(studioCtx: StudioContext, design: EditorDesign): readonly HardwareThicknessRecord[] {
   const own = pieceVariant(studioCtx, design, RUNNER_ENTRY), platform = { key: RUNNER_ENTRY.key, mountsOn: RUNNER_ENTRY.mountsOn, boardThicknessMm: RUNNER_ENTRY.rules.boardThicknessMm };
-  if (!own.boardThicknessMm || !hasDrawers(design)) return [platform];
+  if (!own.boardThicknessMm || !hasRunnerBoxes(design)) return [platform];
   return [
     { key: own.name, mountsOn: ['side', 'partition'], boardThicknessMm: own.boardThicknessMm },
     { key: own.name, mountsOn: ['drawer-box'], boardThicknessMm: runnerGeometry(own).wallMm },
@@ -179,10 +186,18 @@ function variantRecord(studioCtx: StudioContext, design: EditorDesign, entry: Ha
   };
 }
 
+/** What the way its drawer boxes are built asks of their walls, where it has drawers. */
+function boxRecords(design: EditorDesign): readonly HardwareThicknessRecord[] {
+  if (!hasRunnerBoxes(design)) return [];
+  const { wallsBy, wallMm } = drawerBoxMakingOf(pieceMethods(design)[DRAWER_BOX.key]!);
+  return [{ key: wallsBy, mountsOn: ['drawer-box'], boardThicknessMm: wallMm }];
+}
+
 /**
  * Hardware thickness limits for a piece: for every entry in `pieceHardware`, the records of the variants the piece uses
- * (`VARIANTS_IN_USE`: the hinges by their rule table, a drawer runner by the boards it meets; any other entry its one variant). One general step (B48).
+ * (`VARIANTS_IN_USE`: the hinges by their rule table, a drawer runner by the boards it meets; any other entry its one
+ * variant), then what the corners of its drawer boxes take. One general step (B48).
  */
 export function pieceHardwareLimits(studioCtx: StudioContext, design: EditorDesign, layout?: PiecefrontsResult): readonly HardwareThicknessRecord[] {
-  return pieceHardware(studioCtx, design, layout).flatMap(entry => VARIANTS_IN_USE[entry.key]?.(studioCtx, design, layout) ?? [variantRecord(studioCtx, design, entry)]);
+  return [...pieceHardware(studioCtx, design, layout).flatMap(entry => VARIANTS_IN_USE[entry.key]?.(studioCtx, design, layout) ?? [variantRecord(studioCtx, design, entry)]), ...boxRecords(design)];
 }

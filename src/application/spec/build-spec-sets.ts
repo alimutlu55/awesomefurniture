@@ -15,6 +15,7 @@ import { kitchenUnitStart, stampNewPiece } from '../../domain/catalog/stamp';
 import { followsWorktop, suitedWorktop } from '../../domain/catalog/suited-height';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import type { FurnitureDesign } from '../../domain/furniture/furniture-module';
+import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { createEditorState } from '../projects/editor-state';
@@ -88,8 +89,11 @@ function readSetSizes(offer: SpecOffer): SetSizes {
   const cornerGap = allowance === undefined || !unit ? allowance : cornerStripWidth(studioCtx, { ...unit, cornerStrip: allowance });
   const sized = (design: FurnitureDesign & { readonly d: number }) => {
     const { w } = furnitureModule(design).sizes(studioCtx, design);
-    return { w: design.w, d: design.d, wRange: [w[0]!, w[1]!] as const, ...(stripProblem(design, 'left') ? {} : { strip: startingStrip(design, 'left', studioCtx.stamp.parameters) }) };
+    return { w: design.w, d: design.d, wRange: [w[0]!, w[1]!] as const };
   };
+  /** The same of a new wardrobe or storage piece, with the filler strip it closes to a wall by. */
+  const withStrip = (design: EditorDesign) =>
+    ({ ...sized(design), ...(stripProblem(design, 'left') ? {} : { strip: startingStrip(design, 'left', studioCtx.stamp.parameters) }) });
   return {
     cornerGap,
     size(piece: SetPiece) {
@@ -98,9 +102,9 @@ function readSetSizes(offer: SpecOffer): SetSizes {
         return design ? { ...sized(design), panel: endPanelWidthOf(studioCtx, design) } : `There is no kitchen unit "${piece.kitchen.unit}" here.`;
       }
       if ('storage' in piece) {
-        return offer.offersPreset(piece.storage.piece) ? sized(createEditorState(studioCtx, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;
+        return offer.offersPreset(piece.storage.piece) ? withStrip(createEditorState(studioCtx, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;
       }
-      return offer.offersKind('wardrobe') ? sized(createEditorState(studioCtx)) : 'Wardrobes are not offered here.';
+      return offer.offersKind('wardrobe') ? withStrip(createEditorState(studioCtx)) : 'Wardrobes are not offered here.';
     },
   };
 }

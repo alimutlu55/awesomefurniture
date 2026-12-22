@@ -4,7 +4,7 @@
 .insight-item .insight-count.bad{background:var(--bad);color:#fff}
 .insight-item .insight-count[hidden]{display:none}
 .insight{color:var(--ink)}
-@media (min-width:901px){#app .insight{width:372px}}
+@media (min-width:901px){#app .insight{width:372px}#app:has(.insight.show){--panel-side:388px}}
 .in-status{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .in-status b{font-size:15px;font-weight:650;letter-spacing:-.2px}
 .in-status span{grid-column:2;font-size:12px;color:var(--mute)}

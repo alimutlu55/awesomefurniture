@@ -53,7 +53,7 @@
     },
     "kitchen-peninsula-room": {
       "title": "Kuchnia z półwyspem",
-      "description": "Zlew i płyta zajmują ścianę o długości 4,01 m. Półwysep wydłuża blat roboczy."
+      "description": "Zlew i płyta zajmują ścianę o długości 4 m. Półwysep wydłuża blat roboczy."
     },
     "bedroom-wardrobes": {
       "title": "Szafa na całą ścianę",
@@ -101,7 +101,7 @@
     },
     "walk-in-dressing-room": {
       "title": "Garderoba z toaletką",
-      "description": "Do otwartych szaf na tylnej ścianie przylega kącik do makijażu przy bocznej ścianie."
+      "description": "Między otwartymi szafami stoi toaletka pod lustrzanymi drzwiami. Kolejne półki zajmują boczną ścianę."
     },
     "walk-in-slope-room": {
       "title": "Garderoba na poddaszu",
@@ -109,7 +109,7 @@
     },
     "living-media-wall": {
       "title": "Ściana telewizyjna z regałami",
-      "description": "Regały z zamykanymi dolnymi szafkami otaczają szafkę RTV."
+      "description": "Regały otaczają szafkę RTV, a szuflady na dole mieszczą akcesoria."
     },
     "living-tv-unit": {
       "title": "Niska szafka RTV",
@@ -121,7 +121,7 @@
     },
     "living-bookcases": {
       "title": "Biblioteczka w salonie",
-      "description": "Trzy regały i fotele tworzą kącik do czytania. Środkowy regał ma też szafki."
+      "description": "Regały zajmują całą ścianę obok fotela do czytania. Pośrodku jest witryna, a na dole zamykane szafki."
     },
     "living-display": {
       "title": "Salon z witrynami",
@@ -149,7 +149,7 @@
     },
     "entrance-lockers": {
       "title": "Przedpokój dla rodziny",
-      "description": "Obok szafki na buty każdy ma własną przegródkę na kurtkę i torbę."
+      "description": "Każdy ma własną przegródkę na kurtkę i torbę, z koszem i szufladą na dole oraz szafką u góry."
     },
     "entrance-drop-zone": {
       "title": "Komoda na klucze",
@@ -161,7 +161,7 @@
     },
     "home-office": {
       "title": "Biurko między regałami",
-      "description": "Półki nad blatem i regały po bokach zapewniają łatwy dostęp do książek."
+      "description": "Regały po bokach zapewniają łatwy dostęp do książek, a resztę mieści szafka nad biurkiem."
     },
     "office-window": {
       "title": "Biurko pod oknem",
@@ -169,7 +169,7 @@
     },
     "office-for-two": {
       "title": "Gabinet dla dwóch osób",
-      "description": "Wspólna komoda oddziela biurka, a nad każdym wiszą półki."
+      "description": "Wspólna komoda oddziela biurka, a nad każdym jest szafka."
     },
     "office-storage": {
       "title": "Gabinet z zabudową",
@@ -177,7 +177,7 @@
     },
     "office-sideboard": {
       "title": "Biuro z komodą",
-      "description": "Przy sąsiedniej ścianie stoi długa szafka na dokumenty z witryną."
+      "description": "Przy jednej ścianie stoi długa komoda na dokumenty z witryną, a przy sąsiedniej biurko. Każdą szufladę można swobodnie otworzyć."
     },
     "kids-room": {
       "title": "Pokój z kącikiem do nauki",
@@ -233,7 +233,7 @@
     },
     "garage-drop-room": {
       "title": "Szatnia przy wejściu do domu",
-      "description": "Ławka, skrytki i szafa stoją tuż przy drzwiach łączących garaż z domem."
+      "description": "Ławka, skrytki i szafa mieszczą kurtki, buty i torby, zanim wejdzie się do domu."
     },
     "garage-sports-room": {
       "title": "Regał na sprzęt sportowy",
@@ -305,11 +305,11 @@
     },
     "under-stairs-desk-room": {
       "title": "Biurko pod spocznikiem",
-      "description": "Biurko z szufladami nie blokuje drzwi. Półki wykorzystują niższą część schodów."
+      "description": "Biurko pod spocznikiem nie blokuje drzwi. Szuflady i półki wykorzystują niższą część schodów."
     },
     "gym-mirror-room": {
       "title": "Zabudowa domowej siłowni",
-      "description": "Wysokie szafy i górne szafki zostawiają pośrodku miejsce na ćwiczenia."
+      "description": "Lustrzane drzwi pośrodku ściany szaf pozwalają kontrolować postawę, a sprzęt pozostaje schowany."
     },
     "gym-low-room": {
       "title": "Ławka ze schowkiem",

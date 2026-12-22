@@ -596,7 +596,9 @@
         "egger-f800-st9-backsplash-12 | Crystal Marble | platform",
         "fenix-0724-ntm-compact-12 | Grigio Bromo | platform",
         "fenix-0748-ntm-compact-12 | Beige Arizona | platform",
-        "fenix-0750-ntm-compact-12 | Verde Comodoro | platform"
+        "fenix-0750-ntm-compact-12 | Verde Comodoro | platform",
+        "riga-wood-riga-lacquer | Birch plywood | platform",
+        "riga-wood-riga-lacquer-board-12 | Birch plywood | platform"
       ],
       "offered": [
         "kronospan-k7166-bs",
@@ -1130,7 +1132,8 @@
     },
     "drawer-runners": {
       "known": [
-        "bottom-mount | Drawer runners, bottom-mounted | platform"
+        "bottom-mount | Drawer runners, bottom-mounted | platform",
+        "hidden-mount | Drawer runners, hidden, soft close | platform"
       ],
       "offered": [
         "bottom-mount"
@@ -1231,20 +1234,6 @@
           "wardrobe": "adjustable-leg",
           "kitchen": "adjustable-leg"
         }
-      }
-    },
-    "furniture-legs": {
-      "known": [
-        "tapered-leg | Tapered leg | platform",
-        "turned-leg | Turned leg | platform",
-        "square-leg | Square leg | platform",
-        "slim-metal-leg | Slim metal leg | platform",
-        "metal-frame | Metal frame | platform"
-      ],
-      "offered": [],
-      "retired": [],
-      "defaults": {
-        "pieces": {}
       }
     },
     "wall-unit-hangers": {
@@ -1664,6 +1653,20 @@
       ],
       "retired": [],
       "defaults": {}
+    },
+    "furniture-legs": {
+      "known": [
+        "tapered-leg | Tapered leg | platform",
+        "turned-leg | Turned leg | platform",
+        "square-leg | Square leg | platform",
+        "slim-metal-leg | Slim metal leg | platform",
+        "metal-frame | Metal frame | platform"
+      ],
+      "offered": [],
+      "retired": [],
+      "defaults": {
+        "pieces": {}
+      }
     },
     "hob-kinds": {
       "known": [
@@ -5695,6 +5698,15 @@
       "defaults": {
         "wardrobe": "nailed",
         "kitchen": "nailed"
+      }
+    },
+    "drawer-box": {
+      "offered": [
+        "knock-down"
+      ],
+      "defaults": {
+        "wardrobe": "knock-down",
+        "kitchen": "knock-down"
       }
     },
     "top-edge": {

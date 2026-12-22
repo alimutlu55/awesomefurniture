@@ -1,7 +1,7 @@
 import { isSlidingStage, slidingDuration } from './sliding-film';
 import { PAX_CHAPTERS } from './pax-assembly';
 import { onPulloutFrame } from '../kitchen/cargo-pullout';
-import { HARDWARE, HINGE_ENTRY } from '../hardware/hardware-registry';
+import { fittingPhase, HARDWARE, HINGE_ENTRY } from '../hardware/hardware-registry';
 import type { FittingKind } from './make-joints';
 import type { MakePiece } from './make-parts';
 import { FITTED_BEFORE, fixGroups, type FixGroup } from './make-fixing';
@@ -131,10 +131,11 @@ export function assemblyTimeline(piece: MakePiece, options: TimelineOptions = {}
     const lying = (g: FixGroup, before: boolean) => before && g.board !== null && boardStep[g.board] === k ? 0 : 1;
     const fittedBefore = (i: number) => {
       const f = piece.fittings[i]!;
-      // A drawer's locking plates are laid over the runner pins before the drawer is lowered onto them; the expanding dowels
-      // are hammered through its back once the back is in place (drawer-box.ts).
-      if (f.purpose === 'drawer-plate') return true;
-      if (f.purpose === 'box-back') return false;
+      // A drawer's locking plates are laid over the runner pins, or its locking devices screwed to its front, before the
+      // drawer is lowered onto them; a size of its own turn (an expanding dowel, hammered through the drawer's back once that
+      // is in place) goes in then.
+      if (f.purpose === 'drawer-plate' || f.purpose === 'drawer-catch') return true;
+      if (fittingPhase(f.kind, f.size) === 'after-place') return false;
       return FITTED_BEFORE.has(f.kind) || f.purpose === 'drawer-front' && onPulloutFrame(piece.boards[f.boards[0]!]!);
     };
     const fixing = (before: boolean) => fixGroups(piece, s.items, i =>

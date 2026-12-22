@@ -10,7 +10,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { fittingMinHeightOf } from '../wardrobe/fitting-size-values';
 import { hasTrait } from '../wardrobe/fittings';
 import { SHELF_THICKNESS } from './board-parameters';
-import { resolveBoardStock } from './board-stock-selection';
+import { resolveBoardStock } from './stock-match';
 import { hasStockBackedRole, wardrobeShelfThickness } from './board-values';
 import { fitPanelThickness } from './panel-thickness';
 
