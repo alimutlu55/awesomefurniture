@@ -15,6 +15,8 @@ import { HINGES, DEFAULT_HINGE, findHinge } from '../../wardrobe/hinges';
 import type { Content } from './contents';
 import { shelfLoads } from './shelf-loads';
 import { SAG_LIMIT, shelfSag } from './shelf-sag';
+import { topChecks } from './top-checks';
+import { topLoadKg } from './top-loads';
 
 import type { StudioContext } from '../../catalog/studio-context';
 /**
@@ -23,7 +25,7 @@ import type { StudioContext } from '../../catalog/studio-context';
  *
  * - Shelf sag: a shelf as a beam resting on its two supports, under its own weight and an even load of what stands on it.
  *   Mid-span deflection 5·p·L⁴ / (32·E·t³) per unit of depth on the first day, grown by the substrate's creep over the
- *   years (`finalSag`), against a share of the span, half as much for a shelf on show (`SAG_LIMIT`, shelf-loads.ts).
+ *   years (`boardSag`), against a share of the span, half as much for a shelf on show (`SAG_LIMIT`, shelf-loads.ts).
  *   The span table in carcass.ts (decision D2) stays the blocking rule for how long a shelf may be; this check says
  *   whether what is put on it bends it.
  * - Rail span: a hanging rail or lift no wider than its hardware's span without a centre support; a rail of heavy
@@ -32,7 +34,9 @@ import type { StudioContext } from '../../catalog/studio-context';
  *   box, as Make cuts it), against the rating of the product the piece uses (its saved choice, a business's own
  *   product included; else the registry's).
  * - Hinge load: a door's weight shared by its hinges, against each hinge's rating, for every hinged front.
- * - Hanger, leg and shelf-support loads: the piece with what is kept in it on its wall hangers or its legs, a shelf
+ * - Top: how far the piece's top bends under what stands or sits on it, and whether a seat holds someone sitting down
+ *   (top-checks.ts).
+ * - Hanger, leg and shelf-support loads: the piece with what is kept in it and on its top on its wall hangers or its legs, a shelf
  *   with what stands on it on its supports, where the product says what it carries.
  * - Tip-over: a piece standing free on the floor with every drawer and door open, the drawers full and a child's
  *   weight on the front of an open drawer: the moment that turns it over its front edge against the moment that holds
@@ -40,7 +44,7 @@ import type { StudioContext } from '../../catalog/studio-context';
  */
 
 export type LoadCheckKind = 'shelf-sag' | 'rail-span' | 'rail-load' | 'lift-load' | 'runner-load' | 'pullout-load' | 'hinge-load'
-  | 'flap-load' | 'support-load' | 'hanger-load' | 'leg-load' | 'tip-over';
+  | 'flap-load' | 'support-load' | 'top-sag' | 'top-strength' | 'hanger-load' | 'leg-load' | 'tip-over';
 
 export interface LoadCheck {
   readonly kind: LoadCheckKind;
@@ -179,13 +183,13 @@ function flapChecks(studioCtx: StudioContext, make: MakePiece): LoadCheck[] {
   return out;
 }
 
-/** What the piece weighs empty, and what stands on it (a worktop's share). Kilograms. */
+/** What the piece weighs empty, and its share of the worktop built over it. What a person puts on its top is top-loads.ts'. Kilograms. */
 export interface PieceWeight { readonly kg: number; readonly onTopKg?: number | undefined }
 
 /** The piece on what it hangs from or stands on: wall hangers, legs, where the product says what it carries. */
 function standingChecks(studioCtx: StudioContext, make: MakePiece, contents: readonly Content[], weight: PieceWeight): LoadCheck[] {
-  const out: LoadCheck[] = [], kg = weight.kg + (weight.onTopKg ?? 0) + contents.reduce((s, c) => s + c.kg, 0);
-  // What is certain of it: the piece empty, what stands on it and its appliances.
+  const out: LoadCheck[] = [], kg = weight.kg + (weight.onTopKg ?? 0) + topLoadKg(studioCtx, make.piece.design, make.piece.y) + contents.reduce((s, c) => s + c.kg, 0);
+  // What is certain of it: the piece empty, its worktop and its appliances; what its top is for is as much a guess as what is kept in it.
   const sureKg = weight.kg + (weight.onTopKg ?? 0) + contents.reduce((s, c) => s + (c.fixed ? c.kg : 0), 0);
   const share = (studioCtx: StudioContext, kind: LoadCheckKind, entry: HardwareEntry) => {
     const n = make.fittings.filter(f => f.kind === entry.key).length, rated = ratedKg(studioCtx, make.piece.design, entry);
@@ -234,9 +238,9 @@ function tipOverCheck(studioCtx: StudioContext, make: MakePiece, contents: reado
   return [{ kind: 'tip-over', utilisation, measured: utilisation * 100, limit: 100, unit: '%', kg: moved + CLIMB_KG, wallFixed }];
 }
 
-/** Every load check of a piece. `weight` is what it weighs empty, and what stands on it. */
+/** Every load check of a piece. `weight` is what it weighs empty, and its worktop. */
 export function loadChecks(studioCtx: StudioContext, make: MakePiece, contents: readonly Content[], weight?: PieceWeight): LoadCheck[] {
   const own = weight ?? { kg: make.boards.reduce((s, _b, i) => s + weightAt(studioCtx, make, i), 0) };
-  return [...shelfChecks(studioCtx, make, contents), ...fittingChecks(studioCtx, make, contents), ...hingeChecks(studioCtx, make),
+  return [...shelfChecks(studioCtx, make, contents), ...topChecks(studioCtx, make), ...fittingChecks(studioCtx, make, contents), ...hingeChecks(studioCtx, make),
     ...flapChecks(studioCtx, make), ...standingChecks(studioCtx, make, contents, own), ...tipOverCheck(studioCtx, make, contents)];
 }

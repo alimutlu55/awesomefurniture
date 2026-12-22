@@ -23,6 +23,7 @@ export const createInsightFixes = ({ model, commands, sceneCommands, makeCommand
   return (action: FixAction): boolean => applyFix(action, {
     scene: () => model.scene, select: id => { model.scene.activeWardrobe = id; inspector.update(false); },
     splitSelectedBay: () => commands.splitBay(), thickerShelves: (id, bay) => drawn(makeCommands.thickerShelves(id, bay)),
+    topThickness: mm => drawn(sceneCommands.setTop({ thicknessMm: mm })),
     setConstruction: (id, change) => makeCommands.setConstruction(id, change),
     setBayWidths: commands.setBayWidths, setSliding: commands.setSlidingDoors, raiseItem: commands.raiseItem,
     resize: (axis, value) => drawn(!!sceneCommands.setCabinetSize(axis, value, true)),

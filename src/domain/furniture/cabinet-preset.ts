@@ -1,3 +1,4 @@
+import type { TopLoadKey } from '../engine/physics/top-loads';
 import type { HeightFor } from '../ergonomics/working-heights';
 import type { SketchNode } from '../sketch/sketch';
 import type { Purpose } from '../wardrobe/purposes';
@@ -27,6 +28,8 @@ export type PresetPart = readonly [string, number] | readonly [string, number, P
  *   across its width, each at least as wide as what is in it needs. Absent: as many bays as its layout draws.
  * - `heightFor`: what its height follows once the project says how tall the person is (catalog/suited-height.ts): its top
  *   is their desk or their seat. A kitchen unit's says so on the unit (kitchen-units.ts).
+ * - `onTop`: what its top is for (engine/physics/top-loads.ts): people on a bench, a television on a TV unit. A new one starts with
+ *   a top that holds it, and Design check weighs it. Absent: everyday things.
  * - `drawerFronts`: a drawer with no door over it shows an overlay front (wardrobe/drawer-fronts.ts).
  */
 export interface CabinetPresetForm {
@@ -43,5 +46,6 @@ export interface CabinetPresetForm {
   readonly kneeSpace?: { readonly width: number; readonly beside: number };
   readonly row?: true;
   readonly heightFor?: HeightFor;
+  readonly onTop?: TopLoadKey;
   readonly drawerFronts?: 'overlay';
 }

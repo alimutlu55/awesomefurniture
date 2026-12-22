@@ -63,6 +63,8 @@ export interface EditorDesign {
   /** How its drawers show their fronts where no door covers them (drawer-fronts.ts): over the carcass in the piece's overlay
    * and reveal; absent: set inside the carcass (every design saved before C5). */
   drawerFronts?: 'overlay' | undefined;
+  /** What stands or sits on its top (engine/physics/top-loads.ts), where it is not what its preset is for; absent: that. */
+  onTop?: import('../engine/physics/top-loads').TopLoadKey | undefined;
   /** Specified finished assembly thicknesses (cm); absent uses selected stock or legacy construction. */
   frontThickness?: number | undefined;
   worktopThickness?: number | undefined;

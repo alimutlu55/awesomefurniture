@@ -1,5 +1,6 @@
 import type { FieldProblem } from '../construction/field-descriptors';
 import { weakBays } from '../engine/physics/thicker-shelves';
+import { baysPastAnyTop } from '../engine/physics/thicker-top';
 import { shareMillimetres, toMm } from '../geometry/millimetres';
 import { shelfStocks, withShelfThickness } from '../make/bay-shelves';
 import { shelfThicknessMm } from '../make/board-values';
@@ -14,7 +15,8 @@ import { frontRailNeeds, railFacesFront } from '../wardrobe/interior-values';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
- * A preset's layout made strong enough for what it keeps (`keeps`, cabinet-preset.ts) at the width the piece is made: a
+ * A preset's layout made strong enough for what it keeps (`keeps`, cabinet-preset.ts), and for what stands or sits on its
+ * top (`onTop`) under the thickest top it may have, at the width the piece is made: a
  * bookcase 80 cm wide has an upright in its middle, one 60 cm wide a thicker shelf, one 40 cm wide neither. One rule from
  * the width and the load, for the platform's presets and a business's own; judged by the check itself, on the piece built
  * (engine/physics/thicker-shelves.ts `weakBays`), so a new piece is never over the limit Design check holds it to.
@@ -100,11 +102,11 @@ export function rowAcross(studioCtx: StudioContext, layout: SketchNode, base: Ed
  * board, that hold what stands on them (a thicker board changes nothing of the layout, and an upright is lighter to look
  * at than a board thicker still). Columns alike stay alike, and the piece's shelves are one thickness. Built as it is
  * where it holds already, or where what would hold it does not fit. `row`: as many bays as go in it already (rowAcross),
- * so only a thicker board.
+ * so only a thicker board. `heightOf`: how high the piece as built is over the floor.
  */
-export function strongPiece(studioCtx: StudioContext, laid: Laid, materials: readonly BoardDecorSKU[], build: (laid: Laid) => Built, row = false): Laid & Built {
+export function strongPiece(studioCtx: StudioContext, laid: Laid, materials: readonly BoardDecorSKU[], build: (laid: Laid) => Built, heightOf: (design: EditorDesign) => number, row = false): Laid & Built {
   const plain = { ...laid, ...build(laid) };
-  if (!plain.problems.length && !weakBays(studioCtx, plain.design).size) return plain;
+  if (!plain.problems.length && !weakBays(studioCtx, plain.design).size && !baysPastAnyTop(studioCtx, plain.design, heightOf(plain.design)).size) return plain;
   const { layout, base } = laid, own = shelfThicknessMm(studioCtx, base);
   const columns = columnsOf(layout, 0, sketchInterior(base).W), kinds = columns.map(c => JSON.stringify(c.node));
   const boards = [base, ...shelfStocks(studioCtx, base, materials).filter(t => t > own).flatMap(t => withShelfThickness(studioCtx, base, t, materials) ?? [])];
@@ -115,14 +117,21 @@ export function strongPiece(studioCtx: StudioContext, laid: Laid, materials: rea
   const most = row ? 1 : Math.max(1, Math.floor(SKETCH_MAX_BAYS / columns.length));
   /** Each kind of column's bays and board (its place in `boards`), once found. */
   const found = new Map<string, { readonly bays: number; readonly board: number }>();
-  for (let n = 1; n <= most; n++) for (let board = 0; board < boards.length && kinds.some(kind => !found.has(kind)); board++) {
+  for (let n = 1; n <= most && kinds.some(kind => !found.has(kind)); n++) {
     const counts = columns.map(c => repeats(c.node) ? n : 1), bays = baysOf(columns, counts);
-    const weak = weakBays(studioCtx, build(drawn(bays.flat(), board)).design);
-    const holds = bays.map((of, c) => of.every((bay, i) => closes(bay.node, bay.width) && !weak.has(bays.slice(0, c).flat().length + i)));
-    for (const [c, kind] of kinds.entries()) if (!found.has(kind) && kinds.every((k, j) => k !== kind || holds[j])) found.set(kind, { bays: counts[c]!, board });
+    // What the top needs is the same whatever the shelves under it are cut from: asked once for these bays.
+    let tops: ReadonlySet<number> | undefined;
+    for (let board = 0; board < boards.length && kinds.some(kind => !found.has(kind)); board++) {
+      const built = build(drawn(bays.flat(), board)).design, weak = weakBays(studioCtx, built);
+      tops ??= baysPastAnyTop(studioCtx, built, heightOf(built));
+      const holds = bays.map((of, c) => of.every((bay, i) => { const at = bays.slice(0, c).flat().length + i; return closes(bay.node, bay.width) && !weak.has(at) && !tops!.has(at); }));
+      for (const [c, kind] of kinds.entries()) if (!found.has(kind) && kinds.every((k, j) => k !== kind || holds[j])) found.set(kind, { bays: counts[c]!, board });
+    }
   }
-  // Wider than anything holds: as many bays and as thick a board as the piece may have.
-  const best = columns.map((c, k) => found.get(kinds[k]!) ?? { bays: repeats(c.node) ? most : 1, board: boards.length - 1 });
+  // Wider than anything holds: as many bays as the piece may have, and as thick a shelf where a shelf is what gives.
+  const widest = columns.map(c => repeats(c.node) ? most : 1), shelves = () => weakBays(studioCtx, build(drawn(baysOf(columns, widest).flat(), 0)).design).size > 0;
+  const board = kinds.every(kind => found.has(kind)) || !shelves() ? 0 : boards.length - 1;
+  const best = columns.map((_c, k) => found.get(kinds[k]!) ?? { bays: widest[k]!, board });
   const strong = drawn(baysOf(columns, best.map(b => b.bays)).flat(), Math.max(...best.map(b => b.board)));
   const built = { ...strong, ...build(strong) };
   return built.problems.length ? plain : built;
