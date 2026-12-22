@@ -177,6 +177,13 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       const refused = createSpecStrips({ studioCtx: offer.studioCtx }).putStrip(piece!, value.side as StripSide, value.strip === 'off' ? null : value.width as number | undefined);
       if (refused) throw new Error(refused);
     } },
+  { key: 'up-to-ceiling', sets: true, does: 'Makes the piece as high as it can still be stood up under the ceiling, and closes the rest with a filler strip in the fronts\' colour, as Size does. Refused '
+    + 'where the ceiling is not level over it, or is out of its reach.',
+    fields: {}, tools: ['piece:resize'], room: true, offeredOn: takesWallStrips, applies: design => stripProblem(design, 'top') ?? true,
+    run: ({ piece, offer }) => {
+      const refused = createSpecStrips({ studioCtx: offer.studioCtx }).fitCeiling(piece!);
+      if (refused) throw new Error(refused);
+    } },
   { key: 'drawer-fronts', sets: true, does: 'Sets how the drawers show their fronts where no door covers them: set inside the carcass (inner) or over its edges (overlay).',
     fields: { form: { is: 'choice', what: 'How they show', of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:resize'], room: true,
     applies: design => drawerFrontChoices(design).length ? true : 'Its drawer fronts are set one way only.',

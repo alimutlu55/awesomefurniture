@@ -68,7 +68,7 @@ it is not finished, unless it is open on purpose (knees, pipes, something to loo
 - A wall has two levels, what stands on the floor and what hangs. Plan both along its whole length, their sides over each
   other and their tops level.
 - Widths are a sum: side by side they make the wall, with no strip over. \`fit-to-wall\` makes a row as long as its wall; a
-  \`filler\` closes a strip. \`wardrobes\` and \`storage\` stop ${CASING_WIDTH} cm short of a door or window, for its frame.
+  \`filler\` closes a strip. A wardrobe from wall to wall gets a filler strip at each wall by itself (\`strips\`). \`wardrobes\` and \`storage\` stop ${CASING_WIDTH} cm short of a door or window, for its frame.
 - In a corner one row ends before the other: the wall less how deep the other stands, less a 5 cm strip, so that both open.
   On a wall of 350 that is 350 - 58 - 5 = 287 beside base cabinets, 350 - 35 - 5 = 310 beside wall cabinets. A cabinet ends
   it, never a filler. What stands in the corner itself is behind the other row: a \`corner\` unit is made for that, any other

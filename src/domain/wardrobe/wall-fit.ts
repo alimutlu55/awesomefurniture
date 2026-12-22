@@ -7,7 +7,7 @@ import { tallestToStandUp } from '../make/stand-up';
  * each wall and under the ceiling (wall-strips.ts), cut on site to follow it. Beside another piece there is no strip: the
  * carcass goes up to it. This is the one rule for it, in whole millimetres that add up to the space: the Size panel's
  * buttons, the suggestion over the toolbar, the Design check's fix and a design an agent describes all read it
- * (application/projects/wall-fit.ts).
+ * (application/commands/wall-fit.ts).
  */
 
 /** A strip that can close the gap at one side. */

@@ -14,17 +14,21 @@ interface StandingPiece { readonly scene: EditorScene; readonly cabinet: EditorC
 /** A piece's filler strips as a spec gives them (`strips`, the `filler-strip` step): the editor's own command, and its reason. */
 export function createSpecStrips({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSpecStrips');
-  const { followWalls } = createStripsFollow({ studioCtx }), { across } = createWallFit({ studioCtx });
+  const { followWalls } = createStripsFollow({ studioCtx }), { across, under } = createWallFit({ studioCtx });
 
-  /** Puts a strip on a side of a piece in its room, or takes it off (null), as Size does. Returns why it was refused; none
-   * where it was done, or the piece is so already. */
-  function putStrip({ scene, cabinet }: StandingPiece, side: StripSide, width: number | null | undefined): string | null {
+  /** Runs the editor's own command on the piece, chosen in its room. Returns why it was refused; none where it was done, or
+   * nothing was said. */
+  function chosen({ scene, cabinet }: StandingPiece, run: (commands: ReturnType<typeof createSceneCommands>) => boolean): string | null {
     const said: string[] = [], active = scene.activeWardrobe;
     scene.activeWardrobe = cabinet.id;
-    const done = createSceneCommands(() => scene, { studioCtx, report: message => said.push(message) }).setWallStrip(side, width);
+    const done = run(createSceneCommands(() => scene, { studioCtx, report: message => said.push(message) }));
     scene.activeWardrobe = active;
     return done ? null : said.at(-1) ?? null;
   }
+
+  /** Puts a strip on a side of a piece in its room, or takes it off (null), as Size does. Returns why it was refused; none
+   * where it was done, or the piece is so already. */
+  const putStrip = (piece: StandingPiece, side: StripSide, width: number | null | undefined) => chosen(piece, commands => commands.setWallStrip(side, width));
 
   /** The strips a spec's piece is given, side by side: the first the editor refuses, at its path. A side at 0 has none. */
   function runSpecStrips(piece: StandingPiece, strips: SpecWardrobe['strips'], path: string): SpecProblem[] {
@@ -38,15 +42,18 @@ export function createSpecStrips({ studioCtx }: { readonly studioCtx: StudioCont
 
   /** Fits a wardrobe that fills its stretch of wall as Fit between walls does (fill-commands.ts), but for what the spec
    * says itself: a strip's width or none, the bays of a drawn layout. Returns why it was not. */
-  function fitStretch({ scene, cabinet }: StandingPiece, w: SpecWardrobe): string | null {
+  function fitStretch(piece: StandingPiece, w: SpecWardrobe): string | null {
     const { topLeft, bottomLeft, topRight, bottomRight } = w.corners ?? {}, round = { left: topLeft || bottomLeft, right: topRight || bottomRight };
     const asked: FitAsked = { bare: SIDES.filter(side => w.strips?.[side] === 0 || round[side]), keepBays: !!w.layout };
-    const fit = across(scene, cabinet, asked), said: string[] = [], active = scene.activeWardrobe;
+    const fit = across(piece.scene, piece.cabinet, asked);
     if (!fit || 'refused' in fit || fit.stands) return fit && 'refused' in fit ? fit.refused : null;
-    scene.activeWardrobe = cabinet.id;
-    const done = createSceneCommands(() => scene, { studioCtx, report: message => said.push(message) }).fillSpace(asked);
-    scene.activeWardrobe = active;
-    return done ? null : said.at(-1) ?? null;
+    return chosen(piece, commands => commands.fillSpace(asked));
+  }
+  /** Fits a piece up to the ceiling over it, as Size does (the `up-to-ceiling` step). Returns why it was not; none where it
+   * is so already. */
+  function fitCeiling(piece: StandingPiece): string | null {
+    const fit = under(piece.scene, piece.cabinet);
+    return fit && !('refused' in fit) && fit.stands ? null : chosen(piece, commands => commands.fillHeight());
   }
   /** The carcass of such a wardrobe, while it is still empty: what is drawn or planned in it is then set out for the width
    * it will have. Its strips go on when it is whole. */
@@ -61,5 +68,5 @@ export function createSpecStrips({ studioCtx }: { readonly studioCtx: StudioCont
    * of each strip that is gone. */
   const followSpecWalls = (scene: EditorScene): PieceNote[] => followWalls(scene).flatMap(gone => stripsGoneText([gone]).map(said => ({ piece: gone.piece, said })));
 
-  return { putStrip, runSpecStrips, fitStretch, fitEmptyStretch, followSpecWalls };
+  return { putStrip, runSpecStrips, fitStretch, fitEmptyStretch, fitCeiling, followSpecWalls };
 }

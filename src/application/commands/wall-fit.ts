@@ -103,14 +103,13 @@ export function createWallFit({ studioCtx }: { readonly studioCtx: StudioContext
   }
 
   /** The piece fitted under the ceiling over it; null for one that hangs, or has another piece over it, or whose own top
-   * follows the ceiling. */
+   * follows the ceiling or takes no strip. */
   function under(scene: EditorScene, cabinet: EditorCabinet): HeightFit | Refused | null {
     const { state } = cabinet;
     if (standsInRuns(state) || hangsOnWall(state) || !isRegularShape(state.shape)) return null;
     const ceiling = levelCeiling(cabinetBox(studioCtx, cabinet), others(scene, cabinet), scene.studio), strip = stripAt(state, 'top');
-    if (ceiling === undefined) return null;
+    if (ceiling === undefined || !strip) return null;
     if (ceiling === 'uneven') return { refused: 'The ceiling is not level over this piece, so no filler strip closes the gap under it.' };
-    if (!strip) return { refused: stripProblem(state, 'top')! };
     const [min, max] = furnitureModule(state).sizes(studioCtx, state).h;
     const fit = fitUnder({ depth: state.d * 10, min: min * 10, max: max * 10 }, (ceiling - (cabinet.y || 0)) * 10, strip);
     if ('refused' in fit) return fit;

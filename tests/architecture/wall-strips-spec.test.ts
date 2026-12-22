@@ -81,6 +81,18 @@ test('the filler-strip step puts one on, sets its width and takes it off; moved 
   assert.match(problem(step(unit, { do: 'filler-strip', side: 'left' })).message, /takes no filler strips/);
 });
 
+test('the up-to-ceiling step makes a piece as high as it can be stood up, a strip closing the rest; asked again it is done, out of reach it says why', () => {
+  const up = (height: number, over: Record<string, unknown> = {}, steps: unknown[] = [{ do: 'up-to-ceiling' }]) => check({ room: { ...alcove, height }, wardrobes: [{ against: 1, from: 5, width: 150, height: 210, depth: 60, ...over, steps }] });
+  const [w] = built(up(250)).wardrobes;
+  assert.ok(w.height <= 241.6 && w.height > 235, 'it still goes up: ' + w.height);
+  assert.deepEqual(w.strips, { top: Math.round((250 - w.height) * 10) / 10 });
+  assert.equal(built(up(250, {}, [{ do: 'up-to-ceiling' }, { do: 'up-to-ceiling' }])).wardrobes[0].height, w.height);
+  const high = problem(up(400));
+  assert.equal(high.path, 'wardrobes[0].steps[0]');
+  assert.match(high.message, /ceiling is too high/);
+  assert.match(problem(up(250, { corners: { r: 20, topLeft: true } })).message, /rounded corner/);
+});
+
 test('Make for agents lists the strips at what is cut, their battens and the step that fits them; the check finds nothing wrong with them', () => {
   const made = check({ room: alcove, wardrobes: [{ against: 1, doors: 'hinged', height: 230, strips: { left: true, right: true } }] });
   const { pieces } = createMakeReport({ studioCtx: S }).makeReport(sceneOf(made)), [piece] = pieces;
