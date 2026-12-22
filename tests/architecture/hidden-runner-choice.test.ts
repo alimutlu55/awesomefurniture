@@ -71,6 +71,16 @@ for (const id of ['chest', 'drawers']) test(`one tap puts the drawers of a ${id 
   assert.match(announced[1]!, /^Drawer boxes: .+, 1[89] mm, cam fittings\. This runner takes walls of 16 to \d+ mm\.$/);
 });
 
+test('the hidden runner that carries 60 kg needs 450 mm of depth: a chest 45 cm deep is told so, a deeper one takes it', () => {
+  const HEAVY = 'hidden-mount-60', shallow = piece(PLATFORM_STUDIO), before = JSON.stringify(shallow.state);
+  assert.equal(shallow.design.setDrawerRunner(HEAVY), false);
+  assert.deepEqual([shallow.said, JSON.stringify(shallow.state), shallow.steps()], [['This piece is not deep enough for Drawer runners, hidden, soft close, 60 kg: its shortest is 450 mm.'], before, 0]);
+  const { ctx, design, made } = piece(PLATFORM_STUDIO, 'drawers');
+  assert.equal(design.setDrawerRunner(HEAVY), true);
+  assert.deepEqual([walls(made()), [...new Set(made().fittings.filter(f => f.runner).map(f => `${f.item} ${f.size}`))]], [[`${BIRCH} 15`], [`${HEAVY} 550`]]);
+  assert.deepEqual(verifyPiece(ctx, made()), []);
+});
+
 test('boxes the runner carries stay as they are, and nothing is said', () => {
   const { state, design, announced, made } = piece(PLATFORM_STUDIO);
   state.construction = { ...state.construction, drawerThicknessMm: 16 } as NonNullable<EditorState['construction']>;
