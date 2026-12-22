@@ -70,6 +70,8 @@ export function createHeightFit({ studioCtx }: { readonly studioCtx: StudioConte
       // The size command holds it to the business's limits and the ceiling, with what moves with it out of the way.
       scene.wardrobes = [...all.filter(piece => !moved.has(piece)), unit];
       scene.activeWardrobe = unit.id;
+      // Going down, what is in it goes first: the size command would take out what does not fit under the new top as it is.
+      if (shared && h < unit.state.h) unit.state.secs = structuredClone(shared.secs);
       if (Math.abs(unit.state.h - h) >= .05) commands.setCabinetSize('h', h, false, unit);
       scene.wardrobes = all;
       if (Math.abs(unit.state.h - h) >= .05 || holds(unit.state) !== holds(before)) return { ok: false, piece: unit.name };

@@ -16,6 +16,7 @@ import { defaultMaterials, worktopThickness } from '../materials/configured-mate
 import { createPresetDesign } from '../wardrobe/default-design';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { fitting } from '../wardrobe/fittings';
+import { fittingHeightsOf } from '../wardrobe/fitting-size-values';
 import { stampNewPiece, storagePieceSize, storagePieceStart } from './stamp';
 import type { OwnStartingValues } from './starting-values';
 
@@ -115,12 +116,20 @@ export function suitedStorageStart(studioCtx: StudioContext, preset: string, per
   const takes = { offersFitting: furnitureOffer(studioCtx).offersFitting, materials: studioCtx.offered('materials').map(entry => entry.item) };
   const opened = (h: number) => {
     const { design } = stampNewPiece(studioCtx, { ...createPresetDesign(studioCtx, preset)!, materials: defaultMaterials() }, at(h));
-    return { stands: Math.abs(design.h - h) < .05, whole: !buildStoragePiece(studioCtx, found, design, takes).problems.length };
+    const built = buildStoragePiece(studioCtx, found, design, takes);
+    return { stands: Math.abs(design.h - h) < .05, whole: !built.problems.length, kept: withinHeights(built.design) };
   };
-  // A preset holding what the business does not offer opens empty at any height (editor-state.ts).
-  const { whole } = opened(usual);
-  return at(nearestHeight(best, usual, h => { const now = opened(h); return now.stands && (now.whole || !whole); }));
+  // A preset holding what the business does not offer opens empty at any height (editor-state.ts); one whose fittings are
+  // outside the heights the business sets at its usual height too is not held to them here.
+  const { whole, kept } = opened(usual);
+  return at(nearestHeight(best, usual, h => { const now = opened(h); return now.stands && (now.whole || !whole) && (now.kept || !kept); }));
 }
+/** Whether every fitting of a piece is as high as the heights set for its kind let it be: what a new height of the piece
+ * keeps to as well (`atHeight`). */
+const withinHeights = (design: EditorDesign) => design.secs.slice(0, design.n).every(items => items.every(({ k, h }) => {
+  const { min, max } = fittingHeightsOf(design, k);
+  return h >= min - .05 && h <= max + .05;
+}));
 
 /** The outer size (cm) a new storage piece of `preset` starts at for this person: Sketch's templates and the cards. */
 export function suitedStorageSize(studioCtx: StudioContext, preset: string, person: HomePerson | undefined) {
