@@ -52,6 +52,8 @@ export type FixAction =
   | { readonly kind: 'move-pieces'; readonly piece: number; readonly to: readonly PlacedAt[] }
   /** Move a sink or hob to the nearest place on a worktop with board all round it: that place (worktop-commands.ts). */
   | { readonly kind: 'onto-worktop'; readonly piece: number; readonly place: { readonly x: number; readonly z: number; readonly turn: number } }
+  /** Hang a hood over the middle of its hob: that place, and how high where that changes too (hood-commands.ts). */
+  | { readonly kind: 'over-hob'; readonly piece: number; readonly place: { readonly x: number; readonly z: number; readonly turn: number }; readonly y?: number }
   /** Put a base cabinet under a sink or hob that has no worktop to go to (worktop-commands.ts). */
   | { readonly kind: 'cabinet-under'; readonly piece: number };
 

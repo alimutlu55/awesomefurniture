@@ -9,6 +9,7 @@ import { local } from '../../drawings/plan-symbols';
 import { group, obstacles, thingsInRoom, type Obstacle } from '../../drawings/walking-space';
 import type { BuildModel, BuiltPiece } from '../build-model';
 import { type EngineFinding, type RulePack, showPiece } from './engine-rules';
+import { hoodFindings } from './hood-over-hob';
 import { called, inFront, tightWays, type Opening } from './walking-way';
 
 import type { StudioContext } from '../../catalog/studio-context';
@@ -18,7 +19,7 @@ import type { StudioContext } from '../../catalog/studio-context';
  * wide enough to walk past (walking-way.ts). A door needs the quarter circle its leaf sweeps, a drop-down door (an
  * oven's, a dishwasher's) its height laid flat, a drawer or pull-out the depth it comes out; a piece with no front that
  * moves needs REACH in front of it. A blocked front is a warning: the piece is built as designed, but it cannot be used
- * where it stands. How a hinged door meets a wall or a piece is the manufacturing check's to say (manufacturing-rules/swing.ts).
+ * where it stands. A hood's place over its hob is hood-over-hob.ts. How a hinged door meets a wall or a piece is the manufacturing check's to say (manufacturing-rules/swing.ts).
  */
 
 /** Room in front of open shelves to reach in and take something out, centimetres. */
@@ -82,5 +83,5 @@ export function clearanceFindings(studioCtx: StudioContext, model: BuildModel): 
 export const clearancePack: RulePack = {
   key: 'clearance',
   label: 'Room clearances',
-  evaluate: (model, studioCtx) => clearanceFindings(studioCtx, model),
+  evaluate: (model, studioCtx) => [...clearanceFindings(studioCtx, model), ...hoodFindings(studioCtx, model)],
 };
