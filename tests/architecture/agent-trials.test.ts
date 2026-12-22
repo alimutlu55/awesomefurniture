@@ -63,7 +63,7 @@ test('a door that meets something says how far it opens first', async () => {
   assert.ok(opens >= 85 && full === 90, said[0].title);
   // A third of one kitchen's calls went on a door that opened 97 degrees: a door by a wall is stopped square now, and nothing is
   // said of it. This one's handle meets the wall just before that: still open enough to use, and what it lacks is said, 4 cm.
-  assert.equal(said[0].severity, 'advice'); assert.match(said[0].why, /open enough to use; a filler 40 mm wide/);
+  assert.equal(said[0].severity, 'advice'); assert.match(said[0].why, /open enough to use; a filler at least 40 mm wide/);
 });
 test('a door that stops short of square is a warning still', async () => {
   const { agent, made } = await start({ kitchen: [{ unit: 'upper', against: 2, from: 0, width: 100, steps: [{ do: 'fill', bay: 1, purpose: 'dishes' }, { do: 'doors', layout: 'bay' }] }, { unit: 'upper', against: 1, from: 260, width: 50 }] });

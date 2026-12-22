@@ -37,7 +37,7 @@ function fromFinding(studioCtx: StudioContext, model: BuildModel, f: Manufacturi
   }
   const enough = f.opens !== undefined && f.opens >= OPEN_ENOUGH;
   // A door short of square wants room beside it, one past it a stop.
-  const open = 'It is open enough to use; ' + (f.limit !== undefined ? `a filler ${f.limit} mm wide beside it gives its handle room, and lets it open square.` : 'a hinge that stops it there keeps it off what it meets.');
+  const open = 'It is open enough to use; ' + (f.limit !== undefined ? `a filler at least ${f.limit} mm wide beside it gives its handle room, and lets it open square.` : 'a hinge that stops it there keeps it off what it meets.');
   return {
     id: 'manufacturing:' + f.id, pack: 'manufacturing', severity: f.severity === 'critical' ? 'blocking' : enough ? 'advice' : 'warning',
     title: f.message, why: enough ? open : f.rule + (f.fix && (f.partition || !fixes.some(x => x.action.kind !== 'select-piece')) ? '. ' + f.fix + '.' : ''),
