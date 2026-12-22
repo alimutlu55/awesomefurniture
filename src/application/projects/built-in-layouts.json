@@ -3096,6 +3096,7 @@
             }
           }
         },
+        "steps": [{"do": "thicker-shelves", "bay": 1}, {"do": "thicker-shelves", "bay": 2}, {"do": "thicker-shelves", "bay": 3}, {"do": "thicker-shelves", "bay": 4}],
         "openingStops": ["0.2.0", "3.2.1"]
       }
     ]
@@ -3746,7 +3747,8 @@
               ]
             }
           }
-        }
+        },
+        "steps": [{"do": "thicker-shelves", "bay": 1}]
       },
       {
         "against": 1,
@@ -4119,7 +4121,8 @@
               }
             }
           }
-        }
+        },
+        "steps": [{"do": "thicker-shelves", "bay": 1}, {"do": "thicker-shelves", "bay": 2}, {"do": "thicker-shelves", "bay": 3}, {"do": "thicker-shelves", "bay": 4}]
       }
     ]
   },
@@ -4190,6 +4193,7 @@
             }
           }
         },
+        "steps": [{"do": "thicker-shelves", "bay": 2}],
         "openingStops": ["0.0.0", "0.1.0", "3.0.1", "3.1.1"]
       },
       {
@@ -5147,6 +5151,7 @@
             }
           }
         },
+        "steps": [{"do": "thicker-shelves", "bay": 3}, {"do": "thicker-shelves", "bay": 4}],
         "openingStops": ["0.0.0", "0.1.0", "4.0.1", "4.3.1", "4.7.1"]
       }
     ]
@@ -5586,6 +5591,7 @@
             "b": {"fill": "shelves", "count": 4, "front": "pair", "glass": "glass"}
           }
         },
+        "steps": [{"do": "thicker-shelves", "bay": 1}],
         "openingStops": ["0.1.0", "0.2.0"]
       },
       {
