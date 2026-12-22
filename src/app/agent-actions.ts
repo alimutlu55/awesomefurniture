@@ -138,7 +138,7 @@ function stepOffer(def: SpecStepDef, design: EditorState, offer: StepOffer, ref:
     else if (field.is === 'fitting') example.fitting = ref.fitting;
     else if (field.is === 'board') example.board = ref.board;
     else if (field.is === 'door') example.door = ref.door;
-    const described = fieldOffer(field, design, offer, bay, ref.door);
+    const described = fieldOffer(field, design, offer, bay, ref);
     if (!described) continue;
     fields[name] = described;
     if (!('optional' in described)) example[name] = Array.isArray(described.values) ? described.values[0] : 'min' in described ? described.min : (described.first as unknown[] | undefined)?.[0];

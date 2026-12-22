@@ -148,7 +148,8 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     fields: { bay: { is: 'bay' } }, tools: ['fitting:remove'],
     fits: (design, at) => design.secs[at.bay]?.length || design.dividers?.some(d => d.i === at.bay) ? true : 'The bay is empty already.',
     run: ({ commands, at }) => { commands.clearSection(at.bay); } },
-  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, a cargo pull-out\'s baskets, the side its door hangs on, its front\'s finish, how a shoe pull-out\'s tray lies, or which set of waste bins it is.',
+  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, a cargo pull-out\'s baskets, the side its door hangs on, its front\'s finish, '
+      + 'how a shoe pull-out\'s tray lies, which set of waste bins it is, or the insert that stands in a drawer.',
     fields: {
       bay: { is: 'bay' }, fitting: { is: 'fitting' },
       kind: { is: 'choice', what: 'Its new type', of: kinds, refused: kindsRefused, optional: true, topic: 'fittings' },
@@ -160,15 +161,16 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
       set: { ...oneOf('Which waste bins, where a tall and a low set go in', SET_CHOICE_MEANS), optional: true, has: it => comesInSets(it.k) },
     }, tools: ['fitting:stores', 'fitting:item-hinge', 'fitting:drawer-material'],
     already: ({ design, at, value }) => {
-      const it = design.secs[at.bay]?.[at.fitting], is: Record<string, unknown> = { kind: it?.k, purpose: it?.purpose };
+      const it = design.secs[at.bay]?.[at.fitting], is: Record<string, unknown> = { kind: it?.k, purpose: it?.purpose, insert: it?.insert ?? NO_INSERT };
       return !!it && Object.entries(value).every(([name, v]) => is[name] === v);
     },
     run: ({ commands, at, value }) => {
-      const { kind, purpose, tiers, hinge, decor, tray, set } = value;
+      const { kind, purpose, tiers, hinge, decor, tray, set, insert } = value;
       commands.editItem(at.bay, at.fitting, {
         ...(kind === undefined ? {} : { kind: kind as FittingKind }), ...(purpose === undefined ? {} : { purpose: purpose as never }),
         ...(tiers === undefined ? {} : { tiers: Number(tiers) }), ...(hinge === undefined ? {} : { hinge: hinge as 'left' | 'right' }),
         ...(decor === undefined ? {} : { decor: String(decor) }), ...(tray === undefined ? {} : { tray: tray as ShoeTrayLie }), ...(set === undefined ? {} : { set: set as SetChoice }),
+        ...(insert === undefined ? {} : { insert: insert === NO_INSERT ? null : insert as DrawerInsertKey }),
       });
     } },
   { key: 'fitting-height', does: 'Sets a fitting\'s height, as when its edge is dragged; refused where it is stopped short, saying where.',

@@ -86,7 +86,7 @@ export function frontMotions(studioCtx: StudioContext, piece: PlacedPiece, piece
       const travel = cargo ? cargoTravel(cargo) : drawer ? drawerTravel(runner, lengthUnder(boards[drawer.front]!.z0 - boards[drawer.back]!.z0)) : f?.pullsOut ?? drawerPull(studioCtx, piece.design, f?.drawerBox !== false);
       const motion: Motion = { kind: 'slide', by: travel };
       out[i] = motion;
-      if (drawer) for (const k of [drawer.front, ...drawer.sides, drawer.back, drawer.bottom]) out[k] = motion;
+      if (drawer) for (const k of [drawer.front, ...drawer.sides, drawer.back, drawer.bottom, ...(drawer.insert ?? [])]) out[k] = motion;
     }
   });
   for (const [ids, by] of slidingGlides(studioCtx, piece, boards)) {

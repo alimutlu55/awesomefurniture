@@ -593,7 +593,8 @@
         "fenix-0748-ntm-compact-12 | Beige Arizona | platform",
         "fenix-0750-ntm-compact-12 | Verde Comodoro | platform",
         "riga-wood-riga-lacquer | Birch plywood | platform",
-        "riga-wood-riga-lacquer-board-12 | Birch plywood | platform"
+        "riga-wood-riga-lacquer-board-12 | Birch plywood | platform",
+        "riga-wood-riga-lacquer-board-9 | Birch plywood | platform"
       ],
       "offered": [
         "egger-h1318-st10",
@@ -1185,7 +1186,8 @@
         "fenix-0748-ntm-compact-12",
         "fenix-0750-ntm-compact-12",
         "riga-wood-riga-lacquer",
-        "riga-wood-riga-lacquer-board-12"
+        "riga-wood-riga-lacquer-board-12",
+        "riga-wood-riga-lacquer-board-9"
       ],
       "retired": [],
       "defaults": {
@@ -2412,6 +2414,20 @@
         "calm-modern",
         "scandinavian",
         "classic"
+      ]
+    },
+    "drawer-inserts": {
+      "known": [
+        "cutlery | Cutlery | platform",
+        "spices | Spices | platform",
+        "socks | Socks and underwear | platform",
+        "jewellery | Jewellery | platform"
+      ],
+      "offered": [
+        "cutlery",
+        "spices",
+        "socks",
+        "jewellery"
       ],
       "retired": [],
       "defaults": {}

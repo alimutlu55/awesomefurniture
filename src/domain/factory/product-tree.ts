@@ -190,7 +190,7 @@ function explodeUnit(studioCtx: StudioContext, built: BuiltPiece, options: Produ
   // 2. Explicit drawer sub-assemblies (linked directly from `make.drawers`).
   make.drawers.forEach((d, idx) => {
     const asmCode = `${mark}-DR${idx + 1}`;
-    const boardSet = new Set([d.front, d.back, d.bottom, ...d.sides, ...(d.applied !== null ? [d.applied] : [])]);
+    const boardSet = new Set([d.front, d.back, d.bottom, ...d.sides, ...(d.insert ?? []), ...(d.applied !== null ? [d.applied] : [])]);
     for (const bi of boardSet) usedBoards.add(bi);
     const parts: FactoryPart[] = [];
     const seen = new Map<string, number>();

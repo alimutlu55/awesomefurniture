@@ -127,7 +127,8 @@ export function frontCapabilities(studioCtx: StudioContext, design: EditorDesign
   };
 }
 
-const behindDoor = (studioCtx: StudioContext, design: EditorDesign, bay: number, index: number) => design.doors !== 'none' && frontsBehindDoors(studioCtx, design,
+/** Whether a door stands before a fitting with a front of its own (door-contents.ts): a drawer in a wardrobe with doors. */
+export const fittingBehindDoor = (studioCtx: StudioContext, design: EditorDesign, bay: number, index: number) => design.doors !== 'none' && frontsBehindDoors(studioCtx, design,
   createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths()).has(bay + '.' + index);
 
 /** A chosen fitting: open its front when it carries one that moves (a drawer, a pull-out, a dishwasher's door; a front it
@@ -138,7 +139,7 @@ export function fittingCapabilities(studioCtx: StudioContext, design: EditorDesi
   if (!it) return { size: true, duplicate: true, remove: true, stores: true };
   const type = fittingFrontType(it.k), front = itemFrontTools(design, it);
   const moves = !hangsItsFront(it.k) && (hasTrait(it.k, 'pullout') || (!!type && FRONT_TYPES[type].motion !== null));
-  const look = type && carriesFront(design, it) ? lookOf(type, behindDoor(studioCtx, design, bay, index) ? blocked('Behind a door it is a plain board with a finger grip') : true) : {};
+  const look = type && carriesFront(design, it) ? lookOf(type, fittingBehindDoor(studioCtx, design, bay, index) ? blocked('Behind a door it is a plain board with a finger grip') : true) : {};
   const side = front.side && (front.side === 'handle' || itemDoorLeaves(studioCtx, design, bay, index) === 1);
   return { ...(moves ? { open: true } : look.front ? { open: STAYS_SHUT } : {}), ...(side ? { side: true } : {}), size: true, ...look, ...(front.ownDecor ? { material: true } : {}),
     duplicate: true, remove: true, stores: true };

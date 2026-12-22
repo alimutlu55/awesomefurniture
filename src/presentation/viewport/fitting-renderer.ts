@@ -19,6 +19,7 @@ import type { PullOutSlides } from '../../domain/hardware/runner-geometry';
 import { drawerMechanism } from '../../domain/wardrobe/drawer-mechanism';
 import { drawerExtension, drawerTravel } from '../../domain/wardrobe/drawer-runners';
 import { drawerSlide, travelling } from './drawer-slide';
+import { createDrawerInserts } from './drawer-insert-3d';
 import { fittingDepthOf, frontInside } from '../../domain/wardrobe/door-layout';
 import { railDropOf, railRadius } from '../../domain/wardrobe/interior-values';
 import { slides } from '../../domain/wardrobe/sliding-doors';
@@ -144,6 +145,7 @@ export function createFittingRenderer({ resources, mp, md, mb = md, mf = mp, doo
     // (doors, a fridge's doors, a flap, a blind corner's) are door-renderer.ts's.
     let corners: ReturnType<typeof cornerDoorSides> | undefined;
     const design = getRenderDesign(), runner = pieceRunner(studioCtx, design);
+    const insert = createDrawerInserts({ studioCtx, resources, own: owned });
     /** What travels of a pull-out in a piece this deep, on the slides it comes on: the piece's drawer runners or a set's own. */
     const sliding = (slides: PullOutSlides, depth: number) => travelling(group, drawerTravel(slides, drawerExtension(slides, depth, backFaceOf(studioCtx, design))));
     const kitchen = fittingsShowFronts(design)
@@ -156,7 +158,7 @@ export function createFittingRenderer({ resources, mp, md, mb = md, mf = mp, doo
             shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(studioCtx, design, x0, x1), seatSpan: { z0: backFaceOf(studioCtx, design), z1: baseDepthOf(studioCtx, design).z1 }, frontStyle: f => frontMadeStyle(studioCtx,
                 design, f), styleMaterials,
             figure, ownFront: kitchenOwnFront, ownHandle: it => pullOf(it.handle), opens: true, cornerSide: it => (corners ??= cornerDoorSides(studioCtx, design)).get(it) ?? cornerDoorSide(it),
-            setAt: (it, w) => setIn(studioCtx, design, it, w, it.h) }) : null;
+            insert, setAt: (it, w) => setIn(studioCtx, design, it, w, it.h) }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
@@ -217,6 +219,7 @@ export function createFittingRenderer({ resources, mp, md, mb = md, mf = mp, doo
             const mechanism = drawerMechanism(runner, { x0: coreX - coreW / 2 + inL, x1: coreX + coreW / 2 - inR, floor, ceiling: y + coreH - (capped ? shelf : 0),
                 frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, edge: d / 2, rear: backFaceOf(studioCtx, design) - d / 2, applied: !!overlay, thickness: drawerBoxWallThickness(studioCtx, design, frontStock) });
             const slide = drawerSlide(group, box, mechanism, { box: D, bottom: ownBox ?? mb, metal: mh });
+            insert(it, mechanism, slide);
             const frontW = overlay ? overlay.x1 - overlay.x0 : sw - sp.left - sp.right - 2 * fit.side, frontCx = overlay ? (overlay.x0 + overlay.x1) / 2 - rd.w / 2 : cx + (sp.left - sp.right) / 2;
             // A drawer's front on show is made in the piece's front style (made-fronts.ts); behind a door that covers it, it is a
             // plain board with a finger grip: a handle would reach through the door (D4). Decided drawer by drawer.

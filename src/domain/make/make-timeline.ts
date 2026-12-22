@@ -35,6 +35,8 @@ export const HANG = 2.4, HANG_OUT = 6;
 const SHOW = .8, REST = .45, travelFor = (n: number) => Math.min(3.4, 1 + .2 * (n - 1));
 /** Each drawer is put on its runners in its own turn of the `drawers` chapter (drawer-film.ts), this long. Seconds. */
 export const INSTALL_EACH = 5;
+/** The drawers are pulled out this long before the first divider of an insert goes in. Seconds. */
+const PULL_OUT = 1.4;
 /** How much of the drilling phase each hole's own drilling takes; the rest staggers them, one after another. */
 export const HOLE_WINDOW = .35;
 
@@ -147,7 +149,7 @@ export function assemblyTimeline(piece: MakePiece, options: TimelineOptions = {}
     });
     // Drilled, then what goes in before the boards come together (bolts, dowels, hinge cups), then the boards brought
     // in and fixed.
-    const start = t, drill = [t, t += mine.length ? Math.min(DRILL_MAX, DRILL + DRILL_EACH * (drilledBoards - 1)) : 0] as const, before = fixing(true), place = [t, t += placing] as const;
+    const start = t, drill = [t, t += s.stage === 'drawer-inserts' ? PULL_OUT : mine.length ? Math.min(DRILL_MAX, DRILL + DRILL_EACH * (drilledBoards - 1)) : 0] as const, before = fixing(true), place = [t, t += placing] as const;
     // The doors, in front of their places, are pushed home onto their plates.
     const hang = [t, t += s.stage === 'doors' ? HANG : 0] as const;
     const fixStart = t, fixes = [...before, ...fixing(false)], fix = [fixStart, t] as const;

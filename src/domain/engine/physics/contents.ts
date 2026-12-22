@@ -1,6 +1,7 @@
 import type { Board } from '../../drawings/cabinet-boards';
 import { createWardrobeGeometry } from '../../geometry/wardrobe-geometry.js';
 import type { DrawerBox } from '../../make/drawer-box';
+import { boxInside } from '../../make/drawer-insert-boards';
 import type { Fitting } from '../../make/make-joints';
 import { seatHeight } from '../../kitchen/kitchen-seats';
 import { interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass';
@@ -95,10 +96,9 @@ const within = (box: Box, x: number, y: number) => x >= box.x0 - .5 && x <= box.
 
 /** The inside of a drawer box as Make cut it: between its sides, from its back to its front, over its bottom. */
 function drawerInside(d: DrawerBox, boards: readonly Board[]): { areaM2: number; clearCm: number } | null {
-  const [l, r] = [boards[d.sides[0]], boards[d.sides[1]]], back = boards[d.back], bottom = boards[d.bottom];
-  if (!l || !r || !back || !bottom) return null;
-  const across = Math.max(l.x0, r.x0) - Math.min(l.x1, r.x1), deep = Math.max(l.z1, r.z1) - back.z1;
-  return { areaM2: Math.max(0, across) * Math.max(0, deep) / 1e4, clearCm: Math.max(0, l.y1 - bottom.y1) };
+  if (![...d.sides, d.back, d.bottom].every(i => boards[i])) return null;
+  const { x0, x1, y0, y1, z0, z1 } = boxInside(boards, d);
+  return { areaM2: Math.max(0, x1 - x0) * Math.max(0, z1 - z0) / 1e4, clearCm: Math.max(0, y1 - y0) };
 }
 
 /** Where each bay starts, from the piece's left face, and how wide it is inside. Centimetres. */
