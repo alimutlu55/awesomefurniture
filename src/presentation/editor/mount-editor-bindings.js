@@ -15,6 +15,7 @@ import { createResizePresenter } from './resize-presenter.js';
 import { mountResizeFields } from './resize-fields.js';
 import { bindPieceStandFields } from './piece-stand-fields';
 import { bindHobKindField } from './hob-kind-field';
+import { bindPieceUserField } from './piece-user-field';
 import { bindBayFloorField } from './bay-floor-field';
 import { bindCableHoleField } from './cable-hole-field';
 import { bindDividerClose, bindDividerGap, bindDividerHeight, bindDividerRemove } from './bindings/divider.js';
@@ -47,7 +48,7 @@ import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings(ports) {
-    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track, heights} = ports;
+    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track, heights, comfort} = ports;
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
     const { partContext } = createPieceContext({ studioCtx, selectionState, model, renderState }), { lookIntoDrawer } = createInsertRow({ studioCtx });
@@ -79,6 +80,7 @@ export function mountEditorBindings(ports) {
         finishPicker: { start: load => finishPicker.start(load), active: () => finishPicker.active(), tap: e => finishPicker.tap(e) },
         openPanel: (section, title) => { openControls(section); leftTitle.textContent = title; }, openAdd: () => shellBindings.openSceneAdd({ dom, inspector, shell }, 'furniture'), share: () => $('#share-menu').click(),
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
+    bindPieceUserField({ dom, model, sceneCommands, heights, several: tools.several, rendering, inspector, lifetime });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
     const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });

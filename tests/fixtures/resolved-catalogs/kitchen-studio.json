@@ -3269,7 +3269,7 @@
     "deskPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 600,
+        "min": 510,
         "max": 3000,
         "step": 1
       },
@@ -4974,18 +4974,18 @@
     "deskPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 600,
+        "min": 510,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 600
+        "wardrobe": 510
       }
     },
     "deskPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 600,
+        "min": 510,
         "max": 3000,
         "step": 1
       },

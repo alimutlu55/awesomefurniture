@@ -29,6 +29,7 @@ import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import { placeSpaceAddButton } from './space-add-button.js';
 import { decorateMeasurementBadge } from '../components/measurement-badge';
+import { ownReach } from '../../domain/wardrobe/max-reach';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefined, getWidthSegments = () => [], getSideRoom = () => undefined, dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
     requireStudioCtx(studioCtx, 'createCabinetLayoutRenderer');
@@ -377,7 +378,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             reachLine.computeLineDistances();
             reachLine.renderOrder = 15; renderState.Gr.add(reachLine);
             const reachLabel = label(new V(w / 2 + 5, ry, d / 2 + 5), 'Max reach ' + measureNumber(reach) + unitSuffix(), 'lbl dim reach-dimension');
-            sceneMeasurementBadge(reachLabel, { kind: 'reach' }, 'Max reach height', reach, 'vertical', 100, 250);
+            if (ownReach(getRenderDesign()) === undefined) sceneMeasurementBadge(reachLabel, { kind: 'reach' }, 'Max reach height', reach, 'vertical', 100, 250);
             renderState.labs[renderState.labs.length - 1].reachFrom = new V(-w / 2 - 5, ry, d / 2 + 5);
         }
         renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id }, renderState.itemGroups, getWidthSegments(), getSideRoom(), boards);

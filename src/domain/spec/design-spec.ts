@@ -157,6 +157,8 @@ export interface SpecWardrobe {
   readonly fronts?: import('../wardrobe/front-styles').DesignFronts | undefined;
   /** Its handles (HANDLES, HANDLE_FINISHES): kind, centre-to-centre size in mm (or "full"), finish. */
   readonly handle?: { readonly kind?: string | undefined; readonly size?: number | 'full' | undefined; readonly finish?: string | undefined } | undefined;
+  /** Who uses it, where that is not the person the home is for (PIECE_USERS): it starts at heights that suit them. */
+  readonly usedBy?: import('../ergonomics/piece-users').PieceUser | undefined;
   /** What is done to it after everything above is built, one action each, in order (SPEC_STEPS): add, change or take
    * out a fitting, set a bay's width, a part's finish, a door. Each step is the editor's own command and is refused as
    * the editor refuses it. */
@@ -165,7 +167,7 @@ export interface SpecWardrobe {
 
 /** A storage piece that is not a wardrobe (PIECE_PRESETS: a chest of drawers, a sideboard, a TV unit...), built as its
  * preset builds it at the size asked; its fronts, handles and steps as a wardrobe's. */
-export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'methods' | 'steps'> {
+export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'methods' | 'usedBy' | 'steps'> {
   /** The preset by id. */
   readonly piece: string;
   /** How high its underside hangs off the floor, for one that hangs on its wall. */

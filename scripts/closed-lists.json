@@ -672,6 +672,9 @@
     "kindEnum": {
       "platform": "Saved and drawn ids keep every known fitting kind; a business narrows the kinds offered through fittings (B23)."
     },
+    "key": {
+      "platform": "Who a piece is said to be for, each user of PIECE_USERS: a person's own measures, the same in every studio."
+    },
     "openingKind": {
       "platform": "The room geometry supports door, window and archway opening shapes."
     },

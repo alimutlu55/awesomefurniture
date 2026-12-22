@@ -1,7 +1,16 @@
 import { type HeightFor, PERSON_HEIGHT, workingHeight } from './working-heights';
 
-/** Who a home is for, as far as it was said: how tall they are and how high they reach (cm). Nothing: the usual person. */
-export interface HomePerson { readonly height?: number | undefined; readonly reach?: number | undefined }
+/** Who a home, or one piece of it (piece-users.ts), is for, as far as it was said: how tall they are and how high they
+ * reach (cm). Nothing: the usual person. The rest is said only of someone whose figures do not follow from their height. */
+export interface HomePerson {
+  readonly height?: number | undefined; readonly reach?: number | undefined;
+  /** Who they are where a piece has its own user, as the end of "for ...": "a child 120 cm tall". */
+  readonly who?: string | undefined;
+  /** The highest they see into a drawer, the heights they work and sit at, and the room their knees take. */
+  readonly drawer?: number | undefined;
+  readonly heights?: Partial<Readonly<Record<HeightFor, ComfortRange>>> | undefined;
+  readonly knees?: { readonly width: number; readonly clear: number } | undefined;
+}
 
 /** How far from the best height something may be before it is called uncomfortable, and what sitting at a piece takes (cm).
  * The heights themselves are `WORKING_HEIGHTS`; every figure here is to confirm with a workshop. */
@@ -20,7 +29,9 @@ export const statureOf = (person: HomePerson | undefined): number => person?.hei
 /** The highest they reach without a step: as said, else as follows from how tall they are. */
 export const reachOf = (person: HomePerson | undefined): number => person?.reach ?? workingHeight('reach', statureOf(person));
 /** The highest a drawer's top edge is seen into. */
-export const drawerLimitOf = (person: HomePerson | undefined): number => workingHeight('drawer', statureOf(person));
+export const drawerLimitOf = (person: HomePerson | undefined): number => person?.drawer ?? workingHeight('drawer', statureOf(person));
+/** The room under a desk their knees take. */
+export const kneesOf = (person: HomePerson | undefined): { readonly width: number; readonly clear: number } => person?.knees ?? COMFORT.knees;
 /** Whether something at `height` is over a limit by more than a stretch. */
 export const overLimit = (height: number, limit: number): boolean => height > limit + COMFORT.stretch + 1e-6;
 
@@ -31,6 +42,8 @@ const forAnyone = (what: HeightFor): ComfortRange => ({
   least: workingHeight(what, COMFORT.people.shortest), most: workingHeight(what, COMFORT.people.tallest), best: workingHeight(what, PERSON_HEIGHT.usual),
 });
 export function comfortRange(what: HeightFor, person: HomePerson | undefined): ComfortRange {
+  const own = person?.heights?.[what];
+  if (own) return own;
   if (person?.height === undefined) return forAnyone(what);
   const best = workingHeight(what, person.height);
   return { least: best - COMFORT.near, most: best + COMFORT.near, best };

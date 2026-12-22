@@ -77,7 +77,7 @@ const actions = {
     // A size is a selected cabinet's; a kitchen short of its wall is fitted by the suggestion over the bar (next-steps.ts).
     run: [['add', 'Add', 'Add a cabinet'], ['all-finish', 'Finish', 'Finish for every cabinet'],
         ['all-doors', 'Fronts', 'Fronts for every cabinet'], ['drawings', 'Drawings'], ['more', 'More']],
-    // Several pieces picked with Select several: lined up, copied, finished or given fronts together.
+    // Several pieces picked with Select several: lined up, copied, finished, given fronts or a user together.
     several: [['line-up', 'Line up', 'Line them up along the wall'], ['several-duplicate', 'Duplicate'], ['all-finish', 'Finish', 'Finish for these pieces'],
         ['all-doors', 'Fronts', 'Fronts for these pieces'], ['all-quality', 'Quality', 'Quality for these pieces'], ['all-user', 'Used by', 'Who uses these pieces']],
     // A divider or shelf being placed (editor/door-mode.ts): its own row holds Cancel, Middle and Place.
@@ -168,7 +168,7 @@ export function personTools() {
         fitting: [...PART_TOOLS.fitting, ...PART_TOOLS.fittingMore], board: PART_TOOLS.board,
         none: actions.none, studio: actions.studio,
         // The bars of several pieces at once hold the piece's own tools too (Add, Drawings): only theirs are listed here.
-        all: [['all-finish'], ['all-doors'], ['line-up'], ['several-duplicate']], tools: TOOL_ACTIONS, installation: [...actions.installation, ...installationMoreActions],
+        all: [['all-finish'], ['all-doors'], ['line-up'], ['several-duplicate'], ['all-user']], tools: TOOL_ACTIONS, installation: [...actions.installation, ...installationMoreActions],
         fixture: [...actions.fixture, ...Object.values(roomPieceType), ['fixture-size'], ['fixture-finish'], ['turn']],
         make: [...actions.make, ...makeViewActions], wall: actions.wall,
         // A door is an opening and every built-in a ceiling shape: their bars differ, the parts an agent reaches do not.

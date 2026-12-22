@@ -23,6 +23,7 @@ import type { EditorProfile } from '../../domain/wardrobe/editor-design';
 import { boundedProfile } from '../../domain/wardrobe/profile-limits';
 import { createBoardFinishes } from './board-finish-command';
 import { createStockLimits } from './stock-limits';
+import { pieceUser } from '../../domain/ergonomics/piece-users';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
@@ -54,7 +55,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         return offer.ok;
     };
     function setWardrobeReach(value: number) {
-        if (!Number.isFinite(value) || getDesign().profile.accessible) {
+        if (!Number.isFinite(value) || pieceUser(getDesign())) {
             return false;
         }
         const next = Math.max(140, Math.min(210, Math.round(value)));

@@ -17,11 +17,12 @@ type Model = Pick<ReturnType<typeof createEditorModel>, 'snapshot' | 'restore' |
  *   - what the edit left no place for follows it, in the same undo step: a cable hole is taken out (projects/cable-settling.ts),
  *     a sink or hob goes along with the cabinet under it, to the nearest place on a worktop, or out with the worktop
  *     (projects/worktop-settling.ts). `settled` hears that it changed, with what is said of it;
+ *   - `edited` hears of an edit that is kept, with the design before it;
  *   - the first real design edit is reported once (`onDesignEdit`); a no-op, a rejected edit or a selection change is not one.
  * A whole design being opened is not an edit: `opened()` keeps it whatever it holds.
  */
 export function createReportingHistory(studioCtx: StudioContext, model: Model, onDesignEdit?: (pieceCount: number) => void, refused: (misfit: Misfit) => void = () => {},
-    settled: (said: readonly string[]) => void = () => {}) {
+    settled: (said: readonly string[]) => void = () => {}, edited: (before: EditorScene) => void = () => {}) {
     requireStudioCtx(studioCtx, 'createReportingHistory');
     const { newMisfit } = createMisfit({ studioCtx }), { settleCableHoles } = createCableSettling({ studioCtx }), { settleOnWorktops } = createWorktopSettling({ studioCtx });
     const { sceneDesignKey } = createEditorMapper({ studioCtx });
@@ -56,6 +57,7 @@ export function createReportingHistory(studioCtx: StudioContext, model: Model, o
         }
         const lost = done.opened ? [] : settleCableHoles(before, model.scene), moved = done.opened ? [] : settleOnWorktops(before, model.scene);
         if (lost.length || moved.length) settled([...lost.map(cableHoleLost), ...moved.flatMap(one => worktopSettled(one) ?? [])]);
+        if (!done.opened) edited(before);
         if (!onDesignEdit || reportedEdit) return;
         reportedEdit = true;
         onDesignEdit(model.scene.wardrobes.length);
