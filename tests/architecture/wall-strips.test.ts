@@ -4,7 +4,8 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import type { EditorState } from '../../src/application/projects/editor-scene';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { cabinetBoards, type MountedBoard } from '../../src/domain/drawings/cabinet-boards';
 import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
@@ -20,6 +21,8 @@ import { HINGE_ENTRY } from '../../src/domain/hardware/hinges-hardware';
 import { flatHoles, flatOutline } from '../../src/domain/make/make-assembly';
 import { unheldBattens } from '../../src/domain/make/strip-joints';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
+import { createProject } from '../../src/domain/project/project';
+import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { constructionCases } from './construction-cases';
 import { make, say } from './buildability-cases';
@@ -156,4 +159,15 @@ test('strips · a business sets how wide a new one is, the range it offers and w
   const wide = parameter('wallStripOver').assign!(d, 20, S)!;
   assert.equal(r(strips(wide, 'face')[0]!.cut.width), 7);
   assert.equal(noteOf(wide), '20 mm over, to cut to the wall on site');
+});
+
+test('strips · saved with the piece and read back; a design saved before has none, and a width no strip has is refused', () => {
+  const { sceneToProject, projectToScene } = createEditorMapper({ studioCtx: S }), { serializeProject, deserializeProject } = createProjectCodec({ studioCtx: S });
+  const text = (state: EditorState) => serializeProject(sceneToProject(createProject('p', 'Room'),
+    { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene));
+  const reopened = (state: EditorState) => projectToScene(deserializeProject(text(state)))!.wardrobes[0]!.state;
+  const wallStrips = { left: 5, right: 4.9, top: 10 };
+  assert.deepEqual(reopened(wardrobe({ wallStrips })).wallStrips, wallStrips);
+  assert.ok(!text(wardrobe()).includes('wallStrips') && !('wallStrips' in reopened(wardrobe())));
+  assert.throws(() => deserializeProject(text(wardrobe({ wallStrips: { left: 20 } }))));
 });

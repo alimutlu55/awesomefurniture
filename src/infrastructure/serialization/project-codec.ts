@@ -27,6 +27,7 @@ import type { Studio } from '../../domain/studio/studio';
 import { installationKind, kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { cargoTierRange } from '../../domain/kitchen/cargo-sizes';
 import { cornerConstructionSchema, cornersSchema } from './corner-schema';
+import { wallStripsSchema } from './strip-schema';
 import { maxHeight, resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { PAINT_ID } from '../../domain/studio/paints/paint-catalogue';
 import { createProjectMigrations } from './project-migrations';
@@ -112,12 +113,13 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
         ventGrilleWidthMm: construction('ventGrilleWidth'), ventGrilleHeightMm: construction('ventGrilleHeight'),
         stockLengthMm: construction('stockLength'), stockWidthMm: construction('stockWidth'),
         sawKerfMm: construction('sawKerf'), stockTrimMm: construction('stockTrim'), edgePreMillMm: construction('edgePreMill'), ...cornerConstructionSchema,
-        topRailDepthMm: construction('topRailDepth'), fittingHeightsMm: fittingHeightsMm.optional(),
+        topRailDepthMm: construction('topRailDepth'), wallStripOverMm: construction('wallStripOver'), fittingHeightsMm: fittingHeightsMm.optional(),
         sizeLimitsMm: sizeLimitsMm.optional(),
         stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional(),
         methods: methodsSchema(methods).optional(), hardware: createHardwareSchema(studioCtx).optional() }).transform(withoutDroppedMethods).optional(),
       materials: createMaterialsSchema(studioCtx).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
       plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(),
+      wallStrips: wallStripsSchema.optional(),
       fridgeSplit: construction('fridgeSplit'),
       leftPanelThickness: construction('leftPanelThickness'),
       rightPanelThickness: construction('rightPanelThickness'),

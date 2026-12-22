@@ -76,6 +76,9 @@ export interface Wardrobe {
   /** How its drawers show their fronts where no door covers them (drawer-fronts.ts): over the carcass in the piece's overlay
    * and reveal; absent: set inside the carcass (every design saved before C5). */
   drawerFronts?: 'overlay' | undefined;
+  /** The filler strips that close the gap beside a wall or under the ceiling, each as wide as its gap in centimetres
+   * (wall-strips.ts); absent: none. */
+  wallStrips?: import('./wall-strips').WallStrips | undefined;
   /** Specified finished assembly thicknesses (cm); absent uses selected stock or legacy construction. */
   frontThickness?: number | undefined;
   worktopThickness?: number | undefined;
