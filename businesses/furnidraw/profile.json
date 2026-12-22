@@ -298,6 +298,83 @@
         "kitchen": 100
       }
     },
+    "inductionHoodGap": {
+      "min": 450,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 500
+      }
+    },
+    "ceramicHoodGap": {
+      "min": 450,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 550
+      }
+    },
+    "gasHoodGap": {
+      "min": 450,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 650
+      }
+    },
+    "wallStripSide": {
+      "min": 30,
+      "max": 150,
+      "defaults": {
+        "wardrobe": 50
+      }
+    },
+    "wallStripTop": {
+      "min": 30,
+      "max": 150,
+      "defaults": {
+        "wardrobe": 50
+      }
+    },
+    "wallStripOver": {
+      "min": 5,
+      "max": 30,
+      "defaults": {
+        "wardrobe": 15
+      }
+    },
+    "topThickness": {
+      "min": 18,
+      "max": 40,
+      "defaults": {
+        "wardrobe": "unsaved"
+      }
+    },
+    "topFrontReach": {
+      "min": 0,
+      "max": 30,
+      "defaults": {
+        "wardrobe": "unsaved"
+      }
+    },
+    "topSideReach": {
+      "min": 0,
+      "max": 30,
+      "defaults": {
+        "wardrobe": "unsaved"
+      }
+    },
+    "topEdgeRadius": {
+      "min": 2,
+      "max": 20,
+      "defaults": {
+        "wardrobe": 8
+      }
+    },
+    "topSlantEdge": {
+      "min": 6,
+      "max": 30,
+      "defaults": {
+        "wardrobe": 12
+      }
+    },
     "drawerMinHeight": {
       "min": 100,
       "max": 400,
@@ -2375,83 +2452,6 @@
       "defaults": {
         "wardrobe": 900
       }
-    },
-    "inductionHoodGap": {
-      "min": 450,
-      "max": 1000,
-      "defaults": {
-        "kitchen": 500
-      }
-    },
-    "ceramicHoodGap": {
-      "min": 450,
-      "max": 1000,
-      "defaults": {
-        "kitchen": 550
-      }
-    },
-    "gasHoodGap": {
-      "min": 450,
-      "max": 1000,
-      "defaults": {
-        "kitchen": 650
-      }
-    },
-    "wallStripSide": {
-      "min": 30,
-      "max": 150,
-      "defaults": {
-        "wardrobe": 50
-      }
-    },
-    "wallStripTop": {
-      "min": 30,
-      "max": 150,
-      "defaults": {
-        "wardrobe": 50
-      }
-    },
-    "wallStripOver": {
-      "min": 5,
-      "max": 30,
-      "defaults": {
-        "wardrobe": 15
-      }
-    },
-    "topThickness": {
-      "min": 18,
-      "max": 40,
-      "defaults": {
-        "wardrobe": "unsaved"
-      }
-    },
-    "topFrontReach": {
-      "min": 0,
-      "max": 30,
-      "defaults": {
-        "wardrobe": "unsaved"
-      }
-    },
-    "topSideReach": {
-      "min": 0,
-      "max": 30,
-      "defaults": {
-        "wardrobe": "unsaved"
-      }
-    },
-    "topEdgeRadius": {
-      "min": 2,
-      "max": 20,
-      "defaults": {
-        "wardrobe": 8
-      }
-    },
-    "topSlantEdge": {
-      "min": 6,
-      "max": 30,
-      "defaults": {
-        "wardrobe": 12
-      }
     }
   },
   "collections": {
@@ -3498,6 +3498,22 @@
         }
       }
     },
+    "furniture-legs": {
+      "allow": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "tapered-leg",
+          "kitchen": "tapered-leg"
+        }
+      }
+    },
     "wall-unit-hangers": {
       "allow": [
         "wall-unit-hanger"
@@ -3739,22 +3755,6 @@
       ],
       "declined": []
     },
-    "furniture-legs": {
-      "allow": [
-        "tapered-leg",
-        "turned-leg",
-        "square-leg",
-        "slim-metal-leg",
-        "metal-frame"
-      ],
-      "declined": [],
-      "defaults": {
-        "pieces": {
-          "wardrobe": "tapered-leg",
-          "kitchen": "tapered-leg"
-        }
-      }
-    },
     "hob-kinds": {
       "allow": [
         "induction",
@@ -3908,17 +3908,6 @@
         "kitchen": "nailed"
       }
     },
-    "drawer-box": {
-      "allow": [
-        "knock-down",
-        "dowelled"
-      ],
-      "declined": [],
-      "defaults": {
-        "wardrobe": "knock-down",
-        "kitchen": "knock-down"
-      }
-    },
     "top-edge": {
       "allow": [
         "square",
@@ -3928,6 +3917,17 @@
       "declined": [],
       "defaults": {
         "wardrobe": "square"
+      }
+    },
+    "drawer-box": {
+      "allow": [
+        "knock-down",
+        "dowelled"
+      ],
+      "declined": [],
+      "defaults": {
+        "wardrobe": "knock-down",
+        "kitchen": "knock-down"
       }
     }
   }

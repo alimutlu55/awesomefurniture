@@ -3516,6 +3516,16 @@
         }
       }
     },
+    "furniture-legs": {
+      "allow": [],
+      "declined": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ]
+    },
     "wall-unit-hangers": {
       "allow": [
         "wall-unit-hanger"
@@ -3751,16 +3761,6 @@
       ],
       "declined": []
     },
-    "furniture-legs": {
-      "allow": [],
-      "declined": [
-        "tapered-leg",
-        "turned-leg",
-        "square-leg",
-        "slim-metal-leg",
-        "metal-frame"
-      ]
-    },
     "hob-kinds": {
       "allow": [
         "induction",
@@ -3916,6 +3916,17 @@
         "kitchen": "nailed"
       }
     },
+    "top-edge": {
+      "allow": [
+        "square",
+        "rounded",
+        "slanted"
+      ],
+      "declined": [],
+      "defaults": {
+        "wardrobe": "square"
+      }
+    },
     "drawer-box": {
       "allow": [
         "knock-down"
@@ -3926,17 +3937,6 @@
       "defaults": {
         "wardrobe": "knock-down",
         "kitchen": "knock-down"
-      }
-    },
-    "top-edge": {
-      "allow": [
-        "square",
-        "rounded",
-        "slanted"
-      ],
-      "declined": [],
-      "defaults": {
-        "wardrobe": "square"
       }
     }
   }
