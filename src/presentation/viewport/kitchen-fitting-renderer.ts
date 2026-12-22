@@ -257,7 +257,9 @@ export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFac
       case 'bins': {
         // Waste bins on their frame (waste-bins-3d.ts): the set this opening takes, its front near the top as a cargo's.
         const { set } = setAt?.(it, sw) ?? nearestSet(it.k, sw);
-        const slide = wasteBins3d(group, box, set, { cx, sw, floor: y, d }, { steel, plastic: colour => { const m = materials.M(colour, { roughness: .6 }); owned.push(m); return m; } });
+        // Set back by their slope: seen from the front their walls stand edge on, and would show through it as thin lines.
+        const plastic = (colour: string) => { const m = materials.M(colour, { roughness: .6, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); owned.push(m); return m; };
+        const slide = wasteBins3d(group, box, set, { cx, sw, floor: y, d }, { steel, plastic });
         pull(x1 - x0, frontCentre, y1 - 5, false, slide, panel(x0, x1, y0, y1, undefined, slide));
         break;
       }
