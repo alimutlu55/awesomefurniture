@@ -14,6 +14,7 @@ import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { sectionsUnder } from '../../domain/studio/studio-fit';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { keepDoorsEqual } from '../../domain/wardrobe/equal-doors';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { friendlyProblem, isRegularShape, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';

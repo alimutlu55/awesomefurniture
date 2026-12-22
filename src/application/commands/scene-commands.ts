@@ -29,6 +29,7 @@ import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates'
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { carriedCableHoles, setCableHoles } from '../../domain/wardrobe/cable-hole';
 import { friendlyProblem, resolveShape, maxHeight, sectionWidths, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { keepDoorsEqual } from '../../domain/wardrobe/equal-doors';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import type { StudioContext } from '../../domain/catalog/studio-context';

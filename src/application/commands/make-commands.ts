@@ -10,6 +10,7 @@ import { shelvesHold, thickerShelves } from '../../domain/engine/physics/thicker
 import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { supportsNailedBack } from '../../domain/wardrobe/carcass';
 import type { EditorScene, EditorState } from '../projects/editor-scene';
+import { keepDoorsEqual } from '../../domain/wardrobe/equal-doors';
 import { fitPanelThickness, type ThicknessTarget } from '../../domain/make/panel-thickness';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { METHODS } from '../../domain/construction/methods';
@@ -134,7 +135,8 @@ export function createMakeCommands(studioCtx: StudioContext, getScene: () => Edi
       }
       // A compound construction edit refits all changes together, including removal of an override.
       if (change.shelfThicknessMm !== undefined && refused('shelfThickness', proposed, change.shelfThicknessMm)) return false;
-      return save(state, fitPanelThickness(studioCtx, state, proposed));
+      const fitted = fitPanelThickness(studioCtx, state, proposed);
+      return save(state, fitted && { ...fitted, ...keepDoorsEqual(studioCtx, state, fitted) });
     },
   };
 }

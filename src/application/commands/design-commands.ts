@@ -9,6 +9,7 @@ import { createFrontCommands } from './front-commands';
 import { createSlidingCommands } from './sliding-commands';
 import { createDrawerRunnerCommands } from './drawer-runner-commands';
 import { createDrawerSizingCommands } from './drawer-sizing-commands';
+import { createEqualDoorsCommands } from './equal-doors-commands';
 import { createBaySplitCommands } from './bay-split-commands';
 import { createBayFloorCommands } from './bay-floor-commands';
 import { createComfortCommands } from './comfort-commands';
@@ -79,6 +80,8 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     const appearance = createAppearanceCommands({ studioCtx, getDesign, effects, run, items: offered, limits });
     const fronts = createFrontCommands({ studioCtx, getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
     const drawerSizing = createDrawerSizingCommands({ studioCtx, getDesign, run, effects });
+    // Its rule hangs the doors itself: a set count may change with the bays (equal-doors.ts), so theirs are not put back.
+    const equalDoors = createEqualDoorsCommands({ studioCtx, getDesign, run: step, effects });
     const drawerRunner = createDrawerRunnerCommands({ studioCtx, getDesign, run, effects });
     const baySplit = createBaySplitCommands({ studioCtx, getDesign, effects });
     const bayFloor = createBayFloorCommands({ studioCtx, getDesign, effects }), cableHole = createCableHoleCommands({ studioCtx, getDesign, effects });

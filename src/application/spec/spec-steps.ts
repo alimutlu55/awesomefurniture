@@ -374,5 +374,5 @@ function keepDesign(design: EditorState, piece: PieceContext) {
 export function specStepsGuide(): string {
   const named = (name: string, field: StepField) => field.is === 'number' ? `\`${name}\`${field.optional ? '?' : ''} (${field.what.toLowerCase()})`
     : field.is === 'choice' ? `\`${name}\`${field.optional ? '?' : ''} (${field.what.toLowerCase()}${field.names ? ': ' + field.names.map(n => `"${n}"`).join(', ') : ''})` : `\`${name}\``;
-  return AGENT_STEPS.map(step => `- \`"do": "${step.key}"\`: ${Object.entries(step.fields).map(([name, field]) => named(name, field)).join(', ')}. ${step.does}`).join('\n');
+  return AGENT_STEPS.map(step => `- \`"do": "${step.key}"\`: ` + [Object.entries(step.fields).map(([name, field]) => named(name, field)).join(', '), step.does].filter(Boolean).join('. ')).join('\n');
 }

@@ -2,6 +2,7 @@ import { findDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
 import { withHandleOverride } from '../../domain/wardrobe/handles';
 import { keepSizing } from '../../domain/wardrobe/drawer-stacks';
+import { keepDoorsEqual } from '../../domain/wardrobe/equal-doors';
 import { frontMotionKind, hungFrontAt } from '../../domain/drawings/fronts';
 import { frontCapabilities, frontLeafCount } from '../../domain/furniture/part-capabilities';
 import { setFittingHinge } from '../../domain/kitchen/fitting-fronts';
@@ -141,9 +142,10 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
     const editFronts = (edit: (design: EditorState) => EditorState) => {
         const design = getDesign(), next = edit(design);
         if (next === design) return false;
-        // The gap and the overlay change what each front covers: drawers set out equal or growing are set out so again.
-        const secs = keepSizing(studioCtx, design, next);
-        run(() => { design.fronts = next.fronts; design.secs = secs; });
+        // The gap and the overlay change what each front covers: drawers set out equal or growing are set out so again, and
+        // doors that were equal.
+        const drawers = { ...next, secs: keepSizing(studioCtx, design, next) }, { wt, secs, dividers } = keepDoorsEqual(studioCtx, design, drawers) ?? drawers;
+        run(() => { Object.assign(design, { fronts: next.fronts, wt, secs, dividers }); });
         return true;
     };
     /** The style and its overlay never change the selected board. */
