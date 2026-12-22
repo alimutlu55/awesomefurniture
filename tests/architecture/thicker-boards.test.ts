@@ -6,6 +6,15 @@ import { createPieceDescriber } from '../../src/application/spec/describe-piece'
 import { SPEC_STEPS } from '../../src/application/spec/spec-steps';
 import { specOffer } from '../../src/application/spec/build-from-spec';
 import { CATALOG_TOPICS } from '../../src/app/agent-catalog-topics';
+import { cuttingList } from '../../src/domain/drawings/cutting-list';
+import { materialSchedule } from '../../src/domain/drawings/material-schedule';
+import { placePieces } from '../../src/domain/drawings/room-pieces';
+import { buildModel } from '../../src/domain/engine/build-model';
+import { BUILDER_PROFILES } from '../../src/domain/engine/catalog/builder-profiles';
+import { boardEurM2 } from '../../src/domain/engine/catalog/price-list';
+import { quote } from '../../src/domain/engine/catalog/quote';
+import { joinLayouts, pieceCutLayout } from '../../src/domain/make/make-cut-layout';
+import { makePiece } from '../../src/domain/make/make-parts';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { decorCatalog, decorCode, getDecor } from '../../src/domain/materials/decor-catalog';
 import { browseMaterials } from '../../src/domain/materials/material-browser';
@@ -18,6 +27,7 @@ const bookcase = (carcassDecorId: string): EditorDesign => {
   const design = createEditorState(PLATFORM_STUDIO, 'bookcase', false, { w: 60 });
   return { ...design, materials: { ...resolveMaterials(design), carcassDecorId, frontDecorId: carcassDecorId } };
 };
+const inputOf = (design: EditorDesign) => ({ pieces: [{ id: 1, name: 'Bookcase', x: 0, y: 0, z: 0, angle: 0, design }] }) as never;
 const carcassBoards = decorCatalog.filter(d => d.allowedZones.includes('carcass') && !d.stockOf);
 /** A lacquered board (PerfectSense, PM), whose construction two of its entries leave out. */
 const lacquered = (d: BoardDecorSKU) => d.construction === 'lacquered_mdf' || d.surfaceStructure === 'PM';
@@ -33,6 +43,40 @@ test('25 mm boards · every melamine board of a piece is sold 25 mm thick, for t
     for (const zone of ['fronts', 'drawers', 'backing', 'worktop'] as const) assert.equal(stockAt(PLATFORM_STUDIO, board.id, 25, zone), undefined, `${board.id}: ${zone}`);
   }
   for (const board of carcassBoards.filter(d => !melamine.includes(d))) assert.equal(stockAt(PLATFORM_STUDIO, board.id, 25, 'carcass'), undefined, board.id);
+});
+
+test('25 mm boards · a 25 mm shelf is cut, taped and laid from the board\'s 25 mm stock, the sides from its 18 mm', () => {
+  for (const board of melamine) {
+    const made = makePiece(PLATFORM_STUDIO, inputOf(bookcase(board.id)), 1)!, thick = `${board.id}-board-25`;
+    assert.ok(made.parts.some(p => p.cut.thickness === 2.5), 'the bookcase has 25 mm shelves');
+    for (const p of made.parts.filter(p => p.stock !== 'back')) assert.equal(p.decorId, p.cut.thickness === 2.5 ? thick : board.id, `${board.id}: ${p.name}`);
+    const layout = pieceCutLayout(PLATFORM_STUDIO, made);
+    assert.deepEqual(layout.sheets.filter(s => s.thickness === 25).map(s => s.decorId), [thick], board.id);
+    const tapes = joinLayouts([layout, layout]).band;
+    assert.equal(tapes.find(b => b.decorId === thick)?.boardMm, 25, `${board.id}: its tape says which boards it covers`);
+    assert.equal(tapes.find(b => b.decorId === board.id)?.boardMm, undefined);
+  }
+});
+
+test('25 mm boards · the cut list, the drawings\' materials and the prices name the board at both thicknesses', () => {
+  for (const id of ['egger-h1318-st10', 'kronospan-5981-bs', 'swiss-krono-d3025-ow', 'cleaf-fa45-penelope']) {
+    const board = getDecor(PLATFORM_STUDIO, id), input = inputOf(bookcase(id)), pieces = placePieces(PLATFORM_STUDIO, input);
+    const cut = cuttingList(PLATFORM_STUDIO, pieces).flatMap(t => t.rows).filter(r => r[5] === '25');
+    assert.ok(cut.length && cut.every(r => r[6] === `Board 25 · ${decorCode(board)}`), `${id}: ${JSON.stringify(cut)}`);
+    const rows = materialSchedule(PLATFORM_STUDIO, pieces).flatMap(t => t.rows).filter(r => r[1] === 'Carcass Board');
+    assert.deepEqual(rows.map(r => [r[2], r[3]]), ['18mm', '25mm'].map(mm => [`${decorCode(board)} (${board.name})`, mm]), id);
+    const lines = quote(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, input), BUILDER_PROFILES[0]!, 'eur').lines.filter(l => l.group === 'boards');
+    const priceOf = (mm: number) => lines.find(l => l.label.includes(`${mm} mm`))?.unitPrice;
+    assert.ok(priceOf(25)! > priceOf(18)!, `${id}: a 25 mm board costs more: ${JSON.stringify(lines)}`);
+  }
+});
+
+test('25 mm boards · a melamine board is priced by its thickness from 18 mm up; every other board as before', () => {
+  assert.equal(boardEurM2(PLATFORM_STUDIO, 'egger-h1318-st10', 1.8), 14);
+  assert.equal(boardEurM2(PLATFORM_STUDIO, 'egger-h1318-st10', 1.6), 14);
+  assert.equal(Math.round(boardEurM2(PLATFORM_STUDIO, 'egger-h1318-st10-board-25', 2.5) * 100), 1944);
+  const other = carcassBoards.find(d => d.construction === 'lacquered_mdf')!;
+  assert.equal(boardEurM2(PLATFORM_STUDIO, other.id, 2.5), boardEurM2(PLATFORM_STUDIO, other.id, 1.8));
 });
 
 test('25 mm boards · each board is chosen once: in the Finish panel, by a search, and by an agent', () => {
