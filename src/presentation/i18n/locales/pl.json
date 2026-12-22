@@ -1167,5 +1167,7 @@
   "Filler strip": "Listwa maskująca",
   "Strip batten": "Kantówka listwy",
   "{0:n} mm over, to cut to the wall on site": "{0} mm zapasu, do docięcia na miejscu do ściany",
-  "{0:n} mm over, to cut to the ceiling on site": "{0} mm zapasu, do docięcia na miejscu do sufitu"
+  "{0:n} mm over, to cut to the ceiling on site": "{0} mm zapasu, do docięcia na miejscu do sufitu",
+  "Hidden, 60 kg": "Ukryte, 60 kg",
+  "Drawer runners, hidden, soft close, 60 kg": "Prowadnice szuflad, ukryte, cichy domyk, 60 kg"
 }

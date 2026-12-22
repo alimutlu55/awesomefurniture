@@ -3405,7 +3405,8 @@
     "drawer-runners": {
       "allow": [
         "bottom-mount",
-        "hidden-mount"
+        "hidden-mount",
+        "hidden-mount-60"
       ],
       "declined": [],
       "defaults": {

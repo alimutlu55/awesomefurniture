@@ -1167,5 +1167,7 @@
   "Filler strip": "Fileur",
   "Strip batten": "Tasseau du fileur",
   "{0:n} mm over, to cut to the wall on site": "{0} mm en plus, à recouper sur place au mur",
-  "{0:n} mm over, to cut to the ceiling on site": "{0} mm en plus, à recouper sur place au plafond"
+  "{0:n} mm over, to cut to the ceiling on site": "{0} mm en plus, à recouper sur place au plafond",
+  "Hidden, 60 kg": "Invisibles, 60 kg",
+  "Drawer runners, hidden, soft close, 60 kg": "Coulisses de tiroir, invisibles, fermeture amortie, 60 kg"
 }

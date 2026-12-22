@@ -3673,7 +3673,8 @@
         "bottom-mount"
       ],
       "declined": [
-        "hidden-mount"
+        "hidden-mount",
+        "hidden-mount-60"
       ],
       "own": [
         {

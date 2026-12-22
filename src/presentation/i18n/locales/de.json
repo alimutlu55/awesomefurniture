@@ -1167,5 +1167,7 @@
   "Filler strip": "Passleiste",
   "Strip batten": "Montageleiste",
   "{0:n} mm over, to cut to the wall on site": "{0} mm Übermaß, vor Ort an die Wand anzupassen",
-  "{0:n} mm over, to cut to the ceiling on site": "{0} mm Übermaß, vor Ort an die Decke anzupassen"
+  "{0:n} mm over, to cut to the ceiling on site": "{0} mm Übermaß, vor Ort an die Decke anzupassen",
+  "Hidden, 60 kg": "Verdeckt, 60 kg",
+  "Drawer runners, hidden, soft close, 60 kg": "Schubladenauszüge, verdeckt, mit Dämpfung, 60 kg"
 }

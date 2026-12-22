@@ -1,5 +1,5 @@
 // The hidden runner under a drawer's bottom, by the two sheets it is set out from: Blum's technical data sheet TD-057/2EN,
-// page 6 (MOVENTO 760H), and its installation sheet LIT.MOV5000.09.16. The numbers below are written out from them, not read
+// page 6 (MOVENTO 760H, and 766H, which carries more), and its installation sheet LIT.MOV5000.09.16. The numbers below are written out from them, not read
 // from the runner's own entry, so a wrong digit there fails here.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
@@ -21,14 +21,21 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createMakeSheet, partDrilling } from '../../src/presentation/make/make-sheet';
 import { alone } from './rule-fixtures';
 
-const HIDDEN = 'hidden-mount', ctx = PLATFORM_STUDIO;
-/** Its lengths, and how far behind the cabinet's front edge its screws stand in each (the sheet gives no dimension for the one
- * further back in 550 and 600). */
-const SCREWS: Readonly<Record<number, readonly number[]>> = Object.fromEntries([
-  ...[250, 270].map(l => [l, [37, 69, 197]]), ...[300, 320, 350].map(l => [l, [37, 69, 261]]),
-  ...[380, 400, 420, 450, 480, 500, 520, 550, 600].map(l => [l, [37, 69, 261, 293]]),
-]);
-const LENGTHS = Object.keys(SCREWS).map(Number);
+const HIDDEN = 'hidden-mount', HEAVY = 'hidden-mount-60', ctx = PLATFORM_STUDIO;
+type Screws = Readonly<Record<number, readonly number[]>>;
+/** Each runner's lengths, how far behind the cabinet's front edge its screws stand in each (the sheet gives no dimension for
+ * the one further back and lower), and what a pair carries. */
+const SHEET: Readonly<Record<string, { readonly screws: Screws; readonly kg: number }>> = {
+  [HIDDEN]: { kg: 40, screws: Object.fromEntries([
+    ...[250, 270].map(l => [l, [37, 69, 197]]), ...[300, 320, 350].map(l => [l, [37, 69, 261]]),
+    ...[380, 400, 420, 450, 480, 500, 520, 550, 600].map(l => [l, [37, 69, 261, 293]]),
+  ]) },
+  [HEAVY]: { kg: 60, screws: Object.fromEntries([
+    [450, [37, 69, 261, 293]], ...[500, 520, 550, 580, 600].map(l => [l, [37, 69, 261, 293, 357]]),
+    ...[650, 700, 750].map(l => [l, [37, 69, 261, 293, 357, 453]]),
+  ]) },
+};
+const { screws: SCREWS } = SHEET[HIDDEN]!;
 const mm = (cm: number) => Math.round(cm * 1000) / 100;
 
 const room = () => { const scene = startingScene(); return createSceneCommands(() => scene, { studioCtx: ctx, report: () => {} }); };
@@ -46,21 +53,22 @@ const PIECES: readonly (readonly [string, () => EditorDesign])[] = [
 ];
 /** The piece on the hidden runner, its drawer walls this thick and its boxes built this way. */
 const PLY: Readonly<Record<number, string>> = { 12: 'riga-wood-riga-lacquer-board-12', 15: 'riga-wood-riga-lacquer' };
-function onHidden(design: EditorDesign, wall: number, method: 'dowelled' | 'knock-down'): EditorDesign {
+function onHidden(design: EditorDesign, wall: number, method: 'dowelled' | 'knock-down', runner = HIDDEN): EditorDesign {
   const ply = PLY[wall], construction = { ...design.construction, ...ply ? { stockBacked: ['drawer'] as const } : { drawerThicknessMm: wall } };
   const walls = { ...design, construction, ...ply ? { materials: { ...design.materials, drawerDecorId: ply } } : {} } as EditorDesign;
-  return withMethod(withHardwareVariant(ctx, walls, RUNNER_ENTRY.key, HIDDEN), 'drawer-box', method);
+  return withMethod(withHardwareVariant(ctx, walls, RUNNER_ENTRY.key, runner), 'drawer-box', method);
 }
 const made = (design: EditorDesign) => makePiece(ctx, alone(design), 1)!;
 /** What the design check says stops the piece or warns of it. */
 const stops = (design: EditorDesign) => evaluate(ctx, buildModel(ctx, alone(design)), RULE_PACKS).findings.filter(f => f.severity === 'blocking' || f.severity === 'warning').map(f => `${f.title}: ${f.why}`);
 
 /** Every drawer of a piece against the two sheets. */
-function bySheet(mp: MakePiece, wallMm: number) {
+function bySheet(mp: MakePiece, wallMm: number, runner = HIDDEN) {
+  const { screws: SCREWS } = SHEET[runner]!, LENGTHS = Object.keys(SCREWS).map(Number);
   for (const d of mp.drawers) {
     const boards = d.sides.map(i => mp.boards[i]!), [left, right] = boards as [typeof boards[0], typeof boards[0]], back = mp.boards[d.back]!, bottom = mp.boards[d.bottom]!, front = mp.boards[d.front]!;
     const index = mp.fittings.findIndex(f => f.runner?.moving.includes(d.sides[0])), pair = mp.fittings[index]!, [a, b] = pair.runner!.fixed.map(i => mp.boards[i]!) as [typeof left, typeof left];
-    assert.equal(pair.item, HIDDEN);
+    assert.equal(pair.item, runner);
     assert.equal(mm(left.x1 - left.x0), wallMm);
     // Width: the drawer's inside is its opening less 42, the box as far from either side.
     assert.equal(mm(right.x0 - left.x1), mm(b.x0 - a.x1 - 4.2));
@@ -124,6 +132,21 @@ for (const [name, design] of PIECES) for (const [wall, method] of [[12, 'dowelle
     assert.ok(loads.every(l => l.limit === 40));
     const out = pieceOperations(ctx, mp.piece).map(o => Math.round(Math.max(...o.points.map(p => p.y)) - Math.min(...o.points.map(p => p.y))));
     if (mp.drawers[0]!.applied !== null) for (const f of mp.fittings.filter(f => f.runner)) assert.ok(out.includes(Number(f.size)), `${f.size} mm runners come out ${out.join()}`);
+  });
+
+/** Pieces deep enough for the heavier runner's shortest, 450 mm. */
+const DEEP: readonly (readonly [string, () => EditorDesign])[] = [
+  ['a chest of drawers 50 cm deep', () => ({ ...PIECES[0]![1](), d: 50 })], ...PIECES.slice(1),
+  ['drawers in a wardrobe 80 cm deep', () => wardrobe(100, [{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'long', h: 150 }], { d: 80 })],
+];
+for (const [name, design] of DEEP) for (const [wall, method] of [[15, 'dowelled'], [16, 'knock-down']] as const)
+  test(`${name} on the hidden runner that carries 60 kg, ${wall} mm walls: by the same sheet`, () => {
+    const was = made(design()), mp = made(onHidden(design(), wall, method, HEAVY));
+    assert.ok(was.drawers.length > 0 && mp.drawers.length === was.drawers.length, `${mp.drawers.length} drawers of ${was.drawers.length}`);
+    bySheet(mp, wall, HEAVY);
+    assert.deepEqual(verifyPiece(ctx, mp).map(v => v.what), []);
+    const loads = buildModel(ctx, alone(mp.piece.design)).pieces[0]!.loads.filter(l => l.kind === 'runner-load');
+    assert.ok(loads.length === mp.drawers.length && loads.every(l => l.limit === 60));
   });
 
 test('beside a glass door\'s hinges the runner is screwed to the strip there, by as many screws, none of them past its end', () => {
