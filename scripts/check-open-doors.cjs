@@ -32,7 +32,7 @@ const spec = { specVersion: 1, wardrobes: [{ width: 60, height: 140, depth: 60, 
       const label = (action, expected) => tool(action).filter({ hasText: new RegExp(`^${expected}$`) }).waitFor();
       const shot = name => page.screenshot({ path: `${process.env.SHOT_DIR || '/tmp'}/furnidraw-fronts-${name}-${width}.png` });
       await page.waitForFunction(() => window.furnidraw?.describe()?.wardrobes.length === 1);
-      await page.locator('.mobile-feedback:visible').waitFor({ state: 'hidden', timeout: 20000 });
+      await page.locator('.edit-notice:visible').waitFor({ state: 'hidden', timeout: 20000 });
       await page.waitForTimeout(500);
       await tap(.5, .42);
       await shot('selected');

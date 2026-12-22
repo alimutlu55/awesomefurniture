@@ -10,7 +10,7 @@ export interface HeightOfferPorts {
   readonly studioCtx: StudioContext;
   readonly history: { checkpoint(snapshot: string): void };
   readonly inspector: { update(keep?: boolean): void; histUI(): void };
-  readonly shell: { toast(message: string, action?: undefined, hold?: number, always?: boolean): void };
+  readonly shell: { toast(message: string): void };
 }
 
 /**
@@ -31,11 +31,11 @@ export function createHeightOffer({ model, studioCtx, history, inspector, shell 
   const steps = () => set || users.size ? heightSteps(model.scene).filter(step => step.pieces.some(asked)) : [];
   function take(step: HeightStep): boolean {
     const fit = fitHeight(model.scene, step);
-    if (fit.ok === false) { shell.toast(heightRefusal(fit, step.what, lengthWithUnit), undefined, 8000, true); return false; }
+    if (fit.ok === false) { shell.toast(heightRefusal(fit, step.what, lengthWithUnit)); return false; }
     history.checkpoint(model.snapshot());
     model.restore(JSON.stringify(fit.scene));
     inspector.update(true); inspector.histUI();
-    shell.toast(`Set to ${lengthWithUnit(step.to)}.`, undefined, 4000, true);
+    shell.toast(`Set to ${lengthWithUnit(step.to)}.`);
     return true;
   }
   return {

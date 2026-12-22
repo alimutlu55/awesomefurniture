@@ -1,5 +1,6 @@
 import { takeMobilePanel } from './mobile-panel-owner.js';
 import { dropdowns } from './editor-dom.js';
+import { createEditNotice } from './edit-notice';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./editor-shell.ports').CreateEditorShellPorts} ports */
 export function createEditorShell({ dom, shellState, geometry, model, lifetime, elements }) {
@@ -23,24 +24,12 @@ export function createEditorShell({ dom, shellState, geometry, model, lifetime, 
         ['shoe', 'Sole Mate', 'Add a shoe rack', 50, s => s.shoe > 0], ['tall', 'Tall Order', 'Make it 240 cm tall', 60, s => model.activeCabinet().state.h >= 240], ['door', 'Door Dandy', 'Add doors', 40, s => model.activeCabinet().state.doors !== 'none'], ['cut', 'Tailor-made', 'Resize a section by hand', 60, () => !!shellState.G.cut], ['tune', 'Fine Tuner', 'Resize an item by hand', 60, () => !!shellState.G.tune], ['paint', 'Odd One Out', 'Give an item its own finish', 60, () => !!shellState.G.paint],
         ['full', 'Tetris Master', 'Fill a section to 95%+', 100, s => s.maxFill >= .95],
         ['speed', 'Speed Builder', '3 quests in under 2 minutes', 150, s => Object.keys(shellState.G.done).length >= 3 && Date.now() - shellState.t0 < 12e4]];
-    let feedback = null, feedbackTimer = null;
-    /** Shared feedback stays readable above the editing surface on every screen. */
-    /** A short message, or several with each on its own line. `always` says it at every screen size and over an open Size
-     * panel: an edit that was not kept. */
-    function toast(message, _action, hold = 4000, always = false) {
-        if (!Number.isFinite(dom.width)) return;
-        if (!feedback) {
-            feedback = document.createElement('div');
-            feedback.setAttribute('role', 'status');
-            feedback.setAttribute('aria-live', 'polite');
-            elements.app.append(feedback);
-        }
-        lifetime.cancelTimeout(feedbackTimer);
-        feedback.className = always ? 'edit-notice' : 'mobile-feedback';
-        if (Array.isArray(message)) feedback.replaceChildren(...message.map(line => Object.assign(document.createElement('div'), { textContent: line })));
-        else feedback.textContent = message;
-        feedback.hidden = false;
-        feedbackTimer = lifetime.timeout(() => { feedback.hidden = true; }, hold);
+    const notice = Number.isFinite(dom.width) ? createEditNotice({ app: elements.app, document, window: dom.window, lifetime }) : null;
+    /** Says a message, or several with each on its own line, at every screen size (edit-notice.ts has the rule). `hold`: how
+     * long it stays at least, where the time it takes to read is not enough.
+     * @param {string | readonly string[]} message @param {unknown} [_action] @param {number} [hold] */
+    function toast(message, _action, hold) {
+        notice?.say(message, hold);
     }
     function burst() {
         return;
