@@ -602,7 +602,6 @@
         "fenix-0750-ntm-compact-12 | Verde Comodoro | platform",
         "riga-wood-riga-lacquer | Birch plywood | platform",
         "riga-wood-riga-lacquer-board-12 | Birch plywood | platform",
-        "riga-wood-riga-lacquer-board-9 | Birch plywood | platform",
         "b:joinery:oak | Atelier Oiled Oak | own",
         "b:joinery:oak-19 | Atelier Oiled Oak 19mm | own",
         "b:joinery:oak-22 | Atelier Oiled Oak 22mm | own",
@@ -1864,27 +1863,6 @@
       "offered": [],
       "retired": [],
       "defaults": {}
-    },
-    "drawer-inserts": {
-      "known": [
-        "cutlery | Cutlery | platform",
-        "spices | Spices | platform",
-        "socks | Socks and underwear | platform",
-        "jewellery | Jewellery | platform"
-      ],
-      "offered": [],
-      "retired": [],
-      "defaults": {}
-    },
-    "quality-levels": {
-      "known": [
-        "basic | Basic | platform",
-        "good | Good | platform",
-        "best | Best | platform"
-      ],
-      "offered": [],
-      "retired": [],
-      "defaults": {}
     }
   },
   "parameters": {
@@ -2302,18 +2280,6 @@
       "starts": {
         "wardrobe": 0,
         "kitchen": 0
-      }
-    },
-    "edgeTape": {
-      "limit": {
-        "kind": "range",
-        "min": 1,
-        "max": 3,
-        "step": 0.5
-      },
-      "starts": {
-        "wardrobe": 1,
-        "kitchen": 1
       }
     },
     "contourLeastRadius": {

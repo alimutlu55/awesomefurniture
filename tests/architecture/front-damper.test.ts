@@ -1,5 +1,4 @@
 // A front with a damper is caught near the end of its way shut and let in slowly; one without goes shut as it always has.
-// And the one front that opens a little and shuts by itself, to show a level a person has just taken.
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +12,7 @@ const STEP = 1 / 60;
 function drawers(...damped: boolean[]) {
   const cabinet = new Group(), motion = createFrontMotionState(), animate = createFrontAnimation(PLATFORM_STUDIO, motion);
   const items = damped.map((_, i) => ({ k: 'drawer', id: `d${i}` }));
-  let pivots = damped.map((damper, i) => {
+  const pivots = damped.map((damper, i) => {
     const pivot = new Group();
     pivot.userData = { wardrobe: 1, item: items[i], damped: damper };
     cabinet.add(pivot);
@@ -25,10 +24,8 @@ function drawers(...damped: boolean[]) {
   const frame = (advance = STEP) => animate(pivots, input, advance), at = () => pivots.map(p => Math.round(p.position.z / 40 * 1e9) / 1e9), keys = items.map(item => motion.itemKey(1, item as never));
   /** Every place the fronts pass until they rest. */
   const run = () => { const path: number[][] = []; do { frame(); path.push(at()); } while (motion.request() && path.length < 1000); return path; };
-  /** The pieces drawn anew, as every change draws them. */
-  const redraw = () => { pivots = [...pivots]; frame(); };
   frame();
-  return { motion, frame, at, keys, run, redraw };
+  return { motion, frame, at, keys, run };
 }
 
 test('a drawer with a damper is slower over its last stretch and rests shut; the one beside it shuts as before', () => {
@@ -55,27 +52,4 @@ test('opening is the same with a damper or without, and with reduced motion a fr
   d.frame(1);
   assert.deepEqual(d.at(), [0, 0]);
   assert.equal(d.motion.request(), null);
-});
-
-test('a peek opens one front a little and shuts it, once, and only where all is still', () => {
-  const { motion, keys, at, frame, run, redraw } = drawers(true, true), peek = () => motion.peek(() => ['1:door:none', ...keys]);
-  peek(); frame();
-  assert.equal(motion.request(), null, 'it waits for the piece to be drawn anew');
-  redraw();
-  const path = run(), most = Math.max(...path.map(row => row[0]!));
-  assert.ok(most > .15 && most < .5, `opens ${most}`);
-  assert.deepEqual([path.at(-1), Math.max(...path.map(row => row[1]!))], [[0, 0], 0], 'the first front there is, and no other');
-  redraw();
-  assert.equal(motion.request(), null, 'once');
-  // Not over fronts a person has open or is moving.
-  motion.start([keys[1]!], 1); run();
-  peek(); redraw();
-  assert.equal(motion.request(), null);
-  motion.start([keys[1]!], 0); run();
-  // A press on the view ends it: the front is shut at once.
-  peek(); redraw();
-  for (let i = 0; i < 12; i++) frame();
-  assert.ok(at()[0]! > 0);
-  motion.endPeek(); frame();
-  assert.deepEqual([at(), motion.request()], [[0, 0], null]);
 });

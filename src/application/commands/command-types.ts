@@ -21,8 +21,6 @@ export interface ItemEdit {
     tray?: 'flat' | 'angled';
     /** The tall or the low set of a fitting bought in fixed sizes (fitting-sets.ts). */
     set?: 'tall' | 'low';
-    /** What stands in a drawer (drawer-inserts.ts): an insert, or null for none. */
-    insert?: import('../../domain/wardrobe/drawer-inserts').DrawerInsertKey | null;
 }
 export interface ItemMovePlan {
     valid: boolean;

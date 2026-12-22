@@ -90,7 +90,7 @@ const weightAt = (studioCtx: StudioContext, make: MakePiece, board: number | nul
 export function drawerSelfKg(studioCtx: StudioContext, make: MakePiece, drawer: number | undefined): number {
   const d = drawer === undefined ? undefined : make.drawers[drawer];
   if (!d) return DRAWER_SELF_KG;
-  return [...new Set([d.front, d.applied, ...d.sides, d.back, d.bottom, ...(d.insert ?? [])])].reduce<number>((s, k) => s + weightAt(studioCtx, make, k), 0);
+  return [...new Set([d.front, d.applied, ...d.sides, d.back, d.bottom])].reduce<number>((s, k) => s + weightAt(studioCtx, make, k), 0);
 }
 
 /** What the product a piece uses of `entry` carries, kilograms: its own figure, else the entry's. */

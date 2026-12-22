@@ -4,7 +4,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorState } from '../../src/application/projects/editor-scene';
@@ -22,6 +21,7 @@ import { backFaceOf } from '../../src/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createMakePanelTabs } from '../../src/presentation/make/make-panel-tabs';
 import { completeProfile } from '../helpers/complete-profile';
+import { putOnRunner } from '../helpers/drawer-runner';
 import { alone } from './rule-fixtures';
 
 const row = (lengthMm: number, ...more: readonly number[]) => ({ lengthMm, boxMm: lengthMm - 12, firstScrewMm: 35, secondScrewMm: 67, thirdScrewMm: 195, ...more.length ? { fourthScrewMm: more[0] } : {} });
@@ -81,14 +81,13 @@ test('own hidden runner · a sheet that cannot be built to is refused at the fie
   ] as const) refused(values as Record<string, unknown>, field, says);
 });
 
-/** A piece in a room of a studio, put on its own hidden runner in one tap. */
+/** A piece in a room of a studio, put on its own hidden runner. */
 function onIt(id: 'chest' | 'drawers' | 'wardrobe', studioCtx = ctx, runner = OWN) {
   const ctx = studioCtx;
-  const scene = startingScene(), said: string[] = [], scenes = createSceneCommands(() => scene, { studioCtx: ctx, report: m => said.push(m) });
+  const scene = startingScene(), scenes = createSceneCommands(() => scene, { studioCtx: ctx, report: assert.fail });
   const state = structuredClone((id === 'drawers' ? scenes.addKitchenUnit(id) : scenes.addCabinet(false, 'regular', undefined, id === 'chest' ? presetChoice(ctx, id) : undefined))!.state) as EditorState;
   if (id === 'wardrobe') Object.assign(state, { w: 60, h: 220, n: 1, wt: [1], doors: 'none', secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'long', h: 150 }]] });
-  const design = createDesignCommands(ctx, () => state, { report: m => said.push(m), checkpoint: () => {} }, { fittings: undefined, items: ctx, limits: ctx.limits });
-  assert.equal(design.setDrawerRunner(runner), true, said.join());
+  putOnRunner(ctx, state, runner);
   return makePiece(ctx, alone(state), 1)!;
 }
 
@@ -137,8 +136,10 @@ test('own hidden runner · Make and the hardware list name it, its sheet and its
 });
 
 test('own hidden runner · one for thin walls alone brings the boxes it carries, as the app\'s does', () => {
-  const profile = JSON.parse(readFileSync(new URL('../../businesses/furnidraw/profile.json', import.meta.url), 'utf8')) as { collections: { 'drawer-runners': { own?: unknown[] } } };
+  const profile = JSON.parse(readFileSync(new URL('../../businesses/furnidraw/profile.json', import.meta.url), 'utf8')) as { collections: { 'drawer-runners': { own?: unknown[] }; materials: { allow: string[]; declined: string[] } } };
   profile.collections['drawer-runners'].own = [{ id: 'thin', ...SHEET, wallMaxMm: 15 }];
+  const { materials } = profile.collections;
+  materials.allow.push(...materials.declined.splice(0));
   const source = { business: 'furnidraw', profile: deserializeBusinessProfile(JSON.stringify(profile)), assets: '/' };
   const studio = studioContext(catalogFromSource(source), source), mp = onIt('chest', studio, 'b:furnidraw:thin');
   assert.deepEqual([...new Set(mp.boards.filter(b => /^Box (side|back|front)$/.test(b.name)).map(b => b.decorId))], ['riga-wood-riga-lacquer']);

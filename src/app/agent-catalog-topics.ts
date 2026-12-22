@@ -17,7 +17,6 @@ import { madeIn, styleOverlays, type FrontStyleDef } from '../domain/wardrobe/fr
 import type { BoardDecorSKU } from '../domain/materials/decor-types';
 import { boardChoices } from '../domain/materials/material-stocks';
 import { METHODS } from '../domain/construction/methods';
-import { offeredLevels } from '../domain/quality/offered-levels';
 import { FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS } from '../domain/studio/furnishings/furnishing-kinds';
 import { POSSESSIONS } from '../domain/wardrobe/possessions';
@@ -125,11 +124,9 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
     items: studioCtx => HARDWARE_KEYS.flatMap(key => offered(studioCtx, key).map(e => ({ ...base(e), type: key,
       ...(e.item.sizeLabel ? { size: e.item.sizeLabel } : {}), ...(e.item.angle ? { angle: e.item.angle } : {}), ...(e.item.loadKg ? { loadKg: e.item.loadKg } : {}),
       ...(e.item.softClose !== undefined ? { softClose: e.item.softClose } : {}) }))) },
-  { key: 'fittings', title: 'What goes inside a piece: drawers, rails, shelves, baskets, appliances; and the inserts that stand in a drawer (type `insert`: `change-fitting` `insert`)',
-    collections: ['fittings', 'drawer-inserts'],
-    items: studioCtx => [...offered(studioCtx, 'fittings').filter(e => e.id !== 'void').map(e => ({ ...base(e), code: e.item.code, nature: e.item.nature,
-      height: { usual: e.item.height, least: e.item.min, most: e.item.max }, stores: e.item.purposes ?? (e.item.purpose ? [e.item.purpose] : []) })),
-      ...offered(studioCtx, 'drawer-inserts').map(e => ({ ...base(e), type: 'insert', description: e.item.holds, stores: e.item.stores }))] },
+  { key: 'fittings', title: 'What goes inside a piece: drawers, rails, shelves, baskets, appliances', collections: ['fittings'],
+    items: studioCtx => offered(studioCtx, 'fittings').filter(e => e.id !== 'void').map(e => ({ ...base(e), code: e.item.code, nature: e.item.nature,
+      height: { usual: e.item.height, least: e.item.min, most: e.item.max }, stores: e.item.purposes ?? (e.item.purpose ? [e.item.purpose] : []) })) },
   { key: 'storage-pieces', title: 'Storage furniture that is not a wardrobe (chests, sideboards, TV units…): `storage[].piece`', collections: ['piece-presets', 'furniture-kinds'],
     filters: ['type'],
     items: (studioCtx, catalog) => [
@@ -158,10 +155,6 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
   { key: 'building-methods', title: 'How a piece is built (carcass, joints, back, drawer boxes): `build-method` and `methods`', collections: [],
     items: (_known, catalog) => METHODS.families.filter(f => f.inMake).flatMap(family => studioContext(catalog).offeredMethods(family.key)
       .map(m => ({ id: m.key, name: m.label, type: family.key, family: family.label }))) },
-  { key: 'quality', title: 'Quality levels: how well a piece is made, all at once (`quality`). What each would change and cost on a piece is in its actions', collections: ['quality-levels'],
-    items: studioCtx => offeredLevels(studioCtx).map(({ id, label, level }) => ({ id, name: label, drawerRunners: level.runners,
-      drawerBoxes: { method: level.boxes.method, board: level.boxes.board === 'boxes' ? 'a board sold for drawer boxes' : 'the carcass\'s board' },
-      hinges: level.hinges === 'soft' ? 'soft closing' : 'the usual ones', edgeTapeMm: level.edgeTapeMm, back: level.back })) },
   { key: 'wall-paints', title: 'Wall paints by maker (`room.paint`: its id and colour)', collections: [], filters: ['maker', 'colour'],
     items: () => [...WALL_FINISHES.map(f => ({ id: f.id, name: f.name, type: 'finish' })),
       ...paints.map(p => ({ id: p.id, name: p.name || p.code, maker: PAINT_BRANDS.find(b => b.id === p.brand)?.name ?? p.brand, code: p.code, hex: p.hex, type: p.family }))] },

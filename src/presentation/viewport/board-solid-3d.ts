@@ -1,17 +1,12 @@
 import * as THREE from 'three';
-import { slotsCut } from '../../domain/drawings/board-shape';
 import type { Board } from '../../domain/drawings/cabinet-boards';
 import type { MakePiece } from '../../domain/make/make-parts';
 import { boardBox } from './board-geometry';
 import { profiledBoardGeometry } from './profiled-board-3d';
-import { edgeRounding } from './thick-tape-3d';
 import { twoViewGeometry } from './two-view-geometry';
 
-/** Whether a board's solid is drawn from an outline, in place, and not as a box about its middle. */
-export const isCutOut = (b: Board) => { const cut = slotsCut(b); return !!(cut.outline || cut.sideOutline); };
 /** A board's solid in the piece group's frame (centred across and through the piece, up from the floor). */
-export function boardGeometry(board: Board, size: MakePiece['size']) {
-  const b = slotsCut(board);
+export function boardGeometry(b: Board, size: MakePiece['size']) {
   if (b.notch) {
     // Cut round the skirting: what its front and its side profile both allow, a sloped top and the notch in one solid.
     const front = b.outline ?? [{ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, { x: b.x0, y: b.y1 }];
@@ -31,6 +26,6 @@ export function boardGeometry(board: Board, size: MakePiece['size']) {
     g.translate(b.x1 - size.w / 2, 0, 0);
     return { geometry: g, centre: new THREE.Vector3() };
   }
-  const g = b.profile ? profiledBoardGeometry(b) : boardBox(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, edgeRounding(b));
+  const g = b.profile ? profiledBoardGeometry(b) : boardBox(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0);
   return { geometry: g, centre: new THREE.Vector3((b.x0 + b.x1) / 2 - size.w / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2 - size.d / 2) };
 }

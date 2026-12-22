@@ -18,14 +18,13 @@ import { workingMotions } from './front-mechanism';
 import { slidingTrackGrooves } from './make-sliding';
 import { slidingAssembly, type SlidingAssembly } from './sliding-film';
 import { type DrawerBox, drawerBoxes, drawerBoxJoints } from './drawer-box';
-import { insertBoards } from './drawer-insert-boards';
 import { drawerBoxMethod } from './drawer-box-corners';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
 import { runnerGeometry, runnerProduct } from '../hardware/piece-runner';
 import { fixingScrews } from './make-fixings';
 import { backFixing, findJoints, type Fitting, type Groove, type Hole, jointFittings } from './make-joints';
 import { type BuildSequence, buildSequence, chooseConnectors, type JointChoice, stageOrder } from './make-sequence';
-import { cutSizeFromBanding, edgesSaid, pieceBanding, resolveBanding, type EdgeBandMap } from '../factory/part-edges';
+import { cutSizeFromBanding, pieceBanding, resolveBanding, type EdgeBandMap } from '../factory/part-edges';
 import { edgePreMillOf } from './stock-sheet';
 import { stripJoints } from './strip-joints';
 import { plinthOf } from '../wardrobe/carcass';
@@ -70,7 +69,7 @@ export interface MakePiece {
   readonly size: { readonly w: number; readonly h: number; readonly d: number };
   /** Its size over all, where its top stands out past it (drawings/overall-size.ts); read by `overallOf`. */
   readonly overall?: MakePiece['size'] | undefined;
-  /** Every board: the cutting list's, then the drawer boxes Make adds, then what stands in them (their inserts). */
+  /** Every board: the cutting list's, then the drawer boxes Make adds. */
   readonly boards: readonly Board[];
   readonly construction: Construction;
   readonly holes: readonly Hole[];
@@ -113,7 +112,7 @@ function sameness(b: Board, decor: string, drilling: string): string {
   const machining = b.machining?.map(m => ({ ...m, z0: identityNumber(m.z0-b.z0), z1: identityNumber(m.z1-b.z0),
     outline: m.outline.map(p => ({x:identityNumber(p.x-b.x0),y:identityNumber(p.y-b.y0)})) }));
   return [b.name, b.styleLabel ?? '', b.stock, identityNumber(b.cut.length), identityNumber(b.cut.width), identityNumber(b.cut.thickness),
-    edgesSaid(b), decor, b.styleKey ?? '', outline, drilling, JSON.stringify(machining), JSON.stringify(b.contour ?? null), JSON.stringify(b.notch ?? null),
+    b.edges, decor, b.styleKey ?? '', outline, drilling, JSON.stringify(machining), JSON.stringify(b.contour ?? null), JSON.stringify(b.notch ?? null),
     b.form ? `${b.form.corner}:${b.form.curve}:${b.form.r}` : '', ...(b.profile ? [JSON.stringify(b.profile)] : [])].join('|');
 }
 
@@ -151,7 +150,7 @@ export function makePlacedPiece(studioCtx: StudioContext, piece: PlacedPiece, pi
 function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly PlacedPiece[]): MakePiece | null {
   const cut = pieceBoards(studioCtx, piece, pieces);
   if (!cut.length) return null;
-  const boxed = [...cut, ...drawerBoxes(studioCtx, piece, cut)], boards = [...boxed, ...insertBoards(studioCtx, piece.design, boxed)], construction = constructionOf(piece.design), runner = runnerProduct(studioCtx, piece.design);
+  const boards = [...cut, ...drawerBoxes(studioCtx, piece, cut)], construction = constructionOf(piece.design), runner = runnerProduct(studioCtx, piece.design);
   // A drawer box is joined its own way (drawer-box.ts), whatever joints the carcass has.
   const box = drawerBoxJoints(runnerGeometry(runner), boards, drawerBoxMethod(piece.design)), members = new Set(box.drawers.flatMap(d => [d.front, ...d.sides, d.back, d.bottom]));
   const carcass = findJoints(boards).filter(j => !(members.has(j.face) && members.has(j.edge)));

@@ -26,7 +26,6 @@ import { pulloutRoomIn, seatHeight } from '../kitchen/kitchen-seats';
 import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/front-values';
 import { frontMotionKind, overlaysFronts, piecefronts } from './fronts';
 import { hingePosts } from './hinge-posts';
-import { withEdgeTape } from './edge-tape';
 import { bandOuterEnds } from './outer-ends';
 import { withOwnTop } from './top-board';
 import type { BoardProfile } from '../wardrobe/top-edge';
@@ -44,13 +43,12 @@ import type { P } from './drawing';
 import { withContour, type BoardContour, type BoardForm } from './board-shape';
 import { bandBox, formedCorner } from './formed-corner';
 import { pieceRunner } from '../hardware/piece-runner';
-import { insertHeld, type DrawerInsertKey } from '../wardrobe/drawer-inserts';
 import { frontOwn, frontStyleMark, pieceFront, type FrontOwn } from '../wardrobe/made-fronts';
 import { bandingFromCode, edgeCodeFromBanding, type EdgeBandMap } from '../factory/part-edges';
 
 import type { StudioContext } from '../catalog/studio-context';
 /** What a board is cut from. */
-export type BoardStock = 'carcass' | 'back' | 'front' | 'door' | 'shelf' | 'plinth' | 'insert';
+export type BoardStock = 'carcass' | 'back' | 'front' | 'door' | 'shelf' | 'plinth';
 
 /**
  * One board of a cabinet as it is built, centimetres: across its width from the left face (`x`), up from its bottom
@@ -75,8 +73,8 @@ export interface Board extends FrontOwn {
   /** Its edges are shaped: a top with a rounded or slanted edge (wardrobe/top-edge.ts). Its box is the board uncut. */
   readonly profile?: BoardProfile | undefined;
   readonly cut: { readonly length: number; readonly width: number; readonly thickness: number };
-  /** Material removed from the stock envelope, in board/world-local coordinates; a `slot` in its edge by `slotsCut` (board-shape.ts). */
-  readonly machining?: readonly { readonly outline: readonly P[]; readonly z0: number; readonly z1: number; readonly kind: 'rebate' | 'groove' | 'slot' }[];
+  /** Material removed from the stock envelope, in board/world-local coordinates. */
+  readonly machining?: readonly { readonly outline: readonly P[]; readonly z0: number; readonly z1: number; readonly kind: 'rebate' | 'groove' }[];
   readonly edges: string;
   /** Physical per-edge banding map in the board's local `(u, v)` grain/across frame (factory/part-edges.ts). */
   readonly banding?: EdgeBandMap | undefined;
@@ -87,13 +85,12 @@ export interface Board extends FrontOwn {
   readonly behindDoor?: boolean | undefined;
   /** A drawer front over the carcass, where no door covers it on a piece set to overlay (wardrobe/drawer-fronts.ts). */
   readonly overlay?: boolean | undefined;
-  /** A front's made style (made-fronts.ts frontStyleMark): its id, and its label in Make (Shaker 80/8); none on a plain slab. */
+  /** A front's made style (made-fronts.ts frontStyleMark): its id, and its label as Make and the cut list name it (Shaker
+   * 80/8); absent on a plain slab and on every other board. */
   readonly styleKey?: string | undefined;
   readonly styleLabel?: string | undefined;
-  /** The insert in the drawer this is the front of, set out in its box by Make (make/drawer-insert-boards.ts). */
-  readonly insert?: DrawerInsertKey | undefined;
-  /** Held by its own fittings (a plinth board clipped onto legs, B28) or loose (a drawer insert's dividers): Make sets out no
-   * connector between it and the boards it touches, and puts it in in this stage. */
+  /** Held by its own fittings, joined to no board (a plinth board clipped onto legs, B28): Make sets out no connector
+   * between it and the boards it touches, and puts it in in the stage those fittings go in (their entry's). */
   readonly clipped?: AssemblyStage | undefined;
   /** A loose shelf made shorter: the ends that stand on no board (attachments.js boardRun). The back is nailed into its
    * edge to hold it there (make-joints.ts backFixing); with no back it is held by nothing (make-verify.ts). */
@@ -110,7 +107,7 @@ const span = (pts: readonly P[], axis: 'x' | 'y') => Math.max(...pts.map(p => p[
  * the cabinet for a horizontal board (`x`), upright for a side, partition, back or front (`y`), front to back for a bearer (`z`). */
 /** The board's function in the assembly, independent of its stock and display name. */
 export type BoardRole = Exclude<MountTarget, 'wall' | 'floor' | 'worktop'>
-  | 'fixed-front' | 'end-panel' | 'drawer-bottom' | 'drawer-insert' | 'sliding-door' | 'sliding-infill' | 'filler' | 'batten';
+  | 'fixed-front' | 'end-panel' | 'drawer-bottom' | 'sliding-door' | 'sliding-infill' | 'filler' | 'batten';
 export interface MountedBoard extends Board { readonly role: BoardRole }
 
 /** Makes one board, its cutting size from its extent (`board`): what a method's parts builder is given (method-parts.ts). */
@@ -170,15 +167,14 @@ export function legacyPartStock(studioCtx: StudioContext, carcassDecorId: string
  * fittings and the shelves, the fronts or doors, and a wardrobe drawer's own front. A kitchen run's worktop and plinth
  * belong to the run, not to a unit. Where a door's hinges stand in the way of what pulls out behind it, the piece is cut
  * again with strips that hold it clear of them (hinge-spacers.ts). A top of the piece's own is made as it is set once the fronts it stands
- * out past are cut (top-board.ts). The ends seen from outside are banded last, once every board is in its place (outer-ends.ts), and the edges
- * hands reach take the piece's thicker tape, where it has one (edge-tape.ts); then its uprights are cut round a skirting behind it
- * (skirting-notch.ts). Its filler strips at walls and ceiling stand outside it (strip-boards.ts).
+ * out past are cut (top-board.ts). The ends seen from outside are banded last, once every board is in its place (outer-ends.ts); then its uprights
+ * are cut round a skirting behind it (skirting-notch.ts). Its filler strips at walls and ceiling stand outside it (strip-boards.ts).
  */
 export function cabinetBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
   const plain = cutBoards(studioCtx, design, faceWidths, []), doors = overlaysFronts(design) ? [] : hingesInTheWay(studioCtx, design, plain, piecefronts(studioCtx, design, faceWidths).fronts);
   const cut = doors.length ? cutBoards(studioCtx, design, faceWidths, doors) : plain;
   const topped = withOwnTop(studioCtx, design, cut, mm => legacyPartStock(studioCtx, resolveMaterials(design).carcassDecorId, mm));
-  const boards = skirtingNotched(design, withEdgeTape(studioCtx, design, bandOuterEnds(design, topped)));
+  const boards = skirtingNotched(design, bandOuterEnds(design, topped));
   return [...boards, ...stripBoards(studioCtx, design, boards, board)];
 }
 
@@ -290,7 +286,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
         if (form === 'overlay') {
           const extent = overlayFrontAt(studioCtx, design, geometry, i, bayL, pos, p, frontStock);
           const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined);
-          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(studioCtx, decorId ?? materials.frontDecorId), { kind: it.k, overlay: true, ...insertHeld(it), ...(decorId ? { decorId } : {}),
+          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(studioCtx, decorId ?? materials.frontDecorId), { kind: it.k, overlay: true, ...(decorId ? { decorId } : {}),
             ...frontStyleMark(studioCtx, design, { ...extent, decorId, ...frontOwn(it) }) }));
         }
         // The boards over and under a drawer stop behind its front (carcass.ts).
@@ -318,7 +314,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
           const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined), behind = behindDoors.has(i + '.' + j);
           // A drawer's front on show is made in the piece's style (made-fronts.ts); behind doors it is a plain board.
           const style = behind ? {} : frontStyleMark(studioCtx, design, { ...extent, decorId, ...frontOwn(it) });
-          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(studioCtx, decorId ?? materials.frontDecorId), { kind: it.k, ...insertHeld(it), ...(decorId ? { decorId } : {}),
+          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(studioCtx, decorId ?? materials.frontDecorId), { kind: it.k, ...(decorId ? { decorId } : {}),
             ...(behind ? { note: 'finger grip', behindDoor: true } : {}), ...style }));
         }
       });
@@ -355,7 +351,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
       // A front in its own decor (the fitting's) is cut from it, in the unit's front thickness, as the 3D view draws it.
       const own = f.decorId ? { decorId: f.decorId } : {}, style = f.installation ? {} : frontStyleMark(studioCtx, design, { ...box, ...own, ...frontOwn(f) });
       out.push(board(f.name, 'front', frontMotionKind(f) ? 'front' : 'fixed-front', { ...box, z0: d, z1: d + kitchenFrontThickness(studioCtx, design) },
-        'L2 W2', frontGrain(studioCtx, f.decorId ?? materials.frontDecorId), { ...own, ...insertHeld(f.item && design.secs[f.item[0]]?.[f.item[1]]), ...style }));
+        'L2 W2', frontGrain(studioCtx, f.decorId ?? materials.frontDecorId), { ...own, ...style }));
       continue;
     }
     // A sliding leaf on its track: a board leaf whole, an aluminium one as the infill of each panel (its frame is

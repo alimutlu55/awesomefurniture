@@ -22,15 +22,12 @@ import { openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { comesInSets, SET_CHOICES, type SetChoice } from '../../domain/wardrobe/fitting-sets';
 import { hasBaskets } from '../../domain/kitchen/cargo-pullout';
-import type { DrawerInsertKey } from '../../domain/wardrobe/drawer-inserts';
-import { INSERT_FIELD, NO_INSERT } from './insert-field';
 import { isShoeTray, SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
 import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-step-types';
 import { SETTING_STEPS } from './setting-steps';
 import { BLOCK_STEPS, boardHeld, takesShelf } from './block-steps';
 import { COMFORT_STEPS } from './comfort-steps';
 import { USER_STEPS } from './user-steps';
-import { QUALITY_STEPS } from './quality-steps';
 import { FILL_STEP } from './fill-step';
 import { doorTooTall, hangInRows, hasDoors, tallerThanADoor } from './door-rows';
 import { allowedRange, createStepValues } from './step-values';
@@ -141,8 +138,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'clear-bay', does: 'Takes every fitting and board out of a bay.',
     fields: { bay: { is: 'bay' } }, tools: ['fitting:remove'],
     run: ({ commands, at }) => { commands.clearSection(at.bay); } },
-  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, a cargo pull-out\'s baskets, the side its door hangs on, its front\'s finish, '
-      + 'how a shoe pull-out\'s tray lies, which set of waste bins it is, or the insert that stands in a drawer.',
+  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, a cargo pull-out\'s baskets, the side its door hangs on, its front\'s finish, how a shoe pull-out\'s tray lies, or which set of waste bins it is.',
     fields: {
       bay: { is: 'bay' }, fitting: { is: 'fitting' },
       kind: { is: 'choice', what: 'Its new type', of: kinds, optional: true, topic: 'fittings' },
@@ -152,19 +148,17 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
       decor: { is: 'choice', what: 'Its front\'s finish, a decor id', of: drawerFrontDecors, optional: true, topic: 'finishes' },
       tray: { is: 'choice', what: 'How a shoe pull-out\'s tray lies: flat, or angled down towards the front', of: () => SHOE_TRAY_LIES, names: SHOE_TRAY_LIES, optional: true, has: it => isShoeTray(it.k) },
       set: { is: 'choice', what: 'Which waste bins, where a tall and a low set go in: the low one leaves a sink\'s bowl its room', of: () => SET_CHOICES, names: SET_CHOICES, optional: true, has: it => comesInSets(it.k) },
-      insert: INSERT_FIELD,
     }, tools: ['fitting:stores', 'fitting:item-hinge', 'fitting:drawer-material'],
     already: ({ design, at, value }) => {
-      const it = design.secs[at.bay]?.[at.fitting], is: Record<string, unknown> = { kind: it?.k, purpose: it?.purpose, insert: it?.insert ?? NO_INSERT };
+      const it = design.secs[at.bay]?.[at.fitting], is: Record<string, unknown> = { kind: it?.k, purpose: it?.purpose };
       return !!it && Object.entries(value).every(([name, v]) => is[name] === v);
     },
     run: ({ commands, at, value }) => {
-      const { kind, purpose, tiers, hinge, decor, tray, set, insert } = value;
+      const { kind, purpose, tiers, hinge, decor, tray, set } = value;
       commands.editItem(at.bay, at.fitting, {
         ...(kind === undefined ? {} : { kind: kind as FittingKind }), ...(purpose === undefined ? {} : { purpose: purpose as never }),
         ...(tiers === undefined ? {} : { tiers: Number(tiers) }), ...(hinge === undefined ? {} : { hinge: hinge as 'left' | 'right' }),
         ...(decor === undefined ? {} : { decor: String(decor) }), ...(tray === undefined ? {} : { tray: tray as ShoeTrayLie }), ...(set === undefined ? {} : { set: set as SetChoice }),
-        ...(insert === undefined ? {} : { insert: insert === NO_INSERT ? null : insert as DrawerInsertKey }),
       });
     } },
   { key: 'fitting-height', does: 'Sets a fitting\'s height; what stops it short is said, as when its edge is dragged.',
@@ -257,7 +251,7 @@ export function hangOverPlan(design: EditorState, offer: StepOffer): void {
 }
 /** Every step: what is done inside a piece, its parts put and sized exactly (block-steps.ts), then how the whole piece
  * is dressed, stood and built (setting-steps.ts). */
-export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...COMFORT_STEPS, ...USER_STEPS, ...QUALITY_STEPS, ...SETTING_STEPS];
+export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...COMFORT_STEPS, ...USER_STEPS, ...SETTING_STEPS];
 /** The steps an assistant is offered: every one but Auto design's. */
 export const AGENT_STEPS: readonly SpecStepDef[] = SPEC_STEPS.filter(step => !step.plans);
 
@@ -302,7 +296,7 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
       const choice = field.acceptNumber && typeof given === 'number' && Number.isFinite(given) ? String(given) : given;
       if (typeof choice === 'string' && allowed.includes(choice)) value[name] = choice;
       else {
-        const why = typeof given === 'string' ? field.refused?.(design, offer, bay, { ...step, ...value })[given] : undefined;
+        const why = typeof given === 'string' ? field.refused?.(design, offer)[given] : undefined;
         problems.push({ path: at, message: createStepValues({ studioCtx: offer.studioCtx }).choiceProblem(name, field, step, allowed, design, offer, bay) + (why ? ` "${given}": ${why}` : '') });
         // With no such part there is nothing to say of the rest.
         if (!allowed.length && field.none) break;

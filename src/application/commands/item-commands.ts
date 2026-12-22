@@ -7,13 +7,11 @@ import { hangsItsFront, setFittingHinge } from '../../domain/kitchen/fitting-fro
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { chooseSet } from '../../domain/wardrobe/fitting-sets';
-import { takesInsert } from '../../domain/wardrobe/drawer-inserts';
 import { layShoeTray } from '../../domain/wardrobe/shoe-tray';
 import { settledItem } from '../../domain/interior/chosen-part';
 import { heightEdit, sectionAfterEdgeResize } from './item-edge-resize';
 import { kitchenFitHeight } from '../../domain/kitchen/kitchen-fit';
 import { createFrontEdit, keepFrontSettings } from './item-front-edit';
-import { createInsertEdit } from './item-insert-edit';
 import { createBoardFinishes } from './board-finish-command';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { fitRefusal, type FitShortfall } from './fit-refusal';
@@ -32,7 +30,7 @@ type Ports = {
 };
 export function createItemCommands({ getDesign, effects, rules, callbacks, run, limits, materials, studioCtx }: Ports) {
     /** Height a new fitting takes where `free` cm are open; a kitchen unit's fronts close it (domain/kitchen/kitchen-fit.ts). */
-    const frontEdit = createFrontEdit({ studioCtx }), insertEdit = createInsertEdit({ studioCtx });
+    const frontEdit = createFrontEdit({ studioCtx });
     const { resolveDrawerStockForFitting } = createBoardFinishes({ studioCtx });
     const addHeight = (k: ItemKind, free: number) => getDesign().product === 'kitchen'
         ? kitchenFitHeight(getDesign(), k, free) : Math.min(rules.usualHeight(k), free);
@@ -279,13 +277,12 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
                 if (it.w && it.w < rules.itemMinW(it)) delete it.w;
                 it.front = !!rules.newItem(edit.kind, nh).front;
                 keepFrontSettings(getDesign(), it);
-                if (!takesInsert(it.k)) delete it.insert;
             });
             return true;
         }
         if (edit.tiers !== undefined && cargoTiersProblem(it, edit.tiers)) { effects.report(cargoTiersProblem(it, edit.tiers)!); return false; }
-        const problem = frontEdit.problem(getDesign(), it, edit) ?? insertEdit.problem(getDesign(), { bay: i, item: j }, edit);
-        if (problem) { effects.report(problem); return false; }
+        const frontProblem = frontEdit.problem(getDesign(), it, edit);
+        if (frontProblem) { effects.report(frontProblem); return false; }
         let accepted = true;
         run(() => {
             const original = { ...it };
@@ -333,9 +330,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
             if (edit.basketStyle !== undefined) it.basketStyle = edit.basketStyle;
             if (edit.cargoMount !== undefined) it.cargoMount = edit.cargoMount;
             const trayLaid = edit.tray !== undefined && layShoeTray(it, edit.tray), setChosen = edit.set !== undefined && chooseSet(it, edit.set);
-            if (edit.tiers !== undefined || edit.basketStyle !== undefined || edit.cargoMount !== undefined || trayLaid || setChosen || edit.insert !== undefined) effects.milestone('tune');
-            const stored = insertEdit.apply(it, edit);
-            if (stored) effects.report(stored);
+            if (edit.tiers !== undefined || edit.basketStyle !== undefined || edit.cargoMount !== undefined || trayLaid || setChosen) effects.milestone('tune');
         });
         return accepted;
     }

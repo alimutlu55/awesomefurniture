@@ -66,6 +66,12 @@ test('furnidraw\'s agreement lists every feature in registry order: a new featur
   for (const { key } of FEATURES) assert.equal(site.catalog.features.get(key).agreed, true, key);
 });
 
+/** What furnidraw's profile declines: every drawer comes on the bottom-mounted runner, and the plywood boards are for the
+ * thin drawer walls of the hidden ones alone. A piece saved with one keeps it. */
+const NOT_OFFERED: Readonly<Record<string, readonly string[]>> = {
+  'drawer-runners': ['hidden-mount', 'hidden-mount-60'], materials: ['riga-wood-riga-lacquer', 'riga-wood-riga-lacquer-board-12'],
+};
+
 test('furnidraw resolves with its studio and the registries\' own items, as platformCatalog()', async () => {
   const { business, profile, agreement, assets } = site.source;
   const resolved = resolveCatalog(profile, { business, agreement, assets });
@@ -79,7 +85,7 @@ test('furnidraw resolves with its studio and the registries\' own items, as plat
   assert.equal(own.business, platform.business);
   for (const { key } of COLLECTIONS) {
     assert.deepEqual(own.all(key), platform.all(key), key);
-    assert.deepEqual(own.offered(key), platform.offered(key), key);
+    assert.deepEqual(own.offered(key), platform.offered(key).filter(entry => !NOT_OFFERED[key]?.includes(entry.id)), key);
   }
 });
 

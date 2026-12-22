@@ -1,6 +1,6 @@
 import { BACK, backMaking } from './back-methods';
 import { DRAWER_BOX, drawerBoxMakingOf } from './drawer-box-methods';
-import { drawerWallsMm } from '../make/runner-fit';
+import { drawerWallsMm } from '../make/drawer-walls';
 import { methodRefusal, withMethod } from './piece-methods';
 import { supportsNailedBack } from '../wardrobe/carcass';
 import type { EditorDesign } from '../wardrobe/editor-design';

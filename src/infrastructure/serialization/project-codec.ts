@@ -56,7 +56,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
     decor: z.string().min(1).max(120).optional(),
     h: pieceLength('h').nonnegative(), purpose: purposeEnum.optional(),
     w: pieceLength('w').positive().optional(), x: nonnegative.optional(), y: nonnegative.optional(), ax: z.enum(['l','c','r']).optional(),
-    front: z.boolean().optional(), boxes: count.optional(), hinge: z.enum(['left', 'right']).optional(), tray: z.enum(['flat', 'angled']).optional(), set: z.literal('low').optional(), insert: collectionId('drawer-inserts').optional(),
+    front: z.boolean().optional(), boxes: count.optional(), hinge: z.enum(['left', 'right']).optional(), tray: z.enum(['flat', 'angled']).optional(), set: z.literal('low').optional(),
     // Its own front's style and handle (a drawer's, a pull-out's); absent: the piece's.
     style: collectionId('front-styles').optional(), handle: createHandleOverrideSchema(studioCtx).optional(),
     // A Shelves fitting's shelves, each one's height above its bottom (kitchen/cupboard-shelves.ts).
@@ -118,7 +118,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
         endPanelThicknessMm: construction('endPanelDefaultThickness'),
         ventGrilleWidthMm: construction('ventGrilleWidth'), ventGrilleHeightMm: construction('ventGrilleHeight'),
         stockLengthMm: construction('stockLength'), stockWidthMm: construction('stockWidth'),
-        sawKerfMm: construction('sawKerf'), stockTrimMm: construction('stockTrim'), edgePreMillMm: construction('edgePreMill'), edgeTapeMm: construction('edgeTape'), ...cornerConstructionSchema,
+        sawKerfMm: construction('sawKerf'), stockTrimMm: construction('stockTrim'), edgePreMillMm: construction('edgePreMill'), ...cornerConstructionSchema,
         topRailDepthMm: construction('topRailDepth'), wallStripOverMm: construction('wallStripOver'), topThicknessMm: construction('topThickness'),
         topFrontReachMm: construction('topFrontReach'), topSideReachMm: construction('topSideReach'), topEdgeRadiusMm: construction('topEdgeRadius'),
         topSlantEdgeMm: construction('topSlantEdge'), fittingHeightsMm: fittingHeightsMm.optional(),

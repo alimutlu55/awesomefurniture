@@ -2,7 +2,6 @@ import { boreMeetsGroove, boresClash, meantToMeet, MIN_BEHIND } from './bore-cle
 import { boreMaterial } from './bore-material';
 import type { DrawerBox } from './drawer-box';
 import type { Board } from '../drawings/cabinet-boards';
-import { slotsCut } from '../drawings/board-shape';
 import { asCut } from '../drawings/strip-boards';
 import { bandingFromCode } from '../factory/part-edges';
 import { hardware } from '../hardware/hardware-registry';
@@ -32,7 +31,7 @@ export function flatFrame(b: Board): { along: Axis; across: Axis; thin: Axis } {
 }
 /** The cut face in the same length/width axes used for drilling, centimetres. */
 export function flatOutline(board: Board): { x: number; y: number }[] {
-  const b = slotsCut(asCut(board));
+  const b = asCut(board);
   if (b.outline && thinAxis(b) === 'z') {
     const { along, across } = flatFrame(b), origin = lo(b);
     return b.outline.map(p => {

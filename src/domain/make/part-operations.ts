@@ -21,9 +21,9 @@ export function partOperations(piece: MakePiece, part: MakePart) {
       p[1]! < local[best]![1]! || (p[1] === local[best]![1] && p[0]! < local[best]![0]!) ? i : best, 0);
     return [...local.slice(first), ...local.slice(0, first)];
   };
-  const machining: { kind: 'rebate' | 'groove' | 'slot'; outline: number[][]; z: number[] }[] = [];
+  const machining: { kind: 'rebate' | 'groove'; outline: number[][]; z: number[] }[] = [];
   const seen = new Set<string>();
-  const pushMachining = (kind: 'rebate' | 'groove' | 'slot', outline: number[][], z: number[]) => {
+  const pushMachining = (kind: 'rebate' | 'groove', outline: number[][], z: number[]) => {
     const key = `${kind}|${JSON.stringify(outline)}|${z[0]}:${z[1]}`;
     if (seen.has(key)) return;
     seen.add(key);

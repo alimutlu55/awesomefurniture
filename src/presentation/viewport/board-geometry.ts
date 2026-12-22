@@ -8,10 +8,10 @@ import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 /** A sanded, lacquered board edge: 1.5 mm, enough to catch a line of light, not a rounded edge. */
 export const BOARD_EDGE = .15;
 
-/** A board w × h × d (centimetres) with its edges eased by BOARD_EDGE, or by the thick tape it has (`ease`, thick-tape-3d.ts).
- * Its size is the board's nominal size, so joins, hit areas and measurements are unchanged. */
-export function boardBox(w: number, h: number, d: number, ease = BOARD_EDGE) {
-  const r = Math.min(ease, Math.min(w, h, d) / 2 - .01);
+/** A board w × h × d (centimetres) with its edges eased by BOARD_EDGE. Its size is the board's nominal size,
+ * so joins, hit areas and measurements are unchanged. */
+export function boardBox(w: number, h: number, d: number) {
+  const r = Math.min(BOARD_EDGE, Math.min(w, h, d) / 2 - .01);
   return r > .02 ? new RoundedBoxGeometry(w, h, d, 1, r) : new THREE.BoxGeometry(w, h, d);
 }
 

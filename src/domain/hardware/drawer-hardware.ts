@@ -107,10 +107,10 @@ export const RUNNER_ENTRY: HardwareEntry = {
   mountsOn: ['side', 'partition', 'drawer-box', 'front'],
   sizesMm: LENGTHS.map(l => l.lengthMm),
   // Bottom-mounted roller and ball runners for knock-down drawers are commonly rated about 25 kg a pair.
-  variants: [{ key: 'bottom-mount', name: 'Drawer runners, bottom-mounted', short: 'Bottom-mounted', sizeLabel: '450 mm bottom-mounted, rear hook and front lock', loadKg: 25, runner: BOTTOM_MOUNT },
-    { key: 'hidden-mount', name: 'Drawer runners, hidden, soft close', short: 'Hidden', sizeLabel: '450 mm hidden, soft close, with two locking devices', loadKg: 40, softClose: true, priceEur: HIDDEN_PAIR_EUR,
+  variants: [{ key: 'bottom-mount', name: 'Drawer runners, bottom-mounted', sizeLabel: '450 mm bottom-mounted, rear hook and front lock', loadKg: 25, runner: BOTTOM_MOUNT },
+    { key: 'hidden-mount', name: 'Drawer runners, hidden, soft close', sizeLabel: '450 mm hidden, soft close, with two locking devices', loadKg: 40, softClose: true, priceEur: HIDDEN_PAIR_EUR,
       boardThicknessMm: { min: 16, max: 25 }, sheet: 'Blum MOVENTO 760H, technical data sheet TD-057/2EN', runner: HIDDEN_MOUNT },
-    { key: 'hidden-mount-60', name: 'Drawer runners, hidden, soft close, 60 kg', short: 'Hidden, 60 kg', sizeLabel: '450 mm hidden, soft close, 60 kg, with two locking devices', loadKg: 60, softClose: true,
+    { key: 'hidden-mount-60', name: 'Drawer runners, hidden, soft close, 60 kg', sizeLabel: '450 mm hidden, soft close, 60 kg, with two locking devices', loadKg: 60, softClose: true,
       priceEur: HEAVY_PAIR_EUR, boardThicknessMm: { min: 16, max: 25 }, sheet: 'Blum MOVENTO 766H, technical data sheet TD-057/2EN', runner: HEAVY_MOUNT }],
   defaultVariant: 'bottom-mount',
   variantChoice: 'alternatives',
