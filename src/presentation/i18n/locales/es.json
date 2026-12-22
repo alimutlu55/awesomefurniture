@@ -1169,5 +1169,7 @@
   "{0:n} mm over, to cut to the wall on site": "{0} mm de más, para ajustar a la pared en obra",
   "{0:n} mm over, to cut to the ceiling on site": "{0} mm de más, para ajustar al techo en obra",
   "Hidden, 60 kg": "Ocultas, 60 kg",
-  "Drawer runners, hidden, soft close, 60 kg": "Guías de cajón, ocultas, cierre suave, 60 kg"
+  "Drawer runners, hidden, soft close, 60 kg": "Guías de cajón, ocultas, cierre suave, 60 kg",
+  "{0:n} mm tape on the edges people touch": "Canto de {0} mm en los bordes que se tocan",
+  "{0:n} mm thick": "{0} mm de grosor"
 }

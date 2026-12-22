@@ -1169,5 +1169,7 @@
   "{0:n} mm over, to cut to the wall on site": "{0} mm en plus, à recouper sur place au mur",
   "{0:n} mm over, to cut to the ceiling on site": "{0} mm en plus, à recouper sur place au plafond",
   "Hidden, 60 kg": "Invisibles, 60 kg",
-  "Drawer runners, hidden, soft close, 60 kg": "Coulisses de tiroir, invisibles, fermeture amortie, 60 kg"
+  "Drawer runners, hidden, soft close, 60 kg": "Coulisses de tiroir, invisibles, fermeture amortie, 60 kg",
+  "{0:n} mm tape on the edges people touch": "Chant de {0} mm sur les bords que l'on touche",
+  "{0:n} mm thick": "{0} mm d'épaisseur"
 }

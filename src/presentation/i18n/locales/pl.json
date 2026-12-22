@@ -1169,5 +1169,7 @@
   "{0:n} mm over, to cut to the wall on site": "{0} mm zapasu, do docięcia na miejscu do ściany",
   "{0:n} mm over, to cut to the ceiling on site": "{0} mm zapasu, do docięcia na miejscu do sufitu",
   "Hidden, 60 kg": "Ukryte, 60 kg",
-  "Drawer runners, hidden, soft close, 60 kg": "Prowadnice szuflad, ukryte, cichy domyk, 60 kg"
+  "Drawer runners, hidden, soft close, 60 kg": "Prowadnice szuflad, ukryte, cichy domyk, 60 kg",
+  "{0:n} mm tape on the edges people touch": "Obrzeże {0} mm na krawędziach, których się dotyka",
+  "{0:n} mm thick": "grubość {0} mm"
 }

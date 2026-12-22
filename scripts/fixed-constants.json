@@ -213,7 +213,7 @@
       "reason": {
         "parameter": "edgePreMill"
       },
-      "note": "The saved format's range for the edgebander's pre-milling (the edgePreMill parameter's platform range)."
+      "note": "The saved format's ranges at the edgebander: its pre-milling and the tape on the edges people touch (the edgePreMill and edgeTape parameters' platform ranges)."
     },
     "FRONT_CONSTRUCTION_MM": {
       "reason": {

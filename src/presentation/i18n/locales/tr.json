@@ -1169,5 +1169,7 @@
   "{0:n} mm over, to cut to the wall on site": "{0} mm pay, yerinde duvara göre kesilecek",
   "{0:n} mm over, to cut to the ceiling on site": "{0} mm pay, yerinde tavana göre kesilecek",
   "Hidden, 60 kg": "Gizli, 60 kg",
-  "Drawer runners, hidden, soft close, 60 kg": "Çekmece rayları, gizli, yavaş kapanma, 60 kg"
+  "Drawer runners, hidden, soft close, 60 kg": "Çekmece rayları, gizli, yavaş kapanma, 60 kg",
+  "{0:n} mm tape on the edges people touch": "Dokunulan kenarlarda {0} mm kenar bandı",
+  "{0:n} mm thick": "{0} mm kalınlık"
 }

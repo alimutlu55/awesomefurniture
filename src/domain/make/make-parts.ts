@@ -23,7 +23,7 @@ import { runnerGeometry, runnerProduct } from '../hardware/piece-runner';
 import { fixingScrews } from './make-fixings';
 import { backFixing, findJoints, type Fitting, type Groove, type Hole, jointFittings } from './make-joints';
 import { type BuildSequence, buildSequence, chooseConnectors, type JointChoice, stageOrder } from './make-sequence';
-import { cutSizeFromBanding, pieceBanding, resolveBanding, type EdgeBandMap } from '../factory/part-edges';
+import { cutSizeFromBanding, edgesSaid, pieceBanding, resolveBanding, type EdgeBandMap } from '../factory/part-edges';
 import { edgePreMillOf } from './stock-sheet';
 import { stripJoints } from './strip-joints';
 import { plinthOf } from '../wardrobe/carcass';
@@ -109,7 +109,7 @@ function sameness(b: Board, decor: string, drilling: string): string {
   const machining = b.machining?.map(m => ({ ...m, z0: identityNumber(m.z0-b.z0), z1: identityNumber(m.z1-b.z0),
     outline: m.outline.map(p => ({x:identityNumber(p.x-b.x0),y:identityNumber(p.y-b.y0)})) }));
   return [b.name, b.styleLabel ?? '', b.stock, identityNumber(b.cut.length), identityNumber(b.cut.width), identityNumber(b.cut.thickness),
-    b.edges, decor, b.styleKey ?? '', outline, drilling, JSON.stringify(machining), JSON.stringify(b.contour ?? null),
+    edgesSaid(b), decor, b.styleKey ?? '', outline, drilling, JSON.stringify(machining), JSON.stringify(b.contour ?? null),
     b.form ? `${b.form.corner}:${b.form.curve}:${b.form.r}` : '', ...(b.profile ? [JSON.stringify(b.profile)] : [])].join('|');
 }
 

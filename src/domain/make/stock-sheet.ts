@@ -17,12 +17,15 @@ export interface StockSheetDesign {
     readonly sawKerfMm?: number | undefined;
     readonly stockTrimMm?: number | undefined;
     readonly edgePreMillMm?: number | undefined;
+    readonly edgeTapeMm?: number | undefined;
   } | undefined;
 }
 
 /** What the edgebander mills off each banded edge before taping on this piece (stock-parameters.ts), millimetres: what
  * the piece saves, else none. */
 export const edgePreMillOf = (design: StockSheetDesign): number => design.construction?.edgePreMillMm ?? 0;
+/** The tape on the edges of a piece that hands reach (drawings/edge-tape.ts), mm; undefined where each board keeps its material's own. */
+export const edgeTapeOf = (design: StockSheetDesign): number | undefined => design.construction?.edgeTapeMm;
 
 /** The sheet a piece's boards are cut from (B16): each of the four the piece saves, else the platform sheet's. A piece
  * saving only a kerf keeps the platform's size. The only reader of the piece's sheet; a leaf (the server Worker reaches
