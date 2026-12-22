@@ -19,9 +19,8 @@ export interface BoardMapping { readonly sizeCm: readonly [number, number]; read
 export const scanMapping = (sku: Pick<BoardDecorSKU, 'pbr'>): BoardMapping => ({ sizeCm: sku.pbr.textureSizeCm ?? [231.1, 130], grainAxis: sku.pbr.textureGrainAxis ?? 'u' });
 
 /** Where a front lies on its decor's scan, on the x and the y of its face, centimetres: where the scan stands at its lower
- * left corner and which way it runs from there (`-1`: turned back). `corner` is that corner in the geometry's own
- * coordinates; unset, its bounding box's. */
-export interface ScanPlace { readonly start: readonly [number, number]; readonly run: readonly [1 | -1, 1 | -1]; readonly corner?: readonly [number, number] | undefined }
+ * left corner. `corner` is that corner in the geometry's own coordinates; unset, its bounding box's. */
+export interface ScanPlace { readonly start: readonly [number, number]; readonly corner?: readonly [number, number] | undefined }
 
 /** UVs at the veneer's true scale, with the grain along the board: one UV unit is one VENEER_TILE, u runs
  * along the board's longer edge in the front view (up a side or a back, across a shelf or a top) on every face
@@ -41,7 +40,7 @@ export function boardUVs(geometry: THREE.BufferGeometry, seed: number, direction
   const verticalImageGrain = mapping?.grainAxis === 'v';
   const minimum = box.min.toArray(), extent = size.toArray(), corner = place?.corner ?? minimum;
   function cut(axis: number, tile: number, offset: number) {
-    if (place && axis < 2) return (place.start[axis]! + place.run[axis]! * (p[axis]! - corner[axis]!)) / tile;
+    if (place && axis < 2) return (place.start[axis]! + p[axis]! - corner[axis]!) / tile;
     if (!mapping || extent[axis]! > tile) return p[axis]! / tile + offset;
     return (p[axis]! - minimum[axis]! + offset * (tile - extent[axis]!)) / tile;
   }
@@ -73,7 +72,7 @@ export function createBoardGeometryCache() {
   const cache = createRenderAssetCache();
   function get(w: number, h: number, d: number, seed: number, direction?: Parameters<typeof boardUVs>[2], mapping?: BoardMapping, place?: ScanPlace) {
     // A front that runs on is told from others by its place on the scan, wherever it stands.
-    const key = JSON.stringify([w, h, d, place ? [place.start, place.run] : seed, direction, mapping?.sizeCm, mapping?.grainAxis]);
+    const key = JSON.stringify([w, h, d, place?.start ?? seed, direction, mapping?.sizeCm, mapping?.grainAxis]);
     return cache.geometry(key, () => boardUVs(boardBox(w, h, d), seed, direction, mapping, place));
   }
   return { ...cache, get };

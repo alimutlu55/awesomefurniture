@@ -62,20 +62,25 @@ function made(design, decor, keep) {
 }
 const near = (a, b, what, eps = 2e-3) => assert.ok(Math.abs(a - b) < eps, `${what}: ${a} is not ${b}`);
 /** The figure runs on over the gap between two neighbours: the scan is as much further on as the gap is wide, and at the same
- * place on the other axis. Returns how many neighbours there were. */
-function runsOn(list) {
+ * place on the other axis. Returns how many neighbours there were. `sheets`: a face wider than the scan starts again from
+ * another place of it at that many of the gaps beside a front, one below it where it stays. */
+function runsOn(list, sheets = 1) {
   let gaps = 0;
+  const starts = new Set();
   for (const a of list) for (const b of list) {
     const over = b.y0 - a.y1, beside = b.x0 - a.x1;
     const sameColumn = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 5, sameRow = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 5;
     if (sameColumn && over > 0 && over < .45) {
       const x = Math.max(a.x0, b.x0) + 1;
-      near(Math.abs(b.at(x, b.y0)[1] - a.at(x, a.y1)[1]), over, 'over the gap'); near(b.at(x, b.y0)[0], a.at(x, a.y1)[0], 'in line over the gap'); gaps++;
+      near(b.at(x, b.y0)[1] - a.at(x, a.y1)[1], over, 'over the gap'); near(b.at(x, b.y0)[0], a.at(x, a.y1)[0], 'in line over the gap'); gaps++;
     } else if (sameRow && beside > 0 && beside < .45) {
       const y = Math.max(a.y0, b.y0) + 1;
-      near(Math.abs(b.at(b.x0, y)[0] - a.at(a.x1, y)[0]), beside, 'beside the gap'); near(b.at(b.x0, y)[1], a.at(a.x1, y)[1], 'level beside the gap'); gaps++;
+      const on = b.at(b.x0, y)[0] - a.at(a.x1, y)[0];
+      if (Math.abs(on - beside) >= 2e-3 && sheets > 1) starts.add(Math.round(b.x0)); else near(on, beside, 'beside the gap');
+      near(b.at(b.x0, y)[1], a.at(a.x1, y)[1], 'level beside the gap'); gaps++;
     }
   }
+  assert.equal(starts.size, sheets - 1, 'where the figure starts again');
   return gaps;
 }
 function drawn(t, state, decor) {
@@ -85,14 +90,14 @@ function drawn(t, state, decor) {
   return { ...f, list: () => fronts(f.renderState, decor) };
 }
 
-for (const [decor, scan] of [[OAK, 'a large scan with a level grain'], [KRONO, 'a scan with an upright grain'], [SONOMA, 'a scan smaller than a front']])
+for (const [decor, sheets, scan] of [[OAK, 2, 'a large scan with a level grain'], [KRONO, 2, 'a scan with an upright grain'], [SONOMA, 1, 'a scan smaller than a front']])
   test(`the figure runs on over the gaps of a chest and a sideboard: ${scan}`, t => {
     const chest = drawn(t, finished(preset('chest'), decor), decor).list();
     assert.equal(chest.length, 4);
     assert.equal(runsOn(chest), 3);
     const sideboard = drawn(t, finished(preset('sideboard'), decor), decor).list();
     assert.equal(sideboard.length, 7);
-    assert.equal(runsOn(sideboard), 2 + 3 + 3, 'the drawers over each other, each beside the first door, and the doors');
+    assert.equal(runsOn(sideboard, sheets), 2 + 3 + 3, 'the drawers over each other, each beside the first door, and the doors');
   });
 
 test('it runs on up a chest and along a row of doors in a decor whose grain lies level', t => {
@@ -106,28 +111,35 @@ test('it runs on over kitchen drawers, a wardrobe\'s doors, and fronts milled fr
   assert.equal(runsOn(drawn(t, finished(kitchen('drawers', { w: 80 }), OAK), OAK).list()), 2);
   const doors = drawn(t, finished({ ...createEditorState(PLATFORM_STUDIO), ...wardrobe }, OAK), OAK).list();
   assert.ok(doors.length >= 4, `${doors.length} doors`);
-  assert.equal(runsOn(doors), doors.length - 1);
+  assert.equal(runsOn(doors, 2), doors.length - 1);
   const plain = drawn(t, finished(preset('sideboard'), VENEER), VENEER).list();
-  assert.equal(runsOn(plain), 8);
+  assert.equal(runsOn(plain, 3), 8);
   for (const style of ['shaker', 'profiled', 'rail', 'fluted']) {
     const list = drawn(t, finished(preset('sideboard'), VENEER, { fronts: { ...preset('sideboard').fronts, style } }), VENEER).list();
     assert.equal(list.length, 7, style);
     assert.ok(list.every(f => f.mesh.geometry.type !== plain[0].mesh.geometry.type), `${style} is drawn as itself, not as a plain front`);
-    assert.equal(runsOn(list), 8, style);
+    assert.equal(runsOn(list, 3), 8, style);
   }
 });
 
-test('no front of a face wider than the scan shows a knot and its mirror image: the figure turns back at a gap', t => {
+test('a face wider than the scan starts again from another place of it at a gap, never turned back', t => {
   const doors = drawn(t, finished({ ...createEditorState(PLATFORM_STUDIO), ...wardrobe }, OAK), OAK).list(), across = scanMapping(getDecor(PLATFORM_STUDIO, OAK)).sizeCm[1];
   assert.ok(doors.at(-1).x1 - doors[0].x0 > across, 'the doors are wider than the scan together');
-  for (const d of doors) for (const x of [d.x0, d.x1]) { const at = d.at(x, 50)[0]; assert.ok(at > -1e-3 && at < across + 1e-3, `a door's edge lies on the scan: ${at}`); }
-  // Alone: three stretches of 50 on a scan of 130 turn once, after the second; none turns in the middle.
+  for (const d of doors) {
+    const [from, to] = [d.x0, d.x1].map(x => d.at(x, 50)[0]);
+    assert.ok(from > -1e-3 && to < across + 1e-3, `a door lies on the scan: ${from} to ${to}`);
+    near(to - from, d.x1 - d.x0, 'and runs the way the others do');
+  }
+  // Alone: three stretches of 50 on a scan of 130, the third from another place of it.
   const laid = onScan([[0, 50], [50.2, 100.2], [100.4, 150.4]], 130, .5);
-  assert.deepEqual(laid.map(l => l.run), [1, 1, -1]);
-  near(laid[2].start, laid[1].start + 50.2, 'it goes back from where it was');
-  // Fronts one over another across the same stretch turn together; a front larger than the scan runs on over its edge.
-  assert.deepEqual(onScan([[0, 60], [0, 29], [31, 60], [60.2, 120], [120.2, 180]], 130, 0).map(l => l.run), [1, 1, 1, 1, -1]);
-  assert.deepEqual(onScan([[0, 150], [150.2, 200]], 130, .5), [{ start: 65, run: 1 }, { start: 65 + 150.2, run: 1 }]);
+  near(laid[1], laid[0] + 50.2, 'the second runs on');
+  assert.ok(laid[2] >= 0 && laid[2] <= 80 && Math.abs(laid[2] - laid[0]) > 5, `the third starts elsewhere: ${laid}`);
+  // Fronts one over another across the same stretch stay together; a front larger than the scan runs on over its edge.
+  const stacked = onScan([[0, 60], [0, 29], [31, 60], [60.2, 120], [120.2, 180]], 130, 0);
+  assert.deepEqual(stacked.slice(0, 4), [0, 0, 31, 60.2]);
+  assert.deepEqual(onScan([[0, 150], [150.2, 200]], 130, .5), [65, 65 + 150.2]);
+  // Along the grain the lines run on, whatever the length.
+  assert.deepEqual(onScan([[0, 50], [50.2, 100.2], [100.4, 150.4]], 130, .5, true), [65, 65 + 50.2, 65 + 100.4]);
 });
 
 test('a front cut on its own keeps the texture it had', t => {
@@ -173,7 +185,7 @@ test('Make draws every upright board in the size of its decor\'s scan, the grain
 test('it runs on in Make too, on the same place of the scan as in the editor', t => {
   for (const [id, gaps] of [['chest', 3], ['sideboard', 8]]) for (const decor of [OAK, KRONO]) {
     const design = finished(preset(id), decor), shown = drawn(t, design, decor).list(), list = made(design, decor, p => p.stock === 'front' || p.stock === 'door');
-    assert.equal(runsOn(list), gaps, `${id}, ${decor}`);
+    assert.equal(runsOn(list, id === 'chest' ? 1 : 2), gaps, `${id}, ${decor}`);
     list.forEach((b, i) => { for (const axis of [0, 1]) near(b.at(b.x0, b.y0)[axis], shown[i].at(shown[i].x0, shown[i].y0)[axis], 'the same place'); });
   }
 });
