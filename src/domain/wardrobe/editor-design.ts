@@ -97,6 +97,9 @@ export interface EditorDesign {
   /** Which side single-leaf doors hinge on across the cabinet; absent means outward (each leaf hinged nearer the cabinet's end, or left for a single kitchen door). */
   doorHang?: 'left' | 'right' | undefined;
   profile: EditorProfile; proposal: EditorLayout['proposal']; reachLine?: boolean | undefined;
+  /** Who uses it, where that is not the person the home is for (ergonomics/piece-users.ts); the profile's reach and seated
+   * reach are written from it (max-reach.ts). */
+  usedBy?: import('../ergonomics/piece-users').PieceUser | undefined;
   /** Built-in skeleton; absent means the regular rectangular wardrobe. */
   shape?: WardrobeShape | undefined;
   /** Its rounded carcass corners (shape/piece-corners.ts); absent: every corner square. */
