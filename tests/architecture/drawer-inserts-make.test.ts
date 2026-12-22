@@ -94,7 +94,7 @@ test('each kind of divider is one part: its size, how many, its board, its slots
     const sheet = createMakeSheet({ studioCtx: PLATFORM_STUDIO }).partSheetSvg(part, mm => String(Math.round(mm * 10) / 10), 'Birch plywood', 'catalog', false, partDrilling(piece, part));
     assert.match(sheet, /25\.5/, 'how deep its slots are');
   }
-  const list = cuttingList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input(holding(chest(), 'cutlery')))).flatMap(t => t.rows).filter(r => r[1]!.startsWith('Insert divider'));
+  const list = cuttingList(PLATFORM_STUDIO, placePieces(PLATFORM_STUDIO, input(holding(chest(), 'cutlery')))).flatMap(t => t.rows).filter(r => r[1]!.startsWith('Insert, '));
   assert.equal(list.length, 2);
 });
 
