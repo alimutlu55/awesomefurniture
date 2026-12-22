@@ -1,6 +1,7 @@
 import type { StudioContext } from '../catalog/studio-context';
 import { rangeForParameter } from '../construction/parameter-limits';
 import { resolveMaterials, type ConfiguredMaterialsState } from '../materials/configured-materials';
+import { findDecor } from '../materials/decor-catalog';
 import type { BoardDecorSKU } from '../materials/decor-types';
 import { stocksOf } from '../materials/material-stocks';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -18,6 +19,21 @@ export const drawerWallRange = (studioCtx: StudioContext, design: EditorDesign) 
 export function drawerBoards(studioCtx: StudioContext, design: EditorDesign, items: readonly BoardDecorSKU[]): BoardDecorSKU[] {
   const { min, max } = drawerWallRange(studioCtx, design);
   return items.filter(item => item.allowedZones.includes('drawers') && item.thicknessMm >= min && item.thicknessMm <= max);
+}
+
+/** A board sold for the boxes of drawers and nothing else (plywood): no part of a cabinet's finish. */
+export const soldForBoxes = (board: Pick<BoardDecorSKU, 'allowedZones'>): boolean => board.allowedZones.every(zone => zone === 'drawers');
+
+/** The board of the piece's drawer boxes, where it is one for them alone. */
+export function boxesOwnBoard(studioCtx: StudioContext, design: EditorDesign): string | undefined {
+  const id = design.materials?.drawerDecorId, board = id === undefined ? undefined : findDecor(studioCtx, id);
+  return board && soldForBoxes(board) ? id : undefined;
+}
+/** And the board they stay in when the piece is finished in `finish`, one its runners do not carry; undefined where they
+ * take the finish like the rest. */
+export function boxesStayIn(studioCtx: StudioContext, design: EditorDesign, finish: string): string | undefined {
+  const own = boxesOwnBoard(studioCtx, design), board = findDecor(studioCtx, finish);
+  return own && board && !drawerBoards(studioCtx, design, [board]).length ? own : undefined;
 }
 
 export interface InheritedDrawerResolution {

@@ -116,8 +116,9 @@ test('an agent puts a piece on a runner, reads it back, and is told which cannot
     assert.ok(made.ok, JSON.stringify(!made.ok && made.problems));
     return createPieceDescriber({ studioCtx: on }).describeDress(createEditorMapper({ studioCtx: on }).projectToScene(made.project)!.wardrobes[0]!.state, true).drawerRunner;
   };
-  assert.deepEqual(runnerOf(ctx, 'chest'), { id: 'bottom-mount', softClose: false, loadKg: 25 });
-  assert.deepEqual(runnerOf(ctx, 'chest', [{ do: 'drawer-runner', runner: OWN }]), { id: OWN, softClose: true, loadKg: 30 });
+  const boxes = { wallsMm: [19], board: own('oak-19'), built: 'knock-down' };
+  assert.deepEqual(runnerOf(ctx, 'chest'), { id: 'bottom-mount', softClose: false, loadKg: 25, ...boxes });
+  assert.deepEqual(runnerOf(ctx, 'chest', [{ do: 'drawer-runner', runner: OWN }]), { id: OWN, softClose: true, loadKg: 30, ...boxes });
   assert.deepEqual(runnerOf(ctx, 'chest', [{ do: 'drawer-runner', runner: 'bottom-mount' }])?.id, 'bottom-mount', 'the one it has is no refusal');
   assert.equal(runnerOf(ctx, 'bookcase'), null);
 

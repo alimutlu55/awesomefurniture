@@ -7,7 +7,7 @@ import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/
 import { DRAWER_SIZINGS, frontStacks, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
 import { offeredRunners, runnerProduct } from '../../domain/hardware/piece-runner';
 import { hasDrawers } from '../../domain/make/board-values';
-import { runnerRefusals } from '../../domain/make/runner-fit';
+import { runnerChoices } from '../../domain/make/runner-fit';
 import { carriedFronts, showsFronts } from '../../domain/drawings/drawer-fronts';
 import { DEFAULT_FRONT, MAX_SLIDING_LEAVES, SLIDING_TRACKS, leafKey, parseLeafKey, madeStyle, styleOverlays, type FrontOverlay, type FrontStyle, type LeafHandleOverride, type SlidingFronts } from '../../domain/wardrobe/front-styles';
 import { resolveHandle, type HandleFinish, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
@@ -174,10 +174,12 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     }, tools: ['piece:handles'],
     applies: (design, offer) => frontStacks(offer.studioCtx, design).length ? true : 'No drawers stand one over another in it with their fronts over the carcass.',
     run: ({ commands, value }) => { commands.setDrawerSizing(value.way as DrawerSizing, value.bay === undefined ? {} : { bay: Number(value.bay) - 1 }); } },
-  { key: 'drawer-runner', sets: true, does: 'Puts every drawer of the piece on one runner, of those the studio offers: the boxes are cut and the sides drilled for it.',
+  { key: 'drawer-runner', sets: true, does: 'Puts every drawer of the piece on one runner, of those the studio offers: the boxes are cut and the sides drilled for it. '
+      + 'Where it does not carry the drawer walls the piece has, the boxes change with it (its note says to what).',
     fields: { runner: { is: 'choice', what: 'Which runner', topic: 'hardware',
-      of: (design, offer) => { const refused = runnerRefusals(offer.studioCtx, design); return offeredRunners(offer.studioCtx).map(r => r.key).filter(id => !(id in refused)); },
-      refused: (design, offer) => runnerRefusals(offer.studioCtx, design) } }, tools: ['piece:handles'], applies: hasRunnerChoice,
+      of: (design, offer) => { const { refused } = runnerChoices(offer.studioCtx, design); return offeredRunners(offer.studioCtx).map(r => r.key).filter(id => !(id in refused)); },
+      notes: (design, offer) => runnerChoices(offer.studioCtx, design).said,
+      refused: (design, offer) => runnerChoices(offer.studioCtx, design).refused } }, tools: ['piece:handles'], applies: hasRunnerChoice,
     run: ({ commands, value }) => { commands.setDrawerRunner(String(value.runner)); } },
   { key: 'build-method', sets: true, does: 'Sets how the piece is built, for one family of methods (its carcass, joints, back or drawer boxes), as Make\'s switches do.',
     fields: {

@@ -1,4 +1,5 @@
 import { applyDefaults, type StampedPiece } from './stamp-defaults';
+import { boxesForRunner } from '../make/runner-boxes';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { presetStartingValues, startingElevation, storageStartingSize, storageStartingValues, unitTypeStartingValues, type OwnStartingValues } from './starting-values';
 import { isOwnUnitPreset, type CabinetPreset } from '../kitchen/kitchen-unit-types';
@@ -7,9 +8,10 @@ import type { StudioContext } from './studio-context';
 /** Apply this business's explicit defaults once while creating a piece: the context's own (`StudioContext.stamp`); never a
  * default (B78). `own`: values this piece starts with instead of
  * the business default for those parameters (a kitchen preset's own size, catalog/starting-values.ts). They are checked
- * and assigned like the business's own. */
+ * and assigned like the business's own. Its drawer boxes are ones the runner it starts on carries (runner-boxes.ts). */
 export function stampNewPiece(studioCtx: StudioContext, design: EditorDesign, own: OwnStartingValues = {}): StampedPiece {
-  return applyDefaults(design, studioCtx.stamp, own, studioCtx);
+  const stamped = applyDefaults(design, studioCtx.stamp, own, studioCtx), boxed = boxesForRunner(studioCtx, stamped.design);
+  return boxed === stamped.design ? stamped : { ...stamped, design: boxed };
 }
 
 /** What a new kitchen unit of `preset` starts with under the catalog (B51): the preset's own starting values for the
