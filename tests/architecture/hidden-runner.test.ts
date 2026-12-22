@@ -18,6 +18,7 @@ import { makePiece, type MakePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { backFaceOf } from '../../src/domain/wardrobe/carcass';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { createMakeSheet, partDrilling } from '../../src/presentation/make/make-sheet';
 import { alone } from './rule-fixtures';
 
 const HIDDEN = 'hidden-mount', ctx = PLATFORM_STUDIO;
@@ -142,4 +143,16 @@ test('a screw with nothing in its way is where the sheet has it, on the cabinet\
     assert.deepEqual(mp.holes.filter(h => h.board === post && h.kind === 'runner' && Math.abs(h.at[1] - pair.at[1]) < 1e-6).map(h => mm(from - h.at[2])).sort((p, q) => p - q),
       SCREWS[Number(pair.size)]!.map(want => want - 37 + first));
   }
+});
+
+test('Make draws the holes of a box\'s back and those in its sides\' ends, on the ends as they are seen', () => {
+  const mp = made(onHidden(PIECES[0]![1](), 15, 'dowelled')), { partSheetSvg } = createMakeSheet({ studioCtx: ctx });
+  const drawn = (name: string) => { const part = mp.parts.find(p => p.name === name)!; return partSheetSvg(part, String, 'Birch', 1, true, partDrilling(mp, part)); };
+  // The back: six dowels' holes in the face its sides stand against, the two hooks' in the other.
+  const back = drawn('Box back'), of = (svg: string, mark: RegExp) => [...svg.matchAll(mark)].length;
+  assert.deepEqual([of(back, /class="mk-ps-hole"/g), of(back, /class="mk-ps-hole under"/g)], [6, 2]);
+  // A side: three dowels in each end, all drawn over the end they go in, not under it.
+  const side = drawn('Box side');
+  assert.equal(of(side, /class="mk-ps-hole-edge"/g), 6);
+  assert.ok(side.indexOf('mk-ps-hole-edge') > side.lastIndexOf('class="mk-ps-edge'), 'the end is not drawn over its holes');
 });
