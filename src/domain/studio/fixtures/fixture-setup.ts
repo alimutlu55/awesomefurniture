@@ -10,7 +10,8 @@ import { ceilingAt, ceilingFrame } from '../studio-ceiling';
 import { BOXING, fixtureKind } from './fixture-kinds';
 import type { Boxing, FixtureSetup } from './fixture-kinds';
 import { boxingBehind } from './fixture-place';
-import { moveFixture, setFixtureType } from './fixture-edit';
+import { setFixtureType } from './fixture-edit';
+import { moveFixture } from './fixture-list';
 
 import type { StudioContext } from '../../catalog/studio-context';
 const round = (n: number) => Math.round(n * 10) / 10;

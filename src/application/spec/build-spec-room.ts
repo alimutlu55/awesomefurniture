@@ -4,7 +4,7 @@ import type { SpecProblem, SpecRoom, SpecRoomPiece } from '../../domain/spec/des
 import { wallFace } from '../../domain/studio/studio';
 import { paintWalls } from '../../domain/studio/studio-paint';
 import { setSkirting } from '../../domain/studio/skirting';
-import { moveFixture } from '../../domain/studio/fixtures/fixture-edit';
+import { moveFixture } from '../../domain/studio/fixtures/fixture-list';
 import { moveFurnishing, setFurnishingSize } from '../../domain/studio/furnishings/furnishing-edit';
 import { FINISHES, FIXTURES, fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS, FURNISHING_FINISHES, furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
