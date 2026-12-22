@@ -7,7 +7,7 @@ import { derivingOnce } from '../../domain/drawings/derive-once';
 import { type PracticeReview, practiceReview } from '../../domain/practice/practice-rules';
 import { outlineRoom, readPieces, type RoomPiece, type RoomReading } from '../../domain/practice/read-room';
 import { r1 } from '../../domain/practice/wall-place';
-import { type CableHoleReport, createSceneDescriber, type SceneReport, type WardrobeReport } from './describe-scene';
+import { createSceneDescriber, type SceneReport, type WardrobeReport } from './describe-scene';
 import type { PieceDress } from './describe-piece';
 import { createRoomCounter, type RoomFor } from './room-for';
 
@@ -19,9 +19,8 @@ import { createRoomCounter, type RoomFor } from './room-for';
 export interface DesignPiece extends Omit<RoomPiece, 'inside'>, RoomFor, Partial<Pick<WardrobeReport, Kept>> {
   readonly dress: PieceDress;
   readonly inside: readonly (RoomPiece['inside'][number] & FittingOwn)[];
-  /** The bays with no floor board (`bay-floor`), and the cable holes (`cable-hole`), each with its bay. */
+  /** The bays with no floor board (`bay-floor`). */
   readonly openFloor?: readonly number[];
-  readonly cableHoles?: readonly (CableHoleReport & { readonly bay: number })[];
   /** The openings no door hangs on, as an action names each. */
   readonly noDoor?: readonly (Extent & { readonly door: string })[];
   /** How far its sides, back and top are off the nearest thing; null where nothing is near. */
@@ -53,11 +52,11 @@ const fittingOwn = ({ front, set }: FittingOwn): FittingOwn => ({ ...(front ? { 
 /** A piece read exactly, with what its report adds. */
 export function dressedPiece(read: RoomPiece, w: WardrobeReport): DesignPiece {
   const open = read.bays ? w.doors.filter(d => d.leaves === 0) : [], y = read.bottom;
-  const openFloor = w.sections.flatMap((s, i) => s.floor === 'open' ? [i + 1] : []), cableHoles = w.sections.flatMap((s, i) => (s.cable ?? []).map(hole => ({ bay: i + 1, ...hole })));
+  const openFloor = w.sections.flatMap((s, i) => s.floor === 'open' ? [i + 1] : []);
   return {
     ...read, dress: Object.fromEntries(DRESS.map(k => [k, w[k]])) as unknown as PieceDress, ...Object.fromEntries(KEPT.flatMap(k => nothing(w[k]) ? [] : [[k, w[k]]])),
     inside: read.inside.map(f => ({ ...f, ...fittingOwn(w.sections[f.bay - 1]!.fittings[f.fitting - 1]!) })),
-    ...(openFloor.length ? { openFloor } : {}), ...(cableHoles.length ? { cableHoles } : {}),
+    ...(openFloor.length ? { openFloor } : {}),
     ...(open.length ? { noDoor: open.map(d => ({ door: d.door, across: [d.from, r1(d.from + d.width)] as const, up: [r1(y + d.bottom), r1(y + d.bottom + d.height)] as const })) } : {}),
     gaps: { left: w.gaps.left, right: w.gaps.right, back: w.gaps.back, top: w.gaps.top },
   };

@@ -16,7 +16,7 @@ export interface SectionChangePlan {
  proposal:PlannerProposal|null;redesigned:boolean;
 }
 export function sectionChangeKey(state:EditorState) {
- return JSON.stringify([state.w,state.h,state.d,state.n,state.wt,state.secs,state.dividers,state.profile,state.fin,state.doors,state.sel,state.openFloors,state.cableHoles]);
+ return JSON.stringify([state.w,state.h,state.d,state.n,state.wt,state.secs,state.dividers,state.profile,state.fin,state.doors,state.sel,state.openFloors]);
 }
 function proposalFor(sections:PlannerSection[],dividers:EditorDivider[],cfg:PlannerConfig):PlannerProposal|null {
  const evaluation=scoreLayout(sections,cfg,dividers);

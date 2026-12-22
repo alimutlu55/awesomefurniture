@@ -1,6 +1,6 @@
 import { programFileName, type PartProgram } from '../part-program';
 import type { CamProgramFile } from './mpr-post';
-import { cutContour, roundContour, roundHoles, type CutContour } from './cut-contour';
+import { cutContour } from './cut-contour';
 
 /**
  * BiesseWorks / bSolid (.cix) CAM post-processor.
@@ -11,8 +11,7 @@ import { cutContour, roundContour, roundHoles, type CutContour } from './cut-con
  * - `CUT_G` grooving/saw-slot macros
  * - `POCK` rectangular pocket/cutout macros
  * - `GEO` path (`START_POINT`, `LINE_EP`, `ARC_EPCE`, `ENDPATH`) and `ROUT` through the blank, for a shaped part (a side
- *   cut to a slope, a top cut to the angle, rounded corners): its cut outline (`cut-contour.ts`), the tool outside it; the
- *   same for each round hole too wide for a bit (a cable hole), the tool inside it
+ *   cut to a slope, a top cut to the angle, rounded corners): its cut outline (`cut-contour.ts`), the tool outside it
  */
 
 const f = (n: number) => String(Math.round(n * 100) / 100);
@@ -49,8 +48,8 @@ export function partProgramToCix(program: PartProgram, filePrefix?: string): Cam
 
   let opId = 100;
   for (const op of program.operations) {
-    // A joint's slot is cut with the joiner at the bench (the part's note), not on the machine; a round hole is routed below.
-    if (op.kind === 'round' || op.kind === 'slot' && op.purpose === 'joint') continue;
+    // A joint's slot is cut with the joiner at the bench (the part's note), not on the machine.
+    if (op.kind === 'slot' && op.purpose === 'joint') continue;
     opId++;
     if (op.kind === 'drill') {
       const side = CIX_SIDE[op.face] ?? 0;
@@ -114,22 +113,22 @@ export function partProgramToCix(program: PartProgram, filePrefix?: string): Cam
     }
   }
 
-  // Each path runs anticlockwise: round a hole the tool keeps to its left (inside the hole), round a shaped part, routed out
-  // of its blank last, to its right (outside the part). Through the board's thickness.
-  const macro = (name: string, params: readonly (readonly [string, string | number])[]) =>
-    ['BEGIN MACRO', `  NAME=${name}`, ...params.map(([k, v]) => `  PARAM,NAME=${k},VALUE=${typeof v === 'number' ? f(v) : v}`), 'END MACRO', ''];
-  const rout = (n: number, contour: CutContour, correction: 1 | 2) => [
-    ...macro('GEO', [['ID', `"G${n}"`], ['SIDE', 0], ['CRN', '"1"'], ['DP', 0]]),
-    ...macro('START_POINT', [['X', contour.start.x], ['Y', contour.start.y]]),
-    ...contour.spans.flatMap(s => s.kind === 'line'
-      ? macro('LINE_EP', [['XE', s.x], ['YE', s.y]])
-      : macro('ARC_EPCE', [['XE', s.x], ['YE', s.y], ['XC', s.cx], ['YC', s.cy], ['DIR', s.anticlockwise ? 'dirCCW' : 'dirCW']])),
-    ...macro('ENDPATH', []),
-    ...macro('ROUT', [['ID', `"P${++opId}"`], ['GID', `"G${n}"`], ['SIDE', 0], ['CRN', '"1"'], ['DP', T + 2], ['THR', 1], ['CRC', correction]]),
-  ];
-  const holes = roundHoles(program), outline = cutContour(program);
-  holes.forEach((op, i) => lines.push(...rout(i + 1, roundContour(op), 1)));
-  if (outline) lines.push(...rout(holes.length + 1, outline, 2));
+  // The shaped part routed out of its blank last, through its thickness: the path runs anticlockwise, so the tool keeps to
+  // its right (outside the part).
+  const contour = cutContour(program);
+  if (contour) {
+    const macro = (name: string, params: readonly (readonly [string, string | number])[]) =>
+      ['BEGIN MACRO', `  NAME=${name}`, ...params.map(([k, v]) => `  PARAM,NAME=${k},VALUE=${typeof v === 'number' ? f(v) : v}`), 'END MACRO', ''];
+    lines.push(
+      ...macro('GEO', [['ID', '"G1"'], ['SIDE', 0], ['CRN', '"1"'], ['DP', 0]]),
+      ...macro('START_POINT', [['X', contour.start.x], ['Y', contour.start.y]]),
+      ...contour.spans.flatMap(s => s.kind === 'line'
+        ? macro('LINE_EP', [['XE', s.x], ['YE', s.y]])
+        : macro('ARC_EPCE', [['XE', s.x], ['YE', s.y], ['XC', s.cx], ['YC', s.cy], ['DIR', s.anticlockwise ? 'dirCCW' : 'dirCW']])),
+      ...macro('ENDPATH', []),
+      ...macro('ROUT', [['ID', `"P${++opId}"`], ['GID', '"G1"'], ['SIDE', 0], ['CRN', '"1"'], ['DP', T + 2], ['THR', 1], ['CRC', 2]]),
+    );
+  }
 
   return {
     format: 'cix',

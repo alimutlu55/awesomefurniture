@@ -14,7 +14,7 @@ import { bindSceneReset } from './scene-reset';
 import { createResizePresenter } from './resize-presenter.js';
 import { mountResizeFields } from './resize-fields.js';
 import { bindSizeRows } from './size-rows';
-import { bindSectionCards, createSectionCards } from './section-cards';
+import { bindKneeSpaceCard } from './knee-space-card';
 import { bindDividerClose, bindDividerGap, bindDividerHeight, bindDividerRemove } from './bindings/divider.js';
 import { bindSecMinus, bindSecPlus, bindSectionDiagram } from './bindings/sections.js';
 import { bindCabinetDimensions, bindFinishSwatches, bindDoorChoice, renderDoorChoices, bindWardrobeSelect, bindWardrobeAdd, bindResetAll } from './bindings/cabinet.js';
@@ -120,7 +120,7 @@ export function mountEditorBindings(ports) {
     bindPanelHeaderDrag({ dom, inspector, selectionState, lifetime });
     bindPropertiesPanelClose({ dom, inspector });
     bindAddPanel({ dom, inspector, model, commands, lifetime });
-    bindSectionCards({ dom, model, commands, inspector, lifetime }, createSectionCards({ studioCtx }));
+    bindKneeSpaceCard({ dom, model, commands, inspector, lifetime });
     bindItemResizeEscape({ dom, interactions, interactionState, lifetime });
     bindItemResizeBlur({ dom, interactions, lifetime });
     bindSwapMode({ dom, interactions }); bindMoveCancel({ dom, interactions });

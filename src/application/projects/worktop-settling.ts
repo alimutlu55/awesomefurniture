@@ -31,7 +31,7 @@ function carried(piece: Pose, from: UnitPose, to: UnitPose): Pose {
 }
 
 /**
- * Every edit passes here (editor/reporting-history.ts, spec/build-from-spec.ts), as for a cable hole (cable-settling.ts): a
+ * Every edit passes here (editor/reporting-history.ts, spec/build-from-spec.ts): a
  * sink or hob stays with its worktop, whatever was done to the kitchen. It goes along with the cabinet under its middle;
  * where the worktop no longer holds it, it goes to the nearest place that does; where none does, it is taken out with it.
  * One that stood off a worktop before the edit is left alone: an old project opens and is changed as it was, and Design

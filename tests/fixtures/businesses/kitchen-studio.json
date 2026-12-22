@@ -3607,19 +3607,6 @@
         "flap-stay"
       ]
     },
-    "cable-grommets": {
-      "allow": [
-        "cable-grommet-60",
-        "cable-grommet-80"
-      ],
-      "declined": [],
-      "defaults": {
-        "pieces": {
-          "wardrobe": "cable-grommet-60",
-          "kitchen": "cable-grommet-60"
-        }
-      }
-    },
     "furniture-sets": {
       "allow": [
         "kitchen-straight",

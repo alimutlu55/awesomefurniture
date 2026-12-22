@@ -1,8 +1,8 @@
-import { interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import type { PieceNote } from './build-spec-room';
 import { unitUnder, worktopsOf } from '../../domain/kitchen/on-worktop';
 import { isWorktopFixture } from '../../domain/kitchen/kitchen-units';
-import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor-scene';
+import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createAlignTargets } from '../commands/align-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
@@ -15,8 +15,6 @@ import { wallSides } from '../../domain/studio/studio-draw';
 import { resolveShape, sectionOrigins } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { fixturePlace } from '../../domain/studio/fixtures/fixture-place';
 import { openFloorsOf } from '../../domain/wardrobe/open-floor';
-import { type CableBoard, cableHolesOf } from '../../domain/wardrobe/cable-hole';
-import { cablePlace } from '../../domain/wardrobe/cable-hole-rules';
 import { cabinetDoors, doorTop } from '../../domain/wardrobe/door-layout';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 import { furnitureModule } from '../../domain/furniture/furniture';
@@ -60,8 +58,6 @@ export const SCENE_REPORT_VERSION = 1;
 /** A corner, opening or ceiling shape by its number: its id without the letter. */
 const partNumber = (id: string) => Number(id.slice(1)) || id;
 
-/** A section's cable hole, centimetres. */
-export interface CableHoleReport { readonly in: CableBoard; readonly across: number; readonly left: number; readonly behind?: number; readonly from?: number }
 export interface SceneReport {
   readonly reportVersion: typeof SCENE_REPORT_VERSION;
   /** The highest the person reaches without a step (cm), where the design says it. */
@@ -118,10 +114,8 @@ export interface WardrobeReport extends PieceDress {
    * the bay's left side inside (what `move-fitting` and `place-fitting` take); `front` what its own front has of its own
    * (`fitting-style`, `fitting-handle`, `change-fitting` decor), left out where it follows the piece; `set` which set of
    * waste bins it is (`change-fitting` set). `floor` is "open"
-   * where the bay has no floor board (`bay-floor`), left out where it has one; `cable` its cable holes (`cable-hole`), left
-   * out where it has none: the hole across and its middle from the bay's left side (`left`), and from the piece's back edge in
-   * the top (`behind`) or above the inside floor in the back (`from`). */
-  readonly sections: readonly { width: number; left: number; floor?: 'open'; cable?: readonly CableHoleReport[];
+   * where the bay has no floor board (`bay-floor`), left out where it has one. */
+  readonly sections: readonly { width: number; left: number; floor?: 'open';
     fittings: readonly { kind: string; purpose: string | null; width: number; height: number; from: number; left: number; front?: FrontOwnDress; set?: SetChoice }[] }[];
   /** The inside floor above the floor the piece stands on (its plinth and bottom board): what every height inside the
    * piece is measured from. */
@@ -209,17 +203,6 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       + 'Give the units of a run the same height and plinth-height.');
   }
 
-  /** Section `i`'s cable holes, as they are made. */
-  function cables(state: EditorState, i: number, left: number): { cable?: CableHoleReport[] } {
-    const floor = interiorFloorOf(studioCtx, state);
-    const cable = cableHolesOf(state).filter(hole => hole.bay === i).flatMap((hole): CableHoleReport[] => {
-      const answer = cablePlace(studioCtx, state, hole);
-      if (!('place' in answer)) return [];
-      const { at: [x, y, z], d } = answer.place;
-      return [{ in: hole.in, across: d / 10, left: r1(x - left), ...(hole.in === 'top' ? { behind: r1(z) } : { from: r1(y - floor) }) }];
-    });
-    return cable.length ? { cable } : {};
-  }
 
   /** What a door hung at its side has in front of it where that is less than it sweeps, its own width: the door it is worst
    * for. Each is read on its own stretch of the face: what stands before an open bay, or where the run turns at a corner,
@@ -245,7 +228,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     const state = c.state, geometry = createWardrobeGeometry(studioCtx, () => state), widths = geometry.widths();
     const origins = sectionOrigins(studioCtx, state), open = openFloorsOf(state);
     const sections = widths.map((width, i) => ({
-      width: r1(width), left: r1(origins[i] ?? 0), ...(open.has(i) ? { floor: 'open' as const } : {}), ...cables(state, i, origins[i] ?? 0),
+      width: r1(width), left: r1(origins[i] ?? 0), ...(open.has(i) ? { floor: 'open' as const } : {}),
       fittings: geometry.computeLayout(i).map((q, j) => {
         const it = state.secs[i]![j]!, set = setChoiceIn(studioCtx, state, it, q.w, it.h);
         return { kind: it.k, purpose: it.purpose ?? null, width: r1(q.w), height: r1(q.h), from: r1(q.relY0), left: r1(q.x0), ...ownFront(state, it), ...(set ? { set } : {}) };

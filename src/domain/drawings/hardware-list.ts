@@ -26,7 +26,6 @@ import {
   SHELF_PIN_ENTRY,
   SLIDING_DAMPER_ENTRY,
   SLIDING_PROFILE_ENTRY,
-  CABLE_GROMMET_ENTRY,
   SLIDING_TRACK_ENTRY,
   VENT_GRILLE_ENTRY,
   WALL_BRACKET_ENTRY,
@@ -141,7 +140,6 @@ export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPi
       applianceKit: APPLIANCE_KIT_ENTRY.display.listLine.label, shelfBracket: SHELF_BRACKET_ENTRY.display.listLine.label,
       slidingTrack: SLIDING_TRACK_ENTRY.display.listLine.label, slidingDamper: SLIDING_DAMPER_ENTRY.display.listLine.label,
       slidingProfile: SLIDING_PROFILE_ENTRY.display.listLine.label,
-      cableGrommet: CABLE_GROMMET_ENTRY.display.listLine.label,
     };
     for (const line of makePlacedPiece(studioCtx, p, pieces)?.buy ?? []) {
       bought.push(line);

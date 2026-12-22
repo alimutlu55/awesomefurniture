@@ -4,7 +4,6 @@ import type { EditorScene } from '../projects/editor-scene';
 import { createSceneCommands } from '../commands/scene-commands';
 import { createDesignCommands } from '../commands/design-commands';
 import { createEditorMapper } from '../projects/editor-mapper';
-import { cableHoleLost, createCableSettling } from '../projects/cable-settling';
 import { createSceneDescriber, type SceneReport } from './describe-scene';
 import { createProject, type ProjectDocument } from '../../domain/project/project';
 import type { DesignSpec, SpecProblem, SpecStorage, SpecWardrobe } from '../../domain/spec/design-spec';
@@ -27,8 +26,7 @@ import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port
 import { resolveHandle, type HandleFinish } from '../../domain/wardrobe/handles';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { isRegularShape, type ShapeTemplateId } from '../../domain/wardrobe/shape/wardrobe-shape';
-import { SKETCH_VERSION, sketchCables, type Sketch } from '../../domain/sketch/sketch';
-import { offersGrommets } from '../../domain/wardrobe/cable-hole-rules';
+import { SKETCH_VERSION, type Sketch } from '../../domain/sketch/sketch';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
 import { underCarcassTop } from '../../domain/wardrobe/top-change';
 import { createCornerChanges } from '../commands/corner-commands';
@@ -82,7 +80,7 @@ export function createSpecOffer(studioCtx: StudioContext): SpecOffer {
   return offer;
 }
 
-/** What building a spec did that it did not ask for (a cabinet brought with a sink, a cable hole with no place left), by the
+/** What building a spec did that it did not ask for (a cabinet brought with a sink), by the
  * piece's number: in the report among the piece's warnings, and told in the answer to a change. */
 export interface AlsoDone { readonly piece: number; readonly said: string }
 export type SpecBuild = { ok: true; project: ProjectDocument; report: SceneReport; also: readonly AlsoDone[] } | { ok: false; problems: SpecProblem[] };
@@ -227,7 +225,6 @@ export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions
       // Drawn: the sketch's boards, fittings and doors, checked by the sketch's own rules (domain/sketch).
       if (!isRegularShape(cabinet.state.shape)) return problems.push({ path: path + '.layout', message: 'A drawn layout needs a regular wardrobe: leave out "shape", or the ceiling over it.' });
       const sketch: Sketch = { version: SKETCH_VERSION, w: cabinet.state.w, h: cabinet.state.h, d: cabinet.state.d, root: w.layout };
-      if (sketchCables(sketch) && !offersGrommets(offer.studioCtx)) return problems.push({ path: path + '.layout', message: 'A cable hole is not offered here: the studio has no cable grommet.' });
       const materials = offer.studioCtx.offered('materials').map(entry => entry.item);
       // Drawn under a top as thick as the sides; a studio's own thickness is put back on it (sketch-commands.ts does the same).
       const plain = underCarcassTop(offer.studioCtx, cabinet.state), { design, leaves } = sketchToDesign(offer.studioCtx, sketch, offer.offersFitting, plain.design, materials);
@@ -326,9 +323,7 @@ export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions
   // Nothing an agent builds may be a piece that cannot stand shut, open or shut again: the editor keeps no such edit either.
   const misfit = options.opening ? null : corners.misfitProblem(before, scene, build.askedAt);
   if (misfit) return { ok: false, problems: [misfit] };
-  // A cable hole something built after it left no room for is taken out, as in the editor, and the report says so.
-  const lost = options.opening ? [] : createCableSettling({ studioCtx: offer.studioCtx }).settleCableHoles(before, scene);
-  const notes = [...build.notes, ...gone, ...lost.map(one => ({ piece: one.piece, said: cableHoleLost(one) }))];
+  const notes = [...build.notes, ...gone];
   const project = createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, spec.name?.trim() || 'Design'), scene);
   // Worked out when it is read, once: an agent's change is answered with what it changed (change-reading.ts), not with this.
   let report: SceneReport | undefined;

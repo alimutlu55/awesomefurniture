@@ -11,7 +11,6 @@ import { hasPlinth } from '../wardrobe/carcass';
 import { DRAWER_BOX, drawerBoxMakingOf } from '../construction/drawer-box-methods';
 import { methodHardware, pieceMethods } from '../construction/piece-methods';
 import { METHODS } from '../construction/methods';
-import { cableHolesOf } from '../wardrobe/cable-hole';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { fitting, FITTING_HARDWARE_KEYS } from '../wardrobe/fittings';
 import { resolveLeafHandle } from '../wardrobe/handles';
@@ -20,7 +19,7 @@ import { hingesByThickness, type HingeDef, type HingeLeaf } from '../wardrobe/hi
 import type { SideRoom } from '../wardrobe/door-room';
 import { slidingSetup } from '../wardrobe/sliding-doors';
 import {
-  APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CABLE_GROMMET_ENTRY, CARGO_MECHANISM_ENTRY,
+  APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY,
   HANDLE_ENTRY, HINGE_ENTRY,
   PLATE_ENTRY, RAIL_ENTRY, RAIL_SUPPORT_ENTRY, RUNNER_ENTRY,
   SCREW_ENTRY, SHELF_BRACKET_ENTRY, SHELF_PIN_ENTRY, SLIDING_DAMPER_ENTRY, SLIDING_PROFILE_ENTRY,
@@ -108,7 +107,6 @@ export function pieceHardware(studioCtx: StudioContext, design: EditorDesign, la
   for (const key of methodHardware(design)) entries.add(requireHardware(key));
   if (unit && hasPlinth(design) && !unit.worktop) entries.add(WALL_BRACKET_ENTRY);
   if (ventilationGrille(design)) entries.add(VENT_GRILLE_ENTRY);
-  if (cableHolesOf(design).length) entries.add(CABLE_GROMMET_ENTRY);
   if ([...entries].some(entry => entry.fixings.some(fixing => fixing.fastenerKind === SCREW_ENTRY.key))) entries.add(SCREW_ENTRY);
   return [...entries];
 }

@@ -56,3 +56,10 @@ test('a drawer saved with an insert opens as the drawer it is', () => {
   assert.ok(drawers >= 4);
   assert.deepEqual(parseProject(fitted), parseProject(plain));
 });
+
+test('a piece saved with cable holes and a grommet of its own opens without them', () => {
+  const plain = saved(), holed = saved();
+  holed.wardrobes[0].sections[0].cableHoles = ['top', 'back'];
+  holed.wardrobes[0].construction.hardware = { cableGrommet: 'cable-grommet-80' };
+  assert.deepEqual(parseProject(holed), parseProject(plain));
+});

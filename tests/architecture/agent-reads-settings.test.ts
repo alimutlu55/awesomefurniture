@@ -52,7 +52,6 @@ const CHANGES: readonly { readonly does: { readonly do: string; readonly [field:
   { does: { do: 'stand', stand: 'legs', legs: 'square-leg', height: '15' }, piece: CHEST, reads: p => [p.dress.stand, !!p.legs], is: ['legs', true] },
   { does: { do: 'build-method', family: 'drawer-box', method: 'dowelled' }, piece: CHEST, reads: p => p.dress.drawerBoxes?.built, is: 'dowelled' },
   { does: { do: 'filler-strip', side: 'left' }, piece: WARDROBE, reads: p => p.dress.strips.left, is: 5 },
-  { does: { do: 'cable-hole', bay: 2, in: 'back' }, piece: DESK, reads: p => p.cableHoles?.map((h: any) => [h.bay, h.in]), is: [[2, 'back']] },
   { does: { do: 'bay-floor', bay: 2, floor: 'board' }, piece: DESK, reads: p => p.openFloor ?? 'none', is: 'none' },
 ];
 for (const { does, piece, reads, is, short } of CHANGES) test(`what ${does.do} sets is read back in the piece, in the whole and in the answer to the change`, async () => {

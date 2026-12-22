@@ -2,7 +2,6 @@ import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { DEFAULT_PLINTH_CM, horizontalDividerUnderside } from '../wardrobe/carcass';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
-import { cableSetting, type CableBoard, type CableHole } from '../wardrobe/cable-hole';
 import type { FrontOverlay, FrontStyle, LeafSettings } from '../wardrobe/front-styles';
 import type { Purpose } from '../wardrobe/purposes';
 import type { PieceCorners } from '../wardrobe/shape/piece-corners';
@@ -44,9 +43,6 @@ export interface SketchCell {
   /** `open`: its bay has no floor board under it, down to the room's floor (wardrobe/open-floor.ts). Said by the space at
    * the foot of a bay; absent: it stands on its floor board. */
   readonly floor?: 'open' | undefined;
-  /** The boards of its section with a cable hole (wardrobe/cable-hole.ts): the top over it, the back behind it. Said by one
-   * space of the section; absent: none. */
-  readonly cable?: readonly CableBoard[] | undefined;
   /** One door over several spaces: every space it covers names it by the same word. Absent: the space's own door. */
   readonly shared?: string | undefined;
   /** What a redrawn piece's door has that a sketch does not draw (its own style, handle, hinge, decor, type; by leaf where
@@ -235,20 +231,4 @@ export function sketchBays(s: Sketch, thickness = SKETCH_BOARD): { node: SketchN
   };
   visit(s.root, '', 0, W);
   return out;
-}
-
-/** The cable holes of a sketch's sections, as the design keeps them; nothing when none has one. */
-export function sketchCables(s: Sketch): CableHole[] | undefined {
-  const said = (node: SketchNode): readonly CableBoard[] => isSplit(node) ? [...said(node.a), ...said(node.b)] : node.cable ?? [];
-  const bays = sketchBays(s);
-  return cableSetting(bays.length, bays.flatMap(({ node }, bay) => said(node).map(board => ({ bay, in: board }))));
-}
-/** A sketch's tree with these cable holes, each section's said by the space at its foot, on its left. */
-export function withSketchCables(s: Sketch, holes: readonly CableHole[]): SketchNode {
-  return sketchBays(s).reduce((root, { node, path }, bay) => {
-    const cable = holes.filter(hole => hole.bay === bay).map(hole => hole.in);
-    let foot = node, at = path;
-    while (isSplit(foot)) { foot = foot.a; at += 'a'; }
-    return cable.length ? replaceAt(root, at, { ...foot, cable }) : root;
-  }, s.root);
 }

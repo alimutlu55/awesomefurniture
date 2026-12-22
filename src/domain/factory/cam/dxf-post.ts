@@ -59,8 +59,6 @@ export function partProgramToDxf(program: PartProgram, filePrefix?: string): Dxf
           b: { x: op.uMm + dir.x * op.depthMm, y: op.vMm + dir.y * op.depthMm },
         });
       }
-    } else if (op.kind === 'round') {
-      entities.push({ kind: 'circle', layer: DXF_LAYERS.round(op.diameterMm), x: op.uMm, y: op.vMm, r: op.diameterMm / 2 });
     } else if (op.kind === 'groove') {
       const prefix = op.face === 'bottom' ? 'BOT_' : '';
       entities.push({

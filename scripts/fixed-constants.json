@@ -491,9 +491,5 @@
     }
   },
   "src/domain/make/make-joints.ts": {
-    "WIDEST_BIT_MM": {
-      "reason": "not-construction",
-      "note": "The widest hole a drill bit makes; a wider one is cut with a hole saw or milled round. It says how a hole is made and written for the machines, never where or how big it is. To confirm with a workshop."
-    }
   }
 }
