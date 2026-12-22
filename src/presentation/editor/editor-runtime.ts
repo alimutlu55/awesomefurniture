@@ -133,7 +133,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 inspector.histUI();
             } };
         const sceneCommands = withDesignAnalytics(createSceneCommands(() => model.scene, { checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
-            report: message => shell.toast(message), track, studioCtx: catalog, startingRoom }), track);
+            report: message => shell.toast(message), announce: message => shell.toast(message, undefined, 8000, true), track, studioCtx: catalog, startingRoom }), track);
         const commands = createDesignCommands(specOffered.studioCtx, () => model.activeCabinet().state, {
             getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), refused: reason => shell.toast(reason, undefined, 8000, true), changed: keep => inspector.update(keep),
             checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
@@ -267,14 +267,16 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         // Insight: the engine's design check, prices, passport and change history; fixes go through the editor's commands.
         let currency = currencyForLanguage(dom.host.ownerDocument.documentElement.lang || navigator.language);
         const engine = createEngineService({ studioCtx: specOffered.studioCtx, currency: () => currency });
+        /** A fix that moved or added pieces is drawn at once. */
+        const shown = (done: boolean) => { if (done) inspector.update(true); return done; };
         const insight = designCheckOn ? bindInsightPanel({ dom, lifetime, scene: () => model.scene, engine, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message),
             currency, setCurrency: next => { currency = next; }, priceEstimates: priceEstimatesOn,
             fix: action => applyFix(action, { scene: () => model.scene, select: id => { model.scene.activeWardrobe = id; inspector.update(false); },
                 splitSelectedBay: () => commands.splitBay(), thickerShelves: (id, bay) => { const changed = makeCommands.thickerShelves(id, bay); if (changed) { rendering.build(); inspector.update(true); } return changed; },
                 setConstruction: (id, change) => makeCommands.setConstruction(id, change),
                 setBayWidths: widths => commands.setBayWidths(widths), setSliding: change => commands.setSlidingDoors(change), raiseItem: (bay, item, by) => commands.raiseItem(bay, item, by),
-                resize: (axis, value) => sceneCommands.setCabinetSize(axis, value, true),
-                moveOntoWorktop: id => sceneCommands.moveOntoWorktop(id), putCabinetUnder: id => sceneCommands.putCabinetUnder(id) }) }) : null;
+                resize: (axis, value) => shown(!!sceneCommands.setCabinetSize(axis, value, true)),
+                moveOntoWorktop: id => shown(sceneCommands.moveOntoWorktop(id)), putCabinetUnder: id => shown(sceneCommands.putCabinetUnder(id)) }) }) : null;
         const { imageDesignSpecification } = createImageSpecifications({ studioCtx: specOffered.studioCtx });
         if (features.on('ai-images')) bindDesignImageViewer({ studioCtx: specOffered.studioCtx, dom, lifetime, credits,
             analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.neutral(() => {

@@ -7,11 +7,12 @@ import { autoGuideTranslation } from './smart-guides';
 import { snapArmed, snapToleranceCm } from '../../domain/geometry/alignment';
 import { snapTurn } from '../../domain/pieces/piece-motion';
 import { sweptAngle } from './turn-gesture';
+import { createWorktopRiders } from './worktop-riders';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'camera' | 'inspector' | 'model' | 'picking' | 'interactionState' | 'cameraState' | 'resources' | 'sceneCommands' | 'renderState' | 'history' | 'cabinetGeometry'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> & { wallGuide(segment: { a: { x: number; z: number }; b: { x: number; z: number } } | null): void; assist(sides: import('../../domain/studio/scene-gaps').GapSide[] | null): void } }} ports */
 export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, picking, interactionState, cameraState, resources, sceneCommands, renderState, history, cabinetGeometry, callbacks }) {
     requireStudioCtx(studioCtx, 'createCabinetDrag');
-    const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx });
+    const { cabinetSmartGuides } = createSceneSmartGuides({ studioCtx }), riders = createWorktopRiders({ studioCtx, model, renderState });
     function beginRotation(e, handle) {
         if (inspector.inside()) return;
         callbacks.cancelMovement();
@@ -22,6 +23,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         // `from`: where the turn started, so a piece slid out from a wall comes back there.
         interactionState.rotationGesture = { id: w.id, original: w.angle, from: { x: w.x, z: w.z }, snapshot: model.snapshot(), handle,
             x: e?.clientX ?? null, polar, spatial: cameraState.el > .15, moved: false };
+        riders.begin(w);
         handle.classList.add('rotating');
         handle.setAttribute('aria-pressed', 'true');
         resources.cv.style.cursor = 'grabbing';
@@ -44,6 +46,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         g.moved = g.moved || Math.abs(raw - g.original) > 2;
         renderState.Gr.rotation.y = w.angle * Math.PI / 180;
         renderState.Gr.updateMatrixWorld(true);
+        riders.follow(w);
         g.handle.querySelector('span').textContent = Math.round(w.angle) + '°';
     }
     function finishRotation(cancel = false) {
@@ -91,6 +94,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
         const guides = axis === 'floor' && !onWall ? 'floor' : axis === 'y' ? 'y' : undefined;
         interactionState.wardrobeGesture = { id: w.id, origin, axis, handle, projected, guides, onWall, held: new Set(),
             x: e.clientX, y: e.clientY, planeHeight, ground: picking.groundPoint(e, planeHeight), snapshot: model.snapshot(), moved: false, follows: false };
+        riders.begin(w);
         resources.cv.style.cursor = 'grabbing';
         if (handle) {
             handle.classList.add('moving');
@@ -177,6 +181,7 @@ export function createCabinetDrag({ studioCtx, dom, camera, inspector, model, pi
             }
         });
         renderState.Gr.updateMatrixWorld(true);
+        riders.follow(w);
     }
     function finishWardrobeDrag(cancel = false) {
         const g = interactionState.wardrobeGesture;

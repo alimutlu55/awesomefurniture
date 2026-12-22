@@ -216,6 +216,18 @@ const found = (k: ReturnType<typeof kitchen>) => evaluate(studioCtx, buildModel(
 const fix = (k: ReturnType<typeof kitchen>) => applyFix(found(k)[0]!.fixes[0]!.action, { scene: () => k.scene, select: id => { k.scene.activeWardrobe = id; },
   moveOntoWorktop: id => k.commands.moveOntoWorktop(id), putCabinetUnder: id => k.commands.putCabinetUnder(id) } as FixPorts);
 
+test('while its cabinet is dragged a sink is drawn where it is settled when the cabinet is let go', () => {
+  const k = kitchen(), sink = k.add('sink-top', false), cabinet = k.scene.wardrobes.find(unit => unit !== sink)!, other = k.add('drawers');
+  const { riding } = createWorktopSettling({ studioCtx }), before = structuredClone(k.scene);
+  assert.deepEqual(riding(k.scene, other.id)(other), [], 'another piece takes nothing along');
+  const at = riding(k.scene, cabinet.id);
+  Object.assign(cabinet, { x: cabinet.x + 40, z: cabinet.z + 230, angle: 90 });
+  const drawn = at(cabinet);
+  assert.ok(Math.abs(sink.x - cabinet.x) > 30, 'the design itself is unchanged while it is held');
+  settleOnWorktops(before, k.scene);
+  assert.deepEqual(drawn, [{ id: sink.id, pose: { x: sink.x, y: sink.y, z: sink.z, angle: sink.angle } }]);
+});
+
 test('Design check blocks a sink off its worktop, holds the drawings, and one tap moves it onto it', () => {
   const k = kitchen(['base', 'base']), sink = k.add('sink-top'), [first] = k.units as [EditorCabinet];
   assert.deepEqual(found(k), []);

@@ -35,6 +35,8 @@ export interface KitchenPlacement { readonly placementWall?: string; readonly pl
 interface KitchenCommandOptions {
   checkpoint?: () => void;
   report?: (message: string) => void;
+  /** Said at every screen size (scene-commands.ts). */
+  announce?: (message: string) => void;
   /** Places a cabinet that has no kitchen neighbour, the way a new wardrobe is placed (in a room: against a free wall). */
   placeAlone: (cabinet: EditorCabinet, placement?: Omit<KitchenPlacement, 'beside'>) => EditorCabinet | null;
   /** The card a key adds: a platform preset, or a business's own unit type it offers (B73). Always given (B78). */
@@ -49,7 +51,7 @@ interface KitchenCommandOptions {
  * Kitchen units go together: a new unit stands beside the selected one (or the last one added), a wall unit
  * hangs over a base unit, and duplicates line up along the run. Each add is one undo step.
  */
-export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, placeAlone, presetOf, offered = () => [], studioCtx }: KitchenCommandOptions) {
+export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, announce = report, placeAlone, presetOf, offered = () => [], studioCtx }: KitchenCommandOptions) {
   const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(getScene().studio));
   const active = () => getScene().wardrobes.find(w => w.id === getScene().activeWardrobe);
   const maxTop = () => Math.max(
@@ -145,7 +147,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       ? { ...stamped, fin: anchor.state.fin, materials: structuredClone(anchor.state.materials) } : stamped;
     return { id, name, x: 0, y: elevation, z: 0, angle: 0, state: { ...design, ...typed, ...unselected } };
   }
-  const onWorktop = createWorktopCommands(getScene, { studioCtx, checkpoint, report, add, placeNear, placeAlone: cabinet => placeAlone(cabinet),
+  const onWorktop = createWorktopCommands(getScene, { studioCtx, checkpoint, report: announce, add, placeNear, placeAlone: cabinet => placeAlone(cabinet),
     fresh: (preset, id) => freshUnit(preset, id, { joins: null }), presets: offered });
 
   return {

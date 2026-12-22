@@ -72,5 +72,14 @@ export function createWorktopSettling({ studioCtx }: { readonly studioCtx: Studi
     }
     return done;
   }
-  return { settleOnWorktops };
+
+  /** What rides on a cabinet while it is dragged or turned: where each sink and hob on it stands with the cabinet at `to`,
+   * the same place it is settled in when the cabinet is let go. */
+  function riding(scene: EditorScene, id: number): (to: UnitPose) => { readonly id: number; readonly pose: Pose }[] {
+    const tops = worktopsOf(studioCtx, scene.wardrobes), cabinet = scene.wardrobes.find(unit => unit.id === id);
+    const riders = !cabinet ? [] : scene.wardrobes.filter(piece => isWorktopFixture(piece.state) && onWorktop(worktopStand(tops, piece)) && unitUnder(tops, scene.wardrobes, piece)?.id === id);
+    const from = cabinet && { ...cabinet };
+    return to => riders.map(piece => ({ id: piece.id, pose: carried(piece, from!, to) }));
+  }
+  return { settleOnWorktops, riding };
 }
