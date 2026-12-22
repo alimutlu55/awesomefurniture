@@ -39,7 +39,8 @@ export function createHeightOffer({ model, studioCtx, history, inspector, shell 
     },
     offers(): Suggestion[] {
       return steps().map(step => ({ key: ['height', step.what, step.to, ...step.pieces].join(':'), step: 'person-height', tool: 'fit-height', run: () => take(step),
-        action: `Set the ${step.what} to ${lengthWithUnit(step.to)}`, text: `Now at ${lengthWithUnit(step.from)}. For your height:` }));
+        action: `Set the ${step.what} to ${lengthWithUnit(step.to)}`,
+        text: Math.abs(step.to - step.suits) < .05 ? `Now at ${lengthWithUnit(step.from)}. For your height:` : `Now at ${lengthWithUnit(step.from)}. Nearest to your height:` }));
     },
   };
 }

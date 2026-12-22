@@ -577,6 +577,7 @@
   "For worktop, desk and shelf heights": "Für Arbeitsplatte, Schreibtisch und Böden",
   "Worktop {0}, highest shelf {1}": "Arbeitsplatte {0}, höchster Boden {1}",
   "Now at {0}. For your height:": "Jetzt {0}. Für Ihre Größe:",
+  "Now at {0}. Nearest to your height:": "Jetzt {0}. Am nächsten an Ihrer Größe:",
   "Set the worktop to {0}": "Arbeitsplatte auf {0}",
   "Set the desk to {0}": "Schreibtisch auf {0}",
   "Set the seat to {0}": "Sitz auf {0}",

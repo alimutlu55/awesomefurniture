@@ -73,7 +73,7 @@ A floor unit is made so that its worktop's top is at that height, a sink or hob 
 space over it; a set takes one height for its whole kitchen, as near as its appliances allow. A `height` you give a piece
 wins, and a unit joining a run takes the run's height. `maxReach` (cm) follows from it; give it on its own to say
 otherwise. Pieces already in the design keep their height unless `"fitHeights": true` sets the kitchens, desks and benches
-there to those heights, all of them or none. In `change(spec)`, `null` takes either figure off again. The report reads it
+there to those heights, or as near them as each can be made. In `change(spec)`, `null` takes either figure off again. The report reads it
 all back under `person`.
 
 ## Names

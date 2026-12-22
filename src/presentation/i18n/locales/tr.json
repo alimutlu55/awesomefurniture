@@ -577,6 +577,7 @@
   "For worktop, desk and shelf heights": "Tezgâh, masa ve raf yükseklikleri için",
   "Worktop {0}, highest shelf {1}": "Tezgâh {0}, en yüksek raf {1}",
   "Now at {0}. For your height:": "Şu an {0}. Boyunuza göre:",
+  "Now at {0}. Nearest to your height:": "Şu an {0}. Boyunuza en yakın:",
   "Set the worktop to {0}": "Tezgâhı {0} yap",
   "Set the desk to {0}": "Masayı {0} yap",
   "Set the seat to {0}": "Oturma yerini {0} yap",

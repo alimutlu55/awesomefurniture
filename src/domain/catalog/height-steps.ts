@@ -1,26 +1,38 @@
 import type { DrawingInput, DrawingPiece } from '../drawings/room-pieces';
-import type { HeightFor } from '../ergonomics/working-heights';
+import { type HeightFor, workingHeight } from '../ergonomics/working-heights';
+import { hangsOnWall } from '../furniture/piece-stand';
+import { atHeight } from '../furniture/height-share';
 import { piecePreset } from '../furniture/piece-presets';
 import { standsInRuns } from '../furniture/furniture';
+import { createCabinetGeometry } from '../geometry/cabinet-geometry.js';
+import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { atPresetHeight } from '../kitchen/kitchen-design';
 import { isWorktopFixture, kitchenUnit } from '../kitchen/kitchen-units';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import { worktopThickness } from '../materials/configured-materials';
 import { planRooms, roomHolding } from '../studio/room-polygons';
 import { roomHeight } from '../studio/studio';
+import { ceilingClearance } from '../studio/studio-clearance';
+import { studioObstacles } from '../studio/studio-obstacles';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { hungAt, nearestStand, suitedStorageSize, suitedWorktop, worktopOn } from './suited-height';
+import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
+import { canStand, hungAt, nearestHeight, nearestStand, worktopOn } from './suited-height';
 
 import type { StudioContext } from './studio-context';
 /**
- * How high what already stands in a room should be for the person who uses it (ergonomics/working-heights.ts): each kitchen
- * as one thing (every cabinet under its worktop takes the new height, and the sink, the hob and what hangs over it move
- * with it), each desk and each bench. Done by application/commands/height-fit.ts.
+ * How high what already stands in a room can be made for the person who uses it (ergonomics/working-heights.ts): each
+ * kitchen as one thing (every cabinet under its worktop takes the new height, and the sink, the hob and what hangs over it
+ * move with it), each desk and each bench. The height is the one nearest to theirs that every piece can really be made at,
+ * as it is filled and where it stands: a dishwasher goes no lower than it is made, a ceiling is a ceiling. So what is
+ * offered can be done. Read by the offer over the toolbar and a design spec's `fitHeights`
+ * (application/commands/height-fit.ts) and by the Comfort check (engine/rules/comfort-heights.ts): one height on every route.
  */
 export interface HeightStep {
   readonly what: HeightFor;
-  /** How high it is now, and the height that suits the person (cm over the floor; a kitchen's: the top of its worktop). */
+  /** How high it is now, and the height it is given (cm over the floor; a kitchen's: the top of its worktop). */
   readonly from: number; readonly to: number;
+  /** The height that suits the person: `to` is as near it as the pieces go. */
+  readonly suits: number;
   /** The pieces that take another height. */
   readonly pieces: readonly number[];
 }
@@ -76,20 +88,77 @@ export function raisedAbove(studioCtx: StudioContext, input: DrawingInput, above
   return new Map(above.map(piece => [piece.id, tenth(piece.y + (hung.includes(piece) ? shift : by))]));
 }
 
-/** What stands at another height than suits a person this tall: each kitchen, then the desks and the benches. */
+/** Whether a loose board of the person's own, which a new height leaves where it is, still has its place `h` cm high. */
+function boardsStay(studioCtx: StudioContext, design: EditorDesign): boolean {
+  if (!design.dividers.length) return true;
+  const next = { ...design, sel: 0, item: -1, divider: -1, space: null }, rules = createWardrobeGeometry(studioCtx, () => next);
+  next.dividers = design.dividers.map(board => rules.clampDivider(board));
+  return next.dividers.every((board, j) => rules.dividerValid(board, j));
+}
+
+/** Whether the pieces of a step have room at their new height where they stand: nothing in their way, nothing through the
+ * ceiling, their loose boards where they were. */
+function hasRoom(studioCtx: StudioContext, input: DrawingInput, step: Pick<HeightStep, 'what' | 'from' | 'to' | 'pieces'>): boolean {
+  const above = raisedAbove(studioCtx, input, piecesAbove(input, step), step.to - step.from);
+  const all = input.pieces.map(piece => {
+    const { design } = piece, y = above.get(piece.id);
+    if (!step.pieces.includes(piece.id)) return { ...piece, y: y ?? piece.y, state: design, moved: y !== undefined };
+    const h = heightUnder(studioCtx, design, step.to);
+    return { ...piece, state: atHeight(studioCtx, design, h) ?? { ...design, h }, moved: true };
+  });
+  const moved = all.filter(piece => piece.moved), { cabinetCollides } = createCabinetGeometry(studioCtx, () => all, () => studioObstacles(input.studio));
+  return moved.every(piece => boardsStay(studioCtx, piece.state) && !cabinetCollides(piece)
+    && !ceilingClearance(input.studio, { ...piece, w: piece.state.w, d: piece.state.d })(resolveShape(studioCtx, piece.state)));
+}
+
+/** The step that brings `units` from `from` as near to `suits` as all of them can be made; none where that is where they are. */
+function stepTo(studioCtx: StudioContext, input: DrawingInput, what: HeightFor, units: readonly DrawingPiece[], from: number, suits: number): HeightStep | null {
+  const pieces = units.map(piece => piece.id);
+  const to = nearestHeight(suits, from, top => units.every(({ design }) => canStand(studioCtx, design, heightUnder(studioCtx, design, top)))
+    && hasRoom(studioCtx, input, { what, from, to: top, pieces }));
+  return Math.abs(to - from) < .05 ? null : { what, from, to, suits, pieces };
+}
+
+/** One kitchen's worktop brought to `suits`, or as near it as every one of its cabinets goes. */
+export function worktopStep(studioCtx: StudioContext, input: DrawingInput, kitchen: readonly DrawingPiece[], suits: number): HeightStep | null {
+  const now = worktopOf(studioCtx, kitchen);
+  return now && Math.abs(now.top - suits) >= .05 ? stepTo(studioCtx, input, 'worktop', now.units, now.top, suits) : null;
+}
+
+/** What a desk's or a bench's height follows, read from its preset; nothing for any other piece, and for a business's own
+ * preset with a height of its own. */
+export function followedHeight(studioCtx: StudioContext, design: EditorDesign): HeightFor | undefined {
+  const preset = piecePreset(studioCtx, design.piecePreset);
+  return preset?.ownSize?.h === undefined ? preset?.heightFor : undefined;
+}
+
+/** One desk or bench brought to `suits`, or as near it as it goes with what is in it. */
+export function storageStep(studioCtx: StudioContext, input: DrawingInput, piece: DrawingPiece, suits: number): HeightStep | null {
+  const what = followedHeight(studioCtx, piece.design);
+  if (!what || !onFloor(piece) || hangsOnWall(piece.design) || Math.abs(piece.design.h - suits) < .05) return null;
+  return stepTo(studioCtx, input, what, [piece], piece.design.h, suits);
+}
+
+/** What stands at another height than suits a person this tall: each kitchen, then the desks and the benches, those that
+ * go to one height together. */
 export function heightSteps(studioCtx: StudioContext, input: DrawingInput, person: number): HeightStep[] {
-  const steps: HeightStep[] = [], worktop = suitedWorktop(studioCtx, person);
-  for (const kitchen of kitchensOf(input)) {
-    const now = worktopOf(studioCtx, kitchen);
-    if (now && Math.abs(now.top - worktop) >= .05) steps.push({ what: 'worktop', from: now.top, to: worktop, pieces: now.units.map(piece => piece.id) });
-  }
-  for (const { id, design } of input.pieces.filter(onFloor)) {
-    const preset = piecePreset(studioCtx, design.piecePreset);
-    if (!preset?.heightFor || preset.ownSize?.h !== undefined) continue;
-    const to = suitedStorageSize(studioCtx, preset.id, person).h, same = steps.findIndex(step => step.what === preset.heightFor && step.to === to);
-    if (Math.abs(design.h - to) < .05) continue;
-    if (same < 0) steps.push({ what: preset.heightFor, from: design.h, to, pieces: [id] });
-    else steps[same] = { ...steps[same]!, pieces: [...steps[same]!.pieces, id] };
+  const steps = kitchensOf(input).flatMap(kitchen => worktopStep(studioCtx, input, kitchen, workingHeight('worktop', person)) ?? []);
+  for (const piece of input.pieces) {
+    const what = followedHeight(studioCtx, piece.design), step = what && storageStep(studioCtx, input, piece, workingHeight(what, person));
+    if (!step) continue;
+    const same = steps.findIndex(other => other.what === step.what && other.to === step.to);
+    if (same < 0) steps.push(step); else steps[same] = { ...steps[same]!, pieces: [...steps[same]!.pieces, piece.id] };
   }
   return steps;
+}
+
+/** The step that brings the kitchen, the desk or the bench piece `id` belongs to to `to`: what a finding's fix and an
+ * agent's step name. Null where the piece follows no height or is there already. */
+export function stepOfPiece(studioCtx: StudioContext, input: DrawingInput, id: number, to: number): HeightStep | null {
+  const piece = input.pieces.find(p => p.id === id);
+  if (!piece) return null;
+  const what = followedHeight(studioCtx, piece.design);
+  if (what) return onFloor(piece) && Math.abs(piece.design.h - to) >= .05 ? { what, from: piece.design.h, to, suits: to, pieces: [id] } : null;
+  const now = worktopOf(studioCtx, kitchensOf(input).find(kitchen => kitchen.includes(piece)) ?? []);
+  return now && Math.abs(now.top - to) >= .05 ? { what: 'worktop', from: now.top, to, suits: to, pieces: now.units.map(unit => unit.id) } : null;
 }

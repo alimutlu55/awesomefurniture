@@ -1,6 +1,6 @@
 import type { EditorScene, EditorState } from '../projects/editor-scene';
 import { drawingInputOf } from '../engine/scene-input';
-import { heightSteps as stepsFor, heightUnder, piecesAbove, raisedAbove, type HeightStep } from '../../domain/catalog/height-steps';
+import { heightSteps as stepsFor, heightUnder, piecesAbove, raisedAbove, stepOfPiece, type HeightStep } from '../../domain/catalog/height-steps';
 import { nearestStand } from '../../domain/catalog/suited-height';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 import type { HeightFor } from '../../domain/ergonomics/working-heights';
@@ -36,9 +36,11 @@ const holds = (state: EditorState) => state.secs.map(items => items.map(item => 
 
 export function createHeightFit({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createHeightFit');
-  /** What stands at another height than suits the person, each kitchen, desk and bench. None where the project does
-   * not say how tall they are. */
+  /** What stands at another height than suits the person, each with the nearest height it can be made at. None where the
+   * project does not say how tall they are. */
   const heightSteps = (scene: EditorScene): HeightStep[] => scene.personHeight === undefined ? [] : stepsFor(studioCtx, drawingInputOf(scene), scene.personHeight);
+  /** The kitchen, the desk or the bench piece `id` belongs to, brought to `to`. */
+  const heightStep = (scene: EditorScene, id: number, to: number): HeightStep | null => stepOfPiece(studioCtx, drawingInputOf(scene), id, to);
 
   /** The scene with that done, or the piece it cannot be done to: nothing is changed then. */
   function fitHeight(source: EditorScene, step: HeightStep): HeightFit {
@@ -71,5 +73,5 @@ export function createHeightFit({ studioCtx }: { readonly studioCtx: StudioConte
     rememberEndPanels(studioCtx, scene.wardrobes);
     return { ok: true, scene };
   }
-  return { heightSteps, fitHeight };
+  return { heightSteps, heightStep, fitHeight };
 }

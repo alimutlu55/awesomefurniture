@@ -577,6 +577,7 @@
   "For worktop, desk and shelf heights": "Para encimera, escritorio y estantes",
   "Worktop {0}, highest shelf {1}": "Encimera a {0}, estante más alto a {1}",
   "Now at {0}. For your height:": "Ahora a {0}. Para tu estatura:",
+  "Now at {0}. Nearest to your height:": "Ahora a {0}. Lo más cerca de tu estatura:",
   "Set the worktop to {0}": "Encimera a {0}",
   "Set the desk to {0}": "Escritorio a {0}",
   "Set the seat to {0}": "Asiento a {0}",
