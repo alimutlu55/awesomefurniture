@@ -18,6 +18,8 @@ import { handleSizeFits, type HandleDef, type HandleSize } from '../../domain/wa
 import { createCollectionIds } from './collection-id';
 import { AGENT_STEPS, MAX_SPEC_STEPS, SPEC_STEPS } from '../../application/spec/spec-steps';
 import { ROOM_STEPS } from '../../application/spec/room-steps';
+import { PERSON_HEIGHT } from '../../domain/ergonomics/working-heights';
+import { MAX_REACH, MIN_REACH } from '../../domain/wardrobe/max-reach';
 import { WALL_FINISHES } from '../../domain/studio/studio-paint';
 import { FINISHES, FIXTURES } from '../../domain/studio/fixtures/fixture-kinds';
 import { FURNISHING_FINISHES, FURNISHINGS } from '../../domain/studio/furnishings/furnishing-kinds';
@@ -200,6 +202,11 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
   const schema = z.strictObject({
     specVersion: z.literal(DESIGN_SPEC_VERSION),
     name: z.string().trim().min(1).max(120).optional(),
+    personHeight: z.number().min(PERSON_HEIGHT.least).max(PERSON_HEIGHT.most).nullable()
+      .describe('How tall the person is who uses the furniture most (cm): new kitchens, desks and benches take heights that suit them, and maxReach follows; null: no longer set').optional(),
+    maxReach: z.number().min(MIN_REACH).max(MAX_REACH).nullable()
+      .describe('The highest the person reaches (cm), which wardrobes are planned by; null: no longer set').optional(),
+    fitHeights: z.boolean().describe('Sets the kitchens, desks and benches the design has already to the heights that suit the person').optional(),
     room: room.optional(),
     ceilings: z.array(ceiling).optional(),
     wardrobes: z.array(wardrobe).max(20).optional(),

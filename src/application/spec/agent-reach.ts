@@ -150,7 +150,7 @@ export const COMMANDS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   putAllDoors: other('doors'), removeTop: other('remove-fitting'),
   addPossessionShelf: other('place-fitting, change-fitting'), removeShelfBoard: other('remove-fitting, fitting-height'),
   raiseItem: other('move-fitting'), applyRemedy: other('move-fitting, bay-width'),
-  setWardrobeReach: { why: 'open', by: 'How high the person reaches, which Auto design plans by, is set in the editor only.' },
+  setWardrobeReach: other('maxReach, personHeight'),
 };
 export const ROOM_EDITS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   setWallLength: other('wall-length'), setInsideLength: other('wall-length'), addWall: other('add-wall'), extendFromCorner: other('add-wall'),

@@ -46,7 +46,7 @@ import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings(ports) {
-    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track} = ports;
+    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track, heights} = ports;
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
     const { partContext } = createPieceContext({ studioCtx, selectionState, model, renderState }), { lookIntoDrawer } = createInsertRow({ studioCtx });

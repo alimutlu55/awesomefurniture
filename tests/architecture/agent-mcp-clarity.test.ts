@@ -320,3 +320,18 @@ test('the guide leaves nothing to find out by trying: one change at a time, what
   for (const step of [...AGENT_STEPS, ...ROOM_STEPS]) assert.ok(actions.includes('`' + step.key + '`'), `the list of actions names ${step.key}`);
   for (const own of ['add', 'paint', 'resize', 'move', 'fit-to-wall', 'remove', 'undo']) assert.ok(actions.includes('`' + own + '`'), `the list of actions names ${own}`);
 });
+
+test('an agent says who the design is for before it adds, and can set what is there to their heights', async () => {
+  const design = await ok('start_design', { spec: { specVersion: 1, room: ROOM, kitchen: [{ unit: 'base', against: 1, from: 0 }] } });
+  assert.equal(design.person, undefined);
+  const offered = (await ok('actions', { design: design.design })).actions.find((a: any) => a.do === 'person');
+  assert.deepEqual([offered.fields.height.min, offered.fields.height.max], [120, 215]);
+  const said = await ok('apply', { design: design.design, revision: design.revision, actions: [{ do: 'person', height: 160 }, { do: 'add', storage: { piece: 'desk', against: 2 } }] });
+  assert.deepEqual([said.person.height, said.person.heights.worktop, said.pieces.map((p: any) => p.height)], [160, 91, [86, 71]]);
+  const fitted = await ok('apply', { design: design.design, revision: said.revision, actions: [{ do: 'person', fit: true }] });
+  assert.deepEqual(fitted.pieces.map((p: any) => p.height), [87, 71]);
+  const refused = await answer('apply', { design: design.design, revision: fitted.revision, actions: [{ do: 'person', tall: 160 }] });
+  assert.match(refused.value.problems[0].message, /"height", "reach", "fit"/);
+  const low = await answer('apply', { design: design.design, revision: fitted.revision, actions: [{ do: 'person', height: 90 }] });
+  assert.equal(low.value.problems[0].path, 'actions[0]');
+});

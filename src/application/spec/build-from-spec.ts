@@ -104,16 +104,25 @@ export const WARDROBE_SPEC_DIMENSIONS = {
  * Nothing half-built comes back: either the project document (saved like any other) and its report, or
  * every problem found, each with where it is in the spec and what to do. Pure: no storage, no screen.
  */
-export function buildFromSpec(
-  spec: DesignSpec,
-  id: string,
-  options: { readonly sketch?: boolean; readonly offer: SpecOffer;
-    /** The design to add to and change (the one a person has open), left as it is: the build works on a copy. */
-    readonly onto?: EditorScene | undefined;
-    /** A design given to someone before (a link), being opened: it opens with a piece that does not work, as a saved one
-     * does, and the editor says so (editor/fit-notices.ts). */
-    readonly opening?: boolean | undefined },
-): SpecBuild {
+export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions): SpecBuild {
+  const built = buildOnce(spec, id, options, false), person = spec.personHeight === undefined ? options.onto?.personHeight : spec.personHeight;
+  if (built.ok || !spec.sets?.length || !person) return built;
+  // A set that does not build at the heights that suit the person comes as it does with no height set.
+  const usual = buildOnce(spec, id, options, true);
+  return usual.ok ? usual : built;
+}
+
+interface SpecOptions {
+  readonly sketch?: boolean; readonly offer: SpecOffer;
+  /** The design to add to and change (the one a person has open), left as it is: the build works on a copy. */
+  readonly onto?: EditorScene | undefined;
+  /** A design given to someone before (a link), being opened: it opens with a piece that does not work, as a saved one
+   * does, and the editor says so (editor/fit-notices.ts). */
+  readonly opening?: boolean | undefined;
+}
+
+/** One build of a spec; `usualSets`: its sets' pieces as they are with nobody's height set. */
+function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets: boolean): SpecBuild {
   const { offer } = options, fittings = { fittings: offer.fittingLimit };
   const problems: SpecProblem[] = [];
   const scene: EditorScene = options.onto ? structuredClone(options.onto) : { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
@@ -123,6 +132,7 @@ export function buildFromSpec(
   const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, numberOf: id => numbers.get(id), heard: () => said.at(-1), listen: () => { said = []; }, notes: [], opening: !!options.opening, askedAt: new Map() };
   const { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx }), { whyNotAdded } = createPlaceRefusal({ studioCtx: offer.studioCtx });
   const wallId = (n: number) => 'w' + n;
+  buildPerson(build, spec);
 
   // The room, its openings and ceilings: each checked as it is added, so a problem says where it came from.
   if (spec.room) {
@@ -163,7 +173,8 @@ export function buildFromSpec(
   if (!problems.length) buildRoomPieces(build, 'fixture', spec.room?.fixtures);
   if (problems.length) return { ok: false, problems };
   // The furniture sets, laid out and turned into pieces with places, built below with the spec's own (build-spec-sets.ts).
-  const fromSets = setEntries(scene, spec, offer);
+  const asSets = <T>(make: () => T): T => usualSets ? atUsualHeights(scene, make) : make();
+  const fromSets = asSets(() => setEntries(scene, spec, offer));
   if ('problems' in fromSets) return { ok: false, problems: fromSets.problems };
 
   // The wardrobes, one by one, each against its wall or beside the others, inside the sizes a new one may take: the
@@ -294,9 +305,12 @@ export function buildFromSpec(
     if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands }));
     if (w.doors === 'hinged' || w.doors === 'glass') hangWhereTooTall(cabinet.state, offer);
     if (w.openingStops?.length) problems.push(...createSpecSteps({ studioCtx: offer.studioCtx }).fitOpeningStops(cabinet.state, w.openingStops, path));
-  });
+  };
+  spec.wardrobes?.forEach((w, k) => makePiece({ w, path: `wardrobes[${k}]` }));
+  spec.storage?.forEach((w, k) => makePiece({ w, path: `storage[${k}]` }));
+  asSets(() => [...fromSets.wardrobes, ...fromSets.storage].forEach(makePiece));
   if (!problems.length) createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, spec.kitchen, offer);
-  if (!problems.length) createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen.map(entry => entry.path));
+  if (!problems.length) asSets(() => createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen));
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
   if (!problems.length) createSpecFit({ studioCtx: offer.studioCtx }).buildFits(build, spec.fit, [...numbers.keys()]);
   if (problems.length) return { ok: false, problems };

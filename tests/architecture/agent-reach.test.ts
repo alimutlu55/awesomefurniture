@@ -7,6 +7,7 @@ import { NOT_REACHED, agentReach, personCan, reachNames } from '../../src/applic
 import { ROOM_STEPS } from '../../src/application/spec/room-steps';
 import { createMakeReport } from '../../src/application/spec/make-report';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { CREDIT_FEATURES } from '../../src/domain/credits/credit-catalog';
 import { createDesignSpecJsonSchema, createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
@@ -292,4 +293,31 @@ test('a design already there is changed in place: pieces edited, removed and add
   assert.deepEqual(problemsOf({ room: { furnishings: [{ change: 7, remove: true }] } }, furnished).map(p => p.path), ['room.furnishings[0].change']);
   assert.deepEqual(problemsOf({ room: { fixtures: [{ change: 1, wall: 3 }] } }, furnished).map(p => p.path), ['room.fixtures[0].wall'], 'a fixture moves along its own wall');
   assert.deepEqual(problemsOf({ edit: [{ piece: 1, against: 9 }] }, furnished).map(p => p.path), ['edit[0].against']);
+});
+
+test('the person a design is for: said in a spec, read back with the heights that follow, changed and taken off again', () => {
+  const at = (report: any, kind: string) => report.wardrobes.find((w: any) => w.kind === kind).height;
+  const { report, project } = made({ personHeight: 160, storage: [{ piece: 'desk' }], kitchen: [{ unit: 'base' }] }) as any;
+  assert.deepEqual([report.person.height, report.person.maxReach, report.person.heights.worktop, report.person.heights.desk], [160, 174, 91, 71]);
+  assert.deepEqual([at(report, 'desk'), at(report, 'kitchen:base')], [71, 87]);
+  assert.equal(project.personHeight, 160);
+  assert.equal('person' in made({ storage: [{ piece: 'desk' }] }).report, false, 'nothing is said of a person nobody named');
+  assert.deepEqual((made({ maxReach: 200 }).report as any).person, { maxReach: 200 });
+  assert.deepEqual((made({ personHeight: 180, maxReach: 200 }).report as any).person.maxReach, 200, 'a reach given wins over the one that follows');
+  assert.throws(() => problemsOf({ personHeight: 90 }), /personHeight/);
+  assert.deepEqual(problemsOf({ fitHeights: true }).map(p => p.path), ['fitHeights'], 'it takes the height of the person');
+});
+
+test('the kitchens, desks and benches a design has are set to the person\'s heights where that is asked, all of them or none', () => {
+  const onto = (spec: Record<string, unknown>) => projectToScene(made(spec).project)!;
+  const change = (scene: EditorScene, spec: Record<string, unknown>) => buildFromSpec(parseDesignSpec({ specVersion: 1, ...spec }), 'p', { offer: PLATFORM_OFFER, onto: scene });
+  const plain = onto({ kitchen: [{ unit: 'base' }, { unit: 'drawers' }], storage: [{ piece: 'desk' }] });
+  const heights = (built: ReturnType<typeof change>) => built.ok && built.report.wardrobes.map(w => w.height);
+  assert.deepEqual(heights(change(plain, { personHeight: 160 })), [75, 86, 86], 'what is there does not move by itself');
+  assert.deepEqual(heights(change(plain, { personHeight: 160, fitHeights: true })), [71, 87, 87]);
+  const off = change(onto({ personHeight: 160 }), { personHeight: null });
+  assert.equal(off.ok && 'person' in off.report, false);
+  const refused = change(onto({ kitchen: [{ unit: 'dishwasher' }] }), { personHeight: 150, fitHeights: true });
+  assert.ok(!refused.ok);
+  assert.match(refused.problems[0]!.message, /Dishwasher \d+ needs the worktop at 86 cm to 104 cm/);
 });

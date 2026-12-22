@@ -57,6 +57,9 @@ export const personOf = ({ personHeight, maxReach }: EditorScene): Pick<SceneRep
 
 export interface SceneReport {
   readonly reportVersion: typeof SCENE_REPORT_VERSION;
+  /** The person the design is for, where it says: how tall they are, the highest they reach, and the heights over the floor
+   * that suit them (ergonomics/working-heights.ts), which new pieces start at as near as they can be made. */
+  readonly person?: { readonly height?: number; readonly maxReach?: number; readonly heights?: Readonly<Record<WorkingHeightKey, number>> };
   readonly room: null | {
     readonly height: number;
     /** The plan's corners, numbered as an action names one: where each is on the floor (cm; x to the right, z down the

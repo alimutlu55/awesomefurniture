@@ -2494,7 +2494,7 @@
       "limit": {
         "kind": "range",
         "min": 700,
-        "max": 1000,
+        "max": 1100,
         "step": 1
       },
       "starts": {
@@ -3087,7 +3087,7 @@
     "storageBenchPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 450,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -3120,7 +3120,7 @@
     "windowSeatPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 480,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -3638,7 +3638,7 @@
       "limit": {
         "kind": "range",
         "min": 700,
-        "max": 1000,
+        "max": 1100,
         "step": 1
       },
       "starts": {
@@ -3649,11 +3649,11 @@
       "limit": {
         "kind": "range",
         "min": 700,
-        "max": 1000,
+        "max": 1100,
         "step": 1
       },
       "starts": {
-        "kitchen": 1000
+        "kitchen": 1100
       }
     },
     "baseUnitMinDepth": {
@@ -4825,18 +4825,18 @@
     "storageBenchPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 450,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 450
+        "wardrobe": 420
       }
     },
     "storageBenchPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 450,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -4891,18 +4891,18 @@
     "windowSeatPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 480,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 480
+        "wardrobe": 420
       }
     },
     "windowSeatPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 480,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -7757,14 +7757,13 @@
       "design.materials.handleSize": 128,
       "design.product": "kitchen",
       "design.unit": "base",
+      "design.plinthHeight": 10,
       "design.construction.joints": "confirmat",
       "design.construction.back": "nailed",
       "design.construction.sizeLimitsMm.kind": "baseUnit",
       "design.construction.sizeLimitsMm.w.min": 300,
       "design.construction.sizeLimitsMm.w.max": 900,
-      "skipped[0].key": "plinthHeight",
-      "skipped[0].value": 10,
-      "skipped[0].reason": "outside-range"
+      "skipped": []
     },
     "kitchen:upper": {
       "elevation": 142,

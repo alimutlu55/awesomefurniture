@@ -15,6 +15,7 @@ import type { SceneReport } from '../application/spec/describe-scene';
 import { createEditorMapper } from '../application/projects/editor-mapper';
 import { designInput } from '../application/engine/engine-service';
 import { type EngineReport, createEngineReport } from '../application/engine/engine-report';
+import { PERSON_HEIGHT, WORKING_HEIGHTS, workingHeight } from '../domain/ergonomics/working-heights';
 import type { StudioContext } from '../domain/catalog/studio-context';
 import type { ProjectDocument } from '../domain/project/project';
 import type { DesignSpec, SpecProblem } from '../domain/spec/design-spec';
@@ -243,7 +244,7 @@ Without JavaScript, give a link instead (above): \`#spec=\` with the JSON, URL-e
 ## How to work
 1. Gather the measurements: the room's inside width and depth and wall height; doors and windows (which wall,
    width, distance from the wall's left end); stairs, landings, sloped ceilings or boxes coming down (which
-   wall, heights at points along it); and what the person wants to store, with counts.
+   wall, heights at points along it); what the person wants to store, with counts; and how tall they are (\`personHeight\`).
 2. Write a spec, \`check\` it, fix every problem (each has a \`path\` and says what to do), then \`build\` it.
 3. Read the report: gaps, each piece's fittings, boards and doors, warnings. Adjust
    the spec, or add \`steps\` for one change at a time (below), and build again.
@@ -254,6 +255,17 @@ ${inspectStep}
 - "from" along a wall is measured inside the room from the wall's left end, as you face the wall.
 - A wardrobe \`against\` a wall fills its free stretch unless you give a \`width\` (and \`from\` to place it).
   Under stairs or a slope it takes the ceiling's shape. It starts open and empty: \`steps\` or a \`layout\` set out its inside.
+
+## Who it is for (\`personHeight\`, \`maxReach\`)
+\`"personHeight": 165\` at the top of the spec: how tall the person is who uses the furniture most, in cm (${PERSON_HEIGHT.least} to ${PERSON_HEIGHT.most}). What
+is built then takes heights that suit them, each worked out from their height:
+${WORKING_HEIGHTS.map(rule => `- ${rule.name}: ${workingHeight(rule.key, PERSON_HEIGHT.usual)} cm for someone ${PERSON_HEIGHT.usual} cm tall. ${rule.reason}`).join('\n')}
+A floor unit is made so that its worktop's top is at that height, a sink or hob stands on it, wall units keep their clear
+space over it; a set takes one height for its whole kitchen, as near as its appliances allow. A \`height\` you give a piece
+wins, and a unit joining a run takes the run's height. \`maxReach\` (cm) follows from it; give it on its own to say
+otherwise. Pieces already in the design keep their height unless \`"fitHeights": true\` sets the kitchens, desks and benches
+there to those heights, all of them or none. In \`change(spec)\`, \`null\` takes either figure off again. The report reads it
+all back under \`person\`.
 
 ## Names
 Built-in rooms (\`room.template\`):
