@@ -1,4 +1,5 @@
 import { interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { pieceUser, settledUser, type PieceUser } from '../../domain/ergonomics/piece-users';
 import type { PieceNote } from './build-spec-room';
 import { unitUnder, worktopsOf } from '../../domain/kitchen/on-worktop';
 import { isWorktopFixture } from '../../domain/kitchen/kitchen-units';
@@ -89,6 +90,8 @@ export interface WardrobeReport extends PieceDress {
   readonly name: string;
   /** What it is: a wardrobe, a storage piece by its preset, or a kitchen unit by its unit type. */
   readonly kind: string;
+  /** Who uses it (`used-by`), left out where that is the person the home is for. */
+  readonly usedBy?: PieceUser;
   readonly against: number | string | null;
   readonly from: number | null;
   /** With `against`: the wall's back face, where the piece stands behind the wall (in the room at its back). */
@@ -259,8 +262,9 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     if (widths.some((_, i) => !geometry.sectionFits(i))) warnings.push('Some fittings rise into the top.');
     const doors = cabinetDoors(studioCtx, state, widths), dress = describeDress(state, doors.some(d => d.of > 0));
     warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c), ...notes.filter(one => one.piece.id === c.id).map(one => one.said));
+    const user = pieceUser(state);
     return {
-      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, c, under), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
+      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...user ? { usedBy: settledUser(user) } : {}, ...placeOnWall(scene.studio, c, under), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
       top: resolveShape(studioCtx, state).top.map(p => [r1(p.x), r1(p.y)] as const),
       sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10),

@@ -1,6 +1,6 @@
 import { hangingHeight, startingElevation } from '../../catalog/starting-values';
 import { hungAt } from '../../catalog/suited-height';
-import { drawerLimitOf, overLimit, reachOf, statureOf } from '../../ergonomics/comfort';
+import { drawerLimitOf, type HomePerson, overLimit, reachOf } from '../../ergonomics/comfort';
 import { WORKING_HEIGHTS, type WorkingHeightKey } from '../../ergonomics/working-heights';
 import { createCabinetGeometry } from '../../geometry/cabinet-geometry.js';
 import { createWardrobeGeometry } from '../../geometry/wardrobe-geometry.js';
@@ -11,7 +11,7 @@ import { interiorFloorOf } from '../../wardrobe/carcass';
 import { hasTrait } from '../../wardrobe/fittings';
 import { railDropOf } from '../../wardrobe/interior-values';
 import type { BuiltPiece } from '../build-model';
-import { cmText, type ComfortContext, type ComfortNote, type ComfortRule, forWhom } from './comfort-context';
+import { cmText, type ComfortContext, type ComfortNote, type ComfortRule, forWhom, userOf } from './comfort-context';
 import { type Fix, showPiece } from './engine-rules';
 
 /** What is too high to see into or to reach: a drawer, a rail, a whole cabinet on the wall. High shelves are for what is
@@ -19,7 +19,7 @@ import { type Fix, showPiece } from './engine-rules';
 const reason = (key: WorkingHeightKey) => WORKING_HEIGHTS.find(rule => rule.key === key)!.reason;
 const tenth = (cm: number) => Math.round(cm * 10) / 10;
 /** The limit, and for whom: a reach set by itself is the project's, whoever it is. */
-const upTo = (limit: number, { person }: ComfortContext) => `That is up to ${cmText(limit)} ${person?.reach !== undefined && person.height === undefined ? 'in this project' : forWhom(person, statureOf(person))}.`;
+const upTo = (limit: number, person: HomePerson | undefined) => `That is up to ${cmText(limit)} ${!person?.who && person?.reach !== undefined && person.height === undefined ? 'in this project' : forWhom(person)}.`;
 
 /** The fittings of a piece's bays that `wanted` says yes to, with their top and rail over the room's floor. */
 function standing({ studioCtx }: ComfortContext, { piece: { design, y } }: BuiltPiece, wanted: (kind: string) => boolean) {
@@ -36,21 +36,22 @@ const inside = ({ studioCtx }: ComfortContext, { piece }: BuiltPiece, height: nu
 const drawerHigh: ComfortRule = {
   key: 'drawer-high', measures: 'The top edge of each drawer against the highest the person sees into',
   evaluate: context => context.model.pieces.flatMap(piece => standing(context, piece, kind => hasTrait(kind, 'drawerBox')).flatMap((drawers, bay): ComfortNote[] => {
-    const limit = drawerLimitOf(context.person), high = drawers.filter(drawer => overLimit(drawer.top, limit));
+    const person = userOf(context, piece), limit = drawerLimitOf(person), high = drawers.filter(drawer => overLimit(drawer.top, limit));
     if (!high.length) return [];
     const { piece: { id, mark, design } } = piece, measured = Math.max(...high.map(drawer => drawer.top)), items = [...high].sort((a, b) => a.top - b.top).map(drawer => drawer.j), top = inside(context, piece, limit);
     const next = loweredFittings(context.studioCtx, design, bay, items, top), many = high.length > 1;
     const fix: Fix[] = next && context.builds(piece, next) ? [{ label: many ? 'Lower the drawers' : 'Lower the drawer', action: { kind: 'lower-fitting', piece: id, bay, items, top } }] : [];
     return [{ piece, at: bay, measured, limit, fixes: [...fix, showPiece(id)],
       title: many ? `${mark}: ${high.length} drawers, up to ${cmText(measured)}, are too high to see into.` : `${mark}: the drawer at ${cmText(measured)} is too high to see into.`,
-      why: `${reason('drawer')} ${upTo(limit, { ...context, person: { height: context.person?.height } })}` }];
+      said: many ? 'The drawers are too high to see into.' : 'The drawer is too high to see into.',
+      why: `${reason('drawer')} ${upTo(limit, { ...person, reach: undefined })}` }];
   })),
 };
 
 const railHigh: ComfortRule = {
   key: 'rail-high', measures: 'Each hanging rail that does not pull down against the person\'s reach',
   evaluate: context => context.model.pieces.flatMap(piece => standing(context, piece, kind => hasTrait(kind, 'fixedRail')).flat().flatMap(({ item, bay, j, foot }): ComfortNote[] => {
-    const { piece: { id, mark, design, y } } = piece, { studioCtx } = context, limit = reachOf(context.person), rail = tenth(y + railHeight(studioCtx, design, bay, j));
+    const { piece: { id, mark, design, y } } = piece, { studioCtx } = context, person = userOf(context, piece), limit = reachOf(person), rail = tenth(y + railHeight(studioCtx, design, bay, j));
     // What is put away for the season may hang high: the planner's own reading of what is used every day.
     if (!overLimit(rail, limit) || WardrobePlanner.accessInfo(item as never, foot, design.profile as never).type === 'occasional') return [];
     const top = inside(context, piece, limit + railDropOf(design)), lower = loweredFittings(studioCtx, design, bay, [j], top), pull = pullDownRail(studioCtx, design, bay, j, limit - y);
@@ -59,7 +60,7 @@ const railHigh: ComfortRule = {
       ...pull && context.builds(piece, pull) ? [{ label: 'Pull-down rail', action: { kind: 'pull-down-rail' as const, piece: id, bay, item: j, reach: tenth(limit - y) } }] : [],
     ];
     return [{ piece, at: bay * 100 + j, measured: rail, limit, fixes: [...fixes, showPiece(id)], title: `${mark}: the rail at ${cmText(rail)} is out of reach.`,
-      why: `${reason('reach')} ${upTo(limit, context)}` }];
+      said: 'The rail is out of reach.', why: `${reason('reach')} ${upTo(limit, person)}` }];
   })),
 };
 
@@ -77,11 +78,11 @@ function lowerHang({ studioCtx, input }: ComfortContext, { piece: { id, design, 
 const cabinetHigh: ComfortRule = {
   key: 'cabinet-high', measures: 'Where the inside of a piece on the wall starts against the person\'s reach',
   evaluate: context => context.model.pieces.flatMap((piece): ComfortNote[] => {
-    const { piece: { id, mark, design, y, hung, fixture } } = piece, floor = interiorFloorOf(context.studioCtx, design), limit = reachOf(context.person), lowest = tenth(y + floor);
+    const { piece: { id, mark, design, y, hung, fixture } } = piece, floor = interiorFloorOf(context.studioCtx, design), person = userOf(context, piece), limit = reachOf(person), lowest = tenth(y + floor);
     if (!hung || fixture || !overLimit(lowest, limit)) return [];
     const to = lowerHang(context, piece, Math.floor((limit - floor) * 10 + 1e-6) / 10);
     return [{ piece, measured: lowest, limit, title: `${mark}: hung at ${cmText(y)}, even its lowest shelf is out of reach.`,
-      why: `${reason('reach')} ${upTo(limit, context)}`,
+      said: 'Even its lowest shelf is out of reach.', why: `${reason('reach')} ${upTo(limit, person)}`,
       fixes: [...to === null ? [] : [{ label: 'Hang it lower', action: { kind: 'hang-at' as const, piece: id, y: to } }], showPiece(id)] }];
   }),
 };

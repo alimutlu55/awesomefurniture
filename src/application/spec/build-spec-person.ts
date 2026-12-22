@@ -1,4 +1,5 @@
 import type { DesignSpec } from '../../domain/spec/design-spec';
+import { pieceUser } from '../../domain/ergonomics/piece-users';
 import { createHeightFit, heightRefusal } from '../commands/height-fit';
 import type { RoomBuild } from './build-spec-room';
 
@@ -9,7 +10,7 @@ export function buildPerson(build: RoomBuild, spec: Pick<DesignSpec, 'personHeig
   if (spec.personHeight !== undefined) commands.setPersonHeight(spec.personHeight);
   if (spec.maxReach !== undefined) commands.setMaxReach(spec.maxReach);
   if (!spec.fitHeights) return;
-  if (scene.personHeight === undefined) return void problems.push({ path: 'fitHeights', message: 'It takes the height of the person: give "personHeight" with it.' });
+  if (scene.personHeight === undefined && !scene.wardrobes.some(piece => pieceUser(piece.state))) return void problems.push({ path: 'fitHeights', message: 'It takes the height of the person: give "personHeight" with it.' });
   const { heightSteps, fitHeight } = createHeightFit(build);
   for (const step of heightSteps(scene)) {
     const fit = fitHeight(scene, step);

@@ -75,6 +75,10 @@ wins, and a unit joining a run takes the run's height. `maxReach` (cm) follows f
 otherwise. Pieces already in the design keep their height unless `"fitHeights": true` sets the kitchens, desks and benches
 there to those heights, or as near them as each can be made. In `change(spec)`, `null` takes either figure off again. The report reads it
 all back under `person`.
+A wardrobe or a storage piece may be for someone else: `"usedBy": {"key":"child","height":120}` (a child), `"usedBy": {"key":"seated"}` (someone seated). A new
+one starts at their height (a child's desk is made low), Auto design plans by their reach, and its comfort notes are worked out
+for them. The step `used-by` says it of a piece already there: its size stays, and `working-height` sets a desk or a bench to
+what its comfort note names. A kitchen is the whole home's.
 
 ## Names
 Built-in rooms (`room.template`):
@@ -415,6 +419,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `"do": "pull-down-rail"`: `bay`, `fitting`, `reach`? (how high the person reaches above the piece's foot, in cm; left out, the project's reach). Changes a hanging rail for one that pulls down, in the same place, as Design check's "Pull-down rail" does: for a rail over the person's reach. Refused where it does not fit or its handle is still out of reach.
 - `"do": "hang-height"`: `height` (its underside above the room's floor, in cm). Sets how high a piece on the wall hangs: its underside above the room's floor, as typing its height over the floor does.
 - `"do": "working-height"`: `height` (how high: the top of the worktop, the desk or the seat above the room's floor, in cm). Makes what a person works or sits at a height: a desk or a bench by itself, or, on any floor cabinet of a kitchen, the top of the whole kitchen's worktop, the sink, the hob and the wall cabinets moving with it. `fitHeights` with `personHeight` does it for everything at once.
+- `"do": "used-by"`: `who` (who uses it: "home", "child", "seated"), `height`? (how tall a child is, in cm; left out, 120). Says who uses the piece: `home` the person the home is for, `child` a child, `seated` someone seated. Its reach, its comfort notes and what Auto design plans in it follow them; its size stays: working-height or resize changes it. `usedBy` on a new piece starts it at their height.
 - `"do": "handle"`: `kind`? (the handle), `size`? (its size: centre-to-centre mm, or "full"), `finish`? (its colour). Sets the handles of every door and drawer front of the piece: the handle, its size (centre-to-centre mm, or "full") and its colour, as Fronts does.
 - `"do": "fittings-metal"`: `finish` (the colour). Sets the colour of the metal fittings inside the piece (rails, hinges, runners), as Fronts does.
 - `"do": "door-kind"`: `kind` (its doors). Sets the piece's doors: none (open), hinged, glass (hinged glass doors), or sliding (leaves on a track across the front), as Fronts offers.

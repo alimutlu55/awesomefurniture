@@ -35,7 +35,7 @@ import { createProjectMigrations } from './project-migrations';
 
 import {
   id, finite, positive, nonnegative, count, kindEnum, purposeEnum, construction, fittingHeightsMm, sizeLimitsMm, pieceLength, name, panelThicknessMm,
-  area, editorLayout, shape, preferences, isPlatformUnit, openingKind, boundary,
+  area, editorLayout, shape, preferences, usedBy, isPlatformUnit, openingKind, boundary,
 } from './project-schema-parts';
 
 export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -138,7 +138,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
       unit: collectionId<KitchenUnitKey>('kitchen-units')
         .refine(isPlatformUnit, { error: 'A kitchen cabinet\'s unit is a platform unit.' }).optional(),
       unitType: collectionId('kitchen-units').optional(),
-      preferences,
+      preferences, usedBy: usedBy.optional(),
     }).superRefine((cabinet, context) => {
     const fail = (message: string) => context.addIssue({code:'custom', message});
     // Its unit is already refused by path; no rule below can read a piece of a unit nothing builds.

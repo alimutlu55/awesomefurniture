@@ -17,6 +17,8 @@ import { createCeilingCommands } from './ceiling-commands';
 import { createAlignCommands } from './align-commands';
 import { createFillCommands } from './fill-commands';
 import { createReachCommands } from './reach-commands';
+import { createPieceUserCommands } from './piece-user-commands';
+import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createPaintCommands } from './paint-commands';
 import { createKitchenCommands } from './kitchen-commands';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
@@ -148,6 +150,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         ...align,
         ...fill,
         ...createReachCommands(getScene, { checkpoint, report }),
+        ...createPieceUserCommands(getScene, { checkpoint, report }),
         ...createPaintCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, fittings, items: studioCtx, limits: studioCtx.limits }),
         /** Room edits reshape the wardrobes under any ceiling they move. */
         placeStudio(id: Parameters<typeof studio.placeStudio>[0]) {
@@ -237,6 +240,8 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             }
             checkpoint();
             Object.assign(cabinet.state, state);
+            // Whoever uses it still does.
+            applyMaxReach(cabinet.state, getScene().maxReach);
             return true;
         },
     };

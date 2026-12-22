@@ -67,7 +67,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      ...(s.fridgeSplit===undefined?{}:{fridgeSplit:s.fridgeSplit}),
      ...(s.ventilationWidth===undefined?{}:{ventilationWidth:s.ventilationWidth}), ...(s.ventilationHeight===undefined?{}:{ventilationHeight:s.ventilationHeight}),
      ...(s.frontThickness===undefined?{}:{frontThickness:s.frontThickness}), ...(s.worktopThickness===undefined?{}:{worktopThickness:s.worktopThickness}),
-     preferences:{...preferences,budget:900},
+     preferences:{...preferences,budget:900},...(s.usedBy?{usedBy:{...s.usedBy}}:{}),
      ...(s.shape?{shape:structuredClone(s.shape)}:{}),...(s.corners?{corners:structuredClone(s.corners)}:{}),
      ...(s.product?{product:s.product}:{}),...(s.unit?{unit:s.unit}:{}),...(s.unitType?{unitType:s.unitType}:{}),
      ...(s.piecePreset?{piecePreset:s.piecePreset}:{}),
@@ -130,6 +130,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      ...(w.frontThickness===undefined?{}:{frontThickness:w.frontThickness}), ...(w.worktopThickness===undefined?{}:{worktopThickness:w.worktopThickness}),
      // Projects saved before a possession existed get its default count.
      profile:{...profile,needs:{...defaultNeeds(),...profile.needs},...(layout?.reachStd===undefined?{}:{reachStd:layout.reachStd}),...(layout?.engaged===undefined?{}:{engaged:layout.engaged})},
+     ...(w.usedBy?{usedBy:{...w.usedBy}}:{}),
      proposal:layout?structuredClone(layout.proposal):null,...(layout?.reachLine===undefined?{}:{reachLine:layout.reachLine}),...(layout?.doorHang===undefined?{}:{doorHang:layout.doorHang}),
      ...(w.shape?{shape:structuredClone(w.shape)}:{}),...(w.corners?{corners:structuredClone(w.corners)}:{}),
      ...(w.product?{product:w.product}:{}),...(w.unit?{unit:w.unit}:{}),...(w.unitType?{unitType:w.unitType}:{}),

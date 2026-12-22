@@ -21,6 +21,7 @@ import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-ste
 import { SETTING_STEPS } from './setting-steps';
 import { BLOCK_STEPS } from './block-steps';
 import { COMFORT_STEPS } from './comfort-steps';
+import { USER_STEPS } from './user-steps';
 import { allowedRange, createStepValues } from './step-values';
 
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -188,7 +189,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
 
 /** Every step: what is done inside a piece, its parts put and sized exactly (block-steps.ts), then how the whole piece
  * is dressed, stood and built (setting-steps.ts). */
-export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...COMFORT_STEPS, ...SETTING_STEPS];
+export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...COMFORT_STEPS, ...USER_STEPS, ...SETTING_STEPS];
 
 /** The most steps one piece takes: more than a person does to one, few enough that a spec stays quick to build. */
 export const MAX_SPEC_STEPS = 60;

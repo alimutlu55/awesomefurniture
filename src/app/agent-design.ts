@@ -14,6 +14,7 @@ import { createEditorMapper } from '../application/projects/editor-mapper';
 import { designInput } from '../application/engine/engine-service';
 import { type EngineReport, createEngineReport } from '../application/engine/engine-report';
 import { PERSON_HEIGHT, WORKING_HEIGHTS, workingHeight } from '../domain/ergonomics/working-heights';
+import { PIECE_USERS, settledUser } from '../domain/ergonomics/piece-users';
 import type { StudioContext } from '../domain/catalog/studio-context';
 import type { ProjectDocument } from '../domain/project/project';
 import type { DesignSpec, SpecProblem } from '../domain/spec/design-spec';
@@ -265,6 +266,10 @@ wins, and a unit joining a run takes the run's height. \`maxReach\` (cm) follows
 otherwise. Pieces already in the design keep their height unless \`"fitHeights": true\` sets the kitchens, desks and benches
 there to those heights, or as near them as each can be made. In \`change(spec)\`, \`null\` takes either figure off again. The report reads it
 all back under \`person\`.
+A wardrobe or a storage piece may be for someone else: ${PIECE_USERS.map(user => `\`"usedBy": ${JSON.stringify(settledUser({ key: user.key }))}\` (${user.label.toLowerCase()})`).join(', ')}. A new
+one starts at their height (a child's desk is made low), Auto design plans by their reach, and its comfort notes are worked out
+for them. The step \`used-by\` says it of a piece already there: its size stays, and \`working-height\` sets a desk or a bench to
+what its comfort note names. A kitchen is the whole home's.
 
 ## Names
 Built-in rooms (\`room.template\`):

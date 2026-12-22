@@ -37,8 +37,8 @@ readonly studioCtx: import('../../domain/catalog/studio-context').StudioContext;
 /** What the business offers: the toolbar's new opens Add furniture for a kind it no longer offers, and a fitting's type changes only to an offered one. */
 readonly offer: import('../../domain/furniture/furniture-offer').FurnitureOffer;
 readonly studio: import('../../domain/catalog/business-profile').StudioSettings;
-/** What stands at another height than suits the person who has just set theirs, offered over the toolbar (height-offer.ts). */
-readonly heights?: ReturnType<typeof import('./height-offer').createHeightOffer>['offers'];
+/** What stands at another height than suits the person who has just set theirs, or its own user (height-offer.ts). */
+readonly heights: Pick<ReturnType<typeof import('./height-offer').createHeightOffer>, 'offers' | 'userSet'>;
 /** Product analytics: a tool of the toolbar used (analytics-events.ts). */
 readonly track?: ((event: 'tool_used', properties: { tool: string; part: string; from: 'bar' | 'more' | 'suggestion' }) => void)
   & ((event: 'next_step_suggested', properties: { step: string; outcome: 'taken' | 'closed' }) => void);

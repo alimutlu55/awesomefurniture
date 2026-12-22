@@ -79,6 +79,7 @@ import { emptyPieceIndex, type NextStep } from '../../domain/project/next-step';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import type { StudioSettings } from '../../domain/catalog/business-profile';
 import type { SpecOffer } from '../../application/spec/build-from-spec';
+import { homePerson } from '../../application/engine/scene-input';
 import { suitedStorageSize, suitedWorktop } from '../../domain/catalog/suited-height';
 import type { FeaturesPort } from '../../domain/features/feature-on';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */
@@ -108,7 +109,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         // Auto design keeps to the fittings the business offers (B23); the platform's configuration is unchanged.
         const fittings = { fittings: offer.fittingLimit };
         // The size a new storage piece starts at under this business (B53) and for the person, for the Add sheet's cards and Sketch.
-        const startOf = (preset: string) => suitedStorageSize(catalog, preset, model.scene.personHeight);
+        const startOf = (preset: string) => suitedStorageSize(catalog, preset, homePerson(model.scene));
         const geometry = createWardrobeGeometry(specOffered.studioCtx, () => model.activeCabinet().state, () => settings.budget, fittings);
         const cabinetGeometry = createCabinetGeometry(specOffered.studioCtx, () => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
         const plannerService = createPlannerService(specOffered.studioCtx);
@@ -243,12 +244,12 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             addPiece: size => inspector.addCabinet(false, 'regular', undefined, size) ? model.activeCabinet() : null,
             refresh: () => { rendering.build(); inspector.update(true); inspector.histUI(); }, closePanels }) : undefined;
         // What stands at another height, offered the person's once they have set it.
-        const heightOffer = createHeightOffer({ model, studioCtx: specOffered.studioCtx, history, inspector, shell });
+        const heightOffer = createHeightOffer({ model, studioCtx: catalog, history, inspector, shell });
         mountEditorBindings({
             dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState,
             plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements,
             ...(room ? { room } : {}), kitchenArray, ...(make ? { make } : {}), ...(sketch ? { sketch } : {}),
-            ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features, studioCtx: catalog, offer, studio, track, heights: heightOffer.offers });
+            ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features, studioCtx: catalog, offer, studio, track, heights: heightOffer });
         bindKitchenConstruction({ studioCtx: specOffered.studioCtx, dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, limits: catalog.limits });
         bindShareMenu({ dom, shell, model, lifetime, shareLink: features.on('sharing') ? shareLink : undefined, track });
         bindLengthUnits({ dom, lifetime, redraw: () => { rendering.build(); inspector.update(true); rendering.redrawStudio(); } });

@@ -21,6 +21,7 @@ import { measureNumber, capWord, esc, icon, ICONP, RANKS, unitSuffix } from './e
 import { scoreLayout } from '../../domain/planner/layout-score';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { createFittingOptionsPresenter } from './fitting-options-presenter';
+import { ownReach } from '../../domain/wardrobe/max-reach';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./inspector-presenter.ports').CreateInspectorPresenterPorts} ports */
@@ -412,11 +413,9 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
                 // Boards and front follow the top's angle; the working part keeps a full rectangle.
                 rows.splice(1, 0, ['Cut to the top', 'angled · usable ' + f(q.core.w) + ' × ' + f(q.core.h) + unitSuffix()]);
             }
-            if (model.activeCabinet().state.profile.engaged && model.scene.maxReach !== undefined) {
+            if (model.activeCabinet().state.profile.engaged && (ownReach(model.activeCabinet().state) ?? model.scene.maxReach) !== undefined) {
                 rows.push(['Max reach', f(model.activeCabinet().state.profile.reach) + unitSuffix()], ['Access height', f(A.height) + unitSuffix() + (A.height > model.activeCabinet().state.profile.reach + .03 ? ' · above max reach' : '')]);
-                if (A.limit) {
-                    rows.push(['Comfortable access limit', f(A.limit) + unitSuffix()]);
-                }
+                if (A.limit) rows.push(['Comfortable access limit', f(A.limit) + unitSuffix()]);
             }
             $('#imeas').innerHTML = rows.map(r => '<b>' + r[0] + '</b><span>' + esc(r[1]) + '</span>').join('');
         }

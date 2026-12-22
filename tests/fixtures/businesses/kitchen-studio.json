@@ -926,7 +926,7 @@
       }
     },
     "deskPieceDefaultHeight": {
-      "min": 600,
+      "min": 510,
       "max": 3000,
       "defaults": {
         "wardrobe": 750
@@ -2011,14 +2011,14 @@
       }
     },
     "deskPieceMinHeight": {
-      "min": 600,
+      "min": 510,
       "max": 3000,
       "defaults": {
-        "wardrobe": 600
+        "wardrobe": 510
       }
     },
     "deskPieceMaxHeight": {
-      "min": 600,
+      "min": 510,
       "max": 3000,
       "defaults": {
         "wardrobe": 3000

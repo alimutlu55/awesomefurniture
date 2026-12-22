@@ -5,6 +5,7 @@ import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { frontRailNeeds, railDropOf, railFacesFront } from '../../domain/wardrobe/interior-values';
 import { isKitchen } from '../../domain/furniture/furniture';
 import { piecePreset } from '../../domain/furniture/piece-presets';
+import { drawerTopOf } from '../../domain/ergonomics/piece-users';
 import { createKitchenSuggestions } from './kitchen-suggestions';
 import { addKinds } from '../../domain/furniture/fitting-fit';
 import { measureNumber, unitSuffix } from './editor-format.js';
@@ -30,7 +31,7 @@ export function createAddSuggestions(studioCtx, getDesign, rules, offersFitting,
         // A rail hangs the piece's rail drop under the top of its space (interior-values.ts): it must be within reach.
         const railDrop = railDropOf(design);
         const preset = piecePreset(studioCtx, design.piecePreset);
-        const sp = sectionSpaceMeasurements(getDesign().sel), w = sp.w, H = sp.h, b = sp.y0, t = sp.y1, reach = getDesign().profile.reach, dMax = getDesign().profile.accessible ? 105 : Math.max(100, Math.min(135, Math.round(reach * .7))), onFloor = b - interiorFloorOf(studioCtx, design) <= 1, high = b >= reach - 1, above = Math.max(0, t - Math.max(b, reach)), eng = !!getDesign().profile.engaged, need = { short: 'short', long: 'long', pants: 'pants', folded: 'folded', drawer: 'folded', shoe: 'shoes', sdrawer: 'small' }, list = [];
+        const sp = sectionSpaceMeasurements(getDesign().sel), w = sp.w, H = sp.h, b = sp.y0, t = sp.y1, reach = getDesign().profile.reach, dMax = drawerTopOf(design) ?? (getDesign().profile.accessible ? 105 : Math.max(100, Math.min(135, Math.round(reach * .7)))), onFloor = b - interiorFloorOf(studioCtx, design) <= 1, high = b >= reach - 1, above = Math.max(0, t - Math.max(b, reach)), eng = !!getDesign().profile.engaged, need = { short: 'short', long: 'long', pants: 'pants', folded: 'folded', drawer: 'folded', shoe: 'shoes', sdrawer: 'small' }, list = [];
         // What suits the piece, or what else fits it under More (fitting-fit.ts, D4). The Divider is a board, not a fitting:
         // it stays with what suits.
         const kinds = addKinds(studioCtx, design).filter(a => offersFitting(a.kind) && a.more === more).map(a => /** @type {string} */ (a.kind));

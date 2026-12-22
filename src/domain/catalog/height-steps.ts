@@ -1,5 +1,6 @@
 import type { DrawingInput, DrawingPiece } from '../drawings/room-pieces';
 import { type HeightFor, workingHeight } from '../ergonomics/working-heights';
+import { personFor, type PieceUser, pieceUser, suitedHeight, userText } from '../ergonomics/piece-users';
 import { hangsOnWall } from '../furniture/piece-stand';
 import { atHeight } from '../furniture/height-share';
 import { piecePreset } from '../furniture/piece-presets';
@@ -35,6 +36,8 @@ export interface HeightStep {
   readonly suits: number;
   /** The pieces that take another height. */
   readonly pieces: readonly number[];
+  /** Whose height it is where that is not the home's person's: the pieces' own user. */
+  readonly user?: PieceUser | undefined;
 }
 
 const tenth = (cm: number) => Math.round(cm * 10) / 10;
@@ -139,14 +142,16 @@ export function storageStep(studioCtx: StudioContext, input: DrawingInput, piece
   return stepTo(studioCtx, input, what, [piece], piece.design.h, suits);
 }
 
-/** What stands at another height than suits a person this tall: each kitchen, then the desks and the benches, those that
- * go to one height together. */
-export function heightSteps(studioCtx: StudioContext, input: DrawingInput, person: number): HeightStep[] {
-  const steps = kitchensOf(input).flatMap(kitchen => worktopStep(studioCtx, input, kitchen, workingHeight('worktop', person)) ?? []);
+/** What stands at another height than suits the person who uses it, where it is known who that is: each kitchen, then the
+ * desks and the benches, those that go to one height for one user together. */
+export function heightSteps(studioCtx: StudioContext, input: DrawingInput): HeightStep[] {
+  const { person } = input, tall = person?.height;
+  const steps = tall === undefined ? [] : kitchensOf(input).flatMap(kitchen => worktopStep(studioCtx, input, kitchen, workingHeight('worktop', tall)) ?? []);
   for (const piece of input.pieces) {
-    const what = followedHeight(studioCtx, piece.design), step = what && storageStep(studioCtx, input, piece, workingHeight(what, person));
+    const what = followedHeight(studioCtx, piece.design), best = what && suitedHeight(what, personFor(piece.design, person));
+    const found = best === undefined ? null : storageStep(studioCtx, input, piece, best), user = pieceUser(piece.design), step = found && { ...found, ...user ? { user } : {} };
     if (!step) continue;
-    const same = steps.findIndex(other => other.what === step.what && other.to === step.to);
+    const same = steps.findIndex(other => other.what === step.what && other.to === step.to && (other.user && userText(other.user)) === (user && userText(user)));
     if (same < 0) steps.push(step); else steps[same] = { ...steps[same]!, pieces: [...steps[same]!.pieces, piece.id] };
   }
   return steps;

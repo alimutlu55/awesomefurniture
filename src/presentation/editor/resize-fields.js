@@ -1,5 +1,6 @@
 import { createKitchenConstructionFields } from './kitchen-construction-fields';
 import { createPieceStandFields } from './piece-stand-fields';
+import { syncPieceUserField } from './piece-user-field';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { bindGuideField, bindSizeSlider, syncSizeRange } from './size-control';
 import { createCabinetSizeRange } from '../../application/commands/cabinet-size-range';
@@ -41,6 +42,7 @@ export function createResizeFields({ studioCtx }) {
   function syncCabinetSizeLimits(dom, design, editingSize, sizes = furnitureModule(design).sizes(studioCtx, design)) {
       syncKitchenConstruction(dom, design);
       syncPieceStandFields(dom, design);
+      syncPieceUserField(dom);
       for (const axis of /** @type {const} */ (['w', 'h', 'd'])) {
           const min = String(Math.min(sizes[axis][0], design[axis])), max = String(Math.max(sizes[axis][1], design[axis]));
           const input = /** @type {HTMLInputElement} */ (dom.$('#' + axis));
