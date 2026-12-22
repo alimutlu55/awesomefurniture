@@ -1,5 +1,4 @@
 import { standChoiceOf, standChoices, STAND_CHOICE_LABELS, type StandChoice } from '../../domain/furniture/stand-choice';
-import { DRAWER_FRONT_LABELS, drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { choiceRow, syncChoiceRow } from './choice-row';
 import { createLegFields, legRows, legsEditOf } from './leg-fields';
@@ -11,15 +10,13 @@ const mounted = new WeakMap<BindPieceStandPorts['dom'], HTMLElement>();
 
 /**
  * The Size panel's rows for how the chosen piece stands (on a plinth, on legs, on the floor, on the wall: the ways its kind allows,
- * stand-choice.ts), the legs it stands on (leg-fields.ts), and how its drawers show their fronts where no door covers them
- * (inset or overlay, drawer-fronts.ts), then its top's (top-fields.ts). A row with one choice or
- * none is hidden. Each press is one command, one undo step.
+ * stand-choice.ts), the legs it stands on (leg-fields.ts), then its top's (top-fields.ts). A row with one choice or none is hidden. Each press is one command, one undo step.
  */
 export function bindPieceStandFields({ dom, inspector, sceneCommands, lifetime }: BindPieceStandPorts) {
   const root = dom.document.createElement('details');
   root.className = 'construction-options';
   root.id = 'piece-stand'; root.hidden = true;
-  root.insertAdjacentHTML('beforeend', '<summary>Construction</summary>' + choiceRow('stand', 'Stands', 'top-row') + legRows() + choiceRow('drawer-fronts', 'Drawers sit') + topRows());
+  root.insertAdjacentHTML('beforeend', '<summary>Construction</summary>' + choiceRow('stand', 'Stands', 'top-row') + legRows() + topRows());
   // After the size fields, as the wardrobe's panel thickness row is: shown for every kind of piece (#sliders holds only a
   // kitchen unit's fields).
   dom.$('#sliders').after(root);
@@ -27,9 +24,8 @@ export function bindPieceStandFields({ dom, inspector, sceneCommands, lifetime }
   lifetime.listen(root, 'click', (event: Event) => {
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!button || button.disabled) return;
-    const stand = button.dataset.stand as StandChoice | undefined, form = button.dataset.drawerFronts as DrawerFrontForm | undefined;
+    const stand = button.dataset.stand as StandChoice | undefined;
     if (stand) sceneCommands.setPieceStand(stand);
-    if (form) sceneCommands.setDrawerFronts(form);
     const legs = legsEditOf(button), top = topEditOf(button);
     if (legs) sceneCommands.setLegs(legs);
     if (top) sceneCommands.setTop(top);
@@ -46,12 +42,11 @@ export function createPieceStandFields({ studioCtx }: { readonly studioCtx: Stud
   function syncPieceStandFields(dom: BindPieceStandPorts['dom'], d: EditorDesign) {
     const root = mounted.get(dom);
     if (!root) return;
-    const stands = standChoices(studioCtx, d), fronts = drawerFrontChoices(d);
+    const stands = standChoices(studioCtx, d);
     syncChoiceRow(root.querySelector<HTMLElement>('[data-stand-row]')!, 'stand', stands, STAND_CHOICE_LABELS, standChoiceOf(d));
     syncLegFields(root, d);
-    syncChoiceRow(root.querySelector<HTMLElement>('[data-drawer-fronts-row]')!, 'drawer-fronts', fronts, DRAWER_FRONT_LABELS, d.drawerFronts ?? 'inner');
     const top = syncTopFields(root, d);
-    root.hidden = stands.length < 2 && fronts.length < 2 && !top;
+    root.hidden = stands.length < 2 && !top;
   }
   return { syncPieceStandFields };
 }

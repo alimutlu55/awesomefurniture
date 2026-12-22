@@ -345,3 +345,10 @@
 .hp [data-row="size"] :is(.mp-chip,.lp-chip) { flex:1 0 46px; min-width:0; white-space:nowrap; min-height:38px; padding:7px 2px; font-size:12px; }
 .hp [hidden] { display:none!important; }
 @media (pointer:coarse) { .hp [data-row="size"] :is(.mp-chip,.lp-chip) { min-height:44px; } }
+/* Drawers (drawers-tab.ts): two pictures side by side, then how the fronts sit, over the panel's whole width. */
+.door-grid.door-styles.drawer-heights { grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; }
+.drawer-heights .door-art { width:100%; }
+.door-grid.drawer-heights button .door-art { aspect-ratio:12/7.6; }
+.drawer-heights .door-art svg { position:absolute; inset:0; width:100%; height:100%; }
+.door-hang-seg.drawer-seat { display:flex; }
+.drawer-seat button { flex:1 1 0; min-width:0; height:auto; min-height:40px; padding:4px 6px; font-size:13px; }

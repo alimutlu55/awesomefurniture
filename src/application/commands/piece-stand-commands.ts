@@ -8,8 +8,7 @@ import { interiorFloorOf, plinthOf } from '../../domain/wardrobe/carcass';
 import { topThickness } from '../../domain/wardrobe/top-values';
 import { refitToInterior } from '../../domain/furniture/stand-refit';
 import { wallAgainst } from '../../domain/studio/scene-gaps';
-import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
-import { keepSizing, stretchStacks } from '../../domain/wardrobe/drawer-stacks';
+import { stretchStacks } from '../../domain/wardrobe/drawer-stacks';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface PieceStandOptions {
@@ -26,7 +25,7 @@ interface PieceStandOptions {
 }
 
 /**
- * How the chosen piece stands and how its drawers show their fronts (C5): each one undo step, refused with the reason. A
+ * How the chosen piece stands (C5): each one undo step, refused with the reason. A
  * piece keeps its outer size whichever way it stands: the plinth goes from under its carcass, or comes back, and the inside
  * takes the difference at its top, where the fittings reaching it share it (stand-refit.ts). A piece hung on its wall
  * hangs with its underside at its kind's hanging height (the business's, starting-size-parameters.ts); one set down
@@ -99,17 +98,6 @@ export function createPieceStandCommands(studioCtx: StudioContext, getScene: () 
         report(problem);
         return false;
       }
-      return true;
-    },
-    setDrawerFronts(form: DrawerFrontForm): boolean {
-      const state = active().state;
-      if (!drawerFrontChoices(state).includes(form) || (state.drawerFronts ?? 'inner') === form) return false;
-      const { drawerFronts: _was, ...rest } = state, next = form === 'overlay' ? { ...rest, drawerFronts: form } : rest;
-      // Overlay fronts cover the boards round them and inset ones do not: a stack that was equal is made equal again.
-      const secs = keepSizing(studioCtx, state, next);
-      checkpoint();
-      if (form === 'overlay') state.drawerFronts = 'overlay'; else delete state.drawerFronts;
-      state.secs = secs;
       return true;
     },
   };

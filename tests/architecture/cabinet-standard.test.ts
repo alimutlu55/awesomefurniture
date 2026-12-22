@@ -128,7 +128,7 @@ test('cabinet standard · every preset each way it can stand and with both drawe
     for (const stand of stands) for (const form of forms.length ? forms : [undefined]) {
       const { cabinet, commands, said } = fresh(), at = `${piece.name} ${stand} ${form ?? ''}`, state = cabinet.state as EditorState;
       if (standOf(state) !== stand) assert.ok(commands.setPieceStand(stand), `${at}: stood that way (${said.join('; ')})`);
-      if (form) commands.setDrawerFronts(form);
+      if (form) createDesignCommands(PLATFORM_STUDIO, () => cabinet.state as EditorState, {}, { fittings: undefined, items: platform, limits: platform.limits }).setDrawerFronts(form);
       assert.equal(standOf(state), stand);
       assert.equal(state.drawerFronts ?? (forms.length ? 'inner' : undefined), form);
       if (stand !== 'plinth') assert.equal(plinthOf(state), 0, `${at}: no plinth`);
