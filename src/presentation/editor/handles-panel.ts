@@ -22,7 +22,7 @@ export interface HandlesPanelPorts {
   studioCtx: StudioContext;
 }
 
-/** Fronts: where the doors go and their type, how they look, and their handles, a tab for each. Every tab stays mounted, so
+/** Fronts: where the doors go and their type, the drawers' fronts, how all of them look, and their handles, a tab for each. Every tab stays mounted, so
  * changing tabs keeps the choices and the door layout bindings. */
 export function createHandlesPanel(document: Document, ports: HandlesPanelPorts) {
   const offeredHandles = ports.studioCtx.offered('handles').map(entry => entry.item);
@@ -45,12 +45,14 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   };
   panel.innerHTML = `<div class="hp-head"><div class="hp-tabs" role="tablist" aria-label="Fronts">
       <button type="button" role="tab" id="hp-tab-doors" aria-controls="hp-doors" aria-selected="true">Doors</button>
+      <button type="button" role="tab" id="hp-tab-drawers" data-drawers-tab aria-controls="hp-drawers" aria-selected="false" tabindex="-1" hidden>Drawers</button>
       <button type="button" role="tab" id="hp-tab-style" aria-controls="hp-style" aria-selected="false" tabindex="-1">Style</button>
       <button type="button" role="tab" id="hp-tab-handles" aria-controls="hp-handles" aria-selected="false" tabindex="-1">Handles</button>
     </div></div>
     <div class="hp-doors" id="hp-doors" role="tabpanel" aria-labelledby="hp-tab-doors">
       <p class="hp-empty">No doors</p>
     </div>
+    <div class="hp-drawers" id="hp-drawers" role="tabpanel" aria-labelledby="hp-tab-drawers" hidden></div>
     <div class="hp-style" id="hp-style" role="tabpanel" aria-labelledby="hp-tab-style" hidden></div>
     <div class="hp-handles" id="hp-handles" role="tabpanel" aria-labelledby="hp-tab-handles" hidden>
       <section class="mp-row" data-row="style">
@@ -67,7 +69,8 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   const tabs = all<HTMLButtonElement>('[role="tab"]');
   const pages = all('[role="tabpanel"]');
   const showTab = bindPanelTabs(tabs, pages);
-  let design: EditorDesign | null = null, sizesShown = '', takesDoors = true;
+  let design: EditorDesign | null = null, sizesShown = '', takesDoors = true, hasDrawers = false;
+  const [doorsTab, drawersTab, styleTab] = tabs as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
   const mark = (b: HTMLElement, on: boolean) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
   const current = () => design && slides(design) ? slidingPull(ports.studioCtx, design) : resolveHandle(ports.studioCtx, resolveMaterials(design ?? {}));
   const restoreColour = () => resolveMaterials(design ?? {}).handleFinish === PUSH_TO_OPEN ? firstColour : undefined;
@@ -104,7 +107,9 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   function render() {
     if (!design) return;
     // Sliding leaves have no style: their look is set with them, under Doors. A piece its drawers close takes no doors.
-    tabs[1]!.hidden = slides(design); tabs[0]!.hidden = !takesDoors;
+    styleTab.hidden = slides(design); doorsTab.hidden = !takesDoors;
+    // For several pieces their drawers are read together, and the tab with them (doors-scope.ts).
+    if (!panel.dataset.scope) drawersTab.hidden = !hasDrawers;
     const shown = pages.findIndex(page => !page.hidden);
     if (tabs[shown]?.hidden) showTab(tabs.findIndex(tab => !tab.hidden));
     const m = resolveMaterials(design), slid = slides(design), h = slid ? slidingPull(ports.studioCtx, design) : resolveHandle(ports.studioCtx, m);
@@ -155,10 +160,12 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   return {
     element: panel,
     doors: $<HTMLElement>('.hp-doors'),
+    drawers: $<HTMLElement>('.hp-drawers'),
     style: $<HTMLElement>('.hp-style'),
     enter() { showTab(tabs.findIndex(tab => !tab.hidden)); },
     /** Whether the piece takes doors at all: without, there is no Doors tab (door-panel.ts tells). */
     offerDoors(takes: boolean) { if (takes !== takesDoors) { takesDoors = takes; render(); } },
-    sync(next: EditorDesign) { design = next; render(); },
+    /** Shows the piece; `drawers`: whether its drawers have fronts to set (drawers-tab.ts), else there is no Drawers tab. */
+    sync(next: EditorDesign, drawers = false) { design = next; hasDrawers = drawers; render(); },
   };
 }

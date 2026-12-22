@@ -23,8 +23,10 @@ import type { StudioContext } from '../catalog/studio-context';
  *
  * Which way a stack is set out is read from its fronts and never saved: a drawer dragged to a height of its own is neither.
  */
-export const DRAWER_SIZINGS = { equal: 'Equal', growing: 'Growing' } as const;
+export const DRAWER_SIZINGS = { equal: 'Equal', growing: 'Taller at the bottom' } as const;
 export type DrawerSizing = keyof typeof DRAWER_SIZINGS;
+/** Such fronts as a refusal names them. */
+export const SIZED_FRONTS: Readonly<Record<DrawerSizing, string>> = { equal: 'Equal fronts', growing: 'Fronts taller at the bottom' };
 
 /** How much taller the lowest front of a growing stack is than the highest, where the drawers' heights allow it. No trade
  * figure was found for it: to confirm with a workshop. */
@@ -119,7 +121,7 @@ function setOut(design: EditorDesign, stack: FrontStack, way: DrawerSizing, chan
   }
   if (!wrong) return { refused: 'These drawers are too low for fronts that grow towards the floor.' };
   const { min, max } = fittingHeightsOf(design, wrong.kind);
-  return { refused: `${DRAWER_SIZINGS[way]} fronts do not fit here: one drawer would be ${Math.round(wrong.height * 10) / 10} cm high, and ${min} to ${max} cm is allowed.` };
+  return { refused: `${SIZED_FRONTS[way]} do not fit here: one drawer would be ${Math.round(wrong.height * 10) / 10} cm high, and ${min} to ${max} cm is allowed.` };
 }
 
 /** Whether a stack's fronts stand as `way` sets them out, to the millimetre. Inner fronts were shared by their openings,
@@ -134,6 +136,18 @@ const WAYS = Object.keys(DRAWER_SIZINGS) as DrawerSizing[];
 /** The way these stacks are all set out; null when they are not one way, or neither. */
 export const sizingOf = (design: EditorDesign, stacks: readonly FrontStack[]): DrawerSizing | null =>
   !stacks.length ? null : WAYS.find(way => stacks.every(s => standsAs(design, s, way))) ?? null;
+
+/** Whether the piece's drawers show their fronts inside the frame. */
+const frontsInside = (design: EditorDesign) => !fittingsShowFronts(design) && !overlaysDrawers(design);
+/** The piece's stacks as its drawers show their fronts now, inside the frame or over it. */
+export const shownStacks = (studioCtx: StudioContext, design: EditorDesign): FrontStack[] => frontStacks(studioCtx, design, frontsInside(design) ? 'inner' : 'overlay');
+/** The way one of those stacks stands; undefined for one sized by hand. */
+const wayOf = (design: EditorDesign, stack: FrontStack) => WAYS.find(way => standsAs(design, stack, way, frontsInside(design) ? stack.items.length - 1 : 1));
+/** The way all of those stacks stand; null when they are not one way, or neither. */
+export function shownSizing(design: EditorDesign, stacks: readonly FrontStack[]): DrawerSizing | null {
+  const way = stacks[0] && wayOf(design, stacks[0]);
+  return way && stacks.every(stack => wayOf(design, stack) === way) ? way : null;
+}
 
 type Secs = EditorDesign['secs'];
 /** The fittings with a stack's drawers these heights: each stands on the one under it as it did. */
@@ -170,9 +184,8 @@ export function proportionFronts(design: EditorDesign, stacks: readonly FrontSta
 
 /** The stacks of a piece that were set out one way, each with that way: a stack someone sized by hand is not among them. */
 function sized(studioCtx: StudioContext, design: EditorDesign): (FrontStack & { readonly way: DrawerSizing })[] {
-  const inner = !fittingsShowFronts(design) && !overlaysDrawers(design);
-  return frontStacks(studioCtx, design, inner ? 'inner' : 'overlay').flatMap(stack => {
-    const way = WAYS.find(w => standsAs(design, stack, w, inner ? stack.items.length - 1 : 1));
+  return shownStacks(studioCtx, design).flatMap(stack => {
+    const way = wayOf(design, stack);
     return way ? [{ ...stack, way }] : [];
   });
 }
@@ -184,8 +197,7 @@ function sized(studioCtx: StudioContext, design: EditorDesign): (FrontStack & { 
 export function keepSizing(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign, resized = false): Secs {
   const had = sized(studioCtx, before);
   if (!had.length) return after.secs;
-  const inner = !fittingsShowFronts(after) && !overlaysDrawers(after);
-  return frontStacks(studioCtx, after, inner ? 'inner' : 'overlay').reduce((secs, stack) => {
+  return shownStacks(studioCtx, after).reduce((secs, stack) => {
     const was = had.find(s => s.bay === stack.bay && stack.items.every(j => s.items.includes(j)));
     if (!was || resized && stack.items.every(j => before.secs[stack.bay]![j]!.h === after.secs[stack.bay]![j]!.h)) return secs;
     const set = setOut(after, stack, was.way);
