@@ -5,6 +5,7 @@
  "_readyMade": "The ready-made rooms added the wine cooler and the bar-height cabinet presets (recorded from the codec as it writes them now, as a new preset is), and stood the oven tower's oven on two pan drawers in place of the room at knee height under it, the microwave lower (designer review): its hash is recorded again with only that change.",
   "_evenFronts": "Drawer fronts are set out first and the drawers behind them after (wardrobe/drawer-stacks.ts): the drawer unit's two pan drawers show equal fronts, and so do the oven tower's two, so a new unit of either writes other drawer heights. The two hashes are recorded again with only that change: line for line, only the drawers' heights and where they stand differ, and the designs as they were are still written as they were.",
  "_lockers": "The lockers preset is 55 cm deep instead of 50, so that a hanger across its rail clears the doors. A piece of another depth is another file: its one hash is recorded again; the codec writes nothing else of it differently.",
+ "_wasteBins": "The waste bins preset is recorded from the codec as it writes it now, as a new preset is; every other hash stays.",
  "saved": {
   "unit:base": "718d96de26d18d7c84ea220079cd56c182b86e16ed3d54419b4cec9f4988d6e9",
   "unit:upper": "d23fa91ffc84487855be9871bc504eefa44c8aef7a8cfad2fe35661a7dda58a6",
@@ -29,6 +30,7 @@
   "kitchen-preset:microwave": "20843ddf53016ac2861235f38d8132c6051399d72fc11b3435b7562b7ab3eb6d",
   "kitchen-preset:hood": "6544301c09c18244a2d96675e49bedc06f2063f7806e452c6e8179dd146c203e",
   "kitchen-preset:cargo": "d0984652dd32017f473b8e75e358507466dbe6b45f18e7e84d7ee2a8e611cf7c",
+  "kitchen-preset:bins": "a886aedcd777edc592774309c3d4991142167fa2f7c2ad3b0bb8333d110aec9d",
   "kitchen-preset:corner": "6d557bcac09b62a7580c7147a2d60d021b8a4df42e30fd2b061e3003bea30c19",
   "kitchen-preset:tall": "55efaceca68edd3cb5205a89826100b8bf5d00212559d696d90308893611a1b3",
   "kitchen-preset:cargo-tall": "90ea3a5aa5bb39d409168d5029437387965b1566dea8b7abccff073489225c9b",

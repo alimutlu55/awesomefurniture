@@ -39,7 +39,8 @@ test('any own product may state its price, and one that does not costs what its 
     assert.equal(hardwareEur(ctx, kind, undefined, `b:joinery:${id}`), price, kind);
     assert.equal(hardwareEur(plain, kind, undefined, `b:joinery:${id}`), hardwareEur(plain, kind), `${kind}: no price of its own`);
   }
-  for (const entry of HARDWARE) for (const v of entry.variants ?? []) assert.equal(hardwareEur(ctx, entry.key, 1000, v.key), hardwareEur(ctx, entry.key, 1000), `${entry.key} ${v.key}: as before`);
+  // The app's own cost what their kind does, but for a set made in fixed sizes, each size at its own price (waste bins).
+  for (const entry of HARDWARE) for (const v of entry.variants ?? []) assert.equal(hardwareEur(ctx, entry.key, 1000, v.key), v.priceEur ?? hardwareEur(ctx, entry.key, 1000), `${entry.key} ${v.key}: as before`);
 });
 
 test('a chest on the business\'s own runner is estimated with that runner\'s price, by its name; on the app\'s, as before', () => {

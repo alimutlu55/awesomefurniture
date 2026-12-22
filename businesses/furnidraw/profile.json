@@ -2375,6 +2375,20 @@
       "defaults": {
         "wardrobe": 900
       }
+    },
+    "binsMinHeight": {
+      "min": 370,
+      "max": 1100,
+      "defaults": {
+        "kitchen": 370
+      }
+    },
+    "binsMaxHeight": {
+      "min": 370,
+      "max": 1100,
+      "defaults": {
+        "kitchen": 1100
+      }
     }
   },
   "collections": {
@@ -3139,6 +3153,7 @@
         "dryer",
         "hood",
         "cargo",
+        "bins",
         "pantry",
         "corner",
         "cover"
@@ -3177,6 +3192,7 @@
         "microwave",
         "hood",
         "cargo",
+        "bins",
         "corner",
         "tall",
         "cargo-tall",

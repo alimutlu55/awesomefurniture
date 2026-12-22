@@ -39,6 +39,9 @@ export const GENERAL_PURPOSES = [
   { key: 'drinks', label: 'Bottles & glasses', load: { kgPerM2: 120 } },
   { key: 'food', label: 'Food & pantry', load: { kgPerM2: 60, stackCm: 25 } },
   { key: 'cleaning', label: 'Cleaning & bins', load: { kgPerM2: 40 } },
+  // A full bin of kitchen waste, 275 kg to the cubic metre (food waste, 463 lb to the cubic yard: the US EPA's volume-to-weight
+  // factors, 2016), given for a layer as deep as a low bin.
+  { key: 'waste', label: 'Waste & recycling', load: { kgPerM2: 110, stackCm: 40 } },
   { key: 'appliance', label: 'Appliance', load: { kgPerM2: 0 } },
 ] as const satisfies readonly GeneralPurposeDef[];
 
