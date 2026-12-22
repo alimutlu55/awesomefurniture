@@ -88,6 +88,13 @@ test('a wall that ends short of its corner says which door keeps the rest', asyn
   assert.match(made.problems[0].message, /The door on wall 4 is in the way/); assert.match(made.problems[0].message, /from 0 to 3\d\d/);
 });
 
+test('doors asked of a cabinet its drawers close is no refusal: it is closed; of an open one they are hung', async () => {
+  const both = (purpose: string) => [{ do: 'fill', bay: 1, purpose }, { do: 'doors', layout: 'bay' }];
+  const { made } = await start({ kitchen: [{ unit: 'base', against: 1, from: 0, width: 60, steps: both('utensils') }, { unit: 'base', against: 1, from: 60, width: 60, steps: [{ do: 'doors', layout: 'bay' }] }] });
+  assert.equal(made.ok, true, JSON.stringify(made.problems));
+  assert.equal(JSON.stringify(made).includes('noDoor'), false);
+});
+
 test('a wardrobe filled by hand says what it has room for, as one planned for counts does', async () => {
   const { agent, made } = await start({ wardrobes: [{ against: 1, from: 0, width: 200, steps: [{ do: 'bays', count: 2 }, { do: 'add-fitting', bay: 1, kind: 'long' }, { do: 'add-fitting', bay: 2, kind: 'shoe' }] }] });
   assert.equal(made.ok, true, JSON.stringify(made.problems));

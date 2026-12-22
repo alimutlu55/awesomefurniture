@@ -94,7 +94,7 @@ export interface SpecStepDef {
   /** It sets a value (a finish, a style, how it stands): asked for what the piece already is, it is done, not refused. */
   readonly sets?: true;
   /** Whether the piece already is what this step asks for: then it is done too, not refused. */
-  readonly already?: (step: Pick<StepRun, 'design' | 'at' | 'value'>) => boolean;
+  readonly already?: (step: Pick<StepRun, 'design' | 'at' | 'value' | 'offer'>) => boolean;
   /** It is a command on the piece in its room (how it stands, a kitchen setting): run only with the piece's room. */
   readonly room?: true;
   run(step: StepRun): void;

@@ -28,8 +28,8 @@ test('the bad U kitchen: every empty cabinet, the wall cabinet across the window
   const list = await found('u-kitchen');
   assert.deepEqual(pieces(of(list, 'empty')), [13, 15, 16, 17, 19, 20, 21, 22], 'all seven wall cabinets and a base cabinet; not the one under the sink');
   assert.deepEqual(of(list, 'window').map(f => [f.pieces, f.measured]), [[[16], 20]]);
-  assert.deepEqual(of(list, 'corner').map(f => [f.pieces, f.measured]), [[[1], 32], [[5], 58]]);
-  assert.match(of(list, 'corner')[0]!.fix, /98 cm/, 'the width at which its pull-out can be reached');
+  assert.deepEqual(of(list, 'corner').map(f => [f.pieces, f.measured]), [[[15], 7.5], [[1], 32], [[5], 58]], 'the wall row that ends 7.5 cm before a corner cabinet jams its door');
+  assert.match(of(list, 'corner')[1]!.fix, /98 cm/, 'the width at which its pull-out can be reached');
   assert.ok(of(list, 'free-wall').some(f => f.wall === 2 && /from 0 to 45/.test(f.says)), 'a wall cabinet fits at the left end of wall 2');
   assert.deepEqual(of(list, 'left-over').map(f => [f.wall, f.measured]), [[1, 20], [4, 2.5]]);
 });
@@ -117,4 +117,26 @@ test('every rule says why, and where its number is from', () => {
     assert.match(rule.why, /^[A-Z].+\.$/, rule.key);
     assert.equal(rule.limit === undefined, rule.source === undefined, `${rule.key}: a number has a source`);
   }
+});
+
+test('a row that stops short of the corner cabinet: how far it runs on is said, below and above, a filler strip at its end or not', async () => {
+  const fill = (purpose: string) => [{ do: 'fill', bay: 1, purpose }];
+  const until = async (last: readonly object[]) => (await kitchen([{ unit: 'corner', against: 2, from: 0, width: 110 }, { unit: 'base', against: 1, from: 160, width: 60, steps: fill('food') }, ...last,
+    { unit: 'upper', against: 2, from: 0, width: 100, height: 104, steps: fill('food') }, { unit: 'upper', against: 1, from: 230, width: 60, height: 104, steps: fill('dishes') }], { width: 380, depth: 320, height: 260 })).made.review?.found ?? [];
+  for (const last of [[{ unit: 'base', against: 1, from: 220, width: 60, steps: fill('food') }, { unit: 'filler', against: 1, from: 280, width: 7 }], [{ unit: 'base', against: 1, from: 220, width: 67, steps: fill('food') }]]) {
+    const found = await until(last), corner = found.filter((f: any) => f.rule === 'corner');
+    assert.deepEqual(corner.map((f: any) => [f.pieces, f.measured]), [[[1], 35]], JSON.stringify(found));
+    assert.match(corner[0].fix, /317/, 'where the row on wall 1 ends when it turns there');
+    const over = found.filter((f: any) => f.rule === 'free-wall' && f.wall === 1 && /over/.test(f.says));
+    assert.match(over[0]?.says ?? '', /290 to 340/, JSON.stringify(found));
+  }
+  const whole = await until([{ unit: 'base', against: 1, from: 220, width: 97, steps: fill('food') }]);
+  assert.deepEqual(whole.filter((f: any) => f.rule === 'corner'), []);
+});
+test('a row that ends in a filler strip at the corner: only a cabinet turns it, and that is said with how far to run it', async () => {
+  const fill = [{ do: 'fill', bay: 1, purpose: 'food' }];
+  const { made } = await kitchen([{ unit: 'corner', against: 2, from: 0, width: 110 }, { unit: 'base', against: 1, from: 133, width: 80, steps: fill }, { unit: 'filler', against: 1, from: 213, width: 14 }], { width: 290, depth: 340, height: 255 });
+  const corner = made.review.found.filter((f: any) => f.rule === 'corner');
+  assert.deepEqual(corner.map((f: any) => f.pieces), [[1]], JSON.stringify(made.review));
+  assert.match(corner[0].says, /filler strip/); assert.match(corner[0].fix, /piece 3 out/); assert.match(corner[0].fix, /227/);
 });

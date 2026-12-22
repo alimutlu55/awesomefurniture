@@ -3,7 +3,7 @@ import type { EditorState } from '../projects/editor-scene';
 import type { SpecProblem, SpecStep } from '../../domain/spec/design-spec';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { boardFinishZones } from '../../domain/materials/configured-materials';
-import { doorLayoutRefusals, doorLayouts } from '../../domain/wardrobe/door-plans';
+import { doorLayoutRefusals, doorLayouts, takesNoDoors } from '../../domain/wardrobe/door-plans';
 import { DOOR_SIDES } from '../../domain/wardrobe/door-groups';
 import { FITTINGS, type FittingKind } from '../../domain/wardrobe/fittings';
 import { fittingFit } from '../../domain/furniture/fitting-fit';
@@ -119,8 +119,10 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     }, tools: ['piece:fronts', 'installation:fronts'],
     run: ({ commands, value }) => { commands.setOwnDecor(value.part as never, String(value.decor)); } },
   { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Fronts offers.',
-    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id),
-      refused: (design, offer) => doorLayoutRefusals(offer.studioCtx, design, widths(offer, design)) } }, tools: ['piece:handles'],
+    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => [...doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id),
+        ...(shutByFittings(design, offer) ? Object.keys(doorLayoutRefusals(offer.studioCtx, design, widths(offer, design))) : [])],
+      refused: (design, offer) => shutByFittings(design, offer) ? {} : doorLayoutRefusals(offer.studioCtx, design, widths(offer, design)) } }, tools: ['piece:handles'],
+    already: ({ design, offer }) => shutByFittings(design, offer),
     run: ({ commands, value }) => { commands.layOutDoors(value.layout as never); } },
   { key: 'door-hang', sets: true, does: 'Sets the side every door of the piece hangs on: \'left\' (its handle on the right), \'right\', or \'auto\' (each on the side nearer the piece\'s end), as Fronts offers.',
     fields: { side: { is: 'choice', what: 'The side its doors hang on', of: () => DOOR_HANGS, names: DOOR_HANGS } }, tools: ['piece:handles'],
@@ -158,6 +160,8 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     run: ({ design, commands, at }) => { design.divider = at.board; commands.removeDivider(); } },
 ];
 
+/** The fronts of its drawers, pull-outs and appliances close all of it: doors asked of it are there as they can be. */
+const shutByFittings = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>) => design.secs.slice(0, design.n).some(bay => bay.length) && takesNoDoors(offer.studioCtx, design, widths(offer, design));
 /** Every step: what is done inside a piece, its parts put and sized exactly (block-steps.ts), then how the whole piece
  * is dressed, stood and built (setting-steps.ts). */
 export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...SETTING_STEPS];
@@ -242,7 +246,7 @@ export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], of
       }
       // A room command may give the piece a new design (kitchen settings do): the steps go on with it, in the same object.
       if (piece && piece.cabinet.state !== design) keepDesign(design, piece);
-      if (JSON.stringify({ ...design, ...chosen }) === before && !(def.sets && said.length === heard) && !def.already?.({ design, at: read.at, value: read.value })) {
+      if (JSON.stringify({ ...design, ...chosen }) === before && !(def.sets && said.length === heard) && !def.already?.({ design, at: read.at, value: read.value, offer })) {
         return [{ path: at, message: said.slice(heard).at(-1) ?? 'Nothing changed: the piece already is this way, or there is no room for it.' }];
       }
     }

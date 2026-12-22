@@ -58,10 +58,17 @@ function between(p: PieceFacts, q: PieceFacts): number {
   const a = floorOf(p), b = floorOf(q), dx = Math.max(a.x[0], b.x[0]) - Math.min(a.x[1], b.x[1]), dz = Math.max(a.z[0], b.z[0]) - Math.min(a.z[1], b.z[1]);
   return dx > 0 && dz > 0 ? Math.hypot(dx, dz) : Math.max(dx, dz);
 }
-/** Where the floor row runs low enough to hang something over: its own cabinets, on into the corner they turn at. */
-function lowRow(room: RoomOutline, w: WallReading, own: readonly PieceFacts[]): [number, number][] {
-  const corner = w.floorRow.filter(q => q.sideOn && q.top < room.hangs).map(q => [q.from, q.to] as const);
-  return joined([...own.map(p => [p.from, p.to] as const), ...corner, ...(w.closed ?? [])]).filter(([a, b]) => own.some(p => p.from < b && p.to > a));
+type Run = readonly [number, number];
+const touches = (runs: readonly Run[], end: 0 | 1, s: number) => runs.some(r => Math.abs(r[end] - s) < 1);
+/** The rows of cabinets that stand along a wall, the strips that close them part of them; `below`: those lower than that. */
+function floorRuns(room: RoomOutline, w: WallReading, below = Infinity, more: readonly Run[] = []): Run[] {
+  const all = onWall(room, w).filter(p => stands(p) && p.top < below), own = all.filter(p => p.unit), strips = all.filter(p => !p.bays);
+  return joined([...[...own, ...strips].map(p => [p.from, p.to] as const), ...(w.closed ?? []), ...more]).filter(([a, b]) => own.some(p => p.from < b && p.to > a));
+}
+/** Where the floor row runs low enough to hang something over: on into the corner it turns at, and across a hole left in it. */
+function lowRow(room: RoomOutline, w: WallReading): readonly Run[] {
+  const corner = w.floorRow.filter(q => q.sideOn && q.top < room.hangs).map(q => [q.from, q.to] as const), ends = [...floorRuns(room, w, room.hangs), ...corner];
+  return floorRuns(room, w, room.hangs, [...corner, ...w.freeAtFloor.filter(g => touches(ends, 1, g.from) && touches(ends, 0, g.to)).map(g => [g.from, g.to] as const)]);
 }
 const list = (words: readonly string[]) => words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 
@@ -69,6 +76,30 @@ const list = (words: readonly string[]) => words.length < 2 ? words.join('') : `
 const WAY_IN = 35;
 /** A cabinet that can turn the corner at one end: with a row in front of it there, the bay at that end still has its way in. */
 const turnsCorner = (p: PieceFacts | undefined, end: 0 | 1, strip: number) => !!p && strip > 0 && (!p.pullsOut || p.cornerPullout) && p.endBays[end] - p.depth - strip >= WAY_IN;
+/** A row that ends in front of a corner cabinet which can turn there: too near for its door to open, and too far to turn, or
+ * with a strip or an end panel (`last`): only a cabinet turns a corner, which closes itself with a strip of its own. */
+function stopsShort(room: RoomOutline, w: WallReading, gap: FreeStretch, runs: readonly Run[]): { piece: PieceFacts; to: number; strip: number; last?: PieceFacts | undefined } | null {
+  for (const f of gap.facedBy ?? []) {
+    const piece = room.pieces.find(p => p.piece === f.piece), atLeft = !touches(runs, 1, gap.from), end = atLeft ? 1 : 0, out = piece?.comesOut;
+    if (!piece || !out || !turnsCorner(piece, end, f.strip) || !touches(runs, atLeft ? 0 : 1, atLeft ? gap.to : gap.from)) continue;
+    const last = onWall(room, w).find(p => !p.bays && p.bottom < piece.top && p.top > piece.bottom && Math.abs(atLeft ? p.from - gap.to : p.to - gap.from) < 1);
+    if (!last && gap.width <= f.strip + LINE) continue;
+    if (Math.max(Math.min(out.door, piece.endBays[end]), out.falls, out.drawer) > gap.width) return { piece, to: r1(atLeft ? gap.from + f.strip : gap.to - f.strip), strip: f.strip, last };
+  }
+  return null;
+}
+/** The rows of a wall, low and hung, that end so. */
+function shortRows(room: RoomOutline, w: WallReading): Found[] {
+  const hung = joined(w.wallRow.filter(q => !q.sideOn).map(q => [q.from, q.to] as const));
+  return ([[w.freeAtFloor, floorRuns(room, w)], [w.freeAtWallCabinets, hung]] as const).flatMap(([free, runs]) => free.flatMap(g => {
+    const at = stopsShort(room, w, g, runs);
+    if (!at) return [];
+    const about = { pieces: [at.piece.piece], wall: w.wall, measured: g.width }, opens = 'it turns there, and what is left of its front opens beside the row';
+    return [at.last ? { ...about, says: `the row on wall ${w.wall} ends with ${at.last.kind.endsWith('filler') ? 'a filler strip' : 'an end panel'} ${g.width} cm before it: only a cabinet turns the corner, so its door cannot open`,
+      fix: `Take piece ${at.last.piece} out and run the cabinet beside it on to ${at.to}: ${opens}. The corner closes its own ${at.strip} cm.` }
+      : { ...about, says: `the row on wall ${w.wall} ends ${g.width} cm before it: too near for its door to open, too far to turn the corner`, fix: `Run that row on to ${at.to}, ${at.strip} cm from it: ${opens}.` }];
+  }));
+}
 /** What of a free stretch a cabinet can take: less what the pieces that open into it need, or the strip beside one that turns there. */
 function usable(room: RoomOutline, gap: FreeStretch, w: WallReading): readonly [number, number] {
   let [from, to] = [gap.from, gap.to];
@@ -91,7 +122,7 @@ function joined(spans: readonly (readonly [number, number])[]): [number, number]
 export const PRACTICE_RULES: readonly PracticeRule[] = [
   { key: 'corner', severity: 'warning', limit: WAY_IN, source: 'common practice; the maker\'s sheet of a corner pull-out wins', why: 'Where two rows meet, one stands in front of the other: '
       + 'a corner cabinet needs about 35 cm of its front left open, and drawers behind the other row never come out.',
-    find: (room, limit) => cabinets(room).filter(p => p.hidden > 1 && (Math.min(p.reached, p.cornerBay?.open ?? limit) < limit || p.pullsOut && !p.cornerPullout)).map(p => {
+    find: (room, limit) => [...room.walls.flatMap(w => shortRows(room, w)), ...cabinets(room).filter(p => p.hidden > 1 && (Math.min(p.reached, p.cornerBay?.open ?? limit) < limit || p.pullsOut && !p.cornerPullout)).map(p => {
       const strip = p.width - p.hidden - p.reached, own = p.bays > 1 && p.reached >= limit ? p.cornerBay : undefined;
       return p.pullsOut && !p.cornerPullout
         ? { pieces: [p.piece], measured: p.hidden, says: `${p.hidden} of its ${p.width} cm are behind the row that turns at the corner, where its drawers cannot come out`,
@@ -100,7 +131,7 @@ export const PRACTICE_RULES: readonly PracticeRule[] = [
           fix: `Make bay ${own.bay} ${Math.ceil(own.width - own.open + limit)} cm wide or more (bay-width), or the cabinet narrower and one bay.` }
         : { pieces: [p.piece], measured: p.reached, says: `only ${p.reached} of its ${p.width} cm can be reached, the row that turns at the corner stands in front of the rest`,
           fix: `Make it ${Math.ceil(p.hidden + strip + limit)} cm wide or more.` };
-    }) },
+    })] },
   { key: 'window', severity: 'warning', why: 'A cabinet across a window takes its light and keeps it from opening.',
     find: room => room.walls.flatMap(w => w.openings.filter(o => o.kind === 'window').flatMap(o => [...new Map([...w.floorRow, ...w.wallRow].map(q => [q.piece, q])).values()].flatMap(q => {
       const over = r1(Math.min(q.to, o.to) - Math.max(q.from, o.from));
@@ -138,8 +169,8 @@ export const PRACTICE_RULES: readonly PracticeRule[] = [
         says: `${width} cm to pass in front`, fix: 'Take the row opposite away, make it shallower, or turn the kitchen into an L.' }]; } },
   { key: 'free-wall', severity: 'advice', why: 'Wall beside or over a kitchen row that a cabinet would fit is storage given away, and the row looks unfinished.',
     find: room => room.walls.flatMap(w => {
-      const units = onWall(room, w).filter(p => p.unit), low = lowRow(room, w, units.filter(p => stands(p) && p.top < room.hangs));
-      const beside = w.freeAtFloor.filter(g => units.some(p => stands(p) && (Math.abs(p.to - g.from) < 1 || Math.abs(p.from - g.to) < 1))).map(g => usable(room, g, w)).filter(([a, b]) => b - a >= room.narrowest.floor);
+      const runs = floorRuns(room, w), low = lowRow(room, w);
+      const beside = w.freeAtFloor.filter(g => (touches(runs, 1, g.from) || touches(runs, 0, g.to)) && !stopsShort(room, w, g, runs)).map(g => usable(room, g, w)).filter(([a, b]) => b - a >= room.narrowest.floor);
       const over = w.freeAtWallCabinets.filter(g => g.clearTo - room.hangs >= LEAST_HUNG).flatMap(g => { const [a, b] = usable(room, g, w);
         return low.map(([from, to]) => [Math.max(a, from), Math.min(b, to)] as const); }).filter(([a, b]) => b - a >= room.narrowest.wall);
       const told = (spans: readonly (readonly [number, number])[], where: string, fix: string) => spans.length
