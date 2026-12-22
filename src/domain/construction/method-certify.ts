@@ -1,4 +1,4 @@
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import { makePiece, type MakePiece } from '../make/make-parts';
 import { verifyPiece, type BuildDefect } from '../make/make-verify';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -34,7 +34,7 @@ export function certifyMethod(
   designs: readonly EditorDesign[], make: MakeDesign = makeAlone,
 ): readonly BuildDefect[] {
   const chosen = registry.method(family, method);
-  return designs.filter(design => registry.applies(chosen, furnitureModule(design))).flatMap(design => {
+  return designs.filter(design => registry.applies(chosen, furnitureTraits(design))).flatMap(design => {
     const made = make(studioCtx, withMethod(design, family, chosen.key, registry));
     if (made) return verifyPiece(studioCtx, made);
     return make(studioCtx, design) ? [EMPTY_PIECE] : [];

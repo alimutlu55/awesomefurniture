@@ -6,8 +6,7 @@ import type { Studio, StudioWall } from '../studio/studio';
 import { wallFace, wallLine } from '../studio/studio';
 import { continuousStudio } from '../studio/continuous-studio';
 import { gapsAround, wallAgainst } from '../studio/scene-gaps';
-import { furnitureModule } from '../furniture/furniture';
-import { isKitchen } from '../furniture/furniture-traits';
+import { furnitureTraits, isKitchen } from '../furniture/furniture-traits';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { hangsOnWall } from '../furniture/piece-stand';
 import { unitTypeName, unitTypeOf } from '../kitchen/kitchen-unit-types';
@@ -93,7 +92,7 @@ export function placePieces(studioCtx: StudioContext, { studio, pieces }: Drawin
   }
   const order = (p: typeof placed[number]) => p.wall === null ? walls.length : walls.findIndex(w => w.id === p.wall);
   placed.sort((a, b) => order(a) - order(b) || a.lo - b.lo || Number(a.raised) - Number(b.raised));
-  return placed.map(p => ({ ...p, mark: p.id < 0 ? (-p.id % 4 >= 2 ? 'S' : 'P') + Math.floor(-p.id / 4) + (-p.id % 2 ? 'R' : 'L') : furnitureModule(p.design).mark + p.id }));
+  return placed.map(p => ({ ...p, mark: p.id < 0 ? (-p.id % 4 >= 2 ? 'S' : 'P') + Math.floor(-p.id / 4) + (-p.id % 2 ? 'R' : 'L') : furnitureTraits(p.design).mark + p.id }));
 }
 
 /** A piece's name on a drawing: the kitchen unit it is (Wall cabinet, Sink), or its own name. */

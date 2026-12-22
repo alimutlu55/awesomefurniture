@@ -4,7 +4,7 @@ import { familyDefault } from '../construction/method-registry';
 import { choiceRefusal } from '../construction/method-choice';
 import { allows } from '../construction/parameter-limit';
 import { withMethod } from '../construction/piece-methods';
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import { kindStand, type PieceStand } from '../furniture/piece-stand';
 import { LEGS_METHOD, offeredLegs, onFurnitureLegs } from '../furniture/stand-choice';
 import { FURNITURE_LEG_ENTRY, legForm, legSpec } from '../hardware/furniture-legs-hardware';
@@ -79,7 +79,7 @@ const list = (heights: readonly number[]) => heights.map(mm => String(mm / 10)).
 /** The piece off its legs, standing as `stand`: its base, its plinth's height and the leg a new piece would have as the studio
  * makes a new piece of its kind, so a piece put on legs and back is as it was. */
 export function withoutLegs(studioCtx: StudioContext, design: EditorDesign, stand: PieceStand): LegsChanged {
-  const kind = furnitureModule(design).key, { plinthHeight: _legs, stands: _stands, ...rest } = design;
+  const kind = furnitureTraits(design).key, { plinthHeight: _legs, stands: _stands, ...rest } = design;
   const { methods, hardware, legFinish: _finish, ...construction } = constructionOf(design);
   const { [BASE.key]: _base, ...others } = methods ?? {}, { [FURNITURE_LEG_ENTRY.key]: _leg, ...products } = hardware ?? {};
   const base = studioCtx.defaultMethod(BASE.key, kind), leg = studioCtx.stamp.collections.get(FURNITURE_LEG_ENTRY.collection!.key as never).defaultFor(HARDWARE_PIECES_SLOT, kind);

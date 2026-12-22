@@ -15,7 +15,7 @@ import { clipToFaceWidths, kitchenItemFrontRect } from '../kitchen/owned-fronts'
 import { cargoPulloutGeometry, type CargoPullout } from '../kitchen/cargo-pullout';
 import { isTallCargo } from '../kitchen/cargo-sizes';
 import { onCargoFrame, pulloutRoomOf } from '../kitchen/kitchen-seats';
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import { frontOwn } from '../wardrobe/made-fronts';
 import { FRONT_TYPES, fittingFrontType, type FrontMotionKind, type FrontTypeKey } from '../wardrobe/front-types';
 import { type FaceWidth } from '../kitchen/corner-widths';
@@ -24,7 +24,7 @@ import { setIn } from '../wardrobe/fitting-sets';
 
 import type { StudioContext } from '../catalog/studio-context';
 /** Whether a piece's fittings show their own fronts over its carcass (FurnitureModule.fittingFronts): a kitchen unit's. */
-export const overlaysFronts = (design: Pick<EditorDesign, 'product'>) => furnitureModule(design).fittingFronts === 'overlay';
+export const overlaysFronts = (design: Pick<EditorDesign, 'product'>) => furnitureTraits(design).fittingFronts === 'overlay';
 interface Box { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }
 /** A front as the drawings show it: how it opens, the side its hinges are on, and an appliance's name. */
 export interface Front extends Box {

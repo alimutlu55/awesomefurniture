@@ -1,4 +1,4 @@
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import { hardware } from '../hardware/hardware-registry';
 import type { HardwareEntry, HardwareVariantSpec } from '../hardware/hardware-types';
 import { pieceVariant, type HardwareChoiceDesign } from '../hardware/piece-variants';
@@ -24,13 +24,13 @@ const NONE: Readonly<Record<string, string>> = Object.freeze({});
  */
 export function pieceMethods(design: MethodDesign, registry: MethodRegistry = METHODS): Readonly<Record<string, string>> {
   if (!registry.families.length) return NONE;
-  const module = furnitureModule(design);
+  const traits = furnitureTraits(design);
   const chosen: Record<string, string> = {};
   for (const family of registry.families) {
-    if (!family.appliesTo(module)) continue;
+    if (!family.appliesTo(traits)) continue;
     const own = savedMethod(design, family);
-    const usable = own !== undefined && registry.isMethod(family.key, own) && registry.applies(registry.method(family.key, own), module);
-    const method = usable ? own : familyDefault(family, module.key);
+    const usable = own !== undefined && registry.isMethod(family.key, own) && registry.applies(registry.method(family.key, own), traits);
+    const method = usable ? own : familyDefault(family, traits.key);
     if (method !== undefined) chosen[family.key] = method;
   }
   return Object.freeze(chosen);
@@ -72,7 +72,7 @@ export function methodRefusal(design: EditorDesign, family: string, registry: Me
 /** The method the piece is built with in each family whose part it builds now, by family key: its own, or its family's
  * default for its kind where its own is refused (`methodRefusal`). The saved choice is kept. */
 export function builtMethodKeys(design: EditorDesign, registry: MethodRegistry = METHODS): Readonly<Record<string, string>> {
-  const kind = furnitureModule(design).key;
+  const kind = furnitureTraits(design).key;
   return Object.freeze(Object.fromEntries(Object.entries(pieceMethods(design, registry))
     .filter(([family]) => familyBuilds(registry.family(family), design))
     .map(([family, key]) => [family, methodRefusal(design, family, registry) === undefined ? key : familyDefault(registry.family(family), kind)!])));
@@ -82,9 +82,9 @@ export function builtMethodKeys(design: EditorDesign, registry: MethodRegistry =
  * could be built. */
 export function withEachMethod<Design extends MethodDesign>(design: Design, registry: MethodRegistry = METHODS): Design[] {
   if (!registry.families.length) return [design];
-  const module = furnitureModule(design);
-  return [design, ...registry.families.filter(family => family.appliesTo(module))
-    .flatMap(family => registry.methodsOf(family.key).filter(method => registry.applies(method, module))
+  const traits = furnitureTraits(design);
+  return [design, ...registry.families.filter(family => family.appliesTo(traits))
+    .flatMap(family => registry.methodsOf(family.key).filter(method => registry.applies(method, traits))
       .map(method => withMethod(design, family.key, method.key, registry)))];
 }
 

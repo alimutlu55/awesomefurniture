@@ -1,5 +1,6 @@
 import type { FieldProblem } from '../construction/field-descriptors';
-import { furnitureModule, type FurnitureModule } from '../furniture/furniture';
+import type { FurnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import { SIZE_AXES, SIZE_KINDS, sizeKindOf, storageKindOf, type SizeAxis, type SizeKind } from '../furniture/size-kinds';
 import { basePresetOf, type PiecePreset } from '../furniture/piece-presets';
 import { presetLayoutProblems } from '../furniture/preset-layout';
@@ -73,7 +74,7 @@ function limitsOf(parameters: ResolvedParameters, kind: SizeKind, axis: SizeAxis
 function newPieceOf(kind: SizeKind, registries: Required<ProfileRegistries>, known: KnownItems) {
   for (const module of registries.kinds) {
     const piece = newDesignsOf(module, known).find(design => sizeKindOf(resolvingContext(known), design)?.key === kind.key);
-    if (piece) return { piece, furniture: furnitureModule(piece).key };
+    if (piece) return { piece, furniture: furnitureTraits(piece).key };
   }
   return undefined;
 }
@@ -116,7 +117,7 @@ export const offeredPresetsFitSizeLimits: CatalogCheck = ({ parameters, collecti
   return offered.flatMap(preset => {
     const unit = kitchenUnit(preset.unit), kind = SIZE_KINDS.find(kind => kind.unit === unit.key);
     if (!kind) return [];
-    const furniture = furnitureModule(createKitchenDesign(resolvingContext(known), preset.unit)).key, size = presetStartingSize(preset, params, known);
+    const furniture = furnitureTraits(createKitchenDesign(resolvingContext(known), preset.unit)).key, size = presetStartingSize(preset, params, known);
     return SIZE_AXES.flatMap(axis => {
       const unitStart = params.get(startingSizeKeyOf(kind.key, axis)).defaultFor(furniture) ?? Math.round(unit[axis] * 10);
       const mm = Math.round(size[axis] * 10);

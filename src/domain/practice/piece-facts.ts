@@ -3,7 +3,7 @@ import { cornerFaceWidths } from '../drawings/corner-widths';
 import { piecefronts } from '../drawings/fronts';
 import type { PlacedPiece } from '../drawings/room-pieces';
 import { bayExtents } from '../engine/physics/contents';
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import { pieceKind } from '../furniture/piece-kind';
 import { holdsHood } from '../kitchen/hob-kinds';
 import { installationKind } from '../kitchen/kitchen-units';
@@ -89,7 +89,7 @@ export function pieceFacts(studioCtx: StudioContext, p: PlacedPiece & { readonly
   const out = asked && cabinet ? frontsOut(studioCtx, design, faces) : [], stopped = stoppedFront(out, ahead);
   const empty = cabinet && (design.h > NICHE || things.every(n => !n)) ? things.flatMap((n, i) => n ? [] : [i]) : [], shut = empty.length ? closedBays(studioCtx, design, extents) : new Set<number>();
   return {
-    piece: p.n, id: p.id, kind: pieceKind(design), unit: cabinet && furnitureModule(design).sharedPlinth, ...(p.fixture ? { fixture: p.fixture } : {}),
+    piece: p.n, id: p.id, kind: pieceKind(design), unit: cabinet && furnitureTraits(design).sharedPlinth, ...(p.fixture ? { fixture: p.fixture } : {}),
     against: at.against, ...(at.side ? { side: at.side } : {}), from, to: r1(from + design.w), x: p.x, z: p.z, turn: turned(p.angle), bottom: r1(p.y), top: r1(p.y + design.h), width: r1(design.w), depth: r1(design.d),
     hidden: r1(wide(faces.filter(s => s.covered))), reached: r1(wide(faces.filter(s => !s.covered && !s.strip))),
     ...(corner ? { cornerBay: corner } : {}), endBays: [r1(extents[0]?.x1 ?? design.w), r1(design.w - (extents.at(-1)?.x0 ?? 0))],

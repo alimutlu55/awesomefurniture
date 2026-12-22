@@ -4,7 +4,7 @@ import { MODS } from '../../wardrobe/catalog.js';
 import { wardrobePanelThickness } from '../../wardrobe/carcass';
 import { hasTrait, startingPurpose } from '../../wardrobe/fittings';
 import { setShortfall } from '../../wardrobe/fitting-sets';
-import { furnitureModule } from '../../furniture/furniture';
+import { furnitureTraits } from '../../furniture/furniture-traits';
 import { piecePreset } from '../../furniture/piece-presets';
 import { fittingMaxHeightOf, fittingMinHeightOf, fittingUsualHeightOf } from '../../wardrobe/fitting-size-values';
 import { fittingDepthNeed, frontRailNeeds, itemWidthIn, railFacesFront, railFacing } from '../../wardrobe/interior-values';
@@ -57,7 +57,7 @@ export function createSizesRules(ctx, deps) {
         // A drawer in a kitchen unit starts for utensils, in a wardrobe for folded clothes; a shelf in a storage piece for
         // what its preset keeps (fittings.ts startingPurpose).
         const keeps = piecePreset(studioCtx, getDesign().piecePreset)?.keeps;
-        return { k, h, purpose: startingPurpose(k, furnitureModule(getDesign()).fittingFronts === 'overlay', keeps), ...(railFacesFront(studioCtx, getDesign(), k) ? { front: true } : {}) };
+        return { k, h, purpose: startingPurpose(k, furnitureTraits(getDesign()).fittingFronts === 'overlay', keeps), ...(railFacesFront(studioCtx, getDesign(), k) ? { front: true } : {}) };
     }
     function splitFor(k) {
         return false;

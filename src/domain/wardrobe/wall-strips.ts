@@ -1,4 +1,4 @@
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import { hangsOnWall } from '../furniture/piece-stand';
 import type { EditorDesign } from './editor-design';
 import { isRegularShape } from './shape/wardrobe-shape';
@@ -29,7 +29,7 @@ export const STRIP_OVER_MM = 15;
 export const BATTEN_DEPTH_CM = 6;
 
 /** Whether a piece of this kind may have filler strips at all. */
-export const takesWallStrips = (design: Pick<EditorDesign, 'product'>): boolean => furnitureModule(design).wallStrips;
+export const takesWallStrips = (design: Pick<EditorDesign, 'product'>): boolean => furnitureTraits(design).wallStrips;
 
 /** Why this side of the piece takes no strip as it is made; none: it does. */
 export function stripProblem(design: EditorDesign, side: StripSide): string | null {

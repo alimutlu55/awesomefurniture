@@ -4,7 +4,7 @@ import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fitting, hasTrait, suits, typ
 import { carriesWorktop, hangsOnWall } from './piece-stand';
 import { piecePreset } from './piece-presets';
 import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
-import { furnitureModule } from './furniture';
+import { furnitureTraits } from './furniture-traits';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -36,7 +36,7 @@ export function fittingFit(studioCtx: StudioContext, design: FitDesign, kind: st
   if (fits.stands === 'hung' && !stands.hung) return no('Needs a cabinet hung on the wall');
   // A built-in appliance shows its own front in the piece's face: a piece whose doors stand in front of its fittings
   // (fittingFronts 'inner', a wardrobe's) would cover it.
-  if (fits.ownFront && furnitureModule(design).fittingFronts !== 'overlay') return no('Needs its own front, not a door over it');
+  if (fits.ownFront && furnitureTraits(design).fittingFronts !== 'overlay') return no('Needs its own front, not a door over it');
   const wide = width ?? sectionWidths(studioCtx, design as EditorDesign)[bay] ?? design.w;
   if (wide < fits.minWidth - .01) return no(`Needs ${cm(fits.minWidth)} of width`);
   if (fits.maxWidth !== undefined && wide > fits.maxWidth + .01) return no(`Made up to ${cm(fits.maxWidth)} wide`);
@@ -55,7 +55,7 @@ export const fitsPiece = (studioCtx: StudioContext, design: FitDesign, kind: str
 export function suitedKinds(studioCtx: StudioContext, design: FitDesign): readonly FittingKind[] {
   const preset = piecePreset(studioCtx, design.piecePreset);
   if (preset) return preset.fittings;
-  const kitchen = furnitureModule(design).fittingFronts === 'overlay';
+  const kitchen = furnitureTraits(design).fittingFronts === 'overlay';
   return (kitchen ? KITCHEN_MENU_KINDS : MENU_KINDS).filter(k => suits(k, kitchen ? 'kitchen' : 'wardrobe'));
 }
 

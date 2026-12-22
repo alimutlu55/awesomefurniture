@@ -1,7 +1,7 @@
 import type { ParameterAssignRejectReason } from '../construction/parameter-types';
 import { allows } from '../construction/parameter-limit';
 import type { ParameterKey } from '../construction/parameters';
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import { CARCASS_THICKNESS } from '../make/board-parameters';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { resolveInheritedDrawerStock } from '../make/drawer-stock';
@@ -50,7 +50,7 @@ export type StampCatalog = Pick<Catalog, 'parameters' | 'collections'> & Partial
 export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own: OwnStartingValues, known: KnownItems, rejectedCarcass?: SkippedDefault): StampedPiece {
   let design = initial;
   const skipped: SkippedDefault[] = rejectedCarcass ? [rejectedCarcass] : [];
-  const kind = furnitureModule(initial).key;
+  const kind = furnitureTraits(initial).key;
   const materialsCollection = catalog.collections.get('materials');
   const offeredMaterials = materialsCollection.offered.map(entry => entry.item);
   const hasCarcassParam = !rejectedCarcass && catalog.parameters.get('carcassThickness').defaultFor(kind) !== undefined;

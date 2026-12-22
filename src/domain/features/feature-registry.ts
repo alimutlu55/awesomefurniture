@@ -1,5 +1,5 @@
 import { creditFeature, type CreditFeatureKey } from '../credits/credit-catalog';
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import type { FurnitureDesign } from '../furniture/furniture-module';
 import { MAX_LEAVES } from '../wardrobe/front-styles';
 
@@ -200,14 +200,14 @@ export const {
   defineFeature({
     key: 'auto-design', label: 'Auto design',
     help: 'Plans interior storage layouts for what the person owns inside a wardrobe or storage piece.',
-    appliesTo: piece => furnitureModule(piece).autoDesign,
+    appliesTo: piece => furnitureTraits(piece).autoDesign,
     defaultFor: { clients: true, staff: true },
     surfaces: { actions: ['auto'], panels: ['auto-design'] },
   }),
   defineFeature({
     key: 'sketch', label: 'Sketch',
     help: 'Draws a wardrobe or storage piece from the front as boards and spaces, or builds a spec layout.',
-    appliesTo: piece => furnitureModule(piece).sketch,
+    appliesTo: piece => furnitureTraits(piece).sketch,
     defaultFor: { clients: true, staff: true },
     surfaces: { actions: ['sketch'], panels: ['sketch'] },
   }),

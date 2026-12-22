@@ -2,7 +2,7 @@ import type { StudioContext } from '../catalog/studio-context';
 import { startingElevation } from '../catalog/starting-values';
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import { type DrawingInput, type PlacedPiece, placedOnce } from '../drawings/room-pieces';
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import { narrowSizes } from '../furniture/size-limit-values';
 import { cornerLeast, cornerStripBeside } from '../kitchen/corner-widths';
 import { holdsHood } from '../kitchen/hob-kinds';
@@ -201,7 +201,7 @@ function readWork(placed: readonly Numbered[], ways: RoomWays): WorkReading | nu
     const p = own.filter(q => q.y >= top(f) - TOUCH && turned(q.angle - f.angle) === 0 && above(q)).sort((a, b) => a.y - b.y)[0];
     return p ? { piece: p.n, gap: r1(p.y - top(f)), hood: holdsHood(p.design) } : null;
   };
-  const floor = cabinets.filter(p => furnitureModule(p.design).sharedPlinth).flatMap(p => ways.ahead.get(p.id)?.between ?? []);
+  const floor = cabinets.filter(p => furnitureTraits(p.design).sharedPlinth).flatMap(p => ways.ahead.get(p.id)?.between ?? []);
   return {
     sinks: sinks.map(p => ({ piece: p.n, on: on(p) })), hobs: hobs.map(p => ({ piece: p.n, on: on(p), over: over(p) })),
     sinkToHob: sinks[0] && hobs[0] ? r1(Math.hypot(sinks[0].x - hobs[0].x, sinks[0].z - hobs[0].z)) : null, passage: floor.length ? Math.min(...floor) : null,

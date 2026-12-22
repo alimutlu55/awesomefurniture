@@ -19,8 +19,7 @@ import { topThickness } from './top-values';
 import { doorStandoff, frontThicknessFallback, frontThicknessOf } from './front-values';
 import { ownsFront } from './fittings';
 
-import { furnitureModule } from '../furniture/furniture';
-import { fittingsShowFronts } from '../furniture/furniture-traits';
+import { furnitureTraits, fittingsShowFronts } from '../furniture/furniture-traits';
 import { kitchenItemFrontRects } from '../kitchen/owned-fronts';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { builtCorners } from './shape/corner-boards';
@@ -103,7 +102,7 @@ export function doorFit(studioCtx: StudioContext, design: FitDesign): DoorFit {
         const track = slidingDepth(studioCtx, { ...design, w: design.w ?? 200 });
         return { reveal: fronts.reveal / 10, ends: fronts.reveal / 10, inset: false, showing: 0, standoff: -track / 2, inside: track, partitions: track, underTop: false };
     }
-    const module = furnitureModule(design).doorFit, inset = overlay.inset && design.doors !== 'none' && !module.onEdge;
+    const module = furnitureTraits(design).doorFit, inset = overlay.inset && design.doors !== 'none' && !module.onEdge;
     const stock = wardrobePanelThickness(studioCtx, design);
     return { reveal: fronts.reveal / 10, ends: fronts.reveal / 10 * module.ends, inset, showing: inset ? stock : stock * (1 - overlay.cover),
         standoff: module.onEdge ? t / 2 : doorStandoff(t, inset), inside: inset ? t : 0, partitions: 0,

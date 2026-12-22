@@ -1,4 +1,4 @@
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import type { EditorDesign } from './editor-design';
 import { fitting } from './fittings';
 import { doorFit } from './door-layout';
@@ -24,7 +24,7 @@ export const DRAWER_FRONT_LABELS: Readonly<Record<DrawerFrontForm, string>> = { 
 
 /** The drawer front forms the piece offers: both on a piece whose drawers' fronts are its own to set, none on a kitchen unit. */
 export const drawerFrontChoices = (design: Pick<EditorDesign, 'product'>): readonly DrawerFrontForm[] =>
-  furnitureModule(design).fittingFronts === 'inner' ? ['inner', 'overlay'] : [];
+  furnitureTraits(design).fittingFronts === 'inner' ? ['inner', 'overlay'] : [];
 
 /** Whether the piece shows a drawer's front over its carcass where no door covers it. */
 export const overlaysDrawers = (design: Pick<EditorDesign, 'product' | 'drawerFronts'>): boolean =>

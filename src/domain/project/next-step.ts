@@ -1,4 +1,4 @@
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureTraits } from '../furniture/furniture-traits';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 /**
@@ -20,7 +20,7 @@ export function nextStep(scene: Pieces, blocking: () => number, allowed: (step: 
 
 /** The first piece whose inside is still empty, to select before Auto design opens on it. */
 export function emptyPieceIndex(scene: Pieces): number {
-  return scene.wardrobes.findIndex(c => furnitureModule(c.state).autoDesign && c.state.secs.every(section => !section.length));
+  return scene.wardrobes.findIndex(c => furnitureTraits(c.state).autoDesign && c.state.secs.every(section => !section.length));
 }
 
 /** Coming back after this long, to a design with work in it, opens the return card. */

@@ -1,4 +1,4 @@
-import type { FurnitureModule } from '../furniture/furniture-module';
+import type { FurnitureTraits } from '../furniture/furniture-traits';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { ParameterLimit } from './parameter-limit';
 
@@ -12,8 +12,8 @@ import type { ParameterLimit } from './parameter-limit';
 export interface MethodFamilyDefinition<Key extends string = string> {
   readonly key: Key;
   readonly label: string;
-  /** The furniture kinds the family is chosen for, asked of the furniture module (never a hand-written list). */
-  readonly appliesTo: (module: FurnitureModule) => boolean;
+  /** The furniture kinds the family is chosen for, asked of the kind's traits (never a hand-written list). */
+  readonly appliesTo: (kind: FurnitureTraits) => boolean;
   /** Whether the piece builds the family's part now (a wall unit, a fixture or a piece on a 0 cm plinth has no base).
    * Default: always. The piece still has its method (its limits and parameters apply while it could set them), but its
    * hardware, its 3D model and its parts (`METHOD_PARTS`) are left out of a family the piece does not build. */
@@ -41,9 +41,9 @@ export interface MethodDefinition<Family extends string = string, Key extends st
   readonly short?: string | undefined;
   /** An asset path for the method's card, when it has one. */
   readonly picture?: string | undefined;
-  /** The kinds the method can build, asked of the furniture module. Default: every kind its family applies to. A saved
+  /** The kinds the method can build, asked of the kind's traits. Default: every kind its family applies to. A saved
    * method that does not apply to the piece's kind reads as the family's default. */
-  readonly appliesTo?: ((module: FurnitureModule) => boolean) | undefined;
+  readonly appliesTo?: ((module: FurnitureTraits) => boolean) | undefined;
   /** The key the viewport draws it through (`METHOD_MODELS`, presentation/viewport/method-models.ts). */
   readonly model3d: string;
   /** The key of its builder in `METHOD_PARTS` (make/method-parts.ts): where the sides start, the boards and the Make
@@ -139,7 +139,7 @@ export function familyDefault(family: MethodFamily, kind: string): string | unde
 }
 
 /** Whether `method` can build a piece of `module`'s kind: its family applies to the kind, and so does the method. */
-export function methodApplies(family: MethodFamily, method: Method, module: FurnitureModule): boolean {
+export function methodApplies(family: MethodFamily, method: Method, module: FurnitureTraits): boolean {
   return family.appliesTo(module) && (method.appliesTo?.(module) ?? true);
 }
 
@@ -152,7 +152,7 @@ export const familyBuilds = (family: MethodFamily, design: EditorDesign): boolea
  * apply to that kind. `methods.ts` cannot pass them while modules load (the furniture modules import the plinth's
  * readers, which read `METHODS`), so `methods.test.ts` checks the platform's registry with them.
  */
-export function methodRegistry(families: readonly MethodFamily[], methods: readonly Method[], kinds: readonly FurnitureModule[] = []) {
+export function methodRegistry(families: readonly MethodFamily[], methods: readonly Method[], kinds: readonly FurnitureTraits[] = []) {
   const familyKeys = families.map(family => family.key);
   if (new Set(familyKeys).size !== familyKeys.length) throw new Error('Two method families share a key');
   const byFamily = new Map(families.map(family => [family.key, [] as Method[]]));
@@ -209,7 +209,7 @@ export function methodRegistry(families: readonly MethodFamily[], methods: reado
     return frozen.get(familyKey)!;
   };
   /** Whether the method can build a piece of `module`'s kind (`methodApplies`). */
-  const applies = (entry: Method, module: FurnitureModule) => methodApplies(family(entry.family), entry, module);
+  const applies = (entry: Method, module: FurnitureTraits) => methodApplies(family(entry.family), entry, module);
   return Object.freeze({
     families: Object.freeze([...families]),
     methods: Object.freeze([...methods]),
