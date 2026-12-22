@@ -18,6 +18,7 @@ import { PIECE_ENVELOPE, withinPieceEnvelope } from '../../domain/furniture/piec
 import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { isDrawerBoxFitting } from '../../domain/make/board-values';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
+import { TOP_LOAD_KEYS } from '../../domain/engine/physics/top-loads';
 import { horizontalDividerUnderside, PIECE_STANDS, plinthOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { CABLE_BOARDS } from '../../domain/wardrobe/cable-hole';
 import { createFrontsSchema, createHandleOverrideSchema } from './fronts-schema';
@@ -120,7 +121,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
         stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional(),
         methods: methodsSchema(methods).optional(), hardware: createHardwareSchema(studioCtx).optional() }).transform(withoutDroppedMethods).optional(),
       materials: createMaterialsSchema(studioCtx).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
-      plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(),
+      plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(), onTop: z.enum(TOP_LOAD_KEYS).optional(),
       fridgeSplit: construction('fridgeSplit'),
       leftPanelThickness: construction('leftPanelThickness'),
       rightPanelThickness: construction('rightPanelThickness'),

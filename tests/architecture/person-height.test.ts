@@ -120,7 +120,8 @@ test('a unit that joins a run takes the run\'s worktop; one put into the middle 
 });
 
 test('a new desk, bench and window seat are as high as suits the person, laid out for that height', () => {
-  for (const [person, desk, seat] of [[150, 66, 42], [160, 71, 42], [170, 75, 45], [180, 79, 48], [190, 84, 50]] as const) {
+  // Two rows of drawers under a seat thick enough to hold people need 43 cm: the lowest a bench is made.
+  for (const [person, desk, seat] of [[150, 66, 43], [160, 71, 43], [170, 75, 45], [180, 79, 48], [190, 84, 50]] as const) {
     const { commands } = editor();
     commands.setPersonHeight(person);
     const made = (preset: string) => commands.addCabinet(false, 'regular', undefined, { preset })!.state;

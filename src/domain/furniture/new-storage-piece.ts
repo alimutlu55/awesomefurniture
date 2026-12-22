@@ -1,4 +1,6 @@
+import { hangingHeight } from '../catalog/starting-values';
 import type { FieldProblem } from '../construction/field-descriptors';
+import { withStrongTop } from '../engine/physics/thicker-top';
 import { withHandle } from '../materials/configured-materials';
 import type { BoardDecorSKU } from '../materials/decor-types';
 import { isSplit, mm, SKETCH_BOARD, sketchInterior, type SketchNode, type SketchSplit } from '../sketch/sketch';
@@ -13,6 +15,7 @@ import { plinthOf } from '../wardrobe/plinth-values';
 import type { Purpose } from '../wardrobe/purposes';
 import { underCarcassTop } from '../wardrobe/top-change';
 import { emptyCarcass, type PiecePreset } from './piece-presets';
+import { hangsOnWall } from './piece-stand';
 import { buildPreset, presetLayoutAt, type PresetTakes } from './preset-builder';
 import { rowAcross, strongPiece } from './preset-strength';
 
@@ -24,11 +27,15 @@ import type { StudioContext } from '../catalog/studio-context';
 /** A new piece of `preset` on `base`, laid out across its width with the uprights or thicker shelves what it keeps needs
  * there (preset-strength.ts), and the layout it was built with (none on an empty carcass). One whose top starts thicker than
  * its sides is laid out under a plain one, in the layout's own proportions, and then takes its top as a piece does whose
- * top is changed; one the top does not go on keeps the plain one. */
+ * top is changed; one the top does not go on keeps the plain one. Last, a top too thin for what stands or sits on it is made
+ * as thick as that needs (engine/physics/thicker-top.ts): a bench's seat. An empty carcass keeps its own, to be filled first. */
 export function buildStoragePiece(studioCtx: StudioContext, preset: PiecePreset, base: EditorDesign, takes: PresetTakes): { design: EditorDesign; problems: FieldProblem[]; layout?: SketchNode } {
   const plain = underCarcassTop(studioCtx, base), built = underPlainTop(studioCtx, preset, plain.design, takes), topped = plain.back(built.design);
-  return 'design' in topped ? { ...built, design: topped.design } : built;
+  const design = 'design' in topped ? topped.design : built.design;
+  return { ...built, design: preset.layout && !built.problems.length ? withStrongTop(studioCtx, design, newHeight(studioCtx, design)) : design };
 }
+/** How high a new piece's underside is over the floor (cm): where its kind hangs, else on the floor. */
+const newHeight = (studioCtx: StudioContext, design: EditorDesign) => hangsOnWall(design) ? hangingHeight(design, studioCtx.stamp.parameters, studioCtx) ?? 0 : 0;
 
 /** The same under a top as thick as its sides. */
 function underPlainTop(studioCtx: StudioContext, preset: PiecePreset, base: EditorDesign, takes: PresetTakes): ReturnType<typeof buildStoragePiece> {
@@ -68,7 +75,8 @@ function reachingUp(studioCtx: StudioContext, preset: PiecePreset, layout: Sketc
 /** `layout`, laid out for the piece's width already, built as strong as what it keeps needs. */
 function laidOut(studioCtx: StudioContext, preset: PiecePreset, across: SketchNode, base: EditorDesign, takes: PresetTakes) {
   const layout = preset.basedOn ? across : reachingUp(studioCtx, preset, across, base);
-  return strongPiece(studioCtx, { layout, base }, takes.materials, laid => buildPreset(studioCtx, { ...preset, layout: laid.layout, size: { ...preset.size, w: laid.base.w } }, laid.base, takes), !!preset.row && !preset.basedOn);
+  return strongPiece(studioCtx, { layout, base }, takes.materials, laid => buildPreset(studioCtx, { ...preset, layout: laid.layout, size: { ...preset.size, w: laid.base.w } }, laid.base, takes),
+    design => newHeight(studioCtx, design), !!preset.row && !preset.basedOn);
 }
 
 /** A new piece of a storage preset as it opens, at `size` (the size it starts at; default its own), with every fitting

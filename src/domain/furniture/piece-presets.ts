@@ -25,7 +25,7 @@ export interface PiecePreset extends CabinetPresetForm {
   /** Outer size, centimetres. */
   readonly size: { readonly w: number; readonly h: number; readonly d: number };
   /** The lowest it may be made (cm), where that is lower than it starts and than furniture usually is: a seat for someone
-   * small. As low as what it opens with still fits in. */
+   * small. As low as what it opens with still fits in, under a top that holds who sits on it. */
   readonly leastHeight?: number;
   /** What it is planned for: counts by possession; the rest is zero. */
   readonly holds: Partial<Readonly<Record<PossessionKey, number>>>;
@@ -175,13 +175,13 @@ function roomPieces() {
     },
     {
       id: 'storage-bench', category: 'benches', name: 'Storage bench', description: 'A seat with drawers under it',
-      size: { w: 120, h: 45, d: 40 }, leastHeight: 42, heightFor: 'seat', holds: { shoes: 6, small: 10 },
+      size: { w: 120, h: 45, d: 40 }, leastHeight: 43, heightFor: 'seat', onTop: 'people', holds: { shoes: 6, small: 10 },
       fittings: ['drawer', 'shoe', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor'],
       layout: bays(120, [{ fill: 'drawers', count: 2, front: 'open' }, { fill: 'drawers', count: 2, front: 'open' }]),
     },
     {
       id: 'window-seat', category: 'benches', name: 'Window seat', description: 'A deep seat under a window, drawers below',
-      size: { w: 160, h: 48, d: 50 }, leastHeight: 42, heightFor: 'seat', holds: { folded: 16 },
+      size: { w: 160, h: 48, d: 50 }, leastHeight: 43, heightFor: 'seat', onTop: 'people', holds: { folded: 16 },
       fittings: ['drawer', 'folded', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor'],
       layout: bays(160, [0, 1, 2].map(() => ({ fill: 'drawers', count: 2, front: 'open' }) as const)),
     },
@@ -242,7 +242,7 @@ export const PIECE_PRESETS = [
   },
   {
     id: 'tv-unit', category: 'sideboards', name: 'TV unit', description: 'Low under a screen',
-    size: { w: 200, h: 50, d: 40 }, holds: { small: 24 }, smallItemsLabel: 'Small items',
+    size: { w: 200, h: 50, d: 40 }, onTop: 'television', holds: { small: 24 }, smallItemsLabel: 'Small items',
     fittings: ['shelf', 'drawer', 'sdrawer'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor', 'wall'],
     layout: { axis: 'v', at: 65.2, a: { fill: 'drawers', count: 2, front: 'open' },
       b: { axis: 'v', at: 131.2, a: { fill: 'empty', front: 'open', cable: ['back'] }, b: { fill: 'drawers', count: 2, front: 'open' } } },

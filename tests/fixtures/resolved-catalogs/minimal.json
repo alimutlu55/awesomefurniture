@@ -3234,7 +3234,7 @@
     "storageBenchPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 420,
+        "min": 430,
         "max": 3000,
         "step": 1
       },
@@ -3267,7 +3267,7 @@
     "windowSeatPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 420,
+        "min": 430,
         "max": 3000,
         "step": 1
       },
@@ -4972,18 +4972,18 @@
     "storageBenchPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 420,
+        "min": 430,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 420
+        "wardrobe": 430
       }
     },
     "storageBenchPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 420,
+        "min": 430,
         "max": 3000,
         "step": 1
       },
@@ -5038,18 +5038,18 @@
     "windowSeatPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 420,
+        "min": 430,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 420
+        "wardrobe": 430
       }
     },
     "windowSeatPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 420,
+        "min": 430,
         "max": 3000,
         "step": 1
       },
@@ -9362,7 +9362,7 @@
       "secs[0][0].w": 64.3,
       "secs[0][0].y": 0,
       "secs[0][1].k": "drawer",
-      "secs[0][1].h": 19.2,
+      "secs[0][1].h": 18.5,
       "secs[0][1].purpose": "folded",
       "secs[0][1].x": 0,
       "secs[0][1].w": 64.3,
@@ -9375,7 +9375,7 @@
       "secs[2][0].w": 64.3,
       "secs[2][0].y": 0,
       "secs[2][1].k": "drawer",
-      "secs[2][1].h": 19.2,
+      "secs[2][1].h": 18.5,
       "secs[2][1].purpose": "folded",
       "secs[2][1].x": 0,
       "secs[2][1].w": 64.3,
@@ -9420,6 +9420,7 @@
       "construction.joints": "confirmat",
       "construction.back": "nailed",
       "construction.stockBacked[0]": "drawer",
+      "construction.topThicknessMm": 25,
       "fronts.style": "shaker",
       "drawerFronts": "overlay",
       "sel": 0,
@@ -10652,7 +10653,7 @@
       "secs[0][0].w": 57.3,
       "secs[0][0].y": 0,
       "secs[0][1].k": "drawer",
-      "secs[0][1].h": 16.7,
+      "secs[0][1].h": 16,
       "secs[0][1].purpose": "folded",
       "secs[0][1].x": 0,
       "secs[0][1].w": 57.3,
@@ -10664,7 +10665,7 @@
       "secs[1][0].w": 57.3,
       "secs[1][0].y": 0,
       "secs[1][1].k": "drawer",
-      "secs[1][1].h": 16.7,
+      "secs[1][1].h": 16,
       "secs[1][1].purpose": "folded",
       "secs[1][1].x": 0,
       "secs[1][1].w": 57.3,
@@ -10710,6 +10711,7 @@
       "construction.joints": "confirmat",
       "construction.back": "nailed",
       "construction.stockBacked[0]": "drawer",
+      "construction.topThicknessMm": 25,
       "fronts.style": "shaker",
       "drawerFronts": "overlay",
       "sel": 0,
@@ -10736,7 +10738,7 @@
       "secs[0][0].w": 50.9,
       "secs[0][0].y": 0,
       "secs[0][1].k": "drawer",
-      "secs[0][1].h": 18.2,
+      "secs[0][1].h": 17.5,
       "secs[0][1].purpose": "folded",
       "secs[0][1].x": 0,
       "secs[0][1].w": 50.9,
@@ -10748,7 +10750,7 @@
       "secs[1][0].w": 51,
       "secs[1][0].y": 0,
       "secs[1][1].k": "drawer",
-      "secs[1][1].h": 18.2,
+      "secs[1][1].h": 17.5,
       "secs[1][1].purpose": "folded",
       "secs[1][1].x": 0,
       "secs[1][1].w": 51,
@@ -10760,7 +10762,7 @@
       "secs[2][0].w": 50.9,
       "secs[2][0].y": 0,
       "secs[2][1].k": "drawer",
-      "secs[2][1].h": 18.2,
+      "secs[2][1].h": 17.5,
       "secs[2][1].purpose": "folded",
       "secs[2][1].x": 0,
       "secs[2][1].w": 50.9,
@@ -10805,6 +10807,7 @@
       "construction.joints": "confirmat",
       "construction.back": "nailed",
       "construction.stockBacked[0]": "drawer",
+      "construction.topThicknessMm": 25,
       "fronts.style": "shaker",
       "drawerFronts": "overlay",
       "sel": 0,

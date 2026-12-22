@@ -26,6 +26,8 @@ export type FixAction =
   | { readonly kind: 'split-bay'; readonly piece: number; readonly bay: number }
   /** Cut the shelves of bay `bay` from the thinnest board that holds what stands on them (physics/thicker-shelves.ts). */
   | { readonly kind: 'thicker-shelves'; readonly piece: number; readonly bay: number }
+  /** Cut the piece's top `thicknessMm` thick: the thinnest that holds what stands or sits on it (physics/thicker-top.ts). */
+  | { readonly kind: 'thicker-top'; readonly piece: number; readonly thicknessMm: number }
   /** Build the piece with other joints or another back. */
   | { readonly kind: 'set-construction'; readonly piece: number; readonly construction: Partial<Construction> }
   /** Give the piece's bays these widths (cm, left to right): a partition moved, or a bay moved along the front. `moved`:

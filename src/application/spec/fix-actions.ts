@@ -20,6 +20,7 @@ export function fixAsActions(action: FixAction, piece: number, numberOf: (id: nu
     case 'set-size': return [{ do: 'resize', piece, [AXES[action.axis]]: action.value }];
     // A report counts bays from 1, a design from 0.
     case 'thicker-shelves': case 'split-bay': return [{ do: action.kind, piece, bay: action.bay + 1 }];
+    case 'thicker-top': return [{ do: 'top', piece, thickness: String(action.thicknessMm) }];
     case 'set-sliding': {
       const { leaves, tracks, carriage, build, softClose } = action.sliding;
       return [{ do: 'sliding', piece, ...(leaves !== undefined ? { leaves } : {}), ...(tracks !== undefined ? { tracks: String(tracks) } : {}),
