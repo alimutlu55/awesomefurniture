@@ -62,8 +62,11 @@ export function createInsertRow({ studioCtx }: { readonly studioCtx: StudioConte
   /** The chosen drawer comes out, from behind its doors where it has them, and goes back once it is no longer the one
    * chosen (front-motion-state.ts lookInto): the view can be turned to look into it meanwhile. */
   function lookIntoDrawer(scene: Pick<EditorScene, 'wardrobes' | 'activeWardrobe'>, fronts: Pick<FrontMotionState, 'lookInto'>): void {
-    const design = scene.wardrobes.find(w => w.id === scene.activeWardrobe)?.state, item = design?.secs[design.sel]?.[design.item];
-    if (design && item) fronts.lookInto(scene.activeWardrobe, item, fittingBehindDoor(studioCtx, design, design.sel, design.item), () => design.secs[design.sel]?.[design.item] === item);
+    const design = scene.wardrobes.find(w => w.id === scene.activeWardrobe)?.state;
+    if (!design) return;
+    // By its place: an edit may put a new object there.
+    const { sel, item } = design;
+    fronts.lookInto(scene.activeWardrobe, () => design.sel === sel && design.item === item ? design.secs[sel]?.[item] : undefined, fittingBehindDoor(studioCtx, design, sel, item));
   }
   return { updateInsertRow, lookIntoDrawer };
 }
