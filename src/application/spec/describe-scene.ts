@@ -157,13 +157,13 @@ function besideWall(studio: Studio, f: { readonly x: number; readonly z: number;
   return best ?? { wall: null, at: null, off: null };
 }
 
-/** A scene described for an agent under the studio's items. */
 /** What is done with the skirting board a piece stands in. */
 const skirtingDone = (scene: EditorScene, c: EditorCabinet): WardrobeReport['skirting'] => {
   const notch = skirtingNotchOf(c.state);
   return notch ? { behind: 'cut-round', height: notch.height, depth: notch.depth } : skirtingTakenOff(scene.studio, { ...c, design: c.state }).length ? { behind: 'taken-off' } : null;
 };
 
+/** A scene described for an agent under the studio's items. */
 export function createSceneDescriber({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSceneDescriber');
   const { describeDress, ownFront } = createPieceDescriber({ studioCtx });
