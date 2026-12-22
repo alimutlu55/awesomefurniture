@@ -6,6 +6,7 @@ import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.
 import { toMm } from '../../domain/geometry/millimetres';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fitting } from '../../domain/wardrobe/fittings';
+import { carriedCableHoles, setCableHoles } from '../../domain/wardrobe/cable-hole';
 import { openFloorsSplit, setOpenFloors } from '../../domain/wardrobe/open-floor';
 import { leavesOfSplitBay } from '../../domain/wardrobe/fronts-kept';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -106,6 +107,7 @@ export function createBaySplitCommands({ studioCtx, getDesign, effects }: { read
     if ('reason' in plan) { effects.report(plan.reason); return false; }
     effects.checkpoint();
     Object.assign(getDesign(), plan.state);
+    setCableHoles(getDesign(), plan.state.cableHoles);
     effects.changed();
     return true;
   }

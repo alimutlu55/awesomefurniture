@@ -31,7 +31,8 @@ import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port
 import { resolveHandle, type HandleFinish } from '../../domain/wardrobe/handles';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { isRegularShape, type ShapeTemplateId } from '../../domain/wardrobe/shape/wardrobe-shape';
-import { SKETCH_VERSION, type Sketch } from '../../domain/sketch/sketch';
+import { SKETCH_VERSION, sketchCables, type Sketch } from '../../domain/sketch/sketch';
+import { offersGrommets } from '../../domain/wardrobe/cable-hole-rules';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
 import { createCornerChanges } from '../commands/corner-commands';
 import { sketchProblems } from '../../domain/sketch/sketch-rules';
@@ -225,6 +226,7 @@ export function buildFromSpec(
       // Drawn: the sketch's boards, fittings and doors, checked by the sketch's own rules (domain/sketch).
       if (!isRegularShape(cabinet.state.shape)) return problems.push({ path: path + '.layout', message: 'A drawn layout needs a regular wardrobe: leave out "shape", or the ceiling over it.' });
       const sketch: Sketch = { version: SKETCH_VERSION, w: cabinet.state.w, h: cabinet.state.h, d: cabinet.state.d, root: w.layout };
+      if (sketchCables(sketch) && !offersGrommets(offer.studioCtx)) return problems.push({ path: path + '.layout', message: 'A cable hole is not offered here: the studio has no cable grommet.' });
       const materials = offer.studioCtx.offered('materials').map(entry => entry.item);
       const { design, leaves } = sketchToDesign(offer.studioCtx, sketch, offer.offersFitting, cabinet.state, materials);
       const wrong = sketchProblems(offer.studioCtx, sketch, design, offer.offersFitting, leaves);

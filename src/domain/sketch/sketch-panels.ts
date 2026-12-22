@@ -1,6 +1,7 @@
 import type { PieceCorners } from '../wardrobe/shape/piece-corners';
 import { resolveAlignment, type AlignTarget } from '../geometry/alignment';
 import { DEFAULT_PLINTH_CM } from '../wardrobe/carcass';
+import type { CableBoard } from '../wardrobe/cable-hole';
 import { SKETCH_BOARD, mm, type SketchCell, type SketchRect } from './sketch';
 
 /**
@@ -47,6 +48,9 @@ export interface SketchDrawing {
   /** Where the base board is left out: stretches across the drawing, each a section open to the floor (SketchCell.floor),
    * kept by every edit of the boards (sketch-recognize.ts tidyFrame). */
   readonly floorGaps?: readonly FloorGap[] | undefined;
+  /** Its sections' cable holes (SketchCell.cable), each where it stands across the drawing: kept by every edit of the boards,
+   * and had by the section that is then there. */
+  readonly cables?: readonly { readonly x: number; readonly in: CableBoard }[] | undefined;
   /** The frame's rounded corners (Sketch.corners), kept by every edit of the boards. */
   readonly corners?: PieceCorners | undefined;
 }
@@ -143,9 +147,9 @@ export function addPanel(drawing: SketchDrawing, drag: SketchDrag & { kind: 'pan
 
 export function removePanel(drawing: SketchDrawing, id: string): SketchDrawing {
   const panels = drawing.panels.filter(p => p.id !== id);
-  // Nothing left: the frame is blank paper again, a piece of no preset, square corners and a whole base.
-  if (panels.length || drawing.preset === undefined && !drawing.corners && !drawing.floorGaps) return { ...drawing, panels };
-  const { preset: _preset, corners: _corners, floorGaps: _gaps, ...rest } = drawing;
+  // Nothing left: the frame is blank paper again, a piece of no preset, square corners, a whole base and no cable hole.
+  if (panels.length || drawing.preset === undefined && !drawing.corners && !drawing.floorGaps && !drawing.cables) return { ...drawing, panels };
+  const { preset: _preset, corners: _corners, floorGaps: _gaps, cables: _cables, ...rest } = drawing;
   return { ...rest, panels };
 }
 

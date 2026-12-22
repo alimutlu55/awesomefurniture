@@ -33,6 +33,7 @@ import { DesignImageUserError } from '../ai/design-image-errors';
 import { createEditorLifetime } from '../viewport/editor-lifetime.js';
 import { createEditorModel, createSessionStart } from '../../application/projects/editor-model.js';
 import { createReportingHistory } from './reporting-history';
+import { cableHoleLost } from '../../application/projects/cable-settling';
 import { editRefused, createFitNotices } from './fit-notices';
 import { mountBoardSizeFields } from './board-size-fields';
 import { createDesignCommands } from '../../application/commands/design-commands.js';
@@ -103,6 +104,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             selectionState.pendingStudioAction = null;
             inspector.update(true); inspector.histUI();
             shell.toast(editRefused(misfit), undefined, 8000, true);
+        }, lost => {
+            inspector.update(true);
+            shell.toast(lost.map(cableHoleLost), undefined, 8000, true);
         });
         // Auto design keeps to the fittings the business offers (B23); the platform's configuration is unchanged.
         const fittings = { fittings: offer.fittingLimit };
@@ -134,7 +138,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const sceneCommands = withDesignAnalytics(createSceneCommands(() => model.scene, { checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
             report: message => shell.toast(message), track, studioCtx: catalog, startingRoom }), track);
         const commands = createDesignCommands(specOffered.studioCtx, () => model.activeCabinet().state, {
-            getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), changed: keep => inspector.update(keep),
+            getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), refused: reason => shell.toast(reason, undefined, 8000, true), changed: keep => inspector.update(keep),
             checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
             closeInspector: () => inspector.hidePop(), milestone: key => shellState.G[key] = 1,
             selectionChanged: value => {

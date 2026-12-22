@@ -1,5 +1,6 @@
-import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
+import { interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { type LostCableHole, cableHoleLost } from '../projects/cable-settling';
+import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor-scene';
 import { createAlignTargets } from '../commands/align-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
@@ -11,6 +12,8 @@ import { wallSides } from '../../domain/studio/studio-draw';
 import { resolveShape, sectionOrigins } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { fixturePlace } from '../../domain/studio/fixtures/fixture-place';
 import { openFloorsOf } from '../../domain/wardrobe/open-floor';
+import { type CableBoard, cableHolesOf } from '../../domain/wardrobe/cable-hole';
+import { cablePlace } from '../../domain/wardrobe/cable-hole-rules';
 import { cabinetDoors, doorTop } from '../../domain/wardrobe/door-layout';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 import { furnitureModule } from '../../domain/furniture/furniture';
@@ -222,7 +225,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     const state = c.state, geometry = createWardrobeGeometry(studioCtx, () => state), widths = geometry.widths();
     const origins = sectionOrigins(studioCtx, state), open = openFloorsOf(state);
     const sections = widths.map((width, i) => ({
-      width: r1(width), left: r1(origins[i] ?? 0), ...(open.has(i) ? { floor: 'open' as const } : {}),
+      width: r1(width), left: r1(origins[i] ?? 0), ...(open.has(i) ? { floor: 'open' as const } : {}), ...cables(state, i, origins[i] ?? 0),
       fittings: geometry.computeLayout(i).map((q, j) => {
         const it = state.secs[i]![j]!, set = setChoiceIn(studioCtx, state, it, q.w, it.h);
         return { kind: it.k, purpose: it.purpose ?? null, width: r1(q.w), height: r1(q.h), from: r1(q.relY0), left: r1(q.x0), ...ownSettings(state, it), ...(set ? { set } : {}) };
