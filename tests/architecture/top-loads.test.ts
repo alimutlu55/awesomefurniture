@@ -99,6 +99,8 @@ test('what is offered: things and a television or a tank on a top, people or thi
 const WIDEST = 400;
 const checks = (design: EditorDesign, y = 0) => evaluate(S, buildModel(S, { pieces: [{ id: 7, name: 'P', x: 0, y, z: 0, angle: 0, design }] })).findings;
 const aboutTop = (design: EditorDesign, y = 0) => checks(design, y).filter(f => f.id.startsWith('engineering:top'));
+/** The runs of its top a finding is about, each with how hard it works. */
+const weak = (design: EditorDesign, y = 0) => bends(design, y).filter(b => topUse(b) > NEAR).map(b => [b.run, topUse(b)]);
 const room = () => {
   const scene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 } as unknown as EditorScene, said: string[] = [], undo: string[] = [];
   const commands = createSceneCommands(() => scene, { studioCtx: S, checkpoint: () => { undo.push(JSON.stringify(scene)); }, report: (m: string) => { said.push(m); }, announce: (m: string) => { said.push(m); } });
@@ -111,7 +113,7 @@ test('every storage preset starts with a top that holds what it starts with, at 
     for (const w of [least, 120, 180, 240, 300, Math.min(most, WIDEST)]) {
       const piece = createEditorState(S, preset.id, false, { w });
       assert.equal(piece.w, w);
-      assert.deepEqual(aboutTop(piece, added.y || 0).map(f => f.title), [], `${preset.id} ${w} cm wide`);
+      assert.deepEqual(weak(piece, added.y || 0), [], `${preset.id} ${w} cm wide`);
     }
   }
 });
@@ -119,7 +121,7 @@ test('no ready-made set opens with a finding about a top, a shallower piece of o
   for (const set of FURNITURE_SETS) for (const leg of set.legs as readonly SetLeg[]) for (const slot of leg.floor) {
     if (!('piece' in slot) || !('storage' in slot.piece)) continue;
     const { piece: preset, width: w, depth: d } = slot.piece.storage, added = room().commands.addCabinet(false, undefined, undefined, { preset, ...(w ? { w } : {}), ...(d ? { d } : {}) })!;
-    assert.deepEqual(aboutTop(added.state, added.y || 0).map(f => f.title), [], `${set.id}: ${preset}`);
+    assert.deepEqual(weak(added.state, added.y || 0), [], `${set.id}: ${preset}`);
   }
   const shallow = room().commands.addCabinet(false, undefined, undefined, { preset: 'tv-unit', d: 35 })!.state;
   assert.deepEqual([shallow.d, topThicknessMm(S, shallow)], [35, 38], 'as wide as one 40 cm deep, which takes 25 mm');
