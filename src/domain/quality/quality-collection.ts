@@ -1,14 +1,14 @@
 import { defineCollection } from '../catalog/collection-registry';
 import { BACK_METHODS } from '../construction/back-methods';
 import { DRAWER_BOX_METHODS } from '../construction/drawer-box-methods';
-import { RUNNER_ENTRY } from '../hardware/drawer-hardware';
+import { runnersCollection } from '../hardware/piece-runner';
 import { EDGE_CONSTRUCTION_MM } from '../make/make-construction';
 import { BOX_BOARDS, HINGE_NEEDS, QUALITY_LEVELS, type BoxBoard, type HingeNeed, type QualityLevel } from './quality-levels';
 
 const methodOptions = (methods: readonly { readonly key: string; readonly label: string }[]) => methods.map(({ key, label }) => ({ value: key, label }));
 
 /** The quality levels a business offers, under its own names, and levels of its own: each of the five answers one it can
- * build. A level it cannot (it does not offer the runner, say) is not shown (`offeredLevels`, application/quality). */
+ * build. A level it cannot (it does not offer the runner, say) is not shown (`offeredLevels`, offered-levels.ts). */
 export const QUALITY_LEVELS_COLLECTION = defineCollection<QualityLevel, 'quality-levels'>({
   key: 'quality-levels', label: 'Quality levels',
   items: () => QUALITY_LEVELS,
@@ -17,8 +17,8 @@ export const QUALITY_LEVELS_COLLECTION = defineCollection<QualityLevel, 'quality
   ownItem: {
     fields: [
       { kind: 'text', key: 'name', label: 'Name', maxLength: 24 },
-      { kind: 'choice', key: 'runner', label: 'Drawer runners', from: { collection: RUNNER_ENTRY.collection!.key } },
-      { kind: 'choice', key: 'lighterRunner', label: 'Runners for a piece that cannot take them', optional: true, from: { collection: RUNNER_ENTRY.collection!.key },
+      { kind: 'choice', key: 'runner', label: 'Drawer runners', from: { collection: runnersCollection } },
+      { kind: 'choice', key: 'lighterRunner', label: 'Runners for a piece that cannot take them', optional: true, from: { collection: runnersCollection },
         help: 'A heavy runner is not made short: a shallow piece gets these instead. Left out, it keeps the runners it has.' },
       { kind: 'choice', key: 'boxes', label: 'Drawer boxes', from: { options: methodOptions(DRAWER_BOX_METHODS) } },
       { kind: 'choice', key: 'boxBoard', label: 'Board of the drawer boxes', from: { options: BOX_BOARDS } },
