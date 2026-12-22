@@ -520,6 +520,9 @@
     "template": {
       "platform": "A wardrobe shape template is a generator (code). A business narrows and renames the shapes through wardrobe-shapes (B24), and saved ids keep every known shape."
     },
+    "set": {
+      "platform": "Which set of waste bins a cabinet takes, the low one or the tall one (wardrobe/fitting-sets.ts): the sizes the makers sell, not a business choice."
+    },
     "tray": {
       "platform": "How a shoe pull-out's tray lies, flat or angled (shoe-tray.ts): geometry the platform draws and Make builds, not a business choice."
     },

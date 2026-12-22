@@ -6,6 +6,7 @@ import { shelfPossession } from '../../domain/wardrobe/possessions';
 import { hangsItsFront, setFittingHinge } from '../../domain/kitchen/fitting-fronts';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { hasTrait } from '../../domain/wardrobe/fittings';
+import { chooseSet } from '../../domain/wardrobe/fitting-sets';
 import { layShoeTray } from '../../domain/wardrobe/shoe-tray';
 import { settledItem } from '../../domain/interior/chosen-part';
 import { heightEdit, sectionAfterEdgeResize } from './item-edge-resize';
@@ -328,8 +329,8 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
             if (edit.tiers !== undefined) it.tiers = edit.tiers;
             if (edit.basketStyle !== undefined) it.basketStyle = edit.basketStyle;
             if (edit.cargoMount !== undefined) it.cargoMount = edit.cargoMount;
-            const trayLaid = edit.tray !== undefined && layShoeTray(it, edit.tray);
-            if (edit.tiers !== undefined || edit.basketStyle !== undefined || edit.cargoMount !== undefined || trayLaid) effects.milestone('tune');
+            const trayLaid = edit.tray !== undefined && layShoeTray(it, edit.tray), setChosen = edit.set !== undefined && chooseSet(it, edit.set);
+            if (edit.tiers !== undefined || edit.basketStyle !== undefined || edit.cargoMount !== undefined || trayLaid || setChosen) effects.milestone('tune');
         });
         return accepted;
     }
