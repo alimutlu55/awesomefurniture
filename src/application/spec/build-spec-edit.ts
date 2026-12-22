@@ -2,7 +2,7 @@ import type { SpecEdit } from '../../domain/spec/design-spec';
 import { pieceOf } from '../../domain/pieces/pieces';
 import { roomHeight } from '../../domain/studio/studio';
 import type { RoomBuild } from './build-spec-room';
-import { placePose, standAt, standOnWall } from './build-spec-kitchen';
+import { placePose, standAt, standOnWall } from './place-piece';
 import { runSpecSteps, type StepOffer } from './spec-steps';
 
 /**
