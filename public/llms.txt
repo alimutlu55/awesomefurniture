@@ -273,7 +273,7 @@ builds it the other way round (an L turning at the right end instead of the left
 
 ## Ready-made rooms
 Each is a spec: start from it and change what the person wants (the room's sizes, a set's `lengths`, a finish, a piece).
-A person opens one as it is at `/editor/?starter=room&room=<id>`.
+The gallery's own room of the same layout, furnished down to its shelves, opens at `/editor/?starter=room&room=<id>`.
 - `kitchen-one-wall` (One-wall kitchen): A tall fridge, the sink and the hob along one wall, wall cupboards and a hood above. `{"specVersion":1,"name":"One-wall kitchen","room":{"width":360,"depth":300,"openings":[{"wall":3,"kind":"door","from":220},{"wall":2,"kind":"window","width":100}],"paint":[{"color":"#efebe3"}]},"sets":[{"set":"kitchen-straight","against":1,"from":0,"fill":true}]}`
 - `kitchen-tall-units` (One-wall kitchen with tall units): A fridge and an oven tower at one end of the wall, the sink and the hob along the worktop. `{"specVersion":1,"name":"One-wall kitchen with tall units","room":{"width":420,"depth":300,"openings":[{"wall":3,"kind":"door","from":300},{"wall":2,"kind":"window","width":100}],"paint":[{"color":"#eceae4"}]},"sets":[{"set":"kitchen-straight-tall","against":1,"from":0,"fill":true}]}`
 - `kitchen-compact-room` (Compact kitchen): An under-counter fridge, a sink, an oven and a hob on one short wall, for a flat or a studio. `{"specVersion":1,"name":"Compact kitchen","room":{"width":260,"depth":240,"openings":[{"wall":3,"kind":"archway","width":120}],"paint":[{"color":"#f0ede6"}]},"sets":[{"set":"kitchen-compact","against":1,"from":0,"fill":true}]}`

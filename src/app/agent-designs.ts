@@ -16,6 +16,7 @@ import { createEngineReport } from '../application/engine/engine-report';
 import { keptDesignId, KeptDesignConflict, type AgentDesignStore, type KeptDesign } from '../application/spec/agent-design-store';
 import { checkSpecFor, specFromLink, type InspectCurrency } from './agent-design';
 import { partActions, type PartRef } from './agent-actions';
+import { readyRooms } from './agent-catalog-topics';
 import { createProjectCodec } from '../infrastructure/serialization/project-codec';
 import { hasDesign, projectFromLink, projectLink } from './design-link';
 import { actionProblem, changeSpec, type AgentAction } from './agent-apply';
@@ -67,10 +68,10 @@ async function keep(ctx: DesignContext, spec: unknown, planned = false): Promise
   return { value: { ok: true, ...summed(ctx, kept), ...(also?.length ? { also } : {}), next: `actions {"design":"${kept.id}"} lists what can be done to the room; {"design":"${kept.id}","piece":1} to a piece.` } };
 }
 
-/** The spec a `template` starts from: a ready-made room the business offers (the room with its furniture, as its spec
- * builds it), else an empty room of that shape; or why it is neither. */
+/** The spec a `template` starts from: a ready-made room the business offers (the room with its furniture, as the person's
+ * gallery opens it), else an empty room of that shape; or why it is neither. */
 function templateSpec(ctx: DesignContext, id: string): unknown | Answer {
-  const ready = ctx.readyRooms ? ctx.studioCtx.offered('room-templates').find(entry => entry.id === id) : undefined;
+  const ready = ctx.readyRooms ? readyRooms(ctx.studioCtx).find(entry => entry.id === id) : undefined;
   if (ready) return { ...ready.item.spec, name: ready.label };
   if (studioTemplate(id)) return { specVersion: 1, room: { template: id } };
   const shapes = STUDIO_TEMPLATES.map(shape => `"${shape.id}"`).join(', ');
