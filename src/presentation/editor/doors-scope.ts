@@ -8,7 +8,7 @@ import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 import { createDrawerRunnerRow } from './drawer-runner-row';
-import { createDrawerSizingReader, DRAWER_SIZING_ROW } from './drawer-sizing-row';
+import { createDrawerSizingReader } from './drawer-sizing-row';
 
 export interface DoorsScopePorts {
   /** The studio's items, by id: what the lookups read. */
@@ -92,9 +92,9 @@ export function createDoorsScope({ panel, scope, design, lifetime, window: win, 
     show(style, fronted.length > 0);
     if (style) {
       row(style, '[data-front-style]', b => b.dataset.frontStyle, fronts.map(f => f.style), style.querySelector('.door-hang:first-child > span'));
-      row(style, '[data-front-reveal]', b => b.dataset.frontReveal, fronts.map(f => String(f.reveal)), style.querySelector('[aria-label="Gap"] > span'));
+      row(style, '[data-front-reveal]', b => b.dataset.frontReveal, fronts.map(f => String(f.reveal)), style.querySelector('[data-front-row="front-reveal"] > span'));
       // How drawer fronts share their height: among the pieces with a stack of them, read anew only when a piece changed.
-      const pieces = JSON.stringify(fronted), sizing = style.querySelector<HTMLElement>(`[aria-label="${DRAWER_SIZING_ROW}"]`);
+      const pieces = JSON.stringify(fronted), sizing = style.querySelector<HTMLElement>('[data-front-row="drawer-sizing"]');
       if (pieces !== stacked) { stacked = pieces; sizings = fronted.map(d => sizingShown(d)).flatMap(way => way === undefined ? [] : [way ?? 'own']); }
       show(sizing, sizings.length > 0);
       row(style, '[data-drawer-sizing]', b => b.dataset.drawerSizing, sizings, sizing?.querySelector(':scope > span'));
