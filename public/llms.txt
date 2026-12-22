@@ -12,7 +12,7 @@ they pay for with credits (below).
    what and why; ask them for that message and fix the spec.
 
 Example, a 240 cm wardrobe in a bedroom for 30 shirts and 10 pairs of shoes:
-`/#spec=%7B%22specVersion%22%3A1%2C%22room%22%3A%7B%22template%22%3A%22bedroom%22%7D%2C%22wardrobes%22%3A%5B%7B%22against%22%3A1%2C%22width%22%3A240%2C%22for%22%3A%7B%22short%22%3A30%2C%22shoes%22%3A10%7D%7D%5D%7D`
+`/#spec=%7B%22specVersion%22%3A1%2C%22room%22%3A%7B%22template%22%3A%22bedroom%22%7D%2C%22wardrobes%22%3A%5B%7B%22against%22%3A1%2C%22width%22%3A150%2C%22steps%22%3A%5B%7B%22do%22%3A%22bays%22%2C%22count%22%3A2%7D%2C%7B%22do%22%3A%22place-fitting%22%2C%22bay%22%3A1%2C%22kind%22%3A%22short%22%2C%22from%22%3A0%2C%22height%22%3A90%7D%2C%7B%22do%22%3A%22place-fitting%22%2C%22bay%22%3A1%2C%22kind%22%3A%22short%22%2C%22from%22%3A90%2C%22height%22%3A90%7D%2C%7B%22do%22%3A%22place-fitting%22%2C%22bay%22%3A2%2C%22kind%22%3A%22long%22%2C%22from%22%3A0%2C%22height%22%3A180%7D%5D%7D%5D%7D`
 
 ## With tools, without a browser: the MCP server
 This site's address followed by `/mcp` is an MCP server (Streamable HTTP, no sign-in). It keeps the design you work on:
@@ -50,7 +50,7 @@ Without JavaScript, give a link instead (above): `#spec=` with the JSON, URL-enc
    width, distance from the wall's left end); stairs, landings, sloped ceilings or boxes coming down (which
    wall, heights at points along it); what the person wants to store, with counts; and how tall they are (`personHeight`).
 2. Write a spec, `check` it, fix every problem (each has a `path` and says what to do), then `build` it.
-3. Read the report: gaps, what each wardrobe holds of what was asked, its fittings, boards and doors, warnings. Adjust
+3. Read the report: gaps, each piece's fittings, boards and doors, warnings. Adjust
    the spec, or add `steps` for one change at a time (below), and build again.
 4. `inspect` it before you give it to the person: it should be `ready`, and the person may want the price.
 
@@ -58,7 +58,7 @@ Without JavaScript, give a link instead (above): `#spec=` with the JSON, URL-enc
 - Centimetres. Walls are numbered from 1: 1 is the back (the wardrobe wall), 2 right, 3 front, 4 left.
 - "from" along a wall is measured inside the room from the wall's left end, as you face the wall.
 - A wardrobe `against` a wall fills its free stretch unless you give a `width` (and `from` to place it).
-  Under stairs or a slope it takes the ceiling's shape. `for` plans its fittings with Auto design.
+  Under stairs or a slope it takes the ceiling's shape. It starts open and empty: `steps` or a `layout` set out its inside.
 
 ## Who it is for (`personHeight`, `maxReach`)
 `"personHeight": 165` at the top of the spec: how tall the person is who uses the furniture most, in cm (120 to 215). What
@@ -69,12 +69,16 @@ is built then takes heights that suit them, each worked out from their height:
 - Desk top: 75 cm for someone 170 cm tall. Seated, the forearms rest level on the desk with the feet flat on the floor.
 - Seat of a bench: 45 cm for someone 170 cm tall. Seated, the feet stand flat on the floor and the thighs lie level.
 - Top edge of the highest drawer: 130 cm for someone 170 cm tall. A drawer is of use as long as one sees into it from above.
+- Shoulder, standing: 139 cm for someone 170 cm tall. Something hot is lifted out safely only from under the shoulder.
 A floor unit is made so that its worktop's top is at that height, a sink or hob stands on it, wall units keep their clear
 space over it; a set takes one height for its whole kitchen, as near as its appliances allow. A `height` you give a piece
 wins, and a unit joining a run takes the run's height. `maxReach` (cm) follows from it; give it on its own to say
 otherwise. Pieces already in the design keep their height unless `"fitHeights": true` sets the kitchens, desks and benches
 there to those heights, or as near them as each can be made. In `change(spec)`, `null` takes either figure off again. The report reads it
 all back under `person`.
+A wardrobe or a storage piece may be for someone else: `"usedBy": {"key":"child","height":120}` (a child), `"usedBy": {"key":"seated"}` (someone seated). A new
+one starts at their height (a child's desk is made low), and its comfort notes are worked out for them. The step `used-by` says it of a piece already there: its size stays, and `working-height` sets a desk or a bench to
+what its comfort note names. A kitchen is the whole home's.
 
 ## Names
 Built-in rooms (`room.template`):
@@ -105,17 +109,7 @@ Wardrobe tops (`wardrobes[].shape`):
 - `window`: Full height either side, low under the window
 - `custom`: Free-form top to shape yourself
 
-What wardrobes hold (`wardrobes[].for`, counts):
-- `short`: Shirts & jackets
-- `long`: Dresses & coats
-- `pants`: Trousers & jeans
-- `folded`: T-shirts & knitwear
-- `shoes`: Shoes
-- `small`: Underwear & socks
-- `handbags`: Handbags
-- `books`: Books
-
-## A wardrobe drawn from the front (`wardrobes[].layout`, instead of `for`)
+## A wardrobe drawn from the front (`wardrobes[].layout`)
 A tree of boards, as a person draws it: `{ "axis": "v" | "h", "at": cm, "a": ..., "b": ... }` is an upright (`v`) or a board
 across (`h`) through the whole space it is drawn in, `at` its centre line (from the inside of the left side, or from the
 top of the base board); `a` is left of it or below, `b` right or above. A space is `{ "fill": "empty" | "shelves" |
@@ -138,6 +132,9 @@ A sink or a hob is always on a worktop, with 3 cm of it or more on every side. G
 worktop of the unit before it, once every cabinet stands; where no worktop has room, a base cabinet comes with it and the
 report says so. Given `from` or `place`, it stands there along the worktop, in the middle of its depth; off the worktop it is
 refused with the nearest that works. A change to the cabinet under it takes it along.
+A hob is one of `induction`, `ceramic`, `gas`: give `hob` with it, or the `hob-kind` step. A hood given no place hangs over the hob that has none,
+as wide as it, at the height its kind needs or level with the wall units beside it, and goes along with the hob. List it after the
+hob; the wall units with no place are hung round it.
 `width`, `height`, `depth` within the unit's own limits. `"empty": true` leaves its fittings out. A unit starts without
 doors: hang them with the `doors` or `door-on` step; fit an oven, a dishwasher or drawers with `add-fitting`; set the
 worktop, backsplash and fronts with `finish`. The worktop and plinth run along units that stand side by side.
@@ -197,7 +194,7 @@ builds it the other way round (an L turning at the right end instead of the left
   - `kitchen-straight-tall` (One wall with tall units): A fridge and an oven tower at one end, the sink and the hob along the worktop
   - `kitchen-compact` (Compact kitchen): An under-counter fridge, a sink, an oven and a hob on one short wall, worktop between sink and hob
   - `kitchen-l` (L-shaped kitchen): The sink under the window on one wall, the hob and the fridge round the corner
-  - `kitchen-l-tall` (L-shaped kitchen with a tall wall): A fridge, an oven tower and a pantry by the sink run, the hob round the corner
+  - `kitchen-l-tall` (L-shaped kitchen with a tall wall): A fridge, a pantry and an oven tower by the sink run, the hob round the corner
   - `kitchen-u` (U-shaped kitchen): Three walls of worktop: the sink in the middle, the hob on one side, the fridge on the other
   - `kitchen-galley` (Galley kitchen): Two facing runs: the fridge and the sink on one side, the ovens and the hob on the other
   - `pantry-wall` (Tall wall with pantry): A fridge, a pantry, an oven tower and a tall cupboard, a breakfast niche between them
@@ -357,7 +354,7 @@ A person opens one as it is at `/editor/?starter=room&room=<id>`.
 - `gym-lockers-room` (Home gym with lockers): Lockers, a bench and a chest of drawers for towels on the back wall, a wall mirror on the side. `{"specVersion":1,"name":"Home gym with lockers","room":{"width":360,"depth":320,"openings":[{"wall":3,"kind":"door","from":250},{"wall":4,"kind":"window","width":120}],"paint":[{"color":"#e5e6e3"}],"furnishings":[{"kind":"rug","finish":{"fabric":"charcoal"}}],"fixtures":[{"kind":"mirror","type":"wall","wall":2,"at":160,"width":160,"height":210}]},"sets":[{"set":"gym-lockers","against":1,"from":20,"lengths":[320]}]}`
 
 ## One change at a time (`steps` on a wardrobe, a storage piece, a kitchen unit or an `edit`): what a person does in the editor
-After a piece is set out (a wardrobe by `for`, a `layout`, or empty; a storage piece or kitchen unit by its preset), `steps` are run on it in order, each by the editor's own
+After a piece is set out (a wardrobe by a `layout`, or empty; a storage piece or kitchen unit by its preset), `steps` are run on it in order, each by the editor's own
 command: `{ "do": "add-fitting", "bay": 1, "kind": "drawer" }`. To change a design, add steps to its spec and build it
 again; the same spec always builds the same design. A step the editor refuses comes back as a problem at its path
 (`wardrobes[0].steps[2]`) with the editor's reason, and the steps after it are not run.
@@ -372,14 +369,14 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `"do": "split-bay"`: `bay`. Splits a bay in two with a partition under its middle, as Design check's "Split the bay" does: what is across the bay is on both sides, and a pair of doors is one on each.
 - `"do": "add-fitting"`: `bay`, `kind` (the fitting). Adds a fitting to a bay's free space, as Fittings does: it goes in at its usual height where it fits.
 - `"do": "add-shelf"`: `bay`. Adds a loose shelf board in a bay's open space.
-- `"do": "fill-bay"`: `bay`. Plans one bay with Auto design, for what the wardrobe should hold.
+- `"do": "fill"`: `bay`, `purpose` (what it keeps: "dishes", "utensils", "cookware", "food", "cleaning", "waste"). Fits an empty bay out for what it keeps, in one go: drawers, shelves or a pull-out, at the heights that suit it, up to the top. It reads where the piece stands: no drawer high up, the corner pull-out in a cabinet that turns the corner.
 - `"do": "clear-bay"`: `bay`. Takes every fitting and board out of a bay.
-- `"do": "change-fitting"`: `bay`, `fitting`, `kind`? (its new type), `purpose`? (what it stores), `tiers`? (how many tiers), `hinge`? (the side its door hangs on: "left", "right"), `decor`? (its front's finish, a decor id), `tray`? (how a shoe pull-out's tray lies: flat, or angled down towards the front: "flat", "angled"), `set`? (which waste bins, where a tall and a low set go in: the low one leaves a sink's bowl its room: "tall", "low"). Changes a fitting: its type, what it stores, how many tiers it has, the side its door hangs on, its front's finish, how a shoe pull-out's tray lies, or which set of waste bins it is.
+- `"do": "change-fitting"`: `bay`, `fitting`, `kind`? (its new type), `purpose`? (what it stores), `tiers`? (how many baskets a cargo pull-out has), `hinge`? (the side its door hangs on: "left", "right"), `decor`? (its front's finish, a decor id), `tray`? (how a shoe pull-out's tray lies: flat, or angled down towards the front: "flat", "angled"), `set`? (which waste bins, where a tall and a low set go in: the low one leaves a sink's bowl its room: "tall", "low"). Changes a fitting: its type, what it stores, a cargo pull-out's baskets, the side its door hangs on, its front's finish, how a shoe pull-out's tray lies, or which set of waste bins it is.
 - `"do": "fitting-height"`: `bay`, `fitting`, `height` (its height in cm). Sets a fitting's height; what stops it short is said, as when its edge is dragged.
 - `"do": "duplicate-fitting"`: `bay`, `fitting`. Adds a copy of a fitting that stands as it does: over it with the same clear distance under it, beside it, or at the same height in the next bay.
 - `"do": "remove-fitting"`: `bay`, `fitting`. Takes a fitting out.
-- `"do": "finish"`: `part` (the part), `decor` (the decor id). Sets the finish of one part of the piece (its carcass, fronts, back or drawers; a kitchen unit's worktop and backsplash too) to a decor.
-- `"do": "doors"`: `layout` (the layout). Lays out the whole piece's doors one way, as Fronts offers.
+- `"do": "finish"`: `part` (the part), `decor` (the decor id). Sets the finish of one part of the piece (its carcass, fronts, backing or drawers; a kitchen unit's worktop and backsplash too) to a decor.
+- `"do": "doors"`: `layout` (the layout). Lays out the whole piece's doors one way, as Fronts offers; "rows" on a piece too tall for one door: a shelf board at one height in every bay, a door under it and one over it.
 - `"do": "door-hang"`: `side` (the side its doors hang on: "left", "right", "auto"). Sets the side every door of the piece hangs on: 'left' (its handle on the right), 'right', or 'auto' (each on the side nearer the piece's end), as Fronts offers.
 - `"do": "door-on"`: `door`. Puts a door on an open space.
 - `"do": "door-off"`: `door`. Takes a door off its spaces.
@@ -406,15 +403,16 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `"do": "thicker-shelves"`: `bay`. Cuts the shelves of a bay from the thinnest board that holds what stands on them, as Design check's "Thicker shelves" does; refused where no board the business offers holds them.
 - `"do": "carcass-thickness"`: `mm` (its thickness in whole millimetres). Sets the thickness of the piece's carcass boards (sides, top, base, fixed partitions), in whole millimetres, where the business allows it: the inside is refitted to the new boards.
 - `"do": "door-across"`: `door`, `to` (the space at the other corner, as the report lists `doors`). Hangs one door over the rectangle of door spaces from one to another, as a door is drawn over them in Fronts: the spaces must meet edge to edge.
-- `"do": "door-leaves"`: `door`, `leaves` (how many leaves). Sets how many leaves hang in a door: 1, 2 (a pair that meets in the middle) or more where it is wide enough; 0 takes the door off.
+- `"do": "door-leaves"`: `door`, `leaves` (how many leaves: a hinged one is at most 60 cm wide to be built). Sets how many leaves hang in a door: 1, 2 (a pair that meets in the middle) or more where it is wide enough; 0 takes the door off.
 - `"do": "door-hinge"`: `door`, `side` (the side its hinges are on: "left", "right"). Hangs a single-leaf door on its `left` or `right` side: its hinges move to that upright, its handle to the other edge.
 - `"do": "sliding-leaf-finish"`: `leaf` (the sliding leaf, from 1 on the left), `decor` (its finish, a decor id). Gives one sliding leaf its own finish (a mirror leaf among wood ones), or "leaf" as decor to follow the piece's fronts.
 - `"do": "sliding-panels"`: `leaf` (the sliding leaf, from 1 on the left), `layout` (the panel layout), `every`? (every leaf, not only this one: "yes", "no"). Splits one aluminium-framed sliding leaf into panels by transoms, as a panel layout says; `every` splits every leaf the same way.
 - `"do": "sliding-panel-finish"`: `leaf` (the sliding leaf, from 1 on the left), `panel` (the panel, from 1 at the bottom), `decor` (its finish, a decor id). Gives one panel of a split sliding leaf its own finish (a mirror band), or "leaf" as decor to follow its leaf. Panels are counted from 1 at the bottom.
-- `"do": "lower-fitting"`: `bay`, `fitting`, `top` (the highest its top may be above the inside floor, in cm). Brings a drawer or a rail that is too high down until its top is `top` cm above the inside floor or lower, as Design check's "Lower the drawer" and "Lower the rail" do: a drawer to the highest place there, into free room or changing places with what is under it; a rail with its garments, shortened down to the least they need.
+- `"do": "lower-fitting"`: `bay`, `fitting`, `top` (the highest its top may be above the inside floor, in cm). Brings a drawer, a rail, an oven or a microwave that is too high down until its top is `top` cm above the inside floor or lower, as Design check's "Lower the drawer" and "Lower the rail" do: a drawer to the highest place there, into free room or changing places with what is under it; a rail with its garments, shortened down to the least they need; an oven or a microwave with what it stands on, the drawers under it made lower.
 - `"do": "pull-down-rail"`: `bay`, `fitting`, `reach`? (how high the person reaches above the piece's foot, in cm; left out, the project's reach). Changes a hanging rail for one that pulls down, in the same place, as Design check's "Pull-down rail" does: for a rail over the person's reach. Refused where it does not fit or its handle is still out of reach.
 - `"do": "hang-height"`: `height` (its underside above the room's floor, in cm). Sets how high a piece on the wall hangs: its underside above the room's floor, as typing its height over the floor does.
 - `"do": "working-height"`: `height` (how high: the top of the worktop, the desk or the seat above the room's floor, in cm). Makes what a person works or sits at a height: a desk or a bench by itself, or, on any floor cabinet of a kitchen, the top of the whole kitchen's worktop, the sink, the hob and the wall cabinets moving with it. `fitHeights` with `personHeight` does it for everything at once.
+- `"do": "used-by"`: `who` (who uses it: "home", "child", "seated"), `height`? (how tall a child is, in cm; left out, 120). Says who uses the piece: `home` the person the home is for, `child` a child, `seated` someone seated. Its reach and its comfort notes follow them; its size stays: working-height or resize changes it. `usedBy` on a new piece starts it at their height.
 - `"do": "handle"`: `kind`? (the handle), `size`? (its size: centre-to-centre mm, or "full"), `finish`? (its colour). Sets the handles of every door and drawer front of the piece: the handle, its size (centre-to-centre mm, or "full") and its colour, as Fronts does.
 - `"do": "fittings-metal"`: `finish` (the colour). Sets the colour of the metal fittings inside the piece (rails, hinges, runners), as Fronts does.
 - `"do": "door-kind"`: `kind` (its doors). Sets the piece's doors: none (open), hinged, glass (hinged glass doors), or sliding (leaves on a track across the front), as Fronts offers.
@@ -427,11 +425,16 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `"do": "fitting-style"`: `bay`, `fitting`, `style` (its style). Gives the front of one fitting (a drawer, a pull-out, a dishwasher) its own style, or "piece" to follow the piece's. A drawer behind a door is a plain board whatever its style.
 - `"do": "fitting-handle"`: `bay`, `fitting`, `kind`? (its handle), `size`? (its size: centre-to-centre mm, or "full"), `finish`? (its colour). Gives the front of one fitting (a drawer, a pull-out, a dishwasher) its own handle: the handle, its size or its colour; or "piece" as kind to follow the piece's.
 - `"do": "leaf-finish"`: `door`, `decor` (its finish, a decor id). Gives one door its own finish (a glass or mirror door among wood ones), or "piece" to follow the piece's fronts.
-- `"do": "stand"`: `stand` (how it stands: "plinth", "floor", "wall"). Sets how the piece stands: on a plinth, on the floor (on legs or its own base), or hung on the wall, as Size offers for its kind.
+- `"do": "stand"`: `stand` (how it stands: "plinth", "legs", "floor", "wall"), `legs`? (which legs, with "legs"), `height`? (how tall the legs are, in cm), `colour`? (a wooden leg's colour: "oak", "walnut", "black", "white"). Sets how the piece stands: on a plinth, on legs in sight, on the floor, or hung on the wall, as Size offers for its kind. On legs, `legs` is which ones, `height` how tall (the piece keeps its height: the inside gives up the difference) and `colour` a wooden leg's; metal legs take the handles' colour. Give only what changes: a piece already on legs keeps the rest.
+- `"do": "hob-kind"`: `kind` (the kind of hob: "induction", "ceramic", "gas"). Sets the kind of hob, on a hob or a cabinet with one built in. A hood over it may then hang too low: check names it with the height it needs.
+- `"do": "filler-strip"`: `side` (which side: the wall on its left, on its right, or the ceiling: "left", "right", "top"), `width`? (its width in cm; left out, the gap there is, else the usual width), `strip`? (put it on (left out) or take it off: "on", "off"). Puts a filler strip on one side of the piece, sets how wide it is, or takes it off, as Size does: a narrow board in the fronts' colour that closes the gap to the wall beside it or to the ceiling. Where the gap is another one, the carcass gives way on that side and its other side stays.
 - `"do": "drawer-fronts"`: `form` (how they show: "inner", "overlay"). Sets how the drawers show their fronts where no door covers them: set inside the carcass (inner) or over its edges (overlay).
+- `"do": "top"`: `thickness`? (how thick, in mm (the thickness of the piece's boards gives it back to them)), `front`? (how far past the fronts, in mm, or "flush"), `sides`? (how far past each side, in mm), `edge`? (its edge: "square", "rounded", "slanted"). Sets the piece's top board, as Size does: cut thicker than the sides (the piece keeps its height, the inside gives up the difference), standing out past the fronts, which then end under it (`flush` is behind them, 0 level with them), and past both sides, and its edge where it is seen (`slanted` is cut away underneath, so a thick top looks thin). Give any of them; the piece's width and depth stay its carcass's, and the report's `topBoard` gives the size over all.
+- `"do": "on-top"`: `what` (what is on it: "people", "everyday", "television", "aquarium-60", "aquarium-100"). Says what stands or sits on the piece's top, as Size does: Design check counts whether the top, and the legs or the wall hangers under it, hold that. A bench starts with people on it, a TV unit with a television, the rest with everyday things; the report gives it as `onTop`. A top that is too weak is a finding, with the thicker top that holds it.
 - `"do": "drawer-sizing"`: `way` (how the fronts share their height: "equal", "growing"), `bay`? (one bay only, by number, 1 the left one; left out, the whole piece). Sets out the fronts of drawers standing one over another, where they show over the carcass: all equal, or growing towards the floor (each a little taller than the one over it). The drawers follow their fronts. For the whole piece, or one bay.
-- `"do": "drawer-runner"`: `runner` (which runner). Puts every drawer of the piece on one runner, of those the studio offers: the boxes are cut and the sides drilled for it.
-- `"do": "build-method"`: `family` (which: "carcass", "joints", "back"), `method` (the method). Sets how the piece is built, for one family of methods (its carcass, joints or back), as Make's switches do.
+- `"do": "equal-doors"`: Makes the hinged doors across the piece equally wide, to the millimetre: its partitions move to where the doors meet, and the boards and fittings behind follow. Where some are pairs and others single only because one is a little too wide for a single door, all come out alike. They stay equal when the piece is then made wider or narrower.
+- `"do": "drawer-runner"`: `runner` (which runner). Puts every drawer of the piece on one runner, of those the studio offers: the boxes are cut and the sides drilled for it. Where it does not carry the drawer walls the piece has, the boxes change with it (its note says to what).
+- `"do": "build-method"`: `family` (which: "carcass", "joints", "back", "drawer-box"), `method` (the method). Sets how the piece is built, for one family of methods (its carcass, joints, back or drawer boxes), as Make's switches do.
 - `"do": "plinth-height"`: `value` (plinth height in cm). Sets this unit's plinth height (cm), as a kitchen unit's Size panel does: this unit only, not the run it stands in.
 - `"do": "corner-strip"`: `value` (corner allowance in cm). Sets this unit's corner allowance (cm), as a kitchen unit's Size panel does: this unit only, not the run it stands in.
 - `"do": "left-panel-thickness"`: `value` (left panel in cm). Sets this unit's left panel (cm), as a kitchen unit's Size panel does: this unit only, not the run it stands in.
@@ -451,9 +454,10 @@ what changes: `edit` is a list of `{ "piece": n, ... }` with a new `width`, `hei
 one already there by its number in the report (its `type`, `setup`, sizes, `turn`, `finish`, or `"remove": true`) and one
 with a `kind` is added; `ceilings` adds one. Then `save()` keeps it in the person's designs.
 
-## What only the person does (paid with their credits: say so, and give them the link)
+## What only the person does (say so, and give them the link)
 - Technical drawings, the workshop cut list (sizes after banding, drilling, machining) and their PDF are made in the editor only, with the person's credits.
 - AI images of a design are made in the editor only, with the person's credits.
+- Auto design, which plans a wardrobe's inside, is the person's, in the editor: you set it out yourself.
 
 ## Doors, fronts and handles (on a wardrobe)
 - `doors`: `"none"` (open, the default), `"hinged"` or `"glass"`; with a `layout`, each space's `front` decides and `"glass"` glazes them.
@@ -480,57 +484,35 @@ be built with, is refused at its path (`wardrobes[0].methods.carcass`) with the 
 - `carcass` (Carcass): `top-over-sides` (Top over the sides), `rail-top` (Rails under the worktop), `sides-through` (Sides through, top between).
 - `joints` (Joints): `confirmat` (Confirmat screws), `cam` (Cam fittings), `dowel` (Glued dowels), `domino` (Loose tenons (Domino)), `biscuit` (Biscuits), `cabineo` (Cabineo connectors), `clamex` (Clamex P-14 connectors).
 - `back` (Back): `nailed` (Nailed into a rebate), `grooved` (Slid into a groove).
+- `drawer-box` (Drawer boxes): `knock-down` (Cam fittings), `dowelled` (Glued dowels).
+
+## Filler strips (`strips` on a wardrobe or a storage piece)
+`"strips": { "left": true, "right": true, "top": 5 }`: narrow boards in the fronts' colour that close the gap to the wall on
+its left, on its right, or to the ceiling, 3 to 15 cm wide and cut on site to follow it. `true` takes the gap there is, else the usual
+width. The piece's `width` and `height` stay its carcass: between two walls, give no width and both strips, and the carcass is
+what is left. Each strip keeps to its wall: when an edit changes the gap, the strip changes with it, and one whose gap is gone is
+taken off, said in the piece's `warnings`. Kitchen units take none.
 
 ## Example
+How a whole spec is written, a sloped ceiling with it, and not what to design:
 ```json
-{
-  "specVersion": 1,
-  "name": "Under the stairs",
-  "room": {
-    "width": 380,
-    "depth": 115,
-    "height": 260,
-    "openings": [
-      {
-        "wall": 4,
-        "kind": "door",
-        "width": 80
-      }
-    ]
-  },
-  "ceilings": [
-    {
-      "wall": 1,
-      "shape": "landing",
-      "points": [
-        [
-          95,
-          205
-        ],
-        [
-          185,
-          205
-        ],
-        [
-          320,
-          105
-        ],
-        [
-          380,
-          105
-        ]
-      ]
-    }
-  ],
-  "wardrobes": [
-    {
-      "against": 1,
-      "fill": true,
-      "for": {
-        "short": 20,
-        "pants": 10
-      }
-    }
-  ]
-}
+{"specVersion":1,"name":"Under the stairs","room":{"width":380,"depth":115,"height":260,"openings":[{"wall":4,"kind":"door","width":80}]},"ceilings":[{"wall":1,"shape":"landing","points":[[95,205],[185,205],[320,105],[380,105]]}],
+"wardrobes":[{"against":1,"fill":true,"steps":[{"do":"bays","count":5},
+ {"do":"place-fitting","bay":1,"kind":"short","from":0,"height":90},
+ {"do":"place-fitting","bay":1,"kind":"short","from":90,"height":90},
+ {"do":"place-fitting","bay":2,"kind":"pants","from":0,"height":75},
+ {"do":"place-fitting","bay":2,"kind":"short","from":75,"height":105},
+ {"do":"place-fitting","bay":3,"kind":"drawer","from":0,"height":24},
+ {"do":"place-fitting","bay":3,"kind":"drawer","from":24,"height":24},
+ {"do":"place-fitting","bay":3,"kind":"folded","from":48,"height":33},
+ {"do":"place-fitting","bay":3,"kind":"folded","from":81,"height":33},
+ {"do":"place-fitting","bay":3,"kind":"folded","from":114,"height":33},
+ {"do":"place-fitting","bay":4,"kind":"shoe","from":0,"height":20},
+ {"do":"place-fitting","bay":4,"kind":"shoe","from":20,"height":20},
+ {"do":"place-fitting","bay":4,"kind":"shoe","from":40,"height":20},
+ {"do":"place-fitting","bay":4,"kind":"folded","from":60,"height":38},
+ {"do":"place-fitting","bay":4,"kind":"folded","from":98,"height":38},
+ {"do":"place-fitting","bay":5,"kind":"drawer","from":0,"height":30},
+ {"do":"place-fitting","bay":5,"kind":"drawer","from":30,"height":30},
+ {"do":"place-fitting","bay":5,"kind":"folded","from":60,"height":35}]}]}
 ```

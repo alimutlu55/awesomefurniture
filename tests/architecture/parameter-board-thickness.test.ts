@@ -453,6 +453,26 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   assert.throws(() => createProjectCodec({ studioCtx: platformStudio() }).parseProject(omittedThicknessDoc), /Part stock thickness must match the saved part thickness/);
 });
 
+test('drawer walls are made of thinner board than the cabinet: from 12 mm, where a cabinet and its shelves start at 18', () => {
+  const { deserializeProject, serializeProject } = createProjectCodec({ studioCtx: PLATFORM_STUDIO }), { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
+  const opened = (design: EditorDesign) => projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('walls', 'Walls'), {
+    activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...design } }],
+  }))))!.wardrobes[0]!.state;
+  const kitchen = createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers'), walls = (mm: number): EditorDesign => ({ ...kitchen, construction: { ...constructionOf(kitchen), drawerThicknessMm: mm } });
+  for (const mm of [12, 15, 16]) {
+    assert.equal(param(PLATFORM_STUDIO, walls(mm), 'drawerThickness'), mm);
+    assert.equal(constructionOf(opened(walls(mm))).drawerThicknessMm, mm, `${mm} mm saved and opened again`);
+  }
+  assert.equal(constructionOf(walls(11)).drawerThicknessMm, undefined);
+  for (const [key, field] of [['carcassThickness', 'panelThicknessMm'], ['shelfThickness', 'shelfThicknessMm']] as const) {
+    assert.equal(parameter(key).assign!(kitchen, 17, PLATFORM_STUDIO), null, key);
+    assert.equal(constructionOf({ construction: { [field]: 17 } })[field], undefined, key);
+  }
+  // The runner such a drawer runs on says which of them it carries: the app's own takes 16 mm walls and thicker.
+  assert.deepEqual(parameterRange(PLATFORM_STUDIO, kitchen, 'drawerThickness'), { min: 16, max: 25, limitedBy: { min: 'runner', max: 'runner' } });
+  assert.deepEqual(verifyPiece(PLATFORM_STUDIO, makePiece(PLATFORM_STUDIO, alone(parameter('drawerThickness').assign!(kitchen, 16, PLATFORM_STUDIO)!), 1)!), []);
+});
+
 test('19 mm drawer box reaches Make and engine on kitchen applied fronts and wardrobe inner fronts', () => {
   const kitchen = parameter('drawerThickness').assign!(createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers'), 19, PLATFORM_STUDIO)!;
   const kBuilt = makePiece(PLATFORM_STUDIO, alone(kitchen), 1)!;

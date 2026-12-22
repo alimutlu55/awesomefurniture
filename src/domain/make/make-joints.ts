@@ -6,6 +6,7 @@ import type { Board } from '../drawings/cabinet-boards';
 import { MIN_WALL, boreIsClear, boreMeetsGroove, meantToMeet } from './bore-clearance';
 import { cornerFittings } from './corner-joints';
 import type { Construction, JointSystem } from './make-construction';
+import type { PlacedLeg } from './leg-places';
 import { depthTiltOf, heightsAt, thinAxis, tiltOf, type Vec3 } from './make-measures';
 import { backMaking } from '../construction/back-methods';
 import { jointMaking } from '../construction/joint-methods';
@@ -46,24 +47,31 @@ export interface Hole {
 }
 /** Bought hardware, where it goes and the boards it joins or sits on. */
 export type FittingKind = 'confirmat' | 'dowel' | 'domino' | 'biscuit' | 'cabineo' | 'clamex' | 'cam' | 'bolt' | 'screw' | 'nail' | 'pin' | 'hinge' | 'plate' | 'runner' | 'handle' | 'rail' | 'support' | 'leg' | 'plinthClip' | 'hanger'
-  | 'bracket' | 'drawerLock'
+  | 'bracket' | 'drawerLock' | 'drawerCatch'
   /** Sets bought whole and mounted by their maker's template: each is its hardware registry entry's key. */
   | 'pullDownRail' | 'trouserRack' | 'basket' | 'wasteBins' | 'liftFitting' | 'cornerMechanism' | 'applianceKit' | 'shelfBracket'
   /** Sliding doors: the gear (head and bottom tracks with rollers or hangers), a soft-close damper, a length of frame profile. */
   | 'slidingTrack' | 'slidingDamper' | 'slidingProfile'
   /** The ring and lid of a section's cable hole. */
-  | 'cableGrommet';
+  | 'cableGrommet'
+  /** A leg in sight under the piece, or the frame it stands on (leg-places.ts). */
+  | 'furnitureLeg';
 export interface Fitting {
+  /** A furniture leg's own: its shape, its height, the way its foot stands and where its screws go (leg-places.ts). */
+  readonly leg?: PlacedLeg;
   readonly cargo?: CargoPullout;
   readonly slidingLeaf?: number;
   /** Installation purpose separates drawer and cargo hardware from structural cabinet connections. */
   readonly purpose?: 'runner-mount' | 'drawer-front' | 'front-fixing' | 'cargo-lock'
-    /** A drawer box's own joints, in the order it goes together: bolts into the front, sides, back; then the locks. */
-    | 'box-front' | 'box-sides' | 'box-back' | 'drawer-plate' | 'drawer-lock'
+    /** A drawer box's own joints, in the order it goes together: bolts into the front, sides, back, the bottom's screws; then
+     * what locks it on its runners. */
+    | 'box-front' | 'box-sides' | 'box-back' | 'box-bottom' | 'drawer-plate' | 'drawer-lock' | 'drawer-catch'
     /** A screw that holds a piece of hardware (`of`) to its board: a hinge's, a plate's, a handle's, a leg's. */
     | 'fixing'
     /** A screw that fixes the piece to the building (a wall plug and screw): the fixing follows the wall. */
     | 'wall-fixing'
+    /** A screw through a side or the top into the batten of a filler strip, from inside the piece (strip-joints.ts). */
+    | 'strip-fixing'
     /** Concealed hinge cranking application derived from actual overlay on the upright. */
     | 'full-overlay' | 'half-overlay' | 'inset';
   /** The fitting a `fixing` screw holds, by its place in the piece's fitting list. */

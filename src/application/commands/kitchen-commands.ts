@@ -1,5 +1,5 @@
 import { kitchenUnitStart, stampNewPiece } from '../../domain/catalog/stamp';
-import { suitedUnit, suitedWorktop } from '../../domain/catalog/suited-height';
+import { hungUnderShoulder, suitedUnit, suitedWorktop } from '../../domain/catalog/suited-height';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { parameter } from '../../domain/construction/parameters';
 import { expandedEndPanels } from '../../domain/kitchen/explicit-panel-fit';
@@ -22,15 +22,19 @@ import { worktopThickness } from '../../domain/materials/configured-materials';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { roomHeight } from '../../domain/studio/studio';
 import { CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
+import { holdsHood } from '../../domain/kitchen/hob-kinds';
+import { withStartingHob } from '../../domain/kitchen/kitchen-collections';
+import { createHoodCommands } from './hood-commands';
 import { createWorktopCommands } from './worktop-commands';
 
 /** Where a new unit goes: against the wall in view from the point in view, or `beside` the selected unit. */
 /** `empty`: the preset's unit as an empty carcass (C5). `worktop`: the top of the worktop (cm) of the kitchen it is part of,
  * where that is known before it stands in it (a ready-made set, one height for all its units). */
-/** For a sink or hob in a design spec: `size`, how wide and deep it is before its place on a worktop is looked for, and `at`,
- * exactly where it is put (the spec says whether that is on a worktop once its whole kitchen stands). */
+/** For a sink, hob or hood in a design spec: `size`, how wide and deep it is before its place is looked for, and `at`,
+ * exactly where it is put (the spec says whether that is on a worktop once its whole kitchen stands). `ownPlace`: it is given
+ * its place once it is added, so a hood is not looked a place for over a hob. */
 export interface KitchenPlacement { readonly placementWall?: string; readonly placementAlong?: number; readonly beside?: boolean; readonly empty?: boolean; readonly worktop?: number | undefined;
-  readonly size?: { readonly w?: number | undefined; readonly d?: number | undefined }; readonly at?: Pose }
+  readonly size?: { readonly w?: number | undefined; readonly d?: number | undefined }; readonly at?: Pose; readonly ownPlace?: boolean }
 
 interface KitchenCommandOptions {
   checkpoint?: () => void;
@@ -107,13 +111,15 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
   }
 
   /** A new unit at the height that suits the person, once the project says how tall they are (suited-height.ts): under, on
-   * or over the worktop of the run it joins, else of their own. A wall unit stays under the room's ceiling. */
+   * or over the worktop of the run it joins, else of their own. A wall unit stays under the room's ceiling, and one with a
+   * microwave under the shoulder. */
   function suited(design: EditorDesign, start: ReturnType<typeof kitchenUnitStart>, joins: EditorCabinet | null, worktop?: number) {
-    const { personHeight, studio } = getScene();
-    if (personHeight === undefined) return { design, elevation: start.elevation };
+    const { personHeight, studio } = getScene(), hangs = unitHangsOnWall(kitchenUnit(design.unit));
+    const under = (elevation: number) => hangs ? hungUnderShoulder(studioCtx, design, elevation, personHeight) : elevation;
+    if (personHeight === undefined) return { design, elevation: under(start.elevation) };
     const made = suitedUnit(studioCtx, start, design, worktop ?? (joins ? worktopOf(joins) : undefined) ?? suitedWorktop(studioCtx, personHeight));
-    if (!studio || !unitHangsOnWall(kitchenUnit(design.unit))) return made;
-    return { ...made, elevation: Math.min(made.elevation, Math.max(start.elevation, roomHeight(studio) - design.h)) };
+    if (!studio || !hangs) return { ...made, elevation: under(made.elevation) };
+    return { ...made, elevation: under(Math.min(made.elevation, Math.max(start.elevation, roomHeight(studio) - design.h))) };
   }
 
   /** Adds a placed unit, or says why there was no room for it. */
@@ -145,12 +151,18 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     // A standalone board (such as a wall shelf) added to an existing kitchen inherits its materials so it matches the fronts right away.
     const design = isSingleBoardUnit(stamped) && !installationKind(raw) && anchor && isKitchenUnit(anchor) && anchor.state.materials
       ? { ...stamped, fin: anchor.state.fin, materials: structuredClone(anchor.state.materials) } : stamped;
-    return { id, name, x: 0, y: elevation, z: 0, angle: 0, state: { ...design, ...typed, ...unselected } };
+    return { id, name, x: 0, y: elevation, z: 0, angle: 0, state: { ...withStartingHob(studioCtx, design), ...typed, ...unselected } };
   }
   const onWorktop = createWorktopCommands(getScene, { studioCtx, checkpoint, report: announce, add, placeNear, placeAlone: cabinet => placeAlone(cabinet),
     fresh: (preset, id) => freshUnit(preset, id, { joins: null }), presets: offered });
 
+  const hoods = createHoodCommands(getScene, { studioCtx, checkpoint, report: announce, add });
+
   return {
+    centreOverHob: hoods.centreOverHob,
+    setHobKind: hoods.setHobKind,
+    hoodToRaise: hoods.hoodToRaise,
+    raiseHood: hoods.raiseHood,
     moveOntoWorktop: onWorktop.moveOntoWorktop,
     putCabinetUnder: onWorktop.putCabinetUnder,
     /** Adds a unit from a preset (Base cabinet, Sink unit, Wall cabinet...). Asked `beside` the selected unit, or with no
@@ -159,7 +171,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     addKitchenUnit(presetKey: string, placement: KitchenPlacement = {}): EditorCabinet | null {
       const preset = presetOf(presetKey);
       if (!preset) return null;
-      const scene = getScene(), id = scene.nextWardrobeId, anchor = anchorFor(), { beside, empty, worktop, size, at: exact, ...spot } = placement;
+      const scene = getScene(), id = scene.nextWardrobeId, anchor = anchorFor(), { beside, empty, worktop, size, at: exact, ownPlace, ...spot } = placement;
       if (preset.unit === 'end-panel' && anchor) {
         if (anchor.state.unit === 'end-panel') { scene.activeWardrobe = anchor.id; return anchor; }
         // A kitchen carcass sizes its own panels (its saved endPanelDefaultThickness, else its board). Beside a unit that
@@ -180,6 +192,12 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       if (isWorktopFixture(fresh.state)) {
         Object.assign(fresh.state, Object.fromEntries(Object.entries(size ?? {}).filter(([, value]) => value !== undefined)));
         return exact ? add(at(fresh, exact)) : onWorktop.addOnWorktop(fresh, besideOnWorktop());
+      }
+      // A hood goes over a hob that has none, however it is added; with no such hob it hangs where any wall unit does.
+      if (holdsHood(fresh.state) && !ownPlace) {
+        const usual = (top: number) => suitedUnit(studioCtx, kitchenUnitStart(studioCtx, preset), fresh.state, top).elevation;
+        const over = hoods.addOverHob(fresh, besideOnWorktop(), usual, size);
+        if (over !== undefined) return over;
       }
       const installation = installationKind(fresh.state);
       const addNear = (source: EditorCabinet) => {

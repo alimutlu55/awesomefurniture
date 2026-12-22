@@ -3,6 +3,8 @@ import { decorCode, type BoardDecorSKU } from '../../domain/materials/decor-cata
 /** Locked physical behavior is scoped to its configured zone, never inferred for other panels. */
 export function materialSurfaceRule(sku: BoardDecorSKU, zone: string): string {
   const name = `${decorCode(sku)} ${sku.name}`;
+  // Drawer boxes of plywood are no veneered panel: what tells them is the raw edge.
+  if (sku.plies) return `${zone} are clear-lacquered ${name}: pale fine-grained birch faces, and on every raw edge the thin alternating light and dark layers of the plywood, never banded or painted.`;
   switch (sku.category) {
     case 'textile_leather': return `${zone} use ${name}: render tactile matte ${sku.pbr.relief === 'leather' ? 'pebbled leather grain' : 'woven linen cross-hatch fabric weave'}; never flat painted wood.`;
     case 'glass_mirror': return sku.construction === 'mirror'

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { BoardDecorSKU } from '../../domain/materials/decor-catalog';
 
 /** Smooth periodic value noise on an N×N lattice: continuous and mipmap-friendly, with zero pixel static. */
-function smoothPeriodic(u: number, v: number, cellsX: number, cellsY: number, seed: number) {
+export function smoothPeriodic(u: number, v: number, cellsX: number, cellsY: number, seed: number) {
   const gx = u * cellsX, gy = v * cellsY;
   const x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0;
   const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);

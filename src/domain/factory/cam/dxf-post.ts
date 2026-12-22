@@ -13,6 +13,9 @@ function rect(u0: number, v0: number, u1: number, v1: number): DxfVertex[] {
   return [{ x: u0, y: v0 }, { x: u1, y: v0 }, { x: u1, y: v1 }, { x: u0, y: v1 }];
 }
 
+/** A pocket's four corners rounded alike. */
+const roundedAll = (r: number) => (['00', '10', '11', '01'] as const).map(at => ({ at, r, curve: 'arc' as const }));
+
 /** Translate one `PartProgram` into a production `DxfDrawing` (millimetres, working datum). */
 export function partProgramToDxf(program: PartProgram, filePrefix?: string): DxfDrawing {
   const entities: DxfEntity[] = [];
@@ -73,7 +76,7 @@ export function partProgramToDxf(program: PartProgram, filePrefix?: string): Dxf
       entities.push({
         kind: 'polyline',
         layer,
-        points: rect(op.u0Mm, op.v0Mm, op.u1Mm, op.v1Mm),
+        points: op.cornerRadiusMm ? contourPath(op.u0Mm, op.u1Mm, op.v0Mm, op.v1Mm, roundedAll(op.cornerRadiusMm)) : rect(op.u0Mm, op.v0Mm, op.u1Mm, op.v1Mm),
         closed: true,
       });
     } else if (op.kind === 'slot' && op.purpose === 'joint') {
@@ -104,6 +107,7 @@ export function partProgramToDxf(program: PartProgram, filePrefix?: string): Dxf
     height: 5,
     text: `${program.partCode} ${program.name} (${program.cutMm.length}x${program.cutMm.width}x${program.cutMm.thickness} | ${program.edgeCode})`,
   });
+  if (program.onSite) entities.push({ kind: 'text', layer: DXF_LAYERS.text, x: 0, y: -16, height: 5, text: program.onSite });
 
   return { file: programFileName(program.partCode, 'dxf', filePrefix), entities };
 }

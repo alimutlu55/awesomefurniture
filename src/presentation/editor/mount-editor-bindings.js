@@ -12,9 +12,7 @@ import { createStudio2DPlanner } from './studio-2d-planner';
 import { bindSceneReset } from './scene-reset';
 import { createResizePresenter } from './resize-presenter.js';
 import { mountResizeFields } from './resize-fields.js';
-import { bindPieceStandFields } from './piece-stand-fields';
-import { bindBayFloorField } from './bay-floor-field';
-import { bindCableHoleField } from './cable-hole-field';
+import { bindSizeRows } from './size-rows';
 import { bindDividerClose, bindDividerGap, bindDividerHeight, bindDividerRemove } from './bindings/divider.js';
 import { bindSecMinus, bindSecPlus, bindSectionDiagram } from './bindings/sections.js';
 import { bindCabinetDimensions, bindFinishSwatches, bindDoorChoice, renderDoorChoices, bindWardrobeSelect, bindWardrobeAdd, bindResetAll } from './bindings/cabinet.js';
@@ -46,7 +44,7 @@ import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings(ports) {
-    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track, heights} = ports;
+    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track, heights, comfort} = ports;
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
     const { chosenBoard } = createBoardFocus({ studioCtx });
@@ -55,7 +53,6 @@ export function mountEditorBindings(ports) {
         renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, offer, studioCtx });
     bindSceneReset({ dom, selectionState, interactionState, plannerState, shellState, inspector,
         interactions, planner, shell, camera, sceneCommands, lifetime });
-    bindPieceStandFields({ dom, inspector, sceneCommands, lifetime });
     mountResizeFields({ dom, lifetime, model, history, refresh: () => inspector.update(true),
         fields: [{ input: $('#iw'), axis: 'width' }, { input: $('#ih'), axis: 'height' },
             { input: $('#dgap0'), axis: 'before' }, { input: $('#dgap1'), axis: 'after' }],
@@ -77,6 +74,7 @@ export function mountEditorBindings(ports) {
         finishPicker: { start: load => finishPicker.start(load), active: () => finishPicker.active(), tap: e => finishPicker.tap(e) },
         openPanel: (section, title) => { openControls(section); leftTitle.textContent = title; }, openAdd: () => shellBindings.openSceneAdd({ dom, inspector, shell }, 'furniture'), share: () => $('#share-menu').click(),
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
+    const { hood } = bindSizeRows({ dom, model, commands, sceneCommands, heights, several: tools.several, rendering, inspector, lifetime });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
     const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
@@ -103,8 +101,6 @@ export function mountEditorBindings(ports) {
     if (allowAutoDesign) wizardBindings.bindPlanCapacity({ dom, planner, lifetime });
     bindSecMinus({ dom, commands }); bindSecPlus({ dom, commands });
     bindSectionDiagram({ dom, inspector, model, lifetime });
-    bindBayFloorField({ dom, model, commands, inspector, lifetime });
-    bindCableHoleField({ dom, model, commands, inspector, lifetime });
     bindCabinetDimensions({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, studioCtx });
     bindPillAddMenu({ dom, commands, elements });
     bindPillMenuDismiss({ dom, lifetime, elements });
@@ -335,7 +331,7 @@ export function mountEditorBindings(ports) {
     const title = createSelectionTitle({ studioCtx, model, selectionState, inspector, geometry, tools });
     /** The selected piece's bar: its furniture kind, or what a loose board or an appliance on the worktop offers. */
     const pieceContext = () => { const state = model.activeCabinet().state, form = pieceForm(state); return form === 'board' ? 'installation' : form === 'appliance' ? 'fixture' : furnitureKind(state); };
-    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: tools.tools, suggest: createNextSteps({ model, studioCtx, heights }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
+    const toolbar = createContextualToolbar({describe: title.describe, up: title.up, tools: tools.tools, suggest: createNextSteps({ model, studioCtx, hood: hood.offers, heights: heights.offers, comfort }), suggested: (step, outcome) => track?.('next_step_suggested', { step, outcome }),
         used: (key, from) => track?.('tool_used', { tool: key, part: $('#toolbar').dataset.context ?? '', from }), document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:allowAutoDesign ? $('#launch-wizard') : undefined, state:leafToolState({ selectionState, model, widths: () => geometry.widths(), frontMotion }),
         allowed: key => features.action(key, model.scene.wardrobes.length ? model.activeCabinet().state : undefined),
         getSelection: () => {

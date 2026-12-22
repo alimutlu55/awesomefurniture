@@ -1,5 +1,5 @@
 {
- "_note": "C4 merged the cutlery and pan drawers into the drawer and the open shelf (niche) into the shelf. Each profile as it was on develop (d7823758) before C4 is its file today with these parameters and its fittings collection as they were (null: a key the old file did not have; C5's two hanging heights, the rounded corners' seven settings the edgebander's pre-mill and the rail top's rail depth, added later, are read as the registries state them). `later`: what the old file had of a method family or collection added since (null: none), or of a setting changed since (the long hang's lowest, 130 cm until it went down to 100 cm); a profile kept complete states today's choice (B91), so the migration reads it with today's. The Shelves' two height limits (cupboardMinHeight, cupboardMaxHeight), taken out of every profile with the Shelves fitting after C4, are here as the old file had them. sha256 is the hash of the old file read as JSON with sorted keys, so the test proves the overlay gives back develop's file. merged-profiles.test.ts reads each through the profile migration (profile-merges.ts) and expects the file as it is now. The shoe pull-out, added since: the old file states it as the file does today (a profile states every item, B91); `later` keeps the fittings and the two heights the old file had. The furniture sets and room templates, collections and features added since: `later` keeps them absent (null), as the old file had none. The ready-made rooms' storage pieces, rooms, categories and sketches, added since: `later` keeps those four collections as the old file had them, and the pieces' size settings absent (null). The wine cooler and the bar-height cabinet, added since: the old file states the wine cooler fitting as the file does today, and `later` keeps the fittings and kitchen presets as the old file had them, and their two size settings absent (null). The 25 mm boards, added since: the old file states them as the file does today, and `later` keeps the materials as the old file had them. A base unit may stand 110 cm high since, not 100: `later` keeps the three heights the old file stated for it. The waste bins, added since: the old file states the fitting as the file does today, and `later` keeps the two heights absent (null).",
+ "_note": "C4 merged the cutlery and pan drawers into the drawer and the open shelf (niche) into the shelf. Each profile as it was on develop (d7823758) before C4 is its file today with these parameters and its fittings collection as they were (null: a key the old file did not have; C5's two hanging heights, the rounded corners' seven settings, the filler strips' three, the edgebander's pre-mill and the rail top's rail depth, added later, are read as the registries state them). `later`: what the old file had of a method family or collection added since (null: none), or of a setting changed since (the long hang's lowest, 130 cm until it went down to 100 cm); a profile kept complete states today's choice (B91), so the migration reads it with today's. The Shelves' two height limits (cupboardMinHeight, cupboardMaxHeight), taken out of every profile with the Shelves fitting after C4, are here as the old file had them. sha256 is the hash of the old file read as JSON with sorted keys, so the test proves the overlay gives back develop's file. merged-profiles.test.ts reads each through the profile migration (profile-merges.ts) and expects the file as it is now. The shoe pull-out, added since: the old file states it as the file does today (a profile states every item, B91); `later` keeps the fittings and the two heights the old file had. The furniture sets and room templates, collections and features added since: `later` keeps them absent (null), as the old file had none. The ready-made rooms' storage pieces, rooms, categories and sketches, added since: `later` keeps those four collections as the old file had them, and the pieces' size settings absent (null). The wine cooler and the bar-height cabinet, added since: the old file states the wine cooler fitting as the file does today, and `later` keeps the fittings and kitchen presets as the old file had them, and their two size settings absent (null). The 25 mm boards, added since: the old file states them as the file does today, and `later` keeps the materials as the old file had them. A base unit may stand 110 cm high since, not 100: `later` keeps the three heights the old file stated for it. A drawer box's walls may be 12 mm thick since, not 18: `later` keeps furnidraw's range as the old file had it. The way drawer boxes are built (cams or glued dowels), added since: `later` keeps the family absent (null). The waste bins, added since: the old file states the fitting as the file does today, and `later` keeps the two heights absent (null).",
  "profiles": {
   "tests/fixtures/businesses/joinery.json": {
    "sha256": "551b08f0aeb9f03003365779e43e90d34357597a90bd71a26e78966905dcb4d5",
@@ -11,6 +11,9 @@
     "kerfLeastRadius": null,
     "laminateLayer": null,
     "laminateLeastRadius": null,
+    "wallStripSide": null,
+    "wallStripTop": null,
+    "wallStripOver": null,
     "sideboardPieceHangHeight": null,
     "tvUnitPieceHangHeight": null,
     "drawerMinHeight": {
@@ -155,7 +158,20 @@
      "corner": null,
      "carcass": null,
      "joints": null,
-     "back": null
+     "back": null,
+     "drawer-box": null,
+     "top-edge": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "legs",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -439,19 +455,6 @@
        }
       }
      },
-     "drawer-runners": {
-      "allow": [
-       "bottom-mount"
-      ],
-      "declined": [],
-      "defaults": {
-       "pieces": {
-        "wardrobe": "bottom-mount",
-        "kitchen": "bottom-mount"
-       }
-      }
-     },
-     "cable-grommets": null,
      "materials": {
       "allow": [
        "egger-h3170-st12",
@@ -969,7 +972,22 @@
       "retired": [
        "kronospan-5981-bs"
       ]
-     }
+     },
+     "drawer-runners": {
+      "allow": [
+       "bottom-mount"
+      ],
+      "declined": [],
+      "defaults": {
+       "pieces": {
+        "wardrobe": "bottom-mount",
+        "kitchen": "bottom-mount"
+       }
+      }
+     },
+     "cable-grommets": null,
+     "furniture-legs": null,
+     "hob-kinds": null
     },
     "parameters": {
      "longMinHeight": {
@@ -1153,7 +1171,15 @@
       }
      },
      "binsMinHeight": null,
-     "binsMaxHeight": null
+     "binsMaxHeight": null,
+     "topThickness": null,
+     "topFrontReach": null,
+     "topSideReach": null,
+     "topEdgeRadius": null,
+     "topSlantEdge": null,
+     "inductionHoodGap": null,
+     "ceramicHoodGap": null,
+     "gasHoodGap": null
     },
     "features": {
      "furniture-sets": null,
@@ -1171,6 +1197,9 @@
     "kerfLeastRadius": null,
     "laminateLayer": null,
     "laminateLeastRadius": null,
+    "wallStripSide": null,
+    "wallStripTop": null,
+    "wallStripOver": null,
     "sideboardPieceHangHeight": null,
     "tvUnitPieceHangHeight": null,
     "drawerMinHeight": {
@@ -1319,7 +1348,20 @@
      "corner": null,
      "carcass": null,
      "joints": null,
-     "back": null
+     "back": null,
+     "drawer-box": null,
+     "top-edge": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "plinth",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -1950,7 +1992,21 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "drawer-runners": {
+      "allow": [
+       "bottom-mount"
+      ],
+      "declined": [],
+      "defaults": {
+       "pieces": {
+        "wardrobe": "bottom-mount",
+        "kitchen": "bottom-mount"
+       }
+      }
+     },
+     "furniture-legs": null,
+     "hob-kinds": null
     },
     "parameters": {
      "longMinHeight": {
@@ -2134,7 +2190,15 @@
       }
      },
      "binsMinHeight": null,
-     "binsMaxHeight": null
+     "binsMaxHeight": null,
+     "topThickness": null,
+     "topFrontReach": null,
+     "topSideReach": null,
+     "topEdgeRadius": null,
+     "topSlantEdge": null,
+     "inductionHoodGap": null,
+     "ceramicHoodGap": null,
+     "gasHoodGap": null
     },
     "features": {
      "furniture-sets": null,
@@ -2152,6 +2216,9 @@
     "kerfLeastRadius": null,
     "laminateLayer": null,
     "laminateLeastRadius": null,
+    "wallStripSide": null,
+    "wallStripTop": null,
+    "wallStripOver": null,
     "sideboardPieceHangHeight": null,
     "tvUnitPieceHangHeight": null,
     "drawerMinHeight": {
@@ -2297,7 +2364,20 @@
      "corner": null,
      "carcass": null,
      "joints": null,
-     "back": null
+     "back": null,
+     "drawer-box": null,
+     "top-edge": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "plinth",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -2933,7 +3013,21 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "drawer-runners": {
+      "allow": [
+       "bottom-mount"
+      ],
+      "declined": [],
+      "defaults": {
+       "pieces": {
+        "wardrobe": "bottom-mount",
+        "kitchen": "bottom-mount"
+       }
+      }
+     },
+     "furniture-legs": null,
+     "hob-kinds": null
     },
     "parameters": {
      "longMinHeight": {
@@ -3117,7 +3211,15 @@
       }
      },
      "binsMinHeight": null,
-     "binsMaxHeight": null
+     "binsMaxHeight": null,
+     "topThickness": null,
+     "topFrontReach": null,
+     "topSideReach": null,
+     "topEdgeRadius": null,
+     "topSlantEdge": null,
+     "inductionHoodGap": null,
+     "ceramicHoodGap": null,
+     "gasHoodGap": null
     },
     "features": {
      "furniture-sets": null,
@@ -3135,6 +3237,9 @@
     "kerfLeastRadius": null,
     "laminateLayer": null,
     "laminateLeastRadius": null,
+    "wallStripSide": null,
+    "wallStripTop": null,
+    "wallStripOver": null,
     "sideboardPieceHangHeight": null,
     "tvUnitPieceHangHeight": null,
     "drawerMinHeight": {
@@ -3279,7 +3384,20 @@
      "corner": null,
      "carcass": null,
      "joints": null,
-     "back": null
+     "back": null,
+     "drawer-box": null,
+     "top-edge": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "plinth",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -3900,7 +4018,21 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "drawer-runners": {
+      "allow": [
+       "bottom-mount"
+      ],
+      "declined": [],
+      "defaults": {
+       "pieces": {
+        "wardrobe": "bottom-mount",
+        "kitchen": "bottom-mount"
+       }
+      }
+     },
+     "furniture-legs": null,
+     "hob-kinds": null
     },
     "parameters": {
      "longMinHeight": {
@@ -4084,7 +4216,23 @@
       }
      },
      "binsMinHeight": null,
-     "binsMaxHeight": null
+     "binsMaxHeight": null,
+     "drawerThickness": {
+      "min": 18,
+      "max": 40,
+      "defaults": {
+       "wardrobe": "unsaved",
+       "kitchen": "unsaved"
+      }
+     },
+     "topThickness": null,
+     "topFrontReach": null,
+     "topSideReach": null,
+     "topEdgeRadius": null,
+     "topSlantEdge": null,
+     "inductionHoodGap": null,
+     "ceramicHoodGap": null,
+     "gasHoodGap": null
     },
     "features": {
      "furniture-sets": null,

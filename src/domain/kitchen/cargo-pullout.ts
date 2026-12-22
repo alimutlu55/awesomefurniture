@@ -100,10 +100,12 @@ export interface CargoPullout {
   readonly brackets: readonly CargoBracket[];
 }
 
+/** Only a cargo frame has baskets to count. */
+export const hasBaskets = (item: { readonly k: string }): boolean => item.k === 'cargo';
 /** Why a fitting cannot take this many baskets, or null: only a cargo frame has them, and only the counts made for
  * its height (cm). */
 export function cargoTiersProblem(item: { k: string; h: number }, tiers: number): string | null {
-  if (item.k !== 'cargo') return 'Only a cargo pull-out has baskets.';
+  if (!hasBaskets(item)) return 'Only a cargo pull-out has baskets.';
   return cargoTierOptions(item.h).includes(tiers) ? null : 'A pull-out this high takes ' + cargoTierOptions(item.h).join(', ') + ' baskets.';
 }
 

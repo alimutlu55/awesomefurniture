@@ -36,7 +36,7 @@ export const shelfSpan: Rule = (studioCtx: StudioContext, _input, pieces) => {
       const thicker = thickness < mm(THICK) && measured <= mm(shelfSpanFor(THICK));
       out.push({ id: 'shelf-span:' + p.mark + ':' + board, severity: 'critical', area: 'assembly', marks: [p.mark],
         message: p.mark + ' ' + b.name + ' spans ' + measured + ' mm', rule: 'A ' + thickness + ' mm shelf spans at most ' + limit + ' mm between supports',
-        limit, measured, fix: thicker ? 'Use ' + mm(THICK) + ' mm board' : 'Add a partition', at: { mark: p.mark, board } });
+        limit, measured, fix: thicker ? 'Use ' + mm(THICK) + ' mm board' : 'Add a partition', ...(thicker ? { partition: true as const } : {}), at: { mark: p.mark, board } });
     });
   }
   return out;

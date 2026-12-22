@@ -15,11 +15,14 @@ import type { DrawingOptions } from './view-policy';
 import { appliancePlanNote } from './appliance-setout';
 import { planEndBreak } from './shell-boundaries';
 import { fixturePlan } from './fixture-plan';
-import { cornerWidthStops, installationCorner, installationWidthStops } from './corner-widths';
+import { cornerWidthStops, installationCorner, installationWidthStops, withStripStops } from './corner-widths';
 import { cornerChainLabels, cornerPlanSetout } from './corner-setout';
 import { installationSolid } from '../kitchen/installation-parts';
+import { stripPlan } from './strip-marks';
+import { pieceBoards } from './unit-detail';
 
 
+import { extentCorners, planExtent } from './top-drawing';
 import type { StudioContext } from '../catalog/studio-context';
 /** An angle turned to read from the bottom or the right of the sheet. Degrees. */
 const readable = (deg: number) => deg > 90.01 ? deg - 180 : deg <= -90 ? deg + 180 : deg;
@@ -93,6 +96,9 @@ export function planView(studioCtx: StudioContext, studio: Studio | undefined, p
     out.push({ kind: 'line', stroke, closed: true, points: solid
       ? footprint(solid.x, solid.z, solid.angle, solid.state.w, solid.state.d)
       : footprint(p.x, p.z, p.angle, p.design.w, p.design.d) });
+    // A top that stands out is seen over its piece from above.
+    const over = planExtent(studioCtx, p.design), corners = extentCorners(p, over);
+    if (over.stands) out.push({ kind: 'line', stroke, closed: true, points: corners });
     if (!shown) {
       if (p.raised && !p.fixture) {
         const pts = footprint(p.x, p.z, p.angle, p.design.w, p.design.d);
@@ -101,6 +107,7 @@ export function planView(studioCtx: StudioContext, studio: Studio | undefined, p
       continue;
     }
     out.push(...fixtureSymbols(p));
+    if (p.design.wallStrips) out.push(...stripPlan(p, pieceBoards(studioCtx, p, pieces)));
     if (p.fixture === 'sink' || p.fixture === 'hob') {
       // Its centre line, from the wall out past its front: what the plumber and electrician set out from.
       const { v: f } = unitAxes(p.angle), reach = p.design.d / 2 + 8;
@@ -123,13 +130,15 @@ export function planView(studioCtx: StudioContext, studio: Studio | undefined, p
         stops: installationWidthStops(studioCtx, p, pieces).map(mm) }, null, pieces, (x, z) => (x - start.x) * u.x + (z - start.z) * u.z));
     }
     if (p.wall === null && p.id > 0 && !cornerPart) {
-      out.push(...freePosition(p, visible, studio));
-      const [a, b, , d] = footprint(p.x, p.z, p.angle, p.design.w, p.design.d);
+      out.push(...freePosition(studioCtx, p, visible, studio));
+      // Its size over all: to its top's ends and front, where those stand out.
+      const [a, b, , d] = corners;
       const dir = (q: P) => { const n = Math.hypot(q.x, q.y) || 1; return { x: q.x / n, y: q.y / n }; };
-      out.push({ kind: 'dims', origin: a!, dir: dir({ x: b!.x - a!.x, y: b!.y - a!.y }), side: -1, clear: 0, row: 0, stops: [0, mm(p.design.w)] });
-      out.push({ kind: 'dims', origin: a!, dir: dir({ x: d!.x - a!.x, y: d!.y - a!.y }), side: 1, clear: 0, row: 0, stops: [0, mm(p.design.d)] });
+      const wide = over.half * 2 > p.design.w ? [0, over.half * 2] : withStripStops(p, [0, p.design.w]);
+      out.push({ kind: 'dims', origin: a, dir: dir({ x: b.x - a.x, y: b.y - a.y }), side: -1, clear: 0, row: 0, stops: stops(wide.map(mm)) });
+      out.push({ kind: 'dims', origin: a, dir: dir({ x: d.x - a.x, y: d.y - a.y }), side: 1, clear: 0, row: 0, stops: [0, mm(over.front - over.back)] });
       const widths = cornerWidthStops(studioCtx, p, pieces);
-      if (widths.length > 2) out.push({ kind: 'dims', origin: d!, dir: dir({ x: b!.x - a!.x, y: b!.y - a!.y }), side: 1, clear: 0, row: 0, stops: stops(widths.map(mm)) });
+      if (widths.length > 2) out.push({ kind: 'dims', origin: d, dir: dir({ x: b.x - a.x, y: b.y - a.y }), side: 1, clear: 0, row: 0, stops: stops(widths.map(mm)) });
     }
   }
   out.push(...cabinetTags, ...fixtureTags);

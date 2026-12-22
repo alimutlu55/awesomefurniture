@@ -4,14 +4,16 @@ import { assemblyStageSpec, hardware } from '../hardware/hardware-registry';
 import type { Step } from './make-assembly';
 import { doorGaps } from './make-fixing';
 import { type Fitting, type FittingKind, isTilted, WIDEST_BIT_MM } from './make-joints';
+import { overallOf } from '../drawings/overall-size';
 import type { MakePiece } from './make-parts';
-import { runnerInstructions } from './make-instructions';
+import { boxMaking, drawerStepWords, runnerInstructions } from './make-instructions';
 import { thinAxis } from './make-measures';
 import { isStructural, type JointChoice, type Stage } from './make-sequence';
 import { standUpHeight } from './stand-up';
 import { backMaking } from '../construction/back-methods';
 import { jointMaking } from '../construction/joint-methods';
 import { METHODS } from '../construction/methods';
+import type { StripSide } from '../wardrobe/wall-strips';
 
 /**
  * The assembly plan: a piece's steps written out the way someone at a bench needs them, worked out from the piece and
@@ -41,7 +43,7 @@ export interface PlanSetOut {
   readonly on: number;
   readonly from: 'left end' | 'bottom edge' | 'back edge';
   readonly mm: readonly number[];
-  readonly line?: { readonly from: 'front edge' | 'left end' | 'bottom edge'; readonly mm: number } | undefined;
+  readonly line?: { readonly from: 'front edge' | 'left end' | 'bottom edge' | 'banded edge'; readonly mm: number } | undefined;
 }
 /** One joint made or one kind of hardware fitted on one part. */
 export interface PlanFix {
@@ -109,8 +111,20 @@ const WALK = 80;
 const NOTES: Readonly<Record<NonNullable<JointChoice['instead']>, string>> = {
   covered: 'Dowels here, glued: a screw\'s head would be behind a part already in place. Push the part onto them as it goes in.',
   underneath: 'Dowels here, glued: a screw would have to be driven from under the piece. Lower the part onto them.',
+  thick: 'Dowels here, glued: this board is too thick for a screw to reach through it. Lower it onto them.',
   captured: 'Screwed here: between parts already in place this one cannot travel onto dowels, loose tenons, biscuits or cam bolts.',
 };
+
+/** Which gap a filler strip closes, in words. */
+const STRIP_GAPS = { left: 'at the left end', right: 'at the right end', top: 'under the ceiling' } as const satisfies Readonly<Record<StripSide, string>>;
+
+/** How a filler strip, an L by now, is cut to the wall and screwed on: the block draws the wall's line as far into the
+ * strip as it was cut over. The strip is one of the boards the screws join to the carcass through its batten. */
+function stripNote(mp: MakePiece, side: StripSide): string {
+  const line = side === 'top' ? 'ceiling' : 'wall', over = mm(mp.boards.find(b => b.strip?.side === side && b.strip.over)?.strip?.over ?? 0), doors = mp.boards.some(b => b.stock === 'door');
+  return `Once the glue holds, hold the strip in front of its gap, its raw edge against the ${line}, and draw the line of the ${line} on it with a ${over} mm block. Cut to the line, try it `
+    + `and push it back into the gap, level with the ${doors ? 'doors' : 'front of the piece'}. Then screw it on from inside the piece into the batten, ${doors ? 'the doors open and ' : ''}any drawer beside it taken out.`;
+}
 
 function partsOf(mp: MakePiece, step: Step): PlanPart[] {
   return mp.parts.flatMap(p => {
@@ -125,13 +139,16 @@ function place(mp: MakePiece, board: number, stage: Stage, partOf: (i: number) =
   const say = (text: string): PlanPlace => ({ part: n, board, text });
   // A drawer box is built on the bench, in the order of its own steps (drawer-box.ts).
   if (stage === 'drawer-boxes') return say(b.stock === 'back' ? `Slide ${label} into the groove of its front, the same gap at both ends.` : `Lay ${label} face down on a soft mat.`);
-  if (stage === 'drawer-sides') return say(`Set ${label} over the bolts and dowels of its front, the bottom in its groove.`);
-  if (stage === 'drawer-back') return say(`Hook ${label} over the back edge of the bottom and swing it up against the ends of the sides.`);
+  if (stage === 'drawer-sides' || stage === 'drawer-back') return say(boxMaking(mp).steps[stage].place(label));
   if (stage === 'sliding-leaves') {
     const leaf = mp.sliding?.leaves.find(l => l.boards.includes(board));
     return say(leaf?.build === 'aluminium' ? `Seat ${label} in leaf ${leaf.index + 1}'s profiles and transom channels on a protected bench.`
       : `Support ${label} face down on a protected bench while fitting the carrying gear and guides.`);
   }
+  // A filler strip is made into an L with its batten, then cut to the wall and screwed on (strip-joints.ts).
+  if (b.strip?.part === 'face') return say(`Lay ${label} face down on a soft mat: it closes the gap ${STRIP_GAPS[b.strip.side]}, `
+    + `${mm(b.strip.over!)} mm wider than the gap, to cut to the ${b.strip.side === 'top' ? 'ceiling' : 'wall'} once the piece stands.`);
+  if (b.strip) return say(`Glue ${label} on its dowels to the back of the strip, along its banded edge, and leave the two clamped until the glue holds.`);
   if (b.stock === 'door') return say(`Hang ${label}: hold it in front of its opening, slide each hinge arm onto its plate and press until it clicks.`);
   if (b.stock === 'front') return say(`Offer up ${label} to its place and hold it there while it is fixed.`);
   if (b.stock === 'back') {
@@ -179,11 +196,13 @@ function fixes(mp: MakePiece, step: Step, partOf: (i: number) => number): PlanFi
     const choice = boards.length === 2 ? mp.joints.find(c => c.joint.face === boards[0] && c.joint.edge === boards[1]) : undefined;
     const note = choice?.instead ? NOTES[choice.instead] : choice?.access === 'closed' ? 'Push the part onto them as it goes in.'
       : choice?.access === 'inside' ? 'Bring the parts together first, then tighten each from inside.'
+      : first.purpose === 'strip-fixing' ? stripNote(mp, first.boards.flatMap(b => mp.boards[b]!.strip?.side ?? [])[0]!)
       : first.kind === 'nail' ? 'Into every board behind the back: the sides, the base, the top, the partitions and the fixed shelves.' : undefined;
     const after = first.boards.filter(b => step.boards.includes(b)).sort((p, q) => mp.sequence.rank[q]! - mp.sequence.rank[p]!)[0];
     return {
       kind: first.kind, item: first.item, size: first.size, qty: items.length, items,
-      title: text?.title ?? entry?.name ?? first.kind, how: mp.drawers.some(d => first.runner?.moving.includes(d.sides[0])) ? runnerInstructions(mp).fix : text?.fix ?? text?.place ?? text?.summary ?? '',
+      title: text?.title ?? entry?.name ?? first.kind, how: mp.drawers.some(d => first.runner?.moving.includes(d.sides[0])) ? runnerInstructions(mp).fix
+        : text?.fix ?? text?.place ?? text?.summary ?? '',
       parts: [...new Set(boards.map(partOf))], at: setOut(mp, items.map(i => mp.fittings[i]!), boards, partOf),
       with: [...held].map(([size, qty]) => ({ size, qty })), note, after,
     };
@@ -202,7 +221,10 @@ function setOut(mp: MakePiece, group: readonly Fitting[], boards: readonly numbe
   const at = [...new Set(group.map(f => mm(f.at[along] - lo(ref)[along])))].sort((p, q) => p - q);
   // The line they stand on, when they share one: from the front edge through the depth, else from the board's low end.
   const reach = mm(hi(ref)[other] - lo(ref)[other]), back = mm(group[0]!.at[other] - lo(ref)[other]);
-  const line = spread(other) > 1e-6 ? undefined : other === 2 ? { from: 'front edge' as const, mm: Math.round((reach - back) * 10) / 10 } : { from: (['left end', 'bottom edge'] as const)[other], mm: back };
+  // A filler strip is marked lying face down with the part to cut away still on: its banded edge is the one to measure from.
+  const strip = ref.strip?.part === 'face' ? ref.strip.side : undefined;
+  const line = spread(other) > 1e-6 ? undefined : strip ? { from: 'banded edge' as const, mm: strip === 'left' ? Math.round((reach - back) * 10) / 10 : back }
+    : other === 2 ? { from: 'front edge' as const, mm: Math.round((reach - back) * 10) / 10 } : { from: (['left end', 'bottom edge'] as const)[other], mm: back };
   return { on: partOf(on), from, mm: at, line: line && line.mm > .05 && line.mm < reach - .05 ? line : undefined };
 }
 
@@ -213,6 +235,9 @@ const CLOSING: readonly Stage[] = ['carcass', 'partitions', 'top', 'back'];
  * `CONNECTORS`). */
 const GLUED: ReadonlySet<string> = new Set(METHODS.methodsOf('joints').filter(method => jointMaking(method.key).glued).map(method => method.key));
 const gluedIn = (f: Fitting) => GLUED.has(f.kind) && !f.purpose;
+/** Whether glue holds the corners of its drawers' boxes, and the dowels it holds them by. */
+const gluedBox = (mp: MakePiece) => mp.drawers.length > 0 && boxMaking(mp).glued;
+const gluedInBox = (f: Fitting) => f.kind === 'dowel' && (f.purpose === 'box-sides' || f.purpose === 'box-back');
 
 /** Whether glue holds the piece's carcass joints (its joint method's `making`, and glued connectors joining carcass
  * boards), so the closed box is held square in a case clamp while the glue sets. */
@@ -228,8 +253,10 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
   const B = mp.boards, out: PlanCheck[] = [], carcass = B.filter(b => isStructural(b) || isTilted(b));
   const box = (boards: readonly Board[]) => ({ w: Math.max(...boards.map(b => b.x1)) - Math.min(...boards.map(b => b.x0)), h: Math.max(...boards.map(b => b.y1)) - Math.min(...boards.map(b => b.y0)),
     d: Math.max(...boards.map(b => b.z1)) - Math.min(...boards.map(b => b.z0)) });
+  // The carcass is measured corner to corner on its sides: a top that stands out past them is over those corners.
+  const square = overallOf(mp).w > mp.size.w ? carcass.filter(b => b.x0 > -.01) : carcass;
   if (clampStep(mp) === step) {
-    const size = box(carcass), held = 'leave it clamped until the glue holds (the glue maker\'s clamping time)';
+    const size = box(square), held = 'leave it clamped until the glue holds (the glue maker\'s clamping time)';
     const flat = !B.some(isTilted) && carcass.some(b => thinAxis(b) === 'y' && b.y1 > mp.size.h - .05);
     out.push(step.stage === 'back'
       ? { text: `Close the carcass in a case clamp (or with long bar clamps) before the back is fixed, every glued joint shut and square in the clamp. Fix the back while it is held, and ${held}` }
@@ -249,7 +276,7 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
     if (bays.length) out.push({ text: 'Clear width of each bay, left to right: ' + bays.join(', ') + ' mm, the same at the front and the back' });
   }
   if (step.stage === 'back' && carcass.length > 1) {
-    const size = box(carcass), flat = !B.some(isTilted) && carcass.filter(b => thinAxis(b) === 'y' && b.y1 > mp.size.h - .05).length > 0;
+    const size = box(square), flat = !B.some(isTilted) && carcass.filter(b => thinAxis(b) === 'y' && b.y1 > mp.size.h - .05).length > 0;
     const squaring = clampStep(mp) === step ? 'Set the clamp until they do' : 'Push the longer one in until they do';
     if (flat) out.push({ text: `Before the back is fixed the carcass is square: corner to corner, both diagonals measure the same. ${squaring}`,
       value: mm(Math.hypot(size.w, size.h)), tolerance: 1 });
@@ -261,37 +288,50 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
     for (const length of new Set(rails.map(f => Number(f.size)))) out.push({ text: 'Each hanging rail is cut 4 mm shorter than its bay', value: length });
     if (step.boards.some(i => B[i]!.note === 'adjustable')) out.push({ text: 'Each loose shelf rests on four supports at one height and does not rock' });
   }
+  if (step.stage === 'drawer-back' && gluedBox(mp)) {
+    for (const diagonal of new Set(mp.drawers.map(({ sides: [l, r] }) => mm(Math.hypot(B[r]!.x0 - B[l]!.x1, B[l]!.z1 - B[l]!.z0))))) {
+      out.push({ text: 'Each drawer box is square in its clamps before the glue holds: inside it, corner to corner, both diagonals measure the same', value: diagonal, tolerance: 1 });
+    }
+  }
   if (step.stage === 'drawer-test') out.push({ text: 'Every drawer runs to its stop and closes flush, with the same gap all round its front' });
   if (step.stage === 'doors') {
     for (const gap of new Set(doorGaps(mp).map(m => mm(m.length)))) out.push({ text: 'Doors adjusted on their hinges to an even gap', value: gap, tolerance: .5 });
     out.push({ text: 'Every door closes without touching its neighbour and stays shut' });
   }
+  if (step.stage === 'wall-strips') out.push({ text: !B.some(b => b.stock === 'door') ? 'Each strip is flush with the front of the piece and closes on the wall'
+    : 'Each strip is flush with the doors, with the same gap to the door beside it all the way along, and closes on the wall' });
   if (step.stage === 'wall') out.push({ text: 'The piece stands level and plumb before it is fixed, and its fixings suit the wall (plug and screw in masonry, a screw into a stud in timber)' });
   return out;
 }
 
+/** Whether the piece is stood up on legs screwed on while it lies (the `legs` stage). */
+export const standsUpOnLegs = (mp: Pick<MakePiece, 'steps'>) => mp.steps.some(s => s.stage === 'legs');
+
 function method(mp: MakePiece, options: PlanOptions): PlanMethod {
-  const { w, h, d } = mp.size, needs = mm(standUpHeight(h, d)), ceiling = options.ceiling === undefined ? undefined : mm(options.ceiling);
-  const floor = [mm(w + 2 * WALK), mm(h + 2 * WALK)] as const, hung = mp.piece.hung;
+  const { w, h, d } = overallOf(mp), needs = mm(standUpHeight(h, d)), ceiling = options.ceiling === undefined ? undefined : mm(options.ceiling);
+  const floor = [mm(w + 2 * WALK), mm(h + 2 * WALK)] as const, hung = mp.piece.hung, legs = standsUpOnLegs(mp);
   if (h < TALL || hung) {
     return { posture: 'bench', standUp: needs, ceiling, floor, text: 'Build it on a bench or a clean floor covered with a blanket or cardboard, in the order of the steps.'
-      + (hung ? ' It is hung on the wall last, with a second person to lift it.' : '') };
+      + (hung ? ' It is hung on the wall last, with a second person to lift it.' : '')
+      + (legs ? ' Its legs go on while it still lies down; then two people lift it and set it down on all of them.' : '') };
   }
   if (ceiling !== undefined && needs > ceiling) {
     return { posture: 'standing', standUp: needs, ceiling, floor, text: `Build it standing where it goes. Lying down it could not be stood up: turning upright it needs ${needs} mm`
-      + ` (its diagonal across height and depth), and the ceiling is ${ceiling} mm. Every joint in the steps can be made standing: none is screwed from underneath.` };
+      + ` (its diagonal across height and depth), and the ceiling is ${ceiling} mm. Every joint in the steps can be made standing: none is screwed from underneath.`
+        + `${legs ? ' Screw the legs to the floor board first, before the sides stand on it.' : ''}` };
   }
   return { posture: 'lying', standUp: needs, ceiling, floor, text: `Build the carcass lying on its front edges on a blanket or cardboard, on a floor at least ${floor[0]} × ${floor[1]} mm clear,`
-    + ` up to and including the back. Then stand it up with a second person: turning upright it needs ${needs} mm of height`
+    + ` up to and including the ${legs ? 'legs' : 'back'}. Then stand it up with a second person: turning upright it needs ${needs} mm of height`
     + (ceiling === undefined ? ' (its diagonal across height and depth), so measure the ceiling first.' : `, and the ceiling is ${ceiling} mm.`)
-    + ' Everything after the back is done with it standing in place.' };
+    + ` Everything after the ${legs ? 'legs' : 'back'} is done with it standing in place.` };
 }
 
 /** What the piece's own hardware and holes call for, and what every piece needs. */
 function tools(mp: MakePiece): string[] {
   const has = (test: (f: Fitting) => boolean) => mp.fittings.some(test), bits = [...new Set(mp.holes.filter(h => (!h.slot || h.slot.bores) && h.d <= WIDEST_BIT_MM).map(h => h.d))].sort((p, q) => p - q);
   const category = (f: Fitting) => hardware(f.kind)?.category, kinds = [...new Set(mp.fittings.map(f => f.kind))];
-  const cutters = kinds.flatMap(kind => hardware(kind)?.assembly.cutWith ?? []), glued = kinds.filter(kind => has(f => f.kind === kind && gluedIn(f)));
+  const box = gluedBox(mp);
+  const cutters = kinds.flatMap(kind => hardware(kind)?.assembly.cutWith ?? []), glued = kinds.filter(kind => has(f => f.kind === kind && (gluedIn(f) || box && gluedInBox(f))));
   return [
     'Tape measure, pencil and a square',
     ...(bits.length ? ['Drill with bits Ø ' + bits.join(', ') + ' mm, and a depth stop for the blind holes'] : []),
@@ -302,6 +342,7 @@ function tools(mp: MakePiece): string[] {
     ...(has(f => f.kind === 'nail' || f.kind === 'dowel') ? ['Hammer'] : []),
     ...(glued.length ? ['Wood glue for the ' + glued.map(kind => (hardware(kind)?.display.listLine.label ?? kind).toLowerCase() + 's').join(' and ')] : []),
     ...(clamped(mp) ? ['A case clamp or long bar clamps, to hold the carcass square while the glue sets'] : []),
+    ...(box ? ['Two bar clamps, to hold each drawer box square while the glue sets'] : []),
     ...(mp.size.h >= TALL || has(f => category(f) === 'bracket') ? ['Spirit level'] : []),
     'A blanket or cardboard to work on',
   ];
@@ -330,9 +371,10 @@ export function assemblyPlan(mp: MakePiece, options: PlanOptions = {}): Assembly
   const steps = mp.steps.map((step): PlanStep => {
     const spec = assemblyStageSpec(step.stage), fitted = step.items.reduce((s, i) => s + fitMinutes(mp.fittings[i]!.kind), 0);
     return {
-      n: step.n, stage: step.stage, title: spec?.title ?? step.stage, summary: slidingInstruction(mp, step.stage) ?? (step.stage === 'drawer-runners' ? runnerInstructions(mp).summary : spec?.summary) ?? '', parts: partsOf(mp, step),
+      n: step.n, stage: step.stage, title: spec?.title ?? step.stage, summary: slidingInstruction(mp, step.stage) ?? drawerStepWords(mp, step.stage)?.summary ?? spec?.summary ?? '',
+      parts: partsOf(mp, step),
       places: step.boards.map(i => place(mp, i, step.stage, partOf)), fixes: fixes(mp, step, partOf), checks: checks(mp, step),
-      minutes: Math.max(1, Math.round(step.boards.length * BOARD_MINUTES + fitted)), people: heavy(step) || step.stage === 'sliding-hang' || step.stage === 'wall' && tall ? 2 : 1,
+      minutes: Math.max(1, Math.round(step.boards.length * BOARD_MINUTES + fitted)), people: heavy(step) || step.stage === 'sliding-hang' || step.stage === 'legs' || step.stage === 'wall' && tall ? 2 : 1,
     };
   });
   return { method: method(mp, options), people: tall || steps.some(s => s.people === 2) ? 2 : 1, minutes: steps.reduce((s, x) => s + x.minutes, 0), tools: tools(mp), steps };

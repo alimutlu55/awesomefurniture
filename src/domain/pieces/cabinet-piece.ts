@@ -18,9 +18,11 @@ import { placeCabinet, type CabinetPlaceHint } from './cabinet-placement';
 import { piecePoint } from './piece-motion';
 import { sizeAxes, type Piece } from './piece';
 import { wallAgainst } from '../studio/scene-gaps';
+import { placeOnWall } from '../practice/wall-place';
 import { FloorPiece } from './floor-piece';
 import { HangingPiece } from './wall-piece';
 import type { Aim, Body, Mobility, MoveOptions, MoveOutcome, Obstruction, PieceKey, PieceTarget, Pose, ResizeAnchor, Room, Size, SizedPose, SizeLimits } from './piece-model';
+import { outerWidthOf } from '../wardrobe/top-reach';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { nearestPlace, turnOn, worktopStand, worktopsOf } from '../kitchen/on-worktop';
 import type { StudioContext } from '../catalog/studio-context';
@@ -58,10 +60,13 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
     get needs() { return cabinetPieceKind(this.studioCtx, this.data.state).needs; }
     /** Its guides are the editor's (scene-smart-guides), which know its kitchen run. */
     protected override get linesUp() { return false; }
+    /** As wide as it stands: to its top's ends where they stand out past its sides (`outerWidthOf`), so what lines up with
+     * it, measures to it or fills the gap beside it stops at them. Its own size is its carcass's (`size`). */
     body(_studio: Studio | undefined): Body {
       const c = this.data;
-      return { key: this.key, noun: this.noun, blocks: true, x: c.x, y: c.y || 0, z: c.z, angle: c.angle, width: c.state.w, depth: c.state.d, height: c.state.h };
+      return { key: this.key, noun: this.noun, blocks: true, x: c.x, y: c.y || 0, z: c.z, angle: c.angle, width: outerWidthOf(this.studioCtx, c.state as never), depth: c.state.d, height: c.state.h };
     }
+    override size(_room: Room): Size { const s = this.data.state; return { width: s.w, depth: s.d, height: s.h }; }
     limits(): SizeLimits {
       const s = furnitureModule(this.data.state).sizes(this.studioCtx, this.data.state as never);
       return { width: [s.w[0], s.w[1]], depth: [s.d[0], s.d[1]], height: [s.h[0], s.h[1]] };
@@ -105,7 +110,8 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
       return { ...solidsOf(this.studioCtx, room).safeCabinetTranslation(this.at(from).data, to), angle: this.data.angle };
     }
     protected override swing(room: Room, angle: number) { return solidsOf(this.studioCtx, room).safeCabinetRotation(this.data, angle); }
-    /** Each changed size in turn: grown about its middle, or along the wall it stands against; deeper from its back. */
+    /** Each changed size in turn: grown about its middle, or along the wall it stands against; deeper from its back. A piece
+     * whose back is on a wall is made shallower from its front: its back never comes off the wall. */
     protected override fitSize(room: Room, change: Partial<Size>, keep: ResizeAnchor): SizedPose | null {
       const solids = solidsOf(this.studioCtx, room);
       let next = this.data;
@@ -113,7 +119,8 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
         const value = change[axis];
         if (value === undefined || value === next.state[dimension[axis]]) continue;
         const state = { ...next.state, [dimension[axis]]: value };
-        if (axis === 'depth' && keep === 'back') {
+        const onWall = axis === 'depth' && value < next.state.d && placeOnWall(room.studio, { x: next.x, z: next.z, angle: next.angle, w: next.state.w, d: next.state.d }).against !== null;
+        if (onWall || axis === 'depth' && keep === 'back') {
           const candidate = { ...next, ...piecePoint(next, 0, (value - next.state.d) / 2), state };
           if (solids.cabinetCollides(candidate)) return null;
           next = candidate;

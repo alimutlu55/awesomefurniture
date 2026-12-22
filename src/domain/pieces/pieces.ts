@@ -54,7 +54,10 @@ export function newFurnishingPiece(studioCtx: StudioContext, kind: string): Furn
   const type = startFurnishingType(kind);
   return type && pieceOf(studioCtx, { id: '', kind, type: type.id, x: 0, z: 0, angle: 0, ...type.size });
 }
+/** A cabinet as the room measures it: to its top's ends. */
 export const cabinetBox = (studioCtx: StudioContext, c: CabinetData) => bodyBox(cabinetPiece(studioCtx, c).body(undefined), c.id);
+/** A cabinet's carcass, as its shape is measured (a ceiling's shape runs from its left side to its right one). */
+export const carcassBox = (studioCtx: StudioContext, c: CabinetData) => ({ ...cabinetBox(studioCtx, c), w: c.state.w });
 
 /** Every piece the room itself keeps (toilets, basins, beds, rugs), as pieces. */
 export function studioPieces(studioCtx: StudioContext, studio: Studio | undefined) {

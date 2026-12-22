@@ -3,6 +3,7 @@ import { POSSESSIONS, possession } from '../../domain/wardrobe/possessions';
 import { PIECE_ENVELOPE } from '../../domain/furniture/piece-envelope';
 import { parameter, type ParameterKey } from '../../domain/construction/parameters';
 import { parameterSchema } from './parameter-schema';
+import { PIECE_USERS, type PieceUser, type PieceUserDef } from '../../domain/ergonomics/piece-users';
 import { MAX_REACH, MIN_REACH } from '../../domain/wardrobe/max-reach';
 import { LONG_DROP, MAX_GROWTH_PERCENT } from '../../domain/wardrobe/profile-limits';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
@@ -72,6 +73,9 @@ export const preferences = z.strictObject({
   growth: nonnegative.max(MAX_GROWTH_PERCENT), jackets: count.max(possession('short')!.need.max), coats: count.max(possession('long')!.need.max),
   accessible: z.boolean(), budget: nonnegative,
 });
+/** Who uses a piece (ergonomics/piece-users.ts): the fields each user's entry asks. */
+export const usedBy = z.union(PIECE_USERS.map((user: PieceUserDef) => z.strictObject({ key: z.literal(user.key),
+  ...user.height ? { height: z.number().min(user.height.least).max(user.height.most).optional() } : {} })) as unknown as [z.ZodType<PieceUser>, z.ZodType<PieceUser>]);
 /** No unit, or a platform one: an unknown or own id is refused by path, never read (`kitchenUnit` throws for it). */
 export const isPlatformUnit = (unit: string | undefined) => unit === undefined || (KITCHEN_UNIT_KEYS as readonly string[]).includes(unit);
 // A saved room must be buildable by the same rules the editor uses.

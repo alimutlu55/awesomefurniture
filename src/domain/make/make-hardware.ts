@@ -32,6 +32,7 @@ import { slidingHardware } from './make-sliding';
 import { frontGrips } from '../wardrobe/made-fronts';
 import { withPieceItem } from '../hardware/piece-variants';
 import { pieceRunner } from '../hardware/piece-runner';
+import { mountingOf } from '../hardware/runner-geometry';
 import { runnerUnder } from '../wardrobe/drawer-runners';
 import { pieceMethodFittings } from './method-parts';
 import { cableGrommets } from './cable-grommets';
@@ -200,17 +201,15 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
       }
     }
   });
-  // Runners: a pair for every drawer box, each rail screwed to the upright beside it through its front bracket, its rear
-  // peg in a hole near its end: where the piece's runner says for its length (piece-runner.ts).
-  const slide = pieceRunner(studioCtx, design), { slotMm, screwHole, pegHole } = slide.cabinet, foot = slide.cabinet.belowBoxMm / 10;
-  // A hole this far behind the first screw, counted in the steps its rail's own holes repeat at where they do.
-  const behind = (mm: number) => slotMm ? mm / slotMm * (slotMm / 10) : mm / 10;
+  // Runners: a pair for every drawer box, each rail fixed to the upright beside it by the holes the piece's runner has for
+  // its length (piece-runner.ts), where its mounting sets them out.
+  const slide = pieceRunner(studioCtx, design), mounting = mountingOf(slide), foot = slide.cabinet.belowBoxMm / 10;
   boards.forEach((b, i) => {
     if (b.name !== 'Box side') return;
     // Its length goes with the box's, from its front face to the back's rear face.
-    const back = boards.find(q => q.name === 'Box back' && Math.abs(q.y0 - b.y0) < .01 && q.x0 <= b.x0 + .01 && q.x1 >= b.x1 - .01);
+    const back = boards.find(q => q.name === 'Box back' && Math.abs(q.y1 - b.y1) < .01 && q.x0 <= b.x0 + .01 && q.x1 >= b.x1 - .01);
     const boxFront = boards.find(q => q.name === 'Box front' && Math.abs(q.y0 - b.y0) < .01 && q.x0 <= b.x0 + .01 && q.x1 >= b.x1 - .01);
-    const runner = runnerUnder(slide, (boxFront?.z1 ?? b.z1) - (back?.z0 ?? b.z0));
+    const front = boxFront?.z1 ?? b.z1, runner = runnerUnder(slide, front - (back?.z0 ?? b.z0));
     const [cx, cy] = centre(b), { left, right } = uprightsAround(boards, cx, cy, h);
     if (!left || !right) return;
     const upright = b.x0 - left.b.x1 < right.b.x0 - b.x1 ? left : right, sign = upright === left ? -1 : 1, y = b.y0 - foot;
@@ -220,15 +219,12 @@ export function frontHardware(studioCtx: StudioContext, piece: PlacedPiece, piec
     // One fitting is the pair: the left side adds it, the right side's holes are for it too.
     if (sign < 0) fittings.push({ kind: 'runner', at: [face, y, (back?.z0 ?? b.z0) + runner.lengthMm / 20 + (runner.boxMm - runner.lengthMm) / 10], axis: 0, boards: [i, post.i], size: String(runner.lengthMm) });
     const of = fittings.map((f, k) => f.kind === 'runner' && Math.abs(f.at[1] - y) < .01 ? k : -1).reduce((m, k) => Math.max(m, k), -1);
-    const first = runner.screwsMm[0]!, steps = slotMm ? [0, -1, -2, -3, ...strip < 0 ? [1, 2] : [-4, -5]] : [0];
-    for (const [k, inMm] of [...runner.screwsMm, runner.pegMm].entries()) {
-      // The front bracket's screws go into pilot holes; the rear peg into a hole of its own.
-      const hole = k < runner.screwsMm.length ? screwHole : pegHole, bore = { d: hole.dMm, depth: hole.depthMm };
+    for (const { bore: { dMm, depthMm }, places } of mounting.cabinetHoles(slide, runner, { edge: upright.b.z1, front, inner: !boxFront }, strip >= 0)) {
       // A screw in another hole's way (a hinge plate's, or a runner's from the other face of a partition with drawers
-      // level either side) goes in the runner's next free slot back, a step at a time, or else forward.
-      const z = upright.b.z1 - first / 10 - behind(inMm - first), free = (z: number) => !inTheWay(boards, [...drilled, ...holes], post, [face, y, z], sign, bore);
-      const slots = steps.map(k => z + k * (slotMm / 10)).filter(s => s >= post.b.z0 + 2 && s <= post.b.z1 - 2);
-      holes.push({ board: post.i, kind: 'runner', at: [face, y, slots.find(free) ?? z], axis: 0, sign, ...bore, of });
+      // level either side) goes in the next of the rail's holes that is free.
+      const bore = { d: dMm, depth: depthMm }, free = (z: number) => !inTheWay(boards, [...drilled, ...holes], post, [face, y, z], sign, bore);
+      const z = places.filter(s => s >= post.b.z0 + 2 && s <= post.b.z1 - 2).find(free) ?? places[0]!;
+      holes.push({ board: post.i, kind: 'runner', at: [face, y, z], axis: 0, sign, ...bore, of });
     }
   });
   // Shelf pins: four under every adjustable shelf, in a row of five either side to move it up or down. A row that

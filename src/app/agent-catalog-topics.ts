@@ -2,6 +2,7 @@ import type { Catalog } from '../domain/catalog/resolve-catalog';
 import { studioContext, type StudioContext } from '../domain/catalog/studio-context';
 import type { CollectionEntry } from '../domain/catalog/collection-registry';
 import { HARDWARE_COLLECTIONS } from '../domain/hardware/hardware-collections';
+import { leastHoodGap } from '../domain/kitchen/hood-over-hob';
 import { createEditorState } from '../application/projects/editor-state';
 import { createSpecOffer } from '../application/spec/build-from-spec';
 import { setExtent } from '../application/spec/build-spec-sets';
@@ -56,6 +57,13 @@ function pieceSizes(catalog: Catalog, preset: string) {
   return { width: axis('w'), height: axis('h'), depth: axis('d'), stands: furnitureModule(design).stands(design, known) };
 }
 
+/** The sizes a new piece can be in this studio: a wardrobe's, and how low its lowest storage piece is (one that stands is
+ * asked as a low one: a tall one is not made low by resizing it). */
+export function studioSizes(studioCtx: StudioContext) {
+  const range = (preset?: string) => { const design = { ...createEditorState(studioCtx, preset), h: 0 }; return furnitureModule(design).sizes(studioCtx, design); };
+  return { tall: range(), low: Math.min(...offered(studioCtx, 'piece-presets').map(e => range(e.id).h[0])) };
+}
+
 const doorStyle = (studioCtx: StudioContext) => (entry: CollectionEntry<FrontStyleDef>) => {
   const style = entry.item, geometry = frontGeometry(style.geometry);
   // What this style is, from its own numbers (a profiled edge is a slab with a moulded edge, not a plain slab).
@@ -107,10 +115,11 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
     items: (studioCtx, catalog) => [
       ...offered(studioCtx, 'furniture-kinds').map(e => ({ ...base(e), type: 'kind' })),
       ...offered(studioCtx, 'piece-presets').map(e => ({ ...base(e), type: e.item.category, description: e.item.description, holds: e.item.holds, ...pieceSizes(catalog, e.id) }))] },
-  { key: 'kitchen-units', title: 'Kitchen units: `kitchen[].unit`', collections: ['kitchen-presets', 'kitchen-units'], filters: ['type'],
+  { key: 'kitchen-units', title: 'Kitchen units: `kitchen[].unit`, and the kinds of hob: `kitchen[].hob`', collections: ['kitchen-presets', 'kitchen-units', 'hob-kinds'], filters: ['type'],
     items: studioCtx => [
       ...offered(studioCtx, 'kitchen-units').map(e => ({ ...base(e), type: 'unit type', unit: e.item.unit, description: e.item.description })),
-      ...offered(studioCtx, 'kitchen-presets').map(e => ({ ...base(e), type: e.item.unit, contains: (e.item.parts as readonly (readonly [string])[]).map(p => p[0]).filter(Boolean) }))] },
+      ...offered(studioCtx, 'kitchen-presets').map(e => ({ ...base(e), type: e.item.unit, contains: (e.item.parts as readonly (readonly [string])[]).map(p => p[0]).filter(Boolean) })),
+      ...offered(studioCtx, 'hob-kinds').map(e => ({ ...base(e), type: 'hob', hoodOver: leastHoodGap(studioCtx, e.item.key) }))] },
   { key: 'categories', title: 'Furniture categories and rooms, as Add furniture files them', collections: ['furniture-categories', 'rooms'],
     items: studioCtx => [...offered(studioCtx, 'furniture-categories').map(e => ({ ...base(e), type: 'category', parent: e.item.parent ?? null, rooms: e.item.rooms ?? [] })),
       ...offered(studioCtx, 'rooms').map(e => ({ ...base(e), type: 'room' }))] },
@@ -126,7 +135,7 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
     items: studioCtx => offered(studioCtx, 'wardrobe-shapes').map(e => ({ ...base(e), description: e.item.description })) },
   { key: 'sketches', title: 'Ready-made sketches a piece can start from', collections: ['sketch-templates'], filters: ['type'],
     items: studioCtx => offered(studioCtx, 'sketch-templates').map(e => ({ ...base(e), type: e.item.group })) },
-  { key: 'building-methods', title: 'How a piece is built (carcass, joints, back): `build-method` and `methods`', collections: [],
+  { key: 'building-methods', title: 'How a piece is built (carcass, joints, back, drawer boxes): `build-method` and `methods`', collections: [],
     items: (_known, catalog) => METHODS.families.filter(f => f.inMake).flatMap(family => studioContext(catalog).offeredMethods(family.key)
       .map(m => ({ id: m.key, name: m.label, type: family.key, family: family.label }))) },
   { key: 'wall-paints', title: 'Wall paints by maker (`room.paint`: its id and colour)', collections: [], filters: ['maker', 'colour'],
@@ -137,7 +146,7 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
       setups: 'setups' in f ? (f.setups as readonly { id: string; name: string }[]).map(s => s.id) : [], finishes: f.finishes })) },
   { key: 'furnishings', title: 'Beds, rugs and other loose furniture: `room.furnishings`', collections: [],
     items: () => FURNISHINGS.map(f => ({ id: f.key, name: f.name, description: f.description, types: f.types.map(t => ({ id: t.id, name: t.name, size: t.size })), finishes: f.finishes })) },
-  { key: 'stored-items', title: 'What a wardrobe is planned for (`for`) and what a fitting stores (`purpose`)', collections: [],
+  { key: 'stored-items', title: 'What a wardrobe is asked to hold (`roomFor`) and what a fitting stores (`purpose`)', collections: [],
     items: () => [...POSSESSIONS.map(p => ({ id: p.key, name: p.label, type: 'possession', usual: p.need.default, most: p.need.max })),
       ...PURPOSES.filter(p => !POSSESSIONS.some(x => x.key === p.key)).map(p => ({ id: p.key, name: p.label, type: 'purpose' }))] },
 ];

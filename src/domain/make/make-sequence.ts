@@ -4,6 +4,7 @@ import type { AssemblyStage } from '../hardware/hardware-types';
 import type { DrawerBox } from './drawer-box';
 import type { Construction, JointSystem } from './make-construction';
 import { type Axis, connectorStations, type Joint, hi, isTilted, lo } from './make-joints';
+import { confirmatHolds } from './make-connectors';
 import { thinAxis, type Vec3 } from './make-measures';
 import { backMaking } from '../construction/back-methods';
 import { jointMaking } from '../construction/joint-methods';
@@ -33,11 +34,12 @@ export const STAGES: readonly Stage[] = resolveAssemblyStages();
 const AX = { x: 0, y: 1, z: 2 } as const;
 const thin = (b: Board) => AX[thinAxis(b)];
 
-/** A carcass board the build order is planned for: joined edge to face, not a front, a back, a loose shelf or a drawer. */
-export const isStructural = (b: Board) => b.stock === 'carcass' && b.note !== 'drawer box' && b.note !== 'adjustable' && !isTilted(b);
+/** A carcass board the build order is planned for: joined edge to face, not a front, a back, a loose shelf, a drawer or a
+ * filler strip's batten. */
+export const isStructural = (b: Board) => b.stock === 'carcass' && !b.strip && b.note !== 'drawer box' && b.note !== 'adjustable' && !isTilted(b);
 
 /** The stages of a piece in the order they are done: a back slid into grooves goes in before the top closes them. `brought`:
- * the stages its hardware goes in at, for those only some hardware brings. */
+ * the stages its hardware, and the boards that go in with theirs, go in at, for those only some bring. */
 export function stageOrder(construction: Construction, brought: ReadonlySet<Stage | undefined> = new Set()): Stage[] {
   const stages = STAGES.filter(s => !assemblyStageSpec(s)?.byHardware || brought.has(s));
   if (!backMaking(construction.back).grooved) return stages;
@@ -85,12 +87,12 @@ function structuralOrder(boards: readonly Board[], joints: readonly Joint[], ids
  * rests or hangs inside; the drawers, built outside the piece; fronts and doors.
  */
 export function buildSequence(boards: readonly Board[], joints: readonly Joint[], drawers: readonly DrawerBox[], construction: Construction, slidingBoards: ReadonlySet<number> = new Set()): BuildSequence {
-  const stages = stageOrder(construction), box = new Map<number, Stage>();
+  const stages = stageOrder(construction, new Set(boards.map(b => b.clipped))), box = new Map<number, Stage>();
   for (const d of drawers) {
     box.set(d.front, 'drawer-boxes'); box.set(d.bottom, 'drawer-boxes'); box.set(d.back, 'drawer-back');
     for (const side of d.sides) box.set(side, 'drawer-sides');
   }
-  const h = Math.max(...boards.map(b => b.y1)), ids = boards.map((_, i) => i), structural = ids.filter(i => isStructural(boards[i]!) && !box.has(i));
+  const ids = boards.map((_, i) => i), structural = ids.filter(i => isStructural(boards[i]!) && !box.has(i)), h = Math.max(...boards.filter(b => !b.strip).map(b => b.y1));
   const horizontals = structural.filter(i => thin(boards[i]!) === 1), base = horizontals.length ? Math.min(...horizontals.map(i => boards[i]!.y0)) : -1;
   // A segmented top captured between uprights must slide in with its bay,
   // before the next upright closes it. Only caps above the uprights wait.
@@ -138,8 +140,9 @@ export interface JointChoice {
   readonly access: JointAccess;
   /** The piece's own connector could not be used here, and why: the other kind was. */
   /** `covered`: its screw heads would be behind a board already in. `underneath`: they would go in from under the
-   * piece. `captured`: the board cannot travel onto dowels or cams here, so it is screwed. */
-  readonly instead?: 'covered' | 'underneath' | 'captured' | undefined;
+   * piece. `thick`: the board is too thick for its screw to reach through. `captured`: the board cannot travel onto dowels
+   * or cams here, so it is screwed. */
+  readonly instead?: 'covered' | 'underneath' | 'thick' | 'captured' | undefined;
   /** It can be made neither way: the piece cannot be built as drawn. */
   readonly stuck?: boolean | undefined;
 }
@@ -162,7 +165,8 @@ export function chooseConnectors(boards: readonly Board[], joints: readonly Join
   const out: JointChoice[] = [];
   for (const board of [...new Set(structural.map(later))].sort((a, b) => rank[a]! - rank[b]!)) {
     const mine = structural.filter(j => later(j) === board), placed = boards.map((_, i) => i).filter(i => rank[i]! < rank[board]!);
-    const reach = new Map(mine.map(j => [j, screwAccess(boards, placed, j)]));
+    const thick = (j: Joint) => !confirmatHolds(boards[j.face]!, boards[j.edge]!);
+    const reach = new Map(mine.map(j => [j, thick(j) ? null : screwAccess(boards, placed, j)]));
     // The way the incoming board travels to close each joint, and whether it is free to start that far back.
     const way = (j: Joint) => { const sign = board === j.edge ? -j.side : j.side; return `${j.axis}:${sign}`; };
     const free = (j: Joint) => travelsFree(boards, placed, board, j.axis, (board === j.edge ? -j.side : j.side) as 1 | -1);
@@ -180,12 +184,19 @@ export function chooseConnectors(boards: readonly Board[], joints: readonly Join
     }).sort((a, b) => a.stuck - b.stuck || (travels ? 0 : a.below - b.below) || b.n - a.n || a.below - b.below)[0];
     for (const j of mine) {
       const access = reach.get(j) ?? null, closes = !!chosen && chosen.n > 0 && way(j) === chosen.w && wants(j);
-      if (closes) out.push({ joint: j, system: travels ? construction.joints : other, access: 'closed', ...(travels ? {} : { instead: access ? 'underneath' as const : 'covered' as const }) });
+      if (closes) out.push({ joint: j, system: travels ? construction.joints : other, access: 'closed', ...(travels ? {} : { instead: access ? 'underneath' as const : thick(j) ? 'thick' as const : 'covered' as const }) });
       else if (access) out.push({ joint: j, system: 'confirmat', access, ...(travels ? { instead: 'captured' as const } : {}) });
       else out.push({ joint: j, system: construction.joints, access: travels ? 'closed' : 'driven', stuck: true });
     }
   }
   return out;
+}
+
+/** Whether `board` stands where a driver has to be to reach a screw head at `head`, out from it along `axis`. */
+export function inDriversWay(board: Board, head: Vec3, axis: Axis, out: 1 | -1): boolean {
+  const from = head[axis], c0 = lo(board)[axis], c1 = hi(board)[axis];
+  const behind = out > 0 ? c1 > from + .05 && c0 < from + TOOL.length : c0 < from - .05 && c1 > from - TOOL.length;
+  return behind && ([0, 1, 2] as Axis[]).every(k => k === axis || lo(board)[k] < head[k] + TOOL.radius - .05 && hi(board)[k] > head[k] - TOOL.radius + .05);
 }
 
 /** Whether the screws through the face board of `j` can be driven when its later board goes in: nothing already placed
@@ -195,13 +206,11 @@ function screwAccess(boards: readonly Board[], placed: readonly number[], j: Joi
   const A = boards[j.face]!, B = boards[j.edge]!, out = -j.side, from = j.side > 0 ? lo(A)[j.axis] : hi(A)[j.axis];
   const tb = thin(B), run = ([0, 1, 2] as Axis[]).find(k => k !== j.axis && k !== tb)!;
   const r0 = Math.max(lo(A)[run], lo(B)[run]), r1 = Math.min(hi(A)[run], hi(B)[run]), across = (Math.max(lo(A)[tb], lo(B)[tb]) + Math.min(hi(A)[tb], hi(B)[tb])) / 2;
-  const blocked = connectorStations(r1 - r0).some(station => placed.some(i => {
-    if (i === j.face || i === j.edge) return false;
-    const c = boards[i]!, c0 = lo(c)[j.axis], c1 = hi(c)[j.axis];
-    const behind = out > 0 ? c1 > from + .05 && c0 < from + TOOL.length : c0 < from - .05 && c1 > from - TOOL.length;
-    const over = (k: Axis, at: number) => lo(c)[k] < at + TOOL.radius - .05 && hi(c)[k] > at - TOOL.radius + .05;
-    return behind && over(tb, across) && over(run, r0 + station);
-  }));
+  const blocked = connectorStations(r1 - r0).some(station => {
+    const head = [0, 0, 0] as [number, number, number];
+    head[j.axis] = from; head[tb] = across; head[run] = r0 + station;
+    return placed.some(i => i !== j.face && i !== j.edge && inDriversWay(boards[i]!, head, j.axis, out as 1 | -1));
+  });
   if (blocked) return null;
   return j.axis === 1 && out < 0 && from < UNDERNEATH ? 'driven-below' : 'driven';
 }

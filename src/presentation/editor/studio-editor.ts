@@ -1,4 +1,4 @@
-import { pieceWall, roomPieceKey, selectedPiece } from '../../domain/pieces/pieces';
+import { cabinetBox, pieceWall, roomPieceKey, selectedPiece } from '../../domain/pieces/pieces';
 import { STUDIO_LIMITS, cornerDegree, roomHeight, wallFace, wallLine } from '../../domain/studio/studio';
 import type { OpeningKind, Studio, StudioWall } from '../../domain/studio/studio';
 import { extendFromCorner, mergeCorners, moveCorner, moveOpening2D, moveWall, removeOpening, removeWall, splitWall } from '../../domain/studio/studio-edit';
@@ -128,7 +128,7 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
       const corners = moving.handle.kind === 'wall' ? [w.a, w.b] : [moving.created ?? moving.handle.id];
       for (const x of studio.walls) if (corners.includes(x.a) || corners.includes(x.b)) ids.add(x.id);
     }
-    const gap = moving?.handle.kind === 'wall' ? wallGap(studio, w, model.scene.wardrobes, moving.carry) : null;
+    const gap = moving?.handle.kind === 'wall' ? wallGap(studio, w, model.scene.wardrobes.map(c => cabinetBox(studioCtx, c)), moving.carry) : null;
     const ruler = (x: StudioWall) => { const m = wallRuler(studio, x); return m && x.id === w.id && !moving && s.kind === 'wall' ? { ...m, edit: 'length' } : m; };
     return [...studio.walls.filter(x => ids.has(x.id)).map(ruler), gap].filter((m): m is RoomMeasure => !!m);
   }

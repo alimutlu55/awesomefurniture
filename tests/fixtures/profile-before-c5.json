@@ -298,6 +298,62 @@
         "kitchen": 100
       }
     },
+    "inductionHoodGap": {
+      "min": 450,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 500
+      }
+    },
+    "ceramicHoodGap": {
+      "min": 450,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 550
+      }
+    },
+    "gasHoodGap": {
+      "min": 450,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 650
+      }
+    },
+    "topThickness": {
+      "min": 18,
+      "max": 40,
+      "defaults": {
+        "wardrobe": "unsaved"
+      }
+    },
+    "topFrontReach": {
+      "min": 0,
+      "max": 30,
+      "defaults": {
+        "wardrobe": "unsaved"
+      }
+    },
+    "topSideReach": {
+      "min": 0,
+      "max": 30,
+      "defaults": {
+        "wardrobe": "unsaved"
+      }
+    },
+    "topEdgeRadius": {
+      "min": 2,
+      "max": 20,
+      "defaults": {
+        "wardrobe": 8
+      }
+    },
+    "topSlantEdge": {
+      "min": 6,
+      "max": 30,
+      "defaults": {
+        "wardrobe": 12
+      }
+    },
     "drawerMinHeight": {
       "min": 100,
       "max": 400,
@@ -2974,7 +3030,9 @@
         "egger-f800-st9-backsplash-12",
         "fenix-0724-ntm-compact-12",
         "fenix-0748-ntm-compact-12",
-        "fenix-0750-ntm-compact-12"
+        "fenix-0750-ntm-compact-12",
+        "riga-wood-riga-lacquer",
+        "riga-wood-riga-lacquer-board-12"
       ],
       "declined": [],
       "defaults": {
@@ -3346,7 +3404,8 @@
     },
     "drawer-runners": {
       "allow": [
-        "bottom-mount"
+        "bottom-mount",
+        "hidden-mount"
       ],
       "declined": [],
       "defaults": {
@@ -3668,6 +3727,35 @@
         "gym-lockers-room"
       ],
       "declined": []
+    },
+    "furniture-legs": {
+      "allow": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "tapered-leg",
+          "kitchen": "tapered-leg"
+        }
+      }
+    },
+    "hob-kinds": {
+      "allow": [
+        "induction",
+        "ceramic",
+        "gas"
+      ],
+      "declined": [],
+      "defaults": {
+        "starting": {
+          "kitchen": "induction"
+        }
+      }
     }
   },
   "features": {
@@ -3748,7 +3836,8 @@
     "base": {
       "allow": [
         "plinth",
-        "legs"
+        "legs",
+        "open-legs"
       ],
       "declined": [],
       "defaults": {
@@ -3806,6 +3895,28 @@
       "defaults": {
         "wardrobe": "nailed",
         "kitchen": "nailed"
+      }
+    },
+    "drawer-box": {
+      "allow": [
+        "knock-down",
+        "dowelled"
+      ],
+      "declined": [],
+      "defaults": {
+        "wardrobe": "knock-down",
+        "kitchen": "knock-down"
+      }
+    },
+    "top-edge": {
+      "allow": [
+        "square",
+        "rounded",
+        "slanted"
+      ],
+      "declined": [],
+      "defaults": {
+        "wardrobe": "square"
       }
     }
   }

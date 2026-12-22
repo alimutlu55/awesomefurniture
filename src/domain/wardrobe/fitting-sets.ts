@@ -20,6 +20,9 @@ const isSet = (v: HardwareVariantSpec): v is FittingSet => !!v.set;
 export const setsOf = (kind: string | undefined): readonly FittingSet[] => (fitting(kind)?.hardware ?? [])
   .flatMap(key => (hardware(FITTING_HARDWARE_KEYS[key])?.variants ?? []).filter(isSet)).sort((a, b) => b.set.heightMm - a.set.heightMm);
 
+/** Whether a fitting is bought whole in fixed sizes. */
+export const comesInSets = (kind: string | undefined): boolean => setsOf(kind).length > 0;
+
 const inWidth = (w: number) => ({ set }: FittingSet) => w >= set.insideMm.min / 10 - EPS && w <= set.insideMm.max / 10 + EPS;
 type DepthDesign = PanelStockDesign & { readonly d: number };
 /** The clear depth between the piece's back and its front edge. */

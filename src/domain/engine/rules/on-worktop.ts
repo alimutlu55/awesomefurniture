@@ -1,14 +1,17 @@
 import { kitchenUnit } from '../../kitchen/kitchen-units';
 import { type WorktopEdge, type WorktopStand, hasBoardRound, leastBoard, nearestPlace, onWorktop, shortEdges, turnOn, worktopStand, worktopsOf } from '../../kitchen/on-worktop';
 import type { PlacedPiece } from '../../drawings/room-pieces';
+import { hobsBeside } from '../../practice/practice-rules';
 import type { StudioContext } from '../../catalog/studio-context';
 import type { BuildModel } from '../build-model';
 import { type EngineFinding, type Fix, showPiece } from './engine-rules';
+import { roomOutline } from './room-outline';
 
 /**
  * A sink or hob off its worktop (kitchen/on-worktop.ts), in an old project or a design made elsewhere: the editor and a
  * design spec never leave one there. It is let into a cut-out, so one with no worktop under its whole rim cannot be built
- * and blocks; one with little board beside it can, and is a warning. Part of the buildability pack.
+ * and blocks; one with little board beside it can, and is a warning. A hob with little at its side is the planning rule
+ * `beside-hob`'s, which asks for more there. Part of the buildability pack.
  */
 const cm = (value: number) => Math.round(value * 10) / 10;
 const EDGE: Readonly<Record<WorktopEdge, string>> = { left: 'end', right: 'end', back: 'back', front: 'front' };
@@ -27,6 +30,7 @@ export function worktopFindings(studioCtx: StudioContext, model: BuildModel): En
   if (!fixtures.length) return [];
   const poseOf = (p: PlacedPiece) => ({ id: p.id, x: p.x, y: p.y, z: p.z, angle: p.angle, state: p.design });
   const units = model.placed.map(poseOf), tops = worktopsOf(studioCtx, units, true);
+  const told = fixtures.some(p => p.fixture === 'hob') ? hobsBeside(roomOutline(studioCtx, model)) : new Set<number>();
   return fixtures.flatMap((p): EngineFinding[] => {
     const fixture = poseOf(p), stand = worktopStand(tops, fixture);
     if (hasBoardRound(stand)) return [];
@@ -35,7 +39,9 @@ export function worktopFindings(studioCtx: StudioContext, model: BuildModel): En
       : { label: 'Put a cabinet under it', action: { kind: 'cabinet-under', piece: p.id } };
     const about = { pack: 'buildability' as const, piece: p.id, mark: p.mark };
     if (onWorktop(stand)) {
-      const edge = shortEdges(stand).sort((a, b) => stand.board[a] - stand.board[b])[0]!, left = Math.max(0, stand.board[edge]);
+      const edge = shortEdges(stand).filter(e => !told.has(p.id) || e === 'front' || e === 'back').sort((a, b) => stand.board[a] - stand.board[b])[0];
+      if (!edge) return [];
+      const left = Math.max(0, stand.board[edge]);
       return [{ ...about, id: 'buildability:worktop-edge:' + p.mark, severity: 'warning', title: `${p.mark}: the ${noun} has only ${cm(left)} cm of worktop ${SIDE[edge]} it`,
         why: `A cut-out close to the worktop's edge leaves a thin strip of board that breaks. Leave ${leastBoard()} cm or more, to confirm with the workshop that cuts it.`,
         measured: { value: Math.round(left * 10), unit: 'mm' }, limit: { value: leastBoard() * 10, unit: 'mm' }, fixes: [fix, showPiece(p.id)] }];

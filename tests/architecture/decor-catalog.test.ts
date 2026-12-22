@@ -54,7 +54,7 @@ const fixture = () => {
 test('catalog contains verified distinct brands/structures with explicit stock and PBR values', () => {
   assert.ok(decorCatalog.length >= 10);
   assert.equal(new Set(decorCatalog.map(s => s.id)).size, decorCatalog.length);
-  assert.deepEqual(new Set(decorCatalog.map(s => s.manufacturer)), new Set(['Egger', 'Kronospan', 'Swiss Krono', 'Fenix', 'Cleaf', 'Pfleiderer', 'ALPI', 'AGC Glass']));
+  assert.deepEqual(new Set(decorCatalog.map(s => s.manufacturer)), new Set(['Egger', 'Kronospan', 'Swiss Krono', 'Fenix', 'Cleaf', 'Pfleiderer', 'ALPI', 'AGC Glass', 'Riga Wood']));
   for (const sku of decorCatalog) {
     assert.match(sku.pbr.baseHex, /^#[a-f0-9]{6}$/i);
     assert.ok(sku.pbr.roughness >= 0 && sku.pbr.roughness <= 1);

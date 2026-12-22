@@ -4,14 +4,17 @@ import { resolveMaterials } from '../materials/configured-materials';
 import { plinthOf, supportsNailedBack } from '../wardrobe/carcass';
 import { fitting } from '../wardrobe/fittings';
 import { fittingHeightsOf } from '../wardrobe/fitting-size-values';
-import { BOARD_MM, validBoardMillimetres } from './board-stock';
-import { resolveBoardStock, resolveInheritedDrawerStock, withPartStocks } from './board-stock-selection';
+import { BOARD_MM, DRAWER_WALL_MM, validBoardMillimetres, validDrawerWallMillimetres } from './board-stock';
+import { withPartStocks } from './board-stock-selection';
 import {
   carcassFallbackMm, carcassThicknessMm, drawerFallbackMm, hasCarcass, hasStockBackedRole, savedCarcassThicknessMm,
   savedDrawerThicknessMm, savedShelfThicknessMm, shelfFallbackMm,
 } from './board-values';
+import { resolveInheritedDrawerStock } from './drawer-stock';
 import { constructionOf, withStockBackedRole } from './make-construction';
 import { fitPanelThickness } from './panel-thickness';
+import { resolveBoardStock } from './stock-match';
+import { keepDoorsEqual } from '../wardrobe/equal-doors';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -145,7 +148,8 @@ export const CARCASS_THICKNESS = defineParameter({
       ? fitKitchenCarcassThickness(studioCtx, design, candidate, panelThicknessMm)
       : fitPanelThickness(studioCtx, design, candidate);
     if (!fitted) context?.onReject?.('does-not-fit', `carcassThickness ${panelThicknessMm} mm does not fit the piece`);
-    return fitted;
+    // Boards of another thickness move an end door by more than a middle one: doors that were equal are set out again.
+    return fitted && { ...fitted, ...keepDoorsEqual(studioCtx, design, fitted) };
   },
   appliesTo: hasCarcass,
 });
@@ -201,14 +205,14 @@ export const SHELF_THICKNESS = defineParameter({
 });
 
 export const DRAWER_THICKNESS = defineParameter({
-  key: 'drawerThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece'], group: 'carcass', label: 'Drawer box thickness',
+  key: 'drawerThickness', unit: 'mm', platform: DRAWER_WALL_MM, levels: ['business', 'piece'], group: 'carcass', label: 'Drawer box thickness',
   help: 'How thick the boards of the drawer boxes are.',
   boards: ['drawer-box'], stock: 'drawer',
   saved: savedDrawerThicknessMm,
   unsaved: 'The carcass board\'s thickness, or the drawer material\'s stock.',
   fallback: (design, studioCtx) => drawerFallbackMm(studioCtx, design),
   assign: (design, drawerThicknessMm, _studioCtx, context?: ParameterAssignContext) => {
-    if (!hasCarcass(design) || !validBoardMillimetres(drawerThicknessMm)) return null;
+    if (!hasCarcass(design) || !validDrawerWallMillimetres(drawerThicknessMm)) return null;
     const drawerStockBacked = !!context?.materials || hasStockBackedRole(design, 'drawer');
     const candidate = structuredClone(design);
     if (context?.materials) {

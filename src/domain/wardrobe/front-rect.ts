@@ -13,6 +13,8 @@ import type { DoorArea, DoorFit } from './door-layout';
  * (a kitchen unit's: the whole side panel at its edge, half a partition, the bottom and top boards); or a `seam` with the
  * front beside it, at `seam`. Centimetres from the piece's left outer face and the floor.
  *
+ * - a top the front ends under (`beneath`, its underside): one that stands out past the fronts (top-reach.ts).
+ *
  * - `frontRect`: the line each edge of the front runs to. An overlay front covers what its overlay says of an outer board
  *   and meets its neighbour on a board's centre line; an inset one stops at the board's face. An outer top with no face is
  *   open (Infinity): the front follows the piece's top (doorTop).
@@ -20,7 +22,7 @@ import type { DoorArea, DoorFit } from './door-layout';
  *   one from an inset board, and the kind's share at the base and the top (DoorFit.ends).
  */
 export type FrontEdge = { readonly outer: true; readonly face?: number | undefined } | { readonly board: number; readonly thickness: number }
-  | { readonly over: number; readonly by: number } | { readonly seam: number };
+  | { readonly over: number; readonly by: number } | { readonly seam: number } | { readonly beneath: number };
 export interface FrontEdges { readonly left: FrontEdge; readonly right: FrontEdge; readonly bottom: FrontEdge; readonly top: FrontEdge }
 type Side = keyof FrontEdges;
 type Design = Pick<EditorDesign, 'w'> & Parameters<typeof plinthOf>[0];
@@ -39,6 +41,7 @@ function outerLine(design: Design, fit: DoorFit, side: Side, face: number | unde
 function line(design: Design, fit: DoorFit, side: Side, edge: FrontEdge, extra: number): number {
   const dir = toward(side);
   if ('seam' in edge) return extra ? edge.seam + dir * extra : edge.seam;
+  if ('beneath' in edge) return extra ? edge.beneath + dir * extra : edge.beneath;
   if ('over' in edge) return extra ? edge.over - dir * edge.by + dir * extra : edge.over - dir * edge.by;
   if ('board' in edge) {
     const off = fit.inset ? edge.thickness / 2 + extra : extra;

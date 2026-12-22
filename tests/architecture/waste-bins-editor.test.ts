@@ -14,9 +14,11 @@ import type { EditorCabinet, EditorScene } from '../../src/application/projects/
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { createSceneDescriber } from '../../src/application/spec/describe-scene';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { keepIn } from '../../src/domain/furniture/keep-in';
 import { createKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
 import { newPlaces, type WorktopUnit } from '../../src/domain/kitchen/worktop-places';
 import { worktopsOf } from '../../src/domain/kitchen/on-worktop';
+import { purposeDef } from '../../src/domain/wardrobe/purposes';
 import { createProject } from '../../src/domain/project/project';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/domain/spec/design-spec';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
@@ -132,4 +134,15 @@ test('waste bins · a new sink stands over a cabinet with the low set, not over 
     return newPlaces(PLATFORM_STUDIO, worktopsOf(PLATFORM_STUDIO, units), sink, units)[0]!.x;
   };
   assert.ok(at('low', undefined) < 30 && at(undefined, 'low') > 30);
+});
+
+test('waste bins · a cabinet filled for waste gets them, and one no set goes in is refused with the widths there are', () => {
+  const bins = purposeDef('waste')!.kept!, place = (state: EditorCabinet['state'], own: object = {}) => keepIn(PLATFORM_STUDIO, { ...state, secs: [[]] }, 0, 'waste', {
+    width: state.w - 3.6, height: 72, floor: 10, hung: false, behindRow: false, offers: () => true, ...own });
+  assert.deepEqual(bins, { pullout: true });
+  const plan = place(editor('bins').state);
+  assert.ok('fittings' in plan, JSON.stringify(plan));
+  assert.deepEqual([plan.fittings.map(f => [f.kind, f.from, f.height, f.purpose]), plan.shelves], [[['bins', 0, 72, 'waste']], []]);
+  assert.deepEqual(place(editor('bins', { w: 55 }).state), { refused: 'Waste & recycling: waste bins, which come out of a cabinet that stands on the floor, away from the corner. Needs a width up to 46.8 cm, or from 56.2 cm.' });
+  assert.match((place(editor('bins').state, { hung: true }) as { refused: string }).refused, /stands on the floor, away from the corner\.$/);
 });

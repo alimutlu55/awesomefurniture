@@ -1,7 +1,9 @@
 import { cornerCabinetWidths, cornerLeastAt, cornerReturnJoints, cornerStrips, cornerStripWidth } from '../kitchen/corner-widths';
 import { unitAxes } from '../kitchen/kitchen-runs';
+import { wallStripsOf } from '../wardrobe/wall-strips';
 import type { PlacedPiece } from './room-pieces';
 
+import { topReach } from '../wardrobe/top-reach';
 import type { StudioContext } from '../catalog/studio-context';
 const pose = (q: PlacedPiece) => ({ ...q, state: q.design });
 /** Installation stops from the cabinet's left edge, in model centimetres, shared with the editor rulers. */
@@ -16,6 +18,13 @@ export const cornerAllocation = (studioCtx: StudioContext, p: PlacedPiece, piece
 
 export function cornerWidthStops(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[]): number[] {
   return [0, ...cornerFaceWidths(studioCtx, p, pieces).map(s => s.to)];
+}
+
+/** Width stops from the piece's left edge with its filler strips outside them, centimetres: each strip and the carcass get
+ * their figure, and together they are the space between the walls. */
+export function withStripStops(p: PlacedPiece, widths: readonly number[]): number[] {
+  const { left, right } = wallStripsOf(p.design);
+  return [...(left === undefined ? [] : [-left]), ...widths, ...(right === undefined ? [] : [p.design.w + right])];
 }
 
 /** Recognise a corner installation part by its front and module-end contact, including explicit parts. */
@@ -41,12 +50,15 @@ export function installationCorner(studioCtx: StudioContext, p: PlacedPiece, pie
 }
 
 /** The overview measures the complete corner interval between carcass and module, never the strip
- * cutting width. An unclosed interval retains its true endpoints and receives a required-value label. */
+ * cutting width. An unclosed interval retains its true endpoints and receives a required-value label. A piece's own filler
+ * strips stand outside its width. */
 export function installationWidthStops(studioCtx: StudioContext, p: PlacedPiece, pieces: readonly PlacedPiece[]): number[] {
   const corner = installationCorner(studioCtx, p, pieces);
   if (corner) {
     const gap = corner.joint.bodyGap;
     return corner.side < 0 ? [p.design.w - gap, p.design.w] : [0, gap];
   }
-  return cornerWidthStops(studioCtx, p, pieces);
+  // A top standing out past the sides is what a neighbour or a wall is set out from; a side it stands past has no strip.
+  const widths = cornerWidthStops(studioCtx, p, pieces), { side } = topReach(studioCtx, p.design);
+  return side ? [-side, ...widths, p.design.w + side] : withStripStops(p, widths);
 }

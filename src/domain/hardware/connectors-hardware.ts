@@ -192,8 +192,13 @@ export const BOLT_ENTRY: HardwareEntry = {
   source: CAM_ENTRY.source,
 };
 
+/** A wooden dowel's holes, in the face of one board and the end of the other. */
+const DOWEL_FACE = { dMm: 8, depthMm: 12 }, DOWEL_END = { dMm: 8, depthMm: 25 };
+
 /**
- * Fluted hardwood dowel pin (Ø8 × 35 mm standard, Ø6 × 30 mm short for shallow sloped-roof joints).
+ * Fluted hardwood dowel pin (Ø8 × 35 mm standard, Ø6 × 30 mm short for shallow sloped-roof joints and thin drawer walls).
+ * A dowel is about half as thick as the board it stands in; which one a drawer's walls take, and the 9 mm its hole goes into
+ * the face of a 12 mm wall (3 mm of board left behind it), are to confirm with a workshop.
  */
 export const DOWEL_ENTRY: HardwareEntry = {
   key: 'dowel',
@@ -205,10 +210,12 @@ export const DOWEL_ENTRY: HardwareEntry = {
   defaultVariant: 'standard',
   variantChoice: 'sizes',
   variants: [
-    { key: 'standard', name: '8 × 35 mm fluted beech dowel', sizeLabel: '8 × 35', label: 'Wooden dowel', tools: ['hand'], cue: 'Push in by hand, as far as it goes', sizesMm: [35] },
-    { key: 'short', name: '6 × 30 mm short blind dowel (sloped roof joint)', sizeLabel: '6 × 30', sizesMm: [30], tools: ['hand'], cue: 'Push in by hand, as far as it goes' },
+    { key: 'standard', name: '8 × 35 mm fluted beech dowel', sizeLabel: '8 × 35', label: 'Wooden dowel', tools: ['hand'], cue: 'Push in by hand, as far as it goes', sizesMm: [35],
+      boxCorner: { wallMm: { min: 15, max: 25 }, face: DOWEL_FACE, end: DOWEL_END } },
+    { key: 'short', name: '6 × 30 mm short blind dowel (sloped roof joint)', sizeLabel: '6 × 30', sizesMm: [30], tools: ['hand'], cue: 'Push in by hand, as far as it goes',
+      boxCorner: { wallMm: { min: 12, max: 14 }, face: { dMm: 6, depthMm: 9 }, end: { dMm: 6, depthMm: 23 } } },
     { key: 'expanding', name: '8 × 30 mm expanding plastic dowel, hammered through a drawer back', sizeLabel: '8 × 30 expanding',
-      label: 'Expanding dowel', sizeText: '8 × 30 mm', tools: ['hammer'], cue: 'Hammer through the back into the side', sizesMm: [30] },
+      label: 'Expanding dowel', sizeText: '8 × 30 mm', tools: ['hammer'], cue: 'Hammer through the back into the side', sizesMm: [30], phase: 'after-place' },
   ],
   rules: {
     clearanceMm: {},
@@ -218,8 +225,8 @@ export const DOWEL_ENTRY: HardwareEntry = {
     pitchMm: 32,
   },
   drilling: [
-    { reference: 'joint-line', lineMm: 0, face: 'inside', kind: 'dowel', dMm: 8, depthMm: 12 },
-    { reference: 'joint-line', lineMm: 0, face: 'edge', kind: 'dowel', dMm: 8, depthMm: 25 },
+    { reference: 'joint-line', lineMm: 0, face: 'inside', kind: 'dowel', ...DOWEL_FACE },
+    { reference: 'joint-line', lineMm: 0, face: 'edge', kind: 'dowel', ...DOWEL_END },
     { reference: 'joint-line', lineMm: 0, face: 'inside', kind: 'dowel', dMm: 6, depthMm: 10 },
     { reference: 'joint-line', lineMm: 0, face: 'edge', kind: 'dowel', dMm: 6, depthMm: 22 },
     // Expanding dowel: through the drawer back, then into the end of the drawer side behind it.
@@ -272,7 +279,7 @@ export const DOWEL_ENTRY: HardwareEntry = {
 };
 
 /**
- * Wood/chipboard and machine screws (4 × 40 plinth/box, 4 × 30 drawer front, 4 × 14 bracket, 4 × 12 runner, M4 × 6 cargo lock).
+ * Wood/chipboard and machine screws (4 × 40 plinth/box, 4 × 30 or 4 × 25 drawer front, 4 × 14 bracket, 4 × 12 runner, M4 × 6 cargo lock).
  */
 export const SCREW_ENTRY: HardwareEntry = {
   key: 'screw',
@@ -280,14 +287,19 @@ export const SCREW_ENTRY: HardwareEntry = {
   name: 'Screw',
   unit: 'pc',
   mountsOn: ['plinth', 'drawer-box', 'side', 'partition'],
-  sizesMm: [40, 30, 14, 12, 6],
+  sizesMm: [50, 40, 30, 25, 16, 15, 14, 12, 6],
   defaultVariant: '4x40',
   variantChoice: 'sizes',
   variants: [
+    { key: '4x50', name: '4 × 50 mm countersunk wood screw, through a board thicker than 30 mm', sizeLabel: '4 × 50', sizesMm: [50] },
     { key: '4x40', name: '4 × 40 mm countersunk wood screw', sizeLabel: '4 × 40', sizesMm: [40] },
     { key: '4x30', name: '4 × 30 mm drawer front fixing screw', sizeLabel: '4 × 30', sizesMm: [30] },
+    { key: '4x25', name: '4 × 25 mm drawer front fixing screw, through a thin drawer wall', sizeLabel: '4 × 25', sizesMm: [25] },
     { key: '4x14', name: '4 × 14 mm pan-head bracket screw', sizeLabel: '4 × 14', sizesMm: [14] },
     { key: '4x12', name: '4 × 12 mm runner fixing screw', sizeLabel: '4 × 12', sizesMm: [12] },
+    { key: '3.5x15', name: '3.5 × 15 mm chipboard screw, for a hidden runner and its locking devices', sizeLabel: '3.5 × 15', sizesMm: [15] },
+    { key: '3.5x12', name: '3.5 × 12 mm chipboard screw, for a locking device on a thin drawer front', sizeLabel: '3.5 × 12', sizesMm: [12] },
+    { key: '3x16', name: '3 × 16 mm countersunk screw, drawer bottom to back', sizeLabel: '3 × 16', sizesMm: [16] },
     { key: 'M4x6', name: 'M4 × 6 mm machine locking screw', sizeLabel: 'M4 × 6', sizesMm: [6] },
   ],
   rules: {
@@ -301,14 +313,7 @@ export const SCREW_ENTRY: HardwareEntry = {
     { reference: 'joint-line', lineMm: 0, face: 'edge', kind: 'pilot', dMm: 2.5, depthMm: 30 },
   ],
   fixings: [
-    {
-      target: 'plinth',
-      fromFace: 'outside',
-      fastenerKind: 'screw',
-      size: '4 × 40',
-      qtyPerUnit: 1,
-      pilotHole: { kind: 'pilot', dMm: 2.5, depthMm: 30 },
-    },
+    { target: 'plinth', fromFace: 'outside', fastenerKind: 'screw', size: '4 × 40', qtyPerUnit: 1, pilotHole: { kind: 'pilot', dMm: 2.5, depthMm: 30 } },
   ],
   assembly: {
     stage: 'plinth',

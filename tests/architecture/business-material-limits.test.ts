@@ -7,7 +7,7 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { param } from '../../src/domain/construction/parameters';
-import { ensureDrawerStock } from '../../src/domain/make/board-stock-selection';
+import { ensureDrawerStock } from '../../src/domain/make/drawer-stock';
 import { completeProfile } from '../helpers/complete-profile';
 
 /**

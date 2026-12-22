@@ -2,6 +2,8 @@ import { unitAxes } from '../kitchen/kitchen-runs';
 import type { Studio } from '../studio/studio';
 import { type Item, type P, type Sheet, mm, rect, line, note, stops } from './drawing';
 import { type PlacedPiece, pieceName } from './room-pieces';
+import { cutoutCorners } from '../kitchen/worktop-cutouts';
+import { type RunCutout, cutoutWords, TEMPLATE_DECIDES, worktopHoles } from './worktop-holes';
 import { applianceAllocations, fixturePosition, fixtureRun, runOffsets, worktopFixture } from './appliance-setout';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -9,7 +11,16 @@ const at = (x: number, y: number): P => ({ x: mm(x), y: mm(y) });
 const dimension = (origin: P, dir: P, values: number[], side: 1 | -1, row = 0): Item =>
   ({ kind: 'dims', origin, dir, stops: stops(values.map(mm)), side, row, clear: 0 });
 
-/** Overall footprint and actual setting-out from the worktop edges; never a fabricated cutting template. */
+/** The hole it is let into, dashed on its worktop, with its place and size from the worktop's left end and back. */
+function holeItems(hole: RunCutout): Item[] {
+  const { top, along, across, length, width, turn, board, hangs } = hole;
+  const points = cutoutCorners(hole).map(p => at(p.x + top.length / 2, -(p.z + top.depth / 2)));
+  return [{ kind: 'line', points, closed: true, stroke: 'hidden' },
+    ...(turn ? [] : [dimension(at(0, -top.depth), { x: 1, y: 0 }, [0, board.left, board.left + length, top.length], -1, 1),
+      dimension(at(0, 0), { x: 0, y: -1 }, [0, board.back, board.back + width, top.depth], -1, 1)]),
+    note(at(turn ? along : top.length / 2, turn ? -across : 62), [cutoutWords(hole), 'Dashed: ' + TEMPLATE_DECIDES + ' · hangs about ' + mm(hangs) + ' from the worktop top'])];
+}
+/** Overall footprint and actual setting-out from the worktop edges, with the usual hole for its size: the maker's template decides. */
 function fixtureSheet(studioCtx: StudioContext, studio: Studio | undefined, p: PlacedPiece, pieces: readonly PlacedPiece[]): Sheet {
   const { w, d, h } = p.design, reference = fixturePosition(studioCtx, studio, p, pieces);
   const overall: Item[] = [rect(0, -mm(d), mm(w), 0, 'outline'),
@@ -17,7 +28,8 @@ function fixtureSheet(studioCtx: StudioContext, studio: Studio | undefined, p: P
     dimension(at(0, -d), { x: 1, y: 0 }, [0, w], -1), dimension(at(w, 0), { x: 0, y: -1 }, [0, d], 1),
     { kind: 'tag', at: at(w / 2, -d / 2), text: p.mark },
     note(at(w / 2, 34), [pieceName(studioCtx, p) + ' · overall footprint', 'Model H ' + mm(h) + '; mounting datum FFL ' + mm(p.y)])];
-  const views = [{ title: 'Overall model size', items: overall }], run = fixtureRun(studioCtx, p, pieces);
+  const hole = worktopHoles(studioCtx, pieces).find(one => one.mark === p.mark);
+  const views = [{ title: 'Overall model size', items: overall }], run = hole?.top ?? fixtureRun(studioCtx, p, pieces);
   if (run) {
     const { u, v } = unitAxes(run.angle), axes = unitAxes(p.angle), gap = runOffsets(p, run);
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => {
@@ -30,7 +42,8 @@ function fixtureSheet(studioCtx: StudioContext, studio: Studio | undefined, p: P
       line(at(gap.s, 10), at(gap.s, -run.depth), 'centre'),
       line(at(0, -gap.t), at(run.length + 10, -gap.t), 'centre'),
       dimension(at(0, -run.depth), { x: 1, y: 0 }, [0, gap.s, run.length], -1),
-      dimension(at(0, -run.depth), { x: 1, y: 0 }, [0, run.length], -1, 1),
+      dimension(at(0, -run.depth), { x: 1, y: 0 }, [0, run.length], -1, hole && !hole.turn ? 2 : 1),
+      ...(hole ? holeItems(hole) : []),
       dimension(at(0, 0), { x: 0, y: -1 }, [0, gap.t, run.depth], -1),
       { kind: 'tag', at: at(gap.s, -gap.t), text: p.mark },
       note(at(run.length / 2, 36), reference),
@@ -41,7 +54,7 @@ function fixtureSheet(studioCtx: StudioContext, studio: Studio | undefined, p: P
   } else overall.push(note(at(w / 2, -d - 45), [...reference, 'Supporting worktop is unconfirmed']));
   return { number: 0, title: p.mark + ' ' + pieceName(studioCtx, p) + ' setting out', views, pieces: [],
     legend: ['Dimensions in mm · CL = centre line · FFL = finished floor · wall left is defined by its elevation',
-      'Overall footprint and edge gaps are modeled geometry; cut-out, radii and fixing requirements remain UNCONFIRMED'],
+      'Overall footprint and edge gaps are modeled geometry; the dashed cut-out is the usual one for this size. Fixing requirements remain UNCONFIRMED'],
     checks: [p.mark + ': confirm manufacturer cutting template before making the worktop'] };
 }
 /** Each allocated appliance bay shown separately from the appliance's own front or body dimensions. */

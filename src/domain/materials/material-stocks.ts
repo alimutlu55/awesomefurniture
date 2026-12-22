@@ -31,6 +31,11 @@ export function boardStock(studioCtx: StudioContext, id: string, thicknessMm: nu
   return findDecor(studioCtx, id)?.thicknessMm === thicknessMm ? id : stockAt(studioCtx, id, thicknessMm, 'carcass')?.id ?? id;
 }
 
+/** A board for drawer boxes alone, thin and with its layers showing (birch plywood): never for a front, a drawer's own
+ * included. */
+export const forBoxesAlone = (sku: Pick<BoardDecorSKU, 'plies' | 'allowedZones'>): boolean =>
+  !!sku.plies && sku.allowedZones.every(zone => zone === 'drawers');
+
 /** The boards to choose among: each once. A stock that is only another thickness of a board in the list (`stockOf`) is
  * left out, since the part decides the thickness. */
 export function boardChoices<T extends Pick<BoardDecorSKU, 'id' | 'stockOf'>>(items: readonly T[]): T[] {

@@ -9,7 +9,7 @@ export interface RoomLayersPorts {
   readonly scene: THREE.Scene | undefined;
   readonly resources: Parameters<typeof createKitchenRunRenderer>[2];
   readonly lifetime: { cleanup(dispose: () => void): void };
-  readonly renderState: { sharedGroups: THREE.Object3D[] };
+  readonly renderState: { sharedGroups: THREE.Object3D[]; readonly wardrobeGroups: readonly THREE.Object3D[] };
 }
 
 /**
@@ -22,7 +22,7 @@ export function createRoomLayers({ studioCtx, scene, resources, lifetime, render
   if (!scene) return { studio: null, kitchenRuns: null };
   const studio = createStudioRenderer(studioCtx, scene);
   lifetime.cleanup(() => studio.dispose());
-  const kitchenRuns = createKitchenRunRenderer(studioCtx, scene, resources);
+  const kitchenRuns = createKitchenRunRenderer(studioCtx, scene, resources, () => renderState.wardrobeGroups);
   lifetime.cleanup(() => kitchenRuns.dispose());
   renderState.sharedGroups = [kitchenRuns.group];
   return { studio, kitchenRuns };

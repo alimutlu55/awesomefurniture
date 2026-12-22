@@ -20,13 +20,15 @@ export function createComfortCommands({ studioCtx, getDesign, run, effects }: Po
     run(() => {
       const design = getDesign();
       design.secs[bay] = next.secs[bay]! as EditorState['secs'][number];
+      design.dividers = next.dividers as EditorState['dividers'];
       design.profile = next.profile;
     });
     return true;
   }
   return {
     /** Fittings `items` of bay `bay` down until their tops are `top` cm over the inside floor or under it: a pull-out to the
-     * highest place there, or in the place of what is under it; a rail with its garments. */
+     * highest place there, or in the place of what is under it; a rail with its garments; an oven or a microwave with what it
+     * stands on, the drawers under it lower. */
     lowerFittings: (bay: number, items: readonly number[], top: number): boolean =>
       take(loweredFittings(studioCtx, getDesign(), bay, items, top), bay, `It stays: its top is at ${top} cm or lower already, or section ${bay + 1} has no place for it there.`),
     /** The rail of a fitting changed for one that pulls down to within `reach` cm of the piece's foot, in the same place. */

@@ -193,6 +193,12 @@ export function keepSizing(studioCtx: StudioContext, before: EditorDesign, after
   }, after.secs);
 }
 
+/** Whether every stack that was equal or growing in `before` still is in `after`, the same piece edited. */
+export function keepsSizing(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign): boolean {
+  const now = sized(studioCtx, after);
+  return sized(studioCtx, before).every(was => now.some(s => s.bay === was.bay && s.way === was.way && s.items.join() === was.items.join()));
+}
+
 /** The piece's fittings with each stack set out one way made taller or lower by what `change` says of its highest drawer
  * (cm) and set out that way again, so its drawers share the change as their fronts do. A stack sized by hand, or one that
  * cannot take it, stays as it is. */

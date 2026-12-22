@@ -35,6 +35,8 @@ function studio(change?: (runners: Runners) => void): StudioContext {
   const source = profileOf(change);
   return studioContext(catalogFromSource(source), source);
 }
+/** The same studio with no runner of its own: the app's bottom-mounted one alone. */
+const single = () => studio(r => { r.own = []; });
 const own = (id: string) => `b:joinery:${id}`, OWN = own('test-runner');
 /** A storage piece in a room with its commands, as the editor has it: what is said, and how many steps are undone by one each. */
 function piece(ctx: StudioContext, id: string, size: Partial<Pick<EditorState, 'w' | 'h' | 'd'>> = {}) {
@@ -98,9 +100,10 @@ test('Fronts shows a row of runners only for a piece with drawers and more than 
   };
   assert.deepEqual(shown(studio(), piece(studio(), 'chest').state), [['bottom-mount', OWN], 'bottom-mount']);
   assert.equal(shown(studio(), piece(studio(), 'bookcase').state), undefined, 'no drawers');
-  assert.equal(shown(PLATFORM_STUDIO, piece(PLATFORM_STUDIO, 'chest').state), undefined, 'one runner offered');
+  assert.equal(shown(single(), piece(single(), 'chest').state), undefined, 'one runner offered');
+  assert.deepEqual(shown(PLATFORM_STUDIO, piece(PLATFORM_STUDIO, 'chest').state), [['bottom-mount', 'hidden-mount'], 'bottom-mount']);
   // A piece on the app's runner in a studio that offers only its own keeps it, shown first and chosen.
-  const only = studio(r => { r.allow = []; r.declined = ['bottom-mount']; (r as unknown as { defaults: unknown }).defaults = { pieces: { wardrobe: OWN, kitchen: OWN } }; });
+  const only = studio(r => { r.allow = []; r.declined = ['bottom-mount', 'hidden-mount']; (r as unknown as { defaults: unknown }).defaults = { pieces: { wardrobe: OWN, kitchen: OWN } }; });
   assert.deepEqual(shown(only, piece(studio(), 'chest').state), [['bottom-mount', OWN], 'bottom-mount']);
   assert.equal(shown(only, piece(only, 'chest').state), undefined);
 });
@@ -113,8 +116,9 @@ test('an agent puts a piece on a runner, reads it back, and is told which cannot
     assert.ok(made.ok, JSON.stringify(!made.ok && made.problems));
     return createPieceDescriber({ studioCtx: on }).describeDress(createEditorMapper({ studioCtx: on }).projectToScene(made.project)!.wardrobes[0]!.state, true).drawerRunner;
   };
-  assert.deepEqual(runnerOf(ctx, 'chest'), { id: 'bottom-mount', softClose: false, loadKg: 25 });
-  assert.deepEqual(runnerOf(ctx, 'chest', [{ do: 'drawer-runner', runner: OWN }]), { id: OWN, softClose: true, loadKg: 30 });
+  const boxes = { wallsMm: [19], board: own('oak-19'), built: 'knock-down' };
+  assert.deepEqual(runnerOf(ctx, 'chest'), { id: 'bottom-mount', softClose: false, loadKg: 25, ...boxes });
+  assert.deepEqual(runnerOf(ctx, 'chest', [{ do: 'drawer-runner', runner: OWN }]), { id: OWN, softClose: true, loadKg: 30, ...boxes });
   assert.deepEqual(runnerOf(ctx, 'chest', [{ do: 'drawer-runner', runner: 'bottom-mount' }])?.id, 'bottom-mount', 'the one it has is no refusal');
   assert.equal(runnerOf(ctx, 'bookcase'), null);
 
@@ -122,11 +126,11 @@ test('an agent puts a piece on a runner, reads it back, and is told which cannot
   assert.ok(!refused.ok && /cabinet sides are 19 mm thick/.test(refused.problems[0]!.message), JSON.stringify(refused));
 
   const offered = (on: StudioContext, id: string) => partActions(piece(on, id).scene, { piece: 1 }, createSpecOffer(on));
-  const field = (on: StudioContext) => offered(on, 'chest').actions.find(a => a.do === 'drawer-runner')!.fields['runner']!;
+  const field = (on: StudioContext) => (offered(on, 'chest').actions.find(a => a.do === 'drawer-runner')!.fields as Readonly<Record<string, Readonly<Record<string, unknown>>>>)['runner']!;
   assert.deepEqual(field(ctx)['values'], ['bottom-mount', OWN]);
   assert.deepEqual(field(thick)['values'], ['bottom-mount']);
   assert.match((field(thick)['notNow'] as Record<string, string>)[OWN]!, /cabinet sides are 19 mm thick/);
-  for (const [on, id] of [[ctx, 'bookcase'], [PLATFORM_STUDIO, 'chest']] as const) assert.ok(offered(on, id).notNow.some(n => n.do === 'drawer-runner'), id);
+  for (const [on, id] of [[ctx, 'bookcase'], [single(), 'chest']] as const) assert.ok(offered(on, id).notNow.some(n => n.do === 'drawer-runner'), id);
 
   const listed = await agentCatalog(catalogFromSource(profileOf()), { topic: 'hardware', type: 'drawer-runners' }) as { items: readonly Record<string, unknown>[] };
   assert.deepEqual(listed.items.map(i => [i['id'], i['softClose'] ?? false, i['loadKg']]), [['bottom-mount', false, 25], [OWN, true, 30]]);

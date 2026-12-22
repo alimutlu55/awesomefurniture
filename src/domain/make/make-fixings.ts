@@ -29,6 +29,9 @@ export const throughScrew = (thick: number) => 'M4 × ' + (MACHINE_LENGTHS.find(
 /** Hardware a board's own thickness has no say in: what goes into the wall. */
 const intoWall = (f: FixingSpec) => f.target === 'wall';
 
+/** The size of a fixing's screw in a board this thick, millimetres. */
+export const fixingSize = ({ size, thin }: FixingSpec, thickMm: number): string => thin && thickMm < thin.belowMm - 1e-6 ? thin.size : size;
+
 /** The fixings one fitting needs: which of its entry's apply to it, and how many. */
 type Need = { size: string; qty: number; wall: boolean; target?: FixingSpec['target'] };
 function fixingsOf(f: Fitting, boards: readonly Board[], holes: readonly Hole[], index: number): Need[] {
@@ -47,7 +50,8 @@ function fixingsOf(f: Fitting, boards: readonly Board[], holes: readonly Hole[],
     const back = entry.fixings.find(x => x.pilotHole && x.pilotHole.depthMm > 0);
     return [{ size: through ? throughScrew(Number((board.cut.thickness * 10).toPrecision(6))) : back?.size ?? '3.5 × 15', qty: mine.length, wall: false }];
   }
-  return entry.fixings.filter(counted).map(x => ({ size: x.size, qty: x.qtyPerUnit, wall: intoWall(x), target: x.target }));
+  const thick = (boards[f.boards[0] ?? -1]?.cut.thickness ?? Infinity) * 10;
+  return entry.fixings.filter(counted).map(x => ({ size: fixingSize(x, thick), qty: x.qtyPerUnit, wall: intoWall(x), target: x.target }));
 }
 
 /** Whether a board is the kind a fixing says it goes into. */
@@ -70,7 +74,9 @@ export function fixingScrews(boards: readonly Board[], fittings: readonly Fittin
     for (const x of fixingsOf(f, boards, holes, index)) {
       // Into the board of the hardware's that the fixing names: the door for a hinge, an upright for a lift's arms.
       const host = f.boards.find(b => boards[b] && suits(boards[b]!, x.target)) ?? f.boards.find(b => boards[b]) ?? null, axis = host === null ? f.axis : ({ x: 0, y: 1, z: 2 } as const)[thinAxis(boards[host]!)];
-      for (let n = 0; n < x.qty; n++) out.push({ kind: 'screw', at: f.at, axis, boards: x.wall || host === null ? [] : [host], size: x.size, purpose: x.wall ? 'wall-fixing' : 'fixing', of: index });
+      // A furniture leg says where its screws go (leg-places.ts); any other set stands where its hardware does.
+      const places = f.leg?.screws.map(([dx, dz]): Fitting['at'] => [f.at[0] + dx, boards[host ?? -1]?.y0 ?? 0, f.at[2] + dz]);
+      for (const at of places ?? Array.from({ length: x.qty }, () => f.at)) out.push({ kind: 'screw', at, axis, boards: x.wall || host === null ? [] : [host], size: x.size, purpose: x.wall ? 'wall-fixing' : 'fixing', of: index });
     }
   });
   return out;

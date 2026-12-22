@@ -8,6 +8,7 @@ import { isKitchen } from '../furniture/furniture';
 import { mm, type DrawingIssue, type Item, type Table, note } from './drawing';
 import { local, plan } from './plan-symbols';
 import { pieceName, wallGeometry, type PlacedPiece } from './room-pieces';
+import { applianceReference, cutoutWords, TEMPLATE_DECIDES, worktopHoles } from './worktop-holes';
 
 import type { StudioContext } from '../catalog/studio-context';
 export const worktopFixture = (p: PlacedPiece) => p.fixture === 'sink' || p.fixture === 'hob';
@@ -27,7 +28,7 @@ export function applianceAllocations(studioCtx: StudioContext, p: PlacedPiece): 
       if (!hasTrait(item.k, 'appliance')) return;
       // Over another fitting the appliance stands on its own fixed shelf (kitchen-seats.ts): the space left starts on it.
       const seat = seatHeight(item.k, pos.y0, interiorFloorOf(studioCtx, p.design), stock);
-      out.push({ reference: p.mark + '.' + (out.length + 1), name: fitting(item.k)!.zone.label ?? fitting(item.k)!.name,
+      out.push({ reference: applianceReference(p, bay, index), name: fitting(item.k)!.zone.label ?? fitting(item.k)!.name,
         x: left + pos.off, y: pos.y0 + seat, width: pos.w, height: pos.y1 - pos.y0 - seat, depth: interiorDepth(studioCtx, p.design) });
     });
     left += width + stock;
@@ -106,22 +107,24 @@ export function applianceReview(studioCtx: StudioContext, pieces: readonly Place
   return out;
 }
 export function applianceSchedule(studioCtx: StudioContext, studio: Studio | undefined, pieces: readonly PlacedPiece[]): Table | undefined {
-  const rows: string[][] = [];
+  const rows: string[][] = [], holes = worktopHoles(studioCtx, pieces);
+  // Its hole in the worktop, as the cutting list has it; the maker's template decides.
+  const holeOf = (mark: string) => { const cut = holes.find(hole => hole.mark === mark); return cut ? cutoutWords(cut) + ': ' + TEMPLATE_DECIDES + '. ' : ''; };
   for (const p of pieces) {
     if (worktopFixture(p)) {
       const run = fixtureRun(studioCtx, p, pieces), gaps = run && runOffsets(p, run);
       rows.push([p.mark + ' ' + pieceName(studioCtx, p), mm(p.design.w) + ' W × ' + mm(p.design.d) + ' D overall; model H ' + mm(p.design.h),
         fixturePosition(studioCtx, studio, p, pieces).join('; ') + '; mounting FFL ' + mm(p.y),
         gaps ? 'Worktop edge gaps L/R/back/front: ' + [gaps.left, gaps.right, gaps.back, gaps.front].map(mm).join('/') : 'No supporting worktop',
-        'UNCONFIRMED: cut-out, radii, fixings and edge clearances']);
+        holeOf(p.mark) + 'UNCONFIRMED: fixings and edge clearances']);
     }
     for (const a of applianceAllocations(studioCtx, p)) rows.push([a.reference + ' ' + a.name,
       mm(a.width) + ' W × ' + mm(a.height) + ' H allocation; carcass clear D ' + mm(a.depth),
       'In ' + p.mark + ': left ' + mm(a.x) + '; bottom FFL ' + mm(p.y + a.y),
       'Housing ' + mm(p.design.w) + ' W × ' + mm(p.design.h) + ' H × ' + mm(p.design.d) + ' D',
-      'UNCONFIRMED: actual appliance, niche, ventilation and services']);
+      holeOf(a.reference) + 'UNCONFIRMED: actual appliance, niche, ventilation and services']);
   }
   return rows.length ? { columns: ['Reference / item', 'Modeled dimensions (mm)', 'Setting out (mm)', 'Surrounding geometry (mm)', 'Manufacturer installation data'],
     numeric: [], rows, notes: ['CL = centre line. Wall left is the left finished end seen in that wall elevation. FFL = finished floor.',
-      'Overall sizes, modeled allocations and worktop edge gaps are not cut-out or manufacturer niche sizes. Do not cut until installation data is confirmed.'] } : undefined;
+      'Overall sizes, modeled allocations and worktop edge gaps are not manufacturer niche sizes. Cut-outs are the usual ones for these sizes: do not cut until the maker\'s template confirms them.'] } : undefined;
 }

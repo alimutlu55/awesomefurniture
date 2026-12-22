@@ -33,7 +33,16 @@ export function leafSwing(studioCtx: StudioContext, p: PlacedPiece, f: Front) {
   // An appliance's door opens on the appliance's own hinges: drawn square.
   const glass = f.glass ?? isPane(studioCtx, resolveMaterials(d).frontDecorId), angle = f.label ? 90 : resolveHinge(studioCtx, f, d, glass, p.sides).angle;
   const arc = swingArc(at, hingeX, 0, f.x1 - f.x0, right ? -1 : 1, angle), pivot = at(hingeX, 0);
-  return { pivot, arc, angle, points: [pivot, ...arc] as readonly P[] };
+  /** What it has swept once it is `degrees` open. */
+  const swept = (degrees: number): readonly P[] => [pivot, ...swingArc(at, hingeX, 0, f.x1 - f.x0, right ? -1 : 1, degrees)];
+  return { pivot, arc, angle, swept, points: [pivot, ...arc] as readonly P[] };
+}
+
+/** How far what pulls out of a piece comes out when it is wholly open: as far as its runners do, the piece's drawer runners
+ * under a box, or a set's own slides. */
+export function pullOutReach(studioCtx: StudioContext, d: PlacedPiece['design'], onBox: boolean): number {
+  const slides = pullOutSlides(studioCtx, d, onBox);
+  return drawerExtension(slides, d.d, backFaceOf(studioCtx, d)) * slides.opens;
 }
 
 /** An opening's swept footprint in drawing millimetres, used for both drawing and clash checks. */
@@ -49,11 +58,7 @@ export function pieceOperations(studioCtx: StudioContext, p: PlacedPiece, pieces
     const { pivot, arc, points } = leafSwing(studioCtx, p, f);
     out.push({ points, bottom, top, items: visible ? [line(pivot, arc.at(-1)!, 'swing'), { kind: 'line', stroke: 'swing', points: arc }] : [] });
   };
-  // A pull-out comes as far out as its runners do: the piece's drawer runners, or a set's own slides.
-  const pullsOut = (onBox: boolean) => {
-    const slides = pullOutSlides(studioCtx, d, onBox);
-    return drawerExtension(slides, d.d, backFaceOf(studioCtx, d)) * slides.opens;
-  };
+  const pullsOut = (onBox: boolean) => pullOutReach(studioCtx, d, onBox);
   const extend = (x0: number, x1: number, reach: number) => {
     if (reach <= 0) return;
     const points = [at(x0, 0), at(x1, 0), at(x1, reach), at(x0, reach)];

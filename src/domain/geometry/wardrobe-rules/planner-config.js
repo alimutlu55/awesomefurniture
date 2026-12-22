@@ -2,6 +2,7 @@ import { FIN } from '../../wardrobe/catalog.js';
 import { isRegularShape } from '../../wardrobe/shape/wardrobe-shape';
 import { hasRoundedCorner } from '../../wardrobe/shape/piece-corners';
 import { piecePreset, presetNeeds } from '../../furniture/piece-presets';
+import { drawerTopOf } from '../../ergonomics/piece-users';
 import { plannerCarcass } from '../../planner/planner-carcass';
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
@@ -24,6 +25,8 @@ export function createPlannerConfigRules(ctx, deps) {
         const cfg = { w: design.w, h: design.h, d: design.d, budget: getBudget(), finFactor: Number(FIN[design.fin][1]), doors: design.doors, ...design.profile,
             carcass: plannerCarcass(studioCtx, design),
             ...(preset ? { piecePreset: preset.id, needs: presetNeeds(preset, design.profile.needs), upper: 'none' } : {}),
+            // Only for a piece with a user of its own: how high they see into a drawer (their reach is the profile's).
+            ...(design.usedBy ? { drawerTop: drawerTopOf(design) } : {}),
             // Only when a business narrows its fittings: the platform's configuration keeps its keys (cache keys, wizard.js).
             ...(fittings ? { fittings } : {}) };
         if (isRegularShape(getDesign().shape) && !hasRoundedCorner(getDesign())) return cfg;

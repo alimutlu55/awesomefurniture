@@ -15,6 +15,8 @@ import type { Groove, Hole } from './make-joints';
 
 /** The least board left between two bores. */
 export const MIN_WALL = 2;
+/** The least board left behind the end of a blind bore in a face: a drill's point runs ahead of its depth. */
+export const MIN_BEHIND = 2.5;
 /** Two blind bores drilled towards each other from opposite faces keep at least this between their ends. */
 export const MIN_BETWEEN_ENDS = 1;
 

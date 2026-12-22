@@ -1,5 +1,8 @@
 import { createKitchenConstructionFields } from './kitchen-construction-fields';
 import { createPieceStandFields } from './piece-stand-fields';
+import { createHobKindField } from './hob-kind-field';
+import { syncPieceUserField } from './piece-user-field';
+import { createWallStripFields } from './wall-strip-fields';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { setCabinetWidths } from '../../domain/kitchen/kitchen-fit';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -23,7 +26,7 @@ export function createCabinetSizeSync(studioCtx, dom, model) {
         const panel = dom.$('#left'), open = dom.$('#app').classList.contains('props-open')
             && panel.dataset.contextSection === 'resize' && panel.dataset.roomResize === undefined;
         if (!bounds || (open && !editingSize)) bounds = query() ?? undefined;
-        syncCabinetSizeLimits(dom, design, editingSize, bounds);
+        syncCabinetSizeLimits(dom, design, editingSize, bounds, model.scene.wardrobes.find(piece => piece.state === design)?.y || 0);
     };
 }
 
@@ -33,17 +36,22 @@ export function createCabinetSizeSync(studioCtx, dom, model) {
  */
 export function createResizeFields({ studioCtx }) {
   requireStudioCtx(studioCtx, 'createResizeFields');
-  const { syncPieceStandFields } = createPieceStandFields({ studioCtx });
+  const { syncPieceStandFields } = createPieceStandFields({ studioCtx }), { syncHobKindField } = createHobKindField({ studioCtx }), { syncWallStripFields } = createWallStripFields({ studioCtx });
   const { syncKitchenConstruction } = createKitchenConstructionFields({ studioCtx });
 
   /** Size fields and sliders take the selected furniture's limits (a wall cabinet's are not a wardrobe's). A slider
    * being dragged keeps its scale while a gesture changes the front/rear height difference.
    * @param {ReturnType<typeof import('./editor-dom.js').createEditorDom>} dom
    * @param {import('../../domain/wardrobe/editor-design').EditorDesign} design
-   * @param {false | 'w' | 'h' | 'd'} editingSize */
-  function syncCabinetSizeLimits(dom, design, editingSize, sizes = furnitureModule(design).sizes(studioCtx, design)) {
+   * @param {false | 'w' | 'h' | 'd'} editingSize
+   * @param {Record<'w' | 'h' | 'd', readonly [number, number]>} [sizes]
+   * @param {number} [y] how high the piece is over the floor */
+  function syncCabinetSizeLimits(dom, design, editingSize, sizes = furnitureModule(design).sizes(studioCtx, design), y = 0) {
       syncKitchenConstruction(dom, design);
-      syncPieceStandFields(dom, design);
+      syncPieceStandFields(dom, design, y);
+      syncHobKindField(dom, design);
+      syncPieceUserField(dom);
+      syncWallStripFields(dom);
       for (const axis of /** @type {const} */ (['w', 'h', 'd'])) {
           const min = String(Math.min(sizes[axis][0], design[axis])), max = String(Math.max(sizes[axis][1], design[axis]));
           const input = /** @type {HTMLInputElement} */ (dom.$('#' + axis));

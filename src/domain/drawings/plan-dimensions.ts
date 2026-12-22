@@ -5,12 +5,13 @@ import { cornerDegree } from '../studio/studio';
 import { type Dimensions, type Item, mm, stops } from './drawing';
 import { type PlacedPiece, wallGeometry } from './room-pieces';
 import { plan } from './plan-symbols';
-import { cornerFaceWidths, cornerWidthStops, installationWidthStops } from './corner-widths';
+import { cornerFaceWidths, installationWidthStops } from './corner-widths';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import { kitchenUnit, installationKind } from '../kitchen/kitchen-units';
 import { worktopOverhangOf } from '../kitchen/worktop-values';
 import { cornerChainLabels } from './corner-setout';
 
+import { overallSize } from './overall-size';
 import type { StudioContext } from '../catalog/studio-context';
 /** A kitchen cabinet (not an installation strip or panel) that carries the worktop. */
 const worktopPiece = (p: PlacedPiece) => p.design.product === 'kitchen' && !installationKind(p.design) && kitchenUnit(p.design.unit).worktop;
@@ -35,7 +36,7 @@ export function planDimensions(studioCtx: StudioContext, studio: Studio, visible
       };
     };
     if (floor.length) {
-      const deepest = Math.max(...floor.map(p => p.off + p.design.d));
+      const deepest = Math.max(...floor.map(p => p.off + overallSize(studioCtx, p.design).d));
       const left = Math.min(...floor.flatMap(split)), right = Math.max(...floor.flatMap(split));
       // Project actual neighbouring footprints: start the front chain at a corner return face rather than cutting through the perpendicular cabinet.
       const returns = context.filter(p => p.wall !== wall.id && !p.raised && !p.fixture).flatMap(p => {
@@ -53,7 +54,7 @@ export function planDimensions(studioCtx: StudioContext, studio: Studio, visible
       const endReturn = returns.some(([a, b]) => b >= face.end - .5 && a >= right - .5) ? right : face.end;
       const midReturns = returns.filter(([a, b]) => a > face.start + .5 && b < face.end - .5).flatMap(([a, b]) => [a, b]);
       const values = overview ? [left, right,
-        ...floor.filter(p => cornerWidthStops(studioCtx, p, context).length > 2).flatMap(split)] : [...floor.flatMap(split), ...midReturns];
+        ...floor.map(split).filter(own => own.length > 2).flat()] : [...floor.flatMap(split), ...midReturns];
       // The front chain stops at the deepest front plus the largest overhang of the worktops on the wall (not the deepest
       // worktop unit's own front: a tall unit deeper than the base units beside it keeps the base units' overhang).
       const overhangs = floor.filter(worktopPiece).map(p => worktopOverhangOf(p.design));
@@ -89,7 +90,7 @@ export function planDimensions(studioCtx: StudioContext, studio: Studio, visible
           const endDepth = endPiece.off + endPiece.design.d;
           const endTop = worktopPiece(endPiece) ? endDepth + worktopOverhangOf(endPiece.design) : endDepth;
           out.push({ kind: 'dims', origin: plan(face.from.x + l.ux * t, face.from.z + l.uz * t),
-            dir: { x: l.nx, y: -l.nz }, side: atRight ? 1 : -1, clear: 0, row: 0, stops: stops([0, mm(endPiece.off), mm(endDepth), mm(endTop)]) });
+            dir: { x: l.nx, y: -l.nz }, side: atRight ? 1 : -1, clear: 0, row: 0, stops: stops([0, mm(endPiece.off), mm(endDepth), mm(endTop), mm(endPiece.off + overallSize(studioCtx, endPiece.design).d)]) });
         }
       }
     }

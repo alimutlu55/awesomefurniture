@@ -4,6 +4,7 @@ import { automaticInstallationParts } from '../kitchen/automatic-installation';
 import { cornerSweepSolids } from '../kitchen/corner-sweep';
 import { SCENE_EXTENT } from '../furniture/piece-envelope';
 import { worktopSolids } from '../kitchen/worktop-solids';
+import { topSolids } from '../wardrobe/top-solids';
 import { BOX_CONTACT as CONTACT, beforeBoxContact, boxAxes as cabinetAxes, boxGap as cabinetGap,
     boxRadius as cabinetRadius, boxesOverlap as cabinetOverlaps, firstBoxContact } from './box-collision';
 import { requireStudioItems } from '../catalog/studio-context-check';
@@ -22,25 +23,28 @@ export function createCabinetGeometry(studioCtx, getCabinets, getObstacles = () 
      * @param {Parameters<typeof cornerSweepSolids>[1]} context
      * @param {Parameters<typeof cornerSweepSolids>[1]} [guardTargets] */
     const solidParts = (poses, context, guardTargets = context) => [...installationCollisionSolids(studioCtx, poses, context), ...cornerSweepSolids(studioCtx, poses, guardTargets)];
-    /** The candidate with its own panels, and everything else: each side carries the worktop over its base units. */
+    /** What stands over the pieces of one side: the worktop over its base units, and the tops that stand out past their sides.
+     * @param {Parameters<typeof worktopSolids>[1]} poses */
+    const overhead = poses => [...worktopSolids(studioCtx, poses), ...topSolids(studioCtx, poses)];
+    /** The candidate with its own panels, and everything else: each side carries what stands over its pieces. */
     const split = candidate => {
         const all = bodies(candidate), parts = panels(candidate), body = all.find(p => p.id === candidate.id) ?? candidate;
         const mine = [body, ...parts.filter(p => p.ownerId === candidate.id)];
         const rest = [...all.filter(p => p.id !== candidate.id), ...parts.filter(p => p.ownerId !== candidate.id)];
-        return { all, mine, rest };
+        return { all, mine, rest, others: parts.filter(p => p.ownerId !== candidate.id) };
     };
     const solids = candidate => {
-        if (!candidate) return solidParts([...bodies(), ...panels(), ...getObstacles()], bodies(), []);
-        const { all, rest } = split(candidate);
-        return [...solidParts([...all, ...panels(candidate).filter(p => p.ownerId !== candidate.id), ...getObstacles()], all, [candidate]), ...worktopSolids(studioCtx, rest)];
+        if (!candidate) return [...solidParts([...bodies(), ...panels(), ...getObstacles()], bodies(), []), ...topSolids(studioCtx, bodies())];
+        const { all, rest, others } = split(candidate);
+        return [...solidParts([...all, ...others, ...getObstacles()], all, [candidate]), ...overhead(rest)];
     };
     const owned = candidate => {
         const { all, mine } = split(candidate);
-        return [...solidParts(mine, all), ...worktopSolids(studioCtx, mine)];
+        return [...solidParts(mine, all), ...overhead(mine)];
     };
     const assembly = candidate => {
         const { all, mine, rest } = split(candidate);
-        return { moving: [...solidParts(mine, all), ...worktopSolids(studioCtx, mine)], fixed: [...solidParts([...rest, ...getObstacles()], all, [candidate]), ...worktopSolids(studioCtx, rest)] };
+        return { moving: [...solidParts(mine, all), ...overhead(mine)], fixed: [...solidParts([...rest, ...getObstacles()], all, [candidate]), ...overhead(rest)] };
     };
     function cabinetBounds(w) {
         const a = w.angle * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
@@ -49,6 +53,18 @@ export function createCabinetGeometry(studioCtx, getCabinets, getObstacles = () 
     function cabinetCollides(candidate) {
         const { moving, fixed } = assembly(candidate);
         return moving.some(part => fixed.some(other => installationPair(part, other) && cabinetOverlaps(part, other)));
+    }
+    /** Whether any cabinet collides where it stands: `cabinetCollides` for each of them, their panels and strips worked out once. */
+    function anyCollides() {
+        const all = bodies(), parts = automaticInstallationParts(studioCtx, all), room = getObstacles();
+        return getCabinets().some(({ id }) => {
+            const body = all.find(p => p.id === id);
+            if (!body) return false;
+            const mine = [body, ...parts.filter(p => p.ownerId === id)], rest = [...all.filter(p => p.id !== id), ...parts.filter(p => p.ownerId !== id)];
+            const moving = [...solidParts(mine, all), ...overhead(mine)];
+            const fixed = [...solidParts([...rest, ...room], all, [body]), ...overhead(rest)];
+            return moving.some(part => fixed.some(other => installationPair(part, other) && cabinetOverlaps(part, other)));
+        });
     }
     /** The solid that would block the cabinet in this pose: a wall, shape, fixture, furnishing, another cabinet or one of
      * its installation parts (which carry their cabinet's `ownerId`). */
@@ -76,28 +92,30 @@ export function createCabinetGeometry(studioCtx, getCabinets, getObstacles = () 
         if ((key !== 'w' && key !== 'd') || growth <= 0) return null;
         const axis = cabinetAxes(w)[key === 'w' ? 0 : 1];
         if (!slide && !getObstacles().some(wall => cabinetOverlaps(next, wall))) return null;
-        const half = growth / 2, candidates = [0, -half, half];
+        const half = growth / 2, candidates = [0, -half, half], shapes = [next, ...topSolids(studioCtx, [next])];
         // Intersect the separating-axis constraints to find each solid's forbidden
         // translation interval. Its endpoints are exact contact poses, unlike a
         // fixed-step search, which can skip the only pose that fills an opening.
         for (const other of solids(w)) {
             if (other.id === w.id || (w.y || 0) + w.state.h <= (other.y || 0) + CONTACT ||
                 (other.y || 0) + other.state.h <= (w.y || 0) + CONTACT) continue;
-            let enter = -Infinity, leave = Infinity;
-            for (const normal of [...cabinetAxes(next), ...cabinetAxes(other)]) {
-                const offset = (next.x - other.x) * normal.x + (next.z - other.z) * normal.z;
-                const velocity = axis.x * normal.x + axis.z * normal.z;
-                const radius = cabinetRadius(next, normal) + cabinetRadius(other, normal);
-                if (Math.abs(velocity) < 1e-10) {
-                    if (Math.abs(offset) >= radius - CONTACT) { enter = Infinity; break; }
-                } else {
-                    const a = (-radius - offset) / velocity, b = (radius - offset) / velocity;
-                    enter = Math.max(enter, Math.min(a, b));
-                    leave = Math.min(leave, Math.max(a, b));
+            for (const shape of shapes) {
+                let enter = -Infinity, leave = Infinity;
+                for (const normal of [...cabinetAxes(next), ...cabinetAxes(other)]) {
+                    const offset = (next.x - other.x) * normal.x + (next.z - other.z) * normal.z;
+                    const velocity = axis.x * normal.x + axis.z * normal.z;
+                    const radius = cabinetRadius(shape, normal) + cabinetRadius(other, normal);
+                    if (Math.abs(velocity) < 1e-10) {
+                        if (Math.abs(offset) >= radius - CONTACT) { enter = Infinity; break; }
+                    } else {
+                        const a = (-radius - offset) / velocity, b = (radius - offset) / velocity;
+                        enter = Math.max(enter, Math.min(a, b));
+                        leave = Math.min(leave, Math.max(a, b));
+                    }
                 }
-            }
-            if (enter < leave) for (const t of [enter, leave]) {
-                if (Number.isFinite(t) && t >= -half - CONTACT && t <= half + CONTACT) candidates.push(Math.max(-half, Math.min(half, t)));
+                if (enter < leave) for (const t of [enter, leave]) {
+                    if (Number.isFinite(t) && t >= -half - CONTACT && t <= half + CONTACT) candidates.push(Math.max(-half, Math.min(half, t)));
+                }
             }
         }
         for (const t of candidates.sort((a, b) => Math.abs(a) - Math.abs(b))) {
@@ -159,7 +177,7 @@ export function createCabinetGeometry(studioCtx, getCabinets, getObstacles = () 
         let t = 0;
         // Conservative advancement: no corner travels farther than the available gap.
         for (let i = 0; i < 512 && t < 1; i++) {
-            const pose = { ...w, angle: start + delta * t }, gap = Math.min(...owned(pose).flatMap(p => solids(pose).filter(o => o.id !== w.id && installationPair(p, o)).map(o => cabinetGap(p, o)))), step = Math.min(1 - t, Math.max(1e-7, gap * .8 / speed)), next = t + step, candidate = { ...w, angle: start + delta * next };
+            const pose = { ...w, angle: start + delta * t }, around = solids(pose), gap = Math.min(...owned(pose).flatMap(p => around.filter(o => o.id !== w.id && installationPair(p, o)).map(o => cabinetGap(p, o)))), step = Math.min(1 - t, Math.max(1e-7, gap * .8 / speed)), next = t + step, candidate = { ...w, angle: start + delta * next };
             if (cabinetCollides(candidate)) {
                 let lo = t, hi = next;
                 for (let n = 0; n < 24; n++) {
@@ -188,6 +206,6 @@ export function createCabinetGeometry(studioCtx, getCabinets, getObstacles = () 
         const clamp = (v, lo) => Math.max(lo, Math.min(SCENE_EXTENT, v));
         return { x: clamp(origin.x + (delta.x || 0), -SCENE_EXTENT), y: clamp((origin.y || 0) + (delta.y || 0), 0), z: clamp(origin.z + (delta.z || 0), -SCENE_EXTENT) };
     }
-    return { cabinetBounds, cabinetAxes, cabinetRadius, cabinetGap, cabinetOverlaps, cabinetCollides, cabinetHit, cabinetHits,
+    return { cabinetBounds, cabinetAxes, cabinetRadius, cabinetGap, cabinetOverlaps, cabinetCollides, anyCollides, cabinetHit, cabinetHits,
         cabinetResizePose, safeCabinetTranslation, safeCabinetRotation, sceneBounds, cabinetTranslation };
 }
