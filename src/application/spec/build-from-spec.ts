@@ -45,6 +45,7 @@ import { createSpecSteps, runSpecSteps } from './spec-steps';
 import { type RoomBuild, buildPaint, buildRoomPieces } from './build-spec-room';
 import { buildRoomSteps } from './room-steps';
 import { createSpecKitchen, placePose, standAt } from './build-spec-kitchen';
+import { buildPerson } from './build-spec-person';
 import { atUsualHeights, setEntries } from './build-spec-sets';
 import { buildEdits } from './build-spec-edit';
 import { createSpecMethods } from './spec-methods';
@@ -95,8 +96,8 @@ export const WARDROBE_SPEC_DIMENSIONS = {
  * every problem found, each with where it is in the spec and what to do. Pure: no storage, no screen.
  */
 export function buildFromSpec(spec: DesignSpec, id: string, options: SpecOptions): SpecBuild {
-  const built = buildOnce(spec, id, options, false);
-  if (built.ok || !spec.sets?.length || options.onto?.personHeight === undefined) return built;
+  const built = buildOnce(spec, id, options, false), person = spec.personHeight === undefined ? options.onto?.personHeight : spec.personHeight;
+  if (built.ok || !spec.sets?.length || !person) return built;
   // A set that does not build at the heights that suit the person comes as it does with no height set.
   const usual = buildOnce(spec, id, options, true);
   return usual.ok ? usual : built;
@@ -120,6 +121,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   const commands = createSceneCommands(() => scene, { report: m => said.push(m), studioCtx: offer.studioCtx });
   const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, heard: () => said.at(-1), listen: () => { said = []; } };
   const wallId = (n: number) => 'w' + n;
+  buildPerson(build, spec);
 
   // The room, its openings and ceilings: each checked as it is added, so a problem says where it came from.
   if (spec.room) {
