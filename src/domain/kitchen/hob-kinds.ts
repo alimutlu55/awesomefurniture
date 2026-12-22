@@ -4,7 +4,7 @@ import { kitchenUnit } from './kitchen-units';
 
 /**
  * The kinds of hob, and how far over each the underside of a cooker hood hangs at the least (cm, from the top of the
- * worktop the hob sits in). THIS IS THE ONLY PLACE THAT DEFINES ONE: the Size panel's buttons, how the hob is drawn, a
+ * worktop the hob sits in). THIS IS THE ONLY PLACE THAT DEFINES ONE: how the hob is drawn, a
  * design spec and the hood's rules (hood-over-hob.ts) read it. A business may offer fewer of them (the `hob-kinds`
  * collection) and set its own distances (kitchen-parameters.ts).
  *

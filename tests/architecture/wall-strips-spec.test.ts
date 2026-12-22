@@ -102,16 +102,6 @@ test('Make for agents lists the strips at what is cut, their battens and the ste
   assert.ok(piece!.assembly.steps.some(s => /filler strip/i.test(s.title)));
 });
 
-test('a cable hole in the top and a strip under the ceiling stand clear of each other, however shallow the piece', () => {
-  for (const depth of [30, 40, 60]) for (const width of [60, 100]) {
-    const made = check({ room: alcove, wardrobes: [{ against: 1, width, height: 245, depth, strips: { top: true }, steps: [{ do: 'cable-hole', bay: 1, in: 'top' }] }] });
-    assert.deepEqual(built(made).wardrobes[0].strips, { top: 5 }, `${width} x ${depth}`);
-    const { pieces, hardware } = createMakeReport({ studioCtx: S }).makeReport(sceneOf(made));
-    assert.ok(pieces[0]!.buildable, `${width} x ${depth}: ${JSON.stringify(pieces[0]!.defects)}`);
-    assert.match(JSON.stringify(hardware), /grommet/i, `${width} x ${depth}`);
-  }
-});
-
 test('a top of the piece\'s own beside its strips: one that stands out in front leaves them, one that stands out at the sides takes theirs, with the reason', () => {
   const start = (steps: unknown[]) => check({ room: alcove, wardrobes: [{ against: 1, doors: 'hinged', height: 245, strips: { left: true, right: true, top: true }, steps }] });
   for (const thickness of [18, 25, 38]) for (const front of ['flush', 20]) for (const edge of ['square', 'rounded', 'slanted']) {

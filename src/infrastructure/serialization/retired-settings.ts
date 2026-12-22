@@ -14,18 +14,29 @@ const PIECE = ['usedBy', 'onTop', 'skirtingCut', 'stripsWider'] as const;
 const WALL = ['widths'] as const;
 /** Saved with how a piece is built (`construction`): a thicker tape on the edges people touch, which only the quality levels set. */
 const CONSTRUCTION = ['edgeTapeMm'] as const;
+/** Saved among the products a piece is built with (`construction.hardware`): the grommet in its cable holes. */
+const HARDWARE = ['cableGrommet'] as const;
+/** Saved with a section: the boards of it with a cable hole. */
+const SECTION = ['cableHoles'] as const;
 /** Saved with a fitting (`editorItem`): the insert that stood in a drawer. */
 const FITTING = ['insert'] as const;
-const NAMED = new RegExp(`"(${[...PIECE, ...CONSTRUCTION, ...FITTING].join('|')})":`);
+const NAMED = new RegExp(`"(${[...PIECE, ...CONSTRUCTION, ...HARDWARE, ...SECTION, ...FITTING].join('|')})":`);
 
 const without = (from: unknown, keys: readonly string[]): unknown =>
   object(from) && keys.some(k => k in from) ? Object.fromEntries(Object.entries(from).filter(([k]) => !keys.includes(k))) : from;
 
+function construction(from: unknown): unknown {
+  const kept = without(from, CONSTRUCTION);
+  if (!object(kept) || !object(kept.hardware) || !HARDWARE.some(k => k in (kept.hardware as Raw))) return kept;
+  const hardware = without(kept.hardware, HARDWARE) as Raw;
+  return Object.keys(hardware).length ? { ...kept, hardware } : without(kept, ['hardware']);
+}
+
 function piece(w: unknown): unknown {
   if (!object(w)) return w;
   const sections = Array.isArray(w.sections) ? w.sections.map(s => !object(s) || !Array.isArray(s.items) ? s
-    : { ...s, items: s.items.map(it => object(it) && object(it.editorItem) ? { ...it, editorItem: without(it.editorItem, FITTING) } : it) }) : w.sections;
-  return { ...without(w, PIECE) as Raw, ...(sections !== undefined ? { sections } : {}), ...(w.construction !== undefined ? { construction: without(w.construction, CONSTRUCTION) } : {}) };
+    : { ...without(s, SECTION) as Raw, items: s.items.map(it => object(it) && object(it.editorItem) ? { ...it, editorItem: without(it.editorItem, FITTING) } : it) }) : w.sections;
+  return { ...without(w, PIECE) as Raw, ...(sections !== undefined ? { sections } : {}), ...(w.construction !== undefined ? { construction: construction(w.construction) } : {}) };
 }
 
 function room(studio: unknown): unknown {

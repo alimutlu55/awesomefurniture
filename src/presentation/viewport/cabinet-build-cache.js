@@ -14,7 +14,7 @@ export function sceneGeometryFingerprint(scene, selectionState, interactionState
         scene.wardrobes.map(w => {
             const s = w.state, isAct = w.id === active;
             return [
-                w.id, s.w, s.h, s.d, s.n, s.wt, s.openFloors, s.cableHoles,
+                w.id, s.w, s.h, s.d, s.n, s.wt, s.openFloors,
                 s.shape, s.corners, s.fin, s.materials, s.plinthHeight, s.plinthSetback, s.stands, s.drawerFronts, s.wallStrips, s.cornerStrip, s.construction,
                 s.leftPanelThickness, s.rightPanelThickness, s.endPanelThickness, s.endPanelSides,
                 s.fridgeSplit, s.frontThickness, s.worktopThickness, s.hobKind, s.ventilationWidth, s.ventilationHeight, s.doors, s.doorHang, s.unit, s.product, s.fronts,
@@ -41,7 +41,7 @@ export function wardrobeDesignFingerprint(w, activeId, selectionState, interacti
             interactionState?.moveMode ? 'm' : '',
             selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.board, selectionState?.placingDoors
         ] : null,
-        s.w, s.h, s.d, s.n, s.wt, s.openFloors, s.cableHoles,
+        s.w, s.h, s.d, s.n, s.wt, s.openFloors,
         s.shape, s.corners, s.fin, s.materials, s.plinthHeight, s.plinthSetback, s.stands, s.drawerFronts, s.wallStrips, s.cornerStrip, s.construction,
         s.leftPanelThickness, s.rightPanelThickness, s.endPanelThickness, s.endPanelSides,
         s.fridgeSplit, s.frontThickness, s.worktopThickness, s.hobKind, s.ventilationWidth, s.ventilationHeight, s.doors, s.doorHang, s.unit, s.product, s.fronts,

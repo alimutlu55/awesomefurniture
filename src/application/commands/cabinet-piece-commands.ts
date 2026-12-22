@@ -236,7 +236,6 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             const geometry = createWardrobeGeometry(studioCtx, () => cabinet.state);
             Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(studioCtx, cabinet.state)));
             delete cabinet.state.openFloors;
-            delete cabinet.state.cableHoles;
             cabinet.state.sel = Math.min(cabinet.state.sel, cabinet.state.n - 1);
         }
         const fit = createDesignCommands(studioCtx, () => cabinet.state, { report }, { fittings, items, limits }).fitToShape;

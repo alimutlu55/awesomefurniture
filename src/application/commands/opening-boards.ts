@@ -8,7 +8,6 @@ import { dividerBoardRect, horizontalDividerCenterOffset, horizontalDividerOrdin
 import { autoLeafCount, cabinetDoors, doorFit, type DoorArea, type DoorOpening } from '../../domain/wardrobe/door-layout';
 import { doorOffers, tooTallForDoors, tooWideForDoors } from '../../domain/wardrobe/door-offers';
 import { hang, keptDoor } from '../../domain/wardrobe/door-plans';
-import { setCableHoles } from '../../domain/wardrobe/cable-hole';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { leafKey, resolveFronts } from '../../domain/wardrobe/front-styles';
 import { frontsKept } from '../../domain/wardrobe/fronts-kept';
@@ -152,7 +151,6 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, effects }: { 
     const { n, wt, secs, dividers, fronts, doors } = plan.state;
     Object.assign(state, { n, wt, secs, dividers, fronts, doors, item: -1, divider: -1, space: null, proposal: null });
     setOpenFloors(state, plan.state.openFloors);
-    setCableHoles(state, plan.state.cableHoles);
     effects.changed();
     return true;
   }

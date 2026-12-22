@@ -10,7 +10,7 @@ import { shelfPossession } from '../../domain/wardrobe/possessions';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { refreshContextualToolbar } from './contextual-toolbar.js';
 import { syncResizeFields, createCabinetSizeSync } from './resize-fields.js';
-import { createSectionCards } from './section-cards';
+import { syncKneeSpaceCard } from './knee-space-card';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';
 import { createMeasurementInspector } from './measurement-inspector.js';
 import { createItemActions } from './item-actions.js';
@@ -27,7 +27,7 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
 export function createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState, renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, shapeInspector, studioPanel, kitchenPanel, roomFields, offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, studioCtx }) {
     requireStudioCtx(studioCtx, 'createInspectorPresenter');
     const { updateFittingOptions } = createFittingOptionsPresenter({ studioCtx });
-    const { syncDecorPicker } = createDecorPicker({ studioCtx }), { syncSectionCards } = createSectionCards({ studioCtx });
+    const { syncDecorPicker } = createDecorPicker({ studioCtx });
     const { $, document } = dom;
     const syncCabinetSize = createCabinetSizeSync(studioCtx, dom, model);
     const { renderAddChoices } = createAddMenuPresenter({ studioCtx, $, model, selectionState, geometry, addCabinet: (copy, template, wall, size) => addCabinet(copy, template, wall, size), roomProducts: () => studioPanel?.products() ?? '', kitchenProducts: () => kitchenPanel?.products() ?? '', offer, startOf, allowAutoDesign, allowSketch, allowStudio, readyMade, open: () => !!model.scene?.wardrobes?.length && !renderState.frontMotion.hasShutFronts(model.scene.activeWardrobe) });
@@ -315,7 +315,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         $('#section-count').textContent = String(model.activeCabinet().state.n);
         $('#sec-minus').disabled = model.activeCabinet().state.n <= 1;
         $('#sec-plus').disabled = model.activeCabinet().state.n >= mn;
-        syncSectionCards(dom, model.activeCabinet().state);
+        syncKneeSpaceCard(dom, model.activeCabinet().state);
     }
     function openPillMenu(btn) {
         showPop(null, '#pop2');

@@ -145,14 +145,6 @@ test('strips · held: dowels in blind holes behind the face, screws from inside 
   assert.ok(say(shut).some(x => x.includes('cannot be reached')), 'a board in the driver\'s way');
 });
 
-test('strips · a cable hole in a top with a strip over it: both are made, the grommet pressed in once the strips are on', () => {
-  const mp = make(wardrobe({ wallStrips: { ...both, top: 5 }, secs: [[], [], [], [], [], []], cableHoles: [{ bay: 1, in: 'top' }, { bay: 0, in: 'back' }] }))!;
-  assert.deepEqual(say(mp), []);
-  assert.deepEqual(unheldBattens(mp), []);
-  assert.equal(mp.holes.filter(h => h.kind === 'cable').length, 2);
-  assert.deepEqual(mp.steps.slice(-2).map(s => s.stage), ['wall-strips', 'cable-grommets']);
-});
-
 test('strips · the step in words: the batten\'s dowels from the banded edge, then held to the wall, its line drawn, cut to and screwed on from inside', () => {
   const step = (over: Partial<EditorState>) => assemblyPlan(make(wardrobe(over))!).steps.at(-1)!;
   const said = step({ wallStrips: { ...both, top: 5 } }), glued = said.fixes.filter(f => f.kind === 'dowel'), screwed = said.fixes.filter(f => f.kind === 'screw');

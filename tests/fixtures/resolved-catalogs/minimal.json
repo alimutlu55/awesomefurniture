@@ -1328,17 +1328,6 @@
         }
       }
     },
-    "cable-grommets": {
-      "known": [
-        "cable-grommet-60 | Cable grommet, 60 mm hole | platform",
-        "cable-grommet-80 | Cable grommet, 80 mm hole | platform"
-      ],
-      "offered": [],
-      "retired": [],
-      "defaults": {
-        "pieces": {}
-      }
-    },
     "furniture-sets": {
       "known": [
         "kitchen-straight | One-wall kitchen | platform",
