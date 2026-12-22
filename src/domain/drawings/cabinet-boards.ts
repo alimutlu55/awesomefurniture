@@ -27,6 +27,7 @@ import { pulloutRoomIn, seatHeight } from '../kitchen/kitchen-seats';
 import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/front-values';
 import { frontMotionKind, overlaysFronts, piecefronts } from './fronts';
 import { hingePosts } from './hinge-posts';
+import { bandOuterEnds } from './outer-ends';
 import { FRONT_TYPES } from '../wardrobe/front-types';
 import { frontsBehindDoors } from '../wardrobe/door-contents';
 import { drawerFrontForm } from '../wardrobe/drawer-fronts';
@@ -188,11 +189,12 @@ export function legacyPartStock(studioCtx: StudioContext, carcassDecorId: string
  * to the partition setback, the back between the sides, the plinth as a frame, the partitions, the boards of the
  * fittings and the shelves, the fronts or doors, and a wardrobe drawer's own front. A kitchen run's worktop and plinth
  * belong to the run, not to a unit. Where a door's hinges stand in the way of what pulls out behind it, the piece is cut
- * again with strips that hold it clear of them (hinge-spacers.ts).
+ * again with strips that hold it clear of them (hinge-spacers.ts). The ends seen from outside the piece are banded last,
+ * once every board is in its place (outer-ends.ts).
  */
 export function cabinetBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
   const plain = cutBoards(studioCtx, design, faceWidths, []), doors = overlaysFronts(design) ? [] : hingesInTheWay(studioCtx, design, plain, piecefronts(studioCtx, design, faceWidths).fronts);
-  return doors.length ? cutBoards(studioCtx, design, faceWidths, doors) : plain;
+  return bandOuterEnds(design, doors.length ? cutBoards(studioCtx, design, faceWidths, doors) : plain);
 }
 
 function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[], hingesMet: readonly HingesInTheWay[]): MountedBoard[] {

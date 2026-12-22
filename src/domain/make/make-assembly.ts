@@ -2,6 +2,7 @@ import { boreMeetsGroove, boresClash, meantToMeet } from './bore-clearance';
 import { boreMaterial } from './bore-material';
 import type { DrawerBox } from './drawer-box';
 import type { Board } from '../drawings/cabinet-boards';
+import { bandingFromCode } from '../factory/part-edges';
 import { hardware } from '../hardware/hardware-registry';
 import { type Axis, type Fitting, type Groove, type Hole, type HoleKind, hi, lo } from './make-joints';
 import { depthTiltOf, thinAxis, tiltOf } from './make-measures';
@@ -61,27 +62,27 @@ export function flatHoles(b: Board, holes: readonly Hole[]): FlatHole[] {
   });
 }
 /**
- * What tells two boards of one size apart once drilled: the same holes in the same places, or not. A board can be turned
- * end for end or over before it is drilled, so a left and a right drawer side drilled through alike are one part; a turn
- * that would move a banded edge (one long edge banded, say) is not allowed, so a handed carcass side stays handed.
+ * What tells two boards of one size apart once drilled and banded: the same holes and the same banded edges in the same
+ * places, or not. A board can be turned end for end or over before it is drilled, so a left and a right drawer side drilled
+ * through alike are one part; its bands turn with it, so a handed carcass side (its front edge banded) stays handed, and
+ * the two halves of a split top, each banded at its outer end, are one part only where their holes mirror too.
  */
 export function drillingSignature(b: Board, holes: readonly Hole[]): string {
-  const flat = flatHoles(b, holes), L = b.cut.length * 10, W = b.cut.width * 10, band = bandCounts(b.edges);
+  const flat = flatHoles(b, holes), L = b.cut.length * 10, W = b.cut.width * 10, banding = b.banding ?? bandingFromCode(b.edges);
   const swap: Record<FlatHole['face'], FlatHole['face']> = { '+': '-', '-': '+', u0: 'u1', u1: 'u0', v0: 'v1', v1: 'v0' };
   // Turns: end for end (u and v flip, same face up), over along its length (v flips), over across it (u flips).
   const turns = [[false, false, false], [true, true, false], [false, true, true], [true, false, true]] as const;
-  const keep = (flipU: boolean, flipV: boolean) => (!flipU || band.short !== 1) && (!flipV || band.long !== 1);
-  const sign = (flipU: boolean, flipV: boolean, over: boolean) => flat.map(h => {
-    let face = h.face;
-    if (over && (face === '+' || face === '-')) face = swap[face];
-    if (flipU && (face === 'u0' || face === 'u1')) face = swap[face];
-    if (flipV && (face === 'v0' || face === 'v1')) face = swap[face];
-    const u = Number((flipU ? L - h.u : h.u).toPrecision(12)), v = Number((flipV ? W - h.v : h.v).toPrecision(12));
-    return `${h.kind}${h.depth === 0 && (face === '+' || face === '-') ? '±' : face}${h.d}/${h.depth}${h.slot ? `~${h.slot.length}${h.slot.dir}` : ''}@${u},${v}`;
-  }).sort().join(' ');
-  return turns.filter(([u, v]) => keep(u, v)).map(([u, v, over]) => sign(u, v, over)).sort()[0]!;
+  const turned = (face: FlatHole['face'], flipU: boolean, flipV: boolean) =>
+    flipU && (face === 'u0' || face === 'u1') || flipV && (face === 'v0' || face === 'v1') ? swap[face] : face;
+  const sign = (flipU: boolean, flipV: boolean, over: boolean) => [
+    (['u0', 'u1', 'v0', 'v1'] as const).filter(side => banding[side]).map(side => turned(side, flipU, flipV)).sort().join('+'),
+    ...flat.map(h => {
+      const face = over && (h.face === '+' || h.face === '-') ? swap[h.face] : turned(h.face, flipU, flipV);
+      const u = Number((flipU ? L - h.u : h.u).toPrecision(12)), v = Number((flipV ? W - h.v : h.v).toPrecision(12));
+      return `${h.kind}${h.depth === 0 && (face === '+' || face === '-') ? '±' : face}${h.d}/${h.depth}${h.slot ? `~${h.slot.length}${h.slot.dir}` : ''}@${u},${v}`;
+    }).sort()].join(' ');
+  return turns.map(([u, v, over]) => sign(u, v, over)).sort()[0]!;
 }
-const bandCounts = (code: string) => ({ long: Number(/L(\d)/.exec(code)?.[1] ?? 0), short: Number(/W(\d)/.exec(code)?.[1] ?? 0) });
 
 /** What a step does, in the order resolved from each stage's prerequisites in the hardware registry. */
 export { STAGES, type Stage };

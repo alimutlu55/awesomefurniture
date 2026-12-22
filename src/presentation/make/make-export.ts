@@ -6,7 +6,6 @@ import { formedProduction } from '../../domain/make/formed-parts';
 import { flatOutline } from '../../domain/make/make-assembly';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
 import { cutWithBand, type MakePart, type MakePiece } from '../../domain/make/make-parts';
-import { bandingFromCode } from '../../domain/factory/part-edges';
 import { thinAxis } from '../../domain/make/make-measures';
 import { box, type Mark, type Pt, shape, words } from '../drawings/paper-marks';
 import { marksToPdf, type PdfImage } from '../drawings/pdf-writer';
@@ -15,7 +14,7 @@ import { duration, createAssemblyPlanText } from './assembly-plan-text';
 import { createMakePanelTabs } from './make-panel-tabs';
 import { createMakeStepsPdf } from './make-steps-pdf';
 import type { StepPicture } from './make-pictures';
-import { drillingSummary, holeSize, partDrilling } from './make-sheet';
+import { drawnBanding, drillingSummary, holeSize, partDrilling } from './make-sheet';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /**
@@ -73,8 +72,8 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
     if (outlined) {
       out.push(shape(flatOutline(b).map(p => P(X(p.x), Y(p.y))), 'outline', true, 'white'));
     } else out.push(box(X(0), Y(W), X(L), Y(0), 'outline', 'white'));
-    // Banding: read explicit physical edges from part.banding (`v1` front/top at Y(W), `v0` rear/bottom at Y(0), ends `u0`/`u1`).
-    const banding = part.banding ?? bandingFromCode(part.edges);
+    // Banding: the physical edges as this drawing is turned (`v1` front/top at Y(W), `v0` rear/bottom at Y(0), ends `u0`/`u1`).
+    const banding = drawnBanding(part, drill);
     if (banding.v1) out.push(line(P(X(0), Y(W)), P(X(L), Y(W)), 'frame'));
     if (banding.v0) out.push(line(P(X(0), Y(0)), P(X(L), Y(0)), 'frame'));
     if (banding.u1) out.push(line(P(X(L), Y(0)), P(X(L), Y(W)), 'frame'));

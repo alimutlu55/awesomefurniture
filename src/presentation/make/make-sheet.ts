@@ -1,6 +1,6 @@
 import { flatFrame, flatHoles, flatOutline, type FlatHole } from '../../domain/make/make-assembly';
 import { bandedEdges, cutWithBand, type MakePart, type MakePiece } from '../../domain/make/make-parts';
-import { bandingFromCode } from '../../domain/factory/part-edges';
+import { bandingFromCode, type EdgeBandMap } from '../../domain/factory/part-edges';
 import type { LengthText } from './make-marks';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
@@ -12,10 +12,16 @@ function faceOutline(part: MakePart): { x: number; y: number }[] {
 const n2 = (v: number) => v.toFixed(2);
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
+/** A part's banded edges as its flat drawing shows them: one drawn turned over (`partDrilling`) has its two ends changed
+ * about with its holes. */
+export function drawnBanding(part: MakePart, drilling: SheetDrilling): EdgeBandMap {
+  const banding = part.banding ?? bandingFromCode(part.edges), { u0, u1, ...long } = banding;
+  return drilling.turned ? { ...long, ...(u1 ? { u0: u1 } : {}), ...(u0 ? { u1: u0 } : {}) } : banding;
+}
 /** The banded edges of a flat part from its physical `banding` map (u0/u1 along grain ends, v0/v1 across-grain edges):
  *  never sorted by geometric span, so a narrow shelf bands its front edge (`v1`, y = W) rather than its deeper side. */
-function bandedSides(part: MakePart, pts: readonly { x: number; y: number }[]) {
-  const banding = part.banding ?? bandingFromCode(part.edges);
+function bandedSides(part: MakePart, pts: readonly { x: number; y: number }[], drilling = NONE) {
+  const banding = drawnBanding(part, drilling);
   const L = Math.max(...pts.map(p => p.x)), Wd = Math.max(...pts.map(p => p.y)), tol = .05;
   const sides = pts.map((p, k) => [p, pts[(k + 1) % pts.length]!] as const);
   const onY = (s: typeof sides[number], y: number) => Math.abs(s[0].y - y) < tol && Math.abs(s[1].y - y) < tol;
@@ -25,8 +31,8 @@ function bandedSides(part: MakePart, pts: readonly { x: number; y: number }[]) {
 }
 
 /** What is drilled and grooved in a part, as it lies flat on the sheet: holes in millimetres from its corner (the face
- * with the most blind holes turned up), grooves as bands in centimetres. */
-export interface SheetDrilling { readonly holes: readonly FlatHole[]; readonly grooves: readonly { u0: number; u1: number; v0: number; v1: number }[] }
+ * with the most blind holes turned up), grooves as bands in centimetres, and whether it is drawn turned over for them. */
+export interface SheetDrilling { readonly holes: readonly FlatHole[]; readonly grooves: readonly { u0: number; u1: number; v0: number; v1: number }[]; readonly turned: boolean }
 export function partDrilling(piece: MakePiece, part: MakePart): SheetDrilling {
   const b = part.boards[0]!, i = part.ids[0]!;
   const flat = flatHoles(b, piece.holes.filter(h => h.board === i)), L = b.cut.length * 10;
@@ -39,9 +45,9 @@ export function partDrilling(piece: MakePiece, part: MakePart): SheetDrilling {
     const u0 = g.lo[along] - lo[along]!, u1 = g.hi[along] - lo[along]!;
     return { u0: over ? len - u1 : u0, u1: over ? len - u0 : u1, v0: g.lo[across] - lo[across]!, v1: g.hi[across] - lo[across]! };
   });
-  return { holes, grooves };
+  return { holes, grooves, turned: over };
 }
-const NONE: SheetDrilling = { holes: [], grooves: [] };
+const NONE: SheetDrilling = { holes: [], grooves: [], turned: false };
 
 /** One part's sheet in Make, under the studio's items. */
 export function createMakeSheet({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -62,12 +68,12 @@ export function createMakeSheet({ studioCtx }: { readonly studioCtx: StudioConte
       `<text class="${cls}" x="${n2(x)}" y="${n2(y)}" text-anchor="middle"${rot ? ` transform="rotate(${rot} ${n2(x)} ${n2(y)})"` : ''}>${t}</text>`;
     let g = `<svg class="mk-ps${compact ? ' compact' : ''}" viewBox="0 0 ${VW} ${VH}" role="img" translate="no" aria-label="${esc(part.name)}, ${length(part.cut.length)} by ${length(part.cut.width)} by ${length(T)}">`;
     g += `<polygon class="mk-ps-face" points="${pts.map(p => n2(X(p.x)) + ',' + n2(Y(p.y))).join(' ')}"/>`;
-    for (const [a, b] of bandedSides(part, pts)) g += ln(X(a.x), Y(a.y), X(b.x), Y(b.y), 'mk-ps-band');
+    for (const [a, b] of bandedSides(part, pts, drilling)) g += ln(X(a.x), Y(a.y), X(b.x), Y(b.y), 'mk-ps-band');
     const gy = Y(Wd / 2), gx = X(L / 2);
     g += `<path class="mk-ps-grain" d="M${n2(gx - 34)} ${n2(gy)}h68m-8 -3.5l8 3.5-8 3.5"/>`;
     g += drillingSvg(drilling, X, Y, s, L, Wd, te, base, compact);
-    // The front edge seen end on, under the face, and the end edge beside it: how thick, and whether banded.
-    const ey = base + 14, ex = X(L) + 14, longBand = bandedEdges(part.edges).long > 0, shortBand = bandedEdges(part.edges).short > 0;
+    // The front edge seen end on, under the face, and beside it the end it is next to: how thick, and whether banded.
+    const ey = base + 14, ex = X(L) + 14, longBand = bandedEdges(part.edges).long > 0, shortBand = !!drawnBanding(part, drilling).u1;
     g += `<rect class="mk-ps-edge${longBand ? ' banded' : ''}" x="${n2(x0)}" y="${n2(ey)}" width="${n2(w)}" height="${n2(te)}"/>`;
     g += `<rect class="mk-ps-edge${shortBand ? ' banded' : ''}" x="${n2(ex)}" y="${n2(Y(Wd))}" width="${n2(te)}" height="${n2(h)}"/>`;
     g += ln(X(L) + 4, ey, X(L) + 11, ey) + ln(X(L) + 4, ey + te, X(L) + 11, ey + te) + tx(X(L) + 22, ey + te / 2 + 4, length(T));

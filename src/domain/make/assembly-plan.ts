@@ -148,8 +148,10 @@ function place(mp: MakePiece, board: number, stage: Stage, partOf: (i: number) =
   if (t === 'x') where.push(b.x0 < .05 ? 'at the left end' : b.x1 > w - .05 ? 'at the right end, closing the carcass' : `its left face ${mm(b.x0)} mm from the left end of the piece`);
   if (t === 'y') where.push(`its top face ${mm(b.y1)} mm above the floor`);
   if (t === 'z') where.push(`on edge, its front face ${mm(mp.size.d - b.z1)} mm back from the front of the piece`);
-  // One edge banded: that edge is the one seen, at the front (a short one on a side whose grain runs front to back).
-  if ((/L1/.test(b.edges) || b.edges === 'W1') && b.stock !== 'plinth') where.push('banded edge to the front');
+  // One edge banded: that edge is the one seen, at the front (a short one on a side whose grain runs front to back). With
+  // its ends banded too (outer-ends.ts), the edge left raw is what tells the back from the front.
+  if (b.stock !== 'plinth' && ['L1', 'W1'].includes(b.edges)) where.push('banded edge to the front');
+  else if (b.stock !== 'plinth' && /L1/.test(b.edges)) where.push('unbanded edge to the back');
   return say(`${verb} ${label}${meets}: ${where.join(', ')}.`);
 }
 
