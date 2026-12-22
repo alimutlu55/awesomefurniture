@@ -66,10 +66,13 @@ export function frontSvg(piece: WardrobeReport): string {
   const pad = 20, tall = Math.max(piece.height, ...piece.top.map(p => p[1])), y = (up: number) => tall - up;
   const size = Math.max(5, Math.min(11, Math.max(piece.width, tall) / 30)), t = piece.boardThicknessMm / 10, floor = piece.insideFloor;
   const box = (left: number, bottom: number, w: number, h: number, look: string) => `<rect x="${n(left)}" y="${n(y(bottom + h))}" width="${n(w)}" height="${n(h)}" ${look}/>`;
+  // A bay open to the floor has no base under it, and the uprights beside it stand on the room's floor.
+  const open = (i: number) => piece.sections[i]?.floor === 'open', gaps = piece.sections.filter((_, i) => open(i));
+  const base = [0, ...gaps.flatMap(bay => [bay.left, bay.left + bay.width]), piece.width];
   const body = [`<polygon points="0,${n(y(0))} ${piece.top.map(p => `${n(p[0])},${n(y(p[1]))}`).join(' ')} ${n(piece.width)},${n(y(0))}" fill="#ffffff" stroke="${INK}" stroke-width="1.5"/>`,
-    `<line x1="0" y1="${n(y(floor))}" x2="${n(piece.width)}" y2="${n(y(floor))}" stroke="${SOFT}" stroke-width="${n(t)}"/>`];
+    ...base.flatMap((x, i) => i % 2 ? [] : [`<line x1="${n(x)}" y1="${n(y(floor))}" x2="${n(base[i + 1]!)}" y2="${n(y(floor))}" stroke="${SOFT}" stroke-width="${n(t)}"/>`])];
   piece.sections.forEach((bay, i) => {
-    if (i) body.push(`<line x1="${n(bay.left - t / 2)}" y1="${n(y(floor))}" x2="${n(bay.left - t / 2)}" y2="${n(y(tall))}" stroke="${SOFT}" stroke-width="${n(t)}"/>`);
+    if (i) body.push(`<line x1="${n(bay.left - t / 2)}" y1="${n(y(open(i) || open(i - 1) ? 0 : floor))}" x2="${n(bay.left - t / 2)}" y2="${n(y(tall))}" stroke="${SOFT}" stroke-width="${n(t)}"/>`);
     body.push(text(bay.left + bay.width / 2, y(0) + pad / 2, size, `bay ${i + 1}`, SOFT));
     bay.fittings.forEach((f, j) => body.push(box(bay.left + f.left, floor + f.from, f.width, f.height, `fill="${FILL}" stroke="${INK}" stroke-width=".6"`),
       text(bay.left + f.left + f.width / 2, y(floor + f.from + f.height / 2), size, `${i + 1}.${j + 1} ${f.kind}`)));

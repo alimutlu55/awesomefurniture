@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createSketchCommands } from '../../src/application/commands/sketch-commands';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { EditorCabinet, EditorScene, EditorState } from '../../src/application/projects/editor-scene';
@@ -29,9 +30,11 @@ import { pieceMeasures } from '../../src/domain/make/make-measures';
 import { FOOT_ROOM_CM, bayGroups, openFloorsOf } from '../../src/domain/wardrobe/open-floor';
 import { offersOpenFloor, openFloorProblem } from '../../src/domain/wardrobe/open-floor-rules';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
 import { make, say } from './buildability-cases';
+import { PLATFORM_OFFER } from './platform-offer';
 import { alone } from './rule-fixtures';
 
 const S = PLATFORM_STUDIO;
@@ -106,11 +109,25 @@ test('open floor · no door is offered or hung over its foot', () => {
   assert.deepEqual(openDoorSpaces(S, piece(), widths).map(s => s.bay), [0, 1, 2]);
 });
 
-/** The design commands on one piece, with what they said. */
+/** The design commands on one piece, with what they said and how many undo steps they took. */
 function editing(state: EditorState) {
   const said: string[] = [];
-  return { state, said, commands: createDesignCommands(S, () => state, { report: m => { said.push(m); }, checkpoint: () => {} }, { fittings: undefined, items: S, limits: S.limits }) };
+  let steps = 0;
+  const commands = createDesignCommands(S, () => state, { report: m => { said.push(m); }, checkpoint: () => { steps++; } }, { fittings: undefined, items: S, limits: S.limits });
+  return { state, said, commands, steps: () => steps };
 }
+
+test('open floor · set and taken back, one undo step each; refused with the reason and nothing changed', () => {
+  const e = editing(piece());
+  assert.ok(e.commands.setBayFloor(1, true));
+  assert.deepEqual(e.state.openFloors, [1]);
+  assert.ok(!e.commands.setBayFloor(1, true), 'nothing to do');
+  assert.ok(!e.commands.setBayFloor(0, true));
+  assert.match(e.said.at(-1)!, /^Section 1 .*drawer/);
+  assert.ok(e.commands.setBayFloor(1, false));
+  assert.equal(e.state.openFloors, undefined);
+  assert.equal(e.steps(), 2);
+});
 
 test('open floor · it follows its bay as bays are split, added and joined', () => {
   const empty = [[], [], [], [], [], []], split = editing(piece({ openFloors: [1], w: 240, sel: 0, secs: empty }));
@@ -227,4 +244,14 @@ test('open floor · a sketch asks for it only where it can be', () => {
 
 test('open floor · neighbouring bays alike are one group', () => {
   assert.deepEqual(bayGroups({ n: 4, openFloors: [1, 2] }), [{ from: 0, to: 0, open: false }, { from: 1, to: 2, open: true }, { from: 3, to: 3, open: false }]);
+});
+
+test('open floor · an agent opens a bay with a step and reads it back; one that cannot be open says why', () => {
+  const { parseDesignSpec } = createDesignSpecCodec({ studioCtx: S });
+  const build = (steps: object[]) => buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 200, height: 240, depth: 60, steps: [{ do: 'bays', count: 3 }, ...steps] }] }), 'p', { offer: PLATFORM_OFFER });
+  const open = build([{ do: 'bay-floor', bay: 2, floor: 'open' }]), refused = build([{ do: 'add-fitting', bay: 2, kind: 'drawer' }, { do: 'bay-floor', bay: 2, floor: 'open' }]);
+  assert.ok(open.ok && !refused.ok);
+  assert.deepEqual(open.report.wardrobes[0]!.sections.map(s => s.floor), [undefined, 'open', undefined]);
+  assert.match(refused.problems[0]!.path, /steps\[2\]/);
+  assert.match(refused.problems[0]!.message, /drawer needs a floor board/);
 });
