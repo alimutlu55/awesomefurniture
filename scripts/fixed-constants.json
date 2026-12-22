@@ -1,5 +1,9 @@
 {
   "src/domain/construction/base-methods.ts": {
+    "LEGS_LEAST_CM": {
+      "reason": "platform-proven-limit",
+      "note": "The narrowest and shallowest piece furniture legs are put under: below it the plates of two legs meet, or run into the joints at the ends of the base (make/leg-places.ts). The method's own limit, not a business choice."
+    },
     "PLINTH_FRAME_MIN_CM": {
       "reason": "platform-proven-limit",
       "note": "The plinth frame method's lowest height (B28): measured, the frame's bores break out of or run into each other at 4.7 cm and below and it builds from 4.8 cm in every joint system, back and carcass board; rounded up to 5 cm. The method's own limit, not a business choice."

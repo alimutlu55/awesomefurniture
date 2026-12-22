@@ -30,22 +30,39 @@ const SCAN = [231.1, 130] as const;
 /** Two faces meeting at less than this are one smooth curve; sharper is an edge that keeps its line of light. */
 const SMOOTH = Math.cos(Math.PI / 7);
 
+/** Where a point round the section, at this half width, is and which way it faces there, millimetres. */
+const pointOf = (a: Around, half: number, easeMm: number) => {
+  const r = Math.min(easeMm, half) * a.ease;
+  return a.ease ? { x: a.x * (half - r) + a.nx * r, z: a.z * (half - r) + a.nz * r } : { x: a.x * half, z: a.z * half };
+};
+/** How far round the leg each point lies on the picture of the wood, millimetres, by the half width it is at. The grain runs
+ * straight down: round, it follows the leg in where it narrows; square, each face is cut out of straight-grained wood. */
+function wrapped(around: readonly Around[], widest: number, easeMm: number): (column: number, half: number) => number {
+  const at = around.map(a => pointOf(a, widest, easeMm)), runs = [0];
+  at.slice(1).forEach((p, i) => runs.push(runs[i]! + Math.hypot(p.x - at[i]!.x, p.z - at[i]!.z)));
+  const face = runs.at(-1)! / 4;
+  return (column, half) => {
+    if (!around[column]!.ease) return runs[column]!;
+    const middle = (Math.min(3, Math.floor(runs[column]! / face)) + .5) * face;
+    return middle + (runs[column]! - middle) * half / widest;
+  };
+}
+
 /** A solid of the section `around`, its half width following `line` (millimetres), its middle moved by `lean` at each height. */
 function shaped(line: readonly LegPoint[], around: readonly Around[], easeMm: number, lean: (upMm: number) => readonly [number, number], slope: readonly [number, number]): THREE.BufferGeometry {
   const position: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [], columns = around.length;
   // Which way each stretch of the line faces: out and up.
   const faces = line.slice(1).map((p, i) => { const q = line[i]!, dh = p.half - q.half, du = p.up - q.up, l = Math.hypot(dh, du) || 1; return [du / l, -dh / l] as const; });
+  const across = wrapped(around, Math.max(...line.map(p => p.half)), easeMm);
   const ring = (p: LegPoint, [out, up]: readonly [number, number]) => {
     const start = position.length / 3, [lx, lz] = lean(p.up);
-    let run = 0;
     around.forEach((a, i) => {
-      const r = Math.min(easeMm, p.half) * a.ease, x = a.ease ? a.x * (p.half - r) + a.nx * r : a.x * p.half, z = a.ease ? a.z * (p.half - r) + a.nz * r : a.z * p.half;
-      if (i) run += Math.hypot(x / 10 + lx - position.at(-3)!, z / 10 + lz - position.at(-1)!);
+      const { x, z } = pointOf(a, p.half, easeMm);
       position.push(x / 10 + lx, p.up / 10, z / 10 + lz);
       const n = new THREE.Vector3(a.nx * out, up - (slope[0] * a.nx + slope[1] * a.nz) * out, a.nz * out).normalize();
       normal.push(n.x, n.y, n.z);
       // The grain runs down the leg; its picture wraps round it.
-      uv.push(.31 + p.up / 10 / SCAN[0], .42 + run / SCAN[1]);
+      uv.push(.31 + p.up / 10 / SCAN[0], .42 + across(i, p.half) / 10 / SCAN[1]);
     });
     return start;
   };

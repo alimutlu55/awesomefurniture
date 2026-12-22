@@ -155,7 +155,18 @@
      "carcass": null,
      "joints": null,
      "back": null,
-     "top-edge": null
+     "top-edge": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "legs",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -969,7 +980,8 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "furniture-legs": null
     },
     "parameters": {
      "longMinHeight": {
@@ -1322,7 +1334,18 @@
      "carcass": null,
      "joints": null,
      "back": null,
-     "top-edge": null
+     "top-edge": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "plinth",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -1953,7 +1976,8 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "furniture-legs": null
     },
     "parameters": {
      "longMinHeight": {
@@ -2303,7 +2327,18 @@
      "carcass": null,
      "joints": null,
      "back": null,
-     "top-edge": null
+     "top-edge": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "plinth",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -2939,7 +2974,8 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "furniture-legs": null
     },
     "parameters": {
      "longMinHeight": {
@@ -3288,7 +3324,18 @@
      "carcass": null,
      "joints": null,
      "back": null,
-     "top-edge": null
+     "top-edge": null,
+     "base": {
+      "allow": [
+       "plinth",
+       "legs"
+      ],
+      "declined": [],
+      "defaults": {
+       "wardrobe": "plinth",
+       "kitchen": "legs"
+      }
+     }
     },
     "collections": {
      "front-styles": {
@@ -3909,7 +3956,8 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "furniture-legs": null
     },
     "parameters": {
      "longMinHeight": {

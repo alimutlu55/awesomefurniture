@@ -66,7 +66,7 @@ const drawnBase = (design: EditorDesign) => {
 };
 
 test('method models · the base: a frame through plinth-frame, legs and their board through legs', () => {
-  assert.deepEqual(Object.keys(METHOD_MODELS), ['plinth-frame', 'legs', 'square-corner', 'formed-corner', 'carcass-boards', 'joint-connectors', 'back-board']);
+  assert.deepEqual(Object.keys(METHOD_MODELS), ['plinth-frame', 'legs', 'furniture-legs', 'square-corner', 'formed-corner', 'carcass-boards', 'joint-connectors', 'back-board']);
   const frame = drawnBase(createInitialDesign());
   assert.equal(frame.legs.length, 0);
   assert.equal(frame.boards.length, cabinetBoards(PLATFORM_STUDIO, createInitialDesign()).filter(b => b.stock === 'plinth').length, 'the frame\'s rails and bearers');

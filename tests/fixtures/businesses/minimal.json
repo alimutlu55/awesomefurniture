@@ -3470,6 +3470,16 @@
         }
       }
     },
+    "furniture-legs": {
+      "allow": [],
+      "declined": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ]
+    },
     "wall-unit-hangers": {
       "allow": [
         "wall-unit-hanger"
@@ -3704,22 +3714,6 @@
         "gym-lockers-room"
       ],
       "declined": []
-    },
-    "furniture-legs": {
-      "allow": [],
-      "declined": [
-        "tapered-leg",
-        "turned-leg",
-        "square-leg",
-        "slim-metal-leg",
-        "metal-frame"
-      ],
-      "defaults": {
-        "pieces": {
-          "wardrobe": "tapered-leg",
-          "kitchen": "tapered-leg"
-        }
-      }
     }
   },
   "features": {

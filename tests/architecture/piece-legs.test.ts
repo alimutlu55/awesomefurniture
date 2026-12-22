@@ -80,7 +80,7 @@ test('legs · every storage piece that stands on a plinth takes legs, or says wh
     const { commands, piece, said, make } = room(id);
     if (!standChoices(S, piece.state).includes('legs')) continue;
     const before = JSON.stringify(piece.state);
-    if (!commands.setPieceStand('legs')) { assert.match(said.at(-1) ?? '', /first/, `${id}: ${said.at(-1)}`); assert.equal(JSON.stringify(piece.state), before, id); console.log(id, said.at(-1)); continue; }
+    if (!commands.setPieceStand('legs')) { assert.match(said.at(-1) ?? '', /first/, `${id}: ${said.at(-1)}`); assert.equal(JSON.stringify(piece.state), before, id); continue; }
     assert.deepEqual(verifyPiece(S, make()).map(x => JSON.stringify(x)), [], id);
     assert.ok(onFurnitureLegs(piece.state), id);
   }
@@ -90,6 +90,8 @@ test('legs · the hardware list names them: the leg, its colour, height and coun
   const { commands, piece, scene } = room('sideboard');
   commands.setLegs({ style: 'turned-leg', heightMm: 200, finish: 'walnut' });
   const input = inputOf(scene), rows = hardwareList(S, placePieces(S, input).filter(p => p.id === piece.id)).flatMap(t => t.rows);
-  console.log(rows);
-  assert.ok(rows.some(r => r[0] === 'Turned leg, walnut' && r[1] === '200' && r[2] === '4'));
+  const row = (name: string, size: string) => rows.find(r => r[0] === name && r[1] === size)?.[2];
+  assert.equal(row('Turned leg, walnut', '200'), '4');
+  assert.equal(row('Adjustable leg', '200'), '2');
+  assert.ok(Number(row('Screw', '4 × 16')) >= 16, 'four screws to a leg');
 });

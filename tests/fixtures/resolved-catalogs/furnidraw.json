@@ -1934,6 +1934,29 @@
         }
       }
     },
+    "furniture-legs": {
+      "known": [
+        "tapered-leg | Tapered leg | platform",
+        "turned-leg | Turned leg | platform",
+        "square-leg | Square leg | platform",
+        "slim-metal-leg | Slim metal leg | platform",
+        "metal-frame | Metal frame | platform"
+      ],
+      "offered": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "tapered-leg",
+          "kitchen": "tapered-leg"
+        }
+      }
+    },
     "wall-unit-hangers": {
       "known": [
         "wall-unit-hanger | Cabinet hanger, adjustable | platform"
@@ -6261,7 +6284,8 @@
     "base": {
       "offered": [
         "plinth",
-        "legs"
+        "legs",
+        "open-legs"
       ],
       "defaults": {
         "wardrobe": "plinth",
