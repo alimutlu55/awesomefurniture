@@ -5,11 +5,10 @@ import { HARDWARE_COLLECTIONS } from '../domain/hardware/hardware-collections';
 import { leastHoodGap } from '../domain/kitchen/hood-over-hob';
 import { createEditorState } from '../application/projects/editor-state';
 import { createSpecOffer } from '../application/spec/build-from-spec';
-import { starterLayouts } from '../application/projects/starter-layouts';
+import { roomSize, starterLayouts } from '../application/projects/starter-layouts';
 import { setExtent } from '../application/spec/build-spec-sets';
 import { styleSays } from '../application/spec/style-step';
-import { type BuiltInStudioId, createStudio, STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
-import type { RoomTemplate } from '../domain/rooms/room-template';
+import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import { furnitureModule } from '../domain/furniture/furniture';
 import { offeredPieceStyles } from '../domain/furniture/piece-styles';
 import { frontGeometry } from '../domain/wardrobe/front-geometries';
@@ -71,13 +70,6 @@ export function studioSizes(studioCtx: StudioContext) {
 /** The ready-made rooms an agent can start from: the ones the person's gallery and its links open, furnished as they are
  * there (starter-layouts.ts), so an id names one room for both. */
 export const readyRooms = (studioCtx: StudioContext) => starterLayouts(createSpecOffer(studioCtx), true);
-
-/** A ready-made room's size from wall to wall, cm: its spec's, or that of the built-in room it stands in. */
-function roomSize({ width, depth, template }: NonNullable<RoomTemplate['spec']['room']>) {
-  if (width && depth || !template) return { width, depth };
-  const { corners, walls } = createStudio(template as BuiltInStudioId), across = (axis: 'x' | 'z') => Math.max(...corners.map(c => c[axis])) - Math.min(...corners.map(c => c[axis])) - walls[0]!.thickness;
-  return { width: across('x'), depth: across('z') };
-}
 
 const doorStyle = (studioCtx: StudioContext) => (entry: CollectionEntry<FrontStyleDef>) => {
   const style = entry.item, geometry = frontGeometry(style.geometry);

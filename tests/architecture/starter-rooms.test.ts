@@ -11,6 +11,8 @@ import { CATALOG_TOPICS } from '../../src/app/agent-catalog-topics';
 import { startDesign } from '../../src/app/agent-designs';
 import { appSpecOffer } from '../../src/app/audience';
 import { studioContext } from '../../src/domain/catalog/studio-context';
+import { hasOwnNumbers } from '../../src/domain/catalog/own-numbers';
+import { roomIsPlanned } from '../../src/domain/sets/set-requirements';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { memoryDesignStores } from '../../src/application/spec/agent-design-store';
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
@@ -66,13 +68,56 @@ test('an assistant starts from the room the gallery opens, and is told its size 
   assert.deepEqual(listed.find(room => room.id === id)!['size'], { width: inside('x'), depth: inside('z') });
 });
 
-test('a studio that makes other sizes than the gallery\'s layout opens the room all the same, laid out by its sets', async () => {
-  const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
-  const page = pageCatalogOf({ business: 'joinery', profile, assets: '/businesses/joinery/' }), studioCtx = studioContext(page.catalog), offer = appSpecOffer(page), id = 'home-office';
-  const [layout, bySets] = roomSpecs(starterLayouts(offer, true).find(room => room.id === id)!);
-  assert.equal(buildFromSpec(layout!, id, { offer }).ok, false, 'the layout is wider than this studio makes');
-  assert.equal(buildFromSpec(bySets!, id, { offer }).ok, true);
+/** A test studio's offer, its catalog, and what an assistant is answered with there. */
+function studio(business: string) {
+  const profile = deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${business}.json`, import.meta.url), 'utf8'));
+  const page = pageCatalogOf({ business, profile, assets: `/businesses/${business}/` }), offer = appSpecOffer(page), studioCtx = studioContext(page.catalog);
+  const store = memoryDesignStores()({ studioCtx, business });
+  const ctx = { studioCtx, business, store, origin: 'https://example.com', sketch: true, shareable: false, readyRooms: true, prices: false };
+  const listed = CATALOG_TOPICS.find(topic => topic.key === 'rooms')!.items(studioCtx, page.catalog);
+  /** The room an assistant gets for `id`, from wall to wall. */
+  const opened = async (id: string) => {
+    const { value } = await startDesign(ctx, { template: id }) as { value: { ok?: boolean; design: string } };
+    assert.ok(value.ok, id);
+    const { corners, walls } = createEditorMapper({ studioCtx }).projectToScene((await store.load(value.design))!.document)!.studio!;
+    const inside = (axis: 'x' | 'z') => Math.round((Math.max(...corners.map(c => c[axis])) - Math.min(...corners.map(c => c[axis])) - walls[0]!.thickness) * 10) / 10;
+    return { width: inside('x'), depth: inside('z') };
+  };
+  return { offer, listed, opened, size: (id: string) => listed.find(room => room.id === id)!['size'] };
+}
+
+test('a studio with numbers of its own opens a room as its sets lay it out, at the size it is listed with', async () => {
+  const { offer, opened, size } = studio('joinery'), id = 'home-office';
+  assert.equal(hasOwnNumbers(offer.studioCtx), true);
+  assert.equal(hasOwnNumbers(PLATFORM_STUDIO), false, 'the gallery\'s layouts are drawn with these numbers');
+  assert.equal(buildFromSpec({ ...BUILT_IN_LAYOUTS[id], name: 'As drawn' }, id, { offer }).ok, false, 'the layout is wider than this studio makes');
+  const room = starterLayouts(offer, true).find(entry => entry.id === id)!, [first] = roomSpecs(room);
+  assert.ok(first!.sets?.length);
+  // The gallery opens the first alone (first-visit.ts), so the first is one that builds.
+  assert.equal(buildFromSpec(first!, id, { offer }).ok, true);
   assert.ok(buildStarterDesign({ kind: 'room', room: id }, id, offer)?.wardrobes.length);
-  const ctx = { studioCtx, business: 'joinery', store: memoryDesignStores()({ studioCtx, business: 'joinery' }), origin: 'https://example.com', sketch: true, shareable: false, readyRooms: true, prices: false };
-  assert.ok(((await startDesign(ctx, { template: id })) as { value: { ok?: boolean } }).value.ok);
+  assert.deepEqual(await opened(id), size(id));
+  // Stood in a built-in room, and two whose layout is another size than its sets need.
+  for (const other of ['walk-in-u', 'living-alcoves', 'garage-drop-room']) assert.deepEqual(await opened(other), size(other), other);
+});
+
+test('a room whose sets do not go on its walls in a studio opens as the gallery drew it', () => {
+  const id = 'under-stairs-desk-room', room = starterLayouts(studio('joinery').offer, true).find(entry => entry.id === id)!;
+  assert.equal(room.item.spec, BUILT_IN_LAYOUTS[id]);
+});
+
+test('every room a studio can build is listed there, one it cannot build as drawn as well', async () => {
+  for (const [business, missing] of [['minimal', 'walk-in-u'], ['kitchen-studio', 'garage-tall-room'], ['joinery', 'home-office']] as const) {
+    const { offer, listed, opened, size } = studio(business);
+    assert.deepEqual(listed.map(room => room.id), offer.roomTemplates.map(room => room.id), business);
+    assert.deepEqual(await opened(missing), size(missing), `${business}: ${missing}`);
+  }
+});
+
+test('where Auto design is off, a room it would plan is opened as drawn or not at all', () => {
+  const { offer } = studio('joinery'), setOf = (id: string) => offer.furnitureSets.find(set => set.id === id)?.item;
+  const planned = offer.roomTemplates.filter(room => roomIsPlanned(room.item.spec, setOf)), without = starterLayouts(offer, false);
+  assert.ok(planned.length);
+  assert.ok(without.length && without.length <= offer.roomTemplates.length);
+  for (const room of without) for (const spec of roomSpecs(room)) assert.equal(roomIsPlanned(spec, setOf), false, room.id);
 });

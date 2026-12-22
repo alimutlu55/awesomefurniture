@@ -138,7 +138,7 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
   const features = appFeatures(here, platform);
   if (platform?.deferCreation && !location.hash && !params.has('project') && !params.has('session') &&
       (!params.has('starter') || params.get('starter') === 'room') && features.on('welcome') && features.link('room') &&
-      graphicsFallback(errorRoot, furnitureOffer(appCatalog(here)), features.on('auto-design'), appStudio(here).name, params.get('room') ?? undefined)) return;
+      graphicsFallback(errorRoot, furnitureOffer(appCatalog(here)), appSpecOffer(here), features.on('auto-design'), appStudio(here).name, params.get('room') ?? undefined)) return;
   say('h1','This browser cannot show the 3D editor').role='alert';
   say('p','The browser could not start 3D graphics. Enable graphics acceleration in your browser settings, restart the browser, then try again.');
   say('p','If it still fails, update your browser and graphics driver, or open this design in another browser or device.');
