@@ -81,6 +81,8 @@ stands anywhere at any angle, and all of it is read back in the numbers given. \
 - Every apply answers with \`changed\`: only what reads differently now. \`pieces\` gives the fields that changed (a new piece
   whole), \`walls\` the walls as they are now, \`gone\` and \`renumbered\` the piece numbers. The rest is as it was: no need to
   view the design again.
+- \`review\` is what is badly planned, by \`pieces\` or \`wall\`, with the \`fix\`: new faults after an apply, all in view_design.
+  None of it stops the design being built; mend each, or tell the person why it stays.
 - A wall: \`floorRow\` stands along it, \`wallRow\` is at the height of wall cabinets, \`sideOn\` a piece of the next wall that
   takes the corner. \`freeAtFloor\`, \`freeAtWallCabinets\` and \`freeFullHeight\` have nothing in them; \`facedBy\` opens into the
   stretch from its end, and a cabinet there keeps \`strip\` clear of it and the room its doors need.

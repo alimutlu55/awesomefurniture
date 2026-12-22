@@ -3,15 +3,16 @@ import { startingElevation } from '../catalog/starting-values';
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import { type DrawingInput, type PlacedPiece, placedOnce } from '../drawings/room-pieces';
 import { furnitureModule } from '../furniture/furniture';
+import { narrowSizes } from '../furniture/size-limit-values';
 import { cornerLeast, cornerStripBeside } from '../kitchen/corner-widths';
 import { unitAxes, worktopSteps } from '../kitchen/kitchen-runs';
-import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
+import { installationKind, kitchenUnit, type KitchenUnitKey } from '../kitchen/kitchen-units';
 import { furnishingBoxes } from '../studio/furnishings/furnishing-place';
 import { gapsAround, type PlacedBox } from '../studio/scene-gaps';
 import { roomHeight, type Studio, type StudioWall, wallFace, wallLine, type WallSide } from '../studio/studio';
 import { ceilingAt } from '../studio/studio-ceiling';
 import { wallSides } from '../studio/studio-draw';
-import { FITTINGS } from '../wardrobe/fittings';
+import { holdsHood, type PieceFacts, pieceFacts } from './piece-facts';
 import { type PieceReading, readPiece } from './read-piece';
 import { r1, turned, wallNumber } from './wall-place';
 
@@ -57,7 +58,6 @@ export interface WorkReading {
 
 type Span = readonly [number, number];
 type Numbered = PlacedPiece & { readonly n: number };
-const HOODS: ReadonlySet<string> = new Set(FITTINGS.filter(f => 'stands' in f.fits && f.fits.stands === 'hung').map(f => f.key));
 /** A piece this near a wall's face takes that stretch of it. */
 const TAKES = 3;
 /** Under half a millimetre is no stretch: two pieces touch. */
@@ -163,9 +163,12 @@ function readWork(placed: readonly Numbered[], inFront: ReadonlyMap<number, numb
     // Hung over it: any part of it above the hob, across its width.
     const above = (q: PlacedPiece) => { const [s, t] = local(f, q); return s < (q.design.w + f.design.w) / 2 - 1 && t < (q.design.d + f.design.d) / 2 - 1; };
     const p = own.filter(q => q.y >= top(f) - TOUCH && turned(q.angle - f.angle) === 0 && above(q)).sort((a, b) => a.y - b.y)[0];
-    return p ? { piece: p.n, gap: r1(p.y - top(f)), hood: p.design.secs.flat().some(q => HOODS.has(q.k)) } : null;
+    return p ? { piece: p.n, gap: r1(p.y - top(f)), hood: holdsHood(p.design) } : null;
   };
-  const standing = cabinets.filter(p => p.y < 1 && furnitureModule(p.design).sharedPlinth).flatMap(p => inFront.get(p.id) || []);
+  // The end of a row on the next wall in front of a cabinet is the side of a nook, not a passage between two rows.
+  const nook = (p: PlacedPiece, clear: number) => cabinets.some(q => q.y < 1 && Math.abs(turned(q.angle - p.angle) % 180) === 90 && (() => {
+    const [, t] = local(p, q); return Math.abs(t - (p.design.d + q.design.w) / 2 - clear) < 1; })());
+  const standing = cabinets.filter(p => p.y < 1 && furnitureModule(p.design).sharedPlinth).flatMap(p => { const clear = inFront.get(p.id); return clear && !nook(p, clear) ? [clear] : []; });
   return {
     sinks: sinks.map(p => ({ piece: p.n, on: on(p) })), hobs: hobs.map(p => ({ piece: p.n, on: on(p), over: over(p) })),
     sinkToHob: sinks[0] && hobs[0] ? r1(Math.hypot(sinks[0].x - hobs[0].x, sinks[0].z - hobs[0].z)) : null, passage: standing.length ? Math.min(...standing) : null,
@@ -178,7 +181,12 @@ function readWork(placed: readonly Numbered[], inFront: ReadonlyMap<number, numb
 export interface RoomOutline {
   readonly walls: readonly WallReading[]; readonly work: WorkReading | null;
   readonly inFront: ReadonlyMap<number, number | null>; readonly keys: ReadonlyMap<number, string>;
+  /** What the practice rules ask of each piece; the narrowest cabinet this studio stands and hangs, and how high it hangs one. */
+  readonly pieces: readonly PieceFacts[]; readonly narrowest: { readonly floor: number; readonly wall: number }; readonly hangs: number;
 }
+/** Nearer than this in front of a piece, or beside a stretch it opens into, it is asked what its fronts need, cm. */
+const NEAR = 120;
+const narrowest = (studioCtx: StudioContext, unit: KitchenUnitKey) => narrowSizes(studioCtx, { product: 'kitchen', unit }, kitchenUnit(unit).sizes).w[0];
 export function outlineRoom(studioCtx: StudioContext, input: DrawingInput): RoomOutline {
   const { studio } = input, number = new Map(input.pieces.map((p, i) => [p.id, i + 1])), all = placedOnce(studioCtx, input);
   const placed = all.map(p => ({ ...p, n: number.get(p.id) ?? 0 })), own = all.filter(p => p.attachedTo === undefined);
@@ -186,7 +194,11 @@ export function outlineRoom(studioCtx: StudioContext, input: DrawingInput): Room
   const steps = worktopSteps(studioCtx, own.map(p => ({ ...p, state: p.design })));
   const keys = new Map(own.map(p => [p.id, JSON.stringify([p.x, p.y, p.z, p.angle, p.name, p.design, cornerFaceWidths(studioCtx, p, all), inFront.get(p.id),
     all.filter(q => q.attachedTo === p.id).map(q => [q.mark.at(-1), q.design.w]), steps.filter(s => s.unit === p.id).map(s => [number.get(Number(s.beside)), s.by])])]));
-  return { walls: studio ? readWalls(studioCtx, studio, placed) : [], work: readWork(placed, inFront), inFront, keys };
+  const walls = studio ? readWalls(studioCtx, studio, placed) : [], faced = new Set(walls.flatMap(w => [...w.freeAtFloor, ...w.freeAtWallCabinets].flatMap(g => g.facedBy?.map(f => f.piece) ?? [])));
+  const pieces = placed.filter(p => p.attachedTo === undefined).sort((p, q) => p.n - q.n).map(p => { const clear = inFront.get(p.id) ?? null;
+    return pieceFacts(studioCtx, p, all, studio, clear, clear !== null && clear < NEAR || faced.has(p.n)); });
+  return { walls, work: readWork(placed, inFront), inFront, keys, pieces, hangs: bandsOf(studioCtx).wall[0],
+    narrowest: { floor: narrowest(studioCtx, 'base'), wall: narrowest(studioCtx, 'upper') } };
 }
 
 /** What stands along each wall, from the pieces' footprints alone. */

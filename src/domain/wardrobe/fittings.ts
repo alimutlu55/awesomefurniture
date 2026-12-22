@@ -155,6 +155,9 @@ export interface FittingDef {
    * follows the fitting's height (a fridge). */
   readonly weightKg?: number;
   readonly weightByHeight?: boolean;
+  /** The part of a kitchen's work it does, which a kitchen is planned round (practice/practice-rules.ts): it keeps food
+   * cold, or washes the dishes. */
+  readonly works?: 'cold' | 'dishes';
   /** Inside a wardrobe, it has a front of its own cut from board (a drawer behind the doors). */
   readonly innerFront?: boolean;
   /** What it is built with (see FITTING_HARDWARE). */
@@ -256,7 +259,7 @@ export const FITTINGS = [
     purposes: ['appliance'], menu: { order: 18, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Oven' },
     icon: 'M4 4h16v16H4zM4 8h16M7 12h10v5H7z', opens: 'down', ownFront: true, traits: ['front', 'appliance', 'seated'], kitchen: { score: 35, why: 'Oven at a comfortable height' } },
   { key: 'fridge', nature: 'assembly', name: 'Integrated fridge', code: 'G', height: 178, min: 70, max: 220, weightKg: 55, weightByHeight: true, fits: { minWidth: 55, maxWidth: 57, minDepth: 55, ownFront: true }, price: 450,
-    purpose: 'food', purposes: ['food'], menu: { order: 19, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Fridge' },
+    works: 'cold', purpose: 'food', purposes: ['food'], menu: { order: 19, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Fridge' },
     icon: 'M6 3h12v18H6zM6 10h12M9 6v2M9 13v3', opens: 'side', traits: ['front', 'sideHandle', 'appliance', 'seated', 'splitDoor'], kitchen: { score: 40, why: 'Fridge behind a matching door', whole: ['base'] } },
   // An integrated wine cooler under the worktop: the appliance behind a door that matches the fronts, as the fridge is;
   // 30 or 60 cm wide, about 82 cm tall, net weight as a usual 46-bottle model's.
@@ -268,7 +271,7 @@ export const FITTINGS = [
     icon: 'M3 6h18v12H3zM15 6v12M6 9.5h6v5H6zM17.5 9h.01M17.5 12h.01', opens: 'fixed', ownFront: true, traits: ['front', 'appliance', 'seated'],
     kitchen: { score: 36, why: 'Microwave at eye level, out of the worktop' } },
   { key: 'dishwasher', nature: 'assembly', name: 'Built-in dishwasher', code: 'X', height: 74, min: 70, max: 89, weightKg: 38, fits: { minWidth: 41, maxWidth: 57, minDepth: 55, ownFront: true }, price: 420, purpose: 'cleaning',
-    purposes: ['cleaning'], menu: { order: 23, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Dishwasher' },
+    works: 'dishes', purposes: ['cleaning'], menu: { order: 23, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Dishwasher' },
     icon: 'M4 3h16v18H4zM4 8h16M7 5.5h.01M10 5.5h.01M8 14h8v4H8z', opens: 'down', traits: ['front', 'appliance', 'seated'],
     kitchen: { score: 38, why: 'Dishwasher next to the sink, behind a matching door', whole: ['base'] } },
   // A washer and a dryer show their own porthole door. Under the worktop each is the base unit's whole front, in its

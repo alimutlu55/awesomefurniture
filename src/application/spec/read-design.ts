@@ -4,7 +4,8 @@ import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 import type { BoardReading, Extent } from '../../domain/practice/read-piece';
 import { derivingOnce } from '../../domain/drawings/derive-once';
-import { type RoomPiece, readRoom, type RoomReading } from '../../domain/practice/read-room';
+import { type PracticeReview, practiceReview } from '../../domain/practice/practice-rules';
+import { outlineRoom, readPieces, type RoomPiece, type RoomReading } from '../../domain/practice/read-room';
 import { r1 } from '../../domain/practice/wall-place';
 import { createSceneDescriber, type SceneReport, type WardrobeReport } from './describe-scene';
 import type { PieceDress } from './describe-piece';
@@ -23,7 +24,9 @@ export interface DesignPiece extends RoomPiece {
   readonly holds?: WardrobeReport['holds'];
   readonly warnings?: readonly string[];
 }
-export interface DesignReading extends Omit<RoomReading, 'pieces'> { readonly pieces: readonly DesignPiece[]; readonly room: SceneReport['room']; readonly ceilings: SceneReport['ceilings'] }
+export interface DesignReading extends Omit<RoomReading, 'pieces'> { readonly pieces: readonly DesignPiece[]; readonly room: SceneReport['room']; readonly ceilings: SceneReport['ceilings'];
+  /** What is badly planned in it (practice-rules.ts). */
+  readonly review?: PracticeReview }
 
 const DRESS = ['finishes', 'handle', 'metal', 'fronts', 'stand', 'drawerFronts', 'settings'] as const satisfies readonly (keyof PieceDress)[];
 
@@ -42,8 +45,9 @@ export function createDesignReader({ studioCtx }: { readonly studioCtx: StudioCo
   requireStudioCtx(studioCtx, 'createDesignReader');
   const { describeScene } = createSceneDescriber({ studioCtx });
   const readDesign = (scene: EditorScene): DesignReading => derivingOnce(() => {
-    const report = describeScene(scene), { walls, work, pieces } = readRoom(studioCtx, designInput(scene));
-    return { room: report.room, ceilings: report.ceilings, walls, work, pieces: pieces.map((p, i) => dressedPiece(p, report.wardrobes[i]!)) };
+    const report = describeScene(scene), input = designInput(scene), outline = outlineRoom(studioCtx, input), review = practiceReview(outline);
+    return { room: report.room, ceilings: report.ceilings, walls: outline.walls, work: outline.work,
+      pieces: readPieces(studioCtx, input, outline).map((p, i) => dressedPiece(p, report.wardrobes[i]!)), ...(review ? { review } : {}) };
   });
   return { readDesign };
 }
@@ -83,16 +87,16 @@ function shortPiece(p: DesignPiece) {
 }
 
 /** The design in short: its walls exactly, its work places, and each piece's place, size and what it has inside. */
-export function shortDesign({ room, ceilings, walls, work, pieces }: DesignReading) {
+export function shortDesign({ room, ceilings, walls, work, pieces, review }: DesignReading) {
   return {
     room: room && { height: room.height, ...(room.rooms.length > 1 ? { rooms: room.rooms.map(r => ({ room: r.room, area: r.area })) } : {}),
       ...(ceilings.length ? { ceilings: ceilings.length } : {}), fixtures: room.fixtures.length, furnishings: room.furnishings.length },
-    walls, ...(work ? { work } : {}), pieces: pieces.map(shortPiece), ...(pieces.length ? { dress: sharedDress(pieces, ['finishes', 'handle']) } : {}),
+    walls, ...(work ? { work } : {}), pieces: pieces.map(shortPiece), ...(pieces.length ? { dress: sharedDress(pieces, ['finishes', 'handle']) } : {}), ...(review ? { review } : {}),
   };
 }
 /** A piece in the whole: its dress is told once for all, and what stands round it by the walls, unless it stands off them. */
 export const inTheWhole = ({ dress: _, gaps, ...p }: DesignPiece) => p.against === null || gaps.back ? { ...p, gaps } : p;
 /** Everything there is to say of the design, in one answer. */
-export const wholeDesign = ({ room, ceilings, walls, work, pieces }: DesignReading) => ({
-  room, ceilings, walls, work, pieces: pieces.map(inTheWhole), dress: sharedDress(pieces),
+export const wholeDesign = ({ room, ceilings, walls, work, pieces, review }: DesignReading) => ({
+  room, ceilings, walls, work, pieces: pieces.map(inTheWhole), dress: sharedDress(pieces), ...(review ? { review } : {}),
 });

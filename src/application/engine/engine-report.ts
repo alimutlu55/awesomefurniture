@@ -18,6 +18,8 @@ export interface EngineReport {
   readonly findings: readonly { readonly severity: Severity; readonly area: string; readonly title: string; readonly why: string;
     /** The piece it is about, by its number in the design's report. */
     readonly piece?: number;
+    /** Every piece it is about, where that is more than one. */
+    readonly pieces?: readonly number[];
     readonly measured?: string; readonly limit?: string; readonly fixes: readonly string[];
     /** With `asActions`: each fix an agent can make itself, as the actions `apply` takes. */
     readonly apply?: readonly { readonly fix: string; readonly actions: FixActions }[] }[];
@@ -48,6 +50,7 @@ export function createEngineReport({ studioCtx }: { readonly studioCtx: StudioCo
     return {
       reportVersion: 1, ready: evaluation.ready, counts: evaluation.counts,
       findings: evaluation.findings.map(f => ({ severity: f.severity, area: f.pack, title: f.title, why: f.why, ...numberOf(f.piece),
+        ...(f.pieces ? { pieces: f.pieces.flatMap(id => numberOf(id).piece ?? []) } : {}),
         ...(f.measured ? { measured: f.measured.value + ' ' + f.measured.unit } : {}), ...(f.limit ? { limit: f.limit.value + ' ' + f.limit.unit } : {}),
         fixes: f.fixes.filter(x => x.action.kind !== 'select-piece').map(x => x.label), ...applied(f) })),
       passport: { parts: p.parts, boards: p.boards, sheets: p.sheets, yieldPercent: Math.round(p.yield * 100), edgeBandingM: p.edgeBandingM, holes: p.holes,

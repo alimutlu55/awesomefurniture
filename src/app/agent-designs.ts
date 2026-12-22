@@ -7,6 +7,7 @@ import { createSpecOffer } from '../application/spec/build-from-spec';
 import { createSceneDescriber } from '../application/spec/describe-scene';
 import { createChangeReader } from '../application/spec/change-reading';
 import { createDesignReader, dressedPiece, shortDesign, wholeDesign } from '../application/spec/read-design';
+import { practiceReview } from '../domain/practice/practice-rules';
 import { readPieces } from '../domain/practice/read-room';
 import { createMakeReport } from '../application/spec/make-report';
 import { designInput } from '../application/engine/engine-service';
@@ -44,7 +45,8 @@ const sceneOf = (studioCtx: StudioContext, document: ProjectDocument) => createE
 /** The design in short, read with the request's items: what start_design and view_design answer. */
 const summed = (ctx: DesignContext, kept: KeptDesign) => {
   const scene = sceneOf(ctx.studioCtx, kept.document), at = { design: kept.id, revision: kept.revision, shared: kept.shared };
-  return { ...at, ...(scene ? shortDesign(createDesignReader({ studioCtx: ctx.studioCtx }).readDesign(scene)) : { room: null, walls: [], pieces: [] }) };
+  if (!scene) return { ...at, room: null, walls: [], pieces: [] };
+  return { ...at, ...shortDesign(createDesignReader({ studioCtx: ctx.studioCtx }).readDesign(scene)) };
 };
 
 async function load(ctx: DesignContext, id: unknown): Promise<KeptDesign | Answer> {
@@ -156,7 +158,9 @@ export async function applyActions(ctx: DesignContext, args: Readonly<Record<str
   }
   try {
     const saved = await ctx.store.save({ ...document, id: kept.id }, kept.revision), is = sceneOf(ctx.studioCtx, saved.document);
-    return { value: { ok: true, design: saved.id, revision: saved.revision, changed: before && is ? reader.changeBetween(before, reader.look(is)) : {} } };
+    const after = is && reader.look(is), review = before && after ? practiceReview(after.outline, before.outline) : undefined;
+    return { value: { ok: true, design: saved.id, revision: saved.revision, changed: before && after ? reader.changeBetween(before, after) : {},
+      ...(review ? { review } : {}) } };
   } catch (error) {
     if (error instanceof KeptDesignConflict) return problem('revision', error.message);
     throw error;
