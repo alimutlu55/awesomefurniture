@@ -1,17 +1,20 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { createInitialDesign, createPresetDesign } from '../../src/domain/wardrobe/default-design';
 import { defaultMaterials } from '../../src/domain/materials/configured-materials';
+import { platformPreset } from '../../src/domain/furniture/piece-presets';
+import { buildPreset } from '../../src/domain/furniture/preset-builder';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { compileFactoryJob } from '../../src/domain/factory/compile-factory-job';
 import { makePiece } from '../../src/domain/make/make-parts';
+import { pieceGrain, runningGrain, type GrainFace } from '../../src/domain/make/running-grain';
 import { assemblyPlan } from '../../src/domain/make/assembly-plan';
 import { getDecor } from '../../src/domain/materials/decor-catalog';
-import { stockSheetForDecor, stockSheetOf } from '../../src/domain/make/stock-sheet';
+import { PLATFORM_SHEET, stockSheetForDecor, stockSheetOf } from '../../src/domain/make/stock-sheet';
 import type { BoardDecorSKU } from '../../src/domain/materials/decor-types';
 
 const asInput = (design: EditorDesign, name = 'Wardrobe'): DrawingInput => ({
@@ -95,7 +98,7 @@ test('facade grain continuity · stacked vertical-grain drawer fronts pack conti
       frontDecorId: 'egger-h3309-st28',
     },
   };
-  const job = compileFactoryJob(PLATFORM_STUDIO, asInput(oakDrawerUnit, 'Drawer Base'), { matchFacadeGrain: true });
+  const job = compileFactoryJob(PLATFORM_STUDIO, asInput(oakDrawerUnit, 'Drawer Base'));
 
   const drawerFrontParts = job.tree.allParts.filter(p => p.name.startsWith('Drawer front'));
   assert.ok(drawerFrontParts.length >= 2, `expected stacked drawer fronts, got ${drawerFrontParts.length}`);
@@ -197,7 +200,7 @@ test('facade grain continuity · vertical-grain paired doors pack side-by-side a
     },
     secs: [[{ k: 'shelf', h: 35 }], [{ k: 'long', h: 160 }]],
   };
-  const job = compileFactoryJob(PLATFORM_STUDIO, asInput(oakWardrobe), { matchFacadeGrain: true });
+  const job = compileFactoryJob(PLATFORM_STUDIO, asInput(oakWardrobe));
   const doors = job.tree.allParts.filter(p => p.assemblyKind === 'front' && p.name === 'Door');
   assert.equal(doors.length, 2, 'two doors');
   assert.ok(doors.every(d => d.grainGroup?.axis === 'across'), 'vertical-grain paired doors match across the sheet');
@@ -216,4 +219,90 @@ test('facade grain continuity · vertical-grain paired doors pack side-by-side a
   approx(ordered[0]!.part.xMm, ordered[1]!.part.xMm, 0.2, 'paired vertical-grain doors align at identical xMm');
   approx(ordered[1]!.part.yMm, ordered[0]!.part.yMm + ordered[0]!.part.widthMm + ordered[0]!.sheet.stock.kerf, 0.2,
     'paired doors sit adjacent across the sheet separated by saw kerf');
+});
+
+const OAK = 'egger-h3309-st28', HORIZONTAL = 'egger-h1318-st10-worktop-38';
+/** A front as the rule reads it, cut to its size (no tape), from its box on the face. */
+const face = (x0: number, x1: number, y0: number, y1: number, decorId = OAK): GrainFace => {
+  const across = Math.round((x1 - x0) * 10), up = Math.round((y1 - y0) * 10), level = getDecor(PLATFORM_STUDIO, decorId).grainDirection === 'horizontal';
+  return { x0, x1, y0, y1, decorId, thickness: 18, cut: level ? { length: across, width: up } : { length: up, width: across } };
+};
+const panels = (faces: readonly GrainFace[]) => runningGrain(PLATFORM_STUDIO, faces, () => PLATFORM_SHEET);
+/** A storage piece as Add furniture creates it. */
+const preset = (id: string) => buildPreset(PLATFORM_STUDIO, platformPreset(id)!, createPresetDesign(PLATFORM_STUDIO, id)!).design;
+const inOak = (design: EditorDesign): EditorDesign => ({ ...design, materials: { ...defaultMaterials('White'), carcassDecorId: 'egger-w1000-st9', frontDecorId: OAK } });
+
+test('running grain · a drawer column beside doors of its height is one panel with them, each front where the face has it', () => {
+  // Three drawers, then two doors: the column is as high as a door, so a workshop cuts the whole face from one panel.
+  const found = panels([face(0, 60, 0, 21.8), face(0, 60, 22, 43.8), face(0, 60, 44, 65.8), face(60.2, 90, 0, 65.8), face(90.2, 120, 0, 65.8)]);
+  assert.equal(found.length, 1);
+  assert.deepEqual(found[0]!.fronts.map(f => f.face), [0, 1, 2, 3, 4], 'the column from the bottom up, then the doors from the left');
+  assert.deepEqual(found[0]!.fronts.map(f => [f.along, f.across]), [[0, 0], [222, 0], [444, 0], [0, 604], [0, 906]], 'on the sheet, a saw cut apart');
+  found[0]!.fronts.forEach((f, i) => { const at = [[0, 0], [0, 22], [0, 44], [60.2, 0], [90.2, 0]][i]!; approx(f.x, at[0]!); approx(f.y, at[1]!); });
+});
+
+test('running grain · two small drawers over wide ones, and doors over drawers, are one panel', () => {
+  const chest = panels([face(0, 79.8, 0, 20), face(0, 79.8, 20.2, 40), face(0, 39.8, 40.2, 55), face(40, 79.8, 40.2, 55)]);
+  assert.deepEqual(chest.map(p => p.fronts.map(f => f.face)), [[0, 1, 2, 3]]);
+  // A cabinet board shows between the drawers and the doors over them: only the saw cut is lost of the figure there.
+  const over = panels([face(0, 49.8, 0, 20), face(50, 99.8, 0, 20), face(0, 49.8, 21.1, 90), face(50, 99.8, 21.1, 90)]);
+  assert.equal(over.length, 1);
+  approx(over[0]!.fronts.find(f => f.face === 2)!.y, 20 + PLATFORM_SHEET.kerf / 10);
+});
+
+test('running grain · fronts of another height, decor or thickness, and a front alone, run on to none', () => {
+  assert.deepEqual(panels([face(0, 40, 0, 60)]), []);
+  assert.deepEqual(panels([face(0, 40, 0, 60), face(40.2, 80, 0, 55)]), []);
+  assert.deepEqual(panels([face(0, 40, 0, 60), face(40.2, 80, 0, 60, 'egger-h1180-st37')]), []);
+  assert.deepEqual(panels([face(0, 40, 0, 60), { ...face(40.2, 80, 0, 60), thickness: 22 }]), []);
+});
+
+test('running grain · fronts of one width over an opening follow each other, after the neighbours beside them', () => {
+  // A drawer under an oven and a door over it.
+  const oven = panels([face(0, 59.8, 0, 30), face(0, 59.8, 90, 150)]);
+  assert.deepEqual(oven.map(p => p.fronts.map(f => [f.face, f.along])), [[[0, 0], [1, 304]]]);
+  approx(oven[0]!.fronts[1]!.y, 30.4, 1e-6, 'the figure goes on where the saw left off, not 60 cm further on');
+});
+
+test('running grain · a face longer than the sheet is cut in two where the sheet ends', () => {
+  // Six doors of 50 cm: four across a sheet 205 cm wide, then two from the next.
+  const doors = Array.from({ length: 6 }, (_, i) => face(i * 50, i * 50 + 49.8, 0, 220)), found = panels(doors);
+  assert.deepEqual(found.map(p => p.fronts.map(f => f.face)), [[0, 1, 2, 3], [4, 5]]);
+  // Doors with a row over them, too high for one sheet together: each row is a panel, never door over door on its own.
+  const tall = panels([0, 1, 2].flatMap(i => [face(i * 50, i * 50 + 49.8, 0, 230), face(i * 50, i * 50 + 49.8, 230.2, 290)]));
+  assert.deepEqual(tall.map(p => p.fronts.map(f => f.face)).sort(), [[0, 2, 4], [1, 3, 5]]);
+});
+
+test('running grain · a level grain runs along a row and across a column', () => {
+  const row = panels([face(0, 39.8, 0, 60, HORIZONTAL), face(40, 79.8, 0, 60, HORIZONTAL)]);
+  assert.deepEqual(row.map(p => [p.axis, p.fronts.map(f => [f.along, f.across])]), [['along', [[0, 0], [402, 0]]]]);
+  const column = panels([face(0, 79.8, 0, 20, HORIZONTAL), face(0, 79.8, 20.2, 40, HORIZONTAL)]);
+  assert.deepEqual(column.map(p => [p.axis, p.fronts.map(f => [f.along, f.across])]), [['across', [[0, 0], [0, 204]]]]);
+});
+
+test('running grain · the factory cuts a sideboard\'s drawers and doors as one panel, laid out as they stand', () => {
+  const design = inOak(preset('sideboard'));
+  const job = compileFactoryJob(PLATFORM_STUDIO, asInput(design, 'Sideboard'));
+  const fronts = job.tree.allParts.filter(p => p.grainGroup), at = new Map(job.nesting.sheets.flatMap(s => s.parts.map(p => [p.partCode, { ...p, sheet: s.index }] as const)));
+  assert.equal(fronts.length, 7, 'three drawers and four doors');
+  assert.equal(new Set(fronts.map(p => p.grainGroup!.id)).size, 1);
+  const first = at.get(fronts.find(p => p.grainGroup!.order === 0)!.code)!;
+  for (const p of fronts) {
+    const placed = at.get(p.code)!;
+    assert.equal(placed.sheet, first.sheet, `${p.code} is on the panel's sheet`);
+    approx(placed.xMm - first.xMm, p.grainGroup!.alongMm, .1);
+    approx(placed.yMm - first.yMm, p.grainGroup!.acrossMm, .1);
+  }
+  // The picture reads the same rule on the same boards.
+  const seen = pieceGrain(PLATFORM_STUDIO, design, cabinetBoards(PLATFORM_STUDIO, design));
+  assert.deepEqual(seen.map(p => p.fronts.map(f => [f.along, f.across])), [[...fronts].sort((a, b) => a.grainGroup!.order - b.grainGroup!.order).map(p => [p.grainGroup!.alongMm, p.grainGroup!.acrossMm])]);
+});
+
+test('running grain · a front put together from parts, and a drawer behind a door, are in no panel', () => {
+  const chest = inOak(preset('chest')), boards = (d: EditorDesign) => cabinetBoards(PLATFORM_STUDIO, d);
+  assert.equal(pieceGrain(PLATFORM_STUDIO, chest, boards(chest)).length, 1);
+  const styled = (style: string): EditorDesign => ({ ...chest, fronts: { style } as never });
+  assert.equal(pieceGrain(PLATFORM_STUDIO, styled('shaker'), boards(styled('shaker'))).length, 1, 'a Shaker front milled from one board runs on as it is cut');
+  assert.deepEqual(pieceGrain(PLATFORM_STUDIO, styled('slatted'), boards(styled('slatted'))), [], 'slats are cut one by one');
+  assert.deepEqual(pieceGrain(PLATFORM_STUDIO, chest, boards(chest).map(b => b.stock === 'front' ? { ...b, behindDoor: true } : b)), []);
 });

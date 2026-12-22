@@ -1,7 +1,8 @@
 import type { Board } from '../drawings/cabinet-boards';
-import { runningGrain, type GrainFace } from '../make/running-grain';
-import { hasGrain } from '../make/stock-sheet';
-import type { FactoryAssembly, GrainMatchGroup } from './product-tree';
+import type { PlacedPiece } from '../drawings/room-pieces';
+import { pieceGrain } from '../make/running-grain';
+import type { SheetDimensions } from '../make/stock-sheet';
+import type { FactoryAssembly, FactoryPart, GrainMatchGroup } from './product-tree';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -13,36 +14,25 @@ import type { StudioContext } from '../catalog/studio-context';
  */
 export function assignFacadeGrainGroups(
   studioCtx: StudioContext,
-  unitMark: string,
-  assemblies: readonly FactoryAssembly[], boards: readonly Board[],
+  piece: Pick<PlacedPiece, 'mark' | 'design'>,
+  assemblies: readonly FactoryAssembly[], boards: readonly Board[], sheets?: Readonly<Record<string, SheetDimensions>>,
 ): FactoryAssembly[] {
-  const candidates: { readonly key: string; readonly face: GrainFace }[] = [];
-  assemblies.forEach((asm, asmIdx) => {
-    asm.parts.forEach((part, partIdx) => {
-      if (part.qty !== 1 || !part.boardIndices?.length || !hasGrain(studioCtx, part.decorId)) return;
-      const board = boards[part.boardIndices[0]!]!;
-      if ((board.stock !== 'front' && board.stock !== 'door') || board.behindDoor) return;
-      // Exploded multi-part fronts (e.g. 5-piece Shaker stiles/rails) have distinct dimensions from the parent leaf.
-      if (Math.abs(Math.round(board.cut.length * 10) - Math.round(part.finishedMm.length)) > 1
-        || Math.abs(Math.round(board.cut.width * 10) - Math.round(part.finishedMm.width)) > 1) return;
-      const { x0, x1, y0, y1 } = board;
-      candidates.push({ key: `${asmIdx}:${partIdx}`, face: { x0, x1, y0, y1, decorId: part.decorId, thickness: part.finishedMm.thickness } });
-    });
-  });
+  // The part each board is cut as. Exploded multi-part fronts (e.g. 5-piece Shaker stiles/rails) have distinct dimensions
+  // from the parent leaf: that leaf is not cut whole.
+  const whole = new Map<number, FactoryPart>();
+  for (const part of assemblies.flatMap(a => a.parts)) {
+    const at = part.boardIndices?.[0], board = at === undefined ? undefined : boards[at];
+    if (part.qty !== 1 || !board) continue;
+    if (Math.abs(Math.round(board.cut.length * 10) - Math.round(part.finishedMm.length)) > 1
+      || Math.abs(Math.round(board.cut.width * 10) - Math.round(part.finishedMm.width)) > 1) continue;
+    whole.set(at!, part);
+  }
 
-  const assigned = new Map<string, GrainMatchGroup>();
-  runningGrain(studioCtx, candidates.map(c => c.face)).forEach((run, n) => run.faces.forEach((at, order) =>
-    assigned.set(candidates[at]!.key, { id: `${unitMark}-G${n + 1}`, order, axis: run.axis })));
+  const assigned = new Map<FactoryPart, GrainMatchGroup>();
+  pieceGrain(studioCtx, piece.design, boards, { cut: at => whole.get(at)?.cutMm, sheets }).forEach((panel, n) => panel.fronts.forEach((f, order) =>
+    assigned.set(whole.get(f.face)!, { id: `${piece.mark}-G${n + 1}`, order, axis: panel.axis, alongMm: f.along, acrossMm: f.across })));
 
   if (!assigned.size) return [...assemblies];
-  return assemblies.map((asm, asmIdx) => {
-    let changed = false;
-    const parts = asm.parts.map((part, partIdx) => {
-      const grainGroup = assigned.get(`${asmIdx}:${partIdx}`);
-      if (!grainGroup) return part;
-      changed = true;
-      return { ...part, grainGroup };
-    });
-    return changed ? { ...asm, parts } : asm;
-  });
+  return assemblies.map(asm => asm.parts.some(part => assigned.has(part))
+    ? { ...asm, parts: asm.parts.map(part => { const grainGroup = assigned.get(part); return grainGroup ? { ...part, grainGroup } : part; }) } : asm);
 }
