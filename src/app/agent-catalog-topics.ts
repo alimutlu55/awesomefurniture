@@ -17,7 +17,6 @@ import { madeIn, styleOverlays, type FrontStyleDef } from '../domain/wardrobe/fr
 import type { BoardDecorSKU } from '../domain/materials/decor-types';
 import { boardChoices } from '../domain/materials/material-stocks';
 import { METHODS } from '../domain/construction/methods';
-import { offeredLevels } from '../domain/quality/offered-levels';
 import { FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS } from '../domain/studio/furnishings/furnishing-kinds';
 import { POSSESSIONS } from '../domain/wardrobe/possessions';
@@ -158,10 +157,6 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
   { key: 'building-methods', title: 'How a piece is built (carcass, joints, back, drawer boxes): `build-method` and `methods`', collections: [],
     items: (_known, catalog) => METHODS.families.filter(f => f.inMake).flatMap(family => studioContext(catalog).offeredMethods(family.key)
       .map(m => ({ id: m.key, name: m.label, type: family.key, family: family.label }))) },
-  { key: 'quality', title: 'Quality levels: how well a piece is made, all at once (`quality`). What each would change and cost on a piece is in its actions', collections: ['quality-levels'],
-    items: studioCtx => offeredLevels(studioCtx).map(({ id, label, level }) => ({ id, name: label, drawerRunners: level.runners,
-      drawerBoxes: { method: level.boxes.method, board: level.boxes.board === 'boxes' ? 'a board sold for drawer boxes' : 'the carcass\'s board' },
-      hinges: level.hinges === 'soft' ? 'soft closing' : 'the usual ones', edgeTapeMm: level.edgeTapeMm, back: level.back })) },
   { key: 'wall-paints', title: 'Wall paints by maker (`room.paint`: its id and colour)', collections: [], filters: ['maker', 'colour'],
     items: () => [...WALL_FINISHES.map(f => ({ id: f.id, name: f.name, type: 'finish' })),
       ...paints.map(p => ({ id: p.id, name: p.name || p.code, maker: PAINT_BRANDS.find(b => b.id === p.brand)?.name ?? p.brand, code: p.code, hex: p.hex, type: p.family }))] },

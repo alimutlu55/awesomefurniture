@@ -26,12 +26,12 @@ async function furnished() {
   return { agent, view, apply };
 }
 /** Every part of a piece's dress: one the report gains does not compile here until it is named. */
-const DRESS = Object.keys({ finishes: 1, handle: 1, metal: 1, fronts: 1, stand: 1, drawerFronts: 1, strips: 1, drawerSizing: 1, equalDoors: 1, drawerRunner: 1, quality: 1, settings: 1 } satisfies Record<keyof PieceDress, 1>);
+const DRESS = Object.keys({ finishes: 1, handle: 1, metal: 1, fronts: 1, stand: 1, drawerFronts: 1, strips: 1, drawerSizing: 1, equalDoors: 1, drawerRunner: 1, settings: 1 } satisfies Record<keyof PieceDress, 1>);
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
 
 test('every part of how a piece is dressed is read back: of the piece by itself and of the design in one answer', async () => {
   const { agent, view, apply } = await furnished();
-  await apply({ do: 'quality', piece: CHEST, level: 'best' });
+  await apply({ do: 'build-method', piece: CHEST, family: 'back', method: 'grooved' });
   const scene = createEditorMapper({ studioCtx: S }).projectToScene(agent.document())!;
   const all = await view({ part: 'all' });
   for (const [i, piece] of createSceneDescriber({ studioCtx: S }).describeScene(scene).wardrobes.entries()) {
@@ -53,7 +53,6 @@ const CHANGES: readonly { readonly does: { readonly do: string; readonly [field:
   { does: { do: 'top', thickness: '25' }, piece: CHEST, reads: p => p.topBoard?.thicknessMm, is: 25 },
   { does: { do: 'stand', stand: 'legs', legs: 'square-leg', height: '15' }, piece: CHEST, reads: p => [p.dress.stand, !!p.legs], is: ['legs', true] },
   { does: { do: 'drawer-runner', runner: 'hidden-mount' }, piece: CHEST, reads: p => p.dress.drawerRunner?.id, is: 'hidden-mount' },
-  { does: { do: 'quality', level: 'best' }, piece: CHEST, reads: p => [p.dress.quality.level, p.dress.quality.notTaken?.length], is: ['best', 1] },
   { does: { do: 'filler-strip', side: 'left' }, piece: WARDROBE, reads: p => p.dress.strips.left, is: 5 },
   { does: { do: 'cable-hole', bay: 2, in: 'back' }, piece: DESK, reads: p => p.cableHoles?.map((h: any) => [h.bay, h.in]), is: [[2, 'back']] },
   { does: { do: 'bay-floor', bay: 2, floor: 'board' }, piece: DESK, reads: p => p.openFloor ?? 'none', is: 'none' },

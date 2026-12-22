@@ -170,8 +170,7 @@ export function cuttingTab(layout: CutLayout, stock: StockSheetSize, material: (
     return `<div class="make-line"><span translate="no">${esc(material(sheet.decorId))} · ${sheet.thickness} mm</span><span>${k}/${of} · ${Math.round(sheet.used * 100)}%</span></div>${g}</svg>`;
   }).join('');
   const oversize = layout.oversize.length ? `<p class="make-sub">Longer than a sheet: ${[...new Set(layout.oversize)].join(', ')}</p>` : '';
-  const tape = (b: CutLayout['band'][number]) => `<span translate="no">${esc(material(b.decorId))}${b.boardMm ? ` · ${b.boardMm} mm` : ''}</span>${b.mm ? ` · <span>${b.mm} mm thick</span>` : ''}`;
-  const band = layout.band.map(b => `<div class="make-line"><span><span>Edge banding</span> · ${tape(b)}</span><b>${b.metres} m</b></div>`).join('');
+  const band = layout.band.map(b => `<div class="make-line"><span><span>Edge banding</span> · <span translate="no">${esc(material(b.decorId))}${b.boardMm ? ` · ${b.boardMm} mm` : ''}</span></span><b>${b.metres} m</b></div>`).join('');
   const exportButtons = allowDrawings
     ? '<div class="make-line make-steps"><button type="button" data-save="csv">Cut list</button><button type="button" data-save="pdf">Drawings</button>'
       + '<button type="button" data-save="job-csv" title="Order-level CutRite/Ardis CSV across all pieces in this design">Job CSV</button>'

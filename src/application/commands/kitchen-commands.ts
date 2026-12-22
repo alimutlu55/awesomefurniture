@@ -25,7 +25,6 @@ import { CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearanc
 import { holdsHood } from '../../domain/kitchen/hob-kinds';
 import { withStartingHob } from '../../domain/kitchen/kitchen-collections';
 import { createHoodCommands } from './hood-commands';
-import { createPieceLevels } from '../quality/piece-levels';
 import { createWorktopCommands } from './worktop-commands';
 
 /** Where a new unit goes: against the wall in view from the point in view, or `beside` the selected unit. */
@@ -57,7 +56,7 @@ interface KitchenCommandOptions {
  * hangs over a base unit, and duplicates line up along the run. Each add is one undo step.
  */
 export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, announce = report, placeAlone, presetOf, offered = () => [], studioCtx }: KitchenCommandOptions) {
-  const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(getScene().studio)), levels = createPieceLevels({ studioCtx });
+  const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(getScene().studio));
   const active = () => getScene().wardrobes.find(w => w.id === getScene().activeWardrobe);
   const maxTop = () => Math.max(
     getScene().studio ? roomHeight(getScene().studio!) + CEILING_CLEARANCE_TOLERANCE : Infinity,
@@ -152,9 +151,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     // A standalone board (such as a wall shelf) added to an existing kitchen inherits its materials so it matches the fronts right away.
     const design = isSingleBoardUnit(stamped) && !installationKind(raw) && anchor && isKitchenUnit(anchor) && anchor.state.materials
       ? { ...stamped, fin: anchor.state.fin, materials: structuredClone(anchor.state.materials) } : stamped;
-    // A cabinet added to a kitchen is made as well as the ones there (application/quality).
-    const made = levels.joining(design, getScene().wardrobes.filter(isKitchenUnit).map(unit => unit.state));
-    return { id, name, x: 0, y: elevation, z: 0, angle: 0, state: { ...withStartingHob(studioCtx, made), ...typed, ...unselected } };
+    return { id, name, x: 0, y: elevation, z: 0, angle: 0, state: { ...withStartingHob(studioCtx, design), ...typed, ...unselected } };
   }
   const onWorktop = createWorktopCommands(getScene, { studioCtx, checkpoint, report: announce, add, placeNear, placeAlone: cabinet => placeAlone(cabinet),
     fresh: (preset, id) => freshUnit(preset, id, { joins: null }), presets: offered });

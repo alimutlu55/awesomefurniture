@@ -29,7 +29,6 @@ import { SETTING_STEPS } from './setting-steps';
 import { BLOCK_STEPS, boardHeld, takesShelf } from './block-steps';
 import { COMFORT_STEPS } from './comfort-steps';
 import { USER_STEPS } from './user-steps';
-import { QUALITY_STEPS } from './quality-steps';
 import { FILL_STEP } from './fill-step';
 import { doorTooTall, hangInRows, hasDoors, tallerThanADoor } from './door-rows';
 import { allowedRange, createStepValues } from './step-values';
@@ -246,7 +245,7 @@ export function hangWhereTooTall(design: EditorState, offer: StepOffer): void {
 }
 /** Every step: what is done inside a piece, its parts put and sized exactly (block-steps.ts), then how the whole piece
  * is dressed, stood and built (setting-steps.ts). */
-export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...COMFORT_STEPS, ...USER_STEPS, ...QUALITY_STEPS, ...SETTING_STEPS];
+export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...COMFORT_STEPS, ...USER_STEPS, ...SETTING_STEPS];
 /** The steps an assistant is offered: every one but Auto design's. */
 export const AGENT_STEPS: readonly SpecStepDef[] = SPEC_STEPS.filter(step => !step.plans);
 

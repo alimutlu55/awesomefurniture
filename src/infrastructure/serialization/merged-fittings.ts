@@ -1,5 +1,6 @@
 import { FITTINGS, type FittingDef } from '../../domain/wardrobe/fittings';
 import { createRetiredFixtures } from './retired-fixtures';
+import { withoutRetiredSettings } from './retired-settings';
 import { readCupboards, type ReadDocument } from './retired-shelves';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
@@ -59,10 +60,10 @@ export function createMergedFittings({ studioCtx }: { readonly studioCtx: Studio
   const { withoutRetiredFixtures } = createRetiredFixtures({ studioCtx });
 
   /** A document as it is read, before it is checked: designs saved by the reverted fixtures build (retired-fixtures.ts),
-   * with a cupboard (retired-shelves.ts) and before kinds merged, in this form; with the cupboards taken out of each piece,
+   * with a setting that is gone (retired-settings.ts), with a cupboard (retired-shelves.ts) and before kinds merged, in this form; with the cupboards taken out of each piece,
    * which the migration after the check gives their doors and shelves back (project-migrations.ts). */
   function readSaved(document: unknown): ReadDocument {
-    const read = readCupboards(withoutRetiredFixtures(document));
+    const read = readCupboards(withoutRetiredSettings(withoutRetiredFixtures(document)));
     return { ...read, document: withMergedFittings(read.document) };
   }
   const asRead = (document: unknown): unknown => readSaved(document).document;

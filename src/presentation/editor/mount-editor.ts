@@ -11,7 +11,6 @@ import rawMarkup from './editor.html?raw';
 import { withPossessionFields } from './possession-fields';
 import stylesheet from './editor.css?raw';
 import decorStylesheet from './decor-picker.css?raw';
-import qualityStylesheet from './quality.css?raw';
 import mobileStylesheet from './mobile.css?raw';
 import mobileSheetStylesheet from './mobile-sheet.css?raw';
 import shapeStylesheet from './shape.css?raw';
@@ -106,7 +105,7 @@ export function mountEditor({
     const styles = scopeEditorStyles([stylesheet, mobileStylesheet, mobileSheetStylesheet,
         shapeStylesheet, studioStylesheet, studio2DStylesheet, fixturesStylesheet, surfaceShapeStylesheet, toolbarLayoutStylesheet, doorMarksStylesheet, furnitureStylesheet, focusedEditingStylesheet, tactileStylesheet,
         measurementStylesheet, smartGuideStylesheet, drawingsStylesheet, designImageStylesheet, designImageLoadingStylesheet,
-        creditsStylesheet, accountStylesheet, decorStylesheet, qualityStylesheet, experienceStylesheet, welcomeStylesheet, firstVisitStyles, wardrobeStepsStyles, loadingStylesheet, languageStylesheet,
+        creditsStylesheet, accountStylesheet, decorStylesheet, experienceStylesheet, welcomeStylesheet, firstVisitStyles, wardrobeStepsStyles, loadingStylesheet, languageStylesheet,
         makeStylesheet, sketchStylesheet, sketchPhoneStylesheet, introCardStylesheet, backdropStylesheet, insightStylesheet, returnCardStylesheet, usageConsentStylesheet].join('\n'), controlIds);
     style.textContent = ':host{display:block;position:relative;container-type:size;overflow:hidden;height:100%;width:100%}\n' + styles;
     shadow.innerHTML = markup;

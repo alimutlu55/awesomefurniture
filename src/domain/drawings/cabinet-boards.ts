@@ -26,7 +26,6 @@ import { pulloutRoomIn, seatHeight } from '../kitchen/kitchen-seats';
 import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/front-values';
 import { frontMotionKind, overlaysFronts, piecefronts } from './fronts';
 import { hingePosts } from './hinge-posts';
-import { withEdgeTape } from './edge-tape';
 import { bandOuterEnds } from './outer-ends';
 import { withOwnTop } from './top-board';
 import type { BoardProfile } from '../wardrobe/top-edge';
@@ -170,15 +169,14 @@ export function legacyPartStock(studioCtx: StudioContext, carcassDecorId: string
  * fittings and the shelves, the fronts or doors, and a wardrobe drawer's own front. A kitchen run's worktop and plinth
  * belong to the run, not to a unit. Where a door's hinges stand in the way of what pulls out behind it, the piece is cut
  * again with strips that hold it clear of them (hinge-spacers.ts). A top of the piece's own is made as it is set once the fronts it stands
- * out past are cut (top-board.ts). The ends seen from outside are banded last, once every board is in its place (outer-ends.ts), and the edges
- * hands reach take the piece's thicker tape, where it has one (edge-tape.ts); then its uprights are cut round a skirting behind it
- * (skirting-notch.ts). Its filler strips at walls and ceiling stand outside it (strip-boards.ts).
+ * out past are cut (top-board.ts). The ends seen from outside are banded last, once every board is in its place (outer-ends.ts); then its uprights
+ * are cut round a skirting behind it (skirting-notch.ts). Its filler strips at walls and ceiling stand outside it (strip-boards.ts).
  */
 export function cabinetBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
   const plain = cutBoards(studioCtx, design, faceWidths, []), doors = overlaysFronts(design) ? [] : hingesInTheWay(studioCtx, design, plain, piecefronts(studioCtx, design, faceWidths).fronts);
   const cut = doors.length ? cutBoards(studioCtx, design, faceWidths, doors) : plain;
   const topped = withOwnTop(studioCtx, design, cut, mm => legacyPartStock(studioCtx, resolveMaterials(design).carcassDecorId, mm));
-  const boards = skirtingNotched(design, withEdgeTape(studioCtx, design, bandOuterEnds(design, topped)));
+  const boards = skirtingNotched(design, bandOuterEnds(design, topped));
   return [...boards, ...stripBoards(studioCtx, design, boards, board)];
 }
 
