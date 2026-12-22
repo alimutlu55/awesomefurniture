@@ -9,7 +9,8 @@ import type { RoomBuild } from './build-spec-room';
 /**
  * Pieces made as long as their wall has room for (`fit`), after everything else a change does: a kitchen cabinet's whole
  * row as Fit to wall makes it (run-fit.ts: the cabinets share the length, a gap a whole cabinet fits in gets one, the
- * wall cabinets follow), any other piece between two walls or neighbours as Fill the gap does (fill-commands.ts).
+ * wall cabinets follow), any other piece between two walls or neighbours as Fit between walls does (fill-commands.ts: a filler
+ * strip at each wall, equal doors).
  */
 export function createSpecFit({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSpecFit');

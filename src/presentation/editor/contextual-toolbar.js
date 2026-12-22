@@ -255,8 +255,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         const removal = removeTool(selection, capabilities ?? parts, compact, allowed);
         head.render(describe(selection), removal && { key: removal[0], label: removal[2] ?? removal[1], blocked: blockedReason(selection, parts, removal[0]) });
         current = { selection, capabilities, parts, overflow: overflowActions(selection, capabilities ?? parts, compact, allowed) };
-        // Offered only where the selection has the tool and can use it now, or the step is the kitchen's own (Fit to wall).
-        const has = key => key === 'fit-run' || [...actions, ...(overflowActions(selection, capabilities ?? parts, compact, allowed) ?? []), ...(menuOf('more', selection, capabilities, parts) ?? [])]
+        // Offered only where the selection has the tool and can use it now, or the step is a button of Size (Fit to wall, Fit between walls).
+        const has = key => key === 'fit-run' || key === 'fit-walls' || [...actions, ...(overflowActions(selection, capabilities ?? parts, compact, allowed) ?? []), ...(menuOf('more', selection, capabilities, parts) ?? [])]
             .some(([k]) => k === key) && !blockedReason(selection, parts, key);
         suggestion.render(suggest(selection).filter(s => s.run || has(s.tool)));
         if (next === context) { refresh(); return; }

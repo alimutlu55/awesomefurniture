@@ -169,7 +169,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         ...createPieceStandCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, refused: announce, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
             hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx) }),
         ...createCornerCommands(studioCtx, { checkpoint, report, active }),
-        ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, resize: (axis, value) => late.size(axis, value) }),
+        ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report: announce, active, resize: (axis, value) => late.size(axis, value) }),
         ...createSkirtingCommands(studioCtx, getScene, { checkpoint, report: announce, active }),
         ...createTopCommands(studioCtx, { checkpoint, refused: announce, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('That top', c) : null }),
         ...createTopLoadCommands(studioCtx, { checkpoint, refused: announce, active }),
@@ -270,6 +270,5 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         },
     };
     late.size = (axis, value) => commands.setCabinetSize(axis, value, false);
-    late.resize = width => late.size('w', width);
     return commands;
 }

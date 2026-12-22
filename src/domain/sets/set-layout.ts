@@ -10,8 +10,9 @@ import type { SpecStep } from '../spec/design-spec';
  */
 
 /** What the caller knows of a piece: the size it starts at under the business, and the widths it may take; `panel`: how
- * thick its own end panel is (a kitchen unit's, `endPanelWidthOf`), for a side the set gives one with `true`. */
-export interface SetPieceSize { readonly w: number; readonly d: number; readonly wRange: readonly [number, number]; readonly panel?: number | undefined }
+ * thick its own end panel is (a kitchen unit's, `endPanelWidthOf`), for a side the set gives one with `true`; `strip`: how
+ * wide a filler strip beside it is at a wall, none where it takes none. */
+export interface SetPieceSize { readonly w: number; readonly d: number; readonly wRange: readonly [number, number]; readonly panel?: number | undefined; readonly strip?: number | undefined }
 
 export interface SetSizes {
   /** The size a piece starts at, or why it cannot be had (not offered, unknown). */

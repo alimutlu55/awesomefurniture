@@ -1,5 +1,5 @@
 import { BATTEN_DEPTH_CM, WALL_STRIP_MM, type StripSide } from '../wardrobe/wall-strips';
-import { gapsAround, type PlacedBox } from './scene-gaps';
+import { gapsAround, type Gap, type PlacedBox } from './scene-gaps';
 import { ceilingAt } from './studio-ceiling';
 import type { Studio } from './studio';
 
@@ -18,8 +18,11 @@ const LEVEL = 1;
 /** Nothing past this is beside the piece: no strip is wider. */
 export const STRIP_REACH = WALL_STRIP_MM.max / 10;
 
-/** The gap on one side in centimetres, to a tenth rounded down; none past a strip's reach. */
-export function stripGap(box: PlacedBox, others: readonly PlacedBox[], studio: Studio | undefined, side: StripSide): number | undefined {
+const exact = ({ from, to }: Gap) => Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
+
+/** How far it is (centimetres) from the front of the piece's carcass, where a strip stands, to the wall at this side or a
+ * level ceiling over it; none where something else stands there, or nothing. */
+export function gapAtFront(box: PlacedBox, others: readonly PlacedBox[], studio: Studio | undefined, side: StripSide): number | undefined {
   if (!studio) return undefined;
   const turn = box.angle * Math.PI / 180, forward = box.d / 2 - DEPTH / 2;
   const front: PlacedBox = { ...box, x: box.x + Math.sin(turn) * forward, z: box.z + Math.cos(turn) * forward, d: DEPTH };
@@ -28,7 +31,19 @@ export function stripGap(box: PlacedBox, others: readonly PlacedBox[], studio: S
     if (Math.abs(ends[0]! - ends[1]!) > LEVEL) return undefined;
   }
   const gap = gapsAround(front, others, studio, [side])[0];
-  if (!gap || gap.target !== (side === 'top' ? 'ceiling' : 'wall')) return undefined;
-  const { from, to } = gap, exact = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z), floored = Math.floor(exact * 10 + 1e-6) / 10;
+  return gap?.target === (side === 'top' ? 'ceiling' : 'wall') ? exact(gap) : undefined;
+}
+/** The lowest there is over the piece (centimetres above the floor) where that is a ceiling level over all of it, front to
+ * back too: what the carcass itself is fitted under. `uneven` where the ceiling is not level; none under another piece. */
+export function levelCeiling(box: PlacedBox, others: readonly PlacedBox[], studio: Studio | undefined): number | 'uneven' | undefined {
+  const over = gapsAround(box, others, studio, ['top'])[0];
+  if (!studio || over?.target !== 'ceiling') return undefined;
+  const front = gapAtFront(box, others, studio, 'top');
+  return front === undefined || Math.abs(front - exact(over)) > LEVEL ? 'uneven' : over.to.y;
+}
+
+/** The gap on one side in centimetres, to a tenth rounded down; none past a strip's reach. */
+export function stripGap(box: PlacedBox, others: readonly PlacedBox[], studio: Studio | undefined, side: StripSide): number | undefined {
+  const gap = gapAtFront(box, others, studio, side), floored = gap === undefined ? Infinity : Math.floor(gap * 10 + 1e-6) / 10;
   return floored <= STRIP_REACH ? floored : undefined;
 }
