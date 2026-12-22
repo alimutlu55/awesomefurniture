@@ -1,32 +1,25 @@
-import type { Board } from '../../drawings/cabinet-boards';
 import { type ManufacturingFinding, validateForManufacture } from '../../drawings/manufacturing-validation';
-import type { BuildModel, BuiltPiece } from '../build-model';
-import { bayAt } from '../physics/contents';
+import type { BuildModel } from '../build-model';
 import { type EngineFinding, type Fix, type RulePack, pieceOfMark, showPiece } from './engine-rules';
+import { bayUnder, splitFix } from './split-fix';
 
 import type { StudioContext } from '../../catalog/studio-context';
 /**
  * The manufacturing check (domain/drawings/manufacturing-validation.ts) as a rule pack: the same findings the drawings
  * fail closed on, shown while the design is edited instead of only when drawings are issued. A critical finding blocks;
  * any other is a warning, and a door that opens about square before it meets something a note: it is open enough to use, and the
- * drawings still say it to the workshop. Where a filler strip gives its handle room beside a wall, the fix puts it on. Where the check names a board and the fix is a new partition, the fix splits the bay under it.
+ * drawings still say it to the workshop. Where a filler strip gives its handle room beside a wall, the fix puts it on. Where the check names a board and the fix is a new partition, the fix splits the bay under it, where it can be split.
  */
 
 /** About square: a door hinged against a wall stops a degree or two before it, at its handle. Degrees. */
 const OPEN_ENOUGH = 85;
-/** The fix that splits the bay a board spans, with a partition under its middle. */
-function splitUnder(studioCtx: StudioContext, piece: BuiltPiece, b: Board | undefined): Fix[] {
-  const bay = b ? bayAt(studioCtx, piece.piece.design, (b.x0 + b.x1) / 2) : -1;
-  return bay < 0 ? [] : [{ label: 'Split the bay', action: { kind: 'split-bay', piece: piece.piece.id, bay } }];
-}
-
 function fromFinding(studioCtx: StudioContext, model: BuildModel, f: ManufacturingFinding): EngineFinding {
   const where = pieceOfMark(model, f.at?.mark ?? f.marks[0]), built = model.pieces.find(p => p.piece.id === where.piece);
   // Make's board list starts with the piece's cut boards in `pieceBoards` order, the order the check names boards by.
   const board = f.at?.board, boards = built && board !== undefined ? built.make.boards : [];
   const fixes: Fix[] = [];
   if (where.piece !== undefined) {
-    if ((f.fix === 'Add a partition' || f.partition) && built) fixes.push(...splitUnder(studioCtx, built, boards[board!]));
+    if ((f.fix === 'Add a partition' || f.partition) && built) fixes.push(...splitFix(studioCtx, built, bayUnder(studioCtx, built, boards[board!])));
     if (f.resize) fixes.push({ label: f.fix ?? 'Make it ' + f.resize.d + ' cm deep', action: { kind: 'set-size', piece: where.piece, axis: 'd', value: f.resize.d } });
     if (f.strip) fixes.push({ label: f.fix ?? 'Add a filler strip', action: { kind: 'wall-strip', piece: where.piece, ...f.strip } });
     // A pull-out behind sliding doors: the changes that free it, each one tap.

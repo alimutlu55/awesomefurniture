@@ -1,7 +1,6 @@
 import { fitting } from '../../wardrobe/fittings';
 import { purposeDef } from '../../wardrobe/purposes';
 import type { BuildModel, BuiltPiece } from '../build-model';
-import { bayAt } from '../physics/contents';
 import { SAG_LIMIT } from '../physics/shelf-sag';
 import { type LoadCheck, type LoadCheckKind, NEAR } from '../physics/structure';
 import { thickerTop } from '../physics/thicker-top';
@@ -9,6 +8,7 @@ import { type TopLoad, topLoadOf } from '../physics/top-loads';
 import { thickerShelves } from '../physics/thicker-shelves';
 import { topThicknessMm } from '../../wardrobe/top-values';
 import { type EngineFinding, type Fix, type RulePack, type Severity, showPiece } from './engine-rules';
+import { bayUnder, splitFix } from './split-fix';
 
 import type { StudioContext } from '../../catalog/studio-context';
 /**
@@ -24,23 +24,24 @@ interface KindWords {
   readonly what: string;
   /** `load`: what stands or sits on the piece's top. */
   readonly why: string | ((l: LoadCheck, load: TopLoad | undefined) => string);
-  readonly fix?: string;
+  /** An upright under its middle is what helps it. */
+  readonly split?: true;
   /** It is about the piece's top: its load is what is on that, and a thicker one is what holds it. */
   readonly top?: true;
 }
 const KIND: Readonly<Record<LoadCheckKind, KindWords>> = {
   'shelf-sag': { what: 'bends', why: l => (l.onShow ? 'A shelf on show should not sag more than 1/' + Math.round(1 / SAG_LIMIT.onShow) : 'A shelf behind doors should not sag more than 1/' + Math.round(1 / SAG_LIMIT.hidden))
-    + ' of its span after years under what is kept on it (beam on two supports, the board\'s stiffness and creep, what the space over it holds).', fix: 'Split the bay' },
-  'top-sag': { what: 'bends', top: true, fix: 'Split the bay', why: (_l, load) => 'A top should not bend more than 1/' + Math.round(1 / (load?.sagLimit ?? 1))
+    + ' of its span after years under what is kept on it (beam on two supports, the board\'s stiffness and creep, what the space over it holds).', split: true },
+  'top-sag': { what: 'bends', top: true, split: true, why: (_l, load) => 'A top should not bend more than 1/' + Math.round(1 / (load?.sagLimit ?? 1))
     + ' of its span under what is on it (beam on two supports, the board\'s stiffness, and its creep under what stays). What is on it is set in Size, under Construction.' },
-  'top-strength': { what: 'must hold', top: true, fix: 'Split the bay', why: (_l, load) => 'Someone sitting down hard comes down with about ' + (load?.lands ?? 1)
+  'top-strength': { what: 'must hold', top: true, split: true, why: (_l, load) => 'Someone sitting down hard comes down with about ' + (load?.lands ?? 1)
     + ' times their weight, 110 kg for the heaviest person seating at home is made for (EN 12520). A seat bent past the strength of its board breaks.' },
-  'rail-span': { what: 'spans', why: 'A hanging rail longer than its rated span bows under clothes without a centre support; under coats the span is shorter.', fix: 'Split the bay' },
-  'rail-load': { what: 'carries', why: 'A hanging rail carries at most what its maker rates it for.', fix: 'Split the bay' },
+  'rail-span': { what: 'spans', why: 'A hanging rail longer than its rated span bows under clothes without a centre support; under coats the span is shorter.', split: true },
+  'rail-load': { what: 'carries', why: 'A hanging rail carries at most what its maker rates it for.', split: true },
   'lift-load': { what: 'lifts', why: 'A pull-down rail lifts at most its rated load; heavier clothes make it drop or stick.' },
   'runner-load': { what: 'carries', why: 'Drawer runners are rated for a load per pair, the box and its front included.' },
   'pullout-load': { what: 'carries', why: 'A pull-out frame is rated for what its baskets hold together; over that its slides wear and it drops out of line.' },
-  'hinge-load': { what: 'weighs', why: 'Each hinge carries part of a door\'s weight; a door heavier than its hinges are rated for drops out of line.', fix: 'Split the bay' },
+  'hinge-load': { what: 'weighs', why: 'Each hinge carries part of a door\'s weight; a door heavier than its hinges are rated for drops out of line.', split: true },
   'flap-load': { what: 'weighs', why: 'A lift-up front is held open by its lift fitting pair; one heavier than it lifts drops or will not stay up.' },
   'support-load': { what: 'puts on each support', why: 'A shelf\'s supports share its weight and what stands on it; each carries at most its rating.' },
   'hanger-load': { what: 'hangs', why: 'A wall unit hangs on its hangers with everything kept in it and on its top; a pair carries at most its rating on the wall rail.' },
@@ -85,10 +86,9 @@ const thickerTopMm = (studioCtx: StudioContext, { piece }: BuiltPiece): number |
 };
 
 function fixesFor(studioCtx: StudioContext, p: BuiltPiece, l: LoadCheck, thicker: Thicker, topMm: number | undefined): Fix[] {
-  const fix = KIND[l.kind].fix, b = l.board !== undefined ? p.make.boards[l.board] : undefined;
-  const bay = l.bay ?? (b ? bayAt(studioCtx, p.piece.design, (b.x0 + b.x1) / 2) : -1);
+  const bay = l.bay ?? bayUnder(studioCtx, p, l.board === undefined ? undefined : p.make.boards[l.board]);
   // A bay an appliance stands in is as wide as the appliance: it is not split.
-  const split: Fix[] = fix && bay >= 0 && !loadOf(p, l).some(c => c.fixed) ? [{ label: fix, action: { kind: 'split-bay', piece: p.piece.id, bay } }] : [];
+  const split = KIND[l.kind].split && !loadOf(p, l).some(c => c.fixed) ? splitFix(studioCtx, p, bay) : [];
   // A thicker board first: what a workshop does before it puts in an upright, and it changes nothing of the layout.
   const boards: Fix[] = l.kind === 'shelf-sag' && bay >= 0 && thicker(p, bay) ? [{ label: 'Thicker shelves', action: { kind: 'thicker-shelves', piece: p.piece.id, bay } }] : [];
   const top: Fix[] = topMm === undefined ? [] : [{ label: 'Thicker top', action: { kind: 'thicker-top', piece: p.piece.id, thicknessMm: topMm } }];
