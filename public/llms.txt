@@ -73,7 +73,7 @@ A floor unit is made so that its worktop's top is at that height, a sink or hob 
 space over it; a set takes one height for its whole kitchen, as near as its appliances allow. A `height` you give a piece
 wins, and a unit joining a run takes the run's height. `maxReach` (cm) follows from it; give it on its own to say
 otherwise. Pieces already in the design keep their height unless `"fitHeights": true` sets the kitchens, desks and benches
-there to those heights, all of them or none. In `change(spec)`, `null` takes either figure off again. The report reads it
+there to those heights, or as near them as each can be made. In `change(spec)`, `null` takes either figure off again. The report reads it
 all back under `person`.
 
 ## Names
@@ -362,7 +362,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `door` is a door space, `"bay.row"` from 0, as the report lists `doors` and `fronts.leaves` is keyed.
 - Read the report after each build: a step renumbers what comes after it (a fitting removed, a bay added).
 - `"do": "bays"`: `count` (how many bays). Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.
-- `"do": "bay-width"`: `bay`, `width` (its inside width in cm). Sets one bay's inside width; the others share what is left.
+- `"do": "bay-width"`: `bay`, `width` (its inside width in cm), `from`? (the bay that gives or takes the difference, by number). Sets one bay's inside width; the others share what is left, or the bay named in `from` alone gives or takes the difference.
 - `"do": "bay-floor"`: `bay`, `floor` (its floor: "board", "open"). Gives a bay its floor board (`board`), or leaves it out so the bay is open to the room's floor (`open`), as under a desk: its uprights stand on the floor. What stands on the floor board, or closes on it, has to go first.
 - `"do": "cable-hole"`: `bay`, `in` (the board it is in: "none", "top", "back", "both"), `grommet`? (the grommet every cable hole of the piece takes, which sets how wide they are). Gives a bay a round hole with a grommet for a lamp's or a television's cables: in the top over it, in the back behind it, in both, or none (`none` takes them out). It stands on the middle of the bay: in the top near its back edge, in the back just over the floor board or what stands on it. A drawer, a shelf or a partition in its way has to go first.
 - `"do": "split-bay"`: `bay`. Splits a bay in two with a partition under its middle, as Design check's "Split the bay" does: what is across the bay is on both sides, and a pair of doors is one on each.
@@ -407,6 +407,10 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `"do": "sliding-leaf-finish"`: `leaf` (the sliding leaf, from 1 on the left), `decor` (its finish, a decor id). Gives one sliding leaf its own finish (a mirror leaf among wood ones), or "leaf" as decor to follow the piece's fronts.
 - `"do": "sliding-panels"`: `leaf` (the sliding leaf, from 1 on the left), `layout` (the panel layout), `every`? (every leaf, not only this one: "yes", "no"). Splits one aluminium-framed sliding leaf into panels by transoms, as a panel layout says; `every` splits every leaf the same way.
 - `"do": "sliding-panel-finish"`: `leaf` (the sliding leaf, from 1 on the left), `panel` (the panel, from 1 at the bottom), `decor` (its finish, a decor id). Gives one panel of a split sliding leaf its own finish (a mirror band), or "leaf" as decor to follow its leaf. Panels are counted from 1 at the bottom.
+- `"do": "lower-fitting"`: `bay`, `fitting`, `top` (the highest its top may be above the inside floor, in cm). Brings a drawer or a rail that is too high down until its top is `top` cm above the inside floor or lower, as Design check's "Lower the drawer" and "Lower the rail" do: a drawer to the highest place there, into free room or changing places with what is under it; a rail with its garments, shortened down to the least they need.
+- `"do": "pull-down-rail"`: `bay`, `fitting`, `reach`? (how high the person reaches above the piece's foot, in cm; left out, the project's reach). Changes a hanging rail for one that pulls down, in the same place, as Design check's "Pull-down rail" does: for a rail over the person's reach. Refused where it does not fit or its handle is still out of reach.
+- `"do": "hang-height"`: `height` (its underside above the room's floor, in cm). Sets how high a piece on the wall hangs: its underside above the room's floor, as typing its height over the floor does.
+- `"do": "working-height"`: `height` (how high: the top of the worktop, the desk or the seat above the room's floor, in cm). Makes what a person works or sits at a height: a desk or a bench by itself, or, on any floor cabinet of a kitchen, the top of the whole kitchen's worktop, the sink, the hob and the wall cabinets moving with it. `fitHeights` with `personHeight` does it for everything at once.
 - `"do": "handle"`: `kind`? (the handle), `size`? (its size: centre-to-centre mm, or "full"), `finish`? (its colour). Sets the handles of every door and drawer front of the piece: the handle, its size (centre-to-centre mm, or "full") and its colour, as Fronts does.
 - `"do": "fittings-metal"`: `finish` (the colour). Sets the colour of the metal fittings inside the piece (rails, hinges, runners), as Fronts does.
 - `"do": "door-kind"`: `kind` (its doors). Sets the piece's doors: none (open), hinged, glass (hinged glass doors), or sliding (leaves on a track across the front), as Fronts offers.

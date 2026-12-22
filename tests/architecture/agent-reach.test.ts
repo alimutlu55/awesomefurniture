@@ -308,7 +308,7 @@ test('the person a design is for: said in a spec, read back with the heights tha
   assert.deepEqual(problemsOf({ fitHeights: true }).map(p => p.path), ['fitHeights'], 'it takes the height of the person');
 });
 
-test('the kitchens, desks and benches a design has are set to the person\'s heights where that is asked, all of them or none', () => {
+test('the kitchens, desks and benches a design has are set to the person\'s heights where that is asked, each as near as it goes', () => {
   const onto = (spec: Record<string, unknown>) => projectToScene(made(spec).project)!;
   const change = (scene: EditorScene, spec: Record<string, unknown>) => buildFromSpec(parseDesignSpec({ specVersion: 1, ...spec }), 'p', { offer: PLATFORM_OFFER, onto: scene });
   const plain = onto({ kitchen: [{ unit: 'base' }, { unit: 'drawers' }], storage: [{ piece: 'desk' }] });
@@ -317,7 +317,6 @@ test('the kitchens, desks and benches a design has are set to the person\'s heig
   assert.deepEqual(heights(change(plain, { personHeight: 160, fitHeights: true })), [71, 87, 87]);
   const off = change(onto({ personHeight: 160 }), { personHeight: null });
   assert.equal(off.ok && 'person' in off.report, false);
-  const refused = change(onto({ kitchen: [{ unit: 'dishwasher' }] }), { personHeight: 150, fitHeights: true });
-  assert.ok(!refused.ok);
-  assert.match(refused.problems[0]!.message, /Dishwasher \d+ needs the worktop at 86 cm to 104 cm/);
+  const washer = change(onto({ kitchen: [{ unit: 'dishwasher' }] }), { personHeight: 150, fitHeights: true });
+  assert.deepEqual(heights(washer), [82], 'as near to the person as the dishwasher goes (a worktop at 86), as the editor offers');
 });

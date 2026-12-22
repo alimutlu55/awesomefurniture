@@ -1,6 +1,7 @@
 import type { Construction } from '../../make/make-construction';
 import type { BuildModel } from '../build-model';
 import type { SlidingFronts } from '../../wardrobe/front-styles';
+import type { HeightFor } from '../../ergonomics/working-heights';
 
 import type { StudioContext } from '../../catalog/studio-context';
 /**
@@ -15,7 +16,7 @@ import type { StudioContext } from '../../catalog/studio-context';
 export type Severity = 'blocking' | 'warning' | 'advice';
 export const SEVERITIES: readonly Severity[] = ['blocking', 'warning', 'advice'];
 
-export type RulePackKey = 'manufacturing' | 'drilling' | 'buildability' | 'engineering' | 'clearance';
+export type RulePackKey = 'manufacturing' | 'drilling' | 'buildability' | 'engineering' | 'clearance' | 'comfort';
 
 /** A change the editor can make for a finding. */
 export type FixAction =
@@ -27,14 +28,26 @@ export type FixAction =
   | { readonly kind: 'thicker-shelves'; readonly piece: number; readonly bay: number }
   /** Build the piece with other joints or another back. */
   | { readonly kind: 'set-construction'; readonly piece: number; readonly construction: Partial<Construction> }
-  /** Give the piece's bays these widths (cm, left to right): a partition moved, or a bay moved along the front. */
-  | { readonly kind: 'set-bay-widths'; readonly piece: number; readonly widths: readonly number[] }
+  /** Give the piece's bays these widths (cm, left to right): a partition moved, or a bay moved along the front. `moved`:
+   * the bay it is for and the neighbour that gives or takes the difference, where only those two change. */
+  | { readonly kind: 'set-bay-widths'; readonly piece: number; readonly widths: readonly number[]; readonly moved?: { readonly bay: number; readonly from: number } }
   /** Change the piece's sliding doors (front-styles.ts SlidingFronts): another leaf count. */
   | { readonly kind: 'set-sliding'; readonly piece: number; readonly sliding: SlidingFronts }
   /** Raise fitting `item` of bay `bay` by `by` cm in its space. */
   | { readonly kind: 'raise-item'; readonly piece: number; readonly bay: number; readonly item: number; readonly by: number }
   /** Resize the piece along one axis (cm), as its size fields do. */
-  | { readonly kind: 'set-size'; readonly piece: number; readonly axis: 'w' | 'h' | 'd'; readonly value: number };
+  | { readonly kind: 'set-size'; readonly piece: number; readonly axis: 'w' | 'h' | 'd'; readonly value: number }
+  /** Bring fittings `items` of bay `bay`, the lowest first, down until their tops are `top` cm over the inside floor (geometry/wardrobe-rules/
+   * lowered-fitting.ts). */
+  | { readonly kind: 'lower-fitting'; readonly piece: number; readonly bay: number; readonly items: readonly number[]; readonly top: number }
+  /** Change the rail of fitting `item` for one that pulls down to within `reach` cm of the piece's foot. */
+  | { readonly kind: 'pull-down-rail'; readonly piece: number; readonly bay: number; readonly item: number; readonly reach: number }
+  /** Hang the piece with its underside `y` cm over the room's floor. */
+  | { readonly kind: 'hang-at'; readonly piece: number; readonly y: number }
+  /** Make the piece, or the whole kitchen it is part of, `to` cm high (catalog/height-steps.ts). */
+  | { readonly kind: 'fit-height'; readonly piece: number; readonly what: HeightFor; readonly to: number }
+  /** Leave out the floor board of bay `bay`: open to the room's floor. */
+  | { readonly kind: 'bay-floor'; readonly piece: number; readonly bay: number };
 
 export interface Fix { readonly label: string; readonly action: FixAction }
 
