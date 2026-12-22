@@ -1,7 +1,7 @@
 # Agents make good designs — design
 
-Direction chosen by the owner, 2026-12-22: "We should make agents can make good designs." The agent stays the designer; the
-app gives it what a designer has. Branch `feature/design-knowledge`, from `develop` at 7de381f7. Nothing is deployed.
+Direction chosen by the owner, 2026-12-22: "We should make agents can make good designs", "because we should give them
+everything they require". The agent stays the designer; the app gives it what a designer has. Branch `feature/design-knowledge`, from `develop` at 7de381f7. Nothing is deployed.
 
 ## Intent
 
@@ -38,7 +38,6 @@ The calls that built the three are kept in `tests/fixtures/practice/`.
 - The app designing the kitchen or the wardrobe wall. The layout, the order, the style and what each cabinet is for are the agent's.
 - Auto design on kitchen cabinets, or new screens, for people. They gain only the same findings in Design check.
 - Changing ready-made kitchens. What the rules say about them is reported to the owner first.
-- New fittings (a bin pull-out). Its absence is known and comes after.
 
 ## Anti-goals
 
@@ -46,6 +45,25 @@ The calls that built the three are kept in `tests/fixtures/practice/`.
 - Blocking a design for being impractical. These rules warn or advise; only "cannot be built" blocks, as today.
 - Long answers. An agent reads every answer: a review is short, the worst first, and says nothing when nothing is wrong.
 - A second geometry, or one fault reported twice by two rules.
+
+## Decided by the owner, 2026-12-22
+
+- **Text, no pictures.** "Cant we return everything in JSON so agent will see through text": every answer is text. No image is made or sent.
+- **Accuracy and precision first.** "I want agent to be able to see through the text EVERYTHING": every part built is in the text, with its
+  place to the millimetre, from the numbers the piece is built from. A test compares the two, both ways.
+- **Faster, never slower.** No tool answers slower than today; the same U kitchen in at most half the calls (about 130 on 2026-12-21).
+
+The kitchen the text is held to is `tests/fixtures/practice/good-u-kitchen.json`: the failed U request designed well with today's tools
+(26 pieces, `check` ready, no warning). Only the hood's height had to be set outside them: no action hangs a piece at a height.
+
+## What the text missed (found designing that kitchen)
+
+- How high a hung piece is; which rooms in it are empty; free wall; what a corner hides; what the sink and the hob stand on.
+- Fronts a fitting hangs (a fridge's, a corner's): `doors` is empty for them. An open door space reads as a door with no leaves.
+- "49 cm in front: hinged doors need 60 cm" of a corner pull-out that opens. A filler strip reads as a cabinet with a bay.
+- `corner-strip` says 4 cm where `check` asks 5. `add` with a `height` is refused by the place the unit has before it is moved to its wall.
+- A sink or hob added in a later `apply` than its cabinet lands elsewhere, and two pieces in one place are heard of only from `check`.
+- The plinth, corner strips and open sides take the carcass colour: not said, and people cannot set them apart either.
 
 ## Approaches considered
 
@@ -130,13 +148,14 @@ written from the registry. The server's instructions and `start_design`'s answer
 | 1 | Eyes and honest answers: the reading, the rules, the review, heights, sizes, helpful refusals |
 | 2 | Tools: hang, fit-to-wall, fill |
 | 3 | The craft in the guide; the three requests again, before and after |
+| 4 | What a good kitchen needs and the app lacks: a bin pull-out first, then a wall corner cabinet and a cutlery insert, each a registry entry stated in every profile (B91) |
 
 ## Constraints
 
 - Project rules: layers, `studioCtx` first, registries, file sizes, the ratchet, the guide regenerated, golden output unchanged.
 - The reading and the rules are geometry only: they run on every agent change. An `apply` takes 14 ms today (median, on a Mac).
-- `/mcp` already goes over Cloudflare's computing limit on about half of the connector's calls (owner's log, 2026-12-21). Nothing here
-  mends that; it needs the Workers Paid plan.
+- The owner is on Cloudflare's paid Workers plan (30 s of computing a request); the agent tools' light and heavy calls both pass
+  (checked 2026-12-22). Speed is a goal of its own, below.
 
 ## Left to the builder
 
