@@ -39,4 +39,8 @@
 #app .strip-switch:focus-visible{outline:2px solid var(--ink,#3d3528);outline-offset:2px}
 @media (max-width:900px){#app .strip-width input{font-size:16px!important}.strip-width{height:42px}}
 @media (prefers-reduced-motion:reduce){#app .strip-switch,.strip-switch i{transition:none}}
-@media (max-width:900px){.legs-top .door-hang-seg button{height:36px;min-height:36px}}
+@media (max-width:900px){
+ .legs-top .door-hang-seg button{height:36px;min-height:36px}
+ /* Every row of a tab on one screen. */
+ #app.props-open:not(.inspecting):has(#left[data-context-section="legs-top"]){--mobile-settings-sheet-height:50vh}
+}

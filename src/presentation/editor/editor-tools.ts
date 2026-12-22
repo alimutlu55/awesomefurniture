@@ -38,9 +38,9 @@ export interface EditorToolsPorts {
 
 /** What the Finish and Fronts panels choose: each goes to every piece in scope, by that piece's own command. */
 const PANEL_CHOICES = ['setDecor', 'finishCabinet', 'setOwnDecor', 'setLinkedDecors', 'setHandleFinish', 'setHandle', 'setAccessoryFinish', 'applyDesignerPalette',
-  'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDrawerSizing', 'makeDoorsEqual', 'setDoors'];
+  'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDrawerSizing', 'setDrawerFronts', 'makeDoorsEqual', 'setDoors'];
 /** Those that are about a piece's fronts: among several pieces they go only to the ones that have a front (not a sink or a hob top). */
-const FRONT_CHOICES: ReadonlySet<string> = new Set(['setHandleFinish', 'setHandle', 'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDrawerSizing', 'makeDoorsEqual']);
+const FRONT_CHOICES: ReadonlySet<string> = new Set(['setHandleFinish', 'setHandle', 'setFrontStyle', 'setFrontOverlay', 'setFrontReveal', 'setDrawerSizing', 'setDrawerFronts', 'makeDoorsEqual']);
 
 /**
  * The tools of More and what is done to several pieces at once. A tool changes what a tap on the furniture does until

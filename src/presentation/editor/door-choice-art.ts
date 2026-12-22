@@ -17,18 +17,21 @@ const SEEN = .6, NEARER = 3.2;
 let cards = 0;
 const n = (v: number) => v.toFixed(1);
 
+/** A board's surface as a fill named `id`: its own picture over its colour, its grain standing upright as a door's does.
+ * `scale`: the picture's units to a centimetre. */
+export function boardFill({ pbr }: Pick<ReturnType<typeof getDecor>, 'pbr'>, id: string, scale: number): string {
+  const image = pbr.swatchUrl ?? pbr.textureUrl, square = `width="${n(90 * scale)}" height="${n(90 * scale)}"`;
+  const upright = pbr.textureUrl && pbr.textureGrainAxis !== 'v' ? 'patternTransform="rotate(90)"' : '';
+  return `<pattern id="${id}" patternUnits="userSpaceOnUse" ${upright} ${square}><rect width="100%" height="100%" fill="${esc(pbr.baseHex)}"/>`
+    + (image ? `<image href="${esc(image)}" ${square} preserveAspectRatio="xMidYMid slice"/>` : '') + '</pattern>';
+}
+
 /** The pictures of a column's doors (door-choices.ts): the piece as it stands in its own boards, the doors of the column
  * standing ajar so the side each opens to is seen, and the rest of the piece paler. */
 export function createDoorChoiceArt({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createDoorChoiceArt');
 
-  /** A board's surface as a fill: its own picture over its colour, its grain standing upright as a door's does. */
-  function surface(id: string, decorId: string, scale: number) {
-    const { pbr } = getDecor(studioCtx, decorId), image = pbr.swatchUrl ?? pbr.textureUrl, square = `width="${n(90 * scale)}" height="${n(90 * scale)}"`;
-    const upright = pbr.textureUrl && pbr.textureGrainAxis !== 'v' ? 'patternTransform="rotate(90)"' : '';
-    return `<pattern id="${id}" patternUnits="userSpaceOnUse" ${upright} ${square}><rect width="100%" height="100%" fill="${esc(pbr.baseHex)}"/>`
-      + (image ? `<image href="${esc(image)}" ${square} preserveAspectRatio="xMidYMid slice"/>` : '') + '</pattern>';
-  }
+  const surface = (id: string, decorId: string, scale: number) => boardFill(getDecor(studioCtx, decorId), id, scale);
 
   return function doorChoiceArt(piece: EditorDesign, widths: readonly number[], { area: column, top: over }: Pick<DoorColumn, 'area' | 'top'>, choice: Pick<ColumnChoice, 'doors' | 'fronts'>): string {
     const design = { ...piece, doors: choice.doors, fronts: choice.fronts }, scale = Math.min((W - 2 * PAD) / piece.w, (H - 2 * PAD) / piece.h), id = 'dca' + ++cards;

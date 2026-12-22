@@ -100,9 +100,6 @@
 #wardrobe-size-drawing .surface-shape-actions:has([data-shape-act="flip"][hidden]):has([data-shape-act="reset"][hidden]){display:none}
 #wardrobe-size-drawing .surface-shape-hint{margin:8px 0 0;text-align:center}
 #wardrobe-size-drawing .surface-shape-svg{max-height:min(34vh,300px)}
-#left .construction-options{margin:12px 0 0;border-block:1px solid var(--line);font-size:13px}
-#left .construction-options summary{padding:14px 0;cursor:pointer;font-weight:600;color:var(--ink)}
-#left .construction-options[open]{padding-bottom:8px}
 @media(max-width:900px){
  /* The sizes, the drawing, the fit and the sections on one screen. */
  #app.props-open:not(.inspecting):has(#left[data-shaped][data-context-section="resize"]:not([data-room-resize])){--mobile-settings-sheet-height:min(56vh,calc(100vh - 176px - var(--safe-top) - var(--safe-bottom)))}

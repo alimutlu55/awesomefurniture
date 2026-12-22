@@ -27,8 +27,7 @@ import { frontStacks, sizeFronts, sizingOf, type DrawerSizing } from '../../src/
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { fittingHeightsOf } from '../../src/domain/wardrobe/fitting-size-values';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
-import { doorStyleHtml } from '../../src/presentation/editor/door-style-picker';
-import { createDrawerSizingReader, showDrawerSizing } from '../../src/presentation/editor/drawer-sizing-row';
+import { createDrawersTab } from '../../src/presentation/editor/drawers-tab';
 import { PLATFORM_OFFER } from './platform-offer';
 import { alone } from './rule-fixtures';
 
@@ -127,7 +126,7 @@ test('drawer stacks · growing fronts are each taller than the one over them, ad
     const { design, problems } = built(p.id, h ? { h } : {}), stacks = problems.length ? [] : frontStacks(S, design);
     if (!stacks.length) continue;
     const before = cut(design), made = sizeFronts(design, stacks, 'growing');
-    if ('refused' in made) { assert.match(made.refused, /fronts/); continue; }
+    if ('refused' in made) { assert.match(made.refused, /fronts/i); continue; }
     const next = { ...design, secs: made.secs }, after = cut(next);
     sound(next, `${p.id} ${h}`);
     after.forEach((fronts, i) => {
@@ -148,7 +147,7 @@ test('drawer stacks · a way the drawers\' heights do not allow is refused with 
   Object.assign(state, { construction: { ...state.construction, fittingHeightsMm: { drawer: { min: 190, max: 220 } } } });
   const was = JSON.stringify(bay);
   assert.equal(design.setDrawerSizing('growing'), false);
-  assert.match(said.at(-1)!, /Growing fronts do not fit here: one drawer would be [\d.]+ cm high, and 19 to 22 cm is allowed\./);
+  assert.match(said.at(-1)!, /Fronts taller at the bottom do not fit here: one drawer would be [\d.]+ cm high, and 19 to 22 cm is allowed\./);
   assert.equal(JSON.stringify(state.secs[0]), was);
   assert.equal(piece('bookcase').design.setDrawerSizing('equal'), false, 'no drawers to set out');
 });
@@ -183,10 +182,10 @@ test('drawer stacks · equal and growing are kept through inset and overlay, the
     const { state, commands, design } = piece('chest'), now = () => sizingOf(state, frontStacks(S, state));
     design.setDrawerSizing(way);
     const start = JSON.stringify(drawersOf(state));
-    commands.setDrawerFronts('inner');
+    design.setDrawerFronts('inner');
     const inner = cut(state)[0]!;
     assert.ok(way === 'equal' ? spread(inner) <= 1 : inner.every((f, k) => k === 0 || inner[k - 1]! > f), `inset ${inner}`);
-    commands.setDrawerFronts('overlay');
+    design.setDrawerFronts('overlay');
     assert.equal(now(), way, 'overlay again');
     assert.equal(JSON.stringify(drawersOf(state)), start, 'as it was');
     assert.equal(design.setFrontOverlay('half'), true);
@@ -214,14 +213,14 @@ test('drawer stacks · made taller, a piece leaves its drawers the height they a
 });
 
 test('drawer stacks · an older chest keeps its fronts: opened, edited and read as a sketch', () => {
-  const { state, commands, design } = piece('chest');
+  const { state, design } = piece('chest');
   let y = 0;
   state.secs[0] = state.secs[0]!.map(it => { const at = { ...it, y: Math.round(y * 10) / 10, h: 19.6 }; y += 19.6; return at; });
   assert.deepEqual(cut(state), [[211, 194, 194, 211]]);
   assert.equal(sizingOf(state, frontStacks(S, state)), null);
   design.setFrontReveal(4); design.setFrontReveal(2);
   assert.deepEqual(cut(state), [[211, 194, 194, 211]]);
-  commands.setDrawerFronts('inner'); commands.setDrawerFronts('overlay');
+  design.setDrawerFronts('inner'); design.setDrawerFronts('overlay');
   // Its drawers were alike inside, which is equal once their fronts are inset: taken to overlay again, they are made so.
   assert.ok(spread(cut(state)[0]!) <= 1);
 });
@@ -273,29 +272,28 @@ test('drawer stacks · a new piece asked for at another height keeps its fronts 
   }
 });
 
-/** A row of the Fronts panel as showDrawerSizing uses it: its two buttons and what each shows. */
-function row() {
-  const button = (way: DrawerSizing) => {
-    const classes = new Set<string>(), attributes: Record<string, string> = {};
-    return { dataset: { drawerSizing: way }, classList: { toggle: (name: string, on: boolean) => on ? classes.add(name) : classes.delete(name) }, setAttribute: (name: string, value: string) => { attributes[name] = value; }, attributes, classes };
-  };
-  const buttons = [button('equal'), button('growing')], el = { hidden: false, querySelectorAll: () => buttons };
-  return { el, pressed: () => buttons.filter(b => b.attributes['aria-pressed'] === 'true' && b.classes.has('on')).map(b => b.dataset.drawerSizing) };
-}
-test('drawer stacks · Fronts shows Equal and Growing only where such a stack shows its fronts, the way it stands pressed', () => {
-  const html = doorStyleHtml(S);
-  assert.match(html, /aria-label="Drawer fronts"/);
-  assert.match(html, /data-drawer-sizing="equal"[^>]*>Equal</);
-  assert.match(html, /data-drawer-sizing="growing"[^>]*>Growing</);
-  const { sizingShown } = createDrawerSizingReader({ studioCtx: S }), { el, pressed } = row();
-  const sync = (design: EditorDesign, chosen?: { bay: number; item: number }) => { showDrawerSizing(el as unknown as HTMLElement, sizingShown(design, chosen)); return el.hidden ? 'hidden' : pressed().join(); };
+test('drawer stacks · Fronts › Drawers: how the heights and the fronts stand, and nothing where a piece has neither to set', () => {
+  const { sizingShown, seatShown } = createDrawersTab({ studioCtx: S }), read = (d: EditorDesign) => [sizingShown(d), seatShown(d)];
   const { state, design } = piece('desk');
-  assert.equal(sync(state), 'equal');
+  assert.deepEqual(read(state), ['equal', 'overlay']);
   design.setDrawerSizing('growing', { bay: 2 });
-  assert.equal(sync(state), '', 'one side grows, the other is equal: neither');
-  assert.equal(sync(state, { bay: 2, item: 1 }), 'growing', 'a chosen drawer: its own stack');
-  assert.equal(sync(state, { bay: 0, item: 1 }), 'equal');
-  assert.equal(sync(piece('bookcase').state), 'hidden');
-  assert.equal(sync(piece('dressing-drawers').state), 'hidden', 'fronts set inside the carcass');
-  assert.equal(sync(createKitchenDesign(S, 'base', 'drawers')), '', 'two pan drawers alike and a shallower one over them');
+  assert.deepEqual(read(state), [null, 'overlay'], 'one side grows, the other is equal: neither');
+  assert.deepEqual(read(piece('bookcase').state), [undefined, undefined], 'no drawers');
+  assert.deepEqual(read(createKitchenDesign(S, 'base', 'drawers')), [null, undefined], 'a kitchen unit: two pan drawers alike and a shallower one over them, their fronts always over the frame');
+  assert.deepEqual(read(piece('dressing-drawers').state), ['equal', 'inner'], 'fronts inside the frame');
+  const behind = { ...piece('chest').state, doors: 'hinged' as const };
+  assert.deepEqual(read(behind), [undefined, undefined], 'doors over every drawer');
+});
+
+test('drawer stacks · fronts inside the frame are set out equal or growing too', () => {
+  const { state, design } = piece('chest'), { sizingShown, seatShown } = createDrawersTab({ studioCtx: S });
+  assert.equal(design.setDrawerFronts('inner'), true);
+  assert.deepEqual([sizingShown(state), seatShown(state)], ['equal', 'inner']);
+  assert.equal(design.setDrawerSizing('growing'), true);
+  const inner = cut(state)[0]!;
+  assert.ok(inner.every((f, k) => k === 0 || inner[k - 1]! > f), `each lower front taller: ${inner}`);
+  assert.equal(sizingShown(state), 'growing');
+  assert.equal(design.setDrawerFronts('overlay'), true);
+  assert.equal(sizingShown(state), 'growing', 'kept over the frame');
+  sound(state, 'chest');
 });

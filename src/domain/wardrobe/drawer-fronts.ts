@@ -17,7 +17,7 @@ import type { StudioContext } from '../catalog/studio-context';
  * (FurnitureModule.fittingFronts), so the choice is a piece's whose fittings' fronts are set inside it.
  */
 export type DrawerFrontForm = 'inner' | 'overlay';
-export const DRAWER_FRONT_LABELS: Readonly<Record<DrawerFrontForm, string>> = { inner: 'Inset', overlay: 'Over the front edge' };
+export const DRAWER_FRONT_LABELS: Readonly<Record<DrawerFrontForm, string>> = { inner: 'Inside the frame', overlay: 'Over the frame' };
 
 /** The drawer front forms the piece offers: both on a piece whose drawers' fronts are its own to set, none on a kitchen unit. */
 export const drawerFrontChoices = (design: Pick<EditorDesign, 'product'>): readonly DrawerFrontForm[] =>
