@@ -969,5 +969,15 @@
   "Press in the cable grommets": "Enfoncer les passe-câbles",
   "With the piece where it will stay, press each grommet into its hole and set its lid in.": "Une fois le meuble à sa place, enfoncez chaque passe-câble dans son trou et posez son couvercle.",
   "Press the ring into its hole until its rim lies flat on the board, then set the lid in.": "Enfoncez la bague dans son trou jusqu’à ce que le bord touche le panneau, puis posez le couvercle.",
-  "Hole saw or router for the cable grommet's hole": "Scie-cloche ou défonceuse pour le trou du passe-câble"
+  "Hole saw or router for the cable grommet's hole": "Scie-cloche ou défonceuse pour le trou du passe-câble",
+  "The {0:ui} needs a worktop: a {1:n} cm base cabinet was added under it.": "{0} : il faut un plan de travail, un meuble bas de {1} cm a été ajouté dessous.",
+  "The {0:ui} is taken out: no worktop has room for it any more.": "{0} : retiré, aucun plan de travail n’a plus la place.",
+  "The {0:ui} moved to the nearest place on a worktop.": "{0} : déplacé à l’endroit le plus proche sur un plan de travail.",
+  "No worktop has room for the {0:ui}.": "{0} : aucun plan de travail n’a la place.",
+  "No worktop has room for a {0:ui} of that size.": "{0} : aucun plan de travail n’a la place pour cette taille.",
+  "There is no worktop with room for the {0:ui}, and no base cabinet is offered here to put under it.": "{0} : aucun plan de travail n’a la place, et aucun meuble bas n’est proposé ici pour aller dessous.",
+  "No base cabinet is large enough to hold the {0:ui}.": "{0} : aucun meuble bas n’est assez grand.",
+  "There is no worktop with room for the {0:ui}, and no room for a base cabinet to put under it.": "{0} : aucun plan de travail n’a la place, et il n’y a pas la place d’un meuble bas dessous.",
+  "Move it onto the worktop": "Mettre sur le plan de travail",
+  "Put a cabinet under it": "Mettre un meuble dessous"
 }

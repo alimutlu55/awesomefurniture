@@ -969,5 +969,15 @@
   "Press in the cable grommets": "Encajar los pasacables",
   "With the piece where it will stay, press each grommet into its hole and set its lid in.": "Con el mueble en su sitio, encaja cada pasacables en su agujero y pon la tapa.",
   "Press the ring into its hole until its rim lies flat on the board, then set the lid in.": "Encaja el aro en su agujero hasta que el borde apoye en el tablero y pon la tapa.",
-  "Hole saw or router for the cable grommet's hole": "Sierra de corona o fresadora para el agujero del pasacables"
+  "Hole saw or router for the cable grommet's hole": "Sierra de corona o fresadora para el agujero del pasacables",
+  "The {0:ui} needs a worktop: a {1:n} cm base cabinet was added under it.": "{0}: necesita una encimera, así que se ha añadido debajo un mueble bajo de {1} cm.",
+  "The {0:ui} is taken out: no worktop has room for it any more.": "{0}: se quita, porque ya no cabe en ninguna encimera.",
+  "The {0:ui} moved to the nearest place on a worktop.": "{0}: se ha movido al sitio más cercano sobre una encimera.",
+  "No worktop has room for the {0:ui}.": "{0}: no cabe en ninguna encimera.",
+  "No worktop has room for a {0:ui} of that size.": "{0}: con ese tamaño no cabe en ninguna encimera.",
+  "There is no worktop with room for the {0:ui}, and no base cabinet is offered here to put under it.": "{0}: no cabe en ninguna encimera y aquí no se ofrece ningún mueble bajo para ponerlo debajo.",
+  "No base cabinet is large enough to hold the {0:ui}.": "{0}: ningún mueble bajo es lo bastante grande.",
+  "There is no worktop with room for the {0:ui}, and no room for a base cabinet to put under it.": "{0}: no cabe en ninguna encimera y no hay sitio para poner un mueble bajo debajo.",
+  "Move it onto the worktop": "Ponerlo sobre la encimera",
+  "Put a cabinet under it": "Poner un mueble debajo"
 }
