@@ -53,7 +53,7 @@
     },
     "kitchen-peninsula-room": {
       "title": "Peninsula kitchen",
-      "description": "The sink and hob share a 4.01 m run, with extra worktop space on the peninsula."
+      "description": "The sink and hob share a 4 m run, with extra worktop space on the peninsula."
     },
     "bedroom-wardrobes": {
       "title": "Wall-to-wall fitted wardrobes",
@@ -101,7 +101,7 @@
     },
     "walk-in-dressing-room": {
       "title": "Walk-in wardrobe with dressing table",
-      "description": "A dressing table on the side wall turns the corner from the open wardrobes."
+      "description": "A dressing table with mirrored doors over it sits between the open wardrobes, and more shelves turn the corner."
     },
     "walk-in-slope-room": {
       "title": "Attic dressing room",
@@ -109,7 +109,7 @@
     },
     "living-media-wall": {
       "title": "TV wall with bookcases",
-      "description": "Bookcases flank the TV unit, with closed cupboards below to tuck away accessories."
+      "description": "Bookcases flank the TV unit, with drawers along the bottom to tuck away accessories."
     },
     "living-tv-unit": {
       "title": "Low TV console",
@@ -121,7 +121,7 @@
     },
     "living-bookcases": {
       "title": "Living room library",
-      "description": "Three bookcases and reading chairs form a library with concealed storage in the middle unit."
+      "description": "Bookcases fill the wall beside a reading chair, with glass doors in the middle and closed cupboards below."
     },
     "living-display": {
       "title": "Living room with glass cabinets",
@@ -149,7 +149,7 @@
     },
     "entrance-lockers": {
       "title": "Family hallway lockers",
-      "description": "Individual compartments for coats and bags sit beside a shared shoe cabinet."
+      "description": "Everyone has a compartment for a coat and bag, with a basket and a drawer below and a cupboard above."
     },
     "entrance-drop-zone": {
       "title": "Hall console for keys and post",
@@ -161,7 +161,7 @@
     },
     "home-office": {
       "title": "Desk between bookcases",
-      "description": "Side bookcases and shelves above the desk keep reference books within reach."
+      "description": "Side bookcases keep reference books within reach, with a cupboard over the desk for the rest."
     },
     "office-window": {
       "title": "Window desk",
@@ -169,7 +169,7 @@
     },
     "office-for-two": {
       "title": "Home office for two",
-      "description": "A shared chest of drawers divides two desks, each with shelving overhead."
+      "description": "A shared chest of drawers divides two desks, each with a cupboard overhead."
     },
     "office-storage": {
       "title": "Office with fitted cupboards",
@@ -177,7 +177,7 @@
     },
     "office-sideboard": {
       "title": "Office with a filing sideboard",
-      "description": "The desk turns the corner from a long filing cabinet with a glazed display section."
+      "description": "A long filing sideboard with a glazed cabinet lines one wall, and the desk stands on the next with room to open every drawer."
     },
     "kids-room": {
       "title": "Bedroom with a study nook",
@@ -233,7 +233,7 @@
     },
     "garage-drop-room": {
       "title": "Garage entry bench",
-      "description": "Lockers, a bench and a tall cupboard sit by the door into the house."
+      "description": "Lockers, a bench and a tall cupboard take coats, boots and bags on the way into the house."
     },
     "garage-sports-room": {
       "title": "Sports equipment racks",
@@ -305,11 +305,11 @@
     },
     "under-stairs-desk-room": {
       "title": "Desk under the landing",
-      "description": "A desk with drawers leaves the doorway clear, with shelves beneath the lower stairs."
+      "description": "A desk under the landing leaves the doorway clear, with drawers and shelves beneath the lower stairs."
     },
     "gym-mirror-room": {
       "title": "Gym storage wall",
-      "description": "Tall cupboards and overhead storage frame a wide central opening for a workout area."
+      "description": "Mirrored doors in the middle of a wall of cupboards let you check your form while the kit stays out of sight."
     },
     "gym-low-room": {
       "title": "Gym storage bench",

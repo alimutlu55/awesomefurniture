@@ -24,7 +24,7 @@ export interface EditorToolsPorts {
   readonly picking: MeasureToolPorts['picking'] & { pieceAt(event: PointerEvent): number | undefined; pieceScreen(id: number): { x: number; y: number } | null };
   readonly selectionState: { viewMode: string; focusOn: boolean };
   readonly inspector: { update(keep?: boolean): void; histUI(): void; clearFocus(): void };
-  readonly shell: { toast(message: string, action?: undefined, hold?: number, always?: boolean): void };
+  readonly shell: { toast(message: string): void };
   /** The panels' Select: the pieces that take a finish (piece-picker.ts). */
   readonly finishPicker: { start(load: PickLoad): void; active(): boolean; tap(event: PointerEvent): boolean };
   /** One appearance command on each of some pieces, in one undo step (paint-commands.ts). */
@@ -54,7 +54,7 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
   requireStudioCtx(studioCtx, 'createEditorTools');
   const { lineUpPieces, duplicatePieces } = createSeveralCommands({ studioCtx });
   const { takesDoorKind } = createDoorKinds({ studioCtx });
-  const view = dom.$('#view'), toast = (message: string) => shell.toast(message, undefined, 4000, true);
+  const view = dom.$('#view'), toast = (message: string) => shell.toast(message);
   const measure = createMeasureTool({ view, keys: dom.window, lifetime, picking, closePanel: () => dom.$('#left-close')?.click(), feel });
   const marks = createPieceMarks(view, id => picking.pieceScreen(id));
   lifetime.cleanup(() => { measure.dispose(); marks.dispose(); });

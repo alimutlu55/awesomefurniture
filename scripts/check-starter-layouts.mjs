@@ -10,12 +10,17 @@ import { createProjectCodec } from '../src/infrastructure/serialization/project-
 import { createDesignSpecCodec } from '../src/infrastructure/serialization/design-spec-codec.ts';
 import { platformStudio } from '../src/domain/catalog/studio-context.ts';
 import { doubledBoards } from '../tests/helpers/doubled-boards.ts';
+import { roomFaults } from '../tests/helpers/room-manners.ts';
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 /** Rooms the planning rules (domain/practice) still say something of: loose furniture stands close to a cabinet's front.
  * They can be built. This list may only shrink: move the furniture in the room, then take the room out of here. */
-const PLANNING_DEBT = { 'office-sideboard': 1 };
+const PLANNING_DEBT = {};
+/** The pieces whose doors stay unequal, by room and the piece's number, with why. May only shrink too. */
+const UNEVEN_DOORS = {
+  'under-stairs-room': { 1: 'two doors of its last section, under the slope, meet on a loose upright: stood where equal doors would meet, it no longer parts them' },
+};
 const rooms = starterLayouts(PLATFORM_OFFER, true);
 assert.equal(rooms.length, 78);
 let pieces = 0;
@@ -38,8 +43,9 @@ for (const { id, label, item } of rooms) {
     for (const piece of scene.wardrobes) assert.deepEqual(doubledBoards(studioCtx, piece.state), [], id + ' / ' + piece.name);
     pieces += report.pieces.length;
     const { findings } = evaluate(studioCtx, buildModel(studioCtx, designInput(scene)), RULE_PACKS);
-    // Comfort is advice, and a room the app lays out itself gives none for the usual person.
-    const issues = findings.filter(f => f.severity === 'blocking' || f.severity === 'warning' || f.pack === 'comfort');
+    // Advice too, where a room the app lays out itself ought to give none: comfort, and room to walk past.
+    assert.deepEqual(roomFaults(studioCtx, scene.wardrobes, findings, UNEVEN_DOORS[id]), [], id);
+    const issues = findings.filter(f => f.severity === 'blocking' || f.severity === 'warning');
     const planning = issues.filter(f => f.pack === 'practice');
     assert.deepEqual(issues.filter(f => f.pack !== 'practice').map(f => f.title), [], id);
     assert.equal(planning.length, PLANNING_DEBT[id] ?? 0, id + ': ' + planning.map(f => f.title).join('; '));

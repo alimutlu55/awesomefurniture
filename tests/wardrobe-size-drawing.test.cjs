@@ -46,6 +46,20 @@ test('typed drawing width, height, depth and floor position apply through valida
  assert.equal(f.state().d,65);assert.equal(f.state().w,220);
  assert.equal(f.checkpoints.length,5);assert.equal(f.checkpoints.at(-1),beforeSide);
 });
+test('a typed size the piece is not made in is refused with its own reason, and nothing is said of a change that was not kept',()=>{
+ const f=fixture(),before=f.model.snapshot();
+ for(const depth of [5,500]){
+  f.messages.length=0;
+  assert.equal(f.backend.field('depth',depth,f.read(),null),false);
+  assert.deepEqual(f.messages,['Keep the depth within the wardrobe size limits.']);
+ }
+ // The width's reason is the panel's own, beside the field (resize-recovery.ts).
+ const blocked=[],backend=createWardrobeSizeBackend({studioCtx:PLATFORM_STUDIO,model:f.model,sceneCommands:f.commands,history:{checkpoint(){assert.fail('nothing to undo');}},rebuild(){},report:m=>f.messages.push(m),blocked:w=>blocked.push(w)});
+ f.messages.length=0;
+ for(const width of [1,5000])assert.equal(backend.field('width',width,f.read(),null),false);
+ assert.deepEqual([blocked,f.messages],[[1,5000],[]]);
+ assert.equal(f.model.snapshot(),before);
+});
 test('front edge points and steps are editable and side slopes preserve front/rear geometry',()=>{
  const f=fixture(),s=f.read(),point=addPoint(s.points,2);assert.ok(point);
  assert.equal(f.backend.write(f.ref,point.points,'front'),true);

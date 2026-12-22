@@ -31,7 +31,7 @@ const {chromium}=require('playwright');
   await page.keyboard.press('ControlOrMeta+Shift+z');await page.waitForTimeout(500);
   assert.deepEqual((await report()).wardrobes,added,'Redo restores the same wall and size');
   if(wall===2){
-   await page.locator('.mobile-feedback').waitFor({state:'hidden'});
+   await page.locator('.edit-notice').waitFor({state:'hidden'});
    await page.screenshot({path:'/tmp/wardrobe-viewed-wall-'+(width===375?'mobile':'desktop')+'.png'});
   }
   assert.deepEqual(errors,[]);console.log('PASS '+width+' px: faced wall '+wall+', picker preserves view, add, undo/redo');
