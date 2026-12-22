@@ -12,6 +12,7 @@ import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { horizontalDividerOrdinate, horizontalDividerUnderside, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { savedFronts } from '../../domain/wardrobe/front-styles';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
@@ -47,7 +48,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
     const s=withFrontTypesPlaced(studioCtx, cabinet.state), weights=s.wt.slice(0,s.n), total=weights.reduce((a,b)=>a+b,0);
     const widths=installationKind(s)?[s.w]:weights.map(w=>(s.w-(s.n+1)*wardrobePanelThickness(studioCtx, s))*w/total);
     const prefix=`${project.id}/cabinet/${cabinet.id}`;
-    const {reachStd,engaged,...preferences}=s.profile;
+    const {reachStd,engaged,...preferences}=s.profile, open=openFloorsOf(s);
     return {
      id:prefix,name:cabinet.name,dimensions:{width:s.w,height:s.h,depth:s.d},
      position:{x:cabinet.x,y:cabinet.y||0,z:cabinet.z},rotation:cabinet.angle,finish:s.fin,
@@ -73,7 +74,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
       ...(engaged===undefined?{}:{engaged}),...(s.reachLine===undefined?{}:{reachLine:s.reachLine}),...(s.doorHang===undefined?{}:{doorHang:s.doorHang}),proposal:structuredClone(s.proposal)},
      sections:widths.map((width,i)=>{
       const positions=WardrobePlanner.layoutSection(s.secs[i]!,width);
-      return {id:`${prefix}/section/${i}`,width,
+      return {id:`${prefix}/section/${i}`,width,...(open.has(i)?{openFloor:true as const}:{}),
        items:s.secs[i]!.map((it,j)=>toCanonical(it,positions[j]!,it.id??`${prefix}/section/${i}/item/${j}`)),
        dividers:s.dividers.filter(d=>d.i===i).map((d,j)=>({
         id:d.id??`${prefix}/section/${i}/divider/${j}`,orientation:d.orientation,
@@ -108,10 +109,11 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      if(d.orientation==='vertical')return {i,orientation:d.orientation,x:d.x+d.thickness/2,y0:d.y,y1:d.y+d.length};
      return {i,orientation:d.orientation,x0:d.x,x1:d.x+d.length,y:horizontalDividerOrdinate(d.y)};
     }));
+    const openFloors=w.sections.flatMap((s,i)=>s.openFloor?[i]:[]);
     const state:EditorState={
      w:w.dimensions.width,h:w.dimensions.height,d:w.dimensions.depth,n:w.sections.length,
      wt:layout?structuredClone(layout.weights):w.sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),
-     secs,dividers,fin:w.finish,doors:w.doors==='solid'?'hinged':w.doors,
+     secs,dividers,...(openFloors.length?{openFloors}:{}),fin:w.finish,doors:w.doors==='solid'?'hinged':w.doors,
      ...(w.materials?{materials:structuredClone(resolveMaterials(w))}:{}),
      ...(w.construction?{construction:copyConstruction(w.construction)}:{}),
      ...(w.fronts?{fronts:structuredClone(w.fronts)}:{}),

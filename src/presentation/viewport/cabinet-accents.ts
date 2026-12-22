@@ -5,6 +5,10 @@ import * as THREE from 'three';
 import { LIGHT_UNITS } from './three-compat';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
+import { partitionLines } from '../../domain/drawings/split-boards';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { floorRuns } from '../../domain/wardrobe/open-floor';
+import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /** A piece's own lighting, under the studio's items. */
@@ -25,7 +29,21 @@ export function createCabinetAccents({ studioCtx }: { readonly studioCtx: Studio
     }
     (group.userData.ownedMaterials ??= []).push(material);
   }
-  return { addCabinetLighting };
+
+  /** The soft contact shadow on the floor under a piece whose cabinet stands `floorY` above the floor: one under each
+   * stretch of floor board, so the floor of a bay open to it is lit as the room's is. */
+  function addFloorShadow(design: EditorDesign, group: THREE.Group, material: THREE.Material, floorY: number) {
+    material.opacity *= Math.exp(-Math.max(0, floorY) / 22);
+    const stock = wardrobePanelThickness(studioCtx, design);
+    for (const run of floorRuns(design, partitionLines(sectionWidths(studioCtx, design), stock), stock)) {
+      const x0 = run.x0 - stock, x1 = run.x1 + stock, shadow = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * 1.45, design.d * 2.7), material);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.set((x0 + x1 - design.w) / 2, .12 - floorY, 0);
+      shadow.userData.floorShadow = true;
+      group.add(shadow);
+    }
+  }
+  return { addCabinetLighting, addFloorShadow };
 }
 
 export function addCabinetVentilation(design: EditorDesign, box: BoxBuilder, material: THREE.Material) {
@@ -35,14 +53,4 @@ export function addCabinetVentilation(design: EditorDesign, box: BoxBuilder, mat
     const height = Math.min(.4, vent.y1 - y);
     box(vent.width, height, .3, 0, y + height / 2, vent.z - design.d / 2 + .15, material);
   }
-}
-
-/** The soft contact shadow on the floor under a piece whose cabinet stands `floorY` above the floor. */
-export function addFloorShadow(design: EditorDesign, group: THREE.Group, material: THREE.Material, floorY: number) {
-  material.opacity *= Math.exp(-Math.max(0, floorY) / 22);
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(design.w * 1.45, design.d * 2.7), material);
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = .12 - floorY;
-  shadow.userData.floorShadow = true;
-  group.add(shadow);
 }

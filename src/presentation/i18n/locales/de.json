@@ -919,5 +919,14 @@
   "Equal fronts do not fit under this top.": "Gleich hohe Fronten passen nicht unter diese Oberseite.",
   "Growing fronts do not fit under this top.": "Abgestufte Fronten passen nicht unter diese Oberseite.",
   "Drawers sit": "Schubladen sitzen",
-  "Over the front edge": "Auf der Kante"
+  "Over the front edge": "Auf der Kante",
+  "Section {0:n}": "Fach {0}",
+  "Floor board": "Unterboden",
+  "Open to the floor": "Bis zum Boden offen",
+  "Section {0:n} cannot be open to the floor: its {1:ui} needs a floor board to stand on.": "Fach {0} kann nicht bis zum Boden offen sein: {1} braucht einen Unterboden zum Stehen.",
+  "Section {0:n} cannot be open to the floor: its door needs a floor board to close on.": "Fach {0} kann nicht bis zum Boden offen sein: Die Tür schließt am Unterboden.",
+  "The joined section has a floor board: only one of the two was open to the floor.": "Das verbundene Fach hat einen Unterboden: Nur eines der beiden war bis zum Boden offen.",
+  "The section open to the floor has its floor board back: the new layout stands on it.": "Das bis zum Boden offene Fach hat wieder einen Unterboden: Die neue Aufteilung steht darauf.",
+  "This section has its floor board back, for what stands in it.": "Dieses Fach hat wieder einen Unterboden für das, was darin steht.",
+  "A section open to the floor takes no door: there is no floor board to close on.": "Ein bis zum Boden offenes Fach bekommt keine Tür: Es fehlt der Unterboden, an dem sie schließt."
 }

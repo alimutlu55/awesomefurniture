@@ -19,6 +19,7 @@ export async function previewRefit(source: EditorScene, width: number, offer: Sp
   const design = piece.state = withoutFittingFrontSettings(offer.studioCtx, piece.state);
   design.secs = design.secs.map(() => []);
   design.n = 1;
+  design.openFloors = undefined;
   design.sel = 0;
   design.dividers = [];
   design.divider = design.item = -1;

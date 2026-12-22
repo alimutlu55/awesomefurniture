@@ -476,6 +476,9 @@
       "collection": "joint-methods",
       "opens": "B58"
     },
+    "openFloor": {
+      "platform": "A saved bay with no floor board: a flag, true or left out."
+    },
     "orientation": {
       "platform": "A section board can run vertically or horizontally."
     },
@@ -519,6 +522,9 @@
     },
     "fill": {
       "platform": "Saved and drawn ids keep every known fitting kind; a business narrows the kinds offered through fittings (B23)."
+    },
+    "floor": {
+      "platform": "How a section's foot is built where it has no floor board: the one value the drawing states, a fact of the piece's geometry."
     },
     "front": {
       "platform": "Sketch front geometry is open, one leaf or a pair."

@@ -9,12 +9,13 @@
  * saved stack.
  */
 import type { EditorDesign } from './editor-design';
-import { wardrobePanelThickness, wardrobeShelfThickness } from './carcass';
+import { interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from './carcass';
 import { cabinetDoors, type DoorArea } from './door-layout';
 import { FITTINGS, fitting, hasTrait } from './fittings';
 import { fittingMinHeightOf } from './fitting-size-values';
 import { purposeDef } from './purposes';
 import { slides } from './sliding-doors';
+import { openFloorsOf } from './open-floor';
 import type { StorageLoad } from './storage-load';
 import { interiorOf, type InteriorBay, type Rect } from '../interior/interior';
 
@@ -67,6 +68,8 @@ export const closedByOwnFront = (contents: DoorContents) => contents.ownFronts.l
 
 /** Why no door goes over these spaces for what they hold, or nothing when one does. */
 export function coverProblem(studioCtx: StudioContext, design: Design, widths: readonly number[], spaces: readonly Space[], built?: readonly InteriorBay[]): string | undefined {
+    const open = openFloorsOf(design), foot = interiorFloorOf(studioCtx, design) + .05;
+    if (open.size && spaces.some(s => open.has(s.bay) && s.y0 < foot)) return 'A section open to the floor takes no door: there is no floor board to close on.';
     const contents = doorContents(studioCtx, design, widths, spaces, built), [at, more] = contents.ownFronts;
     if (!closedByOwnFront(contents) || !at) return undefined;
     const name = (fitting(design.secs[at[0]]?.[at[1]]?.k)?.name ?? 'Drawer').toLowerCase();

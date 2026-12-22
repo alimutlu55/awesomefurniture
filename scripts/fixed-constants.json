@@ -423,5 +423,11 @@
       },
       "note": "The topRailDepth parameter's platform default: a common 100 mm kitchen carcass rail, read by the board code where no parameter registry is loaded."
     }
+  },
+  "src/domain/wardrobe/open-floor.ts": {
+    "FOOT_ROOM_CM": {
+      "reason": "platform-proven-limit",
+      "note": "How far over the floor the back of a bay open to the floor starts: the 120 mm EN 527-1 asks clear for the feet at a desk. Fixed so the back stays as deep as it can be and keeps squaring the piece; to confirm with a workshop."
+    }
   }
 }

@@ -36,6 +36,9 @@ export interface SketchCell {
   readonly hinge?: 'left' | 'right' | undefined;
   /** A glazed or mirrored door (its leaves in the decor catalogue's glass or mirror); absent: the piece's front decor. */
   readonly glass?: SketchGlass | undefined;
+  /** `open`: its bay has no floor board under it, down to the room's floor (wardrobe/open-floor.ts). Said by the space at
+   * the foot of a bay; absent: it stands on its floor board. */
+  readonly floor?: 'open' | undefined;
   /** One door over several spaces: every space it covers names it by the same word. Absent: the space's own door. */
   readonly shared?: string | undefined;
   /** What a redrawn piece's door has that a sketch does not draw (its own style, handle, hinge, decor, type; by leaf where
@@ -189,6 +192,20 @@ export function layoutSketch(s: Sketch, thickness = SKETCH_BOARD, shelfThickness
   };
   visit(s.root, interiorRect(s, thickness, plinth), '');
   return { cells, boards };
+}
+
+/** The spaces at the foot of a bay, each with its bay: the ones whose floor board can be left out. */
+export function footCells(s: Sketch, thickness = SKETCH_BOARD, plinth = DEFAULT_PLINTH_CM): (PlacedCell & { readonly bay: number })[] {
+  const bays = sketchBays(s, thickness);
+  return layoutSketch(s, thickness, thickness, plinth).cells.flatMap(c => {
+    const bay = c.rect.y0 > 0 ? -1 : bays.findIndex(b => Math.abs(b.x0 - c.rect.x0) < .01 && Math.abs(b.x1 - c.rect.x1) < .01);
+    return bay < 0 ? [] : [{ ...c, bay }];
+  });
+}
+/** The bays a sketch leaves open to the floor, as the design keeps them; nothing when each has its floor board. */
+export function openBays(s: Sketch, thickness = SKETCH_BOARD, plinth = DEFAULT_PLINTH_CM): number[] | undefined {
+  const open = footCells(s, thickness, plinth).filter(c => c.cell.floor === 'open').map(c => c.bay);
+  return open.length ? open : undefined;
 }
 
 /** The tree with the node at `path` replaced. */

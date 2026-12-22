@@ -919,5 +919,14 @@
   "Equal fronts do not fit under this top.": "As frentes iguais não cabem sob este topo.",
   "Growing fronts do not fit under this top.": "As frentes crescentes não cabem sob este topo.",
   "Drawers sit": "Gavetas",
-  "Over the front edge": "Sobre a orla"
+  "Over the front edge": "Sobre a orla",
+  "Section {0:n}": "Seção {0}",
+  "Floor board": "Base inferior",
+  "Open to the floor": "Aberta até o chão",
+  "Section {0:n} cannot be open to the floor: its {1:ui} needs a floor board to stand on.": "A seção {0} não pode ficar aberta até o chão: {1} precisa de uma base inferior para se apoiar.",
+  "Section {0:n} cannot be open to the floor: its door needs a floor board to close on.": "A seção {0} não pode ficar aberta até o chão: a porta fecha na base inferior.",
+  "The joined section has a floor board: only one of the two was open to the floor.": "A seção unida tem base inferior: só uma das duas estava aberta até o chão.",
+  "The section open to the floor has its floor board back: the new layout stands on it.": "A seção aberta até o chão voltou a ter base inferior: o novo layout se apoia nela.",
+  "This section has its floor board back, for what stands in it.": "Esta seção voltou a ter base inferior, para o que está nela.",
+  "A section open to the floor takes no door: there is no floor board to close on.": "Uma seção aberta até o chão não leva porta: não há base inferior onde fechar."
 }

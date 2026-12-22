@@ -29,6 +29,9 @@ export interface BaseBoardContext {
   readonly inside: number;
   /** One board, its cutting size from its extent (cabinet-boards.ts `board`). */
   readonly board: BoardMaker;
+  /** Where the piece has a floor board, between the uprights that end each stretch: the whole inside, or either side of a
+   * bay open to the floor (open-floor.ts). What stands under the base stands only there. */
+  readonly floors: readonly { readonly x0: number; readonly x1: number }[];
   /** A board across the piece from `x0` to `x1`, split over partitions to fit the stock sheet (`overPartitions`). */
   readonly across: (x0: number, x1: number, make: (x0: number, x1: number) => MountedBoard) => MountedBoard[];
 }
@@ -95,19 +98,22 @@ const RAIL_TOP: MethodParts = {
  * rails are split to fit the sheet. Joined by the piece's own joints: no fittings of its own. */
 const PLINTH_FRAME: MethodParts = {
   sidesFrom: () => 0,
-  boards({ design, stock, inside, board, across }) {
-    const { w, d } = design, lift = plinthOf(design);
+  boards({ design, stock, inside, board, across, floors }) {
+    const { d } = design, lift = plinthOf(design);
     // The plinth: a frame of a front and a back rail with a bearer between them at each end and one under each rail end
     // where rails are split to fit the sheet, set back as the 3D plinth.
     // Keep the plinth screws behind the routed track grooves with custom stock.
     const setback = slides(design) && design.construction?.panelThicknessMm !== undefined ? Math.max(4, inside) : 4;
     const z0 = 2, z1 = d - setback, inner = { y0: 0, y1: lift };
-    const front = across(stock, w - stock, (x0, x1) => board('Plinth rail', 'plinth', 'plinth', { x0, x1, ...inner, z0: z1 - stock, z1 }, 'L1', 'x'));
-    const rear = across(stock, w - stock, (x0, x1) => board('Plinth rail', 'plinth', 'plinth', { x0, x1, ...inner, z0, z1: z0 + stock }, '—', 'x'));
     const bearer = (x0: number) => board('Plinth bearer', 'plinth', 'plinth', { x0, x1: x0 + stock, ...inner, z0: z0 + stock, z1: z1 - stock }, '—', 'z');
-    // Where the rails are split, a bearer stands under each end of the base beside the partition that runs through it,
-    // so the base, the rails and the bearers are all screwed through the middle of a board.
-    return [...front, ...rear, bearer(stock), ...front.slice(1).flatMap(r => [bearer(r.x0 - stock * 1.5), bearer(r.x0 + stock / 2)]), bearer(w - 2 * stock)];
+    // One frame under each stretch of floor board: it stops at the uprights beside a bay open to the floor.
+    return floors.flatMap(run => {
+      const front = across(run.x0, run.x1, (x0, x1) => board('Plinth rail', 'plinth', 'plinth', { x0, x1, ...inner, z0: z1 - stock, z1 }, 'L1', 'x'));
+      const rear = across(run.x0, run.x1, (x0, x1) => board('Plinth rail', 'plinth', 'plinth', { x0, x1, ...inner, z0, z1: z0 + stock }, '—', 'x'));
+      // Where the rails are split, a bearer stands under each end of the base beside the partition that runs through it,
+      // so the base, the rails and the bearers are all screwed through the middle of a board.
+      return [...front, ...rear, bearer(run.x0), ...front.slice(1).flatMap(r => [bearer(r.x0 - stock * 1.5), bearer(r.x0 + stock / 2)]), bearer(run.x1 - stock)];
+    });
   },
   fittings: () => [],
 };
@@ -128,12 +134,13 @@ const frontRowInset = (studioCtx: StudioContext, design: EditorDesign) =>
  * front legs; a kitchen unit's board is its run's (kitchen-runs.ts), drawn and listed by the run. */
 const LEGS: MethodParts = {
   sidesFrom: plinthOf,
-  boards({ design, board, across, studioCtx }) {
+  boards({ design, stock, board, across, studioCtx, floors }) {
     if (sharesRunPlinth(design)) return [];
     // Under a rounded bottom corner the plinth board stops where the underside curves up (bottom-profile.ts).
     const front = design.d - plinthSetbackOf(design), t = plinthBoardThickness(studioCtx, design), flat = flatBottom(studioCtx, design, plinthOf(design));
-    return across(flat.x0, flat.x1, (x0, x1) => board('Plinth board', 'plinth', 'plinth', { x0, x1, y0: 0, y1: plinthOf(design), z0: front - t, z1: front },
-      'L1', 'x', { clipped: PLINTH_CLIP_ENTRY.assembly.stage }));
+    // One board under each stretch of floor board, out to the outer faces of the uprights it ends at.
+    return floors.flatMap(run => across(Math.max(flat.x0, run.x0 - stock), Math.min(flat.x1, run.x1 + stock), (x0, x1) => board('Plinth board', 'plinth', 'plinth', { x0, x1, y0: 0, y1: plinthOf(design), z0: front - t, z1: front },
+      'L1', 'x', { clipped: PLINTH_CLIP_ENTRY.assembly.stage })));
   },
   fittings({ design, boards, studioCtx }) {
     const inset = (LEG_ENTRY.rules.edgeInsetMm ?? 50) / 10, r = legRadius(), near = .01, flat = flatBottom(studioCtx, design, plinthOf(design));

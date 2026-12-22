@@ -1,9 +1,10 @@
 import { MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
 import { horizontalDividerUnderside } from '../wardrobe/carcass';
 import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
-import { EMPTY_CELL, SKETCH_VERSION, fillRoom, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchBoard, type SketchCell, type SketchNode, type SketchPath, type SketchRect, type SketchRoom } from './sketch';
+import { EMPTY_CELL, SKETCH_VERSION, fillRoom, footCells, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchBoard, type SketchCell, type SketchNode, type SketchPath, type SketchRect, type SketchRoom } from './sketch';
 import { fillRange } from './sketch-rules';
-import { T, baseLine, boardOf, panelId, plinthOfDrawing, type SketchDrawing, type SketchMark, type SketchPanel } from './sketch-panels';
+import { needsFloorBoard } from '../wardrobe/open-floor';
+import { T, baseLine, boardOf, panelId, plinthOfDrawing, type FloorGap, type SketchDrawing, type SketchMark, type SketchPanel } from './sketch-panels';
 import { resolveCellBoards, tidyInteriorCorners, type CellBoardsResult, type InnerBoard } from './sketch-boards';
 
 /**
@@ -82,6 +83,15 @@ export function frameOf(drawing: SketchDrawing): SketchFrame | { readonly messag
   return { left, right, top, ...(base ? { base } : {}), y0: base ? mm(base.at - baseY) : Math.min(left.from, right.from) };
 }
 
+/** Whether a section from `x0` to `x1` is one the base is left out of: most of it was, so a section made wider, narrower or
+ * two by an upright stays open, and one joined with a wider one takes its floor board. */
+const isGap = (gaps: readonly FloorGap[] | undefined, x0: number, x1: number) =>
+  (gaps ?? []).reduce((sum, g) => sum + Math.max(0, Math.min(x1, g.to) - Math.max(x0, g.from)), 0) > (x1 - x0) / 2;
+/** Whether a space can be open to the floor: nothing in it stands on a floor board, and no door closes on one. */
+const takesOpenFloor = (cell: SketchCell) => cell.front === 'open' && (cell.fill === 'empty' || cell.fill === 'rail'
+  || cell.fill === 'fittings' && (cell.items ?? []).every(it => it.y > E || !needsFloorBoard(it.k))
+    && (cell.boards ?? []).every(b => b.orientation === 'horizontal' || (b.y0 ?? 0) > E) && (cell.rooms ?? []).every(r => r.rect.y0 > E || r.fill === 'empty'));
+
 /**
  * The frame drawn tidy, as it will be built: the sides from the piece's bottom up under the top, the top over the sides,
  * the base between them (and the sides down to a plinth under it), and the boards inside trimmed where they run through a side, the top or the base. The same
@@ -117,7 +127,17 @@ export function tidyFrame(drawing: SketchDrawing): SketchDrawing {
   const frameIds = new Set([left.id, right.id, top.id, ...(base ? [base.id] : [])]);
   const tidied = tidyInteriorCorners(panels, frameIds, t);
   if (tidied.some((p, k) => p.from !== panels[k]!.from || p.to !== panels[k]!.to)) changed = true;
-  return changed ? { ...drawing, panels: tidied } : drawing;
+  // The base's gaps go with the sections they are in, as the uprights now part them.
+  const gaps = drawing.floorGaps && gapsBetween(drawing.floorGaps, tidied.filter(p => p.axis === 'v' && p.at > inL && p.at < inR && p.from <= floor + E && p.to >= roof - E).map(p => p.at), inL, inR, t);
+  if (gaps && JSON.stringify(gaps) !== JSON.stringify(drawing.floorGaps)) changed = true;
+  return changed ? { ...drawing, panels: tidied, ...(drawing.floorGaps ? { floorGaps: gaps } : {}) } : drawing;
+}
+
+/** The gaps as the sections between the uprights `at` now are. */
+function gapsBetween(gaps: readonly FloorGap[], at: readonly number[], inL: number, inR: number, t: number): readonly FloorGap[] | undefined {
+  const lines = [...at].sort((a, b) => a - b), next = [inL, ...lines.map(x => mm(x + t / 2))].map((from, i) => ({ from: mm(from), to: mm(lines[i] === undefined ? inR : lines[i]! - t / 2) }))
+    .filter(b => isGap(gaps, b.from, b.to));
+  return next.length ? next : undefined;
 }
 
 export function recognize(drawing: SketchDrawing): Recognition {
@@ -207,6 +227,13 @@ export function recognize(drawing: SketchDrawing): Recognition {
     const leafCell: SketchCell = { fill: 'fittings', items: [], boards: partial.boards, ...(filledRooms.length ? { rooms: filledRooms } : {}), ...leafFront };
     root = replace(root, c.path, leafCell);
   }
+  // A section with no base under it is open to the floor, unless something in it stands there.
+  if (drawing.floorGaps) for (const foot of footCells({ ...sketch0, root }, t, plinth)) {
+    const rect = world(foot.rect);
+    if (!isGap(drawing.floorGaps, rect.x0, rect.x1) || !takesOpenFloor(foot.cell)) continue;
+    root = replace(root, foot.path, { ...foot.cell, floor: 'open' });
+    cells.forEach((c, k) => { if ((c.parent ?? c.path) === foot.path) cells[k] = { ...c, cell: { ...c.cell, floor: 'open' } }; });
+  }
   const { style, overlay } = drawing.fronts ?? {};
   const fronts = style || overlay ? { fronts: { ...(style ? { style: style as FrontStyle } : {}), ...(overlay ? { overlay: overlay as FrontOverlay } : {}) } } : {};
   const preset = drawing.preset !== undefined ? { preset: drawing.preset } : {}, corners = drawing.corners ? { corners: drawing.corners } : {};
@@ -283,8 +310,8 @@ export function drawingFromSketch(s: Sketch, at: { x: number } = { x: 0 }, board
         }
         return;
       }
-      const { fill, front } = node;
-      if (fill !== 'empty' || front !== 'open') marks.push({ x: mm((r.x0 + r.x1) / 2 + ox), y: mm((r.y0 + r.y1) / 2 + oy), ...node });
+      const { floor: _floor, ...mark } = node;
+      if (mark.fill !== 'empty' || mark.front !== 'open') marks.push({ x: mm((r.x0 + r.x1) / 2 + ox), y: mm((r.y0 + r.y1) / 2 + oy), ...mark });
       return;
     }
     panels.push(node.axis === 'v'
@@ -296,7 +323,8 @@ export function drawingFromSketch(s: Sketch, at: { x: number } = { x: 0 }, board
   };
   const { W, H } = sketchInterior(s, t, plinth);
   visit(s.root, { x0: 0, x1: W, y0: 0, y1: H });
+  const floorGaps = footCells(s, t, plinth).filter(c => c.cell.floor === 'open').map(c => ({ from: mm(c.rect.x0 + ox), to: mm(c.rect.x1 + ox) }));
   const boards = { ...(boardThickness !== undefined ? { boardThickness } : {}), ...(plinthHeight !== undefined ? { plinthHeight } : {}) };
   return { version: 1, d: s.d, ...boards, panels, marks, ...(s.fronts ? { fronts: s.fronts } : {}), ...(s.preset !== undefined ? { preset: s.preset } : {}),
-    ...(s.corners ? { corners: s.corners } : {}) };
+    ...(floorGaps.length ? { floorGaps } : {}), ...(s.corners ? { corners: s.corners } : {}) };
 }

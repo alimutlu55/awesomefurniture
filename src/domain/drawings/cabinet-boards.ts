@@ -35,6 +35,7 @@ import { drawerFrontForm } from '../wardrobe/drawer-fronts';
 import { infillCm, infillRects } from '../wardrobe/sliding-doors';
 import { pieceMethodBoards, pieceMethodCarcass, pieceSidesFrom } from '../make/method-parts';
 import { baseSpan, bottomCornerBands, outerBottomPolyline, sideFrom } from '../wardrobe/shape/bottom-profile';
+import { FOOT_ROOM_CM, bayGroups, floorRuns, openFloorsOf } from '../wardrobe/open-floor';
 import type { P } from './drawing';
 import { withContour, type BoardContour, type BoardForm } from './board-shape';
 import { frontOwn, frontStyleMark, pieceFront, type FrontOwn } from '../wardrobe/made-fronts';
@@ -85,6 +86,8 @@ export interface Board extends FrontOwn {
   /** A loose shelf made shorter: the ends that stand on no board (attachments.js boardRun). The back is nailed into its
    * edge to hold it there (make-joints.ts backFixing); with no back it is held by nothing (make-verify.ts). */
   readonly openEnds?: readonly ('left' | 'right')[] | undefined;
+  /** The back of a bay open to the floor (open-floor.ts): its lower edge stands free over the feet, in no floor board. */
+  readonly overFeet?: true | undefined;
 }
 
 const span = (pts: readonly P[], axis: 'x' | 'y') => Math.max(...pts.map(p => p[axis])) - Math.min(...pts.map(p => p[axis]));
@@ -123,13 +126,16 @@ function upright(studioCtx: StudioContext, name: string, stock: BoardStock, role
   });
 }
 
-/** The back over x0..x1: from the underside (up a rounded bottom corner's outer line, bottom-profile.ts) to the top. */
-function backUpright(studioCtx: StudioContext, design: EditorDesign, x0: number, x1: number, sidesFrom: number, back: number, depthSlope?: DepthSlope): MountedBoard {
+/** The back over x0..x1: from the underside (up a rounded bottom corner's outer line, bottom-profile.ts) to the top. Over a
+ * bay open to the floor (`open`) it stops over the feet (open-floor.ts). */
+function backUpright(studioCtx: StudioContext, design: EditorDesign, x0: number, x1: number, sidesFrom: number, back: number, depthSlope: DepthSlope | undefined, open: boolean): MountedBoard {
+  const y0 = open ? FOOT_ROOM_CM : plinthOf(design), foot = open ? { overFeet: true } as const : {};
   if (depthSlope?.kind === 'planar') {
     const y1 = Math.min(depthSlope.underAt(0), depthSlope.underAt(back));
-    return board('Back', 'back', 'back', { x0, x1, y0: plinthOf(design), y1, z0: 0, z1: back }, '—', 'y');
+    return board('Back', 'back', 'back', { x0, x1, y0, y1, z0: 0, z1: back }, '—', 'y', foot);
   }
-  const standing = upright(studioCtx, 'Back', 'back', 'back', design, x0, x1, plinthOf(design), 0, back, '—');
+  const standing = upright(studioCtx, 'Back', 'back', 'back', design, x0, x1, y0, 0, back, '—');
+  if (open) return { ...standing, ...foot };
   const under = outerBottomPolyline(studioCtx, design, sidesFrom, x0, x1);
   if (span(under, 'y') <= .05) return standing;
   const outline = [...under, ...underTop(studioCtx, design, x0, x1, 0).slice(2)];
@@ -219,24 +225,34 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
   // spans between them; with none, the sides start where the methods start them and the base spans between the sides.
   out.push(upright(studioCtx, 'Side', 'carcass', 'side', design, 0, stock, sideFrom(studioCtx, design, sidesFrom, 'left'), 0, d, 'L1', carcass, depthSlope),
     upright(studioCtx, 'Side', 'carcass', 'side', design, w - stock, w, sideFrom(studioCtx, design, sidesFrom, 'right'), 0, d, 'L1', carcass, depthSlope));
-  const methods = { design, studioCtx, stock, inside, board, across: (x0: number, x1: number, make: (x0: number, x1: number) => MountedBoard) => overPartitions(studioCtx, x0, x1, lines, carcass, sheet, make) };
+  // The runs of bays with a floor board: a bay open to the floor parts the base, the plinth under it and the back, and
+  // the uprights beside it run down as a side does (open-floor.ts). One run, the whole piece, where no bay is open.
+  const open = openFloorsOf(design), beside = (i: number) => open.has(i) || open.has(i + 1), groups = bayGroups(design);
+  const floors = floorRuns(design, lines, stock);
+  const methods = { design, studioCtx, stock, inside, board, floors, across: (x0: number, x1: number, make: (x0: number, x1: number) => MountedBoard) => overPartitions(studioCtx, x0, x1, lines, carcass, sheet, make) };
   // The carcass the piece's methods build (method-parts.ts): its top and sides as they stand (rails under a worktop, the
   // sides through), the top over the sides where none reshapes them.
   out.splice(0, out.length, ...pieceMethodCarcass(out, methods));
-  const baseRun = baseSpan(studioCtx, design, sidesFrom);
-  const bases = overPartitions(studioCtx, baseRun.x0, baseRun.x1, lines, carcass, sheet, (x0, x1) => board('Base', 'carcass', 'base', { x0, x1, y0: lift, y1: lift + stock, z0: part.z0, z1: part.z1 }, 'L1', 'x'), stock / 2);
-  const baseSeams = seamsOf(bases);
-  out.push(...bases);
+  const baseRun = baseSpan(studioCtx, design, sidesFrom), baseSeams: number[] = [];
+  for (const run of floors) {
+    const bases = overPartitions(studioCtx, Math.max(run.x0, baseRun.x0), Math.min(run.x1, baseRun.x1), lines, carcass, sheet,
+      (x0, x1) => board('Base', 'carcass', 'base', { x0, x1, y0: lift, y1: lift + stock, z0: part.z0, z1: part.z1 }, 'L1', 'x'), stock / 2);
+    baseSeams.push(...seamsOf(bases));
+    out.push(...bases);
+  }
   for (const band of bottomCornerBands(studioCtx, design, sidesFrom))
     out.push(formedCorner(band, 'bottom', stock, d, board('Corner', 'carcass', 'base', { ...bandBox(band.points), z0: 0, z1: d }, 'L1', 'x'), neutralInset(design, stock)));
-  out.push(...overPartitions(studioCtx, stock, w - stock, lines, materials.backingDecorId ?? carcass, sheet, (x0, x1) => backUpright(studioCtx, design, x0, x1, sidesFrom, back, depthSlope)));
+  // The back's parts meet in the middle of an upright beside an open bay, as a back split to fit its sheet does.
+  for (const g of groups) out.push(...overPartitions(studioCtx, g.from ? lines[g.from - 1]! : stock, g.to < widths.length - 1 ? lines[g.to]! : w - stock, lines, materials.backingDecorId ?? carcass, sheet,
+    (x0, x1) => backUpright(studioCtx, design, x0, x1, sidesFrom, back, depthSlope, g.open)));
   // The base the piece's methods build (method-parts.ts): a plinth frame's rails and bearers, legs' own plinth board.
   out.push(...pieceMethodBoards(methods));
   let bayL = stock;
   widths.forEach((sw, i) => {
     if (i < widths.length - 1) {
-      // A partition a split base or top stops at runs through it: down to the base's underside, up to the top's face.
-      const line = bayL + sw + stock / 2, from = near(baseSeams, line) ? lift : iy, through = topSeams.get(Math.round(line * 100));
+      // A partition a split base or top stops at runs through it: down to the base's underside, up to the top's face. One
+      // beside a bay open to the floor starts where the sides do.
+      const line = bayL + sw + stock / 2, from = beside(i) ? sidesFrom : near(baseSeams, line) ? lift : iy, through = topSeams.get(Math.round(line * 100));
       // Behind sliding doors a partition stops behind their tracks; behind hinged/glass doors it runs flush to the front.
       const between = boardDepth(d, partitionSetbackFor(design) + partitionInside(studioCtx, design), back);
       const standing = upright(studioCtx, 'Partition', 'carcass', 'partition', design, bayL + sw, bayL + sw + stock, from, between.z0, between.z1, 'L1', carcass, depthSlope);

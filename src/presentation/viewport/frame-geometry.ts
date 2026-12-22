@@ -80,8 +80,9 @@ export function createFrameGeometry({ studioCtx }: { readonly studioCtx: StudioC
       // The base board stops at the back's thickness (Make grooves it on to the rear for a grooved back); the back sits
       // between the sides, a grooved one its lip in from the rear (carcass.ts, back-values.ts).
       const base = baseDepthOf(studioCtx, design), lip = isGroovedBack(design) ? backLipOf(design) : 0;
-      box(w - 2 * stock, stock, base.depth, 0, lift + stock / 2, base.centre, materials.panel);
-      panel(boardUnderTop({ ...design, shape: back }, stock, w - stock, lift), backStock, -d / 2 + lip + backStock / 2, materials.back);
+      for (const b of boards.filter(b => b.name === 'Base')) box(b.x1 - b.x0, stock, base.depth, (b.x0 + b.x1 - w) / 2, lift + stock / 2, base.centre, materials.panel);
+      for (const b of boards.filter(b => b.name === 'Back'))
+          panel(boardUnderTop({ ...design, shape: back }, Math.max(stock, b.x0), Math.min(w - stock, b.x1), b.overFeet ? b.y0 : lift), backStock, -d / 2 + lip + backStock / 2, materials.back);
   }
 
   /** Side panels and partitions join the independently edited front and rear. */

@@ -103,7 +103,8 @@ export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
         if (active() || shelf.offsetParent) {
             // What a door closes decides the layouts too (door-contents.ts): the fittings, by kind, height and place.
             const held = piece?.secs.map(bay => bay.map(it => [it.k, it.h, it.y ?? '', it.x ?? '', it.w ?? ''].join(':')).join()).join('|');
-            const now = [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.d, piece?.n, piece?.wt?.join(), piece?.construction, piece?.materials, piece?.doorHang, piece?.corners, held, active(), several()];
+            const now = [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.d, piece?.n, piece?.wt?.join(), piece?.openFloors?.join(),
+                piece?.construction, piece?.materials, piece?.doorHang, piece?.corners, held, active(), several()];
             if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
         }
         frame = win?.requestAnimationFrame(watch) ?? 0;

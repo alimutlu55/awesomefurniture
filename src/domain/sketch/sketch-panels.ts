@@ -27,6 +27,9 @@ export interface SketchMark extends Partial<SketchCell> {
   readonly y: number;
 }
 
+/** A stretch of the drawing with no base board, between the faces of two uprights. */
+export interface FloorGap { readonly from: number; readonly to: number }
+
 export interface SketchDrawing {
   readonly version: 1;
   /** Depth of the piece. */
@@ -41,6 +44,9 @@ export interface SketchDrawing {
   /** The storage piece preset the drawing is a piece of: set by dropping a storage template, kept by every edit, and gone
    * when a template without one is dropped or the last board is removed (a fresh drawing is a wardrobe again). */
   readonly preset?: string | undefined;
+  /** Where the base board is left out: stretches across the drawing, each a section open to the floor (SketchCell.floor),
+   * kept by every edit of the boards (sketch-recognize.ts tidyFrame). */
+  readonly floorGaps?: readonly FloorGap[] | undefined;
   /** The frame's rounded corners (Sketch.corners), kept by every edit of the boards. */
   readonly corners?: PieceCorners | undefined;
 }
@@ -137,9 +143,9 @@ export function addPanel(drawing: SketchDrawing, drag: SketchDrag & { kind: 'pan
 
 export function removePanel(drawing: SketchDrawing, id: string): SketchDrawing {
   const panels = drawing.panels.filter(p => p.id !== id);
-  // Nothing left: the frame is blank paper again, a piece of no preset and square corners.
-  if (panels.length || drawing.preset === undefined && !drawing.corners) return { ...drawing, panels };
-  const { preset: _preset, corners: _corners, ...rest } = drawing;
+  // Nothing left: the frame is blank paper again, a piece of no preset, square corners and a whole base.
+  if (panels.length || drawing.preset === undefined && !drawing.corners && !drawing.floorGaps) return { ...drawing, panels };
+  const { preset: _preset, corners: _corners, floorGaps: _gaps, ...rest } = drawing;
   return { ...rest, panels };
 }
 

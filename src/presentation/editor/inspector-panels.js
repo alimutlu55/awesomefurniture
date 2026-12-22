@@ -97,7 +97,7 @@ export function createInspectorPanels({ studioCtx, dom, geometry, model, resourc
         const titles = { ceilings: 'Ceiling', fixtures: 'Fixtures', furnishings: 'Furnishings', room: 'Walls', studio: 'Add', wall: 'Add', wardrobe: 'Add wardrobe', kitchen: 'Add cabinet', furniture: 'Add furniture' };
         $('#ptitle').textContent = titles[p.dataset.addContext] ?? 'Add fitting';
         const space = geometry.sectionSpaceMeasurements(i);
-        $('#section-meta').textContent = 'Space · W ' + measureNumber(space.w) + ' × H ' + measureNumber(space.h) + ' × D ' + measureNumber(space.dep) + unitSuffix() + ' free';
+        $('#section-meta').textContent = 'Space · W ' + measureNumber(space.w) + ' × H ' + measureNumber(space.h + space.foot) + ' × D ' + measureNumber(space.dep) + unitSuffix() + ' free';
         $('#pfree').textContent = measureNumber(geometry.free(i)) + unitSuffix() + ' free';
         const content = dom.document.querySelector('#pcont');
         if (content) {

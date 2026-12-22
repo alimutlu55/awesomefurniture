@@ -4,11 +4,12 @@ import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_
 import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
 import { DOOR_LIMITS, cabinetDoors } from '../wardrobe/door-layout';
 import { noDoorProblem } from '../wardrobe/door-shaping';
+import { openFloorsProblem } from '../wardrobe/open-floor-rules';
 import { interiorOf } from '../interior/interior';
 import { plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { narrowSizes } from '../furniture/size-limit-values';
-import { SKETCH_BOARD, fillRoom, keptReach, sketchGeometry, layoutSketch, sketchBays, type Sketch, type SketchCell, type SketchFill, type SketchPath, type SketchRect } from './sketch';
+import { SKETCH_BOARD, fillRoom, footCells, keptReach, sketchGeometry, layoutSketch, sketchBays, type Sketch, type SketchCell, type SketchFill, type SketchPath, type SketchRect } from './sketch';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -96,6 +97,13 @@ export function sketchProblems(studioCtx: StudioContext, s: Sketch, design: Edit
         checkCellFill(studioCtx, s, design, rules, offersFitting, `${path}#${sub.index ?? k}`, subCell, subRect, panel, shelf, plinth, out);
       });
     }
+  }
+  // A space open to the floor where the piece cannot have one (open-floor-rules.ts), or not at the foot of a section.
+  const feet = footCells(s, panel, plinth), wrong = openFloorsProblem(studioCtx, design);
+  for (const { path } of layoutSketch(s, panel, shelf, plinth).cells.filter(c => c.cell.floor === 'open')) {
+    const foot = feet.find(f => f.path === path);
+    if (!foot) out.push({ path, message: 'Only the space at the foot of a section, between two full-height uprights, can be open to the floor.' });
+    else if (wrong?.bay === foot.bay) out.push({ path, message: `This space cannot be open to the floor: ${wrong.reason}.` });
   }
   for (const leaf of leaves) {
     const wide = leaf.x1 - leaf.x0 > DOOR_LIMITS.width + 1e-6, tall = leaf.y1 - leaf.y0 > DOOR_LIMITS.height + 1e-6;
