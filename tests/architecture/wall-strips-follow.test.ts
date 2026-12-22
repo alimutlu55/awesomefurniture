@@ -4,6 +4,8 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import { createSeveralCommands } from '../../src/application/commands/several-commands';
+import { createSketchCommands } from '../../src/application/commands/sketch-commands';
 import { createEditorModel } from '../../src/application/projects/editor-model.js';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
@@ -139,4 +141,32 @@ test('strips · Fill the gap leaves a gap its strip closes: only the other side 
   assert.ok(e.commands.fillSpace());
   await settled();
   assert.deepEqual([e.strips(), e.edges(), e.commands.fillableSpace()], [{ left: 5 }, [-105, 110], 0]);
+});
+
+test('strips · a piece redrawn in Sketch keeps its strips, each as wide as the gap the drawing leaves', async () => {
+  const e = editor(wardrobe({ wallStrips: { left: 5, right: 5, top: 10 } }), room(220));
+  const sketch = createSketchCommands({ active: e.piece, checkpoint: () => { e.history.checkpoint(e.model.snapshot()); }, studioCtx: S }), read = sketch.read();
+  assert.ok(read.ok);
+  const redraw = async (size: Partial<typeof read.sketch>) => { assert.deepEqual(sketch.redraw({ ...read.sketch, ...size }), []); await settled(); return e.strips(); };
+  assert.deepEqual(await redraw({}), { left: 5, right: 5, top: 10 });
+  assert.deepEqual([await redraw({ w: 204, h: 226 }), e.piece().state.w], [{ left: 8, right: 8, top: 14 }, 204]);
+  e.sceneHistory.undo();
+  assert.deepEqual([e.strips(), e.piece().state.w, e.gone], [{ left: 5, right: 5, top: 10 }, 210, []]);
+});
+
+test('strips · several pieces: each keeps to its own walls, and copies made of all at once keep only what has a gap', async () => {
+  const e = editor(wardrobe({ w: 80, n: 1, wallStrips: { left: 5 } }), room(400), -155);
+  e.model.scene.wardrobes.push({ id: 2, name: 'Wardrobe 2', x: 155, y: 0, z: 30, angle: 0, state: wardrobe({ w: 80, n: 1, wallStrips: { right: 5 } }) });
+  e.model.scene.nextWardrobeId = 3;
+  e.history.checkpoint(e.model.snapshot());
+  e.model.scene.wardrobes[1]!.x = 152;
+  await settled();
+  const all = () => e.model.scene.wardrobes.map(c => c.state.wallStrips);
+  assert.deepEqual(all(), [{ left: 5 }, { right: 8 }]);
+  const copies = createSeveralCommands({ studioCtx: S }).duplicatePieces(e.model.scene, [1, 2]);
+  assert.ok(copies.ok);
+  e.history.checkpoint(e.model.snapshot());
+  e.model.restore(JSON.stringify(copies.scene));
+  await settled();
+  assert.deepEqual([all(), e.gone], [[{ left: 5 }, { right: 8 }, undefined, undefined], []]);
 });
