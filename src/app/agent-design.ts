@@ -313,6 +313,7 @@ be built with, is refused at its path (\`wardrobes[0].methods.carcass\`) with th
 ${methodsGuide()}
 
 ## Example
+How a whole spec is written, a sloped ceiling with it, and not what to design:
 \`\`\`json
 ${JSON.stringify(EXAMPLE_SPEC).replaceAll('},{"', '},\n {"').replaceAll('],"', '],\n"')}
 \`\`\`
