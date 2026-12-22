@@ -4184,6 +4184,14 @@
           "kitchen": "induction"
         }
       }
+    },
+    "quality-levels": {
+      "allow": [],
+      "declined": [
+        "basic",
+        "good",
+        "best"
+      ]
     }
   },
   "features": {

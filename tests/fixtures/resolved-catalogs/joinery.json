@@ -1853,6 +1853,16 @@
           "kitchen": "induction"
         }
       }
+    },
+    "quality-levels": {
+      "known": [
+        "basic | Basic | platform",
+        "good | Good | platform",
+        "best | Best | platform"
+      ],
+      "offered": [],
+      "retired": [],
+      "defaults": {}
     }
   },
   "parameters": {

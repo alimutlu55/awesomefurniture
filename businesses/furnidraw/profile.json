@@ -3792,6 +3792,14 @@
           "kitchen": "induction"
         }
       }
+    },
+    "quality-levels": {
+      "allow": [
+        "basic",
+        "good",
+        "best"
+      ],
+      "declined": []
     }
   },
   "features": {
