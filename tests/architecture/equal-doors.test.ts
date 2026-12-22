@@ -344,7 +344,7 @@ test('equal doors · a piece the app lays out itself has them from the start: a 
     wardrobes: [{ against: 1, from: 200, width: 180, doors: 'hinged', for: { short: 28, long: 6, folded: 30, shoes: 8 } }] });
   const built = buildFromSpec(spec, 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(built));
-  const pieces = createEditorMapper({ studioCtx: S }).projectToScene(built.project).wardrobes;
+  const pieces = createEditorMapper({ studioCtx: S }).projectToScene(built.project)!.wardrobes;
   assert.equal(pieces.length, 2);
   for (const { name, state } of pieces) {
     const leaves = leavesAt(state, 30);
