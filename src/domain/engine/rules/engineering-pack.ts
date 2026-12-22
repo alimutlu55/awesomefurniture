@@ -4,7 +4,10 @@ import type { BuildModel, BuiltPiece } from '../build-model';
 import { bayAt } from '../physics/contents';
 import { SAG_LIMIT } from '../physics/shelf-sag';
 import { type LoadCheck, type LoadCheckKind, NEAR } from '../physics/structure';
+import { thickerTop } from '../physics/thicker-top';
+import { type TopLoad, topLoadOf } from '../physics/top-loads';
 import { thickerShelves } from '../physics/thicker-shelves';
+import { topThicknessMm } from '../../wardrobe/top-values';
 import { type EngineFinding, type Fix, type RulePack, type Severity, showPiece } from './engine-rules';
 
 import type { StudioContext } from '../../catalog/studio-context';
@@ -17,9 +20,21 @@ import type { StudioContext } from '../../catalog/studio-context';
  * (release-blockers.ts). The blocking rules on spans stay in the manufacturing check.
  */
 
-const KIND: Readonly<Record<LoadCheckKind, { what: string; why: string | ((l: LoadCheck) => string); fix?: string }>> = {
+interface KindWords {
+  readonly what: string;
+  /** `load`: what stands or sits on the piece's top. */
+  readonly why: string | ((l: LoadCheck, load: TopLoad | undefined) => string);
+  readonly fix?: string;
+  /** It is about the piece's top: its load is what is on that, and a thicker one is what holds it. */
+  readonly top?: true;
+}
+const KIND: Readonly<Record<LoadCheckKind, KindWords>> = {
   'shelf-sag': { what: 'bends', why: l => (l.onShow ? 'A shelf on show should not sag more than 1/' + Math.round(1 / SAG_LIMIT.onShow) : 'A shelf behind doors should not sag more than 1/' + Math.round(1 / SAG_LIMIT.hidden))
     + ' of its span after years under what is kept on it (beam on two supports, the board\'s stiffness and creep, what the space over it holds).', fix: 'Split the bay' },
+  'top-sag': { what: 'bends', top: true, fix: 'Split the bay', why: (_l, load) => 'A top should not bend more than 1/' + Math.round(1 / (load?.sagLimit ?? 1))
+    + ' of its span under what is on it (beam on two supports, the board\'s stiffness, and its creep under what stays). What is on it is set in Size, under Construction.' },
+  'top-strength': { what: 'must hold', top: true, fix: 'Split the bay', why: (_l, load) => 'Someone sitting down hard comes down with about ' + (load?.lands ?? 1)
+    + ' times their weight, 110 kg for the heaviest person seating at home is made for (EN 12520). A seat bent past the strength of its board breaks.' },
   'rail-span': { what: 'spans', why: 'A hanging rail longer than its rated span bows under clothes without a centre support; under coats the span is shorter.', fix: 'Split the bay' },
   'rail-load': { what: 'carries', why: 'A hanging rail carries at most what its maker rates it for.', fix: 'Split the bay' },
   'lift-load': { what: 'lifts', why: 'A pull-down rail lifts at most its rated load; heavier clothes make it drop or stick.' },
@@ -28,8 +43,8 @@ const KIND: Readonly<Record<LoadCheckKind, { what: string; why: string | ((l: Lo
   'hinge-load': { what: 'weighs', why: 'Each hinge carries part of a door\'s weight; a door heavier than its hinges are rated for drops out of line.', fix: 'Split the bay' },
   'flap-load': { what: 'weighs', why: 'A lift-up front is held open by its lift fitting pair; one heavier than it lifts drops or will not stay up.' },
   'support-load': { what: 'puts on each support', why: 'A shelf\'s supports share its weight and what stands on it; each carries at most its rating.' },
-  'hanger-load': { what: 'hangs', why: 'A wall unit hangs on its hangers with everything kept in it; a pair carries at most its rating on the wall rail.' },
-  'leg-load': { what: 'puts on each leg', why: 'The legs share the piece\'s weight and what is kept in it; each carries at most its rating.' },
+  'hanger-load': { what: 'hangs', why: 'A wall unit hangs on its hangers with everything kept in it and on its top; a pair carries at most its rating on the wall rail.' },
+  'leg-load': { what: 'puts on each leg', why: 'The legs share the piece\'s weight, what is kept in it and what is on its top; each carries at most its rating.' },
   'tip-over': { what: 'turns over at', why: 'With every drawer and door open, the drawers full and a child\'s weight on an open drawer, the piece would '
     + 'turn over its front edge if it stood free. It stands only as long as it is fixed to the wall.' },
 };
@@ -38,7 +53,7 @@ const round = (v: number, unit: LoadCheck['unit']) => unit === 'mm' && v < 50 ? 
 /** A share of the limit as a whole percentage that never reads 100% when the limit is passed. */
 export const percentOf = (utilisation: number) => utilisation > 1 ? Math.max(101, Math.round(utilisation * 100)) : Math.round(utilisation * 100);
 /** Kinds whose measure is not the load itself, so the load is said too ("spans 1204 mm with 12 kg"). */
-const SAYS_LOAD: ReadonlySet<LoadCheckKind> = new Set(['shelf-sag', 'rail-span', 'support-load', 'leg-load']);
+const SAYS_LOAD: ReadonlySet<LoadCheckKind> = new Set(['shelf-sag', 'top-sag', 'rail-span', 'support-load', 'leg-load']);
 
 /** What a check is about, after the piece's mark: a board, a fitting in its bay, or nothing more (the piece itself). */
 function subject(p: BuiltPiece, l: LoadCheck): string {
@@ -63,14 +78,28 @@ const thickerOnce = (studioCtx: StudioContext): Thicker => {
   };
 };
 
-function fixesFor(studioCtx: StudioContext, p: BuiltPiece, l: LoadCheck, thicker: Thicker): Fix[] {
+/** The thinnest top that holds what is on a piece's, millimetres; none where no top offered here does. */
+const thickerTopMm = (studioCtx: StudioContext, { piece }: BuiltPiece): number | undefined => {
+  const next = thickerTop(studioCtx, piece.design, piece.y);
+  return next ? topThicknessMm(studioCtx, next) : undefined;
+};
+
+function fixesFor(studioCtx: StudioContext, p: BuiltPiece, l: LoadCheck, thicker: Thicker, topMm: number | undefined): Fix[] {
   const fix = KIND[l.kind].fix, b = l.board !== undefined ? p.make.boards[l.board] : undefined;
   const bay = l.bay ?? (b ? bayAt(studioCtx, p.piece.design, (b.x0 + b.x1) / 2) : -1);
   // A bay an appliance stands in is as wide as the appliance: it is not split.
   const split: Fix[] = fix && bay >= 0 && !loadOf(p, l).some(c => c.fixed) ? [{ label: fix, action: { kind: 'split-bay', piece: p.piece.id, bay } }] : [];
   // A thicker board first: what a workshop does before it puts in an upright, and it changes nothing of the layout.
   const boards: Fix[] = l.kind === 'shelf-sag' && bay >= 0 && thicker(p, bay) ? [{ label: 'Thicker shelves', action: { kind: 'thicker-shelves', piece: p.piece.id, bay } }] : [];
-  return [...boards, ...split, showPiece(p.piece.id)];
+  const top: Fix[] = topMm === undefined ? [] : [{ label: 'Thicker top', action: { kind: 'thicker-top', piece: p.piece.id, thicknessMm: topMm } }];
+  return [...top, ...boards, ...split, showPiece(p.piece.id)];
+}
+
+/** One finding for a piece's top: whether it breaks, where it does; else what it is nearest to its limit in. */
+function oneOfTop(loads: readonly LoadCheck[]): readonly LoadCheck[] {
+  const tops = loads.filter(l => KIND[l.kind].top), said = tops.find(l => l.kind === 'top-strength' && l.utilisation > 1)
+    ?? tops.reduce<LoadCheck | undefined>((most, l) => l.utilisation > (most?.utilisation ?? 0) ? l : most, undefined);
+  return loads.filter(l => !KIND[l.kind].top || l === said);
 }
 
 function finding(studioCtx: StudioContext, p: BuiltPiece, l: LoadCheck, thicker: Thicker): EngineFinding | null {
@@ -80,16 +109,16 @@ function finding(studioCtx: StudioContext, p: BuiltPiece, l: LoadCheck, thicker:
   const severity: Severity | null = l.kind === 'tip-over' && l.wallFixed ? (l.utilisation > 1 ? 'advice' : null)
     : (l.sure ?? 0) > 1 ? 'blocking' : l.utilisation > 1 ? 'warning' : l.utilisation > NEAR && l.kind !== 'hinge-load' ? 'advice' : null;
   if (!severity) return null;
-  const k = KIND[l.kind], what = subject(p, l), unit = l.unit, held = SAYS_LOAD.has(l.kind) ? ' with ' + Math.round(l.kg) + ' kg' : '';
-  const of = [...new Set(loadOf(p, l).map(c => c.fixed ? fitting(c.fitting)?.name : purposeDef(c.purpose)?.label).filter(Boolean))].join(', ');
+  const k = KIND[l.kind], load = topLoadOf(studioCtx, p.piece.design, p.piece.y), topMm = k.top && thickerTopMm(studioCtx, p), what = subject(p, l), unit = l.unit, held = SAYS_LOAD.has(l.kind) ? ' with ' + Math.round(l.kg) + ' kg' : '';
+  const of = k.top ? load?.says : [...new Set(loadOf(p, l).map(c => c.fixed ? fitting(c.fitting)?.name : purposeDef(c.purpose)?.label).filter(Boolean))].join(', ');
   return {
     id: 'engineering:' + l.kind + ':' + p.piece.mark + ':' + (l.board ?? (l.bay === undefined ? 'piece' : l.bay + '.' + l.item)), pack: 'engineering', severity,
     title: l.kind === 'tip-over' ? p.piece.mark + ' must be fixed to the wall: standing free it tips with its drawers open'
         + (l.wallFixed ? '' : ', and nothing fixes it') + ' (' + percentOf(l.utilisation) + '% of what holds it down)'
       : p.piece.mark + what + ' ' + k.what + ' ' + round(l.measured, unit) + ' ' + unit + held + (of ? ' (' + of + ')' : '')
         + ', ' + percentOf(l.utilisation) + '% of its limit',
-    why: typeof k.why === 'string' ? k.why : k.why(l), piece: p.piece.id, mark: p.piece.mark, board: l.board,
-    measured: { value: round(l.measured, unit), unit }, limit: { value: round(l.limit, unit), unit }, fixes: fixesFor(studioCtx, p, l, thicker),
+    why: (typeof k.why === 'string' ? k.why : k.why(l, load)) + (k.top && !topMm ? ' No thicker top holds it here without an upright under it.' : ''), piece: p.piece.id, mark: p.piece.mark, board: l.board,
+    measured: { value: round(l.measured, unit), unit }, limit: { value: round(l.limit, unit), unit }, fixes: fixesFor(studioCtx, p, l, thicker, topMm || undefined),
   };
 }
 
@@ -98,6 +127,6 @@ export const engineeringPack: RulePack = {
   label: 'Engineering',
   evaluate: (model: BuildModel, studioCtx: StudioContext) => {
     const thicker = thickerOnce(studioCtx);
-    return model.pieces.flatMap(p => p.loads.flatMap(l => finding(studioCtx, p, l, thicker) ?? []));
+    return model.pieces.flatMap(p => oneOfTop(p.loads).flatMap(l => finding(studioCtx, p, l, thicker) ?? []));
   },
 };

@@ -5782,6 +5782,7 @@
         "depth": 45,
         "fronts": {"style": "profiled", "overlay": "full"},
         "handle": {"kind": "edge", "size": 160},
+        "steps": [{"do": "top", "thickness": "25"}],
         "layout": {
           "axis": "v",
           "at": 88.2,

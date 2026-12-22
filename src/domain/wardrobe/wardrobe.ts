@@ -79,6 +79,8 @@ export interface Wardrobe {
   /** How its drawers show their fronts where no door covers them (drawer-fronts.ts): over the carcass in the piece's overlay
    * and reveal; absent: set inside the carcass (every design saved before C5). */
   drawerFronts?: 'overlay' | undefined;
+  /** What stands or sits on its top (engine/physics/top-loads.ts); absent: what its preset is for. */
+  onTop?: import('../engine/physics/top-loads').TopLoadKey | undefined;
   /** The filler strips that close the gap beside a wall or under the ceiling, each as wide as its gap in centimetres
    * (wall-strips.ts); absent: none. */
   wallStrips?: import('./wall-strips').WallStrips | undefined;

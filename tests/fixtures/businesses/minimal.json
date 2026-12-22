@@ -1024,7 +1024,7 @@
       }
     },
     "storageBenchPieceDefaultHeight": {
-      "min": 420,
+      "min": 430,
       "max": 3000,
       "defaults": {
         "wardrobe": 450
@@ -1045,7 +1045,7 @@
       }
     },
     "windowSeatPieceDefaultHeight": {
-      "min": 420,
+      "min": 430,
       "max": 3000,
       "defaults": {
         "wardrobe": 480
@@ -2130,14 +2130,14 @@
       }
     },
     "storageBenchPieceMinHeight": {
-      "min": 420,
+      "min": 430,
       "max": 3000,
       "defaults": {
-        "wardrobe": 420
+        "wardrobe": 430
       }
     },
     "storageBenchPieceMaxHeight": {
-      "min": 420,
+      "min": 430,
       "max": 3000,
       "defaults": {
         "wardrobe": 3000
@@ -2172,14 +2172,14 @@
       }
     },
     "windowSeatPieceMinHeight": {
-      "min": 420,
+      "min": 430,
       "max": 3000,
       "defaults": {
-        "wardrobe": 420
+        "wardrobe": 430
       }
     },
     "windowSeatPieceMaxHeight": {
-      "min": 420,
+      "min": 430,
       "max": 3000,
       "defaults": {
         "wardrobe": 3000

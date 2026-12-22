@@ -24,6 +24,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { withTop, type TopChange } from '../../src/domain/wardrobe/top-change';
 import { insetAt } from '../../src/domain/wardrobe/top-edge';
 import { topOverFrontsProblem } from '../../src/domain/wardrobe/top-over-fronts';
+import { topThicknessMm } from '../../src/domain/wardrobe/top-values';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 
 /** A new piece of a preset, or a wardrobe, in a room of its own. */
@@ -61,7 +62,7 @@ for (const preset of [...PIECE_PRESETS.map(p => p.id), undefined]) test(`a top o
     const next = topped(design, change, edge), all = boards(next), [lid] = top(next);
     assert.deepEqual(verifyPiece(S, made(next)).map(d => d.what), [], name);
     near(Math.max(...all.map(b => b.y1)), design.h, `${name} outer height`);
-    near(Math.max(...all.map(b => b.y1)) - lid!.y0, (change.thicknessMm ?? 18) / 10, `${name} thickness`);
+    near(Math.max(...all.map(b => b.y1)) - lid!.y0, (change.thicknessMm ?? topThicknessMm(S, design)) / 10, `${name} thickness`);
     near(lid!.x0, -(change.sideMm ?? 0) / 10, `${name} left end`); near(Math.max(...top(next).map(b => b.x1)), design.w + (change.sideMm ?? 0) / 10, `${name} right end`);
     if (change.frontMm !== undefined) {
       const face = Math.max(design.d, ...fronts(next).map(b => b.z1));

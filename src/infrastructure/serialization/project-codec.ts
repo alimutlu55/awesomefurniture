@@ -18,6 +18,7 @@ import { PIECE_ENVELOPE, withinPieceEnvelope } from '../../domain/furniture/piec
 import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { isDrawerBoxFitting } from '../../domain/make/board-values';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
+import { TOP_LOAD_KEYS } from '../../domain/engine/physics/top-loads';
 import { LEG_FINISH_KEYS } from '../../domain/hardware/leg-finishes';
 import { horizontalDividerUnderside, PIECE_STANDS, plinthOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { CABLE_BOARDS } from '../../domain/wardrobe/cable-hole';

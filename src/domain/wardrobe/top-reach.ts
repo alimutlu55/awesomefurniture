@@ -28,11 +28,12 @@ export const TOP_IN_TWO = 'The top is longer than a sheet and cut in two, so its
 export function topReachRefusal(studioCtx: StudioContext, design: EditorDesign, sideMm = savedTop(design, 'topSideReachMm') ?? 0): string | null {
   if (!hasOwnTop(design)) return 'Only a level top can stand out.';
   if (!carcassMaking(builtMethodKeys(design)['carcass']!).topOverSides) return SIDES_BESIDE_TOP;
-  // A top longer than its sheet is cut over an upright that runs through it (split-boards.ts): standing out, the upright
-  // would leave a notch in its front edge.
-  return design.n > 1 && !fitsStock(studioCtx, Math.round(design.w * 10) + 2 * sideMm, Math.round(design.d * 10), resolveMaterials(design).carcassDecorId, stockSheetOf(design))
-    ? TOP_IN_TWO : null;
+  // Standing out, the upright its halves meet at would leave a notch in its front edge.
+  return topInTwo(studioCtx, design, sideMm) ? TOP_IN_TWO : null;
 }
+/** Whether the piece's top is longer than its sheet: it is cut over an upright that runs through it (split-boards.ts). */
+export const topInTwo = (studioCtx: StudioContext, design: EditorDesign, sideMm = 0): boolean =>
+  design.n > 1 && !fitsStock(studioCtx, Math.round(design.w * 10) + 2 * sideMm, Math.round(design.d * 10), resolveMaterials(design).carcassDecorId, stockSheetOf(design));
 
 /** Whether the top ends past the piece's sides: what stands beside a side there, a filler strip, would run into it. */
 export const topPastSides = (design: EditorDesign): boolean =>

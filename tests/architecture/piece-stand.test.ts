@@ -25,6 +25,7 @@ import { piecefronts } from '../../src/domain/drawings/fronts';
 import { pieceHardware } from '../../src/domain/hardware/piece-hardware';
 import { CABINET_HANGER_ENTRY, WALL_BRACKET_ENTRY } from '../../src/domain/hardware/legs-brackets-hardware';
 import { interiorFloorOf, plinthOf } from '../../src/domain/wardrobe/carcass';
+import { topThickness } from '../../src/domain/wardrobe/top-values';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { createProject, type ProjectDocument } from '../../src/domain/project/project';
 
@@ -57,7 +58,7 @@ for (const stand of ['wall', 'floor'] as const) for (const id of ['sideboard', '
   const mp = makePiece(PLATFORM_STUDIO, inputOf(scene), piece.id)!;
   assert.ok(!mp.boards.some(b => b.stock === 'plinth'), 'no plinth board');
   // Its inside took the plinth at the top: the fittings reaching the top share it, no gap opens over them.
-  const inside = piece.state.h - interiorFloorOf(PLATFORM_STUDIO, piece.state) - 1.8;
+  const inside = piece.state.h - interiorFloorOf(PLATFORM_STUDIO, piece.state) - topThickness(PLATFORM_STUDIO, piece.state);
   for (const items of piece.state.secs.slice(0, piece.state.n)) if (items.length) assert.ok(Math.abs(Math.max(...items.map(it => (it.y ?? 0) + it.h)) - inside) < .06, `${id}: its fittings reach the top`);
   if (stand === 'floor') {
     assert.equal(piece.y || 0, 0);
