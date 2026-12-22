@@ -1173,6 +1173,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0", "0.1.0", "5.0.1", "5.1.1"]
       }
     ]
@@ -1238,6 +1239,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["4.0.1", "4.1.1"]
       },
       {
@@ -1280,7 +1282,8 @@
               "b": {"fill": "fittings", "front": "pair", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
             }
           }
-        }
+        },
+        "steps": [{"do": "equal-doors"}]
       }
     ]
   },
@@ -1335,6 +1338,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0", "0.1.0"]
       },
       {
@@ -1375,6 +1379,7 @@
             "b": {"fill": "fittings", "front": "pair", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["1.0.1", "1.1.1"]
       }
     ]
@@ -1463,6 +1468,7 @@
         "height": 236,
         "width": 390,
         "from": 0,
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0"]
       }
     ]
@@ -1564,7 +1570,7 @@
               "b": {
                 "axis": "h",
                 "at": 64,
-                "a": {"fill": "empty", "front": "open"},
+                "a": {"fill": "empty", "front": "open", "floor": "open"},
                 "b": {"axis": "h", "at": 194, "a": {"fill": "empty", "front": "open"}, "b": {"fill": "empty", "front": "pair"}, "thicknessMm": 25},
                 "thicknessMm": 25
               }
@@ -1591,6 +1597,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0", "0.1.0", "5.0.0", "5.1.0"]
       }
     ]
@@ -2091,7 +2098,7 @@
               "a": {
                 "axis": "h",
                 "at": 64,
-                "a": {"fill": "empty", "front": "open"},
+                "a": {"fill": "empty", "front": "open", "floor": "open"},
                 "b": {
                   "axis": "h",
                   "at": 176,
@@ -2554,6 +2561,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0", "4.0.1"]
       }
     ]
@@ -2874,6 +2882,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0", "0.1.0", "3.0.1", "3.1.1"]
       }
     ]
@@ -2929,6 +2938,7 @@
             "b": {"fill": "fittings", "front": "door", "glass": "mirror", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0", "0.1.0"]
       },
       {
@@ -3097,7 +3107,7 @@
             }
           }
         },
-        "steps": [{"do": "thicker-shelves", "bay": 1}, {"do": "thicker-shelves", "bay": 2}, {"do": "thicker-shelves", "bay": 3}, {"do": "thicker-shelves", "bay": 4}],
+        "steps": [{"do": "thicker-shelves", "bay": 1}, {"do": "thicker-shelves", "bay": 2}, {"do": "thicker-shelves", "bay": 3}, {"do": "thicker-shelves", "bay": 4}, {"do": "equal-doors"}],
         "openingStops": ["0.2.0", "3.2.1"]
       }
     ]
@@ -3193,6 +3203,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.4.0", "3.0.0", "3.1.0"]
       }
     ]
@@ -3211,7 +3222,7 @@
         "handle": {"kind": "profile", "size": "full"},
         "layout": {
           "axis": "v",
-          "at": 56.3,
+          "at": 58.2,
           "a": {
             "axis": "h",
             "at": 194,
@@ -3231,7 +3242,7 @@
             "at": 194,
             "a": {
               "fill": "fittings",
-              "front": "pair",
+              "front": "door",
               "glass": "mirror",
               "items": [
                 {"k": "shoepull", "h": 20, "tray": "angled", "y": 0},
@@ -3239,9 +3250,10 @@
                 {"k": "long", "h": 141, "y": 40}
               ]
             },
-            "b": {"fill": "fittings", "front": "pair", "glass": "mirror", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
+            "b": {"fill": "fittings", "front": "door", "glass": "mirror", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
           }
-        }
+        },
+        "openingStops": ["0.0.0", "0.1.0"]
       },
       {
         "against": 1,
@@ -3333,7 +3345,7 @@
                 "a": {
                   "axis": "h",
                   "at": 64,
-                  "a": {"fill": "empty", "front": "open"},
+                  "a": {"fill": "empty", "front": "open", "floor": "open"},
                   "b": {"axis": "h", "at": 194, "a": {"fill": "empty", "front": "open"}, "b": {"fill": "empty", "front": "pair"}, "thicknessMm": 25},
                   "thicknessMm": 25
                 },
@@ -3388,6 +3400,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["4.1.1", "4.6.1"]
       }
     ]
@@ -3526,7 +3539,7 @@
             "b": {
               "axis": "h",
               "at": 64,
-              "a": {"fill": "empty", "front": "open"},
+              "a": {"fill": "empty", "front": "open", "floor": "open"},
               "b": {"axis": "h", "at": 194, "a": {"fill": "empty", "front": "open"}, "b": {"fill": "empty", "front": "pair"}}
             }
           },
@@ -3550,7 +3563,7 @@
                 "axis": "h",
                 "at": 194,
                 "a": {"fill": "shelves", "count": 3, "front": "open"},
-                "b": {"fill": "fittings", "front": "door", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
+                "b": {"fill": "fittings", "front": "pair", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
               }
             },
             "b": {
@@ -3565,12 +3578,13 @@
               "b": {
                 "axis": "h",
                 "at": 64,
-                "a": {"fill": "empty", "front": "open"},
+                "a": {"fill": "empty", "front": "open", "floor": "open"},
                 "b": {"axis": "h", "at": 194, "a": {"fill": "empty", "front": "open"}, "b": {"fill": "empty", "front": "pair"}}
               }
             }
           }
         },
+        "steps": [{"do": "equal-doors"}, {"do": "thicker-shelves", "bay": 3}],
         "openingStops": ["0.2.0", "4.2.1"]
       }
     ]
@@ -3649,7 +3663,7 @@
                 "a": {
                   "axis": "h",
                   "at": 64,
-                  "a": {"fill": "empty", "front": "open"},
+                  "a": {"fill": "empty", "front": "open", "floor": "open"},
                   "b": {"axis": "h", "at": 194, "a": {"fill": "empty", "front": "open"}, "b": {"fill": "empty", "front": "pair"}, "thicknessMm": 25},
                   "thicknessMm": 25
                 },
@@ -3704,13 +3718,14 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.1.0", "0.6.0", "4.1.1", "4.6.1"]
       }
     ]
   },
   "office-sideboard": {
     "specVersion": 1,
-    "room": {"width": 360, "depth": 320, "height": 260, "furnishings": [{"kind": "desk", "wall": 4, "at": 185}, {"kind": "rug", "type": "medium"}]},
+    "room": {"width": 360, "depth": 320, "height": 260, "furnishings": [{"kind": "desk", "wall": 4, "at": 110}, {"kind": "rug", "type": "medium"}]},
     "wardrobes": [
       {
         "against": 1,
@@ -3820,6 +3835,7 @@
         "width": 340,
         "height": 256,
         "depth": 55,
+        "usedBy": {"key": "child", "height": 120},
         "fronts": {"style": "rounded", "overlay": "full"},
         "handle": {"kind": "recessed", "size": 128},
         "layout": {
@@ -3878,6 +3894,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0", "0.1.0", "0.2.0", "4.0.1", "4.1.1", "4.2.1"]
       }
     ]
@@ -3898,6 +3915,7 @@
         "width": 360,
         "height": 256,
         "depth": 55,
+        "usedBy": {"key": "child", "height": 120},
         "fronts": {"style": "rounded", "overlay": "full"},
         "handle": {"kind": "recessed", "size": 128},
         "layout": {
@@ -3929,7 +3947,7 @@
               "a": {
                 "axis": "h",
                 "at": 64,
-                "a": {"fill": "empty", "front": "open"},
+                "a": {"fill": "empty", "front": "open", "floor": "open"},
                 "b": {
                   "axis": "h",
                   "at": 162,
@@ -3958,6 +3976,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0", "0.1.0", "0.2.0", "4.0.1", "4.1.1"]
       }
     ]
@@ -3981,6 +4000,7 @@
         "width": 380,
         "height": 256,
         "depth": 55,
+        "usedBy": {"key": "child", "height": 120},
         "fronts": {"style": "rounded", "overlay": "full"},
         "handle": {"kind": "recessed", "size": 128},
         "layout": {
@@ -4064,6 +4084,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0", "0.1.0", "0.2.0", "5.0.1", "5.1.1", "5.2.1"]
       }
     ]
@@ -4084,6 +4105,7 @@
         "width": 320,
         "height": 114,
         "depth": 42,
+        "usedBy": {"key": "child", "height": 120},
         "fronts": {"style": "rounded", "overlay": "full"},
         "handle": {"kind": "recessed", "size": 128},
         "corners": {"r": 16, "topLeft": true, "topRight": true},
@@ -4142,6 +4164,7 @@
         "width": 318,
         "height": 256,
         "depth": 55,
+        "usedBy": {"key": "child", "height": 120},
         "fronts": {"style": "rounded", "overlay": "full"},
         "handle": {"kind": "recessed", "size": 128},
         "layout": {
@@ -4185,17 +4208,18 @@
                 "axis": "h",
                 "at": 194,
                 "a": {
-                  "fill": "fittings",
-                  "front": "pair",
-                  "items": [{"k": "drawer", "h": 22, "y": 0}, {"k": "pants", "h": 45, "y": 22}, {"k": "short", "h": 94, "y": 67}]
+                  "axis": "h",
+                  "at": 135,
+                  "a": {"fill": "fittings", "front": "pair", "items": [{"k": "drawer", "h": 22, "y": 0}, {"k": "short", "h": 94, "y": 22}]},
+                  "b": {"fill": "shelves", "front": "pair", "count": 1}
                 },
                 "b": {"fill": "empty", "front": "pair"}
               }
             }
           }
         },
-        "steps": [{"do": "thicker-shelves", "bay": 2}],
-        "openingStops": ["0.0.0", "0.1.0", "3.0.1", "3.1.1"]
+        "steps": [{"do": "thicker-shelves", "bay": 2}, {"do": "equal-doors"}],
+        "openingStops": ["0.0.0", "0.1.0", "3.0.1", "3.1.1", "3.2.1"]
       },
       {
         "against": 4,
@@ -4203,6 +4227,7 @@
         "width": 180,
         "height": 190,
         "depth": 42,
+        "usedBy": {"key": "child", "height": 120},
         "fronts": {"style": "rounded", "overlay": "full"},
         "handle": {"kind": "recessed", "size": 128},
         "corners": {"r": 16, "topLeft": true},
@@ -4572,6 +4597,7 @@
           },
           "b": {"axis": "h", "at": 194, "a": {"fill": "shelves", "front": "pair", "count": 5}, "b": {"fill": "empty", "front": "pair"}}
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0", "1.0.1", "1.1.1"]
       }
     ]
@@ -4898,6 +4924,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.1.0", "0.5.0", "3.1.1", "3.5.1"]
       }
     ]
@@ -5060,18 +5087,18 @@
             "a": {
               "axis": "h",
               "at": 194,
-              "a": {"fill": "fittings", "front": "door", "items": [{"k": "shoepull", "h": 22, "y": 0}, {"k": "long", "h": 148, "y": 22}]},
-              "b": {"fill": "empty", "front": "door"}
+              "a": {"fill": "fittings", "front": "pair", "items": [{"k": "shoepull", "h": 22, "y": 0}, {"k": "long", "h": 148, "y": 22}]},
+              "b": {"fill": "empty", "front": "pair"}
             },
             "b": {
               "axis": "h",
               "at": 194,
               "a": {
                 "fill": "fittings",
-                "front": "door",
+                "front": "pair",
                 "items": [{"k": "drawer", "h": 22, "y": 0}, {"k": "pants", "h": 45, "y": 22}, {"k": "short", "h": 94, "y": 67}]
               },
-              "b": {"fill": "empty", "front": "door"}
+              "b": {"fill": "empty", "front": "pair"}
             }
           },
           "b": {
@@ -5152,7 +5179,7 @@
             }
           }
         },
-        "steps": [{"do": "thicker-shelves", "bay": 3}, {"do": "thicker-shelves", "bay": 4}],
+        "steps": [{"do": "thicker-shelves", "bay": 3}, {"do": "thicker-shelves", "bay": 4}, {"do": "equal-doors"}],
         "openingStops": ["0.0.0", "0.1.0", "4.0.1", "4.3.1", "4.7.1"]
       }
     ]
@@ -5324,6 +5351,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0", "0.1.0", "4.0.1", "4.3.1", "4.7.1"]
       }
     ]
@@ -5503,6 +5531,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.1.0", "0.6.0", "3.1.1", "3.6.1"]
       }
     ]
@@ -5592,7 +5621,7 @@
             "b": {"fill": "shelves", "count": 4, "front": "pair", "glass": "glass"}
           }
         },
-        "steps": [{"do": "thicker-shelves", "bay": 1}],
+        "steps": [{"do": "thicker-shelves", "bay": 1}, {"do": "equal-doors"}],
         "openingStops": ["0.1.0", "0.2.0"]
       },
       {
@@ -5628,6 +5657,7 @@
             "b": {"axis": "h", "at": 190, "a": {"fill": "empty", "front": "open"}, "b": {"fill": "shelves", "count": 2, "front": "pair", "glass": "glass"}}
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["1.0.1", "1.2.1"]
       }
     ]
@@ -6222,7 +6252,7 @@
   },
   "under-stairs-room": {
     "specVersion": 1,
-    "room": {"width": 380, "depth": 130, "height": 240, "openings": [{"wall": 4, "kind": "door", "width": 80, "from": 25}]},
+    "room": {"width": 380, "depth": 150, "height": 240, "openings": [{"wall": 4, "kind": "door", "width": 80, "from": 45}]},
     "ceilings": [{"wall": 1, "shape": "landing", "points": [[95, 215], [158, 215], [340, 90], [380, 90]], "depth": 115}],
     "wardrobes": [
       {
@@ -6246,7 +6276,7 @@
   },
   "under-stairs-drawers-room": {
     "specVersion": 1,
-    "room": {"width": 380, "depth": 130, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 80, "from": 25}]},
+    "room": {"width": 380, "depth": 150, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 80, "from": 45}]},
     "ceilings": [{"wall": 1, "shape": "landing", "points": [[95, 215], [160, 215], [340, 90], [380, 90]], "depth": 115}],
     "wardrobes": [
       {
@@ -6262,13 +6292,13 @@
   },
   "under-stairs-shoes-room": {
     "specVersion": 1,
-    "room": {"width": 380, "depth": 130, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 80, "from": 25}]},
+    "room": {"width": 380, "depth": 150, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 80, "from": 45}]},
     "ceilings": [{"wall": 1, "shape": "landing", "points": [[95, 215], [160, 215], [340, 90], [380, 90]], "depth": 115}],
     "wardrobes": [{"against": 1, "fill": true, "depth": 50, "doors": "none", "for": {"shoes": 48, "folded": 12}}]
   },
   "under-stairs-coats-room": {
     "specVersion": 1,
-    "room": {"width": 380, "depth": 130, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 80, "from": 25}]},
+    "room": {"width": 380, "depth": 150, "height": 260, "openings": [{"wall": 4, "kind": "door", "width": 80, "from": 45}]},
     "ceilings": [{"wall": 1, "shape": "landing", "points": [[95, 215], [158, 215], [340, 90], [380, 90]], "depth": 115}],
     "wardrobes": [{"against": 1, "fill": true, "depth": 58, "doors": "none", "for": {"long": 12, "short": 12, "shoes": 24}}]
   },
@@ -6276,10 +6306,10 @@
     "specVersion": 1,
     "room": {
       "width": 380,
-      "depth": 165,
+      "depth": 180,
       "height": 260,
-      "openings": [{"wall": 4, "kind": "door", "width": 80, "from": 35}],
-      "furnishings": [{"kind": "desk", "wall": 1, "at": 85}]
+      "openings": [{"wall": 4, "kind": "door", "width": 80, "from": 50}],
+      "furnishings": [{"kind": "desk", "place": {"x": -85, "z": 25, "turn": 0}, "width": 110, "depth": 50}]
     },
     "ceilings": [{"wall": 1, "shape": "landing", "points": [[140, 220], [180, 220], [345, 95], [380, 95]], "depth": 115}],
     "wardrobes": [{"against": 1, "from": 160, "width": 220, "depth": 50, "doors": "none", "for": {"folded": 28, "small": 28}}]
@@ -6355,6 +6385,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.1.0", "0.2.0", "4.1.1", "4.2.1"]
       }
     ]
@@ -6453,6 +6484,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["3.0.1", "3.1.1"]
       },
       {
@@ -6515,7 +6547,8 @@
               "b": {"fill": "empty", "front": "pair"}
             }
           }
-        }
+        },
+        "steps": [{"do": "equal-doors"}]
       }
     ]
   },
@@ -6582,6 +6615,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0", "0.1.0", "4.0.1", "4.1.1"]
       }
     ]
@@ -6663,6 +6697,7 @@
             }
           }
         },
+        "steps": [{"do": "equal-doors"}],
         "openingStops": ["0.0.0", "0.1.0", "4.0.1", "4.1.1"]
       }
     ]

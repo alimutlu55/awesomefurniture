@@ -7,7 +7,7 @@ const TABLE = { kind: 'dining-table', finish: { wood: 'oak', fabric: 'oatmeal' }
 export const DINING_ROOMS = [
   {
     id: 'dining-bar', name: 'Dining room with a bar', layout: 'Bar wall', room: 'dining',
-    description: 'A home bar on the back wall, a sideboard and a drinks cabinet on the side, a table for four',
+    description: 'A home bar on the back wall, with cupboards over the counter',
     spec: {
       specVersion: 1,
       room: { width: 440, depth: 400, openings: [{ wall: 3, kind: 'door', from: 320 }, { wall: 4, kind: 'window', width: 140 }], paint: [{ color: '#e7e0d6' }],
@@ -17,7 +17,7 @@ export const DINING_ROOMS = [
   },
   {
     id: 'dining-sideboard', name: 'Dining room with a sideboard', layout: 'Sideboard', room: 'dining',
-    description: 'A long sideboard between two glass display cabinets, a table for six',
+    description: 'A long sideboard for tableware along the back wall',
     spec: {
       specVersion: 1,
       room: { width: 420, depth: 400, openings: [{ wall: 3, kind: 'door', from: 330 }, { wall: 4, kind: 'window', width: 160 }], paint: [{ color: '#e9e2d8' }],
@@ -27,7 +27,7 @@ export const DINING_ROOMS = [
   },
   {
     id: 'dining-alcove-bar', name: 'Dining room with an alcove bar', layout: 'Alcove bar', room: 'dining',
-    description: 'A wine cooler and drawers in the alcove beside the chimney breast, glass shelves over them, a table for four',
+    description: 'A bar with drawers in the alcove beside the chimney breast',
     spec: {
       specVersion: 1,
       room: { width: 280, depth: 380, openings: [{ wall: 3, kind: 'door', from: 200 }, { wall: 2, kind: 'window', width: 120 }], paint: [{ color: '#e4ddd2' }],
@@ -39,7 +39,7 @@ export const DINING_ROOMS = [
   },
   {
     id: 'dining-coffee', name: 'Dining room with a coffee station', layout: 'Coffee station', room: 'dining',
-    description: 'A pantry, drawers and a cupboard with a wall cupboard and a shelf for cups, a table for four',
+    description: 'A pantry and drawers with wall storage over them, for coffee and cups',
     spec: {
       specVersion: 1,
       room: { width: 380, depth: 380, openings: [{ wall: 3, kind: 'door', from: 300 }, { wall: 2, kind: 'window', width: 120 }], paint: [{ color: '#ebe5db' }],
@@ -49,7 +49,7 @@ export const DINING_ROOMS = [
   },
   {
     id: 'dining-drinks-wall', name: 'Dining room with a drinks wall', layout: 'Drinks wall', room: 'dining',
-    description: 'A drinks cabinet between two glass display cabinets, a table for six',
+    description: 'A drinks cabinet between two glass display cabinets',
     spec: {
       specVersion: 1,
       room: { width: 420, depth: 400, openings: [{ wall: 3, kind: 'door', from: 330 }, { wall: 2, kind: 'window', width: 160 }], paint: [{ color: '#e6dfd5' }],
@@ -59,7 +59,7 @@ export const DINING_ROOMS = [
   },
   {
     id: 'dining-corner-bar', name: 'Dining room with a corner bar', layout: 'Corner bar', room: 'dining',
-    description: 'A bar with a sink and a wine cooler, a bar-height counter round the corner to stand at, a table for four',
+    description: 'A bar with a sink and a wine cooler, a bar-height counter round the corner to stand at',
     spec: {
       specVersion: 1,
       room: { width: 420, depth: 400, openings: [{ wall: 3, kind: 'door', from: 330 }, { wall: 2, kind: 'window', width: 140 }], paint: [{ color: '#e8e1d6' }],
