@@ -114,8 +114,8 @@ test('the guide: the spec without the lists the catalog gives, what doors reach 
   const agent = practiceAgent(), spec = await agent.text('guide', { topic: 'spec' }), design = await agent.text('guide', { topic: 'design' });
   assert.ok(spec.length < 50_000, `${spec.length} letters`);
   assert.match(spec, /catalog \{"topic": "rooms"\}/); assert.match(spec, /catalog \{"topic": "sets"\}/);
-  assert.match(design, /hinged door reaches 240 cm/); assert.match(design, /sliding doors 300 cm/);
-  assert.match(design, /No `review` in an answer means/);
+  assert.match(design, /hinged leaf is at most 240 high/); assert.match(design, /Sliding doors: 300 across, 260 high/);
+  assert.match(design, /`review`.*none in an answer means none was found/s);
 });
 
 test('wall left free in a corner between two hung rows is for the cabinet beside it: one of its own there could not open', async () => {

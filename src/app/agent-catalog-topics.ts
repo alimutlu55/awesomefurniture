@@ -55,6 +55,13 @@ function pieceSizes(catalog: Catalog, preset: string) {
   return { width: axis('w'), height: axis('h'), depth: axis('d'), stands: furnitureModule(design).stands(design, known) };
 }
 
+/** The sizes a new piece can be in this studio: a wardrobe's, and how low its lowest storage piece is (one that stands is
+ * asked as a low one: a tall one is not made low by resizing it). */
+export function studioSizes(studioCtx: StudioContext) {
+  const range = (preset?: string) => { const design = { ...createEditorState(studioCtx, preset), h: 0 }; return furnitureModule(design).sizes(studioCtx, design); };
+  return { tall: range(), low: Math.min(...offered(studioCtx, 'piece-presets').map(e => range(e.id).h[0])) };
+}
+
 const doorStyle = (studioCtx: StudioContext) => (entry: CollectionEntry<FrontStyleDef>) => {
   const style = entry.item, geometry = frontGeometry(style.geometry);
   // What this style is, from its own numbers (a profiled edge is a slab with a moulded edge, not a plain slab).
