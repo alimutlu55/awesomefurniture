@@ -43,7 +43,7 @@ async function post(body: unknown, { headers = {}, business = FURNIDRAW_BUSINESS
 const call = (name: string, args: unknown, options?: Parameters<typeof post>[1]) =>
   post({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name, arguments: args } }, options);
 const known = () => studioContext(FURNIDRAW_BUSINESS.catalog);
-const BEDROOM = { specVersion: 1, room: { template: 'bedroom' }, wardrobes: [{ against: 1, width: 240, for: { short: 30, shoes: 10 } }] };
+const BEDROOM = { specVersion: 1, room: { template: 'bedroom' }, wardrobes: [{ against: 1, width: 240, steps: [{ do: 'bays', count: 2 }, { do: 'place-fitting', bay: 1, kind: 'short', from: 0, height: 90 }, { do: 'place-fitting', bay: 2, kind: 'shoe', from: 0, height: 20 }] }] };
 /** The designs this file's calls keep: in memory, as the dev server keeps them. */
 const kept = memoryDesignStores();
 const answer = async (name: string, args: unknown, options?: Parameters<typeof post>[1]) => {

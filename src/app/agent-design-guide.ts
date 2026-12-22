@@ -1,3 +1,5 @@
+import { stacked } from './agent-examples';
+import { fitting } from '../domain/wardrobe/fittings';
 import { PRACTICE_RULES } from '../domain/practice/practice-rules';
 import { shelfSpanFor } from '../domain/wardrobe/carcass';
 import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
@@ -29,9 +31,17 @@ const EXAMPLE = {
 /** A wardrobe wall to wall and to the ceiling, too tall for one door: agent-design-guide.test.ts sends this one too. */
 const WARDROBE = {
   room: { width: 300, depth: 360, height: 260, openings: [{ kind: 'door', wall: 3, from: 100, width: 80 }] },
-  wardrobes: [{ against: 1, from: 0, width: 300, height: 257, for: { long: 8, short: 30, folded: 30, shoes: 12, small: 10 }, steps: [{ do: 'doors', layout: 'rows' }] }],
+  wardrobes: [{ against: 1, from: 0, width: 300, height: 257, steps: [{ do: 'bays', count: 4 },
+    ...stacked(1, ['long', 180], ['seasonal', 60]), ...stacked(2, ['short', 90], ['short', 90], ['seasonal', 60]),
+    ...stacked(3, ['drawer', 24], ['drawer', 24], ['sdrawer', 16], ['sdrawer', 16], ['folded', 33], ['folded', 33], ['seasonal', 34], ['seasonal', 60]),
+    ...stacked(4, ['shoe', 18], ['shoe', 18], ['shoe', 18], ['shoe', 18], ['shoe', 18], ['short', 90], ['seasonal', 60]),
+    { do: 'doors', layout: 'rows' }] }],
 };
-const wardrobe = `{"spec": {"specVersion": 1,\n "room": ${JSON.stringify(WARDROBE.room)},\n "wardrobes": [${JSON.stringify(WARDROBE.wardrobes[0])}]}}`;
+/** Each bay's fittings on a line of their own. */
+const bayBreak = /\},\{(?="do":"(?:place-fitting","bay":\d,"kind":"[a-z]+","from":0,|doors"))/g;
+const wardrobe = `{"spec": {"specVersion": 1,\n "room": ${JSON.stringify(WARDROBE.room)},\n "wardrobes": [${JSON.stringify(WARDROBE.wardrobes[0]).replace(bayBreak, '},\n  {')}]}}`;
+/** How high a fitting is made, from its own entry. */
+const high = (key: Parameters<typeof fitting>[0]) => { const f = fitting(key)!; return `${f.min} to ${f.max}`; };
 /** One line for the room and one for each cabinet, so it reads as a list. */
 const written = `{"spec": {"specVersion": 1,\n "room": ${JSON.stringify(EXAMPLE.room)},\n "kitchen": [\n  ${EXAMPLE.kitchen.map(u => JSON.stringify(u)).join(',\n  ')}\n ]}}`;
 
@@ -73,18 +83,23 @@ start_design, read what comes back, mend it in one or two applies.
 need: ${KEPT_PURPOSES.map(key => `\`${key}\` (${purposeDef(key)!.label.toLowerCase()})`).join(', ')}. In a cabinet's \`steps\` it goes before its doors.
 ${example}
 ## A wardrobe
-Ask what they own and hang. \`for\` with the counts (\`{"short": 30, "long": 8, "shoes": 12}\`) sets out its rails, shelves and
-drawers; a warning says what it has no room for. Make it as wide and as high as its wall allows (\`fit-to-wall\` for the
-width), no bay wider than its shelves carry (${shelfSpanFor(1.8)} cm in 18 mm board), drawers where they are looked down into, no higher than
-about a metre off the floor.
+Ask what they own and hang. Make it as wide and as high as its wall allows, no bay wider than its shelves carry
+(${shelfSpanFor(1.8)} cm in 18 mm board). Then set its inside out in the same call: \`bays\`, and each bay from the floor up with
+\`place-fitting\`, each one starting where the one under it ends (\`from\`), all of them to the top. How high each is:
+- \`short\`, shirts and jackets, ${high('short')}: two over each other in a bay, the upper rail still in reach.
+- \`long\`, dresses and coats, ${high('long')}: as high as the longest piece and 15 more. \`pants\`, a trouser pull-out, ${high('pants')}.
+- \`drawer\` about 24 and \`sdrawer\` ${high('sdrawer')} for small things: looked down into, no higher than about a metre off the floor.
+- \`folded\` ${high('folded')} each, in a stack between the drawers and what a hand reaches. \`shoe\` ${high('shoe')} a rack, at the bottom.
+- \`seasonal\`, boxes, ${high('seasonal')}: on top, over what a hand reaches.
 
 A hinged door reaches ${DOOR_LIMITS.height} cm, sliding doors ${SLIDING_LIMITS.span} cm across and ${SLIDING_LIMITS.leafHeight} up. A taller wardrobe takes hinged doors in two rows,
-the upper one over what is seldom used: \`{"do": "doors", "layout": "rows"}\` puts the shelf board between them in every bay and
-keeps what is planned there. A wider one with sliding doors is two pieces side by side. In one call:
+the upper one over what is seldom used: let every bay have two fittings meet at one height (180 below), and
+\`{"do": "doors", "layout": "rows"}\` puts the shelf board between them there. A wider one with sliding doors is two pieces side by side. In one call:
 \`\`\`json
 ${wardrobe}
 \`\`\`
-Every answer says what it has \`roomFor\` now, and what is \`notCounted\` with why. Short of what they own: widen it, or put a
+That one holds 42 shirts, 9 long pieces, 48 folded and 10 pairs of shoes: 14 shirts, 9 long pieces or 2 pairs to a width
+of 72 cm. Every answer says what it has \`roomFor\` now, and what is \`notCounted\` with why. Short of what they own: widen it, or put a
 second wardrobe on another wall, before you rebuild it by hand.
 
 ## Why, rule by rule

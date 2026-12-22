@@ -14,7 +14,7 @@ import { createFrontsSchema } from './fronts-schema';
 import { sketchNodeSchema } from './sketch-schema';
 import { handleSizeFits, type HandleDef, type HandleSize } from '../../domain/wardrobe/handles';
 import { createCollectionIds } from './collection-id';
-import { MAX_SPEC_STEPS, SPEC_STEPS } from '../../application/spec/spec-steps';
+import { AGENT_STEPS, MAX_SPEC_STEPS, SPEC_STEPS } from '../../application/spec/spec-steps';
 import { ROOM_STEPS } from '../../application/spec/room-steps';
 import { WALL_FINISHES } from '../../domain/studio/studio-paint';
 import { FINISHES, FIXTURES } from '../../domain/studio/fixtures/fixture-kinds';
@@ -124,7 +124,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
   const openingStops = z.array(z.string().regex(/^\d+\.\d+\.\d+$/)).max(256)
     .describe('Leaves fitted with 90° hinge stops, keyed bay.row.leaf from zero').optional();
   const stepsOf = z.array(step).max(MAX_SPEC_STEPS).describe('What is done to it after the rest is built, one action each, in order, as a person does it in the editor. '
-    + 'Each has "do" and that step\'s own fields: ' + SPEC_STEPS.map(s => `"${s.key}" (${Object.keys(s.fields).join(', ')})`).join(', ')
+    + 'Each has "do" and that step\'s own fields: ' + AGENT_STEPS.map(s => `"${s.key}" (${Object.keys(s.fields).join(', ')})`).join(', ')
     + '. A bay and a fitting are given by number from 1, as the report lists them; a door by its opening, "bay.row" from 0').optional();
   const handle = z.strictObject({
     kind: collectionId('handles').describe('The handle: ' + studioCtx.offered('handles').map(h => `"${h.id}" (${h.label})`).join(', ')).optional(),
@@ -188,7 +188,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     shape: z.enum(names(SHAPE_TEMPLATES)).describe('Its top: ' + described(SHAPE_TEMPLATES) + '. Under a ceiling that comes down, it follows the ceiling').optional(),
     for: needs.optional(),
     autoDesign: z.boolean().describe('Plan its fittings with Auto design (on by default when "for" is given)').optional(),
-    layout: sketchNodeSchema.describe('Its front as drawn: the boards inside it and what each space holds and how it closes, instead of Auto design. Its doors follow the spaces').optional(),
+    layout: sketchNodeSchema.describe('Its front as drawn: the boards inside it and what each space holds and how it closes. Its doors follow the spaces').optional(),
     corners: cornersSchema.describe(`Its rounded corners: "r" the leg in cm, "curve" (${CORNER_CURVES.map(c => `"${c.key}" (${c.label})`).join(', ')}) `
       + 'and which corners are rounded ("topLeft", "topRight", "bottomLeft", "bottomRight": true). Only where the workshop makes them').optional(),
     doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, steps: stepsOf,
@@ -241,5 +241,13 @@ export function createDesignSpecCodec({ studioCtx }: { readonly studioCtx: Studi
   return { parseDesignSpec };
 }
 
-/** The spec's JSON Schema for the items a business knows, for agents' tool definitions and for a backend's validation. */
-export const createDesignSpecJsonSchema = (studioCtx: StudioContext) => z.toJSONSchema(createDesignSpecSchema(studioCtx));
+/** The spec's JSON Schema for the items a business knows, as assistants are given it: without Auto design, which is a
+ * person's (agent-planning.ts), though a spec that has it is still read. */
+export function createDesignSpecJsonSchema(studioCtx: StudioContext) {
+  const offered = new Set(AGENT_STEPS.map(s => s.key)), schema = z.toJSONSchema(createDesignSpecSchema(studioCtx), {
+    override: ({ zodSchema, jsonSchema }) => { if (zodSchema === step.shape.do) jsonSchema.enum = jsonSchema.enum!.filter(key => offered.has(String(key))); },
+  });
+  const wardrobe = (schema.properties as { wardrobes: { items: { properties: Record<string, unknown> } } }).wardrobes.items.properties;
+  delete wardrobe.for; delete wardrobe.autoDesign;
+  return schema;
+}

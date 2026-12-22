@@ -134,7 +134,7 @@ export const CATALOG_TOPICS: readonly CatalogTopic[] = [
       setups: 'setups' in f ? (f.setups as readonly { id: string; name: string }[]).map(s => s.id) : [], finishes: f.finishes })) },
   { key: 'furnishings', title: 'Beds, rugs and other loose furniture: `room.furnishings`', collections: [],
     items: () => FURNISHINGS.map(f => ({ id: f.key, name: f.name, description: f.description, types: f.types.map(t => ({ id: t.id, name: t.name, size: t.size })), finishes: f.finishes })) },
-  { key: 'stored-items', title: 'What a wardrobe is planned for (`for`) and what a fitting stores (`purpose`)', collections: [],
+  { key: 'stored-items', title: 'What a wardrobe is asked to hold (`roomFor`) and what a fitting stores (`purpose`)', collections: [],
     items: () => [...POSSESSIONS.map(p => ({ id: p.key, name: p.label, type: 'possession', usual: p.need.default, most: p.need.max })),
       ...PURPOSES.filter(p => !POSSESSIONS.some(x => x.key === p.key)).map(p => ({ id: p.key, name: p.label, type: 'purpose' }))] },
 ];

@@ -18,7 +18,7 @@ const inTheOpen = (piece: { bays: [number, number][]; boards: Part[]; inside?: P
   return [...piece.boards.filter(b => b.kind === 'shelf'), ...piece.inside ?? []].filter(p => !held(p.across[0]) || !held(p.across[1])).map(p => `${p.what ?? p.kind} ${p.across}`);
 };
 async function changed(spec: object, action: object) {
-  const agent = practiceAgent(), made = await agent.call('start_design', { spec: { specVersion: 1, ...spec } });
+  const agent = practiceAgent(), made = await agent.start({ specVersion: 1, ...spec });
   assert.equal(made.ok, true, JSON.stringify(made.problems));
   const view = () => agent.call('view_design', { design: made.design, piece: 1 }), before = await view();
   assert.deepEqual(inTheOpen(before), [], 'nothing stood in the open before');

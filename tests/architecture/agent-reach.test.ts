@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
-import { SPEC_STEPS, MAX_SPEC_STEPS } from '../../src/application/spec/spec-steps';
+import { AGENT_STEPS, SPEC_STEPS, MAX_SPEC_STEPS } from '../../src/application/spec/spec-steps';
 import { NOT_REACHED, agentReach, personCan, reachNames } from '../../src/application/spec/agent-reach';
 import { ROOM_STEPS } from '../../src/application/spec/room-steps';
 import { createMakeReport } from '../../src/application/spec/make-report';
@@ -18,9 +18,9 @@ import { readFileSync } from 'node:fs';
  * Agents do what a person does. The steps (spec-steps.ts) run the editor's own commands from a spec; the parity map
  * (agent-reach.ts) holds every tool a person has, every kind of furniture and every feature to a way an agent reaches
  * it, or names it as not reached. NOT_REACHED holds only what a person pays for with credits (technical drawings, AI
- * images) and may only shrink: reach a new tool, never add it there.
+ * images) and Auto design, a person's own by the owner's decision (2026-12-22), and may only shrink: reach a new tool, never add it there.
  */
-const NOT_REACHED_AT_MOST = 3;
+const NOT_REACHED_AT_MOST = 5;
 
 const known = platformStudio();
 const { makeReport } = createMakeReport({ studioCtx: known });
@@ -77,13 +77,13 @@ test('a way names something that exists: a step, a field of the spec, a tool of 
 
 test('the guide lists every step with its fields, and what agents cannot do yet', () => {
   const guide = agentGuide({ priceEstimates: true, studioCtx: known });
-  for (const step of SPEC_STEPS) {
+  for (const step of AGENT_STEPS) {
     const line = `- \`"do": "${step.key}"\`:`;
     assert.ok(guide.includes(line), step.key);
     for (const name of Object.keys(step.fields)) assert.ok(guide.split(line)[1]!.split('\n')[0]!.includes('`' + name + '`'), `${step.key}.${name}`);
   }
   for (const step of ROOM_STEPS) assert.ok(guide.includes('`' + step.key + '`'), step.key);
-  assert.match(guide, /What only the person does \(paid with their credits/);
+  assert.match(guide, /What only the person does/);
   assert.doesNotMatch(guide, /in the editor only(?!, with the person's credits)/, 'only what is paid for stays the person\'s');
   assert.equal(readFileSync('public/llms.txt', 'utf8').includes('## One change at a time'), true, 'run npm run agents:guide');
 });
@@ -173,9 +173,9 @@ const problemsOf = (spec: object, onto?: Parameters<typeof buildFromSpec>[2]['on
 };
 const ROOM = { width: 400, depth: 350 };
 
-test('what agents do not reach is what a person pays for with credits, and nothing else', () => {
-  assert.equal(CREDIT_FEATURES.length, new Set(Object.values(NOT_REACHED)).size, 'one reason for each paid feature');
-  assert.deepEqual(Object.keys(NOT_REACHED).sort(), ['feature:ai-images', 'feature:drawings', 'piece:drawings']);
+test('what agents do not reach is what a person pays for with credits, and Auto design, a person\'s own', () => {
+  assert.equal(CREDIT_FEATURES.length + 1, new Set(Object.values(NOT_REACHED)).size, 'one reason for each paid feature, and one for Auto design');
+  assert.deepEqual(Object.keys(NOT_REACHED).sort(), ['feature:ai-images', 'feature:auto-design', 'feature:drawings', 'piece:auto', 'piece:drawings']);
 });
 
 test('a storage piece is built from its preset at its own sizes, takes steps, and is held to its limits and the offer', () => {

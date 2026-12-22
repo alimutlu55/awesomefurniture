@@ -31,7 +31,11 @@ export function practiceAgent() {
     return (await response.json() as { result: { structuredContent: any; content: { text: string }[] } }).result;
   };
   const call = async (name: string, args: unknown) => (await answer(name, args)).structuredContent;
-  return { call, text: async (name: string, args: unknown) => (await answer(name, args)).content[0]!.text, document: () => kept!, open: (document: ProjectDocument) => store(PLATFORM_STUDIO as never).create(structuredClone(document)) };
+  /** A design a person has, its wardrobes planned by Auto design (their link says `for`): an agent works on it, and cannot ask for one. */
+  const planned = (spec: object) => call('start_design', { from: 'https://example.test/editor#spec=' + encodeURIComponent(JSON.stringify(spec)) });
+  /** A design started from its spec, whether an agent wrote it or a person had it planned. */
+  const start = (spec: { readonly wardrobes?: readonly object[]; readonly [field: string]: unknown }) => spec.wardrobes?.some(w => 'for' in w) ? planned(spec) : call('start_design', { spec });
+  return { call, start, planned, text: async (name: string, args: unknown) => (await answer(name, args)).content[0]!.text, document: () => kept!, open: (document: ProjectDocument) => store(PLATFORM_STUDIO as never).create(structuredClone(document)) };
 }
 
 const sceneOf = (document: ProjectDocument) => createEditorMapper({ studioCtx: PLATFORM_STUDIO }).projectToScene(document)!;
@@ -40,7 +44,8 @@ async function make(name: PracticeDesign): Promise<ProjectDocument> {
   const saved = practiceFixture(name);
   if (name === 'good-u-kitchen') return createProjectCodec({ studioCtx: PLATFORM_STUDIO }).deserializeProject(JSON.stringify(saved));
   const agent = practiceAgent();
-  let design = await agent.call('start_design', saved.start);
+  // The bedroom was planned by Auto design, as an agent could then: it is a person's design now, and its changes are the agent's.
+  let design = await (saved.start.spec ? agent.start(saved.start.spec) : agent.call('start_design', saved.start));
   for (const step of saved.applies) design = await agent.call('apply', { ...step, design: design.design, revision: design.revision });
   return agent.document();
 }

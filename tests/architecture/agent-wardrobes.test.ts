@@ -11,7 +11,9 @@ import { practiceAgent } from '../helpers/practice-designs';
 const room = { width: 420, depth: 360, height: 265, openings: [{ kind: 'door', wall: 4, from: 10, width: 80 }] };
 const want = { long: 25, short: 26, folded: 40, shoes: 20, small: 10 };
 const start = async (wardrobe: Record<string, unknown>, more: Record<string, unknown> = {}) => {
-  const agent = practiceAgent(), made = await agent.call('start_design', { spec: { specVersion: 1, room: { ...room, ...more }, wardrobes: [{ against: 3, from: 0, width: 370, height: 262, depth: 60, ...wardrobe }] } });
+  const agent = practiceAgent(), spec = { specVersion: 1, room: { ...room, ...more }, wardrobes: [{ against: 3, from: 0, width: 370, height: 262, depth: 60, ...wardrobe }] };
+  // One planned by Auto design is a person's design the agent is given (agent-own-planning.test.ts).
+  const made = await agent.start(spec);
   return { agent, made, view: async () => agent.call('view_design', { design: made.design, piece: 1 }) };
 };
 const rows = { do: 'doors', layout: 'rows' };
@@ -102,14 +104,14 @@ test('what can be done to the room is a short answer: what can be added names it
   const { agent, made } = await start({}), all = await agent.call('actions', { design: made.design });
   assert.ok(JSON.stringify(all).length < 14_000, `${JSON.stringify(all).length} letters`);
   const adds = all.actions.filter((a: any) => a.do === 'add'), wardrobe = adds.find((a: any) => a.example.wardrobe);
-  assert.ok(wardrobe.fields.includes('for') && wardrobe.fields.includes('steps'));
+  assert.ok(!wardrobe.fields.includes('for') && wardrobe.fields.includes('steps'));
   const one = await agent.call('actions', { design: made.design, add: 'wardrobe' });
   assert.equal(one.actions.length, 1); assert.equal(one.actions[0].fields.wardrobe.fields.width.type, 'number');
 });
 
 test('a bay with an upright from floor to top gets the line on both sides of it, and one door over the two', async () => {
-  const agent = practiceAgent(), said = await agent.call('start_design', { spec: { specVersion: 1, room: { width: 300, depth: 360, height: 262 }, wardrobes: [{ against: 1, from: 0, width: 300, height: 260,
-    for: { long: 8, short: 30, folded: 30, shoes: 12, small: 10 }, steps: [{ do: 'doors', layout: 'rows' }] }] } });
+  const agent = practiceAgent(), said = await agent.planned({ specVersion: 1, room: { width: 300, depth: 360, height: 262 }, wardrobes: [{ against: 1, from: 0, width: 300, height: 260,
+    for: { long: 8, short: 30, folded: 30, shoes: 12, small: 10 }, steps: [{ do: 'doors', layout: 'rows' }] }] });
   assert.equal(said.ok, true, JSON.stringify(said.problems));
   assert.equal(said.pieces[0].noDoor, undefined, JSON.stringify(said.pieces[0].noDoor));
   const seen = await agent.call('view_design', { design: said.design, piece: 1 });
@@ -121,7 +123,7 @@ test('a bay with an upright from floor to top gets the line on both sides of it,
 test('two rows of doors go on what Auto design plans at any size: every bay closed, nothing it holds lost', async () => {
   for (const [width, height, wanted] of [[90, 245, { long: 12, shoes: 30, folded: 20 }], [160, 285, { short: 20, folded: 60, pants: 12, small: 20 }], [220, 245, want], [370, 262, { short: 20, folded: 60, pants: 12, small: 20 }]] as const) {
     const at = `${width} by ${height}`, agent = practiceAgent(), spec = (steps: object[]) => ({ spec: { specVersion: 1, room: { width: 400, depth: 380, height: height + 4 }, wardrobes: [{ against: 1, from: 0, width, height, for: wanted, steps }] } });
-    const plain = await agent.call('start_design', spec([])), made = await agent.call('start_design', spec([rows]));
+    const plain = await agent.start(spec([]).spec), made = await agent.start(spec([rows]).spec);
     assert.equal(made.ok, true, `${at}: ${JSON.stringify(made.problems)}`);
     assert.equal(made.pieces[0].noDoor, undefined, `${at}: ${JSON.stringify(made.pieces[0].noDoor)}`);
     const less = Object.entries<number>(plain.pieces[0].roomFor).filter(([key, n]) => key !== 'seasonalBoxes' && (made.pieces[0].roomFor[key] ?? 0) < n);

@@ -5,7 +5,7 @@ import { handleAgentMcp } from '../../src/app/agent-mcp';
 import { AGENT_MCP_PATH } from '../../src/infrastructure/business/entry-serving';
 import { memoryDesignStores } from '../../src/application/spec/agent-design-store';
 import { studioContext } from '../../src/domain/catalog/studio-context';
-import { SPEC_STEPS } from '../../src/application/spec/spec-steps';
+import { AGENT_STEPS } from '../../src/application/spec/spec-steps';
 import { ROOM_STEPS } from '../../src/application/spec/room-steps';
 import { fixAsActions } from '../../src/application/spec/fix-actions';
 import { STUDIO_TEMPLATES } from '../../src/domain/studio/studio-templates';
@@ -34,7 +34,11 @@ async function ok(name: string, args: unknown) {
   return value;
 }
 const ROOM = { width: 400, depth: 350, height: 250 };
-const wardrobeIn = (wardrobe: Record<string, unknown>) => ok('start_design', { spec: { specVersion: 1, room: ROOM, wardrobes: [{ against: 1, from: 60, width: 150, ...wardrobe }] } });
+const wardrobeIn = (wardrobe: Record<string, unknown>) => {
+  const spec = { specVersion: 1, room: ROOM, wardrobes: [{ against: 1, from: 60, width: 150, ...wardrobe }] };
+  // One planned by Auto design comes from a person's link: an assistant cannot ask for one (agent-own-planning.test.ts).
+  return ok('start_design', wardrobe.for ? { from: `${ORIGIN}/editor#spec=${encodeURIComponent(JSON.stringify(spec))}` } : { spec });
+};
 const decors = () => studioContext(FURNIDRAW_BUSINESS.catalog).offered('materials').map(entry => entry.item as BoardDecorSKU & { id: string });
 const frontDecor = (category: string) => decors().find(d => d.category === category && (d.allowedZones as readonly string[]).includes('fronts'))!.id;
 
@@ -279,7 +283,7 @@ test('each thing the room can add is offered with its own fields, so the whole s
   }
   const of = (what: string) => adds.find((a: { example: Record<string, unknown> }) => what in a.example).fields[what].fields;
   assert.match(of('wardrobe').against.what, /wall/i);
-  assert.ok(of('wardrobe').for, 'what a wardrobe should hold is a field of it');
+  assert.ok(of('wardrobe').steps, 'its inside is set out in the same call');
   assert.equal(of('storage').piece.required, true);
   assert.deepEqual(of('opening').kind.values, ['door', 'window', 'archway']);
   assert.equal(of('furnishing').change, undefined, 'changing one already there is its own action, not a field of add');
@@ -304,6 +308,6 @@ test('the guide leaves nothing to find out by trying: one change at a time, what
   assert.match(guide, /millimetres/i, 'check and make measure in millimetres');
   assert.match(guide, /cannot/i, 'it says what these tools do not do');
   const actions = (await answer('guide', { topic: 'actions' })).text;
-  for (const step of [...SPEC_STEPS, ...ROOM_STEPS]) assert.ok(actions.includes('`' + step.key + '`'), `the list of actions names ${step.key}`);
+  for (const step of [...AGENT_STEPS, ...ROOM_STEPS]) assert.ok(actions.includes('`' + step.key + '`'), `the list of actions names ${step.key}`);
   for (const own of ['add', 'paint', 'resize', 'move', 'fit-to-wall', 'remove', 'undo']) assert.ok(actions.includes('`' + own + '`'), `the list of actions names ${own}`);
 });

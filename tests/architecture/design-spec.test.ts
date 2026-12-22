@@ -13,7 +13,6 @@ import { createDesignSpecJsonSchema, createDesignSpecCodec } from '../../src/inf
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 import { STUDIO_TEMPLATES } from '../../src/domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../src/domain/studio/studio-ceiling';
-import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
 import { platformStudio } from '../../src/domain/catalog/studio-context';
 import { completeProfile } from '../helpers/complete-profile';
 const { describeScene } = createSceneDescriber({ studioCtx: PLATFORM_STUDIO });
@@ -94,9 +93,9 @@ for (const c of CEILING_SHAPES) {
   });
 }
 
-test('the published JSON Schema names every room, ceiling shape and possession, with descriptions', () => {
+test('the published JSON Schema names every room and ceiling shape, with descriptions', () => {
   const text = JSON.stringify(createDesignSpecJsonSchema(platformStudio()));
-  for (const name of [...STUDIO_TEMPLATES.map(t => t.id), ...CEILING_SHAPES.map(c => c.id), ...POSSESSION_KEYS]) assert.ok(text.includes(`"${name}"`), name);
+  for (const name of [...STUDIO_TEMPLATES.map(t => t.id), ...CEILING_SHAPES.map(c => c.id)]) assert.ok(text.includes(`"${name}"`), name);
   assert.match(text, /left end/, 'fields are described for agents');
 });
 

@@ -91,6 +91,8 @@ export interface SpecStepDef {
   /** Whether a piece of this kind ever takes it (a kitchen setting, on a kitchen unit): left out, every kind. The actions
    * tool leaves out what a piece's kind never takes, and lists what it cannot take now with `applies`' reason. */
   readonly offeredOn?: (design: EditorState) => boolean;
+  /** It has Auto design set something out: run for a design a person already has, never offered to an assistant (agent-planning.ts). */
+  readonly plans?: true;
   /** It sets a value (a finish, a style, how it stands): asked for what the piece already is, it is done, not refused. */
   readonly sets?: true;
   /** Whether the piece already is what this step asks for: then it is done too, not refused. */

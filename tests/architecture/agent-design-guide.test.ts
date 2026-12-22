@@ -30,11 +30,13 @@ test('its example is a whole kitchen in one call that comes back with nothing to
 });
 test('its wardrobe is one call too: wall to wall and to the ceiling, its doors in two rows, with room for all it is asked to hold', async () => {
   const example = [...(await text({ topic: 'design' })).matchAll(/```json\n([\s\S]*?)\n```/g)][1]![1]!, agent = practiceAgent(), asked = JSON.parse(example);
-  const said = await agent.call('start_design', asked), [piece] = said.pieces, room = asked.spec.room, wanted = asked.spec.wardrobes[0].for;
+  const said = await agent.call('start_design', asked), [piece] = said.pieces, room = asked.spec.room, wanted = { long: 8, short: 30, folded: 30, shoes: 10, small: 10 };
   assert.equal(said.ok, true, JSON.stringify(said));
   assert.ok(piece.to - piece.from >= room.width - 1 && piece.top >= room.height - 6, `${piece.to - piece.from} by ${piece.top} in ${room.width} by ${room.height}`);
   for (const [key, n] of Object.entries<number>(wanted)) assert.ok(piece.roomFor[key] >= n, `${key}: ${piece.roomFor[key]} of ${n}`);
   assert.equal(piece.notCounted, undefined, JSON.stringify(piece.notCounted));
+  const { short, long, folded, shoes } = piece.roomFor;
+  assert.ok((await text({ topic: 'design' })).includes(`holds ${short} shirts, ${long} long pieces, ${folded} folded and ${shoes} pairs of shoes`), 'the guide says what it holds');
   assert.equal(said.review, undefined, JSON.stringify(said.review));
   const seen = await agent.call('view_design', { design: said.design, piece: 1 });
   assert.equal(seen.noDoor, undefined, JSON.stringify(seen.noDoor));

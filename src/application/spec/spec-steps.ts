@@ -64,6 +64,7 @@ const widths = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorState) => cre
 const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'bays', does: 'Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.',
     fields: { count: { is: 'number', what: 'How many bays', min: 1, max: 6 } }, tools: ['piece:resize'],
+    already: ({ design, value }) => design.n === value.count,
     run: ({ design, commands, value }) => {
       for (let guard = 0; design.n !== value.count && guard < 6; guard++) {
         const before = design.n;
@@ -82,7 +83,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     fields: { bay: { is: 'bay' } }, tools: ['piece:add-item'],
     run: ({ commands }) => { commands.addShelfBoard(); } },
   { key: 'fill-bay', does: 'Plans one bay with Auto design, for what the wardrobe should hold.',
-    fields: { bay: { is: 'bay' } }, tools: ['piece:auto'],
+    fields: { bay: { is: 'bay' } }, tools: ['piece:auto'], plans: true,
     run: ({ commands, at }) => { commands.autofill(at.bay); } },
   FILL_STEP,
   { key: 'clear-bay', does: 'Takes every fitting and board out of a bay.',
@@ -189,6 +190,8 @@ export function hangWhereTooTall(design: EditorState, offer: StepOffer): void {
 /** Every step: what is done inside a piece, its parts put and sized exactly (block-steps.ts), then how the whole piece
  * is dressed, stood and built (setting-steps.ts). */
 export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...SETTING_STEPS];
+/** The steps an assistant is offered: every one but Auto design's. */
+export const AGENT_STEPS: readonly SpecStepDef[] = SPEC_STEPS.filter(step => !step.plans);
 
 /** The most steps one piece takes: more than a person does to one, few enough that a spec stays quick to build. */
 export const MAX_SPEC_STEPS = 60;
@@ -255,7 +258,7 @@ export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], of
   try {
     for (const [index, step] of steps.entries()) {
       const at = `${path}[${index}]`, def = stepDef(step.do);
-      if (!def) return [{ path: at + '.do', message: `There is no step "${String(step.do)}". The steps are: ${SPEC_STEPS.map(s => s.key).join(', ')}.` }];
+      if (!def) return [{ path: at + '.do', message: `There is no step "${String(step.do)}". The steps are: ${AGENT_STEPS.map(s => s.key).join(', ')}.` }];
       const read = readStep(def, step, design, offer, at);
       if (read.problems.length) return read.problems;
       // The command works on what is chosen, as the toolbar's does: the step's bay and fitting are chosen first.
@@ -293,5 +296,5 @@ function keepDesign(design: EditorState, piece: PieceContext) {
 export function specStepsGuide(): string {
   const named = (name: string, field: StepField) => field.is === 'number' ? `\`${name}\`${field.optional ? '?' : ''} (${field.what.toLowerCase()})`
     : field.is === 'choice' ? `\`${name}\`${field.optional ? '?' : ''} (${field.what.toLowerCase()}${field.names ? ': ' + field.names.map(n => `"${n}"`).join(', ') : ''})` : `\`${name}\``;
-  return SPEC_STEPS.map(step => `- \`"do": "${step.key}"\`: ${Object.entries(step.fields).map(([name, field]) => named(name, field)).join(', ')}. ${step.does}`).join('\n');
+  return AGENT_STEPS.map(step => `- \`"do": "${step.key}"\`: ${Object.entries(step.fields).map(([name, field]) => named(name, field)).join(', ')}. ${step.does}`).join('\n');
 }

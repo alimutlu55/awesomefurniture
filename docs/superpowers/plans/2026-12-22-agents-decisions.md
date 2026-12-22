@@ -83,3 +83,10 @@ What was decided along the way (2026-12-22), why, and what it costs if it was wr
 - drawers at 86 to 100 percent of their runners are eight notes in one kitchen's check.
 - "cannot be stood up in this room" is said of a wall-to-wall wardrobe that is built in place anyway.
 - a spec with two misplaced cabinets hears of the second only after the first is mended.
+
+## After the build: Auto design is not for assistants (the owner, 2026-12-22)
+
+- `for`, `autoDesign` and `fill-bay` are refused in every spec and action an assistant writes, before anything is planned,
+  with how to set the inside out itself. `roomFor` and `notCounted` stay: they say what the wardrobe holds.
+- A person's own link that has `for` in it, and the ready-made rooms, still open with what was planned.
+- Asking for the number of bays a wardrobe has already is no fault: the steps after it are done.

@@ -80,8 +80,8 @@ A plan is drawn wall by wall, a piece built board by board at exact places, anyt
 
 ## Reading the answers
 - Every apply answers with \`changed\`: only what reads differently now. \`pieces\` gives the fields that changed (a new piece
-  whole), \`walls\` the walls as they are now, \`gone\` and \`renumbered\` the piece numbers. The rest is as it was: no need to
-  view the design again.
+  whole), \`walls\` the walls as they are now, \`gone\` and \`renumbered\` the piece numbers. The rest is as it was: do not
+  view it again.
 - \`review\` is what is badly planned, by \`pieces\` or \`wall\`, with the \`fix\`: new faults after an apply, all in view_design.
   None of it stops the design being built; mend each, or tell the person why it stays.
 - A wall: \`floorRow\` stands along it, \`wallRow\` is at the height of wall cabinets, \`sideOn\` a piece of the next wall that
@@ -100,8 +100,8 @@ A plan is drawn wall by wall, a piece built board by board at exact places, anyt
 ${fixing}
 ## What these tools do not do
 ${notReached().map(reason => `- ${reason}`).join('\n')}
-- One loose board cannot have a finish of its own: a piece's boards take their finish by part (\`finish\`: the carcass
-  with its shelves and partitions, the back, the drawers, the fronts); a door leaf and a drawer front can each have their own.
+- One loose board cannot have a finish of its own: a piece's boards take their finish by part (\`finish\`); a
+  door leaf and a drawer front can each have their own.
 - A fixture moves along its own wall (\`change-fixture\` with \`at\`): to put it on another wall, take it out and add one there.
 - A kitchen unit's settings (plinth height, worktop thickness) are its own: set them on each unit of a run. A run turns a
   corner only as a ready-made set does (catalog topic \`sets\`).

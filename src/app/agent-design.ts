@@ -5,6 +5,8 @@ import { WALL_FINISHES } from '../domain/studio/studio-paint';
 import { FINISHES, FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS, FURNISHING_FINISHES } from '../domain/studio/furnishings/furnishing-kinds';
 import type { EditorScene } from '../application/projects/editor-scene';
+import { planningProblems } from '../application/spec/agent-planning';
+import { stacked } from './agent-examples';
 import { specStepsGuide } from '../application/spec/spec-steps';
 import { type MakeReport, createMakeReport } from '../application/spec/make-report';
 import { notReachedGuide } from '../application/spec/agent-reach';
@@ -20,7 +22,6 @@ import { createDesignSpecCodec } from '../infrastructure/serialization/design-sp
 import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../domain/studio/studio-ceiling';
 import { SHAPE_TEMPLATES } from '../domain/wardrobe/shape/shape-templates';
-import { POSSESSIONS } from '../domain/wardrobe/possessions';
 import { MAX_LEAVES, styleOverlays } from '../domain/wardrobe/front-styles';
 import { limitValues } from '../domain/construction/parameter-limit';
 import { FURNITURE } from '../domain/furniture/furniture';
@@ -41,11 +42,14 @@ export const EXAMPLE_SPEC: DesignSpec = {
   specVersion: 1, name: 'Under the stairs',
   room: { width: 380, depth: 115, height: 260, openings: [{ wall: 4, kind: 'door', width: 80 }] },
   ceilings: [{ wall: 1, shape: 'landing', points: [[95, 205], [185, 205], [320, 105], [380, 105]] }],
-  wardrobes: [{ against: 1, fill: true, for: { short: 20, pants: 10 } }],
+  wardrobes: [{ against: 1, fill: true, steps: [{ do: 'bays', count: 5 }, ...stacked(1, ['short', 90], ['short', 90]), ...stacked(2, ['pants', 75], ['short', 105]),
+    ...stacked(3, ['drawer', 24], ['drawer', 24], ['folded', 33], ['folded', 33], ['folded', 33]), ...stacked(4, ['shoe', 20], ['shoe', 20], ['shoe', 20], ['folded', 38], ['folded', 38]),
+    ...stacked(5, ['drawer', 30], ['drawer', 30], ['folded', 35])] }],
 };
 
 /** A small design and the link path that opens it, for assistants that cannot run JavaScript. */
-export const LINK_EXAMPLE: DesignSpec = { specVersion: 1, room: { template: 'bedroom' }, wardrobes: [{ against: 1, width: 240, for: { short: 30, shoes: 10 } }] };
+export const LINK_EXAMPLE: DesignSpec = { specVersion: 1, room: { template: 'bedroom' }, wardrobes: [{ against: 1, width: 150,
+  steps: [{ do: 'bays', count: 2 }, ...stacked(1, ['short', 90], ['short', 90]), ...stacked(2, ['long', 180])] }] };
 export const LINK_EXAMPLE_PATH = '/#spec=' + encodeURIComponent(JSON.stringify(LINK_EXAMPLE));
 
 /** The spec in a design link: JSON as written (URL-encoded or not), or base64url JSON (what `link()` makes). */
@@ -238,7 +242,7 @@ Without JavaScript, give a link instead (above): \`#spec=\` with the JSON, URL-e
    width, distance from the wall's left end); stairs, landings, sloped ceilings or boxes coming down (which
    wall, heights at points along it); and what the person wants to store, with counts.
 2. Write a spec, \`check\` it, fix every problem (each has a \`path\` and says what to do), then \`build\` it.
-3. Read the report: gaps, what each wardrobe holds of what was asked, its fittings, boards and doors, warnings. Adjust
+3. Read the report: gaps, each piece's fittings, boards and doors, warnings. Adjust
    the spec, or add \`steps\` for one change at a time (below), and build again.
 ${inspectStep}
 
@@ -246,7 +250,7 @@ ${inspectStep}
 - Centimetres. Walls are numbered from 1: 1 is the back (the wardrobe wall), 2 right, 3 front, 4 left.
 - "from" along a wall is measured inside the room from the wall's left end, as you face the wall.
 - A wardrobe \`against\` a wall fills its free stretch unless you give a \`width\` (and \`from\` to place it).
-  Under stairs or a slope it takes the ceiling's shape. \`for\` plans its fittings with Auto design.
+  Under stairs or a slope it takes the ceiling's shape. It starts open and empty: \`steps\` or a \`layout\` set out its inside.
 
 ## Names
 Built-in rooms (\`room.template\`):
@@ -258,10 +262,7 @@ ${list(CEILING_SHAPES)}
 Wardrobe tops (\`wardrobes[].shape\`):
 ${list(SHAPE_TEMPLATES)}
 
-What wardrobes hold (\`wardrobes[].for\`, counts):
-${POSSESSIONS.map(p => `- \`${p.key}\`: ${p.label}`).join('\n')}
-
-## A wardrobe drawn from the front (\`wardrobes[].layout\`, instead of \`for\`)
+## A wardrobe drawn from the front (\`wardrobes[].layout\`)
 A tree of boards, as a person draws it: \`{ "axis": "v" | "h", "at": cm, "a": ..., "b": ... }\` is an upright (\`v\`) or a board
 across (\`h\`) through the whole space it is drawn in, \`at\` its centre line (from the inside of the left side, or from the
 top of the base board); \`a\` is left of it or below, \`b\` right or above. A space is \`{ "fill": "empty" | "shelves" |
@@ -271,7 +272,7 @@ the top make the bays (at most 6). Each space's door follows its \`front\`; \`fr
 ${piecesGuide(studioCtx)}${readyGuide(studioCtx, readySets, readyRooms, readyLists)}
 
 ## One change at a time (\`steps\` on a wardrobe, a storage piece, a kitchen unit or an \`edit\`): what a person does in the editor
-After a piece is set out (a wardrobe by \`for\`, a \`layout\`, or empty; a storage piece or kitchen unit by its preset), \`steps\` are run on it in order, each by the editor's own
+After a piece is set out (a wardrobe by a \`layout\`, or empty; a storage piece or kitchen unit by its preset), \`steps\` are run on it in order, each by the editor's own
 command: \`{ "do": "add-fitting", "bay": 1, "kind": "drawer" }\`. To change a design, add steps to its spec and build it
 again; the same spec always builds the same design. A step the editor refuses comes back as a problem at its path
 (\`wardrobes[0].steps[2]\`) with the editor's reason, and the steps after it are not run.
@@ -290,7 +291,7 @@ what changes: \`edit\` is a list of \`{ "piece": n, ... }\` with a new \`width\`
 one already there by its number in the report (its \`type\`, \`setup\`, sizes, \`turn\`, \`finish\`, or \`"remove": true\`) and one
 with a \`kind\` is added; \`ceilings\` adds one. Then \`save()\` keeps it in the person's designs.
 
-## What only the person does (paid with their credits: say so, and give them the link)
+## What only the person does (say so, and give them the link)
 ${notReachedGuide()}
 
 ## Doors, fronts and handles (on a wardrobe)
@@ -313,21 +314,24 @@ ${methodsGuide()}
 
 ## Example
 \`\`\`json
-${JSON.stringify(EXAMPLE_SPEC, null, 2)}
+${JSON.stringify(EXAMPLE_SPEC).replaceAll('},{"', '},\n {"').replaceAll('],"', '],\n"')}
 \`\`\`
 `;
 }
 
 /** Checks and builds a spec under the studio context without touching any editor. */
 export function checkSpecFor(studioCtx: StudioContext, value: unknown,
-  { id, ...options }: { readonly sketch?: boolean; readonly onto?: EditorScene | undefined; readonly id?: string; readonly opening?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
+  { id, planned, ...options }: { readonly sketch?: boolean; readonly onto?: EditorScene | undefined; readonly id?: string; readonly opening?: boolean;
+    /** A design a person already has (a link, a ready-made room): what Auto design planned in it stays. */ readonly planned?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
   // The business's offer and the items it knows, from one catalog: the codec and the build read the same items, a kind,
-  // shape or drawn fitting it does not offer is refused by path, and Auto design keeps to it.
+  // shape or drawn fitting it does not offer is refused by path.
   const offer = createSpecOffer(studioCtx);
   let spec: DesignSpec;
   try { spec = createDesignSpecCodec({ studioCtx: offer.studioCtx }).parseDesignSpec(value); } catch (e) {
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
+  const plans = planned ? [] : planningProblems(spec);
+  if (plans.length) return { result: { ok: false, problems: plans } };
   const built = buildFromSpec(spec, id ?? 'agent-' + Date.now().toString(36), { ...options, offer });
   return built.ok ? { result: { ok: true, get report() { return built.report; } }, project: built.project } : { result: { ok: false, problems: built.problems } };
 }

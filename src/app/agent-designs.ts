@@ -58,9 +58,9 @@ async function load(ctx: DesignContext, id: unknown): Promise<KeptDesign | Answe
 const isAnswer = (value: KeptDesign | Answer): value is Answer => 'value' in value;
 const isRefusal = (value: unknown): value is Answer => !!value && typeof value === 'object' && (value as Answer).failed === true;
 
-/** Builds `spec` as a new design and keeps it. */
-async function keep(ctx: DesignContext, spec: unknown): Promise<Answer> {
-  const id = keptDesignId(), { result, project } = checkSpecFor(ctx.studioCtx, spec, { sketch: ctx.sketch, id });
+/** Builds `spec` as a new design and keeps it. `planned`: a design a person already has (a link, a ready-made room). */
+async function keep(ctx: DesignContext, spec: unknown, planned = false): Promise<Answer> {
+  const id = keptDesignId(), { result, project } = checkSpecFor(ctx.studioCtx, spec, { sketch: ctx.sketch, id, planned });
   if (!result.ok || !project) return refused(result.ok ? [{ path: '', message: 'The design did not build.' }] : result.problems);
   const kept = await ctx.store.create(project);
   return { value: { ok: true, ...summed(ctx, kept), next: `actions {"design":"${kept.id}"} lists what can be done to the room; {"design":"${kept.id}","piece":1} to a piece.` } };
@@ -80,7 +80,7 @@ export async function startDesign(ctx: DesignContext, args: Readonly<Record<stri
   if (args.spec !== undefined) return keep(ctx, args.spec);
   if (typeof args.template === 'string') {
     const spec = templateSpec(ctx, args.template);
-    return isRefusal(spec) ? spec : keep(ctx, spec);
+    return isRefusal(spec) ? spec : keep(ctx, spec, true);
   }
   if (typeof args.from === 'string') {
     let url: URL;
@@ -101,7 +101,7 @@ export async function startDesign(ctx: DesignContext, args: Readonly<Record<stri
     }
     let spec: unknown;
     try { spec = specFromLink(url.hash); } catch { spec = null; }
-    return spec ? keep(ctx, spec) : problem('from', 'That link carries no design.');
+    return spec ? keep(ctx, spec, true) : problem('from', 'That link carries no design.');
   }
   const room = args.room && typeof args.room === 'object' ? args.room : { width: 400, depth: 350, height: 250 };
   return keep(ctx, { specVersion: 1, room });

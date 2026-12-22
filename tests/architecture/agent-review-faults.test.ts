@@ -9,7 +9,7 @@ import { practiceAgent } from '../helpers/practice-designs';
  * a row run across the room's door, a shelf of less than nothing, doors too tall to hang, an open piece called empty.
  */
 const start = async (spec: object) => {
-  const agent = practiceAgent(), made = await agent.call('start_design', { spec: { specVersion: 1, ...spec } });
+  const agent = practiceAgent(), made = await agent.start({ specVersion: 1, ...spec });
   assert.equal(made.ok, true, JSON.stringify(made.problems));
   const apply = (...actions: object[]) => agent.call('apply', { design: made.design, revision: made.revision, actions });
   return { agent, made, apply, view: () => agent.call('view_design', { design: made.design }), check: () => agent.call('check', { design: made.design }) };

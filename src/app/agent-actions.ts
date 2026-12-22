@@ -1,6 +1,6 @@
 import { wallFace } from '../domain/studio/studio';
 import type { EditorScene, EditorState } from '../application/projects/editor-scene';
-import { SPEC_STEPS, runSpecSteps, type SpecStepDef, type StepOffer } from '../application/spec/spec-steps';
+import { AGENT_STEPS, runSpecSteps, type SpecStepDef, type StepOffer } from '../application/spec/spec-steps';
 import { createSpecFit } from '../application/spec/build-spec-fit';
 import type { StepField } from '../application/spec/spec-step-types';
 import { allowedRange, catalogQuery, LISTED_VALUES } from '../application/spec/step-values';
@@ -18,7 +18,7 @@ import type { StudioContext } from '../domain/catalog/studio-context';
  * What can be done to one part of a design now, as the editor's tools would offer it (the `actions` tool): each action
  * with every field it takes, what a number may be on this part (its range, or the list a business allows) and every value
  * a choice takes here (or the catalog query that lists a long one); and the actions that cannot be done now, each with
- * the editor's reason. Read from the step registry (SPEC_STEPS, ROOM_STEPS): a new step is offered here with no change.
+ * the editor's reason. Read from the step registry (AGENT_STEPS, ROOM_STEPS): a new step is offered here with no change.
  */
 export interface PartRef {
   readonly part?: 'room' | undefined;
@@ -60,7 +60,7 @@ const OWN = {
 } as const;
 /** What `add` puts in a room: the spec's name for it, the catalog topic that lists its ids, and what it does. */
 const ADDS = [
-  { what: 'wardrobe', topic: 'shapes', does: 'Adds a wardrobe; with "for" (what it should hold, catalog topic stored-items) Auto design plans its inside.',
+  { what: 'wardrobe', topic: 'shapes', does: 'Adds a wardrobe, open and empty; with "steps" ("bays", then "place-fitting" in each) its inside is set out in the same call.',
     example: (wall: number) => ({ against: wall, from: 0, width: 150, height: 240, depth: 60 }) },
   { what: 'storage', topic: 'storage-pieces', does: 'Adds a storage piece (chest, sideboard, TV unit…).', example: (wall: number) => ({ piece: 'chest', against: wall }) },
   { what: 'kitchen', topic: 'kitchen-units', does: 'Adds a kitchen unit, joined to the run on its wall.', example: (wall: number) => ({ unit: 'base', against: wall }) },
@@ -162,7 +162,7 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
     : ref.fitting !== undefined && !(ref.fitting >= 1 && ref.fitting <= fittings) ? `There is no fitting ${ref.fitting} in bay ${ref.bay ?? 1}: it has ${fittings}.`
       : ref.board !== undefined && !(ref.board >= 1 && ref.board <= boards) ? `There is no board ${ref.board}: the piece has ${boards} loose board${boards === 1 ? '' : 's'}.` : null;
   if (absent) return { part: ref, actions: [], notNow: [{ do: '', why: absent }] };
-  for (const def of SPEC_STEPS.filter(d => stepPart(d) === kind && (d.offeredOn?.(design) ?? true))) {
+  for (const def of AGENT_STEPS.filter(d => stepPart(d) === kind && (d.offeredOn?.(design) ?? true))) {
     const found = stepOffer(def, design, offer, ref);
     if ('why' in found) { notNow.push({ do: def.key, why: found.why }); continue; }
     if (tryable(def)) {
@@ -267,7 +267,7 @@ export function everyAction(): readonly { readonly part: ActionPart; readonly do
     ...ROOM_STEPS.map(step => ({ part: roomStepPart(step), do: step.key, does: step.does })),
     ...(['paint', 'change-fixture', 'change-furnishing'] as const).map(key => ({ part: 'room' as const, do: key, does: OWN[key] })),
     ...(['resize', 'move', 'fit-to-wall', 'remove'] as const).map(key => ({ part: 'piece' as const, do: key, does: OWN[key] })),
-    ...SPEC_STEPS.map(step => ({ part: stepPart(step), do: step.key, does: step.does })),
+    ...AGENT_STEPS.map(step => ({ part: stepPart(step), do: step.key, does: step.does })),
   ];
 }
 
