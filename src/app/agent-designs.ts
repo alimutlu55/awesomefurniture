@@ -5,11 +5,11 @@ import type { SpecProblem } from '../domain/spec/design-spec';
 import { createEditorMapper } from '../application/projects/editor-mapper';
 import { createSpecOffer } from '../application/spec/build-from-spec';
 import { createSceneDescriber } from '../application/spec/describe-scene';
-import { createRoomCounter } from '../application/spec/room-for';
+import { createPieceView } from '../application/spec/piece-view';
+import type { EditorScene } from '../application/projects/editor-scene';
 import { createChangeReader } from '../application/spec/change-reading';
-import { createDesignReader, dressedPiece, shortDesign, wholeDesign } from '../application/spec/read-design';
+import { createDesignReader, shortDesign, wholeDesign } from '../application/spec/read-design';
 import { practiceReview } from '../domain/practice/practice-rules';
-import { readPieces } from '../domain/practice/read-room';
 import { createMakeReport } from '../application/spec/make-report';
 import { designInput } from '../application/engine/engine-service';
 import { createEngineReport } from '../application/engine/engine-report';
@@ -47,7 +47,8 @@ const sceneOf = (studioCtx: StudioContext, document: ProjectDocument) => createE
 const summed = (ctx: DesignContext, kept: KeptDesign) => {
   const scene = sceneOf(ctx.studioCtx, kept.document), at = { design: kept.id, revision: kept.revision, shared: kept.shared };
   if (!scene) return { ...at, room: null, walls: [], pieces: [] };
-  return { ...at, ...shortDesign(createDesignReader({ studioCtx: ctx.studioCtx }).readDesign(scene)) };
+  const short = shortDesign(createDesignReader({ studioCtx: ctx.studioCtx }).readDesign(scene));
+  return { ...at, ...short, ...('dress' in short ? createPieceView({ studioCtx: ctx.studioCtx }).finishesNamed(short.dress) : {}) };
 };
 
 async function load(ctx: DesignContext, id: unknown): Promise<KeptDesign | Answer> {
@@ -112,25 +113,26 @@ export async function viewDesign(ctx: DesignContext, args: Readonly<Record<strin
   if (isAnswer(kept)) return kept;
   const scene = sceneOf(ctx.studioCtx, kept.document);
   if (!scene) return problem('design', 'The design could not be read.');
-  // The two that read the design by themselves come first: the report the others need takes as long again.
-  if (args.piece === undefined && args.drawing === undefined && args.part !== 'room') {
-    return { value: args.part === 'all' ? { design: kept.id, revision: kept.revision, ...wholeDesign(createDesignReader({ studioCtx: ctx.studioCtx }).readDesign(scene)) } : summed(ctx, kept) };
+  const at = { design: kept.id, revision: kept.revision };
+  if (args.drawing !== undefined) return drawn(ctx, scene, args, at);
+  if (args.part === 'room') return { value: { ...at, ...createPieceView({ studioCtx: ctx.studioCtx }).viewRoom(scene) } };
+  if (args.piece !== undefined) {
+    const piece = createPieceView({ studioCtx: ctx.studioCtx }).viewPiece(scene, Number(args.piece));
+    return piece ? { value: { ...at, ...piece } } : noPiece(args.piece, scene.wardrobes.length);
   }
+  if (args.part !== 'all') return { value: summed(ctx, kept) };
+  const whole = wholeDesign(createDesignReader({ studioCtx: ctx.studioCtx }).readDesign(scene));
+  return { value: { ...at, ...whole, ...createPieceView({ studioCtx: ctx.studioCtx }).finishesNamed(whole.dress) } };
+}
+const noPiece = (piece: unknown, has: number) => problem('piece', `There is no piece ${String(piece)}: the design has ${has}.`);
+/** Drawn, to check by eye: the plan from above, or one piece from the front (agent-views.ts). */
+function drawn(ctx: DesignContext, scene: EditorScene, args: Readonly<Record<string, unknown>>, at: object): Answer {
   const report = createSceneDescriber({ studioCtx: ctx.studioCtx }).describeScene(scene);
-  if (!report) return problem('design', 'The design could not be read.');
-  const piece = typeof args.piece === 'number' ? report.wardrobes[args.piece - 1] : undefined;
-  if (typeof args.piece === 'number' && !piece) return problem('piece', `There is no piece ${args.piece}: the design has ${report.wardrobes.length}.`);
-  // Drawn, to check by eye: the plan from above, or one piece from the front (agent-views.ts).
-  if (args.drawing !== undefined) {
-    if (args.drawing === 'front') return piece ? { value: { design: kept.id, revision: kept.revision, svg: frontSvg(piece) } } : problem('piece', 'Give "piece": the piece to draw from the front.');
-    const plan = args.drawing === 'plan' ? planSvg(report) : null;
-    return plan ? { value: { design: kept.id, revision: kept.revision, svg: plan } }
-      : problem('drawing', args.drawing === 'plan' ? 'There is no room to draw a plan of.' : 'Give "drawing": "plan" (the room from above) or "front" (with "piece": that piece from the front).');
-  }
-  if (args.part === 'room') return { value: { design: kept.id, revision: kept.revision, room: report.room, ceilings: report.ceilings } };
-  if (piece) return { value: { design: kept.id, revision: kept.revision, ...createRoomCounter({ studioCtx: ctx.studioCtx }).countRoom(scene!.wardrobes[Number(args.piece) - 1]!.state),
-    ...dressedPiece(readPieces(ctx.studioCtx, designInput(scene!), undefined, new Set([piece.wardrobe]))[0]!, piece) } };
-  return { value: summed(ctx, kept) };
+  if (args.drawing === 'plan') { const svg = planSvg(report); return svg ? { value: { ...at, svg } } : problem('drawing', 'There is no room to draw a plan of.'); }
+  if (args.drawing !== 'front') return problem('drawing', 'Give "drawing": "plan" (the room from above) or "front" (with "piece": that piece from the front).');
+  if (typeof args.piece !== 'number') return problem('piece', 'Give "piece": the piece to draw from the front.');
+  const piece = report.wardrobes[args.piece - 1];
+  return piece ? { value: { ...at, svg: frontSvg(piece) } } : noPiece(args.piece, report.wardrobes.length);
 }
 
 export async function designActions(ctx: DesignContext, args: Readonly<Record<string, unknown>>): Promise<Answer> {
@@ -166,7 +168,8 @@ export async function applyActions(ctx: DesignContext, args: Readonly<Record<str
   try {
     const saved = await ctx.store.save({ ...document, id: kept.id }, kept.revision), is = sceneOf(ctx.studioCtx, saved.document);
     const after = is && reader.look(is), review = before && after ? practiceReview(after.outline, before.outline) : undefined;
-    return { value: { ok: true, design: saved.id, revision: saved.revision, changed: before && after ? reader.changeBetween(before, after) : {},
+    const changed = before && after ? reader.changeBetween(before, after) : {};
+    return { value: { ok: true, design: saved.id, revision: saved.revision, changed, ...createPieceView({ studioCtx: ctx.studioCtx }).finishesNamed(changed),
       ...(review ? { review } : {}) } };
   } catch (error) {
     if (error instanceof KeptDesignConflict) return problem('revision', error.message);

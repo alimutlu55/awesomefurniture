@@ -127,10 +127,10 @@ test('a drawer\'s own front survives a Sketch edit', () => {
 test('an agent gives one drawer its own style and handle, reads them back, and is refused where nothing has a front', () => {
   const design = chest(), run = (...steps: object[]) => runSpecSteps(design, steps as never, PLATFORM_OFFER, 'steps');
   assert.deepEqual(run({ do: 'fitting-style', bay: 1, fitting: 2, style: 'shaker' }, { do: 'fitting-handle', bay: 1, fitting: 2, kind: 'bow', size: 128, finish: 'satin_nickel' }, { do: 'door-style', style: 'profiled' }), []);
-  const { ownFront } = createPieceDescriber({ studioCtx: PLATFORM_STUDIO });
-  assert.deepEqual(ownFront(design, design.secs[0]![1]!), { front: { style: 'shaker', handle: 'bow 128 satin_nickel' } });
-  assert.deepEqual(ownFront(design, design.secs[0]![0]!), {});
+  const { ownSettings } = createPieceDescriber({ studioCtx: PLATFORM_STUDIO });
+  assert.deepEqual(ownSettings(design, design.secs[0]![1]!), { front: { style: 'shaker', handle: 'bow 128 satin_nickel' } });
+  assert.deepEqual(ownSettings(design, design.secs[0]![0]!), {});
   assert.deepEqual(run({ do: 'fitting-style', bay: 1, fitting: 2, style: 'piece' }, { do: 'fitting-handle', bay: 1, fitting: 2, kind: 'piece' }), []);
-  assert.deepEqual(ownFront(design, design.secs[0]![1]!), {});
+  assert.deepEqual(ownSettings(design, design.secs[0]![1]!), {});
   assert.match(run({ do: 'fitting-style', bay: 1, fitting: 3, style: 'shaker' })[0]!.message, /no front/);
 });

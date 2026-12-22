@@ -91,11 +91,16 @@ export function putDoors(studioCtx: StudioContext, design: Design, widths: reado
   return problem ? { reason: problem } : made;
 }
 
+/** Why `count` leaves do not close an opening this wide (cm): each would be wider than a door hangs true. */
+export function leafWidthProblem(studioCtx: StudioContext, design: Design, width: number, count: number): string | undefined {
+  const { reveal } = doorFit(studioCtx, design), wide = each(width, count, reveal);
+  if (wide <= DOOR_LIMITS.width + OVER || mayTurnCorner(design, width, count, reveal)) return undefined;
+  // Whole centimetres, unless they would read as no wider than a door may be.
+  const told = Math.round(wide) > DOOR_LIMITS.width ? Math.round(wide) : Math.round(wide * 10) / 10;
+  return `${count === 1 ? 'One door here would be' : count + ' doors here would each be'} ${told} cm wide. ${DOOR_LIMITS.width} at most.`;
+}
 /** Why the door under `key` cannot hang `count` leaves, in words for the person; nothing when it can. */
 export function leafCountProblem(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string, count: number): string | undefined {
   const door = doorAt(studioCtx, design, widths, key);
-  if (!door || count < 1 || count >= door.of) return undefined;
-  const width = door.x1 - door.x0, { reveal } = doorFit(studioCtx, design), wide = each(width, count, reveal);
-  if (wide <= DOOR_LIMITS.width + OVER || mayTurnCorner(design, width, count, reveal)) return undefined;
-  return `${count === 1 ? 'One door here would be' : count + ' doors here would each be'} ${Math.round(wide)} cm wide. ${DOOR_LIMITS.width} at most.`;
+  return !door || count < 1 || count >= door.of ? undefined : leafWidthProblem(studioCtx, design, door.x1 - door.x0, count);
 }

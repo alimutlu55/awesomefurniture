@@ -97,13 +97,16 @@ export function halves(design: Design, run: readonly DoorOpening[]): [DoorOpenin
 }
 
 export type DoorLayoutId = 'none' | 'bay' | 'split' | 'lower' | 'space';
-const LAYOUTS: readonly { readonly id: DoorLayoutId; readonly name: string; readonly plan: (design: Design, runs: DoorOpening[][]) => DoorOpening[][] }[] = [
-    { id: 'none', name: 'No doors', plan: () => [] },
-    { id: 'bay', name: '1 per bay', plan: (_design, runs) => runs },
-    { id: 'split', name: 'Top & bottom', plan: (design, runs) => runs.flatMap(run => halves(design, run).filter(h => h.length)) },
-    { id: 'lower', name: 'Lower only', plan: (design, runs) => runs.map(run => halves(design, run)[0]) },
-    { id: 'space', name: '1 per space', plan: (_design, runs) => runs.flat().map(o => [o]) },
+const LAYOUTS: readonly { readonly id: DoorLayoutId; readonly name: string; readonly means: string; readonly plan: (design: Design, runs: DoorOpening[][]) => DoorOpening[][] }[] = [
+    { id: 'none', name: 'No doors', means: 'No doors: every space is open.', plan: () => [] },
+    { id: 'bay', name: '1 per bay', means: 'One door (or a pair) over each bay from bottom to top, its shelves behind it.', plan: (_design, runs) => runs },
+    { id: 'split', name: 'Top & bottom', means: 'An upper and a lower door on each bay, meeting at the board nearest its middle.', plan: (design, runs) => runs.flatMap(run => halves(design, run).filter(h => h.length)) },
+    { id: 'lower', name: 'Lower only', means: 'A door on the lower part of each bay, up to the board nearest its middle; the upper part stays open.', plan: (design, runs) => runs.map(run => halves(design, run)[0]) },
+    { id: 'space', name: '1 per space', means: 'A door of its own on every space between two boards.', plan: (_design, runs) => runs.flat().map(o => [o]) },
 ];
+
+/** What each layout hangs, in words. */
+export const DOOR_LAYOUT_MEANS = Object.fromEntries(LAYOUTS.map(l => [l.id, l.means])) as Readonly<Record<DoorLayoutId, string>>;
 
 /** A layout offered for a cabinet: its doors' outlines, and whether the cabinet has these doors now. */
 export interface DoorLayoutOption { readonly id: DoorLayoutId; readonly name: string; readonly doors: readonly DoorArea[]; readonly current: boolean }

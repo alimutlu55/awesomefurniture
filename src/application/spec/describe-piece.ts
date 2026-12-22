@@ -15,6 +15,9 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 /** What one front has of its own, not as the piece's: a door's or a fitting's. */
 export interface FrontOwnDress { style?: string; handle?: string; finish?: string; madeAs?: string }
+/** What a fitting has of its own: its front's dress, the side it is hinged on, a pull-out's baskets, how a shoe tray lies,
+ * and the thickness of its own shelf boards (mm). */
+export interface FittingOwn { front?: FrontOwnDress; hinge?: 'left' | 'right'; tiers?: number; tray?: string; mm?: number }
 
 /**
  * How a piece is dressed and built, as the report gives it beside its inside: what each part is finished in, its handles,
@@ -34,6 +37,8 @@ export interface PieceDress {
     /** The style the fronts are made in where it is not the one set: a style its fronts' finish is not made in falls
      * back to the plain one (madeStyle), as the editor shows it. Left out where they are made as set. */
     readonly madeAs?: string;
+    /** The side its single doors hang on, where one is set for the whole piece (`door-hang`). */
+    readonly hang?: 'left' | 'right';
     /** Its sliding doors. `own` lists each leaf that differs from the piece's fronts: its own finish, and where it is
      * split, how many panels it has with each panel's own finish from the bottom (null: its leaf's). */
     readonly sliding?: { readonly leaves: number | null; readonly tracks: number | null; readonly carriage: string | null; readonly build: string | null; readonly softClose: boolean;
@@ -69,10 +74,10 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
         ...(decor ? { finish: decor } : {}) };
     };
   }
-  /** What the front a fitting carries has of its own; nothing for a fitting without one, or one that follows the piece. */
-  function ownFront(state: EditorState, it: EditorItem): { front?: FrontOwnDress } {
+  /** What a fitting has of its own, each by the name the step that sets it takes; nothing where it follows the piece. */
+  function ownSettings(state: EditorState, it: EditorItem): FittingOwn {
     const front = carriesFront(state, it) ? ownDress(state)(it) : {};
-    return Object.keys(front).length ? { front } : {};
+    return { ...(Object.keys(front).length ? { front } : {}), ...(it.hinge ? { hinge: it.hinge } : {}), ...(it.tiers ? { tiers: it.tiers } : {}), ...(it.tray ? { tray: it.tray } : {}), ...(it.thicknessMm ? { mm: it.thicknessMm } : {}) };
   }
 
   /** `hung`: whether a door hangs in any of its door spaces (the report's `doors`). */
@@ -95,7 +100,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       metal: materials.internalAccessoryFinish,
       fronts: doors ? {
         kind: sliding ? 'sliding' : !hung ? 'none' : state.doors === 'glass' ? 'glass' : 'hinged',
-        style: set, ...(sliding ? {} : madeAs(state, set)), overlay: fronts?.overlay ?? null, reveal: fronts?.reveal ?? null,
+        style: set, ...(sliding ? {} : madeAs(state, set)), overlay: fronts?.overlay ?? null, reveal: fronts?.reveal ?? null, ...(state.doorHang ? { hang: state.doorHang } : {}),
         ...(sliding ? { sliding: { leaves: sliding.leaves ?? null, tracks: sliding.tracks ?? null, carriage: sliding.carriage ?? null, build: sliding.build ?? null, softClose: !!sliding.softClose,
           own: [...new Set([...Object.keys(sliding.decors ?? {}), ...Object.keys(sliding.panels ?? {})])].map(Number).sort((a, b) => a - b).map(k => {
             const split = sliding.panels?.[String(k)], decor = sliding.decors?.[String(k)];
@@ -108,5 +113,5 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       settings: kitchen ? Object.fromEntries(KITCHEN_FIELDS.filter(p => applies(studioCtx, state, p.key)).map(p => [kebab(p.key), Math.round(param(studioCtx, state, p.key) * 10) / 10])) : {},
     };
   }
-  return { describeDress, ownFront };
+  return { describeDress, ownSettings };
 }

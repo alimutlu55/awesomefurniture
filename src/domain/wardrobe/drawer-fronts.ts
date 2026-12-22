@@ -15,6 +15,9 @@ import type { StudioContext } from '../catalog/studio-context';
  * (FurnitureModule.fittingFronts), so the choice is a piece's whose fittings' fronts are set inside it.
  */
 export type DrawerFrontForm = 'inner' | 'overlay';
+/** What each looks like, in words. */
+export const DRAWER_FRONT_MEANS: Readonly<Record<DrawerFrontForm, string>> = {
+  inner: 'Each front is set inside the carcass, its edges seen round it.', overlay: 'Each front lies over the carcass\'s edges, as a door does.' };
 export const DRAWER_FRONT_LABELS: Readonly<Record<DrawerFrontForm, string>> = { inner: 'Inset', overlay: 'Overlay' };
 
 /** The drawer front forms the piece offers: both on a piece whose drawers' fronts are its own to set, none on a kitchen unit. */
@@ -27,7 +30,7 @@ export const overlaysDrawers = (design: Pick<EditorDesign, 'product' | 'drawerFr
 
 /** How the drawer `index` of bay `bay` shows its front: `behind` is whether a door covers it (door-contents.ts
  * frontsBehindDoors); null for a fitting with no front of its own inside the carcass. */
-export function drawerFrontForm(design: EditorDesign, bay: number, index: number, behind: ReadonlySet<string>): DrawerFrontForm | null {
+export function drawerFrontForm(design: EditorDesign, bay: number, index: number, behind: Pick<ReadonlySet<string>, 'has'>): DrawerFrontForm | null {
   if (!fitting(design.secs[bay]?.[index]?.k)?.innerFront) return null;
   return overlaysDrawers(design) && !behind.has(bay + '.' + index) ? 'overlay' : 'inner';
 }

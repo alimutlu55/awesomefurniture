@@ -110,9 +110,10 @@ function built(scene: EditorScene) {
   const pieces = placePieces(known, { pieces: scene.wardrobes.map(w => ({ id: w.id, name: w.name, x: w.x, y: w.y, z: w.z, angle: w.angle, design: w.state })) });
   // Everything Make sets out, but the design it was given (the saved form drops an empty `fronts.leaves`); the fronts as
   // the drawings set them out, but their type (new in C2) and their key in the fronts model (new in C3).
-  // `banding` (new with the factory per-edge model) is strictly additive on Board/MakePart alongside legacy `edges`.
+  // `banding` (new with the factory per-edge model) is strictly additive on Board/MakePart alongside legacy `edges`, and so are
+  // the names agents read: `cutFor`, what a board was cut for, and a front's `covered`, the part the row round the corner hides.
   const withoutBanding = (v: unknown): unknown => Array.isArray(v) ? v.map(withoutBanding)
-    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'banding').map(([k, val]) => [k, withoutBanding(val)])) : v;
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'banding' && k !== 'cutFor').map(([k, val]) => [k, withoutBanding(val)])) : v;
   const make = pieces.map(p => {
     const m = makePlacedPiece(known, p, pieces);
     if (!m) return null;
@@ -120,7 +121,7 @@ function built(scene: EditorScene) {
     const { piece: _piece, opens: _opens, ...rest } = m;
     return withoutBanding(rest);
   });
-  const fronts = pieces.map(p => piecefronts(known, p.design, cornerFaceWidths(known, p, pieces)).fronts.map(({ type: _type, leaf: _leaf, ...f }) => f));
+  const fronts = pieces.map(p => piecefronts(known, p.design, cornerFaceWidths(known, p, pieces)).fronts.map(({ type: _type, leaf: _leaf, covered: _covered, ...f }) => f));
   return { make, hardware: hardwareList(known, pieces), fronts };
 }
 const hash = (scene: EditorScene) => createHash('sha256').update(JSON.stringify(built(scene))).digest('hex');

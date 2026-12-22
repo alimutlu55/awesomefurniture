@@ -18,6 +18,10 @@ export type FrontFamily = 'hung' | 'carried';
 /** How a front moves as it opens: a door swings on its hinges, a lift-up flap tilts about its top edge, a drop-down door
  * about its bottom edge, a drawer or pull-out slides out, a sliding door glides along the front. */
 export type FrontMotionKind = 'swing' | 'tilt-top' | 'tilt-bottom' | 'slide' | 'glide';
+/** What each motion looks like from the front, in words. */
+const MOTION_WORDS: Readonly<Record<FrontMotionKind, string>> = {
+  swing: 'swings open on hinges at one side', 'tilt-top': 'lifts up from its bottom edge', 'tilt-bottom': 'drops down from its top edge', slide: 'slides out', glide: 'slides along the front',
+};
 /** Where its handle goes: `door` by the edge away from its hinges at the handle height (doorHandleHeight), `edge` centred
  * along its top edge as a drawer's, `bottom` centred along its bottom edge, the edge a lift-up flap is lifted by, `none`
  * (it takes no handle that stands proud). */
@@ -72,6 +76,8 @@ export const FRONT_TYPES = {
 } as const satisfies Record<FrontTypeKey, FrontTypeDef>;
 export const FRONT_TYPE_KEYS = Object.keys(FRONT_TYPES) as FrontTypeKey[];
 export const frontType = (key: FrontTypeKey): FrontTypeDef => FRONT_TYPES[key];
+/** What a front of this type is and does, in words. */
+export const frontTypeMeans = (key: FrontTypeKey) => { const { name, motion } = frontType(key); return `${name}: ${motion ? MOTION_WORDS[motion] : 'it does not open'}.`; };
 
 /** The type of the front a fitting carries or shows, null for none (an open shelf's opening, a rail). An appliance's own
  * face (`ownFront`) is its own; otherwise its opening names it (kitchenFrontOpening), a pull that builds a drawer box being a

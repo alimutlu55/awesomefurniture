@@ -63,7 +63,7 @@ export function clipToFaceWidths<F extends Clippable>(fronts: readonly F[], face
     if (f.installation) return [];
     return faceWidths.filter(s => !s.strip).flatMap(s => {
       const own = s.covered ? 0 : joint / 2, x0 = f.x0 < s.from ? s.from + own : f.x0, x1 = f.x1 > s.to ? s.to - own : f.x1;
-      return x1 - x0 > 1e-7 ? [{ ...f, x0, x1, ...(s.covered ? { opens: 'fixed' as const, type: 'fixed' as const, name: 'Corner return panel' } : {}) }] : [];
+      return x1 - x0 > 1e-7 ? [{ ...f, x0, x1, ...(s.covered ? { opens: 'fixed' as const, type: 'fixed' as const, name: 'Corner return panel', covered: true as const } : {}) }] : [];
     });
   });
 }

@@ -10,8 +10,11 @@ import { openRooms } from '../geometry/open-rooms';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { installationKind } from '../kitchen/kitchen-units';
 import type { Studio } from '../studio/studio';
+import { cabinetDoors } from '../wardrobe/door-layout';
+import { leafKey, parseLeafKey } from '../wardrobe/front-styles';
 import { fittingFrontType, FRONT_TYPES } from '../wardrobe/front-types';
-import { wardrobePanelThickness } from '../wardrobe/carcass';
+import { slides } from '../wardrobe/sliding-doors';
+import { wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import { resolveShape, sectionOrigins } from '../wardrobe/shape/wardrobe-shape';
 import { placeOnWall, r1, r2, turned } from './wall-place';
 
@@ -35,8 +38,8 @@ export interface PieceReading {
   readonly insideFloor: number;
   /** What it is where it is no cabinet: a sink or a hob in the worktop, a shelf on the wall. */
   readonly fixture?: NonNullable<PlacedPiece['fixture']>;
-  /** A cabinet's bays, each from its left to its right side, and the thickness of its carcass boards (mm). */
-  readonly bays?: readonly Reach[]; readonly boardThicknessMm?: number;
+  /** A cabinet's bays, each from its left to its right side, the thickness of its carcass boards, and that of its shelves where it is another (mm). */
+  readonly bays?: readonly Reach[]; readonly boardThicknessMm?: number; readonly shelfThicknessMm?: number;
   /** The top of a piece whose top is not flat: [from its left side, height off the floor] along it. */
   readonly outline?: readonly Reach[];
   readonly inside: readonly FittingReading[];
@@ -55,21 +58,23 @@ export interface Extent { readonly across: Reach; readonly up: Reach }
 /** A fitting by its bay and its number there, as an action names it, and what it is used for. `from` and `left` are its place as
  * an action takes it: its underside above the inside floor, and its left edge from the bay's left side (left out at 0). */
 export interface FittingReading extends Extent { readonly bay: number; readonly fitting: number; readonly what: string; readonly keeps?: string; readonly from: number; readonly left?: number }
-/** A shelf or partition inside. A loose one has its number (`board`) and `at`, as an action moves it: a shelf's height above
- * the inside floor, a partition's place from the bay's left; one with no number is a fitting's own, or stands between two
- * bays. `thicknessMm` where it is not the carcass's. */
-export interface BoardReading extends Extent { readonly kind: 'shelf' | 'partition'; readonly board?: number; readonly bay?: number; readonly at?: number;
-  readonly held?: 'pins' | 'fixed'; readonly thicknessMm?: number }
+/** A shelf or partition inside, and what it is part of. A loose one has its number (`board`) and `at`, as an action moves it: a
+ * shelf's height above the inside floor, a partition's place from the bay's left. One a fitting brings has that `fitting`'s
+ * number; one between two bays, both (`between`); any other its `name`. `thicknessMm` where it is not the carcass's. */
+export interface BoardReading extends Extent { readonly kind: 'shelf' | 'partition'; readonly board?: number; readonly bay?: number; readonly fitting?: number;
+  readonly between?: Reach; readonly name?: string; readonly at?: number; readonly held?: 'pins' | 'fixed'; readonly thicknessMm?: number }
 export interface OpenRoom extends Extent { readonly bay: number; readonly height: number }
-/** A door, drawer front, panel or an appliance's own face: how it opens, and the side its hinges are on. */
-export interface FrontReading extends Extent { readonly door?: string; readonly opens: string; readonly hinges?: 'left' | 'right'; readonly stopsAt90?: true;
-  readonly strip?: true; readonly own?: true }
+/** A door, drawer front, panel or an appliance's own face, by the name an action gives it (`door`; a `fitting`'s own, by its bay
+ * and number; a sliding `leaf` and its `panel`, from 1): how it opens, the side its hinges are on, the spaces one door closes
+ * where they are several (`closes`), and the door a drawer's front stands behind (`behind`; every leaf, on sliding doors).
+ * `covered` is the part of one the row round the corner stands before: fixed. One that is no door and no fitting's has its `name`. */
+export interface FrontReading extends Extent { readonly door?: string; readonly bay?: number; readonly fitting?: number; readonly leaf?: number; readonly panel?: number;
+  readonly opens: string; readonly hinges?: 'left' | 'right'; readonly stopsAt90?: true;
+  readonly closes?: readonly string[]; readonly behind?: string; readonly covered?: true; readonly strip?: true; readonly own?: true; readonly name?: string }
 
 type Rect = { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number };
 /** A room narrower or lower than this holds nothing: a joint, not a room. */
 const LEAST_ROOM = 5;
-const middle = (b: Rect) => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] as const;
-const holds = (f: Rect, [x, y]: readonly [number, number]) => x > f.x0 && x < f.x1 && y > f.y0 && y < f.y1;
 
 /** `piece` as placed among `all` the pieces of the room, along the walls of `studio`. */
 export function readPiece(studioCtx: StudioContext, piece: PlacedPiece, all: readonly PlacedPiece[], studio?: Studio): PieceReading {
@@ -81,14 +86,15 @@ export function readPiece(studioCtx: StudioContext, piece: PlacedPiece, all: rea
   const cabinet = !piece.fixture && !installationKind(design);
   const layout = cabinet ? widths.map((_, i) => geometry.computeLayout(i) as (Rect & { x0: number; w: number })[]) : [];
 
-  const carcassMm = Math.round(wardrobePanelThickness(studioCtx, design) * 10), outline = resolveShape(studioCtx, design).top;
+  const carcassMm = Math.round(wardrobePanelThickness(studioCtx, design) * 10), shelfMm = Math.round(wardrobeShelfThickness(studioCtx, design) * 10);
+  const outline = resolveShape(studioCtx, design).top;
   const inner = cabinet ? boards.filter(b => b.role === 'shelf' || b.role === 'partition') : [];
-  const loose = (design.dividers ?? []).map((d, n) => { const r = geometry.visibleRect(d) as Rect, x = origins[d.i] ?? 0; return { d, n, at: { x0: x + r.x0, x1: x + r.x1, y0: floor + r.y0, y1: floor + r.y1 } }; });
   const readBoard = (b: MountedBoard): BoardReading => {
-    const level = b.role === 'shelf', own = loose.find(q => (q.d.orientation === 'horizontal') === level && holds(q.at, middle(b)));
-    const moved = own && { board: own.n + 1, bay: own.d.i + 1, at: r2((level ? own.d.y : own.d.x) ?? 0), ...(level ? { held: own.d.held ?? 'fixed' as const } : {}) };
+    const level = b.role === 'shelf', { divider: n, item, afterBay } = b.cutFor ?? {}, own = n === undefined ? undefined : design.dividers?.[n];
+    const part = own ? { board: n! + 1, bay: own.i + 1, at: r2((level ? own.y : own.x) ?? 0), ...(level ? { held: own.held ?? 'fixed' as const } : {}) }
+      : item ? fittingWords(item) : afterBay !== undefined ? { between: [afterBay + 1, afterBay + 2] as const } : { name: b.name };
     const thickness = Math.round(b.cut.thickness * 10);
-    return { kind: level ? 'shelf' : 'partition', ...moved, ...span(b), ...(thickness === carcassMm ? {} : { thicknessMm: thickness }) };
+    return { kind: level ? 'shelf' : 'partition', ...part, ...span(b), ...(thickness === carcassMm ? {} : { thicknessMm: thickness }) };
   };
   const open = !cabinet ? [] : widths.flatMap((width, i) => {
     const left = origins[i]!, inBay = (b: Rect): Rect => ({ x0: b.x0 - left, x1: b.x1 - left, y0: b.y0, y1: b.y1 });
@@ -97,11 +103,15 @@ export function readPiece(studioCtx: StudioContext, piece: PlacedPiece, all: rea
       .sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0).map(q => ({ bay: i + 1, ...span({ ...q, x0: q.x0 + left, x1: q.x1 + left }), height: r2(q.y1 - q.y0) }));
   });
 
-  const hung = piecefronts(studioCtx, design, faces).fronts;
+  const hung = piecefronts(studioCtx, design, faces).fronts, doors = cabinet && !slides(design) ? cabinetDoors(studioCtx, design, widths) : [];
   const readFront = (b: MountedBoard): FrontReading => {
-    const f = hung.filter(q => !q.own && holds(q, middle(b))).sort((p, q) => (p.x1 - p.x0) - (q.x1 - q.x0))[0];
+    const { front, panel, item, behind } = b.cutFor ?? {}, f = front === undefined ? undefined : hung[front];
     const type = b.kind ? fittingFrontType(b.kind) : null, opens = f?.opens ?? (type && FRONT_TYPES[type].opens) ?? 'fixed';
-    return { ...frontWords(f), opens, ...(opens === 'side' && f?.hinge ? { hinges: f.hinge } : {}), ...(f?.leaf && design.fronts?.leaves?.[f.leaf]?.stop90 ? { stopsAt90: true as const } : {}), ...span(b) };
+    const spaces = f?.bay === undefined ? [] : doors.find(d => leafKey(d.bay, d.row) === openingOf(f.leaf))?.openings ?? [];
+    const named = f?.leaf || f?.sliding || f?.installation || f?.item || item;
+    return { ...(named ? {} : { name: b.name }), ...frontWords(f, item), ...(panel === undefined ? {} : { panel: panel + 1 }), opens, ...(opens === 'side' && f?.hinge ? { hinges: f.hinge } : {}),
+      ...(f?.leaf && design.fronts?.leaves?.[f.leaf]?.stop90 ? { stopsAt90: true as const } : {}),
+      ...(spaces.length > 1 ? { closes: spaces.map(o => leafKey(o.bay, o.row)) } : {}), ...(behind ? { behind } : {}), ...span(b) };
   };
   const fronts = [...boards.filter(b => b.stock === 'front' || b.stock === 'door').map(readFront), ...hung.filter(f => f.own).map(f => ({ ...frontWords(f), opens: f.opens, own: true as const, ...span(f) }))];
   const hidden = faces.filter(s => s.covered).map(s => [r1(s.from), r1(s.to)] as const);
@@ -110,7 +120,7 @@ export function readPiece(studioCtx: StudioContext, piece: PlacedPiece, all: rea
     kind: pieceKind(design), ...(standsInRuns(design) && !design.unitType ? {} : { name: pieceName(studioCtx, piece) }),
     against: place.against, ...(place.side ? { side: place.side } : {}), from: place.from, to: place.from === null ? null : r1(place.from + design.w),
     x: r1(piece.x), z: r1(piece.z), turn: turned(piece.angle), bottom: r1(y), top: r1(y + design.h), width: r1(design.w), depth: r1(design.d), insideFloor: r2(y + floor), ...(piece.fixture ? { fixture: piece.fixture } : {}),
-    ...(cabinet ? { bays: widths.map((w, i) => [r2(origins[i]!), r2(origins[i]! + w)] as const), boardThicknessMm: carcassMm } : {}),
+    ...(cabinet ? { bays: widths.map((w, i) => [r2(origins[i]!), r2(origins[i]! + w)] as const), boardThicknessMm: carcassMm, ...(shelfMm === carcassMm ? {} : { shelfThicknessMm: shelfMm }) } : {}),
     ...(outline.some(q => Math.abs(q.y - design.h) > .05) ? { outline: outline.map(q => [r2(q.x), r2(y + q.y)] as const) } : {}),
     inside: layout.flatMap((bay, i) => bay.map((q, j) => ({ bay: i + 1, fitting: j + 1, what: design.secs[i]![j]!.k, ...(design.secs[i]![j]!.purpose ? { keeps: design.secs[i]![j]!.purpose } : {}),
       from: r2(q.y0 - floor), ...(r2(q.x0) ? { left: r2(q.x0) } : {}),
@@ -121,4 +131,9 @@ export function readPiece(studioCtx: StudioContext, piece: PlacedPiece, all: rea
   };
 }
 const inOrder = (a: Extent, b: Extent) => a.across[0] - b.across[0] || a.up[0] - b.up[0];
-const frontWords = (f: Front | undefined) => ({ ...(f?.leaf ? { door: f.leaf } : {}), ...(f?.installation ? { strip: true as const } : {}) });
+const fittingWords = ([bay, index]: readonly [number, number]) => ({ bay: bay + 1, fitting: index + 1 });
+/** What an action calls a front: its door, its fitting, or its sliding leaf. */
+const frontWords = (f: Front | undefined, item = f?.item) => ({ ...(f?.leaf ? { door: f.leaf } : {}), ...(item ? fittingWords(item) : {}),
+  ...(f?.sliding ? { leaf: f.sliding.index + 1 } : {}), ...(f?.covered ? { covered: true as const } : {}), ...(f?.installation ? { strip: true as const } : {}) });
+/** The opening ("bay.row") a leaf's key is on. */
+const openingOf = (key: string | undefined) => { const at = key ? parseLeafKey(key) : undefined; return at && leafKey(at.bay, at.row); };

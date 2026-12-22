@@ -37,8 +37,8 @@ import type { P } from './drawing';
 import { withContour, type BoardContour, type BoardForm } from './board-shape';
 import { frontOwn, frontStyleMark, pieceFront, type FrontOwn } from '../wardrobe/made-fronts';
 import { bandingFromCode, edgeCodeFromBanding, type EdgeBandMap } from '../factory/part-edges';
-
 import type { StudioContext } from '../catalog/studio-context';
+import type { CutFor } from './cut-for';
 /** What a board is cut from. */
 export type BoardStock = 'carcass' | 'back' | 'front' | 'door' | 'shelf' | 'plinth';
 
@@ -67,6 +67,7 @@ export interface Board extends FrontOwn {
   /** Physical per-edge banding map in the board's local `(u, v)` grain/across frame (factory/part-edges.ts). */
   readonly banding?: EdgeBandMap | undefined;
   readonly note?: string | undefined;
+  readonly cutFor?: CutFor | undefined;
   /** The fitting whose own front it is (a drawer front inside a wardrobe). */
   readonly kind?: FittingKind | undefined;
   /** A drawer front a door covers (door-contents.ts frontsBehindDoors): a plain board with a finger grip, no handle (D4). */
@@ -268,7 +269,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
       const between = boardDepth(d, partitionSetbackFor(design) + partitionInside(studioCtx, design), back);
       const standing = upright(studioCtx, 'Partition', 'carcass', 'partition', design, bayL + sw, bayL + sw + stock, from, between.z0, between.z1, 'L1', carcass, depthSlope);
       const partBox = { x0: standing.x0, x1: standing.x1, y0: from, y1: through ?? standing.y1, z0: between.z0, z1: between.z1 };
-      out.push(through === undefined ? standing : throughPartition(studioCtx, board, partBox, carcass, depthSlope));
+      out.push({ ...(through === undefined ? standing : throughPartition(studioCtx, board, partBox, carcass, depthSlope)), cutFor: { afterBay: i } });
     }
     const lay = geometry.computeLayout(i), items = design.secs[i] ?? [];
     if (overlay) {
@@ -277,7 +278,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
         // A fitting over another fitting stands on a fixed shelf of its own, and a pull-out frame brings the boards its
         // runners need (kitchen-seats.ts), joined between the sides as the base is.
         for (const s of [...seat ? [{ y0: pos.y0, y1: pos.y0 + seat }] : [], ...pulloutRoomIn(items, lay, j, { floor: iy, ceiling: design.h - stock, stock }).boards])
-          out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, ...s, z0: backFaceOf(studioCtx, design), z1: part.z1 }, 'L1', 'x', { note: 'fixed' }));
+          out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, ...s, z0: backFaceOf(studioCtx, design), z1: part.z1 }, 'L1', 'x', { note: 'fixed', cutFor: { item: [i, j] } }));
       });
     } else {
       const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation })), shared = sectionDividerBoards(rects, iy);
@@ -285,7 +286,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
         (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), shared, sectionUprights(sw, rects, iy), shelfThickness, b => geometry.boardUnder(i, b));
       panels.forEach((p, j) => {
         const it = items[j]!, pos = lay[j]!;
-        const frontStock = innerFrontThickness(studioCtx, design, it);
+        const frontStock = innerFrontThickness(studioCtx, design, it), item = [i, j] as const;
         // A drawer with no door over it on a piece set to overlay shows its front over the carcass (drawer-fronts.ts); any
         // other drawer's front is set inside it.
         const form = drawerFrontForm(design, i, j, behindDoors);
@@ -298,48 +299,47 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
           const extent = overlayDrawerFront(studioCtx, design, { x0, x1, y0: p.front.y0, y1: p.front.y1, atLeft: Math.abs(x0 - stock) < .05, atRight: Math.abs(x1 - (w - stock)) < .05,
             floor: iy, ceiling: iy + geometry.ceilingTop(i, pos.off, pos.off + pos.w), under: p.bottom.length > 0, over: p.top.length > 0, stock }, frontStock);
           const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined);
-          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(studioCtx, decorId ?? materials.frontDecorId), { kind: it.k, overlay: true, ...(decorId ? { decorId } : {}),
+          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(studioCtx, decorId ?? materials.frontDecorId), { kind: it.k, cutFor: { item }, overlay: true, ...(decorId ? { decorId } : {}),
             ...frontStyleMark(studioCtx, design, { ...extent, decorId, ...frontOwn(it) }) }));
         }
         // The boards over and under a drawer stop behind its front (carcass.ts).
         const deck = inner ? besideInnerFrontDepth(d, inside, backFaceOf(studioCtx, design), innerFit, front ? frontStock : stock) : fit;
-        const itemShelfDecor = partStockDecorId(studioCtx, it, shelfDecor);
-        const shelfExtra = itemShelfDecor ? { decorId: itemShelfDecor } : {};
+        const itemShelfDecor = partStockDecorId(studioCtx, it, shelfDecor), shelfExtra = { cutFor: { item }, ...(itemShelfDecor ? { decorId: itemShelfDecor } : {}) };
         for (const s of [...p.top, ...p.bottom]) out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'x', shelfExtra));
         // The side a drawer stack's runners are screwed to where it has no upright (shared-board-spans.ts).
-        for (const s of p.side) out.push(board('Divider', 'carcass', 'partition', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'y'));
+        for (const s of p.side) out.push(board('Divider', 'carcass', 'partition', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'y', { cutFor: { item } }));
         // What pulls out stands clear of the hinges of the door over it, its runners on the strip beside it.
         const clear = (y0: number, y1: number) => {
           const sp = drawerSpacers(hingesMet, { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0, y1 }, deck.z0, [...p.top, ...p.bottom]);
-          for (const s of sp.strips) out.push(board('Hinge spacer', 'carcass', 'partition', s, 'L1', 'y'));
+          for (const s of sp.strips) out.push(board('Hinge spacer', 'carcass', 'partition', s, 'L1', 'y', { cutFor: { item } }));
           return sp;
         };
         if (tray) {
           const sp = clear(tray.y0, tray.y1);
           out.push(board(TRAY_FRONT, 'carcass', 'drawer-box', { x0: bayL + pos.off + sp.left + innerFit.side, x1: bayL + pos.off + pos.w - sp.right - innerFit.side, y0: tray.y0, y1: tray.y1,
-            z0: tray.z0, z1: tray.z1 }, 'L1', 'x', { kind: it.k, ...(it.tray === 'angled' ? { note: 'angled tray, on angled runner brackets' } : {}) }));
+            z0: tray.z0, z1: tray.z1 }, 'L1', 'x', { kind: it.k, cutFor: { item }, ...(it.tray === 'angled' ? { note: 'angled tray, on angled runner brackets' } : {}) }));
         }
         if (front) {
           const sp = clear(front.y0, front.y1);
           const extent = { x0: bayL + pos.off + sp.left + innerFit.side, x1: bayL + pos.off + pos.w - sp.right - innerFit.side, y0: front.y0, y1: front.y1, z0: front.z0, z1: front.z1 };
           // Its decor as the 3D view draws its face: the drawer's own (the Finish panel's), else its legacy finish's front decor.
-          const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined), behind = behindDoors.has(i + '.' + j);
+          const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined), behind = behindDoors.has(i + '.' + j), door = behindDoors.get(i + '.' + j);
           // A drawer's front on show is made in the piece's style (made-fronts.ts); behind doors it is a plain board.
           const style = behind ? {} : frontStyleMark(studioCtx, design, { ...extent, decorId, ...frontOwn(it) });
-          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(studioCtx, decorId ?? materials.frontDecorId), { kind: it.k, ...(decorId ? { decorId } : {}),
+          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(studioCtx, decorId ?? materials.frontDecorId), { kind: it.k, cutFor: { item, ...(door ? { behind: door } : {}) }, ...(decorId ? { decorId } : {}),
             ...(behind ? { note: 'finger grip', behindDoor: true } : {}), ...style }));
         }
       });
     }
     // A loose board in the bay, a kitchen unit's included: a divider is what a door between two spaces hinges on.
     for (const q of geometry.sectionDividers(i)) {
-      const r = geometry.visibleRect(q), shelf = q.orientation === 'horizontal', z1 = behindInnerFronts({ x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1 }, fit.z1, out);
+      const r = geometry.visibleRect(q), cutFor = { divider: editing.dividers.indexOf(q) }, shelf = q.orientation === 'horizontal', z1 = behindInnerFronts({ x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1 }, fit.z1, out);
       const dividerDecor = partStockDecorId(studioCtx, q, shelf ? shelfDecor : undefined);
       // A loose shelf on pins rests between the boards beside it, clear of them and of the front as a kitchen shelf is.
       if (shelf && q.held === 'pins') {
         const span = kitchenShelfSpan(studioCtx, design, bayL + r.x0, bayL + r.x1);
         out.push(board('Shelf', 'shelf', 'shelf', { x0: span.x0, x1: span.x1, y0: iy + r.y0, y1: iy + r.y1, z0: Math.max(fit.z0, span.z0), z1: Math.min(z1, span.z1) }, 'L1', 'x',
-          { note: 'adjustable', ...(dividerDecor ? { decorId: dividerDecor } : {}) }));
+          { note: 'adjustable', cutFor, ...(dividerDecor ? { decorId: dividerDecor } : {}) }));
         continue;
       }
       // A shelf someone made shorter than its run stands on a board at one end only.
@@ -347,14 +347,14 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
       const openEnds = run ? [...(stored.x0 > run.lo + .05 ? ['left' as const] : []), ...(stored.x1 < run.hi - .05 ? ['right' as const] : [])] : [];
       out.push(board(shelf ? 'Shelf' : 'Divider', 'carcass', shelf ? 'shelf' : 'partition',
         { x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1, z0: fit.z0, z1 }, 'L1', shelf ? 'x' : 'y',
-        { ...(dividerDecor ? { decorId: dividerDecor } : {}), ...(openEnds.length ? { openEnds } : {}) }));
+        { cutFor, ...(dividerDecor ? { decorId: dividerDecor } : {}), ...(openEnds.length ? { openEnds } : {}) }));
     }
     bayL += sw + stock;
   });
   const { fronts } = piecefronts(studioCtx, design, faceWidths);
   // A door hinged where no upright is in reach hangs on a hinge post set there (hinge-posts.ts).
   for (const p of hingePosts(fronts, out, wardrobePanelThickness(studioCtx, design), d)) out.push(board('Hinge post', 'carcass', 'partition', p, 'L1', 'y'));
-  for (const f of fronts) {
+  for (const [front, f] of fronts.entries()) {
     // An appliance's own front and an open shelf's opening are not cut (front-types.ts `cut`).
     if (!f.type || !FRONT_TYPES[f.type].cut || f.own) continue;
     // A kitchen fitting's own front (a door of the unit is a leaf below, cut as a wardrobe's is).
@@ -363,7 +363,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
       // A front in its own decor (the fitting's) is cut from it, in the unit's front thickness, as the 3D view draws it.
       const own = f.decorId ? { decorId: f.decorId } : {}, style = f.installation ? {} : frontStyleMark(studioCtx, design, { ...box, ...own, ...frontOwn(f) });
       out.push(board(f.name, 'front', frontMotionKind(f) ? 'front' : 'fixed-front', { ...box, z0: d, z1: d + kitchenFrontThickness(studioCtx, design) },
-        'L2 W2', frontGrain(studioCtx, f.decorId ?? materials.frontDecorId), { ...own, ...style }));
+        'L2 W2', frontGrain(studioCtx, f.decorId ?? materials.frontDecorId), { cutFor: { front }, ...own, ...style }));
       continue;
     }
     // A sliding leaf on its track: a board leaf whole, an aluminium one as the infill of each panel (its frame is
@@ -373,11 +373,11 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
       if (l.build === 'board') {
         const style = frontStyleMark(studioCtx, design, { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, decorId: l.decorId });
         out.push(board('Sliding door', 'door', 'sliding-door', { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, z0: l.z - l.depth / 2, z1: l.z + l.depth / 2 }, 'L2 W2', frontGrain(studioCtx, l.decorId ?? materials.frontDecorId),
-          { ...(l.decorId ? { decorId: l.decorId } : {}), ...style }));
-      } else for (const r of infillRects(l)) {
+          { cutFor: { front }, ...(l.decorId ? { decorId: l.decorId } : {}), ...style }));
+      } else for (const [panel, r] of infillRects(l).entries()) {
         const t = infillCm(studioCtx, r.decorId);
         out.push(board('Sliding door panel', 'door', 'sliding-infill', { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0: l.z - t / 2, z1: l.z + t / 2 }, '—', frontGrain(studioCtx, r.decorId),
-          { decorId: r.decorId, note: 'infill, set in the aluminium frame' }));
+          { cutFor: { front, panel }, decorId: r.decorId, note: 'infill, set in the aluminium frame' }));
       }
       continue;
     }
@@ -392,7 +392,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
     const doorBox = { x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.max(...top.map(p => p.y)), z0: z - t / 2, z1: z + t / 2 };
     const doorGrain = frontGrain(studioCtx, f.decorId ?? materials.frontDecorId);
     out.push(board(fixed ? f.name : 'Door', 'door', fixed ? 'fixed-front' : 'door', doorBox, 'L2 W2', doorGrain,
-      { ...own, ...style, ...(sloped ? { outline: [...foot, ...top.slice().reverse()], note: span(foot, 'y') > .05 ? 'cut to the corners, see Front' : 'top cut to the slope, see Front' } : {}) }));
+      { cutFor: { front }, ...own, ...style, ...(sloped ? { outline: [...foot, ...top.slice().reverse()], note: span(foot, 'y') > .05 ? 'cut to the corners, see Front' : 'top cut to the slope, see Front' } : {}) }));
   }
   // A front cut to its style's rounded corners takes them as its front outline (board-shape.ts withContour).
   return backBoards(studioCtx, out.map(b => b.contour && !b.outline ? withContour(b, b.contour, 'z') : b), design);

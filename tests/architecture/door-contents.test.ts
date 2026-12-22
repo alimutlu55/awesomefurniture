@@ -153,7 +153,7 @@ test('a drawer no door covers is on show, drawer by drawer: its handle in Make, 
   // Hinged on the chest: doors on the shelf room and the top; the drawer's space stays open.
   const open = chest(), mixed = applied(open, doorsEverywhere(PLATFORM_STUDIO, open, ws(open), 'hinged'));
   assert.deepEqual(hung(mixed), ['0.1+0.2']);
-  assert.deepEqual([...frontsBehindDoors(PLATFORM_STUDIO, mixed, ws(mixed))], [], 'no drawer stands behind a door');
+  assert.deepEqual([...frontsBehindDoors(PLATFORM_STUDIO, mixed, ws(mixed)).keys()], [], 'no drawer stands behind a door');
   const fronts = drawerFronts(PLATFORM_STUDIO, mixed);
   assert.deepEqual(fronts.map(b => [b.behindDoor, b.note]), [[false, undefined]], 'cut as a front on show, no finger grip');
   const made = makePiece(mixed), handles = made.fittings.filter(f => f.kind === 'handle');
@@ -168,7 +168,7 @@ test('a drawer no door covers is on show, drawer by drawer: its handle in Make, 
   assert.equal(listed(mixed), handles.length, 'the hardware list buys the same');
   // A door over the drawer and the shelf room together: now the drawer stands behind it, and loses its handle.
   const covered = applied(open, doorOver(PLATFORM_STUDIO, open, ws(open), '0.0', '0.1'));
-  assert.deepEqual([...frontsBehindDoors(PLATFORM_STUDIO, covered, ws(covered))], ['0.0']);
+  assert.deepEqual([...frontsBehindDoors(PLATFORM_STUDIO, covered, ws(covered))], [['0.0', '0.0']], 'told with the door over it');
   assert.deepEqual(drawerFronts(PLATFORM_STUDIO, covered).map(b => [b.behindDoor, b.note]), [[true, 'finger grip']]);
   const inner = makePiece(covered), innerDrawer = inner.boards.findIndex(b => b.name === 'Drawer front');
   assert.ok(!inner.fittings.some(f => f.kind === 'handle' && f.boards.includes(innerDrawer)), 'no handle through the door');
@@ -177,7 +177,7 @@ test('a drawer no door covers is on show, drawer by drawer: its handle in Make, 
   assert.ok(pieceHardware(PLATFORM_STUDIO, mixed).includes(HANDLE_ENTRY));
   // Sliding doors run across the whole front: every drawer is behind them.
   const two = piece([{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }], [44]);
-  assert.deepEqual([...frontsBehindDoors(PLATFORM_STUDIO, { ...two, doors: 'hinged', fronts: { sliding: {} } } as EditorDesign, ws(two))], ['0.0', '0.1']);
+  assert.deepEqual([...frontsBehindDoors(PLATFORM_STUDIO, { ...two, doors: 'hinged', fronts: { sliding: {} } } as EditorDesign, ws(two)).keys()], ['0.0', '0.1']);
 });
 
 test('no door is shorter than its two hinges need: the least comes from the hinge\'s own insets', () => {

@@ -171,7 +171,7 @@ test('a door is hung over exactly the spaces named, with the leaves and on the s
     { do: 'sliding-panel-finish', piece: 1, leaf: 1, panel: 2, decor: mirror });
   built = await wide.piece();
   assert.deepEqual(built.dress.fronts.sliding.own, [{ leaf: 1, panels: [null, mirror] }, { leaf: 2, decor: mirror }]);
-  assert.match((await wide.refused({ do: 'sliding-leaf-finish', piece: 1, leaf: 4, decor: mirror })).message, /3 sliding leaves/);
+  assert.match((await wide.refused({ do: 'sliding-leaf-finish', piece: 1, leaf: 4, decor: mirror })).message, /from 1 to 3/);
 });
 
 test('the design is drawn to check by eye: the plan from above and a piece from the front, every part labelled as an action names it', async () => {

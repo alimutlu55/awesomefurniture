@@ -7,6 +7,7 @@ import { addRoomBeside } from '../../domain/studio/studio-rooms';
 import { STUDIO_TEMPLATES, createStudio, rectangleStudio } from '../../domain/studio/studio-templates';
 import { drawWall, faceRooms, joinFreeEnd, planPoint } from '../../domain/studio/studio-draw';
 import type { RoomBuild } from './build-spec-room';
+import { oneOf } from './spec-step-types';
 
 /**
  * What a person does to a room's own parts in Studio, one action each: a wall drawn between two points, a corner moved
@@ -20,7 +21,7 @@ export type RoomField =
   | { readonly is: 'wall' | 'corner' | 'opening' | 'ceiling'; readonly what?: string }
   | { readonly is: 'number'; readonly what: string; readonly min: number; readonly max: number; readonly optional?: true }
   | { readonly is: 'point'; readonly what: string }
-  | { readonly is: 'choice'; readonly what: string; readonly names: readonly string[]; readonly optional?: true };
+  | { readonly is: 'choice'; readonly what: string; readonly names: readonly string[]; readonly means: Readonly<Record<string, string>>; readonly optional?: true };
 
 type Point = readonly [number, number];
 export interface RoomStepRun {
@@ -147,7 +148,8 @@ export const ROOM_STEPS: readonly RoomStepDef[] = [
     tools: ['opening:opening-size'], sample: (room, at) => ({ width: room.openings.find(x => x.id === at.opening)?.width ?? 90 }), refusal: 'It cannot be that size on its wall.',
     run: ({ build, room, at, value }) => setOpeningSize(build.studioCtx, room, at.opening, Object.fromEntries((['width', 'height', 'sill'] as const).flatMap(k => num(value[k]) === undefined ? [] : [[k, num(value[k])]]))) },
   { key: 'door-opens', does: 'Sets a room door\'s hinge side (seen from inside the room) and the way it opens.',
-    fields: { opening: { is: 'opening' }, hinge: { is: 'choice', what: 'Its hinge side', names: ['left', 'right'], optional: true }, swing: { is: 'choice', what: 'The way it opens', names: ['in', 'out'], optional: true } },
+    fields: { opening: { is: 'opening' }, hinge: { ...oneOf('Its hinge side', { left: 'Hinges on its left, seen from inside the room.', right: 'Hinges on its right, seen from inside the room.' }), optional: true },
+      swing: { ...oneOf('The way it opens', { in: 'Into the room.', out: 'Out of the room.' }), optional: true } },
     tools: ['opening:door-opens'], sample: () => ({ hinge: 'right', swing: 'in' }), refusal: 'Only a door has hinges.',
     run: ({ build, room, at, value }) => setDoorOperation(build.studioCtx, room, at.opening, { hinge: value.hinge as 'left' | 'right' | undefined, swing: value.swing as 'in' | 'out' | undefined }) },
   { key: 'remove-opening', does: 'Takes a door or window out of its wall.', fields: { opening: { is: 'opening' } }, tools: ['opening:remove'],
@@ -160,7 +162,7 @@ export const ROOM_STEPS: readonly RoomStepDef[] = [
   { key: 'remove-ceiling', does: 'Takes a ceiling shape out.', fields: { ceiling: { is: 'ceiling' } }, tools: ['ceiling:remove'],
     refusal: 'That ceiling shape cannot be taken out.', run: ({ room, at }) => removeCeiling(room, at.ceiling) },
   { key: 'add-room', does: 'Adds another room beside the ones there, a metre off, as Add room does: a built-in shape by `template`, or a rectangle `width` by `depth` inside. Rooms that share walls are drawn with "add-wall".',
-    fields: { template: { is: 'choice', what: 'A built-in room shape', names: STUDIO_TEMPLATES.map(t => t.id), optional: true },
+    fields: { template: { ...oneOf('A built-in room shape', Object.fromEntries(STUDIO_TEMPLATES.map(t => [t.id, t.description]))), optional: true },
       width: { is: 'number', what: 'A rectangle\'s inside width, cm', min: L.minWallLength, max: L.maxWallLength, optional: true },
       depth: { is: 'number', what: 'A rectangle\'s inside depth, cm', min: L.minWallLength, max: L.maxWallLength, optional: true } }, tools: ['studio:new'],
     sample: () => ({ width: 300, depth: 300 }), refusal: 'There is no free space beside these rooms.',

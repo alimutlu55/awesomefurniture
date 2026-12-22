@@ -119,7 +119,8 @@ test('guide is one page on how to work; with "spec" it is the design spec in ful
   // Building from measurements (a plan's own x and z, a wall's two faces, the drawings) added a few lines; the rest of it
   // is its own topic, so the page stays one page. How to read an answer in numbers (what changed, what is free, what is
   // inside) added a few more: they save an agent a whole view of the design after every change.
-  assert.ok(short.length < 7800, `${short.length} characters`);
+  // What each part belongs to and what is round a piece (2026-12-22) are a few lines more, or they are read as noise.
+  assert.ok(short.length < 8500, `${short.length} characters`);
   const measured = (await call('guide', { topic: 'measurements' })).body!.result!.content[0].text as string;
   assert.match(measured, /^# Building from measurements/);
   for (const action of ['add-wall', 'move-corner', 'place-shelf', 'place-fitting', 'door-across']) assert.ok(measured.includes('`' + action + '`'), `it names ${action}`);

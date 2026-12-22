@@ -2,13 +2,13 @@ import { designInput } from '../engine/engine-service';
 import type { EditorScene } from '../projects/editor-scene';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
-import type { BoardReading, Extent } from '../../domain/practice/read-piece';
+import type { BoardReading, Extent, FittingReading } from '../../domain/practice/read-piece';
 import { derivingOnce } from '../../domain/drawings/derive-once';
 import { type PracticeReview, practiceReview } from '../../domain/practice/practice-rules';
 import { outlineRoom, readPieces, type RoomPiece, type RoomReading } from '../../domain/practice/read-room';
 import { r1 } from '../../domain/practice/wall-place';
 import { createSceneDescriber, type SceneReport, type WardrobeReport } from './describe-scene';
-import type { PieceDress } from './describe-piece';
+import type { FittingOwn, PieceDress } from './describe-piece';
 import { createRoomCounter, type RoomFor } from './room-for';
 
 /**
@@ -16,7 +16,8 @@ import { createRoomCounter, type RoomFor } from './room-for';
  * piece is dressed, what the scene's report warns of, and the places a door could still go. One reading, told at three
  * lengths: the whole in short, one piece in full, or everything at once.
  */
-export interface DesignPiece extends RoomPiece, RoomFor {
+export interface DesignPiece extends Omit<RoomPiece, 'inside'>, RoomFor {
+  readonly inside: readonly (FittingReading & FittingOwn)[];
   readonly dress: PieceDress;
   /** The openings no door hangs on, as an action names each. */
   readonly noDoor?: readonly (Extent & { readonly door: string })[];
@@ -31,11 +32,16 @@ export interface DesignReading extends Omit<RoomReading, 'pieces'> { readonly pi
 
 const DRESS = ['finishes', 'handle', 'metal', 'fronts', 'stand', 'drawerFronts', 'settings'] as const satisfies readonly (keyof PieceDress)[];
 
+/** What a fitting has of its own, from the report's own list of it. */
+function ownOf(w: WardrobeReport, { bay, fitting }: FittingReading): FittingOwn {
+  const { kind: _k, purpose: _p, width: _w, height: _h, from: _f, left: _l, ...own } = w.sections[bay - 1]!.fittings[fitting - 1]!;
+  return own;
+}
 /** A piece read exactly, with what its report adds. */
 export function dressedPiece(read: RoomPiece, w: WardrobeReport): DesignPiece {
   const open = read.bays ? w.doors.filter(d => d.leaves === 0) : [], y = read.bottom;
   return {
-    ...read, dress: Object.fromEntries(DRESS.map(k => [k, w[k]])) as unknown as PieceDress,
+    ...read, inside: read.inside.map(f => ({ ...f, ...ownOf(w, f) })), dress: Object.fromEntries(DRESS.map(k => [k, w[k]])) as unknown as PieceDress,
     ...(open.length ? { noDoor: open.map(d => ({ door: d.door, across: [d.from, r1(d.from + d.width)] as const, up: [r1(y + d.bottom), r1(y + d.bottom + d.height)] as const })) } : {}),
     gaps: { left: w.gaps.left, right: w.gaps.right, back: w.gaps.back, top: w.gaps.top },
     ...(Object.keys(w.holds).length ? { holds: w.holds } : {}), ...(w.warnings.length ? { warnings: w.warnings } : {}),

@@ -37,9 +37,8 @@ function placeOf(design: EditorState, offer: StepOffer, bay: number, piece?: Pie
   return { width: rules.widths()[bay]!, height: rules.ih(bay), floor: (piece?.cabinet.y ?? 0) + interiorFloorOf(studioCtx, design), hung: hangsOnWall(design), offers: offer.offersFitting,
     behindRow: !!piece && cornerCabinetWidths(studioCtx, piece.cabinet, piece.scene.wardrobes).some(s => s.covered) };
 }
-/** What cannot be kept in the piece's first empty bay, each with why. */
-const refused = (design: EditorState, offer: StepOffer) => {
-  const bay = Math.max(0, design.secs.slice(0, design.n).findIndex((_, i) => !holds(design, i)));
+/** What cannot be kept in the bay, each with why. */
+const refused = (design: EditorState, offer: StepOffer, bay: number) => {
   return Object.fromEntries(KEPT_PURPOSES.flatMap(key => { const plan = keepIn(offer.studioCtx, design, bay, key, placeOf(design, offer, bay)); return 'refused' in plan ? [[key, plan.refused]] : []; }));
 };
 
@@ -63,7 +62,8 @@ export const FILL_STEP: SpecStepDef = {
       if (design.secs[at.bay]![j]!.purpose !== f.purpose) commands.editItem(at.bay, j, { purpose: f.purpose });
     }
     for (const y of plan.shelves) {
-      placeShelf({ ...step, value: { at: y } });
+      // The plan is made to the tenth: a board on a drawer stands on it, a hair over where it was planned.
+      placeShelf({ ...step, value: { at: y } }, .2);
       const index = design.dividers.length - 1;
       setThickness({ ...step, value: { mm: plan.shelfMm } }, { kind: 'divider', index });
       // On pins it can be moved up and down; the one right over a drawer closes it and stays fixed.

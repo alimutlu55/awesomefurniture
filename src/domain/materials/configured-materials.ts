@@ -70,6 +70,11 @@ type BoardFinishDesign = {
   doors?: 'none' | 'hinged' | 'glass' | undefined; materials?: ConfiguredMaterialsState | undefined;
 };
 const boardZones = Object.keys(materialZoneFields) as TargetZone[];
+/** What of a piece each zone is. */
+export const FINISH_ZONE_MEANS: Readonly<Record<TargetZone, string>> = {
+  carcass: 'The box: its sides, top, base, partitions and shelves.', fronts: 'Its doors and the drawer fronts on show.', backing: 'The thin board that closes its back.',
+  drawers: 'The drawer boxes, behind their fronts.', worktop: 'The worktop on it.', backsplash: 'The upstand behind the worktop, on the wall.',
+};
 const kitchenOnlyZone = (zone: TargetZone) => zone === 'worktop' || zone === 'backsplash';
 
 /** Whether a decor can be used on `zone` of `design`: standalone solid boards (fillers, end panels, wall shelves)

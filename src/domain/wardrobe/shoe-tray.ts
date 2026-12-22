@@ -10,6 +10,8 @@ import { RUNNER_ENTRY } from '../hardware/hardware-registry';
 /** How a shoe tray lies: level, or angled down towards its front. */
 export type ShoeTrayLie = 'flat' | 'angled';
 export const SHOE_TRAY_LIES: readonly ShoeTrayLie[] = ['flat', 'angled'];
+/** What each is, in words. */
+export const SHOE_TRAY_LIE_MEANS: Readonly<Record<ShoeTrayLie, string>> = { flat: 'The tray lies level.', angled: 'The tray is angled down towards the front, so the shoes are seen.' };
 export const SHOE_TRAY_LIE_NAMES: Readonly<Record<ShoeTrayLie, string>> = { flat: 'Flat', angled: 'Angled' };
 
 /** The board upstand at the tray's front: what the cutting list calls it, and how far it stands above the tray's bottom. */

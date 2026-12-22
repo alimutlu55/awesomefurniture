@@ -124,6 +124,7 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
      * but hinged is one leaf over its opening. The key of the leaf to keep chosen, or null. */
     function setFrontType(key: string, type: FrontTypeKey): string | null {
         const leaf = leafOf(key), can = frontCapabilities(studioCtx, getDesign(), key)[`type-${type}` as const];
+        if (!leaf) report?.('There is no door here.');
         if (!leaf || !can) return null;
         if (can !== true) { report?.(can.blocked); return null; }
         const opening = leafKey(leaf.bay, leaf.row), now = getDesign().fronts?.leaves?.[opening]?.type ?? 'hinged';

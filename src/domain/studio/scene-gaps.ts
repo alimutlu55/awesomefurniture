@@ -49,7 +49,7 @@ function hit(o: { x: number; z: number }, dir: { x: number; z: number }, r: Rect
 }
 
 /** Whether two footprints overlap horizontally on the floor beyond `SAME`. */
-function footprintsOverlap(a: PlacedBox, b: PlacedBox): boolean {
+export function footprintsOverlap(a: PlacedBox, b: PlacedBox): boolean {
   const aa = axes(a.angle), ba = axes(b.angle);
   for (const axis of [aa.u, aa.f, ba.u, ba.f]) {
     const ra = Math.abs(aa.u.x * axis.x + aa.u.z * axis.z) * a.w / 2 + Math.abs(aa.f.x * axis.x + aa.f.z * axis.z) * a.d / 2;

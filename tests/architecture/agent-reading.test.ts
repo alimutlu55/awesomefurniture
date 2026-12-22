@@ -65,3 +65,21 @@ test('an installation strip has no bays, and an opening with no door is given as
   const wardrobe = practiceAgent(), made = await wardrobe.call('start_design', { spec: { specVersion: 1, wardrobes: [{ width: 120 }] } });
   assert.deepEqual((await wardrobe.call('view_design', { design: made.design, piece: 1 })).noDoor.map((d: any) => d.door), ['0.0']);
 });
+
+test('one piece says what is round it by number, the size of each part, how far it can go, and its finishes by name', async () => {
+  const { view } = await opened('u-kitchen'), base = await view({ piece: 2 });
+  assert.deepEqual([base.around.left, base.around.right], [{ piece: 1, what: 'kitchen:corner', away: 0 }, { piece: 4, what: 'kitchen:cargo', away: 0 }]);
+  assert.deepEqual(base.around.above.map((o: any) => [o.piece ?? o.opening, o.what, o.away]), [[3, 'sink', 4], [1, 'window', 9], [16, 'kitchen:upper', 56]]);
+  assert.deepEqual([base.fronts[0].width, base.fronts[0].height, base.leafCanBe.width], [49.7, 77.7, { most: 60 }]);
+  assert.deepEqual(base.canBe.width, [15, 150]);
+  assert.equal(base.colours[base.dress.finishes.fronts].hex, '#16402b');
+  for (const f of (await view({ piece: 9 })).inside) assert.ok(f.heightCanBe[0] <= f.height && f.height <= f.heightCanBe[1], JSON.stringify(f));
+  const slid = await (await opened('bedroom-wall')).view({ piece: 1 });
+  assert.equal(slid.leafCanBe.opens, 'slide', 'a sliding leaf has limits of its own');
+  assert.deepEqual(slid.around.front, { piece: 3, what: 'wardrobe', away: 5 });
+});
+test('a door and a window say what stands before them and beside them', async () => {
+  const { room } = await (await opened('u-kitchen')).view({ part: 'room' }), [window] = room.walls.flatMap((w: any) => w.openings).filter((o: any) => o.kind === 'window');
+  assert.deepEqual(window.around.before.map((o: any) => [o.piece, o.across]), [[3, [10, 90]], [16, [80, 100]]]);
+  assert.equal(window.around.under[0].piece, 2);
+});

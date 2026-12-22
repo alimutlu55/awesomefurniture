@@ -11,7 +11,7 @@ import { interiorOf } from '../interior/interior';
 import { autoLeafCount, cabinetDoorLeaves, cabinetDoors, doorFit, doorJoinAcross, doorSpaces, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
 import { doorBuildProblem } from './door-build';
 import { coverProblem } from './door-contents';
-import { tooWideForDoors } from './door-offers';
+import { leafWidthProblem, tooWideForDoors } from './door-offers';
 import { areaOf, chunks, columns, halves, hang, keptDoor, type Block } from './door-plans';
 import type { DoorShapeResult } from './door-shaping';
 import { MAX_LEAVES, leafKey, resolveFronts, type DesignFronts, type LeafSettings } from './front-styles';
@@ -31,6 +31,11 @@ export type ColumnDoors = 'none' | 'left' | 'right' | 'pair' | 'split';
 export interface ColumnChoice { readonly id: ColumnDoors; readonly name: string; readonly doors: Design['doors']; readonly fronts: DesignFronts; readonly current: boolean }
 
 const NAMES: Readonly<Record<ColumnDoors, string>> = { none: 'No door', left: 'Opens left', right: 'Opens right', pair: '2 doors', split: 'Upper + lower' };
+/** What each way to close a column hangs, in words. */
+export const COLUMN_DOORS_MEANS: Readonly<Record<ColumnDoors, string>> = {
+  none: 'No door: the column is open.', left: 'One door with its hinges on the left, its handle on the right.', right: 'One door with its hinges on the right, its handle on the left.',
+  pair: 'Two leaves that meet in the middle, each hinged on its outer side.', split: 'An upper and a lower door, meeting at the board nearest the middle.',
+};
 const ORDER = Object.keys(NAMES) as ColumnDoors[];
 const keyOf = (o: Pick<DoorOpening, 'bay' | 'row'>) => leafKey(o.bay, o.row);
 const covers = (spaces: readonly DoorOpening[], o: DoorOpening) => spaces.some(q => keyOf(q) === keyOf(o));
@@ -85,10 +90,13 @@ function blocksOf(studioCtx: StudioContext, design: Design, { openings }: DoorCo
 /** What `id` makes of the column `key`: the piece's fronts as they become, or why they cannot. */
 export function columnDoors(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string, id: ColumnDoors): DoorShapeResult {
   const column = doorColumns(studioCtx, design, widths).find(c => c.key === key), blocks = column && blocksOf(studioCtx, design, column, id);
+  if (column && !blocks) return { reason: 'There is no board here for an upper and a lower door to meet at.' };
   if (!column || !blocks || (id !== 'none' && !blocks.length)) return { reason: 'There is no space here for a door.' };
   const { leaves: set } = resolveFronts(studioCtx, design), hung = hungOn(studioCtx, design, widths), { reveal } = doorFit(studioCtx, design);
   const others = hung.filter(d => !d.openings.some(o => covers(column.openings, o))).map(d => keptDoor(set, d));
   const width = column.area.x1 - column.area.x0, leaves = id === 'pair' ? MAX_LEAVES : id === 'split' ? autoLeafCount(width, reveal) : 1;
+  const wide = blocks.length ? leafWidthProblem(studioCtx, design, width, leaves) : undefined;
+  if (wide) return { reason: wide };
   /** A new door looks as the one that was there: its style, handle, hinges and board stay. */
   const made = blocks.map((openings): Block => {
     const was = hung.find(d => d.openings.some(o => covers(openings, o)));

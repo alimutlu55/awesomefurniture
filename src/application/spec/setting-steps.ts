@@ -2,8 +2,8 @@ import type { EditorState } from '../projects/editor-scene';
 import { createMethodChoices } from '../commands/method-commands';
 import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
-import { PIECE_STANDS, type PieceStand } from '../../domain/furniture/piece-stand';
-import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
+import { PIECE_STANDS, STAND_LABELS, type PieceStand } from '../../domain/furniture/piece-stand';
+import { DRAWER_FRONT_MEANS, drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
 import { carriedFronts, showsFronts } from '../../domain/drawings/drawer-fronts';
 import { DEFAULT_FRONT, MAX_SLIDING_LEAVES, SLIDING_TRACKS, leafKey, parseLeafKey, madeStyle, styleOverlays, type FrontOverlay, type FrontStyle, type LeafHandleOverride, type SlidingFronts } from '../../domain/wardrobe/front-styles';
 import { resolveHandle, type HandleFinish, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
@@ -14,7 +14,7 @@ import { frontRevealChoices } from '../../domain/construction/front-reveal-choic
 import { METHODS } from '../../domain/construction/methods';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
-import type { GivenFields, SpecStepDef, StepOffer } from './spec-step-types';
+import { oneOf, type GivenFields, type SpecStepDef, type StepOffer } from './spec-step-types';
 
 /**
  * The steps that set how a whole piece is dressed and built, as Fronts, Size and Make set it: its handles and
@@ -34,7 +34,7 @@ const handleKind = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorState, gi
 /** A handle's sizes as names: centre-to-centre millimetres, or "full". */
 const handleSizes = (design: EditorState, offer: StepOffer, bay: number, given: GivenFields) =>
   ((offer.studioCtx.get('handles', handleKind(offer, design, given, bay))?.item.sizes ?? []) as readonly HandleSize[]).map(String);
-const handleSize = { is: 'choice', what: 'Its size: centre-to-centre mm, or "full"', of: handleSizes, optional: true, acceptNumber: true } as const;
+const handleSize = { is: 'choice', what: 'Its size: centre-to-centre mm, or "full"', means: { full: 'As long as the front it is on.' }, of: handleSizes, optional: true, acceptNumber: true } as const;
 const sizeOf = (value: string | number | undefined): HandleSize | undefined => value === undefined ? undefined : value === 'full' ? 'full' : Number(value);
 /** A piece whose doors hang on it: a door style, overlay and reveal mean something only there. */
 const hasFronts = (design: EditorState, offer: StepOffer): true | string => pieceCapabilities(offer.studioCtx, design).doors === true ? true : 'It has no doors of its own.';
@@ -63,6 +63,7 @@ const stylesNotMade = (design: EditorState, offer: StepOffer, door?: string) => 
     return made === style ? [] : [[style, `Not made in this finish (${own ?? styled.materials.frontDecorId}). The front uses "${made}" until you choose a compatible finish (catalog topic door-styles, finishTypes).`]];
   }));
 };
+const TRACKS: Readonly<Record<`${typeof SLIDING_TRACKS[number]}`, string>> = { 2: 'Two tracks: the leaves alternate back and front.', 3: 'Three tracks, one leaf on each: two leaves can be pushed behind the third.' };
 const methodFamilies = METHODS.families.filter(family => family.inMake);
 
 const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
@@ -103,11 +104,11 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     run: ({ commands, value }) => { commands.setFrontReveal(Number(value.reveal)); } },
   { key: 'sliding', does: 'Changes the sliding doors (turning them on first): how many leaves, the tracks, what carries them, how a leaf is made, soft close.',
     fields: {
-      leaves: { is: 'number', what: 'How many leaves', min: 2, max: MAX_SLIDING_LEAVES, optional: true },
-      tracks: { is: 'choice', what: 'The tracks: 2 (leaves alternate back and front) or 3 (one leaf on each)', of: () => SLIDING_TRACKS.map(String), names: SLIDING_TRACKS.map(String), optional: true },
-      carriage: { is: 'choice', what: 'What carries them: rollers on a bottom track, or hung from the head track', of: () => ['bottom', 'top'], names: ['bottom', 'top'], optional: true },
+      leaves: { is: 'number', what: 'How many leaves', min: 2, max: MAX_SLIDING_LEAVES, whole: true, optional: true },
+      tracks: { ...oneOf('The tracks', TRACKS), optional: true },
+      carriage: { ...oneOf('What carries them', { bottom: 'They run on rollers on a track in the base.', top: 'They hang from a track under the top.' }), optional: true },
       build: { is: 'choice', what: 'How a leaf is made: a frameless board, or an aluminium frame round its infill', of: (_d, offer) => ids(offer, 'sliding-leaf-builds'), optional: true, topic: 'sliding-doors' },
-      softClose: { is: 'choice', what: 'Soft-close dampers on every leaf', of: () => ['yes', 'no'], names: ['yes', 'no'], optional: true },
+      softClose: { ...oneOf('Soft-close dampers on every leaf', { yes: 'Each leaf is slowed and drawn shut at the end of its travel.', no: 'No dampers.' }), optional: true },
     }, tools: ['piece:handles'],
     applies: design => takesSlidingDoors(design) ? true : `A ${furnitureModule(design).noun} takes no sliding doors.`,
     run: ({ commands, value }) => {
@@ -151,11 +152,11 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     tools: ['front:leaf-material'], applies: hasFronts,
     run: ({ commands, at, value }) => { commands.setLeafDecor(leafKeyOf(at), value.decor === 'piece' ? null : String(value.decor)); } },
   { key: 'stand', sets: true, does: 'Sets how the piece stands: on a plinth, on the floor (on legs or its own base), or hung on the wall, as Size offers for its kind.',
-    fields: { stand: { is: 'choice', what: 'How it stands', of: (design, offer) => furnitureModule(design).stands(design, offer.studioCtx), names: PIECE_STANDS } }, tools: ['piece:resize'], room: true,
+    fields: { stand: { is: 'choice', what: 'How it stands', means: STAND_LABELS, of: (design, offer) => furnitureModule(design).stands(design, offer.studioCtx), names: PIECE_STANDS } }, tools: ['piece:resize'], room: true,
     applies: (design, offer) => furnitureModule(design).stands(design, offer.studioCtx).length > 1 ? true : `A ${furnitureModule(design).noun} stands one way only.`,
     run: ({ piece, value }) => { piece!.commands.setPieceStand(value.stand as PieceStand); } },
   { key: 'drawer-fronts', sets: true, does: 'Sets how the drawers show their fronts where no door covers them: set inside the carcass (inner) or over its edges (overlay).',
-    fields: { form: { is: 'choice', what: 'How they show', of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:resize'], room: true,
+    fields: { form: { is: 'choice', what: 'How they show', means: DRAWER_FRONT_MEANS, of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:resize'], room: true,
     applies: design => drawerFrontChoices(design).length ? true : 'Its drawer fronts are set one way only.',
     run: ({ piece, value }) => { piece!.commands.setDrawerFronts(value.form as DrawerFrontForm); } },
   { key: 'build-method', sets: true, does: 'Sets how the piece is built, for one family of methods (its carcass, joints or back), as Make\'s switches do.',
@@ -179,6 +180,7 @@ const KITCHEN_SETTING_STEPS: readonly SpecStepDef[] = PARAMETERS.filter(p => p.f
   const key = parameter.key as KitchenConstructionKey;
   return {
     key: kebab(key), sets: true, does: `Sets this unit's ${parameter.label.toLowerCase()} (${parameter.unit}), as a kitchen unit's Size panel does: this unit only, not the run it stands in.`,
+    sample: (design, _at, offer) => ({ value: param(offer.studioCtx, design, key) }),
     fields: { value: { is: 'number', what: `${parameter.label} in ${parameter.unit}`, min: parameter.platform.min, max: parameter.platform.max,
       range: (design, offer) => fieldChoices(offer.limits.limitFor(offer.studioCtx, key, design), param(offer.studioCtx, design, key)) } },
     tools: ['piece:resize'], room: true, offeredOn: design => standsInRuns(design) && !isFixture(design),

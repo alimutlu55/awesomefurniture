@@ -90,11 +90,16 @@ A plan is drawn wall by wall, a piece built board by board at exact places, anyt
 - A piece: \`across\` is from its left side, \`up\` off the room's floor. Heights in actions are above its inside floor
   (\`insideFloor\`), and so are a fitting's \`from\` and a shelf's \`at\`. \`open\` is each empty space inside, \`noDoor\` each
   opening without a door, \`hidden\` the front behind the row that turns at the corner, \`empty\` nothing inside; \`dress\` is
-  finishes, fronts and handles, each said once with its pieces.
+  finishes, fronts and handles, each said once with its pieces. \`colours\` names each finish.
+- A front or board says what it belongs to: \`door\`, \`board\`, or the \`bay\` and \`fitting\` it came with; \`behind\` is the door over
+  it, \`closes\` the openings one door covers. A fitting's own \`front\`, \`hinge\`, \`tiers\`, \`tray\` and \`mm\` are told where it has them.
+- \`"piece": n\` adds \`around\` (what is beside, before, over, under and behind it, by number, and how far \`away\`) and the sizes
+  it, a fitting and a door leaf are made in (\`canBe\`, \`heightCanBe\`, \`leafCanBe\`); \`"part": "room"\` adds \`around\` to all in it.
 - Read each piece's \`warnings\`: an action can be done and still not give what was asked (a door style made plain,
   \`dress.fronts.madeAs\`; a step in the worktop). The warning says what to change.
-- In actions, a choice's \`notes\` say which values would not come out as named; \`notNow\` what cannot be taken now, why, and
-  what to do first (a door too wide: more \`bays\`). What stands round a piece can stop a number before its \`max\`.
+- In actions, a choice's \`means\` say what each value is, or \`catalog\` where to read it; its \`notes\` say which values would
+  not come out as named; \`notNow\` what cannot be taken now, why, and what to do first (a door too wide: more \`bays\`). What
+  stands round a piece can stop a number before its \`max\`.
 - A refusal names the action and its field (\`actions[2].decor\`), why, and what is allowed. Nothing was changed: correct it
   and send every action again.
 ${fixing}

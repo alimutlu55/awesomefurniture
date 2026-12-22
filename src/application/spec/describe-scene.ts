@@ -20,7 +20,7 @@ import { pieceKind } from '../../domain/furniture/piece-kind';
 import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
 import { piecefronts } from '../../domain/drawings/fronts';
 import { placeOnWall, r1, turned, wallNumber } from '../../domain/practice/wall-place';
-import { type FrontOwnDress, createPieceDescriber, type PieceDress } from './describe-piece';
+import { type FittingOwn, createPieceDescriber, type PieceDress } from './describe-piece';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
@@ -86,7 +86,7 @@ export interface WardrobeReport extends PieceDress {
    * with its fittings as they stand: `from` is a fitting's underside above the inside floor, `left` its left edge from
    * the bay's left side inside (what `move-fitting` and `place-fitting` take); `front` what its own front has of its own
    * (`fitting-style`, `fitting-handle`, `change-fitting` decor), left out where it follows the piece. */
-  readonly sections: readonly { width: number; left: number; fittings: readonly { kind: string; purpose: string | null; width: number; height: number; from: number; left: number; front?: FrontOwnDress }[] }[];
+  readonly sections: readonly { width: number; left: number; fittings: readonly ({ kind: string; purpose: string | null; width: number; height: number; from: number; left: number } & FittingOwn)[] }[];
   /** The inside floor above the floor the piece stands on (its plinth and bottom board): what every height inside the
    * piece is measured from. */
   readonly insideFloor: number;
@@ -129,7 +129,7 @@ function besideWall(studio: Studio, f: { readonly x: number; readonly z: number;
 /** A scene described for an agent under the studio's items. */
 export function createSceneDescriber({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSceneDescriber');
-  const { describeDress, ownFront } = createPieceDescriber({ studioCtx });
+  const { describeDress, ownSettings } = createPieceDescriber({ studioCtx });
   const { measureAround } = createAlignTargets({ studioCtx });
 
   /** A door style its fronts' finish is not made in: said, with what the fronts are made as and the finishes it is made in. */
@@ -191,7 +191,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       width: r1(width), left: r1(origins[i] ?? 0),
       fittings: geometry.computeLayout(i).map((q, j) => {
         const it = state.secs[i]![j]!;
-        return { kind: it.k, purpose: it.purpose ?? null, width: r1(q.w), height: r1(q.h), from: r1(q.relY0), left: r1(q.x0), ...ownFront(state, it) };
+        return { kind: it.k, purpose: it.purpose ?? null, width: r1(q.w), height: r1(q.h), from: r1(q.relY0), left: r1(q.x0), ...ownSettings(state, it) };
       }),
     }));
     const { gaps } = measureAround(scene, c, ['left', 'right', 'back', 'front', 'top']), gap = (side: string) => {

@@ -39,6 +39,8 @@ export interface Front extends Box {
   /** The appliance's own front (an oven): nothing is cut for it. */
   readonly own?: boolean | undefined;
   readonly installation?: boolean | undefined;
+  /** The part of a front the row round the corner stands before: a fixed panel of it, cut on its own. */
+  readonly covered?: true | undefined;
   /** A wardrobe door: how many leaves hang side by side in its opening. */
   readonly of?: number | undefined;
   /** The hinge set for it (HINGES); absent: chosen for it (hingeFor). */
@@ -183,7 +185,7 @@ export function piecefronts(studioCtx: StudioContext, design: EditorDesign, face
         for (const [y0, y1, at] of rows) for (const s of spans) {
           const a = Math.max(r.x0, s.from), b = Math.min(r.x1, s.to);
           if (b - a <= 1e-7) continue;
-          if (s.covered) fronts.push({ x0: a, x1: b, y0, y1, opens: 'fixed', type: 'fixed', name: 'Corner return panel', ...decor });
+          if (s.covered) fronts.push({ x0: a, x1: b, y0, y1, opens: 'fixed', type: 'fixed', name: 'Corner return panel', covered: true, ...decor });
           else {
             const leaves = hingedLeaves(a, b, hinge, explicit);
             leaves.forEach((leaf, n) => fronts.push({ ...leaf, y0, y1, opens, type, label, name, own, ...decor,

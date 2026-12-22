@@ -19,8 +19,24 @@ export interface StepOffer {
   readonly limits: ParameterLimits;
 }
 
+/** Refuses a step whose result is not what was asked (cm, to the tenth), saying what it is instead. */
+export function reached(is: number, asked: number, said: (is: number) => string): void {
+  if (Math.abs(is - asked) >= .06) throw new Error(said(Math.round(is * 10) / 10));
+}
+
 /** The step's fields as given so far, for a choice whose names follow another field (a handle's sizes follow its kind). */
 export type GivenFields = Readonly<Record<string, unknown>>;
+
+/** What each name of a choice means on this piece, by name. */
+export type Means = Readonly<Record<string, string>> | ((design: EditorState, offer: StepOffer, door?: string) => Readonly<Record<string, string>>);
+/** A choice's names are read somewhere: on a page of the catalog, or here beside them. One with neither does not compile. */
+type Explained = { readonly topic: string; readonly means?: Means } | { readonly topic?: undefined; readonly means: Means };
+
+/** A closed choice, written as its names with what each means. */
+export const oneOf = <K extends string>(what: string, means: Readonly<Record<K, string>>) => {
+  const names: readonly string[] = Object.keys(means);
+  return { is: 'choice', what, means, names, of: () => names } as const;
+};
 
 /** A field of a step, as the guide names it and as it is checked before the command runs. */
 export type StepField =
@@ -34,25 +50,25 @@ export type StepField =
   /** A loose board (a shelf board or a partition) by number, 1 the first the report lists in `boards`. */
   | { readonly is: 'board' }
   | { readonly is: 'number'; readonly what: string; readonly min: number; readonly max: number; readonly optional?: true;
+    /** A count or a place in a row: whole numbers, few enough that the actions tool lists each one it takes. */
+    readonly whole?: true;
     /** Whether this fitting has it at all (a drawer has no baskets to count): not offered where it has not. */
     readonly has?: (item: EditorItem) => boolean;
     /** What this piece takes, where it is narrower than min–max: a range, or a list of the values allowed (B76). */
     readonly range?: (design: EditorState, offer: StepOffer) => FieldChoices }
-  | { readonly is: 'choice'; readonly what: string; readonly of: (design: EditorState, offer: StepOffer, bay: number, given: GivenFields) => readonly string[];
+  | Explained & { readonly is: 'choice'; readonly what: string; readonly of: (design: EditorState, offer: StepOffer, bay: number, given: GivenFields) => readonly string[];
     /** Also accept numeric catalog values for choices that mix numbers and names, such as handle centres and "full". */
     readonly acceptNumber?: true;
     /** The names it takes on every piece, for the guide; left out where they depend on the piece (answered when wrong). */
     readonly names?: readonly string[]; readonly optional?: true; readonly has?: (item: EditorItem) => boolean;
     /** Said where a piece has nothing of this to choose from, in place of a list of nothing. */
     readonly none?: string;
-    /** The catalog topic that describes its names (a finish, a handle), for an agent to read what each is. */
-    readonly topic?: string;
     /** What choosing a name leads to on this piece where it is not what the name says (a door style its fronts' finish
      * is not made in): by name, for the actions tool to say before it is chosen. */
     readonly notes?: (design: EditorState, offer: StepOffer, door?: string) => Readonly<Record<string, string>>;
     /** The names it does not offer on this piece now, each with why (a door layout no space takes): said by the
      * actions tool beside the values, and in the refusal of one. */
-    readonly refused?: (design: EditorState, offer: StepOffer) => Readonly<Record<string, string>> };
+    readonly refused?: (design: EditorState, offer: StepOffer, bay: number) => Readonly<Record<string, string>> };
 
 /** The piece a step runs on, standing in its room: the steps that are room commands (how it stands, a kitchen setting) need it. */
 export interface PieceContext {

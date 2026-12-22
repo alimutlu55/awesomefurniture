@@ -2,20 +2,23 @@ import { createDesignCommands } from '../commands/design-commands';
 import type { EditorState } from '../projects/editor-scene';
 import type { SpecProblem, SpecStep } from '../../domain/spec/design-spec';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
-import { boardFinishZones } from '../../domain/materials/configured-materials';
-import { doorLayoutRefusals, doorLayouts, takesNoDoors } from '../../domain/wardrobe/door-plans';
-import { DOOR_SIDES } from '../../domain/wardrobe/door-groups';
-import { FITTINGS, type FittingKind } from '../../domain/wardrobe/fittings';
-import { fittingFit } from '../../domain/furniture/fitting-fit';
+import { boardFinishZones, FINISH_ZONE_MEANS } from '../../domain/materials/configured-materials';
+import { DOOR_LAYOUT_MEANS, doorLayoutRefusals, doorLayouts, takesNoDoors } from '../../domain/wardrobe/door-plans';
+import type { DoorSide } from '../../domain/wardrobe/door-groups';
+import { COLUMN_DOORS_MEANS, doorColumns, type ColumnDoors } from '../../domain/wardrobe/door-choices';
+import { doorSpaces } from '../../domain/wardrobe/door-layout';
+import { noDoorProblem } from '../../domain/wardrobe/door-shaping';
+import { frontTypeMeans } from '../../domain/wardrobe/front-types';
+import type { FittingKind } from '../../domain/wardrobe/fittings';
 import { piecefronts } from '../../domain/drawings/fronts';
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { HUNG_FRONT_TYPES } from '../../domain/wardrobe/front-type-fit';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { hasBaskets } from '../../domain/kitchen/cargo-pullout';
-import { isShoeTray, SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
-import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-step-types';
+import { isShoeTray, SHOE_TRAY_LIE_MEANS, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
+import { oneOf, reached, type PieceContext, type SpecStepDef, type StepField, type StepOffer } from './spec-step-types';
 import { SETTING_STEPS } from './setting-steps';
-import { BLOCK_STEPS, boardHeld, takesShelf } from './block-steps';
+import { BLOCK_STEPS, boardHeld, HINGE_SIDES, kinds, kindsRefused, takesShelf } from './block-steps';
 import { FILL_STEP } from './fill-step';
 import { doorTooTall, hangInRows, hasDoors, tallerThanADoor } from './door-rows';
 import { allowedRange, createStepValues } from './step-values';
@@ -31,8 +34,6 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
  */
 export type { StepOffer, SpecStepDef } from './spec-step-types';
 
-/** The fittings a bay of this piece takes: those the business offers that fit it (fitting-fit.ts). */
-const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.filter(f => f.key !== 'void' && offer.offersFitting(f.key) && fittingFit(offer.studioCtx, design, f.key, bay).ok).map(f => f.key);
 const decors = (zone: (design: EditorState) => readonly string[]) => (design: EditorState, offer: StepOffer) =>
   offer.studioCtx.offered('materials').filter(entry => zone(design).some(z => (entry.item.allowedZones as readonly string[]).includes(z))).map(entry => entry.id);
 /** A finish made for another part is refused with the one of its colour this part takes: a back is a thin board with an id of its own. */
@@ -42,7 +43,10 @@ function ofThatPart(offer: StepOffer, part: string, id: string) {
   const same = all.find(d => takes(d) && d.manufacturer === asked.manufacturer && d.code === asked.code && d.surfaceStructure === asked.surfaceStructure);
   throw new Error(`${asked.name} is not made for the ${part}: ${same ? `give \`${same.id}\`, the same colour` : `catalog topic finishes with "part": "${part}" lists what is`}.`);
 }
-const SHELF_HOLDS = ['pins', 'fixed'] as const, SIDES = ['left', 'right'] as const, DOOR_HANGS = ['left', 'right', 'auto'] as const;
+const SHELF_HOLDS = { pins: 'On pins in drilled holes: it lifts out and can be moved up or down.', fixed: 'Screwed to the sides: it stays where it is.' };
+const DOOR_HANGS = { ...HINGE_SIDES, auto: 'Each door hangs on the side nearer the piece\'s end.' };
+const NEIGHBOURS: Readonly<Record<DoorSide, string>> = { up: 'The door right above it.', down: 'The door right below it.', left: 'The door beside it on the left.', right: 'The door beside it on the right.' };
+const HUNG_TYPES = Object.fromEntries(HUNG_FRONT_TYPES.map(k => [k, frontTypeMeans(k)]));
 /** A spec's steps checked under the studio's items. */
 export function createSpecSteps({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSpecSteps');
@@ -62,9 +66,11 @@ export function createSpecSteps({ studioCtx }: { readonly studioCtx: StudioConte
 
 const widths = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorState) => createWardrobeGeometry(offer.studioCtx, () => design).widths();
 
+/** The layout that is not one of Fronts': a shelf board in every bay first (door-rows.ts). */
+const ROWS = 'rows';
 const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'bays', does: 'Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.',
-    fields: { count: { is: 'number', what: 'How many bays', min: 1, max: 6 } }, tools: ['piece:resize'],
+    fields: { count: { is: 'number', what: 'How many bays', min: 1, max: 6, whole: true } }, tools: ['piece:resize'],
     already: ({ design, value }) => design.n === value.count,
     run: ({ design, commands, value }) => {
       for (let guard = 0; design.n !== value.count && guard < 6; guard++) {
@@ -78,10 +84,14 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     run: ({ commands }) => { commands.splitBay(); } },
   { key: 'bay-width', does: 'Sets one bay\'s inside width; the others share what is left.',
     fields: { bay: { is: 'bay' }, width: { is: 'number', what: 'Its inside width in cm', min: 25, max: 300 } }, tools: ['piece:resize'],
+    applies: design => design.n > 1 ? true : 'It has one bay, as wide as the piece: change the piece\'s width (resize), or its number of bays.',
     sample: (design, at, offer) => ({ width: Math.round((widths(offer, design)[at.bay] ?? 25) * 10) / 10 }),
-    run: ({ commands, at, value }) => { commands.setWidth(at.bay, Number(value.width)); } },
+    run: ({ design, commands, offer, at, value }) => {
+      commands.setWidth(at.bay, Number(value.width));
+      reached(widths(offer, design)[at.bay]!, Number(value.width), w => `The bay is ${w} cm wide here: the other bays keep 25 cm each, and what is fitted keeps its place.`);
+    } },
   { key: 'add-fitting', does: 'Adds a fitting to a bay\'s free space, as Fittings does: it goes in at its usual height where it fits.',
-    fields: { bay: { is: 'bay' }, kind: { is: 'choice', what: 'The fitting', of: kinds, topic: 'fittings' } }, tools: ['piece:add-item'],
+    fields: { bay: { is: 'bay' }, kind: { is: 'choice', what: 'The fitting', of: kinds, refused: kindsRefused, topic: 'fittings' } }, tools: ['piece:add-item'],
     run: ({ commands, value }) => { commands.addMod(value.kind as FittingKind); } },
   { key: 'add-shelf', does: 'Adds a loose shelf board in a bay\'s open space.',
     fields: { bay: { is: 'bay' } }, tools: ['piece:add-item'], fits: takesShelf,
@@ -92,16 +102,17 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
   FILL_STEP,
   { key: 'clear-bay', does: 'Takes every fitting and board out of a bay.',
     fields: { bay: { is: 'bay' } }, tools: ['fitting:remove'],
+    fits: (design, at) => design.secs[at.bay]?.length || design.dividers?.some(d => d.i === at.bay) ? true : 'The bay is empty already.',
     run: ({ commands, at }) => { commands.clearSection(at.bay); } },
   { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, a cargo pull-out\'s baskets, the side its door hangs on, its front\'s finish, or how a shoe pull-out\'s tray lies.',
     fields: {
       bay: { is: 'bay' }, fitting: { is: 'fitting' },
-      kind: { is: 'choice', what: 'Its new type', of: kinds, optional: true, topic: 'fittings' },
+      kind: { is: 'choice', what: 'Its new type', of: kinds, refused: kindsRefused, optional: true, topic: 'fittings' },
       purpose: { is: 'choice', what: 'What it stores', of: () => ALL_PURPOSES, optional: true, topic: 'stored-items' },
-      tiers: { is: 'number', what: 'How many baskets a cargo pull-out has', min: 1, max: 12, optional: true, has: hasBaskets },
-      hinge: { is: 'choice', what: 'The side its door hangs on', of: () => SIDES, names: SIDES, optional: true },
+      tiers: { is: 'number', what: 'How many baskets a cargo pull-out has', min: 1, max: 12, whole: true, optional: true, has: hasBaskets },
+      hinge: { ...oneOf('The side its door hangs on', HINGE_SIDES), optional: true },
       decor: { is: 'choice', what: 'Its front\'s finish, a decor id', of: decors(() => ['fronts', 'drawers']), optional: true, topic: 'finishes' },
-      tray: { is: 'choice', what: 'How a shoe pull-out\'s tray lies: flat, or angled down towards the front', of: () => SHOE_TRAY_LIES, names: SHOE_TRAY_LIES, optional: true, has: it => isShoeTray(it.k) },
+      tray: { ...oneOf('How a shoe pull-out\'s tray lies', SHOE_TRAY_LIE_MEANS), optional: true, has: it => isShoeTray(it.k) },
     }, tools: ['fitting:stores', 'fitting:item-hinge', 'fitting:drawer-material'],
     already: ({ design, at, value }) => {
       const it = design.secs[at.bay]?.[at.fitting], is: Record<string, unknown> = { kind: it?.k, purpose: it?.purpose };
@@ -115,11 +126,14 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
         ...(decor === undefined ? {} : { decor: String(decor) }), ...(tray === undefined ? {} : { tray: tray as ShoeTrayLie }),
       });
     } },
-  { key: 'fitting-height', does: 'Sets a fitting\'s height; what stops it short is said, as when its edge is dragged.',
+  { key: 'fitting-height', does: 'Sets a fitting\'s height, as when its edge is dragged; refused where it is stopped short, saying where.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' }, height: { is: 'number', what: 'Its height in cm', min: 5, max: 260 } }, tools: ['fitting:resize'],
     sample: (design, at) => ({ height: Math.round((design.secs[at.bay]?.[at.fitting]?.h ?? 30) * 10) / 10 }),
     already: ({ design, at, value }) => Math.abs((design.secs[at.bay]?.[at.fitting]?.h ?? 0) - Number(value.height)) < .05,
-    run: ({ commands, value }) => { commands.setItemH(Number(value.height)); } },
+    run: ({ design, commands, at, value }) => {
+      commands.setItemH(Number(value.height));
+      reached(design.secs[at.bay]![at.fitting]!.h, Number(value.height), h => `Its height stops at ${h} cm here.`);
+    } },
   { key: 'duplicate-fitting', does: 'Adds a copy of a fitting that stands as it does: over it with the same clear distance under it, beside it, or at the same height in the next bay.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' } }, tools: ['fitting:duplicate'],
     run: ({ commands, at }) => { commands.duplicateItem(at.bay, at.fitting); } },
@@ -128,12 +142,14 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     run: ({ commands, at }) => { commands.deleteItem(at.bay, at.fitting); } },
   { key: 'finish', sets: true, does: 'Sets the finish of one part of the piece (its carcass, fronts, backing or drawers; a kitchen unit\'s worktop and backsplash too) to a decor.',
     fields: {
-      part: { is: 'choice', what: 'The part', of: design => boardFinishZones(design), none: 'It has no finish of its own: leave out this step.' },
+      part: { is: 'choice', what: 'The part', means: FINISH_ZONE_MEANS, of: design => boardFinishZones(design), none: 'It has no finish of its own: leave out this step.' },
       decor: { is: 'choice', what: 'The decor id', of: decors(design => boardFinishZones(design)), topic: 'finishes' },
     }, tools: ['piece:fronts', 'installation:fronts'],
     run: ({ commands, value, offer }) => { ofThatPart(offer, String(value.part), String(value.decor)); commands.setOwnDecor(value.part as never, String(value.decor)); } },
   { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Fronts offers; "rows" on a piece too tall for one door: a shelf board at one height in every bay, a door under it and one over it.',
-    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => [...doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id), ...(inRows(design, offer) ? [ROWS] : []),
+    fields: { layout: { is: 'choice', what: 'The layout',
+      means: { ...DOOR_LAYOUT_MEANS, [ROWS]: 'Two rows of doors: a shelf board at one height in every bay, a door under it and one over it.' },
+      of: (design, offer) => [...doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id), ...(inRows(design, offer) ? [ROWS] : []),
         ...(shutByFittings(design, offer) ? Object.keys(doorLayoutRefusals(offer.studioCtx, design, widths(offer, design))) : [])],
       refused: (design, offer) => {
         if (shutByFittings(design, offer)) return {};
@@ -144,8 +160,12 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
       : doorLayouts(offer.studioCtx, design, widths(offer, design)).some(layout => layout.current && layout.id === value.layout)),
     run: step => { if (step.value.layout === ROWS) hangInRows(step); else step.commands.layOutDoors(step.value.layout as never); } },
   { key: 'door-hang', sets: true, does: 'Sets the side every door of the piece hangs on: \'left\' (its handle on the right), \'right\', or \'auto\' (each on the side nearer the piece\'s end), as Fronts offers.',
-    fields: { side: { is: 'choice', what: 'The side its doors hang on', of: () => DOOR_HANGS, names: DOOR_HANGS } }, tools: ['piece:handles'],
+    fields: { side: oneOf('The side its doors hang on', DOOR_HANGS) }, tools: ['piece:handles'],
     run: ({ commands, value }) => { commands.setDoorHang(value.side === 'auto' ? null : value.side as 'left' | 'right'); } },
+  { key: 'door-column', sets: true, does: 'Chooses how one column of the front is closed, from its bottom to its top with every shelf in it behind the door, as tapping the column in Fronts does. '
+      + 'Every other door stays as it hangs. `door` is any space of the column.',
+    fields: { door: { is: 'door' }, doors: oneOf('Its doors', COLUMN_DOORS_MEANS) }, tools: ['piece:handles'],
+    run: ({ design, commands, offer, at, value }) => { commands.setColumnDoors(columnOf(design, offer, at.door), value.doors as ColumnDoors); } },
   { key: 'door-on', does: 'Puts a door on an open space.',
     fields: { door: { is: 'door' } }, tools: ['piece:handles'],
     run: ({ commands, at }) => { commands.putDoorOn(at.door); } },
@@ -153,13 +173,13 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     fields: { door: { is: 'door' } }, tools: ['front:leaf-remove'],
     run: ({ commands, at }) => { commands.takeDoorOff(at.door); } },
   { key: 'join-doors', does: 'Makes one door of a door and the one beside, above or below it.',
-    fields: { door: { is: 'door' }, with: { is: 'choice', what: 'The door on which side', of: () => DOOR_SIDES, names: DOOR_SIDES } }, tools: ['front:leaf-join-up', 'front:leaf-join-down', 'front:leaf-join-left', 'front:leaf-join-right'],
+    fields: { door: { is: 'door' }, with: oneOf('The door on which side', NEIGHBOURS) }, tools: ['front:leaf-join-up', 'front:leaf-join-down', 'front:leaf-join-left', 'front:leaf-join-right'],
     run: ({ commands, at, value }) => { commands.joinDoor(at.door, value.with as never); } },
   { key: 'separate-doors', does: 'Splits a door over several spaces back into one door on each.',
     fields: { door: { is: 'door' } }, tools: ['front:leaf-separate'],
     run: ({ commands, at }) => { commands.separateDoors(at.door); } },
   { key: 'door-type', sets: true, does: 'Sets how a door opens: hinged, lift-up, or a fixed panel, where its hardware can hang it.',
-    fields: { door: { is: 'door' }, type: { is: 'choice', what: 'How it opens', of: () => HUNG_FRONT_TYPES, names: HUNG_FRONT_TYPES } }, tools: ['front:leaf-front'],
+    fields: { door: { is: 'door' }, type: oneOf('How it opens', HUNG_TYPES) }, tools: ['front:leaf-front'],
     run: ({ commands, at, value }) => { commands.setFrontType(at.leaf, value.type as never); } },
   { key: 'add-partition', does: 'Stands a partition in the middle of a bay\'s open space, where each side keeps 25 cm.',
     fields: { bay: { is: 'bay' } }, tools: ['piece:add-item'],
@@ -167,9 +187,13 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'move-board', does: 'Moves a loose board: a shelf board to a height above the inside floor, a partition to a distance from the left, as the report gives `at`. Fittings beside it give way where they can.',
     fields: { board: { is: 'board' }, to: { is: 'number', what: 'Where it goes, in cm', min: 0, max: 400 } }, tools: ['board:resize'],
     sample: (design, at) => { const d = design.dividers?.[at.board]; return { to: Math.round(((d?.orientation === 'horizontal' ? d.y : d?.x) ?? 0) * 10) / 10 }; },
-    run: ({ commands, at, value, design, offer }) => { if (!commands.moveDividerTo(at.board, Number(value.to))) throw new Error(boardHeld(design, offer, at, Number(value.to))); } },
+    run: ({ commands, at, value, design, offer }) => {
+      const stands = () => { const d = design.dividers[at.board]!; return (d.orientation === 'horizontal' ? d.y : d.x) ?? 0; }, to = Number(value.to);
+      if (Math.abs(stands() - to) >= .06) commands.moveDividerTo(at.board, to);
+      if (Math.abs(stands() - to) >= .06) throw new Error(boardHeld(design, offer, at, to));
+    } },
   { key: 'board-held', sets: true, does: 'Holds a shelf board on pins (it can be moved later) or fixes it.',
-    fields: { board: { is: 'board' }, held: { is: 'choice', what: 'How it is held', of: () => SHELF_HOLDS, names: SHELF_HOLDS } }, tools: ['board:shelf-held'],
+    fields: { board: { is: 'board' }, held: oneOf('How it is held', SHELF_HOLDS) }, tools: ['board:shelf-held'],
     run: ({ commands, at, value }) => { commands.setDividerHold(at.board, value.held as never); } },
   { key: 'duplicate-board', does: 'Adds a copy of a loose board that stands as it does: a shelf as far over it as it is from what is under it, or at the same height in the next space or bay; a partition as far to its side.',
     fields: { board: { is: 'board' } }, tools: ['board:duplicate'],
@@ -179,8 +203,13 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     run: ({ design, commands, at }) => { design.divider = at.board; commands.removeDivider(); } },
 ];
 
-/** The layout that is not one of Fronts': a shelf board in every bay first (door-rows.ts). */
-const ROWS = 'rows';
+/** The column of the front the space is in, by the key Fronts names it by, or why no door closes that space. */
+function columnOf(design: EditorState, offer: StepOffer, door: string): string {
+  const ws = widths(offer, design), column = doorColumns(offer.studioCtx, design, ws).find(c => c.openings.some(o => leafKey(o.bay, o.row) === door));
+  if (column) return column.key;
+  const space = doorSpaces(offer.studioCtx, design, ws).find(o => leafKey(o.bay, o.row) === door);
+  throw new Error((space && noDoorProblem(offer.studioCtx, design, ws, [space])) ?? 'No door closes that space.');
+}
 const inRows = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>) => tallerThanADoor(design) && !shutByFittings(design, offer);
 /** The fronts of its drawers, pull-outs and appliances close all of it: doors asked of it are there as they can be. */
 const shutByFittings = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>) => design.secs.slice(0, design.n).some(bay => bay.length) && takesNoDoors(offer.studioCtx, design, widths(offer, design));
@@ -198,6 +227,9 @@ export function hangWhereTooTall(design: EditorState, offer: StepOffer): void {
 export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...SETTING_STEPS];
 /** The steps an assistant is offered: every one but Auto design's. */
 export const AGENT_STEPS: readonly SpecStepDef[] = SPEC_STEPS.filter(step => !step.plans);
+
+/** A step that left the piece as it was, with nothing said by the editor. */
+export const AS_IT_IS = 'Nothing changed: the piece already is this way, or there is no room for it.';
 
 /** The most steps one piece takes: more than a person does to one, few enough that a spec stays quick to build. */
 export const MAX_SPEC_STEPS = 60;
@@ -240,7 +272,7 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
       const choice = field.acceptNumber && typeof given === 'number' && Number.isFinite(given) ? String(given) : given;
       if (typeof choice === 'string' && allowed.includes(choice)) value[name] = choice;
       else {
-        const why = typeof given === 'string' ? field.refused?.(design, offer)[given] : undefined;
+        const why = typeof given === 'string' ? field.refused?.(design, offer, bay)[given] : undefined;
         problems.push({ path: at, message: createStepValues({ studioCtx: offer.studioCtx }).choiceProblem(name, field, step, allowed, design, offer, bay) + (why ? ` "${given}": ${why}` : '') });
         // With no such part there is nothing to say of the rest.
         if (!allowed.length && field.none) break;
@@ -274,13 +306,15 @@ export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], of
       const fits = def.fits?.(design, read.at, offer) ?? true;
       if (fits !== true) return [{ path: at, message: fits }];
       if (piece) piece.scene.activeWardrobe = piece.cabinet.id;
+      const asItWas = () => JSON.stringify({ ...design, ...chosen }) === before, told = () => said.slice(heard).at(-1);
       try { def.run({ design, commands, offer, at: read.at, value: read.value, piece }); } catch (error) {
-        return [{ path: at, message: (error as Error).message }];
+        // A command that did nothing and said why gives the reason itself; else the step says what came out instead.
+        return [{ path: at, message: (asItWas() ? told() : undefined) ?? (error as Error).message }];
       }
       // A room command may give the piece a new design (kitchen settings do): the steps go on with it, in the same object.
       if (piece && piece.cabinet.state !== design) keepDesign(design, piece);
-      if (JSON.stringify({ ...design, ...chosen }) === before && !(def.sets && said.length === heard) && !def.already?.({ design, at: read.at, value: read.value, offer })) {
-        return [{ path: at, message: said.slice(heard).at(-1) ?? 'Nothing changed: the piece already is this way, or there is no room for it.' }];
+      if (asItWas() && !(def.sets && said.length === heard) && !def.already?.({ design, at: read.at, value: read.value, offer })) {
+        return [{ path: at, message: told() ?? AS_IT_IS }];
       }
     }
     return [];

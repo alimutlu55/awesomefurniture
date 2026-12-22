@@ -5,6 +5,10 @@ import { placePieces, type PlacedPiece } from '../../src/domain/drawings/room-pi
 import { pieceSolids, type PieceSolid } from '../../src/domain/fit/piece-solids';
 import { makePlacedPiece } from '../../src/domain/make/make-parts';
 import { type Extent, type PieceReading, readPiece } from '../../src/domain/practice/read-piece';
+import { kitchenFrontOpening } from '../../src/domain/wardrobe/fittings';
+import { fittingFrontType, FRONT_TYPES } from '../../src/domain/wardrobe/front-types';
+import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { constructionCases } from './construction-cases';
 import { PRACTICE_DESIGNS, practiceDesign, type PracticeDesign } from '../helpers/practice-designs';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
@@ -53,6 +57,45 @@ test('one of each kind of construction, every kitchen unit and every shape of pi
     if (missing(boxes, text).length || missing(text, boxes).length) wrong.push(`${name}: ${JSON.stringify({ unsaid: missing(boxes, text).slice(0, 3), unbuilt: missing(text, boxes).slice(0, 3) })}`);
   }
   assert.deepEqual(wrong, []);
+});
+
+/** What the text says of each front and board against what is there: every one has a name, no two the same one, a fitting's
+ * stand where the fitting does and open as it does, and what a door closes or hides is behind it. */
+function misnamed({ design }: PlacedPiece, r: PieceReading): string[] {
+  const wrong: string[] = [], seen = new Set<string>(), over = (a: Extent, b: Extent) => (['across', 'up'] as const).every(k => a[k][0] < b[k][1] && a[k][1] > b[k][0]);
+  const inside = (a: Extent, b: Extent) => (['across', 'up'] as const).every(k => a[k][0] >= b[k][0] - .5 && a[k][1] <= b[k][1] + .5);
+  for (const f of r.fronts) {
+    const name = f.door ?? (f.leaf ? `leaf ${f.leaf}${f.panel ? ` panel ${f.panel}` : ''}` : f.fitting ? `fitting ${f.bay}.${f.fitting}` : f.name ?? '') + (f.covered ? ' covered' : ''), says = `${name || 'a front'} ${JSON.stringify(f)}`;
+    if (!name && !f.strip) wrong.push(`no name: ${says}`);
+    if (name && !f.name && seen.has(name)) wrong.push(`the name of two: ${says}`);
+    seen.add(name);
+    const fitted = f.fitting ? r.inside.find(q => q.bay === f.bay && q.fitting === f.fitting) : undefined;
+    if (f.fitting && !(fitted && over(f, fitted))) wrong.push(`not where its fitting is: ${says}`);
+    if (fitted && !f.door && !f.covered && f.opens !== (f.own ? kitchenFrontOpening(fitted.what) : FRONT_TYPES[fittingFrontType(fitted.what)!].opens)) wrong.push(`does not open as a ${fitted.what} does: ${says}`);
+    if (f.hinges && f.opens !== 'side') wrong.push(`hinges on what does not swing: ${says}`);
+    const door = f.behind && r.fronts.filter(q => q.door?.startsWith(f.behind!));
+    if (f.behind && !(door && door.length && inside(f, { across: [door[0]!.across[0], door.at(-1)!.across[1]], up: door[0]!.up }))) wrong.push(`not behind that door: ${says}`);
+    if (!f.behind && f.fitting && !f.door && !design.fronts?.sliding && r.fronts.some(q => q !== f && q.door && !q.fitting && inside(f, q))) wrong.push(`a door stands over it, unsaid: ${says}`);
+  }
+  for (const b of r.boards) {
+    if (!b.board && !b.fitting && !b.between && !b.name) wrong.push(`a board of nothing: ${JSON.stringify(b)}`);
+    const fitted = b.fitting ? r.inside.find(q => q.bay === b.bay && q.fitting === b.fitting) : undefined;
+    if (b.fitting && !(fitted && b.across[0] >= fitted.across[0] - 2.5 && b.across[1] <= fitted.across[1] + 2.5)) wrong.push(`not its fitting's: ${JSON.stringify(b)}`);
+  }
+  return wrong;
+}
+test('every front and board is called what an action calls it, and what is said of it is so: every construction, with doors, drawers behind them and sliding doors', () => {
+  const drawers = (doors: 'none' | 'hinged', fronts: object = {}) => ({ ...createInitialDesign(), doors, fronts, n: 2, wt: [1, 1], dividers: [], secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'short', h: 100 }], [{ k: 'long', h: 150 }], [], [], [], []] }) as unknown as EditorDesign;
+  const cases: [string, EditorDesign][] = [...constructionCases, ['drawers on show', drawers('none')], ['drawers behind doors', drawers('hinged')],
+    ['drawers behind sliding doors', drawers('hinged', { sliding: { leaves: 2, tracks: 2, build: 'aluminium' } })]];
+  const wrong = cases.flatMap(([name, design]) => {
+    const all = placePieces(S, { pieces: [{ id: 1, name, x: 0, y: 0, z: 0, angle: 0, design }] }), placed = all.find(p => p.id === 1)!;
+    return misnamed(placed, readPiece(S, placed, all)).map(w => `${name}: ${w}`);
+  });
+  assert.deepEqual(wrong, []);
+});
+for (const name of PRACTICE_DESIGNS) test(`${name}: every part is called what an action calls it`, async () => {
+  assert.deepEqual((await pieces(name)).flatMap(({ placed, read }) => misnamed(placed, read).map(w => `${placed.mark}: ${w}`)), []);
 });
 
 for (const name of PRACTICE_DESIGNS) test(`${name}: every fitting is in the text where its parts are`, async () => {

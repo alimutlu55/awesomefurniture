@@ -101,7 +101,7 @@ const result = (design: Design, leaves: Leaves, key: string, extra: Partial<Desi
  * leaves are counted anew for its width when it had a count of its own (or spaces start open). */
 export function joinDoors(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string, side: DoorSide): DoorShapeResult {
     const door = doorAt(studioCtx, design, widths, key);
-    if (!door || door.of === 0) return { reason: 'Choose a door to join.' };
+    if (!door || door.of === 0) return { reason: 'There is no door here to join.' };
     const problem = joinProblem(studioCtx, design, widths, door, side);
     if (problem) return { reason: problem };
     const other = besideDoor(studioCtx, design, widths, door, side)!, fronts = resolveFronts(studioCtx, design), leaves: Leaves = { ...fronts.leaves };
@@ -128,7 +128,8 @@ export function joinDoors(studioCtx: StudioContext, design: Design, widths: read
 /** `key`'s door back as one door per opening it covered, each in its look and hung with the leaves its width needs. */
 export function separateDoor(studioCtx: StudioContext, design: Design, widths: readonly number[], key: string): DoorShapeResult {
     const door = doorAt(studioCtx, design, widths, key);
-    if (!door || door.openings.length < 2) return { reason: 'This door covers one space only.' };
+    if (!door || door.of === 0) return { reason: 'There is no door here.' };
+    if (door.openings.length < 2) return { reason: 'This door covers one space only.' };
     const fronts = resolveFronts(studioCtx, design), leaves: Leaves = { ...fronts.leaves }, mine = settingsOf(leaves, door);
     const counted = mine.leaves !== undefined || fronts.openByDefault, reveal = doorFit(studioCtx, design).reveal, built = interiorOf(studioCtx, design);
     dropLeaves(leaves, [door]);

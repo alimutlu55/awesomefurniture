@@ -139,8 +139,8 @@ test('a step the editor refuses is a problem at its path, with the reason, and n
   assert.match(refused([{ do: 'add-fitting', bay: 1, kind: 'drawer', colour: 'red' }])[0]!.message, /takes "bay", "kind"/);
   // The editor's own reason: a door too wide for its leaves.
   assert.match(refused([{ do: 'bays', count: 2 }, { do: 'doors', layout: 'bay' }, { do: 'join-doors', door: '0.0', with: 'right' }])[0]!.message, /needs more than 2 leaves/);
-  // A step that changes nothing says so rather than passing silently.
-  assert.match(refused([{ do: 'bay-width', bay: 1, width: 60 }])[0]!.message, /Nothing changed/);
+  // A step with nothing to change says why, and what to do instead.
+  assert.match(refused([{ do: 'bay-width', bay: 1, width: 60 }])[0]!.message, /one bay, as wide as the piece: change the piece's width/);
   // The codec refuses a step it does not know, and more steps than a piece takes.
   assert.throws(() => build([{ do: 'fly' }]), /steps\.0\.do/);
   assert.throws(() => build(Array.from({ length: MAX_SPEC_STEPS + 1 }, () => ({ do: 'add-shelf', bay: 1 }))), /steps/);

@@ -2,10 +2,10 @@ import { wallFace } from '../domain/studio/studio';
 import type { EditorScene, EditorState } from '../application/projects/editor-scene';
 import { AGENT_STEPS, runSpecSteps, type SpecStepDef, type StepOffer } from '../application/spec/spec-steps';
 import { createSpecFit } from '../application/spec/build-spec-fit';
+import { createPieceView } from '../application/spec/piece-view';
 import type { StepField } from '../application/spec/spec-step-types';
 import { allowedRange, catalogQuery, LISTED_VALUES } from '../application/spec/step-values';
 import { ROOM_STEPS, PREFIX, isPart, roomPartNumbers, type RoomPart, type RoomStepDef } from '../application/spec/room-steps';
-import { furnitureModule } from '../domain/furniture/furniture';
 import { hangsOnWall } from '../domain/furniture/piece-stand';
 import { roomHeight } from '../domain/studio/studio';
 import { addFields, addable } from './agent-add-fields';
@@ -80,21 +80,28 @@ const stepPart = (def: SpecStepDef): 'piece' | 'bay' | 'fitting' | 'board' | 'do
   const fields = Object.values(def.fields).map(f => f.is);
   return fields.includes('fitting') ? 'fitting' : fields.includes('board') ? 'board' : fields.includes('door') ? 'door' : fields.includes('bay') ? 'bay' : 'piece';
 };
+const WALL_SIDE_MEANS = { front: 'The face the wall\'s length is read along.', back: 'The face behind it, in the room at its back.' };
 const REFS = new Set(['bay', 'fitting', 'board', 'door']);
 /** Steps that take no value and are quick to try: tried on a copy, so one the editor would refuse is listed with its reason. */
 const tryable = (def: SpecStepDef) => !def.room && def.key !== 'fill-bay' && Object.values(def.fields).every(f => REFS.has(f.is));
 
+/** What each of a choice's values is, in the words of the step. */
+function meaning(field: StepField, values: readonly string[], design: EditorState, offer: StepOffer, door?: string): { readonly means?: Readonly<Record<string, string>> } {
+  const means = field.is !== 'choice' ? {} : typeof field.means === 'function' ? field.means(design, offer, door) : field.means ?? {}, told = values.flatMap(v => means[v] ? [[v, means[v]] as const] : []);
+  return told.length ? { means: Object.fromEntries(told) } : {};
+}
 function fieldOffer(field: StepField, design: EditorState, offer: StepOffer, bay: number, door?: string): Param | null {
   if (REFS.has(field.is)) return null;
   if (field.is === 'number') {
-    const range = allowedRange(field, design, offer);
-    return { type: 'number', what: field.what, ...(range.kind === 'list' ? { values: range.values } : { min: range.min, max: range.max }),
+    const range = allowedRange(field, design, offer), whole = field.whole && range.kind !== 'list' ? { values: Array.from({ length: range.max - range.min + 1 }, (_, n) => range.min + n) } : null;
+    return { type: 'number', what: field.what, ...(range.kind === 'list' ? { values: range.values } : whole ?? { min: range.min, max: range.max }),
       ...(field.optional ? { optional: true } : {}) };
   }
   if (field.is !== 'choice') return null;
-  const values = field.of(design, offer, bay, { door }), notes = field.notes?.(design, offer, door) ?? {}, refused = field.refused?.(design, offer) ?? {};
-  const listed = values.length <= LISTED_VALUES ? { values } : { count: values.length, catalog: catalogQuery(field, {}), first: values.slice(0, 10) };
-  return { type: 'choice', what: field.what, ...listed, ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(refused).length ? { notNow: refused } : {}),
+  const values = field.of(design, offer, bay, { door }), notes = field.notes?.(design, offer, door) ?? {}, refused = field.refused?.(design, offer, bay) ?? {};
+  // A short list whose values do not say what they are says where they do.
+  const listed = values.length <= LISTED_VALUES ? { values, ...(field.topic ? { catalog: { topic: field.topic } } : {}) } : { count: values.length, catalog: catalogQuery(field, {}), first: values.slice(0, 10) };
+  return { type: 'choice', what: field.what, ...listed, ...meaning(field, values, design, offer, door), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(refused).length ? { notNow: refused } : {}),
     ...(field.optional ? { optional: true } : {}) };
 }
 
@@ -108,7 +115,7 @@ function followed(def: SpecStepDef, fields: Record<string, Param>, design: Edito
       if (leads.length > LISTED_VALUES) continue;
       const by = Object.fromEntries(leads.map(v => [v, field.of(design, offer, bay, { [other]: v })]));
       const distinct = new Set(Object.values(by).map(v => v.join(','))).size;
-      if (distinct > 1) fields[name] = { ...fields[name], values: undefined, count: undefined, first: undefined, by: { [other]: by } };
+      if (distinct > 1) fields[name] = { ...fields[name], values: undefined, count: undefined, first: undefined, by: { [other]: by }, ...meaning(field, [...new Set(Object.values(by).flat())], design, offer) };
     }
   }
 }
@@ -175,18 +182,16 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
     actions.push(found);
   }
   if (kind === 'piece') {
-    const range = furnitureModule(design).sizes(offer.studioCtx, design), walls = (scene.studio?.walls ?? []).map(w => Number(w.id.replace(/^w/, '')));
-    // No taller than the room over where it stands; a ceiling that comes down over it stops it lower still, with the reason.
-    const most = { w: range.w[1], d: range.d[1], h: scene.studio ? Math.max(range.h[0], Math.min(range.h[1], roomHeight(scene.studio) - (cabinet.y ?? 0))) : range.h[1] };
+    const walls = (scene.studio?.walls ?? []).map(w => Number(w.id.replace(/^w/, '')));
     const bottom = { type: 'number' as const, min: 0, optional: true, what: 'How high its underside hangs off the floor', ...(scene.studio ? { max: Math.round((roomHeight(scene.studio) - design.h) * 10) / 10 } : {}) };
     const unfit = createSpecFit({ studioCtx: offer.studioCtx }).whyNotFitted(scene, cabinet);
     if (unfit) notNow.push({ do: 'fit-to-wall', why: unfit });
     actions.push(
       { do: 'resize', does: OWN.resize,
         example: { do: 'resize', piece: ref.piece, width: design.w },
-        fields: Object.fromEntries((['w', 'h', 'd'] as const).map(a => [{ w: 'width', h: 'height', d: 'depth' }[a], { type: 'number', min: range[a][0], max: most[a], optional: true }])) },
+        fields: Object.fromEntries(Object.entries(createPieceView({ studioCtx: offer.studioCtx }).pieceSizes(scene, cabinet)).map(([side, [min, max]]) => [side, { type: 'number', min, max, optional: true }])) },
       { do: 'move', does: OWN.move, example: { do: 'move', piece: ref.piece, against: walls[0] ?? 1, from: 0 },
-        fields: { against: { type: 'choice', values: walls, optional: true }, side: { type: 'choice', values: ['front', 'back'], optional: true, what: 'The wall\'s face: its back where a room is behind it' },
+        fields: { against: { type: 'choice', values: walls, optional: true }, side: { type: 'choice', values: ['front', 'back'], means: WALL_SIDE_MEANS, optional: true, what: 'The wall\'s face' },
           from: { type: 'number', min: 0, optional: true },
           ...(hangsOnWall(design) ? { bottom } : {}),
           place: { type: 'object', optional: true, what: 'Instead of a wall: {"x", "z", "turn"}, the middle of its footprint on the floor (the plan\'s x and z, cm) and the way it faces (degrees, 0 towards +z)' } } },
@@ -231,7 +236,7 @@ function roomActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartAc
         example[name] = field.is in example ? there.find(n => n !== example[field.is]) : given ?? there[0];
       } else if (field.is === 'number') fields[name] = { type: 'number', what: field.what, min: field.min, max: field.max, ...(field.optional ? { optional: true } : {}) };
       else if (field.is === 'point') fields[name] = { type: 'point', what: `${field.what} on the floor, in cm: the plan's own x and z, as view_design {"part":"room"} gives each corner` };
-      else fields[name] = { type: 'choice', what: field.what, values: field.names, ...(field.optional ? { optional: true } : {}) };
+      else fields[name] = { type: 'choice', what: field.what, values: field.names, means: field.means, ...(field.optional ? { optional: true } : {}) };
     }
     const named = Object.fromEntries(ROOM_PARTS.map(part => [part, typeof example[part] === 'number' ? PREFIX[part] + example[part] : undefined]));
     return { do: step.key, does: step.does, fields, example: { ...example, ...(room ? step.sample?.(room, named) : {}) } };
