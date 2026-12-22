@@ -1,19 +1,12 @@
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
-import { BACK } from '../../domain/construction/back-methods';
-import { DRAWER_BOX } from '../../domain/construction/drawer-box-methods';
-import { allows } from '../../domain/construction/parameter-limit';
-import { parameter } from '../../domain/construction/parameters';
-import { offeredRunners } from '../../domain/hardware/piece-runner';
 import { isDefaultConstruction, constructionOf } from '../../domain/make/make-construction';
 import { hasCarcass } from '../../domain/make/board-values';
-import { soldForBoxes } from '../../domain/make/drawer-stock';
+import { type OfferedLevel, offeredLevels } from '../../domain/quality/offered-levels';
 import type { QualityLevel } from '../../domain/quality/quality-levels';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { createLevelParts, type LevelPartKey } from './level-parts';
 
-/** A level as this business shows it: its own name for it. */
-export interface OfferedLevel { readonly id: string; readonly label: string; readonly level: QualityLevel }
 /** Something a level asks for that a piece could not take. */
 export interface KeptPart { readonly part: LevelPartKey; readonly why: string }
 /** A piece taken to a level: the piece, which parts of it changed, and what it could not take. */
@@ -29,16 +22,9 @@ export function createPieceLevels({ studioCtx }: { readonly studioCtx: StudioCon
   requireStudioCtx(studioCtx, 'createPieceLevels');
   const parts = createLevelParts({ studioCtx });
 
-  /** Whether the business can build a level as it is stated: it offers the runner, the methods, a board for the boxes and the tape. */
-  function buildable({ runners, boxes, edgeTapeMm, back }: QualityLevel): boolean {
-    const methods = (family: string, key: string) => studioCtx.offeredMethods(family).some(m => m.key === key), tape = studioCtx.stamp.parameters.get(parameter('edgeTape').key);
-    return offeredRunners(studioCtx).some(runner => runner.key === runners[0]) && methods(DRAWER_BOX.key, boxes.method) && methods(BACK.key, back)
-      && (boxes.board === 'usual' || studioCtx.offered('materials').some(({ item }) => soldForBoxes(item))) && allows(tape.limit, edgeTapeMm);
-  }
   let shown: readonly OfferedLevel[] | undefined;
   /** The levels a person chooses among, in the business's order. */
-  const offered = (): readonly OfferedLevel[] => shown ??= studioCtx.offered('quality-levels')
-    .flatMap(({ id, label, item }) => buildable(item) ? [{ id, label, level: item }] : []);
+  const offered = () => shown ??= offeredLevels(studioCtx);
 
   /** The piece at `level`: every part it can take, put on one after the other, but those `without`. */
   function take(design: EditorDesign, level: QualityLevel, without: readonly LevelPartKey[] = []): LevelTaken {

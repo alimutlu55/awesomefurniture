@@ -14,15 +14,16 @@ const share = (soft: number, count: number): Share => soft === count ? 'all' : s
 function shutting(drawers: Share | undefined, doors: Share | undefined): string | undefined {
   if (!drawers && !doors) return undefined;
   const what = drawers && doors ? 'Drawers and doors' : drawers ? 'Drawers' : 'Doors', all = each([drawers, doors].filter(s => s !== undefined));
-  if (all.length === 1 && all[0] !== 'some') return all[0] === 'all' ? `${what} close softly by themselves` : `${what} you push shut`;
-  if (drawers === 'none' && doors === 'all') return 'Doors close softly, drawers you push shut';
-  if (drawers === 'all' && doors === 'none') return 'Drawers close softly, doors you push shut';
+  if (all.length === 1 && all[0] !== 'some') return all[0] === 'all' ? `${what} close softly by themselves` : `You push the ${what.toLowerCase()} shut`;
+  if (drawers === 'none' && doors === 'all') return 'Doors close softly, you push the drawers shut';
+  if (drawers === 'all' && doors === 'none') return 'Drawers close softly, you push the doors shut';
   return `Some ${what.toLowerCase()} close softly by themselves`;
 }
 
 /**
  * How pieces are made, said for someone who does not build furniture: what a hand notices first, true of these pieces
- * and silent about what they do not have. The back comes last, seen by nobody. Then the same in trade words.
+ * and silent about what they do not have. The back, seen by nobody and in no price difference (quality-prices.ts), is said
+ * only of pieces with no drawers to speak of. Then the same in trade words, the back always among them.
  */
 export function qualityWords(pieces: readonly PieceMaking[]): QualityWords {
   const drawers = pieces.flatMap(p => p.drawers ?? []), doors = pieces.flatMap(p => p.doors ?? []), backs = pieces.flatMap(p => p.back ?? []);
@@ -30,10 +31,10 @@ export function qualityWords(pieces: readonly PieceMaking[]): QualityWords {
   const loads = drawers.flatMap(d => d.loadKg ?? []), least = Math.min(...loads), most = Math.max(...loads), boxes = drawers.filter(d => d.ownBoard);
   const lines = [
     shutting(drawers.length ? share(drawers.filter(d => d.soft).length, drawers.length) : undefined, doors.length ? share(sum('soft'), sum('count')) : undefined),
-    loads.length && loads.length === drawers.length ? least === most ? `Up to ${most} kg in each drawer` : `Up to ${least} to ${most} kg in each drawer` : undefined,
+    loads.length && loads.length === drawers.length ? least === most ? `Up to ${most} kg in each drawer` : `${least} to ${most} kg in each drawer` : undefined,
     boxes.length && boxes.length === drawers.length && each(boxes.map(d => d.board)).length === 1 ? `Drawers made of ${boxes[0]!.board}` : undefined,
     thick > USUAL_TAPE_MM ? 'Thicker edges that take knocks' : undefined,
-    backs.length ? backs.every(b => b.grooved) ? 'The back sits in a groove, no nails' : backs.some(b => b.grooved) ? 'Some backs sit in a groove, no nails' : 'The back is nailed on' : undefined,
+    backs.length && !drawers.length ? backs.every(b => b.grooved) ? 'The back sits in a groove, no nails' : backs.some(b => b.grooved) ? 'Some backs sit in a groove, no nails' : 'The back is nailed on' : undefined,
   ].filter(line => line !== undefined);
   return {
     lines: lines.slice(0, MOST_LINES),

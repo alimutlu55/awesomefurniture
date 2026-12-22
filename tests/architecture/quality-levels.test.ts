@@ -153,7 +153,7 @@ test('where a business\'s usual hinge does not close softly, Good hangs its door
   const own = studio(p => { p.collections['hinges']!.own = [HARD]; p.collections['hinges']!.defaults = { ...p.collections['hinges']!.defaults, doors: { wardrobe: 'b:furnidraw:plain', kitchen: 'b:furnidraw:plain' } }; });
   const r = room(own), piece = r.storage('tall-cupboard'), was = structuredClone(piece.state), soft = () => pieceMaking(own, piece.state).doors!;
   assert.ok(soft().count > 0 && soft().soft === 0);
-  assert.deepEqual(qualityWords([pieceMaking(own, piece.state)]).lines[0], 'Doors you push shut');
+  assert.deepEqual(qualityWords([pieceMaking(own, piece.state)]).lines[0], 'You push the doors shut');
   r.commands.setQuality([piece.id], 'good');
   assert.equal(soft().soft, soft().count);
   assert.equal(resolveHinge(own, { x0: 0, x1: 40 }, piece.state, false).softClose, true);
