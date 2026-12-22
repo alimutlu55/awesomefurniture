@@ -85,9 +85,6 @@ export interface Construction {
   /** What the edgebander mills off each straight edge before it glues the tape on (pre-milling), in millimetres on a
    * 0.1 mm step: the saw cuts that much over on each banded edge (stock-parameters.ts). None saved: none. */
   readonly edgePreMillMm?: number | undefined;
-  /** The tape on the edges of the piece that hands reach (drawings/edge-tape.ts), in millimetres on a 0.5 mm step. None
-   * saved: each board's material's own. */
-  readonly edgeTapeMm?: number | undefined;
   /** The least radius the piece's contour edgebander tapes with 1 mm tape, in whole millimetres (corner-parameters.ts). */
   readonly contourLeastRadiusMm?: number | undefined;
   /** A kerfed corner's slot width (the blade) and the skin left behind its slots, in millimetres on a 0.1 mm step, and
@@ -187,15 +184,11 @@ export const STOCK_CONSTRUCTION_MM = {
   sawKerfMm: { min: 1, max: 10, step: 0.1 },
   stockTrimMm: { min: 0, max: 50, step: 1 },
 } as const;
-/** What the saved format accepts at the edgebander: its pre-milling, in millimetres on a 0.1 mm step, none up to the 3 mm a
- * diamond pre-mill unit takes off at most; and the tape on the edges hands reach, up to the thickest a material's own may
- * be (material-collections.ts) (stock-parameters.ts). */
+/** What the saved format accepts for the edgebander's pre-milling, in millimetres on a 0.1 mm step: none, up to the
+ * 3 mm a diamond pre-mill unit takes off at most (stock-parameters.ts). */
 export const EDGE_CONSTRUCTION_MM = {
   edgePreMillMm: { min: 0, max: 3, step: 0.1 },
-  edgeTapeMm: { min: 1, max: 3, step: 0.5 },
 } as const;
-/** The plastic tape most boards come with, mm (decor-base.ts). */
-export const USUAL_TAPE_MM = 1;
 /** What the saved format accepts for rounded parts, in millimetres: the platform ranges of the parameters that set them
  * (corner-parameters.ts). A contour edgebander's least radius for 1 mm tape; a kerfed corner's blade, the skin it leaves
  * and the least radius it is bent to; a laminated corner's layer and the least radius it is pressed to. */

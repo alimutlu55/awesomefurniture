@@ -219,7 +219,7 @@
       "reason": {
         "parameter": "edgePreMill"
       },
-      "note": "The saved format's ranges at the edgebander: its pre-milling and the tape on the edges people touch (the edgePreMill and edgeTape parameters' platform ranges)."
+      "note": "The saved format's range for the edgebander's pre-milling (the edgePreMill parameter's platform range)."
     },
     "FRONT_CONSTRUCTION_MM": {
       "reason": {
@@ -256,10 +256,6 @@
         "parameter": "wallStripOver"
       },
       "note": "The saved format's range for what a filler strip is cut wider than its gap (the wallStripOver parameter's platform range)."
-    },
-    "USUAL_TAPE_MM": {
-      "reason": "platform-proven-limit",
-      "note": "The plastic edge most boards come with: what the edgeTape parameter reads as where a piece says nothing, each board's own edge standing. A business sets edgeTape."
     }
   },
   "src/domain/make/make-fixing.ts": {

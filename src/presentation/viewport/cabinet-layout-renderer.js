@@ -8,7 +8,6 @@ import { sceneMeasurementBadge } from '../editor/scene-measurement-badge';
 import { createShapeHandleButtons } from './shape-handle-buttons';
 import { createCabinetMaterials } from './cabinet-materials';
 import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
-import { showThickTape } from './thick-tape-3d';
 import { createFrameGeometry, panelBuilder } from './frame-geometry';
 import { createMethodModels } from './method-models';
 import { notchBoard } from './notched-board-3d';
@@ -381,7 +380,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             renderState.labs[renderState.labs.length - 1].reachFrom = new V(-w / 2 - 5, ry, d / 2 + 5);
         }
         renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id, placing }, renderState.itemGroups, getWidthSegments(), getSideRoom(), boards);
-        showThickTape(renderState.Gr, boards); placeShapeHandles();
+        placeShapeHandles();
         const design = getRenderDesign();
         productContact(renderState.Gr, null, new THREE.Vector3(0, design.h/2, 0), Math.max(100, design.w, design.h, design.d));
     }

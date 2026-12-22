@@ -46,11 +46,8 @@ const THICK = 3;
 export const WHOLE_SHEET = .5;
 export const OFFCUT = .25;
 
-/** Edge banding (ABS) per metre by its thickness (mm), the material. The 2 mm one stands to the 1 mm one as four decors sold
- * in both do in one shop's list, 23 mm wide: .37 and .55, .54 and .79, .56 and .72, .54 and .80 euro with VAT, 1.4 times on the
- * whole (umleimerkom.de, December 2026). To confirm with a workshop. Another thickness costs what the next one up does. */
-const EDGE_BAND_EUR_M = [{ mm: 1, eur: .5 }, { mm: 2, eur: .7 }] as const;
-export const edgeBandEurM = (mm: number): number => (EDGE_BAND_EUR_M.find(p => mm <= p.mm) ?? EDGE_BAND_EUR_M.at(-1)!).eur;
+/** Edge banding (1 mm ABS) per metre, the material. */
+export const EDGE_BAND_EUR_M = .5;
 
 /** A panel shop's services. */
 export const SERVICES_EUR = {
