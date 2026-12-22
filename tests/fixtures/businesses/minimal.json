@@ -3790,6 +3790,15 @@
           "kitchen": "induction"
         }
       }
+    },
+    "drawer-inserts": {
+      "allow": [],
+      "declined": [
+        "cutlery",
+        "spices",
+        "jewellery",
+        "socks"
+      ]
     }
   },
   "features": {

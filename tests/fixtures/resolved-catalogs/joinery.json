@@ -1853,6 +1853,17 @@
           "kitchen": "induction"
         }
       }
+    },
+    "drawer-inserts": {
+      "known": [
+        "cutlery | Cutlery | platform",
+        "spices | Spices | platform",
+        "jewellery | Jewellery | platform",
+        "socks | Socks and underwear | platform"
+      ],
+      "offered": [],
+      "retired": [],
+      "defaults": {}
     }
   },
   "parameters": {

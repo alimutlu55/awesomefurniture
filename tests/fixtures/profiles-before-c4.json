@@ -987,7 +987,8 @@
      },
      "cable-grommets": null,
      "furniture-legs": null,
-     "hob-kinds": null
+     "hob-kinds": null,
+     "drawer-inserts": null
     },
     "parameters": {
      "longMinHeight": {
@@ -2006,7 +2007,8 @@
       }
      },
      "furniture-legs": null,
-     "hob-kinds": null
+     "hob-kinds": null,
+     "drawer-inserts": null
     },
     "parameters": {
      "longMinHeight": {
@@ -3027,7 +3029,8 @@
       }
      },
      "furniture-legs": null,
-     "hob-kinds": null
+     "hob-kinds": null,
+     "drawer-inserts": null
     },
     "parameters": {
      "longMinHeight": {
@@ -4032,7 +4035,8 @@
       }
      },
      "furniture-legs": null,
-     "hob-kinds": null
+     "hob-kinds": null,
+     "drawer-inserts": null
     },
     "parameters": {
      "longMinHeight": {

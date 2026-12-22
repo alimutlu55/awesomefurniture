@@ -81,17 +81,16 @@ export const libraryDecors: readonly BoardDecorSKU[] = [
  * maker's picture is used.
  */
 const BIRCH_ID = 'riga-wood-riga-lacquer';
-/** The board drawer inserts are cut from. */
-export const INSERT_BOARD_ID = `${BIRCH_ID}-board-9`;
 const BIRCH = sku('Riga Wood', 'Riga Lacquer', '', 'Birch plywood', 'natural_veneer',
   'clear-lacquered birch plywood drawer boxes: pale creamy birch faces with fine straight grain, the thin light and dark layers of the plywood visible along every edge',
   { allowedZones: ['drawers'], thicknessMm: 15, plies: 11, construction: 'plywood', grainDirection: 'horizontal',
     edgeBand: { thicknessMm: 0, matching: false }, edgeBandingSpec: 'No tape: the layers show, sanded and sealed with clear lacquer',
     sourceUrl: 'https://www.finieris.com/wp-content/uploads/2025/02/Riga-Lacquer-datasheet-EN.pdf',
     pbr: { baseHex: '#e4cfa9', roughness: .5, metalness: 0, textureSizeCm: [120, 60], relief: 'pores' } });
+/** The board a drawer's insert is cut from. */
+export const INSERT_BOARD: BoardDecorSKU = { ...BIRCH, id: `${BIRCH_ID}-board-9`, stockOf: BIRCH_ID, thicknessMm: 9, plies: 7 };
 export const drawerDecors: readonly BoardDecorSKU[] = [
-  { ...BIRCH, id: BIRCH_ID }, { ...BIRCH, id: `${BIRCH_ID}-board-12`, stockOf: BIRCH_ID, thicknessMm: 12, plies: 9 },
-  { ...BIRCH, id: INSERT_BOARD_ID, stockOf: BIRCH_ID, thicknessMm: 9, plies: 7 },
+  { ...BIRCH, id: BIRCH_ID }, { ...BIRCH, id: `${BIRCH_ID}-board-12`, stockOf: BIRCH_ID, thicknessMm: 12, plies: 9 }, INSERT_BOARD,
 ];
 
 export const glassDecors: readonly BoardDecorSKU[] = [
