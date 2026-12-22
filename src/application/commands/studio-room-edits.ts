@@ -3,7 +3,7 @@ import type { createStudioCommands } from './studio-commands';
 import type { createCeilingCommands } from './ceiling-commands';
 import { sameStudioStructure } from '../../domain/studio/studio-paint';
 
-type Edits = Pick<ReturnType<typeof createStudioCommands>, 'editStudio' | 'resizeWallLength' | 'addStudioRoom'>;
+type Edits = Pick<ReturnType<typeof createStudioCommands>, 'editStudio' | 'resizeWallLength' | 'measureWall' | 'addStudioRoom'>;
 type Ceilings = Pick<ReturnType<typeof createCeilingCommands>, 'followAll'>;
 
 /** Direct room edits and smart length edits share the ceiling-following and preview lifecycle. */
@@ -24,6 +24,9 @@ export function createStudioRoomEdits(getScene: () => EditorScene, studio: Edits
     },
     resizeWallLength(id: string, length: number, recordHistory = true, quiet = false) {
       return apply(() => studio.resizeWallLength(id, length, recordHistory, quiet), recordHistory);
+    },
+    measureWall(...asked: Parameters<Edits['measureWall']>) {
+      return apply(() => studio.measureWall(...asked), true);
     },
   };
 }

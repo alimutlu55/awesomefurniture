@@ -33,7 +33,7 @@ import type { HobKind } from '../../domain/kitchen/hob-kinds';
 import { installationKind, kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { cargoTierRange } from '../../domain/kitchen/cargo-sizes';
 import { cornerConstructionSchema, cornersSchema } from './corner-schema';
-import { wallStripsSchema } from './strip-schema';
+import { stripsWiderSchema, wallStripsSchema, wallWidthsSchema } from './strip-schema';
 import { maxHeight, resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { PAINT_ID } from '../../domain/studio/paints/paint-catalogue';
 import { createProjectMigrations } from './project-migrations';
@@ -128,7 +128,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
         methods: methodsSchema(methods).optional(), hardware: createHardwareSchema(studioCtx).optional() }).transform(withoutDroppedMethods).optional(),
       materials: createMaterialsSchema(studioCtx).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
       plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(), onTop: z.enum(TOP_LOAD_KEYS).optional(),
-      wallStrips: wallStripsSchema.optional(),
+      wallStrips: wallStripsSchema.optional(), stripsWider: stripsWiderSchema.optional(),
       skirtingCut: z.strictObject({ height: z.number().finite().min(SKIRTING_LIMITS.minHeight).max(SKIRTING_LIMITS.maxHeight), reach: z.number().finite().min(0).max(SKIRTING_LIMITS.maxThickness) }).optional(),
       fridgeSplit: construction('fridgeSplit'),
       leftPanelThickness: construction('leftPanelThickness'),
@@ -271,7 +271,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
     corners: z.array(z.strictObject({ id, x: finite, z: finite })),
     walls: z.array(z.strictObject({ id, a: id, b: id, thickness: positive, height: positive, ...boundary,
       color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(), finish: z.enum(['matte', 'eggshell', 'satin']).optional(),
-      paint: z.string().regex(PAINT_ID).optional() })),
+      paint: z.string().regex(PAINT_ID).optional(), widths: wallWidthsSchema.optional() })),
     openings: z.array(z.strictObject({ id, wall: id, kind: openingKind, offset: finite, width: positive, height: positive, sill: nonnegative,
       status: z.enum(SERVICE_STATUSES.map(s => s.key)).optional(), label: z.string().trim().max(80).optional(),
       hinge: z.enum(['left', 'right']).optional(), swing: z.enum(['in', 'out']).optional() })),

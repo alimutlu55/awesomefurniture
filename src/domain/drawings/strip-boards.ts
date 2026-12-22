@@ -60,7 +60,7 @@ function topAt(studioCtx: StudioContext, design: EditorDesign): (x: number, z: n
 export function stripBoards(studioCtx: StudioContext, design: EditorDesign, boards: readonly MountedBoard[], make: BoardMaker): MountedBoard[] {
   const strips = wallStripsOf(design), { w, h, d } = design;
   if (strips.left === undefined && strips.right === undefined && strips.top === undefined) return [];
-  const stock = wardrobePanelThickness(studioCtx, design), reveal = frontRevealOf(design), over = stripOverOf(design);
+  const stock = wardrobePanelThickness(studioCtx, design), reveal = frontRevealOf(design);
   const fronts = boards.filter(b => (b.stock === 'door' || b.stock === 'front') && b.z0 >= d - EPS), wood = boards.filter(b => ofBoard(studioCtx, design, b));
   const plane = fronts.length ? Math.max(...fronts.map(b => b.z1)) : d;
   /** The strip's inner edge, out from the side's (or the top's) outer face: one reveal from the nearest front, which may
@@ -75,18 +75,18 @@ export function stripBoards(studioCtx: StudioContext, design: EditorDesign, boar
     return { z0, lap: lapOf(beside.length ? Math.min(...beside) : undefined, z0), stock: front ? 'front' as const : 'carcass' as const, ...(front?.decorId ? { decorId: front.decorId } : {}) };
   };
   const faces = { left: face('left'), right: face('right'), top: face('top') }, top = strips.top ?? 0, roof = topAt(studioCtx, design), out: MountedBoard[] = [];
-  const cutWidth = (gap: number, lap: number) => gap + Math.max(0, lap) + over, note = (at: string) => `${Math.round(over * 10)} mm over, to cut to the ${at} on site`;
+  const cutWidth = (gap: number, lap: number, over: number) => gap + Math.max(0, lap) + over, note = (over: number, at: string) => `${Math.round(over * 10)} mm over, to cut to the ${at} on site`;
   for (const side of ['left', 'right'] as const) {
     const gap = strips[side];
     if (gap === undefined) continue;
-    const f = faces[side], left = side === 'left', box = left ? { x0: -gap, x1: f.lap } : { x0: w - f.lap, x1: w + gap };
+    const f = faces[side], left = side === 'left', over = stripOverOf(design, side), box = left ? { x0: -gap, x1: f.lap } : { x0: w - f.lap, x1: w + gap };
     const foot = Math.min(...boards.filter(b => b.role === 'side' && (left ? b.x0 < EPS : b.x1 > w - EPS)).map(b => b.y0)), low = onFurnitureLegs(design) ? foot : 0;
     const strip = make('Filler strip', f.stock, 'filler', { ...box, y0: low, y1: h + top, z0: f.z0, z1: plane }, 'L1', 'y', {
-      ...(f.decorId ? { decorId: f.decorId } : {}), banding: edge(left ? 'v1' : 'v0', f.decorId), note: note('wall'), strip: { side, part: 'face', over }, clipped: 'wall-strips' });
+      ...(f.decorId ? { decorId: f.decorId } : {}), banding: edge(left ? 'v1' : 'v0', f.decorId), note: note(over, 'wall'), strip: { side, part: 'face', over }, clipped: 'wall-strips' });
     // Under a slope its top follows the slope on across its own width, no higher than the roof at either of its faces.
     const at = (x: number) => Math.min(roof(x, f.z0), roof(x, Math.min(plane, d))), y = [at(box.x0), at(box.x1)] as const, high = top ? h + top : Math.max(...y);
     const outline: P[] | undefined = !top && Math.abs(y[0] - y[1]) > .05 ? [{ x: box.x0, y: low }, { x: box.x1, y: low }, { x: box.x1, y: y[1] }, { x: box.x0, y: y[0] }] : undefined;
-    const sized = { ...strip, y1: high, cut: { ...strip.cut, length: high - low, width: cutWidth(gap, f.lap) }, ...(outline ? { outline } : {}) };
+    const sized = { ...strip, y1: high, cut: { ...strip.cut, length: high - low, width: cutWidth(gap, f.lap, over) }, ...(outline ? { outline } : {}) };
     // Cut long enough for the slope across what is still on at the wall too.
     out.push(outline ? { ...sized, cut: { ...sized.cut, length: Math.max(...asCut(sized).outline!.map(p => p.y)) - low } } : sized);
     const xs = left ? { x0: -stock, x1: 0 } : { x0: w, x1: w + stock };
@@ -94,12 +94,12 @@ export function stripBoards(studioCtx: StudioContext, design: EditorDesign, boar
     out.push(make('Strip batten', 'carcass', 'batten', { ...xs, y0: foot, y1: batten, z0, z1: f.z0 }, '—', 'y', { strip: { side, part: 'batten' }, clipped: 'wall-strips' }));
   }
   if (strips.top !== undefined) {
-    const f = faces.top, from = strips.left === undefined ? 0 : faces.left.lap, to = strips.right === undefined ? w : w - faces.right.lap;
+    const f = faces.top, over = stripOverOf(design, 'top'), from = strips.left === undefined ? 0 : faces.left.lap, to = strips.right === undefined ? w : w - faces.right.lap;
     const decor = f.decorId ?? (f.stock === 'front' ? resolveMaterials(design).frontDecorId : resolveMaterials(design).carcassDecorId);
     for (const [x0, x1] of runs(studioCtx, design, decor, from, to)) {
       const strip = make('Filler strip', f.stock, 'filler', { x0, x1, y0: h - f.lap, y1: h + strips.top, z0: f.z0, z1: plane }, 'L1', 'x', {
-        ...(f.decorId ? { decorId: f.decorId } : {}), banding: edge('v0', f.decorId), note: note('ceiling'), strip: { side: 'top', part: 'face', over }, clipped: 'wall-strips' });
-      out.push({ ...strip, cut: { ...strip.cut, length: x1 - x0, width: cutWidth(strips.top, f.lap) } });
+        ...(f.decorId ? { decorId: f.decorId } : {}), banding: edge('v0', f.decorId), note: note(over, 'ceiling'), strip: { side: 'top', part: 'face', over }, clipped: 'wall-strips' });
+      out.push({ ...strip, cut: { ...strip.cut, length: x1 - x0, width: cutWidth(strips.top, f.lap, over) } });
       const behind = { x0: Math.max(0, x0), x1: Math.min(w, x1), y0: h, y1: h + stock, z0: f.z0 - BATTEN_DEPTH_CM, z1: f.z0 };
       out.push(make('Strip batten', 'carcass', 'batten', behind, '—', 'x', { strip: { side: 'top', part: 'batten' }, clipped: 'wall-strips' }));
     }
