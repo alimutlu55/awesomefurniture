@@ -22,8 +22,8 @@ export function createWallWidthsFields({ document, getStudio, measureWall, refre
   root.setAttribute('role', 'group'); root.setAttribute('aria-label', 'Measured at three heights');
   root.innerHTML = `<button type="button" class="wall-widths-ask">${ask}</button><div class="wall-widths-rows">${of ? `<b>${of}</b>` : ''}${WIDTH_HEIGHTS.map(row).join('')}`
     + '<p></p><button type="button" class="wall-widths-one">Use one length</button></div>';
-  const button = root.querySelector<HTMLButtonElement>('.wall-widths-ask')!, rows = root.querySelector<HTMLElement>('.wall-widths-rows')!, said = rows.querySelector('p')!;
-  const inputs = WIDTH_HEIGHTS.map(at => ({ at, input: rows.querySelector<HTMLInputElement>(`[data-wall-width="${at}"]`)! }));
+  const button = root.querySelector<HTMLButtonElement>('.wall-widths-ask')!, rows = root.querySelector<HTMLElement>('.wall-widths-rows')!, said = root.querySelector<HTMLElement>('.wall-widths-rows>p')!;
+  const inputs = WIDTH_HEIGHTS.map(at => ({ at, input: root.querySelector<HTMLInputElement>(`[data-wall-width="${at}"]`)! }));
   let shown: string | null = null, opened: string | null = null;
 
   function current() {
