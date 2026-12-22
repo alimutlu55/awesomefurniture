@@ -11,7 +11,8 @@ import { r1 } from './wall-place';
  *
  * One fault has one owner: a door hung at its side that meets something is `swing`'s (manufacturing-rules), furniture and
  * fixtures in a front's way the clearance pack's (`toldBy`), a drawer and a drop-down door that a wall or a cabinet stops `access`'s, a
- * sink or hob off its worktop `on-worktop`'s (engine/rules), and the way between two rows is measured in one place (ways.ts).
+ * sink or hob off its worktop `on-worktop`'s and a hood that is not as it should be over its hob `hood-over-hob`'s
+ * (engine/rules), and the way between two rows is measured in one place (ways.ts).
  *
  * TO ADD A RULE: one entry. tests/architecture/practice-rules.test.ts holds the kitchen designed well to all of them.
  */
@@ -123,6 +124,16 @@ function turnsInto(room: RoomOutline, w: WallReading, [a, b]: Run): number | nul
   const beside = end === null ? undefined : hung.find(p => p.against === w.wall && p.side === w.side && Math.abs(end ? p.to - a : p.from - b) < LINE);
   return beside && b - a < beside.depth + WAY_IN && hung.some(q => q.against !== null && q.against !== w.wall && between(beside, q) < b - a) ? end : null;
 }
+/** Each hob with nothing over it that a hood hanging over none is for, and that hood: the nearest to it. */
+function hoodsBeside(room: RoomOutline): ReadonlyMap<number, number> {
+  const hobs = room.work?.hobs ?? [], over = new Set(hobs.map(h => h.over?.piece)), out = new Map<number, number>();
+  const at = (piece: number) => room.pieces.find(p => p.piece === piece)!;
+  for (const hood of room.pieces.filter(p => p.hood && !over.has(p.piece))) {
+    const hob = hobs.filter(h => !h.over && !out.has(h.piece)).map(h => [h.piece, between(at(h.piece), hood)] as const).sort((a, b) => a[1] - b[1])[0];
+    if (hob) out.set(hob[0], hood.piece);
+  }
+  return out;
+}
 /** Joined where they touch. */
 function joined(spans: readonly (readonly [number, number])[]): [number, number][] {
   const out: [number, number][] = [];
@@ -223,7 +234,11 @@ export const PRACTICE_RULES: readonly PracticeRule[] = [
         ...off.map(p => ({ pieces: [p.piece], wall: w.wall, says: 'nearly in line with the cabinets below, and not quite', fix: 'Move or size it to stand over their sides.' }))];
     }) },
   { key: 'hood', severity: 'advice', why: 'A cooker hood over the hob takes the steam and the grease before the wall cabinets do.',
-    find: room => (room.work?.hobs ?? []).filter(h => !h.over).map(h => ({ pieces: [h.piece], says: 'no cooker hood over it', fix: 'Hang a cooker hood over it, as wide as the hob.' })) },
+    find: room => { const beside = hoodsBeside(room);
+      return (room.work?.hobs ?? []).filter(h => !h.over).map(h => { const hood = beside.get(h.piece);
+        // The hood that hangs beside it is what the clearance pack names, with the tap that puts it over the hob.
+        const fix = hood === undefined ? 'Hang a cooker hood over it, as wide as the hob.' : `Move the hood, piece ${hood}, over the middle of it.`;
+        return { pieces: [h.piece], says: 'no cooker hood over it', fix, ...(hood === undefined ? {} : { toldBy: 'clearance' as const }) }; }); } },
   { key: 'dishes', severity: 'advice', limit: 91, source: 'NKBA planning guideline', why: 'Plates go from the sink to the dishwasher by hand: it stands within about 91 cm of it.',
     find: (room, limit) => { const sinks = room.pieces.filter(p => p.fixture === 'sink');
       return !sinks.length ? [] : room.pieces.filter(p => p.works.includes('dishes')).flatMap(p => { const far = r1(Math.min(...sinks.map(s => between(p, s))));

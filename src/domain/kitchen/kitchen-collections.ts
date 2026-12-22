@@ -2,7 +2,9 @@ import type { StudioContext } from '../catalog/studio-context';
 import { defineCollection } from '../catalog/collection-registry';
 import type { FieldDescriptor, FieldProblem } from '../construction/field-descriptors';
 import { SIZE_AXES, SIZE_KINDS, type SizeAxis } from '../furniture/size-kinds';
+import type { EditorDesign } from '../wardrobe/editor-design';
 import { KITCHEN_PRESETS, STARTING_KITCHEN_PRESET } from './kitchen-design';
+import { HOB_KINDS, type HobKind, UNSAVED_HOB_KIND, withHobKind } from './hob-kinds';
 import { KITCHEN_MODULE } from './kitchen-module';
 import { KITCHEN_UNIT_TYPES, type KitchenUnitType } from './kitchen-unit-types';
 import { KITCHEN_UNITS, kitchenUnit } from './kitchen-units';
@@ -80,3 +82,21 @@ export const KITCHEN_PRESETS_COLLECTION = defineCollection({
 export function startingKitchenPreset(studioCtx: Pick<StudioContext, 'stamp'>): string | undefined {
   return studioCtx.stamp.collections.get('kitchen-presets').defaultFor(STARTING_KITCHEN_SLOT, KITCHEN_MODULE.key);
 }
+
+/** The slot of the kind of hob a new hob is: only a piece with a hob has one, so it is read where one is made (`withStartingHob`). */
+const STARTING_HOB_SLOT = 'starting';
+/** The kinds of hob a person may choose (hob-kinds.ts); a new hob is the slot's default. */
+export const HOB_KINDS_COLLECTION = defineCollection({
+  key: 'hob-kinds', label: 'Kinds of hob',
+  items: () => HOB_KINDS,
+  idOf: kind => kind.key, labelOf: kind => kind.label,
+  slots: [{
+    key: STARTING_HOB_SLOT, label: 'New hob', kinds: kind => kind === KITCHEN_MODULE.key, readAtCreation: true,
+    platformDefault: () => UNSAVED_HOB_KIND,
+  }],
+});
+/** The kind of hob a new one is here, read at creation from the studio's catalog. */
+export const startingHobKind = (studioCtx: Pick<StudioContext, 'stamp'>): HobKind =>
+  (studioCtx.stamp.collections.get('hob-kinds').defaultFor(STARTING_HOB_SLOT, KITCHEN_MODULE.key) ?? UNSAVED_HOB_KIND) as HobKind;
+/** A new unit with the kind of hob a new one is here, where it has a hob. */
+export const withStartingHob = (studioCtx: Pick<StudioContext, 'stamp'>, design: EditorDesign): EditorDesign => withHobKind(design, startingHobKind(studioCtx));

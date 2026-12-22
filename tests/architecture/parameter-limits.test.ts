@@ -5,6 +5,7 @@ import test from 'node:test';
 import { parameterRegistry } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS, param, parameter, parameterRange } from '../../src/domain/construction/parameters';
 import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
+import { HOOD_GAP_PARAMETERS } from '../../src/domain/kitchen/kitchen-parameters';
 import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
 import { STARTING_PARAMETERS } from '../../src/domain/furniture/starting-size-parameters';
 import { CONFIRMAT_ENTRY } from '../../src/domain/hardware/hardware-registry';
@@ -20,7 +21,8 @@ const pieces = [
   ...Object.entries(parameterDesigns()).filter(([name]) => name.startsWith('unit:') || name.includes('-preset:')).map(([name, design]) => [name, migrateKitchenDoors(PLATFORM_STUDIO, design)] as const),
 ] as const;
 
-const generated = new Set<string>([...FITTING_HEIGHT_PARAMETERS, ...STARTING_PARAMETERS, ...SIZE_LIMIT_PARAMETERS].map(entry => entry.key));
+// How high a hood hangs over a hob is no piece's own (hood-over-hob.test.ts).
+const generated = new Set<string>([...HOOD_GAP_PARAMETERS, ...FITTING_HEIGHT_PARAMETERS, ...STARTING_PARAMETERS, ...SIZE_LIMIT_PARAMETERS].map(entry => entry.key));
 
 test('the public range table narrows the old ranges and includes every new piece value', () => {
   const legacy = JSON.parse(readFileSync('tests/fixtures/parameter-baseline.json', 'utf8'));

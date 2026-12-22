@@ -22,6 +22,7 @@ import { PARAMETERS, applies, param } from '../../domain/construction/parameters
 import { fieldChoices } from '../../domain/construction/field-choices';
 import { frontRevealChoices } from '../../domain/construction/front-reveal-choices';
 import { METHODS } from '../../domain/construction/methods';
+import { HOB_KINDS, type HobKind, hasHob } from '../../domain/kitchen/hob-kinds';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
 import { createSpecStrips } from './spec-strips';

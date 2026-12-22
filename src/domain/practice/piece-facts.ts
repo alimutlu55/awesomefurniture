@@ -5,6 +5,7 @@ import type { PlacedPiece } from '../drawings/room-pieces';
 import { bayExtents } from '../engine/physics/contents';
 import { furnitureModule } from '../furniture/furniture';
 import { pieceKind } from '../furniture/piece-kind';
+import { holdsHood } from '../kitchen/hob-kinds';
 import { installationKind } from '../kitchen/kitchen-units';
 import type { Studio } from '../studio/studio';
 import { cabinetDoors } from '../wardrobe/door-layout';
@@ -48,8 +49,6 @@ export interface PieceFacts {
   readonly pullsOut: boolean; readonly cornerPullout: boolean; readonly hood: boolean; readonly works: readonly KitchenWork[];
 }
 export type KitchenWork = NonNullable<FittingDef['works']>;
-/** A cooker hood: a fitting made to hang with nothing under it. */
-export const holdsHood = (design: PlacedPiece['design']) => design.secs.slice(0, design.n).some(bay => bay.some(q => fitting(q.k)?.fits.stands === 'hung'));
 
 /** In a piece lower than this an open bay beside the others is meant so: a desk's place for knees, a TV unit's niche, cm. */
 const NICHE = 100;

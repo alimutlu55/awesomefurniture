@@ -1650,6 +1650,24 @@
       ],
       "retired": [],
       "defaults": {}
+    },
+    "hob-kinds": {
+      "known": [
+        "induction | Induction | platform",
+        "ceramic | Ceramic | platform",
+        "gas | Gas | platform"
+      ],
+      "offered": [
+        "induction",
+        "ceramic",
+        "gas"
+      ],
+      "retired": [],
+      "defaults": {
+        "starting": {
+          "kitchen": "induction"
+        }
+      }
     }
   },
   "parameters": {
@@ -2156,6 +2174,39 @@
       },
       "starts": {
         "kitchen": 100
+      }
+    },
+    "inductionHoodGap": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 500
+      }
+    },
+    "ceramicHoodGap": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 550
+      }
+    },
+    "gasHoodGap": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 650
       }
     },
     "drawerMinHeight": {

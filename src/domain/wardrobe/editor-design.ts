@@ -66,6 +66,8 @@ export interface EditorDesign {
   /** Specified finished assembly thicknesses (cm); absent uses selected stock or legacy construction. */
   frontThickness?: number | undefined;
   worktopThickness?: number | undefined;
+  /** The kind of its hob (kitchen/hob-kinds.ts), on a hob and on a cabinet with one built in; absent: induction. */
+  hobKind?: import('../kitchen/hob-kinds').HobKind | undefined;
   /** Installed fixed strip beside the perpendicular return, inside the overall corner cabinet width (cm). */
   cornerStrip?: number | undefined;
   /** Attached left and right finish panel thicknesses (cm); default 0 (none). */

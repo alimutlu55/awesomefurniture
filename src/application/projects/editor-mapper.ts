@@ -70,7 +70,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      ...(s.endPanelThickness===undefined?{}:{endPanelThickness:s.endPanelThickness}),
      ...(s.fridgeSplit===undefined?{}:{fridgeSplit:s.fridgeSplit}),
      ...(s.ventilationWidth===undefined?{}:{ventilationWidth:s.ventilationWidth}), ...(s.ventilationHeight===undefined?{}:{ventilationHeight:s.ventilationHeight}),
-     ...(s.frontThickness===undefined?{}:{frontThickness:s.frontThickness}), ...(s.worktopThickness===undefined?{}:{worktopThickness:s.worktopThickness}),
+     ...(s.frontThickness===undefined?{}:{frontThickness:s.frontThickness}), ...(s.worktopThickness===undefined?{}:{worktopThickness:s.worktopThickness}), ...(s.hobKind===undefined?{}:{hobKind:s.hobKind}),
      preferences:{...preferences,budget:900},
      ...(s.shape?{shape:structuredClone(s.shape)}:{}),...(s.corners?{corners:structuredClone(s.corners)}:{}),
      ...(s.product?{product:s.product}:{}),...(s.unit?{unit:s.unit}:{}),...(s.unitType?{unitType:s.unitType}:{}),
@@ -131,7 +131,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      ...(w.endPanelThickness===undefined?{}:{endPanelThickness:w.endPanelThickness}),
      ...(w.fridgeSplit===undefined?{}:{fridgeSplit:w.fridgeSplit}),
      ...(w.ventilationWidth===undefined?{}:{ventilationWidth:w.ventilationWidth}), ...(w.ventilationHeight===undefined?{}:{ventilationHeight:w.ventilationHeight}),
-     ...(w.frontThickness===undefined?{}:{frontThickness:w.frontThickness}), ...(w.worktopThickness===undefined?{}:{worktopThickness:w.worktopThickness}),
+     ...(w.frontThickness===undefined?{}:{frontThickness:w.frontThickness}), ...(w.worktopThickness===undefined?{}:{worktopThickness:w.worktopThickness}), ...(w.hobKind===undefined?{}:{hobKind:w.hobKind}),
      // Projects saved before a possession existed get its default count.
      profile:{...profile,needs:{...defaultNeeds(),...profile.needs},...(layout?.reachStd===undefined?{}:{reachStd:layout.reachStd}),...(layout?.engaged===undefined?{}:{engaged:layout.engaged})},
      proposal:layout?structuredClone(layout.proposal):null,...(layout?.reachLine===undefined?{}:{reachLine:layout.reachLine}),...(layout?.doorHang===undefined?{}:{doorHang:layout.doorHang}),
