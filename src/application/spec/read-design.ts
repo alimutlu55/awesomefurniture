@@ -54,8 +54,8 @@ export function createDesignReader({ studioCtx }: { readonly studioCtx: StudioCo
   return { readDesign };
 }
 
-/** How the pieces are dressed, each value once with the pieces that have it ("all": every piece). */
-export function sharedDress(pieces: readonly DesignPiece[], parts: readonly (keyof PieceDress)[] = DRESS) {
+/** How the pieces are dressed, each value once with the pieces that have it ("all": every piece of the design, which has `of`). */
+export function sharedDress(pieces: readonly DesignPiece[], parts: readonly (keyof PieceDress)[] = DRESS, of = pieces.length) {
   return Object.fromEntries(parts.map(part => {
     const groups = new Map<string, { value: unknown; pieces: number[] }>();
     for (const p of pieces) {
@@ -63,7 +63,7 @@ export function sharedDress(pieces: readonly DesignPiece[], parts: readonly (key
       group.pieces.push(p.piece); groups.set(key, group);
     }
     return [part, [...groups.values()].map(g => {
-      const which = g.pieces.length === pieces.length ? 'all' as const : g.pieces;
+      const which = g.pieces.length === of ? 'all' as const : g.pieces;
       return g.value && typeof g.value === 'object' ? { pieces: which, ...g.value } : { pieces: which, value: g.value };
     })];
   }));

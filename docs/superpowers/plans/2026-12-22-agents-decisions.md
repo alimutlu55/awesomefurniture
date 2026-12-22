@@ -96,3 +96,7 @@ What was decided along the way (2026-12-22), why, and what it costs if it was wr
 - A preset asked for at another width is laid out at that width, or refused with the nearest one that works. A link or a
   ready-made room a person has still opens as it was (`opening`, `planned`).
 - A shelf too long for its load is mended with `split-bay`, the same action people get as "Split the bay" in Design check.
+- A piece whose back is on a wall keeps it there when it is made shallower: its front comes in (`fitSize`, `pieces/cabinet-piece.ts`).
+  The home office trial found it; the Size panel did the same to people.
+- What the trial was told wrongly is held by `agent-exact-answers.test.ts`: a door is measured on its own stretch of the
+  face, an example is taken as given, a piece keeps its number in `make`, an unknown catalog filter is said.

@@ -15,7 +15,7 @@ import { hasBaskets } from '../../domain/kitchen/cargo-pullout';
 import { isShoeTray, SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
 import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-step-types';
 import { SETTING_STEPS } from './setting-steps';
-import { BLOCK_STEPS, boardHeld } from './block-steps';
+import { BLOCK_STEPS, boardHeld, takesShelf } from './block-steps';
 import { FILL_STEP } from './fill-step';
 import { doorTooTall, hangInRows, hasDoors, tallerThanADoor } from './door-rows';
 import { allowedRange, createStepValues } from './step-values';
@@ -84,7 +84,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     fields: { bay: { is: 'bay' }, kind: { is: 'choice', what: 'The fitting', of: kinds, topic: 'fittings' } }, tools: ['piece:add-item'],
     run: ({ commands, value }) => { commands.addMod(value.kind as FittingKind); } },
   { key: 'add-shelf', does: 'Adds a loose shelf board in a bay\'s open space.',
-    fields: { bay: { is: 'bay' } }, tools: ['piece:add-item'],
+    fields: { bay: { is: 'bay' } }, tools: ['piece:add-item'], fits: takesShelf,
     run: ({ commands }) => { commands.addShelfBoard(); } },
   { key: 'fill-bay', does: 'Plans one bay with Auto design, for what the wardrobe should hold.',
     fields: { bay: { is: 'bay' } }, tools: ['piece:auto'], plans: true,

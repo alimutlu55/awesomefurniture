@@ -2,6 +2,7 @@ import type { EditorState } from '../projects/editor-scene';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { createMakeCommands } from '../commands/make-commands';
 import { edgeEdit } from '../commands/item-edge-resize';
+import { roomForShelf } from '../../domain/interior/shelf-boards';
 import { cabinetDoors, cabinetDoorLeaves, DOOR_LIMITS } from '../../domain/wardrobe/door-layout';
 import type { ItemMovePlan } from '../commands/command-types';
 import { MAX_LEAVES, MAX_SLIDING_LEAVES, leafKey } from '../../domain/wardrobe/front-styles';
@@ -121,6 +122,23 @@ export function placeFitting(step: StepRun): void {
   }
   if (value.from !== undefined || value.left !== undefined) place(step, at.bay, j, at.bay, { left: value.left as number | undefined, from: value.from as number | undefined });
 }
+/** The open spaces of a bay a new shelf board goes in, the highest first, from the inside floor (cm). */
+const shelfRooms = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>, bay: number) => {
+  const need = roomForShelf(offer.studioCtx, design), floor = interiorFloorOf(offer.studioCtx, design);
+  return rulesOf(offer, design).sectionSpaces(bay).filter(q => q.h >= need.h - 1e-9 && q.w >= need.w).sort((a, b) => b.h - a.h || b.w - a.w)
+    .map(q => ({ x0: q.x0 ?? 0, x1: q.x1 ?? 0, y0: (q.y0 ?? 0) - floor, y1: (q.y1 ?? 0) - floor }));
+};
+/** Whether a bay takes one more shelf board, or what it would need. */
+export const takesShelf = (design: EditorState, at: StepRun['at'], offer: StepOffer): true | string => {
+  const need = roomForShelf(offer.studioCtx, design);
+  return shelfRooms(design, offer, at.bay).length ? true : `No open space in this bay is big enough for a shelf: it needs one ${r1(need.h)} cm high and ${need.w} cm wide.`;
+};
+/** A height in the bay's highest open space, half way up it, and where that space is when it is not across the bay's middle. */
+function shelfExample(design: EditorState, at: StepRun['at'], offer: StepOffer) {
+  const room = shelfRooms(design, offer, at.bay)[0], mid = rulesOf(offer, design).widths()[at.bay]! / 2;
+  if (!room) return {};
+  return { at: r1((room.y0 + room.y1) / 2), ...(room.x0 <= mid && room.x1 >= mid ? {} : { left: r1(room.x0) }) };
+}
 /** A loose shelf board added at an exact height, or refused (`place-shelf`, fill-step.ts). */
 export function placeShelf({ design, commands, offer, at, value }: StepRun): void {
   const rules = rulesOf(offer, design), before = design.dividers?.length ?? 0, mid = value.left === undefined ? rules.widths()[at.bay]! / 2 : Number(value.left) + .5;
@@ -130,7 +148,7 @@ export function placeShelf({ design, commands, offer, at, value }: StepRun): voi
   if (index < before) return;
   if (!near(design.dividers[index]!.y ?? 0, Number(value.at))) commands.moveDividerTo(index, Number(value.at));
   const stands = design.dividers[index]!.y ?? 0;
-  if (!near(stands, Number(value.at))) refuse(`A shelf board cannot stand at ${value.at} cm there: the nearest height is ${r1(stands)} cm. It keeps 15 cm clear above and below, and what is fitted there is in its way.`);
+  if (!near(stands, Number(value.at))) refuse(`A shelf board cannot stand at ${value.at} cm there: the nearest height is ${r1(stands)} cm, where the open space ends or what is fitted stops it.`);
   if (value.width !== undefined && !commands.setShelfWidth(index, Number(value.width), value.open as 'left' | 'right' | undefined)) {
     const r = rulesOf(offer, design).visibleRect(design.dividers[index]!);
     if (!near(r.x1 - r.x0, Number(value.width))) refuse(`It is ${r1(r.x1 - r.x0)} cm wide there and cannot be cut to ${value.width} cm.`);
@@ -207,7 +225,7 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
       left: { is: 'number', what: 'A distance from the bay\'s left side inside that is in the space it goes in, in cm', min: 0, max: 300, optional: true },
       width: { is: 'number', what: 'Its width in cm, where it is shorter than the space', min: 5, max: 300, optional: true },
       open: { is: 'choice', what: 'The end that stops in the air when it is cut shorter', of: () => ENDS, names: ENDS, optional: true } },
-    tools: ['piece:add-item'], hand: 'A shelf board added, then dragged to its height.', sample: () => ({ at: 100 }),
+    tools: ['piece:add-item'], hand: 'A shelf board added, then dragged to its height.', fits: takesShelf, sample: shelfExample,
     run: placeShelf },
   { key: 'place-partition',
     does: 'Stands a partition at an exact place: its centre line `at` cm from the bay\'s left side inside (the report\'s `at`), in the open space that holds the height `level`. '

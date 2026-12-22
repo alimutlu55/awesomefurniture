@@ -18,7 +18,7 @@ import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { wallAppearance } from '../../domain/studio/studio-paint';
 import { pieceKind } from '../../domain/furniture/piece-kind';
 import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
-import { frontsComeOut } from '../../domain/practice/piece-facts';
+import { piecefronts } from '../../domain/drawings/fronts';
 import { placeOnWall, r1, turned, wallNumber } from '../../domain/practice/wall-place';
 import { type FrontOwnDress, createPieceDescriber, type PieceDress } from './describe-piece';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -165,13 +165,17 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       + 'Give the units of a run the same height and plinth-height.');
   }
 
-  /** The room in front of the part of a corner cabinet that opens; null where nothing is near, or none of it opens. */
-  function roomBeforeOpen(scene: EditorScene, c: EditorCabinet, face: ReturnType<typeof cornerCabinetWidths>): number | null {
-    const open = face.filter(s => !s.covered && !s.strip), from = Math.min(...open.map(s => s.from)), to = Math.max(...open.map(s => s.to));
-    if (!open.length) return null;
-    const { u } = unitAxes(c.angle), by = (from + to - c.state.w) / 2, part = { ...c, x: c.x + u.x * by, z: c.z + u.z * by, state: { ...c.state, w: to - from } };
-    const gap = measureAround(scene, part, ['front']).gaps[0];
-    return gap ? r1(gap.distance) : null;
+  /** What a door hung at its side has in front of it where that is less than it sweeps, its own width: the door it is worst
+   * for. Each is read on its own stretch of the face: what stands before an open bay, or where the run turns at a corner,
+   * stops no other bay's door. A drawer and a drop-down door that something stops are the practice rules' (`access`). */
+  function blockedDoor(scene: EditorScene, c: EditorCabinet, front: number | null): string[] {
+    if (front === null) return [];
+    const { u } = unitAxes(c.angle), doors = piecefronts(studioCtx, c.state, cornerCabinetWidths(studioCtx, c, scene.wardrobes)).fronts.filter(f => f.opens === 'side' && front < f.x1 - f.x0 - .5);
+    const stopped = doors.flatMap(({ x0, x1 }) => {
+      const by = (x0 + x1 - c.state.w) / 2, gap = measureAround(scene, { ...c, x: c.x + u.x * by, z: c.z + u.z * by, state: { ...c.state, w: x1 - x0 } }, ['front']).gaps[0];
+      return gap && gap.distance < x1 - x0 - .5 ? [{ clear: r1(gap.distance), swept: r1(x1 - x0) }] : [];
+    }).sort((a, b) => a.clear - a.swept - (b.clear - b.swept))[0];
+    return stopped ? [`${stopped.clear} cm in front: its ${stopped.swept} cm door cannot open.`] : [];
   }
 
   /** A side set for doors that all hang in pairs, one left and one right: nothing shows of it. */
@@ -202,15 +206,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       const metrics = WardrobePlanner.analyze(geometry.currentLayout(), geometry.plannerConfig());
       for (const [key, n] of asked) holds[key] = { asked: n, holds: Math.floor(metrics.capacities[key] ?? 0) };
     }
-    const warnings: string[] = [];
-    const front = gap('front');
-    // The run that turns at a corner unit's blind side stands in front of it by design: the room is read where it opens.
-    const face = cornerCabinetWidths(studioCtx, c, scene.wardrobes), clear = face.some(s => s.covered) ? roomBeforeOpen(scene, c, face) : front;
-    // What each door sweeps: its own width where it hangs at its side, its own height where it drops down.
-    // A drawer and a drop-down door that something stops are the practice rules' (practice-rules.ts `access`).
-    // At a corner only the part the other row leaves free opens.
-    const swept = frontsComeOut(studioCtx, state, face).door;
-    if (clear !== null && clear < swept - .5) warnings.push(`${clear} cm in front: its ${swept} cm door cannot open.`);
+    const front = gap('front'), warnings: string[] = blockedDoor(scene, c, front);
     for (const [key, h] of Object.entries(holds)) if (h.holds < h.asked) warnings.push(`Room for ${h.holds} of ${h.asked} ${key}.`);
     if (widths.some((_, i) => !geometry.sectionFits(i))) warnings.push('Some fittings rise into the top.');
     const doors = cabinetDoors(studioCtx, state, widths), dress = describeDress(state, doors.some(d => d.of > 0));

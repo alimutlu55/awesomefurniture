@@ -68,7 +68,7 @@ export function createChangeReader({ studioCtx }: { readonly studioCtx: StudioCo
     const workWas = before.outline.work && renumberWork(before.outline.work, nowAs);
     return {
       ...(before.studio === after.studio ? {} : describeRoom(after.scene)), ...(gone.length ? { gone } : {}), ...(renumbered.length ? { renumbered } : {}),
-      ...(pieces.length ? { pieces } : {}), ...(!one && dressed.length ? { dress: sharedDress(dressed, names) } : {}), ...(walls.length ? { walls } : {}), ...(same(workWas, work) ? {} : { work }),
+      ...(pieces.length ? { pieces } : {}), ...(!one && dressed.length ? { dress: sharedDress(dressed, names, is.length) } : {}), ...(walls.length ? { walls } : {}), ...(same(workWas, work) ? {} : { work }),
     };
   }
   return { look, changeBetween };

@@ -82,7 +82,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       name: 'catalog', title: 'What this studio offers', reads: true,
       description: 'Everything this studio offers, by topic: finishes (with colour, picture and the parts each fits), door styles, handles and their colours, '
         + 'sliding doors, hardware, fittings, storage pieces and kitchen units (with their sizes), sets, rooms, wall paints, fixtures, furnishings, building methods. '
-        + 'Without a topic it lists the topics. Filter by part, type, maker, words or the nearest colour; long lists come in pages.',
+        + 'Without a topic it lists the topics. Filter by part, type, maker, words (`search`) or the nearest colour; long lists come in pages.',
       inputSchema: { type: 'object', properties: {
         topic: { type: 'string', enum: CATALOG_TOPICS.map(t => t.key) },
         part: { type: 'string', description: 'Finishes: the part it is for: carcass, fronts, back, drawers, worktop, backsplash.' },

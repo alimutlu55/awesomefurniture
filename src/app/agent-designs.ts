@@ -193,7 +193,9 @@ export async function makeKept(ctx: DesignContext, args: Readonly<Record<string,
   if (typeof args.piece === 'number') {
     const piece = scene.wardrobes[args.piece - 1];
     if (!piece) return problem('piece', `There is no piece ${args.piece}: the design has ${scene.wardrobes.length}.`);
-    return { value: { design: kept.id, revision: kept.revision, ...createMakeReport({ studioCtx: ctx.studioCtx }).makeReport({ ...scene, wardrobes: [piece], activeWardrobe: piece.id }) } };
+    const report = createMakeReport({ studioCtx: ctx.studioCtx }).makeReport({ ...scene, wardrobes: [piece], activeWardrobe: piece.id });
+    // Taken down on its own, it keeps the number it has in the design.
+    return { value: { design: kept.id, revision: kept.revision, ...report, pieces: report.pieces.map(p => ({ ...p, piece: args.piece })) } };
   }
   return { value: { design: kept.id, revision: kept.revision, ...createMakeReport({ studioCtx: ctx.studioCtx }).makeReport(scene) } };
 }

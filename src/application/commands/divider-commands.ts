@@ -1,4 +1,4 @@
-import { removeShelfBoard as shelfBoardOut, type ShelfBoardRef } from '../../domain/interior/shelf-boards';
+import { removeShelfBoard as shelfBoardOut, roomForShelf, type ShelfBoardRef } from '../../domain/interior/shelf-boards';
 import { pinsRefusal, type ShelfHold } from '../../domain/interior/shelf-hold';
 import { horizontalDividerOrdinate, horizontalDividerUnderside, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -169,8 +169,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, keepFron
             effects.milestone('cut');
         });
     }
-    /** A shelf needs room for itself and its clearance on both sides. */
-    const shelfFits = (q: { w: number; h: number }) => (q.h - wardrobeShelfThickness(studioCtx, getDesign())) / 2 >= 15 && q.w >= 25;
+    const shelfFits = (q: { w: number; h: number }) => { const need = roomForShelf(studioCtx, getDesign()); return q.h >= need.h - 1e-9 && q.w >= need.w; };
     function addShelfBoard() {
         const i = getDesign().sel;
         let space = rules.sectionSpaceMeasurements(i);
