@@ -21,8 +21,9 @@ export interface QualityPanelPorts {
   take(ids: readonly number[], level: string): boolean;
 }
 
-/** The longest the work takes from one frame, ms: the view keeps moving while a whole kitchen is worked out. */
-const SLICE_MS = 12;
+/** How long the work takes at a time, ms: the view keeps moving while a whole kitchen is worked out. Where the view itself
+ * is slow, on an old phone, it takes as long as the view did, up to the most, so it still comes to an end. */
+const SLICE_MS = 12, MOST_MS = 60;
 /** How long the pieces have to be left alone before their levels are worked out again, ms: not at every step of a drag. */
 const SETTLED_MS = 120;
 /** What the difference is an estimate of; the back it leaves out is said where a level changes one (quality-prices.ts). */
@@ -79,10 +80,10 @@ export function createQualityPanel({ studioCtx, body, lifetime, window: win, sce
   };
 
   if (!win) return;
-  let frame = 0, timer = 0, seen = '';
+  let frame = 0, timer = 0, seen = '', rested = 0;
   /** Works the offer out in slices, and shows it when it is done; a newer one stops it. */
   function work(steps: ReturnType<typeof working>, shown: CreditCurrency | undefined) {
-    const until = Date.now() + SLICE_MS;
+    const now = Date.now(), until = now + Math.min(MOST_MS, Math.max(SLICE_MS, now - rested));
     for (;;) {
       const step = steps.next();
       if (step.done) {
@@ -95,6 +96,7 @@ export function createQualityPanel({ studioCtx, body, lifetime, window: win, sce
       }
       if (Date.now() >= until) break;
     }
+    rested = Date.now();
     timer = win!.setTimeout(() => work(steps, shown), 0);
   }
   function watch() {
@@ -107,7 +109,7 @@ export function createQualityPanel({ studioCtx, body, lifetime, window: win, sce
         seen = key;
         section.setAttribute('aria-busy', 'true');
         win!.clearTimeout(timer);
-        timer = win!.setTimeout(() => work(working(now, ids, shown), shown), wait);
+        timer = win!.setTimeout(() => { rested = Date.now(); work(working(now, ids, shown), shown); }, wait);
       }
     }
     frame = win!.requestAnimationFrame(watch);
