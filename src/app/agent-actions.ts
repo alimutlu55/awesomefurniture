@@ -5,6 +5,7 @@ import type { StepField } from '../application/spec/spec-step-types';
 import { allowedRange, catalogQuery, LISTED_VALUES } from '../application/spec/step-values';
 import { ROOM_STEPS, PREFIX, isPart, roomPartNumbers, type RoomPart, type RoomStepDef } from '../application/spec/room-steps';
 import { furnitureModule } from '../domain/furniture/furniture';
+import { hangsOnWall } from '../domain/furniture/piece-stand';
 import { roomHeight } from '../domain/studio/studio';
 import { addFields } from './agent-add-fields';
 import { cabinetDoors } from '../domain/wardrobe/door-layout';
@@ -43,7 +44,8 @@ export interface PartActions {
 /** The actions that are not steps of a registry: what each does, said once here for the actions tool and the guide. */
 const OWN = {
   resize: 'Sets the piece\'s outside width, height or depth (cm). What stands beside it, the walls and the ceiling stop it, with the reason.',
-  move: 'Stands the piece against a wall, its left side `from` cm along the wall inside the room (`side: "back"` for the wall\'s other face), or anywhere on the floor with `place`: its middle (x, z) and its turn in degrees.',
+  move: 'Stands the piece against a wall, its left side `from` cm along the wall inside the room (`side: "back"` for the wall\'s other face), or anywhere on the floor with `place`: its middle (x, z) and its turn in degrees. '
+    + 'A piece that hangs goes up and down with `bottom`.',
   remove: 'Takes the piece out of the design.',
   paint: 'Paints a wall, or every wall without `wall`.',
   'change-fixture': 'Changes a fixture (by its number in view_design) as `room.fixtures` changes one, moves it along its wall with `at`, or takes it out with "remove": true.',
@@ -167,6 +169,7 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
     const range = furnitureModule(design).sizes(offer.studioCtx, design), walls = (scene.studio?.walls ?? []).map(w => Number(w.id.replace(/^w/, '')));
     // No taller than the room over where it stands; a ceiling that comes down over it stops it lower still, with the reason.
     const most = { w: range.w[1], d: range.d[1], h: scene.studio ? Math.max(range.h[0], Math.min(range.h[1], roomHeight(scene.studio) - (cabinet.y ?? 0))) : range.h[1] };
+    const bottom = { type: 'number' as const, min: 0, optional: true, what: 'How high its underside hangs off the floor', ...(scene.studio ? { max: Math.round((roomHeight(scene.studio) - design.h) * 10) / 10 } : {}) };
     actions.push(
       { do: 'resize', does: OWN.resize,
         example: { do: 'resize', piece: ref.piece, width: design.w },
@@ -174,6 +177,7 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
       { do: 'move', does: OWN.move, example: { do: 'move', piece: ref.piece, against: walls[0] ?? 1, from: 0 },
         fields: { against: { type: 'choice', values: walls, optional: true }, side: { type: 'choice', values: ['front', 'back'], optional: true, what: 'The wall\'s face: its back where a room is behind it' },
           from: { type: 'number', min: 0, optional: true },
+          ...(hangsOnWall(design) ? { bottom } : {}),
           place: { type: 'object', optional: true, what: 'Instead of a wall: {"x", "z", "turn"}, the middle of its footprint on the floor (the plan\'s x and z, cm) and the way it faces (degrees, 0 towards +z)' } } },
       { do: 'remove', does: OWN.remove, example: { do: 'remove', piece: ref.piece }, fields: {} },
     );

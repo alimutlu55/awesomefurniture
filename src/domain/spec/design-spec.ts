@@ -168,6 +168,8 @@ export interface SpecWardrobe {
 export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'methods' | 'steps'> {
   /** The preset by id. */
   readonly piece: string;
+  /** How high its underside hangs off the floor, for one that hangs on its wall. */
+  readonly bottom?: number | undefined;
   /** Its empty carcass, not the piece as the preset builds it. */
   readonly empty?: boolean | undefined;
 }
@@ -180,6 +182,8 @@ export type SpecPanel = number | true;
 export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'methods' | 'steps'> {
   /** The kitchen preset by id. */
   readonly unit: string;
+  /** How high its underside hangs off the floor (a wall unit or shelf); left out, as high as the studio hangs one. */
+  readonly bottom?: number | undefined;
   /** Empty: without the fittings its preset comes with. */
   readonly empty?: boolean | undefined;
   /** Its end panels, as Size sets them (Left panel, Right panel): each side's thickness in cm, 0 none, or `true` for the
@@ -191,6 +195,8 @@ export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'ag
 /** A change to a piece the design already has, by its number in the report. */
 export interface SpecEdit extends Pick<SpecWardrobe, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'steps'> {
   readonly piece: number;
+  /** How high its underside hangs off the floor: a piece that hangs on its wall. */
+  readonly bottom?: number | undefined;
   /** Takes the piece out. */
   readonly remove?: boolean | undefined;
 }

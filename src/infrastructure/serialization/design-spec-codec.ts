@@ -153,6 +153,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     from: cm("From the wall's left end inside to its left side").min(0).optional(),
     place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
+    bottom: cm('How high its underside hangs off the floor, for a piece that hangs on its wall').min(0).optional(),
     doors, fronts: createFrontsSchema(studioCtx).optional(), handle, methods, steps: stepsOf,
   }).superRefine(dressed);
   const kitchenUnit = z.strictObject({
@@ -163,6 +164,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
     from: cm("From the wall's left end inside to its left side").min(0).optional(),
     place: place.optional(),
     width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
+    bottom: cm('How high its underside hangs off the floor (a wall unit or shelf); left out, as high as the studio hangs one').min(0).optional(),
     panels: z.strictObject({
       left: z.union([cm("The left end panel's thickness, 0 none").min(0), z.literal(true).describe("The unit's own end panel")]).optional(),
       right: z.union([cm("The right end panel's thickness, 0 none").min(0), z.literal(true).describe("The unit's own end panel")]).optional(),
@@ -202,6 +204,7 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
       side: wallSide,
       from: cm("From the wall's left end inside to its left side").min(0).optional(),
       place: place.describe('Moves it to stand here on the floor instead: the middle of its footprint and the way it faces').optional(),
+      bottom: cm('Hangs it with its underside this high off the floor: a piece that hangs on its wall').min(0).optional(),
       width: cm('Width').optional(), height: cm('Height').optional(), depth: cm('Depth').optional(),
       steps: stepsOf,
     })).max(40).describe('Changes to pieces the design already has (the design shown, with change_design), before this spec\'s own pieces are added').optional(),

@@ -213,6 +213,16 @@ function readWalls(studioCtx: StudioContext, studio: Studio, placed: readonly Nu
   });
 }
 
+export type RowReading = Pick<WallReading, 'length' | 'openings'> & { readonly row: readonly RowPiece[]; readonly free: readonly FreeStretch[] };
+/** One wall as something between two heights finds it: what stands there, its doors and windows, and where it is free under the ceiling. */
+export function rowBetween(studioCtx: StudioContext, input: DrawingInput, wall: number | string, side: WallSide, band: Span): RowReading | null {
+  const { studio } = input, w = studio?.walls.find(q => wallNumber(q.id) === wall), number = new Map(input.pieces.map((p, i) => [p.id, i + 1]));
+  const read = studio && w && readWall(studioCtx, studio, w, side, placedOnce(studioCtx, input).map(p => ({ ...p, n: number.get(p.id) ?? 0 })), { floor: band, wall: band, full: band });
+  if (!read) return null;
+  const free = read.freeAtFloor.filter(q => q.clearTo >= band[1] - TOUCH), openings = read.openings.filter(o => overlaps([o.bottom, o.top], band));
+  return { length: read.length, openings, row: read.floorRow, free };
+}
+
 type Renumber = (piece: number) => number;
 /** A wall and the work places with their pieces under other numbers, as when a piece before them is taken out. */
 export const renumberWall = (w: WallReading, to: Renumber): WallReading => {

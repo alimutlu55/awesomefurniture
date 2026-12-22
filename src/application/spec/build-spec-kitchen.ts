@@ -1,10 +1,9 @@
 import type { EditorCabinet } from '../projects/editor-scene';
 import type { SpecKitchenUnit } from '../../domain/spec/design-spec';
-import { pieceOf } from '../../domain/pieces/pieces';
 import { KITCHEN_MODULE } from '../../domain/kitchen/kitchen-module';
 import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import type { RoomBuild } from './build-spec-room';
-import { placePose, standAt, standOnWall } from './place-piece';
+import { createPiecePlacing } from './place-piece';
 import { createSpecSteps, runSpecSteps, type StepOffer } from './spec-steps';
 import { createSpecMethods } from './spec-methods';
 import { endPanelWidthOf, sidePanelThickness } from '../../domain/kitchen/panel-values';
@@ -18,7 +17,6 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
  */
 export type KitchenOffer = StepOffer & Pick<FurnitureOffer, 'offersKind' | 'kitchenPresets' | 'offersKitchenPreset'>;
 
-const AXES = [['width', 'w'], ['height', 'h'], ['depth', 'd']] as const;
 const PANELS = [['left', 'leftPanelThickness'], ['right', 'rightPanelThickness']] as const;
 
 /** A spec's kitchen built under the studio's items. */
@@ -26,6 +24,7 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
   requireStudioCtx(studioCtx, 'createSpecKitchen');
   const { runSpecMethods } = createSpecMethods({ studioCtx });
   const { fitOpeningStops } = createSpecSteps({ studioCtx });
+  const { placePiece } = createPiecePlacing({ studioCtx });
 
   function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[] | undefined, offer: KitchenOffer, paths?: readonly string[]): void {
     const { scene, commands, problems } = build;
@@ -45,25 +44,8 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
       if (u.place && (wall || u.from !== undefined)) return problems.push({ path: path + '.place', message: 'A unit stands either against a wall or at a place: give one.' });
       const cabinet: EditorCabinet | null = commands.addKitchenUnit(u.unit, { ...(wall || u.place || !k ? { beside: false } : {}), ...(u.empty ? { empty: true } : {}) });
       if (!cabinet) return problems.push({ path, message: build.heard() ?? `There is no room for the ${preset.label.toLowerCase()}.` });
-      for (const [name, key] of AXES) {
-        const value = u[name];
-        if (value === undefined || cabinet.state[key] === value) continue;
-        build.listen();
-        commands.setCabinetSize(key, value, false, cabinet);
-        // Where it was added left no room to grow (beside a piece already placed): sized again at the place it is given.
-        if (cabinet.state[key] !== value && u.place && !standAt(build, cabinet, placePose(u.place))) {
-          build.listen();
-          commands.setCabinetSize(key, value, false, cabinet);
-        }
-        if (cabinet.state[key] !== value) {
-          const range = pieceOf(offer.studioCtx, cabinet).limits()[name];
-          const outside = range && (value < range[0]! || value > range[1]!);
-          return problems.push({ path: `${path}.${name}`, message: outside ? `A ${preset.label.toLowerCase()}'s ${name} is ${range[0]}–${range[1]} cm.` : build.heard() ?? `It cannot be ${value} cm in ${name} there.` });
-        }
-      }
-      const refused = wall ? standOnWall(build, cabinet, wall.id, u.from, u.side) : u.place ? standAt(build, cabinet, placePose(u.place)) : null;
-      if (refused && u.place) return problems.push({ path: path + '.place', message: `The ${preset.label.toLowerCase()} does not fit there: ${refused}` });
-      if (refused) return problems.push({ path: u.from !== undefined ? path + '.from' : path + '.against', message: `The ${preset.label.toLowerCase()} does not fit there on wall ${u.against}: ${refused}` });
+      const label = preset.label.toLowerCase(), wrong = placePiece(build, cabinet, u, path, { its: `A ${label}'s`, it: `The ${label}` });
+      if (wrong) return problems.push(wrong);
       scene.activeWardrobe = cabinet.id;
       // Its end panels, as Size sets them, once it stands where they go.
       for (const [side, key] of PANELS) {

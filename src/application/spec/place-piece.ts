@@ -1,9 +1,92 @@
-import type { SpecPlace } from '../../domain/spec/design-spec';
+import type { SpecEdit, SpecPlace, SpecProblem } from '../../domain/spec/design-spec';
+import type { StudioContext } from '../../domain/catalog/studio-context';
+import { requireStudioCtx } from '../../domain/catalog/studio-context';
+import { hangsOnWall } from '../../domain/furniture/piece-stand';
+import { cabinetBox, pieceOf } from '../../domain/pieces/pieces';
+import { r1 } from '../../domain/practice/wall-place';
+import { roomHeight } from '../../domain/studio/studio';
+import { ceilingClearance } from '../../domain/studio/studio-clearance';
 import { flushAgainst } from '../../domain/studio/studio-placement';
+import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { EditorCabinet } from '../projects/editor-scene';
 import type { RoomBuild } from './build-spec-room';
+import { createPlaceRefusal } from './place-refusal';
 
-/** How a spec's piece is stood in the room: against a wall or anywhere on the floor, by the editor's own moves. */
+/**
+ * How a spec's piece is sized, stood in the room (against a wall or anywhere on the floor) and hung, by the editor's own
+ * commands. What a change gives together is judged together: a piece given a new place is sized away from the others and
+ * then stood there, so a new width is not refused by what was beside the old place. A refusal says what is in the way and
+ * what fits (place-refusal.ts).
+ */
+type PlaceAsk = Pick<SpecEdit, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'bottom'>;
+/** How a refusal names the piece: "Its width", "It does not fit"; or by its kind, where it is being added. */
+interface Named { readonly its: string; readonly it: string }
+const AXES = [['width', 'w'], ['height', 'h'], ['depth', 'd']] as const;
+
+export function createPiecePlacing({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createPiecePlacing');
+  const { whyNotThere, whyNotWider, whyNotHung } = createPlaceRefusal({ studioCtx });
+  const overCeiling = ({ scene }: RoomBuild, cabinet: EditorCabinet) => ceilingClearance(scene.studio, cabinetBox(studioCtx, cabinet))(resolveShape(studioCtx, cabinet.state));
+
+  /** Runs `size` with the piece alone in its room. */
+  function alone<T>({ scene }: RoomBuild, cabinet: EditorCabinet, size: () => T): T {
+    const { wardrobes, activeWardrobe } = scene;
+    Object.assign(scene, { wardrobes: [cabinet], activeWardrobe: cabinet.id });
+    try { return size(); } finally { Object.assign(scene, { wardrobes, activeWardrobe }); }
+  }
+  /** Runs `size` on an open floor: neither a wall nor the ceiling over the old place says how big it is at the new one. */
+  function onOpenFloor<T>({ scene }: RoomBuild, size: () => T): T {
+    const { studio } = scene;
+    scene.studio = undefined;
+    try { return size(); } finally { scene.studio = studio; }
+  }
+
+  /** Sizes a piece, stands it and hangs it as asked. Null when it is all as asked, else the first thing that is not. */
+  function placePiece(build: RoomBuild, cabinet: EditorCabinet, ask: PlaceAsk, path: string, named: Named): SpecProblem | null {
+    const { scene, commands, listen, heard } = build, moves = ask.against !== undefined || ask.place !== undefined, room = scene.studio;
+    let free = false;
+    for (const [name, key] of AXES) {
+      const value = ask[name];
+      if (value === undefined || cabinet.state[key] === value) continue;
+      const size = () => { listen(); commands.setCabinetSize(key, value, false, cabinet); return cabinet.state[key] === value; };
+      if (moves ? alone(build, cabinet, () => size() || (free = onOpenFloor(build, size))) : size()) continue;
+      const range = pieceOf(studioCtx, cabinet).limits()[name], outside = range && (value < range[0]! || value > range[1]!);
+      if (outside) return { path: `${path}.${name}`, message: `${named.its} ${name} is ${range[0]}–${range[1]} cm.` };
+      // The size command stops under a ceiling without a word (a dragged edge just stops): the room's height is the reason.
+      const refused = heard() ?? `It cannot be ${value} cm in ${name} there.${name === 'height' && room && value > cabinet.state.h ? ceilingSays(build) : ''}`;
+      return { path: `${path}.${name}`, message: name === 'width' ? whyNotWider(build, cabinet, value, refused) : refused };
+    }
+    const { bottom } = ask, { w: width, h: height } = cabinet.state;
+    if (bottom !== undefined) {
+      if (!hangsOnWall(cabinet.state)) return { path: path + '.bottom', message: `${named.it} stands on the floor: only a piece that hangs on its wall is hung at a height.` };
+      const most = room ? r1(roomHeight(room) - height) : Infinity;
+      if (bottom > most) return { path: path + '.bottom', message: `${named.it} is ${height} cm high: its underside can be ${most} cm at the most under the ceiling.` };
+      commands.restorePose(cabinet.id, { y: bottom });
+    }
+    if (ask.against !== undefined) {
+      const refused = standOnWall(build, cabinet, 'w' + ask.against, ask.from, ask.side);
+      if (refused) {
+        const why = whyNotThere(build, { wall: ask.against, side: ask.side, from: ask.from, width, height, bottom: cabinet.y || 0 }, refused, cabinet);
+        return { path: path + (ask.from === undefined ? '.against' : '.from'), message: `${named.it} does not fit there on wall ${ask.against}: ${why}` };
+      }
+    } else if (ask.place) {
+      const refused = standAt(build, cabinet, placePose(ask.place));
+      if (refused) return { path: path + '.place', message: `${named.it} does not fit there: ${refused}` };
+    } else if (bottom !== undefined) {
+      const refused = commands.pieceProblem({ family: 'cabinet', id: String(cabinet.id) });
+      if (refused) return { path: path + '.bottom', message: `${named.it} does not hang there: ${whyNotHung(build, cabinet, bottom, refused)}` };
+    }
+    // Sized away from the ceiling it now stands under, or hung nearer to it: asked here what the size command asks.
+    if ((free || bottom !== undefined) && overCeiling(build, cabinet)) {
+      const name = bottom !== undefined ? 'bottom' : ask.height !== undefined ? 'height' : 'width';
+      return { path: `${path}.${name}`, message: `It cannot be ${ask[name]} cm ${name === 'bottom' ? 'off the floor' : 'in ' + name} there.${ceilingSays(build)}` };
+    }
+    return null;
+  }
+  const ceilingSays = ({ scene }: RoomBuild) => ` The ceiling is in the way: the room is ${roomHeight(scene.studio!)} cm high.`;
+  return { placePiece };
+}
+
 const CLASH = 'it would run into a wall, a door, a fixture or another piece.';
 
 /** A spec's floor place as a piece's pose. */

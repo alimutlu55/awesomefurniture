@@ -45,7 +45,8 @@ import { createSpecSteps, runSpecSteps } from './spec-steps';
 import { type RoomBuild, buildPaint, buildRoomPieces } from './build-spec-room';
 import { buildRoomSteps } from './room-steps';
 import { createSpecKitchen } from './build-spec-kitchen';
-import { placePose, standAt } from './place-piece';
+import { createPiecePlacing, placePose, standAt } from './place-piece';
+import { createPlaceRefusal } from './place-refusal';
 import { setEntries } from './build-spec-sets';
 import { buildEdits } from './build-spec-edit';
 import { createSpecMethods } from './spec-methods';
@@ -110,7 +111,9 @@ export function buildFromSpec(
   const scene: EditorScene = options.onto ? structuredClone(options.onto) : { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   let said: string[] = [];
   const commands = createSceneCommands(() => scene, { report: m => said.push(m), studioCtx: offer.studioCtx });
-  const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, heard: () => said.at(-1), listen: () => { said = []; } };
+  const numbers = new Map(options.onto?.wardrobes.map((c, i) => [c.id, i + 1]));
+  const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, numberOf: id => numbers.get(id), heard: () => said.at(-1), listen: () => { said = []; } };
+  const { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx }), { whyNotThere } = createPlaceRefusal({ studioCtx: offer.studioCtx });
   const wallId = (n: number) => 'w' + n;
 
   // The room, its openings and ceilings: each checked as it is added, so a problem says where it came from.
@@ -162,7 +165,7 @@ export function buildFromSpec(
   const dimensions = { width: narrowed.w, height: narrowed.h, depth: narrowed.d };
   const wardrobeModule = furnitureModule(createEditorState(offer.studioCtx));
   // A storage piece (`storage`) goes the same way from its preset: built as the preset builds it, at its own sizes.
-  type Entry = SpecWardrobe & Partial<Pick<SpecStorage, 'piece' | 'empty'>>;
+  type Entry = SpecWardrobe & Partial<Pick<SpecStorage, 'piece' | 'empty' | 'bottom'>>;
   const entries: { w: Entry; path: string }[] = [...(spec.wardrobes ?? []).map((w, k) => ({ w, path: `wardrobes[${k}]` })), ...(spec.storage ?? []).map((w, k) => ({ w, path: `storage[${k}]` })),
     ...fromSets.wardrobes, ...fromSets.storage];
   entries.forEach(({ w, path }) => {
@@ -196,8 +199,17 @@ export function buildFromSpec(
         ...(w.from !== undefined ? { from: w.from } : {}), ...(w.side ? { side: w.side } : {}),
         ...(preset ? { preset: preset.id, ...(w.empty ? { empty: true } : {}) } : {}) });
     const refused = said.find(m => /does not fit|no free stretch|too low/.test(m));
-    if (!cabinet) return problems.push({ path, message: refused ?? said.at(-1) ?? 'The wardrobe does not fit in this studio.' });
-    if (refused) return problems.push({ path, message: refused.replace(' It went where there is room.', '') });
+    if (!cabinet || refused) {
+      const why = (refused ?? said.at(-1) ?? 'It does not fit in this studio.').replace(' It went where there is room.', '');
+      if (w.against === undefined) return problems.push({ path, message: why });
+      // Tried as it would have stood: a wardrobe with no width of its own takes what is free, from the narrowest up.
+      const state = fresh ?? createEditorState(offer.studioCtx), size = { w: w.width ?? fresh?.w ?? dimensions.width[0]!, h: w.height ?? state.h, d: w.depth ?? state.d };
+      const tried = cabinet ?? { id: scene.nextWardrobeId, name: noun, x: 0, y: w.bottom ?? 0, z: 0, angle: 0, state: { ...state, ...size } };
+      const there = whyNotThere(build, { wall: w.against, side: w.side, from: w.from, width: size.w, bottom: tried.y || 0, height: size.h }, why, tried);
+      return problems.push({ path: path + (w.from === undefined ? '.against' : '.from'), message: `The ${noun} does not fit there on wall ${w.against}: ${there}` });
+    }
+    const unhung = w.bottom === undefined ? null : placePiece(build, cabinet, { bottom: w.bottom }, path, { its: 'Its', it: `The ${noun}` });
+    if (unhung) return problems.push(unhung);
     const misplaced = w.place ? standAt(build, cabinet, placePose(w.place)) : null;
     if (misplaced) return problems.push({ path: path + '.place', message: `The ${noun} does not fit there: ${misplaced}` });
     const collides = createCabinetGeometry(offer.studioCtx, () => scene.wardrobes, () => studioObstacles(scene.studio)).cabinetCollides(cabinet);
