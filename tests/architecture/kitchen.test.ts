@@ -174,7 +174,7 @@ test('kitchen Add item · every kitchen fitting that goes inside is offered in a
   // What goes inside: no appliance (it makes the unit what it is), no front of its own but a pull-out's, no open shelf.
   const inside = kitchenDefs.filter(f => goesInside(f.key) && !hasTrait(f.key, 'openShelf')).map(f => f.key);
   assert.deepEqual([...offered].sort(), [...inside].sort());
-  assert.deepEqual(inside.sort(), ['basket', 'cargo', 'corner', 'drawer', 'pantry']);
+  assert.deepEqual(inside.sort(), ['basket', 'bins', 'cargo', 'corner', 'drawer', 'pantry']);
 });
 
 test('wall units · a lift-up cabinet and a microwave unit, at their own size, with a microwave fitting any unit deep enough', () => {
