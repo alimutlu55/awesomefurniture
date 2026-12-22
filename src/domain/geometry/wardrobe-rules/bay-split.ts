@@ -1,10 +1,10 @@
 import type { StudioContext } from '../../catalog/studio-context';
 import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
+import { hangOnBays } from '../../wardrobe/bay-fronts';
 import { carriedCableHoles, setCableHoles } from '../../wardrobe/cable-hole';
 import { wardrobePanelThickness } from '../../wardrobe/carcass';
 import type { EditorDesign, EditorDivider, EditorItem } from '../../wardrobe/editor-design';
 import { fitting } from '../../wardrobe/fittings';
-import { leavesOfSplitBay } from '../../wardrobe/fronts-kept';
 import { openFloorsSplit, setOpenFloors } from '../../wardrobe/open-floor';
 import { sectionWidths } from '../../wardrobe/shape/wardrobe-shape';
 import { toMm } from '../millimetres';
@@ -83,7 +83,7 @@ export function planBaySplit<Design extends EditorDesign>(studioCtx: StudioConte
     proposal: null };
   setOpenFloors(candidate, openFloorsSplit(design, i));
   setCableHoles(candidate, carriedCableHoles(design, widths, nextWidths, stock));
-  if (design.fronts?.leaves) candidate.fronts = { ...candidate.fronts, leaves: leavesOfSplitBay(studioCtx, design, candidate, i) };
+  hangOnBays(studioCtx, design, candidate, { split: i });
   const geometry = createWardrobeGeometry(studioCtx, () => ({ ...candidate, sel: i, item: -1, divider: -1, space: null }));
   for (let k = 0; k < candidate.n; k++) if (!geometry.sectionLayoutValid(k)) return { ok: false, reason: 'The fittings would not fit the bays once split' };
   if (!candidate.dividers.every((d, k) => geometry.dividerValid(d, k))) return { ok: false, reason: 'The dividers would not fit the bays once split' };
