@@ -72,12 +72,12 @@ test('oven allocations separate real housing geometry from unconfirmed appliance
   assert.ok(sheets[0]!.issues!.some(i => i.id === 'appliance-spec:8' && i.kind === 'unconfirmed'));
 });
 
-test('cutting list and appliance sheets never invent cutting-template dimensions', () => {
+test('cutting list and appliance sheets give the usual hole and leave the last word to the maker\'s template', () => {
   const sheets = technicalDrawings(PLATFORM_STUDIO, scene()), cutting = sheets.filter(s => s.title.startsWith('Cutting list')).flatMap(s => s.table!.rows);
   const top = cutting.find(r => r[1] === 'Worktop')!;
-  assert.match(top[8]!, /cut-outs for K13: UNCONFIRMED/);
+  assert.match(top[8]!, /^cut-out K13 700 × 480, 130 from the left end, 50 from the front edge, R15; check against the maker's template$/);
   const schedule = sheets.find(s => s.title === 'Appliance schedule')!.table!;
-  assert.match(schedule.rows[0]![4]!, /UNCONFIRMED: cut-out/);
+  assert.match(schedule.rows[0]![4]!, /cut-out K13 700 × 480.*template.*UNCONFIRMED: fixings/);
   const detail = sheets.find(s => s.title === 'K13 Sink setting out')!;
   assert.match(sheetSvg(detail, info), /confirm manufacturer cutting template/);
   assert.deepEqual(sheetPresentation(detail, info).warnings, []);

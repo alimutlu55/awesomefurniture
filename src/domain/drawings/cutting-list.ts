@@ -7,6 +7,7 @@ import type { Board, BoardStock } from './cabinet-boards';
 import { makePlacedPiece } from '../make/make-parts';
 import type { PlacedPiece } from './room-pieces';
 import { plainWorktop, runPartEdges, runParts } from './run-parts';
+import { cutoutWords, TEMPLATE_DECIDES } from './worktop-holes';
 
 import type { StudioContext } from '../catalog/studio-context';
 const COLUMNS = ['Mark', 'Part', 'Qty', 'Length', 'Width', 'Thick', 'Material', 'Edges', 'Note'];
@@ -51,7 +52,7 @@ export function cuttingList(studioCtx: StudioContext, pieces: readonly PlacedPie
     const size = { mark: r.run, qty: 1, length: mm(r.length), width: mm(r.width), thick: mm(r.thickness) };
     if (r.kind === 'worktop') {
       all.push({ ...size, part: 'Worktop', material: r.decorId ? decorCode(getDecor(studioCtx, r.decorId)) : plainWorktop(r.thickness),
-        edges: runPartEdges(r.kind), note: r.cutouts.length ? 'cut-outs for ' + r.cutouts.join(', ') + ': UNCONFIRMED - obtain manufacturer templates' : '' });
+        edges: runPartEdges(r.kind), note: r.cutouts.length ? [...r.cutouts.map(cut => cutoutWords(cut)), TEMPLATE_DECIDES].join('; ') : '' });
     } else if (r.kind === 'backsplash') {
       all.push({ ...size, part: 'Backsplash', material: decorCode(getDecor(studioCtx, r.decorId!)), edges: runPartEdges(r.kind), note: '600mm high; sealed edges and worktop joint' });
     } else {
