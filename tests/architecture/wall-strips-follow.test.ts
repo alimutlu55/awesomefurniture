@@ -114,12 +114,12 @@ test('strips · one that nothing could screw on from inside is not kept', async 
   assert.match(e.refused[0]!.what, /batten cannot be screwed on from inside/);
 });
 
-test('strips · Fill the gap leaves a gap its strip closes: only the other side is offered and filled', async () => {
+test('strips · Fit between walls keeps the strip there is and leaves the gap for one at the other wall', async () => {
   const e = editor(wardrobe({ w: 200, wallStrips: { left: 5 } }), room(220), -5);
-  assert.equal(e.commands.fillableSpace(), 15);
+  assert.equal(e.commands.fillableSpace(), 10);
   assert.ok(e.commands.fillSpace());
   await settled();
-  assert.deepEqual([e.strips(), e.edges(), e.commands.fillableSpace()], [{ left: 5 }, [-105, 110], 0]);
+  assert.deepEqual([e.strips(), e.edges(), e.commands.fillableSpace()], [{ left: 5, right: 5 }, [-105, 105], 0]);
 });
 
 test('strips · a piece redrawn in Sketch keeps its strips, each as wide as the gap the drawing leaves', async () => {

@@ -124,8 +124,8 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx),
     }, addKitchenUnit, studioCtx });
     const align = createAlignCommands(studioCtx, getScene, collision);
-    const late = { resize: (_width: number) => false, size: (_axis: 'w' | 'h', _value: number) => false };
-    const fill = createFillCommands({ studioCtx, getScene, active, checkpoint, discardCheckpoint, report, resize: width => late.resize(width) });
+    const late = { size: (_axis: 'w' | 'h', _value: number) => false };
+    const fill = createFillCommands({ studioCtx, getScene, active, checkpoint, discardCheckpoint, report, resize: (axis, value) => late.size(axis, value) });
     const commands = {
         ...createKitchenConstructionCommands(studioCtx, getScene, checkpoint, report),
         ...createPieceStandCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
@@ -248,6 +248,5 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         },
     };
     late.size = (axis, value) => commands.setCabinetSize(axis, value, false);
-    late.resize = width => late.size('w', width);
     return commands;
 }
