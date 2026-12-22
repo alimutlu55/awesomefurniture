@@ -328,7 +328,7 @@ export function checkSpecFor(studioCtx: StudioContext, value: unknown,
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
   const built = buildFromSpec(spec, id ?? 'agent-' + Date.now().toString(36), { ...options, offer });
-  return built.ok ? { result: { ok: true, report: built.report }, project: built.project } : { result: { ok: false, problems: built.problems } };
+  return built.ok ? { result: { ok: true, get report() { return built.report; } }, project: built.project } : { result: { ok: false, problems: built.problems } };
 }
 
 export type InspectCurrency = 'pln' | 'eur' | 'usd';

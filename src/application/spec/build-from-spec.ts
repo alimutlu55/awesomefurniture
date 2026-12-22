@@ -285,7 +285,9 @@ export function buildFromSpec(
   if (misfit) return { ok: false, problems: [{ path: '', message: `${misfit.piece.name} would not work that way: ${misfit.what}. Change its size or what is in it.` }] };
 
   const project = createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, spec.name?.trim() || 'Design'), scene);
-  return { ok: true, project, report: createSceneDescriber({ studioCtx: offer.studioCtx }).describeScene(scene) };
+  // Worked out when it is read, once: an agent's change is answered with what it changed (change-reading.ts), not with this.
+  let report: SceneReport | undefined;
+  return { ok: true, project, get report() { return report ??= createSceneDescriber({ studioCtx: offer.studioCtx }).describeScene(scene); } };
 }
 
 /** One item id a spec sets, at its path below the wardrobe's; `keep` narrows the "use …" list (hinges by role). */

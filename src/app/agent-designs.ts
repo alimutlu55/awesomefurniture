@@ -4,7 +4,10 @@ import type { ProjectDocument } from '../domain/project/project';
 import type { SpecProblem } from '../domain/spec/design-spec';
 import { createEditorMapper } from '../application/projects/editor-mapper';
 import { createSpecOffer } from '../application/spec/build-from-spec';
-import { createSceneDescriber, type SceneReport, type WardrobeReport } from '../application/spec/describe-scene';
+import { createSceneDescriber } from '../application/spec/describe-scene';
+import { createChangeReader } from '../application/spec/change-reading';
+import { createDesignReader, dressedPiece, shortDesign, wholeDesign } from '../application/spec/read-design';
+import { readPieces } from '../domain/practice/read-room';
 import { createMakeReport } from '../application/spec/make-report';
 import { designInput } from '../application/engine/engine-service';
 import { createEngineReport } from '../application/engine/engine-report';
@@ -37,29 +40,11 @@ type Answer = { readonly value: unknown; readonly failed?: true };
 const refused = (problems: readonly SpecProblem[]): Answer => ({ value: { ok: false, problems }, failed: true });
 const problem = (path: string, message: string) => refused([{ path, message }]);
 
-/** A design as a short summary: its room, and each piece by number with what it is, where, its size and how it is dressed. */
-function summary(kept: KeptDesign, report: SceneReport) {
-  const piece = (w: WardrobeReport) => ({
-    piece: w.wardrobe, kind: w.kind, against: w.against, ...(w.side ? { side: w.side } : {}), from: w.from, x: w.x, z: w.z, turn: w.turn, width: w.width, height: w.height, depth: w.depth,
-    bays: w.sections.length, fittings: w.sections.reduce((n, s) => n + s.fittings.length, 0),
-    finishes: { carcass: w.finishes.carcass, fronts: w.finishes.fronts }, doors: w.fronts && { kind: w.fronts.kind, style: w.fronts.style },
-    handle: w.handle && `${w.handle.kind}${w.handle.size ? ' ' + w.handle.size : ''} ${w.handle.finish}`, ...(w.warnings.length ? { warnings: w.warnings } : {}),
-  });
-  return {
-    design: kept.id, revision: kept.revision, shared: kept.shared,
-    room: report.room && { height: report.room.height, walls: report.room.walls.map(w => ({ wall: w.wall, length: w.length, openings: w.openings.length })),
-      ...(report.room.rooms.length > 1 ? { rooms: report.room.rooms.map(r => ({ room: r.room, area: r.area })) } : {}),
-      fixtures: report.room.fixtures.length, furnishings: report.room.furnishings.length },
-    pieces: report.wardrobes.map(piece),
-  };
-}
-
 const sceneOf = (studioCtx: StudioContext, document: ProjectDocument) => createEditorMapper({ studioCtx }).projectToScene(document) ?? null;
-const EMPTY: SceneReport = { reportVersion: 1, room: null, ceilings: [], wardrobes: [] };
-/** The summary of a kept design, read with the request's items. */
+/** The design in short, read with the request's items: what start_design and view_design answer. */
 const summed = (ctx: DesignContext, kept: KeptDesign) => {
-  const scene = sceneOf(ctx.studioCtx, kept.document);
-  return summary(kept, scene ? createSceneDescriber({ studioCtx: ctx.studioCtx }).describeScene(scene) : EMPTY);
+  const scene = sceneOf(ctx.studioCtx, kept.document), at = { design: kept.id, revision: kept.revision, shared: kept.shared };
+  return { ...at, ...(scene ? shortDesign(createDesignReader({ studioCtx: ctx.studioCtx }).readDesign(scene)) : { room: null, walls: [], pieces: [] }) };
 };
 
 async function load(ctx: DesignContext, id: unknown): Promise<KeptDesign | Answer> {
@@ -75,7 +60,7 @@ async function keep(ctx: DesignContext, spec: unknown): Promise<Answer> {
   const id = keptDesignId(), { result, project } = checkSpecFor(ctx.studioCtx, spec, { sketch: ctx.sketch, id });
   if (!result.ok || !project) return refused(result.ok ? [{ path: '', message: 'The design did not build.' }] : result.problems);
   const kept = await ctx.store.create(project);
-  return { value: { ok: true, ...summary(kept, result.report), next: `actions {"design":"${kept.id}"} lists what can be done to the room; {"design":"${kept.id}","piece":1} to a piece.` } };
+  return { value: { ok: true, ...summed(ctx, kept), next: `actions {"design":"${kept.id}"} lists what can be done to the room; {"design":"${kept.id}","piece":1} to a piece.` } };
 }
 
 /** The spec a `template` starts from: a ready-made room the business offers (the room with its furniture, as its spec
@@ -134,8 +119,9 @@ export async function viewDesign(ctx: DesignContext, args: Readonly<Record<strin
       : problem('drawing', args.drawing === 'plan' ? 'There is no room to draw a plan of.' : 'Give "drawing": "plan" (the room from above) or "front" (with "piece": that piece from the front).');
   }
   if (args.part === 'room') return { value: { design: kept.id, revision: kept.revision, room: report.room, ceilings: report.ceilings } };
-  if (piece) return { value: { design: kept.id, revision: kept.revision, ...piece } };
-  return { value: summary(kept, report) };
+  if (args.part === 'all') return { value: { design: kept.id, revision: kept.revision, ...wholeDesign(createDesignReader({ studioCtx: ctx.studioCtx }).readDesign(scene!)) } };
+  if (piece) return { value: { design: kept.id, revision: kept.revision, ...dressedPiece(readPieces(ctx.studioCtx, designInput(scene!), undefined, new Set([piece.wardrobe]))[0]!, piece) } };
+  return { value: summed(ctx, kept) };
 }
 
 export async function designActions(ctx: DesignContext, args: Readonly<Record<string, unknown>>): Promise<Answer> {
@@ -156,6 +142,7 @@ export async function applyActions(ctx: DesignContext, args: Readonly<Record<str
   if (!Array.isArray(actions) || !actions.length || actions.some(a => !a || typeof a !== 'object' || typeof (a as AgentAction).do !== 'string')) {
     return problem('actions', 'Give "actions": a list of {"do": ..., ...its fields}, as the actions tool lists them.');
   }
+  const reader = createChangeReader({ studioCtx: ctx.studioCtx }), was = sceneOf(ctx.studioCtx, kept.document), before = was && reader.look(was);
   let document: ProjectDocument | null;
   if (actions.length === 1 && (actions[0] as AgentAction).do === 'undo') {
     document = await ctx.store.previous(kept.id, kept.revision);
@@ -163,13 +150,13 @@ export async function applyActions(ctx: DesignContext, args: Readonly<Record<str
   } else {
     const change = changeSpec(actions as AgentAction[]);
     if ('problems' in change) return refused(change.problems);
-    const { result, project } = checkSpecFor(ctx.studioCtx, change.spec, { sketch: ctx.sketch, onto: sceneOf(ctx.studioCtx, kept.document) ?? undefined, id: kept.id });
+    const { result, project } = checkSpecFor(ctx.studioCtx, change.spec, { sketch: ctx.sketch, onto: was ?? undefined, id: kept.id });
     if (!result.ok || !project) return refused(result.ok ? [] : result.problems.map(p => actionProblem(p, change.origins)));
     document = project;
   }
   try {
-    const saved = await ctx.store.save({ ...document, id: kept.id }, kept.revision);
-    return { value: { ok: true, ...summed(ctx, saved) } };
+    const saved = await ctx.store.save({ ...document, id: kept.id }, kept.revision), is = sceneOf(ctx.studioCtx, saved.document);
+    return { value: { ok: true, design: saved.id, revision: saved.revision, changed: before && is ? reader.changeBetween(before, reader.look(is)) : {} } };
   } catch (error) {
     if (error instanceof KeptDesignConflict) return problem('revision', error.message);
     throw error;

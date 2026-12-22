@@ -27,6 +27,9 @@ test('a window and a door are in the wall by their own edges', async () => {
   const r = await room('good-u-kitchen');
   assert.deepEqual(wall(r, 1).openings, [{ opening: 1, kind: 'window', from: 95, to: 195, bottom: 95, top: 215 }]);
   assert.deepEqual(stretches(wall(r, 3).freeAtFloor), [[58, 105], [185, 232]]);
+  assert.deepEqual(wall(r, 3).freeAtWallCabinets.map(q => q.facedBy), [[{ piece: 22, strip: 5 }], undefined], 'a closing strip at its end does not open');
+  assert.deepEqual(wall(r, 1).freeAtWallCabinets.map(q => [q.from, q.to, q.facedBy]), [[35, 95, [{ piece: 24, strip: 5 }]], [195, 255, [{ piece: 18, strip: 5 }]]], 'the wall cabinets at the corners open into it');
+  assert.deepEqual(wall(await room('u-kitchen'), 3).freeAtWallCabinets.map(q => q.facedBy), [[{ piece: 10, strip: 5 }], [{ piece: 11, strip: 5 }]], 'so do tall cabinets');
   assert.ok(wall(r, 3).freeAtFloor.every(q => q.width === q.to - q.from));
 });
 test('what is free says how high it stays clear: under a window sill, or to the ceiling', async () => {
@@ -57,7 +60,7 @@ test('pieces are numbered as an action names them, and stand where they stand', 
 });
 test('a design with no room, and one with nothing in it', () => {
   const design = createKitchenDesign(S, 'base', 'base'), alone = readRoom(S, { pieces: [{ id: 7, name: 'Base', x: 0, y: 0, z: 0, angle: 0, design }] });
-  assert.deepEqual([alone.walls, alone.pieces.length, alone.pieces[0]!.wall, alone.pieces[0]!.roomInFront, alone.work], [[], 1, null, null, null]);
+  assert.deepEqual([alone.walls, alone.pieces.length, alone.pieces[0]!.against, alone.pieces[0]!.roomInFront, alone.work], [[], 1, null, null, null]);
   assert.deepEqual(readRoom(S, { pieces: [] }), { walls: [], pieces: [], work: null });
 });
 test('a piece on the back of a wall between two rooms is in that face’s row, not in the front’s', () => {
@@ -68,5 +71,5 @@ test('a piece on the back of a wall between two rooms is in that face’s row, n
   const stood = [90, -90].map((angle, i) => readRoom(S, { studio, pieces: [{ id: 1, name: 'Base', x: x + (i ? -1 : 1) * (5 + design.d / 2), y: 0, z, angle, design }] }));
   const faces = stood.map(r => r.walls.filter(w => w.wall === n && w.floorRow.length).map(w => w.side ?? 'front'));
   assert.deepEqual(faces.flat().sort(), ['back', 'front']);
-  assert.deepEqual(stood.map(r => [r.pieces[0]!.wall, r.pieces[0]!.turn]), [[n, 90], [n, -90]]);
+  assert.deepEqual(stood.map(r => [r.pieces[0]!.against, r.pieces[0]!.turn]), [[n, 90], [n, -90]]);
 });

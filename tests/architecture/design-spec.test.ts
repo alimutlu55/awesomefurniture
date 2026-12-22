@@ -44,7 +44,7 @@ test('the photographed space under the stairs is built from its description', ()
   assert.ok(w.top.some((p, k) => k > 0 && w.top[k - 1]![0] === p[0]), 'its top steps under the landing');
   assert.equal(w.gaps.top, 0, 'fitted under the stairs');
   assert.ok(w.holds.short!.holds >= 20 && w.holds.pants!.holds >= 10, 'holds what it was planned for: ' + JSON.stringify(w.holds));
-  assert.match(w.warnings.join(), /hinged doors need 60/, 'the 55 cm left in front is too little for hinged doors');
+  assert.deepEqual([w.gaps.front, w.warnings], [55, []], 'the 55 cm left in front is given; it has no doors yet to need more');
 });
 
 test('a design built from a spec saves and reopens as the same design: a backend stores ordinary projects', () => {

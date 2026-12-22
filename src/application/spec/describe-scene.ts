@@ -14,6 +14,7 @@ import { cabinetDoors, doorTop } from '../../domain/wardrobe/door-layout';
 import { leafKey } from '../../domain/wardrobe/front-styles';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { unitAxes, worktopSteps } from '../../domain/kitchen/kitchen-runs';
+import { piecefronts } from '../../domain/drawings/fronts';
 import { cornerReturnJoints } from '../../domain/kitchen/corner-widths';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { wallAppearance } from '../../domain/studio/studio-paint';
@@ -199,7 +200,9 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     const turning = (runsOf(scene).turning.get(c.id) ?? []).filter(o => o.id !== c.id);
     const meets = gaps.find(x => x.side === 'front')?.other, clear = meets !== undefined && turning.some(o => o.id === meets)
       ? r1(measureAround({ ...scene, wardrobes: scene.wardrobes.filter(o => !turning.includes(o)) }, c, ['front']).gaps.find(x => x.side === 'front')?.distance ?? 600) : front;
-    if (clear !== null && clear < 60) warnings.push(`${clear} cm in front: hinged doors need 60 cm to open.`);
+    // What each door sweeps: its own width where it hangs at its side, its own height where it drops down.
+    const swept = Math.max(0, ...piecefronts(studioCtx, state).fronts.map(f => f.opens === 'side' ? f.x1 - f.x0 : f.opens === 'down' && Number.isFinite(f.y1) ? f.y1 - f.y0 : 0));
+    if (clear !== null && clear < swept - .5) warnings.push(`${clear} cm in front: its ${r1(swept)} cm door cannot open.`);
     for (const [key, h] of Object.entries(holds)) if (h.holds < h.asked) warnings.push(`Room for ${h.holds} of ${h.asked} ${key}.`);
     if (widths.some((_, i) => !geometry.sectionFits(i))) warnings.push('Some fittings rise into the top.');
     const doors = cabinetDoors(studioCtx, state, widths), dress = describeDress(state, doors.some(d => d.of > 0));
@@ -225,8 +228,8 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     };
   }
 
-  /** The report for a scene (the editor's or one built from a spec). */
-  function describeScene(scene: EditorScene): SceneReport {
+  /** The room of a scene, without its furniture: its plan, openings, ceilings, fixtures and furnishings. */
+  function describeRoom(scene: EditorScene): Pick<SceneReport, 'room' | 'ceilings'> {
     const studio = scene.studio;
     const found = studio ? planRooms(studio) : [], faced = studio ? wallSides(studio, found) : new Map<string, { front: number | null; back: number | null }>();
     const byNumber = <T extends { id: string }>(parts: readonly T[]) => [...parts].sort((p, q) => (Number(p.id.slice(1)) || 0) - (Number(q.id.slice(1)) || 0));
@@ -265,7 +268,10 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       const fr = ceilingFrame(studio!, c), start = c.run === 'along' ? fr?.face.start ?? 0 : 0;
       return { ceiling: partNumber(c.id), wall: wallNumber(c.wall), run: c.run, depth: r1(c.depth), points: c.profile.map(p => [r1(p.t - start), r1(p.y)] as const) };
     });
-    return { reportVersion: SCENE_REPORT_VERSION, room, ceilings, wardrobes: scene.wardrobes.map((c, k) => describeWardrobe(scene, c, k)) };
+    return { room, ceilings };
   }
-  return { describeScene };
+  /** The report for a scene (the editor's or one built from a spec). */
+  const describeScene = (scene: EditorScene): SceneReport =>
+    ({ reportVersion: SCENE_REPORT_VERSION, ...describeRoom(scene), wardrobes: scene.wardrobes.map((c, k) => describeWardrobe(scene, c, k)) });
+  return { describeScene, describeRoom, describePiece: describeWardrobe };
 }

@@ -1,9 +1,11 @@
 import type { StudioContext } from '../catalog/studio-context';
 import { startingElevation } from '../catalog/starting-values';
+import { cornerFaceWidths } from '../drawings/corner-widths';
 import { type DrawingInput, type PlacedPiece, placedOnce } from '../drawings/room-pieces';
 import { furnitureModule } from '../furniture/furniture';
-import { unitAxes } from '../kitchen/kitchen-runs';
-import { kitchenUnit } from '../kitchen/kitchen-units';
+import { cornerLeast, cornerStripBeside } from '../kitchen/corner-widths';
+import { unitAxes, worktopSteps } from '../kitchen/kitchen-runs';
+import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
 import { furnishingBoxes } from '../studio/furnishings/furnishing-place';
 import { gapsAround, type PlacedBox } from '../studio/scene-gaps';
 import { roomHeight, type Studio, type StudioWall, wallFace, wallLine, type WallSide } from '../studio/studio';
@@ -37,8 +39,11 @@ export interface WallReading {
   readonly freeAtFloor: readonly FreeStretch[]; readonly freeAtWallCabinets: readonly FreeStretch[]; readonly freeFullHeight: readonly FreeStretch[];
 }
 export interface RowPiece { readonly piece: number; readonly from: number; readonly to: number; readonly bottom: number; readonly top: number; readonly sideOn?: true }
-/** `clearTo`: the lowest thing over it, a window's sill, a cabinet or the ceiling. */
-export interface FreeStretch { readonly from: number; readonly to: number; readonly width: number; readonly clearTo: number }
+/** `clearTo`: the lowest thing over it, a window's sill, a cabinet or the ceiling. `facedBy`: a piece at its end that stands
+ * side on and opens into it, and how far from its front a cabinet can start (the corner strip); what is put nearer than
+ * its doors need keeps them shut. */
+export interface FreeStretch { readonly from: number; readonly to: number; readonly width: number; readonly clearTo: number;
+  readonly facedBy?: readonly { readonly piece: number; readonly strip: number }[] }
 export interface WorkReading {
   /** Each sink and hob by its piece, and the cabinet it stands over (`on`). */
   readonly sinks: readonly { readonly piece: number; readonly on: number | null }[];
@@ -52,13 +57,13 @@ export interface WorkReading {
 
 type Span = readonly [number, number];
 type Numbered = PlacedPiece & { readonly n: number };
+const HOODS: ReadonlySet<string> = new Set(FITTINGS.filter(f => 'stands' in f.fits && f.fits.stands === 'hung').map(f => f.key));
 /** A piece this near a wall's face takes that stretch of it. */
 const TAKES = 3;
 /** Under half a millimetre is no stretch: two pieces touch. */
 const TOUCH = .05;
 /** A closing strip is this much narrower than the gap it closes: the front it meets stands in the rest. */
 const STRIP_LAP = 3;
-const HOODS: ReadonlySet<string> = new Set(FITTINGS.filter(f => 'stands' in f.fits && f.fits.stands === 'hung').map(f => f.key));
 const top = (p: PlacedPiece) => p.y + p.design.h;
 const overlaps = (a: Span, b: Span, least = TOUCH) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > least;
 
@@ -81,7 +86,7 @@ function bandsOf(studioCtx: StudioContext) {
   return { floor: [0, kitchenUnit('base').h] as Span, wall: [hung, hung + kitchenUnit('upper').h] as Span, full: [0, kitchenUnit('tall').h] as Span };
 }
 
-function readWall(studio: Studio, w: StudioWall, side: WallSide, placed: readonly Numbered[], bands: ReturnType<typeof bandsOf>): WallReading | null {
+function readWall(studioCtx: StudioContext, studio: Studio, w: StudioWall, side: WallSide, placed: readonly Numbered[], bands: ReturnType<typeof bandsOf>): WallReading | null {
   const line = wallLine(studio, w), face = wallFace(studio, w, side);
   if (!line || !face) return null;
   const back = side === 'back', out = back ? -1 : 1, length = face.length;
@@ -91,8 +96,10 @@ function readWall(studio: Studio, w: StudioWall, side: WallSide, placed: readonl
     const at = corners(p).map(c => ({ s: along((c.x - line.a.x) * line.ux + (c.z - line.a.z) * line.uz), o: ((c.x - line.a.x) * line.nx + (c.z - line.a.z) * line.nz) * out - off }));
     const near = Math.min(...at.map(q => q.o)), far = Math.max(...at.map(q => q.o)), from = Math.max(0, Math.min(...at.map(q => q.s))), to = Math.min(length, Math.max(...at.map(q => q.s)));
     if (near > TAKES || far <= TOUCH || to - from <= TOUCH) return [];
-    const facing = Math.abs(turned(p.angle - line.angle - (back ? 180 : 0))) < 1;
-    return [{ p, span: [from, to] as Span, height: [p.y, top(p)] as Span, facing }];
+    const facing = Math.abs(turned(p.angle - line.angle - (back ? 180 : 0))) < 1, { v } = unitAxes(p.angle);
+    /** Which way along the wall it opens: 1 to the right, -1 to the left, 0 neither. */
+    const opens = Math.round((v.x * line.ux + v.z * line.uz) * out * 100) / 100;
+    return [{ p, span: [from, to] as Span, height: [p.y, top(p)] as Span, facing, opens: Math.abs(opens) === 1 ? opens : 0 }];
   });
   const pieces = onWall.filter(q => q.p.attachedTo === undefined && q.p.fixture !== 'sink' && q.p.fixture !== 'hob');
   const openings = studio.openings.filter(o => o.wall === w.id).map(o => {
@@ -117,9 +124,12 @@ function readWall(studio: Studio, w: StudioWall, side: WallSide, placed: readonl
     }
     return low;
   };
+  const facedBy = (gap: Span, band: Span) => pieces.filter(q => q.opens && !q.p.fixture && !installationKind(q.p.design) && overlaps(q.height, band) && Math.abs(q.span[q.opens > 0 ? 1 : 0] - gap[q.opens > 0 ? 0 : 1]) <= TOUCH)
+    .map(q => ({ piece: q.p.n, strip: cornerLeast(studioCtx, q.p.design) && cornerStripBeside(studioCtx, q.p.design, q.p.design) }));
   const free = (band: Span): FreeStretch[] => left(length, [...all.filter(q => overlaps(q.height, band)).map(q => q.span), ...shut(band)]).map(gap => ({
     from: r1(gap[0]), to: r1(gap[1]), width: r1(gap[1] - gap[0]),
     clearTo: r1(Math.min(ceiling(gap), ...all.filter(q => overlaps(q.span, gap) && q.height[0] >= band[1] - TOUCH).map(q => q.height[0]))),
+    ...((by => by.length ? { facedBy: by } : {})(facedBy(gap, band))),
   })).filter(q => q.clearTo > band[0]);
   const closed = shut(bands.floor).map(([a, b]) => [r1(a), r1(b)] as const);
   return {
@@ -133,15 +143,16 @@ function readWall(studio: Studio, w: StudioWall, side: WallSide, placed: readonl
 const boxOf = (p: PlacedPiece): PlacedBox => ({ id: p.id, x: p.x, y: p.y, z: p.z, angle: p.angle, w: p.design.w, d: p.design.d, h: p.design.h });
 
 /** The clear floor in front of where a piece opens: past the part of a corner unit the other row stands in front of. */
-function roomInFront(p: PlacedPiece, read: PieceReading, boxes: readonly PlacedBox[], studio: Studio | undefined): number | null {
-  const moving = read.fronts.filter(f => f.opens !== 'fixed'), box = boxOf(p), hidden = read.hidden?.length && moving.length;
-  const from = hidden ? Math.min(...moving.map(f => f.from)) : 0, to = hidden ? Math.max(...moving.map(f => f.to)) : box.w;
+function roomInFront(studioCtx: StudioContext, p: PlacedPiece, all: readonly PlacedPiece[], boxes: readonly PlacedBox[], studio: Studio | undefined): number | null {
+  const box = boxOf(p), reached = cornerFaceWidths(studioCtx, p, all).filter(s => !s.covered && !s.strip);
+  const from = Math.min(...reached.map(s => s.from), box.w), to = Math.max(...reached.map(s => s.to), 0);
+  if (to <= from) return null;
   const { u } = unitAxes(p.angle), shift = (from + to) / 2 - box.w / 2;
   const gap = gapsAround({ ...box, x: box.x + u.x * shift, z: box.z + u.z * shift, w: to - from }, boxes, studio, ['front'])[0];
   return gap ? r1(gap.distance) : null;
 }
 
-function readWork(placed: readonly Numbered[], pieces: readonly RoomPiece[]): WorkReading | null {
+function readWork(placed: readonly Numbered[], inFront: ReadonlyMap<number, number | null>): WorkReading | null {
   const own = placed.filter(p => p.attachedTo === undefined), cabinets = own.filter(p => !p.fixture);
   const of = (what: PlacedPiece['fixture']) => own.filter(p => p.fixture === what).sort((a, b) => a.n - b.n), sinks = of('sink'), hobs = of('hob');
   if (!sinks.length && !hobs.length) return null;
@@ -154,26 +165,65 @@ function readWork(placed: readonly Numbered[], pieces: readonly RoomPiece[]): Wo
     const p = own.filter(q => q.y >= top(f) - TOUCH && turned(q.angle - f.angle) === 0 && above(q)).sort((a, b) => a.y - b.y)[0];
     return p ? { piece: p.n, gap: r1(p.y - top(f)), hood: p.design.secs.flat().some(q => HOODS.has(q.k)) } : null;
   };
-  const standing = pieces.filter(p => p.roomInFront && furnitureModule(placed.find(q => q.n === p.piece)!.design).sharedPlinth && p.bottom < 1).map(p => p.roomInFront!);
+  const standing = cabinets.filter(p => p.y < 1 && furnitureModule(p.design).sharedPlinth).flatMap(p => inFront.get(p.id) || []);
   return {
     sinks: sinks.map(p => ({ piece: p.n, on: on(p) })), hobs: hobs.map(p => ({ piece: p.n, on: on(p), over: over(p) })),
     sinkToHob: sinks[0] && hobs[0] ? r1(Math.hypot(sinks[0].x - hobs[0].x, sinks[0].z - hobs[0].z)) : null, passage: standing.length ? Math.min(...standing) : null,
   };
 }
 
+/** A room before its pieces are read one by one: its walls and work places, and for each piece what its text is made from
+ * (`keys`: itself, the corner it turns, the panes on it, the floor in front of it, a step in its worktop), so two states of
+ * a design are compared without reading every piece twice. */
+export interface RoomOutline {
+  readonly walls: readonly WallReading[]; readonly work: WorkReading | null;
+  readonly inFront: ReadonlyMap<number, number | null>; readonly keys: ReadonlyMap<number, string>;
+}
+export function outlineRoom(studioCtx: StudioContext, input: DrawingInput): RoomOutline {
+  const { studio } = input, number = new Map(input.pieces.map((p, i) => [p.id, i + 1])), all = placedOnce(studioCtx, input);
+  const placed = all.map(p => ({ ...p, n: number.get(p.id) ?? 0 })), own = all.filter(p => p.attachedTo === undefined);
+  const boxes = [...own.map(boxOf), ...furnishingBoxes(studio)], inFront = new Map(own.filter(p => !p.fixture).map(p => [p.id, roomInFront(studioCtx, p, all, boxes, studio)]));
+  const steps = worktopSteps(studioCtx, own.map(p => ({ ...p, state: p.design })));
+  const keys = new Map(own.map(p => [p.id, JSON.stringify([p.x, p.y, p.z, p.angle, p.name, p.design, cornerFaceWidths(studioCtx, p, all), inFront.get(p.id),
+    all.filter(q => q.attachedTo === p.id).map(q => [q.mark.at(-1), q.design.w]), steps.filter(s => s.unit === p.id).map(s => [number.get(Number(s.beside)), s.by])])]));
+  return { walls: studio ? readWalls(studioCtx, studio, placed) : [], work: readWork(placed, inFront), inFront, keys };
+}
+
+/** What stands along each wall, from the pieces' footprints alone. */
+function readWalls(studioCtx: StudioContext, studio: Studio, placed: readonly Numbered[]): WallReading[] {
+  const bands = bandsOf(studioCtx), behind = wallSides(studio);
+  const byNumber = [...studio.walls].sort((a, b) => (Number(a.id.slice(1)) || 0) - (Number(b.id.slice(1)) || 0));
+  return byNumber.flatMap(w => {
+    const front = readWall(studioCtx, studio, w, 'front', placed, bands), back = readWall(studioCtx, studio, w, 'back', placed, bands);
+    // The back of a wall is told where another room is behind it, or something stands there.
+    const told = back && (behind.get(w.id)?.back != null || [...back.floorRow, ...back.wallRow].some(q => !q.sideOn));
+    return [...(front ? [front] : []), ...(told ? [back] : [])];
+  });
+}
+
+type Renumber = (piece: number) => number;
+/** A wall and the work places with their pieces under other numbers, as when a piece before them is taken out. */
+export const renumberWall = (w: WallReading, to: Renumber): WallReading => {
+  const row = (r: readonly RowPiece[]) => r.map(q => ({ ...q, piece: to(q.piece) }));
+  const free = (r: readonly FreeStretch[]) => r.map(q => q.facedBy ? { ...q, facedBy: q.facedBy.map(f => ({ ...f, piece: to(f.piece) })) } : q);
+  return { ...w, floorRow: row(w.floorRow), wallRow: row(w.wallRow), freeAtFloor: free(w.freeAtFloor), freeAtWallCabinets: free(w.freeAtWallCabinets), freeFullHeight: free(w.freeFullHeight) };
+};
+export const renumberWork = (w: WorkReading, to: Renumber): WorkReading => {
+  const at = <T extends { readonly piece: number; readonly on: number | null }>(q: T): T => ({ ...q, piece: to(q.piece), on: q.on && to(q.on) });
+  return { ...w, sinks: w.sinks.map(at), hobs: w.hobs.map(h => ({ ...at(h), over: h.over && { ...h.over, piece: to(h.over.piece) } })) };
+};
+
+/** The pieces `numbers` names (all of them where none are given), read in full. */
+export function readPieces(studioCtx: StudioContext, input: DrawingInput, { inFront }: Pick<RoomOutline, 'inFront'> = outlineRoom(studioCtx, input), numbers?: ReadonlySet<number>): RoomPiece[] {
+  const all = placedOnce(studioCtx, input);
+  return input.pieces.flatMap((at, i): RoomPiece[] => {
+    if (numbers && !numbers.has(i + 1)) return [];
+    const p = all.find(q => q.id === at.id)!, clear = inFront.get(p.id);
+    return [{ piece: i + 1, ...readPiece(studioCtx, p, all, input.studio), ...(clear === undefined ? {} : { roomInFront: clear }) }];
+  });
+}
+
 export function readRoom(studioCtx: StudioContext, input: DrawingInput): RoomReading {
-  const number = new Map(input.pieces.map((p, i) => [p.id, i + 1])), studio = input.studio;
-  const all = placedOnce(studioCtx, input), placed = all.map(p => ({ ...p, n: number.get(p.id) ?? 0 }));
-  const boxes = [...placed.filter(p => p.attachedTo === undefined).map(boxOf), ...furnishingBoxes(studio)];
-  const pieces = input.pieces.map((at, i): RoomPiece => {
-    const p = all.find(q => q.id === at.id)!, read = readPiece(studioCtx, p, all, studio);
-    return { piece: i + 1, ...read, ...(p.fixture ? {} : { roomInFront: roomInFront(p, read, boxes, studio) }) };
-  });
-  const bands = bandsOf(studioCtx), behind = studio ? wallSides(studio) : new Map<string, { back: number | null }>();
-  const byNumber = [...studio?.walls ?? []].sort((a, b) => (Number(a.id.slice(1)) || 0) - (Number(b.id.slice(1)) || 0));
-  const walls = byNumber.flatMap(w => {
-    const front = readWall(studio!, w, 'front', placed, bands), back = readWall(studio!, w, 'back', placed, bands);
-    return [...(front ? [front] : []), ...(back && (behind.get(w.id)?.back != null || pieces.some(p => p.wall === back.wall && p.side === 'back')) ? [back] : [])];
-  });
-  return { walls, pieces, work: readWork(placed, pieces) };
+  const outline = outlineRoom(studioCtx, input);
+  return { walls: outline.walls, pieces: readPieces(studioCtx, input, outline), work: outline.work };
 }

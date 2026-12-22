@@ -69,25 +69,31 @@ in the editor's own rules: what these tools build is what the person's editor op
    One apply at a time: each answer gives the new \`revision\`, which the next apply names, so a second apply sent before the
    first is answered is refused. \`[{"do": "undo"}]\`, alone, takes back the whole last apply (every action in it); sent
    again, it puts that apply back.
-5. **view_design**: the design as it is: a summary, or \`"piece": n\` / \`"part": "room"\` in full; \`"drawing": "plan"\` or
-   \`"piece": n, "drawing": "front"\` draws it (SVG), to see what the numbers made.${checking}${sharing}
+5. **view_design**: the design as exact text. The short one shows every wall and every piece; \`"part": "all"\` is everything
+   in one answer, every piece with its inside; \`"piece": n\` one piece in full; \`"part": "room"\` the plan. (\`"drawing": "plan"\`,
+   or \`"piece": n, "drawing": "front"\`, draws it as SVG.)${checking}${sharing}
 
 ## Building from measurements
-Nothing here needs a ready-made shape. A plan is drawn wall by wall between any two points, each wall with its own length,
-thickness, height and paint; a piece is built board by board and fitting by fitting at exact places and sizes; anything
-stands anywhere at any angle; and every part is read back in the numbers it was given. \`guide {"topic": "measurements"}\` says how.
+Nothing here needs a ready-made shape: a plan is drawn wall by wall, a piece built board by board at exact places, anything
+stands anywhere at any angle, and all of it is read back in the numbers given. \`guide {"topic": "measurements"}\` says how.
 
 ## Reading the answers
-- Every apply answers with the design's summary. Read each piece's \`warnings\`: an action can be done and still not give
-  what was asked. A door style its fronts' finish is not made in is made plain (\`fronts.madeAs\` in view_design); a kitchen
-  unit raised alone leaves a step in the worktop; a wardrobe may hold less than it was planned for. The warning says what to change.
-- In actions, a choice's \`notes\` say which values would not come out as named on this piece; \`notNow\`, on a choice or
-  on the part, says what cannot be taken now with the reason, which names what to do first (a door wider than a door can
-  be: give the piece more bays with \`bays\`). A number's \`min\` and \`max\` are the most it can be; what stands round the piece can
-  stop it sooner, and the refusal then says what.
+- Every apply answers with \`changed\`: only what reads differently now. \`pieces\` gives the fields that changed (a new piece
+  whole), \`walls\` the walls as they are now, \`gone\` and \`renumbered\` the piece numbers. The rest is as it was: no need to
+  view the design again.
+- A wall: \`floorRow\` stands along it, \`wallRow\` is at the height of wall cabinets, \`sideOn\` a piece of the next wall that
+  takes the corner. \`freeAtFloor\`, \`freeAtWallCabinets\` and \`freeFullHeight\` have nothing in them; \`facedBy\` opens into the
+  stretch from its end, and a cabinet there keeps \`strip\` clear of it and the room its doors need.
+- A piece: \`across\` is from its left side, \`up\` off the room's floor. Heights in actions are above its inside floor
+  (\`insideFloor\`), and so are a fitting's \`from\` and a shelf's \`at\`. \`open\` is each empty space inside, \`noDoor\` each
+  opening without a door, \`hidden\` the front behind the row that turns at the corner, \`empty\` nothing inside; \`dress\` is
+  finishes, fronts and handles, each said once with its pieces.
+- Read each piece's \`warnings\`: an action can be done and still not give what was asked (a door style made plain,
+  \`dress.fronts.madeAs\`; a step in the worktop). The warning says what to change.
+- In actions, a choice's \`notes\` say which values would not come out as named; \`notNow\` what cannot be taken now, why, and
+  what to do first (a door too wide: more \`bays\`). What stands round a piece can stop a number before its \`max\`.
 - A refusal names the action and its field (\`actions[2].decor\`), why, and what is allowed. Nothing was changed: correct it
   and send every action again.
-- In view_design, \`doors\` lists every space a door can go on: \`leaves\` 0 is an open space, not a door.
 ${fixing}
 ## What these tools do not do
 ${notReached().map(reason => `- ${reason}`).join('\n')}

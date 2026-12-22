@@ -30,7 +30,7 @@ export function practiceAgent() {
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }), {}, { business: FURNIDRAW_BUSINESS, designs: store, allowTest: true } as never);
     return (await response.json() as { result: { structuredContent: any } }).result.structuredContent;
   };
-  return { call, document: () => kept! };
+  return { call, document: () => kept!, open: (document: ProjectDocument) => store(PLATFORM_STUDIO as never).create(structuredClone(document)) };
 }
 
 const sceneOf = (document: ProjectDocument) => createEditorMapper({ studioCtx: PLATFORM_STUDIO }).projectToScene(document)!;
@@ -43,9 +43,13 @@ async function make(name: PracticeDesign): Promise<ProjectDocument> {
   for (const step of saved.applies) design = await agent.call('apply', { ...step, design: design.design, revision: design.revision });
   return agent.document();
 }
+/** The design as it is saved. */
+export function practiceDocument(name: PracticeDesign): Promise<ProjectDocument> {
+  if (!made.has(name)) made.set(name, make(name));
+  return made.get(name)!;
+}
 /** A saved design: its scene as the editor opens it and the input the drawings, the engine and the practice reading take. */
 export async function practiceDesign(name: PracticeDesign) {
-  if (!made.has(name)) made.set(name, make(name));
-  const scene = sceneOf(structuredClone(await made.get(name)!));
+  const scene = sceneOf(structuredClone(await practiceDocument(name)));
   return { scene, input: designInput(scene) };
 }

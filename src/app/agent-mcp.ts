@@ -105,11 +105,12 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     },
     {
       name: 'view_design', title: 'View a design', reads: true,
-      description: 'A design as it is now: a summary of the room and every piece, or one piece ("piece") or the room ("part": "room") in full, '
-        + 'with every bay, fitting, board and door space numbered, finishes, handles, doors, how it stands and its warnings; '
-        + 'the room with its corners, walls (ends, length, thickness, the rooms each side looks into), openings, enclosed rooms with their area, and each fixture and '
-        + 'furnishing numbered with where it stands. Sizes in cm. With "drawing": the plan from above ("plan") or one piece from the front ("front", with "piece"), as SVG.',
-      inputSchema: { type: 'object', required: ['design'], properties: { design, piece: partFields.piece, part: { type: 'string', enum: ['room'] },
+      description: 'A design as text, exact to a tenth of a millimetre. With nothing more, the short one: along every wall what stands, what hangs, its doors and windows and the '
+        + 'stretches that are free, then each piece with where it is, what it has inside, whether it is empty and its warnings. "part": "all" is everything in one answer: every board, '
+        + 'fitting, open space and front of every piece, finishes and handles. "piece" is one piece in full. "part": "room" is the plan: corners, walls, openings, rooms, '
+        + 'fixtures and furnishings. Sizes in cm. With "drawing": the plan from above ("plan") or one piece from the front ("front", with "piece"), as SVG.',
+      inputSchema: { type: 'object', required: ['design'], properties: { design, piece: partFields.piece,
+        part: { type: 'string', enum: ['room', 'all'], description: '"room": the plan in full; "all": the whole design in full, every piece with its inside, in one answer.' },
         drawing: { type: 'string', enum: ['plan', 'front'], description: 'Drawn instead of listed: "plan" the room from above, "front" a piece from the front (give "piece").' } } },
       run: run(args => viewDesign(ctx, args)),
     },
