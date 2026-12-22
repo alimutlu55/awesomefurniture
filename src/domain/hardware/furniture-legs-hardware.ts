@@ -73,7 +73,8 @@ export const FURNITURE_LEG_ENTRY: HardwareEntry = withOwnProducts({
     instructions: {
       title: 'Screw on the legs',
       summary: 'With the carcass still lying down, screw each leg to the base by its plate, leaning ones with the foot out to the corner.',
-      fix: 'Set the leg or the frame where it is marked, a leaning leg with its foot out to the corner, and drive its screws up into the base. When the piece stands, a felt pad takes up the gap under a leg in the middle that does not reach the floor.',
+      fix: 'Set the leg or the frame where it is marked, a leaning leg with its foot out to the corner, and drive its screws up into the base. '
+        + 'When the piece stands, a felt pad takes up the gap under a leg in the middle that does not reach the floor.',
     },
   },
   display: {
