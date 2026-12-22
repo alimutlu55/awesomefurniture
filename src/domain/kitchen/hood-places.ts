@@ -104,11 +104,25 @@ export function placeOver(studioCtx: StudioContext, room: HoodRoom, hob: Hob, ho
   return { pose: null, inWay };
 }
 
+/** How far a hood's middle may be off the hob's and still be over it, cm. */
+export const OFF_CENTRE = 5;
+/** How far beside the hob's middle a hood at `y` touches what hangs or stands next to it there, where centred it would leave
+ * a strip too narrow for anything: the nearest first, none that would take it off what it touches on its other side. */
+function closedUp(room: HoodRoom, hob: Hob, hood: HoodUnit, y: number): number[] {
+  const { v } = unitAxes(hob.at.angle), { h, d } = hood.state, centred = poseOver(hob, hood, 0, y);
+  const strips = room.units.filter(unit => unit.id !== hood.id && sameAngle(unit.angle, hob.at.angle) && unit.y < y + h - EPS && unit.y + unit.state.h > y + EPS
+    && Math.abs((unit.x - centred.x) * v.x + (unit.z - centred.z) * v.z) < (unit.state.d + d) / 2 - EPS)
+    .map(unit => { const s = alongFrom(hob, unit); return { side: Math.sign(s), wide: Math.abs(s) - (unit.state.w + hood.state.w) / 2 }; });
+  const next = (side: number) => Math.min(...strips.filter(strip => strip.side === side).map(strip => strip.wide));
+  return [-1, 1].filter(side => next(side) > .1 && next(side) <= OFF_CENTRE + EPS && next(-side) > .1).sort((a, b) => next(a) - next(b)).map(side => side * next(side));
+}
 /** Where a hood that is there already is centred over a hob: at its own height, or the least one for the hob where it hangs
- * lower; null where that is not free. */
+ * lower; against the cabinet beside it where that is as good as the middle and leaves no strip between them. Null where
+ * that is not free. */
 export function centredOver(studioCtx: StudioContext, room: HoodRoom, hob: Hob, hood: HoodUnit): Pose | null {
   const own = hood.y, least = hob.at.y + leastHoodGap(studioCtx, hob.kind);
-  return [Math.max(own, least), own].filter(y => y > hob.at.y).map(y => poseOver(hob, hood, 0, y)).find(pose => hasRoomAt(studioCtx, room, { ...hood, ...pose })) ?? null;
+  return [Math.max(own, least), own].filter(y => y > hob.at.y).flatMap(y => [...closedUp(room, hob, hood, y), 0].map(off => poseOver(hob, hood, off, y)))
+    .find(pose => hasRoomAt(studioCtx, room, { ...hood, ...pose })) ?? null;
 }
 
 /** How high a hood that hangs too low over its hob is raised: to the least for that kind of hob, or a little more to hang

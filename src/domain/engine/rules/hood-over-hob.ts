@@ -2,7 +2,7 @@ import type { StudioContext } from '../../catalog/studio-context';
 import { furnitureModule } from '../../furniture/furniture';
 import { holdsHood, hobKindOf } from '../../kitchen/hob-kinds';
 import { type HoodUnit, hobUnder, hobsOf, leastHoodGap } from '../../kitchen/hood-over-hob';
-import { centredOver, hasRoomAt, hobFor, hoodWidth, raisedOver } from '../../kitchen/hood-places';
+import { centredOver, hasRoomAt, hobFor, hoodWidth, OFF_CENTRE, raisedOver } from '../../kitchen/hood-places';
 import { worktopsOf } from '../../kitchen/on-worktop';
 import type { BuildModel } from '../build-model';
 import { type EngineFinding, type Fix, showPiece } from './engine-rules';
@@ -14,8 +14,6 @@ import { type EngineFinding, type Fix, showPiece } from './engine-rules';
  * clearance pack.
  */
 
-/** How far a hood's middle may be off the hob's, cm. */
-const OFF_CENTRE = 5;
 const SAME = .05;
 const cm = (value: number) => Math.round(value * 10) / 10;
 const mm = (value: number) => ({ value: Math.round(value * 10), unit: 'mm' as const });
