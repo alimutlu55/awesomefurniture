@@ -132,6 +132,11 @@
       "platform": "Geometry discriminants for fillers and end panels."
     }
   },
+  "src/domain/kitchen/worktop-places.ts": {
+    "OnWorktop": {
+      "platform": "The platform fixtures let into a worktop (kitchen-units.ts fixture), each with what it wants of its place. A business narrows the units through kitchen-presets."
+    }
+  },
   "src/domain/make/make-construction.ts": {
     "BACK_FIXINGS": {
       "collection": "back-methods",

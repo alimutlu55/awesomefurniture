@@ -15,6 +15,7 @@ import { createDesignSpecCodec } from '../../src/infrastructure/serialization/de
 import { createEditorModel } from '../../src/application/projects/editor-model.js';
 import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
 import { createWorktopSettling, worktopSettled } from '../../src/application/projects/worktop-settling';
+import { kitchenAlong } from '../../src/domain/kitchen/kitchen-runs';
 import { kitchenUnit, isWorktopFixture } from '../../src/domain/kitchen/kitchen-units';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
@@ -47,6 +48,13 @@ test('the rule: the whole rim on one worktop, level with it, with board on every
   assert.ok(!onWorktop(stands(k, { ...sink, y: sink.y + 5 })), 'over the worktop is not on it');
   assert.equal(stands(k, { ...sink, x: a.x - 300 }).top, null);
   assert.ok(onWorktop(stands(k, { ...sink, x: a.x + 10 })) && !hasBoardRound(stands(k, { ...sink, x: a.x + 10 })), 'at the very end it is on it, with no board beside it');
+});
+
+test('a sink belongs to the kitchen under it, wherever it stands in the worktop\'s depth', () => {
+  const k = kitchen(['base', 'base']), [a] = k.units as [EditorCabinet], sink = k.add('sink-top');
+  const ids = (from: EditorCabinet) => kitchenAlong(k.scene.wardrobes, from).map(unit => unit.id);
+  assert.deepEqual(ids(a), k.scene.wardrobes.map(unit => unit.id), 'read from a cabinet');
+  assert.deepEqual(ids(sink), k.scene.wardrobes.map(unit => unit.id), 'read from the sink');
 });
 
 test('a new sink goes over the cabinet with room behind doors, a hob over the drawers, with worktop between', () => {
