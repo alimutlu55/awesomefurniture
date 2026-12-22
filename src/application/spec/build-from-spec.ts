@@ -41,7 +41,7 @@ import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 import { createSpecSteps, hangWhereTooTall, runSpecSteps } from './spec-steps';
 import { buildRoom, withOpenings } from './build-spec-plan';
-import { type RoomBuild, buildPaint, buildRoomPieces, buildSkirting } from './build-spec-room';
+import { type RoomBuild, buildPaint, buildRoomPieces, buildSkirting, inBuild } from './build-spec-room';
 import { buildRoomSteps } from './room-steps';
 import { createSpecKitchen } from './build-spec-kitchen';
 import { createPiecePlacing, placePose, standAt } from './place-piece';
@@ -315,7 +315,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
       if (unfit) build.notes.push({ piece: cabinet, said: unfit });
     }
     problems.push(...strips.runSpecStrips({ scene, cabinet }, w.strips, path));
-    if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands, heard: build.heard, listen: build.listen }));
+    if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', inBuild(build, cabinet)));
     if (w.doors === 'hinged' || w.doors === 'glass') hangWhereTooTall(cabinet.state, offer);
     if (w.openingStops?.length) problems.push(...createSpecSteps({ studioCtx: offer.studioCtx }).fitOpeningStops(cabinet.state, w.openingStops, path));
   };

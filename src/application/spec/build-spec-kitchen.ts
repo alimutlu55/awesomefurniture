@@ -5,7 +5,7 @@ import { type HobKind, hasHob, hobKindOf } from '../../domain/kitchen/hob-kinds'
 import { fitting } from '../../domain/wardrobe/fittings';
 import { KITCHEN_MODULE } from '../../domain/kitchen/kitchen-module';
 import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
-import type { RoomBuild } from './build-spec-room';
+import { inBuild, type RoomBuild } from './build-spec-room';
 import { createPiecePlacing } from './place-piece';
 import { createSpecSteps, runSpecSteps, type StepOffer } from './spec-steps';
 import { createSpecMethods } from './spec-methods';
@@ -88,7 +88,7 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
     }
     // How it is built (its carcass, joints, back), before what is done to it.
     problems.push(...runSpecMethods(cabinet.state, u.methods, path));
-    if (u.steps?.length) problems.push(...runSpecSteps(cabinet.state, u.steps, offer, path + '.steps', { scene, cabinet, commands, heard: build.heard, listen: build.listen }));
+    if (u.steps?.length) problems.push(...runSpecSteps(cabinet.state, u.steps, offer, path + '.steps', inBuild(build, cabinet)));
     if (u.openingStops?.length) problems.push(...fitOpeningStops(cabinet.state, u.openingStops, path));
     return cabinet;
   }

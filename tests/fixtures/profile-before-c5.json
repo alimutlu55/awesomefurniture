@@ -3712,6 +3712,14 @@
       ],
       "declined": []
     },
+    "piece-styles": {
+      "allow": [
+        "calm-modern",
+        "scandinavian",
+        "classic"
+      ],
+      "declined": []
+    },
     "furniture-legs": {
       "allow": [
         "tapered-leg",
