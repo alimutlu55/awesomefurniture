@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { PLATFORM_OFFER } from './platform-offer';
-import { buildFromSpec, createSpecOffer } from '../../src/application/spec/build-from-spec';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { createEngineReport } from '../../src/application/engine/engine-report';
 import { createEngineService, designInput } from '../../src/application/engine/engine-service';
@@ -36,9 +36,9 @@ import { createDoorRenderer } from '../../src/presentation/viewport/door-rendere
 const S = PLATFORM_STUDIO, { projectToScene } = createEditorMapper({ studioCtx: S }), { parseDesignSpec } = createDesignSpecCodec({ studioCtx: S });
 const { renderCabinetDoors } = createDoorRenderer({ studioCtx: S });
 
-/** A 60 cm wardrobe with one door, hinged on its left, `from` cm from the left wall of a wide room. */
-function besideWall(from: number, change: (state: EditorState) => void = () => {}): EditorScene {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 400, depth: 300 }, wardrobes: [{ against: 1, from, width: 60, doors: 'hinged' }] }), 'p', { offer: PLATFORM_OFFER });
+/** A wardrobe, 60 cm wide unless told, with one door, hinged on its left, `from` cm from the left wall of a wide room. */
+function besideWall(from: number, change: (state: EditorState) => void = () => {}, width = 60): EditorScene {
+  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 400, depth: 300 }, wardrobes: [{ against: 1, from, width, doors: 'hinged' }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   const scene = projectToScene(built.project)! as EditorScene, { state } = scene.wardrobes[0]!;
   Object.assign(state, { n: 1, secs: [[], [], [], [], [], []], dividers: [] });
@@ -137,11 +137,9 @@ test('against the wall Design check asks for 40 mm, and its button puts that str
   }
 });
 
-// The ready-made wardrobe with a chest beside it, in a corner: made 4 cm narrower, the long hanging beside its drawers would
-// have no room, so the strip was offered and then refused.
+// A narrow wardrobe in a corner, its section 45.4 cm wide: made 4 cm narrower, the clothes in it would have no room, so the
+// strip was offered and then refused.
 test('where the inside needs the piece as wide as it is, the strip stays in words: nothing to tap, no action for an agent', () => {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 600, depth: 500 }, sets: [{ set: 'wardrobe-chest', against: 1, from: 0 }] }), 'p', { offer: createSpecOffer(S) });
-  assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   /** The finding on the door by the wall, as the panel shows it and as an agent is told it. */
   const shown = (scene: EditorScene) => {
     const service = createEngineService({ studioCtx: S, currency: () => 'eur' });
@@ -149,7 +147,7 @@ test('where the inside needs the piece as wide as it is, the strip stays in word
     const told = createEngineReport({ studioCtx: S }).engineReport(designInput(scene), 'eur', { includePrices: false, asActions: true }).findings.filter(f => f.title.includes('then meets wall'));
     return { panel: service.current()!.evaluation.findings.filter(f => f.id.includes('swing:')), told };
   };
-  const scene = projectToScene(built.project)! as EditorScene, { panel: [f, ...more], told } = shown(scene);
+  const scene = besideWall(0, state => { state.secs[0]!.push({ k: 'short', h: 100, y: 0, purpose: 'short' }); }, 49), { panel: [f, ...more], told } = shown(scene);
   assert.ok(f);
   assert.deepEqual(more, []);
   const strip = { label: 'Add a 40 mm filler strip', action: { kind: 'wall-strip' as const, piece: scene.wardrobes[0]!.id, side: 'left' as const, width: 4 } };
