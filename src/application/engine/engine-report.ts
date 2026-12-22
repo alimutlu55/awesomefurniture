@@ -5,6 +5,7 @@ import type { Severity } from '../../domain/engine/rules/engine-rules';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 import { fixAsActions, type FixActions } from '../spec/fix-actions';
+import { createOfferedFixes } from './offered-fixes';
 
 /**
  * The engine's answer as plain JSON, for agents and other programs (the agent API's `inspect`, a server, an export):
@@ -35,12 +36,13 @@ const hours = (minutes: number) => Math.round(minutes / 6) / 10;
 /** What a design is when built, reported under the studio's items. */
 export function createEngineReport({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createEngineReport');
+  const { offered } = createOfferedFixes({ studioCtx });
 
   function engineReport(
     input: DrawingInput, currency: CreditCurrency = 'eur',
     { includePrices = true, asActions = false }: { readonly includePrices?: boolean; readonly asActions?: boolean } = {},
   ): EngineReport {
-    const { evaluation, passport: p, quotes } = inspect(studioCtx, input, includePrices ? { currency } : { currency, profiles: [] });
+    const { evaluation: found, passport: p, quotes } = inspect(studioCtx, input, includePrices ? { currency } : { currency, profiles: [] }), evaluation = offered(input, found);
     const numberOf = (id: number | undefined) => { const at = id === undefined ? -1 : input.pieces.findIndex(piece => piece.id === id); return at < 0 ? {} as { piece?: number } : { piece: at + 1 }; };
     const applied = (f: typeof evaluation.findings[number]) => {
       const number = numberOf(f.piece).piece, made = !asActions || number === undefined ? []

@@ -8,6 +8,7 @@ import { buildDemand } from '../../domain/planner/selection-config';
 import { withStrongShelves } from '../../domain/engine/physics/thicker-shelves';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { carriedCableHoles, setCableHoles } from '../../domain/wardrobe/cable-hole';
+import { hangOnBays, type BayChange } from '../../domain/wardrobe/bay-fronts';
 import { openFloorsJoined, openFloorsOf, openFloorsSplit, setOpenFloors } from '../../domain/wardrobe/open-floor';
 import { withFloorsSettled } from '../../domain/wardrobe/open-floor-rules';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
@@ -45,6 +46,8 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         const state = getDesign(), was = openFloorsOf(state);
         return { openFloors: delta > 0 ? openFloorsSplit(state, at) : openFloorsJoined(state, at), given: delta < 0 && was.has(at) !== was.has(at + 1) };
     }
+    /** The doors once a section is split (`delta` 1) or joined with its neighbour. */
+    const bayChange = (delta: number, at: number): BayChange => delta > 0 ? { split: at } : { joined: at };
     const FLOOR_GIVEN = 'The joined section has a floor board: only one of the two was open to the floor.';
     function autofill(i: number, height?: number) {
         const config = { ...rules.plannerConfig(), ...(height === undefined ? {} : { h: height }) }, other = rules.currentLayout();
@@ -78,7 +81,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         // An idea planned for the wardrobe's own bays keeps their exact weights, so steps anchored to
         // bay boundaries do not shift by floating-point noise.
         const current = rules.widths(), sameBays = p.sections.length === getDesign().n && p.sections.every((s, i) => Math.abs(s.width - current[i]!) < .01);
-        const opened = openFloorsOf(getDesign()).size, cables = cablesAt(p.sections.map(s => s.width));
+        const opened = openFloorsOf(getDesign()).size, cables = cablesAt(p.sections.map(s => s.width)), before = structuredClone(getDesign());
         keepFronts(() => {
             getDesign().n = p.sections.length;
             setCableHoles(getDesign(), cables);
@@ -88,6 +91,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
             // The plan is drawn in the piece's own boards: a bay whose things bend them gets thicker ones, as a workshop gives it.
             Object.assign(getDesign(), withStrongShelves(studioCtx, getDesign()));
         });
+        hangOnBays(studioCtx, before, getDesign(), 'anew');
         getDesign().sel = selected;
         getDesign().item = -1;
         getDesign().divider = -1;
@@ -118,6 +122,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         setOpenFloors(candidate, floors.openFloors);
         const cables = cablesAt(p.sections.map(s=>s.width));
         setCableHoles(candidate, cables);
+        hangOnBays(studioCtx, getDesign(), candidate, bayChange(plan.count-getDesign().n, plan.selected));
         const geometry = createWardrobeGeometry(studioCtx, ()=>candidate);
         if(!candidate.secs.slice(0,candidate.n).every((_,i)=>geometry.sectionLayoutValid(i)) ||
             !candidate.dividers.every((d,i)=>geometry.dividerValid(d,i)))return false;
@@ -140,14 +145,15 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         }
         const n=getDesign().n+delta;
         if(n<1||n>rules.maxN()){effects.report('Not enough room for this section count');return;}
-        const floors=floorsAfter(delta,delta>0||getDesign().sel<getDesign().n-1?getDesign().sel:getDesign().sel-1);
+        const at=delta>0||getDesign().sel<getDesign().n-1?getDesign().sel:getDesign().sel-1, floors=floorsAfter(delta,at);
         effects.checkpoint();
-        const before=getDesign().cableHoles, widths=rules.widths();
+        const before=structuredClone(getDesign()), widths=rules.widths();
         getDesign().n=n;
         setOpenFloors(getDesign(), floors.openFloors);
         if(floors.given)effects.report(FLOOR_GIVEN);
         getDesign().wt=Array(6).fill(100);
-        setCableHoles(getDesign(), carriedCableHoles({n:widths.length,cableHoles:before}, widths, rules.widths(), wardrobePanelThickness(studioCtx, getDesign())));
+        setCableHoles(getDesign(), carriedCableHoles(before, widths, rules.widths(), wardrobePanelThickness(studioCtx, getDesign())));
+        hangOnBays(studioCtx, before, getDesign(), bayChange(delta, at));
         getDesign().sel=Math.min(getDesign().sel,n-1);
         getDesign().item=-1;getDesign().divider=-1;getDesign().space=null;getDesign().proposal=null;
         effects.changed();

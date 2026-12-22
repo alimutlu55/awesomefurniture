@@ -1,4 +1,5 @@
 import type { EditorItem } from '../../wardrobe/editor-design';
+import { needsFloorBoard, openFloorsOf } from '../../wardrobe/open-floor';
 import { EPS, NEAR, along, middle, nextAlong, openAcross, otherBays, type Box, type Span, type Strip } from './copy-places';
 type Rules<F extends (...args: never[]) => unknown> = ReturnType<F>;
 type Deps = Rules<typeof import('./sizes.js').createSizesRules> & Rules<typeof import('./ceiling.js').createCeilingRules> & Rules<typeof import('./layout.js').createLayoutRules>
@@ -32,7 +33,7 @@ export function createFittingCopyRules(ctx: import('./context.js').GeometryConte
   function fittingCopy(i: number, j: number): FittingCopy | null {
     const it = getDesign().secs[i]?.[j], pos = computeLayout(i)[j], ws = widths();
     if (!it || !pos) return null;
-    const own: Strip = along('y', { x0: pos.x0, x1: pos.x1, y0: pos.relY0, y1: pos.relY1 }), h = it.h, w = pos.w, centre = middle({ lo: own.from, hi: own.to });
+    const own: Strip = along('y', { x0: pos.x0, x1: pos.x1, y0: pos.relY0, y1: pos.relY1 }), h = it.h, w = pos.w, centre = middle({ lo: own.from, hi: own.to }), floors = openFloorsOf(getDesign());
     const parts = partsOf(i, it.k, j), inColumn = parts.filter(p => p.from < own.to - EPS && p.to > own.from + EPS);
     const under = own.lo - Math.max(floorIn(i, own.from, own.to), ...inColumn.filter(p => p.hi <= own.lo + EPS).map(p => p.hi)), rests = under < NEAR;
     const open = (bay: number, at: number, among: readonly Part[]) => openAcross(among, at, at + h, { lo: 0, hi: ws[bay]! });
@@ -41,6 +42,8 @@ export function createFittingCopyRules(ctx: import('./context.js').GeometryConte
     /** The fitting at `x`, `width` wide, standing at `y` in a bay, when it fits there and moves nothing. */
     function place(bay: number, x: number, width: number, y: number, height = h): FittingCopy | null {
       const bw = ws[bay]!, sec = getDesign().secs[bay];
+      // A knee space holds nothing that stands on a floor board or hangs across the knees.
+      if (bay !== i && floors.has(bay) && needsFloorBoard(it!.k)) return null;
       if (!sec || y < -EPS || width > bw + EPS || (Math.abs(width - w) > NEAR && !itemFeasible(it!.k, width))) return null;
       const { ax: _ax, x: _x, w: _w, ...rest } = it!, spare = bw - width;
       const across = spare < EPS ? {} : { w: width, ...(x < EPS ? { ax: 'l' as const } : x > spare - EPS ? { ax: 'r' as const } : Math.abs(x - spare / 2) < EPS ? {} : { x }) };

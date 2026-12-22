@@ -238,7 +238,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         fitLight();
         studio?.select(studioEditor?.valid() ?? null);
         const selected = model.activeCabinet(), widths = new Map(model.scene.wardrobes.map(w => [w.id, cornerCabinetWidths(studioCtx, w, model.scene.wardrobes)])),
-            widthKey = JSON.stringify([[...widths], !!selectionState.editingSize]),
+            reach = ownReach(selected.state) ?? model.scene.maxReach, widthKey = JSON.stringify([[...widths], !!selectionState.editingSize, reach]),
             designs = sceneGeometryFingerprint(model.scene, selectionState, interactionState) + widthKey, activeId = model.scene.activeWardrobe;
         const poseKey = JSON.stringify([model.scene.studio, model.scene.wardrobes.map(w => [w.id, w.x, w.y, w.z, w.angle])]);
         if (poseKey !== frontSceneKey || designs !== designsKey) {
@@ -310,7 +310,7 @@ export function createCabinetRenderer({ studioCtx, dom, camera, interactions, in
         for (const wardrobe of model.scene.wardrobes) {
             // Fixed return panels and their handles depend on neighbours even when this cabinet is not selected.
             const wKey = wardrobeDesignFingerprint(wardrobe, model.scene.activeWardrobe, selectionState, interactionState)
-                + JSON.stringify([widths.get(wardrobe.id), wardrobe.id === activeId && !!selectionState.editingSize, doorsBeside.get(wardrobe.id)]);
+                + JSON.stringify([widths.get(wardrobe.id), !!(wardrobe.id === activeId && (selectionState.editingSize || selectionState.focusOn)) && [!!selectionState.editingSize, reach], doorsBeside.get(wardrobe.id)]);
             let cached = buildCache.get(wardrobe.id);
             if (!cached || cached.key !== wKey) {
                 if (cached) buildCache.disposeWardrobe(wardrobe.id, sharedMaterials(), sharedGeometries());
