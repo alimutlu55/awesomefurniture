@@ -41,6 +41,7 @@ import { clipToFaceWidths } from '../../domain/kitchen/owned-fronts';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
 import { FRONT_TYPES, frontHangsOn, type FrontTypeKey } from '../../domain/wardrobe/front-types';
 import { APPLIANCE_KIT_ENTRY, HINGE_ENTRY } from '../../domain/hardware/hardware-registry';
+import { runnerProduct } from '../../domain/hardware/piece-runner';
 import { cabinetBoards, type MountedBoard } from '../../domain/drawings/cabinet-boards';
 import { hasHingeUpright } from '../../domain/drawings/hinge-posts';
 import { applianceKit, liftStays } from './front-mechanism-3d';
@@ -70,6 +71,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       for (const { group: fitting, hit, it } of items.filter(x => slidesOut(x.it.k))) {
           const { part, travel } = slidingPart(fitting, drawerPull(studioCtx, design, isDrawerBoxFitting(it.k)));
           part.userData.item = it;
+          part.userData.damped = isDrawerBoxFitting(it.k) && !!runnerProduct(studioCtx, design).softClose;
           registerFront(part, group, { kind: 'slide', by: travel }, undefined, hit);
           pivots.push(part);
       }
@@ -282,6 +284,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
               return asm;
           }) : [];
           pivot.userData.hinges = hinges;
+          pivot.userData.damped = onHinges && kind.softClose;
           pivot.userData.hingeBoxes = hingeCfg ? stations.map(yCm => hingeFixedBox(hingeCfg, dir, yCm)) : [];
           group.add(pivot);
           // Nothing to hang from: drawn shut, it does not open (no hinge holds it; Make's check says so).

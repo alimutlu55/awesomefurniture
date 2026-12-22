@@ -79,12 +79,21 @@ function frontKey(pivot: Object3D, fronts: FrontMotionState) {
 /** Eases in and out: a door starts from rest and settles, with no leap in its first frames. */
 const eased = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 
+/** A damper takes hold of a front this near shut, as a share of its travel, and lets it in for this much longer than the
+ * whole movement takes. To be seen, not measured: a maker says that a damper works, not how fast. */
+const DAMPER_HOLDS = .16, DAMPER_TAKES = .8;
+/** Where a front stands while its damper has it: from where it was caught, ever slower, shut at the end. */
+const letIn = (caught: { readonly travel: number; readonly at: number }, elapsed: number, end: number) =>
+  caught.travel * (1 - (elapsed - caught.at) / (end - caught.at)) ** 2;
+
 /** `advance` in each frame: the share of a whole opening or closing that its time is (1: there at once). */
 export function createFrontAnimation(studioCtx: StudioContext, fronts: FrontMotionState) {
   requireStudioCtx(studioCtx, 'createFrontAnimation');
   let scene: FrontScene | null = null, pivots: readonly Object3D[] = [], keys: string[] = [];
   let active: ReturnType<FrontMotionState['request']> = null;
   let resetVersion = fronts.resetVersion(), elapsed = 1;
+  // How long this movement takes (1: a whole opening or closing), and where each front its damper has was caught.
+  let end = 1, caught: ({ readonly travel: number; readonly at: number } | undefined)[] = [];
   let path: (t: number) => readonly number[] = () => [];
   return (next: readonly Object3D[], input: FrontScene | null, advance: number) => {
     const rebuilt = pivots !== next;
@@ -104,7 +113,8 @@ export function createFrontAnimation(studioCtx: StudioContext, fronts: FrontMoti
     const request = fronts.request();
     if (!request || !input) { active = null; return; }
     if (rebuilt || scene !== input || active !== request) {
-      scene = input; active = request; elapsed = 0;
+      scene = input; active = request; elapsed = 0; caught = [];
+      end = pivots.some((pivot, i) => pivot.userData.damped && request.get(keys[i]!) === 0) ? 1 + DAMPER_TAKES : 1;
       const from = keys.map(key => fronts.travel(key));
       const desired = keys.map((key, i) => request.get(key) ?? from[i]!);
       if (desired.every((target, i) => target === from[i])) {
@@ -132,14 +142,18 @@ export function createFrontAnimation(studioCtx: StudioContext, fronts: FrontMoti
       });
       path = solveFrontTravel(parts, [...fixed, ...hingeSolids], obstacles(studioCtx, input.studio, placed), desired, from);
     }
-    elapsed = Math.min(1, elapsed + advance);
-    if (elapsed > .999) elapsed = 1;
-    const values = path(eased(elapsed));
+    elapsed = advance >= 1 || elapsed + advance > end - .001 ? end : elapsed + advance;
+    const values = path(eased(Math.min(1, elapsed)));
     pivots.forEach((pivot, i) => {
       if (!request.has(keys[i]!)) return;
-      moveFront(pivot, values[i]!);
-      fronts.update(keys[i]!, values[i]!);
+      let travel = values[i]!;
+      if (pivot.userData.damped && request.get(keys[i]!) === 0) {
+        if (travel < DAMPER_HOLDS) caught[i] ??= { travel: Math.min(DAMPER_HOLDS, fronts.travel(keys[i]!)), at: elapsed };
+        if (caught[i]) travel = elapsed === end ? 0 : letIn(caught[i]!, elapsed, end);
+      }
+      moveFront(pivot, travel);
+      fronts.update(keys[i]!, travel);
     });
-    if (elapsed === 1) fronts.finish(request);
+    if (elapsed === end) fronts.finish(request);
   };
 }
