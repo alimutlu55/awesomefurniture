@@ -9,25 +9,28 @@ import { ceilingClearance } from '../../domain/studio/studio-clearance';
 import { flushAgainst } from '../../domain/studio/studio-placement';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { EditorCabinet } from '../projects/editor-scene';
+import { isWorktopFixture } from '../../domain/kitchen/kitchen-units';
 import type { RoomBuild } from './build-spec-room';
+import { createSpecWorktop } from './build-spec-worktop';
 import { createPlaceRefusal } from './place-refusal';
 
 /**
  * How a spec's piece is sized, stood in the room (against a wall or anywhere on the floor) and hung, by the editor's own
  * commands. What a change gives together is judged together: a piece given a new place is sized away from the others and
  * then stood there, so a new width is not refused by what was beside the old place. A refusal says what is in the way and
- * what fits (place-refusal.ts).
+ * what fits (place-refusal.ts). A sink or hob is held to its worktop instead (build-spec-worktop.ts).
  */
 type PlaceAsk = Pick<SpecEdit, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'bottom'>;
-/** How a refusal names the piece: "Its width", "It does not fit"; or by its kind, where it is being added. */
-interface Named { readonly its: string; readonly it: string }
+/** How a refusal names the piece: "Its width", "It does not fit"; or by its kind, where it is being added. `set`: a set lays
+ * it out, so a sink or hob takes the nearest place that holds it. */
+interface Named { readonly its: string; readonly it: string; readonly set?: boolean }
 /** What adding and taking away leaves on a number (66.39999999999998 for 66.4), cm: such a size is the one meant. */
 const SUM = 1e-6;
 const AXES = [['width', 'w'], ['height', 'h'], ['depth', 'd']] as const;
 
 export function createPiecePlacing({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createPiecePlacing');
-  const { whyNotThere, whyNotWider, whyNotHung } = createPlaceRefusal({ studioCtx });
+  const { whyNotThere, whyNotWider, whyNotHung } = createPlaceRefusal({ studioCtx }), { standOnWorktop } = createSpecWorktop({ studioCtx });
   const overCeiling = ({ scene }: RoomBuild, cabinet: EditorCabinet) => ceilingClearance(scene.studio, cabinetBox(studioCtx, cabinet))(resolveShape(studioCtx, cabinet.state));
 
   /** Runs `size` with the piece alone in its room. */
@@ -45,14 +48,15 @@ export function createPiecePlacing({ studioCtx }: { readonly studioCtx: StudioCo
 
   /** Sizes a piece, stands it and hangs it as asked. Null when it is all as asked, else the first thing that is not. */
   function placePiece(build: RoomBuild, cabinet: EditorCabinet, ask: PlaceAsk, path: string, named: Named): SpecProblem | null {
-    const { scene, commands, listen, heard } = build, moves = ask.against !== undefined || ask.place !== undefined, room = scene.studio;
+    const { scene, commands, listen, heard } = build, moves = ask.against !== undefined || ask.place !== undefined, room = scene.studio, onTop = isWorktopFixture(cabinet.state);
     let free = false;
     for (const [name, key] of AXES) {
       const asked = ask[name], value = asked !== undefined && Math.abs(asked - r1(asked)) < SUM ? r1(asked) : asked;
-      if (value === undefined || cabinet.state[key] === value) continue;
+      const range = pieceOf(studioCtx, cabinet).limits()[name], outside = value !== undefined && range && (value < range[0]! || value > range[1]!);
+      // A sink or hob is made at the size asked for, so its limits are asked here; anything else is sized to it.
+      if (value === undefined || (cabinet.state[key] === value && !(onTop && outside))) continue;
       const size = () => { listen(); commands.setCabinetSize(key, value, false, cabinet); return cabinet.state[key] === value; };
-      if (moves ? alone(build, cabinet, () => size() || (free = onOpenFloor(build, size))) : size()) continue;
-      const range = pieceOf(studioCtx, cabinet).limits()[name], outside = range && (value < range[0]! || value > range[1]!);
+      if (!(onTop && outside) && (moves ? alone(build, cabinet, () => size() || (free = onOpenFloor(build, size))) : size())) continue;
       if (outside) return { path: `${path}.${name}`, message: `${named.its} ${name} is ${range[0]}–${range[1]} cm.` };
       // The size command stops under a ceiling without a word (a dragged edge just stops): the room's height is the reason.
       const refused = heard() ?? `It cannot be ${value} cm in ${name} there.${name === 'height' && room && value > cabinet.state.h ? ceilingSays(build) : ''}`;
@@ -60,10 +64,15 @@ export function createPiecePlacing({ studioCtx }: { readonly studioCtx: StudioCo
     }
     const { bottom } = ask, { w: width, h: height } = cabinet.state;
     if (bottom !== undefined) {
-      if (!hangsOnWall(cabinet.state)) return { path: path + '.bottom', message: `${named.it} stands on the floor: only a piece that hangs on its wall is hung at a height.` };
+      if (!hangsOnWall(cabinet.state)) return { path: path + '.bottom', message: `${named.it} stands on ${onTop ? 'a worktop' : 'the floor'}: only a piece that hangs on its wall is hung at a height.` };
       const most = room ? r1(roomHeight(room) - height) : Infinity;
       if (bottom > most) return { path: path + '.bottom', message: `${named.it} is ${height} cm high: its underside can be ${most} cm at the most under the ceiling.` };
       commands.restorePose(cabinet.id, { y: bottom });
+    }
+    if (onTop) {
+      const wall = ask.against === undefined ? undefined : { id: 'w' + ask.against, number: ask.against as number, from: ask.from, side: ask.side };
+      const off = wall ? standOnWorktop(build, cabinet, { wall }) : ask.place ? standOnWorktop(build, cabinet, { place: ask.place, set: !!named.set }) : null;
+      return off && { path: named.set ? path : `${path}.${off.field}`, message: off.message };
     }
     if (ask.against !== undefined) {
       const refused = standOnWall(build, cabinet, 'w' + ask.against, ask.from, ask.side);

@@ -37,7 +37,7 @@ export function changeSpec(actions: readonly AgentAction[]): ChangeSpec | { read
     if (key === 'person') {
       const given = Object.keys(fields);
       if (!given.length || given.some(field => !Object.hasOwn(PERSON, field))) return { problems: [{ path: at, message: `"person" takes ${Object.keys(PERSON).map(k => `"${k}"`).join(', ')}.` }] };
-      for (const field of given) { spec[PERSON[field]!] = fields[field]; origins.push([PERSON[field]!, index]); }
+      for (const field of given) { spec[PERSON[field]!] = fields[field]; origins.push([PERSON[field]!, `${at}.${field}`]); }
     } else if (key === 'add') {
       const what = Object.keys(fields).find(k => k in ADDS || k in ROOM_ADDS);
       if (!what || typeof fields[what] !== 'object') return { problems: [{ path: at, message: `"add" takes one of ${[...Object.keys(ADDS), ...Object.keys(ROOM_ADDS)].map(k => `"${k}"`).join(', ')}, as the design spec gives one.` }] };

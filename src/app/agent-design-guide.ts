@@ -25,7 +25,7 @@ const EXAMPLE = {
   kitchen: [
     { unit: 'base', against: 2, from: 60, width: 60, steps: [{ do: 'fill', bay: 1, purpose: 'cleaning' }] },
     { unit: 'base', against: 2, from: 120, width: 60, steps: [{ do: 'doors', layout: 'bay' }] },
-    { unit: 'sink-top', against: 2, from: 122, width: 56 },
+    { unit: 'sink-top', against: 2, from: 121, width: 56 },
   ],
 };
 const named = (list: readonly { readonly key: string }[]) => list.map(entry => `\`${entry.key}\``).join(', ');

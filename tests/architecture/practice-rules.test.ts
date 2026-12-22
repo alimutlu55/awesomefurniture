@@ -60,7 +60,7 @@ async function kitchen(units: readonly object[], room: object = { width: 420, de
   return { agent, made };
 }
 test('over a hob: a cupboard hung low is said, a hood is not', async () => {
-  const row = [{ unit: 'base', against: 1, from: 100 }, { unit: 'hob-top' }];
+  const row = [{ unit: 'base', against: 1, from: 100, width: 80 }, { unit: 'hob-top' }];
   const low = (await kitchen([...row, { unit: 'upper', against: 1, from: 100 }])).made.review.found.filter((f: any) => f.rule === 'over-hob');
   assert.deepEqual(low.map((f: any) => [f.pieces, f.measured, f.limit]), [[[3], 50, 76]]);
   assert.deepEqual((await kitchen([...row, { unit: 'hood', against: 1, from: 100 }])).made.review?.found.filter((f: any) => f.rule === 'over-hob') ?? [], []);
@@ -108,7 +108,8 @@ test('check and the Design check panel say the same, by the piece\'s mark, and n
   const { input } = await practiceDesign('u-kitchen'), result = evaluate(S, buildModel(S, input)), said = result.findings.filter(f => f.pack === 'practice');
   const empty = said.filter(f => f.id.startsWith('practice:empty:'));
   assert.deepEqual(empty.map(f => f.pieces?.length), [8], 'one line for the eight of them');
-  assert.match(empty[0]!.title, /^K13, K15, .+: nothing inside$/);
+  // The sink and the hob go on once the cabinets stand, so the cabinets after them are marked before them.
+  assert.match(empty[0]!.title, /^K11, K15, .+: nothing inside$/);
   assert.ok(said.every(f => f.severity !== 'blocking' && f.why.length > 20));
   assert.equal(new Set(said.map(f => f.id)).size, said.length);
 });

@@ -6,7 +6,7 @@ import { derivingOnce } from '../../domain/drawings/derive-once';
 import type { DrawingInput } from '../../domain/drawings/room-pieces';
 import { outlineRoom, readPieces, renumberWall, renumberWork, type RoomOutline } from '../../domain/practice/read-room';
 import type { PieceDress } from './describe-piece';
-import { createSceneDescriber } from './describe-scene';
+import { createSceneDescriber, personOf } from './describe-scene';
 import { type DesignPiece, dressedPiece, inTheWhole, sharedDress } from './read-design';
 import { createRoomCounter } from './room-for';
 
@@ -66,8 +66,9 @@ export function createChangeReader({ studioCtx }: { readonly studioCtx: StudioCo
     const gone = was.filter(id => !number.has(id)).map(id => old.get(id)!), renumbered = is.filter(id => old.has(id) && old.get(id) !== number.get(id)).map(id => ({ was: old.get(id)!, now: number.get(id)! }));
     const work = after.outline.work;
     const workWas = before.outline.work && renumberWork(before.outline.work, nowAs);
+    const person = personOf(after.scene).person ?? null;
     return {
-      ...(before.studio === after.studio ? {} : describeRoom(after.scene)), ...(gone.length ? { gone } : {}), ...(renumbered.length ? { renumbered } : {}),
+      ...(same(personOf(before.scene).person ?? null, person) ? {} : { person }), ...(before.studio === after.studio ? {} : describeRoom(after.scene)), ...(gone.length ? { gone } : {}), ...(renumbered.length ? { renumbered } : {}),
       ...(pieces.length ? { pieces } : {}), ...(!one && dressed.length ? { dress: sharedDress(dressed, names, is.length) } : {}), ...(walls.length ? { walls } : {}), ...(same(workWas, work) ? {} : { work }),
     };
   }

@@ -1,6 +1,6 @@
 import { leastBoard } from '../domain/kitchen/on-worktop';
 import { mendedCode } from './link-code';
-import { buildFromSpec, createSpecOffer } from '../application/spec/build-from-spec';
+import { type AlsoDone, buildFromSpec, createSpecOffer } from '../application/spec/build-from-spec';
 import { ROOM_STEPS } from '../application/spec/room-steps';
 import { WALL_FINISHES } from '../domain/studio/studio-paint';
 import { FINISHES, FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
@@ -343,7 +343,7 @@ ${JSON.stringify(EXAMPLE_SPEC).replaceAll('},{"', '},\n {"').replaceAll('],"', '
 /** Checks and builds a spec under the studio context without touching any editor. */
 export function checkSpecFor(studioCtx: StudioContext, value: unknown,
   { id, planned, ...options }: { readonly sketch?: boolean; readonly onto?: EditorScene | undefined; readonly id?: string; readonly opening?: boolean;
-    /** A design a person already has (a link, a ready-made room): what Auto design planned in it stays. */ readonly planned?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
+    /** A design a person already has (a link, a ready-made room): what Auto design planned in it stays. */ readonly planned?: boolean } = {}): { result: AgentResult; project?: ProjectDocument; also?: readonly AlsoDone[] } {
   // The business's offer and the items it knows, from one catalog: the codec and the build read the same items, a kind,
   // shape or drawn fitting it does not offer is refused by path.
   const offer = createSpecOffer(studioCtx);
@@ -355,7 +355,7 @@ export function checkSpecFor(studioCtx: StudioContext, value: unknown,
   const refused = planned ? [] : [...planningProblems(spec), ...options.opening ? [] : createPresetWidths(offer).presetWidthProblems(spec)];
   if (refused.length) return { result: { ok: false, problems: refused } };
   const built = buildFromSpec(spec, id ?? 'agent-' + Date.now().toString(36), { ...options, offer });
-  return built.ok ? { result: { ok: true, get report() { return built.report; } }, project: built.project } : { result: { ok: false, problems: built.problems } };
+  return built.ok ? { result: { ok: true, get report() { return built.report; } }, project: built.project, also: built.also } : { result: { ok: false, problems: built.problems } };
 }
 
 export type InspectCurrency = 'pln' | 'eur' | 'usd';

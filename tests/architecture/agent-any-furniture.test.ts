@@ -34,9 +34,10 @@ test('a storage piece whose inside does not go in the width asked for is refused
   }
 });
 
+// Put in by hand: a bookcase that comes with its shelves is set out so that they carry.
 test('a shelf that spans too far, by a little or a lot, is mended by the action the check gives', async () => {
   for (const width of [95, 120]) {
-    const { agent, made } = await start({ room: { width: 500, depth: 400, height: 260 }, storage: [{ piece: 'bookcase', against: 1, from: 50, width }] });
+    const { agent, made } = await start({ room: { width: 500, depth: 400, height: 260 }, storage: [{ piece: 'bookcase', empty: true, against: 1, from: 50, width, steps: [{ do: 'place-shelf', bay: 1, at: 80 }] }] });
     const checked = await agent.call('check', { design: made.design }), found = checked.findings.find((f: { severity: string }) => f.severity === 'blocking');
     assert.deepEqual(found.apply, [{ fix: 'Split the bay', actions: [{ do: 'split-bay', piece: 1, bay: 1 }] }], JSON.stringify(found));
     if (width === 95) assert.match(found.why, /Use 25 mm board/);
@@ -97,6 +98,6 @@ test('an action says of a part, by the names it takes, what it can be done to', 
   assert.equal(change.fields.tiers, undefined, 'a shoe rack has no tiers to set');
   const finish = (await agent.call('actions', { design: made.design, piece: 1 })).actions.find((a: { do: string }) => a.do === 'finish');
   assert.match(finish.does, /backing/);
-  const none = await why({ room: HALL, kitchen: [{ unit: 'base', against: 1, from: 0, width: 60 }, { unit: 'hob-top', against: 1, from: 2, width: 56, steps: [{ do: 'finish', part: 'worktop', decor: 'egger-w1100-st9' }] }] });
+  const none = await why({ room: HALL, kitchen: [{ unit: 'base', against: 1, from: 0, width: 80 }, { unit: 'hob-top', against: 1, from: 12, width: 56, steps: [{ do: 'finish', part: 'worktop', decor: 'egger-w1100-st9' }] }] });
   assert.match(none, /no finish of its own: leave out this step/);
 });

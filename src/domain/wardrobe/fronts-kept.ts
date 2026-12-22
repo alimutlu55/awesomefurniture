@@ -136,22 +136,32 @@ export const columnsKept = <T extends EditorDesign>(studioCtx: StudioContext, de
 
 /**
  * The leaf settings of `before` once bay `bay` is two bays: each bay after it keeps its own under its new number, and
- * what closed the bay closes both halves, each with the leaves its width needs (a pair becomes a door on each half, its
- * leaves' own settings with them); a bay left open is open in both. `after` has the new bays.
+ * what closed the bay closes both halves, each with the leaves its width needs (a pair becomes a door on each half, hung
+ * on the side its leaf was, its leaves' own settings with them); a bay left open is open in both. A door over this bay
+ * and the one beside it is one door still, over both halves. `after` has the new bays.
  */
 export function leavesOfSplitBay(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign, bay: number): Record<string, LeafSettings> {
   const { leaves: settings } = resolveFronts(studioCtx, before), leaves: Record<string, LeafSettings> = {};
   const { reveal } = doorFit(studioCtx, before), widths = sectionWidths(studioCtx, after), doors = cabinetDoors(studioCtx, before, sectionWidths(studioCtx, before));
+  const wider = (door: CabinetDoor | undefined) => !!door?.openings.some(o => o.bay !== bay);
   for (const [key, set] of Object.entries(settings)) {
     const at = parseLeafKey(key);
     if (!at) continue;
     if (at.bay !== bay) { leaves[leafKey(at.bay > bay ? at.bay + 1 : at.bay, at.row, at.leaf)] = set; continue; }
-    const pair = (doors.find(d => d.bay === bay && d.row === at.row)?.of ?? 1) > 1;
+    const door = doors.find(d => d.openings.some(o => o.bay === bay && o.row === at.row)), of = door?.of ?? 1, inLeft = Math.ceil(of / 2);
+    if (wider(door)) { leaves[key] = set; continue; }
     for (const half of [0, 1]) {
-      if (at.leaf === undefined) leaves[leafKey(bay + half, at.row)] = set.leaves ? { ...set, leaves: autoLeafCount(widths[bay + half]!, reveal) } : set;
+      const count = set.leaves ? autoLeafCount(widths[bay + half]!, reveal) : set.leaves;
+      if (at.leaf === undefined) leaves[leafKey(bay + half, at.row)] = count ? { ...set, leaves: count, ...(of > 1 && count === 1 ? { hinge: half ? 'right' : 'left' } : {}) } : set;
       // A leaf of a pair goes to the half it closed; a single leaf's settings are both halves'.
-      else if (!pair || at.leaf === half) leaves[leafKey(bay + half, at.row, 0)] = set;
+      else if (of < 2) leaves[leafKey(bay + half, at.row, 0)] = set;
+      else if ((at.leaf >= inLeft) === (half === 1)) leaves[leafKey(bay + half, at.row, at.leaf - half * inLeft)] = set;
     }
+  }
+  for (const o of doors.filter(wider).flatMap(d => d.openings).filter(o => o.bay === bay)) {
+    const [left, right] = [leafKey(bay, o.row), leafKey(bay + 1, o.row)], join = settings[left]?.join ?? [];
+    leaves[left] = { ...leaves[left], join: [...new Set([...join, 'right' as const])] };
+    if (join.length) leaves[right] = { join };
   }
   return leaves;
 }

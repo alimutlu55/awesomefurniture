@@ -94,7 +94,7 @@ test('a piece taken out by a change is not brought back by the same change', asy
 });
 
 test('a sink or a hob keeps nothing: filling it is refused', async () => {
-  const { made, apply } = await start({ room: wide([]), kitchen: [unit('base', 0, 80), { unit: 'sink-top', against: 1, from: 10 }] });
+  const { made, apply } = await start({ room: wide([]), kitchen: [unit('base', 0, 100), { unit: 'sink-top', against: 1, from: 10 }] });
   const sink = made.pieces.find((p: any) => p.kind === 'kitchen:sink-top').piece, done = await apply({ do: 'fill', piece: sink, bay: 1, purpose: 'utensils' });
   assert.equal(done.ok, false, JSON.stringify(done.changed)); assert.match(done.problems[0].message, /cabinet/);
 });

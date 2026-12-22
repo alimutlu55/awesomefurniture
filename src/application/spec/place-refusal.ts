@@ -4,10 +4,9 @@ import { flushAgainst } from '../../domain/studio/studio-placement';
 import { roomHeight, type Studio, type WallSide } from '../../domain/studio/studio';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
-import { carriesWorktop } from '../../domain/furniture/piece-stand';
 import { pieceOf } from '../../domain/pieces/pieces';
 import { unitAxes } from '../../domain/kitchen/kitchen-runs';
-import { worktopTopAt } from '../../domain/kitchen/worktop-solids';
+import { worktopsOf } from '../../domain/kitchen/on-worktop';
 import { type FreeStretch, rowBetween, type RowPiece } from '../../domain/practice/read-room';
 import { roomSolids } from '../../domain/practice/room-solids';
 import { placeOnWall, r1, wallNumber } from '../../domain/practice/wall-place';
@@ -231,7 +230,8 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
     const own = standing(room.scene, cabinet);
     const at = own && rowFor(room, { ...own, bottom: Math.max(0, bottom - WORKTOP), height: own.height + Math.min(bottom, WORKTOP) }, cabinet);
     /** A base cabinet ends where the worktop on it does. */
-    const topOf = (q: RowPiece) => { const c = at!.others[q.piece - 1]!; return carriesWorktop(c.state) ? r1(worktopTopAt(studioCtx, at!.others, c) ?? q.top) : q.top; };
+    const tops = worktopsOf(studioCtx, at?.others ?? []);
+    const topOf = (q: RowPiece) => { const c = at!.others[q.piece - 1]!; const over = tops.find(t => t.units.includes(c.id)); return over ? r1(over.y + over.height) : q.top; };
     const inWay = at?.row.filter(q => shares(spanOf(q), own!.span) && topOf(q) > bottom + TOUCH) ?? [];
     return inWay.length ? inWay.map(q => `${at!.name(q.piece)} is in the way, ${q.bottom > bottom ? `from ${q.bottom} cm up` : `up to ${topOf(q)} cm`}.`).join(' ') : refused;
   }

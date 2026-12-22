@@ -12,7 +12,8 @@ import { cabinetDoors } from '../wardrobe/door-layout';
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { fitting, type FittingDef, hasTrait } from '../wardrobe/fittings';
 import { slides } from '../wardrobe/sliding-doors';
-import { placeOnWall, r1, turned } from './wall-place';
+import { placeOf } from './piece-place';
+import { r1, turned } from './wall-place';
 
 /**
  * What the practice rules (practice-rules.ts) ask of a piece, read from its design and its place alone: no board is set
@@ -80,7 +81,7 @@ function closedBays(studioCtx: StudioContext, design: PlacedPiece['design'], ext
 export function pieceFacts(studioCtx: StudioContext, p: PlacedPiece & { readonly n: number }, all: readonly PlacedPiece[], studio: Studio | undefined,
   { inFront, asked, behind }: { readonly inFront: number | null; readonly asked: boolean; readonly behind: readonly (readonly [number, number])[] }): PieceFacts {
   const { design } = p, faces = p.fixture ? [] : cornerFaceWidths(studioCtx, p, all), bays = design.secs.slice(0, design.n), fittings = bays.flat().map(q => q.k);
-  const at = placeOnWall(studio, { x: p.x, z: p.z, angle: p.angle, w: design.w, d: design.d }), wide = (list: typeof faces) => list.reduce((sum, s) => sum + s.to - s.from, 0);
+  const at = placeOf(studioCtx, p, all, studio), wide = (list: typeof faces) => list.reduce((sum, s) => sum + s.to - s.from, 0);
   const cabinet = !p.fixture && !installationKind(design), from = at.from ?? 0;
   const things = bays.map((bay, i) => bay.filter(q => fitting(q.k)?.nature !== 'space').length + (design.dividers ?? []).filter(b => b.i === i).length);
   const extents = cabinet ? bayExtents(studioCtx, design) : [], corner = cornerBay(extents, faces);

@@ -340,11 +340,13 @@ test('an agent says who the design is for before it adds, and can set what is th
   const offered = (await ok('actions', { design: design.design })).actions.find((a: any) => a.do === 'person');
   assert.deepEqual([offered.fields.height.min, offered.fields.height.max], [120, 215]);
   const said = await ok('apply', { design: design.design, revision: design.revision, actions: [{ do: 'person', height: 160 }, { do: 'add', storage: { piece: 'desk', against: 2 } }] });
-  assert.deepEqual([said.person.height, said.person.heights.worktop, said.pieces.map((p: any) => p.height)], [160, 91, [86, 71]]);
+  const tops = async () => (await ok('view_design', { design: design.design })).pieces.map((p: any) => p.top);
+  assert.deepEqual([said.changed.person.height, said.changed.person.heights.worktop, await tops()], [160, 91, [86, 71]]);
   const fitted = await ok('apply', { design: design.design, revision: said.revision, actions: [{ do: 'person', fit: true }] });
-  assert.deepEqual(fitted.pieces.map((p: any) => p.height), [87, 71]);
+  assert.deepEqual([fitted.changed.person, await tops()], [undefined, [87, 71]], 'the person is as they were');
+  assert.equal((await ok('view_design', { design: design.design })).person.height, 160);
   const refused = await answer('apply', { design: design.design, revision: fitted.revision, actions: [{ do: 'person', tall: 160 }] });
   assert.match(refused.value.problems[0].message, /"height", "reach", "fit"/);
   const low = await answer('apply', { design: design.design, revision: fitted.revision, actions: [{ do: 'person', height: 90 }] });
-  assert.equal(low.value.problems[0].path, 'actions[0]');
+  assert.equal(low.value.problems[0].path, 'actions[0].height');
 });

@@ -45,7 +45,7 @@ test('what stands in the room besides cabinets is named from its registries, and
 });
 test('any furniture has a kind of cabinet to start from: tall, low or hung, or under a worktop, by the sizes each can be', async () => {
   const divide = section(await text({ topic: 'design' }), /Divide/);
-  for (const said of [/`wardrobes`.*60 to 300 high, 20 to 600 wide, 15 to 90 deep/, /`storage`: from 45 high/, /"empty": true/, /`kitchen`.*worktop/]) assert.match(divide, said);
+  for (const said of [/`wardrobes`.*60 to 300 high, 20 to 600 wide, 15 to 90 deep/, /`storage`: from 42 high/, /"empty": true/, /`kitchen`.*worktop/]) assert.match(divide, said);
   // Another studio's own sizes, not the widest there are.
   const own = agentDesignGuide({ units: [], fittings: [], sizes: { tall: { w: [40, 300], h: [200, 260], d: [40, 65] }, low: 70 } });
   assert.match(own, /200 to 260 high, 40 to 300 wide, 40 to 65 deep/); assert.match(own, /`storage`: from 70 high/);

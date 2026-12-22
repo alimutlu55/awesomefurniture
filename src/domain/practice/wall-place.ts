@@ -12,14 +12,16 @@ export const turned = (angle: number) => { const a = r1(((angle % 360) + 540) % 
 export const wallNumber = (id: string): number | string => Number(id.replace(/^w/, '')) || id;
 
 /** The wall a piece stands flush and square against, and where along it: on its front face, or on its back (`side`),
- * where `from` is measured from that face's left end as someone facing it sees it. */
-export function placeOnWall(studio: Studio | undefined, c: Footing): { against: number | string | null; from: number | null; side?: 'back' } {
+ * where `from` is measured from that face's left end as someone facing it sees it. `under`: the cabinet a sink or hob
+ * stands on, whose wall is its wall: it stands in the middle of the worktop, not against the wall. */
+export function placeOnWall(studio: Studio | undefined, c: Footing, under: Footing = c): { against: number | string | null; from: number | null; side?: 'back' } {
   for (const w of studio?.walls ?? []) {
     const line = wallLine(studio!, w);
     if (!line) continue;
     const turn = ((c.angle - line.angle) % 360 + 360) % 360, a = c.angle * Math.PI / 180;
     const bx = c.x - Math.sin(a) * c.d / 2 - line.a.x, bz = c.z - Math.cos(a) * c.d / 2 - line.a.z;
-    const along = bx * line.ux + bz * line.uz, across = bx * line.nx + bz * line.nz;
+    const along = bx * line.ux + bz * line.uz;
+    const across = (under.x - Math.sin(a) * under.d / 2 - line.a.x) * line.nx + (under.z - Math.cos(a) * under.d / 2 - line.a.z) * line.nz;
     for (const side of ['front', 'back'] as const) {
       const face = wallFace(studio!, w, side), back = side === 'back';
       const square = back ? Math.abs(turn - 180) < .5 : turn < .5 || turn > 359.5, flush = Math.abs(across - (back ? -1 : 1) * w.thickness / 2) < 2;

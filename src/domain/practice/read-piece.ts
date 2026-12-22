@@ -16,7 +16,8 @@ import { fittingFrontType, FRONT_TYPES } from '../wardrobe/front-types';
 import { slides } from '../wardrobe/sliding-doors';
 import { wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import { resolveShape, sectionOrigins } from '../wardrobe/shape/wardrobe-shape';
-import { placeOnWall, r1, r2, turned } from './wall-place';
+import { placeOf } from './piece-place';
+import { r1, r2, turned } from './wall-place';
 
 /**
  * A piece of furniture as text: everything built in it and where, for someone who cannot see it (an agent). Read from the
@@ -81,7 +82,7 @@ export function readPiece(studioCtx: StudioContext, piece: PlacedPiece, all: rea
   const design = piece.design, y = piece.y, faces = cornerFaceWidths(studioCtx, piece, all), boards = pieceBoards(studioCtx, piece, all);
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing);
   const floor: number = geometry.interiorFloor(), widths = geometry.widths() as number[], origins = sectionOrigins(studioCtx, design);
-  const place = placeOnWall(studio, { x: piece.x, z: piece.z, angle: piece.angle, w: design.w, d: design.d });
+  const place = placeOf(studioCtx, piece, all, studio);
   const span = (b: Rect): Extent => ({ across: [r2(b.x0), r2(b.x1)], up: [r2(y + b.y0), r2(y + b.y1)] });
   const cabinet = !piece.fixture && !installationKind(design);
   const layout = cabinet ? widths.map((_, i) => geometry.computeLayout(i) as (Rect & { x0: number; w: number })[]) : [];
