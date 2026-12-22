@@ -42,6 +42,7 @@ import type { FaceWidth } from '../../domain/kitchen/corner-widths';
 import { frontMadeStyle } from '../../domain/wardrobe/made-fronts';
 import { styleGrips, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
 import { styledPanel } from './front-style-geometry';
+import { createRunningFigure, type RunningFigure } from './running-figure';
 import { frameMetal } from './front-surface';
 import { drawerFronts } from '../../domain/drawings/drawer-fronts';
 import { type Board, cabinetBoards, type MountedBoard } from '../../domain/drawings/cabinet-boards';
@@ -103,6 +104,9 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     const resolveDrawerFronts = () => cutDrawerFronts ??= drawerFronts(studioCtx, cutBoards());
     const drawerFrontAt = (x0: number, x1: number, y0: number) => resolveDrawerFronts()
         .find(b => b.x0 < x1 && b.x1 > x0 && Math.abs(b.y0 - y0) < .05);
+    /** Where the figure runs on from front to front, worked out when the first front is drawn. */
+    let running: RunningFigure | undefined;
+    const figure: RunningFigure = front => (running ??= createRunningFigure({ studioCtx }).runningFigure(getRenderDesign(), cutBoards()))(front);
     /** A drawer's overlay front as Make cuts it (drawer-fronts.ts), found by the drawer's span: its middle is in it. */
     const overlayFrontOver = (x0: number, x1: number, y0: number, y1: number) => resolveDrawerFronts()
         .find(b => b.overlay && b.x0 < x1 && b.x1 > x0 && (b.y0 + b.y1) / 2 > y0 && (b.y0 + b.y1) / 2 < y1);
@@ -148,7 +152,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             handle: resolveHandle(studioCtx, resolveMaterials(design)), reveal: frontRevealOf(design),
             shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(studioCtx, design, x0, x1), seatSpan: { z0: backFaceOf(studioCtx, design), z1: baseDepthOf(studioCtx, design).z1 }, frontStyle: f => frontMadeStyle(studioCtx,
                 design, f), styleMaterials,
-            ownFront: kitchenOwnFront, ownHandle: it => pullOf(it.handle), opens: true, cornerSide: it => (corners ??= cornerDoorSides(studioCtx, design)).get(it) ?? cornerDoorSide(it) }) : null;
+            figure, ownFront: kitchenOwnFront, ownHandle: it => pullOf(it.handle), opens: true, cornerSide: it => (corners ??= cornerDoorSides(studioCtx, design)).get(it) ?? cornerDoorSide(it) }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
@@ -216,8 +220,9 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const cutFront = behind || cut ? undefined : asCut;
             const made = cutFront ? frontMadeStyle(studioCtx, rd, cutFront) : undefined;
             const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
-            if (!(made && styledPanel(outline, frontStock, front!.centre, made, { ...styleMaterials, face: override ? P : mf }, slide, { offsetCm: rect.x0 + rd.w / 2 })))
-                slab(frontW, front!.y1 - front!.y0, frontStock, frontCx, (front!.y0 + front!.y1) / 2, front!.centre, override ? P : mf, slide);
+            const place = cutFront && figure(cutFront);
+            if (!(made && styledPanel(outline, frontStock, front!.centre, made, { ...styleMaterials, face: override ? P : mf }, slide, { offsetCm: rect.x0 + rd.w / 2, place })))
+                slab(frontW, front!.y1 - front!.y0, frontStock, frontCx, (front!.y0 + front!.y1) / 2, front!.centre, override ? P : mf, slide, place);
             const { handle, metal: pullMetal } = pullOf(it.handle), pull = behind || (made && styleGrips(made)) ? null : handleMesh(handle, frontW, pullMetal, false, false, made);
             if (pull) {
                 // Across its middle, as Make drills it: the same place on every drawer (handles.ts `centred`).

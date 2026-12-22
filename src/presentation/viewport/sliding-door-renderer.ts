@@ -16,6 +16,7 @@ import { FRAME, infillRects, slidingHeights, slidingLeaves, slidingOpenShift, sl
 import { frontMadeStyle } from '../../domain/wardrobe/made-fronts';
 import { styleGrips } from '../../domain/wardrobe/front-styles';
 import { styledPanel } from './front-style-geometry';
+import type { RunningFigure } from './running-figure';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 type Resources = Parameters<typeof createDecorMaterial>[0];
@@ -32,9 +33,11 @@ export function createSlidingDoorRenderer({ studioCtx }: { readonly studioCtx: S
    * into the top and base and do not show), drawn with the parts a hinged door is: its board as panelBuilder makes it, a
    * glass or mirror decor as decorateFront and the mirror (mirror-surface.ts) draw it, the pull from the handle registry
    * (handleMesh, where handlePlacement puts it) and an aluminium leaf's frame in the handles' metal (its upright profiles are its pull).
-   * Each leaf runs along x as far as slidingOpenShift says it goes.
+   * Each leaf runs along x as far as slidingOpenShift says it goes. The figure runs on over the leaves and an aluminium leaf's
+   * panels where they are cut from one panel (`figure`, running-figure.ts).
    */
-  function renderSlidingDoors(design: EditorState, group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Resources, panel: Material, hardware: Material): Object3D[] {
+  function renderSlidingDoors(design: EditorState, group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Resources, panel: Material, hardware: Material,
+      figure?: RunningFigure): Object3D[] {
       const setup = slidingSetup(studioCtx, design), leaves = slidingLeaves(studioCtx, design), shift = slidingOpenShift(leaves), build = panelBuilder(box, prism);
       const { y0: leafBottom, y1: leafTop } = slidingHeights(studioCtx, design, setup), pull = slidingPull(studioCtx, design);
       const owned = ((group.userData.ownedMaterials ??= []) as Material[]);
@@ -66,7 +69,7 @@ export function createSlidingDoorRenderer({ studioCtx }: { readonly studioCtx: S
               for (const r of infillRects(leaf, false)) {
                   const m = decor(r.decorId), glass = getDecor(studioCtx, r.decorId).category === 'glass_mirror', t = glass ? FRAME.infill.glass : FRAME.infill.board;
                   const outline = rect(at(r.x0), at(r.x1), r.y0, r.y1);
-                  const face = build(outline, t, 0, m, pivot);
+                  const face = build(outline, t, 0, m, pivot, figure?.(r));
                   face.castShadow = face.receiveShadow = true;
                   if (isMirror(m)) addMirror(outline, t, 0, m, pivot);
               }
@@ -75,8 +78,9 @@ export function createSlidingDoorRenderer({ studioCtx }: { readonly studioCtx: S
               // pull, unless its style is its own grip.
               const m = decor(leaf.decorId), outline = rect(-w / 2, w / 2, leafBottom, leafTop);
               const made = frontMadeStyle(studioCtx, design, { x0: leaf.x0, x1: leaf.x1, y0: leafBottom, y1: leafTop, decorId: leaf.decorId });
-              if (!styledPanel(outline, leaf.depth, 0, made, { face: m, metal: () => hardware, infill: decor }, pivot, { offsetCm: leaf.x0 })) {
-                  const face = build(outline, leaf.depth, 0, m, pivot);
+              const onSheet = figure?.({ x0: leaf.x0, x1: leaf.x1, y0: leafBottom, y1: leafTop });
+              if (!styledPanel(outline, leaf.depth, 0, made, { face: m, metal: () => hardware, infill: decor }, pivot, { offsetCm: leaf.x0, place: onSheet })) {
+                  const face = build(outline, leaf.depth, 0, m, pivot, onSheet);
                   face.castShadow = face.receiveShadow = true;
               }
               decorateFront(outline, leaf.depth, 0, m, pivot);
