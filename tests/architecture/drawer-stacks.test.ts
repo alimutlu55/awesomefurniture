@@ -260,3 +260,13 @@ test('drawer stacks · an agent sets a piece or one bay out, reads the way back,
   const refused = spec({ piece: 'bookcase', steps: [{ do: 'drawer-sizing', way: 'equal' }] });
   assert.ok(!refused.ok && /No drawers stand one over another/.test(refused.problems[0]!.message), JSON.stringify(refused));
 });
+
+test('drawer stacks · a new piece asked for at another height keeps its fronts equal, and its drawers while they fit', () => {
+  for (const id of ['chest', 'sideboard', 'desk', 'changing-unit', 'drinks-cabinet', 'tv-unit']) for (const h of [60, 73, 80, 85, 96, 110, 130]) {
+    const commands = createSceneCommands(() => scene, { studioCtx: S }), scene = startingScene(), was = built(id).design;
+    const { state } = commands.addCabinet(false, 'regular', undefined, { ...presetChoice(S, id), h })!;
+    for (const fronts of cut(state)) assert.ok(spread(fronts) <= 1.001, `${id} ${h}: ${fronts}`);
+    sound(state, `${id} ${h}`);
+    if (id === 'chest' && h >= 80) assert.equal(state.secs[0]!.length, was.secs[0]!.length, `${h}: no drawer lost`);
+  }
+});

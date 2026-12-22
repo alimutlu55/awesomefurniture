@@ -87,6 +87,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         if (copy && standsInRuns(source.state)) return duplicateKitchenUnit(source.id);
         const scene = getScene(), original = source, bounds = collision.sceneBounds(), id = scene.nextWardrobeId;
         const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty);
+        const built = structuredClone(state);
         // A storage piece's stamped size is exact, as an asked size is: never shrunk to the room. An axis asked for wins
         // (a sketch of a storage template is drawn at its own size, B75); the stamped size fills the rest.
         const asked: CreationSize = !copy && state.piecePreset
@@ -114,7 +115,10 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(studioCtx, cabinet.state)));
             cabinet.state.sel = Math.min(cabinet.state.sel, cabinet.state.n - 1);
         }
-        createDesignCommands(studioCtx, () => cabinet.state, { report }, { fittings, items, limits }).fitToShape(); if (!copy && size.preset) namePiece(cabinet, size.preset);
+        const fit = createDesignCommands(studioCtx, () => cabinet.state, { report }, { fittings, items, limits }).fitToShape;
+        // A storage piece asked for at another height than its preset's: its drawers share the difference as their fronts do.
+        if (!copy && cabinet.state.h !== built.h && isRegularShape(cabinet.state.shape)) refitDrawers(built, cabinet.state, fit, true); else fit();
+        if (!copy && size.preset) namePiece(cabinet, size.preset);
         checkpoint();
         applyMaxReach(cabinet.state, scene.maxReach);
         scene.wardrobes.push(cabinet);

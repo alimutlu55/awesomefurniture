@@ -179,13 +179,14 @@ function sized(studioCtx: StudioContext, design: EditorDesign): (FrontStack & { 
 
 /** The fittings of `after`, the same piece edited, with every stack that was equal in `before` equal again and every
  * growing one growing: a change of what the fronts cover or of their room does not unsettle them. With `resized`, only the
- * stacks whose drawers the edit made taller or lower. A stack that cannot be so any more stays as the edit left it. */
+ * stacks whose drawers the edit made taller or lower. A stack the edit took a drawer from is still that stack; one that
+ * cannot be so any more stays as the edit left it. */
 export function keepSizing(studioCtx: StudioContext, before: EditorDesign, after: EditorDesign, resized = false): Secs {
   const had = sized(studioCtx, before);
   if (!had.length) return after.secs;
   const inner = !fittingsShowFronts(after) && !overlaysDrawers(after);
   return frontStacks(studioCtx, after, inner ? 'inner' : 'overlay').reduce((secs, stack) => {
-    const was = had.find(s => s.bay === stack.bay && s.items.join() === stack.items.join());
+    const was = had.find(s => s.bay === stack.bay && stack.items.every(j => s.items.includes(j)));
     if (!was || resized && stack.items.every(j => before.secs[stack.bay]![j]!.h === after.secs[stack.bay]![j]!.h)) return secs;
     const set = setOut(after, stack, was.way);
     return 'refused' in set ? secs : withHeights(secs, stack, set.heights);
