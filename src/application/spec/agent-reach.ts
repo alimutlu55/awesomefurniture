@@ -136,6 +136,7 @@ export const COMMANDS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   normalizeSelection: inner('what is chosen, never the design'), restoreSection: inner('a drag put back when it is let go nowhere'),
   clampWidths: inner('bays kept within their limits after a size change'), fitColumns: inner('fittings kept in their bay after a size change'),
   compressBay: inner('a bay made to fit after a size change'), fitToShape: inner('fittings kept under a shaped top'), refitAfterSize: inner('the inside refitted after a size change'),
+  followWidths: inner('shelves and fittings kept to the sides of a bay whose width changes'),
   limitWidth: inner('the widest a kitchen unit can be for what it holds'), shelfOpenEnd: inner('which end of a shelf board is open'),
   slidingAccess: inner('which pull-outs sliding doors close off'), slidingRemedies: inner('what would free a pull-out'),
   alignDividerTo: inner('a board snapping to a line while it is dragged: a step gives its exact place'), setReachLine: inner('a line drawn in the view, never the design'),

@@ -205,7 +205,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             return false;
         }
         const pose = { x: fitted.x, y: fitted.y, z: fitted.z };
-        const previous = structuredClone(state), previousPose = { x: cabinet.x, y: cabinet.y, z: cabinet.z };
+        const previous = structuredClone(state), previousPose = { x: cabinet.x, y: cabinet.y, z: cabinet.z }, widthsBefore = geometry.widths();
         let next = state.shape && key !== 'd' ? resizeShape(state.shape, state.w, key === 'w' ? requested : state.w, state.h, key === 'h' ? requested : state.h) : state.shape;
         if (key === 'h') {
             const top = next ?? regularShape(state.w, requested);
@@ -262,7 +262,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             if (recordHistory) discardCheckpoint();
             return false;
         }
-        design.refitAfterSize(key === 'h' ? state.h - previous.h : 0);
+        design.refitAfterSize(key === 'h' ? state.h - previous.h : 0, widthsBefore);
         const conflict = state.dividers.find((d, j) => !geometry.dividerValid(d, j));
         if (conflict) {
             onBlocked?.(conflict.i);
@@ -270,7 +270,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             state.shape = previous.shape;
             Object.assign(cabinet, previousPose);
             if (recordHistory) discardCheckpoint();
-            report('Move the dividers or items before reducing the wardrobe size');
+            report('Something inside is in the way: move it or take it out, then change the size.');
             return false;
         }
         // A width change scales slopes, so say what the slope is now.

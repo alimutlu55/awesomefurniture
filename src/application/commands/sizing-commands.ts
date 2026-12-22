@@ -6,8 +6,10 @@ type Ports = {
   readonly studioCtx: StudioContext;
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'report' | 'milestone' | 'changed'>;
-    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'widths' | 'bayMinW' | 'itemMinW' | 'used' | 'ih' | 'effectiveMin' | 'computeLayout' | 'okItem' | 'overflow' | 'narrowToFit' | 'dividerValid' | 'clampDivider'>;
+    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'widths' | 'bayMinW' | 'itemMinW' | 'itemFeasible' | 'used' | 'ih' | 'effectiveMin' | 'computeLayout' | 'okItem' | 'overflow' | 'narrowToFit' | 'dividerValid' | 'clampDivider'>;
 };
+/** How near its bay's side an edge counts as reaching it (cm): sizes are kept to the millimetre. */
+const REACHES = .2;
 export function createSizingCommands({ getDesign, effects, rules, studioCtx }: Ports) {
     function clampWidths() {
         if (getDesign().n < 2) {
@@ -118,8 +120,26 @@ export function createSizingCommands({ getDesign, effects, rules, studioCtx }: P
         }
         return { removed, boards, squeezed };
     }
-    function refitAfterSize() {
+    /** What reached the right side of its bay reaches it still, each bay's width having been `was`: a shelf board, a fitting
+     * across the bay or beside an upright. A fitting that is not made that wide or that narrow keeps its size. */
+    function followWidths(was: readonly number[]) {
+        const design = getDesign(), ws = rules.widths();
+        if (was.length !== ws.length) return;
+        ws.forEach((to, i) => {
+            const from = was[i]!, reaches = (x: number | undefined) => x !== undefined && x >= from - REACHES;
+            if (Math.abs(to - from) < .01) return;
+            design.dividers = design.dividers.map(d => d.i !== i ? d : { ...d, ...(d.orientation === 'horizontal' && reaches(d.x1) ? { x1: to } : {}), ...(d.area && reaches(d.area.x1) ? { area: { ...d.area, x1: to } } : {}) });
+            for (const it of design.secs[i]!) {
+                if (!it.w || it.ax || !reaches((it.x ?? 0) + it.w)) continue;
+                const w = Math.round((to - (it.x ?? 0)) * 100) / 100;
+                if (w >= rules.itemMinW(it) && rules.itemFeasible(it.k, w)) it.w = w;
+            }
+        });
+    }
+    /** The inside after a new size; `was`: each bay's width before it. */
+    function refitAfterSize(was?: readonly number[]) {
         clampWidths();
+        if (was) followWidths(was);
         // A new size changes the slope, so vertical dividers take their tops from it again.
         getDesign().dividers = getDesign().dividers.map(d => d.i < getDesign().n ? rules.clampDivider(d) : d);
         const ws = rules.widths();
@@ -155,9 +175,10 @@ export function createSizingCommands({ getDesign, effects, rules, studioCtx }: P
         x = Math.max(25, Math.min(total - 25 * (getDesign().n - 1), x));
         const rest = total - x - 25 * (getDesign().n - 1), weights = ws.map((w, j) => j === i ? 0 : Math.max(0, w - 25)), sum = weights.reduce((a, b) => a + b);
         getDesign().wt = ws.map((_, j) => j === i ? x : 25 + (sum ? rest * weights[j]! / sum : rest / (getDesign().n - 1))).concat([100, 100, 100, 100, 100, 100]).slice(0, 6);
+        followWidths(ws);
         getDesign().proposal = null;
         effects.milestone('cut');
         effects.changed();
     }
-    return { clampWidths, fitColumns, compressBay, fitToShape, refitAfterSize, setWidth };
+    return { clampWidths, fitColumns, compressBay, fitToShape, refitAfterSize, followWidths, setWidth };
 }

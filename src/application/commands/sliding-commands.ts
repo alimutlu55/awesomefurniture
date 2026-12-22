@@ -20,6 +20,8 @@ type Ports = {
     /** What the business offers: a leaf or panel decor, a leaf build, a sliding system or a panel layout it does not offer
      * is refused (B68, B83). */
     items: ItemOffer;
+    /** What reached its bay's side goes with it, each bay's width having been `was` (sizing-commands.ts). */
+    followWidths(was: readonly number[]): void;
 };
 
 /** The short words on a remedy's button. */
@@ -30,7 +32,7 @@ export const remedyButton = (r: SlidingRemedy) => r.kind === 'leaves' ? `Use ${r
  * gear, frame and panels, and the one-tap changes that free a drawer the doors stand in front of
  * (geometry/wardrobe-rules/sliding-access.ts). Each change is one undo step; one that cannot be made says why.
  */
-export function createSlidingCommands({ getDesign, run, effects, items, studioCtx }: Ports) {
+export function createSlidingCommands({ getDesign, run, effects, items, followWidths, studioCtx }: Ports) {
     /** False, with the reason said, when the business does not offer the decor (offeredItem). */
     const offersDecor = (decorId: string) => {
         const offer = offeredItem(items, 'materials', decorId);
@@ -157,8 +159,9 @@ export function createSlidingCommands({ getDesign, run, effects, items, studioCt
         const d = getDesign();
         if (widths.length !== d.n || widths.some(w => !Number.isFinite(w) || w < 25)) return false;
         run(() => {
-            const design = getDesign();
+            const design = getDesign(), was = createWardrobeGeometry(studioCtx, getDesign).widths();
             design.wt = [...widths, ...design.wt.slice(widths.length)].slice(0, Math.max(6, design.wt.length));
+            followWidths(was);
         });
         effects.milestone('cut');
         return true;
