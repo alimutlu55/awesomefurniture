@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { drawerMechanism } from '../../domain/wardrobe/drawer-mechanism';
-import { RUNNER_ENTRY } from '../../domain/hardware/hardware-registry';
+import type { RunnerGeometry } from '../../domain/hardware/runner-geometry';
 import { drawerSlide } from './drawer-slide';
 import { handleMesh } from './hardware';
 import { resolveHandle } from '../../domain/wardrobe/handles';
@@ -21,9 +21,6 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
  * furniture it is building. Centimetres; x along the width, y up, z towards the front.
  */
 
-/** An applied front's box stands this far behind the carcass's front edge (the runner's standoff). */
-const STANDOFF = (RUNNER_ENTRY.rules.clearanceMm.standoff ?? 2) / 10;
-
 /** A mesh placed at a point, casting and receiving shadows. */
 export function partMesh(geometry: THREE.BufferGeometry, material: THREE.Material, parent: THREE.Object3D, x: number, y: number, z: number) {
   const m = new THREE.Mesh(geometry, material);
@@ -39,12 +36,14 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
  * system's (door-renderer.ts). */
 export function createFrontParts({ studioCtx, box, group, face, depth, rearFace, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6,
   frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS,
-  handle: givenHandle, pullMetal = metal, reveal, shelfSpan, frontStyle, styleMaterials, pieceLeft = 0, figure }: {
+  handle: givenHandle, pullMetal = metal, reveal, shelfSpan, frontStyle, styleMaterials, pieceLeft = 0, figure, runner }: {
   handleless?: boolean; shelfThickness?: number; frontThickness?: number; drawerThickness?: number;
   /** The cabinet's handle (handles.ts) and its fronts' reveal, the piece's own (front-values.ts frontRevealOf). Cm. */
   handle?: ReturnType<typeof resolveHandle>; reveal: number;
   /** The pulls' metal where a front has a handle of its own; absent: `metal`, as its runners. */
   pullMetal?: THREE.Material;
+  /** What its drawers run on (piece-runner.ts). */
+  runner: RunnerGeometry;
   /** The style a front panel of this rectangle is made in (made-fronts.ts frontMadeStyle); absent: plain slabs. */
   frontStyle?(front: MadeFront): FrontStyleDef;
   /** The metal of a style's aluminium frame and the material of its infill (by decor id); absent: drawn in the front's. */
@@ -97,8 +96,8 @@ export function createFrontParts({ studioCtx, box, group, face, depth, rearFace,
   };
   /** A drawer behind its applied front as it is built and hung (drawer-mechanism.ts): its own box front, open box and
    * runners. Returns the part that travels, for the front and its pull to go on. */
-  const drawerBox = (cx: number, y: number, w: number, h: number) => drawerSlide(group, box, drawerMechanism({
-    x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h, frontBack: depth / 2 - STANDOFF, rear: rearFace - depth / 2, applied: true, thickness: drawerThickness,
+  const drawerBox = (cx: number, y: number, w: number, h: number) => drawerSlide(group, box, drawerMechanism(runner, {
+    x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h, frontBack: depth / 2 - runner.setbackMm / 10, rear: rearFace - depth / 2, applied: true, thickness: drawerThickness,
   }), { box: drawer, metal });
   return { panel, shelves, drawerBox, pull };
 }

@@ -11,6 +11,12 @@
       "note": "Bounds the editor scene and its coordinate range."
     }
   },
+  "src/domain/hardware/drawer-hardware.ts": {
+    "SHOWN_OPEN": {
+      "reason": "not-construction",
+      "note": "How far a drawer is drawn open, as a share of its runner: how it is shown, never how it is built."
+    }
+  },
   "src/domain/hardware/fit-time.ts": {
     "BOARD_MINUTES": {
       "reason": {
@@ -97,6 +103,12 @@
       "note": "A Clamex P-14 pair, 64 mm long and 27 mm across the joint (Lamello catalogue 26/27)."
     }
   },
+  "src/domain/hardware/own-runner.ts": {
+    "NARROWEST_DRAWER_MM": {
+      "reason": "platform-proven-limit",
+      "note": "The narrowest opening any drawer goes in (the drawer fittings' own least width), which an own runner must leave a box in."
+    }
+  },
   "src/domain/kitchen/cargo-pullout.ts": {
     "CARGO_MOVIX_SPECS": {
       "reason": "platform-proven-limit",
@@ -163,12 +175,6 @@
     }
   },
   "src/domain/make/drawer-box.ts": {
-    "BOTTOM_GROOVE": {
-      "reason": {
-        "planned": "B30"
-      },
-      "note": "Drawer bottom groove dimensions belong to the selected drawer system."
-    },
     "BOTTOM_PLAY": {
       "reason": {
         "planned": "B30"

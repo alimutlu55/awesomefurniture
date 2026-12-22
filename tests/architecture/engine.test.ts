@@ -197,7 +197,7 @@ test('engine · rule packs: the manufacturing check is shown whole, with severit
   assert.deepEqual(split, { kind: 'split-bay', piece: 4, bay: 0 }, 'the fix splits the bay the shelf spans');
   assert.deepEqual(e.findings.map(f => f.severity), [...e.findings.map(f => f.severity)].sort((a, b) => ['blocking', 'warning', 'advice'].indexOf(a) - ['blocking', 'warning', 'advice'].indexOf(b)));
   assert.deepEqual(evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, input)).findings, e.findings, 'deterministic');
-  assert.deepEqual(RULE_PACKS.map(p => p.key), ['manufacturing', 'drilling', 'buildability', 'engineering', 'clearance']);
+  assert.deepEqual(RULE_PACKS.map(p => p.key), ['manufacturing', 'drilling', 'buildability', 'engineering', 'clearance', 'comfort']);
 });
 
 test('engineering · a heavy shelf, a long rail and an overloaded pull-down rail are reported with a fix', () => {
@@ -258,7 +258,7 @@ test('engineering · an appliance weighs what it weighs and rests on its feet on
   const sag = tower.loads.find(l => l.kind === 'shelf-sag' && l.board === share!.board)!;
   assert.equal(sag.kg, oven.kg);
   // On its feet a weight bends the shelf less than the same weight spread over it, and it creeps in full.
-  const decor = decorOf(shelf, tower.piece.design), span = shelf.x1 - shelf.x0, own = shelfSag(PLATFORM_STUDIO, shelf, span, 0, decor);
+  const decor = decorOf(PLATFORM_STUDIO, shelf, tower.piece.design), span = shelf.x1 - shelf.x0, own = shelfSag(PLATFORM_STUDIO, shelf, span, 0, decor);
   const onFeet = shelfSag(PLATFORM_STUDIO, shelf, span, 0, decor, 35) - own, spread = shelfSag(PLATFORM_STUDIO, shelf, span, 35, decor) - own;
   const kDef = substrateOf(PLATFORM_STUDIO, decor, shelf.cut.thickness).kDef, L = span * 10, a = FEET_INSET * 10;
   // Two equal loads a from the ends against an even load: a(3L² − 4a²) / (5L³/8), each with its own creep.

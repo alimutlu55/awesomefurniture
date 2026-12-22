@@ -1,6 +1,7 @@
-import type { FixAction } from '../../domain/engine/rules/engine-rules';
+import type { FixAction, PlacedAt } from '../../domain/engine/rules/engine-rules';
 import type { Construction } from '../../domain/make/make-construction';
 import type { SlidingFronts } from '../../domain/wardrobe/front-styles';
+import type { createDesignCommands } from '../commands/design-commands';
 import type { EditorScene } from '../projects/editor-scene';
 
 /**
@@ -22,6 +23,16 @@ export interface FixPorts {
   readonly raiseItem: (bay: number, item: number, by: number) => boolean;
   /** Resizes the active piece as the size fields do. */
   readonly resize?: (axis: 'w' | 'h' | 'd', value: number) => boolean;
+  /** On the active piece: what the Comfort check's buttons run (comfort-commands.ts, bay-floor-commands.ts), and how high it
+   * hangs over the floor. */
+  readonly comfort?: Pick<ReturnType<typeof createDesignCommands>, 'lowerFittings' | 'toPullDownRail' | 'setBayFloor'> & { readonly hangAt: (y: number) => boolean };
+  /** Makes the piece, or the whole kitchen it is part of, `to` cm high (height-fit.ts). */
+  readonly fitHeight?: (piece: number, to: number) => boolean;
+  /** Stands pieces at other places on the floor, together (cabinet-piece-commands.ts movePieces); false, with the reason said, where one cannot. */
+  readonly movePieces?: (to: readonly PlacedAt[]) => boolean;
+  /** A sink or hob off its worktop: onto the nearest one, or given a cabinet of its own (worktop-commands.ts). */
+  readonly moveOntoWorktop?: (piece: number) => boolean;
+  readonly putCabinetUnder?: (piece: number) => boolean;
 }
 
 /** Applies `action`; false when its piece or bay no longer exists (the design changed since the finding). */
@@ -61,5 +72,32 @@ export function applyFix(action: FixAction, ports: FixPorts): boolean {
     case 'set-size':
       ports.select(piece.id);
       return ports.resize?.(action.axis, action.value) ?? false;
+    case 'lower-fitting':
+      if (action.items.some(item => !piece.state.secs[action.bay]?.[item])) return false;
+      ports.select(piece.id);
+      return ports.comfort?.lowerFittings(action.bay, action.items, action.top) ?? false;
+    case 'pull-down-rail':
+      if (!piece.state.secs[action.bay]?.[action.item]) return false;
+      ports.select(piece.id);
+      return ports.comfort?.toPullDownRail(action.bay, action.item, action.reach) ?? false;
+    case 'hang-at':
+      ports.select(piece.id);
+      return ports.comfort?.hangAt(action.y) ?? false;
+    case 'bay-floor':
+      ports.select(piece.id);
+      return ports.comfort?.setBayFloor(action.bay, true) ?? false;
+    case 'fit-height':
+      ports.select(piece.id);
+      return ports.fitHeight?.(piece.id, action.to) ?? false;
+    case 'move-pieces':
+      if (action.to.some(at => !ports.scene().wardrobes.some(w => w.id === at.piece))) return false;
+      ports.select(piece.id);
+      return ports.movePieces?.(action.to) ?? false;
+    case 'onto-worktop':
+      ports.select(piece.id);
+      return ports.moveOntoWorktop?.(piece.id) ?? false;
+    case 'cabinet-under':
+      ports.select(piece.id);
+      return ports.putCabinetUnder?.(piece.id) ?? false;
   }
 }

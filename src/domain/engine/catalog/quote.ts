@@ -63,9 +63,9 @@ function runLines(studioCtx: StudioContext, model: BuildModel, fx: number): Quot
   });
 }
 
-function hardwareLinesOf(p: Passport, fx: number): QuoteLine[] {
+function hardwareLinesOf(studioCtx: StudioContext, p: Passport, fx: number): QuoteLine[] {
   return p.hardware.map(h => {
-    const size = h.size && /^\d+$/.test(h.size) ? Number(h.size) : undefined, unitPrice = money(hardwareEur(h.key, size) * fx);
+    const size = h.size && /^\d+$/.test(h.size) ? Number(h.size) : undefined, unitPrice = money(hardwareEur(studioCtx, h.key, size, h.item) * fx);
     return { group: 'hardware', label: h.name + (h.size ? ' ' + h.size : ''), qty: h.qty, unit: h.unit, unitPrice, total: money(h.qty * unitPrice) };
   });
 }
@@ -97,7 +97,7 @@ export function quote(studioCtx: StudioContext, model: BuildModel, profile: Buil
   const p = passport(studioCtx, model), fx = perEuro(currency);
   const lines = [...boardLines(studioCtx, p, fx), ...runLines(studioCtx, model, fx),
     { group: 'edging' as const, label: 'Edge banding 1 mm', qty: p.edgeBandingM, unit: 'm', unitPrice: money(EDGE_BAND_EUR_M * fx), total: money(p.edgeBandingM * EDGE_BAND_EUR_M * fx) },
-    ...hardwareLinesOf(p, fx), ...serviceLines(model, p, profile, fx), ...labourLines(p, profile, fx)];
+    ...hardwareLinesOf(studioCtx, p, fx), ...serviceLines(model, p, profile, fx), ...labourLines(p, profile, fx)];
   if (profile.labour.margin) {
     const base = lines.reduce((s, l) => s + l.total, 0);
     lines.push({ group: 'labour', label: 'Workshop margin', qty: 1, unit: Math.round(WORKSHOP.margin * 100) + '%', unitPrice: money(base * WORKSHOP.margin), total: money(base * WORKSHOP.margin) });

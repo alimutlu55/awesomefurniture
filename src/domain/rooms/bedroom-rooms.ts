@@ -1,7 +1,7 @@
 import type { RoomTemplate } from './room-template';
 
 /** Ready-made bedrooms, one for each way a bedroom is fitted: part of ROOM_TEMPLATES (room-templates.ts). The bed always
- * stands clear of every wardrobe door's swing, with its bedside tables, and the door into the room clear of both. */
+ * stands clear of every wardrobe door's swing, with room to walk past, and the door into the room clear of both. */
 export const BEDROOM_ROOMS = [
   {
     id: 'bedroom-wardrobes', name: 'Bedroom with a wardrobe wall', layout: 'Wall to wall', room: 'bedroom',
@@ -19,7 +19,7 @@ export const BEDROOM_ROOMS = [
     spec: {
       specVersion: 1,
       room: { width: 380, depth: 360, openings: [{ wall: 3, kind: 'door', from: 40 }, { wall: 3, kind: 'window', from: 200, width: 120 }], paint: [{ color: '#e8e3db' }],
-        furnishings: [{ kind: 'bed', type: 'double', wall: 2, at: 210 }, { kind: 'bedside', wall: 2, at: 315 }] },
+        furnishings: [{ kind: 'bed', type: 'double', wall: 2, at: 225 }, { kind: 'bedside', wall: 2, at: 330 }] },
       sets: [{ set: 'wardrobe-corner', against: 1, from: 0, lengths: [380, 200] }],
     },
   },
@@ -40,7 +40,7 @@ export const BEDROOM_ROOMS = [
     spec: {
       specVersion: 1,
       room: { width: 380, depth: 360, openings: [{ wall: 3, kind: 'door', from: 40 }, { wall: 4, kind: 'window', width: 120 }], paint: [{ color: '#e9e5dd' }],
-        furnishings: [{ kind: 'bed', type: 'double', wall: 2, at: 220 }, { kind: 'bedside', wall: 2, at: 325 }] },
+        furnishings: [{ kind: 'bed', type: 'double', wall: 2, at: 225 }, { kind: 'bedside', wall: 2, at: 330 }] },
       ceilings: [{ wall: 1, shape: 'pillar' }],
       sets: [{ set: 'wardrobes-alcoves', against: 1, from: 0, fill: true }],
     },
@@ -72,7 +72,7 @@ export const BEDROOM_ROOMS = [
     spec: {
       specVersion: 1,
       room: { width: 400, depth: 360, openings: [{ wall: 1, kind: 'window', from: 145, width: 110 }, { wall: 3, kind: 'door', from: 40 }], paint: [{ color: '#e7e2da' }],
-        furnishings: [{ kind: 'bed', type: 'double', wall: 2, at: 220 }, { kind: 'bedside', wall: 2, at: 325 }] },
+        furnishings: [{ kind: 'bed', type: 'double', wall: 2, at: 225 }, { kind: 'bedside', wall: 2, at: 330 }] },
       sets: [{ set: 'wardrobes-window', against: 1, from: 0, fill: true }],
     },
   },

@@ -59,7 +59,7 @@ export function createRunningFigure({ studioCtx }: { readonly studioCtx: StudioC
   function runningFigure(design: EditorDesign, boards: readonly Board[]): RunningFigure {
     const places = pieceGrain(studioCtx, design, boards).flatMap(({ fronts }) => {
       const cut = fronts.map(f => ({ ...f, board: boards[f.face]! })), first = cut[0]!.board;
-      const sku = findDecor(studioCtx, decorOf(first, design));
+      const sku = findDecor(studioCtx, decorOf(studioCtx, first, design));
       if (!sku) return [];
       const { sizeCm: [u, v], grainAxis } = scanMapping(sku);
       // The scan's size along the face's x and y, its grain turned the way the decor's runs.

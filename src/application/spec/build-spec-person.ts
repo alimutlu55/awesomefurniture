@@ -3,7 +3,7 @@ import { createHeightFit, heightRefusal } from '../commands/height-fit';
 import type { RoomBuild } from './build-spec-room';
 
 /** The person a design is for, set by the editor's own commands before anything is built, so what is built then starts at
- * heights that suit them; and, where asked, what the design has already is set to those heights, all of it or nothing. */
+ * heights that suit them; and, where asked, what the design has already is set to those heights, each as near as it goes. */
 export function buildPerson(build: RoomBuild, spec: Pick<DesignSpec, 'personHeight' | 'maxReach' | 'fitHeights'>): void {
   const { scene, commands, problems } = build;
   if (spec.personHeight !== undefined) commands.setPersonHeight(spec.personHeight);

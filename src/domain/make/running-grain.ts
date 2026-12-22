@@ -108,7 +108,7 @@ export function pieceGrain(studioCtx: StudioContext, design: EditorDesign, board
   const at: number[] = [], faces: GrainFace[] = [], banding = pieceBanding(edgePreMillOf(design), {});
   boards.forEach((b, i) => {
     if (b.stock !== 'front' && b.stock !== 'door' || b.behindDoor) return;
-    const decorId = decorOf(b, design);
+    const decorId = decorOf(studioCtx, b, design);
     if (!hasGrain(studioCtx, decorId)) return;
     const { spec } = frontManufacturingSpec(studioCtx, design, b, b.cut.thickness, b.x0 * 10);
     if (spec.buildMode === 'assembled' && spec.subParts.length) return;

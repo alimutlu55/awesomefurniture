@@ -37,6 +37,8 @@ export interface HandleDef {
   readonly code?: string;
   readonly supplier?: string;
   readonly picture?: string;
+  /** What one costs, euros before VAT, where it states a price. */
+  readonly priceEur?: number;
   /** Sizes it comes in, smallest first; an empty list for a knob (one screw). */
   readonly sizes: readonly HandleSize[];
   readonly fixing: HandleFixing;
@@ -54,6 +56,7 @@ export function handleFromVariant(v: HardwareVariantSpec): HandleDef {
     ...(v.code ? { code: v.code } : {}),
     ...(v.supplier ? { supplier: v.supplier } : {}),
     ...(v.picture ? { picture: v.picture } : {}),
+    ...(v.priceEur !== undefined ? { priceEur: v.priceEur } : {}),
     sizes: v.fullSpan ? (['full'] as const) : (v.sizesMm ?? []),
     fixing: v.fixing ?? 'through',
     projectionMm: v.projectionMm ?? 0,
@@ -70,6 +73,7 @@ export function variantFromHandle(h: HandleDef): HardwareVariantSpec {
     ...(h.code ? { code: h.code } : {}),
     ...(h.supplier ? { supplier: h.supplier } : {}),
     ...(h.picture ? { picture: h.picture } : {}),
+    ...(h.priceEur !== undefined ? { priceEur: h.priceEur } : {}),
     sizeLabel: fullSpan ? 'full' : sizesMm.length ? `${sizesMm[0]} mm` : 'single',
     sizesMm,
     ...(fullSpan ? { fullSpan: true } : {}),

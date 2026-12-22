@@ -3,14 +3,20 @@ import { METHODS } from '../../domain/construction/methods';
 
 /**
  * A finding's fix (the change the Design check panel makes in one tap) as the actions an agent applies: the same steps a
- * person's tools stand for, on the piece by its number in the report. Null where no action makes that change (bay widths
- * set together, a fitting raised): the finding's own words then say what to do.
+ * person's tools stand for, on the piece by its number in the report. Null where no action makes that change (more than two
+ * bay widths set together, a fitting raised): the finding's own words then say what to do.
  */
 export type FixActions = readonly Readonly<Record<string, unknown>>[];
 const AXES = { w: 'width', h: 'height', d: 'depth' } as const;
 
-export function fixAsActions(action: FixAction, piece: number): FixActions | null {
+/** `numberOf`: another piece's number in the report, for a fix that moves several together. */
+export function fixAsActions(action: FixAction, piece: number, numberOf: (id: number) => number | undefined = id => id === action.piece ? piece : undefined): FixActions | null {
   switch (action.kind) {
+    // An island's cabinets are moved one after another, each straight back, so none runs into the next.
+    case 'move-pieces': {
+      const moves = action.to.map(({ piece: id, x, z, angle }) => ({ do: 'move', piece: numberOf(id), place: { x, z, turn: angle } }));
+      return moves.every(m => m.piece !== undefined) ? moves : null;
+    }
     case 'set-size': return [{ do: 'resize', piece, [AXES[action.axis]]: action.value }];
     // A report counts bays from 1, a design from 0.
     case 'thicker-shelves': case 'split-bay': return [{ do: action.kind, piece, bay: action.bay + 1 }];
@@ -26,6 +32,13 @@ export function fixAsActions(action: FixAction, piece: number): FixActions | nul
       if (!changes.length || changes.some(([key, value]) => !families.has(key) || typeof value !== 'string')) return null;
       return changes.map(([family, method]) => ({ do: 'build-method', piece, family, method }));
     }
+    case 'set-bay-widths': return action.moved ? [{ do: 'bay-width', piece, bay: action.moved.bay + 1, width: action.widths[action.moved.bay]!, from: action.moved.from + 1 }] : null;
+    case 'lower-fitting': return action.items.map(item => ({ do: action.kind, piece, bay: action.bay + 1, fitting: item + 1, top: action.top }));
+    case 'pull-down-rail': return [{ do: action.kind, piece, bay: action.bay + 1, fitting: action.item + 1, reach: action.reach }];
+    case 'hang-at': return [{ do: 'hang-height', piece, height: action.y }];
+    case 'fit-height': return [{ do: 'working-height', piece, height: action.to }];
+    case 'bay-floor': return [{ do: action.kind, piece, bay: action.bay + 1, floor: 'open' }];
+    case 'onto-worktop': return [{ do: 'move', piece, place: action.place }];
     default: return null;
   }
 }

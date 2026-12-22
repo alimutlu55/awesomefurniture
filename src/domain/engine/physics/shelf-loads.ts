@@ -63,6 +63,6 @@ export function shelfLoads(studioCtx: StudioContext, design: EditorDesign, board
     const b = boards[board];
     if (!b || b.name !== 'Shelf' || kept + fixed <= 0) return [];
     const span = clearSpan(b, boards), onShow = shelfOnShow(studioCtx, design, b, boards, contents);
-    return [{ board, span, sag: shelfSag(studioCtx, b, span, kept, decorOf(b, design), fixed), limit: span * 10 * SAG_LIMIT[onShow ? 'onShow' : 'hidden'], kept, fixed, onShow }];
+    return [{ board, span, sag: shelfSag(studioCtx, b, span, kept, decorOf(studioCtx, b, design), fixed), limit: span * 10 * SAG_LIMIT[onShow ? 'onShow' : 'hidden'], kept, fixed, onShow }];
   });
 }

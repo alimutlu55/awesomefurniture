@@ -1,4 +1,4 @@
-import { kitchenSpans, unitAxes, type UnitPose } from './kitchen-runs';
+import { kitchenSpans, type UnitPose } from './kitchen-runs';
 
 import type { StudioContext } from '../catalog/studio-context';
 /** The worktop over each run of base units, as a solid: the slab the renderer draws, its thickness above the carcasses
@@ -10,16 +10,3 @@ export function worktopSolids(studioCtx: StudioContext, poses: readonly UnitPose
     state: { w: s.length, h: s.height, d: s.depth },
   }));
 }
-
-/** Where a sink or hob centred at `point` stands: the top of the highest worktop whose footprint (its length along the
- * run, its depth across it, overhang included) holds the point, or undefined when no worktop is under it. */
-export function worktopTopAt(studioCtx: StudioContext, poses: readonly UnitPose[], point: { readonly x: number; readonly z: number }): number | undefined {
-  const tops = kitchenSpans(studioCtx, poses).filter(s => s.kind === 'worktop').flatMap(s => {
-    const { u, v } = unitAxes(s.angle), dx = point.x - s.x, dz = point.z - s.z;
-    const along = dx * u.x + dz * u.z, across = dx * v.x + dz * v.z;
-    return Math.abs(along) <= s.length / 2 + EPS && Math.abs(across) <= s.depth / 2 + EPS ? [s.y + s.height] : [];
-  });
-  return tops.length ? Math.max(...tops) : undefined;
-}
-/** A point on a worktop's edge is on it. */
-const EPS = 1e-6;

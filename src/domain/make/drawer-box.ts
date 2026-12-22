@@ -1,13 +1,15 @@
 import type { Board, MountedBoard } from '../drawings/cabinet-boards';
 import type { PlacedPiece } from '../drawings/room-pieces';
 import { piecefronts } from '../drawings/fronts';
-import { BOLT_ENTRY, CAM_ENTRY, DOWEL_ENTRY, RUNNER_ENTRY } from '../hardware/hardware-registry';
+import { BOLT_ENTRY, CAM_ENTRY, DOWEL_ENTRY } from '../hardware/hardware-registry';
+import { pieceRunner } from '../hardware/piece-runner';
+import { mountingOf, type RunnerGeometry } from '../hardware/runner-geometry';
 import { resolveMaterials } from '../materials/configured-materials';
 import { stockAt } from '../materials/material-stocks';
 import { backFaceOf } from '../wardrobe/carcass';
 import { drawerBoxWallStock } from './board-values';
 import { BOTTOM_THICKNESS } from './drawer-bottom';
-import { RUNNER_CLEARANCE, RUNNER_REAR_GAP, runnerForSpace } from '../wardrobe/drawer-runners';
+import { BOX_HEIGHT, runnerForSpace, runnerSideGap } from '../wardrobe/drawer-runners';
 import { centre, frontOf, uprightsAround } from './make-hardware';
 import type { Fitting, Groove, Hole } from './make-joints';
 import { heightsAt, thinAxis, type Vec3 } from './make-measures';
@@ -16,7 +18,8 @@ import { bandingFromCode } from '../factory/part-edges';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
- * Knock-down drawer boxes on bottom-mounted runners, built as flat-pack drawers are put together:
+ * Knock-down drawer boxes on bottom-mounted runners, built as flat-pack drawers are put together, to the numbers of the
+ * runner the piece's drawers run on (piece-runner.ts):
  *
  * 1. The front lies face down; cam bolts go into its inner face, and the bottom slides into its groove.
  * 2. Dowels go in, the sides go on over the bolts and dowels (the bottom in their grooves), and the cams are turned.
@@ -31,19 +34,14 @@ import type { StudioContext } from '../catalog/studio-context';
  * Centimetres in the piece's frame: x from its left face, y up from the floor, z from its back.
  */
 
-/** The bottom's groove: its lower edge this far above the lower edge of the box boards, this deep into each. */
-export const BOTTOM_GROOVE = { fromEdge: 1.2, depth: .8 } as const;
+/** The bottom's groove: this deep into each box board. How far up the boards it is cut, the runner says. */
+const GROOVE_DEPTH = .8;
 /** The bottom is cut this much short of each groove's floor, so it slides in and is centred with an equal gap each end. */
 export const BOTTOM_PLAY = .1;
 /** The groove is cut this wide for the 6 mm bottom, so it slides in without forcing (a 6.5 mm cutter). */
 export const GROOVE_WIDTH = .65;
 /** Joint stations on a box corner: this far from the side's lower and upper edges. */
 const LOW = 3.2, HIGH = 2.5;
-/** The lowest box that still takes its bottom's groove and one cam a corner: shallow drawers get a shallow box, never none. */
-const MIN_TALL = 5;
-/** The runner's front pin: through the bottom, this far inside the box side and behind the front's inner face. */
-const PIN = { inside: 1.5, behind: (RUNNER_ENTRY.drilling[3]?.lineMm ?? 30) / 10 } as const;
-const HOOK = RUNNER_ENTRY.drilling[2]!, PIN_HOLE = RUNNER_ENTRY.drilling[3]!;
 const BOLT_HOLE = BOLT_ENTRY.drilling[0]!, CAM_HOLE = CAM_ENTRY.drilling[0]!, CAM_EDGE = CAM_ENTRY.drilling[1]!;
 const CAM_LINE = (CAM_ENTRY.rules.systemLineMm ?? 34) / 10;
 const DOWEL_FACE = DOWEL_ENTRY.drilling[0]!, DOWEL_EDGE = DOWEL_ENTRY.drilling[1]!;
@@ -77,16 +75,19 @@ function drawerFront(studioCtx: StudioContext, f: Board, piece: PlacedPiece): bo
   return f.name === 'Drawer front' || isTrayFront(f) || (f.stock === 'front' && opening === 'pull' && front?.drawerBox !== false && !f.name.startsWith('Cargo') && !f.name.startsWith('Pantry'));
 }
 
+/** Why a front has no box behind it: the piece is not deep enough for the runner's shortest length, or the opening leaves none
+ * as wide or as high as one can be made. */
+export type NoBox = 'shallow' | 'narrow' | 'low';
+
 /**
  * The boards of every drawer box: two sides, a back as wide as the box, a bottom in their grooves and, for an applied
- * front, a box front. 12.5 mm clear of each upright for the runner, as long as the runner, standing 15 mm above the
- * board under it on the runner's foot.
+ * front, a box front. Clear of each upright and of the board under it by the room its runner needs, and as long as the
+ * runner takes. A front the runner leaves no room for a box behind has none, and `without` is told why.
  */
-export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards: readonly Board[]): MountedBoard[] {
+export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards: readonly Board[], without?: (front: Board, why: NoBox) => void): MountedBoard[] {
   const { design } = piece, out: MountedBoard[] = [], h = design.h;
   const m = resolveMaterials(design);
-  const clearance = RUNNER_ENTRY.rules.clearanceMm, standoff = (clearance.standoff ?? 2) / 10;
-  const bottomGap = (clearance.bottomGap ?? 15) / 10, topDrop = (clearance.topDrop ?? 40) / 10;
+  const runner = pieceRunner(studioCtx, design), standoff = runner.setbackMm / 10, under = runner.underMm / 10, over = runner.overMm / 10;
   const drawers: { f: Board; x0: number; x1: number; applied: boolean; face: number; zb: number; sideFront: number; lift: number; room: number; key: string; stock: number; decor: string }[] = [];
   for (const f of boards) {
     if (!drawerFront(studioCtx, f, piece)) continue;
@@ -95,7 +96,7 @@ export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards
     const stock = wall.thicknessCm;
     const [cx, cy] = centre(f), { left, right } = uprightsAround(boards, cx, cy, h);
     if (!left || !right) continue;
-    const x0 = Math.max(left.b.x1, f.x0 - .2) + RUNNER_CLEARANCE, x1 = Math.min(right.b.x0, f.x1 + .2) - RUNNER_CLEARANCE;
+    const clear = runnerSideGap(runner, stock), x0 = Math.max(left.b.x1, f.x0 - .2) + clear, x1 = Math.min(right.b.x0, f.x1 + .2) - clear;
     // A front at or proud of the carcass's front edge is applied; one inside it is the box's own front. The carcass edge is
     // the deeper upright's: a drawer stack's own side stops behind the fronts, as the boards between drawers do.
     const applied = f.z0 >= Math.max(left.b.z1, right.b.z1) - .01;
@@ -103,8 +104,9 @@ export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards
     // as a door does (wardrobe/drawer-fronts.ts), has its box come out through the opening to meet it: the screws from
     // inside the box pull it onto the box, never across a gap.
     const face = applied && f.z0 < design.d + .01 ? Math.min(f.z0, left.b.z1, right.b.z1) - standoff : f.z0;
-    const length = runnerForSpace(face - backFaceOf(studioCtx, design) - RUNNER_REAR_GAP);
-    if (length === undefined) continue;
+    const fits = runnerForSpace(runner, face - backFaceOf(studioCtx, design) - runner.depthBeyondMm / 10);
+    if (!fits) { without?.(f, 'shallow'); continue; }
+    const length = fits.boxMm / 10;
     const across = boards.filter(b => b.stock === 'carcass' && thinAxis(b) === 'y' && b.x0 < x1 && b.x1 > x0);
     const floor = Math.max(f.y0, left.b.y0, ...across.filter(b => b.y1 <= cy).map(b => b.y1));
     // A sloping top's low end may be several bays away. Use the lowest
@@ -117,7 +119,7 @@ export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards
     const ceiling = Math.min(f.y1, left.b.y1, ...undersides.filter(y => y >= cy));
     // Measured from the front: how far up it the box stands, on its runners clear of any board under it, and the room
     // over that up to the board over it.
-    const lift = floor - f.y0 + bottomGap, room = ceiling - f.y0;
+    const lift = floor - f.y0 + under, room = ceiling - f.y0;
     const key = [x0, x1, f.y1 - f.y0, length, applied, stock].map(v => typeof v === 'number' ? Math.round(v * 10) : v).join();
     drawers.push({ f, x0, x1, applied, face, zb: face - length, sideFront: applied ? face - stock : face, lift, room, key, stock, decor: wall.decorId });
   }
@@ -127,14 +129,15 @@ export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards
   for (const d of drawers) {
     const alike = drawers.filter(o => o.key === d.key), lift = Math.max(...alike.map(o => o.lift));
     // A shoe tray's box is as low as its front, the upstand over its bottom (shoe-tray.ts).
-    const tall = isTrayFront(d.f) ? d.f.y1 - d.f.y0 - lift : Math.min(25, d.f.y1 - d.f.y0 - topDrop, ...alike.map(o => o.room - lift - bottomGap));
+    const tall = isTrayFront(d.f) ? d.f.y1 - d.f.y0 - lift : Math.min(BOX_HEIGHT.most, d.f.y1 - d.f.y0 - BOX_HEIGHT.underFront, ...alike.map(o => o.room - lift - over));
     const { f, x0, x1, applied, face, zb, sideFront, stock: T, decor } = d, ys = f.y0 + lift;
     // The bottom stays 6 mm (B30): cut from the backing board's own 6 mm stock where it is made in one, saved with the
     // backing (`withBacking`, B72); a design saved before has it picked as it is read.
     const bottomDecor = m.drawerBottomDecorId ?? (m.backingDecorId ? legacyDrawerBottomStock(studioCtx, m.backingDecorId) : decor);
     // The groove for the bottom must be in the front: an inner front reaching too little below it gets a box front.
-    if (x1 - x0 < 4 * T || sideFront - zb < 10 || tall < MIN_TALL) continue;
-    const g = BOTTOM_GROOVE, yb = ys + g.fromEdge, into = g.depth - BOTTOM_PLAY;
+    const none: NoBox | undefined = x1 - x0 < 4 * T ? 'narrow' : sideFront - zb < 10 ? 'shallow' : tall < BOX_HEIGHT.least ? 'low' : undefined;
+    if (none) { without?.(f, none); continue; }
+    const yb = ys + runner.bottomUpMm / 10, into = GROOVE_DEPTH - BOTTOM_PLAY;
     if (applied) out.push(part('Box front', 'drawer-box', x0, x1, ys, ys + tall, face - T, face, 0, 'L1', decor));
     out.push(part('Box side', 'drawer-box', x0, x0 + T, ys, ys + tall, zb + T, sideFront, 2, 'L1', decor),
       part('Box side', 'drawer-box', x1 - T, x1, ys, ys + tall, zb + T, sideFront, 2, 'L1', decor),
@@ -157,16 +160,16 @@ const overlaps = (a: Board, b: Board, axes: readonly (0 | 1 | 2)[]) => axes.ever
 });
 
 /** Every drawer in a board list: each bottom, with the sides, back and front around it. */
-export function drawerGroups(boards: readonly Board[]): DrawerBox[] {
-  const out: DrawerBox[] = [];
+export function drawerGroups(runner: RunnerGeometry, boards: readonly Board[]): DrawerBox[] {
+  const out: DrawerBox[] = [], up = runner.bottomUpMm / 10;
   boards.forEach((bottom, i) => {
     if (bottom.name !== 'Box bottom') return;
     const find = (test: (b: Board) => boolean) => boards.findIndex(test);
-    const sides = boards.map((b, k) => ({ b, k })).filter(({ b }) => b.name === 'Box side' && Math.abs(b.y0 + BOTTOM_GROOVE.fromEdge - bottom.y0) < .01
+    const sides = boards.map((b, k) => ({ b, k })).filter(({ b }) => b.name === 'Box side' && Math.abs(b.y0 + up - bottom.y0) < .01
       && b.z0 < bottom.z1 && b.z1 > bottom.z0 && b.x1 > bottom.x0 - 2 && b.x0 < bottom.x1 + 2).sort((p, q) => p.b.x0 - q.b.x0);
     // The back and a box front are as wide as the box: around the bottom, not in the next bay at the same height.
     const across = (b: Board) => b.x0 <= bottom.x0 + .01 && b.x1 >= bottom.x1 - .01 && b.x0 >= bottom.x0 - 5 && b.x1 <= bottom.x1 + 5;
-    const back = find(b => b.name === 'Box back' && across(b) && Math.abs(b.y0 - sides[0]?.b.y0!) < .01 && Math.abs(b.z1 - bottom.z0 - BOTTOM_GROOVE.depth + BOTTOM_PLAY) < .01);
+    const back = find(b => b.name === 'Box back' && across(b) && Math.abs(b.y0 - sides[0]?.b.y0!) < .01 && Math.abs(b.z1 - bottom.z0 - GROOVE_DEPTH + BOTTOM_PLAY) < .01);
     if (sides.length !== 2 || back < 0) return;
     const [l, r] = [sides[0]!, sides[1]!], z = l.b.z1;
     const box = find(b => b.name === 'Box front' && across(b) && Math.abs(b.z0 - z) < .01 && Math.abs(b.y0 - l.b.y0) < .01);
@@ -180,7 +183,7 @@ export function drawerGroups(boards: readonly Board[]): DrawerBox[] {
   return out;
 }
 
-/** Where the bottom runs into `board`: the overlap of the two, as a groove cut in `board`, as deep as BOTTOM_GROOVE (the
+/** Where the bottom runs into `board`: the overlap of the two, as a groove cut in `board`, as deep as GROOVE_DEPTH (the
  * bottom stops BOTTOM_PLAY short of its floor) and GROOVE_WIDTH wide, up from its lower side, where the bottom rests. */
 function groove(boards: readonly Board[], board: number, bottom: Board): Groove | null {
   const p = BOTTOM_PLAY, b = boards[board]!, room = { x0: bottom.x0 - p, x1: bottom.x1 + p, y0: bottom.y0, y1: bottom.y0 + GROOVE_WIDTH, z0: bottom.z0 - p, z1: bottom.z1 + p };
@@ -190,11 +193,11 @@ function groove(boards: readonly Board[], board: number, bottom: Board): Groove 
 }
 
 /**
- * The joints of every drawer box, the grooves its bottom slides into, the hook holes in its back and the pin holes and
- * locks under its bottom. Fittings say which step of building the drawer they belong to (`purpose`).
+ * The joints of every drawer box, the grooves its bottom slides into, and what holds it to its
+ * runners (the holes in it and its locks, as the runner's mounting has them: runner-geometry.ts). Fittings say which step of building the drawer they belong to (`purpose`).
  */
-export function drawerBoxJoints(boards: readonly Board[]) {
-  const holes: Hole[] = [], fittings: Fitting[] = [], grooves: Groove[] = [], drawers = drawerGroups(boards);
+export function drawerBoxJoints(runner: RunnerGeometry, boards: readonly Board[]) {
+  const holes: Hole[] = [], fittings: Fitting[] = [], grooves: Groove[] = [], drawers = drawerGroups(runner, boards), mounting = mountingOf(runner);
   for (const d of drawers) {
     const bottom = boards[d.bottom]!, back = boards[d.back]!;
     for (const k of [d.front, ...d.sides, d.back]) { const g = groove(boards, k, bottom); if (g) grooves.push(g); }
@@ -225,13 +228,9 @@ export function drawerBoxJoints(boards: readonly Board[]) {
         holes.push({ board: d.back, kind: 'dowel', at, axis: 2, sign: 1, d: EXPANDING_THROUGH.dMm, depth: EXPANDING_THROUGH.depthMm, of: dowel },
           { board: s, kind: 'dowel', at: [sx, y, back.z1], axis: 2, sign: 1, d: EXPANDING_END.dMm, depth: EXPANDING_END.depthMm, of: dowel });
       }
-      // The runner's rear hook goes into the back's lower edge over the side; its front pin up through the bottom.
-      // Up into the back's lower edge, midway through it: the hook comes up into it from below as the drawer is lowered on.
-      holes.push({ board: d.back, kind: 'runner', at: [sx, back.y0, back.z0 + HOOK.lineMm / 10], axis: 1, sign: 1, d: HOOK.dMm, depth: HOOK.depthMm });
-      const pin: Vec3 = [n === 0 ? side.x1 + PIN.inside : side.x0 - PIN.inside, bottom.y0, plane - PIN.behind];
-      holes.push({ board: d.bottom, kind: 'runner', at: pin, axis: 1, sign: 1, d: PIN_HOLE.dMm, depth: PIN_HOLE.depthMm });
-      fittings.push({ kind: 'drawerLock', at: [pin[0], pin[1] - .1, pin[2]], axis: 1, boards: [d.bottom], size: 'plate', purpose: 'drawer-plate' },
-        { kind: 'drawerLock', at: [pin[0], pin[1] - .7, pin[2]], axis: 1, boards: [d.bottom], size: 'lever', purpose: 'drawer-lock' });
+      const hold = mounting.holds(runner, { side, back, bottom, left: n === 0 });
+      for (const { on, ...hole } of hold.holes) holes.push({ board: d[on], ...hole });
+      for (const { on, kind, at, axis, ...rest } of hold.fittings) fittings.push({ kind, at, axis, boards: [d[on]], ...rest });
     });
   }
   return { holes, fittings, grooves, drawers };

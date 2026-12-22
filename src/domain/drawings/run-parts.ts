@@ -1,5 +1,6 @@
 import { resolveMaterials } from '../materials/configured-materials';
-import { type KitchenSpan, kitchenSpans, unitAxes } from '../kitchen/kitchen-runs';
+import { type KitchenSpan, kitchenSpans } from '../kitchen/kitchen-runs';
+import { worktopStand } from '../kitchen/on-worktop';
 import { plinthBoardThickness } from '../make/board-values';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { mm } from './drawing';
@@ -41,15 +42,15 @@ export const plainWorktop = (thicknessCm: number) => 'Worktop ' + mm(thicknessCm
 export function runParts(studioCtx: StudioContext, pieces: readonly PlacedPiece[]): RunPart[] {
   const markOf = new Map(pieces.map(p => [p.id, p.mark]));
   const poses = pieces.map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, angle: p.angle, state: p.design }));
-  return kitchenSpans(studioCtx, poses).map(s => {
+  const spans = kitchenSpans(studioCtx, poses), tops = spans.filter(s => s.kind === 'worktop');
+  // The worktop each sink and hob is let into (kitchen/on-worktop.ts): the one it stands on.
+  const letInto = pieces.filter(p => p.fixture === 'sink' || p.fixture === 'hob').map(p => ({ mark: p.mark, ...worktopStand(tops, poses.find(q => q.id === p.id)!) })).filter(({ lift }) => Math.abs(lift) < 1);
+  return spans.map(s => {
     const marks = s.units.map(id => markOf.get(id as number)!).filter(Boolean), run = marks.length > 1 ? marks[0] + '–' + marks[marks.length - 1] : marks[0] ?? '';
     const design = pieces.find(p => p.id === s.units[0])!.design, materials = resolveMaterials(design);
     const part = { kind: s.kind, run, units: s.units, design, span: s, cutouts: [] as string[] };
     if (s.kind === 'worktop') {
-      // Sinks and hobs standing on this worktop: on its top, within its length and depth.
-      const { u, v } = unitAxes(s.angle), on = (p: PlacedPiece) => Math.abs(p.y - (s.y + s.height)) < 1
-        && Math.abs((p.x - s.x) * u.x + (p.z - s.z) * u.z) < s.length / 2 && Math.abs((p.x - s.x) * v.x + (p.z - s.z) * v.z) < s.depth / 2;
-      const cutouts = pieces.filter(p => (p.fixture === 'sink' || p.fixture === 'hob') && on(p)).map(p => p.mark);
+      const cutouts = letInto.filter(({ top }) => top === s).map(({ mark }) => mark);
       return { ...part, length: s.length, width: s.depth, thickness: s.height, decorId: materials.worktopDecorId, cutouts };
     }
     if (s.kind === 'backsplash') return { ...part, length: s.length, width: s.height, thickness: s.depth, decorId: materials.backsplashDecorId };
