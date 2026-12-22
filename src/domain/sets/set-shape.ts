@@ -1,3 +1,4 @@
+import { purposesOf } from '../wardrobe/fittings';
 import { POSSESSIONS } from '../wardrobe/possessions';
 import type { CollectionLookup, FieldProblem } from '../construction/field-descriptors';
 import type { LegTurn } from './furniture-set';
@@ -30,11 +31,11 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 const isCm = (value: unknown, least = 0) => typeof value === 'number' && Number.isFinite(value) && value >= least && value <= LARGEST_CM;
 
-/** What each kind of piece may say about itself, beside its item: sizes, empty, steps, and a wardrobe's shape and what it
- * holds. The item's own field (`unit`, `piece`) and the collection it is looked up in. */
+/** What each kind of piece may say about itself, beside its item: sizes, empty, steps, what a storage piece's shelves
+ * are for, and a wardrobe's shape and what it holds. The item's own field (`unit`, `piece`) and the collection it is looked up in. */
 const PIECES = {
   kitchen: { item: ['unit', 'kitchen-presets'], keys: ['unit', 'empty', 'width', 'height', 'depth', 'panels', 'steps'] },
-  storage: { item: ['piece', 'piece-presets'], keys: ['piece', 'empty', 'width', 'height', 'depth', 'doors', 'steps'] },
+  storage: { item: ['piece', 'piece-presets'], keys: ['piece', 'empty', 'keeps', 'width', 'height', 'depth', 'doors', 'steps'] },
   wardrobe: { item: undefined, keys: ['width', 'height', 'depth', 'shape', 'for', 'autoDesign', 'doors', 'steps'] },
 } as const satisfies Record<string, { item: readonly [string, typeof SET_PIECE_COLLECTIONS[number]] | undefined; keys: readonly string[] }>;
 
@@ -66,6 +67,7 @@ function pieceProblems(value: unknown, path: string, lookup: CollectionLookup, k
   }
   if (piece['doors'] !== undefined && !(DOORS as readonly unknown[]).includes(piece['doors'])) out.push({ path: `${at}.doors`, message: `must be one of: ${DOORS.join(', ')}` });
   for (const flag of ['empty', 'autoDesign']) if (piece[flag] !== undefined && typeof piece[flag] !== 'boolean') out.push({ path: `${at}.${flag}`, message: 'must be true or false' });
+  if (piece['keeps'] !== undefined && !(purposesOf('shelf') as readonly unknown[]).includes(piece['keeps'])) out.push({ path: `${at}.keeps`, message: `must be what a shelf may be for: ${purposesOf('shelf').join(', ')}` });
   if (piece['shape'] !== undefined && (typeof piece['shape'] !== 'string' || !lookup('wardrobe-shapes', piece['shape']))) out.push({ path: `${at}.shape`, message: 'is not an item of wardrobe-shapes' });
   const holds = piece['for'];
   if (holds !== undefined) {

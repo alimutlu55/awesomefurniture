@@ -1,7 +1,7 @@
 import { withoutFittingFrontSettings } from '../../domain/kitchen/fitting-fronts';
 import { stampNewPiece, storagePieceStart } from '../../domain/catalog/stamp';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
-import { buildStoragePiece, withPresetLayout } from '../../domain/furniture/new-storage-piece';
+import { buildStoragePiece, type PresetAsk, withPresetLayout } from '../../domain/furniture/new-storage-piece';
 import { isCoverUnit } from '../../domain/kitchen/kitchen-design';
 import { installationKind } from '../../domain/kitchen/kitchen-units';
 import { isStockBacked } from '../../domain/make/board-values';
@@ -60,9 +60,9 @@ const initialSelection = { sel: 0, item: -1, divider: -1, space: null, open: fal
 /** A new piece, stamped: a wardrobe, or the storage piece `preset` names, as itself at its own starting size. A preset
  * nothing knows gives a plain wardrobe. A business's own preset then opens with its layout, front style and handle
  * (B74), applied once to the stamped piece at its stamped size, with the fittings the business offers. `catalog`: the
- * business's, which stamps the piece and offers the fittings (B78). `width`: a storage piece's own, where it is asked for
- * another than it starts at (cm): its layout is laid out across it. */
-export function createEditorState(studioCtx: StudioContext, preset?: string, empty = false, width?: number): EditorState {
+ * business's, which stamps the piece and offers the fittings (B78). `asked`: a storage piece asked for at another width
+ * than it starts at, or for another use than its preset's: laid out for them. */
+export function createEditorState(studioCtx: StudioContext, preset?: string, empty = false, asked?: PresetAsk): EditorState {
   const { offeredMaterials } = createCabinetStates({ studioCtx });
   const piece = preset === undefined ? undefined : createPresetDesign(studioCtx, preset);
   const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };
@@ -71,7 +71,7 @@ export function createEditorState(studioCtx: StudioContext, preset?: string, emp
   // Every preset opens built as the one preset builder makes it (its layout, stand and drawer fronts), then its own front
   // style and handle (new-storage-piece.ts withPresetLayout).
   // `empty`: its empty carcass, which every category offers, standing as its preset does, with nothing in it.
-  const opened = own ? withPresetLayout(studioCtx, stamped, empty ? emptyCarcass(own) : own, furnitureOffer(studioCtx).offersFitting, offeredMaterials(), width) : stamped;
+  const opened = own ? withPresetLayout(studioCtx, stamped, empty ? emptyCarcass(own) : own, furnitureOffer(studioCtx).offersFitting, offeredMaterials(), asked) : stamped;
   return { ...opened, ...initialSelection };
 }
 

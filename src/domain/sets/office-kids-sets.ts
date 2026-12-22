@@ -42,7 +42,7 @@ export const OFFICE_KIDS_SETS = [
     id: 'office-desk-sideboard', name: 'Desk with a sideboard', description: 'A desk and a low sideboard for files along one wall, shelves over the sideboard',
     category: 'desks', rooms: ['office'], shape: 'straight',
     legs: [{
-      floor: [slot(storage('desk', { width: 140 })), slot(storage('sideboard'), true)],
+      floor: [slot(storage('desk', { width: 140 })), slot(storage('sideboard', { keeps: 'books' }), true)],
       wall: [{ piece: storage('wall-shelves', { width: 120 }), at: 170 }],
     }],
   },

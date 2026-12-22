@@ -12,6 +12,7 @@ import { resizeShape, resolveShape, shapeProblems } from '../../domain/wardrobe/
 import { createCeilingCommands } from './ceiling-commands';
 import { NOTHING_OFFERED } from '../../domain/catalog/offered-item';
 import { NOTHING_ALLOWED } from '../../domain/catalog/parameter-limits-port';
+import type { Purpose } from '../../domain/wardrobe/purposes';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
@@ -23,6 +24,8 @@ export interface CreationSize { w?: number; h?: number; d?: number; from?: numbe
   preset?: string;
   /** Its preset's empty carcass, not the piece as the preset builds it (C5: every category offers one). */
   empty?: boolean;
+  /** What its preset's shelves are for, where that is not their usual (cabinet-preset.ts `keeps`). */
+  keeps?: Purpose;
   /** A copy: where its original stands, to be put beside it. */
   beside?: Pose;
   /** Which face of the wall it goes against: its room side unless this says its back. */

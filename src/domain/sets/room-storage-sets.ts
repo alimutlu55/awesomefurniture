@@ -29,7 +29,7 @@ export const ROOM_STORAGE_SETS = [
     category: 'bathroom-cabinets', rooms: ['bathroom'], shape: 'straight',
     legs: [{
       floor: [{ open: [150, 220], flex: true }],
-      wall: [{ piece: storage('mirror-cabinet'), at: 10 }, { piece: storage('wall-cupboard', { width: 60, depth: 25 }), at: 110 }],
+      wall: [{ piece: storage('mirror-cabinet'), at: 10 }, { piece: storage('wall-cupboard', { width: 60, depth: 25, keeps: 'folded' }), at: 110 }],
     }],
   },
   {

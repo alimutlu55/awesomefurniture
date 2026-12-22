@@ -20,6 +20,10 @@ import { bayExtents, piecesContents } from '../../src/domain/engine/physics/cont
 import { shelfLoads } from '../../src/domain/engine/physics/shelf-loads';
 import { shelfSpanFor } from '../../src/domain/wardrobe/carcass';
 import { PIECE_PRESETS, platformPreset, type PiecePreset } from '../../src/domain/furniture/piece-presets';
+import type { Purpose } from '../../src/domain/wardrobe/purposes';
+import { FURNITURE_SETS } from '../../src/domain/sets/furniture-sets';
+import type { SetLeg } from '../../src/domain/sets/furniture-set';
+import { checkSpecFor } from '../../src/app/agent-design';
 import { takesPurpose } from '../../src/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
@@ -116,7 +120,7 @@ test('every storage preset holds what it keeps, at the size it opens with and at
     const findings = evaluate(PLATFORM_STUDIO, buildModel(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, design: own }] })).findings;
     assert.deepEqual(findings.filter(f => f.id.startsWith('engineering:shelf-sag')).map(f => f.title), [], preset.id);
     for (let w = Math.max(least, 30); w <= Math.min(most, WIDEST); w += 20) {
-      const piece = createEditorState(PLATFORM_STUDIO, preset.id, false, w);
+      const piece = createEditorState(PLATFORM_STUDIO, preset.id, false, { w });
       assert.equal(piece.w, w);
       assert.deepEqual(tooWeak(piece), [], `${preset.id} ${w} cm wide`);
       assert.deepEqual(shelvesOf(piece).filter(it => it.purpose !== preset.keeps), [], `${preset.id} ${w} cm wide`);
@@ -125,7 +129,7 @@ test('every storage preset holds what it keeps, at the size it opens with and at
 });
 
 test('a preset takes what is lighter to look at: a thicker shelf where that holds, else uprights in equal bays', () => {
-  const at = (id: string, w: number) => { const piece = createEditorState(PLATFORM_STUDIO, id, false, w); return [bays(piece), thicknesses(piece)]; };
+  const at = (id: string, w: number) => { const piece = createEditorState(PLATFORM_STUDIO, id, false, { w }); return [bays(piece), thicknesses(piece)]; };
   assert.deepEqual(at('bookcase', 40), [[364], [18]], 'narrow enough as it is');
   assert.deepEqual(at('bookcase', 60), [[564], [25]]);
   assert.deepEqual(at('bookcase', 80), [[373, 373], [18]]);
@@ -133,7 +137,7 @@ test('a preset takes what is lighter to look at: a thicker shelf where that hold
   assert.deepEqual(at('sideboard', 180), [[576, 576, 576], [18]], 'its bays hold as they are');
   // Every bay a preset is given is as wide as its neighbours, to the millimetre a carpenter cuts.
   for (const id of ['bookcase', 'wall-shelves', 'tall-cupboard']) for (let w = 90; w <= 300; w += 7) {
-    const widths = bays(createEditorState(PLATFORM_STUDIO, id, false, w));
+    const widths = bays(createEditorState(PLATFORM_STUDIO, id, false, { w }));
     assert.ok(Math.max(...widths) - Math.min(...widths) <= 1, `${id} ${w}: ${widths.join()}`);
     assert.equal(widths.reduce((a, b) => a + b, 0) + (widths.length - 1) * 18, w * 10 - 36);
   }
@@ -142,7 +146,7 @@ test('a preset takes what is lighter to look at: a thicker shelf where that hold
   assert.equal(cupboard.n, 2);
   assert.deepEqual([cupboard.fronts?.leaves?.['0.0'], cupboard.fronts?.leaves?.['1.0']], [{ leaves: 1, hinge: 'left' }, { leaves: 1, hinge: 'right' }]);
   // A door too wide for one leaf is a pair.
-  const doors = (id: string, w: number) => cabinetBoards(PLATFORM_STUDIO, createEditorState(PLATFORM_STUDIO, id, false, w)).filter(b => b.stock === 'door');
+  const doors = (id: string, w: number) => cabinetBoards(PLATFORM_STUDIO, createEditorState(PLATFORM_STUDIO, id, false, { w })).filter(b => b.stock === 'door');
   assert.equal(doors('tall-cupboard', 60).length, 1);
   assert.equal(doors('tall-cupboard', 80).length, 2);
 });
@@ -154,6 +158,28 @@ test('a business\'s own preset gets the same, by the same rule', () => {
   assert.deepEqual(bays(made(own(120, 3))), [573, 573]);
   assert.deepEqual(tooWeak(made(own(120, 3))), []);
   assert.deepEqual(bays(made(own(40, 3))), [364], 'its layout as the business drew it, where that holds');
+});
+
+test('a piece kept for something else is built for that: in a ready-made set, and where an assistant says so', () => {
+  const kept = (w: number, keeps: Purpose) => createEditorState(PLATFORM_STUDIO, 'bookcase', false, { w, keeps });
+  assert.ok(shelvesOf(kept(80, 'accessories')).every(it => it.purpose === 'accessories'));
+  assert.deepEqual([bays(kept(80, 'accessories')), thicknesses(kept(80, 'accessories'))], [[764], [25]], 'one bay of thicker shelves holds light things');
+  assert.deepEqual(bays(kept(100, 'drinks')), [473, 473]);
+
+  const made = (id: string) => FURNITURE_SETS.find(set => set.id === id)!.legs.flatMap((leg: SetLeg) => [...leg.floor, ...leg.wall ?? []]).flatMap(slot => 'piece' in slot && 'storage' in slot.piece ? [slot.piece.storage] : [])
+    .map(({ piece, width, keeps }) => ({ piece, state: createEditorState(PLATFORM_STUDIO, piece, false, { w: width, keeps }) }));
+  for (const set of FURNITURE_SETS) for (const { piece, state } of made(set.id)) assert.deepEqual(tooWeak(state), [], `${set.id}: ${piece}`);
+  const uses = (id: string, piece: string) => [...new Set(made(id).filter(p => p.piece === piece).flatMap(p => shelvesOf(p.state).map(it => it.purpose)))];
+  assert.deepEqual(uses('garage-sports', 'bookcase'), ['accessories'], 'boxes, balls and boots, not books');
+  assert.deepEqual(uses('office-desk-sideboard', 'sideboard'), ['books'], 'files, not plates');
+  assert.deepEqual(uses('bookcase-wall', 'bookcase'), ['books']);
+
+  const spec = (storage: object) => checkSpecFor(PLATFORM_STUDIO, { specVersion: 1, storage: [storage] });
+  const asked = spec({ piece: 'bookcase', keeps: 'accessories' });
+  assert.ok(asked.result.ok);
+  const refused = spec({ piece: 'chest', keeps: 'books' });
+  assert.ok(!refused.result.ok);
+  assert.deepEqual(refused.result.problems.map(p => p.path), ['storage[0].keeps'], 'a chest of drawers has no shelves to say it of');
 });
 
 test('a storage piece added, reset or drawn in Sketch at a width is laid out across that width, as strong', () => {

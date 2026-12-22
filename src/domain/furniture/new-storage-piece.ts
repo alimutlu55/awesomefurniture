@@ -1,11 +1,12 @@
 import type { FieldProblem } from '../construction/field-descriptors';
 import { withHandle } from '../materials/configured-materials';
 import type { BoardDecorSKU } from '../materials/decor-types';
-import type { SketchNode } from '../sketch/sketch';
+import { isSplit, type SketchNode } from '../sketch/sketch';
 import { presetDesign } from '../wardrobe/default-design';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { withFrontStyle } from '../wardrobe/front-styles';
+import type { Purpose } from '../wardrobe/purposes';
 import { emptyCarcass, type PiecePreset } from './piece-presets';
 import { buildPreset, presetLayoutAt, type PresetTakes } from './preset-builder';
 import { strongPiece } from './preset-strength';
@@ -31,20 +32,27 @@ export function presetPiece(studioCtx: StudioContext, preset: PiecePreset, size:
   return buildStoragePiece(studioCtx, preset, { ...presetDesign(preset), w: size.w, h: size.h, ...(size.d === undefined ? {} : { d: size.d }) }, takes).design;
 }
 
+/** What a new storage piece is asked for that its preset does not start with: its width (cm), and what its shelves are for. */
+export interface PresetAsk { readonly w?: number | undefined; readonly keeps?: Purpose | undefined }
+
+/** A layout whose shelves are for `keeps`. */
+const keeping = (node: SketchNode, keeps: Purpose): SketchNode => isSplit(node) ? { ...node, a: keeping(node.a, keeps), b: keeping(node.b, keeps) }
+  : node.fill === 'shelves' ? { ...node, purpose: keeps } : node;
+
 /**
  * A new piece of `preset`, already stamped, with what the preset opens with: its layout at the piece's own size, then
  * its front style and handle, written as the stamp and the handle command write them. A preset with none of them gives
  * the piece back as it is. A layout the profile's checks let through always applies: one that does not throws, never
- * opening the piece empty without saying why. `asked`: the width it is asked for (cm), where that is another than the one
- * it starts at: laid out at that width; one too narrow for the layout is given it as it is drawn, at the width it starts at.
+ * opening the piece empty without saying why. `asked`: laid out for the width and the use it is asked for; one too narrow
+ * for the layout is given it as it is drawn, at the width it starts at.
  */
 export function withPresetLayout(
-  studioCtx: StudioContext, design: EditorDesign, preset: PiecePreset, offersFitting: OffersFitting, materials: readonly BoardDecorSKU[], asked = design.w,
+  studioCtx: StudioContext, design: EditorDesign, preset: PiecePreset, offersFitting: OffersFitting, materials: readonly BoardDecorSKU[], { w = design.w, keeps }: PresetAsk = {},
 ): EditorDesign {
-  const piece = { ...design, w: asked }, takes: PresetTakes = { offersFitting, materials };
-  let built: ReturnType<typeof buildPreset> = buildStoragePiece(studioCtx, preset, piece, takes);
-  if (built.problems.length && asked !== design.w) built = buildPreset(studioCtx, preset, design, takes);
-  let next: EditorDesign = asked === design.w ? built.design : { ...built.design, w: asked };
+  const own = preset.layout && keeps ? { ...preset, layout: keeping(preset.layout, keeps) } : preset, piece = { ...design, w }, takes: PresetTakes = { offersFitting, materials };
+  let built: ReturnType<typeof buildPreset> = buildStoragePiece(studioCtx, own, piece, takes);
+  if (built.problems.length && w !== design.w) built = buildPreset(studioCtx, own, design, takes);
+  let next: EditorDesign = w === design.w ? built.design : { ...built.design, w };
   if (built.problems.length) {
     // A platform preset whose layout holds a fitting the business does not offer opens as its empty carcass, as it did
     // before it came built; a business's own layout is checked with its profile (catalog-checks.ts), so it always applies.
