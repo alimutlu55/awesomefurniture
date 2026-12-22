@@ -4,14 +4,19 @@ import { elevationDimensions } from './elevation-dimensions';
 import { elevationShell } from './shell-boundaries';
 import { kitchenSpans, unitAxes } from '../kitchen/kitchen-runs';
 import { plinthOf } from '../wardrobe/carcass';
+import { legsFromSide, outlineFrom } from './leg-drawing';
 import { type Dimensions, type Item, line, mm, rect, stops } from './drawing';
 import { type PlacedPiece, wallGeometry } from './room-pieces';
 import { pieceFront, pieceHeights } from './piece-front';
 import { elevationOpeningItems } from './opening-notes';
-import { cornerFaceWidths, cornerWidthStops, installationWidthStops } from './corner-widths';
+import { cornerFaceWidths, cornerWidthStops, installationWidthStops, withStripStops } from './corner-widths';
 import { cornerChainLabels, cornerElevationSetout } from './corner-setout';
 import { installedCorners } from './corner-joints';
+import { stripFronts } from './strip-marks';
+import { pieceBoards } from './unit-detail';
+import { wallStripsOf } from '../wardrobe/wall-strips';
 
+import { acrossTop } from './top-drawing';
 import type { StudioContext } from '../catalog/studio-context';
 /** How far the floor line runs past the wall's ends. Millimetres. */
 const FLOOR_RUN = 300;
@@ -51,17 +56,22 @@ export function wallElevation(studioCtx: StudioContext, studio: Studio, wallId: 
     out.push(rect(mm(x(r.t0)), mm(s.y), mm(x(r.t1)), mm(s.y + s.height), s.kind === 'worktop' ? 'outline' : 'thin'));
     if (s.kind === 'worktop') worktops.push(s.y, s.y + s.height);
   }
-  for (const p of mine) out.push(...pieceFront(studioCtx, p, x(p.lo), { faceWidths: cornerFaceWidths(studioCtx, p, pieces) }));
+  for (const p of mine) out.push(...seenFront(studioCtx, p, x(p.lo), pieces));
   for (const p of mine) for (const s of cabinetLighting(studioCtx, p.design))
     out.push(line({ x: mm(x(p.lo) + s.a.x), y: mm(p.y + s.a.y) }, { x: mm(x(p.lo) + s.b.x), y: mm(p.y + s.b.y) }, 'lighting'));
   // A piece on the next wall that comes into this wall's corner is seen from its side: its outline and mark.
-  const returns = pieces.filter(p => p.wall !== wallId && !p.fixture).map(p => ({ p, ...reach(p.x, p.z, p.angle, p.design.w, p.design.d) })).filter(r => r.near);
+  // One closed to this wall by its filler strip comes into the corner as one touching it does.
+  const returns = pieces.filter(p => p.wall !== wallId && !p.fixture).map(p => {
+    const { left = 0, right = 0 } = wallStripsOf(p.design), { u } = unitAxes(p.angle), off = (right - left) / 2;
+    return { p, ...reach(p.x + u.x * off, p.z + u.z * off, p.angle, p.design.w + left + right, p.design.d) };
+  }).filter(r => r.near);
   const blindReturns = new Set(installedCorners(studioCtx, pieces).filter(j => j.blind && j.owner.wall === wallId).map(j => j.other.id));
   for (const { p, t0, t1 } of returns) {
-    const top = Math.max(...pieceHeights(studioCtx, p)), plinth = plinthOf(p.design);
-    out.push(rect(mm(x(t0)), mm(p.y), mm(x(t1)), mm(top), 'outline'));
+    const top = Math.max(...pieceHeights(studioCtx, p)), plinth = plinthOf(p.design), foot = outlineFrom(p.design), { v } = unitAxes(p.angle), faces = v.x * l.ux + v.z * l.uz;
+    out.push(rect(mm(x(t0)), mm(p.y + foot), mm(x(t1)), mm(top), 'outline'));
+    out.push(...legsFromSide(studioCtx, p.design, (z, y) => ({ x: mm(x(faces > 0 ? t0 + z : t1 - z)), y: mm(p.y + y) })));
     if (blindReturns.has(p.id)) out.push(rect(mm(x(t0)), mm(p.y + plinth), mm(x(t1)), mm(top), 'outline', 'hatch'));
-    if (plinth > 0) out.push(line({ x: mm(x(t0)), y: mm(p.y + plinth) }, { x: mm(x(t1)), y: mm(p.y + plinth) }, 'thin'));
+    if (plinth > foot) out.push(line({ x: mm(x(t0)), y: mm(p.y + plinth) }, { x: mm(x(t1)), y: mm(p.y + plinth) }, 'thin'));
     if (p.id > 0) out.push({ kind: 'tag', at: { x: mm(x((t0 + t1) / 2)), y: mm((p.y + top) / 2) }, text: p.mark });
   }
   // The overview's return depth includes its rear service void, as in a wall-to-front installation
@@ -96,14 +106,23 @@ export function wallElevation(studioCtx: StudioContext, studio: Studio, wallId: 
   return out;
 }
 
+/** A piece seen from the front with the filler strips beside and over it. */
+function seenFront(studioCtx: StudioContext, p: PlacedPiece, left: number, pieces: readonly PlacedPiece[]): Item[] {
+  const front = pieceFront(studioCtx, p, left, { faceWidths: cornerFaceWidths(studioCtx, p, pieces) });
+  return p.design.wallStrips ? [...front, ...stripFronts(studioCtx, p, pieceBoards(studioCtx, p, pieces), left)] : front;
+}
+
 /** A piece standing free (or with no room around it) seen from the front: its width along the floor, its heights on
  * the left. Millimetres from its left face and the floor. */
 export function pieceElevation(studioCtx: StudioContext, p: PlacedPiece, studio?: Studio, pieces: readonly PlacedPiece[] = [p]): Item[] {
-  const out = pieceFront(studioCtx, p, 0, { faceWidths: cornerFaceWidths(studioCtx, p, pieces) });
+  const out = seenFront(studioCtx, p, 0, pieces);
   out.push(line({ x: -FLOOR_RUN, y: mm(p.y) }, { x: mm(p.design.w) + FLOOR_RUN, y: mm(p.y) }, p.y < .5 ? 'cut' : 'thin'));
-  const widths = cornerWidthStops(studioCtx, p, pieces);
+  const widths = withStripStops(p, cornerWidthStops(studioCtx, p, pieces));
   out.push({ kind: 'dims', origin: { x: 0, y: mm(p.y) }, dir: { x: 1, y: 0 }, side: -1, clear: 0, row: 0, stops: stops(widths.map(mm)) });
-  if (widths.length > 2) out.push({ kind: 'dims', origin: { x: 0, y: mm(p.y) }, dir: { x: 1, y: 0 }, side: -1, clear: 0, row: 1, stops: [0, mm(p.design.w)] });
+  if (widths.length > 2) out.push({ kind: 'dims', origin: { x: 0, y: mm(p.y) }, dir: { x: 1, y: 0 }, side: -1, clear: 0, row: 1, stops: stops([Math.min(...widths), Math.max(p.design.w, ...widths)].map(mm)) });
+  // Its width over its top's ends, under its carcass's.
+  const over = acrossTop(studioCtx, p.design);
+  if (over.length > 2) out.push({ kind: 'dims', origin: { x: 0, y: mm(p.y) }, dir: { x: 1, y: 0 }, side: -1, clear: 0, row: 1, stops: stops([over[0]!, over.at(-1)!].map(mm)) });
   out.push(...elevationDimensions(studioCtx, [p], [], studio ? roomHeight(studio) : Math.max(p.y + p.design.h, ...pieceHeights(studioCtx, p))));
   return out;
 }

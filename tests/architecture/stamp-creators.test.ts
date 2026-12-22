@@ -33,6 +33,8 @@ const sites: Record<string, Creation> = {
   'application/spec/build-from-spec.ts:const wardrobeModule = furnitureModule(createEditorState(offer.studioCtx));': 'check only',
   // A storage piece's own size limits, read from the piece its preset starts as; the piece itself is made by addCabinet.
   'application/spec/build-from-spec.ts:const fresh = preset ? createEditorState(offer.studioCtx, preset.id) : undefined, own = fresh && furnitureModule(fresh).sizes(offer.studioCtx, fresh);': 'check only',
+  // A wardrobe or storage piece that was not added, measured to say what stands in its way.
+  'application/spec/build-from-spec.ts:const there = whyNotAdded(build, { ...w, against: w.against, width: w.width ?? fresh?.w ?? dimensions.width[0]! }, why, { cabinet, state: fresh ?? createEditorState(offer.studioCtx) });': 'check only',
   // A furniture set's pieces measured as each would start (stamped as the add command stamps it), to lay the set out
   // before anything is built; the pieces themselves are made by addCabinet and addKitchenUnit.
   'application/spec/build-spec-sets.ts:return stampNewPiece(studioCtx, createKitchenDesign(studioCtx, preset.unit, preset.key), kitchenUnitStart(studioCtx, preset).own).design;': 'check only',
@@ -40,6 +42,7 @@ const sites: Record<string, Creation> = {
   "application/spec/build-spec-sets.ts:return offer.offersKind('wardrobe') ? sized(createEditorState(studioCtx)) : 'Wardrobes are not offered here.';": 'check only',
   // The catalog's storage pieces, each with the size limits of the piece its preset starts as; nothing is added.
   'app/agent-catalog-topics.ts:const design = createEditorState(studioContext(catalog), preset), known = studioContext(catalog), range = furnitureModule(design).sizes(known, design);': 'check only',
+  'app/agent-catalog-topics.ts:const range = (preset?: string) => { const design = { ...createEditorState(studioCtx, preset), h: 0 }; return furnitureModule(design).sizes(studioCtx, design); };': 'check only',
   "app/agent-design.ts:const reveals = limitValues(studioCtx.limits.limitFor(studioCtx, 'frontReveal', FURNITURE[0]!.newDesign(studioCtx)));": 'check only',
   'application/commands/sketch-commands.ts:if (preset !== undefined) return createEditorState(studioCtx, preset);': 'check only',
   'application/commands/sketch-commands.ts:return stampNewPiece(studioCtx, createInitialDesign()).design;': 'check only',

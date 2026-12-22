@@ -79,9 +79,16 @@ export interface Wardrobe {
   /** How its drawers show their fronts where no door covers them (drawer-fronts.ts): over the carcass in the piece's overlay
    * and reveal; absent: set inside the carcass (every design saved before C5). */
   drawerFronts?: 'overlay' | undefined;
+  /** What stands or sits on its top (engine/physics/top-loads.ts); absent: what its preset is for. */
+  onTop?: import('../engine/physics/top-loads').TopLoadKey | undefined;
+  /** The filler strips that close the gap beside a wall or under the ceiling, each as wide as its gap in centimetres
+   * (wall-strips.ts); absent: none. */
+  wallStrips?: import('./wall-strips').WallStrips | undefined;
   /** Specified finished assembly thicknesses (cm); absent uses selected stock or legacy construction. */
   frontThickness?: number | undefined;
   worktopThickness?: number | undefined;
+  /** The kind of its hob (kitchen/hob-kinds.ts); absent: induction. */
+  hobKind?: import('../kitchen/hob-kinds').HobKind | undefined;
   /** Installed fixed strip beside the perpendicular return, inside the overall corner cabinet width (cm). */
   cornerStrip?: number | undefined;
   /** Attached left and right finish panel thicknesses (cm); default 0 (none). */
@@ -110,6 +117,8 @@ export interface Wardrobe {
   readonly fronts?: import('./front-styles').DesignFronts | undefined;
   readonly sections: readonly Section[];
   readonly preferences: WardrobePreferences;
+  /** Who uses it, where that is not the person the home is for (ergonomics/piece-users.ts). */
+  readonly usedBy?: import('../ergonomics/piece-users').PieceUser | undefined;
   /** Built-in skeleton; absent for regular rectangular wardrobes (and older projects). */
   readonly shape?: WardrobeShape | undefined;
   /** Its rounded carcass corners (shape/piece-corners.ts); absent: square. */

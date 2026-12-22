@@ -45,6 +45,11 @@ export function tapeLength(b: Board): number {
   return sides + tapedCorners(b.contour, taped).reduce((sum, k) => sum + cornerLength(k), 0);
 }
 
+/** The tape the flat faces cut on a top's shaped edges take beside the edges' own (wardrobe/top-edge.ts), centimetres, each
+ * with 2 cm over at either end. */
+export const retapedLength = (b: Pick<Board, 'profile' | 'x0' | 'x1' | 'z0' | 'z1'> | undefined): number =>
+  b?.profile?.retaped.reduce((sum, edge) => sum + (edge === 'front' ? b.x1 - b.x0 : b.z1 - b.z0) + 4, 0) ?? 0;
+
 /**
  * The outline the CNC cuts, before the part is edged: its face outline with each taped side moved in by the tape, and a
  * corner the tape goes round cut tighter by it. In the face's axes, piece coordinates.

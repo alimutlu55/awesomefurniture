@@ -12,7 +12,7 @@ import {
   DOWEL_ENTRY,
   HANDLE_ENTRY,
   HINGE_ENTRY,
-  LEG_ENTRY, PLINTH_CLIP_ENTRY,
+  FURNITURE_LEG_ENTRY, LEG_ENTRY, PLINTH_CLIP_ENTRY,
   NAIL_ENTRY,
   PLATE_ENTRY,
   PUSH_TO_OPEN_ENTRY,
@@ -32,6 +32,7 @@ import {
   WALL_BRACKET_ENTRY,
 } from '../hardware/hardware-registry';
 import { HINGES, hinge, hingeDisplayName, STOP_90 } from '../wardrobe/hinges';
+import { legLineName } from '../hardware/leg-line';
 import { hardwareVariantName, ownHardwareItem, sheetNotes } from '../hardware/piece-variants';
 import type { BuyLine } from '../make/make-assembly';
 import type { FittingKind } from '../make/make-joints';
@@ -131,6 +132,7 @@ export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPi
       rail: RAIL_ENTRY.display.listLine.label,
       support: RAIL_SUPPORT_ENTRY.display.listLine.label,
       leg: LEG_ENTRY.display.listLine.label,
+      furnitureLeg: FURNITURE_LEG_ENTRY.display.listLine.label,
       plinthClip: PLINTH_CLIP_ENTRY.display.listLine.label,
       hanger: CABINET_HANGER_ENTRY.display.listLine.label,
       bracket: WALL_BRACKET_ENTRY.display.listLine.label,
@@ -149,7 +151,7 @@ export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPi
         : def ? def.cup ? def.cup.d+' mm cup' : 'compatible with frame/carrier; no cup drilling in glass' : line.kind==='runner' ? line.size+' mm' : line.size ?? '';
       // An own product of an entry with a collection (an own leg, an own flap stay) is named by its name and code (B48).
       const own = ownHardwareItem(studioCtx, line.kind, line.item);
-      let name = def ? hingeDisplayName(def) : own ? hardwareVariantName(own) + (line.kind === 'runner' ? `, ${RUNNER_ENTRY.display.listLine.unit}` : '') : names[line.kind];
+      let name = def ? hingeDisplayName(def) : legLineName(studioCtx, line) ?? (own ? hardwareVariantName(own) + (line.kind === 'runner' ? `, ${RUNNER_ENTRY.display.listLine.unit}` : '') : names[line.kind]);
       let itemSize = size;
       const cargoVariant = (key: string) => CARGO_MECHANISM_ENTRY.variants?.find(v => v.key === key);
       if (line.size?.includes('cargo frame') || (line.kind === 'support' && line.size?.includes('cargo'))) {

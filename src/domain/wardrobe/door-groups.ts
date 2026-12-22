@@ -35,10 +35,24 @@ export function neighbourOpening<O extends Opening>(openings: readonly O[], o: O
     return found.sort((a, b) => side === 'up' ? a.y0 - b.y0 : side === 'down' ? b.y0 - a.y0 : side === 'right' ? a.x0 - b.x0 : b.x0 - a.x0)[0];
 }
 
+/** The openings across the board on `side` of `o` that a door over it carries on to: one as wide (as tall, beside it), or
+ * those a partition parts over a shelf, or the one a shelf under several stops at. */
+export function openingsBeside<O extends Opening>(openings: readonly O[], o: Opening, side: DoorSide, across = DEFAULT_ACROSS): O[] {
+    const upright = side === 'up' || side === 'down', least = .05;
+    const [from, to] = upright ? [o.x0, o.x1] : [o.y0, o.y1];
+    return openings.filter(c => {
+        if (upright && c.bay !== o.bay) return false;
+        const [low, high] = upright ? [c.x0, c.x1] : [c.y0, c.y1];
+        if (!(low >= from - least && high <= to + least) && !(from >= low - least && to <= high + least)) return false;
+        const gap = side === 'up' ? c.y0 - o.y1 : side === 'down' ? o.y0 - c.y1 : side === 'right' ? c.x0 - o.x1 : o.x0 - c.x1;
+        return gap > 0 && gap <= across;
+    });
+}
+
 /** The joins saved on opening `o` of one door over `members`: up and to the right, where the door carries on across a
- * board to another of its openings. */
+ * board to others of its openings. */
 export const joinsWithin = <O extends Opening>(members: readonly O[], o: Opening, across = DEFAULT_ACROSS): DoorJoin[] =>
-    DOOR_JOINS.filter(side => neighbourOpening(members, o, side, across));
+    DOOR_JOINS.filter(side => openingsBeside(members, o, side, across).length > 0);
 
 /** A door as hung: its first opening (whose key and settings it takes), the openings it covers and its bounds. */
 export interface OpeningGroup<O extends Opening> extends DoorArea {
@@ -47,15 +61,17 @@ export interface OpeningGroup<O extends Opening> extends DoorArea {
     readonly openings: readonly O[];
 }
 
-/** Whether openings tile one rectangle edge to edge: every column (an x range) meets every row (a y range) once. */
-function rectangular(members: readonly Opening[]): boolean {
-    const columns: Opening[] = [], rows: Opening[] = [];
-    for (const m of members) {
-        if (!columns.some(c => same(c.x0, m.x0) && same(c.x1, m.x1))) columns.push(m);
-        if (!rows.some(r => same(r.y0, m.y0) && same(r.y1, m.y1))) rows.push(m);
-    }
-    return members.length === columns.length * rows.length
-        && columns.every(c => rows.every(r => members.some(m => same(m.x0, c.x0) && same(m.x1, c.x1) && same(m.y0, r.y0) && same(m.y1, r.y1))));
+/** Whether openings tile one rectangle, with nothing between them but boards (`across` at the most): a grid, or a shelf
+ * with a partition over it. */
+function rectangular(members: readonly Opening[], across: number): boolean {
+    if (members.length < 2) return true;
+    const lines = (at: (m: Opening) => readonly number[]) => [...new Set(members.flatMap(at))].sort((a, b) => a - b);
+    const xs = lines(m => [m.x0, m.x1]), ys = lines(m => [m.y0, m.y1]);
+    return xs.slice(1).every((x1, i) => x1 - xs[i]! <= across || ys.slice(1).every((y1, j) => {
+        if (y1 - ys[j]! <= across) return true;
+        const x = (xs[i]! + x1) / 2, y = Number.isFinite(y1) ? (ys[j]! + y1) / 2 : Infinity;
+        return members.some(m => m.x0 <= x && m.x1 >= x && m.y0 <= y && m.y1 >= y);
+    }));
 }
 
 const first = (a: Opening, b: Opening) => a.bay - b.bay || a.row - b.row;
@@ -67,13 +83,12 @@ export function groupOpenings<O extends Opening>(openings: readonly O[], setting
     const root = (i: number): number => parent[i] === i ? i : (parent[i] = root(parent[i]!));
     openings.forEach((o, i) => {
         for (const side of settings[leafKey(o.bay, o.row)]?.join ?? [] as readonly DoorJoin[]) {
-            const n = neighbourOpening(openings, o, side, across);
-            if (n) parent[root(openings.indexOf(n))] = root(i);
+            for (const n of openingsBeside(openings, o, side, across)) parent[root(openings.indexOf(n))] = root(i);
         }
     });
     const sets = new Map<number, O[]>();
     openings.forEach((o, i) => sets.set(root(i), [...sets.get(root(i)) ?? [], o]));
-    const groups = [...sets.values()].flatMap(members => rectangular(members) ? [members] : members.map(m => [m]));
+    const groups = [...sets.values()].flatMap(members => rectangular(members, across) ? [members] : members.map(m => [m]));
     return groups.map(members => {
         const sorted = [...members].sort(first), lead = sorted[0]!;
         return { bay: lead.bay, row: lead.row, openings: sorted,

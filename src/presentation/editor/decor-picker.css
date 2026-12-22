@@ -200,6 +200,11 @@
 .hp-doors:has(.dm-panel:not([hidden])) [data-d="none"] { display:none; }
 .dm-draw { display:flex; align-items:center; justify-content:center; height:40px; min-height:40px; padding:0 14px; border:0; border-radius:22px;
   background:#fff; box-shadow:inset 0 0 0 1px #0002; color:#2a2722; font:600 13px -apple-system,system-ui,sans-serif; cursor:pointer; }
+/* Equal doors (equal-doors-offer.ts), under the layouts: what it does over what the doors come to. */
+.dm-equal { flex-direction:column; gap:1px; width:100%; height:auto; min-height:48px; margin:0 0 12px; padding:6px 14px; }
+.dm-panel:not([hidden]) + .dm-equal { margin-top:-4px; }
+.dm-equal[hidden] { display:none; }
+.dm-equal small { font-size:12px; font-weight:500; color:var(--mute,#7d725f); }
 /* The doors' type (bindings/cabinet.js): one segmented row under the layouts, Sliding among them where the piece takes it
    (sliding-doors-panel.ts); a refused type is faint and the reason is said under the row. Open / close: a button of its own. */
 .hp-doors .door-type { margin:0 0 12px; }

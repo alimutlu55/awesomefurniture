@@ -1,5 +1,6 @@
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
-import { interiorFloorOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { interiorFloorOf } from '../../domain/wardrobe/carcass';
+import { topThickness } from '../../domain/wardrobe/top-values';
 import { keepSizing, stretchStacks } from '../../domain/wardrobe/drawer-stacks';
 import { overlaysDrawers } from '../../domain/wardrobe/drawer-fronts';
 import type { EditorState } from '../projects/editor-scene';
@@ -15,7 +16,7 @@ export function createDrawerRefits({ studioCtx }: { readonly studioCtx: StudioCo
    * set out there.
    */
   function refitDrawers(before: EditorState, state: EditorState, refit: () => void, fresh = false) {
-    const top = state.h - interiorFloorOf(studioCtx, state) - wardrobePanelThickness(studioCtx, state);
+    const top = state.h - interiorFloorOf(studioCtx, state) - topThickness(studioCtx, state);
     state.secs = stretchStacks(studioCtx, { ...before, secs: state.secs }, highest => Math.min(0, top - ((highest.y ?? NaN) + highest.h)) || 0);
     refit();
     state.secs = keepSizing(studioCtx, before, state, !fresh || !overlaysDrawers(before));

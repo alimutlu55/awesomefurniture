@@ -7,6 +7,7 @@ import { accessoryFinishDef, resolveMaterials, type LegacyFinish } from '../../d
 import type { createViewportResources } from './viewport-resources.js';
 import { applyBoardColorRendering } from './board-color-rendering';
 import { boardScan } from '../../domain/materials/board-scans';
+import { scanMapping } from './board-geometry';
 import { applyMaterialRelief } from './material-relief';
 import { applyPlywoodLook } from './plywood-look';
 import { startLoadingShimmer } from './loading-shimmer';
@@ -62,7 +63,7 @@ export function createDecorMaterial(resources: Resources, sku: BoardDecorSKU) {
   material.userData.glassStyle = sku.glassStyle;
   material.userData.panelThickness = sku.thicknessMm / 10;
   material.userData.grainDirection = sku.grainDirection;
-  material.userData.boardMapping = { sizeCm: sku.pbr.textureSizeCm ?? [231.1, 130], grainAxis: sku.pbr.textureGrainAxis ?? 'u', ...(sku.plies ? { plies: sku.plies } : {}) };
+  material.userData.boardMapping = scanMapping(sku);
   if (!physical && sku.category !== 'metallic_brushed') applyBoardColorRendering(material, resources.boardLight, sku.category === 'unicolor_matte');
   applyMaterialRelief(material, sku);
   if (sku.plies) applyPlywoodLook(material, sku.pbr.baseHex);

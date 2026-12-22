@@ -8,7 +8,7 @@ export const PERSON_HEIGHT = { least: 120, usual: 170, most: 215 } as const;
 /** Held within `PERSON_HEIGHT`, to the millimetre, so a height typed in inches reads back as typed. */
 export const clampPersonHeight = (cm: number) => Math.round(Math.max(PERSON_HEIGHT.least, Math.min(PERSON_HEIGHT.most, cm)) * 10) / 10;
 
-export type WorkingHeightKey = 'elbow' | 'worktop' | 'reach' | 'desk' | 'seat' | 'drawer';
+export type WorkingHeightKey = 'elbow' | 'worktop' | 'reach' | 'desk' | 'seat' | 'drawer' | 'shoulder';
 
 /** The heights a whole piece can be made to: what it says its own follows (`heightFor`, on its preset or its kitchen unit). */
 export type HeightFor = Extract<WorkingHeightKey, 'worktop' | 'desk' | 'seat'>;
@@ -46,6 +46,9 @@ export const WORKING_HEIGHTS: readonly WorkingHeight[] = [
     reason: 'Seated, the feet stand flat on the floor and the thighs lie level.', source: 'The usual chair height of 45 cm, in proportion' },
   { key: 'drawer', name: 'Top edge of the highest drawer', from: scaled(130), confirm: true,
     reason: 'A drawer is of use as long as one sees into it from above.', source: 'A rule of thumb of the trade: 130 cm, in proportion' },
+  { key: 'shoulder', name: 'Shoulder, standing', from: person => .82 * person, confirm: true,
+    reason: 'Something hot is lifted out safely only from under the shoulder.',
+    source: 'An average, 0.82 of the body height; NKBA hangs a microwave 7.6 cm under the shoulder, no higher than 137 cm' },
 ];
 
 const RULES = new Map(WORKING_HEIGHTS.map(rule => [rule.key, rule]));

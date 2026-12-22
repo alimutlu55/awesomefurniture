@@ -5,6 +5,7 @@ import { doorFit } from './door-layout';
 import { leafRect, type FrontEdge, type FrontEdges } from './front-rect';
 import { doorStandoff } from './front-values';
 import { wardrobePanelThickness } from '../make/board-values';
+import { topThickness } from './top-values';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -44,7 +45,7 @@ export interface DrawerSurround {
 
 /** A drawer's overlay front, as a door over its space would hang (front-rect.ts leafRect): over the carcass side at the
  * piece's edge as far as the piece's overlay covers it, to a partition's or a stack side's centre line, over the base and
- * the top board as a door is, to the centre of a board of its own under or over it, and to the seam with the next drawer of
+ * the top board as a door is, or under a top that stands out, to the centre of a board of its own under or over it, and to the seam with the next drawer of
  * its stack; each edge its share of the piece's reveal. `thickness` thick, it stands off the carcass as far as a door that
  * thick does on its hinges (front-values.ts doorStandoff), on bumpers, so doors and drawers show one flat face (in the
  * carcass, flush with it, on an inset piece). */
@@ -54,7 +55,8 @@ export function overlayDrawerFront(studioCtx: StudioContext, design: EditorDesig
     left: s.atLeft ? { outer: true } : board(s.x0 - s.stock / 2),
     right: s.atRight ? { outer: true } : board(s.x1 + s.stock / 2),
     bottom: Math.abs(s.y0 - s.floor) < .05 ? { outer: true } : s.under ? board(s.y0 + s.stock / 2) : { seam: s.y0 },
-    top: Math.abs(s.y1 - s.ceiling) < .05 ? { outer: true, face: s.ceiling + wardrobePanelThickness(studioCtx, design) } : s.over ? board(s.y1 - s.stock / 2) : { seam: s.y1 },
+    top: Math.abs(s.y1 - s.ceiling) < .05 ? fit.underTop ? { beneath: s.ceiling }
+      : { outer: true, face: s.ceiling + (fit.inset ? wardrobePanelThickness(studioCtx, design) : topThickness(studioCtx, design)) } : s.over ? board(s.y1 - s.stock / 2) : { seam: s.y1 },
   };
   const z = design.d + doorStandoff(thickness, fit.inset);
   return { ...leafRect(design, fit, edges), z0: z - thickness / 2, z1: z + thickness / 2 };

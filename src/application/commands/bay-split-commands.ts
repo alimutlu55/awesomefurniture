@@ -8,7 +8,7 @@ import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { carriedCableHoles, setCableHoles } from '../../domain/wardrobe/cable-hole';
 import { openFloorsSplit, setOpenFloors } from '../../domain/wardrobe/open-floor';
-import { leafKey, type LeafSettings, parseLeafKey } from '../../domain/wardrobe/front-styles';
+import { leavesOfSplitBay } from '../../domain/wardrobe/fronts-kept';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
@@ -27,32 +27,6 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
 const MAX_BAYS = 6;
 /** Within this, a fitting is as wide as its bay. Centimetres. */
 const WHOLE = .05;
-
-/** The doors' own settings (front-styles.ts `leaves`) once bay `i` is two: the bays after it are one further along; the
- * leaves over it are shared by its halves, so a pair is one door on each, meeting in the middle as the pair did; and a
- * door carried over it from the bay before is carried on over both halves. */
-function splitLeaves(leaves: Readonly<Record<string, LeafSettings>>, i: number): Record<string, LeafSettings> {
-  const out: Record<string, LeafSettings> = {};
-  /** The leaves each half keeps of an opening's `count`; one door is one on each. */
-  const share = (count: number) => count < 2 ? [count, count] : [Math.ceil(count / 2), Math.floor(count / 2)];
-  for (const [key, set] of Object.entries(structuredClone(leaves))) {
-    const at = parseLeafKey(key);
-    if (!at || at.bay !== i) { out[at && at.bay > i ? leafKey(at.bay + 1, at.row, at.leaf) : key] = set; continue; }
-    const count = leaves[leafKey(i, at.row)]?.leaves, inLeft = share(count ?? 2)[0]!;
-    if (at.leaf !== undefined) out[at.leaf < inLeft ? leafKey(i, at.row, at.leaf) : leafKey(i + 1, at.row, at.leaf - inLeft)] = set;
-    else (['left', 'right'] as const).forEach((side, half) => {
-      const kept = count === undefined ? undefined : share(count)[half]!;
-      out[leafKey(i + half, at.row)] = { ...set, ...(kept === undefined ? {} : { leaves: kept }), ...(count !== undefined && count > 1 && kept === 1 ? { hinge: side } : {}) };
-    });
-  }
-  for (const [key, set] of Object.entries(leaves)) {
-    const at = parseLeafKey(key);
-    if (at?.bay !== i - 1 || at.leaf !== undefined || !set.join?.includes('right')) continue;
-    const here = leafKey(i, at.row), join = out[here]?.join ?? [];
-    if (!join.includes('right')) out[here] = { ...out[here], join: [...join, 'right'] };
-  }
-  return out;
-}
 
 export type BaySplitPlan = { readonly ok: true; readonly state: EditorState } | { readonly ok: false; readonly reason: string };
 
@@ -94,10 +68,10 @@ export function createBaySplitCommands({ studioCtx, getDesign, effects }: { read
         const { id: _id, area, ...board } = structuredClone(d);
         return { ...board, i: i + half, x0: 0, x1, ...(area ? { area: { ...area, x0: 0, x1 } } : {}) };
       })),
-      ...(state.fronts?.leaves ? { fronts: { ...structuredClone(state.fronts), leaves: splitLeaves(state.fronts.leaves, i) } } : {}),
       sel: i, item: -1, divider: -1, space: null, proposal: null };
     setOpenFloors(candidate, openFloorsSplit(state, i));
     setCableHoles(candidate, carriedCableHoles(state, widths, nextWidths, stock));
+    if (state.fronts?.leaves) candidate.fronts = { ...candidate.fronts, leaves: leavesOfSplitBay(studioCtx, state, candidate, i) };
     const geometry = createWardrobeGeometry(studioCtx, () => candidate);
     for (let k = 0; k < candidate.n; k++) if (!geometry.sectionLayoutValid(k)) return { ok: false, reason: 'The fittings would not fit the bays once split' };
     if (!candidate.dividers.every((d, k) => geometry.dividerValid(d, k))) return { ok: false, reason: 'The dividers would not fit the bays once split' };

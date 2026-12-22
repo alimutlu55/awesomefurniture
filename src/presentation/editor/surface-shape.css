@@ -101,6 +101,10 @@
 #left .construction-options{margin:12px 0 0;border-block:1px solid var(--line);font-size:13px}
 #left .construction-options summary{padding:14px 0;cursor:pointer;font-weight:600;color:var(--ink)}
 #left .construction-options[open]{padding-bottom:8px}
+#left .construction-options .top-row{flex-wrap:wrap;gap:6px 10px}
+#left .construction-options .top-row .door-hang-seg{flex-wrap:wrap}
+#left .construction-options .top-row button{padding:0 8px;white-space:nowrap}
+#left .construction-options .top-row button[aria-disabled="true"]{opacity:.45}
 @media(max-width:900px){
  #wardrobe-size-drawing .surface-shape-svg{max-height:clamp(150px,calc(50vh - 172px),260px)}
  #wardrobe-size-drawing .surface-shape-stage{margin-inline:0}

@@ -14,6 +14,7 @@ import { type P, mm } from './drawing';
 import { local, plan } from './plan-symbols';
 import { installationKind } from '../kitchen/kitchen-units';
 import { placePieces, wallGeometry, type DrawingInput, type PlacedPiece } from './room-pieces';
+import { extentCorners, planExtent } from './top-drawing';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -57,7 +58,7 @@ export const group = (p: PlacedPiece) => {
  * Floor-level doors/archways are gaps. Window walls still obstruct walking underneath their sills. */
 export function obstacles(studioCtx: StudioContext, studio: Studio | undefined, pieces: readonly PlacedPiece[]): Obstacle[] {
   const out: Obstacle[] = pieces.filter(p => !p.fixture).map(p => ({ key: 'piece:' + p.id, group: group(p), owners: [p.id],
-    points: footprint(p, p.design.w, p.design.d), bottom: p.y, top: p.y + p.design.h, facing: unitAxes(p.angle).v, circulation: p.y < .5, endsAtWall: p.wall !== null }));
+    points: extentCorners(p, planExtent(studioCtx, p.design)), bottom: p.y, top: p.y + p.design.h, facing: unitAxes(p.angle).v, circulation: p.y < .5, endsAtWall: p.wall !== null }));
   for (const span of kitchenSpans(studioCtx, pieces.map(p => ({ ...p, state: p.design })))) {
     if (span.kind !== 'worktop') continue;
     const owners = span.units.map(Number), owner = pieces.find(p => p.id === owners[0])!;
@@ -128,6 +129,13 @@ export const facesBack: Bounds = (p, target) => !target.facing || turnBetween(ta
  * the corner the floor ends at the wall, so nobody passes there. */
 export const walkedPast: Bounds = (p, target) => !target.facing || Math.abs(turnBetween(target.facing, unitAxes(p.angle).v)) >= .5 || !target.endsAtWall;
 
+/** The nearest point of a shape before the middle of a line, `half` long to each side: the shape in the line's own measure (x
+ * along it, y out from it), from `least` out on. Over the whole length, so nothing narrow is missed. */
+export function nearestAhead(shape: readonly P[], half: number, least = 0): P | undefined {
+  const polygon = clip(clip(clip(shape, q => q.x + half), q => half - q.x), q => q.y - least);
+  return polygon.length ? polygon.reduce((a, b) => b.y < a.y ? b : a) : undefined;
+}
+
 /** Minimum over the entire front width, including obstacle corners between the old three sample rays. */
 export function clearance(p: PlacedPiece, solids: readonly Obstacle[], bounds: Bounds = facesBack): Clearance | undefined {
   const { u, v } = unitAxes(p.angle), front = local(p, 0, p.design.d / 2), half = mm(p.design.w) / 2 - 1;
@@ -141,10 +149,9 @@ export function clearance(p: PlacedPiece, solids: readonly Obstacle[], bounds: B
   for (const target of solids) {
     if (target.owners.includes(p.id) || target.group === group(p) || !target.circulation) continue;
     if (!bounds(p, target)) continue;
-    let polygon = target.points.map(project);
-    polygon = clip(clip(clip(polygon, q => q.x + half), q => half - q.x), q => q.y);
-    if (!polygon.length) continue;
-    const nearest = polygon.reduce((a, b) => b.y < a.y ? b : a), distance = Math.round(nearest.y);
+    const nearest = nearestAhead(target.points.map(project), half);
+    if (!nearest) continue;
+    const distance = Math.round(nearest.y);
     if (!best || distance < best.distance) best = { piece: p, target, from: world({ x: nearest.x, y: 0 }), to: world(nearest), distance };
   }
   return best;

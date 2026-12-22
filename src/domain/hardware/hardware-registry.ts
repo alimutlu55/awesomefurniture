@@ -10,6 +10,7 @@ import {
 } from './connectors-hardware';
 import { DRAWER_CATCH_ENTRY, DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from './drawer-hardware';
 export { DRAWER_CATCH_ENTRY, DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from './drawer-hardware';
+import { FURNITURE_LEG_ENTRY } from './furniture-legs-hardware';
 import { HANDLE_ENTRY, PUSH_TO_OPEN_ENTRY } from './handles-hardware';
 import type {
   AssemblyStage,
@@ -50,6 +51,7 @@ export {
   CONFIRMAT_ENTRY,
   CORNER_MECHANISM_ENTRY,
   DOWEL_ENTRY,
+  FURNITURE_LEG_ENTRY,
   HANDLE_ENTRY,
   HINGE_ENTRY,
   LEG_ENTRY,
@@ -109,6 +111,14 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     title: 'Square the carcass and fit the back',
     summary: 'Check the two diagonals are equal, then fix the back panel into the rear rebates.',
     avoid: ["Do not fix the back before the two diagonals are equal."],
+  },
+  {
+    stage: 'legs',
+    requires: ['back'],
+    byHardware: true,
+    title: 'Screw on the legs',
+    summary: 'With the carcass still lying down, screw the legs to the base, then stand the piece up on them.',
+    avoid: ["Do not stand the piece up on two legs and tip it over them: two people lift it and set it down on all of them."],
   },
   {
     stage: 'inside',
@@ -229,6 +239,15 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     summary: 'Run each assembled leaf between its stops. Check clearance, retention, and soft-close when fitted.',
   },
   {
+    stage: 'wall-strips',
+    requires: ['wall', 'plinth-board', 'sliding-test'],
+    byHardware: true,
+    title: 'Fit the filler strips',
+    summary: 'Hold each strip upright in front of its gap with its raw edge against the wall, and draw the line of the wall on it with a block as wide as the strip stands over its place. '
+      + 'Cut to that line, try it, push it back into the gap flush with the front and screw it on from inside the piece, with any doors open and any drawer beside it taken out.',
+    avoid: ['Do not cut a strip before the piece stands level where it will stay.', 'Do not screw a strip on from the front.'],
+  },
+  {
     stage: 'cable-grommets',
     requires: ['plinth-board', 'sliding-test'],
     byHardware: true,
@@ -297,6 +316,7 @@ export const HARDWARE: readonly HardwareEntry[] = [
   SCREW_ENTRY,
   NAIL_ENTRY,
   LEG_ENTRY,
+  FURNITURE_LEG_ENTRY,
   PLINTH_CLIP_ENTRY,
   CABINET_HANGER_ENTRY,
   WALL_BRACKET_ENTRY,

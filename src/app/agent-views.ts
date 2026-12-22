@@ -12,6 +12,9 @@ const n = (value: number) => String(Math.round(value * 10) / 10);
 const esc = (text: string | number) => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const INK = '#2b2b2b', SOFT = '#8a8a8a', FILL = '#e9e4da', ACCENT = '#1f5fbf';
 
+/** Half a leg's width as it is drawn, cm: a sign for it, whatever its shape. */
+const LEG_HALF = 1.5;
+
 function frame(x0: number, y0: number, x1: number, y1: number, body: readonly string[], title: string): string {
   const w = x1 - x0, h = y1 - y0, wide = Math.min(1000, Math.max(320, Math.round(w * 2)));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(x0)} ${n(y0)} ${n(w)} ${n(h)}" width="${wide}" height="${Math.round(wide * h / w)}" font-family="sans-serif">`
@@ -19,10 +22,12 @@ function frame(x0: number, y0: number, x1: number, y1: number, body: readonly st
 }
 const text = (x: number, y: number, size: number, label: string | number, fill = INK, anchor: 'start' | 'middle' | 'end' = 'middle') =>
   `<text x="${n(x)}" y="${n(y)}" font-size="${n(size)}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="middle">${esc(label)}</text>`;
-/** A box `w` × `d` round (x, z), facing the way `turn` says (0 towards +z, 90 towards +x), its front edge drawn heavy. */
-function standing(x: number, z: number, w: number, d: number, turn: number, label: string, size: number, dashed: boolean): string {
+/** A box `w` × `d` round (x, z), facing the way `turn` says (0 towards +z, 90 towards +x), its front edge drawn heavy; round
+ * it, thin, a top that stands out past its sides and front. */
+function standing(x: number, z: number, w: number, d: number, turn: number, label: string, size: number, dashed: boolean, over?: WardrobeReport['topBoard']): string {
   return `<g transform="translate(${n(x)} ${n(z)}) rotate(${n(-turn)})"><rect x="${n(-w / 2)}" y="${n(-d / 2)}" width="${n(w)}" height="${n(d)}" fill="${dashed ? 'none' : FILL}" stroke="${dashed ? SOFT : INK}" `
-    + `stroke-width="${dashed ? 1 : 1.5}"${dashed ? ' stroke-dasharray="6 4"' : ''}/><line x1="${n(-w / 2)}" y1="${n(d / 2)}" x2="${n(w / 2)}" y2="${n(d / 2)}" stroke="${dashed ? SOFT : ACCENT}" stroke-width="3"/></g>`
+    + `stroke-width="${dashed ? 1 : 1.5}"${dashed ? ' stroke-dasharray="6 4"' : ''}/><line x1="${n(-w / 2)}" y1="${n(d / 2)}" x2="${n(w / 2)}" y2="${n(d / 2)}" stroke="${dashed ? SOFT : ACCENT}" stroke-width="3"/>`
+    + (over ? `<rect x="${n(-over.overallWidth / 2)}" y="${n(-d / 2)}" width="${n(over.overallWidth)}" height="${n(over.overallDepth)}" fill="none" stroke="${INK}" stroke-width=".6"/>` : '') + '</g>'
     + text(x, z, size, label, dashed ? SOFT : INK);
 }
 
@@ -56,7 +61,7 @@ export function planSvg(report: SceneReport): string | null {
   for (const c of room.corners) body.push(`<circle cx="${n(c.x)}" cy="${n(c.z)}" r="${n(size * .35)}" fill="#ffffff" stroke="${INK}"/>`, text(c.x - size, c.z - size, size * .8, `c${c.corner}`, SOFT));
   for (const f of room.fixtures) body.push(standing(f.x, f.z, f.width, f.depth, f.turn, `fixture ${f.fixture}`, size * .8, true));
   for (const f of room.furnishings) body.push(standing(f.x, f.z, f.width, f.depth, f.angle, `furnishing ${f.furnishing}`, size * .8, true));
-  for (const p of report.wardrobes) body.push(standing(p.x, p.z, p.width, p.depth, p.turn, String(p.wardrobe), size, false));
+  for (const p of report.wardrobes) body.push(standing(p.x, p.z, p.width, p.depth, p.turn, String(p.wardrobe), size, false, p.topBoard));
   return frame(x0, z0, x1, z1, body, 'Plan from above: x to the right, z down the page. A piece\'s heavy edge is its front.');
 }
 
@@ -69,7 +74,10 @@ export function frontSvg(piece: WardrobeReport): string {
   // A bay open to the floor has no base under it, and the uprights beside it stand on the room's floor.
   const open = (i: number) => piece.sections[i]?.floor === 'open', gaps = piece.sections.filter((_, i) => open(i));
   const base = [0, ...gaps.flatMap(bay => [bay.left, bay.left + bay.width]), piece.width];
-  const body = [`<polygon points="0,${n(y(0))} ${piece.top.map(p => `${n(p[0])},${n(y(p[1]))}`).join(' ')} ${n(piece.width)},${n(y(0))}" fill="#ffffff" stroke="${INK}" stroke-width="1.5"/>`,
+  // On legs in sight the piece's outline starts over them, and each foot stands on the floor.
+  const legs = piece.legs, foot = legs?.height ?? 0;
+  const body = [...[...new Set(legs?.feet.map(([x]) => x))].map(x => box(x - LEG_HALF, 0, 2 * LEG_HALF, foot, `fill="${FILL}" stroke="${INK}"`)),
+    `<polygon points="0,${n(y(foot))} ${piece.top.map(p => `${n(p[0])},${n(y(p[1]))}`).join(' ')} ${n(piece.width)},${n(y(foot))}" fill="#ffffff" stroke="${INK}" stroke-width="1.5"/>`,
     ...base.flatMap((x, i) => i % 2 ? [] : [`<line x1="${n(x)}" y1="${n(y(floor))}" x2="${n(base[i + 1]!)}" y2="${n(y(floor))}" stroke="${SOFT}" stroke-width="${n(t)}"/>`])];
   piece.sections.forEach((bay, i) => {
     if (i) body.push(`<line x1="${n(bay.left - t / 2)}" y1="${n(y(open(i) || open(i - 1) ? 0 : floor))}" x2="${n(bay.left - t / 2)}" y2="${n(y(tall))}" stroke="${SOFT}" stroke-width="${n(t)}"/>`);
@@ -88,6 +96,14 @@ export function frontSvg(piece: WardrobeReport): string {
       ? text(left + b.width + size, y(floor + b.bottom + b.height / 2), size * .8, `b${b.board}`, SOFT)
       : text(left + b.width - size * 1.2, y(floor + b.bottom + b.height) - size * .7, size * .8, `b${b.board}`, SOFT));
   }
+  // Its filler strips, outside its width and over its height, as wide as the gaps they close.
+  const { left = 0, right = 0, top = 0 } = piece.strips ?? {}, strip = `fill="${FILL}" stroke="${INK}" stroke-width=".8"`;
+  if (left) body.push(box(-left, 0, left, piece.top[0]![1], strip));
+  if (right) body.push(box(piece.width, 0, right, piece.top.at(-1)![1], strip));
+  if (top) body.push(box(-left, piece.height, left + piece.width + right, top, strip));
+  // A top of its own: its thickness, and its ends where they stand out past the sides.
+  const own = piece.topBoard;
+  if (own) body.push(box((piece.width - own.overallWidth) / 2, piece.height - own.thicknessMm / 10, own.overallWidth, own.thicknessMm / 10, `fill="#ffffff" stroke="${INK}"`));
   for (const d of piece.doors) if (d.leaves) {
     body.push(box(d.from, d.bottom, d.width, d.height, `fill="${ACCENT}" fill-opacity=".07" stroke="${ACCENT}" stroke-width=".8" stroke-dasharray="5 3"`),
       text(d.from + d.width / 2, y(d.bottom + d.height) + size, size * .8, `door ${d.door}${d.leaves > 1 ? ` (${d.leaves} leaves)` : ''}`, ACCENT));

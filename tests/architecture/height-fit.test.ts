@@ -94,9 +94,9 @@ test('a desk, a bench and a window seat already there take the person\'s heights
   const add = (preset: string) => commands.addCabinet(false, 'regular', undefined, { preset })!;
   const desk = add('desk'), bench = add('storage-bench'), seat = add('window-seat'), chest = add('chest');
   commands.setPersonHeight(160);
-  assert.deepEqual(heightSteps(scene).map(({ what, from, to, pieces }) => [what, from, to, pieces]), [['desk', 75, 71, [desk.id]], ['seat', 45, 42, [bench.id, seat.id]]]);
+  assert.deepEqual(heightSteps(scene).map(({ what, from, to, pieces }) => [what, from, to, pieces]), [['desk', 75, 71, [desk.id]], ['seat', 45, 43, [bench.id, seat.id]]]);
   const now = fitted(scene), height = (id: number) => now.wardrobes.find(piece => piece.id === id)!.state.h;
-  assert.deepEqual([desk, bench, seat, chest].map(piece => height(piece.id)), [71, 42, 42, chest.state.h]);
+  assert.deepEqual([desk, bench, seat, chest].map(piece => height(piece.id)), [71, 43, 43, chest.state.h]);
   for (const { name, state } of now.wardrobes) assert.deepEqual(verifyPiece(PLATFORM_STUDIO, make(state as never)!), [], name);
 });
 

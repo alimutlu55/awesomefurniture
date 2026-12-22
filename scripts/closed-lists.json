@@ -487,6 +487,12 @@
       "collection": "joint-methods",
       "opens": "B58"
     },
+    "onTop": {
+      "platform": "What stands on a piece's top is said by the person, and what it weighs is the same everywhere (engine/physics/top-loads.ts TOP_LOADS)."
+    },
+    "legFinish": {
+      "platform": "The colours a wooden furniture leg is drawn and ordered in (leg-finishes.ts LEG_FINISHES). Which legs there are is the business's furniture-legs collection."
+    },
     "openFloor": {
       "platform": "A saved bay with no floor board: a flag, true or left out."
     },
@@ -669,6 +675,9 @@
     "kindEnum": {
       "platform": "Saved and drawn ids keep every known fitting kind; a business narrows the kinds offered through fittings (B23)."
     },
+    "key": {
+      "platform": "Who a piece is said to be for, each user of PIECE_USERS: a person's own measures, the same in every studio."
+    },
     "openingKind": {
       "platform": "The room geometry supports door, window and archway opening shapes."
     },
@@ -680,6 +689,11 @@
     },
     "upper": {
       "platform": "Auto design preference for upper storage."
+    }
+  },
+  "src/infrastructure/serialization/strip-schema.ts": {
+    "specStripsSchema": {
+      "platform": "A strip's width in a design spec is a number, or true for the gap there is: the only word it takes."
     }
   }
 }

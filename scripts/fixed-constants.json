@@ -1,5 +1,9 @@
 {
   "src/domain/construction/base-methods.ts": {
+    "LEGS_LEAST_CM": {
+      "reason": "platform-proven-limit",
+      "note": "The narrowest and shallowest piece furniture legs are put under: below it the plates of two legs meet, or run into the joints at the ends of the base (make/leg-places.ts). The method's own limit, not a business choice."
+    },
     "PLINTH_FRAME_MIN_CM": {
       "reason": "platform-proven-limit",
       "note": "The plinth frame method's lowest height (B28): measured, the frame's bores break out of or run into each other at 4.7 cm and below and it builds from 4.8 cm in every joint system, back and carcass board; rounded up to 5 cm. The method's own limit, not a business choice."
@@ -133,6 +137,12 @@
       "note": "The worktop's overhang is the fallback of the worktopOverhang parameter (B52, read through worktopOverhangOf); its thickness is worktopThickness's fallback (configured-materials.ts) and the Add cards' picture."
     }
   },
+  "src/domain/kitchen/worktop-room.ts": {
+    "BESIDE_HOB": {
+      "reason": "not-construction",
+      "note": "How much worktop a cook has beside a hob: a planning guideline a finding is told by, never a size anything is cut or placed at. To confirm with a workshop."
+    }
+  },
   "src/domain/make/board-stock.ts": {
     "BOARD_MM": {
       "reason": "platform-proven-limit",
@@ -234,6 +244,12 @@
         "parameter": "topRailDepth"
       },
       "note": "The saved format's range for the carcass methods' own mm values (the topRailDepth parameter's platform range)."
+    },
+    "STRIP_CONSTRUCTION_MM": {
+      "reason": {
+        "parameter": "wallStripOver"
+      },
+      "note": "The saved format's range for what a filler strip is cut wider than its gap (the wallStripOver parameter's platform range)."
     }
   },
   "src/domain/make/make-fixing.ts": {
@@ -328,6 +344,20 @@
         "parameter": "stockLength"
       },
       "note": "The platform's stock sheet: the fallback of the stockLength, stockWidth, sawKerf and stockTrim parameters, read through stockSheetOf when a piece saves none."
+    }
+  },
+  "src/domain/make/top-edge-values.ts": {
+    "TOP_EDGE_RADIUS_MM": {
+      "reason": {
+        "parameter": "topEdgeRadius"
+      },
+      "note": "The rounded top edge's radius when the piece saves none: the topEdgeRadius parameter's fallback."
+    },
+    "TOP_SLANT_EDGE_MM": {
+      "reason": {
+        "parameter": "topSlantEdge"
+      },
+      "note": "What a slanted top edge leaves to see when the piece saves none: the topSlantEdge parameter's fallback."
     }
   },
   "src/domain/planner/layout-dna.ts": {
@@ -428,6 +458,30 @@
     "FOOT_ROOM_CM": {
       "reason": "platform-proven-limit",
       "note": "How far over the floor the back of a bay open to the floor starts: the 120 mm EN 527-1 asks clear for the feet at a desk. Fixed so the back stays as deep as it can be and keeps squaring the piece; to confirm with a workshop."
+    }
+  },
+  "src/domain/make/strip-joints.ts": {
+    "STRIP_HOLD_MM": {
+      "reason": "platform-proven-limit",
+      "note": "How much thread the screws of a filler strip's batten need to hold, and the wood left past their tips. Every strip the app offers is proven against it; to confirm with a workshop."
+    }
+  },
+  "src/domain/wardrobe/wall-strips.ts": {
+    "WALL_STRIP_MM": {
+      "reason": {
+        "parameter": "wallStripSide"
+      },
+      "note": "The gaps a filler strip closes and its usual width: the platform range and choice of the wallStripSide and wallStripTop parameters."
+    },
+    "STRIP_OVER_MM": {
+      "reason": {
+        "parameter": "wallStripOver"
+      },
+      "note": "The wallStripOver parameter's platform default, read by the board code where a piece saves none; to confirm with a workshop."
+    },
+    "BATTEN_DEPTH_CM": {
+      "reason": "platform-proven-limit",
+      "note": "How deep the batten behind a filler strip is, front to back: room for its screws and a glue face behind the strip in every joint system. Fixed so every strip offered is proven with it; to confirm with a workshop."
     }
   },
   "src/domain/make/make-joints.ts": {

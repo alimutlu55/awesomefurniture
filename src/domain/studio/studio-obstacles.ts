@@ -57,8 +57,11 @@ const GROUNDED = 1;
 /** New wardrobes leave access to openings. These reservations are placement
  * constraints; the physical wall remains solid for movement and collision. */
 export function studioPlacementObstacles(studio: Studio | undefined): Obstacle[] {
-  if (!studio) return [];
-  const access = studio.openings.flatMap(o => {
+  return studio ? [...studioObstacles(studio), ...openingAccess(studio)] : [];
+}
+/** The room kept free in front of each door and window. */
+export function openingAccess(studio: Studio): Obstacle[] {
+  return studio.openings.flatMap(o => {
     const wall = studio.walls.find(w => w.id === o.wall), line = wall && wallLine(studio, wall);
     if (!wall || !line) return [];
     const depth = 50, off = wall.thickness / 2 + depth / 2;
@@ -66,5 +69,4 @@ export function studioPlacementObstacles(studio: Studio | undefined): Obstacle[]
       z: line.a.z + line.uz * o.offset + line.nz * off, y: o.sill, angle: line.angle,
       state: { w: o.width + 14, d: depth, h: o.height } }];
   });
-  return [...studioObstacles(studio), ...access];
 }

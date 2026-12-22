@@ -1,6 +1,8 @@
 import { singleBoardSpec } from '../../domain/kitchen/installation-parts';
 import * as THREE from 'three';
-import { hob, sinkWithTap } from './furniture-parts';
+import { sinkWithTap } from './sink-model';
+import { HOB_MODELS } from './hob-models';
+import { hobKindOf } from '../../domain/kitchen/hob-kinds';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { boardBox, boardSeed, boardUVs } from './board-geometry';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
@@ -12,7 +14,7 @@ interface Ports {
   /** The cabinet's group: the fixture is drawn in it, cabinet-centred, its underside at y = 0. */
   group: THREE.Group;
   interactive?: boolean;
-  design: Pick<EditorDesign, 'w' | 'h' | 'd' | 'unit' | 'product' | 'materials' | 'fin' | 'frontThickness' | 'plinthHeight' | 'shape'>;
+  design: Pick<EditorDesign, 'w' | 'h' | 'd' | 'unit' | 'product' | 'materials' | 'fin' | 'frontThickness' | 'plinthHeight' | 'shape' | 'hobKind'>;
   /** The hit-box material, the unit's own board materials (fillers & shelves use front stock, end panels carcass) and the shared material factory. */
   hitMaterial: THREE.Material;
   panel: THREE.Material | undefined;
@@ -62,7 +64,7 @@ export function drawKitchenFixture(ports: Ports): boolean {
     const glass = M('#141619', { metalness: .25, roughness: .1 }), ring = M('#5d636a', { metalness: .4, roughness: .5 });
     owned.push(steel, basin, glass, ring);
     if (kind === 'sink') sinkWithTap(group, 0, 0, w, d, 0, { steel, basin, drain: glass });
-    else hob(group, 0, 0, w, d, 0, { glass, ring });
+    else HOB_MODELS[hobKindOf(design).look](group, 0, 0, w, d, 0, { glass, ring, steel });
   }
   if (!interactive && slab && !kind) return true;
   const height = Math.max(6, design.h), hit = new THREE.Mesh(new THREE.BoxGeometry(w, height, d), hitMaterial);

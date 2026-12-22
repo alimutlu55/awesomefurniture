@@ -13,8 +13,9 @@ import type { StudioContext } from '../catalog/studio-context';
 export type ThicknessTarget = { kind: 'wardrobe' } | { kind: 'item'; bay: number; index: number } | { kind: 'divider'; index: number };
 const round = (v: number) => Math.round(v * 1000) / 1000;
 
-/** Recut boards that meet a face which moved. Keep fixed stock changes atomic when there is no room. */
-export function fitPanelThickness<Design extends EditorDesign>(studioCtx: StudioContext, state: EditorDesign, candidate: Design): Design | null {
+/** The candidate, the same piece with a face moved (its stock thicker, a bay wider), with the boards and fittings that met
+ * the face recut to it; null when one no longer has room. */
+export function recutToFaces<Design extends EditorDesign>(studioCtx: StudioContext, state: EditorDesign, candidate: Design): Design | null {
   // The geometry facade also serves selection-sensitive editor rules. A stock refit uses only the piece.
   const geometry = (design: EditorDesign) => createWardrobeGeometry(studioCtx, () => ({ sel: 0, item: -1, divider: -1, space: null, ...design }));
   const before = geometry(state), after = geometry(candidate);
@@ -60,8 +61,13 @@ export function fitPanelThickness<Design extends EditorDesign>(studioCtx: Studio
   });
   const blocked = newWidths.some((_, i) => before.sectionLayoutValid(i) && !after.sectionLayoutValid(i))
     || candidate.dividers.some((d, j) => before.dividerValid(state.dividers[j]!, j) && !after.dividerValid(d, j));
-  if (blocked) return null;
+  return blocked ? null : candidate;
+}
 
+/** Recut boards that meet a face which moved. Keep fixed stock changes atomic when there is no room. */
+export function fitPanelThickness<Design extends EditorDesign>(studioCtx: StudioContext, state: EditorDesign, next: Design): Design | null {
+  const candidate = recutToFaces(studioCtx, state, next);
+  if (!candidate) return null;
   // A thicker deck can leave too little room for a drawer box even when its front still fits.
   if (state.secs.some(items => items.some(item => fitting(item.k)?.innerFront))) {
     const boxCount = (studioCtx: StudioContext, design: EditorDesign) => {

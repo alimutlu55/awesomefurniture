@@ -164,7 +164,7 @@ test('several pieces take it in one step, and what came with it is said once', (
 
 test('an agent is told what comes with it before it chooses, and reads back the runner, the walls and how the boxes are built', () => {
   const ctx = PLATFORM_STUDIO, offer = createSpecOffer(ctx);
-  const field = partActions(piece(ctx).scene, { piece: 1 }, offer).actions.find(a => a.do === 'drawer-runner')!.fields['runner']!;
+  const field = (partActions(piece(ctx).scene, { piece: 1 }, offer).actions.find(a => a.do === 'drawer-runner')!.fields as Readonly<Record<string, Readonly<Record<string, unknown>>>>)['runner']!;
   assert.deepEqual(field['values'], [USUAL, HIDDEN]);
   assert.deepEqual(field['notes'], { [HIDDEN]: NOW_THIN });
   const built = buildFromSpec(createDesignSpecCodec({ studioCtx: ctx }).parseDesignSpec({ specVersion: 1, storage: [{ piece: 'chest', steps: [{ do: 'drawer-runner', runner: HIDDEN }] }] }), 'p', { offer });

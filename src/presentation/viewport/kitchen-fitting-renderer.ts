@@ -42,7 +42,9 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFace, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
   panelThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, faceWidths = [],
   cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, handle, reveal, shelfSpan, seatSpan = { z0: rearFace, z1: d }, frontStyle, styleMaterials,
-  ownFront, ownHandle, opens = false, cornerSide, runner }: {
+  ownFront, ownHandle, opens = false, cornerSide, figure, runner }: {
+  /** Where the figure runs on from front to front (running-figure.ts). */
+  figure?: Parameters<typeof createFrontParts>[0]['figure'];
   /** What its drawers run on (piece-runner.ts). */
   runner: Parameters<typeof createFrontParts>[0]['runner'];
   /** A fitting's own handle (its `handle`) and that handle's metal; absent: the unit's. */
@@ -80,7 +82,7 @@ export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFac
     metal: materials.hardware ?? steel, ...(own ? { pullMetal: own.metal } : {}), handleless: own ? own.handle.none : handleless, shelfThickness,
     frontThickness, drawerThickness, ...(own ? { handle: own.handle } : handle ? { handle } : {}),
     ...(frontStyle ? { frontStyle: (f: Parameters<typeof frontStyle>[0]) => frontStyle({ ...f, ...(it?.decor ? { decorId: it.decor } : {}), ...(it?.style ? { style: it.style } : {}) }) } : {}),
-    ...(styleMaterials ? { styleMaterials } : {}), pieceLeft: -cabinetWidth / 2, reveal, shelfSpan });
+    ...(styleMaterials ? { styleMaterials } : {}), ...(figure ? { figure } : {}), pieceLeft: -cabinetWidth / 2, reveal, shelfSpan });
   const unitParts = partsIn(materials.front, materials.door ?? materials.front), ownParts = new Map<EditorItem, ReturnType<typeof partsIn>>();
   const partsFor = (it: EditorItem) => {
     if (!it.decor && !it.style && !it.handle) return unitParts;

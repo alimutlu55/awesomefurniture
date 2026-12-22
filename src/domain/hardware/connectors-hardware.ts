@@ -287,10 +287,11 @@ export const SCREW_ENTRY: HardwareEntry = {
   name: 'Screw',
   unit: 'pc',
   mountsOn: ['plinth', 'drawer-box', 'side', 'partition'],
-  sizesMm: [40, 30, 25, 16, 15, 14, 12, 6],
+  sizesMm: [50, 40, 30, 25, 16, 15, 14, 12, 6],
   defaultVariant: '4x40',
   variantChoice: 'sizes',
   variants: [
+    { key: '4x50', name: '4 × 50 mm countersunk wood screw, through a board thicker than 30 mm', sizeLabel: '4 × 50', sizesMm: [50] },
     { key: '4x40', name: '4 × 40 mm countersunk wood screw', sizeLabel: '4 × 40', sizesMm: [40] },
     { key: '4x30', name: '4 × 30 mm drawer front fixing screw', sizeLabel: '4 × 30', sizesMm: [30] },
     { key: '4x25', name: '4 × 25 mm drawer front fixing screw, through a thin drawer wall', sizeLabel: '4 × 25', sizesMm: [25] },
@@ -312,14 +313,7 @@ export const SCREW_ENTRY: HardwareEntry = {
     { reference: 'joint-line', lineMm: 0, face: 'edge', kind: 'pilot', dMm: 2.5, depthMm: 30 },
   ],
   fixings: [
-    {
-      target: 'plinth',
-      fromFace: 'outside',
-      fastenerKind: 'screw',
-      size: '4 × 40',
-      qtyPerUnit: 1,
-      pilotHole: { kind: 'pilot', dMm: 2.5, depthMm: 30 },
-    },
+    { target: 'plinth', fromFace: 'outside', fastenerKind: 'screw', size: '4 × 40', qtyPerUnit: 1, pilotHole: { kind: 'pilot', dMm: 2.5, depthMm: 30 } },
   ],
   assembly: {
     stage: 'plinth',

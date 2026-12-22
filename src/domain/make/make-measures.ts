@@ -1,5 +1,6 @@
 import type { Board } from '../drawings/cabinet-boards';
 import { plinthOf } from '../wardrobe/carcass';
+import { overallOf } from '../drawings/overall-size';
 import type { MakePart, MakePiece } from './make-parts';
 
 /** A point in the piece's frame (centimetres: x from its left face, y up from the floor, z from its back). */
@@ -88,7 +89,7 @@ export function heightsAt(b: Board, x: number): [number, number] {
 
 /** The uprights standing the full carcass height (sides and partitions), left to right. */
 function uprights(boards: readonly Board[], h: number): Board[] {
-  return boards.filter(b => b.stock === 'carcass' && thinAxis(b) === 'x' && b.y1 - b.y0 > h * .3).sort((p, q) => p.x0 - q.x0);
+  return boards.filter(b => b.stock === 'carcass' && !b.strip && thinAxis(b) === 'x' && b.y1 - b.y0 > h * .3).sort((p, q) => p.x0 - q.x0);
 }
 
 /**
@@ -98,7 +99,9 @@ function uprights(boards: readonly Board[], h: number): Board[] {
  */
 export function pieceMeasures(mp: MakePiece): Measure[] {
   const { w, h, d } = mp.size, out: Measure[] = [], boards = mp.parts.flatMap(p => p.boards);
-  out.push(measure(1, [0, h, 0], [w, h, 0], [0, 10, 0]), measure(1, [w, 0, 0], [w, h, 0], [12, 0, 0]), measure(1, [w, 0, 0], [w, 0, d], [12, 0, 0]));
+  // Over all: to the ends and the front of a top that stands out, its depth then taken along the top.
+  const over = overallOf(mp), side = (over.w - w) / 2, level = over.d > d ? h : 0;
+  out.push(measure(1, [-side, h, 0], [w + side, h, 0], [0, 10, 0]), measure(1, [w + side, 0, 0], [w + side, h, 0], [12, 0, 0]), measure(1, [w + side, level, 0], [w + side, level, over.d], [12, 0, 0]));
   const lift = plinthOf(mp.piece.design);
   if (lift > 0) out.push(measure(1, [0, 0, d], [0, lift, d], [-6, 0, 0], undefined, FRONT));
   const posts = uprights(boards, h), across = boards.filter(b => thinAxis(b) === 'y' && b.stock !== 'plinth' && !isFront(b) && b.note !== 'drawer box');
@@ -175,6 +178,8 @@ function slopeMeasures(b: Board, withPositions: boolean): Measure[] {
  */
 export function apartOffset(b: Board, size: MakePiece['size'], topY: number): Vec3 {
   const { w, h, d } = size, thin = thinAxis(b), cx = (b.x0 + b.x1) / 2 / w;
+  // A filler strip and its batten, one L, go out past the side or the top they are screwed to.
+  if (b.strip) return b.strip.side === 'top' ? [0, .34 * h, .2 * d] : [(b.strip.side === 'left' ? -.56 : .56) * w, .03 * h, .2 * d];
   if (b.stock === 'plinth') return [0, -.12 * h, b.z1 > d * .7 ? .2 * d : b.z0 < d * .3 ? -.2 * d : 0];
   if (isFront(b)) return [(cx - .5) * .12 * w, 0, (b.stock === 'door' ? 1.2 : .75) * d];
   if (b.stock === 'back' || thin === 'z') return [0, .03 * h, -.8 * d];

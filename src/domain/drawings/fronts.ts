@@ -4,7 +4,7 @@ import { plinthOf } from '../wardrobe/carcass';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { interiorFloorOf } from '../wardrobe/carcass';
 import { railDropOf } from '../wardrobe/interior-values';
-import { cabinetDoorLeaves, leafClamped } from '../wardrobe/door-layout';
+import { cabinetDoorLeaves, doorFit, leafClamped } from '../wardrobe/door-layout';
 import { leafKey, resolveFronts, type FrontStyle, type LeafHandleOverride } from '../wardrobe/front-styles';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import { fitting, hasTrait, kitchenFrontOpening, ownsFront, type FrontOpening } from '../wardrobe/fittings';
@@ -220,7 +220,7 @@ export function piecefronts(studioCtx: StudioContext, design: EditorDesign, face
   // Sliding doors: the leaves running across the whole front (sliding-doors.ts); no opening has a door of its own then.
   if (covered) for (const l of slidingLeaves(studioCtx, design)) fronts.push({ x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, opens: 'slide', type: 'sliding', name: 'Sliding door', of: l.of,
     ...(l.decorId ? { decorId: l.decorId } : {}), glass: l.panels.every(p => isGlassDecor(studioCtx, p.decorId)), sliding: l });
-  const installed = overlay ? clipToFaceWidths(fronts, faceWidths) : fronts;
+  const installed = overlay ? clipToFaceWidths(fronts, faceWidths, doorFit(studioCtx, design).reveal) : fronts;
   if (overlay) for (const s of faceWidths.filter(s => s.strip)) installed.push({ x0: s.from, x1: s.to,
     y0: plinthOf(design), y1: design.h, opens: 'fixed', type: 'fixed', installation: true, name: 'Corner installation strip' });
   return { fronts: installed, inside, covered, cornerPullouts, cargoPullouts, ...(invalidFridgeSplit ? { invalidFridgeSplit: true } : {}) };

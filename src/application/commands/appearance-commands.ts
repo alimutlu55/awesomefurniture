@@ -24,6 +24,7 @@ import type { EditorProfile } from '../../domain/wardrobe/editor-design';
 import { boundedProfile } from '../../domain/wardrobe/profile-limits';
 import { createBoardFinishes } from './board-finish-command';
 import { createStockLimits } from './stock-limits';
+import { pieceUser } from '../../domain/ergonomics/piece-users';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 type Ports = {
   /** The studio's items, by id: what the lookups read. */
@@ -55,7 +56,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         return offer.ok;
     };
     function setWardrobeReach(value: number) {
-        if (!Number.isFinite(value) || getDesign().profile.accessible) {
+        if (!Number.isFinite(value) || pieceUser(getDesign())) {
             return false;
         }
         const next = Math.max(140, Math.min(210, Math.round(value)));
@@ -263,6 +264,8 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
             else getDesign().doorHang = doorHang;
             for (const sec of getDesign().secs) for (const it of sec) delete it.hinge;
             clearFittingHinges(studioCtx, getDesign());
+            // Every door of the piece: one turned on its own turns with the rest.
+            for (const leaf of Object.values(getDesign().fronts?.leaves ?? {})) delete (leaf as { hinge?: string }).hinge;
         });
     }
     function setReachLine(enabled: boolean) {

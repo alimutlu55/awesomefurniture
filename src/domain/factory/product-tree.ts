@@ -5,7 +5,7 @@ import { resolveMaterials } from '../materials/configured-materials';
 import { decorOf, type MakePart } from '../make/make-parts';
 import { frontManufacturingSpec, type FrontStyleHardware } from '../wardrobe/made-fronts';
 import { cutSizeFromBanding, edgeMapTag, pieceBanding, resolveBanding, type EdgeBandMap, type EdgeBandPolicy } from './part-edges';
-import { edgePreMillOf } from '../make/stock-sheet';
+import { edgePreMillOf, type SheetDimensions } from '../make/stock-sheet';
 import { assignFacadeGrainGroups } from './facade-grain';
 import { buildRunTree, findInterCabinetJoints, type FactoryRun, type InterCabinetJoint } from './run-tree';
 
@@ -24,6 +24,7 @@ export type { FactoryRun, InterCabinetJoint } from './run-tree';
 
 export type AssemblyKind = 'carcass' | 'plinth' | 'back' | 'interior' | 'drawer' | 'front' | 'installation' | 'run';
 
+/** A hole in a worktop slab for a sink or hob (kitchen/worktop-cutouts.ts), in millimetres from the slab's left end and back. */
 export interface WorktopCutout {
   readonly fixtureMark: string;
   readonly fixtureKind: string;
@@ -31,13 +32,20 @@ export interface WorktopCutout {
   readonly centerAcrossMm: number;
   readonly lengthMm: number;
   readonly widthMm: number;
+  readonly cornerRadiusMm: number;
+  /** How it stands turned on the worktop, degrees; 0: straight. A turned one is not in the slab's program: it is cut by hand. */
+  readonly turnDeg: number;
   readonly status: 'nominal-confirm-template';
 }
 
+/** The panel a front is cut in with the fronts its figure runs on to (make/running-grain.ts): its place in the cutting order,
+ * and where it lies on the sheet from the panel's corner, along the grain and across it. */
 export interface GrainMatchGroup {
   readonly id: string;
   readonly order: number;
   readonly axis: 'along' | 'across';
+  readonly alongMm: number;
+  readonly acrossMm: number;
 }
 
 export interface FactoryPart {
@@ -105,8 +113,10 @@ export interface ProductTreeOptions {
   readonly edgePolicy?: EdgeBandPolicy | undefined;
   /** Wall-scribe oversize allowance on installation filler strips, mm (default 0 = exact installed size). */
   readonly fillerScribeMm?: number | undefined;
-  /** Keep stacked drawer fronts & adjacent doors grouped for continuous-grain sheet nesting. */
+  /** Fronts whose figure runs on are nested as the panel they are cut from (make/running-grain.ts); false: each on its own. */
   readonly matchFacadeGrain?: boolean | undefined;
+  /** Sheets this job buys in another size (JobNestingOptions): a panel of running fronts comes out of one of them. */
+  readonly sheetByDecor?: Readonly<Record<string, SheetDimensions>> | undefined;
 }
 
 const mm = (cm: number) => Math.round(cm * 100) / 10;
@@ -117,7 +127,7 @@ const ROLE_CODES: Readonly<Record<string, string>> = {
   'Plinth rail': 'PR', 'Plinth bearer': 'PB', 'Plinth board': 'PL',
   Door: 'DR', 'Drawer front': 'DF', 'Sliding door': 'SL', 'Sliding door panel': 'SI',
   'Box front': 'BF', 'Box side': 'BS', 'Box back': 'BB', 'Box bottom': 'BT',
-  'Installation strip': 'FL', 'End/Separator pane': 'EP', 'Wall shelf': 'WS',
+  'Installation strip': 'FL', 'Filler strip': 'FL', 'Strip batten': 'SB', 'End/Separator pane': 'EP', 'Wall shelf': 'WS',
 };
 
 function shortCode(name: string): string {
@@ -216,7 +226,16 @@ function explodeUnit(studioCtx: StudioContext, built: BuiltPiece, options: Produ
     assemblies.push({ code: asmCode, kind: 'drawer', label: `Drawer ${idx + 1}`, parts, styleHardware: [] });
   });
 
-  // 3. Explicit front/door sub-assemblies (exploding multi-part styles like 5-piece Shaker, framed infill, slatted, alu frame).
+  // 3. The filler strips and their battens, a job of their own: glued up on the bench, fitted once the piece stands. A
+  // strip's finished width is what is left once its scribe allowance is cut away on site.
+  const stripParts = make.parts.filter(p => p.boards[0]!.strip).map((mp, idx) => {
+    for (const bi of mp.ids) usedBoards.add(bi);
+    const over = Math.round((mp.boards[0]!.strip!.over ?? 0) * 10), cut = { ...mp.cut, width: mp.cut.width - over / 10 };
+    return makeFactoryPart(studioCtx, `${mark}-INST-${shortCode(mp.name)}${idx + 1}`, mark, `${mark}-INST`, 'installation', { ...mp, cut }, bandingOpt, over ? { scribeAllowanceMm: over } : undefined);
+  });
+  if (stripParts.length) assemblies.push({ code: `${mark}-INST`, kind: 'installation', label: 'Filler strips', parts: stripParts, styleHardware: [] });
+
+  // 4. Explicit front/door sub-assemblies (exploding multi-part styles like 5-piece Shaker, framed infill, slatted, alu frame).
   const frontBoards = make.boards.map((b, i) => ({ b, i })).filter(({ b, i }) => !usedBoards.has(i) && (b.stock === 'door' || b.stock === 'front'));
   const materials = resolveMaterials(design);
   frontBoards.forEach(({ b, i }, idx) => {
@@ -273,7 +292,7 @@ function explodeUnit(studioCtx: StudioContext, built: BuiltPiece, options: Produ
     }
   });
 
-  // 4. Carcass, Plinth, Back, and Interior adjustable shelves grouped cleanly.
+  // 5. Carcass, Plinth, Back, and Interior adjustable shelves grouped cleanly.
   const buckets: { kind: AssemblyKind; suffix: string; label: string; test: (b: Board) => boolean }[] = [
     { kind: 'carcass', suffix: 'CARC', label: 'Carcass', test: b => b.stock === 'carcass' && b.note !== 'adjustable' },
     { kind: 'plinth', suffix: 'PLIN', label: 'Plinth', test: b => b.stock === 'plinth' },
@@ -299,7 +318,7 @@ function explodeUnit(studioCtx: StudioContext, built: BuiltPiece, options: Produ
     }
   }
 
-  const finalAssemblies = options.matchFacadeGrain ? assignFacadeGrainGroups(studioCtx, mark, assemblies, make.boards) : assemblies;
+  const finalAssemblies = options.matchFacadeGrain === false ? assemblies : assignFacadeGrainGroups(studioCtx, piece, assemblies, make.boards, options.sheetByDecor);
   const totalBoards = finalAssemblies.reduce((s, a) => s + a.parts.reduce((q, p) => q + p.qty, 0), 0);
   return {
     id: piece.id, mark, name: piece.name,

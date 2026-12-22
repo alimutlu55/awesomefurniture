@@ -12,6 +12,7 @@ import { kitchenUnit } from '../kitchen/kitchen-units';
 import { hangsOnWall } from '../furniture/piece-stand';
 import { unitTypeName, unitTypeOf } from '../kitchen/kitchen-unit-types';
 
+import { outerWidthOf } from '../wardrobe/top-reach';
 import type { StudioContext } from '../catalog/studio-context';
 /** A piece of furniture where it stands: centre on the floor, height of its base, turn (degrees). Centimetres. */
 export interface DrawingPiece {
@@ -77,7 +78,7 @@ export function placePieces(studioCtx: StudioContext, { studio, pieces }: Drawin
     }
   }
   // What stands beside each piece: a wall or another piece (its own attached panels are part of it).
-  const boxes = placed.map(p => ({ id: p.id, x: p.x, z: p.z, y: p.y, angle: p.angle, w: p.design.w, d: p.design.d, h: p.design.h, owner: p.attachedTo ?? p.id }));
+  const boxes = placed.map(p => ({ id: p.id, x: p.x, z: p.z, y: p.y, angle: p.angle, w: outerWidthOf(studioCtx, p.design), d: p.design.d, h: p.design.h, owner: p.attachedTo ?? p.id }));
   for (const p of placed) {
     const own = p.attachedTo ?? p.id, gaps = gapsAround(boxes.find(b => b.id === p.id)!, boxes.filter(b => b.owner !== own), studio, ['left', 'right']);
     p.sides = { left: gaps.find(g => g.side === 'left')?.distance ?? Infinity, right: gaps.find(g => g.side === 'right')?.distance ?? Infinity };

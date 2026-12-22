@@ -6,6 +6,7 @@ import type { Board } from '../drawings/cabinet-boards';
 import { MIN_WALL, boreIsClear, boreMeetsGroove, meantToMeet } from './bore-clearance';
 import { cornerFittings } from './corner-joints';
 import type { Construction, JointSystem } from './make-construction';
+import type { PlacedLeg } from './leg-places';
 import { depthTiltOf, heightsAt, thinAxis, tiltOf, type Vec3 } from './make-measures';
 import { backMaking } from '../construction/back-methods';
 import { jointMaking } from '../construction/joint-methods';
@@ -52,8 +53,12 @@ export type FittingKind = 'confirmat' | 'dowel' | 'domino' | 'biscuit' | 'cabine
   /** Sliding doors: the gear (head and bottom tracks with rollers or hangers), a soft-close damper, a length of frame profile. */
   | 'slidingTrack' | 'slidingDamper' | 'slidingProfile'
   /** The ring and lid of a section's cable hole. */
-  | 'cableGrommet';
+  | 'cableGrommet'
+  /** A leg in sight under the piece, or the frame it stands on (leg-places.ts). */
+  | 'furnitureLeg';
 export interface Fitting {
+  /** A furniture leg's own: its shape, its height, the way its foot stands and where its screws go (leg-places.ts). */
+  readonly leg?: PlacedLeg;
   readonly cargo?: CargoPullout;
   readonly slidingLeaf?: number;
   /** Installation purpose separates drawer and cargo hardware from structural cabinet connections. */
@@ -65,6 +70,8 @@ export interface Fitting {
     | 'fixing'
     /** A screw that fixes the piece to the building (a wall plug and screw): the fixing follows the wall. */
     | 'wall-fixing'
+    /** A screw through a side or the top into the batten of a filler strip, from inside the piece (strip-joints.ts). */
+    | 'strip-fixing'
     /** Concealed hinge cranking application derived from actual overlay on the upright. */
     | 'full-overlay' | 'half-overlay' | 'inset';
   /** The fitting a `fixing` screw holds, by its place in the piece's fitting list. */

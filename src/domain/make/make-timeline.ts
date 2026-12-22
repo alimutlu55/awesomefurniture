@@ -87,8 +87,9 @@ const BOX_TURN: Readonly<Record<string, number>> = { 'drawer-boxes': 2.6, 'drawe
 const BOX_CARRY = .5;
 
 export function assemblyTimeline(piece: MakePiece, options: TimelineOptions = {}): Timeline {
-  // Lying down until the later of the top and the back is on: everything after is done with it standing.
-  const closing = piece.steps.map((s, k) => s.stage === 'top' || s.stage === 'back' ? k : -1), lastLying = options.lying ? Math.max(-1, ...closing) : -1;
+  // Lying down until the later of the top and the back is on, and the legs it is stood up on: everything after is done with
+  // it standing.
+  const closing = piece.steps.map((s, k) => s.stage === 'top' || s.stage === 'back' || s.stage === 'legs' ? k : -1), lastLying = options.lying ? Math.max(-1, ...closing) : -1;
   let raise: readonly [number, number] | null = null;
   const boardStep = piece.boards.map(() => 0), itemStep = piece.fittings.map(() => 0);
   piece.steps.forEach((s, k) => { s.boards.forEach(i => { boardStep[i] = k; }); s.items.forEach(i => { itemStep[i] = k; }); });

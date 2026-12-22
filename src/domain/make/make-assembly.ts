@@ -2,8 +2,10 @@ import { boreMeetsGroove, boresClash, meantToMeet, MIN_BEHIND } from './bore-cle
 import { boreMaterial } from './bore-material';
 import type { DrawerBox } from './drawer-box';
 import type { Board } from '../drawings/cabinet-boards';
+import { asCut } from '../drawings/strip-boards';
 import { bandingFromCode } from '../factory/part-edges';
 import { hardware } from '../hardware/hardware-registry';
+import type { LegFinishKey } from '../hardware/leg-finishes';
 import { type Axis, type Fitting, type Groove, type Hole, type HoleKind, hi, lo } from './make-joints';
 import { depthTiltOf, thinAxis, tiltOf } from './make-measures';
 import { type BuildSequence, STAGES, type Stage } from './make-sequence';
@@ -28,7 +30,8 @@ export function flatFrame(b: Board): { along: Axis; across: Axis; thin: Axis } {
   return { along, across: others.find(a => a !== along)!, thin };
 }
 /** The cut face in the same length/width axes used for drilling, centimetres. */
-export function flatOutline(b: Board): { x: number; y: number }[] {
+export function flatOutline(board: Board): { x: number; y: number }[] {
+  const b = asCut(board);
   if (b.outline && thinAxis(b) === 'z') {
     const { along, across } = flatFrame(b), origin = lo(b);
     return b.outline.map(p => {
@@ -47,8 +50,8 @@ export function flatOutline(b: Board): { x: number; y: number }[] {
 }
 
 /** A board's holes as marked on it lying flat. */
-export function flatHoles(b: Board, holes: readonly Hole[]): FlatHole[] {
-  const { along, across, thin } = flatFrame(b), tilt = tiltOf(b), depthTilt = depthTiltOf(b);
+export function flatHoles(board: Board, holes: readonly Hole[]): FlatHole[] {
+  const b = asCut(board), { along, across, thin } = flatFrame(b), tilt = tiltOf(b), depthTilt = depthTiltOf(b);
   const slopeU = tilt ? b.cut.length / (hi(b)[along] - lo(b)[along]) : 1;
   const slopeV = depthTilt ? b.cut.width / (hi(b)[across] - lo(b)[across]) : 1;
   return holes.map(h => {
@@ -86,10 +89,11 @@ export function drillingSignature(b: Board, holes: readonly Hole[]): string {
 
 /** What a step does, in the order resolved from each stage's prerequisites in the hardware registry. */
 export { STAGES, type Stage };
-type Product = Pick<Fitting, 'kind' | 'size' | 'item' | 'handleFinish'>;
-const productKey = (f: Fitting) => [f.kind, f.size, f.item, f.handleFinish].join('|');
+type Product = Pick<Fitting, 'kind' | 'size' | 'item' | 'handleFinish'> & { readonly finish?: LegFinishKey };
+const productKey = (f: Fitting) => [f.kind, f.size, f.item, f.handleFinish, ...(f.leg?.finish ? [f.leg.finish] : [])].join('|');
 const product = (f: Fitting): Product => ({ kind: f.kind, ...(f.size ? { size: f.size } : {}),
-  ...(f.item ? { item: f.item } : {}), ...(f.handleFinish ? { handleFinish: f.handleFinish } : {}) });
+  ...(f.item ? { item: f.item } : {}), ...(f.handleFinish ? { handleFinish: f.handleFinish } : {}),
+  ...(f.leg?.finish ? { finish: f.leg.finish } : {}) });
 /** One step of putting the piece together: the boards it adds, in the order they go in, and the hardware that holds them. */
 export interface Step {
   readonly n: number;
@@ -109,6 +113,8 @@ export interface Step {
  */
 export function assemblySteps(boards: readonly Board[], fittings: readonly Fitting[], sequence: BuildSequence, drawers: readonly DrawerBox[] = []): Step[] {
   const order = sequence.stages, steps = sequence.stage;
+  // On furniture legs every leg goes on in one step, the plain one that helps in the middle with the others.
+  const legsAfter = fittings.some(f => hardware(f.kind)?.assembly.stage === 'legs');
   const fittingStep = (f: Fitting, i: number): Stage => {
     // A screw that holds a piece of hardware goes in with it; what goes into the wall goes in last.
     if (f.purpose === 'wall-fixing') return 'wall';
@@ -133,6 +139,7 @@ export function assemblySteps(boards: readonly Board[], fittings: readonly Fitti
       if (b && (b.stock === 'front' || drawers.some(d => d.front === f.boards[0] || d.applied === f.boards[0]))) return 'fronts';
     }
     const hw = hardware(f.kind);
+    if (legsAfter && hw?.category === 'leg') return 'legs';
     // Hardware with a stage of its own (rails, runners, wall fixings) goes in there; a connector, a hinge, a handle or a
     // leg goes in with the later of the boards it holds.
     if (hw && !hw.assembly.fittedFirst && !['connector', 'fixing', 'hinge', 'handle', 'leg'].includes(hw.category)) {

@@ -1,6 +1,7 @@
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { furnitureModule, standsInRuns } from '../../domain/furniture/furniture';
 import { FILL_REACH, createAlignTargets } from './align-commands';
+import { createOpeningRoom } from './opening-room';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface Ports {
@@ -24,12 +25,15 @@ export function createFillCommands({ getScene, active, checkpoint, discardCheckp
   // out a fraction of a millimetre wider than the room there is.
   const { measureAround } = createAlignTargets({ studioCtx });
   const exact = (g: { from: { x: number; z: number }; to: { x: number; z: number } }) => Math.hypot(g.to.x - g.from.x, g.to.z - g.from.z);
+  const { roomBeforeOpening } = createOpeningRoom({ studioCtx });
   const near = (cabinet: EditorCabinet) => {
-    const all = measureAround(getScene(), cabinet, ['left', 'right']).gaps.map(g => ({ ...g, distance: exact(g) })), gaps = all.filter(g => g.distance > .05);
+    const all = measureAround(getScene(), cabinet, ['left', 'right']).gaps.map(g => ({ ...g, distance: roomBeforeOpening(getScene(), cabinet, g.side as 'left' | 'right', exact(g)) })), gaps = all.filter(g => g.distance > .05);
     // A unit in a run slides and widens a little either side, to close a gap in its run.
     if (standsInRuns(cabinet.state)) return gaps.filter(g => g.distance <= FILL_REACH);
-    // A built-in fills only between two things: with open floor on one side there is no wall to fill to.
-    return all.some(g => g.side === 'left') && all.some(g => g.side === 'right') ? gaps : [];
+    // A built-in fills only between two things: with open floor on one side there is no wall to fill to. A gap its filler
+    // strip closes is filled already.
+    const strips = Object.keys(cabinet.state.wallStrips ?? {});
+    return all.some(g => g.side === 'left') && all.some(g => g.side === 'right') ? gaps.filter(g => !strips.includes(g.side)) : [];
   };
   /** How much wider it can grow: the gaps, but never past the widest this kind of furniture is made. */
   const room = (cabinet: EditorCabinet | undefined) => {

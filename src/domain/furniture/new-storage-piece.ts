@@ -1,4 +1,7 @@
+import { hangingHeight } from '../catalog/starting-values';
 import type { FieldProblem } from '../construction/field-descriptors';
+import { withStrongTop } from '../engine/physics/thicker-top';
+import type { HomePerson } from '../ergonomics/comfort';
 import { withHandle } from '../materials/configured-materials';
 import type { BoardDecorSKU } from '../materials/decor-types';
 import { isSplit, mm, SKETCH_BOARD, sketchInterior, type SketchNode, type SketchSplit } from '../sketch/sketch';
@@ -11,7 +14,9 @@ import { fittingHeightsOf } from '../wardrobe/fitting-size-values';
 import { withFrontStyle } from '../wardrobe/front-styles';
 import { plinthOf } from '../wardrobe/plinth-values';
 import type { Purpose } from '../wardrobe/purposes';
+import { underCarcassTop } from '../wardrobe/top-change';
 import { emptyCarcass, type PiecePreset } from './piece-presets';
+import { hangsOnWall } from './piece-stand';
 import { buildPreset, presetLayoutAt, type PresetTakes } from './preset-builder';
 import { rowAcross, strongPiece } from './preset-strength';
 
@@ -21,8 +26,20 @@ import type { StudioContext } from '../catalog/studio-context';
  * stays out of their way. */
 
 /** A new piece of `preset` on `base`, laid out across its width with the uprights or thicker shelves what it keeps needs
- * there (preset-strength.ts), and the layout it was built with (none on an empty carcass). */
+ * there (preset-strength.ts), and the layout it was built with (none on an empty carcass). One whose top starts thicker than
+ * its sides is laid out under a plain one, in the layout's own proportions, and then takes its top as a piece does whose
+ * top is changed; one the top does not go on keeps the plain one. Last, a top too thin for what stands or sits on it is made
+ * as thick as that needs (engine/physics/thicker-top.ts): a bench's seat. An empty carcass keeps its own, to be filled first. */
 export function buildStoragePiece(studioCtx: StudioContext, preset: PiecePreset, base: EditorDesign, takes: PresetTakes): { design: EditorDesign; problems: FieldProblem[]; layout?: SketchNode } {
+  const plain = underCarcassTop(studioCtx, base), built = underPlainTop(studioCtx, preset, plain.design, takes), topped = plain.back(built.design);
+  const design = 'design' in topped ? topped.design : built.design;
+  return { ...built, design: preset.layout && !built.problems.length ? withStrongTop(studioCtx, design, newHeight(studioCtx, design)) : design };
+}
+/** How high a new piece's underside is over the floor (cm): where its kind hangs, else on the floor. */
+const newHeight = (studioCtx: StudioContext, design: EditorDesign) => hangsOnWall(design) ? hangingHeight(design, studioCtx.stamp.parameters, studioCtx) ?? 0 : 0;
+
+/** The same under a top as thick as its sides. */
+function underPlainTop(studioCtx: StudioContext, preset: PiecePreset, base: EditorDesign, takes: PresetTakes): ReturnType<typeof buildStoragePiece> {
   if (preset.row && preset.layout && !preset.basedOn) {
     // One door to a bay, a pair to each where one leaf would be too wide (the builder says so).
     const across = (doors: 'one' | 'pair') => { const layout = rowAcross(studioCtx, preset.layout!, base, doors); return layout && laidOut(studioCtx, preset, layout, base, takes); };
@@ -59,7 +76,8 @@ function reachingUp(studioCtx: StudioContext, preset: PiecePreset, layout: Sketc
 /** `layout`, laid out for the piece's width already, built as strong as what it keeps needs. */
 function laidOut(studioCtx: StudioContext, preset: PiecePreset, across: SketchNode, base: EditorDesign, takes: PresetTakes) {
   const layout = preset.basedOn ? across : reachingUp(studioCtx, preset, across, base);
-  return strongPiece(studioCtx, { layout, base }, takes.materials, laid => buildPreset(studioCtx, { ...preset, layout: laid.layout, size: { ...preset.size, w: laid.base.w } }, laid.base, takes), !!preset.row && !preset.basedOn);
+  return strongPiece(studioCtx, { layout, base }, takes.materials, laid => buildPreset(studioCtx, { ...preset, layout: laid.layout, size: { ...preset.size, w: laid.base.w } }, laid.base, takes),
+    design => newHeight(studioCtx, design), !!preset.row && !preset.basedOn);
 }
 
 /** A new piece of a storage preset as it opens, at `size` (the size it starts at; default its own), with every fitting
@@ -69,9 +87,9 @@ export function presetPiece(studioCtx: StudioContext, preset: PiecePreset, size:
   return buildStoragePiece(studioCtx, preset, { ...presetDesign(preset), w: size.w, h: size.h, ...(size.d === undefined ? {} : { d: size.d }) }, takes).design;
 }
 
-/** What a new storage piece is asked for that its preset does not start with: its width (cm), what its shelves are for, and
- * how tall the person it is for is (cm; the height it starts at follows, catalog/suited-height.ts). */
-export interface PresetAsk { readonly w?: number | undefined; readonly keeps?: Purpose | undefined; readonly person?: number | undefined }
+/** What a new storage piece is asked for that its preset does not start with: its width and depth (cm), what its shelves are
+ * for, and who it is for (the height it starts at follows, catalog/suited-height.ts). */
+export interface PresetAsk { readonly w?: number | undefined; readonly d?: number | undefined; readonly keeps?: Purpose | undefined; readonly person?: HomePerson | undefined }
 
 /** A layout whose shelves are for `keeps`. */
 const keeping = (node: SketchNode, keeps: Purpose): SketchNode => isSplit(node) ? { ...node, a: keeping(node.a, keeps), b: keeping(node.b, keeps) }
@@ -84,9 +102,10 @@ const keeping = (node: SketchNode, keeps: Purpose): SketchNode => isSplit(node) 
  * the piece back as it is. A layout the profile's checks let through always applies: one that does not throws, never
  * opening the piece empty without saying why. `asked`: laid out for the width and the use it is asked for; one too narrow
  * for the layout is given it as it is drawn, at the width it starts at (a row of alike bays has none narrower: it is empty).
+ * It opens as deep as it starts, under a top strong enough for the depth it is asked for: a narrower board bends more.
  */
 export function withPresetLayout(
-  studioCtx: StudioContext, design: EditorDesign, preset: PiecePreset, offersFitting: OffersFitting, materials: readonly BoardDecorSKU[], { w = design.w, keeps }: PresetAsk = {},
+  studioCtx: StudioContext, design: EditorDesign, preset: PiecePreset, offersFitting: OffersFitting, materials: readonly BoardDecorSKU[], { w = design.w, d = design.d, keeps }: PresetAsk = {},
 ): EditorDesign {
   const own = preset.layout && keeps ? { ...preset, layout: keeping(preset.layout, keeps) } : preset, piece = { ...design, w }, takes: PresetTakes = { offersFitting, materials };
   let built: ReturnType<typeof buildPreset> = buildStoragePiece(studioCtx, own, piece, takes);
@@ -98,6 +117,7 @@ export function withPresetLayout(
     if (!preset.basedOn) next = buildPreset(studioCtx, emptyCarcass(preset), piece, takes).design;
     else throw new Error(`${preset.name}'s layout does not fit a new one: ${built.problems.map(p => `${p.path}: ${p.message}`).join('; ')}`);
   }
+  if (d < design.d && preset.layout && !built.problems.length) next = { ...withStrongTop(studioCtx, { ...next, d }, newHeight(studioCtx, next)), d: next.d };
   if (preset.frontStyle !== undefined) next = withFrontStyle(studioCtx, next, preset.frontStyle);
   if (preset.handle !== undefined) {
     const handled = withHandle(studioCtx, next, preset.handle);

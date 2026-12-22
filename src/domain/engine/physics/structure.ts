@@ -5,7 +5,8 @@ import type { Board } from '../../drawings/cabinet-boards';
 
 import { LIFT_FITTING_ENTRY, hardware } from '../../hardware/hardware-registry';
 import type { HardwareEntry } from '../../hardware/hardware-types';
-import { CABINET_HANGER_ENTRY, LEG_ENTRY, WALL_BRACKET_ENTRY } from '../../hardware/legs-brackets-hardware';
+import { CABINET_HANGER_ENTRY, WALL_BRACKET_ENTRY } from '../../hardware/legs-brackets-hardware';
+import { standingLegs } from './leg-feet';
 import { pieceVariant } from '../../hardware/piece-variants';
 import { SHELF_PIN_ENTRY } from '../../hardware/rails-supports-hardware';
 import { type MakePiece, decorOf } from '../../make/make-parts';
@@ -14,6 +15,8 @@ import { HINGES, DEFAULT_HINGE, findHinge } from '../../wardrobe/hinges';
 import type { Content } from './contents';
 import { shelfLoads } from './shelf-loads';
 import { SAG_LIMIT, shelfSag } from './shelf-sag';
+import { topChecks } from './top-checks';
+import { topLoadKg } from './top-loads';
 
 import type { StudioContext } from '../../catalog/studio-context';
 /**
@@ -22,7 +25,7 @@ import type { StudioContext } from '../../catalog/studio-context';
  *
  * - Shelf sag: a shelf as a beam resting on its two supports, under its own weight and an even load of what stands on it.
  *   Mid-span deflection 5·p·L⁴ / (32·E·t³) per unit of depth on the first day, grown by the substrate's creep over the
- *   years (`finalSag`), against a share of the span, half as much for a shelf on show (`SAG_LIMIT`, shelf-loads.ts).
+ *   years (`boardSag`), against a share of the span, half as much for a shelf on show (`SAG_LIMIT`, shelf-loads.ts).
  *   The span table in carcass.ts (decision D2) stays the blocking rule for how long a shelf may be; this check says
  *   whether what is put on it bends it.
  * - Rail span: a hanging rail or lift no wider than its hardware's span without a centre support; a rail of heavy
@@ -31,7 +34,9 @@ import type { StudioContext } from '../../catalog/studio-context';
  *   box, as Make cuts it), against the rating of the product the piece uses (its saved choice, a business's own
  *   product included; else the registry's).
  * - Hinge load: a door's weight shared by its hinges, against each hinge's rating, for every hinged front.
- * - Hanger, leg and shelf-support loads: the piece with what is kept in it on its wall hangers or its legs, a shelf
+ * - Top: how far the piece's top bends under what stands or sits on it, and whether a seat holds someone sitting down
+ *   (top-checks.ts).
+ * - Hanger, leg and shelf-support loads: the piece with what is kept in it and on its top on its wall hangers or its legs, a shelf
  *   with what stands on it on its supports, where the product says what it carries.
  * - Tip-over: a piece standing free on the floor with every drawer and door open, the drawers full and a child's
  *   weight on the front of an open drawer: the moment that turns it over its front edge against the moment that holds
@@ -39,7 +44,7 @@ import type { StudioContext } from '../../catalog/studio-context';
  */
 
 export type LoadCheckKind = 'shelf-sag' | 'rail-span' | 'rail-load' | 'lift-load' | 'runner-load' | 'pullout-load' | 'hinge-load'
-  | 'flap-load' | 'support-load' | 'hanger-load' | 'leg-load' | 'tip-over';
+  | 'flap-load' | 'support-load' | 'top-sag' | 'top-strength' | 'hanger-load' | 'leg-load' | 'tip-over';
 
 export interface LoadCheck {
   readonly kind: LoadCheckKind;
@@ -89,9 +94,9 @@ export function drawerSelfKg(studioCtx: StudioContext, make: MakePiece, drawer: 
 }
 
 /** What the product a piece uses of `entry` carries, kilograms: its own figure, else the entry's. */
-function ratedKg(studioCtx: StudioContext, make: MakePiece, entry: HardwareEntry | undefined): number | undefined {
+export function ratedKg(studioCtx: StudioContext, design: MakePiece['piece']['design'], entry: HardwareEntry | undefined): number | undefined {
   if (!entry) return undefined;
-  const kg = (entry.variants?.length ? pieceVariant(studioCtx, make.piece.design, entry).loadKg : undefined) ?? entry.rules.ratedLoadKg;
+  const kg = (entry.variants?.length ? pieceVariant(studioCtx, design, entry).loadKg : undefined) ?? entry.rules.ratedLoadKg;
   return kg !== undefined && kg > 0 ? kg : undefined;
 }
 
@@ -107,7 +112,7 @@ function railSpanMm(entry: HardwareEntry, kgPerMetre: number): number | undefine
 }
 
 function shelfChecks(studioCtx: StudioContext, make: MakePiece, contents: readonly Content[]): LoadCheck[] {
-  const design = make.piece.design, pinKg = ratedKg(studioCtx, make, SHELF_PIN_ENTRY);
+  const design = make.piece.design, pinKg = ratedKg(studioCtx, design, SHELF_PIN_ENTRY);
   return shelfLoads(studioCtx, design, make.boards, contents).flatMap(({ board, span, sag, limit, kept, fixed, onShow }) => {
     const b = make.boards[board]!, decor = decorOf(studioCtx, b, design), kg = kept + fixed;
     // What is certain of it: the shelf's own weight and an appliance standing on it. It blocks when the shelf bends too far
@@ -139,7 +144,7 @@ function fittingChecks(studioCtx: StudioContext, make: MakePiece, contents: read
       const span = c.carried.spanCm * 10, max = railSpanMm(entry, span > 0 ? c.kg / (span / 1000) : 0);
       if (max) out.push({ kind: 'rail-span', ...at, utilisation: span / max, measured: span, limit: max, unit: 'mm', kg: c.kg });
     }
-    const rated = ratedKg(studioCtx, make, entry);
+    const rated = ratedKg(studioCtx, make.piece.design, entry);
     if (!rated) continue;
     // Runners carry the drawer too: its box and front, as Make cuts them.
     const kg = c.kg + (c.carried.kind === 'drawer' ? drawerSelfKg(studioCtx, make, c.carried.drawer) : 0);
@@ -168,7 +173,7 @@ function hingeChecks(studioCtx: StudioContext, make: MakePiece): LoadCheck[] {
 /** Every lift-up front (a flap's, a door made one: front-types.ts) against what its lift fitting pair lifts, where the
  * fitting has a rating (a product's own, or the registry's). */
 function flapChecks(studioCtx: StudioContext, make: MakePiece): LoadCheck[] {
-  const out: LoadCheck[] = [], rated = ratedKg(studioCtx, make, LIFT_FITTING_ENTRY);
+  const out: LoadCheck[] = [], rated = ratedKg(studioCtx, make.piece.design, LIFT_FITTING_ENTRY);
   if (!rated) return out;
   for (const f of make.fittings) {
     const board = f.kind === LIFT_FITTING_ENTRY.key ? f.boards.find(i => make.boards[i]?.stock === 'door' || make.boards[i]?.stock === 'front') : undefined;
@@ -178,20 +183,23 @@ function flapChecks(studioCtx: StudioContext, make: MakePiece): LoadCheck[] {
   return out;
 }
 
-/** What the piece weighs empty, and what stands on it (a worktop's share). Kilograms. */
+/** What the piece weighs empty, and its share of the worktop built over it. What a person puts on its top is top-loads.ts'. Kilograms. */
 export interface PieceWeight { readonly kg: number; readonly onTopKg?: number | undefined }
 
 /** The piece on what it hangs from or stands on: wall hangers, legs, where the product says what it carries. */
 function standingChecks(studioCtx: StudioContext, make: MakePiece, contents: readonly Content[], weight: PieceWeight): LoadCheck[] {
-  const out: LoadCheck[] = [], kg = weight.kg + (weight.onTopKg ?? 0) + contents.reduce((s, c) => s + c.kg, 0);
-  // What is certain of it: the piece empty, what stands on it and its appliances.
+  const out: LoadCheck[] = [], kg = weight.kg + (weight.onTopKg ?? 0) + topLoadKg(studioCtx, make.piece.design, make.piece.y) + contents.reduce((s, c) => s + c.kg, 0);
+  // What is certain of it: the piece empty, its worktop and its appliances; what its top is for is as much a guess as what is kept in it.
   const sureKg = weight.kg + (weight.onTopKg ?? 0) + contents.reduce((s, c) => s + (c.fixed ? c.kg : 0), 0);
   const share = (studioCtx: StudioContext, kind: LoadCheckKind, entry: HardwareEntry) => {
-    const n = make.fittings.filter(f => f.kind === entry.key).length, rated = ratedKg(studioCtx, make, entry);
+    const n = make.fittings.filter(f => f.kind === entry.key).length, rated = ratedKg(studioCtx, make.piece.design, entry);
     if (n && rated) out.push({ kind, utilisation: kg / n / rated, measured: kg / n, limit: rated, unit: 'kg', kg, sure: sureKg / n / rated });
   };
   share(studioCtx, 'hanger-load', CABINET_HANGER_ENTRY);
-  share(studioCtx, 'leg-load', LEG_ENTRY);
+  // The weight shared between every foot it stands on, against the leg that carries least a foot.
+  const legs = standingLegs(make.fittings), feet = legs.reduce((sum, leg) => sum + leg.feet, 0);
+  const rated = Math.min(...legs.map(leg => (ratedKg(studioCtx, make.piece.design, leg.entry) ?? Infinity) / leg.feet));
+  if (feet && Number.isFinite(rated)) out.push({ kind: 'leg-load', utilisation: kg / feet / rated, measured: kg / feet, limit: rated, unit: 'kg', kg, sure: sureKg / feet / rated });
   return out;
 }
 
@@ -207,8 +215,7 @@ function tipOverCheck(studioCtx: StudioContext, make: MakePiece, contents: reado
   const wallFixed = make.fittings.some(f => f.kind === WALL_BRACKET_ENTRY.key);
   if (piece.hung || standsInRuns(design) || !motions.some(m => m?.kind === 'slide')) return [];
   // The front line it stands on: the front edge of what reaches the floor, or the front of its front legs.
-  const foot = (LEG_ENTRY.rules.footprintMm ?? 0) / 20;
-  const stands = [...boards.flatMap((b, i) => b.y0 <= .5 && !motions[i] ? [b.z1] : []), ...make.fittings.flatMap(f => f.kind === LEG_ENTRY.key ? [f.at[2] + foot] : [])];
+  const stands = [...boards.flatMap((b, i) => b.y0 <= .5 && !b.strip && !motions[i] ? [b.z1] : []), ...standingLegs(make.fittings).map(leg => leg.front)];
   if (!stands.length) return [];
   const pivot = Math.max(...stands);
   let over = 0, holds = 0, reach = -Infinity, moved = 0;
@@ -231,9 +238,9 @@ function tipOverCheck(studioCtx: StudioContext, make: MakePiece, contents: reado
   return [{ kind: 'tip-over', utilisation, measured: utilisation * 100, limit: 100, unit: '%', kg: moved + CLIMB_KG, wallFixed }];
 }
 
-/** Every load check of a piece. `weight` is what it weighs empty, and what stands on it. */
+/** Every load check of a piece. `weight` is what it weighs empty, and its worktop. */
 export function loadChecks(studioCtx: StudioContext, make: MakePiece, contents: readonly Content[], weight?: PieceWeight): LoadCheck[] {
   const own = weight ?? { kg: make.boards.reduce((s, _b, i) => s + weightAt(studioCtx, make, i), 0) };
-  return [...shelfChecks(studioCtx, make, contents), ...fittingChecks(studioCtx, make, contents), ...hingeChecks(studioCtx, make),
+  return [...shelfChecks(studioCtx, make, contents), ...topChecks(studioCtx, make), ...fittingChecks(studioCtx, make, contents), ...hingeChecks(studioCtx, make),
     ...flapChecks(studioCtx, make), ...standingChecks(studioCtx, make, contents, own), ...tipOverCheck(studioCtx, make, contents)];
 }
