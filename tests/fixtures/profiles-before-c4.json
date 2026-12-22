@@ -157,7 +157,8 @@
      "corner": null,
      "carcass": null,
      "joints": null,
-     "back": null
+     "back": null,
+     "top-edge": null
     },
     "collections": {
      "front-styles": {
@@ -993,6 +994,11 @@
      "shoepullMaxHeight": null,
      "edgePreMill": null,
      "topRailDepth": null,
+     "topThickness": null,
+     "topFrontReach": null,
+     "topSideReach": null,
+     "topEdgeRadius": null,
+     "topSlantEdge": null,
      "bookcasePieceDefaultWidth": null,
      "bookcasePieceDefaultHeight": null,
      "bookcasePieceDefaultDepth": null,
@@ -1325,7 +1331,8 @@
      "corner": null,
      "carcass": null,
      "joints": null,
-     "back": null
+     "back": null,
+     "top-edge": null
     },
     "collections": {
      "front-styles": {
@@ -1978,6 +1985,11 @@
      "shoepullMaxHeight": null,
      "edgePreMill": null,
      "topRailDepth": null,
+     "topThickness": null,
+     "topFrontReach": null,
+     "topSideReach": null,
+     "topEdgeRadius": null,
+     "topSlantEdge": null,
      "bookcasePieceDefaultWidth": null,
      "bookcasePieceDefaultHeight": null,
      "bookcasePieceDefaultDepth": null,
@@ -2307,7 +2319,8 @@
      "corner": null,
      "carcass": null,
      "joints": null,
-     "back": null
+     "back": null,
+     "top-edge": null
     },
     "collections": {
      "front-styles": {
@@ -2965,6 +2978,11 @@
      "shoepullMaxHeight": null,
      "edgePreMill": null,
      "topRailDepth": null,
+     "topThickness": null,
+     "topFrontReach": null,
+     "topSideReach": null,
+     "topEdgeRadius": null,
+     "topSlantEdge": null,
      "bookcasePieceDefaultWidth": null,
      "bookcasePieceDefaultHeight": null,
      "bookcasePieceDefaultDepth": null,
@@ -3293,7 +3311,8 @@
      "corner": null,
      "carcass": null,
      "joints": null,
-     "back": null
+     "back": null,
+     "top-edge": null
     },
     "collections": {
      "front-styles": {
@@ -3936,6 +3955,11 @@
      "shoepullMaxHeight": null,
      "edgePreMill": null,
      "topRailDepth": null,
+     "topThickness": null,
+     "topFrontReach": null,
+     "topSideReach": null,
+     "topEdgeRadius": null,
+     "topSlantEdge": null,
      "bookcasePieceDefaultWidth": null,
      "bookcasePieceDefaultHeight": null,
      "bookcasePieceDefaultDepth": null,

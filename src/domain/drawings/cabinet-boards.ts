@@ -28,6 +28,8 @@ import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/f
 import { frontMotionKind, overlaysFronts, piecefronts } from './fronts';
 import { hingePosts } from './hinge-posts';
 import { bandOuterEnds } from './outer-ends';
+import { withOwnTop } from './top-board';
+import type { BoardProfile } from '../wardrobe/top-edge';
 import { near, overPartitions, partitionLines, seamsOf } from './split-boards';
 import { stripBoards, type StripPart } from './strip-boards';
 import { FRONT_TYPES } from '../wardrobe/front-types';
@@ -65,6 +67,8 @@ export interface Board extends FrontOwn {
   readonly contour?: BoardContour | undefined;
   /** It is formed to a curve about the depth: a rounded carcass corner (board-shape.ts); `outline` is its band. */
   readonly form?: BoardForm | undefined;
+  /** Its edges are shaped: a top with a rounded or slanted edge (wardrobe/top-edge.ts). Its box is the board uncut. */
+  readonly profile?: BoardProfile | undefined;
   readonly cut: { readonly length: number; readonly width: number; readonly thickness: number };
   /** Material removed from the stock envelope, in board/world-local coordinates. */
   readonly machining?: readonly { readonly outline: readonly P[]; readonly z0: number; readonly z1: number; readonly kind: 'rebate' | 'groove' }[];
@@ -172,13 +176,15 @@ export function legacyPartStock(studioCtx: StudioContext, carcassDecorId: string
  * to the partition setback, the back between the sides, the plinth as a frame, the partitions, the boards of the
  * fittings and the shelves, the fronts or doors, and a wardrobe drawer's own front. A kitchen run's worktop and plinth
  * belong to the run, not to a unit. Where a door's hinges stand in the way of what pulls out behind it, the piece is cut
- * again with strips that hold it clear of them (hinge-spacers.ts). The ends seen from outside the piece are banded last,
+ * again with strips that hold it clear of them (hinge-spacers.ts). A top of the piece's own is made as it is set once the
+ * fronts it stands out past are cut (top-board.ts). The ends seen from outside the piece are banded last,
  * once every board is in its place (outer-ends.ts). Its filler strips against the walls and the ceiling stand outside it
  * (strip-boards.ts).
  */
 export function cabinetBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
   const plain = cutBoards(studioCtx, design, faceWidths, []), doors = overlaysFronts(design) ? [] : hingesInTheWay(studioCtx, design, plain, piecefronts(studioCtx, design, faceWidths).fronts);
-  const boards = bandOuterEnds(design, doors.length ? cutBoards(studioCtx, design, faceWidths, doors) : plain), strips = stripBoards(studioCtx, design, boards, board);
+  const cut = doors.length ? cutBoards(studioCtx, design, faceWidths, doors) : plain;
+  const boards = bandOuterEnds(design, withOwnTop(studioCtx, design, cut, mm => legacyPartStock(studioCtx, resolveMaterials(design).carcassDecorId, mm))), strips = stripBoards(studioCtx, design, boards, board);
   return strips.length ? [...boards, ...strips] : boards;
 }
 

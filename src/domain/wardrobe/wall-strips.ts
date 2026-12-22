@@ -1,8 +1,8 @@
 import { furnitureModule } from '../furniture/furniture';
-import { hangsOnWall, type StandDesign } from '../furniture/piece-stand';
-import type { Construction } from '../make/make-construction';
-import { isRegularShape, type WardrobeShape } from './shape/wardrobe-shape';
-import type { PieceCorners } from './shape/piece-corners';
+import { hangsOnWall } from '../furniture/piece-stand';
+import type { EditorDesign } from './editor-design';
+import { isRegularShape } from './shape/wardrobe-shape';
+import { topPastSides } from './top-reach';
 
 /**
  * Filler strips (scribe strips): narrow boards that close the gap between a floor-standing piece and the wall beside it,
@@ -28,23 +28,16 @@ export const STRIP_OVER_MM = 15;
  * face behind the strip. To confirm with a workshop. */
 export const BATTEN_DEPTH_CM = 6;
 
-export interface StripDesign extends StandDesign {
-  readonly wallStrips?: WallStrips | undefined;
-  readonly product?: 'kitchen' | undefined;
-  readonly shape?: WardrobeShape | undefined;
-  readonly corners?: PieceCorners | undefined;
-  readonly construction?: Partial<Construction> | undefined;
-}
-
 /** Whether a piece of this kind may have filler strips at all. */
-export const takesWallStrips = (design: Pick<StripDesign, 'product'>): boolean => furnitureModule(design).wallStrips;
+export const takesWallStrips = (design: Pick<EditorDesign, 'product'>): boolean => furnitureModule(design).wallStrips;
 
 /** Why this side of the piece takes no strip as it is made; none: it does. */
-export function stripProblem(design: StripDesign, side: StripSide): string | null {
+export function stripProblem(design: EditorDesign, side: StripSide): string | null {
   if (!takesWallStrips(design)) return 'This piece takes no filler strips.';
   if (hangsOnWall(design)) return 'A piece on the wall takes no filler strips.';
   const { topLeft, topRight, bottomLeft, bottomRight } = design.corners ?? {};
   if (side === 'left' ? topLeft || bottomLeft : side === 'right' ? topRight || bottomRight : topLeft || topRight) return 'A side with a rounded corner takes no filler strip.';
+  if (side !== 'top' && topPastSides(design)) return 'The top stands out past the sides here, so no filler strip goes beside them.';
   if (side === 'top' && !isRegularShape(design.shape)) return 'Under a sloped or stepped top there is no filler strip.';
   return null;
 }
@@ -53,7 +46,7 @@ export function stripProblem(design: StripDesign, side: StripSide): string | nul
 export const stripCloses = (gap: number): boolean => Math.round(gap * 100) >= WALL_STRIP_MM.min * 10 && Math.round(gap * 100) <= WALL_STRIP_MM.max * 10;
 
 /** The strips a piece is built with, each as wide as the gap it closes (centimetres). */
-export function wallStripsOf(design: StripDesign): WallStrips {
+export function wallStripsOf(design: EditorDesign): WallStrips {
   const saved = design.wallStrips;
   if (!saved) return {};
   return Object.fromEntries(STRIP_SIDES.flatMap(side => saved[side] !== undefined && stripCloses(saved[side]) && !stripProblem(design, side) ? [[side, saved[side]]] : []));
@@ -72,4 +65,4 @@ export function setWallStrips(design: { wallStrips?: WallStrips | undefined }, s
 }
 
 /** How much wider than its gap a strip is cut (centimetres): the piece's own, else the platform's. */
-export const stripOverOf = (design: Pick<StripDesign, 'construction'>): number => (design.construction?.wallStripOverMm ?? STRIP_OVER_MM) / 10;
+export const stripOverOf = (design: Pick<EditorDesign, 'construction'>): number => (design.construction?.wallStripOverMm ?? STRIP_OVER_MM) / 10;

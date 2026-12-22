@@ -1,5 +1,6 @@
 import type { Board } from '../drawings/cabinet-boards';
 import { plinthOf } from '../wardrobe/carcass';
+import { overallOf } from '../drawings/overall-size';
 import type { MakePart, MakePiece } from './make-parts';
 
 /** A point in the piece's frame (centimetres: x from its left face, y up from the floor, z from its back). */
@@ -98,7 +99,9 @@ function uprights(boards: readonly Board[], h: number): Board[] {
  */
 export function pieceMeasures(mp: MakePiece): Measure[] {
   const { w, h, d } = mp.size, out: Measure[] = [], boards = mp.parts.flatMap(p => p.boards);
-  out.push(measure(1, [0, h, 0], [w, h, 0], [0, 10, 0]), measure(1, [w, 0, 0], [w, h, 0], [12, 0, 0]), measure(1, [w, 0, 0], [w, 0, d], [12, 0, 0]));
+  // Over all: to the ends and the front of a top that stands out, its depth then taken along the top.
+  const over = overallOf(mp), side = (over.w - w) / 2, level = over.d > d ? h : 0;
+  out.push(measure(1, [-side, h, 0], [w + side, h, 0], [0, 10, 0]), measure(1, [w + side, 0, 0], [w + side, h, 0], [12, 0, 0]), measure(1, [w + side, level, 0], [w + side, level, over.d], [12, 0, 0]));
   const lift = plinthOf(mp.piece.design);
   if (lift > 0) out.push(measure(1, [0, 0, d], [0, lift, d], [-6, 0, 0], undefined, FRONT));
   const posts = uprights(boards, h), across = boards.filter(b => thinAxis(b) === 'y' && b.stock !== 'plinth' && !isFront(b) && b.note !== 'drawer box');

@@ -19,10 +19,12 @@ function frame(x0: number, y0: number, x1: number, y1: number, body: readonly st
 }
 const text = (x: number, y: number, size: number, label: string | number, fill = INK, anchor: 'start' | 'middle' | 'end' = 'middle') =>
   `<text x="${n(x)}" y="${n(y)}" font-size="${n(size)}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="middle">${esc(label)}</text>`;
-/** A box `w` × `d` round (x, z), facing the way `turn` says (0 towards +z, 90 towards +x), its front edge drawn heavy. */
-function standing(x: number, z: number, w: number, d: number, turn: number, label: string, size: number, dashed: boolean): string {
+/** A box `w` × `d` round (x, z), facing the way `turn` says (0 towards +z, 90 towards +x), its front edge drawn heavy; round
+ * it, thin, a top that stands out past its sides and front. */
+function standing(x: number, z: number, w: number, d: number, turn: number, label: string, size: number, dashed: boolean, over?: WardrobeReport['topBoard']): string {
   return `<g transform="translate(${n(x)} ${n(z)}) rotate(${n(-turn)})"><rect x="${n(-w / 2)}" y="${n(-d / 2)}" width="${n(w)}" height="${n(d)}" fill="${dashed ? 'none' : FILL}" stroke="${dashed ? SOFT : INK}" `
-    + `stroke-width="${dashed ? 1 : 1.5}"${dashed ? ' stroke-dasharray="6 4"' : ''}/><line x1="${n(-w / 2)}" y1="${n(d / 2)}" x2="${n(w / 2)}" y2="${n(d / 2)}" stroke="${dashed ? SOFT : ACCENT}" stroke-width="3"/></g>`
+    + `stroke-width="${dashed ? 1 : 1.5}"${dashed ? ' stroke-dasharray="6 4"' : ''}/><line x1="${n(-w / 2)}" y1="${n(d / 2)}" x2="${n(w / 2)}" y2="${n(d / 2)}" stroke="${dashed ? SOFT : ACCENT}" stroke-width="3"/>`
+    + (over ? `<rect x="${n(-over.overallWidth / 2)}" y="${n(-d / 2)}" width="${n(over.overallWidth)}" height="${n(over.overallDepth)}" fill="none" stroke="${INK}" stroke-width=".6"/>` : '') + '</g>'
     + text(x, z, size, label, dashed ? SOFT : INK);
 }
 
@@ -56,7 +58,7 @@ export function planSvg(report: SceneReport): string | null {
   for (const c of room.corners) body.push(`<circle cx="${n(c.x)}" cy="${n(c.z)}" r="${n(size * .35)}" fill="#ffffff" stroke="${INK}"/>`, text(c.x - size, c.z - size, size * .8, `c${c.corner}`, SOFT));
   for (const f of room.fixtures) body.push(standing(f.x, f.z, f.width, f.depth, f.turn, `fixture ${f.fixture}`, size * .8, true));
   for (const f of room.furnishings) body.push(standing(f.x, f.z, f.width, f.depth, f.angle, `furnishing ${f.furnishing}`, size * .8, true));
-  for (const p of report.wardrobes) body.push(standing(p.x, p.z, p.width, p.depth, p.turn, String(p.wardrobe), size, false));
+  for (const p of report.wardrobes) body.push(standing(p.x, p.z, p.width, p.depth, p.turn, String(p.wardrobe), size, false, p.topBoard));
   return frame(x0, z0, x1, z1, body, 'Plan from above: x to the right, z down the page. A piece\'s heavy edge is its front.');
 }
 
@@ -93,6 +95,9 @@ export function frontSvg(piece: WardrobeReport): string {
   if (left) body.push(box(-left, 0, left, piece.top[0]![1], strip));
   if (right) body.push(box(piece.width, 0, right, piece.top.at(-1)![1], strip));
   if (top) body.push(box(-left, piece.height, left + piece.width + right, top, strip));
+  // A top of its own: its thickness, and its ends where they stand out past the sides.
+  const own = piece.topBoard;
+  if (own) body.push(box((piece.width - own.overallWidth) / 2, piece.height - own.thicknessMm / 10, own.overallWidth, own.thicknessMm / 10, `fill="#ffffff" stroke="${INK}"`));
   for (const d of piece.doors) if (d.leaves) {
     body.push(box(d.from, d.bottom, d.width, d.height, `fill="${ACCENT}" fill-opacity=".07" stroke="${ACCENT}" stroke-width=".8" stroke-dasharray="5 3"`),
       text(d.from + d.width / 2, y(d.bottom + d.height) + size, size * .8, `door ${d.door}${d.leaves > 1 ? ` (${d.leaves} leaves)` : ''}`, ACCENT));

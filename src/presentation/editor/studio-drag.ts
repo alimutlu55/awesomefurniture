@@ -159,10 +159,9 @@ export function wardrobeGap(room: Studio, w: StudioWall, standing: readonly { id
   const at = (d: number) => ({ x: line.a.x + line.ux * best!.along + line.nx * (w.thickness / 2 + d), y: 100, z: line.a.z + line.uz * best!.along + line.nz * (w.thickness / 2 + d) });
   return { a: at(0), b: at(Math.max(0, best.out)), text: measureNumber(Math.round(best.out * 10) / 10) + unitSuffix() };
 }
-/** `wardrobeGap` for the scene's wardrobes, leaving out those carried with the wall. */
-export function wallGap(room: Studio, w: StudioWall, wardrobes: readonly { id: number; x: number; z: number; angle: number; state: { w: number; d: number } }[], carry: { list: readonly { id: number }[] } | null) {
-  return wardrobeGap(room, w, wardrobes.map(c => ({ id: c.id, x: c.x, z: c.z, angle: c.angle, w: c.state.w, d: c.state.d })), new Set(carry?.list.map(c => c.id) ?? []));
-}
+/** `wardrobeGap` for the scene's wardrobes as they stand (`cabinetBox`), leaving out those carried with the wall. */
+export const wallGap = (room: Studio, w: StudioWall, wardrobes: Parameters<typeof wardrobeGap>[2], carry: { list: readonly { id: number }[] } | null) =>
+  wardrobeGap(room, w, wardrobes, new Set(carry?.list.map(c => c.id) ?? []));
 
 /** Rulers for a selected or dragged opening / wall utility: all four distances to its wall's boundaries
  * (`left` to left end, `right` to right end, `sill` to floor, `top` to ceiling) plus its own width and height. */

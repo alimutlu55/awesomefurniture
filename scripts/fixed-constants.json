@@ -342,6 +342,20 @@
       "note": "The platform's stock sheet: the fallback of the stockLength, stockWidth, sawKerf and stockTrim parameters, read through stockSheetOf when a piece saves none."
     }
   },
+  "src/domain/make/top-edge-values.ts": {
+    "TOP_EDGE_RADIUS_MM": {
+      "reason": {
+        "parameter": "topEdgeRadius"
+      },
+      "note": "The rounded top edge's radius when the piece saves none: the topEdgeRadius parameter's fallback."
+    },
+    "TOP_SLANT_EDGE_MM": {
+      "reason": {
+        "parameter": "topSlantEdge"
+      },
+      "note": "What a slanted top edge leaves to see when the piece saves none: the topSlantEdge parameter's fallback."
+    }
+  },
   "src/domain/planner/layout-dna.ts": {
     "DNA_THRESHOLD": {
       "reason": "not-construction",

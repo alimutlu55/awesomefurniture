@@ -28,6 +28,13 @@ import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
 import { piecefronts } from '../../domain/drawings/fronts';
 import { type Footing, placeOnWall, r1, turned, wallNumber } from '../../domain/practice/wall-place';
 import { type FrontOwnDress, createPieceDescriber, type PieceDress } from './describe-piece';
+import { builtMethodKeys } from '../../domain/construction/piece-methods';
+import { TOP_EDGE } from '../../domain/construction/top-edge-methods';
+import { overallSize } from '../../domain/drawings/overall-size';
+import { carcassThicknessMm } from '../../domain/make/board-values';
+import type { EditorDesign } from '../../domain/wardrobe/editor-design';
+import { topReach } from '../../domain/wardrobe/top-reach';
+import { hasOwnTop, topThicknessMm } from '../../domain/wardrobe/top-values';
 import { heightsFor, type WorkingHeightKey } from '../../domain/ergonomics/working-heights';
 import { hasHob, hobKindOf } from '../../domain/kitchen/hob-kinds';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -118,6 +125,9 @@ export interface WardrobeReport extends PieceDress {
   readonly insideFloor: number;
   /** The thickness of its carcass boards, in millimetres (`carcass-thickness`). */
   readonly boardThicknessMm: number;
+  /** Its top board, where it is not one more carcass board (`top` step): how thick, how far past the fronts (0 level with
+   * them, null behind them) and past each side, its edge, and the piece's overall width and depth with it. */
+  readonly topBoard?: { thicknessMm: number; pastFrontsMm: number | null; pastSidesMm: number; edge: string; overallWidth: number; overallDepth: number };
   /** Its loose boards, numbered as a step names them (`board`): a shelf board or a partition, the bay it is in, and
    * where it is (a shelf board's height above the inside floor, a partition's distance from the left: `move-board`'s `to`).
    * Its extent as it is cut: `left` and `width` along the bay, `bottom` and `height` above the inside floor (a shelf
@@ -262,7 +272,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       ...placeOnWall(scene.studio, standing(c), under && standing(under)), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
       top: resolveShape(studioCtx, state).top.map(p => [r1(p.x), r1(p.y)] as const),
-      sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10),
+      sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10), ...ownTop(state),
       boards: (state.dividers ?? []).map((d, n) => {
         const r = geometry.visibleRect(d), cut = { left: r1(r.x0), width: r1(r.x1 - r.x0), bottom: r1(r.y0), height: r1(r.y1 - r.y0), thicknessMm: Math.round(wardrobeDividerThickness(studioCtx, state, d) * 10) };
         return d.orientation === 'horizontal'
@@ -277,6 +287,15 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       gaps: { left: gap('left'), right: gap('right'), back: gap('back'), front, top: state.shape?.template === 'room' ? 0 : gap('top') },
       holds, warnings, ...dress,
     };
+  }
+
+  /** The piece's top board as it is built, where it is a board of its own. */
+  function ownTop(state: EditorDesign): Pick<WardrobeReport, 'topBoard'> {
+    const reach = topReach(studioCtx, state), edge = builtMethodKeys(state)[TOP_EDGE.key], thicknessMm = topThicknessMm(studioCtx, state);
+    if (!hasOwnTop(state) || thicknessMm === carcassThicknessMm(studioCtx, state) && reach.front === undefined && !reach.side) return {};
+    const { w: width, d: depth } = overallSize(studioCtx, state);
+    return { topBoard: { thicknessMm, pastFrontsMm: reach.front === undefined ? null : Math.round(reach.front * 10), pastSidesMm: Math.round(reach.side * 10), edge: edge!,
+      overallWidth: r1(width), overallDepth: r1(depth) } };
   }
 
   /** The room of a scene, without its furniture: its plan, openings, ceilings, fixtures and furnishings. */

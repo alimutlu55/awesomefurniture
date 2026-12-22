@@ -1,4 +1,4 @@
-import { defineMethod, defineMethodFamily } from './method-registry';
+import { defineMethodFamily, methodsWithMaking } from './method-registry';
 import { carriesWorktop } from '../furniture/piece-stand';
 import { hasRoundedCorner } from '../wardrobe/shape/piece-corners';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -29,17 +29,31 @@ export function hasLevelTop(design: Pick<EditorDesign, 'shape' | 'corners'>): bo
 
 const LEVEL_TOP = 'Needs a level top: no steps, slope or rounded corner';
 
-export const CARCASS_METHODS = [
-  defineMethod({ family: 'carcass', key: 'top-over-sides', label: 'Top over the sides', short: 'Top over', model3d: 'carcass-boards' }),
-  defineMethod({
+/** What a carcass method is to the piece's top (`carcassMaking`): `topOverSides`, its top lies over the sides, so nothing
+ * stands beside its ends or in front of it and it can stand out past them (wardrobe/top-reach.ts). */
+export interface CarcassMaking { readonly topOverSides: boolean }
+
+const CARCASS_ENTRIES = methodsWithMaking<'carcass', CarcassMaking>([
+  { family: 'carcass', key: 'top-over-sides', label: 'Top over the sides', short: 'Top over', model3d: 'carcass-boards', making: { topOverSides: true } },
+  {
     family: 'carcass', key: 'rail-top', label: 'Rails under the worktop', short: 'Rails', model3d: 'carcass-boards', parts: 'rail-top',
     parameters: ['topRailDepth'],
     // A worktop lies on the rails and hides the open top between them; a piece without one keeps its full top.
     cannotBuild: (design: EditorDesign) => !carriesWorktop(design) ? 'Needs a worktop over it'
       : !hasLevelTop(design) ? LEVEL_TOP : undefined,
-  }),
-  defineMethod({
+    making: { topOverSides: false },
+  },
+  {
     family: 'carcass', key: 'sides-through', label: 'Sides through, top between', short: 'Top between', model3d: 'carcass-boards', parts: 'sides-through',
     cannotBuild: (design: EditorDesign) => hasLevelTop(design) ? undefined : LEVEL_TOP,
-  }),
-];
+    making: { topOverSides: false },
+  },
+]);
+
+export const CARCASS_METHODS = CARCASS_ENTRIES.methods;
+/** What the carcass method `key` is to the piece's top. */
+export function carcassMaking(key: string): CarcassMaking {
+  const making = Object.hasOwn(CARCASS_ENTRIES.making, key) ? CARCASS_ENTRIES.making[key] : undefined;
+  if (!making) throw new Error(`Unknown carcass method ${key}`);
+  return making;
+}

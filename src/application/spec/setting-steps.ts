@@ -1,5 +1,6 @@
 import type { EditorState } from '../projects/editor-scene';
 import { createMethodChoices } from '../commands/method-commands';
+import { createTopChanges, type TopOffer } from '../commands/top-commands';
 import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { PIECE_STANDS, type PieceStand } from '../../domain/furniture/piece-stand';
@@ -19,6 +20,8 @@ import { fieldChoices } from '../../domain/construction/field-choices';
 import { frontRevealChoices } from '../../domain/construction/front-reveal-choices';
 import { METHODS } from '../../domain/construction/methods';
 import { HOB_KINDS, type HobKind, hasHob } from '../../domain/kitchen/hob-kinds';
+import { isCabinetPiece } from '../../domain/make/board-values';
+import { hasOwnTop } from '../../domain/wardrobe/top-values';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
 import { createSpecStrips } from './spec-strips';
@@ -74,6 +77,11 @@ const stylesNotMade = (design: EditorState, offer: StepOffer, door?: string) => 
     return made === style ? [] : [[style, `Not made in this finish (${own ?? styled.materials.frontDecorId}). The front uses "${made}" until you choose a compatible finish (catalog topic door-styles, finishTypes).`]];
   }));
 };
+/** What a piece's top may be, as Size offers it (commands/top-commands.ts), in the words a step takes. */
+const topOptions = (design: EditorState, offer: StepOffer, row: keyof TopOffer) => createTopChanges({ studioCtx: offer.studioCtx }).topOffer(design)[row];
+const topValues = (row: keyof TopOffer) => (design: EditorState, offer: StepOffer) => topOptions(design, offer, row).map(o => o.key);
+const topRefused = (row: keyof TopOffer) => (design: EditorState, offer: StepOffer) =>
+  Object.fromEntries(topOptions(design, offer, row).flatMap(o => o.blocked ? [[o.key, o.blocked]] : []));
 const methodFamilies = METHODS.families.filter(family => family.inMake);
 
 const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
@@ -186,6 +194,21 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     fields: { form: { is: 'choice', what: 'How they show', of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:resize'], room: true,
     applies: design => drawerFrontChoices(design).length ? true : 'Its drawer fronts are set one way only.',
     run: ({ piece, value }) => { piece!.commands.setDrawerFronts(value.form as DrawerFrontForm); } },
+  { key: 'top', sets: true, does: 'Sets the piece\'s top board, as Size does: cut thicker than the sides (the piece keeps its height, the inside gives up the difference), standing out past the '
+      + 'fronts, which then end under it (`flush` is behind them, 0 level with them), and past both sides, and its edge where it is seen (`slanted` is cut away underneath, so a thick top looks thin). '
+      + 'Give any of them; the piece\'s width and depth stay its carcass\'s, and the report\'s `topBoard` gives the size over all.',
+    fields: {
+      thickness: { is: 'choice', what: 'How thick, in mm (the thickness of the piece\'s boards gives it back to them)', of: topValues('thickness'), acceptNumber: true, optional: true },
+      front: { is: 'choice', what: 'How far past the fronts, in mm, or "flush"', of: topValues('front'), refused: topRefused('front'), acceptNumber: true, optional: true },
+      sides: { is: 'choice', what: 'How far past each side, in mm', of: topValues('side'), refused: topRefused('side'), acceptNumber: true, optional: true },
+      edge: { is: 'choice', what: 'Its edge', of: (_d, offer) => offer.studioCtx.offeredMethods('top-edge').map(m => m.key), names: METHODS.methodsOf('top-edge').map(m => m.key), optional: true },
+    }, tools: ['piece:resize'], room: true, offeredOn: isCabinetPiece,
+    applies: design => hasOwnTop(design) ? true : 'Only a wardrobe or a storage piece with one level top has a top of its own.',
+    run: ({ piece, value }) => {
+      const mm = (field: string) => value[field] === undefined ? undefined : value[field] === 'flush' ? null : Number(value[field]);
+      if (Object.keys(value).length === 0) throw new Error('Give the top\'s "thickness", "front", "sides" or "edge".');
+      piece!.commands.setTop({ thicknessMm: mm('thickness'), frontMm: mm('front'), sideMm: mm('sides') ?? undefined, edge: value.edge === undefined ? undefined : String(value.edge) });
+    } },
   { key: 'drawer-sizing', sets: true, does: 'Sets out the fronts of drawers standing one over another, where they show over the carcass: all equal, or growing towards '
     + 'the floor (each a little taller than the one over it). The drawers follow their fronts. For the whole piece, or one bay.',
     fields: {
