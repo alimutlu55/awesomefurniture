@@ -84,7 +84,8 @@ function structuralOrder(boards: readonly Board[], joints: readonly Joint[], ids
  * rests or hangs inside; the drawers, built outside the piece; fronts and doors.
  */
 export function buildSequence(boards: readonly Board[], joints: readonly Joint[], drawers: readonly DrawerBox[], construction: Construction, slidingBoards: ReadonlySet<number> = new Set()): BuildSequence {
-  const stages = stageOrder(construction), box = new Map<number, Stage>();
+  // The filler strips' stage is there only for a piece that has one: any other does it as it always did.
+  const stages = stageOrder(construction).filter(s => s !== 'wall-strips' || boards.some(b => b.strip)), box = new Map<number, Stage>();
   for (const d of drawers) {
     box.set(d.front, 'drawer-boxes'); box.set(d.bottom, 'drawer-boxes'); box.set(d.back, 'drawer-back');
     for (const side of d.sides) box.set(side, 'drawer-sides');
