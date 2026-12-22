@@ -41,12 +41,13 @@ function mayStart(studioCtx: StudioContext, design: EditorDesign, h: number): bo
 }
 const standsAt = (studioCtx: StudioContext, design: EditorDesign, h: number) => mayStart(studioCtx, design, h) ? atHeight(studioCtx, design, h) : null;
 
-/** The height nearest to `asked` that a piece as it stands can be made at. The person's own loose boards are left out of
- * it: a new height leaves those where they are. */
-export function nearestStand(studioCtx: StudioContext, design: EditorDesign, asked: number): number {
-  const bare = design.dividers.length ? { ...design, dividers: [] } : design;
-  return nearestHeight(asked, design.h, h => !!standsAt(studioCtx, bare, h));
-}
+/** Whether a piece as it stands can be made `h` cm high. The person's own loose boards are left out of it: a new height
+ * leaves those where they are. */
+export const canStand = (studioCtx: StudioContext, design: EditorDesign, h: number): boolean =>
+  !!standsAt(studioCtx, design.dividers.length ? { ...design, dividers: [] } : design, h);
+/** The height nearest to `asked` that a piece as it stands can be made at. */
+export const nearestStand = (studioCtx: StudioContext, design: EditorDesign, asked: number): number =>
+  nearestHeight(asked, design.h, h => canStand(studioCtx, design, h));
 
 /** The business's plain floor unit under a worktop: what "the usual worktop" stands on. */
 function usualUnit(studioCtx: StudioContext): EditorDesign {

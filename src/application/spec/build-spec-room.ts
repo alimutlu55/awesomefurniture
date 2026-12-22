@@ -1,5 +1,5 @@
 import type { createSceneCommands } from '../commands/scene-commands';
-import type { EditorScene } from '../projects/editor-scene';
+import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import type { SpecProblem, SpecRoom, SpecRoomPiece } from '../../domain/spec/design-spec';
 import { wallFace } from '../../domain/studio/studio';
 import { paintWalls } from '../../domain/studio/studio-paint';
@@ -24,7 +24,12 @@ export interface RoomBuild {
   readonly heard: () => string | undefined;
   readonly listen: () => void;
   readonly problems: SpecProblem[];
+  /** What was done to a piece that the spec did not ask for, for the report's warnings. */
+  readonly notes: PieceNote[];
+  /** A design given before, being opened: what cannot be built in it stays as it was given. */
+  readonly opening: boolean;
 }
+export interface PieceNote { readonly piece: EditorCabinet; readonly said: string }
 
 const wallId = (n: number) => 'w' + n;
 const numbers = (scene: EditorScene) => (scene.studio?.walls ?? []).map(w => w.id.replace(/^w/, '')).join(', ');

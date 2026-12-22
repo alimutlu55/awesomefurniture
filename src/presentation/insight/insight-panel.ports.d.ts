@@ -11,6 +11,8 @@ export interface InsightPanelPorts {
   readonly engine: EngineService;
   /** Applies a finding's fix with the editor's commands; false when it no longer applies. */
   readonly fix: (action: FixAction) => boolean;
+  /** Opens the setting for how tall the person is. */
+  readonly showPerson: () => void;
   readonly closeMenu: () => void;
   readonly toast: (message: string) => void;
   /** The currency prices start in, before the person picks one. */

@@ -41,8 +41,9 @@ interface SceneCommandOptions {
     checkpoint?: () => void;
     discardCheckpoint?: () => void;
     report?: (message: string) => void;
-    /** What a person has to know of an edit that was taken (`CommandEffects.notice`); not given, `report` says it. */
-    notice?: (message: string) => void;
+    /** What a person must read at every screen size (`CommandEffects.announce`): what came with a sink or hob, or why it has
+     * no place; a finish not listed in a thickness the piece has. Not given: `report` says it. */
+    announce?: (message: string) => void;
     track?: TrackEvent;
     /** What the studio offers (materials for stock-backed fronts, the kitchen presets `addKitchenUnit` adds) and what a
      * new piece is stamped with: the business's, always given (B78). */
@@ -51,7 +52,7 @@ interface SceneCommandOptions {
     startingRoom?: BuiltInStudioId | undefined;
 }
 export function createSceneCommands(getScene: () => EditorScene, { studioCtx, initialDesign = (preset, empty, asked) => createEditorState(studioCtx, preset, empty, asked), checkpoint = () => { },
-    discardCheckpoint = () => { }, report = () => { }, notice = report, track = noopAnalytics.track, startingRoom }: SceneCommandOptions) {
+    discardCheckpoint = () => { }, report = () => { }, announce = report, track = noopAnalytics.track, startingRoom }: SceneCommandOptions) {
     const { resetCabinetState } = createCabinetStates({ studioCtx });
     let spare: EditorCabinet | null = null;
     const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(createEditorState(studioCtx));
@@ -60,7 +61,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     const offer = furnitureOffer(studioCtx), fittings = offer.fittingLimit;
     const collision = createCabinetGeometry(studioCtx, () => getScene().wardrobes, () => studioObstacles(getScene().studio));
     const geometry = createWardrobeGeometry(studioCtx, () => active().state, undefined, { fittings });
-    const design = createDesignCommands(studioCtx, () => active().state, { report, notice }, { fittings, items: studioCtx, limits: studioCtx.limits });
+    const design = createDesignCommands(studioCtx, () => active().state, { report, announce }, { fittings, items: studioCtx, limits: studioCtx.limits });
     const studio = createStudioCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report });
     const ceilings = createCeilingCommands(studioCtx, getScene, report, { fittings, items: studioCtx, limits: studioCtx.limits });
     /** A kitchen unit added from Add furniture goes into the middle of the room (the room in view), inside its walls (the piece's
@@ -84,7 +85,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     };
     /** A platform preset, else a card of a business's own unit type it offers (B73); an own one it does not offer is none. */
     const presetOf = (key: string) => kitchenPreset(key) ?? offer.kitchenPresets.find(entry => entry.id === key)?.item;
-    const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone, presetOf, studioCtx });
+    const kitchen = createKitchenCommands(getScene, { checkpoint, report, announce, placeAlone, presetOf, offered: () => offer.kitchenPresets.map(entry => entry.item), studioCtx });
     /** Adds a unit of a kitchen preset the business offers (B23); one it does not offer is refused, with a message. */
     const addKitchenUnit: typeof kitchen.addKitchenUnit = (presetKey, placement) => {
         const preset = presetOf(presetKey);
@@ -148,7 +149,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         ...align,
         ...fill,
         ...createReachCommands(getScene, { checkpoint, report }),
-        ...createPaintCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, notice, fittings, items: studioCtx, limits: studioCtx.limits }),
+        ...createPaintCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, announce, fittings, items: studioCtx, limits: studioCtx.limits }),
         /** Room edits reshape the wardrobes under any ceiling they move. */
         placeStudio(id: Parameters<typeof studio.placeStudio>[0]) {
             const ok = studio.placeStudio(id);

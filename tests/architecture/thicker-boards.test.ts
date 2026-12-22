@@ -107,7 +107,7 @@ test('25 mm boards · a piece cut from the 25 mm stock throughout is described b
 
 test('25 mm boards · a finish not listed that thick is taken and told once; one that is, or a piece without such boards, says nothing', () => {
   const model = createEditorModel(PLATFORM_STUDIO), said: string[] = [], [first] = model.scene.wardrobes;
-  const commands = createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, checkpoint: () => {}, discardCheckpoint: () => {}, notice: m => { said.push(m); } });
+  const commands = createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, checkpoint: () => {}, discardCheckpoint: () => {}, announce: m => { said.push(m); } });
   const shelved = [structuredClone(first!), structuredClone(first!)].map((piece, i) => Object.assign(piece, { id: 10 + i, x: 200 * (i + 1), state: bookcase('egger-h1318-st10') }));
   model.scene.wardrobes.push(...shelved as typeof model.scene.wardrobes);
   const lacquer = carcassBoards.find(d => d.construction === 'lacquered_mdf')!;
@@ -127,7 +127,7 @@ test('25 mm boards · a finish not listed that thick is taken and told once; one
     return createDesignCommands(PLATFORM_STUDIO, () => design, effects, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
   };
   const noticed: string[] = [], reported: string[] = [];
-  assert.ok(single({ notice: m => { noticed.push(m); }, report: m => { reported.push(m); } }).setOwnDecor('carcass', lacquer.id));
+  assert.ok(single({ announce: m => { noticed.push(m); }, report: m => { reported.push(m); } }).setOwnDecor('carcass', lacquer.id));
   assert.deepEqual([noticed.length, reported.length], [1, 0]);
   assert.ok(single({ report: m => { reported.push(m); } }).setOwnDecor('carcass', lacquer.id));
   assert.deepEqual(reported, noticed);

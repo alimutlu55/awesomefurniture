@@ -61,6 +61,8 @@ export interface FurnishingKind {
   readonly placing: FurnishingPlacing;
   /** Lies flat on the floor (a rug): furniture stands on it, so it is never in anything's way. */
   readonly flat?: boolean;
+  /** A person moves it aside as they pass (a stool): it takes no walking space, though a front can still open into it. */
+  readonly movesAside?: boolean;
 }
 
 const bed = (id: string, name: string, mattress: number): FurnishingType => ({
@@ -132,7 +134,7 @@ export const FURNISHINGS = [
     ],
     start: 'counter',
     labels: { width: 'Row length', depth: 'Depth', height: 'Seat height' },
-    use: { front: 40, sides: 0 }, finishes: ['wood', 'fabric'], placing: 'wall',
+    use: { front: 40, sides: 0 }, finishes: ['wood', 'fabric'], placing: 'wall', movesAside: true,
   },
   {
     key: 'rug', name: 'Rug', description: 'A rug on the floor: furniture stands on it',

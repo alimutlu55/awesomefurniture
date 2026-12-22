@@ -137,7 +137,7 @@ export const KITCHEN_SETS = [
         wall: [over(hung('upper', 'right'), 3), over(unit('hood'), 4), over(closed('upper', ends('right')), 5)],
       },
       {
-        turn: 'facing', aisle: 110,
+        turn: 'facing', aisle: 112,
         floor: [slot(unit('drawers', ends('left')), true), slot(closed('base', { width: 80 })), slot(unit('dishwasher')), slot(closed('base', ends('right')), true)],
         tops: [top('sink-top', 1)],
       },

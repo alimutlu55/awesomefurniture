@@ -28,7 +28,7 @@ type Ports = {
   /** The studio's items, by id: what the lookups read. */
   readonly studioCtx: StudioContext;
     getDesign(): import('../projects/editor-scene').EditorState;
-    effects: Pick<Required<import('./command-effects').CommandEffects>, 'checkpoint' | 'changed' | 'notice'> & { report?: (message: string) => void };
+    effects: Pick<Required<import('./command-effects').CommandEffects>, 'checkpoint' | 'changed' | 'announce'> & { report?: (message: string) => void };
     run(fn: () => void): void;
     /** What the business offers: a decor, palette decor, handle, handle finish or accessory finish it does not offer is
      * refused (B68). */
@@ -87,7 +87,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
     function putFinish(next: Partial<EditorState>) {
         const design = getDesign(), unlisted = unlistedThickness(studioCtx, design, { ...design, ...next });
         run(() => { Object.assign(getDesign(), next); });
-        if (unlisted) effects.notice(unlisted);
+        if (unlisted) effects.announce(unlisted);
     }
     const offeredMaterials = () => items.offered('materials').map(entry => entry.item);
     function setDecor(zone: TargetZone, id: string) {
