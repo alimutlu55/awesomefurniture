@@ -1,4 +1,4 @@
-import { mm } from '../drawing';
+import { mm, type P } from '../drawing';
 import { piecefronts, isFrontBoard } from '../fronts';
 import { cornerFaceWidths } from '../corner-widths';
 import { pieceBoards } from '../unit-detail';
@@ -10,6 +10,12 @@ import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
 import type { StudioContext } from '../../catalog/studio-context';
+/** The whole degrees a leaf opens before it meets something. */
+const opensBefore = (swept: (degrees: number) => readonly P[], full: number, solid: readonly P[]) => {
+  let clear = 0, stopped = full;
+  while (stopped - clear > 1) { const mid = Math.floor((clear + stopped) / 2); if (intersects(swept(mid), solid)) stopped = mid; else clear = mid; }
+  return clear;
+};
 /**
  * Door swing (P1-13): a hinged leaf, swung as far as its hinge opens (its arc on the plan), stays clear of walls, other
  * pieces and room doors. Where it only meets something by swinging past square at its hinge side (a wall or a piece
@@ -35,20 +41,24 @@ export const swing: Rule = (studioCtx: StudioContext, input, pieces) => {
       // What a square swing would already meet is in front of the door; what only the swing past square meets is beside.
       const right = f.hinge === 'right', at = (u: number, t: number) => local(p, u - p.design.w / 2, t + p.design.d / 2);
       const square = [at(right ? f.x1 : f.x0, 0), ...quarterArc(at, right ? f.x1 : f.x0, 0, f.x1 - f.x0, right ? -1 : 1)];
-      const met = new Map<string, boolean>();
+      const met = new Map<string, { inFront: boolean; opens: number }>();
+      const meets = (name: string, points: readonly P[], inFront: boolean) => {
+        const was = met.get(name);
+        met.set(name, { inFront: (was?.inFront ?? false) || inFront, opens: Math.min(was?.opens ?? s.angle, opensBefore(s.swept, s.angle, points)) });
+      };
       for (const solid of solids) {
         if (solid.owners.includes(p.id) || solid.bottom >= top || solid.top <= bottom || !intersects(s.points, solid.points)) continue;
         const name = solid.owners.length ? pieces.find(q => q.id === solid.owners[0])!.mark : 'wall ' + solid.key;
-        met.set(name, (met.get(name) ?? false) || intersects(square, solid.points));
+        meets(name, solid.points, intersects(square, solid.points));
       }
-      for (const door of doors) if (door.sill < top && door.sill + door.height > bottom && intersects(s.points, door.points)) met.set(door.key, true);
+      for (const door of doors) if (door.sill < top && door.sill + door.height > bottom && intersects(s.points, door.points)) meets(door.key, door.points, true);
       if (!met.size) continue;
       const board = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(f, b));
-      for (const [target, inFront] of met) {
+      for (const [target, { inFront, opens }] of met) {
         // Swinging past square, the free edge reaches |cos θ| of the leaf's width beyond the hinge side.
         const needed = mm((f.x1 - f.x0) * Math.max(0, -Math.cos(s.angle * Math.PI / 180))), room = p.sides[side];
         out.push({ id: 'swing:' + p.mark + ':' + board + ':' + target, severity: 'warning', area: 'geometry', marks: [p.mark],
-          message: p.mark + ' door swung to ' + s.angle + '° meets ' + target, rule: 'A door opens clear of walls, other pieces and room doors',
+          message: `${p.mark} door opens ${opens}° of ${s.angle}°, then meets ${target}`, rule: 'A door opens clear of walls, other pieces and room doors',
           ...(inFront ? { fix: 'Use 170° hinges' } : { fix: 'Add a filler', limit: needed, ...(Number.isFinite(room) ? { measured: mm(room) } : {}) }),
           at: { mark: p.mark, board } });
       }
