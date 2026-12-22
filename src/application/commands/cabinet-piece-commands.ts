@@ -5,6 +5,7 @@ import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
 import { standsInRuns } from '../../domain/furniture/furniture';
 import { piecePreset } from '../../domain/furniture/piece-presets';
+import { kneeSpaceWeights, resizedBayWeights } from '../../domain/furniture/preset-builder';
 import type { Pose } from '../../domain/pieces/piece-model';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { sectionsUnder } from '../../domain/studio/studio-fit';
@@ -109,6 +110,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             return null;
         }
         cabinet = placed;
+        if (!copy && cabinet.state.w !== built.w) cabinet.state.wt = kneeSpaceWeights(studioCtx, cabinet.state);
         if (!copy && hangsOnWall(cabinet.state)) cabinet.y = options.hangingHeight?.(cabinet.state) ?? cabinet.y;
         if (wall && !copy && cabinet.state.shape) {
             const geometry = createWardrobeGeometry(studioCtx, () => cabinet.state);
@@ -254,6 +256,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             // Clamping to the narrowest width must keep the skeleton in step.
             state.shape = resizeShape(state.shape, state.shape.top[state.shape.top.length - 1]!.x, state.w, state.h, state.h);
         }
+        if (key === 'w') state.wt = resizedBayWeights(studioCtx, previous, state);
         // Preview and commit use the same fitted top at the new footprint and pose.
         if (state.shape?.template === 'room' && key === 'h') state.shape.template = 'custom';
         const ceilingProblem = ceilings.follow(cabinet, false);

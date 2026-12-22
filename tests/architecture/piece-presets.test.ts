@@ -30,6 +30,10 @@ import { pieceHardware } from '../../src/domain/hardware/piece-hardware';
 import { HANDLE_ENTRY } from '../../src/domain/hardware/handles-hardware';
 import { fittingFit } from '../../src/domain/furniture/fitting-fit';
 import { fittingMinHeightOf } from '../../src/domain/wardrobe/fitting-size-values';
+import { presetPiece } from '../../src/domain/furniture/preset-builder';
+import { fitting } from '../../src/domain/wardrobe/fittings';
+import { openFloorsOf } from '../../src/domain/wardrobe/open-floor';
+import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 const { projectToScene } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platformPort = studioContext(platformCatalog());
 
@@ -92,6 +96,57 @@ for (const preset of PIECE_PRESETS.slice(0, 2)) for (const empty of [false, true
     assert.ok(mp, 'Make takes it down');
     assert.deepEqual(verifyPiece(PLATFORM_STUDIO, mp).map(d => d.kind + ': ' + d.what), [], joints);
   }
+});
+
+/** The desk as its preset builds it at a width. */
+const DESK = PIECE_PRESETS.find(p => p.id === 'desk')!;
+const deskAt = (w: number) => presetPiece(PLATFORM_STUDIO, DESK, { ...DESK.size, w });
+
+test('piece presets · the desk has alike drawers either side of a 60 cm knee space with no board under the feet', () => {
+  const desk = deskAt(140), made = makePiece(PLATFORM_STUDIO, alone(desk), 1)!;
+  assert.deepEqual(sectionWidths(PLATFORM_STUDIO, desk).map(w => Math.round(w * 10)), [364, 600, 364]);
+  const fronts = made.boards.filter(b => b.name === 'Drawer front');
+  assert.deepEqual([fronts.length, ...new Set(fronts.map(b => Math.round((b.x1 - b.x0) * 10)))], [6, 389]);
+  assert.deepEqual(made.boards.filter(b => b.name === 'Base').map(b => [b.x0, b.x1].map(x => Math.round(x * 10) / 10)), [[1.8, 38.2], [101.8, 138.2]]);
+  assert.ok(made.boards.every(b => b.x1 <= 40 || b.x0 >= 100 || b.y0 >= 12), 'nothing low between the drawers');
+});
+
+test('piece presets · at another width the desk keeps its knee space first, while its drawers stay wide enough', () => {
+  const { kneeSpace } = DESK;
+  assert.ok(kneeSpace.beside >= fitting('drawer')!.fits!.minWidth!);
+  for (let w = 90; w <= 300; w += .5) {
+    const design = deskAt(w), widths = sectionWidths(PLATFORM_STUDIO, design), [left, knees, right] = widths as [number, number, number], room = w - 4 * 1.8;
+    assert.deepEqual([...openFloorsOf(design)], [1], `${w}`);
+    assert.ok(Math.abs(left - right) < .11, `${w}: ${left} and ${right}`);
+    assert.ok(Math.abs(left + knees + right - room) < .01, `${w}`);
+    if (room >= kneeSpace.width + 2 * kneeSpace.beside) assert.ok(knees >= kneeSpace.width - 1e-6 && left >= kneeSpace.beside - .06, `${w}: ${widths}`);
+    else assert.ok(Math.abs(knees / room - 60 / 132.8) < .01, `${w}: too narrow for it, shared alike`);
+  }
+});
+
+test('piece presets · a desk added at another width has the same bays as one built at it', () => {
+  const add = (w: number) => createSceneCommands(() => startingScene(), { studioCtx: platformPort }).addCabinet(false, 'regular', undefined, { ...presetChoice(PLATFORM_STUDIO, 'desk'), w });
+  for (const w of [120, 125, 130, 160]) {
+    const piece = add(w);
+    assert.ok(piece);
+    assert.deepEqual([piece.state.w, ...sectionWidths(PLATFORM_STUDIO, piece.state)], [w, ...sectionWidths(PLATFORM_STUDIO, deskAt(w))], `${w}`);
+  }
+});
+
+test('piece presets · a desk made wider or narrower keeps its knee space, and bays a person has moved are shared alike', () => {
+  const scene = startingScene(), commands = createSceneCommands(() => scene, { studioCtx: platformPort });
+  const desk = commands.addCabinet(false, 'regular', undefined, presetChoice(PLATFORM_STUDIO, 'desk'))!, bays = () => sectionWidths(PLATFORM_STUDIO, desk.state);
+  for (const w of [130, 120, 160, 140]) {
+    assert.ok(commands.setCabinetSize('w', w));
+    assert.deepEqual(bays(), sectionWidths(PLATFORM_STUDIO, deskAt(w)), `${w}`);
+  }
+  desk.state.openFloors = undefined;
+  assert.ok(commands.resetCabinet());
+  assert.deepEqual(desk.state.openFloors, [1], 'Reset opens it again');
+  desk.state.wt = [30, 70, 32.8, ...desk.state.wt.slice(3)];
+  const moved = bays();
+  assert.ok(commands.setCabinetSize('w', 170));
+  bays().forEach((w, i) => assert.ok(Math.abs(w / (170 - 7.2) - moved[i]! / 132.8) < .001, `bay ${i + 1} keeps its share`));
 });
 
 test('a shoe cabinet starter opens built and carries its fitting context through saved projects and Reset', () => {
