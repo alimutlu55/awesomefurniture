@@ -34,6 +34,7 @@ import { createEditorLifetime } from '../viewport/editor-lifetime.js';
 import { createEditorModel, createSessionStart } from '../../application/projects/editor-model.js';
 import { createReportingHistory } from './reporting-history';
 import { editRefused, createFitNotices } from './fit-notices';
+import { stripGoneText } from '../../application/projects/strips-follow';
 import { mountBoardSizeFields } from './board-size-fields';
 import { createDesignCommands } from '../../application/commands/design-commands.js';
 import { createEngineService } from '../../application/engine/engine-service';
@@ -103,6 +104,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             selectionState.pendingStudioAction = null;
             inspector.update(true); inspector.histUI();
             shell.toast(editRefused(misfit), undefined, 8000, true);
+        }, gone => {
+            inspector.update(true); inspector.histUI();
+            if (gone[0]) shell.toast(stripGoneText([gone[0], ...gone.slice(1)]));
         });
         // Auto design keeps to the fittings the business offers (B23); the platform's configuration is unchanged.
         const fittings = { fittings: offer.fittingLimit };
