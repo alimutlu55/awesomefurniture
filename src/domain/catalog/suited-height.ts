@@ -41,13 +41,20 @@ function mayStart(studioCtx: StudioContext, design: EditorDesign, h: number): bo
 }
 const standsAt = (studioCtx: StudioContext, design: EditorDesign, h: number) => mayStart(studioCtx, design, h) ? atHeight(studioCtx, design, h) : null;
 
+/** The height nearest to `asked` that a piece as it stands can be made at. The person's own loose boards are left out of
+ * it: a new height leaves those where they are. */
+export function nearestStand(studioCtx: StudioContext, design: EditorDesign, asked: number): number {
+  const bare = design.dividers.length ? { ...design, dividers: [] } : design;
+  return nearestHeight(asked, design.h, h => !!standsAt(studioCtx, bare, h));
+}
+
 /** The business's plain floor unit under a worktop: what "the usual worktop" stands on. */
 function usualUnit(studioCtx: StudioContext): EditorDesign {
   const unit = (KITCHEN_UNITS as readonly KitchenUnitDef[]).find(entry => entry.heightFor && !entry.installation)!;
   return stampNewPiece(studioCtx, createKitchenDesign(studioCtx, unit.key as never)).design;
 }
 /** The top of the worktop on a floor unit (cm over the floor). */
-const worktopOn = (studioCtx: StudioContext, design: EditorDesign) => design.h + worktopThickness(studioCtx, design);
+export const worktopOn = (studioCtx: StudioContext, design: EditorDesign) => design.h + worktopThickness(studioCtx, design);
 
 /** The top of the worktop (cm) a kitchen for this person starts with: at their height, or as near it as every one of its
  * floor units can stand (`units`; with none, a plain one). */
@@ -69,14 +76,19 @@ export function followsWorktop(studioCtx: StudioContext, own: OwnStartingValues,
 export function suitedUnit(studioCtx: StudioContext, start: { readonly own: OwnStartingValues; readonly elevation: number }, design: EditorDesign, worktop: number): { readonly design: EditorDesign; readonly elevation: number } {
   const unit = kitchenUnit(design.unit);
   if (followsWorktop(studioCtx, start.own, design)) {
-    const h = nearestHeight(tenth(worktop - worktopThickness(studioCtx, design)), design.h, height => !!standsAt(studioCtx, design, height));
+    const h = nearestStand(studioCtx, design, tenth(worktop - worktopThickness(studioCtx, design)));
     return { design: h === design.h ? design : atHeight(studioCtx, design, h)!, elevation: start.elevation };
   }
   if (isWorktopFixture(design)) return { design, elevation: worktop };
   if (!unitHangsOnWall(unit)) return { design, elevation: start.elevation };
+  return { design, elevation: hungAt(studioCtx, design, start.elevation + worktop - worktopOn(studioCtx, usualUnit(studioCtx))) };
+}
+
+/** How high a wall unit may hang under the business, nearest to `elevation`. */
+export function hungAt(studioCtx: StudioContext, design: EditorDesign, elevation: number): number {
   const kind = sizeKindOf(studioCtx, design), key = kind && elevationKeyOf(kind);
   const { min, max } = key ? limitEnds(studioCtx.limits.limitFor(studioCtx, key, design)) : { min: 0, max: Infinity };
-  return { design, elevation: tenth(Math.max(min / 10, Math.min(max / 10, start.elevation + worktop - worktopOn(studioCtx, usualUnit(studioCtx))))) };
+  return tenth(Math.max(min / 10, Math.min(max / 10, elevation)));
 }
 
 /** What a new storage piece of `preset` starts with (`storagePieceStart`), its height the one that suits the person where
