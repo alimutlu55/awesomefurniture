@@ -164,7 +164,7 @@ function roomPieces() {
       // inside its box, whose sides and runners take 6.1 cm of the bay.
       kneeSpace: { width: 60, beside: 27.5 },
       layout: { axis: 'v', at: 37.3, a: { fill: 'drawers', count: 3, front: 'open' },
-        b: { axis: 'v', at: 99.1, a: { fill: 'empty', front: 'open', floor: 'open' }, b: { fill: 'drawers', count: 3, front: 'open' } } },
+        b: { axis: 'v', at: 99.1, a: { fill: 'empty', front: 'open', floor: 'open', cable: ['top'] }, b: { fill: 'drawers', count: 3, front: 'open' } } },
     },
     {
       id: 'storage-bench', category: 'benches', name: 'Storage bench', description: 'A seat with drawers under it',
@@ -238,7 +238,7 @@ export const PIECE_PRESETS = [
     size: { w: 200, h: 50, d: 40 }, holds: { small: 24 }, smallItemsLabel: 'Small items',
     fittings: ['shelf', 'drawer', 'sdrawer'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor', 'wall'],
     layout: { axis: 'v', at: 65.2, a: { fill: 'drawers', count: 2, front: 'open' },
-      b: { axis: 'v', at: 131.2, a: { fill: 'empty', front: 'open' }, b: { fill: 'drawers', count: 2, front: 'open' } } },
+      b: { axis: 'v', at: 131.2, a: { fill: 'empty', front: 'open', cable: ['back'] }, b: { fill: 'drawers', count: 2, front: 'open' } } },
   },
   {
     id: 'shoe-cabinet', category: 'shoe-cabinets', name: 'Shoe cabinet', description: 'For the hallway',
