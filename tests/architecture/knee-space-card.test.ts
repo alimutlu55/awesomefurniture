@@ -9,9 +9,9 @@ import { createKneeSpaceCard } from '../../src/presentation/editor/knee-space-ca
 const { kneeSpaceCard, placeOfCard } = createKneeSpaceCard({ studioCtx: PLATFORM_STUDIO });
 const desk = (sel: number) => ({ ...createEditorState(PLATFORM_STUDIO, 'desk'), sel });
 
-test('knee space card · ticked on a new desk over its knees, there and not ticked on an empty wardrobe\'s section', () => {
+test('knee space card · ticked on a new desk over its knees, there and not ticked once its floor board is back', () => {
   assert.match(kneeSpaceCard(desk(1)).join(), /aria-pressed="true" class="on"/);
-  assert.match(kneeSpaceCard({ ...createEditorState(PLATFORM_STUDIO, 'wardrobe', true), sel: 0 }).join(), /aria-pressed="false" title="Knee space"/);
+  assert.match(kneeSpaceCard({ ...desk(1), openFloors: undefined }).join(), /aria-pressed="false" title="Knee space"/);
 });
 
 test('knee space card · a kitchen unit has none', () => {
