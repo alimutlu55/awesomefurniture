@@ -1009,6 +1009,7 @@
   "Low · {0:n} l": "Niski · {0} l",
   "Which set of bins": "Które kosze",
   "Leaves room over it for a sink’s bowl": "Zostawia nad sobą miejsce na komorę zlewu",
+  "Can be {0}, for what it holds": "Może mieć {0}, zależnie od wyposażenia",
   "What it holds is made for set widths: this cabinet can be {0} cm wide": "Wyposażenie tej szafki ma stałe szerokości: szafka może mieć {0} cm szerokości",
   "Needs a width up to {0:n} cm, or from {1:n} cm": "Wymaga szerokości do {0} cm albo od {1} cm",
   "{0:ui}: Needs a width up to {1:n} cm, or from {2:n} cm": "{0}: wymaga szerokości do {1} cm albo od {2} cm",

@@ -90,5 +90,5 @@ export function createKitchenFitCommands({ studioCtx, getDesign, rules, report }
     return true;
   }
 
-  return { addProblem, closeGaps, limitWidth, setWidths, underWorktop };
+  return { addProblem, closeGaps, limitWidth, underWorktop };
 }

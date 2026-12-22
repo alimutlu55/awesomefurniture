@@ -1009,6 +1009,7 @@
   "Low · {0:n} l": "Baixo · {0} l",
   "Which set of bins": "Que baldes",
   "Leaves room over it for a sink’s bowl": "Deixa espaço por cima para a cuba de um lava-loiça",
+  "Can be {0}, for what it holds": "Pode ter {0}, pelo que leva dentro",
   "What it holds is made for set widths: this cabinet can be {0} cm wide": "O que leva dentro é feito em larguras fixas: este armário pode ter {0} cm de largura",
   "Needs a width up to {0:n} cm, or from {1:n} cm": "Precisa de uma largura até {0} cm, ou a partir de {1} cm",
   "{0:ui}: Needs a width up to {1:n} cm, or from {2:n} cm": "{0}: precisa de uma largura até {1} cm, ou a partir de {2} cm",

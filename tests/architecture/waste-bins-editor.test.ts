@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { createCabinetSizeRange } from '../../src/application/commands/cabinet-size-range';
 import { createRunFit } from '../../src/application/commands/run-fit';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import { createTactileEdits } from '../../src/application/commands/tactile-edits';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
@@ -49,6 +50,16 @@ test('waste bins · its width slider reaches the narrowest and the widest set, o
   for (const w of [40, 50, 60]) {
     const { scene } = editor('bins', { w });
     assert.deepEqual(createCabinetSizeRange(PLATFORM_STUDIO, () => scene)()!.w, [39.9, 60.4], `from ${w} cm`);
+  }
+});
+
+test('waste bins · the Size panel settles on a set\'s cabinet too, typed or dragged past it', () => {
+  const { scene, state } = editor('bins', { w: 50 }), activeCabinet = () => scene.wardrobes[0]!;
+  const model = { scene, activeCabinet, snapshot: () => JSON.stringify(activeCabinet()), restore: (before: string) => { Object.assign(state, JSON.parse(before).state); } };
+  const edits = createTactileEdits({ model, checkpoint() {}, studioCtx: PLATFORM_STUDIO });
+  for (const [asked, given] of [[55, 50], [56, 60], [58, 60], [30, 40], [50, 50]] as const) {
+    edits.beginDimension('w'); edits.previewDimension(asked - state.w); edits.finish();
+    assert.equal(state.w, given, `${asked} asked`);
   }
 });
 

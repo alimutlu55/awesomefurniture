@@ -1009,6 +1009,7 @@
   "Low · {0:n} l": "Alçak · {0} l",
   "Which set of bins": "Hangi kovalar",
   "Leaves room over it for a sink’s bowl": "Üstünde evye haznesine yer bırakır",
+  "Can be {0}, for what it holds": "İçindeki takıma göre {0} olabilir",
   "What it holds is made for set widths: this cabinet can be {0} cm wide": "İçindeki takım belirli genişliklerde üretilir: bu dolap {0} cm genişliğinde olabilir",
   "Needs a width up to {0:n} cm, or from {1:n} cm": "En çok {0} cm ya da en az {1} cm genişlik ister",
   "{0:ui}: Needs a width up to {1:n} cm, or from {2:n} cm": "{0}: en çok {1} cm ya da en az {2} cm genişlik ister",
