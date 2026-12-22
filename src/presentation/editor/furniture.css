@@ -125,7 +125,7 @@ svg.kitchen-art{filter:none}
 #app #menu .reach-menu-row.is-off .reach-field{opacity:.4}
 /* Your height: what it comes to, under the whole row, in line with its name. */
 #menu .reach-menu-row:has(.reach-note){flex-wrap:wrap}
-#app #menu .reach-note{flex:0 0 100%;box-sizing:border-box;margin-top:-6px;padding-left:28px;font-size:12px;line-height:1.35;color:var(--mute,#8a8172);white-space:normal}
+#app #menu .reach-note{flex:0 0 100%;box-sizing:border-box;margin-top:-6px;padding-left:28px;font-size:12px;line-height:1.35;color:var(--mute,#8a8172);white-space:normal;text-wrap:balance}
 #app #menu .reach-menu-row .reach-switch{flex:none;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;width:38px;height:22px;min-width:0;min-height:0;padding:2px;border:0;border-radius:12px;background:var(--line,#d9cfbd);cursor:pointer;transition:background .18s}
 @media (min-width:769px){#app #menu:has(.reach-menu-row){width:284px!important;min-width:284px!important}}
 #app #menu .reach-switch i{flex:none;width:18px;height:18px;margin:0;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
