@@ -52,7 +52,7 @@ test('a drawer looked into comes out with the doors before it, stays out through
   const hang = (geometry: string) => fronts.bind(new Map([own, beside, door, next].map(key => [key, { geometry: key === beside || key === next ? key : geometry }])));
   let chosen = true;
   hang('empty');
-  assert.ok(fronts.lookInto(1, item, true, () => chosen));
+  assert.ok(fronts.lookInto(1, () => chosen ? item : undefined, true));
   assert.deepEqual([...fronts.request()!], [[own, 1], [door, 1]], 'the drawer and the door before it, no other');
   settle(fronts);
   hang('with its insert'); settle(fronts);
@@ -62,9 +62,23 @@ test('a drawer looked into comes out with the doors before it, stays out through
   chosen = false;
   fronts.leaveDoors(1); settle(fronts);
   assert.deepEqual([own, door].map(fronts.travel), [0, 0], 'another part of the piece is chosen');
-  chosen = true; fronts.lookInto(1, item, true, () => chosen); settle(fronts);
+  chosen = true; fronts.lookInto(1, () => chosen ? item : undefined, true); settle(fronts);
   fronts.leaveDoors(null); settle(fronts);
   assert.deepEqual([own, door].map(fronts.travel), [0, 0], 'nothing is chosen');
+});
+
+test('a drawer an edit makes anew at its place stays out, and shuts when it is left', () => {
+  const fronts = createFrontMotionState(), secs: (EditorItem | undefined)[] = [{ k: 'drawer', h: 22 }];
+  const hang = () => fronts.bind(new Map([[fronts.itemKey(1, secs[0]!), { geometry: String(secs[0]!.h) }]]));
+  hang();
+  fronts.lookInto(1, () => secs[0], false); settle(fronts);
+  secs[0] = { k: 'drawer', h: 15 };
+  hang();
+  assert.equal(fronts.travel(fronts.itemKey(1, secs[0])), 1, 'out at once, not slid out again');
+  settle(fronts); fronts.leaveDoors(1);
+  assert.equal(fronts.request(), null);
+  fronts.leaveDoors(null); settle(fronts);
+  assert.equal(fronts.travel(fronts.itemKey(1, secs[0])), 0);
 });
 
 test('a front opened by hand before or meanwhile is left as the person left it', () => {
@@ -72,16 +86,16 @@ test('a front opened by hand before or meanwhile is left as the person left it',
   let chosen = true;
   fronts.bind(new Map([own, door].map(key => [key, { geometry: key }])));
   fronts.start([door], 1); settle(fronts);
-  fronts.lookInto(1, item, true, () => chosen); settle(fronts);
+  fronts.lookInto(1, () => chosen ? item : undefined, true); settle(fronts);
   chosen = false; fronts.leaveDoors(1); settle(fronts);
   assert.deepEqual([own, door].map(fronts.travel), [0, 1], 'the door was open already');
-  chosen = true; fronts.lookInto(1, item, false, () => chosen); settle(fronts);
+  chosen = true; fronts.lookInto(1, () => chosen ? item : undefined, false); settle(fronts);
   fronts.start([own], 0); settle(fronts); fronts.start([own], 1); settle(fronts);
   chosen = false; fronts.leaveDoors(1);
   assert.equal(fronts.request(), null, 'opened again by hand: it stays out');
   // Shut by hand while its insert is chosen: an edit leaves it shut, and the door before it open until it is left.
   fronts.start([own, door], 0); settle(fronts);
-  chosen = true; fronts.lookInto(1, item, true, () => chosen); settle(fronts);
+  chosen = true; fronts.lookInto(1, () => chosen ? item : undefined, true); settle(fronts);
   fronts.start([own], 0); settle(fronts);
   fronts.bind(new Map([own, door].map(key => [key, { geometry: 'edited' }]))); settle(fronts); fronts.leaveDoors(1); settle(fronts);
   assert.deepEqual([own, door].map(fronts.travel), [0, 1]);
