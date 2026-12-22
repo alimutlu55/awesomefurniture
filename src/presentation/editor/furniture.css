@@ -118,6 +118,7 @@ svg.kitchen-art{filter:none}
 .fit-to-room[hidden]{display:none}
 #app .fit-to-room .fill-gap{width:100%;min-height:44px;margin:12px 0 0;border:1px solid var(--line);border-radius:12px;text-align:center}
 #app .fit-to-room .fill-gap[hidden]{display:none}
+#app .fit-to-room .fill-gap:not([hidden])+.fill-gap{margin-top:8px}
 #app .fit-to-room .fill-gap[aria-disabled="true"]{opacity:.5}
 /* The Cabinets panel is sectioned: base, sinks and appliances, wall, tall. */
 .kitchen-group{grid-column:1/-1;margin:8px 2px 0;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#7d725f}
