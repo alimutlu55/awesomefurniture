@@ -5810,6 +5810,15 @@
       "defaults": {
         "wardrobe": "square"
       }
+    },
+    "skirting": {
+      "offered": [
+        "taken-off",
+        "cut-round"
+      ],
+      "defaults": {
+        "wardrobe": "taken-off"
+      }
     }
   },
   "pieces": {

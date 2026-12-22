@@ -387,6 +387,9 @@
     },
     "wallSide": {
       "platform": "A wall has two faces, its front and its back: room geometry, not something a business offers."
+    },
+    "skirting": {
+      "platform": "Whether a room has a skirting board: none, or one with its height and thickness; what is done with it behind a piece is a method family (construction/skirting-methods.ts)."
     }
   },
   "src/infrastructure/serialization/fixture-schema.ts": {
@@ -510,6 +513,9 @@
     },
     "schemaVersion": {
       "platform": "Version discriminator for a saved format."
+    },
+    "skirting": {
+      "platform": "Whether a room has a skirting board: none, or one with its height and thickness; what is done with it behind a piece is a method family (construction/skirting-methods.ts)."
     },
     "stands": {
       "platform": "How a piece stands is how it is built and moved: on a plinth, on the floor or hung on a wall (piece-stand.ts PIECE_STANDS)."

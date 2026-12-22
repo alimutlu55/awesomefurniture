@@ -81,7 +81,7 @@ test('methods section · the schema checks the section with the same paths', () 
 
 test('methods section · the platform catalog has the section and the platform\'s families (B28: the base)', () => {
   const { methods } = platformCatalog();
-  assert.deepEqual(methods.registry.families.map(family => family.key), ['base', 'corner', 'carcass', 'joints', 'back', 'top-edge', 'drawer-box']);
+  assert.deepEqual(methods.registry.families.map(family => family.key), ['base', 'corner', 'carcass', 'joints', 'back', 'top-edge', 'drawer-box', 'skirting']);
   assert.deepEqual(methods.offered('base').map(method => method.key), ['plinth', 'legs', 'open-legs']);
   // The platform supports every method; a business offers those its profile selects.
   assert.deepEqual(methods.offered('carcass').map(method => method.key), ['top-over-sides', 'rail-top', 'sides-through']);

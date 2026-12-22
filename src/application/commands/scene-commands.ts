@@ -6,6 +6,7 @@ import { createTopLoadCommands } from './top-load-commands';
 import { createStyleCommands } from './style-commands';
 import { createCornerCommands } from './corner-commands';
 import { createWallStripCommands } from './wall-strip-commands';
+import { createSkirtingCommands } from './skirting-commands';
 import { hangingHeight } from '../../domain/catalog/starting-values';
 import { growRearWithFront } from './front-growth';
 import { ceilingClearance, CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
@@ -138,6 +139,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx) }),
         ...createCornerCommands(studioCtx, { checkpoint, report, active }),
         ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, resize: (axis, value) => late.size(axis, value) }),
+        ...createSkirtingCommands(studioCtx, getScene, { checkpoint, report: announce, active }),
         ...createTopCommands(studioCtx, { checkpoint, refused: announce, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('That top', c) : null }),
         ...createTopLoadCommands(studioCtx, { checkpoint, refused: announce, active }),
         ...createStyleCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report: announce, collides: c => collision.cabinetCollides(c) }),

@@ -4,6 +4,7 @@ import { surfaceProblems } from './surface-profile';
 import { isShapedWall, openingRange, openingTopLimit, openingTopMargin } from './opening-fit';
 import { ceilingProblems } from './studio-ceiling';
 import { WALL_FINISHES } from './studio-paint';
+import { skirtingProblem } from './skirting';
 import { PAINT_ID } from './paints/paint-catalogue';
 import { isWallUtility, openingLimits, openingNoun, openingsOverlap } from './wall-utilities';
 import { fixtureClashes, fixtureProblems } from './fixtures/fixture-validation';
@@ -14,7 +15,8 @@ import type { StudioContext } from '../catalog/studio-context';
 /** Why a studio is not buildable, worded as what to do about it. Empty when it is fine. */
 export function studioProblems(studioCtx: StudioContext, studio: Studio): string[] {
   const problems: string[] = [];
-  const ids = new Set<string>();
+  const ids = new Set<string>(), skirting = skirtingProblem(studio.skirting);
+  if (skirting) problems.push(skirting);
   for (const item of [...studio.corners, ...studio.walls, ...studio.openings, ...studio.ceilings ?? [], ...studio.fixtures ?? [], ...studio.furnishings ?? []]) {
     if (ids.has(item.id)) problems.push(`Two parts share the id ${item.id}.`);
     ids.add(item.id);

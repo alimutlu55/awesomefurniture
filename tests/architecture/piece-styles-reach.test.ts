@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createStyleChanges, styleNoteText } from '../../src/application/commands/style-changes';
 import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
+import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
@@ -19,6 +20,9 @@ import { createProject } from '../../src/domain/project/project';
 import { savedTop, topThicknessMm } from '../../src/domain/wardrobe/top-values';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { skirtingTakenOff } from '../../src/domain/pieces/piece-skirting';
+import { drawPlan } from '../../src/domain/studio/studio-draw';
+import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
 import { completeProfile } from '../helpers/complete-profile';
 import { PLATFORM_OFFER } from './platform-offer';
 
@@ -54,6 +58,25 @@ test('styles · beside another piece the top stays level at the sides, and the l
   assert.deepEqual(notes.map(styleNoteText), ['Top level with the sides: something stands beside it.']);
   assert.deepEqual([topThicknessMm(S, left.state), savedTop(left.state, 'topFrontReachMm'), savedTop(left.state, 'topSideReachMm') ?? 0], [38, 20, 0]);
   assert.equal(commands.styleMark([left.id]).style, 'classic');
+});
+
+test('styles · a piece cut round the skirting board stands over it on its legs: its sides are whole and the skirting stays', async () => {
+  const model = createEditorModel(S), told: string[] = [], settled = () => new Promise<void>(done => { setImmediate(done); });
+  const { history, sceneHistory } = createReportingHistory(S, model, undefined, m => { told.push(JSON.stringify(m)); }, m => { told.push(...m); });
+  const commands = createSceneCommands(() => model.scene, { studioCtx: S, checkpoint: () => history.checkpoint(model.snapshot()), discardCheckpoint: history.discardCheckpoint, report: m => told.push(m) });
+  model.scene.studio = drawPlan(S, [{ x: -205, z: -5 }, { x: 205, z: -5 }, { x: 205, z: 395 }, { x: -205, z: 395 }], [], { thickness: 10, height: 240 }, () => null).studio!;
+  model.scene.wardrobes = [];
+  const id = commands.addCabinet(false, 'regular', undefined, presetChoice(S, 'sideboard'))!.id, piece = () => model.scene.wardrobes.find(p => p.id === id)!;
+  Object.assign(piece(), { x: 0, z: piece().state.d / 2, angle: 0 });
+  assert.ok(commands.setSkirtingBehind('cut-round'), told.join());
+  await settled();
+  assert.ok(piece().state.skirtingCut);
+  assert.equal(commands.setPieceStyle([id], 'scandinavian').length, 1);
+  await settled();
+  assert.deepEqual([piece().state.skirtingCut, onFurnitureLegs(piece().state), commands.styleMark([id]).style], [undefined, true, 'scandinavian']);
+  assert.deepEqual(skirtingTakenOff(S, model.scene.studio, { ...piece(), design: piece().state }), []);
+  sceneHistory.undo();
+  assert.deepEqual([!!piece().state.skirtingCut, onFurnitureLegs(piece().state)], [true, false], 'one undo step takes both back');
 });
 
 test('styles · a studio that offers none shows no cards and refuses one; one with its own styles builds them', () => {

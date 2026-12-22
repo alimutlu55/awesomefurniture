@@ -11,6 +11,8 @@ import { createDesignSpecCodec } from '../src/infrastructure/serialization/desig
 import { platformStudio } from '../src/domain/catalog/studio-context.ts';
 import { doubledBoards } from '../tests/helpers/doubled-boards.ts';
 import { roomFaults } from '../tests/helpers/room-manners.ts';
+import { buildFromSpec } from '../src/application/spec/build-from-spec.ts';
+import { FURNITURE_SETS } from '../src/domain/sets/furniture-sets.ts';
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -57,3 +59,17 @@ for (const { id, label, item } of rooms) {
 }
 console.log('Verified', rooms.length, 'editable layouts and previews');
 if (pieces) console.log('Verified', pieces, 'manufacturable pieces');
+
+/** A set stands in a person's own room, so it is held to the same manners alone, in a room any set fits. Its kitchen
+ * cabinets arrive empty, for the person to fill: what the planning rules say of that is not a fault of the set. */
+if (process.argv.includes('--make')) {
+  const room = { width: 900, depth: 700, height: 260 }, { projectToScene } = createEditorMapper({ studioCtx });
+  for (const { id } of FURNITURE_SETS) {
+    const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room, sets: [{ set: id, against: 1, from: 0 }] }), 'check', { offer: PLATFORM_OFFER });
+    assert.ok(built.ok, id);
+    const scene = projectToScene(built.project), { findings } = evaluate(studioCtx, buildModel(studioCtx, designInput(scene)), RULE_PACKS);
+    assert.deepEqual(roomFaults(studioCtx, scene.wardrobes, findings), [], id);
+    assert.deepEqual(findings.filter(f => (f.severity === 'blocking' || f.severity === 'warning') && f.pack !== 'practice').map(f => f.title), [], id);
+  }
+  console.log('Verified', FURNITURE_SETS.length, 'furniture sets on their own');
+}

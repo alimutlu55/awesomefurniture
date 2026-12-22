@@ -2,7 +2,7 @@ import type { StudioContext } from '../catalog/studio-context';
 import type { Board } from '../drawings/cabinet-boards';
 import { FURNITURE_LEG_ENTRY, legForm } from '../hardware/furniture-legs-hardware';
 import { DEFAULT_LEG_FINISH, type LegFinishKey } from '../hardware/leg-finishes';
-import { footOut, LEG_FORMS, type LegFormKey } from '../hardware/leg-shapes';
+import { footOut, LEG_FORMS, type LegForm, type LegFormKey } from '../hardware/leg-shapes';
 import { pieceVariant } from '../hardware/piece-variants';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { plinthOf } from '../wardrobe/plinth-values';
@@ -71,6 +71,16 @@ export function helpBetween(from: number, to: number, uprights: readonly number[
   });
 }
 
+/** How far in from the back its rear legs stand, and the front ones from the front. */
+const legInset = (form: Pick<LegForm, 'plateMm'>, d: number) => Math.min(INSET, Math.max(LEAST_INSET, (d - form.plateMm / 10 - PLATES_APART) / 2));
+
+/** How far in from the piece's back and ends its nearest foot stands: what is thinner along the wall (a skirting board) goes
+ * by behind it. */
+export function legsIn(studioCtx: StudioContext, design: EditorDesign): number {
+  const form = legForm(pieceVariant(studioCtx, design, FURNITURE_LEG_ENTRY));
+  return form.tubeMm ? FRAME_INSET : legInset(form, design.d) - Math.max(0, footOut(form, Math.round(plinthOf(design) * 10))) / 10 - footHalf(form.key);
+}
+
 /** The legs under a piece on furniture legs, from its boards. Asked only of a piece that stands on them. */
 export function legPlaces(studioCtx: StudioContext, design: EditorDesign, boards: readonly Board[]): StandingLeg[] {
   const form = legForm(pieceVariant(studioCtx, design, FURNITURE_LEG_ENTRY)), heightMm = Math.round(plinthOf(design) * 10), { w, d } = design;
@@ -102,7 +112,7 @@ export function legPlaces(studioCtx: StudioContext, design: EditorDesign, boards
   }
   const out = Math.sign(footOut(form, heightMm)), hole = round(plate - .9), s = form.section === 'round' && form.material === 'metal' ? round((plate - .6) / Math.SQRT2) : hole;
   const screws = [[-s, -s], [s, -s], [-s, s], [s, s]] as const, leg = (across: number, deep: number): PlacedLeg => ({ form: form.key, heightMm, lean: [across * out, deep * out], ...finish, screws });
-  const deep = Math.min(INSET, Math.max(LEAST_INSET, (d - 2 * plate - PLATES_APART) / 2)), front = Math.min(d - deep, ...grooves.map(z => z - plate - .5));
+  const deep = legInset(form, d), front = Math.min(d - deep, ...grooves.map(z => z - plate - .5));
   const corners = ([[deep, -1], [front, 1]] as const).flatMap(([z, zs]) => ([[INSET, -1], [w - INSET, 1]] as const).map(([x, xs]) => ({ x: round(x), z: round(z), base: at(x), leg: leg(xs, zs) })));
   return [...corners, ...between.map(p => ({ ...p, leg: leg(0, 0) }))];
 }

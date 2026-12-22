@@ -3,6 +3,7 @@ import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import type { SpecProblem, SpecRoom, SpecRoomPiece } from '../../domain/spec/design-spec';
 import { wallFace } from '../../domain/studio/studio';
 import { paintWalls } from '../../domain/studio/studio-paint';
+import { setSkirting } from '../../domain/studio/skirting';
 import { moveFixture } from '../../domain/studio/fixtures/fixture-edit';
 import { moveFurnishing, setFurnishingSize } from '../../domain/studio/furnishings/furnishing-edit';
 import { FINISHES, FIXTURES, fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
@@ -48,6 +49,14 @@ function wallOf({ scene, problems }: RoomBuild, n: number | undefined, path: str
   if (scene.studio?.walls.some(w => w.id === wallId(n))) return wallId(n);
   problems.push({ path, message: scene.studio ? `The room has no wall ${n}; its walls are ${numbers(scene)}.` : 'This needs a room: add one under "room".' });
   return undefined;
+}
+
+/** The room's skirting board: its size, or none. */
+export function buildSkirting(build: RoomBuild, skirting: SpecRoom['skirting']): void {
+  if (skirting === undefined || !build.scene.studio) return;
+  build.listen();
+  // The room may have that skirting already: refused only with a reason.
+  if (!build.commands.editStudio(room => setSkirting(room, skirting)) && build.heard()) build.problems.push({ path: 'room.skirting', message: build.heard()! });
 }
 
 /** Wall paint, on one wall or on all. */
