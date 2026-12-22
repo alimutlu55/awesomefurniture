@@ -13,7 +13,7 @@ import { plinthOf } from '../wardrobe/plinth-values';
 import type { Purpose } from '../wardrobe/purposes';
 import { emptyCarcass, type PiecePreset } from './piece-presets';
 import { buildPreset, presetLayoutAt, type PresetTakes } from './preset-builder';
-import { strongPiece } from './preset-strength';
+import { rowAcross, strongPiece } from './preset-strength';
 
 import type { StudioContext } from '../catalog/studio-context';
 /** A storage preset as a new piece of it opens: built by the one preset builder (preset-builder.ts), then what it takes of
@@ -23,6 +23,12 @@ import type { StudioContext } from '../catalog/studio-context';
 /** A new piece of `preset` on `base`, laid out across its width with the uprights or thicker shelves what it keeps needs
  * there (preset-strength.ts), and the layout it was built with (none on an empty carcass). */
 export function buildStoragePiece(studioCtx: StudioContext, preset: PiecePreset, base: EditorDesign, takes: PresetTakes): { design: EditorDesign; problems: FieldProblem[]; layout?: SketchNode } {
+  if (preset.row && preset.layout && !preset.basedOn) {
+    // One door to a bay, a pair to each where one leaf would be too wide (the builder says so).
+    const across = (doors: 'one' | 'pair') => { const layout = rowAcross(studioCtx, preset.layout!, base, doors); return layout && laidOut(studioCtx, preset, layout, base, takes); };
+    const one = across('one');
+    return one?.problems.length ? across('pair')! : one ?? { design: base, problems: [{ path: 'layout', message: `Too narrow for ${preset.name.toLowerCase()}` }] };
+  }
   const layout = presetLayoutAt(preset, base);
   return layout ? laidOut(studioCtx, preset, layout, base, takes) : buildPreset(studioCtx, preset, base, takes);
 }
@@ -53,7 +59,7 @@ function reachingUp(studioCtx: StudioContext, preset: PiecePreset, layout: Sketc
 /** `layout`, laid out for the piece's width already, built as strong as what it keeps needs. */
 function laidOut(studioCtx: StudioContext, preset: PiecePreset, across: SketchNode, base: EditorDesign, takes: PresetTakes) {
   const layout = preset.basedOn ? across : reachingUp(studioCtx, preset, across, base);
-  return strongPiece(studioCtx, { layout, base }, takes.materials, laid => buildPreset(studioCtx, { ...preset, layout: laid.layout, size: { ...preset.size, w: laid.base.w } }, laid.base, takes));
+  return strongPiece(studioCtx, { layout, base }, takes.materials, laid => buildPreset(studioCtx, { ...preset, layout: laid.layout, size: { ...preset.size, w: laid.base.w } }, laid.base, takes), !!preset.row && !preset.basedOn);
 }
 
 /** A new piece of a storage preset as it opens, at `size` (the size it starts at; default its own), with every fitting
@@ -76,14 +82,14 @@ const keeping = (node: SketchNode, keeps: Purpose): SketchNode => isSplit(node) 
  * its front style and handle, written as the stamp and the handle command write them. A preset with none of them gives
  * the piece back as it is. A layout the profile's checks let through always applies: one that does not throws, never
  * opening the piece empty without saying why. `asked`: laid out for the width and the use it is asked for; one too narrow
- * for the layout is given it as it is drawn, at the width it starts at.
+ * for the layout is given it as it is drawn, at the width it starts at (a row of alike bays has none narrower: it is empty).
  */
 export function withPresetLayout(
   studioCtx: StudioContext, design: EditorDesign, preset: PiecePreset, offersFitting: OffersFitting, materials: readonly BoardDecorSKU[], { w = design.w, keeps }: PresetAsk = {},
 ): EditorDesign {
   const own = preset.layout && keeps ? { ...preset, layout: keeping(preset.layout, keeps) } : preset, piece = { ...design, w }, takes: PresetTakes = { offersFitting, materials };
   let built: ReturnType<typeof buildPreset> = buildStoragePiece(studioCtx, own, piece, takes);
-  if (built.problems.length && w !== design.w) built = buildPreset(studioCtx, own, design, takes);
+  if (built.problems.length && w !== design.w && !own.row) built = buildPreset(studioCtx, own, design, takes);
   let next: EditorDesign = w === design.w ? built.design : { ...built.design, w };
   if (built.problems.length) {
     // A platform preset whose layout holds a fitting the business does not offer opens as its empty carcass, as it did

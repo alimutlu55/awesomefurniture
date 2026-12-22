@@ -179,10 +179,12 @@ function roomPieces() {
       layout: bays(160, [0, 1, 2].map(() => ({ fill: 'drawers', count: 2, front: 'open' }) as const)),
     },
     {
-      id: 'lockers', category: 'cupboards', name: 'Lockers', description: 'Three tall lockers, a coat rail and a shelf in each',
-      size: { w: 120, h: 190, d: 50 }, holds: { long: 6, shoes: 6 }, keeps: 'accessories',
+      id: 'lockers', category: 'cupboards', name: 'Lockers', description: 'Tall lockers, a coat rail under a shelf in each',
+      // As deep as a rail from side to side needs for coats on hangers, so a locker may be as narrow as 45 cm inside.
+      size: { w: 120, h: 190, d: 55 }, holds: { long: 12, shoes: 4 }, keeps: 'accessories', row: true,
       fittings: ['long', 'short', 'shelf', 'shoe'], doors: 'none', stands: ['plinth', 'floor'],
-      layout: bays(120, [0, 1, 2].map(() => ({ fill: 'shelves', count: 2, front: 'door' }) as const)),
+      // A coat hangs clear of the floor, with room under it for shoes or a bag; the shelf over the rail reaches the top.
+      layout: bays(120, [0, 1].map(() => ({ fill: 'fittings', front: 'door', items: [{ k: 'long', h: 150, y: 0 }, { k: 'shelf', h: 28.4, y: 150 }] }) as const)),
     },
     {
       id: 'tall-cupboard', category: 'cupboards', name: 'Tall cupboard', description: 'Shelves behind one door: linen, cleaning or tools',

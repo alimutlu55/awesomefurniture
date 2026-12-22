@@ -999,7 +999,7 @@
       "min": 150,
       "max": 900,
       "defaults": {
-        "wardrobe": 500
+        "wardrobe": 550
       }
     },
     "tallCupboardPieceDefaultWidth": {

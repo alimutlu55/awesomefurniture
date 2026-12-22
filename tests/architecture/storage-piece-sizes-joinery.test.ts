@@ -59,9 +59,9 @@ test('joinery storage · Reset keeps a chest 100 wide with its chestPiece record
   assert.deepEqual(chest.state.construction?.sizeLimitsMm, { kind: 'chestPiece', w: { max: 1200 } });
 });
 
-test('joinery storage · on its own 12 cm legs and 19 mm boards, what stands to the top of a shoe cabinet still does', () => {
+test('joinery storage · on its own 12 cm legs and 19 mm boards, what stands to the top of a shoe cabinet and lockers still does', () => {
   const { add } = room();
-  for (const [id, kinds] of [['shoe-cabinet', ['shoe', 'shoe', 'shoe', 'shoe']]] as const) {
+  for (const [id, kinds] of [['shoe-cabinet', ['shoe', 'shoe', 'shoe', 'shoe']], ['lockers', ['long', 'shelf']]] as const) {
     const { state } = add(id), items = state.secs[0]!;
     assert.deepEqual(items.map(it => it.k), kinds, `${id} opens built, not empty`);
     // 4.2 cm lower inside than the platform's: the highest gives it up, so nothing lies right under the top.

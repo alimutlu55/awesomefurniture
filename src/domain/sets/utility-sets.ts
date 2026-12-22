@@ -86,7 +86,7 @@ export const UTILITY_SETS = [
   {
     id: 'garage-lockers', name: 'Garage lockers', description: 'Lockers for coats and kit beside a tall cupboard for tools',
     category: 'cupboards', rooms: ['garage', 'hallway'], shape: 'straight',
-    legs: [{ floor: [slot(storage('lockers'), true), slot(storage('tall-cupboard', { depth: 50 }))] }],
+    legs: [{ floor: [slot(storage('lockers'), true), slot(storage('tall-cupboard', { depth: 55 }))] }],
   },
   {
     id: 'garage-drop', name: 'Garage drop zone', description: 'Lockers, a bench to sit on and a tall cupboard, by the door into the house',
