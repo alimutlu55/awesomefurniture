@@ -30,7 +30,7 @@ import { createTopChanges, type TopEdit } from './top-commands';
 
 /** What of a style a piece took otherwise, or not at all: why, with the number it took instead. */
 export type StyleNote =
-  | { readonly kind: 'tall' | 'hung' | 'hung-high' | 'no-legs' | 'weak-legs' | 'other-legs' | 'top-level' | 'top-as-is' | 'glass' | 'drawers' | 'boards' }
+  | { readonly kind: 'tall' | 'hung' | 'hung-high' | 'no-legs' | 'weak-legs' | 'other-legs' | 'top-level' | 'top-covered' | 'top-as-is' | 'glass' | 'drawers' | 'boards' }
   | { readonly kind: 'shorter-legs' | 'thinner-top' | 'stronger-top'; readonly mm: number };
 /** Each in one short sentence, true of one piece and of several. */
 export function styleNoteText(note: StyleNote): string {
@@ -45,6 +45,7 @@ export function styleNoteText(note: StyleNote): string {
     case 'thinner-top': return `Top ${note.mm} mm: the thickest that fits.`;
     case 'stronger-top': return `Top ${note.mm} mm: it holds what stands on it.`;
     case 'top-level': return 'Top level with the sides: something stands beside it.';
+    case 'top-covered': return 'The top stays behind the fronts.';
     case 'top-as-is': return 'The top stays as it is.';
     case 'glass': return 'Glass and mirror doors stay.';
     case 'drawers': return 'The drawers keep their heights.';
@@ -117,18 +118,15 @@ export function createStyleChanges({ studioCtx }: { readonly studioCtx: StudioCo
     const placed = placePieces(studioCtx, { pieces: [{ id: 1, name: '', x: 0, y, z: 0, angle: 0, design }] });
     return !buildPiece(studioCtx, placed[0]!, placed)?.loads.some(load => load.kind === 'leg-load' && load.utilisation > NEAR);
   }
-  /** The piece on legs of `product`, the tallest up to the style's own that its inside gives; null: it cannot stand on them. */
-  function onLegs(design: EditorDesign, { legs }: PieceStyle, product: HardwareVariantSpec, notes: StyleNote[]): EditorDesign | null {
+  /** The piece on legs of `product` at each height its inside gives, the style's own or the tallest under it first. */
+  function* onLegs(design: EditorDesign, { legs }: PieceStyle, product: HardwareVariantSpec): Generator<{ readonly design: EditorDesign; readonly notes: readonly StyleNote[] }> {
     const colour = legForm(product).material === 'wood' && legs.finish ? { finish: legs.finish } : {};
     for (const heightMm of legHeights(studioCtx, design, product).filter(mm => mm <= legs.heightMm).sort((a, b) => b - a)) {
       // From its plinth, whichever legs it stands on now: what they took from the inside is given back first.
       const plinth = onFurnitureLegs(design) && Math.round(plinthOf(design) * 10) !== heightMm ? withoutLegs(studioCtx, design, 'plinth') : { design };
       const stood = withLegs(studioCtx, 'design' in plinth ? plinth.design : design, { style: product.key, heightMm, ...colour });
-      if (!('design' in stood)) continue;
-      if (heightMm < legs.heightMm) notes.push({ kind: 'shorter-legs', mm: heightMm });
-      return stood.design;
+      if ('design' in stood) yield { design: stood.design, notes: heightMm < legs.heightMm ? [{ kind: 'shorter-legs', mm: heightMm }] : [] };
     }
-    return null;
   }
 
   /** The first of `changes` the piece's top takes where it stands; null: none. */
@@ -149,7 +147,14 @@ export function createStyleChanges({ studioCtx }: { readonly studioCtx: StudioCo
     const whole = beside ? null : topTaking(design, [top], fits);
     if (whole && strong(whole) === topThicknessMm(studioCtx, whole)) return whole;
     // Part by part: each as near to the style's as the piece takes it.
-    let next = topTaking(design, [top.frontMm, 0].map(frontMm => ({ frontMm }))) ?? design;
+    const forward = topTaking(design, [top.frontMm, 0].map(frontMm => ({ frontMm })));
+    // Behind the fronts nothing of it is seen: only as thick as what stands on it asks for.
+    if (!forward) {
+      const needed = strong(design), held = needed > topThicknessMm(studioCtx, design) ? topTaking(design, [{ thicknessMm: needed }]) : null;
+      notes.push({ kind: 'top-covered' }, ...(held ? [{ kind: 'stronger-top', mm: needed } as const] : []));
+      return held ?? design;
+    }
+    let next = forward;
     if (top.sideMm) {
       const wider = beside ? null : topTaking(next, [{ sideMm: top.sideMm }]);
       if (wider && (!fits || fits(wider))) next = wider; else if (beside || wider) notes.push({ kind: 'top-level' });
@@ -169,10 +174,9 @@ export function createStyleChanges({ studioCtx }: { readonly studioCtx: StudioCo
     // Drawers set out equally and a plain top first: how they are now sets nothing of how the style ends.
     sizeDrawers(put, 'equal');
     const plain = tall && !ownTop(put) ? put : plainTop(put), hung = hangsOnWall(plain), legged = onFurnitureLegs(plain), own = ownTop(put);
-    /** The rest of the style with the piece standing on `product`, or as it stands. */
-    const standing = (product: HardwareVariantSpec | null): Styled | null => {
-      const notes: StyleNote[] = [], stood = product ? onLegs(plain, style, product, notes) : plain;
-      if (!stood) return null;
+    /** The rest of the style with the piece standing as `stood`. */
+    const standing = ({ design: stood, notes: first }: Styled = { design: plain, notes: [] }): Styled => {
+      const notes = [...first];
       const next = hasOwnTop(stood) && (!tall || own) ? topped(stood, style, where, notes) : stood;
       if (!tall && !hasOwnTop(stood)) notes.push({ kind: 'top-as-is' });
       if (!sizeDrawers(next, style.drawers)) notes.push({ kind: 'drawers' });
@@ -180,17 +184,23 @@ export function createStyleChanges({ studioCtx }: { readonly studioCtx: StudioCo
     };
     const done = (styled: Styled, ...first: StyleNote[]): Styled => ({ design: savedPlain(studioCtx, styled.design), notes: [...first, ...styled.notes, ...dressing] });
     // A tall piece stands as built in: only the legs or the top of its own it already had follow the style.
-    if (hung) return done(standing(null)!, { kind: tall && !own ? 'hung-high' : 'hung' });
-    if (tall && !legged) return done(standing(null)!, ...(own ? [] : [{ kind: 'tall' } as const]));
+    if (hung) return done(standing(), { kind: tall && !own ? 'hung-high' : 'hung' });
+    if (tall && !legged) return done(standing(), ...(own ? [] : [{ kind: 'tall' } as const]));
     const legs = standChoices(studioCtx, plain).includes('legs') && !Object.keys(wallStripsOf(plain)).length ? legsOf(style) : [];
     let stood = false;
     for (const product of legs) {
-      const styled = standing(product);
+      let styled: Styled | undefined;
+      // The tallest legs, or lower ones where only they leave the drawers the room for a top that is seen.
+      for (const on of onLegs(plain, style, product)) {
+        const next = standing(on), seen = !next.notes.some(note => note.kind === 'top-covered');
+        if (seen || !styled) styled = next;
+        if (seen) break;
+      }
       if (!styled) continue;
       stood = true;
       if (legsCarry(styled.design, y)) return done(styled, ...(product === legs[0] ? [] : [{ kind: 'other-legs' } as const]));
     }
-    return done(standing(null)!, { kind: stood ? 'weak-legs' : 'no-legs' });
+    return done(standing(), { kind: stood ? 'weak-legs' : 'no-legs' });
   }
   /** The piece's drawers set out as `way` in place; false where they stand one over another and cannot be. */
   function sizeDrawers(design: EditorDesign, way: PieceStyle['drawers']): boolean {

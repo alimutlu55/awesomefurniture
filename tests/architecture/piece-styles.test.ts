@@ -59,7 +59,7 @@ test('styles · each is offered with a picture of our own, and the three differ 
 
 // One of each way a piece takes a style: whole; low; open to the floor; on the wall; tall; behind glass; a wardrobe.
 const CASES: readonly (readonly [preset: string | undefined, says: RegExp])[] = [
-  ['sideboard', /^$/], ['chest', /^$/], ['tv-unit', /^(Top 25 mm: .*)?$/], ['storage-bench', /^(Stronger legs: .* )?Legs 10 cm tall: the inside gives no more\./], ['desk', /^Legs do not fit here: the base stays\.$/],
+  ['sideboard', /^$/], ['chest', /^$/], ['tv-unit', /^Legs 10 cm tall: the inside gives no more\.( Top 25 mm: it holds what stands on it\.)?$/], ['storage-bench', /^(Stronger legs: .* )?Legs 10 cm tall: the inside gives no more\./], ['desk', /^Legs do not fit here: the base stays\.$/],
   ['wall-cupboard', /^On the wall it takes no legs, and its top stays\.$/], ['bookcase', /^A tall piece keeps its base and top\.$/], ['drinks-cabinet', /^Glass and mirror doors stay\.$/],
   [undefined, /^A tall piece keeps its base and top\.$/],
 ];
@@ -92,6 +92,16 @@ test('styles · a sideboard takes every part of one, and nothing of the one befo
   assert.deepEqual(seen(modern).top, [18, 0, 0, 'square']);
   assert.equal(sizing(modern), 'equal');
   assert.equal(modern.construction?.legFinish, undefined, 'the colour of wooden legs goes with them');
+});
+
+test('styles · a low piece takes lower legs where only they leave its drawers the room for a top that is seen', () => {
+  for (const key of ['calm-modern', 'scandinavian', 'classic'] as const) {
+    const tv = withStyle(room('tv-unit').piece.state, style(key)).design, bench = withStyle(room('storage-bench').piece.state, style(key));
+    assert.equal(savedTop(tv, 'topFrontReachMm'), style(key).top.frontMm, key);
+    // No legs of any height leave a bench 45 cm high that room: its top stays plain, and that is said.
+    assert.deepEqual([savedTop(bench.design, 'topFrontReachMm'), savedTop(bench.design, 'topSideReachMm')], [undefined, undefined], key);
+    assert.match(said([...bench.notes]), /The top stays behind the fronts\./);
+  }
 });
 
 test('styles · what a person changes after it takes the mark off its card; the same again puts it back', () => {
