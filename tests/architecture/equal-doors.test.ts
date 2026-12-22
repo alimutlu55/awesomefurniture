@@ -6,8 +6,10 @@ import assert from 'node:assert/strict';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createMakeCommands } from '../../src/application/commands/make-commands';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { startingScene } from '../../src/application/projects/editor-mapper';
+import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorState } from '../../src/application/projects/editor-scene';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { createPieceDescriber } from '../../src/application/spec/describe-piece';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
@@ -16,6 +18,8 @@ import type { EditorDesign, EditorDivider, EditorItem } from '../../src/domain/w
 import { doorsEqual, equalDoors } from '../../src/domain/wardrobe/equal-doors';
 import type { FrontOverlay, LeafSettings } from '../../src/domain/wardrobe/front-styles';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { PLATFORM_OFFER } from './platform-offer';
 import { alone, wardrobe } from './rule-fixtures';
 
 const S = PLATFORM_STUDIO;
@@ -263,4 +267,22 @@ test('equal doors · several pieces are made equal in one step; one that cannot 
   assert.equal(steps, 1);
   for (const state of states().slice(0, 2)) assert.deepEqual(leavesAt(state), [548, 548, 548, 548]);
   assert.equal(JSON.stringify(states()[2]), one);
+});
+
+test('equal doors · an agent sets them equal and reads back whether they are, told why where they cannot be', () => {
+  const build = (steps: readonly object[], width = 220) => buildFromSpec(createDesignSpecCodec({ studioCtx: S })
+    .parseDesignSpec({ specVersion: 1, wardrobes: [{ width, height: 220, steps: [{ do: 'bays', count: 4 }, { do: 'doors', layout: 'bay' }, ...steps] }] }), 'p', { offer: PLATFORM_OFFER });
+  const state = (steps: readonly object[]) => {
+    const spec = build(steps);
+    assert.ok(spec.ok, JSON.stringify(!spec.ok && spec.problems));
+    return createEditorMapper({ studioCtx: S }).projectToScene(spec.project)!.wardrobes[0]!.state;
+  };
+  const { describeDress } = createPieceDescriber({ studioCtx: S }), read = (d: EditorState) => describeDress(d, true).equalDoors;
+  const plain = state([]), equal = state([{ do: 'equal-doors' }, { do: 'equal-doors' }]);
+  assert.equal(read(plain), false);
+  assert.equal(read(equal), true);
+  assert.deepEqual(leavesAt(equal), [548, 548, 548, 548]);
+  assert.equal(read(state([{ do: 'doors', layout: 'none' }])), null);
+  const refused = build([{ do: 'doors', layout: 'none' }, { do: 'equal-doors' }]);
+  assert.ok(!refused.ok && /No two hinged doors stand side by side/.test(refused.problems[0]!.message), JSON.stringify(refused));
 });

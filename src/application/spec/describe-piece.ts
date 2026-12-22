@@ -9,6 +9,7 @@ import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { standOf, type PieceStand } from '../../domain/furniture/piece-stand';
 import { drawerFrontChoices } from '../../domain/wardrobe/drawer-fronts';
 import { frontStacks, sizingOf, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
+import { doorsEqual } from '../../domain/wardrobe/equal-doors';
 import { PARAMETERS, applies, param } from '../../domain/construction/parameters';
 import { KITCHEN_PRESETS } from '../../domain/kitchen/kitchen-design';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
@@ -48,6 +49,8 @@ export interface PieceDress {
   /** How the fronts of its drawers standing one over another share their height (drawer-stacks.ts): every stack equal, or
    * growing towards the floor. Null where they are neither, or no such fronts show. */
   readonly drawerSizing: DrawerSizing | null;
+  /** Whether its hinged doors, side by side across it, are equally wide (equal-doors.ts). Null where no two stand so. */
+  readonly equalDoors: boolean | null;
   /** A kitchen unit's settings, by the step that sets each (`plinth-height`...), in the parameter's unit. */
   readonly settings: Readonly<Record<string, number>>;
 }
@@ -121,6 +124,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       stand: standOf(state),
       drawerFronts: drawerFrontChoices(state).length ? state.drawerFronts ?? 'inner' : null,
       drawerSizing: sizingOf(state, frontStacks(studioCtx, state)),
+      equalDoors: doorsEqual(studioCtx, state),
       settings: kitchen ? Object.fromEntries(KITCHEN_FIELDS.filter(p => applies(studioCtx, state, p.key)).map(p => [kebab(p.key), Math.round(param(studioCtx, state, p.key) * 10) / 10])) : {},
     };
   }
