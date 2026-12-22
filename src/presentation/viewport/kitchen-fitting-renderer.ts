@@ -6,6 +6,7 @@ import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, itemHingeSide,
 import { cargoPulloutGeometry } from '../../domain/kitchen/cargo-pullout';
 import { isTallCargo } from '../../domain/kitchen/cargo-sizes';
 import { createFrontParts } from './furniture-parts';
+import type { createDrawerInserts } from './drawer-insert-3d';
 import type { BoxBuilder } from './frame-geometry';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
 import { seatHeight } from '../../domain/kitchen/kitchen-seats';
@@ -44,7 +45,7 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFace, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
   panelThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, faceWidths = [],
   cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, handle, reveal, shelfSpan, seatSpan = { z0: rearFace, z1: d }, frontStyle, styleMaterials,
-  ownFront, ownHandle, opens = false, cornerSide, figure, setAt, runner }: {
+  ownFront, ownHandle, opens = false, cornerSide, figure, setAt, runner, insert }: {
   /** Where the figure runs on from front to front (running-figure.ts). */
   figure?: Parameters<typeof createFrontParts>[0]['figure'];
   /** What its drawers run on (piece-runner.ts). */
@@ -59,6 +60,8 @@ export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFac
   cornerSide?(it: EditorItem): 'left' | 'right';
   /** The set a fitting made in fixed sizes is in an opening this wide (fitting-sets.ts setIn). */
   setAt?(it: EditorItem, width: number): FittingSet | undefined;
+  /** Stands a drawer's insert in its box (drawer-insert-3d.ts). */
+  insert?: ReturnType<typeof createDrawerInserts>;
   handleless?: boolean; shelfThickness?: number; panelThickness?: number; drawerThickness?: number;
   handle?: Parameters<typeof createFrontParts>[0]['handle'];
   /** The unit's reveal round its fronts (front-values.ts frontRevealOf). Cm. */
@@ -183,7 +186,7 @@ export function createKitchenFittingRenderer({ studioCtx, box, group, d, rearFac
     switch (it.k) {
       case 'drawer': case 'sdrawer': case 'hob': {
         // The front and its pull go on the drawer, to travel with its box; a deep drawer's pull near its top.
-        const slide = drawerBox(cx, y, sw, hh);
+        const slide = drawerBox(cx, y, sw, hh, (mechanism, on) => insert?.(it, mechanism, on));
         const front = panel(x0, x1, y0, y1, undefined, slide);
         pull(x1 - x0, frontCentre, it.k !== 'hob' && hh >= DEEP_DRAWER ? y1 - Math.min(7, (y1 - y0) / 3) : mid, false, slide, front);
         break;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
-import { drawerMechanism } from '../../domain/wardrobe/drawer-mechanism';
+import { drawerMechanism, type DrawerMechanism } from '../../domain/wardrobe/drawer-mechanism';
 import type { RunnerGeometry } from '../../domain/hardware/runner-geometry';
 import { drawerSlide } from './drawer-slide';
 import { handleMesh } from './hardware';
@@ -97,10 +97,14 @@ export function createFrontParts({ studioCtx, box, group, face, depth, rearFace,
     for (const y of heights) box(s.x1 - s.x0, shelfThickness, s.z1 - s.z0, (s.x0 + s.x1) / 2, y, (s.z0 + s.z1) / 2 - depth / 2, inside);
   };
   /** A drawer behind its applied front as it is built and hung (drawer-mechanism.ts): its own box front, open box and
-   * runners. Returns the part that travels, for the front and its pull to go on. */
-  const drawerBox = (cx: number, y: number, w: number, h: number) => drawerSlide(group, box, drawerMechanism(runner, {
-    x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h, frontBack: depth / 2 - runner.setbackMm / 10, rear: rearFace - depth / 2, applied: true, thickness: drawerThickness,
-  }), { box: drawer, bottom: drawerBottom, metal });
+   * runners. Returns the part that travels, for the front and its pull to go on; `stand` puts in it what stands in the box. */
+  const drawerBox = (cx: number, y: number, w: number, h: number, stand?: (mechanism: DrawerMechanism, slide: THREE.Object3D) => void) => {
+    const mechanism = drawerMechanism(runner, { x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h,
+      frontBack: depth / 2 - runner.setbackMm / 10, rear: rearFace - depth / 2, applied: true, thickness: drawerThickness });
+    const slide = drawerSlide(group, box, mechanism, { box: drawer, bottom: drawerBottom, metal });
+    stand?.(mechanism, slide);
+    return slide;
+  };
   return { panel, shelves, drawerBox, pull };
 }
 
