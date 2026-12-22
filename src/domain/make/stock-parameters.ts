@@ -1,7 +1,7 @@
 import { defineParameter } from '../construction/parameter-registry';
 import { hasSheetParts } from '../kitchen/kitchen-units';
 import { saveField, savedField } from './construction-fields';
-import { EDGE_CONSTRUCTION_MM, STOCK_CONSTRUCTION_MM, USUAL_TAPE_MM } from './make-construction';
+import { EDGE_CONSTRUCTION_MM, STOCK_CONSTRUCTION_MM } from './make-construction';
 import { PLATFORM_SHEET, type StockSheetSize } from './stock-sheet';
 
 /**
@@ -40,16 +40,4 @@ const EDGE_PRE_MILL = defineParameter({
   appliesTo: hasSheetParts,
 });
 
-/** The tape on the edges hands reach: doors, drawer fronts and a top within reach (drawings/edge-tape.ts). Saved under
- * `design.construction.edgeTapeMm`; a piece saving none tapes every edge with its material's own, usually 1 mm. */
-const EDGE_TAPE = defineParameter({
-  key: 'edgeTape', unit: 'mm', platform: EDGE_CONSTRUCTION_MM.edgeTapeMm, levels: ['business', 'piece'], group: 'stockSheet',
-  label: 'Tape on the edges people touch', help: 'How thick the plastic edge is on doors, drawer fronts and tops within reach; the other edges keep their material\'s own.', field: false,
-  saved: savedField('edgeTapeMm', hasSheetParts),
-  fallback: () => USUAL_TAPE_MM,
-  unsaved: 'Every edge has its material\'s own tape.',
-  assign: saveField('edgeTapeMm', hasSheetParts),
-  appliesTo: hasSheetParts,
-});
-
-export const STOCK_PARAMETERS = [...STOCK_FIELDS.map(([key, field, axis, label, help]) => stockParameter(key, field, axis, label, help)), EDGE_PRE_MILL, EDGE_TAPE];
+export const STOCK_PARAMETERS = [...STOCK_FIELDS.map(([key, field, axis, label, help]) => stockParameter(key, field, axis, label, help)), EDGE_PRE_MILL];

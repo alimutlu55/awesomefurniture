@@ -2,7 +2,6 @@ import type { Board } from '../drawings/cabinet-boards';
 import { cutWithBand, bandedEdges, type MakePart, type MakePiece } from './make-parts';
 import { pieceGrain } from './running-grain';
 import { retapedLength, tapeLength } from './contour-parts';
-import { ownTape, type EdgeSide } from '../factory/part-edges';
 import { findDecor } from '../materials/decor-catalog';
 import { hasGrain, stockSheetOf, type StockSheetSize } from './stock-sheet';
 
@@ -29,19 +28,8 @@ export interface CutLayout {
   readonly band: readonly Tape[];
 }
 /** The tape of one decor. `boardMm`: how thick the boards it covers are, told only for another thickness of a board
- * (`stockOf`), whose tape is as wide and would read as the same line twice. `mm`: how thick the tape is, told only where the
- * piece sets its own (edge-tape.ts) and not its material's. */
-export interface Tape { readonly decorId: string; readonly metres: number; readonly boardMm?: number; readonly mm?: number }
-const tapeKey = (b: Omit<Tape, 'metres'>) => `${b.decorId}|${b.mm ?? ''}`;
-/** The part's taped edges by the tape on them: how many of its long and its short edges each goes on. */
-function tapesOf(p: MakePart): { readonly mm: number | undefined; readonly long: number; readonly short: number }[] {
-  const banding = p.boards?.[0]?.banding, all = { mm: undefined, ...bandedEdges(p.edges) };
-  if (!banding || !Object.values(banding).some(ownTape)) return [all];
-  return [...new Set(Object.values(banding).map(ownTape))].map(mm => {
-    const on = (...sides: EdgeSide[]) => sides.filter(side => banding[side] && ownTape(banding[side]) === mm).length;
-    return { mm, long: on('v0', 'v1'), short: on('u0', 'u1') };
-  });
-}
+ * (`stockOf`), whose tape is as wide and would read as the same line twice. */
+export interface Tape { readonly decorId: string; readonly metres: number; readonly boardMm?: number }
 const rounded = (band: Iterable<Tape>): Tape[] => [...band].map(b => ({ ...b, metres: Math.round(b.metres * 10) / 10 }));
 
 /** Fronts cut as one panel (running-grain.ts): each board, and where it lies from the panel's corner. */
@@ -98,15 +86,13 @@ export function cutLayout(studioCtx: StudioContext, parts: readonly MakePart[], 
   const band = new Map<string, Tape>();
   for (const p of parts) {
     // A part with rounded corners takes its tape along its outline (contour-parts.ts), with the same 2 cm over a side.
-    const shaped = p.boards?.[0]?.contour ? p.boards[0] : undefined;
+    const e = bandedEdges(p.edges), shaped = p.boards?.[0]?.contour ? p.boards[0] : undefined;
     // A slanted edge is two faces, each with its own tape: the edge's, and one along the cut under it.
-    const more = retapedLength(p.boards[0]), decor = findDecor(studioCtx, p.decorId);
-    for (const e of tapesOf(p)) {
-      const metres = p.boards.length * (more + (shaped ? tapeLength(shaped) + 4 * (e.long + e.short) : e.long * (p.cut.length + 4) + e.short * (p.cut.width + 4))) / 100;
-      if (metres <= 0) continue;
-      const tape = { decorId: p.decorId, ...(e.mm === undefined ? {} : { mm: e.mm }), ...(decor?.stockOf ? { boardMm: decor.thicknessMm } : {}) }, key = tapeKey(tape);
-      band.set(key, { ...tape, metres: (band.get(key)?.metres ?? 0) + metres });
-    }
+    const more = retapedLength(p.boards[0]);
+    const metres = p.boards.length * (more + (shaped ? tapeLength(shaped) + 4 * (e.long + e.short) : e.long * (p.cut.length + 4) + e.short * (p.cut.width + 4))) / 100;
+    if (metres <= 0) continue;
+    const decor = findDecor(studioCtx, p.decorId);
+    band.set(p.decorId, { decorId: p.decorId, metres: (band.get(p.decorId)?.metres ?? 0) + metres, ...(decor?.stockOf ? { boardMm: decor.thicknessMm } : {}) });
   }
   return {
     sheets: sheets.map(s => ({ decorId: s.decorId, thickness: s.thickness, parts: s.parts.map(p => ({ ...p, x: p.x + stock.trim, y: p.y + stock.trim })),
@@ -131,7 +117,7 @@ export const pieceCutLayout = (studioCtx: StudioContext, piece: Pick<MakePiece, 
 export function joinLayouts(layouts: readonly CutLayout[]): CutLayout {
   if (layouts.length === 1) return layouts[0]!;
   const band = new Map<string, Tape>();
-  for (const l of layouts) for (const b of l.band) band.set(tapeKey(b), { ...b, metres: (band.get(tapeKey(b))?.metres ?? 0) + b.metres });
+  for (const l of layouts) for (const b of l.band) band.set(b.decorId, { ...b, metres: (band.get(b.decorId)?.metres ?? 0) + b.metres });
   return {
     sheets: layouts.flatMap(l => l.sheets), oversize: layouts.flatMap(l => l.oversize),
     band: rounded(band.values()),

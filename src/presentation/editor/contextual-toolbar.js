@@ -70,7 +70,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'leaves-1':icon('one-door'),'leaves-2':icon('two-doors'),'leaf-divide':icon('add-divider'),'leaf-shelf':icon('add-shelf'),
         'leaf-join-up':icon('join'),'leaf-join-down':icon('join'),'leaf-join-left':icon('join'),'leaf-join-right':icon('join'),
         'open-drawer':icon('open'),'open-fronts':icon('open'),'item-hinge':icon('flip'),'drawer-material':icon('material'),
-        more:icon('more'),stores:icon('stores'),add:icon('plus'),'all-finish':icon('material'),'all-doors':icon('doors'),quality:icon('quality'),'all-quality':icon('quality'),'all-user':icon('person'),
+        more:icon('more'),stores:icon('stores'),add:icon('plus'),'all-finish':icon('material'),'all-doors':icon('doors'),'all-user':icon('person'),
         'line-up':icon('align'),'several-duplicate':ibIcon('dup'),measure:icon('measure'),'copy-finish':icon('brush'),'select-several':icon('several'),share:icon('share'),reset:icon('reset')};
     const menuIcons = {auto:icon('spark'),'add-item':icon('plus'),new:icon('plus'),
         shape:icon('wardrobe'),sections:icon('divider'),fronts:icon('material'),handles:icon('doors'),material:icon('material'),doors:icon('doors'),duplicate:ibIcon('dup'),reset:icon('reset'),remove:ibIcon('del'),
@@ -78,7 +78,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         water:icon('room-water'),socket:icon('room-socket'),duct:icon('room-duct'),gas:icon('room-gas'),radiator:icon('room-radiator'),switch:icon('room-switch'),
         'add-wall':icon('room-wall'),split:icon('split'),'wall-size':icon('sliders'),
         'view-iso':icon('make'),'view-front':icon('front'),'view-side':icon('side'),'view-top':icon('top'),'look-lines':icon('lines'),'look-material':icon('material'),
-        'look-xray':icon('xray'),'make-apart':icon('apart'),'make-open':icon('open'),'make-numbers':icon('numbers'),'open-drawer':icon('open'),'open-fronts':icon('open'),quality:icon('quality')};
+        'look-xray':icon('xray'),'make-apart':icon('apart'),'make-open':icon('open'),'make-numbers':icon('numbers'),'open-drawer':icon('open'),'open-fronts':icon('open')};
     /** The tools that open a menu, and what each lists for the selection. */
     const menuOf = (key, selection, capabilities, parts) => key === 'more'
         ? furnitureMoreFor(selection, compactLayout?.matches, allowed, parts) ?? moreActionsFor(selection, allowed, parts)

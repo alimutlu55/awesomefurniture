@@ -8,7 +8,6 @@ import { sceneMeasurementBadge } from '../editor/scene-measurement-badge';
 import { createShapeHandleButtons } from './shape-handle-buttons';
 import { createCabinetMaterials } from './cabinet-materials';
 import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
-import { showThickTape } from './thick-tape-3d';
 import { createFrameGeometry, panelBuilder } from './frame-geometry';
 import { createMethodModels } from './method-models';
 import { notchBoard } from './notched-board-3d';

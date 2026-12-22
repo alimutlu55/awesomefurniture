@@ -3,10 +3,8 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { startingScene } from '../../src/application/projects/editor-mapper';
-import { createPieceLevels } from '../../src/application/quality/piece-levels';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { compileFactoryJob } from '../../src/domain/factory/compile-factory-job';
 import type { GrooveOp } from '../../src/domain/factory/part-program';
@@ -14,16 +12,16 @@ import { PIECE_PRESET_IDS, presetChoice } from '../../src/domain/furniture/piece
 import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { parameter } from '../../src/domain/construction/parameters';
 import { assemblyPlan } from '../../src/domain/make/assembly-plan';
+import { constructionOf } from '../../src/domain/make/make-construction';
 import type { Groove } from '../../src/domain/make/make-joints';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { backFaceOf } from '../../src/domain/wardrobe/carcass';
-import { translateMessage } from '../../src/presentation/i18n/message';
 import { alone } from './rule-fixtures';
 
-const ctx = PLATFORM_STUDIO, { offered, take } = createPieceLevels({ studioCtx: ctx });
+const ctx = PLATFORM_STUDIO;
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} ≠ ${b}`);
 const grooved = (design: EditorDesign, over: object = {}): EditorDesign => ({ ...design, construction: { ...design.construction, joints: 'confirmat', back: 'grooved', ...over } });
 const make = (design: EditorDesign) => makePiece(ctx, alone(design), 1)!;
@@ -92,36 +90,21 @@ test('a groove through a board, or two facing ones with nothing left between the
   assert.equal(verifyPiece(ctx, one).filter(d => d.kind === 'groove').length, 1);
 });
 
-test('a level never leaves a piece that cannot be made: every storage piece, wardrobe and kitchen unit at Good and Best', () => {
-  const critical = (design: EditorDesign) => validateForManufacture(ctx, alone(design)).findings.filter(f => f.severity === 'critical').map(f => f.message);
+test('a groove never leaves a piece that cannot be made: every storage piece, wardrobe and kitchen unit with its back in one', () => {
+  const critical = (design: EditorDesign) => validateForManufacture(ctx, alone(design)).findings.filter(f => f.severity === 'critical');
   const pieces: (readonly [string, EditorDesign])[] = [
     ...PIECE_PRESET_IDS.map(id => [id, storage(id)] as const),
     ...KITCHEN_PRESETS.map(({ key }) => [`kitchen ${key}`, structuredClone(scenes().addKitchenUnit(key)!.state) as EditorDesign] as const),
     ...[[1, 60], [2, 120], [3, 180], [4, 280], [6, 300]].map(([n, w]) => [`wardrobe of ${n}`, bays(n!, w!)] as const),
   ];
   for (const [name, piece] of pieces) {
-    const was = critical(piece);
-    for (const { label, level } of offered().slice(1)) {
-      const { design } = take(piece, level);
-      assert.deepEqual(critical(design).filter(m => !was.includes(m)), [], `${name} at ${label}`);
-      const made = makePiece(ctx, alone(design), 1);
-      if (made) assert.deepEqual(verifyPiece(ctx, made).map(d => d.what), [], `${name} at ${label}`);
-    }
+    const design: EditorDesign = { ...piece, construction: { ...constructionOf(piece), back: 'grooved' } }, was = critical(piece).map(f => f.id);
+    // The groove takes 6 mm of the depth: the lockers' hangers are short of it then, and the check says so.
+    const more = critical(design).filter(f => !was.includes(f.id));
+    assert.deepEqual([...new Set(more.map(f => f.id.split(':')[0]))], name === 'lockers' ? ['hanging-depth'] : [], name);
+    const made = makePiece(ctx, alone(design), 1);
+    if (made) assert.deepEqual(verifyPiece(ctx, made).map(d => d.what), [], name);
   }
-});
-
-test('a piece whose hangers need the depth keeps its back, and the level says why', () => {
-  const lockers = storage('lockers');
-  for (const { level } of offered().slice(1)) {
-    const taken = take(lockers, level), kept = taken.kept.find(k => k.part === 'back');
-    assert.equal(kept?.why, 'The back stays as it is: a groove would take 6 mm of depth that clothes on hangers need.');
-    assert.equal(take(taken.design, level).design, taken.design, 'it is at the level');
-    for (const code of ['pl', 'de', 'fr', 'es', 'pt', 'tr']) {
-      const said = translateMessage(kept!.why, JSON.parse(readFileSync(`src/presentation/i18n/locales/${code}.json`, 'utf8')));
-      assert.match(said, /^(?!.*(groove|hangers)).* 6 mm/, code);
-    }
-  }
-  assert.ok(!take({ ...lockers, d: 56 }, offered()[1]!.level).kept.some(k => k.part === 'back'), 'a deeper one takes the groove');
 });
 
 test('the assembly plan says where each back stops: in the base, or over the feet of a bay open to the floor', () => {

@@ -2,7 +2,6 @@ import { type AssemblyPlan, assemblyPlan } from '../../domain/make/assembly-plan
 import { METHODS } from '../../domain/construction/methods';
 import { partOperations } from '../../domain/make/part-operations';
 import { partRoute } from '../../domain/make/contour-parts';
-import { edgesSaid } from '../../domain/factory/part-edges';
 import { formedProduction } from '../../domain/make/formed-parts';
 import { flatOutline } from '../../domain/make/make-assembly';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
@@ -62,7 +61,7 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
     const rows = piece.parts.map(p => {
       const cut = cutWithBand(studioCtx, p, bandMm), holes = partDrilling(piece, p).holes.length, b = p.boards[0]!;
       const formed = b.form ? formedProduction(studioCtx, b, piece.piece.design)?.label ?? '' : '';
-      return [p.n, p.name, p.boards.length, mm(p.cut.length), mm(p.cut.width), mm(p.cut.thickness), material(p.decorId), edgesSaid(b), mm(cut.length), mm(cut.width), 'length', holes, JSON.stringify(partOperations(piece, p)),
+      return [p.n, p.name, p.boards.length, mm(p.cut.length), mm(p.cut.width), mm(p.cut.thickness), material(p.decorId), p.edges, mm(cut.length), mm(cut.width), 'length', holes, JSON.stringify(partOperations(piece, p)),
         ...(rounded ? [b.form ? 'formed' : partRoute(b), formed] : []), ...(shaped ? [b.profile?.note ?? ''] : []), ...onSiteCell(piece, p)];
     });
     return [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
@@ -73,7 +72,7 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
   function partCell(piece: MakePiece, part: MakePart, info: ExportInfo, x0: number, y0: number, cw: number, ch: number): Mark[] {
     const out: Mark[] = [], L = part.cut.length, W = part.cut.width, drill = partDrilling(piece, part), cut = cutWithBand(studioCtx, part, info.band);
     out.push(words(P(x0, y0 + 5), `${part.n}  ${part.name}  ×${part.boards.length}`, 'caption'),
-      words(P(x0, y0 + 10), `${mm(L)} × ${mm(W)} × ${mm(part.cut.thickness)}  ·  ${info.material(part.decorId)}  ·  ${edgesSaid(part.boards[0]!)}  ·  cut ${mm(cut.length)} × ${mm(cut.width)}`, 'small'));
+      words(P(x0, y0 + 10), `${mm(L)} × ${mm(W)} × ${mm(part.cut.thickness)}  ·  ${info.material(part.decorId)}  ·  ${part.edges}  ·  cut ${mm(cut.length)} × ${mm(cut.width)}`, 'small'));
     const s = Math.min((cw - 22) / L, (ch - 34) / W), fx = x0 + 14, fy = y0 + 20 + W * s, X = (u: number) => fx + u * s, Y = (v: number) => fy - v * s;
     const b = part.boards[0]!, outlined = drill.slots.length > 0 || b.outline && thinAxis(b) === 'z';
     if (outlined) {
@@ -165,7 +164,7 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
       if (k + 2 >= info.cut.sheets.length) {
         // Under the tallest sheet on the page.
         const y = M + 24 + Math.max(...page.map(sheet => sheet.stock.width * scale(sheet)));
-        info.cut.band.forEach((b, i) => marks.push(words(P(M + 4, y + 6 * i), `Edge banding${b.mm ? ` ${b.mm} mm` : ''} · ${info.material(b.decorId)}${b.boardMm ? ` · ${b.boardMm} mm` : ''}: ${b.metres} m`, 'note')));
+        info.cut.band.forEach((b, i) => marks.push(words(P(M + 4, y + 6 * i), `Edge banding · ${info.material(b.decorId)}${b.boardMm ? ` · ${b.boardMm} mm` : ''}: ${b.metres} m`, 'note')));
         if (info.cut.oversize.length) marks.push(words(P(M + 4, y + 6 * info.cut.band.length), `Longer than a sheet: ${[...new Set(info.cut.oversize)].join(', ')}`, 'check'));
       }
       pages.push({ heading: 'Cut layout', marks });

@@ -1792,16 +1792,6 @@
       "offered": [],
       "retired": [],
       "defaults": {}
-    },
-    "quality-levels": {
-      "known": [
-        "basic | Basic | platform",
-        "good | Good | platform",
-        "best | Best | platform"
-      ],
-      "offered": [],
-      "retired": [],
-      "defaults": {}
     }
   },
   "parameters": {
@@ -2219,18 +2209,6 @@
       "starts": {
         "wardrobe": 0,
         "kitchen": 0
-      }
-    },
-    "edgeTape": {
-      "limit": {
-        "kind": "range",
-        "min": 1,
-        "max": 3,
-        "step": 0.5
-      },
-      "starts": {
-        "wardrobe": 1,
-        "kitchen": 1
       }
     },
     "contourLeastRadius": {

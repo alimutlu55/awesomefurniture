@@ -990,8 +990,7 @@
      "furniture-legs": null,
      "piece-styles": null,
      "hob-kinds": null,
-     "drawer-inserts": null,
-     "quality-levels": null
+     "drawer-inserts": null
     },
     "parameters": {
      "longMinHeight": {
@@ -1011,7 +1010,6 @@
      "shoepullMinHeight": null,
      "shoepullMaxHeight": null,
      "edgePreMill": null,
-     "edgeTape": null,
      "topRailDepth": null,
      "bookcasePieceDefaultWidth": null,
      "bookcasePieceDefaultHeight": null,
@@ -2014,8 +2012,7 @@
      "furniture-legs": null,
      "piece-styles": null,
      "hob-kinds": null,
-     "drawer-inserts": null,
-     "quality-levels": null
+     "drawer-inserts": null
     },
     "parameters": {
      "longMinHeight": {
@@ -2035,7 +2032,6 @@
      "shoepullMinHeight": null,
      "shoepullMaxHeight": null,
      "edgePreMill": null,
-     "edgeTape": null,
      "topRailDepth": null,
      "bookcasePieceDefaultWidth": null,
      "bookcasePieceDefaultHeight": null,
@@ -3040,8 +3036,7 @@
      "furniture-legs": null,
      "piece-styles": null,
      "hob-kinds": null,
-     "drawer-inserts": null,
-     "quality-levels": null
+     "drawer-inserts": null
     },
     "parameters": {
      "longMinHeight": {
@@ -3061,7 +3056,6 @@
      "shoepullMinHeight": null,
      "shoepullMaxHeight": null,
      "edgePreMill": null,
-     "edgeTape": null,
      "topRailDepth": null,
      "bookcasePieceDefaultWidth": null,
      "bookcasePieceDefaultHeight": null,
@@ -4050,8 +4044,7 @@
      "furniture-legs": null,
      "piece-styles": null,
      "hob-kinds": null,
-     "drawer-inserts": null,
-     "quality-levels": null
+     "drawer-inserts": null
     },
     "parameters": {
      "longMinHeight": {
@@ -4071,7 +4064,6 @@
      "shoepullMinHeight": null,
      "shoepullMaxHeight": null,
      "edgePreMill": null,
-     "edgeTape": null,
      "topRailDepth": null,
      "bookcasePieceDefaultWidth": null,
      "bookcasePieceDefaultHeight": null,

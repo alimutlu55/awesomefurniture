@@ -242,14 +242,6 @@
         "kitchen": 0
       }
     },
-    "edgeTape": {
-      "min": 1,
-      "max": 3,
-      "defaults": {
-        "wardrobe": "unsaved",
-        "kitchen": "unsaved"
-      }
-    },
     "contourLeastRadius": {
       "min": 1,
       "max": 100,
@@ -4201,14 +4193,6 @@
         "spices",
         "jewellery",
         "socks"
-      ]
-    },
-    "quality-levels": {
-      "allow": [],
-      "declined": [
-        "basic",
-        "good",
-        "best"
       ]
     }
   },

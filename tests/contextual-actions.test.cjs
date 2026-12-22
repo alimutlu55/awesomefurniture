@@ -6,14 +6,14 @@ const {fixturePiece,furnishingPiece}=require('../src/domain/pieces/pieces');
 const toilet=fixturePiece(PLATFORM_STUDIO, {id:'f1',kind:'toilet',type:'wall-hung'}).capabilities;
 // Every bar is ranked by use: a wide bar holds eight tools, a phone's five, the rest lead More. Taking a selection out is
 // the bin beside its name (removeTool), not a tool of the bar. Auto design and Sketch are a wardrobe's, not a kitchen cabinet's.
-const FURNITURE_TOOLS=['add-item','resize','make','fronts','handles','quality','open-fronts','more'];
-for(const [selection,expected] of [['none',['add','more']],['studio',['new','room-size','room-paint']],['room-fixture',['fixture-type','fixture-size','fixture-finish','duplicate']],['wardrobe',['add-item','resize','make','fronts','handles','quality','auto','sketch','more']],['kitchen',FURNITURE_TOOLS],['item',['resize','drawer-front','drawer-material','open-drawer','stores','item-hinge','duplicate']],['divider',['resize','duplicate']]]) {
+const FURNITURE_TOOLS=['add-item','resize','make','fronts','handles','open-fronts','more'];
+for(const [selection,expected] of [['none',['add','more']],['studio',['new','room-size','room-paint']],['room-fixture',['fixture-type','fixture-size','fixture-finish','duplicate']],['wardrobe',['add-item','resize','make','fronts','handles','auto','sketch','open-fronts','more']],['kitchen',FURNITURE_TOOLS],['item',['resize','drawer-front','drawer-material','open-drawer','stores','item-hinge','duplicate']],['divider',['resize','duplicate']]]) {
  test(selection+' exposes its editing commands with persistent history',()=>assert.deepEqual(contextualActions(selection,selection==='room-fixture'?toilet:undefined).map(([key])=>key),[...expected,'undo','redo']));
 }
-test('a wardrobe on a phone keeps Fittings, Size, Make, Finish and Fronts on its bar; Quality, Auto design, Sketch and Open / close lead More',()=>{
- assert.deepEqual(overflowActions('wardrobe').map(([key])=>key),['open-fronts']);
+test('a wardrobe on a phone keeps Fittings, Size, Make, Finish and Fronts on its bar; Auto design, Sketch and Open / close lead More',()=>{
+ assert.deepEqual(overflowActions('wardrobe').map(([key])=>key),[]);
  assert.deepEqual(contextualActions('wardrobe',undefined,true).map(([key])=>key),['add-item','resize','make','fronts','handles','more','undo','redo']);
- assert.deepEqual(overflowActions('wardrobe',undefined,true).map(([key])=>key),['quality','auto','sketch','open-fronts']);
+ assert.deepEqual(overflowActions('wardrobe',undefined,true).map(([key])=>key),['auto','sketch','open-fronts']);
  assert.deepEqual(furnitureMoreFor('wardrobe',true),wardrobeMoreActions);
  assert.deepEqual(furnitureMoreFor('wardrobe'),wardrobeMoreActions);
  assert.deepEqual(furnitureMoreFor('kitchen',true),furnitureMoreActions.kitchen);
@@ -95,9 +95,9 @@ test('the same finish tool has one name for every selection and view',()=>{
 test('nothing selected: an empty room adds furniture, a kitchen is one item, other furniture is all furniture; several picked pieces have their own bar',()=>{
  const keys=actions=>actions.map(([key])=>key);
  assert.deepEqual(keys(contextualActions('none')),['add','more','undo','redo']);
- assert.deepEqual(keys(contextualActions('all')),['add','all-finish','all-doors','all-quality','drawings','more','undo','redo']);
- assert.deepEqual(keys(contextualActions('run')),['add','all-finish','all-doors','all-quality','drawings','more','undo','redo']);
- assert.deepEqual(keys(contextualActions('several')),['line-up','several-duplicate','all-finish','all-doors','all-quality','all-user','undo','redo']);
+ assert.deepEqual(keys(contextualActions('all')),['add','all-finish','all-doors','drawings','more','undo','redo']);
+ assert.deepEqual(keys(contextualActions('run')),['add','all-finish','all-doors','drawings','more','undo','redo']);
+ assert.deepEqual(keys(contextualActions('several')),['line-up','several-duplicate','all-finish','all-doors','all-user','undo','redo']);
  assert.deepEqual(['all','run','several'].map(s=>keys(moreActionsFor(s))),[['share'],['share'],[]]);
  for(const s of ['none','all','run','several','studio','make'])assert.equal(removeTool(s),undefined,s+' is not a thing to take away');
  assert.deepEqual(keys(TOOL_ACTIONS),['measure','copy-finish','select-several'],'the tools More offers whatever is selected');

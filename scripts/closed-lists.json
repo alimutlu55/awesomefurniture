@@ -574,11 +574,6 @@
       "platform": "How a shoe pull-out's tray lies, flat or angled (shoe-tray.ts): geometry the platform draws and Make builds, not a business choice."
     }
   },
-  "src/domain/quality/quality-levels.ts": {
-    "runners": {
-      "platform": "A platform quality level's drawer runners, by their key in the drawer-runners collection: its own, then the lighter one for a shallow piece. A business states its own levels in quality-levels."
-    }
-  },
   "src/domain/sets/bedroom-sets.ts": {
     "rooms": {
       "platform": "The rooms a platform furniture set is filed in. A business narrows and renames rooms through rooms (B24) and sets through furniture-sets; a set is offered only where every piece in it is."
