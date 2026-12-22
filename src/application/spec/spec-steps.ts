@@ -18,13 +18,16 @@ import { piecefronts } from '../../domain/drawings/fronts';
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { HUNG_FRONT_TYPES } from '../../domain/wardrobe/front-type-fit';
 import { openFloorsOf } from '../../domain/wardrobe/open-floor';
+import { openFloorProblem } from '../../domain/wardrobe/open-floor-rules';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { comesInSets, SET_CHOICE_MEANS, type SetChoice } from '../../domain/wardrobe/fitting-sets';
 import { hasBaskets } from '../../domain/kitchen/cargo-pullout';
 import { isShoeTray, SHOE_TRAY_LIE_MEANS, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
 import { oneOf, reached, type PieceContext, type SpecStepDef, type StepField, type StepOffer } from './spec-step-types';
 import { SETTING_STEPS } from './setting-steps';
-import { BLOCK_STEPS, boardHeld, HINGE_SIDES, kinds, kindsRefused, takesShelf } from './block-steps';
+import { BLOCK_STEPS, boardHeld, HINGE_SIDES } from './block-steps';
+import { addedKinds, addedKindsRefused, kinds, kindsRefused, spaceFor, takesFitting, takesPartition, takesShelf } from './bay-room';
+import { hasDoor, hasNeighbour, joinedSides, notJoined } from './door-here';
 import { COMFORT_STEPS } from './comfort-steps';
 import { FILL_STEP } from './fill-step';
 import { doorTooTall, hangInRows, hasDoors, tallerThanADoor } from './door-rows';
@@ -59,6 +62,8 @@ function ofThatPart(offer: StepOffer, part: string, id: string) {
   throw new Error(`${asked.name} is not made for the ${part}: ${same ? `give \`${same.id}\`, the same colour` : `catalog topic finishes with "part": "${part}" lists what is`}.`);
 }
 const SHELF_HOLDS = { pins: 'On pins in drilled holes: it lifts out and can be moved up or down.', fixed: 'Screwed to the sides: it stays where it is.' };
+/** Why a bay with a floor board keeps it. */
+const floorKept = (design: EditorState, offer: StepOffer, bay: number) => openFloorsOf(design).has(bay) ? undefined : openFloorProblem(offer.studioCtx, design, bay);
 const BAY_FLOORS = { board: 'A floor board, as every bay starts with.', open: 'No floor board: the bay is open to the room\'s floor.' };
 const DOOR_HANGS = { ...HINGE_SIDES, auto: 'Each door hangs on the side nearer the piece\'s end.' };
 const NEIGHBOURS: Readonly<Record<DoorSide, string>> = { up: 'The door right above it.', down: 'The door right below it.', left: 'The door beside it on the left.', right: 'The door beside it on the right.' };
@@ -112,15 +117,23 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     } },
   { key: 'bay-floor', sets: true, does: 'Gives a bay its floor board (`board`), or leaves it out so the bay is open to the room\'s floor (`open`), as under a desk: its uprights stand on the floor. '
       + 'What stands on the floor board, or closes on it, has to go first. In the app it is Knee space in Fittings.',
-    fields: { bay: { is: 'bay' }, floor: oneOf('Its floor', BAY_FLOORS) }, tools: ['piece:add-item'],
-    sample: (design, at) => ({ floor: openFloorsOf(design).has(at.bay) ? 'board' : 'open' }),
+    fields: { bay: { is: 'bay' }, floor: { ...oneOf('Its floor', BAY_FLOORS), of: (design, offer, bay) => floorKept(design, offer, bay) ? ['board'] : Object.keys(BAY_FLOORS),
+      refused: (design, offer, bay): Record<string, string> => { const why = floorKept(design, offer, bay); return why ? { open: `Not here: ${why}` } : {}; } } }, tools: ['piece:add-item'],
+    sample: (design, at, offer) => ({ floor: openFloorsOf(design).has(at.bay) || floorKept(design, offer, at.bay) ? 'board' : 'open' }),
     run: ({ commands, at, value }) => { commands.setBayFloor(at.bay, value.floor === 'open'); } },
   { key: 'split-bay', does: 'Splits a bay in two with a partition under its middle, as Design check\'s "Split the bay" does: what is across the bay is on both sides, and a pair of doors is one on each.',
     fields: { bay: { is: 'bay' } }, tools: ['piece:resize'], hand: 'Split the bay, tapped in Design check.',
     run: ({ commands }) => { commands.splitBay(); } },
   { key: 'add-fitting', does: 'Adds a fitting to a bay\'s free space, as Fittings does: it goes in at its usual height where it fits.',
-    fields: { bay: { is: 'bay' }, kind: { is: 'choice', what: 'The fitting', of: kinds, refused: kindsRefused, topic: 'fittings' } }, tools: ['piece:add-item'],
-    run: ({ commands, value }) => { commands.addMod(value.kind as FittingKind); } },
+    fields: { bay: { is: 'bay' }, kind: { is: 'choice', what: 'The fitting', of: addedKinds, refused: addedKindsRefused, topic: 'fittings' } }, tools: ['piece:add-item'], fits: takesFitting,
+    run: ({ design, commands, offer, at, value }) => {
+      const kind = value.kind as FittingKind, before = design.secs[at.bay]!.length;
+      commands.addMod(kind);
+      if (design.secs[at.bay]!.length > before) return;
+      // No room where one goes first (on top of what is there): it goes in the open space that has it.
+      const space = spaceFor(design, offer, at.bay, kind);
+      if (space) { design.space = space; commands.addMod(kind); }
+    } },
   { key: 'add-shelf', does: 'Adds a loose shelf board in a bay\'s open space.',
     fields: { bay: { is: 'bay' } }, tools: ['piece:add-item'], fits: takesShelf,
     run: ({ commands }) => { commands.addShelfBoard(); } },
@@ -202,19 +215,20 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     fields: { door: { is: 'door' } }, tools: ['front:leaf-remove'],
     run: ({ commands, at }) => { commands.takeDoorOff(at.door); } },
   { key: 'join-doors', does: 'Makes one door of a door and the one beside, above or below it.',
-    fields: { door: { is: 'door' }, with: oneOf('The door on which side', NEIGHBOURS) }, tools: ['front:leaf-join-up', 'front:leaf-join-down', 'front:leaf-join-left', 'front:leaf-join-right'],
+    fields: { door: { is: 'door' }, with: { ...oneOf('The door on which side', NEIGHBOURS), notes: notJoined } }, fits: hasNeighbour,
+    sample: (design, at, offer) => { const side = joinedSides(design, offer, at.door)[0]; return side ? { with: side } : {}; }, tools: ['front:leaf-join-up', 'front:leaf-join-down', 'front:leaf-join-left', 'front:leaf-join-right'],
     run: ({ commands, at, value }) => { commands.joinDoor(at.door, value.with as never); } },
   { key: 'separate-doors', does: 'Splits a door over several spaces back into one door on each.',
     fields: { door: { is: 'door' } }, tools: ['front:leaf-separate'],
     run: ({ commands, at }) => { commands.separateDoors(at.door); } },
   { key: 'door-type', sets: true, does: 'Sets how a door opens: hinged, lift-up, or a fixed panel, where its hardware can hang it.',
-    fields: { door: { is: 'door' }, type: oneOf('How it opens', HUNG_TYPES) }, tools: ['front:leaf-front'],
+    fields: { door: { is: 'door' }, type: oneOf('How it opens', HUNG_TYPES) }, tools: ['front:leaf-front'], fits: hasDoor,
     run: ({ commands, at, value }) => { commands.setFrontType(at.leaf, value.type as never); } },
   { key: 'add-partition', does: 'Stands a partition in the middle of a bay\'s open space, where each side keeps 25 cm.',
-    fields: { bay: { is: 'bay' } }, tools: ['piece:add-item'],
+    fields: { bay: { is: 'bay' } }, tools: ['piece:add-item'], fits: takesPartition,
     run: ({ commands }) => { commands.addSpaceDivider(); } },
   { key: 'move-board', does: 'Moves a loose board: a shelf board to a height above the inside floor, a partition to a distance from the left, as the report gives `at`. Fittings beside it give way where they can.',
-    fields: { board: { is: 'board' }, to: { is: 'number', what: 'Where it goes, in cm', min: 0, max: 400 } }, tools: ['board:resize'],
+    fields: { board: { is: 'board' }, to: { is: 'number', what: 'Where it goes, in cm', min: 0, max: 400 } }, tools: ['board:resize'], sets: true,
     sample: (design, at) => { const d = design.dividers?.[at.board]; return { to: Math.round(((d?.orientation === 'horizontal' ? d.y : d?.x) ?? 0) * 10) / 10 }; },
     run: ({ commands, at, value, design, offer }) => {
       const stands = () => { const d = design.dividers[at.board]!; return (d.orientation === 'horizontal' ? d.y : d.x) ?? 0; }, to = Number(value.to);
@@ -312,7 +326,7 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
       if (typeof choice === 'string' && allowed.includes(choice)) value[name] = choice;
       else {
         const why = typeof given === 'string' ? field.refused?.(design, offer, bay)[given] : undefined;
-        problems.push({ path: at, message: createStepValues({ studioCtx: offer.studioCtx }).choiceProblem(name, field, step, allowed, design, offer, bay) + (why ? ` "${given}": ${why}` : '') });
+        problems.push({ path: at, message: createStepValues({ studioCtx: offer.studioCtx }).choiceProblem(name, field, step, allowed, design, offer, bay, why) });
         // With no such part there is nothing to say of the rest.
         if (!allowed.length && field.none) break;
       }
@@ -342,7 +356,7 @@ export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], of
       Object.assign(design, { sel: read.at.board >= 0 ? design.dividers[read.at.board]!.i : read.at.bay, item: read.at.fitting, divider: -1, space: null });
       const before = JSON.stringify({ ...design, ...chosen }), heard = said.length;
       if (def.room && !piece) return [{ path: at, message: `"${def.key}" is set on a piece standing in its room: give it in the piece's steps.` }];
-      const fits = def.fits?.(design, read.at, offer) ?? true;
+      const fits = def.fits?.(design, read.at, offer, piece) ?? true;
       if (fits !== true) return [{ path: at, message: fits }];
       if (piece) piece.scene.activeWardrobe = piece.cabinet.id;
       piece?.listen();

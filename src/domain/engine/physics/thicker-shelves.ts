@@ -33,6 +33,10 @@ export const weakBays = (studioCtx: StudioContext, design: EditorDesign): Readon
 /** Whether the shelves of bay `bay` hold what stands on them. */
 export const shelvesHold = (studioCtx: StudioContext, design: EditorDesign, bay: number): boolean => !weakBays(studioCtx, design).has(bay);
 
+/** Why the shelves of bay `bay` are not cut from a thicker board; null where they are. */
+export const thickerProblem = (studioCtx: StudioContext, design: EditorDesign, bay: number): string | null => shelvesHold(studioCtx, design, bay) ? 'These shelves hold what stands on them already'
+  : thickerShelves(studioCtx, design, bay) ? null : 'No thicker board offered here holds these shelves: split the bay instead';
+
 /** `design` with the shelves of bay `bay` cut from the thinnest stock that holds what stands on them; null where no
  * stock the business allows does, or the bay has no room for it. */
 export function thickerShelves<Design extends EditorDesign>(studioCtx: StudioContext, design: Design, bay: number): Design | null {

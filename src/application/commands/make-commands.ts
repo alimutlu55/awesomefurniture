@@ -6,7 +6,7 @@ import { resolveBoardStock } from '../../domain/make/stock-match';
 import { hasStockBackedRole } from '../../domain/make/board-values';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
-import { shelvesHold, thickerShelves } from '../../domain/engine/physics/thicker-shelves';
+import { thickerProblem, thickerShelves } from '../../domain/engine/physics/thicker-shelves';
 import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { supportsNailedBack } from '../../domain/wardrobe/carcass';
 import type { EditorScene, EditorState } from '../projects/editor-scene';
@@ -89,10 +89,9 @@ export function createMakeCommands(studioCtx: StudioContext, getScene: () => Edi
     thickerShelves(id: number, bay: number): boolean {
       const cabinet = getScene().wardrobes.find(c => c.id === id);
       if (!cabinet) return false;
-      if (shelvesHold(studioCtx, cabinet.state, bay)) { report('These shelves hold what stands on them already'); return false; }
-      const thicker = thickerShelves(studioCtx, cabinet.state, bay);
-      if (!thicker) report('No thicker board offered here holds these shelves: split the bay instead');
-      return save(cabinet.state, thicker);
+      const problem = thickerProblem(studioCtx, cabinet.state, bay);
+      if (problem) { report(problem); return false; }
+      return save(cabinet.state, thickerShelves(studioCtx, cabinet.state, bay));
     },
     /** The piece built with `method` in `family` (a family a person chooses: the carcass, the joints, the back), one undo
      * step; refused with the reason where the business does not offer it or it cannot build the piece. */

@@ -64,7 +64,8 @@ First read \`guide {"topic": "design"}\`: one way of working for anything built 
 3. **actions**: what can be done now to a part, each action with its fields and every value it may take there, and what
    cannot be done now with the reason. \`{"design"}\` is the room (adding pieces, walls, paint); \`"wall"\`, \`"corner"\`,
    \`"opening"\` or \`"ceiling"\` one part of it; \`{"design", "piece": 1}\` a piece; add \`"bay"\`, \`"fitting"\`, \`"board"\` or
-   \`"door"\` to go inside it. Each example is one this part takes as it stands now. \`guide {"topic": "actions"}\` lists every action there is.
+   \`"door"\` to go inside it. Its example has this part's own numbers; what is
+   in its way can stop it. \`guide {"topic": "actions"}\` lists every action there is.
 4. **apply** \`{"design", "revision", "actions": [{"do": ..., ...}]}\`: all the actions or none. The room's own actions are
    done first, then changes to pieces already there, then what is added, each in the order given.
    One apply at a time: each answer gives the new \`revision\`, which the next apply names. \`[{"do": "undo"}]\`, alone,
@@ -88,12 +89,12 @@ A plan is drawn wall by wall, a piece built board by board at exact places, anyt
   stretch from its end, and a cabinet there keeps \`strip\` clear of it and the room its doors need.
 - A piece: \`across\` is from its left side, \`up\` off the room's floor. Heights in actions are above its inside floor
   (\`insideFloor\`), and so are a fitting's \`from\` and a shelf's \`at\`. \`open\` is each empty space inside, \`noDoor\` each
-  opening without a door, \`hidden\` the front behind the row that turns at the corner, \`empty\` nothing inside; \`dress\` is
+  opening without a door, \`openEnds\` the sides in view and their finish, \`hidden\` the front behind the row that turns at the corner, \`empty\` nothing inside; \`dress\` is
   finishes, fronts, handles, each said once with its pieces. \`colours\` names each finish.
 - A front or board says what it belongs to: \`door\`, \`board\`, or the \`bay\` and \`fitting\` it came with; \`behind\` is the door over
   it, \`closes\` the openings one door covers. A fitting's own \`front\`, \`hinge\`, \`tiers\`, \`tray\` and \`mm\` are told where it has them.
 - \`"piece": n\` adds \`around\` (what is beside, before, over, under and behind it, by number, and how far \`away\`) and the sizes
-  it, a fitting and a door leaf are made in (\`canBe\`, \`heightCanBe\`, \`leafCanBe\`); \`"part": "room"\` adds \`around\` to all in it.
+  it, a fitting and a door leaf are made in (\`canBe\`, \`heightCanBe\`, \`leafCanBe\`), with each fitting's \`load\`; \`"part": "room"\` adds \`around\` to all in it.
 - Read each piece's \`warnings\`: an action can be done and still not give what was asked (a door style made plain,
   \`dress.fronts.madeAs\`; a step in the worktop). The warning says what to change.
 - In actions, a choice's \`means\` say what each value is, or \`catalog\` where to read it; its \`notes\` say which values would

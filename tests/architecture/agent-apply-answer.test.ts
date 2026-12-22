@@ -29,7 +29,8 @@ test('a cabinet taken out answers with what is gone, the new numbers after it, a
   assert.deepEqual(changed.gone, [21]);
   assert.deepEqual(changed.renumbered, [{ was: 22, now: 21 }, { was: 23, now: 22 }, { was: 24, now: 23 }]);
   assert.deepEqual(changed.walls.map((w: any) => [w.wall, w.freeAtWallCabinets.map((f: any) => [f.from, f.to])]), [[2, [[200, 260]]]]);
-  assert.deepEqual(changed.pieces ?? [], [], 'the others are as they were');
+  assert.deepEqual(changed.pieces.map((p: any) => [p.piece, Object.keys(p).slice(2), Object.keys(p.openEnds)]), [[20, ['openEnds'], ['right']], [21, ['openEnds'], ['left']]],
+    'its two neighbours show the side it stood against; the others are as they were');
 });
 test('a cabinet added answers with it by its number, whole, and its wall', async () => {
   const { apply } = await working('u-kitchen'), { changed } = await apply({ do: 'add', kitchen: { unit: 'upper', against: 3, from: 67, width: 38 } });

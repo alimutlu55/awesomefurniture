@@ -33,13 +33,13 @@ export function createStepValues({ studioCtx }: { readonly studioCtx: StudioCont
 
   /** Why a choice's value is refused, with what it takes instead. */
   function choiceProblem(name: string, field: Extract<StepField, { is: 'choice' }>, fields: Readonly<Record<string, unknown>>,
-    allowed: readonly string[], design: EditorState, offer: StepOffer, bay: number): string {
-    const given = fields[name], takes = `${field.what}: ${listedValues(field, allowed, fields)}.`;
+    allowed: readonly string[], design: EditorState, offer: StepOffer, bay: number, why?: string): string {
+    const given = fields[name], takes = `${field.what}: ${listedValues(field, allowed, fields)}.${why && !(name === 'kind' && field.topic === 'fittings') ? ` "${given}": ${why}` : ''}`;
     if (!allowed.length && field.none) return field.none;
     if (typeof given !== 'string') return takes;
     if (name === 'kind' && fitting(given) && field.topic === 'fittings') {
       const fit = offer.offersFitting(given) ? fittingFit(studioCtx, design, given as FittingKind, bay) : undefined;
-      return `${fitting(given)!.name}: ${fit?.ok === false ? fit.reason : 'not offered here'}. ${takes}`;
+      return `${fitting(given)!.name}: ${fit?.ok === false ? fit.reason : why ?? 'not offered here'}. ${takes}`;
     }
     if (name === 'decor') {
       const offered = offeredItem(offer.studioCtx, 'materials', given);

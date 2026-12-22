@@ -16,6 +16,7 @@ import { fittingHeightsOf } from '../../domain/wardrobe/fitting-size-values';
 import { HINGE_LEAST_EDGE } from '../../domain/wardrobe/hinges';
 import { SLIDING_LIMITS, slides } from '../../domain/wardrobe/sliding-doors';
 import { createSceneDescriber } from './describe-scene';
+import { createFittingLoads } from './fitting-loads';
 import { dressedPiece } from './read-design';
 import { createRoomCounter } from './room-for';
 
@@ -34,7 +35,7 @@ const sized = <T extends Extent>(part: T) => ({ ...part, width: r1(part.across[1
 
 export function createPieceView({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createPieceView');
-  const { describePiece, describeRoom } = createSceneDescriber({ studioCtx }), { countRoom } = createRoomCounter({ studioCtx });
+  const { describePiece, describeRoom } = createSceneDescriber({ studioCtx }), { countRoom } = createRoomCounter({ studioCtx }), loadsOf = createFittingLoads({ studioCtx });
 
   /** The sizes a piece of its kind is made in, no taller than the room over where it stands (a ceiling that comes down over
    * it stops it lower still). What is in it and beside it can stop it before. */
@@ -59,9 +60,10 @@ export function createPieceView({ studioCtx }: { readonly studioCtx: StudioConte
     const cabinet = scene.wardrobes[n - 1];
     if (!cabinet) return null;
     const { state } = cabinet, input = designInput(scene), read = readPieces(studioCtx, input, undefined, new Set([n]))[0]!, piece = dressedPiece(read, describePiece(scene, cabinet, n - 1));
+    const loads = piece.inside.length ? loadsOf(input, cabinet.id) : null;
     const view = {
       ...countRoom(state), ...piece, height: r1(state.h), canBe: pieceSizes(scene, cabinet), around: surroundings(studioCtx, input)({ piece: n }),
-      inside: piece.inside.map(f => { const { min, max } = fittingHeightsOf(state, f.what); return { ...sized(f), heightCanBe: [min, max] }; }),
+      inside: piece.inside.map(f => { const { min, max } = fittingHeightsOf(state, f.what); const load = loads?.get(`${f.bay}.${f.fitting}`); return { ...sized(f), heightCanBe: [min, max], ...(load ? { load } : {}) }; }),
       open: piece.open.map(sized), fronts: piece.fronts.map(sized), ...(piece.noDoor ? { noDoor: piece.noDoor.map(sized) } : {}),
       ...(!read.fixture && pieceCapabilities(studioCtx, state).doors === true ? { leafCanBe: leafSizes(state) } : {}),
     };

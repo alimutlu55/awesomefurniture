@@ -1,5 +1,4 @@
-import { wallFace } from '../domain/studio/studio';
-import type { EditorScene, EditorState } from '../application/projects/editor-scene';
+import type { EditorCabinet, EditorScene, EditorState } from '../application/projects/editor-scene';
 import { AGENT_STEPS, runSpecSteps, type SpecStepDef, type StepOffer } from '../application/spec/spec-steps';
 import { createSpecFit } from '../application/spec/build-spec-fit';
 import { createPieceView } from '../application/spec/piece-view';
@@ -8,7 +7,9 @@ import { allowedRange, catalogQuery, LISTED_VALUES } from '../application/spec/s
 import { ROOM_STEPS, PREFIX, isPart, roomPartNumbers, type RoomPart, type RoomStepDef } from '../application/spec/room-steps';
 import { hangsOnWall } from '../domain/furniture/piece-stand';
 import { roomHeight } from '../domain/studio/studio';
+import { placeOnWall, turned } from '../domain/practice/wall-place';
 import { addFields, addable } from './agent-add-fields';
+import { ADDS, createAddPlaces } from './agent-adds';
 import { cabinetDoors } from '../domain/wardrobe/door-layout';
 import { leafKey } from '../domain/wardrobe/front-styles';
 import { isWorktopFixture } from '../domain/kitchen/kitchen-units';
@@ -49,7 +50,8 @@ export interface PartActions {
 
 /** The actions that are not steps of a registry: what each does, said once here for the actions tool and the guide. */
 const OWN = {
-  resize: 'Sets the piece\'s outside width, height or depth (cm). What stands beside it, the walls and the ceiling stop it, with the reason.',
+  resize: 'Sets the piece\'s outside width, height or depth (cm). Its middle, its back and its underside stay where they are; where a wall stops it (beside a kitchen unit, another unit too) it grows the other way. '
+    + 'A `move` with `from` after it sets where it stands. What stands beside it, the walls and the ceiling stop it, with the reason.',
   move: 'Stands the piece against a wall, its left side `from` cm along the wall inside the room (`side: "back"` for the wall\'s other face), or anywhere on the floor with `place`: its middle (x, z) and its turn in degrees. '
     + 'A piece that hangs goes up and down with `bottom`.',
   remove: 'Takes the piece out of the design.',
@@ -60,22 +62,6 @@ const OWN = {
   'change-fixture': 'Changes a fixture (by its number in view_design) as `room.fixtures` changes one, moves it along its wall with `at`, or takes it out with "remove": true.',
   'change-furnishing': 'Changes a furnishing (by its number in view_design), moves and turns it with `place` (x, z, turn), or takes it out with "remove": true.',
 } as const;
-/** What `add` puts in a room: the spec's name for it, the catalog topic that lists its ids, and what it does. */
-const ADDS = [
-  { what: 'wardrobe', topic: 'shapes', does: 'Adds a wardrobe, open and empty; with "steps" ("bays", then "place-fitting" in each) its inside is set out in the same call.',
-    example: (wall: number) => ({ against: wall, from: 0, width: 150, height: 240, depth: 60 }) },
-  { what: 'storage', topic: 'storage-pieces', does: 'Adds a storage piece (chest, sideboard, TV unit…).', example: (wall: number) => ({ piece: 'chest', against: wall }) },
-  { what: 'kitchen', topic: 'kitchen-units', does: 'Adds a kitchen unit, joined to the run on its wall.', example: (wall: number) => ({ unit: 'base', against: wall }) },
-  { what: 'set', topic: 'sets', does: 'Adds a ready-made set of pieces on a wall; the catalog says the floor each takes.', example: (wall: number) => ({ set: 'kitchen-straight', against: wall }) },
-  { what: 'fixture', topic: 'fixtures', does: 'Adds a toilet, basin or other fixture on a wall, its middle `at` cm along it.', example: (wall: number) => ({ kind: 'basin', wall, at: 60 }) },
-  { what: 'furnishing', topic: 'furnishings', does: 'Adds a bed, rug or other loose furniture: with `wall`, its back to that wall (`at`: its middle along it); else where there is room.',
-    example: (wall: number) => ({ kind: 'bed', type: 'double', wall }) },
-  { what: 'opening', topic: null, does: 'Adds a door, window or archway to a wall: by the wall and how far along it, or at a point of the plan (`at`).',
-    example: (wall: number) => ({ kind: 'window', wall, from: 100, width: 120, height: 120, sill: 90 }) },
-  { what: 'ceiling', topic: null, does: 'Adds a ceiling shape that comes down along a wall (stairs, a slope, a boxing), with its own profile points where given.',
-    example: (wall: number) => ({ wall, shape: 'stairs' }) },
-] as const;
-
 const kindOfPart = (ref: PartRef) => ref.fitting !== undefined ? 'fitting' : ref.board !== undefined ? 'board' : ref.door !== undefined ? 'door' : ref.bay !== undefined ? 'bay' : 'piece';
 /** The part a step is done to: the most specific reference among its fields. */
 const stepPart = (def: SpecStepDef): 'piece' | 'bay' | 'fitting' | 'board' | 'door' => {
@@ -122,7 +108,8 @@ function followed(def: SpecStepDef, fields: Record<string, Param>, design: Edito
   }
 }
 
-function stepOffer(def: SpecStepDef, design: EditorState, offer: StepOffer, ref: PartRef): ActionOffer | { why: string } {
+function stepOffer(def: SpecStepDef, stands: { readonly scene: EditorScene; readonly cabinet: EditorCabinet }, offer: StepOffer, ref: PartRef): ActionOffer | { why: string } {
+  const design = stands.cabinet.state;
   const applies = def.applies?.(design, offer) ?? true;
   if (applies !== true) return { why: applies };
   const bay = (ref.bay ?? 1) - 1, fields: Record<string, Param> = {}, example: Record<string, unknown> = { do: def.key, piece: ref.piece };
@@ -145,9 +132,9 @@ function stepOffer(def: SpecStepDef, design: EditorState, offer: StepOffer, ref:
     if (other && by && !field.optional && example[name] === undefined) example[name] = by[String(example[other])]?.[0];
   }
   const at = { bay, fitting: (ref.fitting ?? 1) - 1, board: (ref.board ?? 1) - 1, door: ref.door ?? '', leaf: ref.door ?? '', leafGiven: false };
-  const fits = def.fits?.(design, at, offer) ?? true;
+  const fits = def.fits?.(design, at, offer, stands) ?? true;
   if (fits !== true) return { why: fits };
-  Object.assign(example, def.sample?.(design, at, offer));
+  Object.assign(example, def.sample?.(design, at, offer, stands));
   const empty = Object.entries(fields).find(([, f]) => f.type === 'choice' && !f.optional && Array.isArray(f.values) && !f.values.length);
   if (empty) return { why: `${String(empty[1].what)}: nothing is offered or fits here now.` };
   return { do: def.key, does: def.does, fields, example };
@@ -163,6 +150,12 @@ function inside(studioCtx: StudioContext, state: EditorState) {
   };
 }
 
+/** Where a piece stands now, as `move` takes it: along its wall, or on the floor. */
+function standsNow({ studio }: EditorScene, { x, z, angle, state: { w, d } }: EditorCabinet) {
+  const at = placeOnWall(studio, { x, z, angle, w, d }), r1 = (v: number) => Math.round(v * 10) / 10;
+  return typeof at.against === 'number' && at.from !== null ? { against: at.against, ...(at.side ? { side: at.side } : {}), from: at.from } : { place: { x: r1(x), z: r1(z), turn: turned(angle) } };
+}
+
 function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartActions {
   const cabinet = scene.wardrobes[(ref.piece ?? 0) - 1];
   if (!cabinet) return { part: ref, actions: [], notNow: [{ do: '', why: `There is no piece ${ref.piece}: the design has ${scene.wardrobes.length}.` }] };
@@ -174,7 +167,7 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
       : ref.board !== undefined && !(ref.board >= 1 && ref.board <= boards) ? `There is no board ${ref.board}: the piece has ${boards} loose board${boards === 1 ? '' : 's'}.` : null;
   if (absent) return { part: ref, actions: [], notNow: [{ do: '', why: absent }] };
   for (const def of AGENT_STEPS.filter(d => stepPart(d) === kind && (d.offeredOn?.(design) ?? true))) {
-    const found = stepOffer(def, design, offer, ref);
+    const found = stepOffer(def, { scene, cabinet }, offer, ref);
     if ('why' in found) { notNow.push({ do: def.key, why: found.why }); continue; }
     if (tryable(def)) {
       const trial = structuredClone(design), { piece: _piece, ...fields } = found.example;
@@ -194,7 +187,7 @@ function pieceActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartA
         example: { do: 'resize', piece: ref.piece, width: design.w },
         fields: Object.fromEntries(Object.entries(createPieceView({ studioCtx: offer.studioCtx }).pieceSizes(scene, cabinet)).map(([side, [min, max]]) => [side, { type: 'number', min, max, optional: true }])) },
       { do: 'move', does: OWN.move + (onTop ? ' It stays on a worktop: off one it is refused with the nearest place that works.' : ''),
-        example: { do: 'move', piece: ref.piece, ...(onTop ? { place: { x: at(cabinet.x), z: at(cabinet.z), turn: at(cabinet.angle) } } : { against: walls[0] ?? 1, from: 0 }) },
+        example: { do: 'move', piece: ref.piece, ...(onTop ? { place: { x: at(cabinet.x), z: at(cabinet.z), turn: at(cabinet.angle) } } : standsNow(scene, cabinet)) },
         fields: { against: { type: 'choice', values: walls, optional: true }, side: { type: 'choice', values: ['front', 'back'], means: WALL_SIDE_MEANS, optional: true, what: 'The wall\'s face' },
           from: { type: 'number', min: 0, optional: true },
           ...(hangsOnWall(design) ? { bottom } : {}),
@@ -218,24 +211,32 @@ const roomStepPart = (def: RoomStepDef): RoomPart | 'room' => Object.values(def.
 function roomActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartActions {
   const room = scene.studio, numbers = (part: RoomPart) => room ? roomPartNumbers(room, part) : [], walls = numbers('wall');
   const scope = ROOM_PARTS.find(part => part !== 'wall' && ref[part] !== undefined) ?? (ref.wall !== undefined ? 'wall' : 'room');
-  // An example stands its piece on the longest wall, where most things fit.
-  const lengths = room ? room.walls.map(w => [Number(w.id.slice(1)), wallFace(room, w)?.length ?? 0] as const).sort((a, b) => b[1] - a[1]) : [];
-  const roomiest = lengths[0]?.[0] || walls[0] || 1;
-  const add = ({ what, topic, does, example }: typeof ADDS[number]): ActionOffer =>
-    ({ do: 'add', does, fields: ref.add === undefined ? Object.keys(addFields(offer.studioCtx, what)) : { [what]: { type: 'object', fields: addFields(offer.studioCtx, what),
+  const placeFor = createAddPlaces(offer.studioCtx, scene, ref.wall), notNow: { do: string; why: string }[] = [];
+  const add = (thing: typeof ADDS[number]): ActionOffer[] => {
+    const { what, topic, does, example } = thing, place = placeFor(thing);
+    if ('why' in place) { notNow.push({ do: 'add', why: place.why }); return []; }
+    return [{ do: 'add', does, fields: ref.add === undefined ? Object.keys(addFields(offer.studioCtx, what)) : { [what]: { type: 'object', fields: addFields(offer.studioCtx, what),
       what: `A ${what}, with these fields${topic ? `; its ids are in catalog {"topic":"${topic}"}` : ''}. A field that is itself an object is set out in guide {"topic":"spec"}` } },
-      example: { do: 'add', [what]: example(ref.wall ?? roomiest) } });
+      example: { do: 'add', [what]: example(place) } }];
+  };
   // One thing asked for by name is set out in full; the room's whole list names their fields, so it stays short enough to read.
   if (ref.add !== undefined) {
-    return addable(ref.add) ? { part: ref, actions: ADDS.filter(a => a.what === ref.add).map(add), notNow: [] }
+    return addable(ref.add) ? { part: ref, actions: ADDS.filter(a => a.what === ref.add).flatMap(add), notNow }
       : { part: ref, actions: [], notNow: [{ do: 'add', why: `"${ref.add}" is not added: ${ADDS.map(a => `"${a.what}"`).join(', ')} are.` }] };
   }
-  const stepOffer = (step: RoomStepDef): ActionOffer => {
+  /** The parts of the room a step can be done to as they are, and why not the others. */
+  const takers = (step: RoomStepDef) => {
+    const part = roomStepPart(step), not: Record<number, string> = {};
+    if (part === 'room' || !room) return { numbers: [], not };
+    for (const n of numbers(part)) { const takes = step.takes?.(room, PREFIX[part] + n) ?? true; if (takes !== true) not[n] = takes; }
+    return { numbers: numbers(part).filter(n => !(n in not)), not };
+  };
+  const roomStepOffer = (step: RoomStepDef): ActionOffer => {
     const fields: Record<string, Param> = {}, example: Record<string, unknown> = { do: step.key };
     for (const [name, field] of Object.entries(step.fields)) {
       if (isPart(field)) {
-        const there = numbers(field.is), given = ref[field.is];
-        fields[name] = { type: 'choice', what: `A ${PART_NAMES[field.is]}, by its number in view_design {"part":"room"}`, values: there };
+        const taking = takers(step), there = field.is in example ? numbers(field.is) : taking.numbers, given = ref[field.is];
+        fields[name] = { type: 'choice', what: `A ${PART_NAMES[field.is]}, by its number in view_design {"part":"room"}`, values: there, ...(field.is in example || !Object.keys(taking.not).length ? {} : { notNow: taking.not }) };
         // A second part of the same kind (the corner another is joined into) is another one than the first.
         example[name] = field.is in example ? there.find(n => n !== example[field.is]) : given ?? there[0];
       } else if (field.is === 'number') fields[name] = { type: 'number', what: field.what, min: field.min, max: field.max, ...(field.optional ? { optional: true } : {}) };
@@ -249,10 +250,13 @@ function roomActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartAc
   /** Why a step cannot be done now: no room, or none of the part it is done to. */
   const missing = (step: RoomStepDef) => {
     const part = roomStepPart(step);
-    return !room ? 'The design has no room.' : part !== 'room' && !numbers(part).length ? `The room has no ${PART_NAMES[part]}.` : null;
+    if (!room) return 'The design has no room.';
+    if (part === 'room') return null;
+    const { numbers: takes, not } = takers(step), named = ref[part];
+    return !numbers(part).length ? `The room has no ${PART_NAMES[part]}.` : named !== undefined ? not[named] ?? null : takes.length ? null : [...new Set(Object.values(not))].join(' ');
   };
   const own: ActionOffer[] = scope !== 'room' && scope !== 'wall' ? [] : [
-    ...ADDS.map(add),
+    ...ADDS.flatMap(add),
     { do: 'paint', does: OWN.paint, example: { do: 'paint', wall: ref.wall ?? walls[0] ?? 1, color: '#e5e2d8', finish: 'matte' },
       fields: { wall: { type: 'choice', values: walls, optional: true }, color: { type: 'string', what: '"#rrggbb"' },
         paint: { type: 'string', what: 'a maker\'s paint id, catalog {"topic":"wall-paints"}', optional: true },
@@ -262,8 +266,8 @@ function roomActions(scene: EditorScene, ref: PartRef, offer: StepOffer): PartAc
   ];
   const none = scope === 'room' ? STANDING.filter(s => !room?.[s.list]?.length).map(s => ({ do: s.do, why: `The room has no ${s.what} to change: add one first.` })) : [];
   return {
-    part: ref, notNow: [...steps.flatMap(step => { const why = missing(step); return why ? [{ do: step.key, why }] : []; }), ...none],
-    actions: [...steps.filter(step => !missing(step)).map(stepOffer), ...own],
+    part: ref, notNow: [...notNow, ...steps.flatMap(step => { const why = missing(step); return why ? [{ do: step.key, why }] : []; }), ...none],
+    actions: [...steps.filter(step => !missing(step)).map(roomStepOffer), ...own],
     ...(room && scope === 'room' ? { inside: Object.fromEntries(ROOM_PARTS.map(part => [part === 'opening' ? 'openings' : part + 's', numbers(part)])) } : {}),
     ...(own.length ? { more: 'An "add" lists the names of its fields: "add": "wardrobe" here sets out each one of a wardrobe\'s.' } : {}),
   };

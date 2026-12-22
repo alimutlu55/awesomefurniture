@@ -4,6 +4,7 @@ import { worktopOn } from '../../domain/catalog/suited-height';
 import { standsInRuns } from '../../domain/furniture/furniture';
 import { hangsOnWall } from '../../domain/furniture/piece-stand';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
+import { pullDownRail } from '../../domain/geometry/wardrobe-rules/lowered-fitting';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import type { EditorState } from '../projects/editor-scene';
@@ -19,6 +20,16 @@ const refuse = (message: string): never => { throw new Error(message); };
 const topOf = (design: EditorState, offer: StepOffer, at: StepRun['at']) => createWardrobeGeometry(offer.studioCtx, () => design).computeLayout(at.bay)[at.fitting];
 const followsPerson = (design: EditorState, offer: StepOffer) => design.unit === undefined ? !!followedHeight(offer.studioCtx, design) : !!kitchenUnit(design.unit).heightFor;
 
+const MAX_REACH = 250;
+/** The reach a pull-down rail in this place needs: the project's where that does, else the next 5 cm that does; none where none goes. */
+function pullsDownFor(design: EditorState, offer: StepOffer, at: StepRun['at']): number | undefined {
+  const does = (reach: number) => !!pullDownRail(offer.studioCtx, design, at.bay, at.fitting, reach), own = design.profile.reach;
+  if (does(own) || !does(MAX_REACH)) return does(own) ? own : undefined;
+  let reach = Math.ceil(own / 5) * 5;
+  while (reach < MAX_REACH && !does(reach)) reach += 5;
+  return Math.min(reach, MAX_REACH);
+}
+
 export const COMFORT_STEPS: readonly SpecStepDef[] = [
   { key: 'lower-fitting', does: 'Brings a drawer, a rail, an oven or a microwave that is too high down until its top is `top` cm above the inside floor or lower, as Design check\'s "Lower the drawer" and "Lower the rail" do: '
       + 'a drawer to the highest place there, into free room or changing places with what is under it; a rail with its garments, shortened down to the least they need; '
@@ -28,17 +39,21 @@ export const COMFORT_STEPS: readonly SpecStepDef[] = [
     fits: (design, at) => ['pullout' as const, 'hanging' as const].some(trait => hasTrait(design.secs[at.bay]?.[at.fitting]?.k, trait)) || fitting(design.secs[at.bay]?.[at.fitting]?.k)?.works === 'hot' ? true
       : 'Only a drawer, a pull-out, a rail, an oven or a microwave is lowered so: move-fitting moves any fitting.',
     sample: (design, at, offer) => { const q = topOf(design, offer, at); return q ? { top: r1(q.relY1) } : {}; },
+    already: ({ design, at, value, offer }) => (topOf(design, offer, at)?.relY1 ?? Infinity) <= Number(value.top) + .05,
     run: ({ commands, at, value }) => { commands.lowerFittings(at.bay, [at.fitting], Number(value.top)); } },
   { key: 'pull-down-rail', does: 'Changes a hanging rail for one that pulls down, in the same place, as Design check\'s "Pull-down rail" does: for a rail over the person\'s reach. '
       + 'Refused where it does not fit or its handle is still out of reach.',
-    fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' }, reach: { is: 'number', what: 'How high the person reaches above the piece\'s foot, in cm; left out, the project\'s reach', min: 60, max: 250, optional: true } },
+    fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' }, reach: { is: 'number', what: 'How high the person reaches above the piece\'s foot, in cm; left out, the project\'s reach', min: 60, max: MAX_REACH, optional: true } },
     tools: [], hand: 'Pull-down rail, tapped in Design check.',
-    fits: (design, at) => hasTrait(design.secs[at.bay]?.[at.fitting]?.k, 'fixedRail') ? true : 'It is not a rail at a fixed height.',
+    fits: (design, at, offer) => !hasTrait(design.secs[at.bay]?.[at.fitting]?.k, 'fixedRail') ? 'It is not a rail at a fixed height.'
+      : pullsDownFor(design, offer, at) ? true : 'A pull-down rail does not fit there, or is not offered here.',
+    sample: (design, at, offer) => { const reach = pullsDownFor(design, offer, at); return reach === undefined || reach === design.profile.reach ? {} : { reach }; },
     run: ({ design, commands, at, value }) => { commands.toPullDownRail(at.bay, at.fitting, Number(value.reach ?? design.profile.reach)); } },
   { key: 'hang-height', sets: true, room: true, does: 'Sets how high a piece on the wall hangs: its underside above the room\'s floor, as typing its height over the floor does.',
     fields: { height: { is: 'number', what: 'Its underside above the room\'s floor, in cm', min: 0, max: 300 } },
     tools: ['piece:resize'], hand: 'Hang it lower, tapped in Design check; a wall unit dragged up or down its wall.',
     offeredOn: design => hangsOnWall(design), applies: design => hangsOnWall(design) ? true : 'It stands on the floor: hang it on the wall first (stand).',
+    sample: (_design, _at, _offer, stands): Record<string, number> => stands ? { height: r1(stands.cabinet.y) } : {},
     run: ({ piece, value }) => {
       const { cabinet, commands } = piece!, to = Number(value.height);
       if (Math.abs(cabinet.y - to) < .05) return;

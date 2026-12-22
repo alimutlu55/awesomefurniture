@@ -17,6 +17,7 @@ import { fittingFrontType, FRONT_TYPES } from '../wardrobe/front-types';
 import { slides } from '../wardrobe/sliding-doors';
 import { wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import { resolveShape, sectionOrigins } from '../wardrobe/shape/wardrobe-shape';
+import { type OpenEnds, openEnds } from './open-ends';
 import { placeOf } from './piece-place';
 import { r1, r2, turned } from './wall-place';
 
@@ -53,6 +54,8 @@ export interface PieceReading {
   readonly hidden?: readonly Reach[];
   /** Panes built on to its sides by the settings of the piece: how wide each is. */
   readonly sidePanels?: Readonly<Partial<Record<'left' | 'right', number>>>;
+  /** Its sides that nothing stands against: the heights they are seen at, and the finish they show. */
+  readonly openEnds?: OpenEnds;
 }
 export type Reach = readonly [number, number];
 /** Where a part is on its piece: `across` from the piece's left side, `up` off the room's floor. */
@@ -117,6 +120,7 @@ export function readPiece(studioCtx: StudioContext, piece: PlacedPiece, all: rea
   };
   const fronts = [...boards.filter(b => b.stock === 'front' || b.stock === 'door').map(readFront), ...hung.filter(f => f.own).map(f => ({ ...frontWords(f), opens: f.opens, own: true as const, ...span(f) }))];
   const hidden = faces.filter(s => s.covered).map(s => [r1(s.from), r1(s.to)] as const);
+  const ends = openEnds(studioCtx, piece, all, boards, studio);
   const panes = all.filter(p => p.attachedTo === piece.id).map(p => [p.mark.endsWith('L') ? 'left' : 'right', r1(p.design.w)] as const);
   return {
     kind: pieceKind(design), ...(standsInRuns(design) && !design.unitType ? {} : { name: pieceName(studioCtx, piece) }),
@@ -129,7 +133,7 @@ export function readPiece(studioCtx: StudioContext, piece: PlacedPiece, all: rea
       ...span({ x0: origins[i]! + q.x0, x1: origins[i]! + q.x1, y0: q.y0, y1: q.y1 }) }))),
     boards: inner.map(readBoard).sort(inOrder), open,
     fronts: fronts.sort(inOrder),
-    ...(hidden.length ? { hidden } : {}), ...(panes.length ? { sidePanels: Object.fromEntries(panes) } : {}),
+    ...(hidden.length ? { hidden } : {}), ...(panes.length ? { sidePanels: Object.fromEntries(panes) } : {}), ...(Object.keys(ends).length ? { openEnds: ends } : {}),
   };
 }
 const inOrder = (a: Extent, b: Extent) => a.across[0] - b.across[0] || a.up[0] - b.up[0];
