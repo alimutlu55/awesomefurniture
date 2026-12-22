@@ -62,6 +62,8 @@ export interface PieceContext {
   /** Forgets what the room's commands said, and what they said last since: why one refused. */
   readonly listen: () => void;
   readonly heard: () => string | undefined;
+  /** Says what a step did otherwise than it was asked, though it was done: told in the answer, and in the piece's warnings. */
+  readonly tell?: (said: string) => void;
 }
 
 export interface StepRun {

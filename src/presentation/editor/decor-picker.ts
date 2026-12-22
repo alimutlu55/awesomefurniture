@@ -11,6 +11,7 @@ import { appendEqualDoors } from './equal-doors-offer';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 import type { PickLoad } from './piece-picker.ports';
+import { createStyleCards, type StyleCardsPorts } from './style-cards';
 import { handleFinishDef } from '../../domain/wardrobe/handles';
 import { createDrawerRunnerRow } from './drawer-runner-row';
 import { createSlidingDoorsPanel, syncSlidingDoors, type SlidingPanelCommands } from './sliding-doors-panel';
@@ -31,12 +32,12 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
   };
 
   /**
-   * The Finish panel: the boards of the piece with their finishes and large real samples (material-panel.ts) first; the
-   * rarer choices under More: designer palettes, drawer interiors and back panels. Given `handles`, the Fronts panel
+   * The Finish panel: the finished styles (style-cards.ts), then the boards of the piece with their finishes and large real
+   * samples (material-panel.ts); the rarer choices under More: designer palettes, drawer interiors and back panels. Given `handles`, the Fronts panel
    * (handles-panel.ts) is mounted there: the doors' style, the handle, its colour and size, the fittings' metal. A finish
    * chosen goes on the selected piece; All puts it on every piece.
    */
-  function bindDecorPicker(root: HTMLElement, piece: Commands, all: AllPorts | undefined, handles: HTMLElement | null | undefined) {
+  function bindDecorPicker(root: HTMLElement, piece: Commands, all: AllPorts | undefined, handles: HTMLElement | null | undefined, style?: Omit<StyleCardsPorts, 'studioCtx'>) {
     const document = root.ownerDocument;
     root.classList.add('decor-picker');
     root.replaceChildren();
@@ -50,6 +51,11 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
       ...(all ? { pick: part => all.pick(decorPick(part.zone, part.id)) } : {}),
     });
     panels.set(root, panel);
+    if (style) {
+      const cards = createStyleCards(document, { studioCtx, ...style });
+      styleCards.set(root, cards);
+      root.append(cards.element);
+    }
     root.append(panel.element);
     // More: what is chosen less often.
     const more = document.createElement('details');
@@ -91,6 +97,7 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
 
   function syncDecorPicker(root: HTMLElement, design: EditorDesign) {
     panels.get(root)?.sync(design);
+    styleCards.get(root)?.sync();
     const materials = resolveMaterials(design), zones = boardFinishZones(design), single = isSingleBoardUnit(design);
     const more = root.querySelector<HTMLElement>('.mp-more-section');
     if (more) more.hidden = single;
@@ -114,8 +121,9 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
   return { bindDecorPicker, syncDecorPicker };
 }
 const panels = new WeakMap<HTMLElement, ReturnType<typeof createMaterialPanel>>();
+const styleCards = new WeakMap<HTMLElement, ReturnType<typeof createStyleCards>>();
 /** Each picker's Fronts panel, and what its catalog allows the doors' gap to be (B69). */
 const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createHandlesPanel>; root: HTMLElement; limits: StudioContext['limits'] }>();
 
-export function enterFinish(root: HTMLElement) { panels.get(root)?.enter(); }
+export function enterFinish(root: HTMLElement) { panels.get(root)?.enter(); styleCards.get(root)?.sync(); }
 export function enterDoors(root: HTMLElement) { handlePanels.get(root)?.panel.enter(); }

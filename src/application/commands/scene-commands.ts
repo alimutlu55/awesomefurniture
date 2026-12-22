@@ -3,6 +3,7 @@ import { createKitchenConstructionCommands } from './kitchen-construction';
 import { createPieceStandCommands } from './piece-stand-commands';
 import { createTopCommands } from './top-commands';
 import { createTopLoadCommands } from './top-load-commands';
+import { createStyleCommands } from './style-commands';
 import { createCornerCommands } from './corner-commands';
 import { createWallStripCommands } from './wall-strip-commands';
 import { hangingHeight } from '../../domain/catalog/starting-values';
@@ -139,6 +140,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, resize: (axis, value) => late.size(axis, value) }),
         ...createTopCommands(studioCtx, { checkpoint, refused: announce, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('That top', c) : null }),
         ...createTopLoadCommands(studioCtx, { checkpoint, refused: announce, active }),
+        ...createStyleCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report: announce, collides: c => collision.cabinetCollides(c) }),
         /** A new default design, replacing every wardrobe and the entire room in one undo step. */
         resetScene() {
             checkpoint();

@@ -122,6 +122,7 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
     tools: (): string[][] => furniture() && pieces().length
       ? TOOL_ACTIONS.filter(([key]) => key === 'measure' || pieces().length > 1 && (key !== 'copy-finish' || !!selectionState.focusOn)) : [],
     several,
+    scope,
     leave,
     /** Runs a tool or an action on several pieces; false when `key` is neither. */
     act(key: string): boolean {

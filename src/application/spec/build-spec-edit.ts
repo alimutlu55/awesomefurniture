@@ -3,7 +3,7 @@ import { isWorktopFixture, kitchenUnit } from '../../domain/kitchen/kitchen-unit
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { samePlace } from '../projects/hood-following';
 import { createWorktopSettling, worktopSettled } from '../projects/worktop-settling';
-import type { RoomBuild } from './build-spec-room';
+import { inBuild, type RoomBuild } from './build-spec-room';
 import { createPiecePlacing } from './place-piece';
 import { runSpecSteps, type StepOffer } from './spec-steps';
 
@@ -50,7 +50,7 @@ export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefi
       }
       const wrong = placePiece(build, cabinet, e, path, { its: 'Its', it: 'It' });
       if (wrong) return problems.push(wrong);
-      if (e.steps?.length) problems.push(...runSpecSteps(cabinet.state, e.steps, offer, path + '.steps', { scene, cabinet, commands, heard: build.heard, listen: build.listen }));
+      if (e.steps?.length) problems.push(...runSpecSteps(cabinet.state, e.steps, offer, path + '.steps', inBuild(build, cabinet)));
     });
   };
   const onTop = (c: EditorCabinet) => isWorktopFixture(c.state), placed = [...lifted].filter(c => onTop(c) && !gone.has(c));

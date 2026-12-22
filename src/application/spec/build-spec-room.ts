@@ -8,6 +8,7 @@ import { moveFurnishing, setFurnishingSize } from '../../domain/studio/furnishin
 import { FINISHES, FIXTURES, fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS, FURNISHING_FINISHES, furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
 import type { StudioContext } from '../../domain/catalog/studio-context';
+import type { PieceContext } from './spec-step-types';
 
 /**
  * The parts of a spec's room that a person adds and changes in Studio, built by the editor's own room commands: wall
@@ -34,6 +35,9 @@ export interface RoomBuild {
   readonly askedAt: Map<number, string>;
 }
 export interface PieceNote { readonly piece: EditorCabinet; readonly said: string }
+/** A piece in the room being built, for its steps (spec-step-types.ts). */
+export const inBuild = ({ scene, commands, heard, listen, notes }: RoomBuild, cabinet: EditorCabinet): PieceContext =>
+  ({ scene, cabinet, commands, heard, listen, tell: said => { notes.push({ piece: cabinet, said }); } });
 
 const wallId = (n: number) => 'w' + n;
 const numbers = (scene: EditorScene) => (scene.studio?.walls ?? []).map(w => w.id.replace(/^w/, '')).join(', ');

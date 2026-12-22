@@ -3769,6 +3769,14 @@
           "kitchen": "induction"
         }
       }
+    },
+    "piece-styles": {
+      "allow": [],
+      "declined": [
+        "calm-modern",
+        "scandinavian",
+        "classic"
+      ]
     }
   },
   "features": {
