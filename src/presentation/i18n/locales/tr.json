@@ -1320,7 +1320,6 @@
   "No board made for drawer boxes fits these runners.": "Çekmece kasası için olan hiçbir levha bu raylara uymuyor.",
   "Some doors keep their hinges: no soft closing ones are offered for them.": "Bazı kapaklar menteşelerini korur: onlar için yavaş kapanan menteşe sunulmuyor.",
   "{0:ui} Some doors keep their hinges: no soft closing ones are offered for them.": "{0} Bazı kapaklar menteşelerini korur: onlar için yavaş kapanan menteşe sunulmuyor.",
-  "The back stays as it is: a groove would take {0:n} mm of depth that clothes on hangers need.": "Arka olduğu gibi kalır: kanal, askıdaki giysilerin ihtiyaç duyduğu derinlikten {0} mm alırdı.",
   "The back stays as it is: {0:ui}.": "Arka olduğu gibi kalır: {0}.",
   "The drawer runners stay as they are: {0:ui}.": "Çekmece rayları olduğu gibi kalır: {0}.",
   "The drawer boxes stay as they are: {0:ui}.": "Çekmece kasaları olduğu gibi kalır: {0}.",

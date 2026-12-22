@@ -2435,20 +2435,6 @@
       ],
       "retired": [],
       "defaults": {}
-    },
-    "quality-levels": {
-      "known": [
-        "basic | Basic | platform",
-        "good | Good | platform",
-        "best | Best | platform"
-      ],
-      "offered": [
-        "basic",
-        "good",
-        "best"
-      ],
-      "retired": [],
-      "defaults": {}
     }
   },
   "parameters": {

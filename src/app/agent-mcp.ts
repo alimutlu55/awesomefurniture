@@ -40,7 +40,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
   const shares = saved && entry.agreement.includes('account') ? saved : null, store = (shares ?? inMemory())({ studioCtx, business: entry.id });
 
   const readyRooms = features.on('furniture-sets') && features.on('room-templates');
-  const ctx: DesignContext = { studioCtx, business: entry.id, store, origin, sketch, shareable: !!shares, readyRooms, prices };
+  const ctx: DesignContext = { studioCtx, business: entry.id, store, origin, sketch, shareable: !!shares, readyRooms };
   const design = { type: 'string', description: 'The design id start_design gave.' };
   const designGuide = () => {
     const offer = furnitureOffer(studioCtx);

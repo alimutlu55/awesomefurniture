@@ -3810,14 +3810,6 @@
         "socks"
       ],
       "declined": []
-    },
-    "quality-levels": {
-      "allow": [
-        "basic",
-        "good",
-        "best"
-      ],
-      "declined": []
     }
   },
   "features": {

@@ -1,8 +1,6 @@
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 
 const SHUT_TRAVEL = 0.0001, OPEN_TRAVEL = 0.999;
-/** How far a front opens when it only shows itself (peek), as a share of its whole travel. */
-const PEEK_TRAVEL = 0.35;
 type Target = 0 | 1;
 interface FrontGeometry {
     readonly geometry: string;
@@ -21,9 +19,7 @@ export function createFrontMotionState() {
     const itemKeys = new WeakMap<EditorItem, number>();
     const listeners = new Set<() => void>();
     let nextItemKey = 0, resetVersion = 0;
-    let request: ReadonlyMap<string, number> | null = null;
-    /** The front showing itself (peek), and the one to show once its piece is drawn anew. */
-    let peeking: string | null = null, waiting: (() => readonly string[]) | null = null;
+    let request: ReadonlyMap<string, Target> | null = null;
     /** The piece whose doors are kept open through its edits, and for how long (openDoors). */
     let kept: { readonly cabinet: number; readonly still: () => boolean } | null = null;
     /** The doors openDoors opened, which close again when their piece is left (leaveDoors): not those opened by hand. */
@@ -39,7 +35,7 @@ export function createFrontMotionState() {
 
     /** `under`: motions still running that this one goes along with, rather than stopping them. */
     function start(keys: readonly string[], target?: Target, under: typeof request = null) {
-        const commands = new Map<string, number>(under);
+        const commands = new Map<string, Target>(under);
         for (const key of keys) {
             const front = fronts.get(key);
             if (!front) continue;
@@ -54,7 +50,7 @@ export function createFrontMotionState() {
 
     /** Moved by hand: how these fronts stand is the person's choice from now on. */
     function byHand(keys: readonly string[], target?: Target) {
-        kept = peeking = waiting = null;
+        kept = null;
         for (const key of keys) { lent.delete(key); lookedOpen.delete(key); }
         if (looked) {
             const { base, cabinet } = looked;
@@ -62,15 +58,6 @@ export function createFrontMotionState() {
             if (keys.some(key => key.startsWith(doorFrontKey(cabinet, '')))) looked.doors = false;
         }
         return start(keys, target);
-    }
-
-    /** Opens the first of these fronts that can a little; `finish` shuts it again. Not while its piece has one open, or any moves. */
-    function showFront(which: () => readonly string[]) {
-        const shut = (piece: string) => [...fronts].every(([key, front]) => !key.startsWith(piece) || isShut(front));
-        const key = request ? undefined : which().find(one => fronts.has(one) && shut(one.slice(0, one.indexOf(':') + 1)));
-        if (key === undefined) return;
-        peeking = key;
-        request = new Map([[key, PEEK_TRAVEL]]);
     }
 
     const frontsOf = (cabinet: number) => [...fronts.keys()].filter(key => key.startsWith(`${cabinet}:`));
@@ -120,7 +107,7 @@ export function createFrontMotionState() {
                 changed = true;
             }
             if (changed) {
-                request = peeking = null;
+                request = null;
                 // An edit hangs the doors anew (their hinges move): the ones kept open stay open, a new one opens too.
                 if (kept) {
                     const doors = doorsOf(kept.cabinet);
@@ -130,23 +117,6 @@ export function createFrontMotionState() {
                 if (looked) start(lookedKeys(), 1, request);
                 notify();
             }
-            const show = waiting;
-            waiting = null;
-            if (show) showFront(show);
-        },
-        /** One front opens a little and shuts by itself, once: what has just changed about it, shown. `which` lists the fronts
-         * that would show it, the best first, and is asked when the pieces are next drawn: the change draws them. */
-        peek(which: () => readonly string[]) {
-            waiting = which;
-        },
-        /** The front showing itself is shut at once: a person has put a hand on the view. */
-        endPeek() {
-            waiting = null;
-            if (!peeking) return;
-            fronts.get(peeking)!.travel = 0;
-            request = peeking = null;
-            resetVersion++;
-            notify();
         },
         start: (keys: readonly string[], target?: Target) => byHand(keys, target),
         closeCabinet: (cabinet: number) => byHand(frontsOf(cabinet), 0),
@@ -203,7 +173,7 @@ export function createFrontMotionState() {
         },
         reset() {
             for (const front of fronts.values()) front.travel = 0;
-            request = kept = looked = peeking = waiting = null;
+            request = kept = looked = null;
             lent.clear(); lookedOpen.clear();
             resetVersion++;
             notify();
@@ -217,11 +187,8 @@ export function createFrontMotionState() {
             front.travel = value;
             if (crossedShutPosition) notify();
         },
-        finish(completed: ReadonlyMap<string, number>) {
-            if (request !== completed) return;
-            const back = peeking !== null && completed.get(peeking) === PEEK_TRAVEL ? peeking : null;
-            request = back === null ? null : new Map([[back, 0]]);
-            if (back === null) peeking = null;
+        finish(completed: ReadonlyMap<string, Target>) {
+            if (request === completed) request = null;
         },
         label(key: string) {
             return isShut(fronts.get(key)) ? 'Open' : 'Close';

@@ -4202,14 +4202,6 @@
         "jewellery",
         "socks"
       ]
-    },
-    "quality-levels": {
-      "allow": [],
-      "declined": [
-        "basic",
-        "good",
-        "best"
-      ]
     }
   },
   "features": {

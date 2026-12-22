@@ -35,7 +35,6 @@ svg.kitchen-art{filter:none}
 /* Finish: the piece's boards. Fronts: its doors (where it has whole-front doors), handles and fittings' metal. */
 #left[data-context-section="fronts"] [data-wardrobe-controls="material"],
 #left[data-context-section="handles"] [data-wardrobe-controls="handles"],
-#left[data-context-section="quality"] [data-wardrobe-controls="quality"],
 #left[data-context-section="leaf-front"] [data-wardrobe-controls="leaf-panel"],
 #left[data-context-section="drawer-front"] [data-wardrobe-controls="leaf-panel"],
 #left[data-context-section="leaf-material"] [data-wardrobe-controls="leaf-panel"],

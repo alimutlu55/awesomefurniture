@@ -1320,7 +1320,6 @@
   "No board made for drawer boxes fits these runners.": "Keine Platte für Schubkästen passt zu diesen Auszügen.",
   "Some doors keep their hinges: no soft closing ones are offered for them.": "Einige Türen behalten ihre Scharniere: Für sie werden keine gedämpften angeboten.",
   "{0:ui} Some doors keep their hinges: no soft closing ones are offered for them.": "{0} Einige Türen behalten ihre Scharniere: Für sie werden keine gedämpften angeboten.",
-  "The back stays as it is: a groove would take {0:n} mm of depth that clothes on hangers need.": "Die Rückwand bleibt, wie sie ist: Eine Nut nähme {0} mm Tiefe weg, die Kleidung auf Bügeln braucht.",
   "The back stays as it is: {0:ui}.": "Die Rückwand bleibt, wie sie ist: {0}.",
   "The drawer runners stay as they are: {0:ui}.": "Die Schubladenauszüge bleiben, wie sie sind: {0}.",
   "The drawer boxes stay as they are: {0:ui}.": "Die Schubkästen bleiben, wie sie sind: {0}.",
