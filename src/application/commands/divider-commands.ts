@@ -10,8 +10,10 @@ type Ports = {
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'dividerBounds' | 'dividerValid' | 'dividerMeasurements' | 'sectionSpaceMeasurements' | 'boardCopy' | 'clampDivider' | 'ceilingIn' | 'sectionSpaces'
         | 'moveWithAttachments' | 'sectionLayoutValid' | 'ceilingTop' | 'widths' | 'boardRun' | 'shelfCutRefusal'>;
     run(fn: () => void): void;
+    /** Makes a change of boards that takes no undo step of its own (a slider's step, a drag), the doors staying as they are. */
+    keepFronts(fn: () => void): void;
 };
-export function createDividerCommands({ getDesign, effects, rules, run, studioCtx }: Ports) {
+export function createDividerCommands({ getDesign, effects, rules, run, keepFronts, studioCtx }: Ports) {
     /** The design with a board moved to `v` and what is attached to it (`moveWithAttachments`), when
      * everything in its section still fits; else null. Nothing is changed. */
     function planMove(index: number, v: number) {
@@ -69,11 +71,9 @@ export function createDividerCommands({ getDesign, effects, rules, run, studioCt
         if (Math.abs(last - start) < .001 || !plan) {
             return false;
         }
-        getDesign().dividers = plan.dividers;
-        getDesign().secs[plan.i] = plan.secs;
-        getDesign().space = null;
-        getDesign().proposal = null;
-        return plan.moved ? 'all' : true;
+        const { dividers, secs, moved } = plan;
+        keepFronts(() => Object.assign(getDesign(), { dividers, secs: getDesign().secs.map((bay, k) => k === d.i ? secs : bay), space: null, proposal: null }));
+        return moved ? 'all' : true;
     }
     /** Height of a vertical divider, from its base. Limited by the slope above it and by
      * the shortest divider; a height the slope cannot reach is reported and kept as the
@@ -104,7 +104,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, studioCt
             getDesign().dividers[index]!.y1 = top;
             getDesign().space = null;
         };
-        if (preview) apply(); else run(apply);
+        if (preview) keepFronts(apply); else run(apply);
         return true;
     }
     /** Which end of loose shelf `index` is open, when one is: a shelf made shorter stands on its support at the other. */
@@ -132,7 +132,7 @@ export function createDividerCommands({ getDesign, effects, rules, run, studioCt
         const next = { ...d, x0, x1, area: { ...(d.area ?? { y0: 0, y1: rules.ceilingTop(d.i, 0, rules.widths()[d.i]!) }), x0, x1 } };
         if (!rules.dividerValid(next, index)) return say('The shelf cannot be that wide here');
         const apply = () => { getDesign().dividers[index] = next; getDesign().space = null; };
-        if (preview) apply(); else run(apply);
+        if (preview) keepFronts(apply); else run(apply);
         return true;
     }
     function setDividerClearance(index: number, side: 'top' | 'bottom' | 'before' | 'after', value: number) {
