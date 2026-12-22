@@ -253,7 +253,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState,
             plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements,
             ...(room ? { room } : {}), kitchenArray, ...(make ? { make } : {}), ...(sketch ? { sketch } : {}),
-            ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features, studioCtx: catalog, offer, studio, track, heights: heightOffer, comfort: comfortOffer.offers });
+            ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features, studioCtx: catalog, offer, studio, track, heights: heightOffer, comfort: comfortOffer.offers,
+            currency: () => priceEstimatesOn ? currency : undefined });
         bindKitchenConstruction({ studioCtx: specOffered.studioCtx, dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, limits: catalog.limits });
         bindShareMenu({ dom, shell, model, lifetime, shareLink: features.on('sharing') ? shareLink : undefined, track });
         bindLengthUnits({ dom, lifetime, redraw: () => { rendering.build(); inspector.update(true); rendering.redrawStudio(); } });

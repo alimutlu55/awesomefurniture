@@ -11,6 +11,7 @@ import { frontsBehindDoors, stayShutProblem } from '../wardrobe/door-contents';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { HUNG_FRONT_TYPES, frontTypeRefusal } from '../wardrobe/front-type-fit';
 import { pieceForm } from '../kitchen/kitchen-units';
+import { choosesQuality } from '../quality/offered-levels';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -25,7 +26,7 @@ const blocked = (reason: string): Can => ({ blocked: reason });
 
 export interface PieceCapabilities {
   readonly autoDesign?: Can; readonly addInside?: Can; readonly size: Can; readonly sketch?: Can; readonly make?: Can; readonly drawings?: Can;
-  readonly open?: Can; readonly finish?: Can; readonly doors?: Can; readonly duplicate: Can; readonly reset?: Can; readonly remove: Can;
+  readonly open?: Can; readonly finish?: Can; readonly doors?: Can; readonly quality?: Can; readonly duplicate: Can; readonly reset?: Can; readonly remove: Can;
 }
 export interface FrontCapabilities {
   /** Front: the tool that opens its style and its handle, on a front that has either. */
@@ -48,16 +49,18 @@ export type PartCapabilities = PieceCapabilities | FrontCapabilities | FittingCa
 /** What every piece of a kind can do, before its design is read: the kind states only Auto design and Sketch. */
 export function moduleCapabilities(module: Pick<FurnitureModule, 'autoDesign' | 'sketch'>): PieceCapabilities {
   return { ...(module.autoDesign ? { autoDesign: true } : {}), addInside: true, size: true, ...(module.sketch ? { sketch: true } : {}), make: true, drawings: true,
-    open: true, finish: true, doors: true, duplicate: true, reset: true, remove: true };
+    open: true, finish: true, doors: true, quality: true, duplicate: true, reset: true, remove: true };
 }
 
 /** A piece: derived from its physical form (cabinet, single cut board, or worktop appliance). On a cabinet, Open / close
- * is blocked while nothing on it opens (an oven, a microwave or a hood alone). */
+ * is blocked while nothing on it opens (an oven, a microwave or a hood alone), and Quality is there where the business
+ * offers more than one level (offered-levels.ts). */
 export function pieceCapabilities(studioCtx: StudioContext, design: EditorDesign): PieceCapabilities {
   const form = pieceForm(design);
   if (form === 'board') return { size: true, finish: true, duplicate: true, remove: true };
   if (form === 'appliance') return { size: true, duplicate: true, remove: true };
-  return { ...moduleCapabilities(furnitureModule(design)), open: opensAFront(studioCtx, design) ? true : blocked('Nothing on it opens') };
+  const { quality, ...can } = moduleCapabilities(furnitureModule(design));
+  return { ...can, ...(quality && choosesQuality(studioCtx) ? { quality } : {}), open: opensAFront(studioCtx, design) ? true : blocked('Nothing on it opens') };
 }
 
 /** How many leaves hang in a front's opening side by side: a unit door's as it is split, a fitting's wide door as two. A
