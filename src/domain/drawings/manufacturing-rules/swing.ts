@@ -17,6 +17,7 @@ import { fillerBesideDoor, handleProjection } from '../../wardrobe/door-room';
 import { frontSolids } from '../../wardrobe/front-travel';
 import { doorHandleHeight } from '../../wardrobe/front-values';
 import { handleExtent, handlePlacement, resolveLeafHandle } from '../../wardrobe/handles';
+import { wallNumber } from '../../practice/wall-place';
 import { stripProblem } from '../../wardrobe/wall-strips';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
@@ -92,7 +93,7 @@ export const swing: Rule = (studioCtx: StudioContext, input, pieces) => {
       };
       for (const solid of solids) {
         if (solid.owners.includes(p.id) || solid.bottom >= top || solid.top <= bottom) continue;
-        const name = solid.owners.length ? pieces.find(q => q.id === solid.owners[0])!.mark : 'wall ' + solid.key;
+        const name = solid.owners.length ? pieces.find(q => q.id === solid.owners[0])!.mark : 'wall ' + wallNumber(solid.key);
         if (intersects(square, solid.points)) { meets(name, true, opensBefore(s.swept, s.angle, solid.points)); continue; }
         const motion = board < 0 || !intersects(beside(width), solid.points) ? null : (motions ??= frontMotions(studioCtx, p, pieces, boards))[board];
         if (motion?.kind !== 'swing') continue;
