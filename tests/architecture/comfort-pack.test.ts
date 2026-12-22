@@ -9,6 +9,7 @@ import { COMFORT_RULES } from '../../src/domain/engine/rules/comfort-pack';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { railHeight } from '../../src/domain/geometry/wardrobe-rules/lowered-fitting';
 import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
+import { frontStacks } from '../../src/domain/wardrobe/drawer-stacks';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { make } from './buildability-cases';
@@ -157,6 +158,38 @@ test('with the person\'s height set, each height is held to theirs, and the work
   walk(scene, ['Set it to 104 cm']);
 });
 
+test('a microwave over the shoulder comes down with the oven under it, the drawers sharing what they give up', () => {
+  const tower = (person?: number) => { const room = editing(); room.scenes.addKitchenUnit('oven-tower', { beside: false }); if (person) room.scenes.setPersonHeight(person); return room.held.scene; };
+  for (const person of [undefined, 160, 170, 190]) assert.deepEqual(comfortOf(tower(person)), [], `${person}`);
+  const scene = tower(150), finding = only(scene), before = tops(scene);
+  assert.equal(finding.title, 'K1: the microwave at 127.8 cm is over the shoulder.');
+  assert.match(finding.why, /That is up to 123 cm for a person 150 cm tall/);
+  walk(scene, ['Lower the microwave']);
+  const { scene: now } = tap(scene, finding.fixes[0]!.action), after = tops(now), { state } = now.wardrobes[0]!;
+  assert.deepEqual(state.secs[0]!.map(item => item.k), ['drawer', 'drawer', 'oven', 'microwave'], 'in the same order');
+  assert.deepEqual([2, 3].map(j => Math.round((before[j]! - after[j]!) * 10) / 10), [4.8, 4.8]);
+  const { fronts } = frontStacks(studioCtx, state)[0]!;
+  assert.equal(fronts[0], fronts[1], 'the drawers\' fronts stay as high as each other');
+});
+
+test('an appliance comes down into the free room under it, with the board it stands on and the board over it', () => {
+  const room = editing(), { state } = room.scenes.addKitchenUnit('oven-tower', { beside: false })!, wide = createWardrobeGeometry(studioCtx, () => state).widths()[0]!;
+  state.secs[0] = state.secs[0]!.slice(2).map((item, i) => ({ ...item, y: i ? 118 : 58 }));
+  state.dividers = [57, 157].map(y => ({ i: 0, orientation: 'horizontal' as const, x0: 0, x1: wide, y }));
+  room.scenes.setPersonHeight(150);
+  walk(room.held.scene, ['Lower the microwave']);
+  assert.deepEqual(tap(room.held.scene, only(room.held.scene).fixes[0]!.action).scene.wardrobes[0]!.state.dividers.map(board => board.y), [52.2, 152.2]);
+});
+
+test('a new microwave on the wall hangs under the shoulder of who the home is for; one already there gets a note', () => {
+  const hung = (person?: number) => { const room = editing(); if (person) room.scenes.setPersonHeight(person); return { ...room, unit: room.scenes.addKitchenUnit('microwave', { beside: false })! }; };
+  assert.deepEqual([undefined, 150, 170].map(person => { const { held, unit } = hung(person); assert.deepEqual(comfortOf(held.scene), []); return unit.y; }), [137.2, 121.2, 137.2]);
+  const { held, unit } = hung();
+  unit.y = 142;
+  assert.equal(only(held.scene).title, 'K1: the microwave at 143.8 cm is over the shoulder.');
+  walk(held.scene, ['Hang it lower']);
+});
+
 test('a desk one cannot sit at has a knee space opened, or its knee space made wide enough', () => {
   const desk = () => { const room = editing(), piece = room.scenes.addCabinet(false, 'regular', undefined, { preset: 'desk' })!; return { ...room, piece, scene: room.held.scene }; };
   const shut = desk(), open = shut.piece.state.openFloors![0]!;
@@ -191,6 +224,6 @@ test('nothing the app offers is uncomfortable for the usual person: every storag
 });
 
 test('every rule says what it measures, once', () => {
-  assert.deepEqual(COMFORT_RULES.map(rule => rule.key), ['drawer-high', 'rail-high', 'cabinet-high', 'worktop-height', 'desk-height', 'seat-height', 'knee-room']);
+  assert.deepEqual(COMFORT_RULES.map(rule => rule.key), ['drawer-high', 'rail-high', 'cabinet-high', 'appliance-high', 'worktop-height', 'desk-height', 'seat-height', 'knee-room']);
   for (const rule of COMFORT_RULES) assert.ok(rule.measures.length > 20, rule.key);
 });

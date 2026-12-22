@@ -10,6 +10,7 @@ test('each working height follows from the height of the person, in whole centim
     desk: [66, 71, 75, 79, 84],
     seat: [40, 42, 45, 48, 50],
     drawer: [115, 122, 130, 138, 145],
+    shoulder: [123, 131, 139, 148, 156],
   };
   for (const [key, heights] of Object.entries(table)) {
     assert.deepEqual(people.map(person => workingHeight(key as WorkingHeightKey, person)), heights, key);

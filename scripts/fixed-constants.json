@@ -133,6 +133,12 @@
       "note": "The worktop's overhang is the fallback of the worktopOverhang parameter (B52, read through worktopOverhangOf); its thickness is worktopThickness's fallback (configured-materials.ts) and the Add cards' picture."
     }
   },
+  "src/domain/kitchen/worktop-room.ts": {
+    "BESIDE_HOB": {
+      "reason": "not-construction",
+      "note": "How much worktop a cook has beside a hob: a planning guideline a finding is told by, never a size anything is cut or placed at. To confirm with a workshop."
+    }
+  },
   "src/domain/make/board-stock.ts": {
     "BOARD_MM": {
       "reason": "platform-proven-limit",

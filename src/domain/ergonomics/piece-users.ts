@@ -27,9 +27,10 @@ export interface PieceUserDef {
 /** Someone seated in a wheelchair (cm). The 2010 ADA Standards for Accessible Design: a high reach of 48 in (308.2), a
  * table 28 to 34 in high (902.3) with a knee space 30 in wide (306.3.5), a bench 17 to 19 in high (903.5). The knees' clear
  * height is EN 17210's 70 (ADA asks for 27 in), as recalled. How high they see into a drawer has no published figure
- * known here. To confirm with a workshop: the drawer and the knees. */
+ * known here, nor how high a seated shoulder is: about 60 over a chair's seat. To confirm with a workshop: the drawer, the
+ * shoulder and the knees. */
 const SEATED = {
-  reach: 122, drawer: 100, knees: { width: 76, clear: 70 },
+  reach: 122, drawer: 100, shoulder: 105, knees: { width: 76, clear: 70 },
   // Under 72 a desk's top leaves less than the 70 clear.
   heights: { desk: { least: 72, most: 86, best: 75 }, seat: { least: 43, most: 48, best: 45 } },
 } as const;
