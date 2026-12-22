@@ -1,7 +1,7 @@
 import type { EditorState } from '../projects/editor-scene';
 import type { CommandEffects } from './command-effects';
 import type { EditorDivider } from '../../domain/wardrobe/editor-design';
-import { createBaySplitPlan } from './bay-split-commands';
+import { planBaySplit } from '../../domain/geometry/wardrobe-rules/bay-split';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { fittingsShowFronts } from '../../domain/furniture/furniture';
 import { dividerBoardRect, horizontalDividerCenterOffset, horizontalDividerOrdinate, interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
@@ -23,7 +23,7 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
  * Doors that had become too large for their opening close both parts of it, each with the leaves its width takes.
  *
  * A divider stands between the shelves of its opening, which stay whole; where a fitting (a rail, drawers) runs across
- * the bay it is a partition and the bay is two, its fittings and shelves carried on in both (bay-split-commands.ts).
+ * the bay it is a partition and the bay is two, its fittings and shelves carried on in both (wardrobe-rules/bay-split.ts).
  * Planned on a copy and checked with the editor's own geometry before anything is changed.
  */
 export type OpeningBoard = 'divider' | 'shelf';
@@ -50,7 +50,6 @@ type Effects = Required<Pick<CommandEffects, 'checkpoint' | 'changed' | 'report'
 
 export function createOpeningBoardCommands({ studioCtx, getDesign, effects }: { readonly studioCtx: StudioContext; getDesign(): EditorState; readonly effects: Effects }) {
   requireStudioCtx(studioCtx, 'createOpeningBoardCommands');
-  const planBaySplit = createBaySplitPlan({ studioCtx });
   const rulesOf = (state: EditorState) => createWardrobeGeometry(studioCtx, () => state);
 
   /** The opening named `key` when doors do not fit it, with no doors or with ones that have become too large. */
@@ -93,8 +92,8 @@ export function createOpeningBoardCommands({ studioCtx, getDesign, effects }: { 
       if (block || mine.some(([a, b]) => b - a < LEAST_DIVIDER)) {
         const whole = !items.some(q => q.y1 <= low + .01 || q.y0 >= high - .01) && !boards.some(q => q.upright);
         if (fittingsShowFronts(state) || !whole) return stopped(block ?? { name: 'Shelf' });
-        const split = planBaySplit({ ...state, sel: i }, x);
-        return 'reason' in split ? { reason: split.reason } : { state: split.state };
+        const split = planBaySplit(studioCtx, state, i, x);
+        return 'reason' in split ? { reason: split.reason } : { state: { ...split.design, sel: i, item: -1, divider: -1, space: null } };
       }
       added.push(...mine.map(([y0, y1]) => rules.clampDivider({ i, orientation: 'vertical' as const, x, y0, y1, area: { x0: 0, x1: bw, y0, y1 } })));
     }
