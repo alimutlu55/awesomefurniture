@@ -5,7 +5,7 @@ import type { RoomTemplate } from './room-template';
 export const BEDROOM_ROOMS = [
   {
     id: 'bedroom-wardrobes', name: 'Bedroom with a wardrobe wall', layout: 'Wall to wall', room: 'bedroom',
-    description: 'Fitted wardrobes wall to wall along the back of a 4.2 × 4.2 m bedroom, a double bed on the side wall',
+    description: 'Fitted wardrobes wall to wall along the back wall, a double bed on the side wall',
     spec: {
       specVersion: 1,
       room: { width: 420, depth: 420, openings: [{ wall: 4, kind: 'door', from: 300 }, { wall: 3, kind: 'window', width: 140 }], paint: [{ color: '#e9e4dc' }],
@@ -15,7 +15,7 @@ export const BEDROOM_ROOMS = [
   },
   {
     id: 'bedroom-corner', name: 'Bedroom with corner wardrobes', layout: 'Corner', room: 'bedroom',
-    description: 'Wardrobes on two walls with the corner left open, a double bed on the third wall, in a 3.8 × 3.6 m room',
+    description: 'Wardrobes on two walls with the corner left open, a double bed on the third wall',
     spec: {
       specVersion: 1,
       room: { width: 380, depth: 360, openings: [{ wall: 3, kind: 'door', from: 40 }, { wall: 3, kind: 'window', from: 200, width: 120 }], paint: [{ color: '#e8e3db' }],
@@ -25,7 +25,7 @@ export const BEDROOM_ROOMS = [
   },
   {
     id: 'bedroom-bed-wall', name: 'Bedroom with wardrobes round the bed', layout: 'Around the bed', room: 'bedroom',
-    description: 'A wardrobe either side of the double bed and its bedside tables, in a 4.6 × 3.8 m room',
+    description: 'A wardrobe either side of the double bed',
     spec: {
       specVersion: 1,
       room: { width: 460, depth: 380, openings: [{ wall: 3, kind: 'door', from: 60 }, { wall: 2, kind: 'window', width: 140 }], paint: [{ color: '#e6e0d8' }],
@@ -36,7 +36,7 @@ export const BEDROOM_ROOMS = [
   },
   {
     id: 'bedroom-alcoves', name: 'Bedroom with alcove wardrobes', layout: 'Alcoves', room: 'bedroom',
-    description: 'A wardrobe in each alcove either side of the chimney breast, the bed on the side wall, in a 3.8 × 3.6 m room',
+    description: 'A wardrobe in each alcove either side of the chimney breast, the bed on the side wall',
     spec: {
       specVersion: 1,
       room: { width: 380, depth: 360, openings: [{ wall: 3, kind: 'door', from: 40 }, { wall: 4, kind: 'window', width: 120 }], paint: [{ color: '#e9e5dd' }],
@@ -47,7 +47,7 @@ export const BEDROOM_ROOMS = [
   },
   {
     id: 'bedroom-slope', name: 'Bedroom under a sloped ceiling', layout: 'Sloped ceiling', room: 'bedroom',
-    description: 'Wardrobes along the back wall following the roof line down to the side wall, in a 3.8 × 3.4 m attic room',
+    description: 'Wardrobes along the back wall of an attic room, following the roof line down to the side wall',
     spec: {
       specVersion: 1,
       room: { width: 380, depth: 340, height: 240, openings: [{ wall: 3, kind: 'door', from: 60 }, { wall: 2, kind: 'window', width: 100 }], paint: [{ color: '#ebe6de' }],
@@ -58,7 +58,7 @@ export const BEDROOM_ROOMS = [
   },
   {
     id: 'bedroom-dressing', name: 'Bedroom with a dressing table', layout: 'With a dressing table', room: 'bedroom',
-    description: 'A dressing table with drawers between two wardrobes, the bed facing them, in a 3.8 × 4 m room',
+    description: 'A dressing table with drawers between two wardrobes, the bed facing them',
     spec: {
       specVersion: 1,
       room: { width: 380, depth: 400, openings: [{ wall: 4, kind: 'door', from: 300 }, { wall: 2, kind: 'window', width: 120 }], paint: [{ color: '#ece6df' }],
@@ -68,7 +68,7 @@ export const BEDROOM_ROOMS = [
   },
   {
     id: 'bedroom-window', name: 'Bedroom with wardrobes round a window', layout: 'Around a window', room: 'bedroom',
-    description: 'Two wardrobes framing the window on the back wall, the bed on the side wall, in a 4 × 3.6 m room',
+    description: 'Two wardrobes framing the window on the back wall, the bed on the side wall',
     spec: {
       specVersion: 1,
       room: { width: 400, depth: 360, openings: [{ wall: 1, kind: 'window', from: 145, width: 110 }, { wall: 3, kind: 'door', from: 40 }], paint: [{ color: '#e7e2da' }],

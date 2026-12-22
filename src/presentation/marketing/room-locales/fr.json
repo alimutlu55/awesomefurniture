@@ -53,7 +53,7 @@
     },
     "kitchen-peninsula-room": {
       "title": "Cuisine avec péninsule",
-      "description": "La plaque et l’évier partagent un linéaire de 4,01 m prolongé par une péninsule."
+      "description": "La plaque et l’évier partagent un linéaire de 4 m prolongé par une péninsule."
     },
     "bedroom-wardrobes": {
       "title": "Placard sur tout un mur",
@@ -101,7 +101,7 @@
     },
     "walk-in-dressing-room": {
       "title": "Dressing avec coiffeuse",
-      "description": "Une coiffeuse sur le côté prolonge les rangements ouverts du mur du fond."
+      "description": "Une coiffeuse sous des portes miroir s’intègre entre les penderies ouvertes, et d’autres étagères occupent le mur latéral."
     },
     "walk-in-slope-room": {
       "title": "Dressing sous les combles",
@@ -109,7 +109,7 @@
     },
     "living-media-wall": {
       "title": "Mur TV avec bibliothèques",
-      "description": "Deux bibliothèques avec placards bas encadrent le meuble TV."
+      "description": "Deux bibliothèques encadrent le meuble TV, avec des tiroirs en bas pour ranger les accessoires."
     },
     "living-tv-unit": {
       "title": "Meuble TV bas",
@@ -121,7 +121,7 @@
     },
     "living-bookcases": {
       "title": "Bibliothèque de salon",
-      "description": "Trois bibliothèques et des fauteuils composent un coin lecture avec des placards au centre."
+      "description": "Les bibliothèques couvrent le mur près d’un fauteuil de lecture, avec une vitrine au centre et des placards en bas."
     },
     "living-display": {
       "title": "Salon avec vitrines",
@@ -149,7 +149,7 @@
     },
     "entrance-lockers": {
       "title": "Vestiaire familial",
-      "description": "Chaque personne dispose d’un casier pour son manteau et son sac près du meuble à chaussures."
+      "description": "Chaque personne dispose d’un casier pour son manteau et son sac, avec panier et tiroir en bas et placard en haut."
     },
     "entrance-drop-zone": {
       "title": "Console vide-poches",
@@ -161,7 +161,7 @@
     },
     "home-office": {
       "title": "Bureau entre bibliothèques",
-      "description": "Les étagères au-dessus du bureau et les bibliothèques latérales gardent les livres à portée de main."
+      "description": "Les bibliothèques latérales gardent les livres à portée de main et un placard au-dessus du bureau range le reste."
     },
     "office-window": {
       "title": "Bureau sous la fenêtre",
@@ -169,7 +169,7 @@
     },
     "office-for-two": {
       "title": "Bureau pour deux",
-      "description": "Un caisson à tiroirs sépare les deux postes, chacun surmonté d’étagères."
+      "description": "Un caisson à tiroirs sépare les deux postes, chacun surmonté d’un placard."
     },
     "office-storage": {
       "title": "Bureau avec placards",
@@ -177,7 +177,7 @@
     },
     "office-sideboard": {
       "title": "Bureau avec buffet bas",
-      "description": "Un long meuble à dossiers avec vitrine occupe le mur voisin du bureau."
+      "description": "Un long buffet à dossiers avec vitrine occupe un mur, le bureau le mur voisin, avec la place d’ouvrir tous les tiroirs."
     },
     "kids-room": {
       "title": "Chambre avec coin devoirs",
@@ -233,7 +233,7 @@
     },
     "garage-drop-room": {
       "title": "Vestiaire côté maison",
-      "description": "Banc, casiers et armoire se trouvent près de la porte qui mène à la maison."
+      "description": "Banc, casiers et armoire accueillent manteaux, bottes et sacs avant d’entrer dans la maison."
     },
     "garage-sports-room": {
       "title": "Étagères pour matériel sportif",
@@ -305,11 +305,11 @@
     },
     "under-stairs-desk-room": {
       "title": "Bureau sous le palier",
-      "description": "Le bureau à tiroirs laisse la porte libre et les étagères occupent la partie basse."
+      "description": "Le bureau sous le palier laisse la porte libre, les tiroirs et les étagères occupent la partie basse."
     },
     "gym-mirror-room": {
       "title": "Mur de rangement sportif",
-      "description": "Les colonnes et les placards hauts dégagent un espace central pour les exercices."
+      "description": "Des portes miroir au centre du mur de placards permettent de surveiller sa posture, le matériel restant caché."
     },
     "gym-low-room": {
       "title": "Banc avec coffre",

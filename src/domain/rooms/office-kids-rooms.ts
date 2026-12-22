@@ -5,7 +5,7 @@ import type { RoomTemplate } from './room-template';
 export const OFFICE_KIDS_ROOMS = [
   {
     id: 'home-office', name: 'Home office with a desk wall', layout: 'Desk wall', room: 'office',
-    description: 'A desk between bookcases, shelves over it, in a 3.4 × 3 m room',
+    description: 'A desk between bookcases, with storage over it',
     spec: {
       specVersion: 1,
       room: { width: 340, depth: 300, openings: [{ wall: 3, kind: 'door', from: 240 }, { wall: 2, kind: 'window', width: 120 }], paint: [{ color: '#e8e6e0' }],
@@ -15,7 +15,7 @@ export const OFFICE_KIDS_ROOMS = [
   },
   {
     id: 'office-window', name: 'Home office with a window desk', layout: 'Window desk', room: 'office',
-    description: 'A desk under the window between two bookcases, in a 3.6 × 3 m room',
+    description: 'A desk under the window between two bookcases',
     spec: {
       specVersion: 1,
       room: { width: 360, depth: 300, openings: [{ wall: 1, kind: 'window', from: 120, width: 120 }, { wall: 3, kind: 'door', from: 60 }], paint: [{ color: '#e6e4de' }] },
@@ -24,7 +24,7 @@ export const OFFICE_KIDS_ROOMS = [
   },
   {
     id: 'office-for-two', name: 'Home office for two', layout: 'Desk for two', room: 'office',
-    description: 'Two desks side by side with a chest of drawers between, shelves over both, in a 4 × 3.2 m room',
+    description: 'Two desks with a chest of drawers between, storage over both',
     spec: {
       specVersion: 1,
       room: { width: 400, depth: 320, openings: [{ wall: 3, kind: 'door', from: 60 }, { wall: 2, kind: 'window', width: 120 }], paint: [{ color: '#e7e5df' }] },
@@ -33,7 +33,7 @@ export const OFFICE_KIDS_ROOMS = [
   },
   {
     id: 'office-storage', name: 'Home office with tall cupboards', layout: 'Storage wall', room: 'office',
-    description: 'A desk between two tall cupboards with a wall cupboard over it, in a 3.4 × 3 m room',
+    description: 'A desk between two tall cupboards with a wall cupboard over it',
     spec: {
       specVersion: 1,
       room: { width: 340, depth: 300, openings: [{ wall: 3, kind: 'door', from: 60 }, { wall: 2, kind: 'window', width: 120 }], paint: [{ color: '#e9e7e1' }],
@@ -43,7 +43,7 @@ export const OFFICE_KIDS_ROOMS = [
   },
   {
     id: 'office-sideboard', name: 'Home office with a sideboard', layout: 'Desk and sideboard', room: 'office',
-    description: 'A desk and a low sideboard for files along one wall, in a 3.6 × 3 m room',
+    description: 'A desk and a low sideboard for files',
     spec: {
       specVersion: 1,
       room: { width: 360, depth: 300, openings: [{ wall: 3, kind: 'door', from: 60 }, { wall: 4, kind: 'window', width: 120 }], paint: [{ color: '#e6e3dc' }],
@@ -53,7 +53,7 @@ export const OFFICE_KIDS_ROOMS = [
   },
   {
     id: 'kids-room', name: 'Kids\' room with a study corner', layout: 'Wardrobe and study corner', room: 'kids',
-    description: 'A wardrobe and toy cubbies, a study corner and a single bed in a 3.6 × 3.8 m room',
+    description: 'A wardrobe and toy cubbies, a study corner and a single bed',
     spec: {
       specVersion: 1,
       room: { width: 360, depth: 380, openings: [{ wall: 3, kind: 'door', from: 260 }, { wall: 2, kind: 'window', width: 120 }], paint: [{ color: '#e4ebe8' }],
@@ -63,7 +63,7 @@ export const OFFICE_KIDS_ROOMS = [
   },
   {
     id: 'kids-desk-wall', name: 'Kids\' room with a desk wall', layout: 'Desk wall', room: 'kids',
-    description: 'A wardrobe, a desk and a bookcase on one wall, a single bed on the side wall, in a 3.4 × 3.4 m room',
+    description: 'A wardrobe, a desk and a bookcase on one wall, a single bed on the side wall',
     spec: {
       specVersion: 1,
       room: { width: 340, depth: 340, openings: [{ wall: 3, kind: 'door', from: 60 }, { wall: 4, kind: 'window', width: 100 }], paint: [{ color: '#e3eae6' }],
@@ -73,7 +73,7 @@ export const OFFICE_KIDS_ROOMS = [
   },
   {
     id: 'kids-shared-room', name: 'Shared kids\' room', layout: 'Shared', room: 'kids',
-    description: 'A wardrobe for each child with toy storage between, two single beds facing them, in a 3.8 × 3.7 m room',
+    description: 'A wardrobe for each child with toy storage between, two single beds facing them',
     spec: {
       specVersion: 1,
       room: { width: 380, depth: 370, openings: [{ wall: 4, kind: 'door', from: 120 }, { wall: 2, kind: 'window', width: 100 }], paint: [{ color: '#e6ece4' }],
@@ -83,7 +83,7 @@ export const OFFICE_KIDS_ROOMS = [
   },
   {
     id: 'kids-toy-room', name: 'Kids\' room with a toy wall', layout: 'Toy wall', room: 'kids',
-    description: 'A window seat with drawers under the window, toy cubbies either side, in a 3.6 × 3.2 m room',
+    description: 'Toy storage under and beside the window, a single bed on the side wall',
     spec: {
       specVersion: 1,
       room: { width: 360, depth: 320, openings: [{ wall: 1, kind: 'window', from: 120, width: 120 }, { wall: 3, kind: 'door', from: 60 }], paint: [{ color: '#e5ebe7' }],
@@ -93,7 +93,7 @@ export const OFFICE_KIDS_ROOMS = [
   },
   {
     id: 'kids-corner-room', name: 'Kids\' room with a corner wardrobe', layout: 'Corner', room: 'kids',
-    description: 'A wardrobe on one wall and a bookcase round the corner, a single bed on the side wall, in a 3.4 × 3.4 m room',
+    description: 'A wardrobe on one wall and a bookcase round the corner, a single bed on the side wall',
     spec: {
       specVersion: 1,
       room: { width: 340, depth: 340, openings: [{ wall: 3, kind: 'door', from: 60 }, { wall: 2, kind: 'window', from: 40, width: 100 }], paint: [{ color: '#e4e9e5' }],

@@ -53,7 +53,7 @@
     },
     "kitchen-peninsula-room": {
       "title": "Küche mit Halbinsel",
-      "description": "Spüle und Herd teilen sich die 4,01 m lange Zeile. Die Halbinsel verlängert die Arbeitsfläche."
+      "description": "Spüle und Herd teilen sich die 4 m lange Zeile. Die Halbinsel verlängert die Arbeitsfläche."
     },
     "bedroom-wardrobes": {
       "title": "Durchgehende Schrankwand",
@@ -101,7 +101,7 @@
     },
     "walk-in-dressing-room": {
       "title": "Ankleide mit Schminkplatz",
-      "description": "An die offene Schrankwand schließt sich seitlich ein Schminktisch an."
+      "description": "Zwischen den offenen Schränken steht ein Schminktisch unter Spiegeltüren. Weitere Regale führen um die Ecke."
     },
     "walk-in-slope-room": {
       "title": "Ankleide im Dachgeschoss",
@@ -109,7 +109,7 @@
     },
     "living-media-wall": {
       "title": "TV-Wand mit Bücherregalen",
-      "description": "Regale mit geschlossenen Unterschränken flankieren das TV-Möbel."
+      "description": "Regale flankieren das TV-Möbel, Schubladen darunter nehmen das Zubehör auf."
     },
     "living-tv-unit": {
       "title": "Niedriges TV-Board",
@@ -121,7 +121,7 @@
     },
     "living-bookcases": {
       "title": "Bibliothek im Wohnzimmer",
-      "description": "Drei Bücherregale und Lesesessel bilden eine Leseecke. Im mittleren Regal gibt es geschlossene Fächer."
+      "description": "Bücherregale füllen die Wand neben dem Lesesessel, mit Glastüren in der Mitte und geschlossenen Fächern darunter."
     },
     "living-display": {
       "title": "Wohnzimmer mit Vitrinen",
@@ -149,7 +149,7 @@
     },
     "entrance-lockers": {
       "title": "Familiengarderobe",
-      "description": "Neben dem Schuhschrank hat jeder ein eigenes Fach für Jacke und Tasche."
+      "description": "Jeder hat ein eigenes Fach für Jacke und Tasche, darunter Korb und Schublade, darüber einen Schrank."
     },
     "entrance-drop-zone": {
       "title": "Flur mit Schlüsselablage",
@@ -161,7 +161,7 @@
     },
     "home-office": {
       "title": "Schreibtisch zwischen Regalen",
-      "description": "Bücherregale rechts, links und über dem Tisch halten Nachschlagewerke griffbereit."
+      "description": "Bücherregale rechts und links halten Nachschlagewerke griffbereit. Ein Schrank über dem Tisch nimmt den Rest auf."
     },
     "office-window": {
       "title": "Schreibtisch am Fenster",
@@ -169,7 +169,7 @@
     },
     "office-for-two": {
       "title": "Arbeitszimmer für zwei",
-      "description": "Eine gemeinsame Kommode trennt die Schreibtische. Über beiden hängen Regale."
+      "description": "Eine gemeinsame Kommode trennt die Schreibtische. Über beiden hängt ein Schrank."
     },
     "office-storage": {
       "title": "Büro mit Schrankwand",
@@ -177,7 +177,7 @@
     },
     "office-sideboard": {
       "title": "Büro mit Aktenschrank",
-      "description": "An der Wand neben dem Schreibtisch steht ein langer Aktenschrank mit Vitrinenteil."
+      "description": "An einer Wand steht ein langes Aktensideboard mit Vitrine, an der nächsten der Schreibtisch. Alle Schubladen lassen sich ganz öffnen."
     },
     "kids-room": {
       "title": "Kinderzimmer mit Lernecke",
@@ -233,7 +233,7 @@
     },
     "garage-drop-room": {
       "title": "Garderobe am Hauszugang",
-      "description": "Bank, Spinde und Hochschrank stehen direkt an der Verbindungstür zum Haus."
+      "description": "Bank, Spinde und Hochschrank nehmen Jacken, Stiefel und Taschen auf, bevor es ins Haus geht."
     },
     "garage-sports-room": {
       "title": "Regale für Sportgeräte",
@@ -305,11 +305,11 @@
     },
     "under-stairs-desk-room": {
       "title": "Schreibtisch unter dem Podest",
-      "description": "Der Arbeitsplatz lässt die Tür frei. Regale nutzen das niedrige Ende der Treppe."
+      "description": "Der Schreibtisch unter dem Podest lässt die Tür frei. Schubladen und Regale nutzen das niedrige Ende der Treppe."
     },
     "gym-mirror-room": {
       "title": "Schrankwand im Fitnessraum",
-      "description": "Hochschränke und Hängeschränke lassen in der Mitte Platz zum Trainieren."
+      "description": "Spiegeltüren in der Mitte der Schrankwand zeigen die eigene Haltung, die Geräte bleiben dahinter verborgen."
     },
     "gym-low-room": {
       "title": "Trainingsbank mit Stauraum",

@@ -53,7 +53,7 @@
     },
     "kitchen-peninsula-room": {
       "title": "Cozinha com península",
-      "description": "Pia e cooktop dividem uma parede de 4,01 m e a península amplia a bancada."
+      "description": "Pia e cooktop dividem uma parede de 4 m e a península amplia a bancada."
     },
     "bedroom-wardrobes": {
       "title": "Guarda-roupa de parede a parede",
@@ -101,7 +101,7 @@
     },
     "walk-in-dressing-room": {
       "title": "Closet com penteadeira",
-      "description": "Uma penteadeira na lateral complementa os armários abertos do fundo."
+      "description": "Entre os armários abertos há uma penteadeira sob portas espelhadas, e mais prateleiras seguem na parede lateral."
     },
     "walk-in-slope-room": {
       "title": "Closet no sótão",
@@ -109,7 +109,7 @@
     },
     "living-media-wall": {
       "title": "Estante para TV e livros",
-      "description": "Duas estantes com armários na base ladeiam o móvel da TV."
+      "description": "Duas estantes ladeiam o móvel da TV, com gavetas na base para guardar os acessórios."
     },
     "living-tv-unit": {
       "title": "Rack baixo para TV",
@@ -121,7 +121,7 @@
     },
     "living-bookcases": {
       "title": "Biblioteca na sala",
-      "description": "Três estantes e poltronas formam um canto de leitura com armários no módulo central."
+      "description": "As estantes ocupam a parede ao lado de uma poltrona de leitura, com vitrine no centro e armários fechados embaixo."
     },
     "living-display": {
       "title": "Sala com cristaleiras",
@@ -149,7 +149,7 @@
     },
     "entrance-lockers": {
       "title": "Entrada para a família",
-      "description": "Ao lado da sapateira, cada pessoa tem um nicho para casaco e mochila."
+      "description": "Cada pessoa tem um nicho para casaco e mochila, com cesto e gaveta embaixo e armário em cima."
     },
     "entrance-drop-zone": {
       "title": "Aparador para chaves",
@@ -161,7 +161,7 @@
     },
     "home-office": {
       "title": "Mesa entre estantes",
-      "description": "As estantes laterais e as prateleiras sobre a mesa mantêm os livros à mão."
+      "description": "As estantes laterais mantêm os livros à mão e um armário sobre a mesa guarda o resto."
     },
     "office-window": {
       "title": "Mesa sob a janela",
@@ -169,7 +169,7 @@
     },
     "office-for-two": {
       "title": "Escritório para dois",
-      "description": "Um gaveteiro compartilhado separa as mesas, cada uma com suas prateleiras."
+      "description": "Um gaveteiro compartilhado separa as mesas, cada uma com um armário em cima."
     },
     "office-storage": {
       "title": "Escritório com armários",
@@ -177,7 +177,7 @@
     },
     "office-sideboard": {
       "title": "Escritório com aparador",
-      "description": "Um arquivo comprido com vitrine ocupa a parede ao lado da mesa."
+      "description": "Um aparador comprido para arquivos, com vitrine, ocupa uma parede e a mesa fica na outra, com espaço para abrir todas as gavetas."
     },
     "kids-room": {
       "title": "Quarto com canto de estudos",
@@ -233,7 +233,7 @@
     },
     "garage-drop-room": {
       "title": "Banco na entrada da casa",
-      "description": "Banco, nichos e armário alto ficam junto à porta que liga a garagem à casa."
+      "description": "Banco, nichos e armário alto recebem casacos, botas e bolsas antes de entrar em casa."
     },
     "garage-sports-room": {
       "title": "Prateleiras para equipamentos esportivos",
@@ -305,11 +305,11 @@
     },
     "under-stairs-desk-room": {
       "title": "Escrivaninha sob o patamar",
-      "description": "A mesa com gavetas deixa a porta livre e as prateleiras ocupam a parte baixa."
+      "description": "A mesa sob o patamar deixa a porta livre, e gavetas e prateleiras ocupam a parte baixa."
     },
     "gym-mirror-room": {
       "title": "Parede de armários na academia",
-      "description": "Torres e armários aéreos deixam uma área central para exercícios."
+      "description": "Portas espelhadas no centro da parede de armários mostram a postura, enquanto os equipamentos ficam guardados."
     },
     "gym-low-room": {
       "title": "Banco com baú",
