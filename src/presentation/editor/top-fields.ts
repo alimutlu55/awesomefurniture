@@ -43,7 +43,6 @@ export function createTopFields({ studioCtx }: { readonly studioCtx: StudioConte
       syncChoiceRow(group, 'top-' + row, options.map(o => valueOf(row, o)), Object.fromEntries(options.map(o => [valueOf(row, o), labelOf(o)])),
         valueOf(row, options.find(o => o.chosen) ?? { key: '', label: '', chosen: false }), unit);
       markBlockedChoices(group, 'top-' + row, Object.fromEntries(options.flatMap(o => o.blocked ? [[valueOf(row, o), o.blocked]] : [])));
-      for (const o of options) if (o.says && !o.blocked) { const button = group.querySelector<HTMLButtonElement>(`[data-top-${row}="${valueOf(row, o)}"]`); if (button) { button.title = o.says; button.setAttribute('aria-label', o.says); } }
     }
     return ROWS.some(([row]) => offer![row].length > 1);
   }

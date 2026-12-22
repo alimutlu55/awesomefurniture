@@ -78,9 +78,8 @@ const stylesNotMade = (design: EditorState, offer: StepOffer, door?: string) => 
     return made === style ? [] : [[style, `Not made in this finish (${own ?? styled.materials.frontDecorId}). The front uses "${made}" until you choose a compatible finish (catalog topic door-styles, finishTypes).`]];
   }));
 };
-/** What a piece's top may be, as Size offers it (commands/top-commands.ts), in the words a step takes. */
+/** What a piece's top may be, as Legs & top offers it (commands/top-commands.ts), in the words a step takes. */
 const topOptions = (design: EditorState, offer: StepOffer, row: keyof TopOffer) => createTopChanges({ studioCtx: offer.studioCtx }).topOffer(design)[row];
-/** What may be put on the piece's top, as Size offers it. */
 /** A thickness this piece can give its top as it stands: another than it has, where one goes. */
 const topSample = (design: EditorState, offer: StepOffer) => {
   const { topOffer, topChange } = createTopChanges({ studioCtx: offer.studioCtx }), rows = topOffer(design).thickness;
@@ -189,14 +188,14 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       of: (_d, offer) => ['piece', ...offer.studioCtx.offered('materials').filter(m => (m.item.allowedZones as readonly string[]).includes('fronts')).map(m => m.id)] } },
     tools: ['front:leaf-material'], applies: hasFronts,
     run: ({ commands, at, value }) => { commands.setLeafDecor(leafKeyOf(at), value.decor === 'piece' ? null : String(value.decor)); } },
-  { key: 'stand', sets: true, does: 'Sets how the piece stands: on a plinth, on legs in sight, on the floor, or hung on the wall, as Size offers for its kind. On legs, `legs` is which ones, `height` how tall '
+  { key: 'stand', sets: true, does: 'Sets how the piece stands: on a plinth, on legs in sight, on the floor, or hung on the wall, as Legs & top does for its kind. On legs, `legs` is which ones, `height` how tall '
       + '(the piece keeps its height: the inside gives up the difference) and `colour` a wooden leg\'s; metal legs take the handles\' colour. Give only what changes: a piece already on legs keeps the rest.',
     fields: {
       stand: { is: 'choice', what: 'How it stands', of: (design, offer) => standChoices(offer.studioCtx, design), names: STAND_CHOICES },
       legs: { is: 'choice', what: 'Which legs, with "legs"', of: (_d, offer) => offeredLegs(offer.studioCtx).map(leg => leg.key), optional: true, topic: 'hardware' },
       height: { is: 'choice', what: 'How tall the legs are, in cm', of: (design, offer, _bay, given) => stoodHeights(design, offer, given.legs), refused: legsRefused, acceptNumber: true, optional: true },
       colour: { is: 'choice', what: 'A wooden leg\'s colour', of: () => LEG_FINISH_KEYS, names: LEG_FINISH_KEYS, optional: true },
-    }, tools: ['piece:resize'], room: true,
+    }, tools: ['piece:legs-top'], room: true,
     applies: (design, offer) => standChoices(offer.studioCtx, design).length > 1 ? true : `A ${furnitureModule(design).noun} stands one way only.`,
     run: ({ piece, value }) => {
       const { legs: style, height, colour } = value, chosen = style !== undefined || height !== undefined || colour !== undefined;
@@ -212,14 +211,14 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     fields: { kind: { is: 'choice', what: 'The kind of hob', of: (_d, offer) => ids(offer, 'hob-kinds'), names: HOB_KINDS.map(kind => kind.key) } }, tools: ['piece:resize'], room: true,
     offeredOn: design => hasHob(design), applies: design => hasHob(design) ? true : 'It has no hob.',
     run: ({ piece, value }) => { piece!.commands.setHobKind(value.kind as HobKind, piece!.cabinet); } },
-  { key: 'filler-strip', sets: true, does: 'Puts a filler strip on one side of the piece, sets how wide it is, or takes it off, as Size does: a narrow board in the fronts\' colour that closes the gap to '
+  { key: 'filler-strip', sets: true, does: 'Puts a filler strip on one side of the piece, sets how wide it is, or takes it off, as Legs & top does under Sides: a narrow board in the fronts\' colour that closes the gap to '
     + 'the wall beside it or to the ceiling. Where the gap is another one, the carcass gives way on that side and its other side stays.',
     fields: {
       side: { is: 'choice', what: 'Which side: the wall on its left, on its right, or the ceiling', of: design => STRIP_SIDES.filter(side => !stripProblem(design, side)), names: STRIP_SIDES,
         refused: design => Object.fromEntries(STRIP_SIDES.flatMap(side => { const why = stripProblem(design, side); return why ? [[side, why]] : []; })) },
       width: { is: 'number', what: 'Its width in cm; left out, the gap there is, else the usual width', min: WALL_STRIP_MM.min / 10, max: WALL_STRIP_MM.max / 10, optional: true },
       strip: { is: 'choice', what: 'Put it on (left out) or take it off', of: () => ['on', 'off'], names: ['on', 'off'], optional: true },
-    }, tools: ['piece:resize'], room: true, offeredOn: takesWallStrips,
+    }, tools: ['piece:legs-top'], room: true, offeredOn: takesWallStrips,
     applies: design => STRIP_SIDES.map(side => stripProblem(design, side)).every(why => why !== null) ? stripProblem(design, 'left')! : true,
     run: ({ piece, offer, value }) => {
       const refused = createSpecStrips({ studioCtx: offer.studioCtx }).putStrip(piece!, value.side as StripSide, value.strip === 'off' ? null : value.width as number | undefined);
@@ -236,15 +235,15 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     fields: { form: { is: 'choice', what: 'How they show', of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:handles'],
     applies: design => drawerFrontChoices(design).length ? true : 'Its drawer fronts are set one way only.',
     run: ({ commands, value }) => { commands.setDrawerFronts(value.form as DrawerFrontForm); } },
-  { key: 'top', sets: true, does: 'Sets the piece\'s top board, as Size does: cut thicker than the sides (the piece keeps its height, the inside gives up the difference), standing out past the '
-      + 'fronts, which then end under it (`flush` is behind them, 0 level with them), and past both sides, and its edge where it is seen (`slanted` is cut away underneath, so a thick top looks thin). '
+  { key: 'top', sets: true, does: 'Sets the piece\'s top board, as Legs & top does: cut thicker than the sides (the piece keeps its height, the inside gives up the difference), standing out past the '
+      + 'fronts, which then end under it (`flush` is behind them), and past both sides, and its edge where it is seen (`slanted` is cut away underneath, so a thick top looks thin). '
       + 'Give any of them; the piece\'s width and depth stay its carcass\'s, and the report\'s `topBoard` gives the size over all.',
     fields: {
       thickness: { is: 'choice', what: 'How thick, in mm (the thickness of the piece\'s boards gives it back to them)', of: topValues('thickness'), acceptNumber: true, optional: true },
       front: { is: 'choice', what: 'How far past the fronts, in mm, or "flush"', of: topValues('front'), refused: topRefused('front'), acceptNumber: true, optional: true },
       sides: { is: 'choice', what: 'How far past each side, in mm', of: topValues('side'), refused: topRefused('side'), acceptNumber: true, optional: true },
       edge: { is: 'choice', what: 'Its edge', of: (_d, offer) => offer.studioCtx.offeredMethods('top-edge').map(m => m.key), names: METHODS.methodsOf('top-edge').map(m => m.key), optional: true },
-    }, tools: ['piece:resize'], room: true, offeredOn: isCabinetPiece,
+    }, tools: ['piece:legs-top'], room: true, offeredOn: isCabinetPiece,
     applies: design => hasOwnTop(design) ? true : 'Only a wardrobe or a storage piece with one level top has a top of its own.',
     sample: (design, _at, offer) => topSample(design, offer),
     run: ({ piece, value }) => {

@@ -6,7 +6,7 @@ import type { StudioContext } from '../catalog/studio-context';
  * its ends, and a studio's own list or range decides what of these it offers. */
 const TOP_THICKNESSES_MM = [18, 25, 38];
 
-/** The thicknesses the piece's top may be cut in here, thinnest first: what Size offers and what a weak top is made of instead
+/** The thicknesses the piece's top may be cut in here, thinnest first: what Legs & top offers and what a weak top is made of instead
  * (engine/physics/thicker-top.ts). Whether its material is sold in one, and the inside gives it room, `withTop` says. */
 export function topStocks(studioCtx: StudioContext, design: EditorDesign): number[] {
   const limit = studioCtx.limits.limitFor(studioCtx, 'topThickness', design);
