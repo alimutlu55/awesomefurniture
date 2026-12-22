@@ -988,6 +988,7 @@
   "That top would run into the {0:ui}. Move it first.": "Esa tapa chocaría con: {0}. Muévelo primero.",
   "That top would run into another piece. Move it first.": "Esa tapa chocaría con otro mueble. Muévelo primero.",
   "That top would go through a wall of the room.": "Esa tapa atravesaría una pared de la habitación.",
+  "The top is longer than a sheet and cut in two: its halves cannot be joined up thicker than {0:n} mm.": "La tapa es más larga que un tablero y va cortada en dos: sus mitades no se pueden unir con más de {0} mm de grosor.",
   "On top": "Encima",
   "People sit on it": "Se sienta gente",
   "Everyday things": "Cosas de diario",

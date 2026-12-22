@@ -988,6 +988,7 @@
   "That top would run into the {0:ui}. Move it first.": "Ten blat wszedłby w: {0}. Najpierw to przesuń.",
   "That top would run into another piece. Move it first.": "Ten blat wszedłby w inny mebel. Najpierw go przesuń.",
   "That top would go through a wall of the room.": "Ten blat przeszedłby przez ścianę pokoju.",
+  "The top is longer than a sheet and cut in two: its halves cannot be joined up thicker than {0:n} mm.": "Blat jest dłuższy niż płyta i dzielony na dwie części: jego połówek nie da się połączyć, gdy są grubsze niż {0} mm.",
   "On top": "Na wierzchu",
   "People sit on it": "Siedzą na nim ludzie",
   "Everyday things": "Codzienne rzeczy",

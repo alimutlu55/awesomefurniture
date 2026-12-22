@@ -988,6 +988,7 @@
   "That top would run into the {0:ui}. Move it first.": "Esse tampo bateria em: {0}. Mova-o primeiro.",
   "That top would run into another piece. Move it first.": "Esse tampo bateria em outro móvel. Mova-o primeiro.",
   "That top would go through a wall of the room.": "Esse tampo atravessaria uma parede do cômodo.",
+  "The top is longer than a sheet and cut in two: its halves cannot be joined up thicker than {0:n} mm.": "O tampo é mais comprido do que uma placa e cortado em dois: as metades não se podem unir com mais de {0} mm de espessura.",
   "On top": "Em cima",
   "People sit on it": "Pessoas sentam-se nele",
   "Everyday things": "Coisas do dia a dia",

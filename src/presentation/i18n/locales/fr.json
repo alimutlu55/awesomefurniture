@@ -988,6 +988,7 @@
   "That top would run into the {0:ui}. Move it first.": "Ce dessus toucherait : {0}. Déplacez-le d’abord.",
   "That top would run into another piece. Move it first.": "Ce dessus toucherait un autre meuble. Déplacez-le d’abord.",
   "That top would go through a wall of the room.": "Ce dessus traverserait un mur de la pièce.",
+  "The top is longer than a sheet and cut in two: its halves cannot be joined up thicker than {0:n} mm.": "Le dessus est plus long qu’un panneau et coupé en deux : ses moitiés ne peuvent pas être assemblées au-delà de {0} mm d’épaisseur.",
   "On top": "Dessus",
   "People sit on it": "On s’assoit dessus",
   "Everyday things": "Objets du quotidien",

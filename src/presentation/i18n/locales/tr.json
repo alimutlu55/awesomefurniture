@@ -988,6 +988,7 @@
   "That top would run into the {0:ui}. Move it first.": "Bu üst panel şuna çarpar: {0}. Önce onu taşıyın.",
   "That top would run into another piece. Move it first.": "Bu üst panel başka bir mobilyaya çarpar. Önce onu taşıyın.",
   "That top would go through a wall of the room.": "Bu üst panel odanın bir duvarından geçer.",
+  "The top is longer than a sheet and cut in two: its halves cannot be joined up thicker than {0:n} mm.": "Üst panel bir levhadan uzun ve ikiye bölünüyor: yarıları {0} mm’den kalın olunca birleştirilemez.",
   "On top": "Üstünde",
   "People sit on it": "Üzerine oturulur",
   "Everyday things": "Günlük eşyalar",

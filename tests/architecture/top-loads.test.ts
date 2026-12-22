@@ -95,8 +95,9 @@ test('what is offered: things and a television or a tank on a top, people or thi
   assert.deepEqual(topLoadOffer(at('chest')).filter(o => o.blocked).map(o => [o.key, o.blocked]), [['aquarium-100', 'It is longer than the top.']]);
 });
 
-/** Wider than this, six bays under a seat no thicker than its drawers leave room for do not hold people. */
-const WIDEST = 400;
+/** Wider than this, six bays under a seat no thicker than its drawers leave room for do not hold people; and a television's top,
+ * which is cut in two there and so no thicker than 25 mm, does not hold a foot of it in the middle of a bay. */
+const widestOf = (preset: string) => preset === 'tv-unit' ? 340 : 400;
 const checks = (design: EditorDesign, y = 0) => evaluate(S, buildModel(S, { pieces: [{ id: 7, name: 'P', x: 0, y, z: 0, angle: 0, design }] })).findings;
 const aboutTop = (design: EditorDesign, y = 0) => checks(design, y).filter(f => f.id.startsWith('engineering:top'));
 /** The runs of its top a finding is about, each with how hard it works. */
@@ -110,7 +111,7 @@ test('every storage preset starts with a top that holds what it starts with, at 
   for (const preset of PIECE_PRESETS as readonly PiecePreset[]) {
     const { commands } = room(), added = commands.addCabinet(false, undefined, undefined, { preset: preset.id })!, [least, most] = furnitureModule(added.state).sizes(S, added.state).w;
     assert.deepEqual(aboutTop(added.state, added.y || 0).map(f => f.title), [], preset.id);
-    for (const w of [least, 120, 180, 240, 300, Math.min(most, WIDEST)]) {
+    for (const w of [least, 120, 180, 240, 300, Math.min(most, widestOf(preset.id))]) {
       const piece = createEditorState(S, preset.id, false, { w });
       assert.equal(piece.w, w);
       assert.deepEqual(weak(piece, added.y || 0), [], `${preset.id} ${w} cm wide`);
@@ -125,6 +126,19 @@ test('no ready-made set opens with a finding about a top, a shallower piece of o
   }
   const shallow = room().commands.addCabinet(false, undefined, undefined, { preset: 'tv-unit', d: 35 })!.state;
   assert.deepEqual([shallow.d, topThicknessMm(S, shallow)], [35, 38], 'as wide as one 40 cm deep, which takes 25 mm');
+});
+test('a thick top is one a workshop can join: no blocking finding on a piece that starts with one, and none where it is cut in two', () => {
+  for (const [id, w] of [['chest', 120], ['tv-unit', 240], ['desk', 240], ['window-seat', 240]] as const) {
+    const piece = createEditorState(S, id, false, { w });
+    assert.equal(topThicknessMm(S, piece), 38, `${id} ${w}`);
+    assert.deepEqual(checks(piece).filter(f => f.severity === 'blocking' || f.severity === 'warning').map(f => f.title), [], `${id} ${w}`);
+  }
+  // A board too thick for the screw everywhere else is still found.
+  const stock = { ...createEditorState(S, 'sideboard'), construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 28 } } as EditorDesign;
+  assert.ok(checks(stock).some(f => /28 mm thick/.test(f.title)));
+  const wide = createEditorState(S, 'desk', false, { w: 300 }), thick = withTop(S, wide, { thicknessMm: 38 });
+  assert.ok('refusal' in thick); assert.match(thick.refusal, /cut in two: its halves cannot be joined up thicker than 25 mm\.$/);
+  assert.deepEqual([topThicknessMm(S, wide), wide.n, checks(wide).filter(f => f.severity === 'blocking').length], [25, 4, 0], 'an upright more instead');
 });
 test('a new bench or window seat starts with the thinnest seat that holds people, as high as before, for anyone\'s height', () => {
   for (const [id, h] of [['storage-bench', 45], ['window-seat', 48]] as const) {
@@ -162,6 +176,7 @@ test('a saved bench opens as it was, is told its seat is too weak, and one tap g
   const before = JSON.stringify(bench.scene);
   assert.ok(bench.tap('Thicker top'), bench.said.join('; '));
   assert.deepEqual(aboutTop(bench.now()), []);
+  assert.deepEqual(checks(bench.now()).filter(f => f.severity === 'blocking'), []);
   assert.deepEqual([bench.now().h, topThicknessMm(S, bench.now())], [45, 25], 'its outer height stays');
   assert.deepEqual(bench.undo, [before], 'one step, which takes it back');
 });
@@ -175,6 +190,7 @@ test('an aquarium bends a sideboard\'s top; where no thicker one alone holds it 
   assert.equal(aboutTop(small.now())[0]!.fixes[0]!.label, 'Thicker top');
   assert.ok(small.tap('Thicker top'));
   assert.deepEqual(aboutTop(small.now()), []);
+  assert.deepEqual(checks(small.now()).filter(f => f.severity === 'blocking'), [], 'and nothing stops it being built');
   assert.equal(thickerTop(S, small.now()), null, 'its own holds already');
 });
 

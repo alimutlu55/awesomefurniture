@@ -1,4 +1,6 @@
+import { jointMaking } from '../construction/joint-methods';
 import { refitToInterior } from '../furniture/stand-refit';
+import { CONFIRMAT_ENTRY } from '../hardware/hardware-registry';
 import { fitPanelThickness } from '../make/panel-thickness';
 import { constructionOf } from '../make/make-construction';
 import { hasStockBackedRole } from '../make/board-values';
@@ -9,7 +11,7 @@ import { interiorFloorOf } from './carcass';
 import { keepSizing, keepsSizing, stretchStacks } from './drawer-stacks';
 import type { EditorDesign } from './editor-design';
 import { topOverFrontsProblem } from './top-over-fronts';
-import { topReachRefusal } from './top-reach';
+import { topInTwo, topReachRefusal } from './top-reach';
 import { hasOwnTop, topThickness } from './top-values';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -50,6 +52,11 @@ export function withTop(studioCtx: StudioContext, design: EditorDesign, change: 
     }
   }
   const next: EditorDesign = { ...design, construction: constructionOf({ construction: saved }) };
+  // Too thick for a screw it is lowered onto dowels, and a half of it cannot also be pushed onto those of the upright beside it.
+  const screwMm = CONFIRMAT_ENTRY.rules.boardThicknessMm.max;
+  if (change.thicknessMm && change.thicknessMm > screwMm && topInTwo(studioCtx, next) && jointMaking(next.construction!.joints).closes !== 'inside') {
+    return { refusal: `The top is longer than a sheet and cut in two: its halves cannot be joined up thicker than ${screwMm} mm.` };
+  }
   const inside = insideOf(studioCtx, design, next);
   if (!inside) return { refusal: `What reaches the top cannot give up ${Math.round((topThickness(studioCtx, next) - topThickness(studioCtx, design)) * 10)} mm within its heights: make it lower first.` };
   const refitted = { ...next, secs: inside }, whole = fitPanelThickness(studioCtx, design, { ...refitted, secs: keepSizing(studioCtx, design, refitted) as EditorDesign['secs'] });
