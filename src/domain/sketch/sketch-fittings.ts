@@ -1,6 +1,7 @@
 import { fitting, type FittingKind } from '../wardrobe/fittings';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { wardrobeShelfThickness } from '../wardrobe/carcass';
+import { frontStacks, sizeFronts } from '../wardrobe/drawer-stacks';
 import { suitedKinds } from '../furniture/fitting-fit';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import { mm, sketchGeometry, type SketchBoard, type SketchCell, type SketchItem, type SketchRect } from './sketch';
@@ -14,6 +15,7 @@ import type { StudioContext } from '../catalog/studio-context';
  */
 
 type Rules = ReturnType<typeof sketchGeometry>;
+type Laid = ReturnType<Rules['computeLayout']>[number];
 /** The space as a rectangle of its own: from its bottom left corner. */
 const own = (size: { readonly w: number; readonly h: number }): SketchRect => ({ x0: 0, x1: size.w, y0: 0, y1: size.h });
 
@@ -44,6 +46,24 @@ export function spaceItems(studioCtx: StudioContext, design: EditorDesign, rules
   });
 }
 
+/** The bay each `drawers` space is in, with the drawers spread in it (spaceItems), the lowest first. */
+export interface DrawerFill { readonly bay: number; readonly items: readonly EditorItem[] }
+/**
+ * The piece's fittings with the fronts of each `drawers` space equal, once its doors are on and it is known which fronts
+ * show: drawers that share their room alike do not show alike where the lowest and the highest also cover the boards
+ * under and over them (wardrobe/drawer-stacks.ts). Drawers set inside the carcass stay as they share the room, and so do
+ * drawers whose lowest or highest height would not let their fronts be equal.
+ */
+export function evenFills(studioCtx: StudioContext, design: EditorDesign, fills: readonly DrawerFill[]): EditorDesign['secs'] {
+  const stacks = fills.some(f => f.items.length > 1) ? frontStacks(studioCtx, design) : [];
+  return fills.reduce((secs, { bay, items }) => {
+    const at = items.map(it => design.secs[bay]!.indexOf(it)), stack = stacks.find(s => s.bay === bay && at.every(j => s.items.includes(j)));
+    if (!stack || items.length < 2) return secs;
+    const set = sizeFronts({ ...design, secs }, [{ bay, items: at, fronts: at.map(j => stack.fronts[stack.items.indexOf(j)]!) }], 'equal');
+    return 'refused' in set ? secs : set.secs;
+  }, design.secs);
+}
+
 /** A kept fitting placed in its space (`local`, its bay's coordinates): never wider than the space, nor out of it. */
 function placed({ x, y, w, ...rest }: SketchItem, local: SketchRect): EditorItem {
   const span = mm(local.x1 - local.x0), width = w === undefined ? span : Math.min(w, span);
@@ -57,6 +77,9 @@ export function keptItem(item: EditorItem, at: { readonly x0: number; readonly x
   const w = at.x1 - at.x0, narrower = w < space.x1 - space.x0 - .05;
   return { ...definedOnly(rest), h: mm(item.h), y: mm(at.y0 - space.y0), ...(narrower ? { x: mm(at.x0 - space.x0), w: mm(w) } : {}) };
 }
+
+/** Whether a fitting laid out in its bay stands in a space (`rect`, the bay's coordinates). */
+export const standsIn = (rect: SketchRect) => (p: Laid): boolean => (p.x0 + p.x1) / 2 > rect.x0 && (p.x0 + p.x1) / 2 < rect.x1 && (p.relY0 + p.relY1) / 2 > rect.y0 && (p.relY0 + p.relY1) / 2 < rect.y1;
 
 /** A divider standing in a space without splitting it whole, kept as the editor has it: every position measured from the
  * space's bottom left (`space`, its bay's coordinates). `placedBoard` puts it back. */

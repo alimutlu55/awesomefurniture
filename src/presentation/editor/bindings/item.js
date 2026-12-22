@@ -1,4 +1,5 @@
 import { PURPOSE } from '../../../domain/wardrobe/catalog.js';
+import { DRAWER_SIZING_ROW, drawerSizingChoices } from '../drawer-sizing-row';
 /** The selected item: its panel, size fields, purpose, and edge resizing.
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 /** @param {import('./item.ports').BindItemResizeEscapePorts} ports */
@@ -67,7 +68,9 @@ export function bindItemPanel({ dom, interactions, inspector, selectionState, ge
             + '<button type="button" data-cargo-mount="bottom" title="Bottom-mounted slides">Bottom</button></div></div></div>'
             + '<div class="pr door-hang fitting-option" id="itray" role="group" aria-label="How the shoe tray lies" hidden><span>Tray</span><div class="door-hang-seg">'
             + '<button type="button" data-tray="flat" title="A level tray">Flat</button>'
-            + '<button type="button" data-tray="angled" title="Angled down towards the front: the shoes show their toes">Angled</button></div></div>');
+            + '<button type="button" data-tray="angled" title="Angled down towards the front: the shoes show their toes">Angled</button></div></div>'
+            + `<div class="pr door-hang fitting-option" id="isizing" role="group" aria-label="${DRAWER_SIZING_ROW}" hidden><span>${DRAWER_SIZING_ROW}</span><div class="door-hang-seg">`
+            + drawerSizingChoices.map(c => `<button type="button" data-drawer-sizing="${c.value}" title="${c.title}">${c.text}</button>`).join('') + '</div></div>');
     }
     lifetime.listen($('#pop3'), 'click', e => {
         const b = e.target.closest(dom.selector('button'));
@@ -98,6 +101,9 @@ export function bindItemPanel({ dom, interactions, inspector, selectionState, ge
         }
         else if (d.tray === 'flat' || d.tray === 'angled') {
             commands.editItem(i, j, { tray: d.tray });
+        }
+        else if (d.drawerSizing) {
+            commands.setDrawerSizing( /** @type {import('../../../domain/wardrobe/drawer-stacks').DrawerSizing} */(d.drawerSizing), { bay: i, item: j });
         }
         else if (d.t) {
             commands.editItem(i, j, { kind: d.t });

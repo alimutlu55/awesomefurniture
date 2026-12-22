@@ -5,10 +5,10 @@ import { groupOpenings } from '../wardrobe/door-groups';
 import { leafKey, resolveFronts, type LeafSettings } from '../wardrobe/front-styles';
 import { hasTrait } from '../wardrobe/fittings';
 import { isRegularShape, sectionWidths } from '../wardrobe/shape/wardrobe-shape';
-import type { EditorDesign, EditorDivider } from '../wardrobe/editor-design';
+import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import { FILL_KIND } from './sketch-rules';
 import { glassKind } from './sketch-design';
-import { byPlace, keptBoard, keptItem, sameItems, spaceItems } from './sketch-fittings';
+import { byPlace, evenFills, keptBoard, keptItem, sameItems, spaceItems, standsIn } from './sketch-fittings';
 import { SKETCH_VERSION, sketchGeometry, fillRoom, layoutSketch, mm, replaceAt, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchRect } from './sketch';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -64,7 +64,7 @@ function readBay(studioCtx: StudioContext, design: EditorDesign, rules: Rules, b
     if (k < 0) {
       // Its fills are those its room takes (fillRoom): read in the sketch's x, as the sketch sets them out.
       const room = fillRoom(design, { ...rect, x0: mm(origin + rect.x0), x1: mm(origin + rect.x1) }, wardrobePanelThickness(studioCtx, design), plinthOf(design));
-      return readCell(studioCtx, design, rules, { items, layout, boards: boards.filter(d => inRect(studioCtx, design, d, rect)) }, rect, { ...rect, y1: room.y1 }, offersFitting);
+      return readCell(studioCtx, design, rules, { bay: i, items, layout, boards: boards.filter(d => inRect(studioCtx, design, d, rect)) }, rect, { ...rect, y1: room.y1 }, offersFitting);
     }
     const d = boards[k]!, rest = boards.filter((_, n) => n !== k), r = dividerBoardRect(studioCtx, design, d);
     const axis = d.orientation === 'horizontal' ? 'h' : 'v', at = axis === 'h' ? (r.y0 + r.y1) / 2 : d.x!;
@@ -88,21 +88,27 @@ const inRect = (studioCtx: StudioContext, design: EditorDesign, d: EditorDivider
 
 /** What one space holds, from the fittings and boards standing in it: shelves, drawers or a rail when they are exactly
  * what that fill makes, and otherwise each fitting and board kept where it is. */
-type BayContents = { items: EditorDesign['secs'][number]; layout: ReturnType<Rules['computeLayout']>; boards: readonly EditorDivider[] };
-function readCell(studioCtx: StudioContext, design: EditorDesign, rules: Rules, { items, layout, boards }: BayContents, rect: SketchRect, room: SketchRect, offersFitting: OffersFitting): SketchCell {
+type BayContents = { bay: number; items: EditorDesign['secs'][number]; layout: ReturnType<Rules['computeLayout']>; boards: readonly EditorDivider[] };
+function readCell(studioCtx: StudioContext, design: EditorDesign, rules: Rules, { bay, items, layout, boards }: BayContents, rect: SketchRect, room: SketchRect, offersFitting: OffersFitting): SketchCell {
   const kept = boards.map(d => keptBoard(d, rect)), withBoards = kept.length ? { boards: kept } : {};
-  const here = items.flatMap((it, k) => {
-    const p = layout[k];
-    const inside = p && (p.x0 + p.x1) / 2 > rect.x0 && (p.x0 + p.x1) / 2 < rect.x1 && (p.relY0 + p.relY1) / 2 > rect.y0 && (p.relY0 + p.relY1) / 2 < rect.y1;
-    return inside ? [keptItem(it, { x0: p.x0, x1: p.x1, y0: p.relY0 }, rect)] : [];
-  }).sort(byPlace);
+  const inside = layout.map(standsIn(rect));
+  const here = items.flatMap((it, k) => inside[k] ? [keptItem(it, { x0: layout[k]!.x0, x1: layout[k]!.x1, y0: layout[k]!.relY0 }, rect)] : []).sort(byPlace);
   if (!here.length) return kept.length ? { fill: 'fittings', items: [], ...withBoards, front: 'open' } : { fill: 'empty', front: 'open' };
   const kinds = [...new Set(here.map(it => it.k))];
   const quick: SketchCell | undefined = kinds.length === 1 && kinds[0] === FILL_KIND.shelves ? { fill: 'shelves', count: here.length, front: 'open' }
     : kinds.length === 1 && kinds[0] === FILL_KIND.drawers ? { fill: 'drawers', count: here.length, front: 'open' }
       : here.length === 1 && hasTrait(kinds[0], 'fixedRail') ? { fill: 'rail', front: 'open' } : undefined;
-  const made = quick && spaceItems(studioCtx, design, rules, quick, room, room, offersFitting, rect.y1).map(it => keptItem(it, { x0: it.x!, x1: it.x! + it.w!, y0: it.y! }, rect));
+  const made = quick && filled(studioCtx, design, bay, items.filter((_, k) => !inside[k]), quick, spaceItems(studioCtx, design, rules, quick, room, room, offersFitting, rect.y1))
+    .map(it => keptItem(it, { x0: it.x!, x1: it.x! + it.w!, y0: it.y! }, rect));
   return quick && made && !kept.length && sameItems(made, here) ? quick : { fill: 'fittings', items: here, ...withBoards, front: 'open' };
+}
+
+/** What a quick fill makes on this piece, beside the `others` in its bay: drawers with their fronts equal where they show
+ * (sketch-fittings.ts evenFills), as the sketch builds them. */
+function filled(studioCtx: StudioContext, design: EditorDesign, bay: number, others: readonly EditorItem[], cell: SketchCell, items: readonly EditorItem[]): readonly EditorItem[] {
+  if (cell.fill !== 'drawers') return items;
+  const secs = design.secs.map((s, i) => i === bay ? [...items, ...others] : s);
+  return evenFills(studioCtx, { ...design, secs }, [{ bay, items }])[bay]!.slice(0, items.length);
 }
 
 /** Each space's door, from the opening that covers it. */

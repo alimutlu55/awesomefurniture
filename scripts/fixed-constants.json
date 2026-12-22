@@ -398,6 +398,12 @@
       "note": "The sliding geometry supports only the two- and three-track layouts."
     }
   },
+  "src/domain/wardrobe/drawer-stacks.ts": {
+    "GROWING_RATIO": {
+      "reason": "not-construction",
+      "note": "A proportion, not a dimension anything is built to: how steeply the Growing choice sets drawer fronts out. The drawers' heights a business sets bind it. No trade figure was found: to confirm with a workshop."
+    }
+  },
   "src/domain/wardrobe/plinth-values.ts": {
     "DEFAULT_PLINTH_CM": {
       "reason": {

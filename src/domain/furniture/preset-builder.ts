@@ -10,6 +10,7 @@ import { kindStand } from './piece-stand';
 import { presetLayoutDesign, type LayoutPreset } from './preset-layout';
 import type { PiecePreset } from './piece-presets';
 import { presetDesign } from '../wardrobe/default-design';
+import { frontStacks, proportionFronts } from '../wardrobe/drawer-stacks';
 
 import type { StudioContext } from '../catalog/studio-context';
 /** What a piece built from a preset may hold: the fittings the business offers, the materials a glass front takes. */
@@ -47,8 +48,7 @@ export function presetLayoutAt(form: CabinetPresetForm & Partial<LayoutPreset>, 
  * The one preset builder (C5): a new piece of `form` on `base`, a new piece of its kind at the size it starts at. A
  * kitchen unit's `parts` fill its one opening (kitchen-fill.ts), with no door on it; a storage
  * piece's `layout` lays out its bays, boards, fills and fronts (preset-layout.ts), each fitting one the preset takes and
- * `takes` offers; then the way it stands and its drawer fronts. What is wrong with the layout on `base` is returned with
- * it, at the space it is in.
+ * `takes` offers. What is wrong with the layout on `base` is returned with it, at the space it is in.
  */
 export function buildPreset(studioCtx: StudioContext, form: CabinetPresetForm & Partial<LayoutPreset>, base: EditorDesign, takes: PresetTakes = EVERYTHING): { design: EditorDesign; problems: FieldProblem[] } {
   let design = base, problems: FieldProblem[] = [];
@@ -56,14 +56,18 @@ export function buildPreset(studioCtx: StudioContext, form: CabinetPresetForm & 
   // layout fills the inside it will have.
   const stand = form.stands?.[0];
   if (stand && stand !== kindStand(design)) design = { ...design, stands: stand };
+  // And shows its drawers' fronts as it will, so its layout sets them out (sketch-design.ts).
+  if (form.drawerFronts) design = { ...design, drawerFronts: form.drawerFronts };
   if (form.parts) {
     const inside = kitchenInside(design.h, (design.unit ?? 'base') as KitchenUnitKey);
     // A new unit starts open, as every piece does: doors are put on with Fronts, never on their own.
     design = { ...design, secs: [shareHeight(form.parts, inside, registryHeights, form.keeps), ...design.secs.slice(1)] };
+    // Drawers one over another: the parts are the proportions their fronts show, so two pan drawers alike look alike.
+    const shares = form.parts.filter(([kind]) => kind).map(([, share]) => share);
+    design.secs = proportionFronts(design, frontStacks(studioCtx, design), stack => stack.items.map(j => shares[j]!));
   }
   const layout = presetLayoutAt(form, design);
   if (layout && form.fittings) ({ design, problems } = presetLayoutDesign(studioCtx, { name: form.name, fittings: form.fittings, ...(form.basedOn ? { basedOn: form.basedOn } : {}) }, layout, design, takes.offersFitting, takes.materials));
-  if (form.drawerFronts) design = { ...design, drawerFronts: form.drawerFronts };
   return { design, problems };
 }
 

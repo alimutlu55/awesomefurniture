@@ -14,7 +14,7 @@ import { handleFinishDef } from '../../domain/wardrobe/handles';
 import { createSlidingDoorsPanel, syncSlidingDoors, type SlidingPanelCommands } from './sliding-doors-panel';
 
 type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'finishCabinet' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
-  | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'> & SlidingPanelCommands;
+  | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal' | 'setDrawerSizing'> & SlidingPanelCommands;
 /** Select in the panels: the pieces a person picks take the shown finish (piece-picker.ts). */
 export interface AllPorts { pick(load: PickLoad): void; pieces(): number }
 /** The Finish panel's decor picker, offering the studio's materials. */

@@ -38,7 +38,8 @@ test('joinery · base units start 92 cm high, their contents laid out for the 76
   const drawers = commands.addKitchenUnit('drawers')!;
   assert.deepEqual(size(drawers.state), [60, 92, 58]);
   assert.equal(drawers.state.plinthHeight, 12);
-  assert.deepEqual(contents(drawers.state), ['drawer 28.65', 'drawer 28.65', 'drawer 19.1']);
+  // The heights behind two equal pan drawer fronts and a shallower one over them (drawer-stacks.ts).
+  assert.deepEqual(contents(drawers.state), ['drawer 28.2', 'drawer 29.9', 'drawer 18.3']);
   const oven = commands.addKitchenUnit('oven-under')!;
   assert.equal(oven.state.h, 92);
   assert.deepEqual(contents(oven.state), ['drawer 14.79', 'oven 60']);

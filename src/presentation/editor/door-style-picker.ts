@@ -15,13 +15,15 @@ import { slides } from '../../domain/wardrobe/sliding-doors';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
+import type { DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
+import { createDrawerSizingReader, DRAWER_SIZING_ROW, drawerSizingChoices, showDrawerSizing } from './drawer-sizing-row';
 
-type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>;
+type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal' | 'setDrawerSizing'>;
 
 /** The gap's choices: one button for each reveal the piece's range offers. Mm. */
 const revealChoices = (reveals: readonly number[]) => reveals.map(mm => ({ value: String(mm), text: mm + ' mm', title: 'The gap round each front' }));
 
-/** The section's markup: the offered styles' cards, the gap's and the offered overlays' buttons. */
+/** The section's markup: the offered styles' cards, the gap's, the offered overlays' and the drawer fronts' buttons. */
 export function doorStyleHtml(catalog: Pick<StudioContext, 'offered'>): string {
   const seg = (label: string, name: string, values: readonly { value: string; text: string; title?: string }[]) =>
     `<div class="door-hang" role="group" aria-label="${label}"><span>${label}</span><div class="door-hang-seg">`
@@ -32,14 +34,15 @@ export function doorStyleHtml(catalog: Pick<StudioContext, 'offered'>): string {
     + '<p class="door-style-note" hidden></p>'
     + seg('Gap', 'front-reveal', revealChoices(frontRevealSteps()))
     // An overlay's button reads the first word of its name (Full, Half, Inset).
-    + seg('Overlay', 'front-overlay', catalog.offered('front-overlays').map(o => ({ value: o.id, text: o.label.split(' ')[0]!, title: o.label })));
+    + seg('Overlay', 'front-overlay', catalog.offered('front-overlays').map(o => ({ value: o.id, text: o.label.split(' ')[0]!, title: o.label })))
+    + seg(DRAWER_SIZING_ROW, 'drawer-sizing', drawerSizingChoices);
 }
 
 /**
  * The cabinet's door style in the Fronts panel: a card for each style the business offers (`catalog`, each drawn
  * from its geometry and numbers), then the gap round each door and how the doors sit on the carcass (the offered overlays
- * the style can hang), as the panel's own segmented controls. Each choice is one undo step. A style made only in some
- * decors says so when the fronts' decor is not one of them.
+ * the style can hang), and how the fronts of its drawer stacks share their height, as the panel's own segmented controls.
+ * Each choice is one undo step. A style made only in some decors says so when the fronts' decor is not one of them.
  */
 export function appendDoorStyle(root: HTMLElement, commands: Commands, catalog: Pick<StudioContext, 'offered'>) {
   const document = root.ownerDocument, section = document.createElement('div');
@@ -53,12 +56,14 @@ export function appendDoorStyle(root: HTMLElement, commands: Commands, catalog: 
     if (b) commands.setFrontReveal(Number(b.dataset.frontReveal));
   };
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-overlay]')) b.onclick = () => commands.setFrontOverlay(b.dataset.frontOverlay as FrontOverlay);
+  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-drawer-sizing]')) b.onclick = () => commands.setDrawerSizing(b.dataset.drawerSizing as DrawerSizing);
   root.appendChild(section);
 }
 
 /** The door style and gap choices the studio offers. */
 export function createDoorStylePicker({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createDoorStylePicker');
+  const { sizingShown } = createDrawerSizingReader({ studioCtx });
 
   /** The gap's buttons on this piece, smallest first: the reveals the business allows it (2, 3, 4 mm on the platform), and a
    * saved reveal it no longer allows (D3), so the piece's own gap still shows as chosen. Mm. */
@@ -93,6 +98,7 @@ export function createDoorStylePicker({ studioCtx }: { readonly studioCtx: Studi
     }
     const overlays = section.querySelector<HTMLElement>('[aria-label="Overlay"]');
     if (overlays) overlays.hidden = ![...overlays.querySelectorAll<HTMLElement>('[data-front-overlay]')].some(b => !b.hidden);
+    showDrawerSizing(section.querySelector<HTMLElement>(`[aria-label="${DRAWER_SIZING_ROW}"]`), sizingShown(design));
     const current = getDecor(studioCtx, resolveMaterials(design).frontDecorId), note = section.querySelector<HTMLElement>('.door-style-note')!;
     const grid = section.querySelector<HTMLElement>('.door-styles')!;
     grid.hidden = design.doors === 'glass' || current.category === 'glass_mirror';

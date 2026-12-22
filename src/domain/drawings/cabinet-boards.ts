@@ -10,7 +10,7 @@ import { fitsStock, stockSheetOf, type StockSheetSize } from '../make/stock-shee
 import { depthSlopedTopBoards, depthSlopedUpright, frontGrain, throughPartition, uprightFrontBand, uprightGrain } from './board-grain';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import {
-  backFaceOf, baseDepthOf, behindInnerFronts, besideInnerFrontDepth, boardDepth, innerFront, partitionSetbackFor, plinthOf, wardrobeBackThickness, wardrobePanelThickness, wardrobeShelfThickness,
+  backFaceOf, baseDepthOf, behindInnerFronts, besideInnerFrontDepth, boardDepth, innerFront, partitionSetbackFor, plinthOf, wardrobeBackThickness, wardrobePanelThickness,
 } from '../wardrobe/carcass';
 import { type BoardPolygon, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
 import { depthSlopeOf, type DepthSlope } from '../wardrobe/shape/depth-shape';
@@ -21,7 +21,7 @@ import { drawerSpacers, hingesInTheWay, type HingesInTheWay } from '../wardrobe/
 import { isShoeTray, TRAY_FRONT, trayFrontHeight } from '../wardrobe/shoe-tray';
 import type { FittingKind } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { fittingPanels, sectionDividerBoards, sectionUprights } from '../geometry/shared-board-spans';
+import { bayPanels, overlayFrontAt } from '../interior/bay-panels';
 import { kitchenShelfSpan } from '../kitchen/kitchen-shelves';
 import { pulloutRoomIn, seatHeight } from '../kitchen/kitchen-seats';
 import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/front-values';
@@ -29,7 +29,7 @@ import { frontMotionKind, overlaysFronts, piecefronts } from './fronts';
 import { hingePosts } from './hinge-posts';
 import { FRONT_TYPES } from '../wardrobe/front-types';
 import { frontsBehindDoors } from '../wardrobe/door-contents';
-import { drawerFrontForm, overlayDrawerFront } from '../wardrobe/drawer-fronts';
+import { drawerFrontForm } from '../wardrobe/drawer-fronts';
 import { infillCm, infillRects } from '../wardrobe/sliding-doors';
 import { pieceMethodBoards, pieceMethodCarcass, pieceSidesFrom } from '../make/method-parts';
 import { baseSpan, bottomCornerBands, outerBottomPolyline, sideFrom } from '../wardrobe/shape/bottom-profile';
@@ -203,7 +203,6 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
   // base is its methods', as every piece's.
   const overlay = overlaysFronts(design);
   const { w, d } = design, lift = plinthOf(design), out: MountedBoard[] = [];
-  const shelfThickness = wardrobeShelfThickness(studioCtx, design);
   const stock = wardrobePanelThickness(studioCtx, design), back = wardrobeBackThickness(studioCtx, design);
   const sidesFrom = pieceSidesFrom(design), part = baseDepthOf(studioCtx, design), inside = frontInside(studioCtx, design), fit = fittingDepthOf(studioCtx, design);
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing), widths = geometry.widths(), iy = lift + stock;
@@ -281,9 +280,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
           out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + pos.off, x1: bayL + pos.off + pos.w, ...s, z0: backFaceOf(studioCtx, design), z1: part.z1 }, 'L1', 'x', { note: 'fixed', cutFor: { item: [i, j] } }));
       });
     } else {
-      const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation })), shared = sectionDividerBoards(rects, iy);
-      const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: items[j]!.k, thickness: wardrobeShelfThickness(studioCtx, design, items[j]) })), iy,
-        (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), shared, sectionUprights(sw, rects, iy), shelfThickness, b => geometry.boardUnder(i, b));
+      const { panels } = bayPanels(studioCtx, design, geometry, i);
       panels.forEach((p, j) => {
         const it = items[j]!, pos = lay[j]!;
         const frontStock = innerFrontThickness(studioCtx, design, it), item = [i, j] as const;
@@ -295,9 +292,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
         // builds its low tray box behind it.
         const tray = isShoeTray(it.k) ? innerFront(d, p.front.y0, trayFrontHeight(), innerFit, inside, stock) : null, inner = front ?? tray;
         if (form === 'overlay') {
-          const x0 = bayL + pos.off, x1 = x0 + pos.w;
-          const extent = overlayDrawerFront(studioCtx, design, { x0, x1, y0: p.front.y0, y1: p.front.y1, atLeft: Math.abs(x0 - stock) < .05, atRight: Math.abs(x1 - (w - stock)) < .05,
-            floor: iy, ceiling: iy + geometry.ceilingTop(i, pos.off, pos.off + pos.w), under: p.bottom.length > 0, over: p.top.length > 0, stock }, frontStock);
+          const extent = overlayFrontAt(studioCtx, design, geometry, i, bayL, pos, p, frontStock);
           const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined);
           out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', frontGrain(studioCtx, decorId ?? materials.frontDecorId), { kind: it.k, cutFor: { item }, overlay: true, ...(decorId ? { decorId } : {}),
             ...frontStyleMark(studioCtx, design, { ...extent, decorId, ...frontOwn(it) }) }));
