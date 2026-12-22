@@ -23,6 +23,7 @@ import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../domain/geometry/shared-board-spans';
 import { createItemDimensions } from './item-dimensions.js';
+import { createDoorDimensions } from './door-dimensions';
 import { createBoardFocus } from '../editor/board-focus';
 import { isKitchen } from '../../domain/furniture/furniture';
 import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
@@ -296,7 +297,9 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
                     renderState.dividerVisuals[j] = { panel, hit, outline, sizeEntry, depthEntry, clearances, baseX: x };
                 }
             });
-            const chosenSpace = sel && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !selectionState.placingDoors ? geometry.sectionSpaceMeasurements(i) : null;
+            // A chosen door is measured itself (door-dimensions.ts), never the room behind it.
+            const onDoor = sel && createDoorDimensions({ studioCtx, dimLine, renderState, selectionState })(getRenderDesign(), cabinet?.id);
+            const chosenSpace = sel && !onDoor && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !selectionState.placingDoors ? geometry.sectionSpaceMeasurements(i) : null;
             // A section its fittings fill has no opening to measure: the piece's own sizes show instead, never a 0.
             if (chosenSpace && (chosenSpace.w <= .1 || chosenSpace.h <= .1)) noFreeSpace = true;
             else if (chosenSpace) {
@@ -313,19 +316,18 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             }
             if (selected && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !interactionState.moveMode && !selectionState.placingDoors)
                 placeSpaceAddButton({ dom, geometry, getRenderDesign, inspector, renderState, V, i, x, d, iy,
-                    covered: (px, py) => !!cabinet && picking.frontBlocks(cabinet, px, py), seam: doorFit(studioCtx, getRenderDesign()).reveal });
-            if (sel && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !selectionState.placingDoors) {
-                const space = geometry.sectionSpaceMeasurements(i), y0 = space.y0 - space.foot;
-                let glow;
-                if (space.sloped) {
+                    covered: (px, py) => !!cabinet && (picking.frontBlocks(cabinet, px, py) || picking.slidingCovers(cabinet, px, py)), seam: doorFit(studioCtx, getRenderDesign()).reveal });
+            if (chosenSpace) {
+                const from = chosenSpace.y0 - chosenSpace.foot; let glow;
+                if (chosenSpace.sloped) {
                     // A space under a slope glows only where it is actually clear.
-                    const low = y0 - iy + .4, top = geometry.ceilingOutline(i, space.x0 + .4, space.x1 - .4).map(p => ({ x: x + p.x, y: iy + Math.min(p.y, space.y1 - iy) - .4 })).reverse();
-                    glow = flatShape([{ x: x + space.x0 + .4, y: iy + low }, { x: x + space.x1 - .4, y: iy + low }, ...top], new THREE.MeshBasicMaterial({ color: 0xfff3d9, transparent: true, opacity: .075, depthWrite: false }));
+                    const y0 = from - iy + .4, top = geometry.ceilingOutline(i, chosenSpace.x0 + .4, chosenSpace.x1 - .4).map(p => ({ x: x + p.x, y: iy + Math.min(p.y, chosenSpace.y1 - iy) - .4 })).reverse();
+                    glow = flatShape([{ x: x + chosenSpace.x0 + .4, y: iy + y0 }, { x: x + chosenSpace.x1 - .4, y: iy + y0 }, ...top], new THREE.MeshBasicMaterial({ color: 0xfff3d9, transparent: true, opacity: .075, depthWrite: false }));
                     glow.position.z = d / 2 + .15;
                 }
                 else {
-                    glow = resources.softArea(Math.max(.1, space.w - .8), Math.max(.1, space.y1 - y0 - .8), .1, .075);
-                    glow.position.set(x + (space.x0 + space.x1) / 2, (y0 + space.y1) / 2, d / 2 + .15);
+                    glow = resources.softArea(Math.max(.1, chosenSpace.w - .8), Math.max(.1, chosenSpace.y1 - from - .8), .1, .075);
+                    glow.position.set(x + (chosenSpace.x0 + chosenSpace.x1) / 2, (from + chosenSpace.y1) / 2, d / 2 + .15);
                 }
                 glow.userData.highlight = true;
                 renderState.Gr.add(glow);
@@ -366,8 +368,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             dimLine(new V(w / 2, 0, -d / 2), new V(w / 2, 0, d / 2), 'D ' + measureNumber(d) + unitSuffix(), 'lbl dim dimension-scrubber scrub-d', 'depth');
         }
         // The project's max reach, or its own user's (nothing to type), on the selected piece when it rises to that height.
-        // The project's max reach, or its own user's (nothing to type), on the selected piece when it rises to that height.
-        const reach = maxReach(), cabinetY = renderState.renderCabinet?.y || 0, placing = renderState.renderActive && selectionState.focusOn && selectionState.placingDoors;
+        const reach = maxReach(), cabinetY = renderState.renderCabinet?.y || 0;
         if (renderState.renderActive && selectionState.focusOn && reach !== undefined && cabinetY + h >= reach - 25) {
             const ry = reach - cabinetY, reachGeo = new THREE.BufferGeometry().setFromPoints([new V(-w / 2 - 5, ry, d / 2 + 5), new V(w / 2 + 5, ry, d / 2 + 5)]), reachLine = new THREE.Line(reachGeo, new THREE.LineDashedMaterial({ color: new THREE.Color('#75664f').convertSRGBToLinear(), toneMapped: false, dashSize: 3, gapSize: 2, transparent: true, opacity: .9, depthTest: false }));
             reachLine.computeLineDistances();
@@ -376,7 +377,7 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             sceneMeasurementBadge(reachLabel, { kind: 'reach' }, 'Max reach height', reach, 'vertical', 100, 250);
             renderState.labs[renderState.labs.length - 1].reachFrom = new V(-w / 2 - 5, ry, d / 2 + 5);
         }
-        renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id, placing }, renderState.itemGroups, getWidthSegments(), getSideRoom(), boards);
+        renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id }, renderState.itemGroups, getWidthSegments(), getSideRoom(), boards);
         placeShapeHandles();
         const design = getRenderDesign();
         productContact(renderState.Gr, null, new THREE.Vector3(0, design.h/2, 0), Math.max(100, design.w, design.h, design.d));

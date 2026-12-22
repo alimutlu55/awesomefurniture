@@ -165,7 +165,7 @@
  #app #left.mobile-bottom-sheet:is([data-context-section="fronts"],[data-context-section="material"],[data-context-section="wall-paint"],[data-context-section="leaf-material"],[data-context-section="leaf-front"],[data-context-section="drawer-front"],[data-context-section="drawer-material"])[data-sheet-position="expanded"] { height:var(--finish-sheet-full); max-height:var(--finish-sheet-full); z-index:42; }
  #app #left.mobile-bottom-sheet:is([data-context-section="fronts"],[data-context-section="material"],[data-context-section="wall-paint"],[data-context-section="leaf-material"],[data-context-section="leaf-front"],[data-context-section="drawer-front"],[data-context-section="drawer-material"])[data-sheet-dragging] { max-height:var(--finish-sheet-full); z-index:42; }
 }
-/* The door layouts of a piece in Fronts (door-panel.ts) and a sliding wardrobe's (sliding-doors-panel.ts). */
+/* A sliding wardrobe's choices (sliding-doors-panel.ts). */
 .dm-layouts { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; }
 .dm-layouts::-webkit-scrollbar { display:none; }
 .dm-layout { flex:1 1 0; min-width:56px; display:flex; flex-direction:column; align-items:center; gap:5px; min-height:44px; padding:7px 4px 6px; border:0; border-radius:12px;
@@ -174,28 +174,29 @@
 .dm-layout svg { width:40px; height:40px; }
 .dm-layout span { text-align:center; }
 @media (max-width:480px) { .dm-layout { font-size:11px; padding:6px 2px 5px; } .dm-layout svg { width:34px; height:34px; } }
-.dm-piece { fill:#efe9df; stroke:#8a7d6b; stroke-width:1.5; vector-effect:non-scaling-stroke; }
-.dm-space { fill:#fff; stroke:#b9ad9b; stroke-width:1; stroke-dasharray:2 2; vector-effect:non-scaling-stroke; }
-.dm-door { fill:#c9a97c; stroke:#6f5434; stroke-width:1.2; vector-effect:non-scaling-stroke; }
-.dm-panel { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
-.dm-panel[hidden] { display:none; }
-.dm-panel .dm-layouts { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; overflow:visible; }
-.dm-panel .dm-layout { min-width:0; }
-/* No doors among the layouts stands for None: the doors' kind keeps Hinged and Glass. */
-.hp-doors:has(.dm-panel:not([hidden])) [data-d="none"] { display:none; }
-/* Equal doors (equal-doors-offer.ts), under the layouts: what it does over what the doors come to. */
+/* Equal doors (equal-doors-offer.ts), under the doors' row: what it does over what the doors come to. */
 .dm-equal { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; width:100%; min-height:48px; margin:0 0 12px; padding:6px 14px;
   border:0; border-radius:22px; background:#fff; box-shadow:inset 0 0 0 1px #0002; color:#2a2722; font:600 13px -apple-system,system-ui,sans-serif; cursor:pointer; }
-.dm-panel:not([hidden]) + .dm-equal { margin-top:-4px; }
 .dm-equal[hidden] { display:none; }
 .dm-equal small { font-size:12px; font-weight:500; color:var(--mute,#7d725f); }
-/* The doors' type (bindings/cabinet.js): photo cards under the layouts, as the styles' are; a refused type is faint and the
-   reason is said under the row. */
+/* Doors (door-panel.ts): one row of four cards, the piece's types (bindings/cabinet.js) or the chosen column's doors; a refused
+   type is faint and the reason is said under the row. */
 .hp-doors .door-type { margin:0 0 12px; }
 .door-type .door-grid.door-styles button[hidden] { display:none; }
 .door-type .door-grid.door-styles button:disabled { order:0; }
-/* None among them, where no layout stands for it: four in the row. */
-.hp-doors:has(.dm-panel[hidden]) .door-type .door-grid.door-styles { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.hp:not([data-scope]) .door-type .door-grid.door-styles { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.door-type[data-of="column"] :is(h4, .door-grid:not(.dm-column)), .door-type .dm-column[hidden], .dm-back[hidden] { display:none; }
+/* The row is all the doors take: on a phone the sheet is as low as it, so the piece stands whole above it. Sliding doors have more to set. */
+@media (max-width:900px) {
+ #app.props-open:not(.inspecting):has(#left[data-context-section="handles"] .hp:not([data-scope]) .hp-doors:not([hidden])>.door-type:not([hidden])):not(:has(.hp-doors>.sd:not([hidden]))) { --mobile-settings-sheet-height:264px; }
+ #app.props-open:not(.inspecting):has(#left[data-context-section="handles"] .hp:not([data-scope]) .hp-doors:not([hidden])>.hp-why:not([hidden])):not(:has(.hp-doors>.sd:not([hidden]))) { --mobile-settings-sheet-height:316px; }
+ #app.props-open:not(.inspecting):has(#left[data-context-section="handles"] .hp:not([data-scope]) .hp-doors:not([hidden])>.dm-equal:not([hidden])):not(:has(.hp-doors>.sd:not([hidden]))) { --mobile-settings-sheet-height:324px; }
+}
+.dm-column .door-art { background:#e9e4da; }
+.door-grid.door-styles.dm-column button { font-size:11px; line-height:1.2; }
+.dm-column .door-art svg { position:absolute; inset:0; width:100%; height:100%; filter:none; }
+.dm-back { gap:6px; padding:0 14px 0 8px; }
+.dm-back .ic { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .hp-open:disabled { display:none; }
 .hp:not([data-scope]) .door-style-title { display:none!important; }
 .handles-picker .door-grid.door-styles button:not(:disabled):is(:hover,:active,:focus) { background:#fff; color:#302d27; }
@@ -205,7 +206,7 @@
    one piece's own business (its layout, drawing doors, opening it, the handle's side, no doors at all, sliding) gives way,
    and so does Select: the choices go to every piece in scope already. */
 .hp-mixed { margin-left:6px; padding:1px 7px; border-radius:8px; background:rgba(0,0,0,.07); font-size:11px; font-weight:600; color:var(--mute,#7d725f); }
-.hp[data-scope] :is(.dm-panel, .hp-open, .hp-hang, .hp-corner, .hp-note, [data-d="none"], [data-d-sliding], [data-hp-pick]) { display:none; }
+.hp[data-scope] :is(.hp-open, .hp-hang, .hp-corner, .hp-note, [data-d="none"], [data-d-sliding], [data-hp-pick]) { display:none; }
 .hp-empty { display:none; }
 .hp[data-scope] .hp-doors:has([data-door-type][hidden]):has([data-door-style][hidden]) .hp-empty { display:block; }
 .sd { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:12px; min-width:0; }

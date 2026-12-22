@@ -79,7 +79,7 @@ export function createDoorStylePicker({ studioCtx }: { readonly studioCtx: Studi
     const section = root.querySelector<HTMLElement>('[data-door-style]');
     if (!section) return;
     // Sliding leaves have their own settings (sliding-doors-panel.ts): no style, gap or overlay.
-    // With no doors yet, a style is what the next ones get: the faint doors on the piece show it (viewport/ghost-doors.ts).
+    // With no doors yet, a style is what the next ones get.
     section.hidden = slides(design);
     // Inset drawer fronts with no doors stand in their own room: no gap or overlay to set.
     const seated = frontsMeetCarcass(design), gapRow = section.querySelector<HTMLElement>('[data-front-row="front-reveal"]');

@@ -10,8 +10,8 @@ const { mountKitchen } = require('./kitchen-fixture.cjs');
 const BASE = () => process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 /** A kitchen unit starts without doors (Fronts hangs them): the runs that choose a unit's door hang them first. */
 const HUNG = 'design.doors = "hinged";';
-/** A single door's tools, a wardrobe's and a kitchen's alike: a phone's bar holds five, the rest in More. */
-const DOOR_TOOLS = touch => ['leaves-1', 'leaves-2', 'leaf-hinge', 'leaf-open', 'leaf-front', ...(touch ? [] : ['leaf-material', 'leaf-facts']), 'more'];
+/** A front's bar, a wardrobe's and a kitchen's alike, and a drawer's: what only a door can do is in More. */
+const DOOR_TOOLS = ['resize', 'leaf-front', 'leaf-material', 'leaf-open', 'more'];
 
 async function open(browser, width, height, touch, unit, preset, edit = '') {
   const page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce' });
@@ -52,7 +52,7 @@ async function kitchenSelection(browser, width, height, touch) {
     await k.tap(await k.centre(door));
     assert.equal(await k.el('app').getAttribute('data-leaf'), door.leaf, `${width} ${label}: a tap on its shut door chooses that door`);
     assert.equal(await k.toolbar.getAttribute('data-context'), 'leaf', `${width} ${label}: the door's toolbar`);
-    assert.deepEqual(await k.tools(), DOOR_TOOLS(touch), `${width} ${label}: a wardrobe door's tools`);
+    assert.deepEqual(await k.tools(), DOOR_TOOLS, `${width} ${label}: a wardrobe door's tools`);
     if (process.env.SHOT_DIR) await k.page.screenshot({ path: `${process.env.SHOT_DIR}/kitchen-door-${preset}-${width}x${height}.png` });
     assert.deepEqual(k.errors, [], `${width} ${label}: no page errors`);
     await k.page.close();
@@ -167,13 +167,14 @@ async function kitchenFrontType(browser, width, height, touch) {
   await k.use('leaf-open'); await k.page.waitForTimeout(1400);
   await k.press(k.el('undo2'));
   assert.equal((await k.read()).fronts.find(f => f.leaf === door.leaf)?.type, 'hinged', `${width}: one undo makes it a hinged door again`);
-  // A fixed panel: no Open, Handle or Hinge side.
+  // A fixed panel: the same bar, its Open blocked with why.
   await choose(k, door);
   await k.press((await style(k)).locator('[data-front-type="fixed"]'));
   assert.equal((await k.read()).fronts.find(f => f.leaf === door.leaf)?.type, 'fixed', `${width}: a fixed panel`);
   await close(k);
   const tools = await k.tools();
-  for (const gone of ['leaf-open', 'leaf-hinge']) assert.ok(!tools.includes(gone), `${width}: a fixed panel has no ${gone} (${tools})`);
+  assert.ok(!tools.includes('leaf-hinge'), `${width}: a fixed panel has no Hinge side (${tools})`);
+  assert.equal(await k.toolbar.locator('.contextual-actions [data-action="leaf-open"]').getAttribute('data-blocked'), 'A fixed panel does not open');
   assert.deepEqual(k.errors, [], `${width}: no page errors`);
   await k.page.close();
   console.log(`${width}×${height}: a 70 cm wall door's lift-up disabled with why; a 60 cm wall cabinet's door made lift-up in Style (lifts, a lift fitting, one undo step) and a fixed panel: ok`);

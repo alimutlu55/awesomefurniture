@@ -1,6 +1,6 @@
 import type { EditorState } from '../../application/projects/editor-scene';
 import type { BoardPreview, OpeningBoard } from '../../application/commands/opening-boards';
-import type { DoorLayoutId } from '../../domain/wardrobe/door-plans';
+import type { ColumnDoors } from '../../domain/wardrobe/door-choices';
 
 type Listenable = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
 interface EditorLifetime {
@@ -19,14 +19,14 @@ export interface DoorModePorts {
   /** The toolbar: what ends placing a board (Cancel, Middle, Place) stands in it. */
   readonly toolbar: HTMLElement;
   readonly lifetime: EditorLifetime;
-  readonly selectionState: { placingDoors: boolean; leaf: { wardrobe: number; bay: number; key: string } | null; focusOn: boolean; deep: boolean; board: unknown };
+  readonly selectionState: { placingDoors: boolean; doorColumn: string | null; leaf: { wardrobe: number; bay: number; key: string } | null; focusOn: boolean; deep: boolean; board: unknown };
   /** The chosen piece: its design, while there is one, and its id. */
   piece(): EditorState | undefined;
   pieceId(): number;
   /** Its bays' widths. */
   widths(): readonly number[];
   closeFronts(): void;
-  /** Whether the Fronts panel is open for this piece: the plus marks stand on it for as long as it is. */
+  /** Whether the Fronts panel is open for this piece: its columns are chosen on it for as long as it is. */
   panelOpen(): boolean;
   openPanel(): void;
   closePanel(): void;
@@ -39,13 +39,10 @@ export interface DoorModePorts {
   /** The door under the pointer. */
   leafAt(event: PointerEvent): { wardrobe: number; bay: number; key: string } | undefined;
   readonly commands: {
-    putOpeningDoors(key: string): string | null;
     setSlidingDoors(change: object | null): boolean;
     boardPreview(key: string, kind: OpeningBoard, at: number): BoardPreview | null;
     placeBoard(key: string, kind: OpeningBoard, at: number): boolean;
   };
-  /** Shows the doors an opening offers more strongly while it is pointed at (ghost-doors.ts); none: as they were. */
-  glow(key: string | null): void;
   /** Tells the person why a tap did nothing (a kitchen fitting's own front is no door space). */
   report(message: string): void;
   /** Rebuilds the 3D view and brings the toolbar up to date. */
@@ -54,11 +51,14 @@ export interface DoorModePorts {
   refresh(): void;
 }
 
-/** What the door layouts in the Fronts panel need. */
+/** What the row of doors in the Fronts panel needs. */
 export interface DoorPanelPorts extends Pick<DoorModePorts, 'lifetime' | 'piece' | 'widths' | 'redraw'> {
-  /** The Doors section of Fronts, where the layouts are offered. */
+  /** The Doors section of Fronts, where the row stands. */
   panel(): HTMLElement | null | undefined;
-  readonly commands: { layOutDoors(id: DoorLayoutId): string | null };
+  /** The column of the piece's front the row is for (its first space, bay.row); null: the whole piece. */
+  column(): string | null;
+  chooseColumn(key: string | null): void;
+  readonly commands: { setColumnDoors(key: string, id: ColumnDoors): string | null; putAllDoors(): string | null };
   /** Whether the piece takes doors at all: a piece its drawers close has no Doors tab. */
   offerDoors(takes: boolean): void;
 }

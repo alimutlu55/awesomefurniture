@@ -34,7 +34,6 @@ import { createRunningFigure } from './running-figure';
 import { boardSeed } from './board-geometry';
 import { decorateFront, frameMetal } from './front-surface';
 import { chosenLeaf, type createSelectionState } from '../editor/selection-state.js';
-import { createGhostDoors } from './ghost-doors';
 import { createSlidingDoorRenderer } from './sliding-door-renderer';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 import { clipToFaceWidths } from '../../domain/kitchen/owned-fronts';
@@ -50,11 +49,10 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
 export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createDoorRenderer');
   const { renderSlidingDoors } = createSlidingDoorRenderer({ studioCtx });
-  const { renderGhostDoors } = createGhostDoors({ studioCtx });
   const { runningFigure } = createRunningFigure({ studioCtx });
   /** Render door leaves and identify each moving front in its cabinet's closed frame. */
   function renderCabinetDoors(design: EditorState, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
-      picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined; placing?: boolean },
+      picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined },
       items: readonly { readonly it: { readonly k: string }; readonly group: Object3D; readonly hit?: Object3D }[] = [],
       /** A kitchen unit's widths along its face as it stands in a corner (corner-widths.ts): a door a return covers is a fixed panel there. */
       faceWidths: readonly FaceWidth[] = [],
@@ -84,16 +82,15 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
               : { kind: 'tilt', edge: swing.tilt, angle: swing.angle, pivot: [pivot.position.y, pivot.position.z] });
           pivots.push(pivot);
       }
-      // Fronts on the chosen piece: the doors its open spaces would get, drawn as every door is and faded (ghost-doors.ts).
-      if (picked?.placing) renderGhostDoors(design, widths, group, resources, (made, into) => { renderCabinetDoors(made, widths, into, box, prism, resources, panel, hardware, undefined, [], faceWidths, sides); });
       // The fronts its fittings hang on the carcass (a fridge's doors, a flap, a blind corner's door and blind panel, a cover):
       // leaves of the fronts model as a unit door is (drawings/fronts.ts), drawn, swung and chosen as one.
       const hung = hungFittingLeaves(design, faceWidths);
       if (design.doors === 'none' && !hung.length)
           return pivots;
+      const chosen = picked ? chosenLeaf(picked.selection, picked.wardrobe, design) : null;
       // Sliding doors run across the whole front on their tracks (sliding-door-renderer.ts).
-      if (design.doors !== 'none' && slides(design)) return [...pivots, ...renderSlidingDoors(design, group, box, prism, resources, panel, hardware, runningFigure(design, boards))];
-      const build = panelBuilder(box, prism), fit = doorFit(studioCtx, design), chosen = picked ? chosenLeaf(picked.selection, picked.wardrobe, design) : null;
+      if (design.doors !== 'none' && slides(design)) return [...pivots, ...renderSlidingDoors(design, group, box, prism, resources, panel, hardware, chosen, chosenLook, runningFigure(design, boards))];
+      const build = panelBuilder(box, prism), fit = doorFit(studioCtx, design);
       const material = design.doors === 'glass' && !panel.userData.glassStyle ? resources.M('#a9d4f0', { transparent: true, opacity: .28, roughness: .1 }) : panel;
       // A leaf in its own decor (a glass or mirror leaf among wood ones): one material per decor, owned by the group.
       const own = new Map<string, Material>();
@@ -161,14 +158,14 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       };
       /** The chosen front's look (cabinet-layout-renderer's for a fitting), laid over its face so it moves with it, and framed:
        * a border just inside its edge, so which front is chosen reads at a glance, on a phone too. */
-      function chosenLook(outline: readonly { x: number; y: number }[], on: Object3D) {
+      function chosenLook(outline: readonly { x: number; y: number }[], on: Object3D, z = .25) {
           // A wide band and a translucent slab used to hide the very profile being edited.
           const ring = new Shape(outline.map(p => new Vector2(p.x, p.y)));
           ring.holes.push(new Path(inset(outline, .65, .65).reverse()));
           const frameLook = new MeshBasicMaterial({ color: 0x5279a1, transparent: true, opacity: .9, depthWrite: false, toneMapped: false });
           ((group.userData.ownedMaterials ??= []) as Material[]).push(frameLook);
           const frame = new Mesh(new ShapeGeometry(ring), frameLook);
-          frame.position.z = .25; frame.renderOrder = 10;
+          frame.position.z = z; frame.renderOrder = 10;
           on.add(frame);
       }
       /** A lift-up front: hung by its top edge, it tilts up as far as its lift fitting opens (tiltAngle), its handle along its

@@ -286,7 +286,7 @@ export function bindCanvasPointerup({ dom, touch, interactions, shell, interacti
             else if (make?.active) make.pick(e);
             // While picking pieces for a finish, a tap picks the piece under it or lets it go.
             else if (picker?.tap(e)) { /* picked */ }
-            // With Fronts open, a tap hangs an open space's doors or chooses a door; the panel stays (shell-bindings.js).
+            // With Fronts open, a tap chooses a column of the piece's front; the panel stays (shell-bindings.js).
             else if (doors?.tap(e)) e.preventDefault();
             else {
                 interactions.pick(e);

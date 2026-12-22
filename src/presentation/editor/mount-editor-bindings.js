@@ -9,7 +9,6 @@ import { doorToolAction, flipShelfHold, leafContext, createFrontActions, openPie
 import { createViewModes } from './view-modes';
 import { createDoorMode } from './door-mode';
 import { createDoorPanel } from './door-panel';
-import { glowGhostDoors } from '../viewport/ghost-doors';
 import { createStudio2DPlanner } from './studio-2d-planner';
 import { bindSceneReset } from './scene-reset';
 import { createResizePresenter } from './resize-presenter.js';
@@ -80,12 +79,13 @@ export function mountEditorBindings(ports) {
     const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
     const piece = () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined, widths = () => geometry.widths(), redraw = () => inspector.update();
-    createDoorPanel(studioCtx, { lifetime, piece, widths, redraw, panel: () => $('#hnds')?.querySelector('.hp-doors'), offerDoors: takes => offerDoors($('#fins'), takes), commands });
+    createDoorPanel(studioCtx, { lifetime, piece, widths, redraw, panel: () => $('#hnds')?.querySelector('.hp-doors'), offerDoors: takes => offerDoors($('#fins'), takes), commands,
+        column: () => selectionState.doorColumn, chooseColumn: key => { selectionState.doorColumn = key; } });
     const doors = createDoorMode(studioCtx, { view: $('#view'), toolbar: $('#toolbar'), lifetime, selectionState, piece, pieceId: () => model.scene.activeWardrobe, widths, redraw, refresh: () => toolbar.sync(),
         closeFronts: () => renderState.frontMotion.closeCabinet(model.scene.activeWardrobe), frontPoint: picking.frontPoint, frontScreen: picking.frontScreen, leafAt: picking.leafAt,
         panelOpen: () => elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === 'handles' && !tools.several(), panelBox: () => $('#left')?.getBoundingClientRect(),
         openPanel: () => openControls('handles'), closePanel: () => { if (elements.app.classList.contains('props-open')) $('#left-close').click(); },
-        glow: key => glowGhostDoors(renderState.Gr, key), commands, report: message => shell.toast(message) });
+        commands, report: message => shell.toast(message) });
     bindCanvasPointerdown({ studioCtx, dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room: room?.surface,
         kitchenArray, make, picker, doors, measure });
     bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room: room?.surface, kitchenArray, make, doors, measure });
@@ -259,9 +259,9 @@ export function mountEditorBindings(ports) {
     leftHeader.append(leftTitle, leftBtns);
     $('#left').prepend(leftHeader);
     const closeUp = createPanelCloseUp({ app: elements.app, panel: $('#left'), canvas: $('#view').querySelector('canvas') ?? $('#view'), camera, cameraState, lifetime, piece: () => model.activeCabinet(),
-        applies: () => model.scene.wardrobes.length > 1 && !!selectionState.focusOn && !tools.several() });
+        frontScreen: picking.frontScreen, applies: () => model.scene.wardrobes.length > 1 && !!selectionState.focusOn && !tools.several() });
     const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish',
-        handles: 'Fronts', 'leaf-front': 'Style', 'drawer-front': 'Front', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
+        handles: 'Fronts', 'leaf-front': 'Front', 'drawer-front': 'Front', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
     const openControls = key => {
         if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === key) {
             animateMobileSheetClose($('#left'));
@@ -270,8 +270,8 @@ export function mountEditorBindings(ports) {
             return;
         }
         inspector.hidePop();
-        // Size measures and reshapes the whole piece, outside any selected interior space.
-        const whole = key === 'resize' && (selectionState.deep || model.activeCabinet().state.space);
+        // Size measures and reshapes the whole piece, outside any selected interior space. A chosen door stays chosen.
+        const whole = key === 'resize' && !leafContext(selectionState, model) && (selectionState.deep || model.activeCabinet().state.space);
         if (whole) { selectionState.deep = false; model.activeCabinet().state.space = null; }
         const module = furnitureModule(model.activeCabinet().state);
         const editShape = false;

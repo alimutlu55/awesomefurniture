@@ -38,7 +38,7 @@ const BY_SPEC: Readonly<Record<string, string>> = {
   'piece:resize': 'wardrobes.width', 'piece:sketch': 'wardrobes.layout', 'piece:handles': 'wardrobes.handle',
   // A spec lists the pieces there are: one more entry is a copy, one fewer a piece removed, one without steps a piece reset.
   'piece:duplicate': 'wardrobes', 'piece:remove': 'wardrobes', 'piece:reset': 'wardrobes.steps',
-  'front:leaf-hinge': 'wardrobes.fronts', 'front:leaf-front': 'wardrobes.fronts',
+  'front:resize': 'wardrobes.width', 'front:leaf-hinge': 'wardrobes.fronts', 'front:leaf-front': 'wardrobes.fronts',
   'front:leaf-material': 'wardrobes.fronts', 'front:leaves-1': 'wardrobes.fronts', 'front:leaves-2': 'wardrobes.fronts',
   'none:add': 'wardrobes', 'add:wardrobe': 'wardrobes',
   'studio:new': 'room', 'wall:new': 'room.openings', 'wall:wall-size': 'room.height',
@@ -147,7 +147,7 @@ export const COMMANDS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   applyProposal: persons('a plan of Auto design\'s taken'), setPreferences: persons('what Auto design plans for'),
   setDecor: other('finish'), finishCabinet: other('finish'), setFinish: other('finish'), setLinkedDecors: other('finish'), applyDesignerPalette: other('finish'),
   boardPreview: inner('where a board being placed would stand'), placeBoard: other('place-partition, place-shelf'),
-  putOpeningDoors: other('door-on'), putAllDoors: other('doors'), removeTop: other('remove-fitting'),
+  setColumnDoors: other('door-on'), putAllDoors: other('doors'), removeTop: other('remove-fitting'),
   addPossessionShelf: other('place-fitting, change-fitting'), removeShelfBoard: other('remove-fitting, fitting-height'),
   raiseItem: other('move-fitting'), applyRemedy: other('move-fitting, bay-width'),
   setWardrobeReach: other('maxReach'),

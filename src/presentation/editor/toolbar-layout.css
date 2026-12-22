@@ -161,18 +161,21 @@
  display:grid;grid-template-columns:repeat(var(--drawer-columns),minmax(0,1fr));max-height:min(55vh,360px)
 }
 /* A tile is one of the bar's tools: the same icon and label, which may take a second line. */
-#app .contextual-drawer[role="menu"] button[role="menuitem"]{
+#app .contextual-drawer[role="menu"] button[data-action]{
  flex-direction:column;justify-content:flex-start;gap:4px;min-height:54px;padding:8px 2px 6px;border-radius:16px;background:none;color:var(--ink);
  font-size:11px;line-height:14px;font-weight:500;text-align:center;outline-offset:-2px
 }
 #app .contextual-drawer[role="menu"] button[data-action="remove"]{color:var(--bad)!important}
-#app .contextual-drawer[role="menu"] button[role="menuitem"]>span{max-width:100%}
+#app .contextual-drawer[role="menu"] button[data-action]>span{max-width:100%}
 #app .contextual-drawer[role="menu"] button .ic{width:22px;height:22px;stroke-width:1.6}
 @media(max-width:900px){
- #app .contextual-drawer[role="menu"] button[role="menuitem"]{gap:5px;font-size:clamp(10px,2.7vw,12px);font-weight:550;letter-spacing:-.02em}
+ #app .contextual-drawer[role="menu"] button[data-action]{gap:5px;font-size:clamp(10px,2.7vw,12px);font-weight:550;letter-spacing:-.02em}
  #app .contextual-drawer[role="menu"] button .ic{width:21px;height:21px;stroke-width:1.75}
 }
 #app .contextual-drawer[role="menu"] button:enabled:is(:hover,:focus-visible,:active){background:var(--seg);transform:none}
+/* How many doors an opening has now: a dark tile, as a chosen thing is on the bar. */
+#app .contextual-drawer[role="menu"] button[aria-checked="true"],#app .contextual-drawer[role="menu"] button[aria-checked="true"]:is(:hover,:focus-visible,:active){background:var(--ink);color:#fff}
+#app .contextual-drawer[role="menu"] button[aria-checked="true"]::after{display:none}
 #app .contextual-drawer[role="menu"] button[data-action="duplicate"]{border:0;margin:0}
 #app .contextual-drawer[role="menu"] button[data-action="duplicate"]::before{display:none}
 @media(prefers-reduced-motion:reduce){

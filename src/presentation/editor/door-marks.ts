@@ -1,17 +1,18 @@
 import type { DoorArea } from '../../domain/wardrobe/door-layout';
+import type { DoorColumn } from '../../domain/wardrobe/door-choices';
 import type { ScreenPoint } from './door-mode.ports';
 import { icon } from './editor-format.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-/** A space that takes doors, one that is too large for them, a door that has become too large, and a board being placed. */
-export interface OfferMark { readonly key: string; readonly area: DoorArea; readonly leaves: number }
+/** A column whose doors can be chosen, a space too large for doors, a door that has become too large, and a board being placed. */
+export interface ColumnMark extends Pick<DoorColumn, 'key' | 'area' | 'top'> { readonly open: boolean; readonly chosen: boolean }
 export interface MisfitMark { readonly key: string; readonly area: DoorArea; readonly size: string; readonly problem: 'wide' | 'tall'; readonly board: 'divider' | 'shelf' | null; readonly slide: boolean }
 export interface FaultMark { readonly key: string; readonly area: DoorArea; readonly leaves: number; readonly size: string; readonly problem: 'wide' | 'tall' }
 export interface PlacingMark {
   readonly kind: 'divider' | 'shelf'; readonly at: number; readonly area: DoorArea; readonly stopped: boolean;
   readonly sides: readonly { readonly size: string; readonly leaves: number; readonly problem?: 'wide' | 'tall' | undefined }[];
 }
-export interface DoorMarksShown { readonly offers: readonly OfferMark[]; readonly misfits: readonly MisfitMark[]; readonly faults: readonly FaultMark[]; readonly placing: PlacingMark | null }
+export interface DoorMarksShown { readonly columns: readonly ColumnMark[]; readonly misfits: readonly MisfitMark[]; readonly faults: readonly FaultMark[]; readonly placing: PlacingMark | null }
 
 export interface DoorMarksPorts {
   readonly view: HTMLElement;
@@ -20,7 +21,7 @@ export interface DoorMarksPorts {
   size(): { readonly w: number; readonly h: number; readonly d: number };
   /** The pixels of the view's foot its toolbar covers. */
   foot(): number;
-  put(key: string): void;
+  choose(key: string): void;
   board(key: string, kind: 'divider' | 'shelf'): void;
   slide(): void;
   /** The board's grip dragged to the pointer, or stepped by a key (centimetres). */
@@ -31,12 +32,10 @@ export interface DoorMarksPorts {
 const doors = (n: number) => n === 1 ? '1 door' : n + ' doors';
 /** How far in front of the carcass the marks lie: on the doors' faces. */
 const FACE = -2;
-/** The least width on screen a plus with its words takes, and a plus alone. */
-const ROOM = 84, LEAST = 44;
 
 /**
- * What Fronts draws over the chosen piece: on each open space the outline of the doors it takes, a plus and how many; on
- * one too large for doors its size and what helps; on a door grown too large, red; and a board while it is placed. The
+ * What Fronts draws over the chosen piece: the outline of each column still open, and the column chosen lit; on a space too
+ * large for doors its size and what helps; on a door grown too large, red; and a board while it is placed. The
  * marks lie on the piece's front and follow it as the view turns (`place` runs each frame and does nothing while nothing
  * moved); seen from behind they are gone.
  */
@@ -54,18 +53,20 @@ export function createDoorMarks(ports: DoorMarksPorts) {
   const at = (el: HTMLElement, x: number, y: number) => { el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; };
   const line = (points: readonly ScreenPoint[], closed = false) => points.some(p => p.behind) ? '' : 'M' + points.map(p => p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('L') + (closed ? 'Z' : '');
   const corners = (a: DoorArea, by = 0) => [[a.x0 + by, a.y0 + by], [a.x1 - by, a.y0 + by], [a.x1 - by, a.y1 - by], [a.x0 + by, a.y1 - by]].map(([x, y]) => ports.frontScreen(x!, y!, FACE));
+  /** The outline of a column: its foot and sides, and its upper edge as the piece's top runs. */
+  const around = ({ area: a, top }: ColumnMark, by: number) => [{ x: a.x1 - by, y: a.y0 + by }, { x: a.x0 + by, y: a.y0 + by },
+    ...top.map(p => ({ x: Math.min(a.x1 - by, Math.max(a.x0 + by, p.x)), y: p.y - by }))].map(p => ports.frontScreen(p.x, p.y, FACE));
   /** The middle of the part of an area in view, over the toolbar, and how wide it is there. */
   function middle(a: DoorArea) {
     const x = (a.x0 + a.x1) / 2, top = ports.frontScreen(x, a.y1, FACE), low = ports.frontScreen(x, a.y0, FACE), box = view.getBoundingClientRect();
     const keep = (v: number) => Math.min(box.height - ports.foot() - 40, Math.max(64, v)), y = (keep(top.y) + keep(low.y)) / 2;
     const part = low.y === top.y ? .5 : (y - top.y) / (low.y - top.y), h = a.y1 - (a.y1 - a.y0) * part;
     const left = ports.frontScreen(a.x0, h, FACE), right = ports.frontScreen(a.x1, h, FACE);
-    return { x: (left.x + right.x) / 2, y, width: Math.abs(right.x - left.x), tall: Math.abs(keep(low.y) - keep(top.y)) };
+    return { x: (left.x + right.x) / 2, y };
   }
   /** The outline of an area's doors: dashed, a line where two of them meet. */
-  function outline(area: DoorArea, leaves: number, key?: string) {
+  function outline(area: DoorArea, leaves: number) {
     const edge = path('fd-edge'), seam = leaves > 1 ? path('fd-seam') : null;
-    if (key) edge.dataset.key = key;
     placers.push(() => {
       edge.setAttribute('d', line(corners(area, 1), true));
       seam?.setAttribute('d', line(Array.from({ length: 2 }, (_, i) => ports.frontScreen((area.x0 + area.x1) / 2, i ? area.y1 - 1 : area.y0 + 1, FACE))));
@@ -74,16 +75,17 @@ export function createDoorMarks(ports: DoorMarksPorts) {
   function draw(now: DoorMarksShown) {
     svg.replaceChildren(); placers = [];
     const nodes: HTMLElement[] = [];
-    for (const { key, area, leaves } of now.offers) {
-      outline(area, leaves, key);
-      // Read by the canvas, as every tap on the piece is (door-mode.ts tap): the whole space is the button. This one is the keyboard's.
-      const add = doc.createElement('button');
-      add.type = 'button'; add.className = 'fd-offer'; add.dataset.key = key; add.setAttribute('aria-label', 'Add ' + doors(leaves));
-      add.append(text('span', 'fd-plus', ''), text('span', 'fd-count', doors(leaves)));
-      add.onclick = () => ports.put(key);
-      nodes.push(add);
-      placers.push(() => { const m = middle(area); at(add, m.x, m.y); add.classList.toggle('small', m.width < ROOM || m.tall < ROOM); add.classList.toggle('least', m.width < LEAST || m.tall < LEAST); });
-    }
+    now.columns.forEach((column, i) => {
+      const { key, area, open, chosen } = column;
+      const face = path('fd-column' + (open ? ' open' : '') + (chosen ? ' chosen' : ''));
+      face.dataset.key = key;
+      // Read by the canvas, as every tap on the piece is (door-mode.ts tap): the whole column is the button. This one is the keyboard's.
+      const button = doc.createElement('button');
+      button.type = 'button'; button.className = 'fd-choose'; button.dataset.key = key; button.setAttribute('aria-label', 'Column ' + (i + 1)); button.setAttribute('aria-pressed', String(chosen));
+      button.onclick = () => ports.choose(key); button.onfocus = () => { face.classList.add('focus'); }; button.onblur = () => { face.classList.remove('focus'); };
+      nodes.push(button);
+      placers.push(() => { const m = middle(area); at(button, m.x, m.y); face.setAttribute('d', line(around(column, chosen ? .8 : 2.5), true)); });
+    });
     for (const { key, area, size, problem, board, slide } of now.misfits) {
       const card = doc.createElement('div');
       card.className = 'fd-misfit'; card.dataset.key = key;
@@ -187,7 +189,7 @@ export function createDoorMarks(ports: DoorMarksPorts) {
       if (next) { draw(next); light(); place(); if (!frame) follow(); }
       else { svg.replaceChildren(); for (const child of [...layer.children]) if (child !== svg) child.remove(); placers = []; if (frame) win?.cancelAnimationFrame(frame); frame = 0; }
     },
-    /** The space pointed at: its plus and outline stand out. */
+    /** The column pointed at: its outline stands out. */
     hover(key: string | null) { if (key !== hovered) { hovered = key; light(); } },
     dispose() { if (frame) win?.cancelAnimationFrame(frame); frame = 0; layer.remove(); },
   };

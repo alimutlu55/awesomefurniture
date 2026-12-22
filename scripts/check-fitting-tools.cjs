@@ -218,7 +218,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     assert.equal(await app.getAttribute('data-leaf'), '0.0.0', `${width} ${door}: a tap chooses the leaf`);
     assert.equal(await toolbar.getAttribute('data-context'), 'leaf', `${width} ${door}: the toolbar is the leaf's`);
     const actions = await toolbar.locator('.contextual-actions button').evaluateAll(es => es.map(e => e.dataset.action));
-    for (const key of ['leaves-1', 'leaves-2', 'leaf-open', 'leaf-front']) assert.ok(actions.includes(key), `${width} ${door}: ${key} on the leaf toolbar (${actions})`);
+    for (const key of ['resize', 'leaf-front', 'leaf-material', 'leaf-open']) assert.ok(actions.includes(key), `${width} ${door}: ${key} on the leaf toolbar (${actions})`);
     const tool = key => toolbar.locator(`.contextual-actions button[data-action="${key}"]`);
     const press = async locator => { if (touch) await locator.tap(); else await locator.click(); await page.waitForTimeout(400); };
     // A leaf tool on show, or through More where a phone's row folded it (contextual-toolbar.js).
@@ -243,7 +243,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     // Fronts puts it back: one door down the bay.
     if (!await toolbar.locator('.contextual-actions [data-action="handles"]').isVisible()) await tap(await at(l.x1 - .5, l.y0 + 2));
     await press(toolbar.locator('[data-action="handles"]'));
-    await page.locator('#editor .hp-doors [data-door-layout="bay"]').click(); await page.waitForTimeout(500);
+    await page.locator('#editor .hp-doors [data-d="hinged"]').click(); await page.waitForTimeout(500);
     const back = await read();
     assert.deepEqual(back.leaves, before.leaves, `${width} ${door}: the door is back where it was`);
     console.log(`PASS ${width} ${door}: leaf chosen, leaf toolbar, Open, Take door off, put back`);

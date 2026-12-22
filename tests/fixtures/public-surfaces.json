@@ -539,26 +539,12 @@
     "leaf": {
       "wide": [
         [
-          "leaves-1",
-          "1 door"
-        ],
-        [
-          "leaves-2",
-          "2 doors"
-        ],
-        [
-          "leaf-hinge",
-          "Hinge side",
-          "Hang on the other side"
-        ],
-        [
-          "leaf-open",
-          "Open",
-          "Open or close this door"
+          "resize",
+          "Size"
         ],
         [
           "leaf-front",
-          "Style",
+          "Front",
           "Style and handle for this door"
         ],
         [
@@ -567,9 +553,13 @@
           "Finish for this door"
         ],
         [
-          "leaf-facts",
-          "Details",
-          "Door details"
+          "leaf-open",
+          "Open",
+          "Open or close this door"
+        ],
+        [
+          "more",
+          "More"
         ],
         [
           "undo",
@@ -582,27 +572,23 @@
       ],
       "compact": [
         [
-          "leaves-1",
-          "1 door"
+          "resize",
+          "Size"
         ],
         [
-          "leaves-2",
-          "2 doors"
+          "leaf-front",
+          "Front",
+          "Style and handle for this door"
         ],
         [
-          "leaf-hinge",
-          "Hinge side",
-          "Hang on the other side"
+          "leaf-material",
+          "Finish",
+          "Finish for this door"
         ],
         [
           "leaf-open",
           "Open",
           "Open or close this door"
-        ],
-        [
-          "leaf-front",
-          "Style",
-          "Style and handle for this door"
         ],
         [
           "more",
