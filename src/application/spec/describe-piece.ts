@@ -5,7 +5,7 @@ import { resolveHandle } from '../../domain/wardrobe/handles';
 import { DEFAULT_FRONT, madeStyle, type LeafSettings } from '../../domain/wardrobe/front-styles';
 import { carriesFront } from '../../domain/drawings/fronts';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
-import { furnitureModule, standsInRuns } from '../../domain/furniture/furniture';
+import { standsInRuns } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { standOf, type PieceStand } from '../../domain/furniture/piece-stand';
 import { drawerFrontChoices } from '../../domain/wardrobe/drawer-fronts';
@@ -14,7 +14,6 @@ import { frontStacks, sizingOf, type DrawerSizing } from '../../domain/wardrobe/
 import { runnerProduct } from '../../domain/hardware/piece-runner';
 import { hasDrawers } from '../../domain/make/board-values';
 import { PARAMETERS, applies, param } from '../../domain/construction/parameters';
-import { KITCHEN_PRESETS } from '../../domain/kitchen/kitchen-design';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
@@ -65,16 +64,6 @@ export interface PieceDress {
 
 const kebab = (key: string) => key.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
 const KITCHEN_FIELDS = PARAMETERS.filter(p => p.field && p.measure === 'length');
-
-/** What a piece is: a storage piece by its preset, a kitchen unit by the preset its unit and fittings are (a corner pull-out
- * is `kitchen:corner`, not the base unit it is made from), else its kind of furniture. */
-export function pieceKind(state: EditorState): string {
-  if (state.piecePreset) return state.piecePreset;
-  if (!standsInRuns(state)) return furnitureModule(state).key;
-  const kinds = (parts: readonly (readonly [string, ...unknown[]])[]) => parts.map(p => p[0]).filter(Boolean).sort().join(',');
-  const has = kinds((state.secs ?? []).flat().map(item => [item.k] as const));
-  return 'kitchen:' + (KITCHEN_PRESETS.find(p => p.unit === state.unit && kinds(p.parts) === has)?.key ?? state.unit ?? '');
-}
 
 /** A piece described for an agent under the studio's items. */
 export function createPieceDescriber({ studioCtx }: { readonly studioCtx: StudioContext }) {

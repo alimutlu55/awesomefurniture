@@ -1,79 +1,65 @@
 import type { SpecEdit } from '../../domain/spec/design-spec';
-import { pieceOf } from '../../domain/pieces/pieces';
-import { roomHeight } from '../../domain/studio/studio';
-import type { RoomBuild } from './build-spec-room';
-import { placePose, standAt, standOnWall } from './build-spec-kitchen';
-import { runSpecSteps, type StepOffer } from './spec-steps';
-import { createSpecWorktop } from './build-spec-worktop';
-import type { EditorScene } from '../projects/editor-scene';
-import { createWorktopSettling, worktopSettled } from '../projects/worktop-settling';
 import { isWorktopFixture, kitchenUnit } from '../../domain/kitchen/kitchen-units';
+import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
+import { createWorktopSettling, worktopSettled } from '../projects/worktop-settling';
+import type { RoomBuild } from './build-spec-room';
+import { createPiecePlacing } from './place-piece';
+import { runSpecSteps, type StepOffer } from './spec-steps';
 
 /**
- * Changes to pieces a design already has (`edit`), each by its number in the report: a new size (Size), a new place
- * against a wall (as a person moves it there), steps (what a
- * person does to it with its tools), or the piece taken out (Remove). Run by the editor's own commands, so each is
- * refused where the editor refuses it. Removals come last, highest number first, so the numbers a spec gives stay the
- * ones the report listed. A sink or hob is changed after everything else: it goes with its worktop first
- * (projects/worktop-settling.ts), and its new place is held to the kitchen as it then stands (build-spec-worktop.ts).
+ * Changes to pieces a design already has (`edit`), each by its number in the report: a new size, a new place, how high it
+ * hangs (place-piece.ts), steps (what a person does to it with its tools), or the piece taken out (Remove). Run by the
+ * editor's own commands, so each is refused where the editor refuses it. They are one change: what is taken out is gone
+ * first and what goes somewhere else is lifted before anything is set down, so a row moves along whichever piece is named
+ * first. The numbers a spec gives stay the ones the report listed. A sink or hob is changed after everything else, the
+ * cabinets this change adds too (`onWorktops`): it goes with its worktop first (projects/worktop-settling.ts), and its new
+ * place is held to the kitchen as it then stands.
  */
-const AXES = [['width', 'w'], ['height', 'h'], ['depth', 'd']] as const;
-
 export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefined, offer: StepOffer, before: EditorScene | null): { readonly onWorktops: () => void } {
   const { scene, commands, problems } = build, pieces = [...scene.wardrobes], none = { onWorktops: () => {} };
-  const { standOnWorktop } = createSpecWorktop({ studioCtx: offer.studioCtx }), { settleOnWorktops } = createWorktopSettling({ studioCtx: offer.studioCtx });
-  const change = (e: SpecEdit, k: number) => {
+  const { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx }), { settleOnWorktops } = createWorktopSettling({ studioCtx: offer.studioCtx });
+  const lifted = new Set<EditorCabinet>(), gone = new Set((edits ?? []).filter(e => e.remove).map(e => pieces[e.piece - 1]!));
+  for (const [k, e] of (edits ?? []).entries()) {
     const path = `edit[${k}]`, cabinet = pieces[e.piece - 1];
     if (!cabinet) {
-      return problems.push({ path: path + '.piece', message: pieces.length ? `The design has no piece ${e.piece}; its pieces are 1 to ${pieces.length}, as the report lists them.` : 'The design has no piece to change yet.' });
-    }
-    if (e.remove) return;
-    const onTop = isWorktopFixture(cabinet.state), noun = onTop ? kitchenUnit(cabinet.state.unit).name.toLowerCase() : '';
-    if (!scene.wardrobes.includes(cabinet)) return problems.push({ path: path + '.piece', message: `The ${noun} went with its worktop: add one again on another.` });
-    for (const [name, key] of AXES) {
-      const value = e[name];
-      if (value === undefined || cabinet.state[key] === value) continue;
-      build.listen();
-      commands.setCabinetSize(key, value, false, cabinet);
-      if (cabinet.state[key] !== value) {
-        const range = pieceOf(offer.studioCtx, cabinet).limits()[name], outside = range && (value < range[0]! || value > range[1]!);
-        // The size command stops under a ceiling without a word (a dragged edge just stops): the room's height is the reason.
-        const ceiling = name === 'height' && scene.studio && value > cabinet.state.h ? ` The ceiling is in the way: the room is ${roomHeight(scene.studio)} cm high.` : '';
-        return problems.push({ path: `${path}.${name}`, message: outside ? `Its ${name} is ${range[0]}–${range[1]} cm.` : build.heard() ?? `It cannot be ${value} cm in ${name} there.${ceiling}` });
-      }
-    }
-    if (e.against !== undefined || e.from !== undefined) {
-      const wall = scene.studio?.walls.find(w => w.id === 'w' + e.against);
-      if (!wall) return problems.push({ path: path + '.against', message: e.against === undefined ? '"from" is measured along a wall: give "against" with it.' : `The room has no wall ${e.against}.` });
-      if (onTop) {
-        const off = standOnWorktop(build, cabinet, { wall: { id: wall.id, number: e.against!, from: e.from, side: e.side } });
-        if (off) return problems.push({ path: `${path}.${off.field}`, message: off.message });
-      }
-      const refused = onTop ? null : standOnWall(build, cabinet, wall.id, e.from, e.side);
-      if (refused) return problems.push({ path: e.from !== undefined ? path + '.from' : path + '.against', message: `It does not fit there on wall ${e.against}: ${refused}` });
-    }
-    if (e.place) {
-      // Anywhere on the floor, turned any way, as a person drags and turns it there.
-      if (e.against !== undefined || e.from !== undefined) return problems.push({ path: path + '.place', message: 'A piece stands either against a wall or at a place: give one.' });
-      const refused = onTop ? standOnWorktop(build, cabinet, { place: e.place })?.message : standAt(build, cabinet, placePose(e.place));
-      if (refused && onTop) return problems.push({ path: path + '.place', message: refused });
-      if (refused) return problems.push({ path: path + '.place', message: `It does not fit there: ${refused}` });
-    }
-    if (e.steps?.length) problems.push(...runSpecSteps(cabinet.state, e.steps, offer, path + '.steps', { scene, cabinet, commands }));
-  };
-  const all = edits ?? [], placed = (e: SpecEdit) => e.against !== undefined || e.from !== undefined || !!e.place;
-  const fixtures = all.filter(e => { const piece = pieces[e.piece - 1]; return !!piece && isWorktopFixture(piece.state); });
-  all.forEach((e, k) => { if (!fixtures.includes(e)) change(e, k); });
-  if (problems.length) return none;
-  for (const e of [...(edits ?? [])].filter(x => x.remove).sort((a, b) => b.piece - a.piece)) {
-    const cabinet = pieces[e.piece - 1];
-    if (cabinet) commands.removeCabinet(cabinet.id);
+      problems.push({ path: path + '.piece', message: pieces.length ? `The design has no piece ${e.piece}; its pieces are 1 to ${pieces.length}, as the report lists them.` : 'The design has no piece to change yet.' });
+    } else if (!e.remove && gone.has(cabinet)) {
+      problems.push({ path, message: `Piece ${e.piece} is taken out by this change.` });
+    } else if (!e.remove && e.from !== undefined && e.against === undefined) {
+      problems.push({ path: path + '.against', message: '"from" is measured along a wall: give "against" with it.' });
+    } else if (!e.remove && e.against !== undefined && !scene.studio?.walls.some(w => w.id === 'w' + e.against)) {
+      problems.push({ path: path + '.against', message: `The room has no wall ${e.against}.` });
+    } else if (!e.remove && e.place && e.against !== undefined) {
+      problems.push({ path: path + '.place', message: 'A piece stands either against a wall or at a place: give one.' });
+    } else if (e.remove || e.place || e.against !== undefined) lifted.add(cabinet);
   }
-  // What stood on a cabinet that was changed goes along with it, as in the editor.
-  const later = fixtures.filter(e => !e.remove && placed(e)).map(e => pieces[e.piece - 1]!);
-  for (const one of settleOnWorktops(before, scene, later)) {
+  if (problems.length) return none;
+  /** The pieces asked to change, one by one: what is in `lifted` is out of the room until its turn, then stands at its own
+   * number among `all` again. What a step brings with it (a cabinet under a sink) stays. */
+  const change = (which: (cabinet: EditorCabinet) => boolean, all: readonly EditorCabinet[]) => {
+    scene.wardrobes = scene.wardrobes.filter(c => !lifted.has(c));
+    edits?.forEach((e, k) => {
+      const path = `edit[${k}]`, cabinet = pieces[e.piece - 1]!, after = new Set(all.slice(all.indexOf(cabinet) + 1));
+      if (e.remove || !which(cabinet)) return;
+      if (!all.includes(cabinet)) return problems.push({ path: path + '.piece', message: `The ${kitchenUnit(cabinet.state.unit).name.toLowerCase()} went with its worktop: add one again on another.` });
+      if (lifted.delete(cabinet)) {
+        const at = scene.wardrobes.findIndex(c => after.has(c));
+        scene.wardrobes.splice(at < 0 ? scene.wardrobes.length : at, 0, cabinet);
+      }
+      const wrong = placePiece(build, cabinet, e, path, { its: 'Its', it: 'It' });
+      if (wrong) return problems.push(wrong);
+      if (e.steps?.length) problems.push(...runSpecSteps(cabinet.state, e.steps, offer, path + '.steps', { scene, cabinet, commands }));
+    });
+  };
+  const onTop = (c: EditorCabinet) => isWorktopFixture(c.state), placed = [...lifted].filter(c => onTop(c) && !gone.has(c));
+  for (const cabinet of gone) commands.removeCabinet(cabinet.id);
+  change(c => !onTop(c), pieces);
+  if (problems.length) return none;
+  // What stood on a cabinet that was changed goes along with it, as in the editor; one given a place waits where it was.
+  scene.wardrobes = [...pieces.filter(c => !gone.has(c)), ...scene.wardrobes.filter(c => !pieces.includes(c))];
+  for (const one of settleOnWorktops(before, scene, placed)) {
     const said = worktopSettled(one), piece = one.how === 'removed' ? scene.wardrobes[0] : one.piece;
     if (said && piece) build.notes.push({ piece, said });
   }
-  return { onWorktops: () => fixtures.forEach(e => change(e, all.indexOf(e))) };
+  return { onWorktops: () => { for (const c of placed) lifted.add(c); change(onTop, [...scene.wardrobes]); } };
 }

@@ -6,14 +6,13 @@
 import { wall, wallFace } from '../studio';
 import type { Studio, StudioFixture } from '../studio';
 import { boxesOverlap } from '../../geometry/box-collision';
-import { FINISHES, TAPS, fixtureKind, fixtureType } from './fixture-kinds';
+import { FINISHES, TAPS, fixtureKind, fixtureNoun, fixtureType } from './fixture-kinds';
 import type { FinishGroup } from './fixture-kinds';
 import { fixturePlace } from './fixture-place';
 import { isWallUtility } from '../wall-utilities';
 import type { Obstacle } from '../studio-obstacles';
 
 const EPS = .01;
-const noun = (f: StudioFixture) => fixtureKind(f.kind)?.name.toLowerCase() ?? 'fixture';
 const range = (label: string, [min, max]: readonly [number, number], v: number, name: string) =>
   !Number.isFinite(v) || v < min - EPS || v > max + EPS ? [`The ${name}'s ${label} must be ${min}–${max} cm.`] : [];
 
@@ -21,7 +20,7 @@ const range = (label: string, [min, max]: readonly [number, number], v: number, 
 export function fixtureProblems(studio: Studio, f: StudioFixture): string[] {
   const kind = fixtureKind(f.kind), type = fixtureType(f.kind, f.type);
   if (!kind || !type) return ['Choose a fixture from the catalogue.'];
-  const name = noun(f), w = wall(studio, f.wall), face = w && wallFace(studio, w);
+  const name = fixtureNoun(f), w = wall(studio, f.wall), face = w && wallFace(studio, w);
   if (!w || !face) return [`A ${name} is on a wall that no longer exists.`];
   const out = [
     ...range('width', type.limits.width, f.width, name),
@@ -55,15 +54,15 @@ export function fixtureClashes(studio: Studio, walls: readonly Obstacle[], shape
   const out: string[] = [];
   placed.forEach(({ f, solid }, i) => {
     const me = shrink(solid);
-    if (walls.some(o => geometry.cabinetOverlaps(me, o))) out.push(`The ${noun(f)} runs into a wall. Move it along its wall.`);
-    else if (shapes.some(o => geometry.cabinetOverlaps(me, o))) out.push(`The ${noun(f)} runs into a pillar or boxing. Move it along its wall.`);
+    if (walls.some(o => geometry.cabinetOverlaps(me, o))) out.push(`The ${fixtureNoun(f)} runs into a wall. Move it along its wall.`);
+    else if (shapes.some(o => geometry.cabinetOverlaps(me, o))) out.push(`The ${fixtureNoun(f)} runs into a pillar or boxing. Move it along its wall.`);
     // Two fixtures never share floor, whatever their heights: a basin hung over a toilet is not usable. What hangs on the
     // wall clear of the floor (a mirror over a basin) keeps only its own solid clear.
     const plan = (o: Obstacle): Obstacle => ({ ...o, y: 0, state: { ...o.state, h: 1 } });
     const hangs = (x: StudioFixture) => fixtureKind(x.kind)?.hangs === true;
     const other = placed.slice(0, i).find(p => hangs(f) || hangs(p.f) ? geometry.cabinetOverlaps(me, shrink(p.solid))
       : geometry.cabinetOverlaps(plan(me), plan(shrink(p.solid))));
-    if (other) out.push(`The ${noun(f)} and the ${noun(other.f)} overlap. Move one of them along the wall.`);
+    if (other) out.push(`The ${fixtureNoun(f)} and the ${fixtureNoun(other.f)} overlap. Move one of them along the wall.`);
   });
   return out;
 }

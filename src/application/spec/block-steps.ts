@@ -2,7 +2,8 @@ import type { EditorState } from '../projects/editor-scene';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { createMakeCommands } from '../commands/make-commands';
 import { edgeEdit } from '../commands/item-edge-resize';
-import { cabinetDoors, cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
+import { roomForShelf } from '../../domain/interior/shelf-boards';
+import { cabinetDoors, cabinetDoorLeaves, DOOR_LIMITS } from '../../domain/wardrobe/door-layout';
 import type { ItemMovePlan } from '../commands/command-types';
 import { MAX_LEAVES, MAX_SLIDING_LEAVES, leafKey } from '../../domain/wardrobe/front-styles';
 import { slidingSetup, type PanelLayout } from '../../domain/wardrobe/sliding-doors';
@@ -10,6 +11,8 @@ import { FITTINGS, type FittingKind } from '../../domain/wardrobe/fittings';
 import { fittingFit } from '../../domain/furniture/fitting-fit';
 import { interiorFloorOf } from '../../domain/wardrobe/carcass';
 import { BOARD_MM } from '../../domain/make/board-stock';
+import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/make/board-values';
+import type { ThicknessTarget } from '../../domain/make/panel-thickness';
 import type { SpecStepDef, StepOffer, StepRun } from './spec-step-types';
 
 /**
@@ -46,6 +49,16 @@ const stood = (design: EditorState, offer: StepOffer, at: StepRun['at']) => rule
 const isShelf = (design: EditorState, at: StepRun['at']) => design.dividers?.[at.board]?.orientation === 'horizontal';
 const shelfOnly = (design: EditorState, at: StepRun['at']) => isShelf(design, at) ? true : 'Only a shelf board has a width: a partition has a height (board-height).';
 const partitionOnly = (design: EditorState, at: StepRun['at']) => !isShelf(design, at) ? true : 'Only a partition has a height: a shelf board has a width (board-width).';
+/** What keeps a loose board from going towards `to`: the fitting right beside it that way, or the end of the space. */
+export function boardHeld(design: EditorState, offer: StepOffer, at: StepRun['at'], to: number): string {
+  const d = design.dividers[at.board]!, shelf = isShelf(design, at), now = (shelf ? d.y : d.x) ?? 0, on = to > now, half = wardrobeDividerThickness(offer.studioCtx, design, d) / 2;
+  const edges = rulesOf(offer, design).computeLayout(d.i).map((q, n) => ({ n: n + 1, q, gap: shelf ? on ? q.relY0 - now - half : now - half - q.relY1 : on ? q.x0 - now - half : now - half - (q.x0 + q.w) }));
+  const next = edges.filter(e => e.gap > -.3).sort((a, b) => a.gap - b.gap)[0], where = shelf ? on ? 'above' : 'under' : on ? 'right of' : 'left of';
+  const stays = `Board ${at.board + 1} stays at ${r1(now)}`, size = next && r1(shelf ? next.q.h : next.q.w);
+  if (!next || next.gap > Math.abs(to - now)) return `${stays}: the top, the base or another board stops it ${where} it.`;
+  const kind = FITTINGS.find(f => f.key === design.secs[d.i]![next.n - 1]!.k);
+  return `${stays}: fitting ${next.n} (${kind?.name.toLowerCase()}), right ${where} it, is as ${shelf ? 'low' : 'narrow'} as it goes (${size} cm). Take that out, or put a lower one there, then move the board.`;
+}
 const boardRect = (design: EditorState, offer: StepOffer, at: StepRun['at']) => rulesOf(offer, design).visibleRect(design.dividers[at.board]!);
 
 /** Fitting `j` of bay `i` stood with its left edge `left` cm from the bay's left and its underside `from` cm above the
@@ -75,10 +88,71 @@ const making = ({ offer, piece }: Pick<StepRun, 'offer' | 'piece'>, said: (messa
   materials: offer.studioCtx.offered('materials').map(entry => entry.item), methods: offer.studioCtx,
 });
 const thickness = { is: 'number', what: 'Its thickness in whole millimetres', min: BOARD_MM.min, max: BOARD_MM.max } as const;
-function setThickness(step: StepRun, target: Parameters<ReturnType<typeof createMakeCommands>['setPanelThickness']>[1]) {
+/** A board's thickness set, or refused (`board-thickness`, `carcass-thickness`, fill-step.ts): never left as it was unsaid. */
+export function setThickness(step: StepRun, target: ThicknessTarget): void {
   const mm = Number(step.value.mm), said: string[] = [];
   if (!Number.isInteger(mm)) refuse('A board\'s thickness is a whole number of millimetres.');
-  if (!making(step, message => said.push(message)).setPanelThickness(step.piece!.cabinet.id, target, mm) && said.length) refuse(said.at(-1)!);
+  const { offer: { studioCtx }, design } = step, board = target.kind === 'divider' ? design.dividers[target.index] : undefined;
+  if (near((board ? wardrobeDividerThickness(studioCtx, design, board) : wardrobePanelThickness(studioCtx, design)) * 10, mm)) return;
+  if (!making(step, message => said.push(message)).setPanelThickness(step.piece!.cabinet.id, target, mm)) {
+    refuse(said.at(-1) ?? `It cannot be ${mm} mm there: its finish has no board that thick, or what is inside has no room for it.`);
+  }
+}
+
+/** A fitting of `kind` added at an exact place and size, or refused (`place-fitting`; a cabinet filled for what it keeps, fill-step.ts). */
+export function placeFitting(step: StepRun): void {
+  const { design, commands, at, value, offer } = step, before = [...design.secs[at.bay]!];
+  // Added to the open space at the place asked for, as a person taps that space before adding.
+  if (value.from !== undefined || value.left !== undefined) {
+    design.space = { i: at.bay, x: Number(value.left ?? 0) + Number(value.width ?? 1) / 2, y: interiorFloorOf(offer.studioCtx, design) + Number(value.from ?? 0) + Number(value.height ?? 1) / 2 };
+  }
+  commands.addMod0(value.kind as FittingKind);
+  const j = added(design, at.bay, before);
+  if (j < 0) return;
+  Object.assign(design, { sel: at.bay, item: j, space: null });
+  if (value.width !== undefined) {
+    commands.setItemW(Number(value.width));
+    const w = rulesOf(offer, design).computeLayout(at.bay)[j]!.w;
+    if (!near(w, Number(value.width))) refuse(`It is ${r1(w)} cm wide here: this fitting takes no other width in this bay.`);
+  }
+  if (value.height !== undefined && !near(design.secs[at.bay]![j]!.h, Number(value.height))) {
+    commands.setItemH(Number(value.height));
+    const h = design.secs[at.bay]![j]!.h;
+    if (!near(h, Number(value.height))) refuse(`Its height stops at ${r1(h)} cm here.`);
+  }
+  if (value.from !== undefined || value.left !== undefined) place(step, at.bay, j, at.bay, { left: value.left as number | undefined, from: value.from as number | undefined });
+}
+/** The open spaces of a bay a new shelf board goes in, the highest first, from the inside floor (cm). */
+const shelfRooms = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>, bay: number) => {
+  const need = roomForShelf(offer.studioCtx, design), floor = interiorFloorOf(offer.studioCtx, design);
+  return rulesOf(offer, design).sectionSpaces(bay).filter(q => q.h >= need.h - 1e-9 && q.w >= need.w).sort((a, b) => b.h - a.h || b.w - a.w)
+    .map(q => ({ x0: q.x0 ?? 0, x1: q.x1 ?? 0, y0: (q.y0 ?? 0) - floor, y1: (q.y1 ?? 0) - floor }));
+};
+/** Whether a bay takes one more shelf board, or what it would need. */
+export const takesShelf = (design: EditorState, at: StepRun['at'], offer: StepOffer): true | string => {
+  const need = roomForShelf(offer.studioCtx, design);
+  return shelfRooms(design, offer, at.bay).length ? true : `No open space in this bay is big enough for a shelf: it needs one ${r1(need.h)} cm high and ${need.w} cm wide.`;
+};
+/** A height in the bay's highest open space, half way up it, and where that space is when it is not across the bay's middle. */
+function shelfExample(design: EditorState, at: StepRun['at'], offer: StepOffer) {
+  const room = shelfRooms(design, offer, at.bay)[0], mid = rulesOf(offer, design).widths()[at.bay]! / 2;
+  if (!room) return {};
+  return { at: r1((room.y0 + room.y1) / 2), ...(room.x0 <= mid && room.x1 >= mid ? {} : { left: r1(room.x0) }) };
+}
+/** A loose shelf board added at an exact height, or refused (`place-shelf`, fill-step.ts). */
+export function placeShelf({ design, commands, offer, at, value }: StepRun): void {
+  const rules = rulesOf(offer, design), before = design.dividers?.length ?? 0, mid = value.left === undefined ? rules.widths()[at.bay]! / 2 : Number(value.left) + .5;
+  design.space = { i: at.bay, x: mid, y: interiorFloorOf(offer.studioCtx, design) + Number(value.at) + 1 };
+  commands.addShelfBoard();
+  const index = (design.dividers?.length ?? 0) - 1;
+  if (index < before) return;
+  if (!near(design.dividers[index]!.y ?? 0, Number(value.at))) commands.moveDividerTo(index, Number(value.at));
+  const stands = design.dividers[index]!.y ?? 0;
+  if (!near(stands, Number(value.at))) refuse(`A shelf board cannot stand at ${value.at} cm there: the nearest height is ${r1(stands)} cm, where the open space ends or what is fitted stops it.`);
+  if (value.width !== undefined && !commands.setShelfWidth(index, Number(value.width), value.open as 'left' | 'right' | undefined)) {
+    const r = rulesOf(offer, design).visibleRect(design.dividers[index]!);
+    if (!near(r.x1 - r.x0, Number(value.width))) refuse(`It is ${r1(r.x1 - r.x0)} cm wide there and cannot be cut to ${value.width} cm.`);
+  }
 }
 
 export const BLOCK_STEPS: readonly SpecStepDef[] = [
@@ -89,28 +163,7 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
       from: { is: 'number', what: 'Its underside above the inside floor, in cm', min: 0, max: 400, optional: true },
       width: { is: 'number', what: 'Its width in cm', min: 5, max: 300, optional: true }, height: { is: 'number', what: 'Its height in cm', min: 1, max: 400, optional: true } },
     tools: ['piece:add-item'], hand: 'A fitting added, then dragged to its place and its edges dragged to its size.',
-    run: step => {
-      const { design, commands, at, value, offer } = step, before = [...design.secs[at.bay]!];
-      // Added to the open space at the place asked for, as a person taps that space before adding.
-      if (value.from !== undefined || value.left !== undefined) {
-        design.space = { i: at.bay, x: Number(value.left ?? 0) + Number(value.width ?? 1) / 2, y: interiorFloorOf(offer.studioCtx, design) + Number(value.from ?? 0) + Number(value.height ?? 1) / 2 };
-      }
-      commands.addMod0(value.kind as FittingKind);
-      const j = added(design, at.bay, before);
-      if (j < 0) return;
-      Object.assign(design, { sel: at.bay, item: j, space: null });
-      if (value.width !== undefined) {
-        commands.setItemW(Number(value.width));
-        const w = rulesOf(offer, design).computeLayout(at.bay)[j]!.w;
-        if (!near(w, Number(value.width))) refuse(`It is ${r1(w)} cm wide here: this fitting takes no other width in this bay.`);
-      }
-      if (value.height !== undefined && !near(design.secs[at.bay]![j]!.h, Number(value.height))) {
-        commands.setItemH(Number(value.height));
-        const h = design.secs[at.bay]![j]!.h;
-        if (!near(h, Number(value.height))) refuse(`Its height stops at ${r1(h)} cm here.`);
-      }
-      if (value.from !== undefined || value.left !== undefined) place(step, at.bay, j, at.bay, { left: value.left as number | undefined, from: value.from as number | undefined });
-    } },
+    run: placeFitting },
   { key: 'move-fitting', does: 'Moves a fitting to an exact place, in its bay or another (`to`): its left edge `left` cm from the bay\'s left side inside, its underside `from` cm above the inside floor. '
       + 'What stands on it goes with it. Refused where it does not fit there at its own size, saying the nearest place.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' },
@@ -119,6 +172,11 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
       from: { is: 'number', what: 'Its underside above the inside floor, in cm', min: 0, max: 400, optional: true } },
     tools: [], hand: 'A fitting dragged to another place or another bay.',
     sample: (design, at, offer) => { const q = stood(design, offer, at); return q ? { left: r1(q.x0), from: r1(q.relY0) } : {}; },
+    // Where it stands already, put there by the change before it as often as not.
+    already: ({ design, offer, at, value }) => {
+      const q = stood(design, offer, at);
+      return !!q && (value.to === undefined || Number(value.to) - 1 === at.bay) && near(q.x0, Number(value.left ?? q.x0)) && near(q.relY0, Number(value.from ?? q.relY0));
+    },
     run: step => {
       const { design, at, value } = step, to = value.to === undefined ? at.bay : Number(value.to) - 1;
       if (!Number.isInteger(to) || to < 0 || to >= design.n) refuse(`Give "to" as a bay, 1 to ${design.n}.`);
@@ -167,21 +225,8 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
       left: { is: 'number', what: 'A distance from the bay\'s left side inside that is in the space it goes in, in cm', min: 0, max: 300, optional: true },
       width: { is: 'number', what: 'Its width in cm, where it is shorter than the space', min: 5, max: 300, optional: true },
       open: { is: 'choice', what: 'The end that stops in the air when it is cut shorter', of: () => ENDS, names: ENDS, optional: true } },
-    tools: ['piece:add-item'], hand: 'A shelf board added, then dragged to its height.', sample: () => ({ at: 100 }),
-    run: ({ design, commands, offer, at, value }) => {
-      const rules = rulesOf(offer, design), before = design.dividers?.length ?? 0, mid = value.left === undefined ? rules.widths()[at.bay]! / 2 : Number(value.left) + .5;
-      design.space = { i: at.bay, x: mid, y: interiorFloorOf(offer.studioCtx, design) + Number(value.at) + 1 };
-      commands.addShelfBoard();
-      const index = (design.dividers?.length ?? 0) - 1;
-      if (index < before) return;
-      if (!near(design.dividers[index]!.y ?? 0, Number(value.at))) commands.moveDividerTo(index, Number(value.at));
-      const stands = design.dividers[index]!.y ?? 0;
-      if (!near(stands, Number(value.at))) refuse(`A shelf board cannot stand at ${value.at} cm there: the nearest height is ${r1(stands)} cm. It keeps 15 cm clear above and below, and what is fitted there is in its way.`);
-      if (value.width !== undefined && !commands.setShelfWidth(index, Number(value.width), value.open as 'left' | 'right' | undefined)) {
-        const r = rulesOf(offer, design).visibleRect(design.dividers[index]!);
-        if (!near(r.x1 - r.x0, Number(value.width))) refuse(`It is ${r1(r.x1 - r.x0)} cm wide there and cannot be cut to ${value.width} cm.`);
-      }
-    } },
+    tools: ['piece:add-item'], hand: 'A shelf board added, then dragged to its height.', fits: takesShelf, sample: shelfExample,
+    run: placeShelf },
   { key: 'place-partition',
     does: 'Stands a partition at an exact place: its centre line `at` cm from the bay\'s left side inside (the report\'s `at`), in the open space that holds the height `level`. '
       + 'With `height`, it stops that high above its foot.',
@@ -249,7 +294,7 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
     tools: ['piece:handles'], hand: 'A door drawn over several spaces on the piece.',
     run: ({ commands, at, value }) => { commands.doorAcross(at.door, String(value.to)); } },
   { key: 'door-leaves', does: 'Sets how many leaves hang in a door: 1, 2 (a pair that meets in the middle) or more where it is wide enough; 0 takes the door off.',
-    fields: { door: { is: 'door' }, leaves: { is: 'number', what: 'How many leaves', min: 0, max: MAX_LEAVES } },
+    fields: { door: { is: 'door' }, leaves: { is: 'number', what: `How many leaves: a hinged one is at most ${DOOR_LIMITS.width} cm wide to be built`, min: 0, max: MAX_LEAVES } },
     tools: ['front:leaf-leaves', 'front:leaves-0', 'front:leaves-1', 'front:leaves-2'], sets: true,
     run: ({ design, commands, offer, at, value }) => {
       commands.setOpeningLeaves(at.leaf, Number(value.leaves));

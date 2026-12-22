@@ -260,6 +260,8 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
             else getDesign().doorHang = doorHang;
             for (const sec of getDesign().secs) for (const it of sec) delete it.hinge;
             clearFittingHinges(studioCtx, getDesign());
+            // Every door of the piece: one turned on its own turns with the rest.
+            for (const leaf of Object.values(getDesign().fronts?.leaves ?? {})) delete (leaf as { hinge?: string }).hinge;
         });
     }
     function setReachLine(enabled: boolean) {

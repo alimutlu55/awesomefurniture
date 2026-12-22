@@ -52,10 +52,15 @@ export function createMakeCommands(studioCtx: StudioContext, getScene: () => Edi
       const state = cabinet.state;
       // A kitchen unit's shelves share one thickness: set on the piece, as its other boards are.
       if (isKitchen(state)) {
-        if (target.kind !== 'item' || refused('shelfThickness', state, mm)) return false;
-        const context = hasStockBackedRole(state, 'carcass') || hasStockBackedRole(state, 'shelf') ? { materials } : undefined;
+        if (target.kind === 'wardrobe' || target.kind === 'divider' && state.dividers[target.index]?.orientation !== 'horizontal') {
+          report('A kitchen cabinet\'s sides and partitions are as thick as its kitchen\'s: only its shelves take a thickness of their own');
+          return false;
+        }
+        if (refused('shelfThickness', state, mm)) return false;
+        const context = hasStockBackedRole(state, 'carcass') || hasStockBackedRole(state, 'shelf')
+          ? { materials, onReject: (_reason: string, message: string) => report(message) } : undefined;
         const candidate = SHELF_THICKNESS.assign!(state, mm, studioCtx, context);
-        return candidate !== null && JSON.stringify(candidate) !== JSON.stringify(state) && save(state, candidate);
+        return candidate !== null && JSON.stringify(candidate) !== JSON.stringify(state) && save(state, fitPanelThickness(studioCtx, state, candidate));
       }
       if (target.kind === 'wardrobe') {
         if (refused('carcassThickness', state, mm)) return false;

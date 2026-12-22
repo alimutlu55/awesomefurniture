@@ -4,7 +4,7 @@ import type { SpecProblem, SpecStep } from '../../domain/spec/design-spec';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { boardFinishZones } from '../../domain/materials/configured-materials';
 import { boardChoices } from '../../domain/materials/material-stocks';
-import { doorLayoutRefusals, doorLayouts } from '../../domain/wardrobe/door-plans';
+import { doorLayoutRefusals, doorLayouts, takesNoDoors } from '../../domain/wardrobe/door-plans';
 import { DOOR_SIDES } from '../../domain/wardrobe/door-groups';
 import { FITTINGS, type FittingKind } from '../../domain/wardrobe/fittings';
 import { fittingFit } from '../../domain/furniture/fitting-fit';
@@ -17,11 +17,14 @@ import { CABLE_BOARDS, CABLE_CHOICES, type CableChoice, cableChoiceBoards, cable
 import { grommetSizes, offersGrommets } from '../../domain/wardrobe/cable-hole-rules';
 import { openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
-import { SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
+import { hasBaskets } from '../../domain/kitchen/cargo-pullout';
+import { isShoeTray, SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
 import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-step-types';
 import { SETTING_STEPS } from './setting-steps';
-import { BLOCK_STEPS } from './block-steps';
+import { BLOCK_STEPS, boardHeld, takesShelf } from './block-steps';
 import { COMFORT_STEPS } from './comfort-steps';
+import { FILL_STEP } from './fill-step';
+import { doorTooTall, hangInRows, hasDoors, tallerThanADoor } from './door-rows';
 import { allowedRange, createStepValues } from './step-values';
 
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -40,6 +43,13 @@ const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.f
 /** The boards a part takes, each once: its thickness follows the part (`boardChoices`), as in the Finish panel. */
 const decors = (zone: (design: EditorState) => readonly string[]) => (design: EditorState, offer: StepOffer) =>
   boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item)).filter(decor => zone(design).some(z => (decor.allowedZones as readonly string[]).includes(z))).map(decor => decor.id);
+/** A finish made for another part is refused with the one of its colour this part takes: a back is a thin board with an id of its own. */
+function ofThatPart(offer: StepOffer, part: string, id: string) {
+  const all = offer.studioCtx.offered('materials').map(entry => entry.item), asked = all.find(d => d.id === id), takes = (d: typeof all[number]) => (d.allowedZones as readonly string[]).includes(part);
+  if (!asked || takes(asked)) return;
+  const same = all.find(d => takes(d) && d.manufacturer === asked.manufacturer && d.code === asked.code && d.surfaceStructure === asked.surfaceStructure);
+  throw new Error(`${asked.name} is not made for the ${part}: ${same ? `give \`${same.id}\`, the same colour` : `catalog topic finishes with "part": "${part}" lists what is`}.`);
+}
 const SHELF_HOLDS = ['pins', 'fixed'] as const, BAY_FLOORS = ['board', 'open'] as const, SIDES = ['left', 'right'] as const, DOOR_HANGS = ['left', 'right', 'auto'] as const;
 /** A spec's steps checked under the studio's items. */
 export function createSpecSteps({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -63,6 +73,7 @@ const widths = (offer: Pick<StepOffer, 'studioCtx'>, design: EditorState) => cre
 const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'bays', does: 'Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.',
     fields: { count: { is: 'number', what: 'How many bays', min: 1, max: 6 } }, tools: ['piece:resize'],
+    already: ({ design, value }) => design.n === value.count,
     run: ({ design, commands, value }) => {
       for (let guard = 0; design.n !== value.count && guard < 6; guard++) {
         const before = design.n;
@@ -106,24 +117,29 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     fields: { bay: { is: 'bay' }, kind: { is: 'choice', what: 'The fitting', of: kinds, topic: 'fittings' } }, tools: ['piece:add-item'],
     run: ({ commands, value }) => { commands.addMod(value.kind as FittingKind); } },
   { key: 'add-shelf', does: 'Adds a loose shelf board in a bay\'s open space.',
-    fields: { bay: { is: 'bay' } }, tools: ['piece:add-item'],
+    fields: { bay: { is: 'bay' } }, tools: ['piece:add-item'], fits: takesShelf,
     run: ({ commands }) => { commands.addShelfBoard(); } },
   { key: 'fill-bay', does: 'Plans one bay with Auto design, for what the wardrobe should hold.',
-    fields: { bay: { is: 'bay' } }, tools: ['piece:auto'],
+    fields: { bay: { is: 'bay' } }, tools: ['piece:auto'], plans: true,
     run: ({ commands, at }) => { commands.autofill(at.bay); } },
+  FILL_STEP,
   { key: 'clear-bay', does: 'Takes every fitting and board out of a bay.',
     fields: { bay: { is: 'bay' } }, tools: ['fitting:remove'],
     run: ({ commands, at }) => { commands.clearSection(at.bay); } },
-  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, how many tiers it has, the side its door hangs on, its front\'s finish, or how a shoe pull-out\'s tray lies.',
+  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, a cargo pull-out\'s baskets, the side its door hangs on, its front\'s finish, or how a shoe pull-out\'s tray lies.',
     fields: {
       bay: { is: 'bay' }, fitting: { is: 'fitting' },
       kind: { is: 'choice', what: 'Its new type', of: kinds, optional: true, topic: 'fittings' },
       purpose: { is: 'choice', what: 'What it stores', of: () => ALL_PURPOSES, optional: true, topic: 'stored-items' },
-      tiers: { is: 'number', what: 'How many tiers', min: 1, max: 12, optional: true },
+      tiers: { is: 'number', what: 'How many baskets a cargo pull-out has', min: 1, max: 12, optional: true, has: hasBaskets },
       hinge: { is: 'choice', what: 'The side its door hangs on', of: () => SIDES, names: SIDES, optional: true },
       decor: { is: 'choice', what: 'Its front\'s finish, a decor id', of: decors(() => ['fronts', 'drawers']), optional: true, topic: 'finishes' },
-      tray: { is: 'choice', what: 'How a shoe pull-out\'s tray lies: flat, or angled down towards the front', of: () => SHOE_TRAY_LIES, names: SHOE_TRAY_LIES, optional: true },
+      tray: { is: 'choice', what: 'How a shoe pull-out\'s tray lies: flat, or angled down towards the front', of: () => SHOE_TRAY_LIES, names: SHOE_TRAY_LIES, optional: true, has: it => isShoeTray(it.k) },
     }, tools: ['fitting:stores', 'fitting:item-hinge', 'fitting:drawer-material'],
+    already: ({ design, at, value }) => {
+      const it = design.secs[at.bay]?.[at.fitting], is: Record<string, unknown> = { kind: it?.k, purpose: it?.purpose };
+      return !!it && Object.entries(value).every(([name, v]) => is[name] === v);
+    },
     run: ({ commands, at, value }) => {
       const { kind, purpose, tiers, hinge, decor, tray } = value;
       commands.editItem(at.bay, at.fitting, {
@@ -135,6 +151,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'fitting-height', does: 'Sets a fitting\'s height; what stops it short is said, as when its edge is dragged.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' }, height: { is: 'number', what: 'Its height in cm', min: 5, max: 260 } }, tools: ['fitting:resize'],
     sample: (design, at) => ({ height: Math.round((design.secs[at.bay]?.[at.fitting]?.h ?? 30) * 10) / 10 }),
+    already: ({ design, at, value }) => Math.abs((design.secs[at.bay]?.[at.fitting]?.h ?? 0) - Number(value.height)) < .05,
     run: ({ commands, value }) => { commands.setItemH(Number(value.height)); } },
   { key: 'duplicate-fitting', does: 'Adds a copy of a fitting that stands as it does: over it with the same clear distance under it, beside it, or at the same height in the next bay.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' } }, tools: ['fitting:duplicate'],
@@ -142,16 +159,22 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'remove-fitting', does: 'Takes a fitting out.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' } }, tools: ['fitting:remove'],
     run: ({ commands, at }) => { commands.deleteItem(at.bay, at.fitting); } },
-  { key: 'finish', sets: true, does: 'Sets the finish of one part of the piece (its carcass, fronts, back or drawers; a kitchen unit\'s worktop and backsplash too) to a decor.',
+  { key: 'finish', sets: true, does: 'Sets the finish of one part of the piece (its carcass, fronts, backing or drawers; a kitchen unit\'s worktop and backsplash too) to a decor.',
     fields: {
-      part: { is: 'choice', what: 'The part', of: design => boardFinishZones(design) },
+      part: { is: 'choice', what: 'The part', of: design => boardFinishZones(design), none: 'It has no finish of its own: leave out this step.' },
       decor: { is: 'choice', what: 'The decor id', of: decors(design => boardFinishZones(design)), topic: 'finishes' },
     }, tools: ['piece:fronts', 'installation:fronts'],
-    run: ({ commands, value }) => { commands.setOwnDecor(value.part as never, String(value.decor)); } },
-  { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Fronts offers.',
-    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id),
-      refused: (design, offer) => doorLayoutRefusals(offer.studioCtx, design, widths(offer, design)) } }, tools: ['piece:handles'],
-    run: ({ commands, value }) => { commands.layOutDoors(value.layout as never); } },
+    run: ({ commands, value, offer }) => { ofThatPart(offer, String(value.part), String(value.decor)); commands.setOwnDecor(value.part as never, String(value.decor)); } },
+  { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Fronts offers; "rows" on a piece too tall for one door: a shelf board at one height in every bay, a door under it and one over it.',
+    fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => [...doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id), ...(inRows(design, offer) ? [ROWS] : []),
+        ...(shutByFittings(design, offer) ? Object.keys(doorLayoutRefusals(offer.studioCtx, design, widths(offer, design))) : [])],
+      refused: (design, offer) => {
+        if (shutByFittings(design, offer)) return {};
+        const { bay, ...rest } = doorLayoutRefusals(offer.studioCtx, design, widths(offer, design));
+        return { ...rest, ...(bay ? { bay: inRows(design, offer) ? `${bay} Use "${ROWS}": it puts a shelf board at one height in every bay and hangs two rows.` : bay } : {}) };
+      } } }, tools: ['piece:handles'],
+    already: ({ design, offer, value }) => shutByFittings(design, offer) || value.layout === ROWS && hasDoors(design, offer),
+    run: step => { if (step.value.layout === ROWS) hangInRows(step); else step.commands.layOutDoors(step.value.layout as never); } },
   { key: 'door-hang', sets: true, does: 'Sets the side every door of the piece hangs on: \'left\' (its handle on the right), \'right\', or \'auto\' (each on the side nearer the piece\'s end), as Fronts offers.',
     fields: { side: { is: 'choice', what: 'The side its doors hang on', of: () => DOOR_HANGS, names: DOOR_HANGS } }, tools: ['piece:handles'],
     run: ({ commands, value }) => { commands.setDoorHang(value.side === 'auto' ? null : value.side as 'left' | 'right'); } },
@@ -176,7 +199,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'move-board', does: 'Moves a loose board: a shelf board to a height above the inside floor, a partition to a distance from the left, as the report gives `at`. Fittings beside it give way where they can.',
     fields: { board: { is: 'board' }, to: { is: 'number', what: 'Where it goes, in cm', min: 0, max: 400 } }, tools: ['board:resize'],
     sample: (design, at) => { const d = design.dividers?.[at.board]; return { to: Math.round(((d?.orientation === 'horizontal' ? d.y : d?.x) ?? 0) * 10) / 10 }; },
-    run: ({ commands, at, value }) => { commands.moveDividerTo(at.board, Number(value.to)); } },
+    run: ({ commands, at, value, design, offer }) => { if (!commands.moveDividerTo(at.board, Number(value.to))) throw new Error(boardHeld(design, offer, at, Number(value.to))); } },
   { key: 'board-held', sets: true, does: 'Holds a shelf board on pins (it can be moved later) or fixes it.',
     fields: { board: { is: 'board' }, held: { is: 'choice', what: 'How it is held', of: () => SHELF_HOLDS, names: SHELF_HOLDS } }, tools: ['board:shelf-held'],
     run: ({ commands, at, value }) => { commands.setDividerHold(at.board, value.held as never); } },
@@ -188,9 +211,25 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     run: ({ design, commands, at }) => { design.divider = at.board; commands.removeDivider(); } },
 ];
 
+/** The layout that is not one of Fronts': a shelf board in every bay first (door-rows.ts). */
+const ROWS = 'rows';
+const inRows = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>) => tallerThanADoor(design) && !shutByFittings(design, offer);
+/** The fronts of its drawers, pull-outs and appliances close all of it: doors asked of it are there as they can be. */
+const shutByFittings = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>) => design.secs.slice(0, design.n).some(bay => bay.length) && takesNoDoors(offer.studioCtx, design, widths(offer, design));
+/** Doors asked for with a piece too tall for one door hang in two rows, or else bay by bay, where its inside lets them;
+ * else it stays as asked. */
+export function hangWhereTooTall(design: EditorState, offer: StepOffer): void {
+  if (!inRows(design, offer) || !(doorTooTall(design, offer) || doorLayoutRefusals(offer.studioCtx, design, widths(offer, design)).bay)) return;
+  for (const layout of [ROWS, 'bay']) {
+    const trial = structuredClone(design);
+    if (!runSpecSteps(trial, [{ do: 'doors', layout }], offer, '').length && !doorTooTall(trial, offer)) return void Object.assign(design, trial);
+  }
+}
 /** Every step: what is done inside a piece, its parts put and sized exactly (block-steps.ts), then how the whole piece
  * is dressed, stood and built (setting-steps.ts). */
 export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...COMFORT_STEPS, ...SETTING_STEPS];
+/** The steps an assistant is offered: every one but Auto design's. */
+export const AGENT_STEPS: readonly SpecStepDef[] = SPEC_STEPS.filter(step => !step.plans);
 
 /** The most steps one piece takes: more than a person does to one, few enough that a spec stays quick to build. */
 export const MAX_SPEC_STEPS = 60;
@@ -235,6 +274,8 @@ export function readStep(def: SpecStepDef, step: SpecStep, design: EditorState, 
       else {
         const why = typeof given === 'string' ? field.refused?.(design, offer)[given] : undefined;
         problems.push({ path: at, message: createStepValues({ studioCtx: offer.studioCtx }).choiceProblem(name, field, step, allowed, design, offer, bay) + (why ? ` "${given}": ${why}` : '') });
+        // With no such part there is nothing to say of the rest.
+        if (!allowed.length && field.none) break;
       }
     }
   }
@@ -255,7 +296,7 @@ export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], of
   try {
     for (const [index, step] of steps.entries()) {
       const at = `${path}[${index}]`, def = stepDef(step.do);
-      if (!def) return [{ path: at + '.do', message: `There is no step "${String(step.do)}". The steps are: ${SPEC_STEPS.map(s => s.key).join(', ')}.` }];
+      if (!def) return [{ path: at + '.do', message: `There is no step "${String(step.do)}". The steps are: ${AGENT_STEPS.map(s => s.key).join(', ')}.` }];
       const read = readStep(def, step, design, offer, at);
       if (read.problems.length) return read.problems;
       // The command works on what is chosen, as the toolbar's does: the step's bay and fitting are chosen first.
@@ -270,7 +311,7 @@ export function runSpecSteps(design: EditorState, steps: readonly SpecStep[], of
       }
       // A room command may give the piece a new design (kitchen settings do): the steps go on with it, in the same object.
       if (piece && piece.cabinet.state !== design) keepDesign(design, piece);
-      if (JSON.stringify({ ...design, ...chosen }) === before && !(def.sets && said.length === heard)) {
+      if (JSON.stringify({ ...design, ...chosen }) === before && !(def.sets && said.length === heard) && !def.already?.({ design, at: read.at, value: read.value, offer })) {
         return [{ path: at, message: said.slice(heard).at(-1) ?? 'Nothing changed: the piece already is this way, or there is no room for it.' }];
       }
     }
@@ -293,5 +334,5 @@ function keepDesign(design: EditorState, piece: PieceContext) {
 export function specStepsGuide(): string {
   const named = (name: string, field: StepField) => field.is === 'number' ? `\`${name}\`${field.optional ? '?' : ''} (${field.what.toLowerCase()})`
     : field.is === 'choice' ? `\`${name}\`${field.optional ? '?' : ''} (${field.what.toLowerCase()}${field.names ? ': ' + field.names.map(n => `"${n}"`).join(', ') : ''})` : `\`${name}\``;
-  return SPEC_STEPS.map(step => `- \`"do": "${step.key}"\`: ${Object.entries(step.fields).map(([name, field]) => named(name, field)).join(', ')}. ${step.does}`).join('\n');
+  return AGENT_STEPS.map(step => `- \`"do": "${step.key}"\`: ${Object.entries(step.fields).map(([name, field]) => named(name, field)).join(', ')}. ${step.does}`).join('\n');
 }

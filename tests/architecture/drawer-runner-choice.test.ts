@@ -122,7 +122,7 @@ test('an agent puts a piece on a runner, reads it back, and is told which cannot
   assert.ok(!refused.ok && /cabinet sides are 19 mm thick/.test(refused.problems[0]!.message), JSON.stringify(refused));
 
   const offered = (on: StudioContext, id: string) => partActions(piece(on, id).scene, { piece: 1 }, createSpecOffer(on));
-  const field = (on: StudioContext) => offered(on, 'chest').actions.find(a => a.do === 'drawer-runner')!.fields['runner']!;
+  const field = (on: StudioContext) => (offered(on, 'chest').actions.find(a => a.do === 'drawer-runner')!.fields as Readonly<Record<string, Readonly<Record<string, unknown>>>>)['runner']!;
   assert.deepEqual(field(ctx)['values'], ['bottom-mount', OWN]);
   assert.deepEqual(field(thick)['values'], ['bottom-mount']);
   assert.match((field(thick)['notNow'] as Record<string, string>)[OWN]!, /cabinet sides are 19 mm thick/);
