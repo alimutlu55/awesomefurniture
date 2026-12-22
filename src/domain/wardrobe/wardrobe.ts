@@ -74,6 +74,9 @@ export interface Wardrobe {
   /** How its drawers show their fronts where no door covers them (drawer-fronts.ts): over the carcass in the piece's overlay
    * and reveal; absent: set inside the carcass (every design saved before C5). */
   drawerFronts?: 'overlay' | undefined;
+  /** Its doors were hung reading every upright, one standing on a drawer or stopping short too (fronts-kept.ts). Saved only
+   * where that makes a difference; without it such a piece was saved before, and its doors are carried over. */
+  dividersPartDoors?: true | undefined;
   /** Specified finished assembly thicknesses (cm); absent uses selected stock or legacy construction. */
   frontThickness?: number | undefined;
   worktopThickness?: number | undefined;

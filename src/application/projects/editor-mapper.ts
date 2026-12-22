@@ -13,6 +13,7 @@ import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { horizontalDividerOrdinate, horizontalDividerUnderside, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { savedFronts } from '../../domain/wardrobe/front-styles';
+import { dividersPartDoors } from '../../domain/wardrobe/fronts-kept';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
@@ -58,6 +59,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      ...(s.plinthHeight===undefined?{}:{plinthHeight:s.plinthHeight}), ...(s.cornerStrip===undefined?{}:{cornerStrip:s.cornerStrip}),
      ...(s.plinthSetback===undefined?{}:{plinthSetback:s.plinthSetback}),
      ...(s.stands===undefined?{}:{stands:s.stands}), ...(s.drawerFronts===undefined?{}:{drawerFronts:s.drawerFronts}),
+     ...(dividersPartDoors(studioCtx,s)?{dividersPartDoors:true as const}:{}),
      ...(s.leftPanelThickness===undefined?{}:{leftPanelThickness:s.leftPanelThickness}),
      ...(s.rightPanelThickness===undefined?{}:{rightPanelThickness:s.rightPanelThickness}),
      ...(s.endPanelSides===undefined?{}:{endPanelSides:[...s.endPanelSides]}),

@@ -12,6 +12,7 @@ import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts, type FrontStyle, type
 import type { FrontTypeKey } from './front-types';
 import { handleOnEdge, resolveLeafHandle } from './handles';
 import { groupOpenings, type OpeningGroup } from './door-groups';
+import { uprightsOf, type Clear, type DoorColumns } from './door-columns';
 import { slides, slidingDepth } from './sliding-doors';
 import { doorStandoff, frontThicknessFallback, frontThicknessOf } from './front-values';
 import { ownsFront } from './fittings';
@@ -186,36 +187,37 @@ export function doorHingeSide(area: Pick<DoorArea, 'x0' | 'x1'> & { readonly bay
     return (area.x0 + area.x1) / 2 <= design.w / 2 ? 'left' : 'right';
 }
 
-/** Only structural boards that span a compartment divide its doors. Ordinary
- * fittings do not, and a free-standing partial divider cannot support a seam.
+/** Structural boards divide a compartment's doors: a shelf that spans it, and an upright wherever it stands, over the height
+ * it has (door-columns.ts). Ordinary fittings do not.
  * Clear bounds follow board faces; front bounds meet at board centre lines (partitions between bays included) and
  * stop half a reveal inside the outer faces. */
-export function cabinetOpenings(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[]): DoorOpening[] {
-    return openingsAtBoards(studioCtx, design, widths, []);
+export function cabinetOpenings(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[], columns: DoorColumns = 'every upright'): DoorOpening[] {
+    return openingsAtBoards(studioCtx, design, widths, [], columns);
 }
 
-function openingsAtBoards(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[], owned: readonly DoorArea[]): DoorOpening[] {
+function openingsAtBoards(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[], owned: readonly DoorArea[], columns: DoorColumns): DoorOpening[] {
     const stock = wardrobePanelThickness(studioCtx, design), floor = interiorFloorOf(studioCtx, design);
     const pieces = ceilingPieces(resolveShape(studioCtx, design), stock), result: DoorOpening[] = [], fit = doorFit(studioCtx, design);
     // Each edge of a door is the piece's outer side, base or top, or a board it meets (front-rect.ts): its leaf stands
     // off it as the overlay and reveal say.
     let origin = stock;
     widths.forEach((width, section) => {
-        const boards = design.dividers.filter(d => d.i === section), bay: DoorArea[] = [];
-        type Clear = { x0: number; x1: number; y0: number; y1: number };
+        const boards = design.dividers.filter(d => d.i === section), bay: DoorArea[] = [], left0 = origin;
+        const roof = (r: { x0: number; x1: number }) => ceilingMin(pieces, left0 + r.x0, left0 + r.x1) - floor;
+        const uprights = uprightsOf(studioCtx, design, section, width, origin, roof, owned, columns);
         const visit = (clear: Clear, front: FrontEdges, remaining: typeof boards): void => {
             const index = remaining.findIndex(d => {
+                if (d.orientation !== 'horizontal') return uprights.parts(d, clear);
                 const r = dividerBoardRect(studioCtx, design, d);
-                if (d.orientation === 'horizontal') {
-                    const roof = ceilingMin(pieces, origin + clear.x0, origin + clear.x1) - floor;
-                    return r.x0 <= clear.x0 + .02 && r.x1 >= clear.x1 - .02
-                        && r.y0 > clear.y0 + .02 && r.y1 < Math.min(clear.y1, roof) - .02;
-                }
-                const roof = ceilingMin(pieces, origin + r.x0, origin + r.x1) - floor;
-                return r.x0 > clear.x0 + .02 && r.x1 < clear.x1 - .02
-                    && r.y0 <= clear.y0 + .02 && (d.want ?? d.y1!) >= Math.min(clear.y1, roof) - .02;
+                return r.x0 <= clear.x0 + .02 && r.x1 >= clear.x1 - .02 && r.y0 > clear.y0 + .02 && r.y1 < Math.min(clear.y1, roof(clear)) - .02;
             });
-            if (index < 0) { bay.push(leafRect(design, fit, front)); return; }
+            if (index < 0) {
+                const cut = uprights.level(clear, remaining);
+                if (!cut) { bay.push(leafRect(design, fit, front)); return; }
+                visit({ ...clear, y1: cut.under }, { ...front, top: cut.edge }, remaining);
+                visit({ ...clear, y0: cut.over }, { ...front, bottom: cut.edge }, remaining);
+                return;
+            }
             const board = remaining[index]!, rest = remaining.filter((_, i) => i !== index), r = dividerBoardRect(studioCtx, design, board);
             if (board.orientation === 'vertical') {
                 const at: FrontEdge = { board: origin + board.x!, thickness: r.x1 - r.x0 };
@@ -253,13 +255,13 @@ function openingsAtBoards(studioCtx: StudioContext, design: EditorDesign, widths
  * panel or worktop fixture has none. A wardrobe's or storage piece's fittings own no front: its door spaces are its
  * openings.
  */
-export function doorSpaces(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[]): DoorOpening[] {
-    if (!fittingsShowFronts(design)) return cabinetOpenings(studioCtx, design, widths);
+export function doorSpaces(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[], columns: DoorColumns = 'every upright'): DoorOpening[] {
+    if (!fittingsShowFronts(design)) return cabinetOpenings(studioCtx, design, widths, columns);
     // An installation strip, an end panel and a sink, hob or wall shelf on its own have no inside to close.
     const unit = kitchenUnit(design.unit);
     if (unit.installation || unit.fixture) return [];
     const owned = kitchenItemFrontRects(studioCtx, design).filter(r => ownsFront(design.secs[r.bay]?.[r.index]?.k));
-    const areas = openingsAtBoards(studioCtx, design, widths, owned);
+    const areas = openingsAtBoards(studioCtx, design, widths, owned, columns);
     if (!owned.length) return areas;
     const half = doorFit(studioCtx, design).reveal / 2, eps = .01, result: DoorOpening[] = [];
     for (const bay of [...new Set(areas.map(a => a.bay))]) {
@@ -334,8 +336,8 @@ export function doorJoinAcross(studioCtx: StudioContext, design: PanelStockDesig
 }
 
 /** A cabinet's doors: its openings, joined as its fronts say, each with its leaf count. Open ones (0 leaves) included. */
-export function cabinetDoors(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[]): CabinetDoor[] {
-    return groupOpenings(doorSpaces(studioCtx, design, widths), resolveFronts(studioCtx, design).leaves, doorJoinAcross(studioCtx, design)).map(g => ({ ...g, of: doorLeafCount(studioCtx, design, g) }));
+export function cabinetDoors(studioCtx: StudioContext, design: EditorDesign, widths: readonly number[], columns?: DoorColumns): CabinetDoor[] {
+    return groupOpenings(doorSpaces(studioCtx, design, widths, columns), resolveFronts(studioCtx, design).leaves, doorJoinAcross(studioCtx, design)).map(g => ({ ...g, of: doorLeafCount(studioCtx, design, g) }));
 }
 
 /** The leaves hung in a cabinet's doors: each door (one opening, or several joined) split into its leaf count, equal

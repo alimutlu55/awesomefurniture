@@ -117,7 +117,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
         stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional(),
         methods: methodsSchema(methods).optional(), hardware: createHardwareSchema(studioCtx).optional() }).transform(withoutDroppedMethods).optional(),
       materials: createMaterialsSchema(studioCtx).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
-      plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(),
+      plinthSetback: construction('plinthSetback'), stands: z.enum(PIECE_STANDS).optional(), drawerFronts: z.literal('overlay').optional(), dividersPartDoors: z.literal(true).optional(),
       fridgeSplit: construction('fridgeSplit'),
       leftPanelThickness: construction('leftPanelThickness'),
       rightPanelThickness: construction('rightPanelThickness'),

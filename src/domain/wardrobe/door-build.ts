@@ -5,6 +5,7 @@ import { hardwareThickness } from '../drawings/manufacturing-rules/hardware-thic
 import { frontClash } from '../drawings/manufacturing-rules/front-clash';
 import { hangingDepth } from '../drawings/manufacturing-rules/hanging-depth';
 import { sliding } from '../drawings/manufacturing-rules/sliding';
+import { doorHeld } from '../drawings/manufacturing-rules/door-held';
 import { hingeDrawer } from '../drawings/manufacturing-rules/hinge-drawer';
 import { doorCover } from '../drawings/manufacturing-rules/door-cover';
 import { roundedParts } from '../drawings/manufacturing-rules/rounded-parts';
@@ -22,7 +23,7 @@ export function doorBuildProblem(studioCtx: StudioContext, design: EditorDesign)
         if (!made) return 'This piece cannot be built.';
         const defect = verifyPiece(studioCtx, made)[0];
         if (defect) return defect.what;
-        for (const rule of [leafSize, hardwareThickness, frontClash, hingeDrawer, doorCover, roundedParts, hangingDepth, sliding]) {
+        for (const rule of [leafSize, hardwareThickness, frontClash, doorHeld, hingeDrawer, doorCover, roundedParts, hangingDepth, sliding]) {
             const issue = rule(studioCtx, input, pieces)[0];
             if (issue) return issue.message;
         }

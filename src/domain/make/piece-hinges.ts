@@ -48,7 +48,7 @@ export function pieceHinges(studioCtx: StudioContext, design: EditorDesign, boar
   });
   const hang = ({ b, f }: Hung, s: SolvedDoorHinges) => {
     solved.set(b, s);
-    if (s.post) for (const y of s.stations) holes.push(...plates(f, s.post, y, s.kind.plate.pitch / 10, s.kind.plate.screw, s.plateZ).map(h => ({ ...h, of: -1 })));
+    if (s.post) for (const y of s.stations) holes.push(...plates(f, s.postAt(y)!, y, s.kind.plate.pitch / 10, s.kind.plate.screw, s.plateZ).map(h => ({ ...h, of: -1 })));
   };
   for (const door of hung) {
     if (solved.has(door.b)) continue;

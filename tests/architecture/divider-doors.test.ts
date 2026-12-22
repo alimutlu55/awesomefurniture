@@ -45,7 +45,7 @@ test('section boundaries and unequal divider bays both determine doors; fittings
     assert.equal(areas.length, 3);
     close(areas[1]!.x1, 2 * PANEL + widths[0]! + 40 - .1);
     s.dividers[0]!.y1 = 100;
-    assert.equal(cabinetOpenings(PLATFORM_STUDIO, s, widths).length, 2, 'partial free-standing boards do not split a full front');
+    assert.equal(cabinetOpenings(PLATFORM_STUDIO, s, widths).length, 3, 'one that stops under the top parts them still');
 });
 
 test('nested structural divisions split only the enclosed compartment, independent of board order', () => {

@@ -63,7 +63,7 @@ export interface OpeningGroup<O extends Opening> extends DoorArea {
 
 /** Whether openings tile one rectangle, with nothing between them but boards (`across` at the most): a grid, or a shelf
  * with a partition over it. */
-function rectangular(members: readonly Opening[], across: number): boolean {
+export function rectangular(members: readonly Opening[], across: number): boolean {
     if (members.length < 2) return true;
     const lines = (at: (m: Opening) => readonly number[]) => [...new Set(members.flatMap(at))].sort((a, b) => a - b);
     const xs = lines(m => [m.x0, m.x1]), ys = lines(m => [m.y0, m.y1]);

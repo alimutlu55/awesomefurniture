@@ -1,6 +1,7 @@
 import { cabinetBox } from '../../domain/pieces/pieces';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createDesignCommands } from './design-commands';
+import { createKeepFronts } from './keep-fronts';
 import type { ItemOffer } from '../../domain/catalog/offered-item';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { ceilingTop } from '../../domain/studio/studio-fit';
@@ -43,6 +44,9 @@ export function createCeilingCommands(studioCtx: StudioContext, getScene: () => 
   /** Brings one wardrobe in line with the ceiling over it. `refit` false is a live preview: fittings are
    * left alone until the change is committed. Returns why it cannot stand there, or null. */
   function follow(cabinet: EditorCabinet, refit = true): string | null {
+    return refit ? createKeepFronts({ studioCtx, getDesign: () => cabinet.state })(() => takeCeiling(cabinet, true)) : takeCeiling(cabinet, false);
+  }
+  function takeCeiling(cabinet: EditorCabinet, refit: boolean): string | null {
     const fit = ceilingTop(getScene().studio, cabinetBox(studioCtx, cabinet), wardrobePanelThickness(studioCtx, cabinet.state), plinthOf(cabinet.state)), state = cabinet.state;
     if (fit && 'problem' in fit) return fit.problem;
     const under = fit && 'shape' in fit ? fit.shape : null;

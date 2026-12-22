@@ -19,6 +19,7 @@ import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port
 import { createCabinetPlacement, type CreationSize } from './place-created-cabinet';
 import type { createCeilingCommands } from './ceiling-commands';
 import { createDesignCommands } from './design-commands';
+import { createKeepFronts } from './keep-fronts';
 import { IN_THE_WAY } from './sizing-commands';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
@@ -56,6 +57,9 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
     checkpoint, discardCheckpoint, report, items, limits, fittings } = options;
   const room = () => roomOf(studioCtx, getScene().studio, getScene().wardrobes);
 
+  /** An edit of the whole piece, round which its doors stay as they are hung. */
+  const keepingFronts = <T>(cabinet: EditorCabinet, edit: () => T): T => createKeepFronts({ studioCtx, getDesign: () => cabinet.state })(edit);
+
   function commitPose(cabinet: EditorCabinet, pose: Pose) {
     const before = { x: cabinet.x, y: cabinet.y, z: cabinet.z, angle: cabinet.angle };
     const next = { ...pose, y: pose.y ?? cabinet.y };
@@ -68,6 +72,101 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
     discardCheckpoint();
     report(problem);
     return false;
+  }
+  /** The piece made another size, its inside following; undone and refused with the reason where it cannot. */
+  function resize(key: string, value: number, recordHistory: boolean, cabinet: EditorCabinet, onBlocked?: (bay: number) => void): boolean {
+        const state = cabinet.state, selected = cabinet.id === getScene().activeWardrobe;
+        const geometry = selected ? options.geometry : createWardrobeGeometry(studioCtx, () => state);
+        const design = selected ? options.design : createDesignCommands(studioCtx, () => state, { report }, { fittings, items, limits });
+        const piece = pieceOf(studioCtx, cabinet), axis = key === 'w' ? 'width' : key === 'd' ? 'depth' : key === 'h' ? 'height' : null;
+        const range = axis && piece.limits()[axis];
+        if (!axis || !range || !Number.isFinite(value)) {
+            return false;
+        }
+        let requested = Math.max(range[0]!, Math.min(range[1]!, Math.round(value * 10) / 10));
+        if (key === 'w') {
+            requested = design.limitWidth(Math.max(requested, geometry.minTotal())); // an appliance housing: no wider than its appliance
+        }
+        if (state[key as 'w' | 'h' | 'd'] === requested) return false;
+        const fitted = piece.resize(room(), { [axis]: requested }).value;
+        if (!fitted) {
+            report(blockedMessage('That size', { ...cabinet, state: { ...state, [key]: requested } }));
+            return false;
+        }
+        const pose = { x: fitted.x, y: fitted.y, z: fitted.z };
+        const previous = structuredClone(state), previousPose = { x: cabinet.x, y: cabinet.y, z: cabinet.z }, widthsBefore = geometry.widths();
+        let next = state.shape && key !== 'd' ? resizeShape(state.shape, state.w, key === 'w' ? requested : state.w, state.h, key === 'h' ? requested : state.h) : state.shape;
+        if (key === 'h') {
+            const top = next ?? regularShape(state.w, requested);
+            let blocked = ceilings.shapeBlocked({ ...cabinet, ...pose }, top);
+            if (blocked && requested > state.h) {
+                const original = resolveShape(studioCtx, state), front = growFrontShape(cabinet,
+                    { ...top, template: 'custom', back: original.back ?? original.top.map(p => p.y) }, original, { w: state.w, x: pose.x, z: pose.z });
+                if (!ceilings.shapeBlocked({ ...cabinet, ...pose }, front)) { next = front; blocked = null; }
+                else if (pose.y >= requested - state.h) {
+                    const lowered = { ...pose, y: pose.y - (requested - state.h) };
+                    if (!collision.cabinetCollides({ ...cabinet, ...lowered, state: { ...state, h: requested } })
+                        && !ceilings.shapeBlocked({ ...cabinet, ...lowered }, top)) { Object.assign(pose, lowered); blocked = null; }
+                }
+            }
+            if (blocked) return false;
+        }
+        if (next && key !== 'd') {
+            const problem = shapeProblems(next, key === 'w' ? requested : state.w, wardrobePanelThickness(studioCtx, state), plinthOf(state))[0];
+            if (problem) {
+                report(friendlyProblem(problem));
+                return false;
+            }
+        }
+        if (recordHistory) checkpoint();
+        Object.assign(cabinet, pose);
+        state.shape = next;
+        state[key as 'w' | 'h' | 'd'] = requested;
+        // The skeleton's tallest point is the cabinet height.
+        if (state.shape) state.h = maxHeight(state.shape);
+        state.n = Math.min(state.n, geometry.maxN());
+        state.sel = Math.min(state.sel, state.n - 1);
+        if (key === 'w') {
+            const minimum = geometry.minTotal();
+            if (state.w < minimum) {
+                state.w = minimum;
+                report('Narrowest width that keeps all your modules: ' + minimum + ' cm');
+            }
+        }
+        if (state.shape && key === 'w') {
+            // Clamping to the narrowest width must keep the skeleton in step.
+            state.shape = resizeShape(state.shape, state.shape.top[state.shape.top.length - 1]!.x, state.w, state.h, state.h);
+        }
+        // Preview and commit use the same fitted top at the new footprint and pose.
+        if (state.shape?.template === 'room' && key === 'h') state.shape.template = 'custom';
+        const ceilingProblem = ceilings.follow(cabinet, false);
+        if (ceilingProblem) {
+            Object.assign(state, previous); Object.assign(cabinet, previousPose);
+            state.shape = previous.shape;
+            if (recordHistory) discardCheckpoint();
+            return false;
+        }
+        if (collision.cabinetCollides(cabinet)) {
+            Object.assign(state, previous); Object.assign(cabinet, previousPose); state.shape = previous.shape;
+            if (recordHistory) discardCheckpoint();
+            return false;
+        }
+        const tight = design.refitAfterSize(key === 'h' ? state.h - previous.h : 0, widthsBefore), conflict = tight[0] ?? state.dividers.find((d, j) => !geometry.dividerValid(d, j))?.i;
+        if (conflict !== undefined) {
+            onBlocked?.(conflict);
+            Object.assign(state, previous);
+            state.shape = previous.shape;
+            Object.assign(cabinet, previousPose);
+            if (recordHistory) discardCheckpoint();
+            report(IN_THE_WAY);
+            return false;
+        }
+        // A width change scales slopes, so say what the slope is now.
+        if (state.shape && key === 'w' && recordHistory && state.shape.template !== 'room') {
+            const longest = shapePanels(state.shape).filter(p => p.kind === 'top').sort((a, b) => b.length - a.length)[0];
+            if (longest) report('Width ' + state.w + ' cm · top panel now ' + Math.round(longest.angle) + '°');
+        }
+        return true;
   }
   return {
     /** A wardrobe dropped after a drag or a turn takes the ceiling over it. Returns why it cannot stand there. */
@@ -185,99 +284,8 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         Object.assign(cabinet.state, result.state);
         return true;
     },
-    setCabinetSize(key: string, value: number, recordHistory = true, cabinet = active(), onBlocked?: (bay: number) => void) {
-        const state = cabinet.state, selected = cabinet.id === getScene().activeWardrobe;
-        const geometry = selected ? options.geometry : createWardrobeGeometry(studioCtx, () => state);
-        const design = selected ? options.design : createDesignCommands(studioCtx, () => state, { report }, { fittings, items, limits });
-        const piece = pieceOf(studioCtx, cabinet), axis = key === 'w' ? 'width' : key === 'd' ? 'depth' : key === 'h' ? 'height' : null;
-        const range = axis && piece.limits()[axis];
-        if (!axis || !range || !Number.isFinite(value)) {
-            return false;
-        }
-        let requested = Math.max(range[0]!, Math.min(range[1]!, Math.round(value * 10) / 10));
-        if (key === 'w') {
-            requested = design.limitWidth(Math.max(requested, geometry.minTotal())); // an appliance housing: no wider than its appliance
-        }
-        if (state[key as 'w' | 'h' | 'd'] === requested) return false;
-        const fitted = piece.resize(room(), { [axis]: requested }).value;
-        if (!fitted) {
-            report(blockedMessage('That size', { ...cabinet, state: { ...state, [key]: requested } }));
-            return false;
-        }
-        const pose = { x: fitted.x, y: fitted.y, z: fitted.z };
-        const previous = structuredClone(state), previousPose = { x: cabinet.x, y: cabinet.y, z: cabinet.z }, widthsBefore = geometry.widths();
-        let next = state.shape && key !== 'd' ? resizeShape(state.shape, state.w, key === 'w' ? requested : state.w, state.h, key === 'h' ? requested : state.h) : state.shape;
-        if (key === 'h') {
-            const top = next ?? regularShape(state.w, requested);
-            let blocked = ceilings.shapeBlocked({ ...cabinet, ...pose }, top);
-            if (blocked && requested > state.h) {
-                const original = resolveShape(studioCtx, state), front = growFrontShape(cabinet,
-                    { ...top, template: 'custom', back: original.back ?? original.top.map(p => p.y) }, original, { w: state.w, x: pose.x, z: pose.z });
-                if (!ceilings.shapeBlocked({ ...cabinet, ...pose }, front)) { next = front; blocked = null; }
-                else if (pose.y >= requested - state.h) {
-                    const lowered = { ...pose, y: pose.y - (requested - state.h) };
-                    if (!collision.cabinetCollides({ ...cabinet, ...lowered, state: { ...state, h: requested } })
-                        && !ceilings.shapeBlocked({ ...cabinet, ...lowered }, top)) { Object.assign(pose, lowered); blocked = null; }
-                }
-            }
-            if (blocked) return false;
-        }
-        if (next && key !== 'd') {
-            const problem = shapeProblems(next, key === 'w' ? requested : state.w, wardrobePanelThickness(studioCtx, state), plinthOf(state))[0];
-            if (problem) {
-                report(friendlyProblem(problem));
-                return false;
-            }
-        }
-        if (recordHistory) checkpoint();
-        Object.assign(cabinet, pose);
-        state.shape = next;
-        state[key as 'w' | 'h' | 'd'] = requested;
-        // The skeleton's tallest point is the cabinet height.
-        if (state.shape) state.h = maxHeight(state.shape);
-        state.n = Math.min(state.n, geometry.maxN());
-        state.sel = Math.min(state.sel, state.n - 1);
-        if (key === 'w') {
-            const minimum = geometry.minTotal();
-            if (state.w < minimum) {
-                state.w = minimum;
-                report('Narrowest width that keeps all your modules: ' + minimum + ' cm');
-            }
-        }
-        if (state.shape && key === 'w') {
-            // Clamping to the narrowest width must keep the skeleton in step.
-            state.shape = resizeShape(state.shape, state.shape.top[state.shape.top.length - 1]!.x, state.w, state.h, state.h);
-        }
-        // Preview and commit use the same fitted top at the new footprint and pose.
-        if (state.shape?.template === 'room' && key === 'h') state.shape.template = 'custom';
-        const ceilingProblem = ceilings.follow(cabinet, false);
-        if (ceilingProblem) {
-            Object.assign(state, previous); Object.assign(cabinet, previousPose);
-            state.shape = previous.shape;
-            if (recordHistory) discardCheckpoint();
-            return false;
-        }
-        if (collision.cabinetCollides(cabinet)) {
-            Object.assign(state, previous); Object.assign(cabinet, previousPose); state.shape = previous.shape;
-            if (recordHistory) discardCheckpoint();
-            return false;
-        }
-        const tight = design.refitAfterSize(key === 'h' ? state.h - previous.h : 0, widthsBefore), conflict = tight[0] ?? state.dividers.find((d, j) => !geometry.dividerValid(d, j))?.i;
-        if (conflict !== undefined) {
-            onBlocked?.(conflict);
-            Object.assign(state, previous);
-            state.shape = previous.shape;
-            Object.assign(cabinet, previousPose);
-            if (recordHistory) discardCheckpoint();
-            report(IN_THE_WAY);
-            return false;
-        }
-        // A width change scales slopes, so say what the slope is now.
-        if (state.shape && key === 'w' && recordHistory && state.shape.template !== 'room') {
-            const longest = shapePanels(state.shape).filter(p => p.kind === 'top').sort((a, b) => b.length - a.length)[0];
-            if (longest) report('Width ' + state.w + ' cm · top panel now ' + Math.round(longest.angle) + '°');
-        }
-        return true;
+    setCabinetSize(key: string, value: number, recordHistory = true, cabinet = active(), onBlocked?: (bay: number) => void): boolean {
+        return keepingFronts(cabinet, () => resize(key, value, recordHistory, cabinet, onBlocked));
     },
   };
 }
