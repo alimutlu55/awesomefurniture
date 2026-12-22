@@ -12,6 +12,8 @@ export interface ProjectDocument {
   readonly studio?: Studio | undefined;
   /** The highest a person comfortably reaches, in centimetres, for the whole project. Absent: not set. */
   readonly maxReach?: number | undefined;
+  /** How tall the person the home is for is, in centimetres (domain/ergonomics/working-heights.ts). Absent: not given. */
+  readonly personHeight?: number | undefined;
 }
 
 export function projectName(value: string): string {
