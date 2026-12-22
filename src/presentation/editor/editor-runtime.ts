@@ -134,7 +134,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const sceneCommands = withDesignAnalytics(createSceneCommands(() => model.scene, { checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
             report: message => shell.toast(message), track, studioCtx: catalog, startingRoom }), track);
         const commands = createDesignCommands(specOffered.studioCtx, () => model.activeCabinet().state, {
-            getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), changed: keep => inspector.update(keep),
+            getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), refused: reason => shell.toast(reason, undefined, 8000, true), changed: keep => inspector.update(keep),
             checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
             closeInspector: () => inspector.hidePop(), milestone: key => shellState.G[key] = 1,
             selectionChanged: value => {
