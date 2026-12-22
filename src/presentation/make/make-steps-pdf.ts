@@ -65,7 +65,7 @@ export function createMakeStepsPdf({ studioCtx }: { readonly studioCtx: StudioCo
     const write = (text: string, font: 'note' | 'small' | 'list' | 'listMark' | 'check' | 'head', size: number, gap = 1.25) => {
       for (const l of wrap(text, tw, size)) { if (y > y0 + h - 2) return; out.push(words(P(tx, y), l, font)); y += size * gap; }
     };
-    write(instructionFor(step.stage, cargo), 'note', 3); y += 1.5;
+    write(instructionFor(step.stage, cargo, piece), 'note', 3); y += 1.5;
     if (notes.tools.length) { write('Tools: ' + notes.tools.map(t => TOOLS[t].name).join(' · '), 'listMark', 2.7); y += 1; }
     if (step.fittings.length) write('Hardware: ' + step.fittings.map(c => countText(c)).join(' · '), 'list', 2.7);
     for (const kit of notes.kits) write(`${kit.drawers > 1 ? `Each of ${kit.drawers} drawers` : 'One drawer'}: ${kit.each.map(c => countText(c)).join(' · ')}`, 'list', 2.7);

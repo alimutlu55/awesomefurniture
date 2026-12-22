@@ -7,7 +7,8 @@ import { resolveHandle } from '../../domain/wardrobe/handles';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
-import { createDrawerSizingReader, DRAWER_SIZING_ROW } from './drawer-sizing-row';
+import { createDrawerRunnerRow } from './drawer-runner-row';
+import { createDrawerSizingReader } from './drawer-sizing-row';
 
 export interface DoorsScopePorts {
   /** The studio's items, by id: what the lookups read. */
@@ -47,7 +48,7 @@ const shared = (values: readonly string[]): string | undefined => values.length 
  */
 export function createDoorsScope({ panel, scope, design, lifetime, window: win, studioCtx }: DoorsScopePorts) {
   requireStudioCtx(studioCtx, 'createDoorsScope');
-  const { takesDoorKind } = createDoorKinds({ studioCtx }), { sizingShown } = createDrawerSizingReader({ studioCtx });
+  const { takesDoorKind } = createDoorKinds({ studioCtx }), { sizingShown } = createDrawerSizingReader({ studioCtx }), { runnersShown } = createDrawerRunnerRow({ studioCtx });
   let frame = 0, on = false, kinds = '', takers: Record<string, boolean> = {}, stacked = '', sizings: string[] = [];
   const mark = (b: HTMLElement, chosen: boolean) => {
     if (b.classList.contains('on') !== chosen) b.classList.toggle('on', chosen);
@@ -91,13 +92,17 @@ export function createDoorsScope({ panel, scope, design, lifetime, window: win, 
     show(style, fronted.length > 0);
     if (style) {
       row(style, '[data-front-style]', b => b.dataset.frontStyle, fronts.map(f => f.style), style.querySelector('.door-hang:first-child > span'));
-      row(style, '[data-front-reveal]', b => b.dataset.frontReveal, fronts.map(f => String(f.reveal)), style.querySelector('[aria-label="Gap"] > span'));
+      row(style, '[data-front-reveal]', b => b.dataset.frontReveal, fronts.map(f => String(f.reveal)), style.querySelector('[data-front-row="front-reveal"] > span'));
       // How drawer fronts share their height: among the pieces with a stack of them, read anew only when a piece changed.
-      const pieces = JSON.stringify(fronted), sizing = style.querySelector<HTMLElement>(`[aria-label="${DRAWER_SIZING_ROW}"]`);
+      const pieces = JSON.stringify(fronted), sizing = style.querySelector<HTMLElement>('[data-front-row="drawer-sizing"]');
       if (pieces !== stacked) { stacked = pieces; sizings = fronted.map(d => sizingShown(d)).flatMap(way => way === undefined ? [] : [way ?? 'own']); }
       show(sizing, sizings.length > 0);
       row(style, '[data-drawer-sizing]', b => b.dataset.drawerSizing, sizings, sizing?.querySelector(':scope > span'));
     }
+    // The drawers' runners: among the pieces with drawers.
+    const runners = root.querySelector<HTMLElement>('.drawer-runners'), chosen = all.flatMap(d => runnersShown(d)?.chosen ?? []);
+    show(runners, chosen.length > 0);
+    if (runners) row(runners, '[data-drawer-runner]', b => b.dataset.drawerRunner, chosen, runners.querySelector(':scope > span'));
     // The handle, its colour and its size; a handle's colour and size are asked only of the pieces that have a handle.
     const materials = all.map(resolveMaterials), handles = fronted.map(d => resolveHandle(studioCtx, resolveMaterials(d))), gripped = handles.filter(h => !h.none);
     const head = (name: string) => root.querySelector(`[data-row="${name}"] h4`);

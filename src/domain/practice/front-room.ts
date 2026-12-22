@@ -2,6 +2,7 @@ import type { StudioContext } from '../catalog/studio-context';
 import type { cornerFaceWidths } from '../drawings/corner-widths';
 import { type Front, piecefronts } from '../drawings/fronts';
 import { swungHere } from '../drawings/manufacturing-rules/swing';
+import { pullOutReach } from '../drawings/plan-operations';
 import type { PlacedPiece } from '../drawings/room-pieces';
 import { nearestAhead } from '../drawings/walking-space';
 import { bayExtents } from '../engine/physics/contents';
@@ -9,8 +10,6 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import { gapsAround, type PlacedBox } from '../studio/scene-gaps';
 import type { Studio } from '../studio/studio';
-import { backFaceOf } from '../wardrobe/back-values';
-import { drawerExtension } from '../wardrobe/drawer-runners';
 import { doorFit, doorThickness } from '../wardrobe/door-layout';
 import { hasTrait } from '../wardrobe/fittings';
 import { r1 } from './wall-place';
@@ -64,17 +63,18 @@ export function clearAhead(p: PlacedPiece, [from, to]: Span, [low, high]: Span, 
 /** Everything that comes out of a piece's face. A drawer with no front of its own on the face (a chest's, one behind a door)
  * comes out of its bay. */
 export function frontsOut(studioCtx: StudioContext, design: PlacedPiece['design'], faces?: ReturnType<typeof cornerFaceWidths>): FrontOut[] {
-  const { fronts } = piecefronts(studioCtx, design, faces), extension = drawerExtension(design.d, backFaceOf(studioCtx, design));
+  const { fronts } = piecefronts(studioCtx, design, faces);
   const { standoff } = doorFit(studioCtx, design), proud = r1(Math.max(0, standoff + doorThickness(studioCtx, design) / 2));
   const top = (f: Front) => Number.isFinite(f.y1) ? f.y1 : design.h, open = faces?.some(s => s.covered) ? faces.filter(s => !s.covered && !s.strip) : null;
   const out = fronts.flatMap((f): FrontOut[] => {
     const what = f.opens === 'pull' ? 'drawer' : f.opens === 'down' ? 'falls' : f.opens === 'side' && !swungHere(f) ? 'door' : null;
     if (!what) return [];
-    const comes = r1(what === 'drawer' ? extension : what === 'falls' ? top(f) - f.y0 : f.x1 - f.x0);
+    const comes = r1(what === 'drawer' ? pullOutReach(studioCtx, design, f.drawerBox !== false) : what === 'falls' ? top(f) - f.y0 : f.x1 - f.x0);
     return [{ what, across: [f.x0, f.x1], up: [f.y0, top(f)], out: comes, needs: r1(comes + proud) }];
   });
   if (!design.secs.slice(0, design.n).some(bay => bay.some(q => hasTrait(q.k, 'pullout')))) return out;
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing);
+  const extension = r1(pullOutReach(studioCtx, design, true));
   const inner = bayExtents(studioCtx, design).flatMap((bay, i) => (geometry.computeLayout(i) as readonly { readonly y0: number; readonly y1: number }[]).flatMap((q, j): FrontOut[] => {
     if (!hasTrait(design.secs[i]![j]!.k, 'pullout') || out.some(f => f.across[0] < bay.x1 - LINE && f.across[1] > bay.x0 + LINE && f.up[0] < q.y1 - LINE && f.up[1] > q.y0 + LINE)) return [];
     // Behind the row that turns at the corner it does not come out at all: the corner's own fault.

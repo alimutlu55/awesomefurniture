@@ -6,6 +6,8 @@ import { resolveHandle } from '../wardrobe/handles';
 import { plinthOf } from '../wardrobe/carcass';
 import { doorThickness } from '../wardrobe/door-layout';
 import { decorCode, getDecor } from '../materials/decor-catalog';
+import { sameBoardStock } from '../materials/material-stocks';
+import { decorOf } from '../make/make-parts';
 import { accessoryDescription, hardwareDescription, resolveMaterials } from '../materials/configured-materials';
 import type { PlacedPiece } from './room-pieces';
 import { ROWS_PER_SHEET, type Table } from './drawing';
@@ -22,6 +24,15 @@ function madeStyles(studioCtx: StudioContext, piece: PlacedPiece, pieces: readon
   return [...keys].flatMap(key => frontStyle(studioCtx, key) ?? []);
 }
 
+/** The stocks a piece's carcass boards are cut from, `id` the chosen one: a piece with 25 mm shelves is ordered in two
+ * thicknesses of one board, and one built of 25 mm throughout in that alone. */
+function carcassStocks(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly PlacedPiece[], id: string): string[] {
+  const chosen = getDecor(studioCtx, id), cut = new Set(pieceBoards(studioCtx, piece, pieces)
+    .filter(b => b.stock === 'carcass' || b.stock === 'shelf').map(b => decorOf(studioCtx, b, piece.design))
+    .filter(d => { const sku = getDecor(studioCtx, d); return sku.allowedZones.includes('carcass') && sameBoardStock(sku, chosen); }));
+  return cut.size ? [...cut].sort((a, b) => Number(b === id) - Number(a === id)) : [id];
+}
+
 /** Shared table model is drawn by both the technical viewer and PDF writer. */
 export function materialSchedule(studioCtx: StudioContext, pieces: readonly PlacedPiece[]): Table[] {
   const rows: string[][] = [];
@@ -34,7 +45,7 @@ export function materialSchedule(studioCtx: StudioContext, pieces: readonly Plac
         `Grain: ${sku.grainDirection}; Edge: ${sku.edgeBandingSpec}; fixed solid part, exact installed size`]);
       continue;
     }
-    for (const [zone, id] of [['Carcass Board', materials.carcassDecorId], ['Fronts Board', materials.frontDecorId],
+    for (const [zone, id] of [...carcassStocks(studioCtx, piece, pieces, materials.carcassDecorId).map(id => ['Carcass Board', id] as const), ['Fronts Board', materials.frontDecorId],
       ['Drawer interiors', materials.drawerDecorId], ['Backing', materials.backingDecorId],
       ['Worktop', materials.worktopDecorId], ['Backsplash', materials.backsplashDecorId]] as const) {
       if (!id) continue;

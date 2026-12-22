@@ -12,6 +12,12 @@ export const OWN_PRODUCT_FIELDS: readonly FieldDescriptor[] = [
   { kind: 'asset', key: 'picture', label: 'Picture', optional: true },
 ];
 
+const SOLD_BY: Readonly<Record<HardwareEntry['unit'], string>> = { pair: 'pair', pc: 'piece', set: 'set', m: 'metre' };
+/** What a business pays for one of an entry's own products, where it says: the estimate then counts with it. */
+export const ownPriceField = ({ unit }: Pick<HardwareEntry, 'unit'>): FieldDescriptor =>
+  ({ kind: 'number', key: 'priceEur', label: 'Price', unit: 'eur', min: 0, max: 5000, step: .01, optional: true,
+    help: `Euros before VAT for one ${SOLD_BY[unit]}. Left out, the estimate counts the usual price of this kind of hardware.` });
+
 /**
  * The fields every generated hardware collection's own product adds to `OWN_PRODUCT_FIELDS` (B48): the boards it fits
  * (both ends or neither, the lowest first), and the load it carries. An entry adds its own through `OwnProductExtra`.

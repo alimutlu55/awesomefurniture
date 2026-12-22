@@ -23,10 +23,11 @@ type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setFrontStyle' | 
 /** The gap's choices: one button for each reveal the piece's range offers. Mm. */
 const revealChoices = (reveals: readonly number[]) => reveals.map(mm => ({ value: String(mm), text: mm + ' mm', title: 'The gap round each front' }));
 
-/** The section's markup: the offered styles' cards, the gap's, the offered overlays' and the drawer fronts' buttons. */
+/** The section's markup: the offered styles' cards, the gap's, the offered overlays' and the drawer fronts' buttons. Each row
+ * is found by what it sets (`data-front-row`): its label is translated. */
 export function doorStyleHtml(catalog: Pick<StudioContext, 'offered'>): string {
   const seg = (label: string, name: string, values: readonly { value: string; text: string; title?: string }[]) =>
-    `<div class="door-hang" role="group" aria-label="${label}"><span>${label}</span><div class="door-hang-seg">`
+    `<div class="door-hang" data-front-row="${name}" role="group" aria-label="${label}"><span>${label}</span><div class="door-hang-seg">`
     + values.map(v => `<button type="button" data-${name}="${esc(v.value)}"${v.title ? ` title="${esc(v.title)}"` : ''}>${esc(v.text)}</button>`).join('') + '</div></div>';
   // Its tab names it: the heading is there for Mixed, said of several pieces (doors-scope.ts).
   return '<div class="door-hang door-style-title"><span>Style</span></div>'
@@ -81,7 +82,7 @@ export function createDoorStylePicker({ studioCtx }: { readonly studioCtx: Studi
     // With no doors yet, a style is what the next ones get.
     section.hidden = slides(design);
     // Inset drawer fronts with no doors stand in their own room: no gap or overlay to set.
-    const seated = frontsMeetCarcass(design), gapRow = section.querySelector<HTMLElement>('[aria-label="Gap"]');
+    const seated = frontsMeetCarcass(design), gapRow = section.querySelector<HTMLElement>('[data-front-row="front-reveal"]');
     if (gapRow) gapRow.hidden = !seated;
     const fronts = resolveFronts(studioCtx, design), style = frontStyle(studioCtx, fronts.style) ?? madeStyle(studioCtx, design);
     const reveals = gapChoices(design, limits);
@@ -96,9 +97,9 @@ export function createDoorStylePicker({ studioCtx }: { readonly studioCtx: Studi
       // A kitchen unit's doors sit on its carcass edge as its fittings' fronts do (FurnitureModule.doorFit): no overlay to choose.
       b.hidden = !seated || furnitureModule(design).doorFit.onEdge || !styleOverlays(style).some(o => o.key === b.dataset.frontOverlay);
     }
-    const overlays = section.querySelector<HTMLElement>('[aria-label="Overlay"]');
+    const overlays = section.querySelector<HTMLElement>('[data-front-row="front-overlay"]');
     if (overlays) overlays.hidden = ![...overlays.querySelectorAll<HTMLElement>('[data-front-overlay]')].some(b => !b.hidden);
-    showDrawerSizing(section.querySelector<HTMLElement>(`[aria-label="${DRAWER_SIZING_ROW}"]`), sizingShown(design));
+    showDrawerSizing(section.querySelector<HTMLElement>('[data-front-row="drawer-sizing"]'), sizingShown(design));
     const current = getDecor(studioCtx, resolveMaterials(design).frontDecorId), note = section.querySelector<HTMLElement>('.door-style-note')!;
     const grid = section.querySelector<HTMLElement>('.door-styles')!;
     grid.hidden = design.doors === 'glass' || current.category === 'glass_mirror';

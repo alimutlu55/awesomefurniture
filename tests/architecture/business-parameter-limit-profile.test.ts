@@ -89,10 +89,10 @@ test('a pair that may not exceed its partner reads a list by its first and last 
 });
 
 test('a listed board stock must be one an offered material comes in for its zone (D4)', () => {
-  // The platform's carcass materials come in 18 mm: 25 mm is no carcass stock.
-  assert.deepEqual(problemsOf({ carcassThickness: { values: [18, 25] } }),
-    ['parameters.carcassThickness.values[1]: 25 mm is not a stock any offered material comes in for carcass']);
-  assert.deepEqual(problemsOf({ carcassThickness: { values: [18] } }), []);
+  // The platform's carcass materials come in 18 and 25 mm: 22 mm is no carcass stock.
+  assert.deepEqual(problemsOf({ carcassThickness: { values: [18, 22] } }),
+    ['parameters.carcassThickness.values[1]: 22 mm is not a stock any offered material comes in for carcass']);
+  assert.deepEqual(problemsOf({ carcassThickness: { values: [18, 25] } }), []);
   // Fronts are listed in cm and come in 6 and 18 mm: 1.8 is a stock, 2.5 is not.
   assert.deepEqual(problemsOf({ frontThickness: { values: [1.8, 2.5], defaults: { wardrobe: 1.8, kitchen: 1.8 } } }),
     ['parameters.frontThickness.values[1]: 25 mm is not a stock any offered material comes in for fronts']);

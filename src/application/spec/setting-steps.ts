@@ -30,7 +30,7 @@ import { oneOf, type GivenFields, type Means, type SpecStepDef, type StepOffer }
 /**
  * The steps that set how a whole piece is dressed and built, as Fronts, Size and Make set it: its handles and
  * their colour, its door style, overlay, reveal and kind of doors, sliding doors, one door's own style, handle and finish,
- * the metal of its fittings, how it stands, how its drawers show their fronts, how it is built, and each kitchen setting
+ * the metal of its fittings, how it stands, how its drawers show their fronts and what runners they are on, how it is built, and each kitchen setting
  * the Size panel shows (one step per length parameter with a field, read from the registry). Each runs the editor's own
  * command, so it is refused where the editor refuses it, with the editor's reason.
  */
@@ -55,6 +55,9 @@ const doorKinds = (design: EditorState, offer: StepOffer) =>
 const hasStyledFronts = (design: EditorState, offer: StepOffer): true | string => showsFronts(design) ? true : hasFronts(design, offer);
 /** A piece with a fitting that carries its own front: a drawer, a pull-out, a dishwasher. */
 const hasCarriedFronts = (design: EditorState): true | string => carriedFronts(design) ? true : 'Nothing in it has a front of its own.';
+/** A piece with drawers, where the business offers another runner than the one they run on. */
+const hasRunnerChoice = (design: EditorState, offer: StepOffer): true | string => !hasDrawers(design) ? 'This piece has no drawers.'
+  : offeredRunners(offer.studioCtx).some(r => r.key !== runnerProduct(offer.studioCtx, design).key) ? true : 'Its drawers are on the only drawer runner offered here.';
 const slides = (design: EditorState) => !!design.fronts?.sliding;
 /** A front's own handle as a step gives it. */
 const handleOf = (value: Readonly<Record<string, string | number>>): LeafHandleOverride => {
@@ -245,6 +248,11 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     }, tools: ['piece:handles'],
     applies: (design, offer) => frontStacks(offer.studioCtx, design).length ? true : 'No drawers stand one over another in it with their fronts over the carcass.',
     run: ({ commands, value }) => { commands.setDrawerSizing(value.way as DrawerSizing, value.bay === undefined ? {} : { bay: Number(value.bay) - 1 }); } },
+  { key: 'drawer-runner', sets: true, does: 'Puts every drawer of the piece on one runner, of those the studio offers: the boxes are cut and the sides drilled for it.',
+    fields: { runner: { is: 'choice', what: 'Which runner', topic: 'hardware',
+      of: (design, offer) => { const refused = runnerRefusals(offer.studioCtx, design); return offeredRunners(offer.studioCtx).map(r => r.key).filter(id => !(id in refused)); },
+      refused: (design, offer) => runnerRefusals(offer.studioCtx, design) } }, tools: ['piece:handles'], applies: hasRunnerChoice,
+    run: ({ commands, value }) => { commands.setDrawerRunner(String(value.runner)); } },
   { key: 'build-method', sets: true, does: 'Sets how the piece is built, for one family of methods (its carcass, joints or back), as Make\'s switches do.',
     fields: {
       family: { is: 'choice', what: 'Which', of: () => methodFamilies.map(f => f.key), names: methodFamilies.map(f => f.key), topic: 'building-methods' },

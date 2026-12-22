@@ -1,12 +1,12 @@
 import { defineCollection, everyKind, type Collection, type OwnItemDefinition } from '../catalog/collection-registry';
 import { HARDWARE } from './hardware-registry';
 import type { HardwareEntry, HardwareVariantSpec } from './hardware-types';
-import { OWN_PRODUCT_FIELDS } from './own-product-fields';
+import { OWN_PRODUCT_FIELDS, ownPriceField } from './own-product-fields';
 import { pieceVariant, withHardwareVariant } from './piece-variants';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
- * The ownItem of a hardware collection, from its entry's ownVariant: the shared identity fields, then the entry's;
+ * The ownItem of a hardware collection, from its entry's ownVariant: the shared identity fields, the price, then the entry's;
  * built and checked through the collection's item mapper. One place for hinges, handles and every generated
  * collection. Undefined where the entry takes no own products.
  */
@@ -16,8 +16,11 @@ export function ownProductItem<T>(
   const own = entry.ownVariant;
   if (!own) return undefined;
   return {
-    fields: [...OWN_PRODUCT_FIELDS, ...own.fields],
-    build: (values, id, context) => toItem(own.build(values, id, context)),
+    fields: [...OWN_PRODUCT_FIELDS, ownPriceField(entry), ...own.fields],
+    build: (values, id, context) => {
+      const priceEur = values['priceEur'] as number | undefined;
+      return toItem({ ...own.build(values, id, context), ...(priceEur !== undefined ? { priceEur } : {}) });
+    },
     check: (item) => own.check(toVariant(item)),
   };
 }

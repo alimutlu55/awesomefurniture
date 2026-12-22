@@ -42,7 +42,8 @@ interface SceneCommandOptions {
     checkpoint?: () => void;
     discardCheckpoint?: () => void;
     report?: (message: string) => void;
-    /** What a person must read at every screen size: what came with a sink or hob, or why it has no place. */
+    /** What a person must read at every screen size (`CommandEffects.announce`): what came with a sink or hob, or why it has
+     * no place; a finish not listed in a thickness the piece has. Not given: `report` says it. */
     announce?: (message: string) => void;
     track?: TrackEvent;
     /** What the studio offers (materials for stock-backed fronts, the kitchen presets `addKitchenUnit` adds) and what a
@@ -180,7 +181,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         ...align,
         ...fill,
         ...createReachCommands(getScene, { checkpoint, report }),
-        ...createPaintCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, fittings, items: studioCtx, limits: studioCtx.limits }),
+        ...createPaintCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, announce, fittings, items: studioCtx, limits: studioCtx.limits }),
         /** Room edits reshape the wardrobes under any ceiling they move. */
         placeStudio(id: Parameters<typeof studio.placeStudio>[0]) {
             const ok = studio.placeStudio(id);

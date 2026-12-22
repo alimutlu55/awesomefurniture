@@ -1,4 +1,6 @@
 import { assemblyStageSpec, fittingTools } from '../hardware/hardware-registry';
+import { runnerGeometry } from '../hardware/piece-runner';
+import { mountingOf, type RunnerInstructions } from '../hardware/runner-geometry';
 import { TOOL_ORDER, type ToolKey } from '../hardware/tools';
 import type { FittingKind } from './make-joints';
 import type { MakePart, MakePiece } from './make-parts';
@@ -10,7 +12,7 @@ import type { MakePart, MakePiece } from './make-parts';
  */
 
 /** A count of one kind of hardware. */
-export interface Count { readonly kind: FittingKind; readonly size?: string; readonly qty: number }
+export interface Count { readonly kind: FittingKind; readonly size?: string; readonly item?: string; readonly qty: number }
 /** The hardware one drawer takes in a step, and how many drawers take the same. */
 export interface DrawerKit { readonly drawers: number; readonly each: readonly Count[] }
 /** Where a runner goes on an upright: its part, the face it is on, how high and how far back its holes are. Mm. */
@@ -21,6 +23,12 @@ export interface StepNotes {
   readonly kits: readonly DrawerKit[];
   readonly runners: readonly RunnerPlace[];
   readonly avoid: readonly string[];
+}
+
+/** How its drawers' runners are put on, with the numbers of the runner it has. */
+export function runnerInstructions(piece: MakePiece): RunnerInstructions {
+  const runner = runnerGeometry(piece.runner);
+  return mountingOf(runner).instructions(runner);
 }
 
 /** The runner a runner screw holds: the one whose peg is on the same face of the same upright, at the same height. */
@@ -43,8 +51,8 @@ export function drawerKits(piece: MakePiece, step: number): DrawerKit[] {
   for (const i of items) {
     const k = drawerOfFitting(piece, i);
     if (k < 0) continue;
-    const f = piece.fittings[i]!, key = f.kind + '|' + (f.size ?? ''), kit = per.get(k) ?? new Map<string, Count>(), had = kit.get(key);
-    kit.set(key, { kind: f.kind, ...(f.size ? { size: f.size } : {}), qty: (had?.qty ?? 0) + 1 });
+    const f = piece.fittings[i]!, key = [f.kind, f.size ?? '', f.item ?? ''].join('|'), kit = per.get(k) ?? new Map<string, Count>(), had = kit.get(key);
+    kit.set(key, { kind: f.kind, ...(f.size ? { size: f.size } : {}), ...(f.item ? { item: f.item } : {}), qty: (had?.qty ?? 0) + 1 });
     per.set(k, kit);
   }
   const kits: { key: string; each: Count[]; drawers: number }[] = [];

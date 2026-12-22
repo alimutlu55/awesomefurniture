@@ -20,6 +20,7 @@ import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kin
 import { createHingeAssembly3D, type HingeAssembly3D } from './hinge-3d';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { drawerPull } from '../../domain/make/front-motions';
+import { isDrawerBoxFitting } from '../../domain/make/board-values';
 import { slidingPart } from './drawer-slide';
 import { swingingFronts } from './front-swing';
 import { frontMotionKind, kitchenFrontMotion, kitchenFrontSwings, piecefronts, type Front } from '../../domain/drawings/fronts';
@@ -64,7 +65,7 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       // swings (a blind corner's trays) opens by its door.
       const slidesOut = (k: string) => (hasTrait(k, 'pullout') || kitchenFrontMotion(k) === 'slide') && !kitchenFrontSwings(k);
       for (const { group: fitting, hit, it } of items.filter(x => slidesOut(x.it.k))) {
-          const { part, travel } = slidingPart(fitting, drawerPull(studioCtx, design));
+          const { part, travel } = slidingPart(fitting, drawerPull(studioCtx, design, isDrawerBoxFitting(it.k)));
           part.userData.item = it;
           registerFront(part, group, { kind: 'slide', by: travel }, undefined, hit);
           pivots.push(part);

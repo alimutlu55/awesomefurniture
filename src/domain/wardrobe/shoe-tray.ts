@@ -5,7 +5,7 @@
  * their toes. Centimetres.
  */
 import type { EditorItem } from './editor-design';
-import { RUNNER_ENTRY } from '../hardware/hardware-registry';
+import type { RunnerGeometry } from '../hardware/runner-geometry';
 
 /** How a shoe tray lies: level, or angled down towards its front. */
 export type ShoeTrayLie = 'flat' | 'angled';
@@ -41,7 +41,7 @@ export const isTrayFront = (b: { readonly name: string }) => b.name === TRAY_FRO
 
 /** The tray front's height: from the board under the tray, past the runner it stands on (the box stands this far up,
  * drawer-box.ts), to the lip over its bottom. */
-export const trayFrontHeight = () => (RUNNER_ENTRY.rules.clearanceMm.bottomGap ?? 15) / 10 + LIP;
+export const trayFrontHeight = (runner: RunnerGeometry) => runner.underMm / 10 + LIP;
 
 /**
  * The tray as the 3D view draws it in a fitting `h` high and `depth` deep: the lip, and the angle it lies at (radians),
@@ -55,7 +55,7 @@ export function shoeTray(it: Pick<EditorItem, 'tray'>, h: number, depth: number)
 
 /** How high a tray stands over the board under it, its raised back included: the room everything it slides past must leave
  * it. `h` is the fitting's height, `length` the tray's, from its upstand to its back. */
-export function trayReach(it: Pick<EditorItem, 'tray'>, h: number, length: number): number {
+export function trayReach(runner: RunnerGeometry, it: Pick<EditorItem, 'tray'>, h: number, length: number): number {
   const { lip, angle } = shoeTray(it, h, length);
-  return trayFrontHeight() - lip + lip * Math.cos(angle) + length * Math.sin(angle);
+  return trayFrontHeight(runner) - lip + lip * Math.cos(angle) + length * Math.sin(angle);
 }

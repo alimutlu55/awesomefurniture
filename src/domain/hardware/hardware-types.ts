@@ -4,6 +4,7 @@ import type { OwnItemBuildContext } from '../catalog/collection-registry';
 /** Domain hardware registry types. Every dimension in a hardware entry is in millimetres (mm) and angles in degrees.
  * Pure data only: no DOM, no Three.js, no brand-locked templates. */
 import type { HardwareRulesSpec } from './hardware-rules';
+import type { RunnerGeometry } from './runner-geometry';
 export type { CargoFrameRules, FrameProfileGeometry, HardwareExclusionRule, HardwareRulesSpec } from './hardware-rules';
 
 
@@ -274,8 +275,15 @@ export interface HardwareVariantSpec {
   readonly code?: string;
   readonly supplier?: string;
   readonly picture?: string;
+  /** What a row of choices calls it, where its name is long. */
+  readonly short?: string;
+  /** The maker's sheet its numbers are from, by name and edition (an own drawer runner's). Make shows it with the product. */
+  readonly sheet?: string;
   readonly role?: string;
   readonly softClose?: boolean;
+  /** What one costs, euros before VAT, by the entry's unit (a pair, a piece, a metre): the product's own price in place of the
+   * entry's `costEur`. */
+  readonly priceEur?: number;
   readonly boardThicknessMm?: { readonly min: number; readonly max: number };
   /** How far the product adjusts, floor to the underside of what it carries (B85: an own leg's height range). A method's
    * `hardwareLimits` limits a parameter to it. Millimetres. */
@@ -284,6 +292,8 @@ export interface HardwareVariantSpec {
   readonly boreMm?: number;
   /** A sliding door gear: what carries the leaves and how much room its tracks take (sliding-doors.ts). Millimetres. */
   readonly track?: SlidingTrackGeometry;
+  /** A drawer runner: the box it takes, its holes and how far it opens (runner-geometry.ts). Millimetres. */
+  readonly runner?: RunnerGeometry;
 }
 
 /** A groove a sliding gear's track is let into, one per track, millimetres: across the board and into it. */
@@ -333,6 +343,8 @@ export interface HardwareEntry {
    *  'alternatives' entry whose collection holds the variants themselves; hinges, handles and sliding gear have their
    *  own typed collections. */
   readonly collection?: { readonly key: string; readonly label: string };
+  /** The typed collection its products are in where it has one of its own (hinges, handles), for a list that names a product. */
+  readonly itemsIn?: string;
   /** How a business declares its own product as a variant of this entry (D7). */
   readonly ownVariant?: {
     readonly fields: readonly FieldDescriptor[];

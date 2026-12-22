@@ -38,6 +38,7 @@ import { baseSpan, bottomCornerBands, outerBottomPolyline, sideFrom } from '../w
 import { FOOT_ROOM_CM, bayGroups, floorRuns, openFloorsOf } from '../wardrobe/open-floor';
 import type { P } from './drawing';
 import { withContour, type BoardContour, type BoardForm } from './board-shape';
+import { pieceRunner } from '../hardware/piece-runner';
 import { frontOwn, frontStyleMark, pieceFront, type FrontOwn } from '../wardrobe/made-fronts';
 import { bandingFromCode, edgeCodeFromBanding, type EdgeBandMap } from '../factory/part-edges';
 import type { StudioContext } from '../catalog/studio-context';
@@ -280,7 +281,7 @@ function cutBoards(studioCtx: StudioContext, design: EditorDesign, faceWidths: r
         const front = form === 'inner' ? innerFront(d, p.front.y0, p.front.y1 - p.front.y0, innerFit, inside, frontStock) : null;
         // A shoe pull-out's upstand stands where a drawer's inner front would, in the interior's board (shoe-tray.ts): Make
         // builds its low tray box behind it.
-        const tray = isShoeTray(it.k) ? innerFront(d, p.front.y0, trayFrontHeight(), innerFit, inside, stock) : null, inner = front ?? tray;
+        const tray = isShoeTray(it.k) ? innerFront(d, p.front.y0, trayFrontHeight(pieceRunner(studioCtx, design)), innerFit, inside, stock) : null, inner = front ?? tray;
         if (form === 'overlay') {
           const extent = overlayFrontAt(studioCtx, design, geometry, i, bayL, pos, p, frontStock);
           const decorId = it.decor ?? (it.f ? defaultMaterials(it.f).frontDecorId : undefined);
