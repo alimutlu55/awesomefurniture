@@ -30,6 +30,13 @@ import { type Footing, placeOnWall, r1, turned, wallNumber } from '../../domain/
 import { type FrontOwnDress, createPieceDescriber, type PieceDress } from './describe-piece';
 import { builtMethodKeys } from '../../domain/construction/piece-methods';
 import { TOP_EDGE } from '../../domain/construction/top-edge-methods';
+import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
+import { legFeet, legPlaces } from '../../domain/make/leg-places';
+import { DEFAULT_LEG_FINISH } from '../../domain/hardware/leg-finishes';
+import { FURNITURE_LEG_ENTRY, legForm } from '../../domain/hardware/furniture-legs-hardware';
+import { pieceVariant } from '../../domain/hardware/piece-variants';
+import { onFurnitureLegs } from '../../domain/furniture/stand-choice';
+import { plinthOf } from '../../domain/wardrobe/plinth-values';
 import { overallSize } from '../../domain/drawings/overall-size';
 import { carcassThicknessMm } from '../../domain/make/board-values';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
@@ -132,6 +139,9 @@ export interface WardrobeReport extends PieceDress {
   /** What stands or sits on its top (`on-top` step), which Design check counts the top, the legs or the hangers for; left out where
    * nothing is put on it (a tall piece, a shaped top, a kitchen unit). */
   readonly onTop?: TopLoadKey;
+  /** The legs in sight it stands on (`stand` step), left out where it stands on none: which, how tall (cm), a wooden one's
+   * colour, and where their feet stand (`feet`: from the piece's left side and back, cm). */
+  readonly legs?: { style: string; height: number; colour?: string; feet: readonly (readonly [number, number])[] };
   /** Its loose boards, numbered as a step names them (`board`): a shelf board or a partition, the bay it is in, and
    * where it is (a shelf board's height above the inside floor, a partition's distance from the left: `move-board`'s `to`).
    * Its extent as it is cut: `left` and `width` along the bay, `bottom` and `height` above the inside floor (a shelf
@@ -276,7 +286,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       ...placeOnWall(scene.studio, standing(c), under && standing(under)), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
       top: resolveShape(studioCtx, state).top.map(p => [r1(p.x), r1(p.y)] as const),
-      sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10), ...ownTop(state), ...onTop(state, c.y || 0),
+      sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10), ...ownTop(state), ...legsUnder(state), ...onTop(state, c.y || 0),
       boards: (state.dividers ?? []).map((d, n) => {
         const r = geometry.visibleRect(d), cut = { left: r1(r.x0), width: r1(r.x1 - r.x0), bottom: r1(r.y0), height: r1(r.y1 - r.y0), thicknessMm: Math.round(wardrobeDividerThickness(studioCtx, state, d) * 10) };
         return d.orientation === 'horizontal'
@@ -306,6 +316,13 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
   function onTop(state: EditorDesign, y: number): Pick<WardrobeReport, 'onTop'> {
     const load = topLoadOf(studioCtx, state, y);
     return load ? { onTop: load.key } : {};
+  }
+
+  /** The legs in sight it stands on. */
+  function legsUnder(state: EditorDesign): Pick<WardrobeReport, 'legs'> {
+    if (!onFurnitureLegs(state)) return {};
+    const leg = pieceVariant(studioCtx, state, FURNITURE_LEG_ENTRY), feet = legPlaces(studioCtx, state, cabinetBoards(studioCtx, state)).flatMap(place => legFeet(place.x, place.z, place.leg));
+    return { legs: { style: leg.key, height: r1(plinthOf(state)), ...(legForm(leg).material === 'wood' ? { colour: state.construction?.legFinish ?? DEFAULT_LEG_FINISH } : {}), feet: feet.map(([x, z]) => [r1(x), r1(z)] as const) } };
   }
 
   /** The room of a scene, without its furniture: its plan, openings, ceilings, fixtures and furnishings. */

@@ -34,7 +34,7 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
 export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefined, getWidthSegments = () => [], getSideRoom = () => undefined, dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
     requireStudioCtx(studioCtx, 'createCabinetLayoutRenderer');
     const { roofDividerMesh } = createRoofDividerMesh({ studioCtx });
-    const { renderPieceMethods } = createMethodModels({ studioCtx }), { renderWallStrips } = createWallStripModels({ studioCtx });
+    const { renderPieceMethods } = createMethodModels({ studioCtx, resources }), { renderWallStrips } = createWallStripModels({ studioCtx });
     const { renderCabinetFrame, renderUpright } = createFrameGeometry({ studioCtx });
     const { renderCabinetDoors } = createDoorRenderer({ studioCtx });
     const { addCabinetLighting, addCarcassOpenings, addFloorShadow } = createCabinetAccents({ studioCtx });

@@ -3,6 +3,7 @@ import { placedOnce } from '../../domain/drawings/room-pieces';
 import { fitDefects } from '../../domain/fit/fit-proof';
 import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
 import { openFloorRefusal, openFloorsProblem } from '../../domain/wardrobe/open-floor-rules';
+import { legsLost } from '../../domain/furniture/stand-choice';
 import { topOverFrontsProblem } from '../../domain/wardrobe/top-over-fronts';
 import { makePlacedPiece, type MakePiece } from '../../domain/make/make-parts';
 import { stripDefects } from '../../domain/make/strip-verify';
@@ -18,7 +19,7 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
  * puts what needs a floor board in it, or a piece on a wall or on sliding doors with one, is not kept (open-floor-rules.ts).
  * So is a filler strip nothing can screw on from inside (make/strip-verify.ts).
  * So is a top standing out over the fronts: one it would cover the grip of, or stop from lifting, is not chosen
- * (top-over-fronts.ts).
+ * (top-over-fronts.ts). And legs in sight that could carry the piece no longer (furniture/stand-choice.ts).
  *
  * Only what the edit brings counts: a design saved before the proof opens, and can be changed, with what it already had.
  */
@@ -53,10 +54,10 @@ export function createMisfit({ studioCtx }: { readonly studioCtx: StudioContext 
     });
   }
 
-  /** Why a bay open to the floor, or a top over the fronts, cannot be, as the piece stands. */
+  /** Why a bay open to the floor, the legs under the piece, or a top over the fronts, cannot be, as the piece stands. */
   const builtFault = (c: EditorCabinet | undefined) => {
     const problem = c && openFloorsProblem(studioCtx, c.state);
-    return problem ? openFloorRefusal(problem) : c && topOverFrontsProblem(studioCtx, c.state);
+    return problem ? openFloorRefusal(problem) : c && (legsLost(c.state) ?? topOverFrontsProblem(studioCtx, c.state));
   };
 
   /** The first fault `after` has that `before` had not, in a piece that was added or changed, or whose front another now

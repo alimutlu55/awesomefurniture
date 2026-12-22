@@ -1,6 +1,9 @@
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { furnitureModule } from '../../domain/furniture/furniture';
-import { kindStand, standOf, STAND_LABELS, type PieceStand } from '../../domain/furniture/piece-stand';
+import { kindStand, type PieceStand } from '../../domain/furniture/piece-stand';
+import { onFurnitureLegs, standChoiceOf, standChoices, STAND_CHOICE_LABELS, type StandChoice } from '../../domain/furniture/stand-choice';
+import { withLegs, withoutLegs, type LegsChange, type LegsChanged } from '../../domain/wardrobe/legs-change';
+import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { interiorFloorOf, plinthOf } from '../../domain/wardrobe/carcass';
 import { topThickness } from '../../domain/wardrobe/top-values';
 import { refitToInterior } from '../../domain/furniture/stand-refit';
@@ -13,6 +16,8 @@ interface PieceStandOptions {
   checkpoint(): void;
   discardCheckpoint(): void;
   report(message: string): void;
+  /** Why the piece's legs were not set. */
+  refused(reason: string): void;
   active(): EditorCabinet;
   /** Why the piece cannot be where it is now (it runs into something), else null. */
   blocked(candidate: EditorCabinet): string | null;
@@ -29,19 +34,48 @@ interface PieceStandOptions {
  * as nothing, so a piece set back as its kind stands saves as it always has.
  */
 export function createPieceStandCommands(studioCtx: StudioContext, getScene: () => EditorScene, options: PieceStandOptions) {
-  const { checkpoint, discardCheckpoint, report, active, blocked, hangingHeight } = options;
+  const { checkpoint, discardCheckpoint, report, refused, active, blocked, hangingHeight } = options;
+
+  /** The piece standing as `next` has it, its underside `y` up, as one undo step; or why it cannot stand so where it is. */
+  function put(cabinet: EditorCabinet, next: EditorDesign, y: number): boolean {
+    const { state } = cabinet, problem = blocked({ ...cabinet, y, state: next as EditorCabinet['state'] });
+    if (problem) { report(problem); return false; }
+    checkpoint();
+    for (const key of Object.keys(state)) if (!(key in next)) delete (state as unknown as Record<string, unknown>)[key];
+    Object.assign(state, next);
+    cabinet.y = y;
+    return true;
+  }
+  /** The piece put on legs, moved to other ones or taken off them (wardrobe/legs-change.ts). */
+  function legs(cabinet: EditorCabinet, changed: LegsChanged, y: number): boolean {
+    if ('refusal' in changed) { refused(changed.refusal); return false; }
+    return JSON.stringify(changed.design) !== JSON.stringify(cabinet.state) && put(cabinet, changed.design, y);
+  }
+
   return {
-    setPieceStand(stand: PieceStand): boolean {
+    /** The chosen piece's legs: which, how tall and their colour; a piece on none is put on them. */
+    setLegs(change: LegsChange): boolean {
+      const cabinet = active();
+      if (!standChoices(studioCtx, cabinet.state).includes('legs')) { refused(`A ${furnitureModule(cabinet.state).noun} cannot stand on legs here.`); return false; }
+      return legs(cabinet, withLegs(studioCtx, cabinet.state, change), 0);
+    },
+    setPieceStand(choice: StandChoice): boolean {
       const cabinet = active(), state = cabinet.state, module = furnitureModule(state);
-      if (standOf(state) === stand) return false;
-      if (!module.stands(state, studioCtx).includes(stand)) {
-        report(`A ${module.noun} cannot stand ${STAND_LABELS[stand].toLowerCase()} here.`);
+      if (standChoiceOf(state) === choice) return false;
+      if (!standChoices(studioCtx, state).includes(choice)) {
+        report(`A ${module.noun} cannot stand ${STAND_CHOICE_LABELS[choice].toLowerCase()} here.`);
         return false;
       }
+      if (choice === 'legs') return legs(cabinet, withLegs(studioCtx, state), 0);
+      const stand: PieceStand = choice;
       const studio = getScene().studio;
       if (stand === 'wall' && studio && !wallAgainst({ x: cabinet.x, z: cabinet.z, angle: cabinet.angle, d: state.d }, studio)) {
         report(`Move the ${module.noun} against a wall to hang it.`);
         return false;
+      }
+      if (onFurnitureLegs(state)) {
+        const changed = withoutLegs(studioCtx, state, stand);
+        return legs(cabinet, changed, stand === 'wall' && 'design' in changed ? hangingHeight(changed.design as EditorCabinet['state']) ?? cabinet.y ?? 0 : 0);
       }
       const top = state.h - interiorFloorOf(studioCtx, state) - topThickness(studioCtx, state), plinth = plinthOf(state);
       const stood = { ...state, stands: stand === kindStand(state) ? undefined : stand }, change = plinth - plinthOf(stood);

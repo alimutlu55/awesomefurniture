@@ -1,5 +1,6 @@
 import { sharesRunPlinth } from './plinth-setback';
 import { hangsOnWall } from '../furniture/piece-stand';
+import { setOnLegs } from '../furniture/stand-choice';
 import { pieceSidesFrom } from '../make/method-parts';
 import { WardrobePlanner } from '../planner/wardrobe-planner.js';
 import type { EditorDesign } from './editor-design';
@@ -14,8 +15,8 @@ import { slides } from './sliding-doors';
 import type { StudioContext } from '../catalog/studio-context';
 /**
  * Whether a bay may be open to the floor (open-floor.ts), as a workshop would build it. Two kinds of reason:
- *   - the piece is not built that way (`builtProblem`): it hangs on a wall, shares a kitchen run's plinth, has sliding
- *     doors (their track lies on the floor board) or a rounded bottom corner there (it is that floor board bent up); no
+ *   - the piece is not built that way (`builtProblem`): it hangs on a wall, shares a kitchen run's plinth, stands on
+ *     legs in sight (screwed up into it), has sliding doors (their track lies on the floor board) or a rounded bottom corner there (it is that floor board bent up); no
  *     bay would keep a floor board, which holds the uprights' feet apart; or on legs an upright would hang in the air, with
  *     a floor board and its legs on neither side. Then the choice is not offered;
  *   - something in the bay needs the board (`contentProblem`): a fitting or an upright standing on it, a door closing on it.
@@ -33,6 +34,7 @@ function builtProblem(studioCtx: StudioContext, design: EditorDesign, open: Read
   if (hangsOnWall(design)) return 'a piece on the wall needs its floor board';
   if (sharesRunPlinth(design)) return 'the kitchen’s plinth runs on under it';
   if (slides(design)) return 'sliding doors run on the floor board';
+  if (setOnLegs(design)) return 'its legs are screwed up into the floor board: stand it on a plinth first';
   if (open.size >= design.n) return 'one section has to keep its floor board, which holds the uprights apart';
   // On legs an upright ends at the underside of the floor board beside it, over that board's legs.
   if (pieceSidesFrom(design) > 0) for (let line = 0; line <= design.n; line++) {

@@ -1233,6 +1233,20 @@
         }
       }
     },
+    "furniture-legs": {
+      "known": [
+        "tapered-leg | Tapered leg | platform",
+        "turned-leg | Turned leg | platform",
+        "square-leg | Square leg | platform",
+        "slim-metal-leg | Slim metal leg | platform",
+        "metal-frame | Metal frame | platform"
+      ],
+      "offered": [],
+      "retired": [],
+      "defaults": {
+        "pieces": {}
+      }
+    },
     "wall-unit-hangers": {
       "known": [
         "wall-unit-hanger | Cabinet hanger, adjustable | platform"

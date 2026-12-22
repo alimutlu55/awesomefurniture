@@ -19,6 +19,7 @@ import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { isDrawerBoxFitting } from '../../domain/make/board-values';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
 import { TOP_LOAD_KEYS } from '../../domain/engine/physics/top-loads';
+import { LEG_FINISH_KEYS } from '../../domain/hardware/leg-finishes';
 import { horizontalDividerUnderside, PIECE_STANDS, plinthOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { CABLE_BOARDS } from '../../domain/wardrobe/cable-hole';
 import { createFrontsSchema, createHandleOverrideSchema } from './fronts-schema';
@@ -121,6 +122,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
         topFrontReachMm: construction('topFrontReach'), topSideReachMm: construction('topSideReach'), topEdgeRadiusMm: construction('topEdgeRadius'),
         topSlantEdgeMm: construction('topSlantEdge'), fittingHeightsMm: fittingHeightsMm.optional(),
         sizeLimitsMm: sizeLimitsMm.optional(),
+        legFinish: z.enum(LEG_FINISH_KEYS).optional(),
         stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional(),
         methods: methodsSchema(methods).optional(), hardware: createHardwareSchema(studioCtx).optional() }).transform(withoutDroppedMethods).optional(),
       materials: createMaterialsSchema(studioCtx).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),

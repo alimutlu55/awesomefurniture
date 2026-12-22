@@ -5,7 +5,8 @@ import type { Board } from '../../drawings/cabinet-boards';
 
 import { LIFT_FITTING_ENTRY, hardware } from '../../hardware/hardware-registry';
 import type { HardwareEntry } from '../../hardware/hardware-types';
-import { CABINET_HANGER_ENTRY, LEG_ENTRY, WALL_BRACKET_ENTRY } from '../../hardware/legs-brackets-hardware';
+import { CABINET_HANGER_ENTRY, WALL_BRACKET_ENTRY } from '../../hardware/legs-brackets-hardware';
+import { standingLegs } from './leg-feet';
 import { pieceVariant } from '../../hardware/piece-variants';
 import { SHELF_PIN_ENTRY } from '../../hardware/rails-supports-hardware';
 import { type MakePiece, decorOf } from '../../make/make-parts';
@@ -195,7 +196,10 @@ function standingChecks(studioCtx: StudioContext, make: MakePiece, contents: rea
     if (n && rated) out.push({ kind, utilisation: kg / n / rated, measured: kg / n, limit: rated, unit: 'kg', kg, sure: sureKg / n / rated });
   };
   share(studioCtx, 'hanger-load', CABINET_HANGER_ENTRY);
-  share(studioCtx, 'leg-load', LEG_ENTRY);
+  // The weight shared between every foot it stands on, against the leg that carries least a foot.
+  const legs = standingLegs(make.fittings), feet = legs.reduce((sum, leg) => sum + leg.feet, 0);
+  const rated = Math.min(...legs.map(leg => (ratedKg(studioCtx, make.piece.design, leg.entry) ?? Infinity) / leg.feet));
+  if (feet && Number.isFinite(rated)) out.push({ kind: 'leg-load', utilisation: kg / feet / rated, measured: kg / feet, limit: rated, unit: 'kg', kg, sure: sureKg / feet / rated });
   return out;
 }
 
@@ -211,8 +215,7 @@ function tipOverCheck(studioCtx: StudioContext, make: MakePiece, contents: reado
   const wallFixed = make.fittings.some(f => f.kind === WALL_BRACKET_ENTRY.key);
   if (piece.hung || standsInRuns(design) || !motions.some(m => m?.kind === 'slide')) return [];
   // The front line it stands on: the front edge of what reaches the floor, or the front of its front legs.
-  const foot = (LEG_ENTRY.rules.footprintMm ?? 0) / 20;
-  const stands = [...boards.flatMap((b, i) => b.y0 <= .5 && !b.strip && !motions[i] ? [b.z1] : []), ...make.fittings.flatMap(f => f.kind === LEG_ENTRY.key ? [f.at[2] + foot] : [])];
+  const stands = [...boards.flatMap((b, i) => b.y0 <= .5 && !b.strip && !motions[i] ? [b.z1] : []), ...standingLegs(make.fittings).map(leg => leg.front)];
   if (!stands.length) return [];
   const pivot = Math.max(...stands);
   let over = 0, holds = 0, reach = -Infinity, moved = 0;

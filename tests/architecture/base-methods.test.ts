@@ -173,12 +173,13 @@ test('base · the clip-on plinth board goes on after the piece stands on its leg
 
 test('base · certified on the buildability designs (the frame not tried on kitchen units)', () => {
   const designs = [...constructionCases.map(([, design]) => design), ...goldenWardrobes().map(([, design]) => design)];
-  assert.deepEqual(certifyFamily(PLATFORM_STUDIO, METHODS, 'base', designs), { plinth: [], legs: [] });
+  assert.deepEqual(certifyFamily(PLATFORM_STUDIO, METHODS, 'base', designs), { plinth: [], legs: [], 'open-legs': [] });
 });
 
-test('base · walked through every consumer for both methods', () => {
+test('base · walked through every consumer for each method', () => {
   const designs = [...constructionCases.map(([, design]) => design), ...goldenWardrobes().map(([, design]) => design)];
-  walkMethodFamily(METHODS, 'base', METHOD_MODELS, { designs });
+  // Furniture legs are sold in set heights: a studio that starts pieces on them says at which.
+  walkMethodFamily(METHODS, 'base', METHOD_MODELS, { designs, starting: { 'open-legs': { parameters: { plinthHeight: { defaults: { wardrobe: 15 } } } } } });
 });
 
 test('base · no branch on the kind or the method decides the base', () => {
