@@ -198,12 +198,11 @@ ${inspectStep}
   a filler strip's width short, or it could not be put in: 210 wide with two 5 cm strips in a space of 220.
   Under stairs or a slope it takes the ceiling's shape. It starts open and empty: \`steps\` or a \`layout\` set out its inside.
 
-## Heights that suit most people (\`maxReach\`)
+## Heights that suit most people
 For someone ${PERSON_HEIGHT.usual} cm tall:
 ${WORKING_HEIGHTS.map(rule => `- ${rule.name}: ${workingHeight(rule.key, PERSON_HEIGHT.usual)} cm. ${rule.reason}`).join('\n')}
-\`check\` names what is out of reach or uncomfortable for most people, with how to put it right. \`"maxReach": 200\` at the top
-of the spec is the highest this person reaches (cm): wardrobes are planned within it and checked against it. In
-\`change(spec)\`, \`null\` takes it off again. The report reads it back as \`maxReach\`.
+\`check\` names what is out of reach or uncomfortable for most people, with how to put it right. How high
+the person reaches is theirs to set in the editor; where they did, the report gives it as \`maxReach\` and \`check\` measures by it.
 
 ## Names
 Built-in rooms (\`room.template\`):

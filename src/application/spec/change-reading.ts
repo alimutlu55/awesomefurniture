@@ -66,9 +66,7 @@ export function createChangeReader({ studioCtx }: { readonly studioCtx: StudioCo
     const gone = was.filter(id => !number.has(id)).map(id => old.get(id)!), renumbered = is.filter(id => old.has(id) && old.get(id) !== number.get(id)).map(id => ({ was: old.get(id)!, now: number.get(id)! }));
     const work = after.outline.work;
     const workWas = before.outline.work && renumberWork(before.outline.work, nowAs);
-    const reach = after.scene.maxReach ?? null;
     return {
-      ...((before.scene.maxReach ?? null) === reach ? {} : { maxReach: reach }),
       ...(before.studio === after.studio ? {} : describeRoom(after.scene)), ...(gone.length ? { gone } : {}), ...(renumbered.length ? { renumbered } : {}),
       ...(pieces.length ? { pieces } : {}), ...(!one && dressed.length ? { dress: sharedDress(dressed, names, is.length) } : {}), ...(walls.length ? { walls } : {}), ...(same(workWas, work) ? {} : { work }),
     };

@@ -32,10 +32,7 @@ export function changeSpec(actions: readonly AgentAction[]): ChangeSpec | { read
     const piece = typeof fields.piece === 'number' ? fields.piece : undefined;
     const needsPiece = () => ({ problems: [{ path: at + '.piece', message: `"${key}" is done to a piece: give "piece", its number in view_design.` }] });
     if (key === 'undo') return { problems: [{ path: at, message: '"undo" goes alone: it takes the design back to before the last change.' }] };
-    if (key === 'max-reach') {
-      if (Object.keys(fields).join() !== 'height') return { problems: [{ path: at, message: '"max-reach" takes "height": the highest they reach, in cm.' }] };
-      spec.maxReach = fields.height; origins.push(['maxReach', `${at}.height`]);
-    } else if (key === 'add') {
+    if (key === 'add') {
       const what = Object.keys(fields).find(k => k in ADDS || k in ROOM_ADDS);
       if (!what || typeof fields[what] !== 'object') return { problems: [{ path: at, message: `"add" takes one of ${[...Object.keys(ADDS), ...Object.keys(ROOM_ADDS)].map(k => `"${k}"`).join(', ')}, as the design spec gives one.` }] };
       const holder = what in ADDS ? spec : room(), field = ADDS[what] ?? ROOM_ADDS[what]!, items = list(holder, field);

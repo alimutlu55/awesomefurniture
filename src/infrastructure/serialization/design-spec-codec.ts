@@ -19,7 +19,6 @@ import { handleSizeFits, type HandleDef, type HandleSize } from '../../domain/wa
 import { createCollectionIds } from './collection-id';
 import { AGENT_STEPS, MAX_SPEC_STEPS, SPEC_STEPS } from '../../application/spec/spec-steps';
 import { ROOM_STEPS } from '../../application/spec/room-steps';
-import { MAX_REACH, MIN_REACH } from '../../domain/wardrobe/max-reach';
 import { WALL_FINISHES } from '../../domain/studio/studio-paint';
 import { DEFAULT_SKIRTING, SKIRTING_LIMITS } from '../../domain/studio/skirting';
 import { FINISHES, FIXTURES } from '../../domain/studio/fixtures/fixture-kinds';
@@ -208,8 +207,6 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
   const schema = z.strictObject({
     specVersion: z.literal(DESIGN_SPEC_VERSION),
     name: z.string().trim().min(1).max(120).optional(),
-    maxReach: z.number().min(MIN_REACH).max(MAX_REACH).nullable()
-      .describe('The highest the person reaches (cm), which wardrobes are planned by; null: no longer set').optional(),
     room: room.optional(),
     ceilings: z.array(ceiling).optional(),
     wardrobes: z.array(wardrobe).max(20).optional(),

@@ -61,7 +61,7 @@ Without JavaScript, give a link instead (above): `#spec=` with the JSON, URL-enc
   a filler strip's width short, or it could not be put in: 210 wide with two 5 cm strips in a space of 220.
   Under stairs or a slope it takes the ceiling's shape. It starts open and empty: `steps` or a `layout` set out its inside.
 
-## Heights that suit most people (`maxReach`)
+## Heights that suit most people
 For someone 170 cm tall:
 - Elbow, standing: 107 cm. Work done standing is measured from the elbow.
 - Kitchen worktop: 97 cm. The top of the worktop is best about 10 cm under the elbow: the back stays straight and the shoulders low.
@@ -70,9 +70,8 @@ For someone 170 cm tall:
 - Seat of a bench: 45 cm. Seated, the feet stand flat on the floor and the thighs lie level.
 - Top edge of the highest drawer: 130 cm. A drawer is of use as long as one sees into it from above.
 - Shoulder, standing: 139 cm. Something hot is lifted out safely only from under the shoulder.
-`check` names what is out of reach or uncomfortable for most people, with how to put it right. `"maxReach": 200` at the top
-of the spec is the highest this person reaches (cm): wardrobes are planned within it and checked against it. In
-`change(spec)`, `null` takes it off again. The report reads it back as `maxReach`.
+`check` names what is out of reach or uncomfortable for most people, with how to put it right. How high
+the person reaches is theirs to set in the editor; where they did, the report gives it as `maxReach` and `check` measures by it.
 
 ## Names
 Built-in rooms (`room.template`):

@@ -294,12 +294,11 @@ test('a design already there is changed in place: pieces edited, removed and add
   assert.deepEqual(problemsOf({ edit: [{ piece: 1, against: 9 }] }, furnished).map(p => p.path), ['edit[0].against']);
 });
 
-test('how high the person reaches: said in a spec, read back, changed and taken off again', () => {
-  const onto = (spec: Record<string, unknown>) => projectToScene(made(spec).project)!;
-  const { report, project } = made({ maxReach: 200, storage: [{ piece: 'desk' }] });
-  assert.deepEqual([report.maxReach, project.maxReach], [200, 200]);
-  assert.equal('maxReach' in made({ storage: [{ piece: 'desk' }] }).report, false, 'nothing is said of a reach nobody gave');
-  const off = buildFromSpec(parseDesignSpec({ specVersion: 1, maxReach: null }), 'p', { offer: PLATFORM_OFFER, onto: onto({ maxReach: 200 }) });
-  assert.equal(off.ok && 'maxReach' in off.report, false);
-  assert.throws(() => problemsOf({ maxReach: 90 }), /maxReach/);
+test('how high the person reaches is theirs: read back where they set it, kept by a change, and refused in a spec', () => {
+  const project = made({ storage: [{ piece: 'desk' }] }).project, onto = projectToScene({ ...project, maxReach: 200 })!;
+  const changed = buildFromSpec(parseDesignSpec({ specVersion: 1, edit: [{ piece: 1, width: 130 }] }), 'p', { offer: PLATFORM_OFFER, onto });
+  assert.ok(changed.ok);
+  assert.deepEqual([changed.report.maxReach, changed.project.maxReach], [200, 200]);
+  assert.equal('maxReach' in made({ storage: [{ piece: 'desk' }] }).report, false, 'nothing is said of a reach nobody set');
+  assert.throws(() => problemsOf({ maxReach: 200 }), /maxReach/);
 });

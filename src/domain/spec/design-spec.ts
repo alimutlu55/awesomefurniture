@@ -234,8 +234,6 @@ export interface SpecSet {
 export interface DesignSpec {
   readonly specVersion: typeof DESIGN_SPEC_VERSION;
   readonly name?: string | undefined;
-  /** The highest the person reaches (cm), which wardrobes are planned by; `null`: no longer set. */
-  readonly maxReach?: number | null | undefined;
   readonly room?: SpecRoom | undefined;
   readonly ceilings?: readonly SpecCeiling[] | undefined;
   readonly wardrobes?: readonly SpecWardrobe[] | undefined;

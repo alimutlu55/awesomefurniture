@@ -334,16 +334,8 @@ test('the guide leaves nothing to find out by trying: one change at a time, what
   for (const own of ['add', 'paint', 'resize', 'move', 'fit-to-wall', 'remove', 'undo']) assert.ok(actions.includes('`' + own + '`'), `the list of actions names ${own}`);
 });
 
-test('an agent sets how high the person reaches, and reads it back', async () => {
+test('how high the person reaches is theirs to set: no action does it, and none is offered', async () => {
   const design = await ok('start_design', { spec: { specVersion: 1, room: ROOM, kitchen: [{ unit: 'base', against: 1, from: 0 }] } });
-  assert.equal(design.maxReach, undefined);
-  const offered = (await ok('actions', { design: design.design })).actions.find((a: any) => a.do === 'max-reach');
-  assert.deepEqual([offered.fields.height.min, offered.fields.height.max], [100, 250]);
-  const said = await ok('apply', { design: design.design, revision: design.revision, actions: [{ do: 'max-reach', height: 200 }, { do: 'add', storage: { piece: 'desk', against: 2 } }] });
-  assert.equal(said.changed.maxReach, 200);
-  assert.equal((await ok('view_design', { design: design.design })).maxReach, 200);
-  const refused = await answer('apply', { design: design.design, revision: said.revision, actions: [{ do: 'max-reach', tall: 160 }] });
-  assert.match(refused.value.problems[0].message, /"height"/);
-  const low = await answer('apply', { design: design.design, revision: said.revision, actions: [{ do: 'max-reach', height: 90 }] });
-  assert.equal(low.value.problems[0].path, 'actions[0].height');
+  assert.equal((await ok('actions', { design: design.design })).actions.some((a: any) => a.do === 'max-reach'), false);
+  assert.equal((await answer('apply', { design: design.design, revision: design.revision, actions: [{ do: 'max-reach', height: 200 }] })).value.ok, false);
 });
