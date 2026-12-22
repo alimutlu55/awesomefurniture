@@ -1,10 +1,15 @@
 // The row Insert in a chosen drawer's Size, and the drawer coming out while its insert is chosen.
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { insertChoices, type InsertChoice } from '../../src/domain/make/insert-fit';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
-import { insertRowOf } from '../../src/presentation/editor/insert-row';
+import { insertLost } from '../../src/application/projects/insert-settling';
+import { DRAWER_INSERTS, insertGrid } from '../../src/domain/wardrobe/drawer-inserts';
+import { INSERT_ROW, insertRowOf } from '../../src/presentation/editor/insert-row';
+import { APP_LANGUAGES } from '../../src/presentation/i18n/languages';
+import { translateMessage } from '../../src/presentation/i18n/message';
 import { createFrontMotionState, doorFrontKey } from '../../src/presentation/viewport/front-motion-state';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 
@@ -82,4 +87,25 @@ test('a front opened by hand before or meanwhile is left as the person left it',
   assert.deepEqual([own, door].map(fronts.travel), [0, 1]);
   chosen = false; fronts.leaveDoors(1); settle(fronts);
   assert.deepEqual([own, door].map(fronts.travel), [0, 0]);
+});
+
+test('the row, what refuses an insert and what is said of one taken out are in every language', () => {
+  const small = [{ wide: 100, deep: 600, high: 200 }, { wide: 900, deep: 90, high: 200 }, { wide: 900, deep: 600, high: 31 }];
+  const said = new Set([INSERT_ROW, 'None', 'More', 'Every insert there is', 'An open drawer', 'Only a drawer takes an insert.', 'This insert is not offered here.', 'This drawer has no box for it']);
+  for (const def of DRAWER_INSERTS) {
+    said.add(def.name).add(def.holds);
+    for (const inside of small) {
+      const fit = insertGrid(def, inside);
+      assert.equal(fit.ok, false, `${def.key} in ${JSON.stringify(inside)}`);
+      if (!fit.ok) said.add(fit.reason).add(`${def.name}: ${fit.reason}`).add(insertLost({ bay: 0, item: 0, name: def.name, reason: fit.reason, piece: null! }));
+    }
+  }
+  for (const { code } of APP_LANGUAGES.filter(l => l.code !== 'en')) {
+    const messages = JSON.parse(readFileSync(new URL(`../../src/presentation/i18n/locales/${code}.json`, import.meta.url), 'utf8'));
+    for (const text of said) {
+      const translated = translateMessage(text, messages);
+      assert.notEqual(translated, text, `${code}: ${text}`);
+      for (const def of DRAWER_INSERTS) if (text.includes(def.name + ':')) assert.ok(!translated.includes(def.name + ':'), `${code}: ${translated}`);
+    }
+  }
 });
