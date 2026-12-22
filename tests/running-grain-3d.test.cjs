@@ -153,10 +153,13 @@ test('a front cut on its own keeps the texture it had', t => {
 });
 
 test('a rebuild draws the same figure from the same buffers', t => {
-  const f = drawn(t, finished(preset('sideboard'), OAK), OAK), first = f.list().map(q => q.mesh.geometry);
-  f.model.scene.wardrobes[0].state = { ...f.model.scene.wardrobes[0].state, handleHeight: 1 };
+  const state = finished(preset('sideboard'), OAK), f = drawn(t, state, OAK), first = f.list();
+  // The same widths under other shares: the piece is built again, nothing in it moves.
+  f.model.scene.wardrobes[0].state = { ...state, wt: state.wt.map(w => w * 2) };
   f.renderer.build();
-  assert.deepEqual(f.list().map(q => q.mesh.geometry.uuid), first.map(g => g.uuid));
+  const again = f.list();
+  assert.ok(again.every((q, i) => q.mesh !== first[i].mesh), 'the piece was built again');
+  assert.deepEqual(again.map(q => q.mesh.geometry.uuid), first.map(q => q.mesh.geometry.uuid));
 });
 
 test('Make draws every upright board in the size of its decor\'s scan, the grain the way the scan has it', () => {
