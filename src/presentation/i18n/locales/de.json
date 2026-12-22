@@ -1029,5 +1029,22 @@
   "Filler strip": "Passleiste",
   "Strip batten": "Montageleiste",
   "{0:n} mm over, to cut to the wall on site": "{0} mm Übermaß, vor Ort an die Wand anzupassen",
-  "{0:n} mm over, to cut to the ceiling on site": "{0} mm Übermaß, vor Ort an die Decke anzupassen"
+  "{0:n} mm over, to cut to the ceiling on site": "{0} mm Übermaß, vor Ort an die Decke anzupassen",
+  "Fit between walls": "Zwischen die Wände einpassen",
+  "Fit between walls · {0}": "Zwischen die Wände einpassen · {0}",
+  "Up to the ceiling": "Bis zur Decke",
+  "Up to the ceiling · {0}": "Bis zur Decke · {0}",
+  "Fill the {0} gap beside it": "Lücke von {0} daneben füllen",
+  "Stands between two walls {0} apart.": "Steht zwischen zwei Wänden mit {0} Abstand.",
+  "Fitted between the walls.": "Zwischen die Wände eingepasst.",
+  "Fitted up to the ceiling.": "Bis zur Decke eingepasst.",
+  "This is as wide as one piece can be. A second one fits beside it.": "Breiter kann ein einzelnes Möbel nicht sein. Daneben passt ein zweites.",
+  "There is no gap over this piece to fill.": "Über diesem Möbel ist keine Lücke zu füllen.",
+  "What is inside this piece does not take that size.": "Was in diesem Möbel ist, passt nicht zu dieser Größe.",
+  "This space is too narrow: it is {0:n} cm wide, and this piece takes at least {1:n} cm.": "Dieser Platz ist zu schmal: Er ist {0} cm breit, und dieses Möbel braucht mindestens {1} cm.",
+  "The ceiling is too high for this piece: at its tallest, {0:n} cm, a filler strip does not reach it.": "Die Decke ist zu hoch für dieses Möbel: Bei seiner größten Höhe, {0} cm, reicht eine Passleiste nicht bis zu ihr.",
+  "The ceiling is too low for this piece: it is at least {0:n} cm high.": "Die Decke ist zu niedrig für dieses Möbel: Es ist mindestens {0} cm hoch.",
+  "The ceiling is not level over this piece, so no filler strip closes the gap under it.": "Die Decke über diesem Möbel ist nicht eben, daher schließt keine Passleiste die Lücke darunter.",
+  "{0} is as wide as the space between the walls: it will not go in": "{0} ist so breit wie der Platz zwischen den Wänden: So lässt es sich nicht einbauen",
+  "Walls are never quite straight or square, so a piece has to be narrower than its space to be put in. Filler strips, cut on site to follow the walls, then close the gaps beside it.": "Wände sind nie ganz gerade, deshalb muss ein Möbel schmaler sein als sein Platz, um hineinzugehen. Passleisten, vor Ort an die Wände angepasst, schließen dann die Lücken daneben."
 }
