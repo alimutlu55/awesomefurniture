@@ -32,6 +32,13 @@ export interface WidthFit {
   /** The piece stands so already. */
   readonly stands: boolean;
 }
+/** What a design an agent describes says of the fit; a tap says nothing. */
+export interface FitAsked {
+  /** Sides that are to have no strip: the carcass goes up to what stands there. */
+  readonly bare?: readonly StripSide[] | undefined;
+  /** Its bays keep the widths they were given, equal doors or not. */
+  readonly keepBays?: boolean | undefined;
+}
 export interface HeightFit { readonly height: number; readonly strip: number; readonly stands: boolean }
 
 /** What a door open against the wall keeps free past its handle, in centimetres: a hand's play, and the wall not straight.
@@ -67,9 +74,8 @@ export function createWallFit({ studioCtx }: { readonly studioCtx: StudioContext
     offered: studioCtx.limits.limitFor(studioCtx, stripWidthKeyOf(side), state),
   };
 
-  /** The piece fitted between what stands at its left and its right; null where one side is open floor. `bare`: sides
-   * that are to have no strip. */
-  function across(scene: EditorScene, cabinet: EditorCabinet, bare: readonly StripSide[] = []): WidthFit | Refused | null {
+  /** The piece fitted between what stands at its left and its right; null where one side is open floor. */
+  function across(scene: EditorScene, cabinet: EditorCabinet, { bare = [] }: FitAsked = {}): WidthFit | Refused | null {
     const { state } = cabinet;
     if (standsInRuns(state)) return null;
     const gaps = measureAround(scene, cabinet, ['left', 'right']).gaps, around = others(scene, cabinet), box = cabinetBox(studioCtx, cabinet);

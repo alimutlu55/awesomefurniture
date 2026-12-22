@@ -6,7 +6,7 @@ import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createStripsFollow } from '../projects/strips-follow';
 import { FILL_REACH, createAlignTargets } from './align-commands';
 import { createOpeningRoom } from './opening-room';
-import { createWallFit, type HeightFit } from './wall-fit';
+import { createWallFit, type FitAsked, type HeightFit } from './wall-fit';
 import { held, putBack } from './wall-strip-commands';
 
 interface Ports {
@@ -100,14 +100,14 @@ export function createFillCommands({ getScene, active, checkpoint, discardCheckp
       return fit.second || fit.between === 'pieces' ? { between: 'pieces', space: fillableSpace() } : { between: fit.between, space: fit.space };
     },
     /** Fits the selected piece into the space beside it, between the walls or neighbours on either side: one undo step.
-     * At a wall it leaves the gap its filler strip closes (none at the sides in `bare`), and its doors are made equal. */
-    fillSpace(bare: readonly StripSide[] = []): boolean {
+     * At a wall it leaves the gap its filler strip closes, and its doors are made equal. */
+    fillSpace(asked: FitAsked = {}): boolean {
       const cabinet = active();
       if (cabinet && standsInRuns(cabinet.state)) return fillRun(cabinet);
-      const fit = cabinet && across(getScene(), cabinet, bare);
+      const fit = cabinet && across(getScene(), cabinet, asked);
       if (!cabinet || !fit || 'refused' in fit || fit.stands) { report(fit && 'refused' in fit ? fit.refused : 'There is no gap beside this cabinet to fill.'); return false; }
       if (!fitted(cabinet, 'w', fit.width, Object.keys(fit.strips) as StripSide[], fit.shift)) return false;
-      const doors = equalDoors(studioCtx, cabinet.state);
+      const doors = asked.keepBays ? null : equalDoors(studioCtx, cabinet.state);
       if (doors && 'placed' in doors) Object.assign(cabinet.state, doors.placed);
       if (fit.second) report('This is as wide as one piece can be. A second one fits beside it.');
       return true;
