@@ -18,6 +18,8 @@ import { hobUnder, hobsOf, leastHoodGap } from '../../src/domain/kitchen/hood-ov
 import { worktopsOf } from '../../src/domain/kitchen/on-worktop';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { createWorktopSettling } from '../../src/application/projects/worktop-settling';
+import { createHoodOffer } from '../../src/presentation/editor/hood-offer';
+import { createNextSteps } from '../../src/presentation/editor/next-steps';
 import { createReportingHistory } from '../../src/presentation/editor/reporting-history';
 import { setSizes } from '../../src/application/spec/build-spec-sets';
 import { practiceFindings } from '../../src/domain/practice/practice-rules';
@@ -274,6 +276,19 @@ test('a hob set to gas: the hood it leaves too low is offered its new height, on
   assert.ok(k.commands.raiseHood());
   near(hood.y, 155);
   assert.equal(k.steps(), steps + 2);
+});
+
+test('the offer to raise it stands over the toolbar of the hob, and goes once it is taken', () => {
+  const k = kitchen(['base', 'base', 'hob-top', 'hood'], { room: true }), hob = k.units[2]!;
+  const hood = createHoodOffer({ sceneCommands: k.commands, refresh: () => {} }), steps = createNextSteps({ model: k, studioCtx, hood: hood.offers });
+  k.scene.activeWardrobe = hob.id;
+  assert.deepEqual(steps('fixture'), []);
+  k.commands.setHobKind('gas');
+  const [offer, ...more] = steps('fixture');
+  assert.deepEqual([offer!.step, offer!.action, more.length], ['hood-height', 'Raise the hood to 155 cm', 0]);
+  offer!.run!();
+  near(k.units[3]!.y, 155);
+  assert.deepEqual(steps('fixture'), []);
 });
 
 test('what stands over the hood is not run into: nothing is offered where there is no room to raise it', () => {
