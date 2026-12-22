@@ -1772,16 +1772,6 @@
         }
       }
     },
-    "piece-styles": {
-      "known": [
-        "calm-modern | Calm modern | platform",
-        "scandinavian | Scandinavian | platform",
-        "classic | Classic | platform"
-      ],
-      "offered": [],
-      "retired": [],
-      "defaults": {}
-    },
     "drawer-inserts": {
       "known": [
         "cutlery | Cutlery | platform",

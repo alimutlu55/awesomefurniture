@@ -93,7 +93,7 @@ A plan is drawn wall by wall, a piece built board by board at exact places, anyt
   finishes, fronts, handles, runners, each said once with its pieces.
 - Read each piece's \`warnings\`: an action can be done and still not give what was asked (a door style made plain,
   \`dress.fronts.madeAs\`; a step in the worktop). The warning says what to change.
-- In actions, a choice's \`notes\` say what a value sets, or that it would not come out as named; \`notNow\` what cannot be taken now, why, and
+- In actions, a choice's \`notes\` say which values would not come out as named; \`notNow\` what cannot be taken now, why, and
   what to do first (a door too wide: more \`bays\`). What stands round a piece can stop a number before its \`max\`.
 - A refusal names the action and its field (\`actions[2].decor\`), why, and what is allowed. Nothing was changed: correct it
   and send all of them again.

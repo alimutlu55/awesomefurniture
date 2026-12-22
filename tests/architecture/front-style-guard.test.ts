@@ -24,14 +24,6 @@ test('front style guard · a planted key or number fails outside the registry', 
   assert.equal(issues(file, "if (['shaker', 'rail'].includes(design.fronts.style)) draw();").length, 2, 'each key of a list');
 });
 
-test('front style guard · the finished styles name one each, and may do nothing else with it', () => {
-  const file = 'src/domain/furniture/piece-styles.ts';
-  assert.deepEqual(issues(file, "const styles = [{ frontStyle: 'slab' }];"), []);
-  for (const snippet of ["if (style.frontStyle === 'slab') draw();", "commands.setFrontStyle('slab');", 'const stile = style.numbers.stileMm;', "if (['shaker'].includes(style.key)) draw();"]) {
-    assert.equal(issues(file, snippet).length, 1, snippet);
-  }
-});
-
 test('front style guard · the registry, the geometries and their drawings may; other uses of the same words are not keys', () => {
   for (const file of ['src/domain/wardrobe/front-styles.ts', 'src/domain/wardrobe/front-geometries.ts', 'src/domain/wardrobe/front-geometries-slats.ts',
     'src/presentation/viewport/front-style-geometry.ts', 'src/presentation/viewport/front-slats-3d.ts', 'src/presentation/editor/front-style-art.ts']) {

@@ -3802,14 +3802,6 @@
         }
       }
     },
-    "piece-styles": {
-      "allow": [],
-      "declined": [
-        "calm-modern",
-        "scandinavian",
-        "classic"
-      ]
-    },
     "drawer-inserts": {
       "allow": [],
       "declined": [
