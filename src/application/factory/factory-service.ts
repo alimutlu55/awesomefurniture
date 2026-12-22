@@ -11,7 +11,7 @@ import type { JobHardwareBom } from '../../domain/factory/job-hardware';
 import type { PartLabel } from '../../domain/factory/job-nesting';
 import type { EngineFinding } from '../../domain/engine/rules/engine-rules';
 import { modelRevision } from '../../domain/drawings/manufacturing-validation';
-import type { DxfDrawing } from '../../domain/make/part-dxf';
+import type { DxfDrawing } from '../../domain/make/dxf-drawing';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { drawingInputOf } from '../engine/scene-input';
 import type { EditorScene } from '../projects/editor-scene';

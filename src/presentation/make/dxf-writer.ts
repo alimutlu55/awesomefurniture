@@ -1,4 +1,4 @@
-import type { DxfDrawing, DxfEntity } from '../../domain/make/part-dxf';
+import type { DxfDrawing, DxfEntity } from '../../domain/make/dxf-drawing';
 
 /**
  * A production drawing written as a DXF file (AutoCAD R12, ASCII): the oldest form every CAM, nesting program and DXF

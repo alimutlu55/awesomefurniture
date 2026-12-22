@@ -3,7 +3,7 @@ import type { DrawingInput } from '../drawings/room-pieces';
 import { buildModel, type BuildModel, type BuildOptions } from '../engine/build-model';
 import { evaluate } from '../engine/rules/rule-packs';
 import type { EngineFinding, Evaluation } from '../engine/rules/engine-rules';
-import type { DxfDrawing } from '../make/part-dxf';
+import type { DxfDrawing } from '../make/dxf-drawing';
 import { hasGrain } from '../make/stock-sheet';
 import { partProgramToCix } from './cam/cix-post';
 import { partProgramToDxf } from './cam/dxf-post';

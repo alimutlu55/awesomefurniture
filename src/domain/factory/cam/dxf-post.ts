@@ -1,4 +1,4 @@
-import { contourPath, DXF_LAYERS, type DxfDrawing, type DxfEntity, type DxfVertex } from '../../make/part-dxf';
+import { contourPath, DXF_LAYERS, type DxfDrawing, type DxfEntity, type DxfVertex } from '../../make/dxf-drawing';
 import { programFileName, type PartProgram } from '../part-program';
 
 /**
