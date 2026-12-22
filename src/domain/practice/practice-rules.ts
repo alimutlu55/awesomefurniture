@@ -1,4 +1,5 @@
 import type { Severity } from '../engine/rules/engine-rules';
+import { REACH } from './front-room';
 import type { PieceFacts } from './piece-facts';
 import type { FreeStretch, RoomOutline, WallReading } from './read-room';
 import { r1 } from './wall-place';
@@ -9,7 +10,8 @@ import { r1 } from './wall-place';
  * by Design check) and how it is found from the room's outline (read-room.ts). None of them stops a design being built.
  *
  * One fault has one owner: a door hung at its side that meets something is `swing`'s (manufacturing-rules), furniture and
- * fixtures in a front's way the clearance pack's, a drawer and a drop-down door that a wall or a cabinet stops `access`'s.
+ * fixtures in a front's way the clearance pack's (`toldBy`), a drawer and a drop-down door that a wall or a cabinet stops `access`'s, a
+ * sink or hob off its worktop `on-worktop`'s (engine/rules), and the way between two rows is measured in one place (ways.ts).
  *
  * TO ADD A RULE: one entry. tests/architecture/practice-rules.test.ts holds the kitchen designed well to all of them.
  */
@@ -22,6 +24,8 @@ export interface PracticeFinding {
   /** Centimetres. */
   readonly measured?: number; readonly limit?: number;
   readonly fix: string;
+  /** In Design check another pack says it, with what mends it: here it is for who reads the review alone (an agent). */
+  readonly toldBy?: 'clearance';
 }
 type Found = Omit<PracticeFinding, 'rule' | 'severity'> & { readonly severity?: PracticeFinding['severity'] };
 export interface PracticeRule {
@@ -29,6 +33,8 @@ export interface PracticeRule {
   /** Its number, cm, and where it is from. */
   readonly limit?: number; readonly source?: string;
   readonly why: string;
+  /** `PracticeFinding.toldBy`, for all it finds. */
+  readonly toldBy?: 'clearance';
   find(room: RoomOutline, limit: number): readonly Found[];
 }
 
@@ -38,8 +44,6 @@ const LINE = .5;
 const NEARLY = 5;
 /** A row of fewer floor cabinets than this is not yet a kitchen that has to have everything. */
 const KITCHEN = 4;
-/** Less than this between two rows and nobody passes someone at the worktop, cm. */
-const SQUEEZE = 90;
 /** Furniture lower than this stands free in a room: a gap beside it is no fault. Taller, it is built in, cm. */
 const BUILT_IN = 180;
 /** Under this much height there is no wall cabinet to hang, cm. */
@@ -170,17 +174,21 @@ export const PRACTICE_RULES: readonly PracticeRule[] = [
       const has = p.inFront, out = p.comesOut, fix = 'Move it, or what stands in front of it.';
       if (p.blockedBays.length) return [{ pieces: [p.piece], measured: 0, says: `what comes out of bay ${list(p.blockedBays.map(String))} meets the piece that stands against it there`,
         fix: 'Keep rails and shelves in that bay, and what pulls out in the bays beside it.' }];
-      if (has === null || !out) return [];
-      const short = (needs: number, says: string): Found[] => [{ pieces: [p.piece], measured: has, limit: needs, says, fix }];
-      if (out.drawer > has + LINE) return short(out.drawer, `its drawers come out ${out.drawer} cm and have ${has}`);
-      if (out.falls > has + LINE) return short(out.falls, `its door falls open ${out.falls} cm and has ${has}`);
-      // A door that meets something is the swing check's.
-      return has < limit && out.door <= has + LINE ? short(limit, `only ${has} cm in front of it`) : [];
+      // What meets loose furniture is the clearance pack's, which knows it by its name.
+      const by = p.stopped?.by ?? p.inFrontBy, opensNothing = !!out && !out.door && !out.falls && !out.drawer;
+      const loose = typeof by === 'number' && by < 0 && (p.stopped || opensNothing && has !== null && has < REACH);
+      const short = (has: number, needs: number, says: string): Found[] => [{ pieces: [p.piece], measured: has, limit: needs, says, fix, ...(loose ? { toldBy: 'clearance' as const } : {}) }];
+      if (p.stopped) { const { what, has } = p.stopped, needs = Math.round(p.stopped.needs);
+        return short(has, needs, what === 'drawer' ? `its drawers come out ${needs} cm and have ${has}` : what === 'falls' ? `its door falls open ${needs} cm and has ${has}` : `its door comes out ${needs} cm and has ${has}`); }
+      // A cabinet's own door that meets something is the swing check's.
+      return has !== null && out && has < limit && out.door <= has + LINE ? short(has, limit, `only ${has} cm in front of it`) : [];
     }) },
-  { key: 'passage', severity: 'advice', limit: 107, source: 'NKBA planning guideline', why: 'Between two rows, or a row and a wall, one person works and another passes: about 107 cm, and never under 90.',
-    find: (room, limit) => { const width = room.work?.passage ?? null;
-      return width === null || width >= limit ? [] : [{ pieces: room.pieces.filter(p => p.unit && p.inFront === width).map(p => p.piece), measured: width, severity: width < SQUEEZE ? 'warning' : 'advice',
-        says: `${width} cm to pass in front`, fix: 'Take the row opposite away, make it shallower, or turn the kitchen into an L.' }]; } },
+  { key: 'passage', severity: 'advice', limit: 107, source: 'NKBA planning guideline', toldBy: 'clearance',
+    why: 'Between two rows of kitchen cabinets someone works, bends and opens them: about 107 cm. To walk past anything else takes about 90.',
+    find: room => { const said = accessPairs(room);
+      return room.ways.narrow.filter(w => !said.has(w.pair)).map(w => ({ pieces: w.pieces, measured: w.between, limit: w.needs,
+        says: `${w.between} cm ${w.across ? `to the ${w.across} in front of it` : 'between them'}, ${w.needs} cm lets a person ${w.worked ? 'work there' : 'pass'}`,
+        fix: w.worked ? 'Take one of the two rows away, make it shallower, or turn the kitchen into an L.' : 'Move one of them back, or make one shallower.' })); } },
   { key: 'free-wall', severity: 'advice', why: 'Wall beside or over a kitchen row that a cabinet would fit is storage given away, and the row looks unfinished.',
     find: room => room.walls.flatMap(w => {
       const runs = floorRuns(room, w), low = lowRow(room, w);
@@ -231,9 +239,21 @@ export const PRACTICE_RULES: readonly PracticeRule[] = [
       return lacks.length === 1 || lacks.length && room.work?.hobs.length ? [{ pieces: [], says: `This kitchen has no ${list(lacks)}`, fix: 'Add it, or tell the person why it is left out.' }] : []; } },
 ];
 
+/** The ways `access` speaks for already: a front that has no room there, or nobody can stand. Said once, as what it stops. */
+export function accessPairs(room: RoomOutline): ReadonlySet<string> {
+  const rule = PRACTICE_RULES.find(r => r.key === 'access')!, faults = new Set(rule.find(room, rule.limit!).flatMap(f => f.pieces));
+  return new Set(room.pieces.flatMap(p => {
+    const way = faults.has(p.piece) ? room.ways.ahead.get(p.id) : undefined, by = p.stopped?.by ?? p.inFrontBy;
+    return way && by !== undefined && way.across === (by === 'wall' ? 'wall' : by > 0 ? 'piece' : 'thing') ? [way.pair] : [];
+  }));
+}
+
 /** Everything the rules find in a room, warnings first. */
 export function practiceFindings(room: RoomOutline): PracticeFinding[] {
-  const found = PRACTICE_RULES.flatMap(rule => rule.find(room, rule.limit ?? 0).map(f => ({ rule: rule.key, ...(rule.limit === undefined ? {} : { limit: rule.limit }), ...f, severity: f.severity ?? rule.severity })));
+  const found = PRACTICE_RULES.flatMap(({ key, severity, limit, toldBy, find }) => {
+    const all = { rule: key, severity, ...(limit === undefined ? {} : { limit }), ...(toldBy ? { toldBy } : {}) };
+    return find(room, limit ?? 0).map((f): PracticeFinding => ({ ...all, ...f, severity: f.severity ?? severity }));
+  });
   return [...found.filter(f => f.severity === 'warning'), ...found.filter(f => f.severity !== 'warning')];
 }
 

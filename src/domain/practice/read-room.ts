@@ -8,14 +8,16 @@ import { cornerLeast, cornerStripBeside } from '../kitchen/corner-widths';
 import { unitAxes, worktopSteps } from '../kitchen/kitchen-runs';
 import { installationKind, kitchenUnit, type KitchenUnitKey } from '../kitchen/kitchen-units';
 import { furnishingBoxes } from '../studio/furnishings/furnishing-place';
-import { gapsAround, type PlacedBox } from '../studio/scene-gaps';
+import type { PlacedBox } from '../studio/scene-gaps';
 import { roomHeight, type Studio, type StudioWall, wallFace, wallLine, type WallSide } from '../studio/studio';
 import { ceilingAt } from '../studio/studio-ceiling';
 import { wallSides } from '../studio/studio-draw';
+import { type Ahead, clearAhead } from './front-room';
 import { holdsHood, type PieceFacts, pieceFacts } from './piece-facts';
 import { type PieceReading, readPiece } from './read-piece';
 import { roomSolids } from './room-solids';
 import { type Footing, r1, turned, wallNumber } from './wall-place';
+import { readWays, type RoomWays } from './ways';
 
 /**
  * A room and the furniture in it as text, for someone who cannot see it (an agent): along each wall, from its left end,
@@ -56,7 +58,7 @@ export interface WorkReading {
   readonly hobs: readonly { readonly piece: number; readonly on: number | null; readonly over: { readonly piece: number; readonly gap: number; readonly hood: boolean } | null }[];
   /** From the middle of the sink to the middle of the hob, in a straight line. */
   readonly sinkToHob: number | null;
-  /** The narrowest floor between a cabinet of the kitchen and what is opposite it. */
+  /** The narrowest floor between a row of the kitchen and what is opposite it, from worktop to worktop (ways.ts). */
   readonly passage: number | null;
 }
 
@@ -171,15 +173,12 @@ function reachedOf(studioCtx: StudioContext, p: PlacedPiece, all: readonly Place
   return [Math.min(...open.map(s => s[0]), p.design.w), Math.max(...open.map(s => s[1]), 0)];
 }
 /** The clear floor in front of where a piece opens: past the part of it the other row stands in front of. */
-function roomInFront(studioCtx: StudioContext, p: PlacedPiece, all: readonly PlacedPiece[], boxes: readonly PlacedBox[], studio: Studio | undefined): number | null {
-  const box = boxOf(p), [from, to] = reachedOf(studioCtx, p, all);
-  if (to <= from) return null;
-  const { u } = unitAxes(p.angle), shift = (from + to) / 2 - box.w / 2;
-  const gap = gapsAround({ ...box, x: box.x + u.x * shift, z: box.z + u.z * shift, w: to - from }, boxes, studio, ['front'])[0];
-  return gap ? r1(gap.distance) : null;
+function roomInFront(studioCtx: StudioContext, p: PlacedPiece, all: readonly PlacedPiece[], boxes: readonly PlacedBox[], studio: Studio | undefined): Ahead | null {
+  const [from, to] = reachedOf(studioCtx, p, all);
+  return to <= from ? null : clearAhead(p, [from, to], [0, p.design.h], boxes, studio);
 }
 
-function readWork(placed: readonly Numbered[], inFront: ReadonlyMap<number, number | null>): WorkReading | null {
+function readWork(placed: readonly Numbered[], ways: RoomWays): WorkReading | null {
   const own = placed.filter(p => p.attachedTo === undefined), cabinets = own.filter(p => !p.fixture);
   const of = (what: PlacedPiece['fixture']) => own.filter(p => p.fixture === what).sort((a, b) => a.n - b.n), sinks = of('sink'), hobs = of('hob');
   if (!sinks.length && !hobs.length) return null;
@@ -192,13 +191,10 @@ function readWork(placed: readonly Numbered[], inFront: ReadonlyMap<number, numb
     const p = own.filter(q => q.y >= top(f) - TOUCH && turned(q.angle - f.angle) === 0 && above(q)).sort((a, b) => a.y - b.y)[0];
     return p ? { piece: p.n, gap: r1(p.y - top(f)), hood: holdsHood(p.design) } : null;
   };
-  // The end of a row on the next wall in front of a cabinet is the side of a nook, not a passage between two rows.
-  const nook = (p: PlacedPiece, clear: number) => cabinets.some(q => q.y < 1 && Math.abs(turned(q.angle - p.angle) % 180) === 90 && (() => {
-    const [, t] = local(p, q); return Math.abs(t - (p.design.d + q.design.w) / 2 - clear) < 1; })());
-  const standing = cabinets.filter(p => p.y < 1 && furnitureModule(p.design).sharedPlinth).flatMap(p => { const clear = inFront.get(p.id); return clear && !nook(p, clear) ? [clear] : []; });
+  const floor = cabinets.filter(p => furnitureModule(p.design).sharedPlinth).flatMap(p => ways.ahead.get(p.id)?.between ?? []);
   return {
     sinks: sinks.map(p => ({ piece: p.n, on: on(p) })), hobs: hobs.map(p => ({ piece: p.n, on: on(p), over: over(p) })),
-    sinkToHob: sinks[0] && hobs[0] ? r1(Math.hypot(sinks[0].x - hobs[0].x, sinks[0].z - hobs[0].z)) : null, passage: standing.length ? Math.min(...standing) : null,
+    sinkToHob: sinks[0] && hobs[0] ? r1(Math.hypot(sinks[0].x - hobs[0].x, sinks[0].z - hobs[0].z)) : null, passage: floor.length ? Math.min(...floor) : null,
   };
 }
 
@@ -209,7 +205,7 @@ export interface RoomOutline {
   readonly walls: readonly WallReading[]; readonly work: WorkReading | null;
   readonly inFront: ReadonlyMap<number, number | null>; readonly keys: ReadonlyMap<number, string>;
   /** What the practice rules ask of each piece; the narrowest cabinet this studio stands and hangs, and how high it hangs one. */
-  readonly pieces: readonly PieceFacts[]; readonly narrowest: { readonly floor: number; readonly wall: number }; readonly hangs: number;
+  readonly pieces: readonly PieceFacts[]; readonly ways: RoomWays; readonly narrowest: { readonly floor: number; readonly wall: number }; readonly hangs: number;
 }
 /** Nearer than this in front of a piece, or beside a stretch it opens into, it is asked what its fronts need, cm. */
 const NEAR = 120;
@@ -217,14 +213,17 @@ const narrowest = (studioCtx: StudioContext, unit: KitchenUnitKey) => narrowSize
 export function outlineRoom(studioCtx: StudioContext, input: DrawingInput): RoomOutline {
   const { studio } = input, number = new Map(input.pieces.map((p, i) => [p.id, i + 1])), all = placedOnce(studioCtx, input);
   const placed = all.map(p => ({ ...p, n: number.get(p.id) ?? 0 })), own = all.filter(p => p.attachedTo === undefined);
-  const boxes = [...own.map(boxOf), ...furnishingBoxes(studio)], inFront = new Map(own.filter(p => !p.fixture).map(p => [p.id, roomInFront(studioCtx, p, all, boxes, studio)]));
+  const boxes = [...own.map(boxOf), ...furnishingBoxes(studio)], front = new Map(own.filter(p => !p.fixture).map(p => [p.id, roomInFront(studioCtx, p, all, boxes, studio)]));
+  const inFront = new Map([...front].map(([id, at]) => [id, at?.has ?? null]));
   const steps = worktopSteps(studioCtx, own.map(p => ({ ...p, state: p.design })));
   const keys = new Map(own.map(p => [p.id, JSON.stringify([p.x, p.y, p.z, p.angle, p.name, p.design, cornerFaceWidths(studioCtx, p, all), inFront.get(p.id),
     all.filter(q => q.attachedTo === p.id).map(q => [q.mark.at(-1), q.design.w]), steps.filter(s => s.unit === p.id).map(s => [number.get(Number(s.beside)), s.by])])]));
   const walls = studio ? readWalls(studioCtx, studio, placed) : [], faced = new Set(walls.flatMap(w => [...w.freeAtFloor, ...w.freeAtWallCabinets].flatMap(g => g.facedBy?.map(f => f.piece) ?? [])));
-  const pieces = placed.filter(p => p.attachedTo === undefined).sort((p, q) => p.n - q.n).map(p => { const clear = inFront.get(p.id) ?? null;
-    return pieceFacts(studioCtx, p, all, studio, { inFront: clear, asked: clear !== null && clear < NEAR || faced.has(p.n), behind: endBehind(p, all) }); });
-  return { walls, work: readWork(placed, inFront), inFront, keys, pieces, hangs: bandsOf(studioCtx).wall[0],
+  const pieces = placed.filter(p => p.attachedTo === undefined).sort((p, q) => p.n - q.n).map(p => { const clear = front.get(p.id) ?? null;
+    return pieceFacts(studioCtx, p, all, studio, { inFront: clear, asked: clear !== null && clear.has < NEAR || faced.has(p.n), behind: endBehind(p, all),
+      ahead: (across, up) => clearAhead(p, across, up, boxes, studio) }); });
+  const ways = readWays(studioCtx, input, placed);
+  return { walls, work: readWork(placed, ways), inFront, keys, pieces, ways, hangs: bandsOf(studioCtx).wall[0],
     narrowest: { floor: narrowest(studioCtx, 'base'), wall: narrowest(studioCtx, 'upper') } };
 }
 
