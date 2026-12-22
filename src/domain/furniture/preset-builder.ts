@@ -8,8 +8,7 @@ import type { KitchenUnitKey } from '../kitchen/kitchen-units';
 import type { CabinetPresetForm } from './cabinet-preset';
 import { kindStand } from './piece-stand';
 import { presetLayoutDesign, type LayoutPreset } from './preset-layout';
-import { piecePreset, type PiecePreset } from './piece-presets';
-import { presetDesign } from '../wardrobe/default-design';
+import { piecePreset } from './piece-presets';
 import { frontStacks, proportionFronts } from '../wardrobe/drawer-stacks';
 import { openFloorsOf } from '../wardrobe/open-floor';
 import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
@@ -109,10 +108,4 @@ export function buildPreset(studioCtx: StudioContext, form: CabinetPresetForm & 
   const layout = presetLayoutAt(form, design);
   if (layout && form.fittings) ({ design, problems } = presetLayoutDesign(studioCtx, { name: form.name, fittings: form.fittings, ...(form.basedOn ? { basedOn: form.basedOn } : {}) }, layout, design, takes.offersFitting, takes.materials));
   return { design, problems };
-}
-
-/** A new piece of a storage preset as it opens, at `size` (the size it starts at; default its own), with every fitting
- * its layout names: what its card is drawn from. Its layout's problems are left out: a card shows the preset's intent. */
-export function presetPiece(studioCtx: StudioContext, preset: PiecePreset, size: { readonly w: number; readonly h: number; readonly d?: number } = preset.size): EditorDesign {
-  return buildPreset(studioCtx, preset, { ...presetDesign(preset), w: size.w, h: size.h, ...(size.d === undefined ? {} : { d: size.d }) }).design;
 }

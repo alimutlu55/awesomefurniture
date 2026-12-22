@@ -5,6 +5,7 @@ import type { SectionChangePlan } from './section-change-plan';
 import type { PlannerProposal } from '../../domain/planner/wardrobe-planner';
 import { selectStorageLayouts,scoreLayout } from '../../domain/planner/selection-planner';
 import { buildDemand } from '../../domain/planner/selection-config';
+import { withStrongShelves } from '../../domain/engine/physics/thicker-shelves';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { openFloorsJoined, openFloorsOf, openFloorsSplit, setOpenFloors } from '../../domain/wardrobe/open-floor';
 import { withFloorsSettled } from '../../domain/wardrobe/open-floor-rules';
@@ -56,6 +57,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction });
         getDesign().secs[i] = structuredClone(proposal.sections[0]!.items);
         getDesign().dividers = getDesign().dividers.filter(d => d.i !== i).concat(proposal.dividers.map(d => ({ ...d, i })));
+        Object.assign(getDesign(), withStrongShelves(studioCtx, getDesign(), i));
         getDesign().space = null;
         getDesign().proposal = null;
         getDesign().profile.engaged = true;
@@ -77,6 +79,8 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         getDesign().item = -1;
         getDesign().divider = -1;
         getDesign().dividers = structuredClone(p.dividers ?? []);
+        // The plan is drawn in the piece's own boards: a bay whose things bend them gets thicker ones, as a workshop gives it.
+        Object.assign(getDesign(), withStrongShelves(studioCtx, getDesign()));
         getDesign().space = null;
         getDesign().proposal = { title: p.title, summary: p.summary };
         getDesign().profile.engaged = true;

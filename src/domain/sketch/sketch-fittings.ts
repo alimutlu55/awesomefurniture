@@ -42,7 +42,7 @@ export function spaceItems(studioCtx: StudioContext, design: EditorDesign, rules
   const gap = Math.floor((h - n * shelf) * 10 / (n + 1)) / 10;
   return Array.from({ length: n }, (_, k) => {
     const y = mm(local.y0 + (k + 1) * gap + k * shelf), over = k === n - 1 ? top : mm(y + shelf + gap);
-    return { ...rules.newItem(kind, mm(over - y)), ...place, y };
+    return { ...rules.newItem(kind, mm(over - y)), ...(cell.purpose ? { purpose: cell.purpose } : {}), ...place, y };
   });
 }
 

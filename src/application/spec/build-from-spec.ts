@@ -39,7 +39,7 @@ import { narrowSizes } from '../../domain/furniture/size-limit-values';
 import { createEditorState } from '../projects/editor-state';
 import { furnitureOffer, type FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import { furnitureModule } from '../../domain/furniture/furniture';
-import { fitting } from '../../domain/wardrobe/fittings';
+import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 import { createSpecSteps, runSpecSteps } from './spec-steps';
 import { type RoomBuild, buildPaint, buildRoomPieces } from './build-spec-room';
@@ -161,7 +161,7 @@ export function buildFromSpec(
   const dimensions = { width: narrowed.w, height: narrowed.h, depth: narrowed.d };
   const wardrobeModule = furnitureModule(createEditorState(offer.studioCtx));
   // A storage piece (`storage`) goes the same way from its preset: built as the preset builds it, at its own sizes.
-  type Entry = SpecWardrobe & Partial<Pick<SpecStorage, 'piece' | 'empty'>>;
+  type Entry = SpecWardrobe & Partial<Pick<SpecStorage, 'piece' | 'empty' | 'keeps'>>;
   const entries: { w: Entry; path: string }[] = [...(spec.wardrobes ?? []).map((w, k) => ({ w, path: `wardrobes[${k}]` })), ...(spec.storage ?? []).map((w, k) => ({ w, path: `storage[${k}]` })),
     ...fromSets.wardrobes, ...fromSets.storage];
   entries.forEach(({ w, path }) => {
@@ -193,10 +193,11 @@ export function buildFromSpec(
     const cabinet = commands.addCabinet(false, w.shape as ShapeTemplateId | undefined, w.against !== undefined ? wallId(w.against) : undefined,
       { ...(w.width !== undefined && !fill ? { w: w.width } : {}), ...(w.height !== undefined ? { h: w.height } : {}), ...(w.depth !== undefined ? { d: w.depth } : {}),
         ...(w.from !== undefined ? { from: w.from } : {}), ...(w.side ? { side: w.side } : {}),
-        ...(preset ? { preset: preset.id, ...(w.empty ? { empty: true } : {}) } : {}) });
+        ...(preset ? { preset: preset.id, ...(w.empty ? { empty: true } : {}), ...(w.keeps ? { keeps: w.keeps } : {}) } : {}) });
     const refused = said.find(m => /does not fit|no free stretch|too low/.test(m));
     if (!cabinet) return problems.push({ path, message: refused ?? said.at(-1) ?? 'The wardrobe does not fit in this studio.' });
     if (refused) return problems.push({ path, message: refused.replace(' It went where there is room.', '') });
+    if (w.keeps && !cabinet.state.secs.flat().some(it => hasTrait(it.k, 'openShelf'))) return problems.push({ path: path + '.keeps', message: `This ${noun} opens with no shelves: leave out "keeps".` });
     const misplaced = w.place ? standAt(build, cabinet, placePose(w.place)) : null;
     if (misplaced) return problems.push({ path: path + '.place', message: `The ${noun} does not fit there: ${misplaced}` });
     const collides = createCabinetGeometry(offer.studioCtx, () => scene.wardrobes, () => studioObstacles(scene.studio)).cabinetCollides(cabinet);

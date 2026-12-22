@@ -113,8 +113,8 @@ function keep(studioCtx: StudioContext, piece: SketchPiece, after: SketchDrawing
   return { ok: true, drawing: { ...after, marks: [...doorMarks(before, now), ...fillMarks(now, held)] } };
 }
 
-const contents = ({ fill, count, items, boards }: SketchCell): Partial<SketchCell> =>
-  ({ fill, ...(count !== undefined ? { count } : {}), ...(items ? { items } : {}), ...(boards ? { boards } : {}) });
+const contents = ({ fill, count, purpose, items, boards }: SketchCell): Partial<SketchCell> =>
+  ({ fill, ...(count !== undefined ? { count } : {}), ...(purpose ? { purpose } : {}), ...(items ? { items } : {}), ...(boards ? { boards } : {}) });
 const away = (a: SketchRect, b: SketchRect) => { const p = middle(a), q = middle(b); return Math.hypot(p.x - q.x, p.y - q.y); };
 
 /** The fittings a space now holds, from where they stood: each where it was if it can be, moved no further than it must,

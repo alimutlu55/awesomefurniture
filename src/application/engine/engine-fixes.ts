@@ -13,6 +13,8 @@ export interface FixPorts {
   readonly select: (piece: number) => void;
   /** Splits the active piece's selected bay in two, keeping its layout on both sides (bay-split-commands.ts). */
   readonly splitSelectedBay: () => void;
+  /** Cuts the shelves of a bay from a thicker board (make-commands.ts); false, with the reason said, where none does. */
+  readonly thickerShelves: (piece: number, bay: number) => boolean;
   readonly setConstruction: (piece: number, change: Partial<Construction>) => void;
   /** On the active piece (select first): bay widths, sliding doors, a fitting raised (sliding-commands.ts). */
   readonly setBayWidths: (widths: readonly number[]) => boolean;
@@ -36,6 +38,11 @@ export function applyFix(action: FixAction, ports: FixPorts): boolean {
       piece.state.sel = action.bay;
       piece.state.item = -1; piece.state.divider = -1; piece.state.space = null;
       ports.splitSelectedBay();
+      return true;
+    case 'thicker-shelves':
+      if (action.bay < 0 || action.bay >= piece.state.n) return false;
+      ports.select(piece.id);
+      ports.thickerShelves(piece.id, action.bay);
       return true;
     case 'set-construction':
       ports.setConstruction(piece.id, action.construction);

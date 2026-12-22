@@ -25,8 +25,9 @@ test('a 120 cm kitchen shelf of dishes warns in Design check as a 120 cm wardrob
   assert.deepEqual([...new Set(k.map(f => f.severity))], [...new Set(w.map(f => f.severity))], 'the same severity');
   assert.deepEqual([...new Set(k.map(f => f.severity))], ['warning'], 'a warning: what may be kept never blocks');
   for (const f of k) assert.match(f.title, /Plates & glasses/);
-  // The same shelf 60 cm across carries its dishes: no warning, as in a wardrobe.
-  assert.equal(sagOf({ ...kitchen, w: 63.6 }).length, 0);
+  // The same shelf 45 cm across carries its dishes: no warning, as in a wardrobe. (60 cm is too long for a stack of them on
+  // an open shelf, which may sag 1/200 of its span; shelf-loads.test.ts.)
+  assert.equal(sagOf({ ...kitchen, w: 48.6 }).length, 0);
 });
 
 test('a hinged door and a drawer are each checked on what holds them, on every kind of piece (a lift-up front where its lift fitting is rated)', () => {

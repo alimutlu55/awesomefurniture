@@ -14,15 +14,17 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const { projectToScene, sceneToProject } = createEditorMapper({ studioCtx: PLATFORM_STUDIO });
 const platform = studioContext(platformCatalog());
 
-test('selection preview applies existing items and divider cuts and persists with equal manual score',()=>{
+test('selection preview applies existing items and divider cuts and persists with the score it was planned with',()=>{
  const state=createEditorState(platform),geometry=createWardrobeGeometry(PLATFORM_STUDIO, ()=>state),before=structuredClone(state);
  const p=createPlannerService(PLATFORM_STUDIO).generate(geometry.plannerConfig())[0]!;
  assert.ok(p&&p.breakdown);assert.deepEqual(state,before);
  createDesignCommands(PLATFORM_STUDIO, ()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p);
- assert.deepEqual(state.dividers,p.dividers);assert.deepEqual(state.secs.slice(0,state.n),p.sections.map(s=>s.items));
+ // A bay whose open shelves would bend too far is applied in thicker boards (shelf-loads.test.ts); the plan is the same one.
+ const planned=(items:readonly {k:string;purpose?:string|undefined;x?:number|undefined;w?:number|undefined}[])=>items.map(it=>[it.k,it.purpose,it.x,it.w]);
+ assert.deepEqual(state.dividers.map(({thicknessMm:_mm,...d})=>d),p.dividers);assert.deepEqual(state.secs.slice(0,state.n).map(planned),p.sections.map(s=>planned(s.items)));
  for(let i=0;i<state.n;i++)assert.equal(geometry.sectionLayoutValid(i),true);
  const rating=scoreLayout(geometry.currentLayout().sections,geometry.plannerConfig(),state.dividers);
- assert.equal(rating.metrics.valid,true);assert.equal(rating.score,p.score);
+ assert.equal(rating.metrics.valid,true);assert.ok(Math.abs(rating.score-p.score)<.05,`${rating.score} as planned, ${p.score}`);
  const scene={wardrobes:[{id:1,name:'Selection',x:0,y:0,z:0,angle:0,state}],activeWardrobe:1,nextWardrobeId:2};
  const restored=projectToScene(createProjectCodec({ studioCtx: platformStudio() }).deserializeProject(createProjectCodec({ studioCtx: platformStudio() }).serializeProject(sceneToProject(createProject('selection','Selection'), scene))))!;
  assert.deepEqual(restored.wardrobes[0]!.state.dividers,state.dividers);

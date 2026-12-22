@@ -31,8 +31,8 @@ export const HALLWAY_SETS = [
     id: 'hallway-drop', name: 'Hallway drop zone', description: 'A sideboard to drop keys and post on, shelves over it, a tall cupboard beside',
     category: 'sideboards', rooms: ['hallway'], shape: 'straight',
     legs: [{
-      floor: [slot(storage('sideboard', { width: 140 }), true), slot(storageHung('tall-cupboard', 'right'))],
-      wall: [{ piece: storage('wall-shelves', { width: 100 }), at: 20 }],
+      floor: [slot(storage('sideboard', { width: 140, keeps: 'accessories' }), true), slot(storageHung('tall-cupboard', 'right'))],
+      wall: [{ piece: storage('wall-shelves', { width: 100, keeps: 'accessories' }), at: 20 }],
     }],
   },
   {
@@ -40,7 +40,7 @@ export const HALLWAY_SETS = [
     category: 'benches', rooms: ['hallway'], shape: 'straight',
     legs: [{
       floor: [slot(wardrobe(100, { long: 8, short: 4 }), true), slot(storage('storage-bench'))],
-      wall: [{ piece: storage('wall-shelves', { width: 120 }), over: 1 }],
+      wall: [{ piece: storage('wall-shelves', { width: 120, keeps: 'accessories' }), over: 1 }],
     }],
   },
 ] as const satisfies readonly FurnitureSet[];

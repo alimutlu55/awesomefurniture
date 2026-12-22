@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { piecePreset } from '../../src/domain/furniture/piece-presets';
-import { presetPiece } from '../../src/domain/furniture/preset-builder';
+import { presetPiece } from '../../src/domain/furniture/new-storage-piece';
 import { boresClash } from '../../src/domain/make/bore-clearance';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { drawerBoardOffset, drawerPose, drawerRunnerForBoard, runnerTravel } from '../../src/domain/make/drawer-installation';

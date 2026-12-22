@@ -8,6 +8,8 @@ import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../domain/spec/design-s
 import { STUDIO_TEMPLATES } from '../../domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../domain/studio/studio-ceiling';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
+import { purposesOf } from '../../domain/wardrobe/fittings';
+import type { Purpose } from '../../domain/wardrobe/purposes';
 import { POSSESSIONS, POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { createFrontsSchema } from './fronts-schema';
@@ -148,6 +150,8 @@ export function createDesignSpecSchema(studioCtx: StudioContext): z.ZodType<Desi
   const storage = z.strictObject({
     piece: collectionId('piece-presets').describe('The storage piece: ' + studioCtx.offered('piece-presets').map(p => `"${p.id}" (${p.label})`).join(', ')),
     empty: z.boolean().describe('Its empty carcass, not the piece as its preset builds it').optional(),
+    keeps: z.enum(purposesOf('shelf') as [Purpose, ...Purpose[]]).describe('What its shelves are for, where that is not its usual (books in a bookcase, plates in a sideboard): '
+      + 'its uprights and boards are chosen to hold it').optional(),
     against: wall.describe('The wall it stands against; without it, it stands on the open floor beside the others').optional(),
     side: wallSide,
     from: cm("From the wall's left end inside to its left side").min(0).optional(),

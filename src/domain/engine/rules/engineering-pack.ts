@@ -2,7 +2,9 @@ import { fitting } from '../../wardrobe/fittings';
 import { purposeDef } from '../../wardrobe/purposes';
 import type { BuildModel, BuiltPiece } from '../build-model';
 import { bayAt } from '../physics/contents';
-import { type LoadCheck, type LoadCheckKind, SAG_LIMIT } from '../physics/structure';
+import { SAG_LIMIT } from '../physics/shelf-sag';
+import { type LoadCheck, type LoadCheckKind, NEAR } from '../physics/structure';
+import { thickerShelves } from '../physics/thicker-shelves';
 import { type EngineFinding, type Fix, type RulePack, type Severity, showPiece } from './engine-rules';
 
 import type { StudioContext } from '../../catalog/studio-context';
@@ -15,12 +17,9 @@ import type { StudioContext } from '../../catalog/studio-context';
  * (release-blockers.ts). The blocking rules on spans stay in the manufacturing check.
  */
 
-/** From this share of its limit, a part is reported as near it. */
-export const NEAR = .85;
-
-const KIND: Readonly<Record<LoadCheckKind, { what: string; why: string; fix?: string }>> = {
-  'shelf-sag': { what: 'bends', why: 'A shelf should not sag more than 1/' + Math.round(1 / SAG_LIMIT) + ' of its span after years under what is kept on it '
-    + '(beam on two supports, the board\'s stiffness and creep, what the space over it holds).', fix: 'Split the bay' },
+const KIND: Readonly<Record<LoadCheckKind, { what: string; why: string | ((l: LoadCheck) => string); fix?: string }>> = {
+  'shelf-sag': { what: 'bends', why: l => (l.onShow ? 'A shelf on show should not sag more than 1/' + Math.round(1 / SAG_LIMIT.onShow) : 'A shelf behind doors should not sag more than 1/' + Math.round(1 / SAG_LIMIT.hidden))
+    + ' of its span after years under what is kept on it (beam on two supports, the board\'s stiffness and creep, what the space over it holds).', fix: 'Split the bay' },
   'rail-span': { what: 'spans', why: 'A hanging rail longer than its rated span bows under clothes without a centre support; under coats the span is shorter.', fix: 'Split the bay' },
   'rail-load': { what: 'carries', why: 'A hanging rail carries at most what its maker rates it for.', fix: 'Split the bay' },
   'lift-load': { what: 'lifts', why: 'A pull-down rail lifts at most its rated load; heavier clothes make it drop or stick.' },
@@ -53,15 +52,28 @@ function subject(p: BuiltPiece, l: LoadCheck): string {
 const loadOf = (p: BuiltPiece, l: LoadCheck) => l.board === undefined && l.bay === undefined ? [] : p.contents.filter(c => l.board === undefined
   ? c.bay === l.bay && c.item === l.item : c.carried.kind === 'boards' && c.carried.shares.some(s => s.board === l.board));
 
-function fixesFor(studioCtx: StudioContext, p: BuiltPiece, l: LoadCheck): Fix[] {
+/** Whether a thicker board holds the shelves of a bay, worked out once for all the shelves found in it. */
+type Thicker = (p: BuiltPiece, bay: number) => boolean;
+const thickerOnce = (studioCtx: StudioContext): Thicker => {
+  const known = new Map<string, boolean>();
+  return (p, bay) => {
+    const at = p.piece.id + ':' + bay;
+    if (!known.has(at)) known.set(at, thickerShelves(studioCtx, p.piece.design, bay) !== null);
+    return known.get(at)!;
+  };
+};
+
+function fixesFor(studioCtx: StudioContext, p: BuiltPiece, l: LoadCheck, thicker: Thicker): Fix[] {
   const fix = KIND[l.kind].fix, b = l.board !== undefined ? p.make.boards[l.board] : undefined;
   const bay = l.bay ?? (b ? bayAt(studioCtx, p.piece.design, (b.x0 + b.x1) / 2) : -1);
   // A bay an appliance stands in is as wide as the appliance: it is not split.
   const split: Fix[] = fix && bay >= 0 && !loadOf(p, l).some(c => c.fixed) ? [{ label: fix, action: { kind: 'split-bay', piece: p.piece.id, bay } }] : [];
-  return [...split, showPiece(p.piece.id)];
+  // A thicker board first: what a workshop does before it puts in an upright, and it changes nothing of the layout.
+  const boards: Fix[] = l.kind === 'shelf-sag' && bay >= 0 && thicker(p, bay) ? [{ label: 'Thicker shelves', action: { kind: 'thicker-shelves', piece: p.piece.id, bay } }] : [];
+  return [...boards, ...split, showPiece(p.piece.id)];
 }
 
-function finding(studioCtx: StudioContext, p: BuiltPiece, l: LoadCheck): EngineFinding | null {
+function finding(studioCtx: StudioContext, p: BuiltPiece, l: LoadCheck, thicker: Thicker): EngineFinding | null {
   // A piece fixed to the wall that would tip standing free is told so (its fixing is what holds it), never warned of.
   // Over its limit by what is certain alone, it blocks. A door's hinges are counted to carry it (hinges.ts
   // hingesCarrying), so a door near their rating is as designed, not advice.
@@ -76,13 +88,16 @@ function finding(studioCtx: StudioContext, p: BuiltPiece, l: LoadCheck): EngineF
         + (l.wallFixed ? '' : ', and nothing fixes it') + ' (' + percentOf(l.utilisation) + '% of what holds it down)'
       : p.piece.mark + what + ' ' + k.what + ' ' + round(l.measured, unit) + ' ' + unit + held + (of ? ' (' + of + ')' : '')
         + ', ' + percentOf(l.utilisation) + '% of its limit',
-    why: k.why, piece: p.piece.id, mark: p.piece.mark, board: l.board,
-    measured: { value: round(l.measured, unit), unit }, limit: { value: round(l.limit, unit), unit }, fixes: fixesFor(studioCtx, p, l),
+    why: typeof k.why === 'string' ? k.why : k.why(l), piece: p.piece.id, mark: p.piece.mark, board: l.board,
+    measured: { value: round(l.measured, unit), unit }, limit: { value: round(l.limit, unit), unit }, fixes: fixesFor(studioCtx, p, l, thicker),
   };
 }
 
 export const engineeringPack: RulePack = {
   key: 'engineering',
   label: 'Engineering',
-  evaluate: (model: BuildModel, studioCtx: StudioContext) => model.pieces.flatMap(p => p.loads.flatMap(l => finding(studioCtx, p, l) ?? [])),
+  evaluate: (model: BuildModel, studioCtx: StudioContext) => {
+    const thicker = thickerOnce(studioCtx);
+    return model.pieces.flatMap(p => p.loads.flatMap(l => finding(studioCtx, p, l, thicker) ?? []));
+  },
 };

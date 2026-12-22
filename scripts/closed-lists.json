@@ -344,6 +344,9 @@
     "doors": {
       "platform": "The field distinguishes an open cabinet from hinged or glazed door geometry."
     },
+    "keeps": {
+      "platform": "What a shelf may be for, read from the fittings registry (purposesOf); its loads are the platform's (purposes.ts), and what a business offers is the preset the piece is made from."
+    },
     "kind": {
       "platform": "The room geometry supports door, window and archway opening shapes."
     },
