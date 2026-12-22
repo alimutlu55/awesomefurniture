@@ -4,7 +4,7 @@ import type { EditorScene } from '../projects/editor-scene';
 import { createSceneCommands } from '../commands/scene-commands';
 import { createDesignCommands } from '../commands/design-commands';
 import { createEditorMapper } from '../projects/editor-mapper';
-import { createCableSettling } from '../projects/cable-settling';
+import { cableHoleLost, createCableSettling } from '../projects/cable-settling';
 import { createMisfit } from '../projects/misfit';
 import { createSceneDescriber, type SceneReport } from './describe-scene';
 import { createProject, type ProjectDocument } from '../../domain/project/project';
@@ -118,7 +118,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   const scene: EditorScene = options.onto ? structuredClone(options.onto) : { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   let said: string[] = [];
   const commands = createSceneCommands(() => scene, { report: m => said.push(m), studioCtx: offer.studioCtx });
-  const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, heard: () => said.at(-1), listen: () => { said = []; } };
+  const build: RoomBuild = { studioCtx: offer.studioCtx, scene, commands, problems, heard: () => said.at(-1), listen: () => { said = []; }, notes: [], opening: !!options.opening };
   const wallId = (n: number) => 'w' + n;
   buildPerson(build, spec);
 
@@ -157,7 +157,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
     scene.studio = next;
   });
   if (!problems.length) buildPaint(build, spec.room?.paint);
-  if (!problems.length) buildEdits(build, spec.edit, offer);
+  const edits = problems.length ? null : buildEdits(build, spec.edit, offer, options.onto ?? null);
   if (!problems.length) buildRoomPieces(build, 'fixture', spec.room?.fixtures);
   if (problems.length) return { ok: false, problems };
   // The furniture sets, laid out and turned into pieces with places, built below with the spec's own (build-spec-sets.ts).
@@ -295,6 +295,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   asSets(() => [...fromSets.wardrobes, ...fromSets.storage].forEach(makePiece));
   if (!problems.length) createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, spec.kitchen, offer);
   if (!problems.length) asSets(() => createSpecKitchen({ studioCtx: offer.studioCtx }).buildKitchen(build, fromSets.kitchen.map(entry => entry.u), offer, fromSets.kitchen));
+  if (!problems.length) edits?.onWorktops();
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
   if (problems.length) return { ok: false, problems };
   // Nothing an agent builds may be a piece that cannot stand shut, open or shut again: the editor keeps no such edit either.
@@ -304,7 +305,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   // A cable hole something built after it left no room for is taken out, as in the editor, and the report says so.
   const lost = options.opening ? [] : createCableSettling({ studioCtx: offer.studioCtx }).settleCableHoles(options.onto ?? null, scene);
   const project = createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, spec.name?.trim() || 'Design'), scene);
-  return { ok: true, project, report: createSceneDescriber({ studioCtx: offer.studioCtx }).describeScene(scene, lost) };
+  return { ok: true, project, report: createSceneDescriber({ studioCtx: offer.studioCtx }).describeScene(scene, [...build.notes, ...lost.map(one => ({ piece: one.piece, said: cableHoleLost(one) }))]) };
 }
 
 /** One item id a spec sets, at its path below the wardrobe's; `keep` narrows the "use …" list (hinges by role). */

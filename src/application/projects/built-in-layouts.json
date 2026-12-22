@@ -1102,7 +1102,7 @@
       "depth": 360,
       "height": 260,
       "openings": [{"wall": 4, "kind": "window", "width": 120, "height": 140, "sill": 90, "from": 130}],
-      "furnishings": [{"kind": "bed", "type": "double", "wall": 2, "at": 220}, {"kind": "rug", "type": "large"}]
+      "furnishings": [{"kind": "bed", "type": "double", "wall": 2, "at": 225}, {"kind": "rug", "type": "large"}]
     },
     "wardrobes": [
       {
@@ -1150,7 +1150,7 @@
                 "a": {
                   "axis": "h",
                   "at": 194,
-                  "a": {"fill": "fittings", "front": "pair", "items": [{"k": "short", "h": 94, "y": 0}, {"k": "short", "h": 94, "y": 94}]},
+                  "a": {"fill": "fittings", "front": "pair", "items": [{"k": "short", "h": 90.5, "y": 0}, {"k": "short", "h": 90.5, "y": 90.5}]},
                   "b": {"fill": "empty", "front": "pair"}
                 },
                 "b": {
@@ -1230,7 +1230,7 @@
                 "b": {
                   "axis": "h",
                   "at": 194,
-                  "a": {"fill": "fittings", "front": "pair", "items": [{"k": "short", "h": 94, "y": 0}, {"k": "short", "h": 94, "y": 94}]},
+                  "a": {"fill": "fittings", "front": "pair", "items": [{"k": "short", "h": 90.5, "y": 0}, {"k": "short", "h": 90.5, "y": 90.5}]},
                   "b": {"fill": "empty", "front": "pair"}
                 }
               }
@@ -1261,9 +1261,9 @@
                 "fill": "fittings",
                 "front": "pair",
                 "items": [
-                  {"k": "shoepull", "h": 22, "tray": "angled", "y": 0},
-                  {"k": "shoepull", "h": 22, "tray": "angled", "y": 22},
-                  {"k": "long", "h": 144, "y": 44}
+                  {"k": "shoepull", "h": 20, "tray": "angled", "y": 0},
+                  {"k": "shoepull", "h": 20, "tray": "angled", "y": 20},
+                  {"k": "long", "h": 141, "y": 40}
                 ]
               },
               "b": {"fill": "fittings", "front": "pair", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
@@ -1274,7 +1274,7 @@
               "a": {
                 "fill": "fittings",
                 "front": "pair",
-                "items": [{"k": "drawer", "h": 22, "y": 0}, {"k": "pants", "h": 72, "y": 22}, {"k": "short", "h": 99.1, "y": 94}]
+                "items": [{"k": "drawer", "h": 22, "y": 0}, {"k": "pants", "h": 65, "y": 22}, {"k": "short", "h": 94, "y": 87}]
               },
               "b": {"fill": "fittings", "front": "pair", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
             }
@@ -1310,9 +1310,9 @@
               "fill": "fittings",
               "front": "pair",
               "items": [
-                {"k": "shoepull", "h": 22, "tray": "angled", "y": 0},
-                {"k": "shoepull", "h": 22, "tray": "angled", "y": 22},
-                {"k": "long", "h": 144, "y": 44}
+                {"k": "shoepull", "h": 20, "tray": "angled", "y": 0},
+                {"k": "shoepull", "h": 20, "tray": "angled", "y": 20},
+                {"k": "long", "h": 141, "y": 40}
               ]
             },
             "b": {"fill": "fittings", "front": "pair", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
@@ -1369,7 +1369,7 @@
             "a": {
               "fill": "fittings",
               "front": "pair",
-              "items": [{"k": "drawer", "h": 22, "y": 0}, {"k": "pants", "h": 72, "y": 22}, {"k": "short", "h": 99.1, "y": 94}]
+              "items": [{"k": "drawer", "h": 22, "y": 0}, {"k": "pants", "h": 65, "y": 22}, {"k": "short", "h": 94, "y": 87}]
             },
             "b": {"fill": "fittings", "front": "pair", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
           }
@@ -1446,7 +1446,7 @@
     "specVersion": 1,
     "room": {
       "width": 420,
-      "depth": 360,
+      "depth": 365,
       "height": 260,
       "furnishings": [{"kind": "bed", "type": "double", "wall": 3, "at": 210}, {"kind": "rug", "type": "medium"}]
     },
@@ -1470,7 +1470,7 @@
     "specVersion": 1,
     "room": {
       "width": 400,
-      "depth": 360,
+      "depth": 365,
       "height": 260,
       "furnishings": [{"kind": "bed", "type": "double", "wall": 3, "at": 200}, {"kind": "rug", "type": "medium"}]
     },
@@ -1496,9 +1496,9 @@
                 "fill": "fittings",
                 "front": "door",
                 "items": [
-                  {"k": "shoepull", "h": 22, "tray": "angled", "y": 0},
-                  {"k": "shoepull", "h": 22, "tray": "angled", "y": 22},
-                  {"k": "long", "h": 144, "y": 44}
+                  {"k": "shoepull", "h": 20, "tray": "angled", "y": 0},
+                  {"k": "shoepull", "h": 20, "tray": "angled", "y": 20},
+                  {"k": "long", "h": 141, "y": 40}
                 ]
               },
               "b": {"fill": "fittings", "front": "door", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
@@ -1511,9 +1511,9 @@
                 "front": "door",
                 "glass": "mirror",
                 "items": [
-                  {"k": "shoepull", "h": 22, "tray": "angled", "y": 0},
-                  {"k": "shoepull", "h": 22, "tray": "angled", "y": 22},
-                  {"k": "long", "h": 144, "y": 44}
+                  {"k": "shoepull", "h": 20, "tray": "angled", "y": 0},
+                  {"k": "shoepull", "h": 20, "tray": "angled", "y": 20},
+                  {"k": "long", "h": 141, "y": 40}
                 ]
               },
               "b": {"fill": "fittings", "front": "door", "glass": "mirror", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
@@ -1694,7 +1694,7 @@
             "a": {
               "axis": "h",
               "at": 194,
-              "a": {"fill": "fittings", "front": "open", "items": [{"k": "short", "h": 94, "y": 0}, {"k": "short", "h": 94, "y": 94}]},
+              "a": {"fill": "fittings", "front": "open", "items": [{"k": "short", "h": 90.5, "y": 0}, {"k": "short", "h": 90.5, "y": 90.5}]},
               "b": {"fill": "empty", "front": "open"}
             },
             "b": {
@@ -1778,7 +1778,7 @@
               "b": {
                 "axis": "h",
                 "at": 194,
-                "a": {"fill": "fittings", "front": "open", "items": [{"k": "short", "h": 94, "y": 0}, {"k": "short", "h": 94, "y": 94}]},
+                "a": {"fill": "fittings", "front": "open", "items": [{"k": "short", "h": 90.5, "y": 0}, {"k": "short", "h": 90.5, "y": 90.5}]},
                 "b": {"fill": "empty", "front": "open"}
               }
             }
@@ -1893,7 +1893,7 @@
             "b": {
               "axis": "h",
               "at": 194,
-              "a": {"fill": "fittings", "front": "open", "items": [{"k": "short", "h": 94, "y": 0}, {"k": "short", "h": 94, "y": 94}]},
+              "a": {"fill": "fittings", "front": "open", "items": [{"k": "short", "h": 90.5, "y": 0}, {"k": "short", "h": 90.5, "y": 90.5}]},
               "b": {"fill": "empty", "front": "open"}
             }
           }
@@ -1969,7 +1969,7 @@
             "a": {
               "axis": "h",
               "at": 194,
-              "a": {"fill": "fittings", "front": "open", "items": [{"k": "short", "h": 94, "y": 0}, {"k": "short", "h": 94, "y": 94}]},
+              "a": {"fill": "fittings", "front": "open", "items": [{"k": "short", "h": 90.5, "y": 0}, {"k": "short", "h": 90.5, "y": 90.5}]},
               "b": {"fill": "empty", "front": "open"}
             },
             "b": {
@@ -2905,9 +2905,9 @@
               "fill": "fittings",
               "front": "door",
               "items": [
-                {"k": "shoepull", "h": 22, "tray": "angled", "y": 0},
-                {"k": "shoepull", "h": 22, "tray": "angled", "y": 22},
-                {"k": "long", "h": 144, "y": 44}
+                {"k": "shoepull", "h": 20, "tray": "angled", "y": 0},
+                {"k": "shoepull", "h": 20, "tray": "angled", "y": 20},
+                {"k": "long", "h": 141, "y": 40}
               ]
             },
             "b": {"fill": "fittings", "front": "door", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
@@ -2920,9 +2920,9 @@
               "front": "door",
               "glass": "mirror",
               "items": [
-                {"k": "shoepull", "h": 22, "tray": "angled", "y": 0},
-                {"k": "shoepull", "h": 22, "tray": "angled", "y": 22},
-                {"k": "long", "h": 144, "y": 44}
+                {"k": "shoepull", "h": 20, "tray": "angled", "y": 0},
+                {"k": "shoepull", "h": 20, "tray": "angled", "y": 20},
+                {"k": "long", "h": 141, "y": 40}
               ]
             },
             "b": {"fill": "fittings", "front": "door", "glass": "mirror", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
@@ -3168,9 +3168,9 @@
                 "fill": "fittings",
                 "front": "door",
                 "items": [
-                  {"k": "shoepull", "h": 22, "tray": "angled", "y": 0},
-                  {"k": "shoepull", "h": 22, "tray": "angled", "y": 22},
-                  {"k": "long", "h": 144, "y": 44}
+                  {"k": "shoepull", "h": 20, "tray": "angled", "y": 0},
+                  {"k": "shoepull", "h": 20, "tray": "angled", "y": 20},
+                  {"k": "long", "h": 141, "y": 40}
                 ]
               },
               "b": {"fill": "fittings", "front": "door", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
@@ -3183,9 +3183,9 @@
                 "front": "door",
                 "glass": "mirror",
                 "items": [
-                  {"k": "shoepull", "h": 22, "tray": "angled", "y": 0},
-                  {"k": "shoepull", "h": 22, "tray": "angled", "y": 22},
-                  {"k": "long", "h": 144, "y": 44}
+                  {"k": "shoepull", "h": 20, "tray": "angled", "y": 0},
+                  {"k": "shoepull", "h": 20, "tray": "angled", "y": 20},
+                  {"k": "long", "h": 141, "y": 40}
                 ]
               },
               "b": {"fill": "fittings", "front": "door", "glass": "mirror", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
@@ -3218,9 +3218,9 @@
               "fill": "fittings",
               "front": "door",
               "items": [
-                {"k": "shoepull", "h": 22, "tray": "angled", "y": 0},
-                {"k": "shoepull", "h": 22, "tray": "angled", "y": 22},
-                {"k": "long", "h": 144, "y": 44}
+                {"k": "shoepull", "h": 20, "tray": "angled", "y": 0},
+                {"k": "shoepull", "h": 20, "tray": "angled", "y": 20},
+                {"k": "long", "h": 141, "y": 40}
               ]
             },
             "b": {"fill": "fittings", "front": "door", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
@@ -3233,9 +3233,9 @@
               "front": "pair",
               "glass": "mirror",
               "items": [
-                {"k": "shoepull", "h": 22, "tray": "angled", "y": 0},
-                {"k": "shoepull", "h": 22, "tray": "angled", "y": 22},
-                {"k": "long", "h": 144, "y": 44}
+                {"k": "shoepull", "h": 20, "tray": "angled", "y": 0},
+                {"k": "shoepull", "h": 20, "tray": "angled", "y": 20},
+                {"k": "long", "h": 141, "y": 40}
               ]
             },
             "b": {"fill": "fittings", "front": "pair", "glass": "mirror", "items": [{"k": "seasonal", "h": 49.5, "y": 0}]}
@@ -3807,7 +3807,7 @@
     "specVersion": 1,
     "room": {
       "width": 340,
-      "depth": 340,
+      "depth": 360,
       "height": 260,
       "openings": [{"wall": 2, "kind": "door", "width": 85, "from": 225}],
       "furnishings": [{"kind": "bed", "type": "single", "wall": 3, "at": 245}, {"kind": "desk", "wall": 4, "at": 145}, {"kind": "rug", "type": "medium"}]
@@ -4074,7 +4074,7 @@
       "depth": 340,
       "height": 260,
       "openings": [{"wall": 1, "kind": "window", "width": 140, "height": 110, "sill": 130, "from": 120}],
-      "furnishings": [{"kind": "bed", "type": "single", "wall": 4, "at": 215}, {"kind": "rug", "type": "medium"}]
+      "furnishings": [{"kind": "bed", "type": "single", "wall": 4, "at": 158}, {"kind": "rug", "type": "medium"}]
     },
     "wardrobes": [
       {
@@ -4265,7 +4265,7 @@
         ],
         "openingStops": ["0.0.0", "0.0.1"]
       },
-      {"unit": "laundry-sink", "against": 1, "from": 123.6, "width": 60},
+      {"unit": "laundry-sink", "against": 1, "from": 128.6, "width": 50},
       {
         "unit": "laundry-wall",
         "against": 1,
@@ -4329,7 +4329,7 @@
         ],
         "openingStops": ["0.0.0", "0.0.1"]
       },
-      {"unit": "laundry-sink", "against": 1, "from": 181.8, "width": 60},
+      {"unit": "laundry-sink", "against": 1, "from": 186.8, "width": 50},
       {
         "unit": "laundry-wall",
         "against": 1,

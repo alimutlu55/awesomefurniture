@@ -60,9 +60,9 @@ test('a top stands out past the sides only where its ends have room, and nothing
   assert.equal(commands.setCabinetSize('w', two.state.w + 4, false), false, 'nor is the neighbour made wider into the end');
 });
 
-test('why a top was refused is said as what was not kept, which shows over an open Size panel', () => {
+test('why a top was refused is said where it is read at every screen size, over an open Size panel too', () => {
   const scene = startingScene() as EditorScene, said: string[] = [], refused: string[] = [];
-  const commands = createSceneCommands(() => scene, { studioCtx: S, report: m => { said.push(m); }, refused: m => { refused.push(m); } });
+  const commands = createSceneCommands(() => scene, { studioCtx: S, report: m => { said.push(m); }, announce: m => { refused.push(m); } });
   commands.addCabinet(false, undefined, undefined, presetChoice(S, 'sideboard'));
   said.length = 0;
   assert.equal(commands.setTop({ thicknessMm: 38 }), true);

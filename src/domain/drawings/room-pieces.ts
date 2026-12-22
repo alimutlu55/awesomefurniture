@@ -2,6 +2,7 @@ import { derivedOf } from './derive-once';
 import { expandedEndPanels } from '../kitchen/explicit-panel-fit';
 import { automaticInstallationParts } from '../kitchen/automatic-installation';
 import type { EditorDesign } from '../wardrobe/editor-design';
+import type { HomePerson } from '../ergonomics/comfort';
 import type { Studio, StudioWall } from '../studio/studio';
 import { wallFace, wallLine } from '../studio/studio';
 import { continuousStudio } from '../studio/continuous-studio';
@@ -20,8 +21,9 @@ export interface DrawingPiece {
   readonly design: EditorDesign;
   readonly attachedTo?: number;
 }
-/** What the drawings are made from: the room (if any) and the furniture in it. */
-export interface DrawingInput { readonly studio?: Studio | undefined; readonly pieces: readonly DrawingPiece[] }
+/** What the drawings are made from: the room (if any) and the furniture in it. `person`: who the home is for, where it was
+ * said; it is never drawn, and is no part of what a drawing set is the revision of (the Comfort check reads it). */
+export interface DrawingInput { readonly studio?: Studio | undefined; readonly pieces: readonly DrawingPiece[]; readonly person?: HomePerson | undefined }
 
 /** A piece as the drawings place it: its mark, and the wall it stands against with where it starts and ends
  * along that wall's room face (centimetres from the wall's corner `a`, as openings are measured). */

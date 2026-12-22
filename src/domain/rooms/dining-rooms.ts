@@ -3,7 +3,7 @@ import type { RoomTemplate } from './room-template';
 const TABLE = { kind: 'dining-table', finish: { wood: 'oak', fabric: 'oatmeal' } } as const;
 
 /** Ready-made dining rooms, one for each way the bar or the storage is fitted: part of ROOM_TEMPLATES (room-templates.ts).
- * The table stands in the middle with room to pull its chairs out, clear of every door and drawer. */
+ * The table stands with room to pull its chairs out and to walk past the furniture, clear of every door and drawer. */
 export const DINING_ROOMS = [
   {
     id: 'dining-bar', name: 'Dining room with a bar', layout: 'Bar wall', room: 'dining',
@@ -11,7 +11,7 @@ export const DINING_ROOMS = [
     spec: {
       specVersion: 1,
       room: { width: 440, depth: 400, openings: [{ wall: 3, kind: 'door', from: 320 }, { wall: 4, kind: 'window', width: 140 }], paint: [{ color: '#e7e0d6' }],
-        furnishings: [{ kind: 'rug', type: 'large' }, TABLE] },
+        furnishings: [{ kind: 'rug', type: 'large' }, { ...TABLE, place: { x: 0, z: 216 } }] },
       sets: [{ set: 'home-bar', against: 1, from: 30 }, { set: 'dining-drinks', against: 2, from: 60 }],
     },
   },
@@ -31,7 +31,7 @@ export const DINING_ROOMS = [
     spec: {
       specVersion: 1,
       room: { width: 280, depth: 380, openings: [{ wall: 3, kind: 'door', from: 200 }, { wall: 2, kind: 'window', width: 120 }], paint: [{ color: '#e4ddd2' }],
-        furnishings: [TABLE] },
+        furnishings: [{ ...TABLE, place: { x: 0, z: 216 } }] },
       ceilings: [{ wall: 1, shape: 'pillar' }],
       // The alcove is 120 cm: the drawers take what the end panels at both walls leave.
       sets: [{ set: 'bar-alcove', against: 1, from: 0, lengths: [120] }],
@@ -42,8 +42,8 @@ export const DINING_ROOMS = [
     description: 'A pantry, drawers and a cupboard with a wall cupboard and a shelf for cups, a table for four',
     spec: {
       specVersion: 1,
-      room: { width: 380, depth: 360, openings: [{ wall: 3, kind: 'door', from: 300 }, { wall: 2, kind: 'window', width: 120 }], paint: [{ color: '#ebe5db' }],
-        furnishings: [TABLE] },
+      room: { width: 380, depth: 380, openings: [{ wall: 3, kind: 'door', from: 300 }, { wall: 2, kind: 'window', width: 120 }], paint: [{ color: '#ebe5db' }],
+        furnishings: [{ ...TABLE, place: { x: 0, z: 216 } }] },
       sets: [{ set: 'coffee-station', against: 1, from: 40, lengths: [200] }],
     },
   },
@@ -63,7 +63,7 @@ export const DINING_ROOMS = [
     spec: {
       specVersion: 1,
       room: { width: 420, depth: 400, openings: [{ wall: 3, kind: 'door', from: 330 }, { wall: 2, kind: 'window', width: 140 }], paint: [{ color: '#e8e1d6' }],
-        furnishings: [TABLE] },
+        furnishings: [{ ...TABLE, place: { x: 10, z: 216 } }] },
       sets: [{ set: 'bar-corner', against: 1, from: 0, lengths: [240, 180] }],
     },
   },

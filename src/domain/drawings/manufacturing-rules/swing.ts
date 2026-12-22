@@ -1,5 +1,5 @@
 import { mm } from '../drawing';
-import { piecefronts, isFrontBoard } from '../fronts';
+import { piecefronts, isFrontBoard, type Front } from '../fronts';
 import { cornerFaceWidths } from '../corner-widths';
 import { pieceBoards } from '../unit-detail';
 import { leafSwing, quarterArc } from '../plan-operations';
@@ -10,6 +10,9 @@ import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
 import type { StudioContext } from '../../catalog/studio-context';
+/** The doors this rule answers for: hung on the carcass, not an appliance's own or a fixed face. Design check's room
+ * clearances (engine/rules/clearance-pack.ts) say nothing of these against a wall or a piece, so it is never said twice. */
+export const swungHere = (f: Front) => f.opens === 'side' && !f.label && !f.own;
 /**
  * Door swing (P1-13): a hinged leaf, swung as far as its hinge opens (its arc on the plan), stays clear of walls, other
  * pieces and room doors. Where it only meets something by swinging past square at its hinge side (a wall or a piece
@@ -30,7 +33,7 @@ export const swing: Rule = (studioCtx: StudioContext, input, pieces) => {
     if (p.fixture) continue;
     const boards = pieceBoards(studioCtx, p, pieces);
     for (const f of piecefronts(studioCtx, p.design, cornerFaceWidths(studioCtx, p, pieces)).fronts) {
-      if (f.opens !== 'side' || f.label || f.own) continue;
+      if (!swungHere(f)) continue;
       const s = leafSwing(studioCtx, p, f), bottom = p.y + f.y0, top = p.y + f.y1, side = f.hinge === 'right' ? 'right' : 'left';
       // What a square swing would already meet is in front of the door; what only the swing past square meets is beside.
       const right = f.hinge === 'right', at = (u: number, t: number) => local(p, u - p.design.w / 2, t + p.design.d / 2);

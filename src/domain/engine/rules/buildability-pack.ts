@@ -4,6 +4,7 @@ import { standUpHeight } from '../../make/stand-up';
 import { roomHeight } from '../../studio/studio';
 import type { BuildModel, BuiltPiece } from '../build-model';
 import { type EngineFinding, type RulePack, showPiece } from './engine-rules';
+import { worktopFindings } from './on-worktop';
 
 import type { StudioContext } from '../../catalog/studio-context';
 /**
@@ -14,7 +15,8 @@ import type { StudioContext } from '../../catalog/studio-context';
  * the drilling pack's, from the same check.
  *
  * It also says, as advice, when a piece is too tall to be stood up in its room after being built lying down
- * (make/stand-up.ts): the steps then have to be done standing, where it goes.
+ * (make/stand-up.ts): the steps then have to be done standing, where it goes. And a sink or hob with no worktop to be let
+ * into blocks (on-worktop.ts).
  */
 
 const mm = (cm: number) => Math.round(cm * 10);
@@ -45,9 +47,9 @@ function standUp(model: BuildModel, p: BuiltPiece): EngineFinding[] {
 export const buildabilityPack: RulePack = {
   key: 'buildability',
   label: 'Buildability',
-  evaluate: (model: BuildModel, studioCtx: StudioContext) => model.pieces.flatMap(p => [
+  evaluate: (model: BuildModel, studioCtx: StudioContext) => [...worktopFindings(studioCtx, model), ...model.pieces.flatMap(p => [
     // Drilling defects are reported by the drilling pack, from the same findings.
     ...verifyPiece(studioCtx, p.make).filter(d => d.kind !== 'bore').map((d, k) => fromDefect(p, d, k)),
     ...standUp(model, p),
-  ]),
+  ])],
 };

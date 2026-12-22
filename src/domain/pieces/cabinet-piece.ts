@@ -21,8 +21,9 @@ import { wallAgainst } from '../studio/scene-gaps';
 import { FloorPiece } from './floor-piece';
 import { HangingPiece } from './wall-piece';
 import type { Aim, Body, Mobility, MoveOptions, MoveOutcome, Obstruction, PieceKey, PieceTarget, Pose, ResizeAnchor, Room, Size, SizedPose, SizeLimits } from './piece-model';
-import { worktopTopAt } from '../kitchen/worktop-solids';
 import { outerWidthOf } from '../wardrobe/top-reach';
+import { kitchenUnit } from '../kitchen/kitchen-units';
+import { nearestPlace, turnOn, worktopStand, worktopsOf } from '../kitchen/on-worktop';
 import type { StudioContext } from '../catalog/studio-context';
 
 /** A cabinet as the room sees it: the fields of the editor's cabinet that say where it is and how big. */
@@ -136,32 +137,42 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
 export class Cabinet extends cabinetPiece(FloorPiece<CabinetData>) {}
 /** Kitchen base and tall units: cabinets that join a run under one worktop. */
 export class KitchenUnit extends Cabinet {}
-/** A sink or hob: it moves as a floor piece and stands on the worktop under where it is aimed (B52); off any worktop it
- * keeps its height. */
+/** A sink or hob: it slides along the worktops of the kitchen, with board all round it (on-worktop.ts), and goes from one to
+ * another where it is taken over it; dragged off, it stays at the nearest place on one. It never stands in the way of that:
+ * only one saved off its worktop, with no worktop to go to, moves as a floor piece does. */
 export class WorktopPiece extends KitchenUnit {
   override readonly mobility: Mobility = 'on-worktop';
-  override aim(room: Room, raw: Pose, lock: PieceTarget | null, free: boolean, tolerance?: number): Aim {
-    const aimed = super.aim(room, raw, lock, free, tolerance), y = worktopTopAt(this.studioCtx, room.cabinets ?? [], aimed.pose);
-    return y === undefined ? aimed : { ...aimed, pose: { ...aimed.pose, y } };
+  /** The nearest place on a worktop to `pose`, facing `turn` from the way the worktop does (as it faces now). */
+  private standing(room: Room, pose: Pick<Pose, 'x' | 'z'>, data = this.data, turn?: number): Pose | null {
+    const units = room.cabinets ?? [], tops = worktopsOf(this.studioCtx, units);
+    const place = nearestPlace(tops, { ...data, x: pose.x, z: pose.z }, units, { turn: turn ?? turnOn(tops, this.data) });
+    return place && { x: place.x, y: place.y, z: place.z, angle: place.angle };
   }
-  /** Onto a worktop at another height it goes over the edge, not through it: up first where the goal is higher, across
-   * at the higher height, down last where it is lower. Each leg is an ordinary move (resolveMove, its sweep and checks);
-   * where the climb is blocked it moves as any piece does. */
+  override aim(room: Room, raw: Pose, lock: PieceTarget | null, free: boolean, tolerance?: number): Aim {
+    const pose = this.standing(room, raw);
+    return pose ? { pose, lock: null, guides: [] } : super.aim(room, raw, lock, free, tolerance);
+  }
   override move(room: Room, to: Pose, options: MoveOptions = {}): MoveOutcome {
-    const aimed = this.aim(room, to, options.lock ?? null, options.free ?? false, options.tolerance);
-    const body = this.body(room.studio), from: Pose = { ...body, ...options.from, y: options.from?.y ?? body.y };
-    const start = from.y ?? 0, goal = aimed.pose.y ?? start;
-    if (Math.abs(goal - start) < 1e-6) return this.resolveMove(room, aimed, options);
-    const leg = (pose: Pose, at: Pose, exact = true) => this.resolveMove(room, { pose, lock: aimed.lock, guides: aimed.guides }, { ...options, from: at, exact });
-    const reached = (o: MoveOutcome, p: Pose) => !!o.value && Math.hypot(o.value.x - p.x, (o.value.y ?? 0) - (p.y ?? 0), o.value.z - p.z) < 1e-6;
-    if (goal > start) {
-      const raised = { ...from, y: goal }, up = leg(raised, from);
-      return reached(up, raised) ? leg(aimed.pose, up.value!, options.exact) : this.resolveMove(room, aimed, options);
-    }
-    const level = { ...aimed.pose, y: start }, across = leg(level, from, options.exact);
-    if (!reached(across, level)) return across;
-    const down = leg(aimed.pose, across.value!);
-    return down.value ? down : across;
+    const pose = this.standing(room, to), refused = options.problem ?? ((at: Pose) => this.obstruction(room) ? null : this.positionProblem(room, at));
+    if (!pose) return super.move(room, to, options);
+    const reason = refused(pose);
+    return reason ? { value: null, reason, lock: null, guides: [] } : { value: pose, lock: null, guides: [] };
+  }
+  /** Turned on its worktop where it fits turned like that; else the way of the two along the worktop nearer to it. */
+  override turnTo(room: Room, angle: number, from: Pick<Pose, 'x' | 'z'> | null = null): Pose {
+    const units = room.cabinets ?? [], tops = worktopsOf(this.studioCtx, units), { top } = worktopStand(tops, this.data);
+    if (!top) return super.turnTo(room, angle, from);
+    const { x, z } = from ?? this.data, place = nearestPlace([top], { ...this.data, x, z }, units, { turn: angle - top.angle });
+    const { x: atX, y, z: atZ, angle: turn } = place ?? this.body(room.studio);
+    return { x: atX, y, z: atZ, angle: turn };
+  }
+  protected override fitSize(room: Room, change: Partial<Size>, keep: ResizeAnchor): SizedPose | null {
+    const size = { ...this.size(room), ...change }, data = this.withPose({ ...this.data, y: this.data.y ?? 0 }, size), pose = this.standing(room, data, data);
+    const { top } = worktopStand(worktopsOf(this.studioCtx, room.cabinets ?? []), this.data);
+    return pose ? { ...size, ...pose, y: pose.y ?? 0 } : top ? null : super.fitSize(room, change, keep);
+  }
+  override sayRefused(change: string, hit: Obstruction): string {
+    return hit.what === 'piece' && !hit.other ? `No worktop has room for a ${kitchenUnit(this.data.state.unit).name.toLowerCase()} of that size.` : super.sayRefused(change, hit);
   }
 }
 

@@ -34,13 +34,12 @@ import { DesignImageUserError } from '../ai/design-image-errors';
 import { createEditorLifetime } from '../viewport/editor-lifetime.js';
 import { createEditorModel, createSessionStart } from '../../application/projects/editor-model.js';
 import { createReportingHistory } from './reporting-history';
-import { cableHoleLost } from '../../application/projects/cable-settling';
 import { editRefused, createFitNotices } from './fit-notices';
 import { mountBoardSizeFields } from './board-size-fields';
 import { createDesignCommands } from '../../application/commands/design-commands.js';
 import { createEngineService } from '../../application/engine/engine-service';
 import { assemblyGate } from '../../domain/engine/assembly-gate';
-import { applyFix } from '../../application/engine/engine-fixes';
+import { createInsightFixes } from '../insight/insight-fixes';
 import { bindInsightPanel, currencyForLanguage } from '../insight/insight-panel';
 import { createSceneCommands } from '../../application/commands/scene-commands.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -105,10 +104,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             selectionState.pendingStudioAction = null;
             inspector.update(true); inspector.histUI();
             shell.toast(editRefused(misfit), undefined, 8000, true);
-        }, lost => {
-            inspector.update(true);
-            shell.toast(lost.map(cableHoleLost), undefined, 8000, true);
-        });
+        }, said => { inspector.update(true); if (said.length) shell.toast([...said], undefined, 8000, true); });
         // Auto design keeps to the fittings the business offers (B23); the platform's configuration is unchanged.
         const fittings = { fittings: offer.fittingLimit };
         // The size a new storage piece starts at under this business (B53) and for the person, for the Add sheet's cards and Sketch.
@@ -137,7 +133,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 inspector.histUI();
             } };
         const sceneCommands = withDesignAnalytics(createSceneCommands(() => model.scene, { checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
-            report: message => shell.toast(message), refused: reason => shell.toast(reason, undefined, 8000, true), track, studioCtx: catalog, startingRoom }), track);
+            report: message => shell.toast(message), announce: message => shell.toast(message, undefined, 8000, true), track, studioCtx: catalog, startingRoom }), track);
         const commands = createDesignCommands(specOffered.studioCtx, () => model.activeCabinet().state, {
             getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), refused: reason => shell.toast(reason, undefined, 8000, true), changed: keep => inspector.update(keep),
             checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
@@ -257,7 +253,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         bindShareMenu({ dom, shell, model, lifetime, shareLink: features.on('sharing') ? shareLink : undefined, track });
         bindLengthUnits({ dom, lifetime, redraw: () => { rendering.build(); inspector.update(true); rendering.redrawStudio(); } });
         const personSet = () => { rendering.build(); inspector.update(true); };
-        bindPersonMenu({ dom, lifetime, current: () => model.scene, worktopFor: person => suitedWorktop(specOffered.studioCtx, person),
+        const person = bindPersonMenu({ dom, lifetime, current: () => model.scene, worktopFor: person => suitedWorktop(specOffered.studioCtx, person),
             setReach: value => { if (sceneCommands.setMaxReach(value)) personSet(); },
             setHeight: value => { if (sceneCommands.setPersonHeight(value)) { heightOffer.heightSet(); personSet(); } } });
         if (legalPages) bindLegalMenu({ dom, lifetime, closeMenu: () => shell.closeDD() });
@@ -273,11 +269,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const engine = createEngineService({ studioCtx: specOffered.studioCtx, currency: () => currency });
         const insight = designCheckOn ? bindInsightPanel({ dom, lifetime, scene: () => model.scene, engine, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message),
             currency, setCurrency: next => { currency = next; }, priceEstimates: priceEstimatesOn,
-            fix: action => applyFix(action, { scene: () => model.scene, select: id => { model.scene.activeWardrobe = id; inspector.update(false); },
-                splitSelectedBay: () => commands.splitBay(), thickerShelves: (id, bay) => { const changed = makeCommands.thickerShelves(id, bay); if (changed) { rendering.build(); inspector.update(true); } return changed; },
-                setConstruction: (id, change) => makeCommands.setConstruction(id, change),
-                setBayWidths: widths => commands.setBayWidths(widths), setSliding: change => commands.setSlidingDoors(change), raiseItem: (bay, item, by) => commands.raiseItem(bay, item, by),
-                resize: (axis, value) => sceneCommands.setCabinetSize(axis, value, true) }) }) : null;
+            showPerson: person.show, fix: createInsightFixes({ model, commands, sceneCommands, makeCommands, rendering, inspector, fitHeight: heightOffer.fit }) }) : null;
         const { imageDesignSpecification } = createImageSpecifications({ studioCtx: specOffered.studioCtx });
         if (features.on('ai-images')) bindDesignImageViewer({ studioCtx: specOffered.studioCtx, dom, lifetime, credits,
             analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.neutral(() => {

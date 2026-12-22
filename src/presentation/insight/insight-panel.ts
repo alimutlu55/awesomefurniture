@@ -1,9 +1,10 @@
-import { lengthText, unitSuffix } from '../editor/length-unit-state';
+import { lengthText, lengthWithUnit, unitSuffix } from '../editor/length-unit-state';
 import type { InsightPanelPorts } from './insight-panel.ports';
+import { statureOf } from '../../domain/ergonomics/comfort';
 import { CREDIT_CURRENCIES, type CreditCurrency } from '../../domain/credits/credit-catalog';
 import { mountMobileSheet } from '../editor/mobile-sheet.js';
 import { animateMobileSheetClose } from '../editor/mobile-sheet-motion.js';
-import { changesMarkup, findingsMarkup, passportMarkup, priceMarkup, statusMarkup } from './insight-markup';
+import { changesMarkup, findingsMarkup, passportMarkup, personMarkup, priceMarkup, statusMarkup } from './insight-markup';
 
 /**
  * Insight: what the engine knows about the design, in one of the editor's panels. Check (every finding with its fix),
@@ -76,7 +77,7 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
     }
     panel.querySelectorAll<HTMLElement>('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     if (!inspection) { body.innerHTML = ''; badge(); return; }
-    if (tab === 'check') body.innerHTML = findingsMarkup(inspection.evaluation);
+    if (tab === 'check') body.innerHTML = personMarkup(lengthWithUnit(statureOf(inspection.model.input.person))) + findingsMarkup(inspection.evaluation);
     if (tab === 'price' && showPrice) body.innerHTML = priceMarkup(engine.quotes(), way, currency, CREDIT_CURRENCIES);
     if (tab === 'passport') body.innerHTML = passportMarkup(inspection.passport);
     if (tab === 'changes') body.innerHTML = changesMarkup(engine.history(), Date.now());
@@ -121,6 +122,8 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
     if (wayButton) { way = Number(wayButton.dataset.way); draw(); return; }
     const money = target.closest<HTMLElement>('[data-currency]');
     if (money) { currency = money.dataset.currency as CreditCurrency; ports.setCurrency(currency); refresh(); draw(); return; }
+    // After the menu's own listener for a press outside it, which would close it again.
+    if (target.closest('[data-person]')) { lifetime.timeout(ports.showPerson, 0); return; }
     const fix = target.closest<HTMLElement>('[data-fix]');
     if (fix) {
       const finding = engine.current()?.evaluation.findings[Number(fix.dataset.finding)], action = finding?.fixes[Number(fix.dataset.fix)]?.action;

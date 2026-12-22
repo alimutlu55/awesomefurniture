@@ -90,6 +90,20 @@ test('overlap offsets reset every frame and the leader follows the final label w
   'measurements held hidden during a drag cannot displace its live figures');
 });
 
+test('a gap figure with words stands beside the piece it is about, and one without stays on its line', () => {
+ const { deconflictLabels } = require('../src/presentation/viewport/label-deconflict.ts');
+ const bounds = { left: 0, top: 0, right: 375, bottom: 700, width: 375, height: 700 };
+ const el = { style: { transform: 'translate(-50%, -50%) translate(180px, 300px)' }, offsetParent: {}, offsetWidth: 130, offsetHeight: 24,
+  classList: { contains: () => false }, hasAttribute: () => false };
+ const labels = { querySelectorAll: () => [el], getRootNode: () => ({ querySelectorAll: () => [] }) };
+ const piece = { left: 90, right: 270, top: 290, bottom: 420 };
+ const beside = deconflictLabels(labels, bounds, new Map([[el, piece]])).get(el), y = 300 + beside.y, x = 180 + beside.x;
+ assert.ok(y + 12 <= piece.top || y - 12 >= piece.bottom || x + 65 <= piece.left || x - 65 >= piece.right, 'clear of the piece');
+ assert.ok(x - 65 >= 0 && x + 65 <= 375, 'and inside a phone');
+ el.style.transform = 'translate(-50%, -50%) translate(180px, 300px)';
+ assert.deepEqual(deconflictLabels(labels, bounds).get(el), { x: 0, y: 0 });
+});
+
 test('cleared assistant figures remain hidden and pooled figures rejoin rebuilt label layers', t => {
  const f = roomRenderFixture(t);
  const { createAssistOverlay } = require('../src/presentation/viewport/assist-overlay.ts');

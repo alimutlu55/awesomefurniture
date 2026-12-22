@@ -97,6 +97,9 @@ export function kitchenUnit(key: string | undefined): KitchenUnitDef {
   return found;
 }
 
+/** Whether a piece stands under the worktop that runs along its run (a design of that unit). */
+export const carriesWorktop = (design: { product?: string | undefined; unit?: string | undefined }) => design.product === 'kitchen' && kitchenUnit(design.unit).worktop;
+
 /** Worktop thickness and its overhang at the front. The plinth's setback is a parameter (plinthSetbackOf). */
 export const WORKTOP = { thickness: 4, overhang: 2 } as const;
 

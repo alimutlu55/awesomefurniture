@@ -44,7 +44,7 @@ export function bindPersonMenu({ dom, lifetime, current, worktopFor, setHeight, 
       if (key === 'Enter') { commit(); input.blur(); } else if (key === 'Escape') { e.stopPropagation(); sync(); input.blur(); }
     });
     lifetime.listen(row, 'click', e => e.stopPropagation());
-    return { row, show };
+    return { row, show, focus: () => { (input.disabled ? toggle : input).focus(); } };
   };
   const height = measure({ icon: 'M12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4M9 21v-6H7.5V11a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v4H15v6M20 3v18M18.5 3h3M18.5 21h3', name: 'Your height', field: 'Your height',
     use: 'Use heights that suit you in this project', least: PERSON_HEIGHT.least, most: PERSON_HEIGHT.most, start: PERSON_HEIGHT.usual, current: () => current().personHeight, set: setHeight });
@@ -66,5 +66,11 @@ export function bindPersonMenu({ dom, lifetime, current, worktopFor, setHeight, 
   const watch = new MutationObserver(sync);
   watch.observe(menu, { attributes: true, attributeFilter: ['hidden', 'class'] });
   lifetime.cleanup(() => { watch.disconnect(); height.row.remove(); reach.row.remove(); });
-  return { sync };
+  /** Opens the menu at the person's height, ready to be typed or switched on: from what is worked out for them elsewhere. */
+  function show() {
+    if (menu.hidden) dom.$('#menu-btn').click();
+    height.row.scrollIntoView({ block: 'center' });
+    height.focus();
+  }
+  return { sync, show };
 }

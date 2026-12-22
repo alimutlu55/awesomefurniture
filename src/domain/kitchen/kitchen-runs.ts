@@ -2,7 +2,7 @@ import { plinthOf, type PanelStockDesign } from '../wardrobe/carcass';
 import { plinthSetbackOf, sharesRunPlinth } from '../wardrobe/plinth-setback';
 import { worktopThickness, type ConfiguredMaterialsState } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
-import { kitchenUnit, installationKind } from './kitchen-units';
+import { kitchenUnit, installationKind, isWorktopFixture } from './kitchen-units';
 import { worktopOverhangOf } from './worktop-values';
 import { panelAtSide } from './panel-values';
 import type { KitchenUnitKey } from './kitchen-units';
@@ -174,11 +174,17 @@ export function runOf(studioCtx: StudioContext, units: readonly UnitPose[], unit
   return kitchenRuns(studioCtx, level).find(r => r.some(c => c.id === unit.id)) ?? [unit];
 }
 
-/** Every kitchen unit along the same wall as `unit` (same direction, backs in line), at any height: the kitchen
- * it belongs to, for framing it whole. */
+/** The cabinet whose line along the wall a piece stands in: its own, and for a sink or hob, which may stand anywhere in
+ * its worktop's depth, that of the cabinet under its middle. */
+const lineOf = (units: readonly UnitPose[], c: UnitPose) => !isWorktopFixture(c.state) ? c : units.find(under => isKitchenUnit(under) && !isWorktopFixture(under.state)
+  && onFloor(under) && sameAngle(under.angle, c.angle) && Math.abs(along(under, c.angle) - along(c, c.angle)) <= under.state.w / 2 + RUN_TOLERANCE
+  && Math.abs(across(under, c.angle) - across(c, c.angle)) < under.state.d / 2) ?? c;
+
+/** Every kitchen unit along the same wall as `unit` (same direction, backs in line), at any height, with the sinks and hobs
+ * on its worktop: the kitchen it belongs to, for framing it whole. */
 export function kitchenAlong(units: readonly UnitPose[], unit: UnitPose): UnitPose[] {
-  const back = backLine(unit, unit.angle);
-  return units.filter(c => isKitchenUnit(c) && sameAngle(c.angle, unit.angle) && Math.abs(backLine(c, unit.angle) - back) < RUN_TOLERANCE);
+  const back = backLine(lineOf(units, unit), unit.angle);
+  return units.filter(c => isKitchenUnit(c) && sameAngle(c.angle, unit.angle) && Math.abs(backLine(lineOf(units, c), unit.angle) - back) < RUN_TOLERANCE);
 }
 
 /** How far the ends of a unit's run are from its centre, along its width: [left (negative), right]. */

@@ -83,7 +83,11 @@ function dressings() {
     {
       id: 'dressing-double', category: 'dressings', name: 'Double hanging unit', description: 'Two rails of shirts and jackets',
       size: size(DRESSING_WIDTH), holds: { short: 40 }, fittings: ['short', 'shelf'], doors: 'none', sketched: false,
-      layout: { axis: 'h', at: 119.25, thicknessMm: SPANNING_SHELF_MM, a: { fill: 'rail', front: 'open' }, b: { fill: 'rail', front: 'open' } },
+      // Both rails within reach: each as low as shirts and jackets hang, and boxes over them. How long a jacket the 84 cm under
+      // a rail takes is to confirm with a workshop.
+      layout: { axis: 'h', at: 183.75, thicknessMm: SPANNING_SHELF_MM,
+        a: { axis: 'h', at: 91.25, thicknessMm: SPANNING_SHELF_MM, a: { fill: 'rail', front: 'open' }, b: { fill: 'rail', front: 'open' } },
+        b: { fill: 'empty', front: 'open' } },
     },
     {
       id: 'dressing-drawers', category: 'dressings', name: 'Drawers and shelves', description: 'Drawers below, open shelves above',

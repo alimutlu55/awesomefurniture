@@ -20,6 +20,7 @@ import { SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tra
 import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-step-types';
 import { SETTING_STEPS } from './setting-steps';
 import { BLOCK_STEPS } from './block-steps';
+import { COMFORT_STEPS } from './comfort-steps';
 import { allowedRange, createStepValues } from './step-values';
 
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -67,10 +68,19 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
         if (design.n === before) return;
       }
     } },
-  { key: 'bay-width', does: 'Sets one bay\'s inside width; the others share what is left.',
-    fields: { bay: { is: 'bay' }, width: { is: 'number', what: 'Its inside width in cm', min: 25, max: 300 } }, tools: ['piece:resize'],
+  { key: 'bay-width', does: 'Sets one bay\'s inside width; the others share what is left, or the bay named in `from` alone gives or takes the difference.',
+    fields: { bay: { is: 'bay' }, width: { is: 'number', what: 'Its inside width in cm', min: 25, max: 300 },
+      from: { is: 'number', what: 'The bay that gives or takes the difference, by number', min: 1, max: 6, optional: true,
+        range: design => ({ kind: 'list', values: Array.from({ length: design.n }, (_, i) => i + 1), title: '', disabled: false }) } }, tools: ['piece:resize'],
     sample: (design, at, offer) => ({ width: Math.round((widths(offer, design)[at.bay] ?? 25) * 10) / 10 }),
-    run: ({ commands, at, value }) => { commands.setWidth(at.bay, Number(value.width)); } },
+    run: ({ design, commands, offer, at, value }) => {
+      if (value.from === undefined) { commands.setWidth(at.bay, Number(value.width)); return; }
+      const now = [...widths(offer, design)], from = Number(value.from) - 1, left = now[from]! + now[at.bay]! - Number(value.width), least = createWardrobeGeometry(offer.studioCtx, () => design).bayMinW(from);
+      if (from === at.bay) throw new Error('Give "from" as another bay.');
+      if (left < least - .01) throw new Error(`Bay ${from + 1} would be ${Math.round(left * 10) / 10} cm wide, and needs ${Math.round(least * 10) / 10}.`);
+      now[at.bay] = Number(value.width); now[from] = Math.round(left * 100) / 100;
+      commands.setBayWidths(now);
+    } },
   { key: 'bay-floor', sets: true, does: 'Gives a bay its floor board (`board`), or leaves it out so the bay is open to the room\'s floor (`open`), as under a desk: its uprights stand on the floor. '
       + 'What stands on the floor board, or closes on it, has to go first.',
     fields: { bay: { is: 'bay' }, floor: { is: 'choice', what: 'Its floor', of: () => BAY_FLOORS, names: BAY_FLOORS } }, tools: ['piece:resize'],
@@ -178,7 +188,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
 
 /** Every step: what is done inside a piece, its parts put and sized exactly (block-steps.ts), then how the whole piece
  * is dressed, stood and built (setting-steps.ts). */
-export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...SETTING_STEPS];
+export const SPEC_STEPS: readonly SpecStepDef[] = [...PIECE_STEPS, ...BLOCK_STEPS, ...COMFORT_STEPS, ...SETTING_STEPS];
 
 /** The most steps one piece takes: more than a person does to one, few enough that a spec stays quick to build. */
 export const MAX_SPEC_STEPS = 60;
