@@ -34,6 +34,17 @@ export function heightRefusal(fit: Extract<HeightFit, { ok: false }>, what: Heig
 const tenth = (cm: number) => Math.round(cm * 10) / 10;
 const holds = (state: EditorState) => state.secs.map(items => items.map(item => item.k).join()).join('|') + state.dividers.length;
 
+/** Takes a fitted scene into the one being worked on, each piece and its design staying the object it is: a spec's steps go
+ * on with them. */
+export function keepFitted(scene: EditorScene, fitted: EditorScene): void {
+  for (const { state, ...pose } of fitted.wardrobes) {
+    const piece = scene.wardrobes.find(p => p.id === pose.id)!, held = piece.state as unknown as Record<string, unknown>;
+    for (const key of Object.keys(held)) if (!(key in state)) delete held[key];
+    Object.assign(held, state);
+    Object.assign(piece, pose);
+  }
+}
+
 export function createHeightFit({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createHeightFit');
   /** What stands at another height than suits the person, each with the nearest height it can be made at. None where the

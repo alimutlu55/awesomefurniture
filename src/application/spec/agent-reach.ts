@@ -141,7 +141,7 @@ export const COMMANDS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   alignDividerTo: inner('a board snapping to a line while it is dragged: a step gives its exact place'), setReachLine: inner('a line drawn in the view, never the design'),
   applyProposal: other('wardrobes.for, fill-bay'), setPreferences: other('wardrobes.for'),
   setDecor: other('finish'), finishCabinet: other('finish'), setFinish: other('finish'), setLinkedDecors: other('finish'), applyDesignerPalette: other('finish'),
-  setBayWidths: other('bay-width'), removeTop: other('remove-fitting'),
+  removeTop: other('remove-fitting'),
   addPossessionShelf: other('place-fitting, change-fitting'), removeShelfBoard: other('remove-fitting, fitting-height'),
   raiseItem: other('move-fitting'), applyRemedy: other('move-fitting, bay-width'),
   setWardrobeReach: other('maxReach, personHeight'),

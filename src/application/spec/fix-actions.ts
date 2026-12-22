@@ -3,8 +3,8 @@ import { METHODS } from '../../domain/construction/methods';
 
 /**
  * A finding's fix (the change the Design check panel makes in one tap) as the actions an agent applies: the same steps a
- * person's tools stand for, on the piece by its number in the report. Null where no action makes that change (bay widths
- * set together, a fitting raised): the finding's own words then say what to do.
+ * person's tools stand for, on the piece by its number in the report. Null where no action makes that change (more than two
+ * bay widths set together, a fitting raised): the finding's own words then say what to do.
  */
 export type FixActions = readonly Readonly<Record<string, unknown>>[];
 const AXES = { w: 'width', h: 'height', d: 'depth' } as const;
@@ -26,6 +26,12 @@ export function fixAsActions(action: FixAction, piece: number): FixActions | nul
       if (!changes.length || changes.some(([key, value]) => !families.has(key) || typeof value !== 'string')) return null;
       return changes.map(([family, method]) => ({ do: 'build-method', piece, family, method }));
     }
+    case 'set-bay-widths': return action.moved ? [{ do: 'bay-width', piece, bay: action.moved.bay + 1, width: action.widths[action.moved.bay]!, from: action.moved.from + 1 }] : null;
+    case 'lower-fitting': return action.items.map(item => ({ do: action.kind, piece, bay: action.bay + 1, fitting: item + 1, top: action.top }));
+    case 'pull-down-rail': return [{ do: action.kind, piece, bay: action.bay + 1, fitting: action.item + 1, reach: action.reach }];
+    case 'hang-at': return [{ do: 'hang-height', piece, height: action.y }];
+    case 'fit-height': return [{ do: 'working-height', piece, height: action.to }];
+    case 'bay-floor': return [{ do: action.kind, piece, bay: action.bay + 1, floor: 'open' }];
     default: return null;
   }
 }
