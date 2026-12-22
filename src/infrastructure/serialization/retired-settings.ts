@@ -7,8 +7,11 @@ const object = (v: unknown): v is Raw => v !== null && typeof v === 'object' && 
 
 /** Saved with the whole design: how tall the person it is for is. */
 const DESIGN = ['personHeight'] as const;
-/** Saved with a piece: who uses it, what stands on its top, and the skirting board its sides were cut round. */
-const PIECE = ['usedBy', 'onTop', 'skirtingCut'] as const;
+/** Saved with a piece: who uses it, what stands on its top, the skirting board its sides were cut round, and how much wider its
+ * strips were cut on a wall measured at three heights. */
+const PIECE = ['usedBy', 'onTop', 'skirtingCut', 'stripsWider'] as const;
+/** Saved with a wall of the room: its widths at three heights. */
+const WALL = ['widths'] as const;
 /** Saved with how a piece is built (`construction`): a thicker tape on the edges people touch, which only the quality levels set. */
 const CONSTRUCTION = ['edgeTapeMm'] as const;
 /** Saved with a fitting (`editorItem`): the insert that stood in a drawer. */
@@ -25,9 +28,14 @@ function piece(w: unknown): unknown {
   return { ...without(w, PIECE) as Raw, ...(sections !== undefined ? { sections } : {}), ...(w.construction !== undefined ? { construction: without(w.construction, CONSTRUCTION) } : {}) };
 }
 
+function room(studio: unknown): unknown {
+  if (!object(studio) || !Array.isArray(studio.walls) || !studio.walls.some(w => object(w) && WALL.some(k => k in w))) return studio;
+  return { ...studio, walls: studio.walls.map(w => without(w, WALL)) };
+}
+
 /** The document without the settings that are gone. */
 export function withoutRetiredSettings(document: unknown): unknown {
   if (!object(document) || !Array.isArray(document.wardrobes)) return document;
-  const kept = without(document, DESIGN) as Raw;
+  const plain = without(document, DESIGN) as Raw, studio = room(plain.studio), kept = studio === plain.studio ? plain : { ...plain, studio };
   return NAMED.test(JSON.stringify(document.wardrobes)) ? { ...kept, wardrobes: document.wardrobes.map(piece) } : kept;
 }
