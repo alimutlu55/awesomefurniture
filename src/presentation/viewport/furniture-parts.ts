@@ -6,7 +6,7 @@ import { drawerSlide } from './drawer-slide';
 import { handleMesh } from './hardware';
 import { resolveHandle } from '../../domain/wardrobe/handles';
 import type { BoxBuilder } from './frame-geometry';
-import { boardBox, boardUVs } from './board-geometry';
+import { slabGeometry } from './worktop-cut-3d';
 import type { RunningFigure } from './running-figure';
 import { decorateFront } from './front-surface';
 import { styledPanel, type FrontMaterials } from './front-style-geometry';
@@ -16,8 +16,8 @@ import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studi
 
 /**
  * Parts any furniture is assembled from: front panels, drawer boxes, shelves inside a cupboard,
- * pulls, continuous spans along a run (worktops, plinths), and fixtures that sit in a worktop (a sink with its
- * tap, a hob). Each takes its place and materials and adds itself to a group; nothing here knows which kind of
+ * pulls, continuous spans along a run (worktops, plinths), and a hob that sits in a worktop (a sink with its
+ * tap: sink-model.ts). Each takes its place and materials and adds itself to a group; nothing here knows which kind of
  * furniture it is building. Centimetres; x along the width, y up, z towards the front.
  */
 
@@ -106,9 +106,7 @@ export function createFrontParts({ studioCtx, box, group, face, depth, rearFace,
  * back under the fronts, so it stands at the front of its footprint. */
 export function spanSlab(span: { kind: string; x: number; z: number; y: number; angle: number; length: number; depth: number; height: number }, material: THREE.Material, parent: THREE.Object3D, plinthThickness = DEFAULT_THICKNESS) {
   const board = span.kind === 'plinth', depth = board ? plinthThickness : span.depth;
-  const geometry = material.userData.board
-    ? boardUVs(boardBox(span.length, span.height, depth), 0, 'horizontal', material.userData.boardMapping) : new THREE.BoxGeometry(span.length, span.height, depth);
-  const m = partMesh(geometry, material, parent, span.x, span.y + span.height / 2, span.z);
+  const m = partMesh(slabGeometry(span.length, span.height, depth, material), material, parent, span.x, span.y + span.height / 2, span.z);
   m.rotation.y = span.angle * Math.PI / 180;
   if (board) {
     const a = span.angle * Math.PI / 180, shift = span.depth / 2 - plinthThickness / 2;
@@ -117,23 +115,6 @@ export function spanSlab(span: { kind: string; x: number; z: number; y: number; 
   }
   m.userData.kitchenSpan = span.kind;
   return m;
-}
-
-/** A sink set in a worktop whose top is at `top`, centred on x over a space `w` wide, with its tap behind it. */
-export function sinkWithTap(parent: THREE.Object3D, x: number, top: number, w: number, depth: number, z: number, m: { steel: THREE.Material; basin: THREE.Material; drain: THREE.Material }) {
-  // The bowl fills the fitting, leaving a rim; the tap stands behind it in the worktop's back strip.
-  const bw = Math.max(20, w - 8), bd = Math.max(24, Math.min(depth - 18, 46));
-  partMesh(new THREE.BoxGeometry(bw, .3, bd), m.steel, parent, x, top + .15, z);
-  partMesh(new THREE.BoxGeometry(bw - 4, .32, bd - 5), m.basin, parent, x, top + .16, z + .5);
-  partMesh(new THREE.CylinderGeometry(1.8, 1.8, .34, 20), m.drain, parent, x, top + .17, z + .5);
-  // The tap: a column behind the basin and a spout reaching over it.
-  const tapZ = z - bd / 2 - 3;
-  partMesh(new THREE.CylinderGeometry(1.3, 1.6, 26, 18), m.steel, parent, x, top + 13, tapZ);
-  const spout = partMesh(new THREE.CylinderGeometry(1, 1, 16, 14), m.steel, parent, x, top + 25.5, tapZ + 8);
-  spout.rotation.x = Math.PI / 2;
-  partMesh(new THREE.CylinderGeometry(1, 1, 4, 14), m.steel, parent, x, top + 23.5, tapZ + 15.5);
-  const lever = partMesh(new THREE.BoxGeometry(1.2, 1.2, 8), m.steel, parent, x + 3, top + 21, tapZ - 1);
-  lever.rotation.x = -.5;
 }
 
 /** A glass hob set in a worktop whose top is at `top`, centred on x over a space `w` wide, with four rings. */
