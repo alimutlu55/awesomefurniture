@@ -120,9 +120,9 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     sample: (design, at) => ({ floor: openFloorsOf(design).has(at.bay) ? 'board' : 'open' }),
     run: ({ commands, at, value }) => { commands.setBayFloor(at.bay, value.floor === 'open'); } },
   { key: 'cable-hole', sets: true, does: 'Gives a bay a round hole with a grommet for a lamp\'s or a television\'s cables: in the top over it, in the back behind it, in both, or none (`none` takes them out). '
-      + 'It stands on the middle of the bay: in the top near its back edge, in the back just over the floor board or what stands on it. A drawer, a shelf or a partition in its way has to go first.',
+      + 'It stands on the middle of the bay: in the top near its back edge, in the back just over the floor board or what stands on it. A drawer, a shelf or a partition in its way has to go first. In the app it is Cable hole in Fittings.',
     fields: { bay: { is: 'bay' }, in: { is: 'choice', what: 'The board it is in', of: () => CABLE_CHOICES, names: CABLE_CHOICES },
-      grommet: { is: 'choice', what: 'The grommet every cable hole of the piece takes, which sets how wide they are', of: (_d, offer) => grommetSizes(offer.studioCtx).map(size => size.id), optional: true } }, tools: ['piece:resize'],
+      grommet: { is: 'choice', what: 'The grommet every cable hole of the piece takes, which sets how wide they are', of: (_d, offer) => grommetSizes(offer.studioCtx).map(size => size.id), optional: true } }, tools: ['piece:add-item'],
     offeredOn: design => !fittingsShowFronts(design),
     applies: (design, offer) => !!cableHolesOf(design).length || offersGrommets(offer.studioCtx) || 'No cable grommet is offered here.',
     sample: (design, at, offer) => ({ in: CABLE_BOARDS.find(board => !cableHoleProblem(offer.studioCtx, design, { bay: at.bay, in: board })) ?? 'none' }),
