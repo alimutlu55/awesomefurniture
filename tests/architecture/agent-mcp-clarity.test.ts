@@ -244,6 +244,19 @@ test('check names the piece of each finding, carries each piece\'s warnings, and
   assert.equal(fixAsActions({ kind: 'select-piece', piece: 9 }, 2), null);
 });
 
+test('two pieces too close to walk between: check says so with the move as an action, and applying it opens the way', async () => {
+  const start = await ok('start_design', { room: { width: 500, depth: 500 } });
+  const design = await ok('apply', { design: start.design, revision: start.revision, actions: [
+    { do: 'add', storage: { piece: 'chest', against: 1, from: 100 } }, { do: 'add', storage: { piece: 'chest', place: { x: -110, z: 127.5, turn: 180 } } }] });
+  const narrow = async () => (await ok('check', { design: design.design })).findings.filter((f: { area: string }) => f.area === 'clearance');
+  const [finding, ...more] = await narrow();
+  assert.equal(more.length, 0);
+  assert.match(finding.title, /^60 cm between W1 and W2/);
+  assert.deepEqual(finding.apply, [{ fix: 'Move W2 back 30 cm', actions: [{ do: 'move', piece: 2, place: { x: -110, z: 157.5, turn: 180 } }] }]);
+  await ok('apply', { design: design.design, revision: design.revision, actions: finding.apply[0].actions });
+  assert.deepEqual(await narrow(), []);
+});
+
 test('a shelf over its limit comes with both fixes as actions, and applying the first clears the finding', async () => {
   const shelves = (await wardrobeIn({ width: 80, height: 120, steps: [30, 60].map(from => ({ do: 'place-fitting', bay: 1, kind: 'folded', from })) }));
   const about = async () => (await ok('check', { design: shelves.design })).findings.filter((f: { title: string }) => /Shelf bends/.test(f.title));

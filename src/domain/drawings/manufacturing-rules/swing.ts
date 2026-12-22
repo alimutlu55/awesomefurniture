@@ -39,7 +39,7 @@ export const swing: Rule = (studioCtx: StudioContext, input, pieces) => {
     if (p.fixture) continue;
     const boards = pieceBoards(studioCtx, p, pieces);
     for (const f of piecefronts(studioCtx, p.design, cornerFaceWidths(studioCtx, p, pieces)).fronts) {
-      if (f.opens !== 'side' || f.label || f.own) continue;
+      if (!swungHere(f)) continue;
       const s = leafSwing(studioCtx, p, f), bottom = p.y + f.y0, top = p.y + f.y1, side = f.hinge === 'right' ? 'right' : 'left';
       // What a square swing would already meet is in front of the door; what only the swing past square meets is beside.
       const right = f.hinge === 'right', at = (u: number, t: number) => local(p, u - p.design.w / 2, t + p.design.d / 2);

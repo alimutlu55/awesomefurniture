@@ -194,15 +194,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         return true;
   }
   return {
-    /** A wardrobe dropped after a drag or a turn takes the ceiling over it. Returns why it cannot stand there. */
-    settleCabinet(id: number) {
-        const cabinet = getScene().wardrobes.find(w => w.id === id);
-        const problem = cabinet && collision.cabinetCollides(cabinet)
-            ? 'That placement overlaps another cabinet or its corner installation parts.' : cabinet ? ceilings.follow(cabinet) : null;
-        if (problem) report(problem);
-        else if (!reconcileInstallation(getScene())) report('An installation strip or separator does not fit. Adjust the cabinets manually.');
-        return problem;
-    },
+    settleCabinet,
     /** Adds a wardrobe beside the others, or in a room against the first free wall. Given a `wall`, it
      * fills that wall's free stretch instead, as wide as it allows. */
     addCabinet(copy = false, template?: ShapeTemplateId, wall?: string, size: CreationSize = {}, source = active()) {
@@ -307,6 +299,18 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
     },
     commitCabinetTurn(cabinet: EditorCabinet, angle: number, from?: Pick<Pose, 'x' | 'z'>) {
         return commitPose(cabinet, pieceOf(studioCtx, cabinet).turnTo(room(), angle, from ?? null));
+    },
+    /** Stands pieces at other places on the floor, together and as one undo step (an island's cabinets keep their row): all
+     * of them, or none where one would run into something or does not fit under the ceiling there. */
+    movePieces(to: readonly (Pick<EditorCabinet, 'x' | 'z' | 'angle'> & { readonly piece: number })[]) {
+        const moves = to.flatMap(({ piece, ...pose }) => { const cabinet = getScene().wardrobes.find(w => w.id === piece); return cabinet ? [{ cabinet, pose, before: structuredClone(cabinet) }] : []; });
+        if (!moves.length || moves.length < to.length) return false;
+        checkpoint();
+        for (const { cabinet, pose } of moves) Object.assign(cabinet, pose);
+        if (!moves.some(({ cabinet }) => settleCabinet(cabinet.id))) return true;
+        for (const { cabinet, before } of moves) Object.assign(cabinet, before);
+        discardCheckpoint();
+        return false;
     },
     setCabinetFinish(cabinet: EditorCabinet, group: string, id: string, recordHistory = true) {
         const result = resolveCabinetBoardDecor(cabinet.state, group, id, items, limits);

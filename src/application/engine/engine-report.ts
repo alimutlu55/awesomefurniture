@@ -41,10 +41,10 @@ export function createEngineReport({ studioCtx }: { readonly studioCtx: StudioCo
     { includePrices = true, asActions = false }: { readonly includePrices?: boolean; readonly asActions?: boolean } = {},
   ): EngineReport {
     const { evaluation, passport: p, quotes } = inspect(studioCtx, input, includePrices ? { currency } : { currency, profiles: [] });
-    const numberOf = (id: number | undefined) => { const at = id === undefined ? -1 : input.pieces.findIndex(piece => piece.id === id); return at < 0 ? {} : { piece: at + 1 }; };
+    const numberOf = (id: number | undefined) => { const at = id === undefined ? -1 : input.pieces.findIndex(piece => piece.id === id); return at < 0 ? {} as { piece?: number } : { piece: at + 1 }; };
     const applied = (f: typeof evaluation.findings[number]) => {
       const number = numberOf(f.piece).piece, made = !asActions || number === undefined ? []
-        : f.fixes.flatMap(x => { const actions = fixAsActions(x.action, number); return actions ? [{ fix: x.label, actions }] : []; });
+        : f.fixes.flatMap(x => { const actions = fixAsActions(x.action, number, id => numberOf(id).piece); return actions ? [{ fix: x.label, actions }] : []; });
       return made.length ? { apply: made } : {};
     };
     return {

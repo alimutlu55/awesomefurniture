@@ -11,6 +11,12 @@ export function createLabelLayout({
 }) {
     const { $, document } = dom;
 
+    /** The box on the page around points in the scene. */
+    function clientBox(points, r) {
+        const seen = points.map(p => p.clone().project(resources.cam)), xs = seen.map(q => r.left + (q.x * .5 + .5) * r.width), ys = seen.map(q => r.top + (-q.y * .5 + .5) * r.height);
+        return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+    }
+
     return function positionLabels() {
         resources.cam.updateMatrixWorld(true);
         inspector.updateItemBar();
@@ -117,7 +123,7 @@ export function createLabelLayout({
             const nextTf = `translate(-50%,-50%) translate(${x}px,${y}px)` + (l.canvasScale === undefined ? '' : ` scale(${l.canvasScale})`);
             if (l.el.style.transform !== nextTf) l.el.style.transform = nextTf;
         });
-        const shifts = deconflictLabels($('#labels'), r);
+        const shifts = deconflictLabels($('#labels'), r, new Map(renderState.labs.filter(l => l.clearOf && l.visible !== false).map(l => [l.el, clientBox(l.clearOf, r)])));
         renderState.labs.forEach(l => {
             if (l.ruler) finishScreenRuler(l, shifts?.get(l.el));
         });

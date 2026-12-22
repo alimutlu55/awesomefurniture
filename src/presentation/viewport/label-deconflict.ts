@@ -11,7 +11,7 @@ const FIXED = '.item-resize-handle:not([hidden]), .lbl.add, .lbl.shape-handle, .
   + '[data-editor-id="view-modes"], [data-editor-id="topright"], [data-editor-id="topleft"], [data-editor-id="bl"], [data-editor-id="br"]';
 const GAP = 3;
 
-interface Box { left: number; top: number; right: number; bottom: number }
+export interface Box { left: number; top: number; right: number; bottom: number }
 const hits = (a: Box, b: Box) => a.left < b.right + GAP && b.left < a.right + GAP && a.top < b.bottom + GAP && b.top < a.bottom + GAP;
 const shifted = (b: Box, dx: number, dy: number): Box => ({ left: b.left + dx, right: b.right + dx, top: b.top + dy, bottom: b.bottom + dy });
 const shown = (el: HTMLElement) => el.style.display !== 'none' && !el.hidden && !el.classList?.contains('held') && el.offsetParent !== null;
@@ -25,8 +25,9 @@ function placed(el: HTMLElement, bounds: DOMRect): Box {
   return { left: x - w / 2, right: x + w / 2, top: y - h / 2, bottom: y + h / 2 };
 }
 
-/** @param labels The `#labels` layer. @param bounds The canvas's client rectangle. */
-export function deconflictLabels(labels: HTMLElement, bounds: DOMRect): Map<HTMLElement, { x: number; y: number }> {
+/** @param labels The `#labels` layer. @param bounds The canvas's client rectangle. @param clearOf What a label stands
+ * beside rather than over, where there is room (the piece being moved, for a label with words), as a client box. */
+export function deconflictLabels(labels: HTMLElement, bounds: DOMRect, clearOf: ReadonlyMap<HTMLElement, Box> = new Map()): Map<HTMLElement, { x: number; y: number }> {
   const shifts = new Map<HTMLElement, { x: number; y: number }>();
   const movable: HTMLElement[] = [];
   const seen = new Set<HTMLElement>();
@@ -50,9 +51,10 @@ export function deconflictLabels(labels: HTMLElement, bounds: DOMRect): Map<HTML
     // A gap figure belongs to its line: it may only slide along the line's height, never float off it to another place.
     const allowed = el.classList.contains('clearance') ? steps.filter(([, dy]) => dy === 0) : steps;
     const fits = ([dx, dy]: readonly [number, number]) => { const b = shifted(box, dx, dy); return inside(b) && !taken.some(t => hits(b, t)); };
+    const piece = clearOf.get(el), beside = piece && allowed.find(step => fits(step) && !hits(shifted(box, step[0], step[1]), piece));
     // A selected fitting's height reads along its own edge: slide it up or down that edge before moving it aside, so it never
     // lands where it looks like another part's height.
-    const free = (el.classList.contains('item-height') ? allowed.filter(([dx]) => dx === 0).find(fits) : undefined) ?? allowed.find(fits);
+    const free = beside ?? (el.classList.contains('item-height') ? allowed.filter(([dx]) => dx === 0).find(fits) : undefined) ?? allowed.find(fits);
     // A read-only figure with no free spot steps aside rather than cover a control; an editable one stays.
     if (!free && !el.hasAttribute('data-measurement-badge')) { el.style.display = 'none'; continue; }
     const spot = free ?? [0, 0];
