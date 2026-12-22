@@ -6,12 +6,29 @@ import type { StudioContext } from '../catalog/studio-context';
 export * from './decor-types';
 
 // Decor identity and stock assembly are separate: the same facing can cover 18mm
-// furniture boards, a 6mm backing or a 38mm laminate worktop.
+// furniture boards, a 25mm shelf, a 6mm backing or a 38mm laminate worktop.
 const panels = [...baseDecors.filter(s => !s.allowedZones.includes('worktop')), ...libraryDecors, ...collectionDecors, ...glassDecors]
   .map(s => ({
     ...s,
     allowedZones: s.allowedZones.includes('carcass') && !s.allowedZones.includes('drawers') ? [...s.allowedZones, 'drawers'] as const : s.allowedZones,
   }));
+
+/**
+ * The makers whose melamine-faced board is sold 25 mm thick too, with the page that says so (looked up in December 2026).
+ * Each says it of its range, not decor by decor, and some decors are made to order: to confirm with the supplier.
+ * Lacquered MDF and a laminate on MDF would need a page of their own, so those have no 25 mm stock.
+ */
+const THICK_BOARD_MM = 25;
+const THICK_BOARD_MAKERS: Readonly<Record<string, string>> = {
+  Egger: 'https://kattangroup.jo/sites/default/files/2021-12/low_JOB-8285_MASTER_OS-EN_Availability_Guide.pdf',
+  Kronospan: 'https://lawcris.co.uk/media/product-files/file/Kronospan_Melamine_Faced_Chipboard_Technical_Data_Sheet.pdf',
+  'Swiss Krono': 'https://www.swisskrono.com/pl-en/products/furniture-products/melamine-faced-boards/technical-data/',
+  Cleaf: 'https://www.cleaf.it/en/pannello/fa45penelope',
+};
+/** Melamine on chipboard: PerfectSense (PM) is a lacquered board, also where its entry names no construction. */
+const melamineFaced = (s: BoardDecorSKU) => (s.construction ?? 'melamine') === 'melamine' && s.surfaceStructure !== 'PM';
+const soldThicker = (s: BoardDecorSKU) => s.allowedZones.includes('carcass') && melamineFaced(s) && Object.hasOwn(THICK_BOARD_MAKERS, s.manufacturer);
+
 export const decorCatalog: readonly BoardDecorSKU[] = [
   ...panels,
   ...baseDecors.filter(s => s.allowedZones.includes('worktop')),
@@ -19,6 +36,9 @@ export const decorCatalog: readonly BoardDecorSKU[] = [
     allowedZones: ['worktop'] as const, thicknessMm: 38, grainDirection: 'horizontal' as const,
     edgeBand: { thicknessMm: 1, matching: true },
     edgeBandingSpec: 'Matching laminate on 38mm worktop substrate; sealed exposed cut ends' })),
+  ...panels.filter(soldThicker).map(s => ({ ...s, id: `${s.id}-board-${THICK_BOARD_MM}`, stockOf: s.id,
+    allowedZones: ['carcass'] as const, thicknessMm: THICK_BOARD_MM,
+    edgeBandingSpec: `${s.edgeBandingSpec}, wide enough for the ${THICK_BOARD_MM}mm edge` })),
   ...panels.filter(s => s.category === 'textile_leather' || s.allowedZones.includes('carcass')).map(s => ({ ...s,
     id: `${s.id}-backing-6`, allowedZones: ['backing'] as const, thicknessMm: 6,
     edgeBand: { thicknessMm: 0, matching: true },

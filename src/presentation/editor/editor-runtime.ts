@@ -132,10 +132,12 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 history.checkpoint(model.snapshot());
                 inspector.histUI();
             } };
+        // Said over an open panel, at every screen size: what an edit that was taken did not find, or why one was not taken.
+        const announce = (message: string) => shell.toast(message, undefined, 8000, true);
         const sceneCommands = withDesignAnalytics(createSceneCommands(() => model.scene, { checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
-            report: message => shell.toast(message), announce: message => shell.toast(message, undefined, 8000, true), track, studioCtx: catalog, startingRoom }), track);
+            report: message => shell.toast(message), announce, track, studioCtx: catalog, startingRoom }), track);
         const commands = createDesignCommands(specOffered.studioCtx, () => model.activeCabinet().state, {
-            getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), refused: reason => shell.toast(reason, undefined, 8000, true), changed: keep => inspector.update(keep),
+            getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), announce, refused: announce, changed: keep => inspector.update(keep),
             checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
             closeInspector: () => inspector.hidePop(), milestone: key => shellState.G[key] = 1,
             selectionChanged: value => {

@@ -3,6 +3,7 @@ import { overlaysFronts, piecefronts } from '../../domain/drawings/fronts';
 import { hasDrawers } from '../../domain/make/board-values';
 import { getDecor, type BoardDecorSKU, type TargetZone } from '../../domain/materials/decor-catalog';
 import { browseMaterials, materialFilters, type MaterialFilter } from '../../domain/materials/material-browser';
+import { chosenBoard } from '../../domain/materials/material-stocks';
 import { boardFinishZones, decorAllowedOnPiece, resolveMaterials } from '../../domain/materials/configured-materials';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
@@ -101,7 +102,9 @@ export function createMaterialPanel(studioCtx: StudioContext, document: Document
   const currentDecor = (zone: TargetZone) => {
     const m = resolveMaterials(design ?? {}), field = { fronts: m.frontDecorId, carcass: m.carcassDecorId, worktop: m.worktopDecorId,
       backsplash: m.backsplashDecorId } as Partial<Record<TargetZone, string | undefined>>;
-    return field[zone];
+    // The board its card is: a piece can be cut from another thickness of it (`chosenBoard`).
+    const id = field[zone];
+    return id && chosenBoard(studioCtx, id);
   };
   const image = (sku: BoardDecorSKU) => sku.pbr.swatchUrl ?? sku.pbr.textureUrl;
   const paint = (pic: HTMLElement, sku: BoardDecorSKU | null) => {
