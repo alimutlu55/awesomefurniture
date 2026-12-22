@@ -35,6 +35,7 @@ svg.kitchen-art{filter:none}
 /* Finish: the piece's boards. Fronts: its doors (where it has whole-front doors), handles and fittings' metal. */
 #left[data-context-section="fronts"] [data-wardrobe-controls="material"],
 #left[data-context-section="handles"] [data-wardrobe-controls="handles"],
+#left[data-context-section="legs-top"] [data-wardrobe-controls="legs-top"],
 #left[data-context-section="leaf-front"] [data-wardrobe-controls="leaf-panel"],
 #left[data-context-section="drawer-front"] [data-wardrobe-controls="leaf-panel"],
 #left[data-context-section="leaf-material"] [data-wardrobe-controls="leaf-panel"],
@@ -113,6 +114,11 @@ svg.kitchen-art{filter:none}
 /* Fill the gap beside a kitchen unit: a quiet text button under Width. */
 .fill-gap{display:block;margin:2px 0 10px;padding:7px 12px;border:1px dashed #a8987c;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .fill-gap[hidden]{display:none}
+/* The taps that fit a piece into its room, under its sizes (fit-to-room-fields.ts). */
+.fit-to-room[hidden]{display:none}
+#app .fit-to-room .fill-gap{width:100%;min-height:44px;margin:12px 0 0;border:1px solid var(--line);border-radius:12px;text-align:center}
+#app .fit-to-room .fill-gap[hidden]{display:none}
+#app .fit-to-room .fill-gap[aria-disabled="true"]{opacity:.5}
 /* The Cabinets panel is sectioned: base, sinks and appliances, wall, tall. */
 .kitchen-group{grid-column:1/-1;margin:8px 2px 0;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#7d725f}
 .kitchen-group:first-child{margin-top:0}
@@ -139,19 +145,6 @@ svg.kitchen-art{filter:none}
 .door-hang>span{font-size:12px;font-weight:600;color:var(--mute,#7d725f)}
 .door-hang-seg{display:inline-flex;gap:3px;padding:3px;border-radius:12px;background:rgba(0,0,0,.05)}
 .door-hang-seg button{min-width:48px;height:28px;min-height:28px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ink,#3d3528);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
-/* Four choices on one line; in a language whose words are longer they go under the row's name. */
-.leg-styles{margin:10px 0 4px}
-.leg-styles[hidden]{display:none!important}
-.leg-styles>span{display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--mute,#7d725f)}
-.leg-styles>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-@media(max-width:900px){.leg-styles>div{grid-template-columns:repeat(5,minmax(0,1fr))}}
-#app .leg-styles button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-width:0;height:auto;min-height:44px;padding:0 2px 6px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink,#3d3528);font:inherit;font-size:11px;font-weight:600;line-height:1.2;overflow:hidden;cursor:pointer}
-.leg-styles svg{width:100%;height:58px}
-.leg-styles .leg-piece{fill:color-mix(in srgb,var(--ink,#3d3528) 14%,transparent)}
-.leg-styles .leg-shape{fill:color-mix(in srgb,var(--ink,#3d3528) 62%,transparent)}
-#app .leg-styles button:is(.on,[aria-pressed="true"]){border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
-.leg-colours button{display:inline-flex;align-items:center;gap:5px;min-width:0;padding:0 8px}
-.leg-colours i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 #app .door-hang-seg button:is(.on,[aria-pressed="true"]):not(:disabled){background:var(--acc);color:var(--panel,#fff)}
 :host([data-theme="dark"]) .door-hang-seg{background:rgba(255,255,255,.08)}
 :host([data-theme="dark"]) .door-hang-seg button.on,:host([data-theme="dark"]) .door-hang-seg button[aria-pressed="true"]{background:rgba(255,255,255,.16);color:#fff}
@@ -336,27 +329,6 @@ svg.kitchen-art{filter:none}
 .run-size-field input::-webkit-inner-spin-button{-webkit-appearance:none}.run-size-field small{font-size:12px;color:#66625b}
 .fill-gap.run-fit{width:100%;height:50px;margin:10px 0;border:0;border-radius:12px;background:#35352f;color:#f6f3ee;font-size:15px;font-weight:600}
 .run-size-note{margin:0;font-size:13px;line-height:1.4;color:#57534c}
-/* Filler strips in Size: the two taps that fit the piece with them, then one row a wall, its strip's width while it is on, and a switch (wall-strip-fields.ts). */
-.wall-strips{margin:16px 0 6px;padding-top:12px;border-top:1px solid var(--line,#d9cfbd);font-size:13px}
-.wall-strips[hidden],.strip-row [hidden],.strip-row[hidden]{display:none!important}
-.wall-strips>b{font-weight:600}
-.wall-strips>p{margin:3px 0 6px;font-size:12px;line-height:1.35;color:var(--mute,#66625b)}
-#app .wall-strips .fill-gap{width:100%;min-height:44px;margin:8px 0}#app .wall-strips .fill-gap[aria-disabled="true"]{opacity:.5}
-.strip-row{display:flex;align-items:center;gap:10px;min-height:46px}
-.strip-row>span{flex:1;min-width:0;color:#64615b}
-.strip-width{display:flex;align-items:center;gap:4px;box-sizing:border-box;width:92px;height:36px;padding:0 10px;border-radius:12px;background:var(--seg,#fff7)}
-#app .strip-width input{flex:1;min-width:0;width:0;height:100%;min-height:0!important;margin:0;padding:0!important;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:15px;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
-#app .strip-width input::-webkit-inner-spin-button,#app .strip-width input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.strip-width:focus-within{outline:2px solid var(--ink,#3d3528);outline-offset:1px}
-.strip-width small{font-size:12px;color:var(--mute,#66625b)}
-#app .strip-switch{flex:none;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;position:relative;width:44px;height:26px;min-width:0;min-height:0;padding:3px;border:0;border-radius:999px;background:var(--line,#d9cfbd);cursor:pointer;transition:background .18s}
-#app .strip-switch::after{content:"";position:absolute;inset:-9px -4px}
-.strip-switch i{width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
-#app .strip-switch[aria-checked="true"]{background:var(--ink,#3d3528)}
-.strip-switch[aria-checked="true"] i{transform:translateX(18px)}
-#app .strip-switch:focus-visible{outline:2px solid var(--ink,#3d3528);outline-offset:2px}
-@media (max-width:900px){#app .strip-width input{font-size:16px!important}.strip-width{height:42px}}
-@media (prefers-reduced-motion:reduce){#app .strip-switch,.strip-switch i{transition:none}}
 /* Fittings' Knee space card (knee-space-card.ts): ticked while the section is open to the floor. */
 #app #pop2 .mobile-add-products [data-knee-space]{position:relative}
 #app #pop2 .mobile-add-products [data-knee-space].on::after{content:'✓';position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;background:var(--acc);color:#fff;font:700 11px/18px system-ui;text-align:center}

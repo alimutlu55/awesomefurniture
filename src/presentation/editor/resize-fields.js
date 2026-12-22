@@ -1,6 +1,5 @@
 import { createKitchenConstructionFields } from './kitchen-construction-fields';
-import { createPieceStandFields } from './piece-stand-fields';
-import { createWallStripFields } from './wall-strip-fields';
+import { syncFitToRoomFields } from './fit-to-room-fields';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { setCabinetWidths } from '../../domain/kitchen/kitchen-fit';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -34,7 +33,6 @@ export function createCabinetSizeSync(studioCtx, dom, model) {
  */
 export function createResizeFields({ studioCtx }) {
   requireStudioCtx(studioCtx, 'createResizeFields');
-  const { syncPieceStandFields } = createPieceStandFields({ studioCtx }), { syncWallStripFields } = createWallStripFields({ studioCtx });
   const { syncKitchenConstruction } = createKitchenConstructionFields({ studioCtx });
 
   /** Size fields and sliders take the selected furniture's limits (a wall cabinet's are not a wardrobe's). A slider
@@ -45,8 +43,7 @@ export function createResizeFields({ studioCtx }) {
    * @param {Record<'w' | 'h' | 'd', readonly [number, number]>} [sizes] */
   function syncCabinetSizeLimits(dom, design, editingSize, sizes = furnitureModule(design).sizes(studioCtx, design)) {
       syncKitchenConstruction(dom, design);
-      syncPieceStandFields(dom, design);
-      syncWallStripFields(dom);
+      syncFitToRoomFields(dom);
       for (const axis of /** @type {const} */ (['w', 'h', 'd'])) {
           const min = String(Math.min(sizes[axis][0], design[axis])), max = String(Math.max(sizes[axis][1], design[axis]));
           const input = /** @type {HTMLInputElement} */ (dom.$('#' + axis));

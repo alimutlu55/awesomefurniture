@@ -77,7 +77,12 @@
 .resize-recovery .refit-action{order:1}
 /* A wardrobe's split/merge controls live beside its other dimensions. */
 #app #left[data-shaped][data-context-section="resize"]:not([data-room-resize]) [data-wardrobe-controls="sections"]{display:block}
-#app #left[data-shaped][data-context-section="resize"] [data-wardrobe-controls="sections"]>h2{display:block!important;font:600 13px system-ui;margin:16px 0 6px}
+#app #left[data-context-section="resize"] [data-wardrobe-controls="sections"]>h2{display:none!important}
+#left[data-context-section="resize"] #section-row{margin:12px 0 0}
+#left[data-context-section="resize"] #section-row>span{font-size:13px}
+#left[data-context-section="resize"] #nseg{padding:3px;gap:0;border-radius:12px;background:var(--seg)}
+#app #left[data-context-section="resize"] #nseg button{height:36px;min-height:36px;border-radius:8px;background:transparent}
+#left[data-context-section="resize"] #section-count{height:36px;background:transparent}
 
 /* Furniture dimensions stay in reach above the drawing, including on phone sheets. */
 #wardrobe-size-drawing .surface-shape-fields{margin:0 0 12px;gap:8px}
@@ -92,19 +97,14 @@
  margin-top:10px;flex-direction:row;align-items:center;justify-content:space-between;color:var(--mute)
 }
 #wardrobe-size-drawing .surface-shape-placement .surface-shape-field .size-field{width:calc((100% - 16px)/3)!important}
-@media(min-width:901px){
- #wardrobe-size-drawing .surface-shape-actions:has([data-shape-act="flip"][hidden]):has([data-shape-act="reset"][hidden]){display:none}
-}
+/* The toolbar has Undo and Redo. */
+#wardrobe-size-drawing .surface-shape-actions :is([data-shape-act="undo"],[data-shape-act="redo"]){display:none}
+#wardrobe-size-drawing .surface-shape-actions:has([data-shape-act="flip"][hidden]):has([data-shape-act="reset"][hidden]){display:none}
 #wardrobe-size-drawing .surface-shape-hint{margin:8px 0 0;text-align:center}
 #wardrobe-size-drawing .surface-shape-svg{max-height:min(34vh,300px)}
-#left .construction-options{margin:12px 0 0;border-block:1px solid var(--line);font-size:13px}
-#left .construction-options summary{padding:14px 0;cursor:pointer;font-weight:600;color:var(--ink)}
-#left .construction-options[open]{padding-bottom:8px}
-#left .construction-options .top-row{flex-wrap:wrap;gap:6px 10px}
-#left .construction-options .top-row .door-hang-seg{flex-wrap:wrap}
-#left .construction-options .top-row button{padding:0 8px;white-space:nowrap}
-#left .construction-options .top-row button[aria-disabled="true"]{opacity:.45}
 @media(max-width:900px){
- #wardrobe-size-drawing .surface-shape-svg{max-height:clamp(150px,calc(50vh - 172px),260px)}
+ /* The sizes, the drawing, the fit and the sections on one screen. */
+ #app.props-open:not(.inspecting):has(#left[data-shaped][data-context-section="resize"]:not([data-room-resize])){--mobile-sheet-max-height:56vh;--mobile-settings-sheet-height:min(56vh,calc(100vh - 176px - var(--safe-top) - var(--safe-bottom)))}
+ #wardrobe-size-drawing .surface-shape-svg{max-height:clamp(150px,calc(50vh - 212px),260px)}
  #wardrobe-size-drawing .surface-shape-stage{margin-inline:0}
 }

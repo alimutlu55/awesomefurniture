@@ -311,11 +311,10 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         dividerUI();
     }
     function sectionsUI() {
-        const ws = geometry.widths(), mn = geometry.maxN();
+        const mn = geometry.maxN();
         $('#section-count').textContent = String(model.activeCabinet().state.n);
         $('#sec-minus').disabled = model.activeCabinet().state.n <= 1;
         $('#sec-plus').disabled = model.activeCabinet().state.n >= mn;
-        $('#section-diagram').innerHTML = ws.map((w, i) => '<button type="button" data-sec="' + i + '" aria-label="Section ' + (i + 1) + '" aria-pressed="' + (i === model.activeCabinet().state.sel) + '" title="Section ' + (i + 1) + ' · ' + measureNumber(w) + unitSuffix() + '" class="' + (i === model.activeCabinet().state.sel ? 'on' : '') + '" style="flex:' + w + '"><span class="mobile-section-label">' + (i + 1) + '</span></button>').join('');
         syncKneeSpaceCard(dom, model.activeCabinet().state);
     }
     function openPillMenu(btn) {

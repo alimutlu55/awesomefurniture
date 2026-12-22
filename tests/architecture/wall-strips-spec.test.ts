@@ -104,7 +104,7 @@ test('Make for agents lists the strips at what is cut, their battens and the ste
 
 test('a top of the piece\'s own beside its strips: one that stands out in front leaves them, one that stands out at the sides takes theirs, with the reason', () => {
   const start = (steps: unknown[]) => check({ room: alcove, wardrobes: [{ against: 1, doors: 'hinged', height: 245, strips: { left: true, right: true, top: true }, steps }] });
-  for (const thickness of [18, 25, 38]) for (const front of [0, 20]) for (const edge of ['square', 'rounded', 'slanted']) {
+  for (const thickness of [18, 25, 38]) for (const front of ['flush', 20]) for (const edge of ['square', 'rounded', 'slanted']) {
     const name = `${thickness} mm, ${front} out, ${edge}`, made = start([{ do: 'top', thickness, front }]);
     const shaped = check({ edit: [{ piece: 1, steps: [{ do: 'top', edge }] }] }, sceneOf(made)), kept = shaped.result.ok ? shaped : made;
     assert.deepEqual(built(kept).wardrobes[0].strips, { left: 5, right: 5, top: 5 }, name);

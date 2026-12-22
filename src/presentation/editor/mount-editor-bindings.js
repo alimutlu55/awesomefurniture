@@ -13,10 +13,10 @@ import { createStudio2DPlanner } from './studio-2d-planner';
 import { bindSceneReset } from './scene-reset';
 import { createResizePresenter } from './resize-presenter.js';
 import { mountResizeFields } from './resize-fields.js';
-import { bindSizeRows } from './size-rows';
+import { bindFitToRoomFields } from './fit-to-room-fields';
 import { bindKneeSpaceCard } from './knee-space-card';
 import { bindDividerClose, bindDividerGap, bindDividerHeight, bindDividerRemove } from './bindings/divider.js';
-import { bindSecMinus, bindSecPlus, bindSectionDiagram } from './bindings/sections.js';
+import { bindSecMinus, bindSecPlus } from './bindings/sections.js';
 import { bindCabinetDimensions, bindFinishSwatches, bindDoorChoice, renderDoorChoices, bindWardrobeSelect, bindWardrobeAdd, bindResetAll } from './bindings/cabinet.js';
 import { bindPillAddMenu, bindPillMenuDismiss, bindAddPanel } from './bindings/add-menu.js';
 import { bindUndoButton, bindRedoButton, bindEditShortcuts } from './bindings/history.js';
@@ -75,7 +75,7 @@ export function mountEditorBindings(ports) {
         finishPicker: { start: load => finishPicker.start(load), active: () => finishPicker.active(), tap: e => finishPicker.tap(e) },
         openPanel: (section, title) => { openControls(section); leftTitle.textContent = title; }, openAdd: () => shellBindings.openSceneAdd({ dom, inspector, shell }, 'furniture'), share: () => $('#share-menu').click(),
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
-    bindSizeRows({ dom, model, sceneCommands, inspector, lifetime, shell, track });
+    bindFitToRoomFields({ dom, model, sceneCommands, inspector, lifetime, shell, track });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
     const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
@@ -105,7 +105,6 @@ export function mountEditorBindings(ports) {
     const allowAutoDesign = features.on('auto-design');
     if (allowAutoDesign) wizardBindings.bindPlanCapacity({ dom, planner, lifetime });
     bindSecMinus({ dom, commands }); bindSecPlus({ dom, commands });
-    bindSectionDiagram({ dom, inspector, model, lifetime });
     bindCabinetDimensions({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, studioCtx });
     bindPillAddMenu({ dom, commands, elements });
     bindPillMenuDismiss({ dom, lifetime, elements });
@@ -263,7 +262,7 @@ export function mountEditorBindings(ports) {
     const closeUp = createPanelCloseUp({ app: elements.app, panel: $('#left'), canvas: $('#view').querySelector('canvas') ?? $('#view'), camera, cameraState, lifetime, piece: () => model.activeCabinet(),
         frontScreen: picking.frontScreen, applies: () => model.scene.wardrobes.length > 1 && !!selectionState.focusOn && !tools.several() });
     const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish',
-        handles: 'Fronts', 'leaf-front': 'Front', 'drawer-front': 'Front', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
+        handles: 'Fronts', 'legs-top': 'Legs & top', 'leaf-front': 'Front', 'drawer-front': 'Front', 'leaf-material': 'Finish', 'drawer-material': 'Finish' };
     const openControls = key => {
         if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === key) {
             animateMobileSheetClose($('#left'));
@@ -291,7 +290,7 @@ export function mountEditorBindings(ports) {
         // A panel never moves the view: it stays as the user left it. One piece's Fronts among several moves in on it (panel-close-up.ts).
         camera.camRelease();
         if (key === 'handles') { enterDoors($('#fins')); closeUp.enter(); }
-        if (key === 'resize') inspector.update(true);
+        if (key === 'resize' || key === 'legs-top') inspector.update(true);
     };
     const resize = createResizePresenter({
         getSelection: () => model.activeCabinet().state,

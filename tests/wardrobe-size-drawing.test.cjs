@@ -27,9 +27,12 @@ function fixture(){
 test('wardrobes expose front/side drawings and compact dimension fields through the shared backend',()=>{
  const f=fixture();
  assert.equal(f.read().points.length,4);
- assert.deepEqual(f.backend.fields(f.read(),f.read().points,null).map(x=>x.label),['Width','Height','Depth','From the floor']);
+ assert.deepEqual(f.backend.fields(f.read(),f.read().points,null).map(x=>x.label),['Width','Height','Depth']);
  const side=f.read('side');assert.equal(side.points[1].x,f.state().d);
- assert.deepEqual(f.backend.fields(side,side.points,null).map(x=>x.label),['Depth','Height','From the floor']);
+ assert.deepEqual(f.backend.fields(side,side.points,null).map(x=>x.label),['Depth','Height']);
+ // How far from the floor is a size only of a piece that is off it.
+ f.state().stands='wall';
+ assert.deepEqual(f.backend.fields(f.read(),f.read().points,null).map(x=>x.label),['Width','Height','Depth','From the floor']);
 });
 test('typed drawing width, height, depth and floor position apply through validated commands with one undo each',()=>{
  const f=fixture();

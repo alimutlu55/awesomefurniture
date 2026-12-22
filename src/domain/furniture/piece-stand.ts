@@ -10,7 +10,7 @@ import { kitchenUnit, unitHangsOnWall, type KitchenUnitDef } from '../kitchen/ki
  * fronts' lower edge (front-rect.ts) and Make's hangers read it here, never a kitchen unit's key.
  */
 export type PieceStand = 'plinth' | 'floor' | 'wall';
-/** Every way a piece can stand, in the order Size offers them. */
+/** Every way a piece can stand, in the order Legs & top offers them. */
 export const PIECE_STANDS = ['plinth', 'floor', 'wall'] as const satisfies readonly PieceStand[];
 export const STAND_LABELS: Readonly<Record<PieceStand, string>> = { plinth: 'On a plinth', floor: 'On the floor', wall: 'On the wall' };
 

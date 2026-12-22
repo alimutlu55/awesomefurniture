@@ -5,12 +5,12 @@ import { currentLengthUnit, lengthWithUnit } from './length-unit-state';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 type Row = keyof TopOffer;
-const ROWS = [['thickness', 'Top thickness'], ['front', 'Top stands out in front'], ['side', 'Top stands out at the sides'], ['edge', 'Top edge']] as const satisfies readonly (readonly [Row, string])[];
+const ROWS = [['thickness', 'Thickness'], ['edge', 'Edge'], ['front', 'Overhang, front'], ['side', 'Overhang, sides']] as const satisfies readonly (readonly [Row, string])[];
 
-/** The Size panel's rows for the chosen piece's top (application/commands/top-commands.ts), under Construction with how it
- * stands (piece-stand-fields.ts): how thick it is, how far it stands out past the fronts and past the sides, and its edge.
+/** Legs & top's rows for the chosen piece's top (application/commands/top-commands.ts, legs-top-panel.ts): how thick it is,
+ * its edge, and how far it stands out past the fronts and past the sides.
  * A row that does not apply is hidden; a choice the piece cannot take now is dimmed and says why when pressed. */
-export const topRows = () => ROWS.map(([row, label]) => choiceRow('top-' + row, label, 'top-row')).join('');
+export const topRows = () => ROWS.map(([row, label]) => choiceRow('top-' + row, label)).join('');
 
 /** The change a press on one of the rows' buttons asks for, or null for any other button. */
 export function topEditOf(button: HTMLElement): TopEdit | null {
@@ -28,7 +28,7 @@ export function topEditOf(button: HTMLElement): TopEdit | null {
 const valueOf = (row: Row, option: TopOption) => row === 'edge' ? option.key : option.mm === null ? 'none' : String(option.mm);
 const labelOf = (option: TopOption) => option.label ?? lengthWithUnit(option.mm! / 10);
 
-/** A piece's top, as the Size panel offers it under the studio's items. */
+/** A piece's top, as Legs & top offers it under the studio's items. */
 export function createTopFields({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createTopFields');
   const { topOffer } = createTopChanges({ studioCtx });

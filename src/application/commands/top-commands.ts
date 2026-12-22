@@ -39,7 +39,7 @@ export interface TopEdit {
  * method as its `key`. With no `label` it is a length, shown in the person's unit. `blocked`: why the piece cannot take it as
  * it is built now. */
 export interface TopOption { readonly key: string; readonly mm?: number | null | undefined; readonly label?: string | undefined; readonly chosen: boolean; readonly blocked?: string | undefined }
-/** What Size and an agent's spec offer of a piece's top: a row with nothing in it does not apply to the piece. */
+/** What Legs & top and an agent's spec offer of a piece's top: a row with nothing in it does not apply to the piece. */
 export interface TopOffer { readonly thickness: readonly TopOption[]; readonly front: readonly TopOption[]; readonly side: readonly TopOption[]; readonly edge: readonly TopOption[] }
 
 /** The values the rows offer of how far a top may stand out, millimetres; its parameters (make/top-parameters.ts) allow any
@@ -86,20 +86,18 @@ export function createTopChanges({ studioCtx }: { readonly studioCtx: StudioCont
     const carcass = carcassThicknessMm(studioCtx, design), sorted = (values: readonly number[]) => [...new Set(values)].sort((a, b) => a - b);
     const allowed = (key: string, values: readonly number[], saved: number | undefined) => {
       const limit = limitOf(key, design);
-      return sorted([...(limit.kind === 'list' ? limit.values : values.filter(mm => allows(limit, mm))), ...(saved ? [saved] : [])]);
+      return sorted([...(limit.kind === 'list' ? limit.values.filter(mm => mm > 0) : values.filter(mm => allows(limit, mm))), ...(saved ? [saved] : [])]);
     };
     const refusal = topReachRefusal(studioCtx, design) ?? undefined, blocked = refusal === undefined ? {} : { blocked: refusal };
-    // On a piece with no front over its carcass, level with the fronts is flush: one choice.
-    const overlaid = cabinetBoards(studioCtx, design).some(b => (b.stock === 'front' || b.stock === 'door') && b.z1 > design.d + .01);
     const thickness = sorted([carcass, ...topStocks(studioCtx, design), ...(own ? [own] : [])]), fronts = allowed('topFrontReach', REACHES_MM, front);
     const sides = allowed('topSideReach', REACHES_MM, side), built = builtMethodKeys(design)[TOP_EDGE.key];
-    const level = overlaid && allows(limitOf('topFrontReach', design), 0) ? [0] : [], shapes = own !== undefined || front !== undefined || side > 0;
+    const shapes = own !== undefined || front !== undefined || side > 0;
     const edges = shapes ? studioCtx.offeredMethods(TOP_EDGE.key) : [];
     return {
       thickness: thickness.map(mm => ({ key: String(mm), mm: mm === carcass ? null : mm, label: `${mm} mm`, chosen: topThicknessMm(studioCtx, design) === mm })),
-      front: [{ key: 'flush', mm: null, label: 'Flush', chosen: front === undefined || front === 0 && !level.length },
-        ...[...level, ...fronts].map(mm => ({ key: String(mm), mm, ...(mm ? {} : { label: 'Level with fronts' }), chosen: front === mm, ...blocked }))],
-      side: [{ key: '0', mm: 0, label: 'Flush', chosen: !side }, ...sides.map(mm => ({ key: String(mm), mm, chosen: side === mm, ...blocked }))],
+      front: [{ key: 'flush', mm: null, label: 'None', chosen: !front },
+        ...fronts.map(mm => ({ key: String(mm), mm, chosen: front === mm, ...blocked }))],
+      side: [{ key: '0', mm: 0, label: 'None', chosen: !side }, ...sides.map(mm => ({ key: String(mm), mm, chosen: side === mm, ...blocked }))],
       edge: edges.map(method => {
         const set = method.key === built ? undefined : withEdge(design, method.key);
         return { key: method.key, label: method.short ?? method.label, chosen: method.key === built, ...(set && 'refusal' in set ? { blocked: set.refusal } : {}) };

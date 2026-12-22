@@ -7,7 +7,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 /**
  * The base a floor-standing piece stands on (B28), the platform's first method family: a plinth frame (two rails and
  * bearers under the base, wardrobes' and storage pieces' default), adjustable legs with a clip-on plinth board (kitchen
- * units' default, on any piece), or legs a person sees, with the floor open under it (chosen in Size, Stands). Each brings its own boards and fittings (`METHOD_PARTS`, make/method-parts.ts), its
+ * units' default, on any piece), or legs a person sees, with the floor open under it (chosen in Legs & top). Each brings its own boards and fittings (`METHOD_PARTS`, make/method-parts.ts), its
  * parameters, limits, hardware and 3D model (`METHOD_MODELS`). One `plinthHeight` for both (D10). Keys are permanent.
  */
 
