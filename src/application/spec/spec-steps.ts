@@ -34,6 +34,13 @@ export type { StepOffer, SpecStepDef } from './spec-step-types';
 const kinds = (design: EditorState, offer: StepOffer, bay: number) => FITTINGS.filter(f => f.key !== 'void' && offer.offersFitting(f.key) && fittingFit(offer.studioCtx, design, f.key, bay).ok).map(f => f.key);
 const decors = (zone: (design: EditorState) => readonly string[]) => (design: EditorState, offer: StepOffer) =>
   offer.studioCtx.offered('materials').filter(entry => zone(design).some(z => (entry.item.allowedZones as readonly string[]).includes(z))).map(entry => entry.id);
+/** A finish made for another part is refused with the one of its colour this part takes: a back is a thin board with an id of its own. */
+function ofThatPart(offer: StepOffer, part: string, id: string) {
+  const all = offer.studioCtx.offered('materials').map(entry => entry.item), asked = all.find(d => d.id === id), takes = (d: typeof all[number]) => (d.allowedZones as readonly string[]).includes(part);
+  if (!asked || takes(asked)) return;
+  const same = all.find(d => takes(d) && d.manufacturer === asked.manufacturer && d.code === asked.code && d.surfaceStructure === asked.surfaceStructure);
+  throw new Error(`${asked.name} is not made for the ${part}: ${same ? `give \`${same.id}\`, the same colour` : `catalog topic finishes with "part": "${part}" lists what is`}.`);
+}
 const SHELF_HOLDS = ['pins', 'fixed'] as const, SIDES = ['left', 'right'] as const, DOOR_HANGS = ['left', 'right', 'auto'] as const;
 /** A spec's steps checked under the studio's items. */
 export function createSpecSteps({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -118,7 +125,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
       part: { is: 'choice', what: 'The part', of: design => boardFinishZones(design), none: 'It has no finish of its own: leave this out.' },
       decor: { is: 'choice', what: 'The decor id', of: decors(design => boardFinishZones(design)), topic: 'finishes' },
     }, tools: ['piece:fronts', 'installation:fronts'],
-    run: ({ commands, value }) => { commands.setOwnDecor(value.part as never, String(value.decor)); } },
+    run: ({ commands, value, offer }) => { ofThatPart(offer, String(value.part), String(value.decor)); commands.setOwnDecor(value.part as never, String(value.decor)); } },
   { key: 'doors', does: 'Lays out the whole piece\'s doors one way, as Fronts offers; "rows" on a piece too tall for one door: a shelf board at one height in every bay, a door under it and one over it.',
     fields: { layout: { is: 'choice', what: 'The layout', of: (design, offer) => [...doorLayouts(offer.studioCtx, design, widths(offer, design)).map(layout => layout.id), ...(inRows(design, offer) ? [ROWS] : []),
         ...(shutByFittings(design, offer) ? Object.keys(doorLayoutRefusals(offer.studioCtx, design, widths(offer, design))) : [])],

@@ -2,7 +2,7 @@ import type { EditorState } from '../projects/editor-scene';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { createMakeCommands } from '../commands/make-commands';
 import { edgeEdit } from '../commands/item-edge-resize';
-import { cabinetDoors, cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
+import { cabinetDoors, cabinetDoorLeaves, DOOR_LIMITS } from '../../domain/wardrobe/door-layout';
 import type { ItemMovePlan } from '../commands/command-types';
 import { MAX_LEAVES, MAX_SLIDING_LEAVES, leafKey } from '../../domain/wardrobe/front-styles';
 import { slidingSetup, type PanelLayout } from '../../domain/wardrobe/sliding-doors';
@@ -265,7 +265,7 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
     tools: ['piece:handles'], hand: 'A door drawn over several spaces on the piece.',
     run: ({ commands, at, value }) => { commands.doorAcross(at.door, String(value.to)); } },
   { key: 'door-leaves', does: 'Sets how many leaves hang in a door: 1, 2 (a pair that meets in the middle) or more where it is wide enough; 0 takes the door off.',
-    fields: { door: { is: 'door' }, leaves: { is: 'number', what: 'How many leaves', min: 0, max: MAX_LEAVES } },
+    fields: { door: { is: 'door' }, leaves: { is: 'number', what: `How many leaves: a hinged one is at most ${DOOR_LIMITS.width} cm wide to be built`, min: 0, max: MAX_LEAVES } },
     tools: ['front:leaf-leaves', 'front:leaves-0', 'front:leaves-1', 'front:leaves-2'], sets: true,
     run: ({ design, commands, offer, at, value }) => {
       commands.setOpeningLeaves(at.leaf, Number(value.leaves));

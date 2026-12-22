@@ -133,3 +133,13 @@ test('wall left free in a corner between two hung rows is for the cabinet beside
   // Nothing hangs on the next wall: a cabinet of its own does.
   assert.match(free((await row([upper(4, 230, 60)])).made, 4)[0].fix, /^Hang wall cabinets there/);
 });
+
+test('a finish the back does not take is refused with the one it does, in the same colour', async () => {
+  const { agent, made } = await start({ wardrobes: [{ against: 1, from: 0, width: 100 }] }), finish = (decor: string) => agent.call('apply', { design: made.design, revision: 1, actions: [{ do: 'finish', piece: 1, part: 'backing', decor }] });
+  const said = (await finish('egger-u702-st9')).problems[0], named = /`(egger-u702-[\w-]+)`/.exec(said.message)?.[1];
+  assert.equal(said.path, 'actions[0]'); assert.ok(named, said.message); assert.equal((await finish(named)).ok, true);
+});
+test('how wide a leaf may be is said where its number is chosen', async () => {
+  const { agent, made } = await start({ kitchen: [upper(1, 0, 80)] }), can = await agent.call('actions', { design: made.design, piece: 1, door: '0.0' });
+  assert.match(can.actions.find((a: any) => a.do === 'door-leaves').fields.leaves.what, /at most 60 cm wide/);
+});

@@ -31,8 +31,8 @@ export function agentToolGuide(studio: string, { share, check, readyRooms }: Too
 ## Fixing what check finds
 - A finding names its \`piece\`, what was \`measured\` against which \`limit\` (millimetres), and under \`apply\` the actions that fix
   it, where there are any: send those to apply as they are.
-- With none, \`why\` says what a workshop would do. A door that meets a wall or the piece beside it: \`move\` the piece \`limit\`
-  clear of it (millimetres there, centimetres in \`move\`), or hang its doors on the other side (\`door-hang\`).
+- With none, \`why\` says what a workshop would do. A door that opens under 90°: \`move\` the piece \`limit\` clear of what it
+  meets (millimetres there), or hang its doors on the other side (\`door-hang\`).
 - \`warnings\` gives each piece's warnings, the same ones view_design gives. \`ready\` is about blocking findings only: read the
   warnings too.
 ` : '';
@@ -44,8 +44,8 @@ in the editor's own rules: what these tools build is what the person's editor op
 ## Units and names
 - Every size you give or read in a design is in centimetres. check and make measure in millimetres (a finding's \`measured\`
   and \`limit\`, a part's sizes): divide by 10 before you give one to an action.
-- Walls are numbered from 1 round the room. A place along a wall is measured inside the room from the wall's left end as
-  you face it: \`from\` to a piece's left side, \`at\` to a fixture's or furnishing's middle.
+- Walls are numbered from 1 round the room: of four, 1 is the back, 2 right, 3 front, 4 left. A place
+  along one is measured inside, from its left end as you face it: \`from\` to a piece's left side, \`at\` to a fixture's middle.
 - The plan has its own measure: \`x\` to the right and \`z\` down the page of a floor plan (view_design \`{"part": "room"}\`
   gives every corner, wall and enclosed room in it). A wall has two faces: its front, which \`from\` is measured on, and its
   back, where another room is behind it. Walls, corners and openings keep their numbers when others come and go.
