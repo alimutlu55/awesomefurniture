@@ -112,10 +112,12 @@ export function createFillCommands({ getScene, active, checkpoint, discardCheckp
       if (fit.second) report('This is as wide as one piece can be. A second one fits beside it.');
       return true;
     },
-    /** What the selected piece fitted up to the ceiling comes to, or why it cannot be; null where there is nothing to do. */
+    /** What the selected piece fitted up to the ceiling comes to, or why it cannot be; null where there is nothing to do,
+     * and for a low piece (a chest, a desk), one that would more than double: it is not meant to go up there. */
     ceilingOffer(): HeightFit | { readonly refused: string } | null {
       const cabinet = active(), fit = cabinet && under(getScene(), cabinet);
-      return !fit || 'stands' in fit && fit.stands ? null : fit;
+      if (!cabinet || !fit || 'stands' in fit && fit.stands) return null;
+      return cabinet.state.h * 2 < ('refused' in fit ? furnitureModule(cabinet.state).sizes(studioCtx, cabinet.state).h[1]! : fit.height) ? null : fit;
     },
     /** Makes the selected piece as high as it can still be stood up under the ceiling over it, and closes the rest with a
      * filler strip: one undo step. */

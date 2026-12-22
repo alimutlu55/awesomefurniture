@@ -135,8 +135,9 @@ export function createEditorTools({ dom, model, history, studioCtx, lifetime, pi
         if (picked && !ids.length) { toast('Tap the pieces to change first.'); return true; }
         openPanel(key === 'all-finish' ? 'fronts' : 'handles', key === 'all-finish' ? 'Finish' : 'Fronts');
       }
-      // Fit to wall, from the suggestion over the bar: the Size panel's own button (run-fit-offer.ts).
-      else if (key === 'fit-run') { const fit = dom.$('#fit-run'); fit.dataset.from = 'suggestion'; fit.click(); }
+      // Fit to wall and Fit between walls, from the suggestion over the bar: the Size panel's own buttons (run-fit-offer.ts,
+      // wall-strip-fields.ts).
+      else if (key === 'fit-run' || key === 'fit-walls') { const fit = dom.$('#' + key); fit.dataset.from = 'suggestion'; fit.click(); }
       else if (key === 'add') openAdd();
       else if (key === 'share') share();
       else return false;

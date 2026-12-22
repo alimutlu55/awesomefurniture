@@ -9,6 +9,7 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { drawPlan } from '../../src/domain/studio/studio-draw';
 import { doorsEqual } from '../../src/domain/wardrobe/equal-doors';
 import { alone } from './rule-fixtures';
+import { createNextSteps } from '../../src/presentation/editor/next-steps';
 import { editor, room, settled, wardrobe } from '../helpers/piece-in-room';
 
 const S = PLATFORM_STUDIO;
@@ -113,13 +114,33 @@ test('up to the ceiling · a piece as high as the room gives way to its strip, a
   assert.equal(own.commands.ceilingOffer(), null);
 });
 
-test('up to the ceiling · nothing offered on the wall or under another piece; under a sloped or a very high ceiling it is said why not', () => {
+test('up to the ceiling · nothing offered on the wall, under another piece or to a low one; under a sloped or a very high ceiling it is said why not', () => {
   const hung = editor(wardrobe({ w: 120, h: 40, n: 2, stands: 'wall' } as Partial<EditorState>), room(300, 250));
   hung.piece().y = 150;
   assert.equal(hung.commands.ceilingOffer(), null);
+  assert.equal(editor(wardrobe({ h: 90 }), room(300)).commands.ceilingOffer(), null, 'a low piece is not meant to go up there');
   const high = editor(wardrobe(), room(300, 330)).commands.ceilingOffer();
   assert.match((high as { refused: string }).refused, /too high/);
   const e = editor(wardrobe({ h: 90 }), room(300, 250));
   beside(e, 0, 200, { y: 150 }, { h: 40, stands: 'wall' } as Partial<EditorState>);
   assert.equal(e.commands.ceilingOffer(), null);
+});
+
+test('the next step · a piece that all but fills the space between two walls is offered the fit, before Auto design and Make, and no longer once it stands', async () => {
+  const steps = (e: ReturnType<typeof editor>) => createNextSteps({ model: e.model, studioCtx: S })('wardrobe').map(s => s.step);
+  for (const [w, x] of [[180, 10], [214, 0], [220, 0]] as const) {
+    const e = editor(wardrobe({ w }), room(220), x);
+    assert.deepEqual(steps(e), ['fit-between-walls', 'auto-design']);
+    assert.ok(e.commands.fillSpace());
+    await settled();
+    assert.deepEqual(steps(e), ['auto-design']);
+  }
+  // Room to pass beside it, a neighbour, or an inside that does not take it: not offered.
+  assert.deepEqual(steps(editor(wardrobe({ w: 180 }), room(400))), ['auto-design']);
+  const e = editor(wardrobe({ w: 90, n: 1 }), room(220), -65);
+  beside(e, 65, 90);
+  assert.deepEqual(steps(e), ['auto-design']);
+  const least = editor(wardrobe({ w: 60, n: 1, secs: [[{ k: 'drawer', h: 22 }], [], [], [], [], []] }), room(300));
+  while (least.commands.setCabinetSize('w', least.piece().state.w - 1)) { /* to its narrowest */ }
+  assert.deepEqual(steps(editor(least.piece().state, room(least.piece().state.w + 2))), ['make']);
 });

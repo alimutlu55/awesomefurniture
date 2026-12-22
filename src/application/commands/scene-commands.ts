@@ -125,13 +125,14 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
     }, addKitchenUnit, studioCtx });
     const align = createAlignCommands(studioCtx, getScene, collision);
     const late = { size: (_axis: 'w' | 'h', _value: number) => false };
-    const fill = createFillCommands({ studioCtx, getScene, active, checkpoint, discardCheckpoint, report, resize: (axis, value) => late.size(axis, value) });
+    // Pressed in the Size panel, which hides a passing message: what they say has to be read there.
+    const fill = createFillCommands({ studioCtx, getScene, active, checkpoint, discardCheckpoint, report: announce, resize: (axis, value) => late.size(axis, value) });
     const commands = {
         ...createKitchenConstructionCommands(studioCtx, getScene, checkpoint, report),
         ...createPieceStandCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
             hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx) }),
         ...createCornerCommands(studioCtx, { checkpoint, report, active }),
-        ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, resize: (axis, value) => late.size(axis, value) }),
+        ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report: announce, active, resize: (axis, value) => late.size(axis, value) }),
         /** A new default design, replacing every wardrobe and the entire room in one undo step. */
         resetScene() {
             checkpoint();

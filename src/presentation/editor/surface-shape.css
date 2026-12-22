@@ -97,7 +97,6 @@
 }
 #wardrobe-size-drawing .surface-shape-hint{margin:8px 0 0;text-align:center}
 #wardrobe-size-drawing .surface-shape-svg{max-height:min(34vh,300px)}
-#wardrobe-size-drawing .fill-gap{margin:10px 0 0;min-height:40px;width:100%}
 #left .construction-options{margin:12px 0 0;border-block:1px solid var(--line);font-size:13px}
 #left .construction-options summary{padding:14px 0;cursor:pointer;font-weight:600;color:var(--ink)}
 #left .construction-options[open]{padding-bottom:8px}

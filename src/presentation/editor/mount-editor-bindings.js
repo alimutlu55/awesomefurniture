@@ -57,7 +57,7 @@ export function mountEditorBindings(ports) {
     bindSceneReset({ dom, selectionState, interactionState, plannerState, shellState, inspector,
         interactions, planner, shell, camera, sceneCommands, lifetime });
     bindPieceStandFields({ dom, inspector, sceneCommands, lifetime });
-    bindWallStripFields({ dom, model, inspector, sceneCommands, lifetime });
+    bindWallStripFields({ dom, model, inspector, sceneCommands, lifetime, shell, track });
     mountResizeFields({ dom, lifetime, model, history, refresh: () => inspector.update(true),
         fields: [{ input: $('#iw'), axis: 'width' }, { input: $('#ih'), axis: 'height' },
             { input: $('#dgap0'), axis: 'before' }, { input: $('#dgap1'), axis: 'after' }],

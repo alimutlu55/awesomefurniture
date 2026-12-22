@@ -149,9 +149,9 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             $('#' + key + 'v').textContent = measureNumber(value) + unitSuffix();
             if (i.type === 'range') i.setAttribute('aria-valuetext', measureNumber(Number(i.value)) + unitSuffix());
         });
-        // The room beside a kitchen unit that it could grow to fill.
+        // The room beside a kitchen unit that it could grow to fill; any other piece is offered it with its filler strips.
         const fill = /** @type {HTMLButtonElement} */ ($('#fill-gap')), room = sceneCommands.fillableSpace();
-        fill.hidden = room < .05;
+        fill.hidden = room < .05 || !!sceneCommands.fillOffer();
         if (!fill.hidden) fill.textContent = 'Fill the ' + measureNumber(room) + unitSuffix() + ' gap beside it';
         syncCabinetSize(model.activeCabinet().state, selectionState.editingSize);
         for (const panel of [shapeInspector, studioPanel, kitchenPanel, roomFields]) panel?.render();
