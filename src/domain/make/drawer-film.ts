@@ -1,4 +1,5 @@
 import type { DrawerBox } from './drawer-box';
+import { boxMaking } from './make-instructions';
 import type { MakePiece } from './make-parts';
 import type { Vec3 } from './make-measures';
 import { INSTALL_EACH, turnAt, type Playhead, type Timeline } from './make-timeline';
@@ -112,14 +113,15 @@ export function installWindow(piece: MakePiece, tl: Timeline, k: number): readon
 }
 
 /** A box board's own move while its chapter puts it on the box (in the box's frame): the bottom swung up into the front's
- * groove, a side lowered over the bolts, the back swung shut over the bottom's edge. */
-function onTheBox(piece: MakePiece, tl: Timeline, ph: Playhead, d: DrawerBox, board: number): DrawerPose {
+ * groove, a side lowered onto its front, the back swung shut over the bottom's edge or lowered as the sides are, as the box is
+ * built (drawer-box-methods.ts). */
+export function onTheBox(piece: MakePiece, tl: Timeline, ph: Playhead, d: DrawerBox, board: number): DrawerPose {
   if (tl.boardStep[board] !== ph.step) return shifted([0, 0, 0]);
   // Carried in over the first half of its turn (held open, the back hooked over the bottom's edge), then put on.
   const settle = 1 - ease((turnAt(tl, ph, board) - .55) / .4), bottom = piece.boards[d.bottom]!, cx = (bottom.x0 + bottom.x1) / 2, cy = (bottom.y0 + bottom.y1) / 2;
   if (board === d.bottom) { const g: Vec3 = [cx, cy, bottom.z1]; return { angle: BOTTOM_IN * settle, ref: g, at: g }; }
-  if (board === d.back) { const g: Vec3 = [cx, cy, bottom.z0]; return { angle: -BACK_OPEN * settle, ref: g, at: g }; }
-  if (d.sides.includes(board)) return shifted([0, 0, -SIDE_DROP * settle]);
+  if (board === d.back && boxMaking(piece).backGoesOn === 'swung') { const g: Vec3 = [cx, cy, bottom.z0]; return { angle: -BACK_OPEN * settle, ref: g, at: g }; }
+  if (board === d.back || d.sides.includes(board)) return shifted([0, 0, -SIDE_DROP * settle]);
   return shifted([0, 0, 0]);
 }
 

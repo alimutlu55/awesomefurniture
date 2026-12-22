@@ -9,7 +9,7 @@ import { hingeDrawer } from '../../src/domain/drawings/manufacturing-rules/hinge
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { alone, goldenWardrobes } from './rule-fixtures';
-import { BOTTOM_PLAY, GROOVE_WIDTH } from '../../src/domain/make/drawer-box';
+import { GROOVE } from '../../src/domain/make/drawer-bottom';
 import { HARDWARE, RUNNER_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { TOOLS } from '../../src/domain/hardware/tools';
 import { drawerHand, stepNotes } from '../../src/domain/make/make-instructions';
@@ -67,7 +67,7 @@ test('the bottom slides into its grooves with an equal gap each end; the grooves
   for (const d of mp.drawers ?? []) {
     const bottom = mp.boards[d.bottom]!, [l, r] = d.sides.map(k => mp.boards[k]!) as [typeof bottom, typeof bottom];
     const gapLeft = Math.round((bottom.x0 - (l.x1 - GROOVE_DEPTH)) * 100) / 100, gapRight = Math.round((r.x0 + GROOVE_DEPTH - bottom.x1) * 100) / 100;
-    assert.equal(gapLeft, BOTTOM_PLAY); assert.equal(gapRight, BOTTOM_PLAY);
+    assert.equal(gapLeft, GROOVE.play); assert.equal(gapRight, GROOVE.play);
     for (const k of [d.front, ...d.sides, d.back]) {
       const g = mp.grooves.find(q => q.board === k)!, depth = Math.min(...[0, 2].map(a => g.hi[a]! - g.lo[a]!));
       assert.equal(Math.round(depth * 100) / 100, GROOVE_DEPTH, `${mp.boards[k]!.name} groove depth`);
@@ -116,7 +116,7 @@ test('a drawer takes what the flat-pack drawer manual counts, step by step, once
 test('the runners step says where each runner goes; box sides are named left and right', () => {
   const mp = made(wardrobe), k = mp.steps.findIndex(s => s.stage === 'drawer-runners'), places = stepNotes(mp, k).runners;
   assert.equal(places.length, 4, 'two drawers, a runner on each side');
-  for (const p of places) { assert.deepEqual(p.screws, [37, 69]); assert.ok(p.peg > p.screws[1]!); }
+  for (const p of places) { assert.deepEqual(p.screws, [37, 69]); assert.ok(p.peg! > p.screws[1]!); }
   const hands = mp.parts.map(p => drawerHand(mp, p)).filter(h => h);
   assert.ok(hands.includes('left') && hands.includes('right'));
   assert.equal(hardwareDisplay({ kind: 'dowel', size: '8 × 30 expanding' }).name, 'Expanding dowel');
@@ -167,7 +167,7 @@ test('the bottom\'s groove is 6.5 mm for the 6 mm bottom; the runner hook goes u
     const bottom = mp.boards[d.bottom]!, back = mp.boards[d.back]!;
     for (const k of [d.front, ...d.sides, d.back]) {
       const g = mp.grooves.find(q => q.board === k)!;
-      assert.equal(Math.round((g.hi[1] - g.lo[1]) * 100) / 100, GROOVE_WIDTH);
+      assert.equal(Math.round((g.hi[1] - g.lo[1]) * 100) / 100, GROOVE.height);
       assert.equal(Math.round((g.lo[1] - bottom.y0) * 100) / 100, 0, 'the bottom rests on the groove\'s lower side');
     }
     const hooks = mp.holes.filter(h => h.board === d.back && h.kind === 'runner');

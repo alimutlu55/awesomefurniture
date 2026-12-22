@@ -1,6 +1,7 @@
 import type { FixingSpec, HardwareEntry } from './hardware-types';
 import { OWN_RUNNER } from './own-runner';
-import { mountingOf, runnerScrew, type RunnerGeometry, type RunnerLength } from './runner-geometry';
+import { railMembers, runnerScrew, type RunnerGeometry, type RunnerLength } from './runner-geometry';
+import { UNDER_SIDES } from './runner-under-sides';
 
 /** The hole for a System 32 runner's rear peg: the System 32 slot nearest `PEG_IN` from the runner's rear end, in from the
  * side's front edge. */
@@ -10,7 +11,7 @@ const system32 = (lengthMm: number): RunnerLength => ({
 });
 
 /** The app's own runner: the usual bottom-mounted pair of a flat-pack drawer. Its box is as long as it is. */
-const BOTTOM_MOUNT: RunnerGeometry = {
+const BOTTOM_MOUNT: RunnerGeometry<'under-sides'> = {
   mounting: 'under-sides',
   lengths: [250, 270, 300, 350, 400, 450, 500, 550, 600].map(system32),
   widthLessMm: 25,
@@ -26,18 +27,55 @@ const BOTTOM_MOUNT: RunnerGeometry = {
   // The hook midway through an 18 mm back.
   hold: { hook: { inMm: 9, dMm: 6, depthMm: 10 }, pin: { insideMm: 15, behindMm: 30, dMm: 10 } },
 };
+/** The screws a hidden runner of this length goes on with, in from the cabinet's front edge: two at the front and one or two at
+ * the back. The sheet draws one more, lower and further back, in 550 and 600 and gives it no dimension, so it is left out. */
+const hiddenScrews = (lengthMm: number): readonly number[] => [LINE, LINE + PITCH, ...lengthMm < 300 ? [197] : lengthMm < 380 ? [261] : [261, 293]];
+/**
+ * A hidden runner with a damper, by Blum's sheets for MOVENTO 760H: the technical data sheet TD-057/2EN, page 6, and the
+ * installation sheet LIT.MOV5000.09.16. The drawer inside is its opening less 42 mm (+0/-1.5) and the box 10 mm shorter than
+ * the runner, which needs 3 mm behind it; the bottom's underside is 13 mm up (12 to 15) and no less than 28.5 mm over the
+ * board below, with 16 mm clear under the box and 7 mm over it. Walls to 16 mm; 12 is the least in the table of the same
+ * maker's TANDEM (LIT.TDM4400), which takes the same 42 mm. The cabinet screws are 3.5 x 15, 38 mm over the board below; the
+ * rail's holes repeat 9 mm towards the front. How tall the rail stands is read off the drawing, and its pilot holes are the
+ * app's for a screw so thick: to confirm with a workshop.
+ */
+const HIDDEN_MOUNT: RunnerGeometry<'under-bottom'> = {
+  mounting: 'under-bottom',
+  lengths: [250, 270, 300, 320, 350, 380, 400, 420, 450, 480, 500, 520, 550, 600].map(lengthMm => ({ lengthMm, boxMm: lengthMm - 10, screwsMm: hiddenScrews(lengthMm) })),
+  widthLessMm: 42,
+  depthBeyondMm: 3,
+  underMm: 16,
+  overMm: 7,
+  setbackMm: 0,
+  wallMm: { min: 12, max: 16 },
+  bottomUpMm: 13,
+  railMm: 48,
+  opens: 1,
+  cabinet: { belowBoxMm: 16 - 38, slotMm: 9, screwMm: { d: 3.5, length: 15 }, screwHole: { dMm: 2.5, depthMm: 12 } },
+  hold: { hook: { insideMm: 7, upMm: 11, dMm: 6, depthMm: 10 }, innerScrewMm: 18 },
+};
+/** A pair 450 to 500 mm long with its two locking devices, before VAT: 42.64 euro with 19% VAT for 450 mm and 48.35 with 22%
+ * for 500 (galaxus.de, galaxus.it, December 2026), and 3.51 pounds for the locking devices (blum.org.uk, December 2026). To
+ * confirm with a workshop. */
+const HIDDEN_PAIR_EUR = 40;
 const { cabinet: CABINET, lengths: LENGTHS, hold: { hook: HOOK, pin: PIN } } = BOTTOM_MOUNT, SHOWN_LENGTH = 450;
-const RAILS = mountingOf(BOTTOM_MOUNT).rails(BOTTOM_MOUNT), WORDS = mountingOf(BOTTOM_MOUNT).instructions(BOTTOM_MOUNT);
+const RAILS = railMembers(UNDER_SIDES.rails(BOTTOM_MOUNT, BOTTOM_MOUNT.wallMm.min)), WORDS = UNDER_SIDES.instructions(BOTTOM_MOUNT);
 
 /** The share of its length a drawer or a pull-out is shown open by: enough to see into it. */
 export const SHOWN_OPEN = .7;
+
+/** The screws an applied front goes on with, the usual first: a 4 × 30 through a 12 mm wall would come out of an 18 mm front. */
+const FRONT_SCREWS = [30, 25] as const;
+/** The one that stays 1 mm inside a front `frontMm` thick, through a wall `wallMm` thick. */
+export const drawerFrontScrew = (wallMm: number, frontMm: number): string =>
+  `4 × ${FRONT_SCREWS.find(length => length - wallMm <= frontMm - 1 + 1e-6) ?? FRONT_SCREWS.at(-1)!}`;
 
 /** An applied front is screwed on from inside its drawer's box, whatever the box runs on. */
 export const DRAWER_FRONT_FIXING: FixingSpec = {
   target: 'front',
   fromFace: 'inside',
   fastenerKind: 'screw',
-  size: '4 × 30',
+  size: `4 × ${FRONT_SCREWS[0]}`,
   qtyPerUnit: 2,
   purpose: 'drawer-front',
   pilotHole: { kind: 'pilot', dMm: 2.5, depthMm: 12 },
@@ -59,7 +97,9 @@ export const RUNNER_ENTRY: HardwareEntry = {
   mountsOn: ['side', 'partition', 'drawer-box', 'front'],
   sizesMm: LENGTHS.map(l => l.lengthMm),
   // Bottom-mounted roller and ball runners for knock-down drawers are commonly rated about 25 kg a pair.
-  variants: [{ key: 'bottom-mount', name: 'Drawer runners, bottom-mounted', short: 'Bottom-mounted', sizeLabel: '450 mm bottom-mounted, rear hook and front lock', loadKg: 25, runner: BOTTOM_MOUNT }],
+  variants: [{ key: 'bottom-mount', name: 'Drawer runners, bottom-mounted', short: 'Bottom-mounted', sizeLabel: '450 mm bottom-mounted, rear hook and front lock', loadKg: 25, runner: BOTTOM_MOUNT },
+    { key: 'hidden-mount', name: 'Drawer runners, hidden, soft close', short: 'Hidden', sizeLabel: '450 mm hidden, soft close, with two locking devices', loadKg: 40, softClose: true, priceEur: HIDDEN_PAIR_EUR,
+      boardThicknessMm: { min: 16, max: 25 }, sheet: 'Blum MOVENTO 760H, technical data sheet TD-057/2EN', runner: HIDDEN_MOUNT }],
   defaultVariant: 'bottom-mount',
   variantChoice: 'alternatives',
   ownVariant: OWN_RUNNER,
@@ -67,7 +107,7 @@ export const RUNNER_ENTRY: HardwareEntry = {
   rules: {
     clearanceMm: {
       // Between the box side and the cabinet side, where the rail stands.
-      side: mountingOf(BOTTOM_MOUNT).sideGapMm(BOTTOM_MOUNT, BOTTOM_MOUNT.wallMm.min),
+      side: UNDER_SIDES.sideGapMm(BOTTOM_MOUNT, BOTTOM_MOUNT.wallMm.min),
       frontSetback: LINE,
       rearGap: BOTTOM_MOUNT.depthBeyondMm,
       // Under the box side: the rail's foot the box rests on.
@@ -85,7 +125,7 @@ export const RUNNER_ENTRY: HardwareEntry = {
     // The rail's front bracket: two screws on the System 32 line, one step apart, in pilot holes.
     { reference: 'system32', lineMm: LINE, pitchMm: PITCH, face: 'inside', kind: 'runner', ...CABINET.screwHole, stationsMm: LENGTHS[0]!.screwsMm.map(mm => mm - LINE) },
     // The rail's rear peg: a System 32 hole this far in from the rail's rear end (to the nearest slot).
-    { reference: 'rear-edge', lineMm: LINE, pitchMm: PITCH, face: 'inside', kind: 'runner', ...CABINET.pegHole, stationsMm: [PEG_IN] },
+    { reference: 'rear-edge', lineMm: LINE, pitchMm: PITCH, face: 'inside', kind: 'runner', ...CABINET.pegHole!, stationsMm: [PEG_IN] },
     // The box back's hook hole, drilled up into its lower edge over the middle of each box side, this far in from its rear
     // face: the rail's rear hook comes up into it from below as the drawer is lowered on.
     { reference: 'rear-edge', lineMm: HOOK.inMm, face: 'bottom', kind: 'runner', dMm: HOOK.dMm, depthMm: HOOK.depthMm },
@@ -115,7 +155,7 @@ export const RUNNER_ENTRY: HardwareEntry = {
     approachFrom: [0, 0, 1],
     instructions: {
       title: 'Mount the drawer runners',
-      summary: WORDS.summary,
+      summary: WORDS.steps['drawer-runners']!.summary,
       drill: 'On the 37 mm line at the runner\'s height: two Ø2.5 mm pilot holes at the front (37 and 69 mm in) for the screws, one Ø5 mm hole near the rear for the peg.',
       place: 'Hook the rear peg into its hole, rest the rail level and line its front bracket up with the two holes.',
       fix: WORDS.fix,
@@ -198,4 +238,60 @@ export const DRAWER_LOCK_ENTRY: HardwareEntry = {
   },
   source: 'Front locking device of bottom-mounted knock-down drawer runners: a plate over the runner\'s front pin under the drawer bottom '
     + 'and a lever screwed onto the pin — common flat-pack practice.',
+};
+
+/**
+ * The locking devices of a hidden runner: a left and a right one, screwed under the drawer to the back of its front, over the
+ * front ends of the runners, which they click onto as the drawer is pushed home. Set out by their maker's template, so no
+ * holes are given for them. They come with the pair as it is priced (drawer runners), so they cost nothing here.
+ */
+export const DRAWER_CATCH_ENTRY: HardwareEntry = {
+  key: 'drawerCatch',
+  category: 'runner',
+  name: 'Drawer locking device',
+  unit: 'pc',
+  mountsOn: ['drawer-box'],
+  sizesMm: [75],
+  variantChoice: 'parts',
+  variants: [
+    { key: 'left', name: 'Locking device, left', sizeLabel: 'left', label: 'Locking device, left', sizeText: '', sizesMm: [75] },
+    { key: 'right', name: 'Locking device, right', sizeLabel: 'right', label: 'Locking device, right', sizeText: '', sizesMm: [75] },
+  ],
+  defaultVariant: 'left',
+  rules: {
+    clearanceMm: {},
+    boardThicknessMm: { min: 12, max: 25, standard: [15, 16, 18] },
+    costEur: 0,
+  },
+  drilling: [],
+  // Two wood screws 3.5 mm thick each (LIT.MOV5000.09.16: "#6 wood screw"). Their lengths, which the sheet leaves open, stay
+  // inside the front they go into: to confirm with a workshop.
+  fixings: [{ target: 'drawer-box', fromFace: 'back', fastenerKind: 'screw', size: '3.5 × 15', thin: { belowMm: 15, size: '3.5 × 12' }, qtyPerUnit: 2 }],
+  assembly: {
+    stage: 'drawers',
+    tools: ['drill', 'pozidriv'],
+    cue: 'With the maker\'s template, in the front corners under the drawer: a left and a right one',
+    requires: ['drawer-runners'],
+    phase: 'before-place',
+    minutes: 1.5,
+    approachFrom: [0, 0, -1],
+    instructions: {
+      title: 'Screw on the locking devices',
+      summary: 'Screw a left and a right locking device under each drawer to the back of its front, with the maker\'s template.',
+      drill: 'Pilot holes Ø2.5 mm through the maker\'s template, which holds the bit at its angle.',
+      place: 'Lay the maker\'s template into the front corner under the drawer and set the locking device where it shows.',
+      fix: 'Screw each to the back of the drawer front with two 3.5 mm wood screws, through the pilot holes of the maker\'s template.',
+    },
+  },
+  display: {
+    model3d: {
+      family: 'fastener',
+      primitives: [{ shape: 'box', sizeMm: [46, 11, 62], offsetMm: [0, 0, -31], axis: 'z', lod: 'all' }],
+      approachVector: [0, 0, -1],
+    },
+    drawingMark: { symbol: 'connector-cross', label: 'Locking device' },
+    listLine: { label: 'Drawer locking device', unit: 'pc', defaultSpec: 'left and right, set out with the maker\'s template' },
+  },
+  source: 'Locking devices T51.7601 L and R of Blum MOVENTO 760H (TD-057/2EN, LIT.MOV5000.09.16), ordered beside the runners and screwed on with the '
+    + 'drilling template T65.1000.02.',
 };

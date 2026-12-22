@@ -47,8 +47,15 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
 export type { StepOffer, SpecStepDef } from './spec-step-types';
 
 /** The boards a part takes, each once: its thickness follows the part (`boardChoices`), as in the Finish panel. */
-const decors = (zone: (design: EditorState) => readonly string[]) => (design: EditorState, offer: StepOffer) =>
-  boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item)).filter(decor => zone(design).some(z => (decor.allowedZones as readonly string[]).includes(z))).map(decor => decor.id);
+const decors = (zone: (design: EditorState) => readonly TargetZone[]) => (design: EditorState, offer: StepOffer) => {
+  const items = boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item)), zones = zone(design);
+  // A board for drawers alone is offered where the piece's drawer boxes can be cut from it.
+  const boxes = zones.includes('drawers') ? new Set(drawerBoards(offer.studioCtx, design, items)) : undefined;
+  return items.filter(decor => decor.allowedZones.some(z => zones.includes(z) && (z !== 'drawers' || boxes!.has(decor)))).map(decor => decor.id);
+};
+/** What a drawer's own front may be made of: every board for fronts or for drawers but one for their boxes alone. */
+const drawerFrontDecors = (_design: EditorState, offer: StepOffer) => boardChoices(offer.studioCtx.offered('materials').map(entry => entry.item))
+  .filter(decor => !forBoxesAlone(decor) && decor.allowedZones.some(z => z === 'fronts' || z === 'drawers')).map(decor => decor.id);
 /** A finish made for another part is refused with the one of its colour this part takes: a back is a thin board with an id of its own. */
 function ofThatPart(offer: StepOffer, part: string, id: string) {
   const all = offer.studioCtx.offered('materials').map(entry => entry.item), asked = all.find(d => d.id === id), takes = (d: typeof all[number]) => (d.allowedZones as readonly string[]).includes(part);

@@ -60,6 +60,8 @@ interface FittingRendererPorts {
     resources: Pick<ReturnType<typeof createViewportResources>, 'M' | 'wood' | 'shade'> & Partial<Pick<ReturnType<typeof createViewportResources>, 'fabric'>>;
     mp: THREE.Material;
     md: THREE.Material;
+    /** The drawers' bottoms, where they are another board than their walls (`createCabinetMaterials`). */
+    mb?: THREE.Material | undefined;
     mf?: THREE.Material;
     door?: THREE.Material;
     ma?: THREE.Material;
@@ -86,7 +88,7 @@ export interface FittingCut {
 /** How much deeper a hung garment stands than its shoulders, turned on its hanger with its sleeves and hem: measured on
  * the drawn coats and shirts. */
 const GARMENT_SPREAD = 1.45;
-export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h, box, d, mh, ma = mh, group, getRenderDesign, garment, handbag, trouserPullOut, faceWidths = [], boards, studioCtx }: FittingRendererPorts) {
+export function createFittingRenderer({ resources, mp, md, mb = md, mf = mp, door = mf, h, box, d, mh, ma = mh, group, getRenderDesign, garment, handbag, trouserPullOut, faceWidths = [], boards, studioCtx }: FittingRendererPorts) {
     /** Woven cloth for folded clothes, or a plain material where no cloth is provided (renderer tests). */
     requireStudioCtx(studioCtx, 'createFittingRenderer');
     const cloth = (color: string) => resources.fabric ? resources.fabric(color) : resources.M(color);
@@ -146,7 +148,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     const kitchen = fittingsShowFronts(design)
         ? createKitchenFittingRenderer({ studioCtx, runner, box, group, d, rearFace: backFaceOf(studioCtx, design), unit: design.unit, doorHang: design.doorHang, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h,
             plinthHeight: plinthOf(design),
-            materials: { front: mf, inside: mp, drawer: md, door, hardware: mh, M: resources.M },
+            materials: { front: mf, inside: mp, drawer: md, drawerBottom: mb, door, hardware: mh, M: resources.M },
             handleless: resolveHandle(studioCtx, resolveMaterials(design)).none,
             shelfThickness: wardrobeShelfThickness(studioCtx, design), panelThickness: wardrobePanelThickness(studioCtx, design), drawerThickness: drawerBoxWallThickness(studioCtx, design),
             handle: resolveHandle(studioCtx, resolveMaterials(design)), reveal: frontRevealOf(design),
@@ -175,8 +177,10 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         }
         const k = it.k, hh = it.h, shelf = wardrobeShelfThickness(studioCtx, design, it), frontStock = innerFrontThickness(studioCtx, design, it), fit = innerFrontFit(design);
         const override = it.decor ? (() => { try { return getDecor(studioCtx, it.decor); } catch { return null; } })() : it.f ? getDecor(studioCtx, defaultMaterials(it.f).carcassDecorId) : null;
-        const P = override ? createDecorMaterial(resources, override) : mp, D = override ? createDecorMaterial(resources, override) : md;
-        if (override) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(P, D);
+        // A drawer's own finish is its front's: its box stays plywood where the piece's boxes are.
+        const ownBox = override && !md.userData.boardMapping?.plies ? createDecorMaterial(resources, override) : undefined;
+        const P = override ? createDecorMaterial(resources, override) : mp, D = ownBox ?? md;
+        if (override) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(P, ...(ownBox ? [ownBox] : []));
         // A drawer's own front, and the boards over and under it stopping behind that front (carcass.ts).
         // A drawer's front covers its share of its stack (shared-board-spans.ts): fronts stand at one even reveal.
         // A drawer with no door over it on a piece set to overlay shows its front over the carcass, as Make cuts it
@@ -209,8 +213,8 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const inL = inL0 + sp.left, inR = inR0 + sp.right;
             const capped = y + hh < ceiling - .05 && topSpans.length > 0, floor = base;
             const mechanism = drawerMechanism(runner, { x0: coreX - coreW / 2 + inL, x1: coreX + coreW / 2 - inR, floor, ceiling: y + coreH - (capped ? shelf : 0),
-                frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, rear: backFaceOf(studioCtx, design) - d / 2, applied: !!overlay, thickness: drawerBoxWallThickness(studioCtx, design, frontStock) });
-            const slide = drawerSlide(group, box, mechanism, { box: D, metal: mh });
+                frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, edge: d / 2, rear: backFaceOf(studioCtx, design) - d / 2, applied: !!overlay, thickness: drawerBoxWallThickness(studioCtx, design, frontStock) });
+            const slide = drawerSlide(group, box, mechanism, { box: D, bottom: ownBox ?? mb, metal: mh });
             const frontW = overlay ? overlay.x1 - overlay.x0 : sw - sp.left - sp.right - 2 * fit.side, frontCx = overlay ? (overlay.x0 + overlay.x1) / 2 - rd.w / 2 : cx + (sp.left - sp.right) / 2;
             // A drawer's front on show is made in the piece's front style (made-fronts.ts); behind a door that covers it, it is a
             // plain board with a finger grip: a handle would reach through the door (D4). Decided drawer by drawer.

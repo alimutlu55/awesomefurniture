@@ -1,6 +1,8 @@
 import { type StudioContext, requireStudioCtx } from '../../domain/catalog/studio-context';
 import { decorBadge, getDecor, type TargetZone } from '../../domain/materials/decor-catalog';
 import { boardFinishZones, materialZoneFields, resolveMaterials } from '../../domain/materials/configured-materials';
+import { chosenBoard } from '../../domain/materials/material-stocks';
+import { drawerBoards } from '../../domain/make/drawer-stock';
 import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
 import { offeredPalettes } from '../../domain/materials/designer-palettes';
 import { createMaterialPanel } from './material-panel';
@@ -64,11 +66,15 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
       button.textContent = palette.name; button.onclick = () => commands.applyDesignerPalette(palette.id); palettes.appendChild(button);
     }
     if (visiblePalettes.length) more.append(palettes);
+    const browsers: ReturnType<typeof appendDecorBrowser>[] = [];
+    boardLists.set(root, browsers);
     for (const [zone, title] of [['drawers', 'Drawer interiors'], ['backing', 'Back panels']] as const) {
       const section = document.createElement('details');
       section.dataset.decorSection = zone;
       section.innerHTML = `<summary>${title}<small data-decor-summary="${zone}"></small></summary>`;
-      appendDecorBrowser(section, zone, title, commands.setOwnDecor, materials);
+      // A drawer's box is cut from what the piece's own runners take: another runner, another list.
+      const listed = () => { const design = shown.get(root); return zone === 'drawers' && design ? drawerBoards(studioCtx, design, materials) : materials; };
+      browsers.push(appendDecorBrowser(section, zone, title, commands.setOwnDecor, listed));
       more.appendChild(section);
     }
     if (!handles) return;
@@ -91,21 +97,23 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
 
   function syncDecorPicker(root: HTMLElement, design: EditorDesign) {
     panels.get(root)?.sync(design);
+    shown.set(root, design);
     const materials = resolveMaterials(design), zones = boardFinishZones(design), single = isSingleBoardUnit(design);
     const more = root.querySelector<HTMLElement>('.mp-more-section');
     if (more) more.hidden = single;
-    const ids = Object.fromEntries(Object.entries(materialZoneFields).map(([zone, field]) => [zone, materials[field]])) as Record<TargetZone, string | undefined>;
+    const ids = Object.fromEntries(Object.entries(materialZoneFields).map(([zone, field]) => [zone, materials[field] && chosenBoard(studioCtx, materials[field]!)])) as Record<TargetZone, string | undefined>;
     for (const section of root.querySelectorAll<HTMLElement>('[data-decor-section]')) {
       const zone = section.dataset.decorSection as TargetZone;
       section.hidden = !zones.includes(zone);
       section.dataset.selectedDecor = ids[zone] ?? '';
     }
+    for (const list of boardLists.get(root) ?? []) list.sync();
     for (const button of root.querySelectorAll<HTMLButtonElement>('[data-decor-id]')) {
       const selected = ids[button.dataset.decorZone as keyof typeof ids] === button.dataset.decorId;
       button.classList.toggle('on', selected); button.setAttribute('aria-pressed', String(selected));
     }
     for (const summary of root.querySelectorAll<HTMLElement>('[data-decor-summary]')) {
-      const id = ids[summary.dataset.decorSummary as keyof typeof ids];
+      const id = materials[materialZoneFields[summary.dataset.decorSummary as TargetZone]];
       summary.textContent = id ? decorBadge(getDecor(studioCtx, id)) : 'Same as the inside';
     }
     const doors = handlePanels.get(root);
@@ -114,6 +122,9 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
   return { bindDecorPicker, syncDecorPicker };
 }
 const panels = new WeakMap<HTMLElement, ReturnType<typeof createMaterialPanel>>();
+/** Each picker's lists of boards under More, and the piece they are for. */
+const boardLists = new WeakMap<HTMLElement, readonly ReturnType<typeof appendDecorBrowser>[]>();
+const shown = new WeakMap<HTMLElement, EditorDesign>();
 /** Each picker's Fronts panel, and what its catalog allows the doors' gap to be (B69). */
 const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createHandlesPanel>; root: HTMLElement; limits: StudioContext['limits'] }>();
 
