@@ -60,6 +60,17 @@ test('a top stands out past the sides only where its ends have room, and nothing
   assert.equal(commands.setCabinetSize('w', two.state.w + 4, false), false, 'nor is the neighbour made wider into the end');
 });
 
+test('why a top was refused is said as what was not kept, which shows over an open Size panel', () => {
+  const scene = startingScene() as EditorScene, said: string[] = [], refused: string[] = [];
+  const commands = createSceneCommands(() => scene, { studioCtx: S, report: m => { said.push(m); }, refused: m => { refused.push(m); } });
+  commands.addCabinet(false, undefined, undefined, presetChoice(S, 'sideboard'));
+  said.length = 0;
+  assert.equal(commands.setTop({ thicknessMm: 38 }), true);
+  assert.equal(commands.setTop({ edge: 'slanted' }), false);
+  assert.match(refused.join(), /^Slanted edge: needs a top that stands out/);
+  assert.deepEqual(said, [], 'not as a passing message');
+});
+
 test('two pieces side by side keep their ends flush, and against a wall too', () => {
   const { commands, scene, one, said } = pair(0);
   assert.equal(commands.setTop({ sideMm: 10 }), false);

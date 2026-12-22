@@ -43,6 +43,8 @@ interface SceneCommandOptions {
     checkpoint?: () => void;
     discardCheckpoint?: () => void;
     report?: (message: string) => void;
+    /** Why what a person chose in the Size panel was not kept: said where it shows over the open panel; else as `report`. */
+    refused?: (reason: string) => void;
     track?: TrackEvent;
     /** What the studio offers (materials for stock-backed fronts, the kitchen presets `addKitchenUnit` adds) and what a
      * new piece is stamped with: the business's, always given (B78). */
@@ -51,7 +53,7 @@ interface SceneCommandOptions {
     startingRoom?: BuiltInStudioId | undefined;
 }
 export function createSceneCommands(getScene: () => EditorScene, { studioCtx, initialDesign = (preset, empty, asked) => createEditorState(studioCtx, preset, empty, asked), checkpoint = () => { },
-    discardCheckpoint = () => { }, report = () => { }, track = noopAnalytics.track, startingRoom }: SceneCommandOptions) {
+    discardCheckpoint = () => { }, report = () => { }, refused = report, track = noopAnalytics.track, startingRoom }: SceneCommandOptions) {
     const { resetCabinetState } = createCabinetStates({ studioCtx });
     let spare: EditorCabinet | null = null;
     const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(createEditorState(studioCtx));
@@ -128,7 +130,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         ...createPieceStandCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
             hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx) }),
         ...createCornerCommands(studioCtx, { checkpoint, report, active }),
-        ...createTopCommands(studioCtx, { checkpoint, report, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('That top', c) : null }),
+        ...createTopCommands(studioCtx, { checkpoint, refused, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('That top', c) : null }),
         /** A new default design, replacing every wardrobe and the entire room in one undo step. */
         resetScene() {
             checkpoint();

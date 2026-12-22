@@ -137,7 +137,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 inspector.histUI();
             } };
         const sceneCommands = withDesignAnalytics(createSceneCommands(() => model.scene, { checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
-            report: message => shell.toast(message), track, studioCtx: catalog, startingRoom }), track);
+            report: message => shell.toast(message), refused: reason => shell.toast(reason, undefined, 8000, true), track, studioCtx: catalog, startingRoom }), track);
         const commands = createDesignCommands(specOffered.studioCtx, () => model.activeCabinet().state, {
             getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), refused: reason => shell.toast(reason, undefined, 8000, true), changed: keep => inspector.update(keep),
             checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,

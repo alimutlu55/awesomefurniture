@@ -19,7 +19,8 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
 interface TopOptions {
   checkpoint(): void;
-  report(message: string): void;
+  /** Why the top was not set. */
+  refused(reason: string): void;
   active(): EditorCabinet;
   /** Why the piece cannot be so where it stands (its top would run into something), else null. */
   blocked(candidate: EditorCabinet): string | null;
@@ -108,17 +109,17 @@ export function createTopChanges({ studioCtx }: { readonly studioCtx: StudioCont
 }
 
 /** The chosen piece's top (wardrobe/top-change.ts): each change one undo step, refused with the reason and nothing changed. */
-export function createTopCommands(studioCtx: StudioContext, { checkpoint, report, active, blocked }: TopOptions) {
+export function createTopCommands(studioCtx: StudioContext, { checkpoint, refused, active, blocked }: TopOptions) {
   const { topChange } = createTopChanges({ studioCtx });
   return {
     setTop(change: TopEdit): boolean {
       const cabinet = active(), state = cabinet.state, next = topChange(state, change);
-      if ('refusal' in next) { report(next.refusal); return false; }
+      if ('refusal' in next) { refused(next.refusal); return false; }
       const construction = constructionOf(next.design), saved = isDefaultConstruction(construction) ? undefined : construction;
       const design: EditorDesign = { ...next.design, construction: saved };
       if (JSON.stringify(design) === JSON.stringify({ ...state, construction: state.construction })) return false;
       const wider = topReachOf(design) > topReachOf(state) ? blocked({ ...cabinet, state: { ...state, ...design } }) : null;
-      if (wider) { report(wider); return false; }
+      if (wider) { refused(wider); return false; }
       checkpoint();
       Object.assign(state, design);
       if (!saved) delete state.construction;
