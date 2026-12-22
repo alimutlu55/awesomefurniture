@@ -91,9 +91,9 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
      ? 'dragged far, the drawer stops at the most height set for a drawer, never past it' : 'dragged far, the space stops where the drawer above is at its least');
     await move(point, 0);
     assert.deepEqual((await read()).items, before.items, 'back at the start nothing has changed');
-    // Released against a stop that cannot be seen, the reason is said (feedback is hidden while the handle is held).
+    // Released against a stop that cannot be seen, the reason is said (once, as it is let go).
     await move(point, -400); await end();
-    const said = page.locator('#editor .mobile-feedback');
+    const said = page.locator('#editor .edit-notice');
     assert.ok(await said.isVisible(), 'the reason for the stop is shown on release');
     assert.match(await said.textContent(), kind === 'drawer-under-space' ? new RegExp(`Drawer: ${before.most} cm at most`) : new RegExp(`Drawer is at its smallest, ${before.least} cm`), 'and names the limit');
     await page.screenshot({ path: `${shots}/shared-edge-${width}-${kind}-grown.png` });

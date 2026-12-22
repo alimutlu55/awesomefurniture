@@ -12,7 +12,7 @@ export interface RunFitOfferPorts {
   /** Furniture is what is being edited: not the room, nor a part of it; `focusOn`: one piece is selected. */
   readonly selectionState: { readonly viewMode: string; readonly room: unknown; readonly focusOn: boolean };
   readonly inspector: { update(keep?: boolean): void; histUI(): void };
-  readonly shell: { toast(message: string, action?: undefined, hold?: number, always?: boolean): void };
+  readonly shell: { toast(message: string): void };
   track(event: 'kitchen_fitted_to_wall', properties: { from: 'suggestion' | 'size'; cabinets_resized: number; cabinets_added: number }): void;
   track(event: 'kitchen_length_set', properties: { cabinets_resized: number }): void;
 }
@@ -28,7 +28,6 @@ export function withRunFitOffer<P extends { render(): void }>(panel: P, ports: R
   const { dom, model, history, studioCtx, lifetime, selectionState, inspector, shell, track } = ports;
   const { fitRunToWall, fitRunToLength, runLength, fittableGap } = createRunFit({ studioCtx });
   const listen = (target: EventTarget, type: string, handler: (event: Event) => void) => void lifetime.listen(target, type, handler);
-  const toast = (message: string) => shell.toast(message, undefined, 4000, true);
   const doc = dom.$('#view').ownerDocument;
   const button = doc.createElement('button');
   button.type = 'button'; button.id = 'fit-run'; button.className = 'fill-gap run-fit'; button.hidden = true;
@@ -43,7 +42,7 @@ export function withRunFitOffer<P extends { render(): void }>(panel: P, ports: R
 
   /** Puts a fitted kitchen in as one undo step; false with the reason said where it cannot be. */
   function apply(result: FittedRun): result is Extract<FittedRun, { ok: true }> {
-    if (!result.ok) { toast(result.message); return false; }
+    if (!result.ok) { shell.toast(result.message); return false; }
     history.checkpoint(model.snapshot());
     model.restore(JSON.stringify(result.scene));
     inspector.update(true); inspector.histUI();
@@ -55,7 +54,7 @@ export function withRunFitOffer<P extends { render(): void }>(panel: P, ports: R
     delete button.dataset.from;
     if (!apply(result)) return;
     track('kitchen_fitted_to_wall', { from, cabinets_resized: result.resized, cabinets_added: result.added });
-    toast(result.added ? (result.added === 1 ? 'Fitted to the wall. 1 cabinet added.' : 'Fitted to the wall. ' + result.added + ' cabinets added.') : 'Fitted to the wall.');
+    shell.toast(result.added ? (result.added === 1 ? 'Fitted to the wall. 1 cabinet added.' : 'Fitted to the wall. ' + result.added + ' cabinets added.') : 'Fitted to the wall.');
   });
   /** The whole kitchen made `length` long: its cabinets share the change. */
   function setLength(length: number) {
