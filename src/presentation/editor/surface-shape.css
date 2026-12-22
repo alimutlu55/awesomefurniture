@@ -106,5 +106,7 @@
  /* The sizes, the drawing, the fit and the sections on one screen. */
  #app.props-open:not(.inspecting):has(#left[data-shaped][data-context-section="resize"]:not([data-room-resize])){--mobile-sheet-max-height:56vh;--mobile-settings-sheet-height:min(56vh,calc(100vh - 176px - var(--safe-top) - var(--safe-bottom)))}
  #wardrobe-size-drawing .surface-shape-svg{max-height:clamp(150px,calc(50vh - 212px),260px)}
+ /* With both taps that fit it into its room, the drawing gives them the room, so Sections stays on the screen. */
+ #left:has(.fit-to-room>:not([hidden])+:not([hidden])) #wardrobe-size-drawing .surface-shape-svg{max-height:clamp(130px,calc(50vh - 262px),260px)}
  #wardrobe-size-drawing .surface-shape-stage{margin-inline:0}
 }
