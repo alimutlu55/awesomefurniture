@@ -1,6 +1,7 @@
 import { stacked } from './agent-examples';
 import { fitting } from '../domain/wardrobe/fittings';
 import { PRACTICE_RULES } from '../domain/practice/practice-rules';
+import { DEFAULT_REACH } from '../domain/wardrobe/max-reach';
 import { shelfSpanFor } from '../domain/wardrobe/carcass';
 import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
 import { SLIDING_LIMITS } from '../domain/wardrobe/sliding-doors';
@@ -86,7 +87,8 @@ ${example}
 Ask what they own and hang. Make it as wide and as high as its wall allows, no bay wider than its shelves carry
 (${shelfSpanFor(1.8)} cm in 18 mm board). Then set its inside out in the same call: \`bays\`, and each bay from the floor up with
 \`place-fitting\`, each one starting where the one under it ends (\`from\`), all of them to the top. How high each is:
-- \`short\`, shirts and jackets, ${high('short')}: two over each other in a bay, the upper rail still in reach.
+- \`short\`, shirts and jackets, ${high('short')}: two over each other in a bay. A rail over ${DEFAULT_REACH} cm off the
+  floor is out of reach and not counted, a long one too.
 - \`long\`, dresses and coats, ${high('long')}: as high as the longest piece and 15 more. \`pants\`, a trouser pull-out, ${high('pants')}.
 - \`drawer\` about 24 and \`sdrawer\` ${high('sdrawer')} for small things: looked down into, no higher than about a metre off the floor.
 - \`folded\` ${high('folded')} each, in a stack between the drawers and what a hand reaches. \`shoe\` ${high('shoe')} a rack, at the bottom.

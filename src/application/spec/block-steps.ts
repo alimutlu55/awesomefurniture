@@ -154,6 +154,11 @@ export const BLOCK_STEPS: readonly SpecStepDef[] = [
       from: { is: 'number', what: 'Its underside above the inside floor, in cm', min: 0, max: 400, optional: true } },
     tools: [], hand: 'A fitting dragged to another place or another bay.',
     sample: (design, at, offer) => { const q = stood(design, offer, at); return q ? { left: r1(q.x0), from: r1(q.relY0) } : {}; },
+    // Where it stands already, put there by the change before it as often as not.
+    already: ({ design, offer, at, value }) => {
+      const q = stood(design, offer, at);
+      return !!q && (value.to === undefined || Number(value.to) - 1 === at.bay) && near(q.x0, Number(value.left ?? q.x0)) && near(q.relY0, Number(value.from ?? q.relY0));
+    },
     run: step => {
       const { design, at, value } = step, to = value.to === undefined ? at.bay : Number(value.to) - 1;
       if (!Number.isInteger(to) || to < 0 || to >= design.n) refuse(`Give "to" as a bay, 1 to ${design.n}.`);

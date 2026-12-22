@@ -48,6 +48,19 @@ test('one layout of tall doors refused names the one that hangs, and rows names 
   const blocked = (await start({ width: 130, steps: [{ do: 'bays', count: 2 }, { do: 'place-fitting', bay: 1, kind: 'seasonal', from: 0, height: 40 },
     { do: 'place-fitting', bay: 2, kind: 'long', from: 60, height: 190 }, rows] })).made;
   assert.equal(blocked.ok, false); assert.match(blocked.problems[0].message, /bay 2.*long hang/i, JSON.stringify(blocked.problems));
+  // Two bays that meet at two heights: both are said, so one bay can be brought to the other.
+  const apart = (await start({ width: 160, steps: [{ do: 'bays', count: 2 }, { do: 'place-fitting', bay: 1, kind: 'short', from: 0, height: 90 }, { do: 'place-fitting', bay: 1, kind: 'short', from: 90, height: 90 },
+    { do: 'place-fitting', bay: 1, kind: 'seasonal', from: 180, height: 60 }, { do: 'place-fitting', bay: 2, kind: 'long', from: 0, height: 170 }, { do: 'place-fitting', bay: 2, kind: 'seasonal', from: 170, height: 50 }, rows] })).made;
+  assert.equal(apart.ok, false); assert.match(apart.problems[0].message, /Bay 1 takes it at 180, bay 2 at 170 or 220 to 226\.\d/, JSON.stringify(apart.problems));
+});
+
+test('a fitting asked to stand where the one beside it has put it already, or to be as high as it is, stops nothing', async () => {
+  const { agent, made } = await start({ width: 80, steps: [{ do: 'place-fitting', bay: 1, kind: 'short', from: 0, height: 95 }, { do: 'place-fitting', bay: 1, kind: 'seasonal', from: 95, height: 40 }] });
+  const seen = (await agent.call('view_design', { design: made.design, piece: 1 })).inside.find((f: any) => f.fitting === 2);
+  const done = await agent.call('apply', { design: made.design, revision: made.revision, actions: [{ do: 'fitting-height', piece: 1, bay: 1, fitting: 2, height: 40 },
+    { do: 'move-fitting', piece: 1, bay: 1, fitting: 2, from: 95 }, { do: 'fitting-height', piece: 1, bay: 1, fitting: 2, height: 35 }] });
+  assert.equal(done.ok, true, JSON.stringify(done.problems)); assert.ok(seen);
+  assert.equal((await agent.call('apply', { design: made.design, revision: done.revision, actions: [{ do: 'move-fitting', piece: 1, bay: 1, fitting: 2 }] })).ok, false, 'a move that names no place is refused still');
 });
 
 test('a rail or shelf that is not counted says why', async () => {

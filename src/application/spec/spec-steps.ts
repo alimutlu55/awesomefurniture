@@ -114,6 +114,7 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'fitting-height', does: 'Sets a fitting\'s height; what stops it short is said, as when its edge is dragged.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' }, height: { is: 'number', what: 'Its height in cm', min: 5, max: 260 } }, tools: ['fitting:resize'],
     sample: (design, at) => ({ height: Math.round((design.secs[at.bay]?.[at.fitting]?.h ?? 30) * 10) / 10 }),
+    already: ({ design, at, value }) => Math.abs((design.secs[at.bay]?.[at.fitting]?.h ?? 0) - Number(value.height)) < .05,
     run: ({ commands, value }) => { commands.setItemH(Number(value.height)); } },
   { key: 'duplicate-fitting', does: 'Adds a copy of a fitting that stands as it does: over it with the same clear distance under it, beside it, or at the same height in the next bay.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' } }, tools: ['fitting:duplicate'],

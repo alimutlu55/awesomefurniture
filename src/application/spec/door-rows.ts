@@ -94,6 +94,20 @@ function doorPerHalf({ design, commands, offer }: StepRun, line: number): void {
   }
 }
 
+/** Where each bay could take the line, in words ("Bay 1 takes it at 180, bay 2 at 170 or 220 to 226.6."); undefined when a
+ * bay takes it nowhere, whose fitting is said instead. */
+function takenAt(design: EditorState, offer: Pick<StepOffer, 'studioCtx'>, from: number, to: number, board: number): string | undefined {
+  const rules = rulesOf(offer, design), bays = Array.from({ length: design.n }, (_, i) => {
+    const layout = rules.computeLayout(i), free = (v: number) => !layout.some(q => q.relY0 < v - SAME && q.relY1 > v + board + SAME), spans: [number, number][] = [];
+    for (const v of [...new Set([from, to, ...layout.flatMap(q => [r1(q.relY0), r1(q.relY1)])])].filter(v => v >= from && v <= to && free(v)).sort((a, b) => a - b)) {
+      const last = spans.at(-1);
+      if (last && free((last[1] + v) / 2)) last[1] = v; else spans.push([v, v]);
+    }
+    return spans.map(([a, b]) => b - a < 1 ? `${a}` : `${a} to ${b}`).join(' or ');
+  });
+  return bays.every(Boolean) ? `Bay ${bays.map((at, i) => i ? `bay ${i + 1} at ${at}` : `1 takes it at ${at}`).join(', ')}.` : undefined;
+}
+
 /** The piece with the line at one height: its boards, then its two rows of doors; or why not. */
 function hungAt(step: StepRun, under: number, board: number): string | undefined {
   const { design, commands, offer } = step;
@@ -124,6 +138,6 @@ export function hangInRows(step: StepRun): void {
   }
   put(best?.state ?? before);
   if (best) return;
-  refuse(`Two rows of doors need a shelf board at one height in every bay, ${from} to ${to} cm above the inside floor. ${why ?? [...found].sort((a, b) => a.blocked.length - b.blocked.length)[0]?.blocked[0] ?? 'There is no room for one.'}`
+  refuse(`Two rows of doors need a shelf board at one height in every bay, ${from} to ${to} cm above the inside floor. ${why ?? takenAt(design, offer, from, to, board) ?? [...found].sort((a, b) => a.blocked.length - b.blocked.length)[0]?.blocked[0] ?? 'There is no room for one.'}`
     + ' Let every bay have two fittings meet at one height there (fitting-height, move-fitting).');
 }
