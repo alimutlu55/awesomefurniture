@@ -28,8 +28,9 @@ export function createFrontMotionState() {
     let kept: { readonly cabinet: number; readonly still: () => boolean } | null = null;
     /** The doors openDoors opened, which close again when their piece is left (leaveDoors): not those opened by hand. */
     const lent = new Set<string>();
-    /** The fitting looked into, with the doors before it, and for how long (lookInto); and what that opened. */
-    let looked: { readonly cabinet: number; readonly keys: () => string[]; readonly still: () => boolean } | null = null;
+    /** The fitting looked into (lookInto): the one at its place while it is chosen, by its front's key now, and whether its own
+     * front and the doors before it are kept open; and what that opened. */
+    let looked: { readonly cabinet: number; readonly chosen: () => EditorItem | undefined; base: string; own: boolean; doors: boolean } | null = null;
     const lookedOpen = new Set<string>();
     const notify = () => listeners.forEach(listener => listener());
     const travel = (key: string) => fronts.get(key)?.travel ?? 0;
@@ -55,7 +56,11 @@ export function createFrontMotionState() {
     function byHand(keys: readonly string[], target?: Target) {
         kept = peeking = waiting = null;
         for (const key of keys) { lent.delete(key); lookedOpen.delete(key); }
-        if (looked) { const own = looked.keys; looked = { ...looked, keys: () => own().filter(key => !keys.includes(key)) }; }
+        if (looked) {
+            const { base, cabinet } = looked;
+            if (keys.some(key => ofItem(key, base))) looked.own = false;
+            if (keys.some(key => key.startsWith(doorFrontKey(cabinet, '')))) looked.doors = false;
+        }
         return start(keys, target);
     }
 
@@ -79,9 +84,22 @@ export function createFrontMotionState() {
         return part ? `${base}#${part}` : base;
     }
 
+    const ofItem = (key: string, base: string) => key === base || key.startsWith(base + '#');
     function itemFronts(cabinet: number, item: EditorItem) {
         const base = itemKey(cabinet, item);
-        return [...fronts.keys()].filter(key => key === base || key.startsWith(base + '#'));
+        return [...fronts.keys()].filter(key => ofItem(key, base));
+    }
+    const lookedKeys = () => looked ? [...fronts.keys()].filter(key => (looked!.own && ofItem(key, looked!.base)) || (looked!.doors && key.startsWith(doorFrontKey(looked!.cabinet, '')))) : [];
+    /** An edit may put a new object in the looked-into fitting's place: its fronts stand where the old one's stood. */
+    function followLooked(keys: Iterable<string>) {
+        const item = looked?.chosen();
+        if (!looked || !item) { looked = null; return; }
+        const was = looked.base, base = looked.base = itemKey(looked.cabinet, item);
+        if (base !== was) for (const key of keys) if (ofItem(key, base)) {
+            const before = was + key.slice(base.length), front = fronts.get(before);
+            if (front && !fronts.has(key)) fronts.set(key, front);
+            if (lookedOpen.delete(before)) lookedOpen.add(key);
+        }
     }
 
     return {
@@ -91,8 +109,8 @@ export function createFrontMotionState() {
         bind(keys: ReadonlyMap<string, FrontGeometry>) {
             let changed = false;
             if (kept && !kept.still()) kept = null;
-            if (looked && !looked.still()) looked = null;
-            const open = new Set([...(kept ? doorsOf(kept.cabinet) : []), ...(looked?.keys() ?? [])]);
+            followLooked(keys.keys());
+            const open = new Set([...(kept ? doorsOf(kept.cabinet) : []), ...lookedKeys()]);
             for (const key of fronts.keys()) {
                 if (!keys.has(key)) { fronts.delete(key); changed = true; }
             }
@@ -109,7 +127,7 @@ export function createFrontMotionState() {
                     for (const key of doors) if (!open.has(key)) lent.add(key);
                     start(doors, 1);
                 }
-                if (looked) start(looked.keys(), 1, request);
+                if (looked) start(lookedKeys(), 1, request);
                 notify();
             }
             const show = waiting;
@@ -144,7 +162,7 @@ export function createFrontMotionState() {
         /** Closes the doors openDoors opened on every piece but the chosen one (null: none is chosen), and the drawer looked
          * into (lookInto) where it is no longer the one chosen. */
         leaveDoors(chosen: number | null) {
-            if (looked && (looked.cabinet !== chosen || !looked.still())) looked = null;
+            if (looked && (looked.cabinet !== chosen || !looked.chosen())) looked = null;
             if (!looked && lookedOpen.size) {
                 const own = [...lookedOpen];
                 lookedOpen.clear();
@@ -156,13 +174,15 @@ export function createFrontMotionState() {
             left.forEach(key => lent.delete(key));
             start(left, 0, request);
         },
-        /** Opens one fitting's own front, and the doors before it when it stands behind them, to look into it while what
-         * stands in it is chosen: they stay open through its edits and while the view is turned, as long as `still` says it is
-         * the one chosen, and shut again after (leaveDoors). What was open already stays as it is. False when nothing opens. */
-        lookInto(cabinet: number, item: EditorItem, behindDoors: boolean, still: () => boolean) {
-            const keys = () => [...itemFronts(cabinet, item), ...(behindDoors ? doorsOf(cabinet) : [])];
-            looked = { cabinet, keys, still };
-            const own = keys();
+        /** Opens the front of the fitting `chosen` gives, and the doors before it when it stands behind them, to look into it
+         * while what stands in it is chosen: they stay open through its edits and while the view is turned, as long as
+         * `chosen` still gives one, and shut again after (leaveDoors). What was open already stays as it is. False when
+         * nothing opens. */
+        lookInto(cabinet: number, chosen: () => EditorItem | undefined, behindDoors: boolean) {
+            const item = chosen();
+            if (!item) return false;
+            looked = { cabinet, chosen, base: itemKey(cabinet, item), own: true, doors: behindDoors };
+            const own = lookedKeys();
             for (const key of own) if (isShut(fronts.get(key)) || request?.get(key) === 0) lookedOpen.add(key);
             return start(own, 1, request);
         },
