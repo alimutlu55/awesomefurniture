@@ -3421,6 +3421,7 @@
           "name": "Test runner",
           "code": "TEST-R30",
           "supplier": "Test maker",
+          "priceEur": 21.5,
           "sheet": "Test runner sheet, edition 1: made-up numbers for tests",
           "mounting": "under-sides",
           "loadKg": 30,

@@ -51,12 +51,20 @@ export function hardwareVariant(studioCtx: StudioContext, entryKey: string, id: 
 }
 
 /** How a list names an own product: its name, and its code beside it (`Sockel 120 · SK120`), as own hinges are named. */
-export const hardwareVariantName = (variant: HardwareVariantSpec): string => variant.code ? `${variant.name} · ${variant.code}` : variant.name;
+export const hardwareVariantName = (variant: Pick<HardwareVariantSpec, 'name' | 'code'>): string => variant.code ? `${variant.name} · ${variant.code}` : variant.name;
 
 /** The own product an `item` names on a fitting of an entry with a collection (B48); undefined for any other fitting, so
  * hinges and handles keep their own lookups and a platform fitting its label. */
 export function ownHardwareItem(studioCtx: StudioContext, kind: string, item: string | undefined): HardwareVariantSpec | undefined {
   return item !== undefined && hardware(kind)?.collection ? hardwareVariant(studioCtx, kind, item) : undefined;
+}
+
+/** The product a list gives a line of its own, by name and price: a business's own, of any kind of hardware, or one that
+ * states what it costs. Undefined for the rest, which a list adds up by what they are ("Hinge 110°"). */
+export function listedProduct(studioCtx: StudioContext, kind: string, item: string | undefined): Pick<HardwareVariantSpec, 'name' | 'code' | 'priceEur'> | undefined {
+  const entry = hardware(kind), key = entry?.itemsIn ?? entry?.collection?.key, found = key && item !== undefined ? studioCtx.get(key, item) : undefined;
+  const product = found?.item as Pick<HardwareVariantSpec, 'name' | 'code' | 'priceEur'> | undefined;
+  return found?.layer === 'own' || product?.priceEur !== undefined ? product : undefined;
 }
 
 /** What a list says under the products in it that are set out by a maker's sheet: each once, with the sheet. */

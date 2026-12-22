@@ -272,6 +272,9 @@ export interface HardwareVariantSpec {
   readonly sheet?: string;
   readonly role?: string;
   readonly softClose?: boolean;
+  /** What one costs, euros before VAT, by the entry's unit (a pair, a piece, a metre): the product's own price in place of the
+   * entry's `costEur`. */
+  readonly priceEur?: number;
   readonly boardThicknessMm?: { readonly min: number; readonly max: number };
   /** How far the product adjusts, floor to the underside of what it carries (B85: an own leg's height range). A method's
    * `hardwareLimits` limits a parameter to it. Millimetres. */
@@ -329,6 +332,8 @@ export interface HardwareEntry {
    *  'alternatives' entry whose collection holds the variants themselves; hinges, handles and sliding gear have their
    *  own typed collections. */
   readonly collection?: { readonly key: string; readonly label: string };
+  /** The typed collection its products are in where it has one of its own (hinges, handles), for a list that names a product. */
+  readonly itemsIn?: string;
   /** How a business declares its own product as a variant of this entry (D7). */
   readonly ownVariant?: {
     readonly fields: readonly FieldDescriptor[];
