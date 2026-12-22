@@ -43,7 +43,7 @@ test('parameter groups · the membership as built', () => {
   assert.deepEqual(byGroup, {
     // The rail top's rail depth joined the carcass boards: 4.
     // The kitchen units: ten, and how high a hood hangs over each of three kinds of hob.
-    carcass: 4, backs: 4, base: 2, fronts: 6, interior: 5, kitchenUnits: 13, worktop: 2, stockSheet: 5, corners: 7,
+    carcass: 4, backs: 4, base: 2, wallStrips: 3, fronts: 6, interior: 5, kitchenUnits: 13, worktop: 2, stockSheet: 5, corners: 7,
     fittingHeights: FITTING_HEIGHT_PARAMETERS.length, startingSizes: STARTING_PARAMETERS.length, sizeLimits: SIZE_LIMIT_PARAMETERS.length,
   });
   assert.equal(Object.values(byGroup).reduce((a, b) => a + b, 0), PARAMETERS.length);

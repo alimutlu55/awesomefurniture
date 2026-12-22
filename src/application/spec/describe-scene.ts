@@ -128,7 +128,7 @@ export interface WardrobeReport extends PieceDress {
    * there (0: an open space a door can go on), how the door there opens (null with none), and its place on the front,
    * from the left side and the floor. */
   readonly doors: readonly { door: string; leaves: number; type: string | null; from: number; bottom: number; width: number; height: number }[];
-  /** Gaps to the walls, neighbours and ceiling; null where nothing is near. */
+  /** Gaps from the carcass to the walls, neighbours and ceiling, a filler strip or none in them; null where nothing is near. */
   readonly gaps: Readonly<Record<'left' | 'right' | 'back' | 'front' | 'top', number | null>>;
   /** For each possession it was planned for: how many it holds of how many asked. */
   readonly holds: Readonly<Record<string, { asked: number; holds: number }>>;
@@ -257,7 +257,9 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     warnings.push(...styleWarnings(state, dress), ...stepWarnings(scene, c), ...pairWarnings(state, doors), ...notes.filter(one => one.piece.id === c.id).map(one => one.said));
     const user = pieceUser(state);
     return {
-      wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...(hasHob(state) ? { hob: hobKindOf(state).key } : {}), ...user ? { usedBy: settledUser(user) } : {}, ...placeOnWall(scene.studio, standing(c), under && standing(under)), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
+      wardrobe: k + 1, name: c.name, kind: pieceKind(state),
+      ...(hasHob(state) ? { hob: hobKindOf(state).key } : {}), ...(user ? { usedBy: settledUser(user) } : {}),
+      ...placeOnWall(scene.studio, standing(c), under && standing(under)), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
       top: resolveShape(studioCtx, state).top.map(p => [r1(p.x), r1(p.y)] as const),
       sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10),

@@ -6,6 +6,7 @@ import { pieceHeights } from './piece-front';
 import { isKitchen } from '../furniture/furniture';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { plinthOf } from '../wardrobe/carcass';
+import { wallStripsOf } from '../wardrobe/wall-strips';
 
 import type { StudioContext } from '../catalog/studio-context';
 /** One real vertical stack, rather than a union of unrelated cabinet tops and internal board faces.
@@ -32,7 +33,9 @@ export function elevationDimensions(studioCtx: StudioContext, pieces: readonly P
   });
   const plinths = floor.flatMap(p => plinthOf(p.design) > 0 ? [p.y + plinthOf(p.design)] : []);
   const undersides = stack.filter(p => p.raised).map(p => p.y);
-  const units = [0, height, ...stack.flatMap(p => pieceHeights(studioCtx, p)), ...tops];
+  // A strip over a piece stands on it like one more part of the stack.
+  const strips = stack.flatMap(p => { const { top } = wallStripsOf(p.design); return top === undefined ? [] : [p.y + p.design.h + top]; });
+  const units = [0, height, ...stack.flatMap(p => pieceHeights(studioCtx, p)), ...strips, ...tops];
   const levels = [0, height, ...plinths, ...tops, ...undersides];
   const out: Item[] = [stops(units.map(mm)), stops(levels.map(mm)), [0, mm(height)]].map((values, row) => ({
     kind: 'dims', origin: { x: 0, y: 0 }, dir: { x: 0, y: 1 }, side: 1, clear: mm(clear), row, stops: values,

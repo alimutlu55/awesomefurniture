@@ -88,7 +88,7 @@ export function heightsAt(b: Board, x: number): [number, number] {
 
 /** The uprights standing the full carcass height (sides and partitions), left to right. */
 function uprights(boards: readonly Board[], h: number): Board[] {
-  return boards.filter(b => b.stock === 'carcass' && thinAxis(b) === 'x' && b.y1 - b.y0 > h * .3).sort((p, q) => p.x0 - q.x0);
+  return boards.filter(b => b.stock === 'carcass' && !b.strip && thinAxis(b) === 'x' && b.y1 - b.y0 > h * .3).sort((p, q) => p.x0 - q.x0);
 }
 
 /**
@@ -175,6 +175,8 @@ function slopeMeasures(b: Board, withPositions: boolean): Measure[] {
  */
 export function apartOffset(b: Board, size: MakePiece['size'], topY: number): Vec3 {
   const { w, h, d } = size, thin = thinAxis(b), cx = (b.x0 + b.x1) / 2 / w;
+  // A filler strip and its batten, one L, go out past the side or the top they are screwed to.
+  if (b.strip) return b.strip.side === 'top' ? [0, .34 * h, .2 * d] : [(b.strip.side === 'left' ? -.56 : .56) * w, .03 * h, .2 * d];
   if (b.stock === 'plinth') return [0, -.12 * h, b.z1 > d * .7 ? .2 * d : b.z0 < d * .3 ? -.2 * d : 0];
   if (isFront(b)) return [(cx - .5) * .12 * w, 0, (b.stock === 'door' ? 1.2 : .75) * d];
   if (b.stock === 'back' || thin === 'z') return [0, .03 * h, -.8 * d];

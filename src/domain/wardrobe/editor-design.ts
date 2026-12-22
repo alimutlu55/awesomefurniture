@@ -89,6 +89,9 @@ export interface EditorDesign {
   /** The bays with no floor board, by their place from the left (0 first), in order: open down to the room's floor, as a
    * desk's knee space is (open-floor.ts); absent: every bay has its floor board. */
   openFloors?: number[] | undefined;
+  /** Its filler strips against the walls beside it and the ceiling, each as wide as the gap it closes, centimetres
+   * (wall-strips.ts); absent: none. */
+  wallStrips?: import('./wall-strips').WallStrips | undefined;
   /** The sections with a cable hole, and the board each is in (cable-hole.ts); absent: none. */
   cableHoles?: CableHole[] | undefined;
   fin: 'Oak' | 'White' | 'Walnut' | 'Graphite' | 'Sage'; doors: 'none' | 'hinged' | 'glass';

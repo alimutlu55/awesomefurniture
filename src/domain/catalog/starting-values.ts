@@ -7,6 +7,8 @@ import { kitchenUnit, type KitchenUnitKey } from '../kitchen/kitchen-units';
 import type { KitchenUnitType } from '../kitchen/kitchen-unit-types';
 import { createInitialDesign, presetDesign } from '../wardrobe/default-design';
 import { basePresetOf, piecePreset, type PiecePreset } from '../furniture/piece-presets';
+import { stripWidthKeyOf } from '../make/strip-parameters';
+import { WALL_STRIP_MM, type StripSide } from '../wardrobe/wall-strips';
 import type { ResolvedParameters } from './parameters-section';
 
 import type { KnownItems } from './known-items';
@@ -105,6 +107,11 @@ export function hangingHeight(design: Parameters<typeof sizeKindOf>[1], paramete
   const kind = sizeKindOf(resolvingContext(known), design), key = kind ? hangHeightKeyOf(kind) : undefined;
   const mm = key ? parameters.get(key).defaultFor(furnitureModule(design as never).key) : undefined;
   return mm === undefined ? undefined : mm / 10;
+}
+
+/** How wide a filler strip on this side of a piece is when it is put on (cm): the business's usual width. */
+export function startingStrip(design: Parameters<typeof furnitureModule>[0], side: StripSide, parameters: ResolvedParameters): number {
+  return (parameters.get(stripWidthKeyOf(side)).defaultFor(furnitureModule(design).key) ?? WALL_STRIP_MM.usual) / 10;
 }
 
 /** The size a new unit of `preset` will have (cm): its new design, with on each axis the value the stamp would apply (the

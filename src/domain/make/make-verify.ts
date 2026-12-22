@@ -7,6 +7,7 @@ import type { MakePiece } from './make-parts';
 import { depthTiltOf, profileAt, thinAxis } from './make-measures';
 import { isStructural } from './make-sequence';
 import type { FrontMotionKind } from '../wardrobe/front-types';
+import { stripDefects } from './strip-verify';
 import { workingMotions } from './front-mechanism';
 import { backMaking } from '../construction/back-methods';
 
@@ -93,7 +94,8 @@ function cutSizes(mp: MakePiece, report: Report) {
       report({ kind: 'cut-size', board: i, what: b.name + ' has no real cutting size', why: 'Every board has a length, a width and a thickness.' });
       return;
     }
-    if (b.outline) return;
+    // A filler strip is cut wider than its gap (strip-verify.ts).
+    if (b.outline || b.strip?.part === 'face') return;
     // A top sloped front to back is cut to the length of its slope and its true thickness, square to its faces.
     const o = b.sideOutline, tilt = depthTiltOf(b);
     const stands = o && tilt ? [b.x1 - b.x0, Math.hypot(o[1]!.x - o[0]!.x, o[1]!.y - o[0]!.y), (o[3]!.y - o[0]!.y) * Math.cos(tilt)] : [b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0];
@@ -177,6 +179,7 @@ function held(mp: MakePiece, report: Report) {
       if (pins < 4) unheld(i, 'A loose shelf rests on ' + pins + ' supports', 'A loose shelf rests on four supports.');
       return;
     }
+    if (b.strip) return;
     if (b.stock === 'door' || b.stock === 'front') {
       // A front meant to open with nothing to open on does not open (front-mechanism.ts): it cannot be built as drawn.
       const stuck = stuckFronts.find(s => s.board === i);
@@ -371,6 +374,7 @@ function fits(studioCtx: StudioContext, mp: MakePiece, report: Report) {
 export function verifyPiece(studioCtx: StudioContext, mp: MakePiece): BuildDefect[] {
   const out: BuildDefect[] = [], report: Report = defect => { out.push(defect); };
   for (const check of [cutSizes, counts, held, connectors, fasteners, drilling, order]) check(mp, report);
+  stripDefects(mp).forEach(report);
   fits(studioCtx, mp, report);
   return out;
 }

@@ -50,6 +50,7 @@ import { buildEdits } from './build-spec-edit';
 import { createSpecCornerDoors } from './build-spec-corner-doors';
 import { createSpecFit } from './build-spec-fit';
 import { createSpecMethods } from './spec-methods';
+import { createSpecStrips } from './spec-strips';
 
 /** What a business offers that a spec is held to (B23), and the items it knows (B67): its own hinges, styles and decors
  * pass the fronts checks, and their texts name what it offers. Made by `specOffer`, from one catalog. */
@@ -118,7 +119,7 @@ interface SpecOptions {
 
 /** One build of a spec; `usualSets`: its sets' pieces as they are with nobody's height set. */
 function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets: boolean): SpecBuild {
-  const { offer } = options, fittings = { fittings: offer.fittingLimit };
+  const { offer } = options, fittings = { fittings: offer.fittingLimit }, strips = createSpecStrips({ studioCtx: offer.studioCtx });
   const problems: SpecProblem[] = [];
   const scene: EditorScene = options.onto ? structuredClone(options.onto) : { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   let said: string[] = [];
@@ -297,6 +298,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
     }
     // How it is built, as Make's switches set it; then what is done to it, one action each, by the editor's own commands (spec-steps.ts).
     problems.push(...createSpecMethods({ studioCtx: offer.studioCtx }).runSpecMethods(cabinet.state, w.methods, path));
+    problems.push(...strips.runSpecStrips({ scene, cabinet }, w.strips, path));
     if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands }));
     if (w.doors === 'hinged' || w.doors === 'glass') hangWhereTooTall(cabinet.state, offer);
     if (w.openingStops?.length) problems.push(...createSpecSteps({ studioCtx: offer.studioCtx }).fitOpeningStops(cabinet.state, w.openingStops, path));
@@ -310,6 +312,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   if (!problems.length) buildRoomPieces(build, 'furnishing', spec.room?.furnishings);
   if (!problems.length) createSpecFit({ studioCtx: offer.studioCtx }).buildFits(build, spec.fit, [...numbers.keys()]);
   if (problems.length) return { ok: false, problems };
+  const gone = strips.followSpecWalls(scene);
   const corners = createSpecCornerDoors({ studioCtx: offer.studioCtx }), before = options.onto ?? null;
   corners.hangAwayFromCorners(before, scene);
   // Nothing an agent builds may be a piece that cannot stand shut, open or shut again: the editor keeps no such edit either.
@@ -317,7 +320,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   if (misfit) return { ok: false, problems: [misfit] };
   // A cable hole something built after it left no room for is taken out, as in the editor, and the report says so.
   const lost = options.opening ? [] : createCableSettling({ studioCtx: offer.studioCtx }).settleCableHoles(before, scene);
-  const notes = [...build.notes, ...lost.map(one => ({ piece: one.piece, said: cableHoleLost(one) }))];
+  const notes = [...build.notes, ...gone, ...lost.map(one => ({ piece: one.piece, said: cableHoleLost(one) }))];
   const project = createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, spec.name?.trim() || 'Design'), scene);
   // Worked out when it is read, once: an agent's change is answered with what it changed (change-reading.ts), not with this.
   let report: SceneReport | undefined;

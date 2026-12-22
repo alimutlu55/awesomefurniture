@@ -117,7 +117,7 @@ const ROLE_CODES: Readonly<Record<string, string>> = {
   'Plinth rail': 'PR', 'Plinth bearer': 'PB', 'Plinth board': 'PL',
   Door: 'DR', 'Drawer front': 'DF', 'Sliding door': 'SL', 'Sliding door panel': 'SI',
   'Box front': 'BF', 'Box side': 'BS', 'Box back': 'BB', 'Box bottom': 'BT',
-  'Installation strip': 'FL', 'End/Separator pane': 'EP', 'Wall shelf': 'WS',
+  'Installation strip': 'FL', 'Filler strip': 'FL', 'Strip batten': 'SB', 'End/Separator pane': 'EP', 'Wall shelf': 'WS',
 };
 
 function shortCode(name: string): string {
@@ -216,7 +216,16 @@ function explodeUnit(studioCtx: StudioContext, built: BuiltPiece, options: Produ
     assemblies.push({ code: asmCode, kind: 'drawer', label: `Drawer ${idx + 1}`, parts, styleHardware: [] });
   });
 
-  // 3. Explicit front/door sub-assemblies (exploding multi-part styles like 5-piece Shaker, framed infill, slatted, alu frame).
+  // 3. The filler strips and their battens, a job of their own: glued up on the bench, fitted once the piece stands. A
+  // strip's finished width is what is left once its scribe allowance is cut away on site.
+  const stripParts = make.parts.filter(p => p.boards[0]!.strip).map((mp, idx) => {
+    for (const bi of mp.ids) usedBoards.add(bi);
+    const over = Math.round((mp.boards[0]!.strip!.over ?? 0) * 10), cut = { ...mp.cut, width: mp.cut.width - over / 10 };
+    return makeFactoryPart(studioCtx, `${mark}-INST-${shortCode(mp.name)}${idx + 1}`, mark, `${mark}-INST`, 'installation', { ...mp, cut }, bandingOpt, over ? { scribeAllowanceMm: over } : undefined);
+  });
+  if (stripParts.length) assemblies.push({ code: `${mark}-INST`, kind: 'installation', label: 'Filler strips', parts: stripParts, styleHardware: [] });
+
+  // 4. Explicit front/door sub-assemblies (exploding multi-part styles like 5-piece Shaker, framed infill, slatted, alu frame).
   const frontBoards = make.boards.map((b, i) => ({ b, i })).filter(({ b, i }) => !usedBoards.has(i) && (b.stock === 'door' || b.stock === 'front'));
   const materials = resolveMaterials(design);
   frontBoards.forEach(({ b, i }, idx) => {
@@ -273,7 +282,7 @@ function explodeUnit(studioCtx: StudioContext, built: BuiltPiece, options: Produ
     }
   });
 
-  // 4. Carcass, Plinth, Back, and Interior adjustable shelves grouped cleanly.
+  // 5. Carcass, Plinth, Back, and Interior adjustable shelves grouped cleanly.
   const buckets: { kind: AssemblyKind; suffix: string; label: string; test: (b: Board) => boolean }[] = [
     { kind: 'carcass', suffix: 'CARC', label: 'Carcass', test: b => b.stock === 'carcass' && b.note !== 'adjustable' },
     { kind: 'plinth', suffix: 'PLIN', label: 'Plinth', test: b => b.stock === 'plinth' },

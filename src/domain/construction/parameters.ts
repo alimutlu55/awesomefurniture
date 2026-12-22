@@ -8,6 +8,7 @@ import { INTERIOR_PARAMETERS } from '../make/interior-parameters';
 import { STOCK_PARAMETERS } from '../make/stock-parameters';
 import { CORNER_PARAMETERS } from '../make/corner-parameters';
 import { CARCASS_PARAMETERS } from '../make/carcass-parameters';
+import { STRIP_PARAMETERS } from '../make/strip-parameters';
 import { FITTING_HEIGHT_PARAMETERS } from '../make/fitting-size-parameters';
 import { SIZE_LIMIT_PARAMETERS } from '../furniture/size-limit-parameters';
 import { STARTING_PARAMETERS } from '../furniture/starting-size-parameters';
@@ -18,7 +19,7 @@ import { STARTING_PARAMETERS } from '../furniture/starting-size-parameters';
 export const { PARAMETERS, parameter, param, parameterRange, applies } = parameterRegistry(gateByMethods([
   ...KITCHEN_PARAMETERS, ...BOARD_PARAMETERS, ...BACK_PARAMETERS, ...FRONT_PARAMETERS, ...INTERIOR_PARAMETERS, ...STOCK_PARAMETERS, ...CORNER_PARAMETERS,
   // How high a hood hangs over each kind of hob: read, saved on no piece.
-  ...CARCASS_PARAMETERS, ...HOOD_GAP_PARAMETERS,
+  ...CARCASS_PARAMETERS, ...HOOD_GAP_PARAMETERS, ...STRIP_PARAMETERS,
   // Generated from the fitting entries (B50); last, so each kind's lowest height stamps before its highest.
   ...FITTING_HEIGHT_PARAMETERS,
   // What size a new piece starts at (B51): after everything that changes a unit's height or boards, before the limits.

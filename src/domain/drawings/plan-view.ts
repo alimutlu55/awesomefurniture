@@ -15,9 +15,11 @@ import type { DrawingOptions } from './view-policy';
 import { appliancePlanNote } from './appliance-setout';
 import { planEndBreak } from './shell-boundaries';
 import { fixturePlan } from './fixture-plan';
-import { cornerWidthStops, installationCorner, installationWidthStops } from './corner-widths';
+import { cornerWidthStops, installationCorner, installationWidthStops, withStripStops } from './corner-widths';
 import { cornerChainLabels, cornerPlanSetout } from './corner-setout';
 import { installationSolid } from '../kitchen/installation-parts';
+import { stripPlan } from './strip-marks';
+import { pieceBoards } from './unit-detail';
 
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -101,6 +103,7 @@ export function planView(studioCtx: StudioContext, studio: Studio | undefined, p
       continue;
     }
     out.push(...fixtureSymbols(p));
+    if (p.design.wallStrips) out.push(...stripPlan(p, pieceBoards(studioCtx, p, pieces)));
     if (p.fixture === 'sink' || p.fixture === 'hob') {
       // Its centre line, from the wall out past its front: what the plumber and electrician set out from.
       const { v: f } = unitAxes(p.angle), reach = p.design.d / 2 + 8;
@@ -126,7 +129,7 @@ export function planView(studioCtx: StudioContext, studio: Studio | undefined, p
       out.push(...freePosition(p, visible, studio));
       const [a, b, , d] = footprint(p.x, p.z, p.angle, p.design.w, p.design.d);
       const dir = (q: P) => { const n = Math.hypot(q.x, q.y) || 1; return { x: q.x / n, y: q.y / n }; };
-      out.push({ kind: 'dims', origin: a!, dir: dir({ x: b!.x - a!.x, y: b!.y - a!.y }), side: -1, clear: 0, row: 0, stops: [0, mm(p.design.w)] });
+      out.push({ kind: 'dims', origin: a!, dir: dir({ x: b!.x - a!.x, y: b!.y - a!.y }), side: -1, clear: 0, row: 0, stops: stops(withStripStops(p, [0, p.design.w]).map(mm)) });
       out.push({ kind: 'dims', origin: a!, dir: dir({ x: d!.x - a!.x, y: d!.y - a!.y }), side: 1, clear: 0, row: 0, stops: [0, mm(p.design.d)] });
       const widths = cornerWidthStops(studioCtx, p, pieces);
       if (widths.length > 2) out.push({ kind: 'dims', origin: d!, dir: dir({ x: b!.x - a!.x, y: b!.y - a!.y }), side: 1, clear: 0, row: 0, stops: stops(widths.map(mm)) });
