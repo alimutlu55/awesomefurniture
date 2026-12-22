@@ -227,7 +227,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         }
         let requested = Math.max(range[0]!, Math.min(range[1]!, Math.round(value * 10) / 10));
         if (key === 'w') {
-            requested = design.limitWidth(Math.max(requested, geometry.minTotal())); // an appliance housing: no wider than its appliance
+            requested = design.limitWidth(requested, Math.max(range[0]!, geometry.minTotal()), range[1]!); // an appliance housing: no wider than its appliance; a set of bins: the widths it is made for
         }
         if (state[key as 'w' | 'h' | 'd'] === requested) return false;
         // The sinks and hobs on its worktop go with it (projects/worktop-settling.ts): they are not in its way.

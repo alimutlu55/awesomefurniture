@@ -1,7 +1,7 @@
 import type { EditorState } from '../projects/editor-scene';
 import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
-import { smallestFront, takesWholeFront, wholeFrontProblem, widestKitchenWidth } from '../../domain/kitchen/kitchen-fit';
+import { nearestSetWidth, setCabinetWidths, smallestFront, takesWholeFront, wholeFrontProblem, widestKitchenWidth } from '../../domain/kitchen/kitchen-fit';
 import { fullHeightFridgeHousing } from '../../domain/kitchen/kitchen-fronts';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
@@ -53,10 +53,20 @@ export function createKitchenFitCommands({ studioCtx, getDesign, rules, report }
   /** The widest the kitchen unit can be for what it holds (domain/kitchen/kitchen-fit.ts). Infinity when nothing limits it. */
   const widestWidth = () => kitchen() ? widestKitchenWidth(studioCtx, getDesign(), rules.widths()) : Infinity;
 
-  /** `requested` width, or the widest the unit can be for what it holds (never narrower than it is now). */
-  function limitWidth(requested: number) {
+  /** The outside widths the kitchen unit can have for the fixed-size set it holds (waste bins); null when it holds none. */
+  const setWidths = () => kitchen() ? setCabinetWidths(studioCtx, getDesign(), rules.widths()) : null;
+
+  /** `requested` width, no less than `least`, or the widest the unit can be for what it holds (never narrower than it is
+   * now); with a set made in fixed widths in it, the nearest width a set goes in at from `least` to `most`. */
+  function limitWidth(requested: number, least: number, most: number) {
+    const sets = setWidths()?.filter(s => s.usual >= least && s.usual <= most);
+    if (sets?.length) {
+      const width = nearestSetWidth(sets, requested);
+      if (width !== requested) report('What it holds is made for set widths: this cabinet can be ' + sets.map(s => s.usual).join(', ') + ' cm wide');
+      return width;
+    }
     const widest = Math.max(getDesign().w, widestWidth());
-    if (requested <= widest + .001) return requested;
+    if (Math.max(requested, least) <= widest + .001) return Math.max(requested, least);
     report('Widest this cabinet can be for what it holds: ' + widest + ' cm');
     return widest;
   }
@@ -80,5 +90,5 @@ export function createKitchenFitCommands({ studioCtx, getDesign, rules, report }
     return true;
   }
 
-  return { addProblem, closeGaps, limitWidth, underWorktop };
+  return { addProblem, closeGaps, limitWidth, setWidths, underWorktop };
 }

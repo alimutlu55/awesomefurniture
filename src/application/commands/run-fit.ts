@@ -8,6 +8,7 @@ import { fitRun, type RunFitPiece } from '../../domain/kitchen/run-fit';
 import { rememberEndPanels } from '../../domain/kitchen/end-panels';
 import { sidePanelClearance } from '../../domain/kitchen/panel-clearance';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
+import { setsOf } from '../../domain/wardrobe/fitting-sets';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { createSceneCommands } from './scene-commands';
 import { createAlignTargets } from './align-commands';
@@ -90,7 +91,7 @@ export function createRunFit({ studioCtx }: { readonly studioCtx: StudioContext 
     // A cabinet with a sink or a hob over it keeps its width, as the cut-out in the worktop does.
     const fixtures = over.filter(unit => ['sink', 'hob'].includes(kitchenUnit(unit.state.unit).fixture ?? ''));
     const underFixture = (unit: EditorCabinet) => fixtures.some(f => side(f, 1) > side(unit, -1) + .5 && side(f, -1) < side(unit, 1) - .5);
-    const fixed = (unit: EditorCabinet) => holdsAppliance(unit) || isFixture(unit.state) && fixtures.includes(unit) || !!installationKind(unit.state)
+    const fixed = (unit: EditorCabinet) => madeToWidth(unit) || isFixture(unit.state) && fixtures.includes(unit) || !!installationKind(unit.state)
       || (row.includes(unit) && underFixture(unit));
     return { row, over, fixed, start, end };
   }
@@ -213,5 +214,6 @@ export type FittedRun =
   | { readonly ok: true; readonly scene: EditorScene; /** Cabinets that took another width. */ readonly resized: number; /** Cabinets added. */ readonly added: number }
   | { readonly ok: false; readonly message: string };
 
-const holdsAppliance = (piece: EditorCabinet) => piece.state.secs.some(items => items.some(item => hasTrait(item.k, 'appliance')));
+/** What a cabinet holds is made for its width: an appliance, or a set made in fixed widths (waste bins). */
+const madeToWidth = (piece: EditorCabinet) => piece.state.secs.some(items => items.some(item => hasTrait(item.k, 'appliance') || setsOf(item.k).length > 0));
 const side = (unit: EditorCabinet, sign: -1 | 1) => along(unit, unit.angle) + sign * unit.state.w / 2;
