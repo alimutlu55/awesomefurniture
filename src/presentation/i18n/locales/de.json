@@ -983,5 +983,19 @@
   "No base cabinet is large enough to hold the {0:ui}.": "Kein Unterschrank ist groß genug: {0}.",
   "There is no worktop with room for the {0:ui}, and no room for a base cabinet to put under it.": "Auf keiner Arbeitsplatte ist Platz ({0}), und für einen Unterschrank darunter ist kein Platz.",
   "Move it onto the worktop": "Auf die Arbeitsplatte setzen",
-  "Put a cabinet under it": "Einen Schrank darunterstellen"
+  "Put a cabinet under it": "Einen Schrank darunterstellen",
+  "Kind of hob": "Art des Kochfelds",
+  "Induction": "Induktion",
+  "Ceramic": "Glaskeramik",
+  "Gas": "Gas",
+  "Raise the hood to {0}": "Haube auf {0} anheben",
+  "Now {0} over the hob. {1:ui} needs at least {2}.": "Jetzt {0} über dem Kochfeld. {1} braucht mindestens {2}.",
+  "Centre it over the hob": "Über dem Kochfeld zentrieren",
+  "Raise it": "Anheben",
+  "Make it {0} cm wide": "{0} cm breit machen",
+  "{0} hangs over the hob, so the hood is {1} off its middle. Move or take out the cabinet, then centre the hood in Design check.": "{0} hängt über dem Kochfeld, deshalb sitzt die Haube {1} neben der Mitte. Den Schrank verschieben oder entfernen und die Haube dann in der Entwurfsprüfung zentrieren.",
+  "{0} hangs over the hob. Move it or take it out, then add the hood.": "{0} hängt über dem Kochfeld. Verschieben oder entfernen, dann die Haube hinzufügen.",
+  "There is no room for a hood over the hob: something is in the way, or the ceiling is too low.": "Über dem Kochfeld ist kein Platz für eine Haube: Etwas ist im Weg oder die Decke ist zu niedrig.",
+  "There is no room for the hood over the middle of the hob.": "Über der Mitte des Kochfelds ist kein Platz für die Haube.",
+  "That kind of hob is not offered here.": "Diese Art Kochfeld wird hier nicht angeboten."
 }

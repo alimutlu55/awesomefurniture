@@ -9,7 +9,8 @@ import { lengthWithUnit } from './length-unit-state';
 export interface NextStepsPorts {
   readonly model: { readonly scene: EditorScene };
   readonly studioCtx: StudioContext;
-  /** Heights that suit the person, for what stands there at another (height-offer.ts): offered whatever piece is selected. */
+  /** What is offered whatever piece is selected: a hood too low over its hob (hood-offer.ts), and the heights that suit the
+   * person, for what stands there at another (height-offer.ts). */
   readonly heights?: (() => readonly Suggestion[]) | undefined;
 }
 

@@ -983,5 +983,19 @@
   "No base cabinet is large enough to hold the {0:ui}.": "{0}: żadna szafka dolna nie jest wystarczająco duża.",
   "There is no worktop with room for the {0:ui}, and no room for a base cabinet to put under it.": "{0}: na żadnym blacie nie ma miejsca, a pod spodem nie zmieści się szafka dolna.",
   "Move it onto the worktop": "Przenieś na blat",
-  "Put a cabinet under it": "Podstaw szafkę"
+  "Put a cabinet under it": "Podstaw szafkę",
+  "Kind of hob": "Rodzaj płyty",
+  "Induction": "Indukcja",
+  "Ceramic": "Ceramiczna",
+  "Gas": "Gaz",
+  "Raise the hood to {0}": "Podnieś okap na {0}",
+  "Now {0} over the hob. {1:ui} needs at least {2}.": "Teraz {0} nad płytą. {1}: co najmniej {2}.",
+  "Centre it over the hob": "Wyśrodkuj nad płytą",
+  "Raise it": "Podnieś",
+  "Make it {0} cm wide": "Zmień szerokość na {0} cm",
+  "{0} hangs over the hob, so the hood is {1} off its middle. Move or take out the cabinet, then centre the hood in Design check.": "{0} wisi nad płytą, więc okap jest {1} od jej środka. Przesuń lub usuń szafkę, a potem wyśrodkuj okap w sprawdzaniu projektu.",
+  "{0} hangs over the hob. Move it or take it out, then add the hood.": "{0} wisi nad płytą. Przesuń ją lub usuń, a potem dodaj okap.",
+  "There is no room for a hood over the hob: something is in the way, or the ceiling is too low.": "Nad płytą nie ma miejsca na okap: coś przeszkadza albo sufit jest za nisko.",
+  "There is no room for the hood over the middle of the hob.": "Nad środkiem płyty nie ma miejsca na okap.",
+  "That kind of hob is not offered here.": "Tego rodzaju płyty tu nie ma w ofercie."
 }
