@@ -5,7 +5,7 @@ import { partRoute } from '../../domain/make/contour-parts';
 import { formedProduction } from '../../domain/make/formed-parts';
 import { flatOutline } from '../../domain/make/make-assembly';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
-import { cutWithBand, type MakePart, type MakePiece } from '../../domain/make/make-parts';
+import { cutOnSite, cutWithBand, type MakePart, type MakePiece } from '../../domain/make/make-parts';
 import { thinAxis } from '../../domain/make/make-measures';
 import { box, type Mark, type Pt, shape, words } from '../drawings/paper-marks';
 import { marksToPdf, type PdfImage } from '../drawings/pdf-writer';
@@ -36,6 +36,9 @@ export interface ExportInfo {
 }
 
 const mm = (cm: number) => String(Number((cm*10).toPrecision(12)));
+/** The lists' last column where a part of the piece is still cut on site: what is cut away there. */
+const onSiteHead = (piece: MakePiece) => piece.parts.some(cutOnSite) ? ['On site'] : [];
+const onSiteCell = (piece: MakePiece, part: MakePart) => piece.parts.some(cutOnSite) ? [cutOnSite(part) ?? ''] : [];
 const csvCell = (v: string | number) => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
 
 /** Make's cut list and PDF, under the studio's items. */
@@ -47,16 +50,16 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
 
   /** The cut list: one line a part, sizes in millimetres; the cut size has the edge banding taken off. A piece with rounded
    * parts adds how each part is cut (saw or CNC) and, for a formed corner, how it is made: its length is its developed
-   * length, cut flat before it is formed (D10). */
+   * length, cut flat before it is formed (D10). One with filler strips adds what is cut away from them on site. */
   function cutListCsv(piece: MakePiece, material: (decorId: string) => string, bandMm: number | 'catalog'): string {
     const rounded = piece.parts.some(p => partRoute(p.boards[0]!) === 'cnc' || p.boards[0]!.form);
     const head = ['Part', 'Name', 'Qty', 'Length mm', 'Width mm', 'Thickness mm', 'Material', 'Edge banding', 'Cut length mm', 'Cut width mm', 'Grain', 'Holes', 'Local machining mm',
-      ...(rounded ? ['Route', 'Formed'] : [])];
+      ...(rounded ? ['Route', 'Formed'] : []), ...onSiteHead(piece)];
     const rows = piece.parts.map(p => {
       const cut = cutWithBand(studioCtx, p, bandMm), holes = drillingSummary(partDrilling(piece, p)).reduce((s, h) => s + h.qty, 0), b = p.boards[0]!;
       const formed = b.form ? formedProduction(studioCtx, b, piece.piece.design)?.label ?? '' : '';
       return [p.n, p.name, p.boards.length, mm(p.cut.length), mm(p.cut.width), mm(p.cut.thickness), material(p.decorId), p.edges, mm(cut.length), mm(cut.width), 'length', holes, JSON.stringify(partOperations(piece, p)),
-        ...(rounded ? [b.form ? 'formed' : partRoute(b), formed] : [])];
+        ...(rounded ? [b.form ? 'formed' : partRoute(b), formed] : []), ...onSiteCell(piece, p)];
     });
     return [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
   }
@@ -101,6 +104,8 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
       line(P(X(L) + 4, Y(W)), P(X(L) + 4, Y(0)), 'dim'), words(P(X(L) + 3, (Y(W) + Y(0)) / 2), mm(W), 'figure', 'middle', -90));
     const summary = drillingSummary(drill).map(h => `${holeSize(h, '×', ' through')} ×${h.qty}`).join('   ');
     if (summary) out.push(words(P(x0, fy + 10), summary, 'small'));
+    const onSite = cutOnSite(part);
+    if (onSite) out.push(words(P(x0, fy + (summary ? 14.5 : 10)), onSite, 'small'));
     return out;
   }
 
@@ -179,8 +184,8 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
  * cuts and drills from (sizes after banding, holes, machining) stays in the cut list and drawings, the paid set.
  */
 export function partsListCsv(piece: MakePiece, material: (decorId: string) => string): string {
-  const head = ['Part', 'Name', 'Qty', 'Length mm', 'Width mm', 'Thickness mm', 'Material'];
-  const rows = piece.parts.map(p => [p.n, p.name, p.boards.length, mm(p.cut.length), mm(p.cut.width), mm(p.cut.thickness), material(p.decorId)]);
+  const head = ['Part', 'Name', 'Qty', 'Length mm', 'Width mm', 'Thickness mm', 'Material', ...onSiteHead(piece)];
+  const rows = piece.parts.map(p => [p.n, p.name, p.boards.length, mm(p.cut.length), mm(p.cut.width), mm(p.cut.thickness), material(p.decorId), ...onSiteCell(piece, p)]);
   return [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 

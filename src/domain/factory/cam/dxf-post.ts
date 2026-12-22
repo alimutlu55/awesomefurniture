@@ -102,6 +102,7 @@ export function partProgramToDxf(program: PartProgram, filePrefix?: string): Dxf
     height: 5,
     text: `${program.partCode} ${program.name} (${program.cutMm.length}x${program.cutMm.width}x${program.cutMm.thickness} | ${program.edgeCode})`,
   });
+  if (program.onSite) entities.push({ kind: 'text', layer: DXF_LAYERS.text, x: 0, y: -16, height: 5, text: program.onSite });
 
   return { file: programFileName(program.partCode, 'dxf', filePrefix), entities };
 }

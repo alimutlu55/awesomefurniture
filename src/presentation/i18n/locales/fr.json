@@ -952,5 +952,7 @@
   "There is no gap there now that a strip closes.": "Il n’y a plus de jour à cet endroit qu’un fileur puisse fermer.",
   "Fit the filler strips": "Poser les fileurs",
   "Filler strip": "Fileur",
-  "Strip batten": "Tasseau du fileur"
+  "Strip batten": "Tasseau du fileur",
+  "{0:n} mm over, to cut to the wall on site": "{0} mm en plus, à recouper sur place au mur",
+  "{0:n} mm over, to cut to the ceiling on site": "{0} mm en plus, à recouper sur place au plafond"
 }

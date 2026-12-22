@@ -952,5 +952,7 @@
   "There is no gap there now that a strip closes.": "Orada artık bir çıtanın kapatacağı boşluk yok.",
   "Fit the filler strips": "Dolgu çıtalarını takın",
   "Filler strip": "Dolgu çıtası",
-  "Strip batten": "Çıta takozu"
+  "Strip batten": "Çıta takozu",
+  "{0:n} mm over, to cut to the wall on site": "{0} mm pay, yerinde duvara göre kesilecek",
+  "{0:n} mm over, to cut to the ceiling on site": "{0} mm pay, yerinde tavana göre kesilecek"
 }

@@ -952,5 +952,7 @@
   "There is no gap there now that a strip closes.": "Ahora no hay ahí ningún hueco que cierre una regleta.",
   "Fit the filler strips": "Colocar las regletas de ajuste",
   "Filler strip": "Regleta de ajuste",
-  "Strip batten": "Listón de la regleta"
+  "Strip batten": "Listón de la regleta",
+  "{0:n} mm over, to cut to the wall on site": "{0} mm de más, para ajustar a la pared en obra",
+  "{0:n} mm over, to cut to the ceiling on site": "{0} mm de más, para ajustar al techo en obra"
 }

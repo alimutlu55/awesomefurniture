@@ -952,5 +952,7 @@
   "There is no gap there now that a strip closes.": "Agora não há ali um vão que uma régua feche.",
   "Fit the filler strips": "Instalar as réguas de acabamento",
   "Filler strip": "Régua de acabamento",
-  "Strip batten": "Sarrafo da régua"
+  "Strip batten": "Sarrafo da régua",
+  "{0:n} mm over, to cut to the wall on site": "{0} mm a mais, para ajustar à parede no local",
+  "{0:n} mm over, to cut to the ceiling on site": "{0} mm a mais, para ajustar ao teto no local"
 }

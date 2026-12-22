@@ -24,10 +24,12 @@ import { technicalDrawings } from '../../src/domain/drawings/technical-drawings'
 import { drawPlan } from '../../src/domain/studio/studio-draw';
 import { HINGE_ENTRY } from '../../src/domain/hardware/hinges-hardware';
 import { flatHoles, flatOutline } from '../../src/domain/make/make-assembly';
+import { pieceAllPartDxf } from '../../src/domain/make/part-dxf';
 import { unheldBattens } from '../../src/domain/make/strip-joints';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { createProject } from '../../src/domain/project/project';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
+import { createMakeExport, partsListCsv } from '../../src/presentation/make/make-export';
 import { alone } from './rule-fixtures';
 import { constructionCases } from './construction-cases';
 import { make, say } from './buildability-cases';
@@ -148,6 +150,17 @@ test('strips · the part lying flat, the machine program and the factory job all
   const tree = buildProductTree(S, buildModel(S, alone(wardrobe({ wallStrips: both })))), made = tree.allParts.filter(p => p.name === 'Filler strip');
   assert.deepEqual(made.map(p => [p.assemblyKind, p.finishedMm.width, p.cutMm.width, p.scribeAllowanceMm, p.note]), made.map(() => ['installation', 50, 64, 15, '15 mm over, to cut to the wall on site']));
   assert.equal(made.reduce((n, p) => n + p.qty, 0), 2);
+});
+
+test('strips · every list and drawing of its parts that gives a strip\'s size says what of it is cut away on site; a piece without one has the lists it had', () => {
+  const over = '15 mm over, to cut to the wall on site', mp = make(wardrobe({ wallStrips: both }))!, plain = make(wardrobe())!, oak = () => 'Oak';
+  const { cutListCsv } = createMakeExport({ studioCtx: S }), part = mp.parts.find(p => p.name === 'Filler strip')!;
+  for (const [csv, bare] of [[partsListCsv(mp, oak), partsListCsv(plain, oak)], [cutListCsv(mp, oak, 1), cutListCsv(plain, oak, 1)]] as const) {
+    assert.ok(csv.split('\r\n').find(line => line.startsWith(part.n + ','))!.endsWith(`,"${over}"`), csv);
+    assert.ok(csv.split('\r\n')[0]!.endsWith(',On site') && !bare.includes('On site'));
+  }
+  const drawn = pieceAllPartDxf(S, mp, 'w').filter(d => d.entities.some(e => e.kind === 'text' && e.text === over));
+  assert.equal(drawn.length, mp.parts.filter(p => p.name === 'Filler strip').length);
 });
 
 test('strips · a piece with none is built to the digit as before', () => {

@@ -46,6 +46,9 @@ export interface MakePart {
   /** Where its boards are in the piece's board list (holes, grooves and fittings name boards by this index). */
   readonly ids: readonly number[];
 }
+/** What is still cut away on site from a part as it leaves the workshop (a filler strip's edge at the wall), in words that go
+ * wherever its cut size does; none for a part that is made to size. */
+export const cutOnSite = (part: Pick<MakePart, 'boards' | 'note'>) => part.boards[0]!.strip?.over ? part.note : undefined;
 export interface MakePiece {
   /** Optional purchased-kit installation viewed separately from this project's fabrication. */
   readonly pax?: PaxLayout;

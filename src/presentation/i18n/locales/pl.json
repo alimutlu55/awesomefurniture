@@ -952,5 +952,7 @@
   "There is no gap there now that a strip closes.": "Nie ma tam teraz szczeliny, którą zamyka listwa.",
   "Fit the filler strips": "Zamontuj listwy maskujące",
   "Filler strip": "Listwa maskująca",
-  "Strip batten": "Kantówka listwy"
+  "Strip batten": "Kantówka listwy",
+  "{0:n} mm over, to cut to the wall on site": "{0} mm zapasu, do docięcia na miejscu do ściany",
+  "{0:n} mm over, to cut to the ceiling on site": "{0} mm zapasu, do docięcia na miejscu do sufitu"
 }
