@@ -6,7 +6,7 @@ import { createAccordionGestures } from './accordion-gestures';
 import { createTactileFeedback } from './tactile-feedback';
 import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
 
-type TactilePorts = Omit<MountEditorBindingsPorts, 'features' | 'studio' | 'heights'>;
+type TactilePorts = Omit<MountEditorBindingsPorts, 'features' | 'studio' | 'heights' | 'comfort'>;
 
 export function bindTactileCanvas(ports: TactilePorts) {
     const edits = createTactileEdits({ model: ports.model, checkpoint: ports.history.checkpoint, studioCtx: ports.studioCtx });
