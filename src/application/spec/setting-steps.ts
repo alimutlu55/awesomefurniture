@@ -179,7 +179,7 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       of: (design, offer) => { const refused = runnerRefusals(offer.studioCtx, design); return offeredRunners(offer.studioCtx).map(r => r.key).filter(id => !(id in refused)); },
       refused: (design, offer) => runnerRefusals(offer.studioCtx, design) } }, tools: ['piece:handles'], applies: hasRunnerChoice,
     run: ({ commands, value }) => { commands.setDrawerRunner(String(value.runner)); } },
-  { key: 'build-method', sets: true, does: 'Sets how the piece is built, for one family of methods (its carcass, joints or back), as Make\'s switches do.',
+  { key: 'build-method', sets: true, does: 'Sets how the piece is built, for one family of methods (its carcass, joints, back or drawer boxes), as Make\'s switches do.',
     fields: {
       family: { is: 'choice', what: 'Which', of: () => methodFamilies.map(f => f.key), names: methodFamilies.map(f => f.key), topic: 'building-methods' },
       method: { is: 'choice', what: 'The method', topic: 'building-methods',

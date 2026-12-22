@@ -5543,6 +5543,15 @@
         "wardrobe": "nailed",
         "kitchen": "nailed"
       }
+    },
+    "drawer-box": {
+      "offered": [
+        "knock-down"
+      ],
+      "defaults": {
+        "wardrobe": "knock-down",
+        "kitchen": "knock-down"
+      }
     }
   },
   "pieces": {

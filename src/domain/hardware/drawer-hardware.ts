@@ -32,12 +32,18 @@ const RAILS = mountingOf(BOTTOM_MOUNT).rails(BOTTOM_MOUNT), WORDS = mountingOf(B
 /** The share of its length a drawer or a pull-out is shown open by: enough to see into it. */
 export const SHOWN_OPEN = .7;
 
+/** The screws an applied front goes on with, the usual first: a 4 × 30 through a 12 mm wall would come out of an 18 mm front. */
+const FRONT_SCREWS = [30, 25] as const;
+/** The one that stays 1 mm inside a front `frontMm` thick, through a wall `wallMm` thick. */
+export const drawerFrontScrew = (wallMm: number, frontMm: number): string =>
+  `4 × ${FRONT_SCREWS.find(length => length - wallMm <= frontMm - 1 + 1e-6) ?? FRONT_SCREWS.at(-1)!}`;
+
 /** An applied front is screwed on from inside its drawer's box, whatever the box runs on. */
 export const DRAWER_FRONT_FIXING: FixingSpec = {
   target: 'front',
   fromFace: 'inside',
   fastenerKind: 'screw',
-  size: '4 × 30',
+  size: `4 × ${FRONT_SCREWS[0]}`,
   qtyPerUnit: 2,
   purpose: 'drawer-front',
   pilotHole: { kind: 'pilot', dMm: 2.5, depthMm: 12 },

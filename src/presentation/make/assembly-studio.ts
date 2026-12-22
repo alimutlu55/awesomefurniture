@@ -10,7 +10,7 @@ import { fittingIcon, createMakePanelTabs } from './make-panel-tabs';
 import { overviewMarkup, createAssemblyPlanText } from './assembly-plan-text';
 import { chapterPreview } from './assembly-preview';
 import { createAssemblyNotes, partText } from './assembly-notes';
-import { runnerInstructions, stepNotes } from '../../domain/make/make-instructions';
+import { drawerStepWords, stepNotes } from '../../domain/make/make-instructions';
 import { unitSuffix } from '../editor/length-unit-state';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
@@ -36,9 +36,6 @@ const instructions: Partial<Record<Stage, string>> = {
   top: 'Lower the top onto the uprights, align the edges and secure each connection.',
   back: 'Square the cabinet, then fit the back using the selected back fixing.',
   inside: 'Fit the supports at matching heights, then position the shelves and interior components.',
-  'drawer-boxes': 'Lay each drawer front face down on a soft mat. Screw the cam bolts into its inner face, then slide the bottom into the front\'s groove: the same gap at both ends. Do not bend the bottom.',
-  'drawer-sides': 'Tap the wooden dowels in. Set each side over the cam bolts and dowels with the bottom in its groove, then turn the cams clockwise to pull the joint tight.',
-  'drawer-back': 'Hook the back\'s groove over the edge of the bottom, swing the back into place against the sides, and hammer the expanding dowels through it into the sides.',
   drawers: 'Pull both runners out. Lay a locking plate over each front pin, hook the drawer back onto the rear hooks, and lower the front so the pins come up through the bottom and plates.',
   'drawer-lock': 'Under each drawer, screw a locking lever up onto each front pin and turn it until it locks. The drawer can no longer lift off its runners.',
   'drawer-test': 'Open and close each drawer. The cabinet rails stay fixed and the drawer rails travel with the box. Check smooth travel, equal gaps and that both locks hold.',
@@ -51,7 +48,7 @@ const HANDLE_CAPTION = 'Pull the drawer out · hold the handle on the front · s
 const HANDLE_INSTRUCTION = 'Pull each drawer out. Hold the handle against the front over its two holes and drive the two screws in from inside the drawer, through the front into the handle. Do not overtighten.';
 /** The drawer chapters: their caption is shown, and their instruction is the drawer's own, whatever the phase. */
 const DRAWER_STAGES: ReadonlySet<Stage> = new Set(['drawer-boxes', 'drawer-sides', 'drawer-back', 'drawer-runners', 'cargo-frame', 'cargo-baskets', 'drawers', 'drawer-lock', 'fronts', 'drawer-test']);
-export const stageInstruction = (s: Stage, piece: MakePiece) => s === 'drawer-runners' ? runnerInstructions(piece).bench : instructions[s] ?? assemblyStageSpec(s)?.summary ?? '';
+export const stageInstruction = (s: Stage, piece: MakePiece) => drawerStepWords(piece, s)?.bench ?? instructions[s] ?? assemblyStageSpec(s)?.summary ?? '';
 const cargoInstructions: Partial<Record<Stage, string>> = {
   'drawer-runners': 'Fix the lower full-extension slide (min 50 mm from interior floor, 45 mm front setback) and upper slide (374 mm above lower slide, 192 mm bracket span) to the mounting panel using 4×14 mm screws.',
   'cargo-frame': 'Stand the steel cargo frame outside the cabinet. Clip the 4 slide brackets (Mocowanie do prowadnicy) onto wires 2–3 (16 / 64 mm) and rear wires 16–17 (192 mm span) at the lower and upper slide levels.',
@@ -212,9 +209,6 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
       const drawerCaption = q('.as-drawer-caption');
       drawerCaption.hidden = !DRAWER_STAGES.has(step.stage);
       const captions: Partial<Record<Stage, string>> = {
-        'drawer-boxes': 'Front face down on a soft mat · cam bolts in · bottom slid into the groove, centred.',
-        'drawer-sides': 'Dowels in · sides over the bolts, bottom in their grooves · turn the cams to lock.',
-        'drawer-back': 'Hook the back over the bottom · swing it in · hammer the expanding dowels.',
         'drawer-runners': isCargo ? 'Lower slide at min 50 mm · Upper slide +374 mm above · 45 mm front setback (4×14 mm screws).' : 'Rear peg in its hole · two screws through the front bracket · nothing on the drawer.',
         'cargo-frame': 'Stand steel chassis outside cabinet · Clip 4 slide brackets onto wires 2–3 and 16–17 (192 mm span).',
         'cargo-baskets': 'Hook wire baskets (Kosz 150/200, max 15 kg) onto frame · Clip 2 transverse Separatory dividers onto rails.',
@@ -232,7 +226,7 @@ export function createAssemblyStudio(studioCtx: StudioContext, doc: Document, ac
           : handlesOnly ? HANDLE_CAPTION : 'Align decorative front, then fasten from inside with front-fixing screws.',
         'drawer-test': isCargo ? 'Pull cargo out (430–450 mm FULL extension) · Check 15 kg stability, Separatory dividers & SLOW soft-close.' : 'Open and close each drawer: smooth travel, even gaps, both locks holding.',
       };
-      text('.as-drawer-caption', captions[step.stage] ?? '');
+      text('.as-drawer-caption', drawerStepWords(piece, step.stage)?.caption ?? captions[step.stage] ?? '');
       const hardware = fixing?.hardware ?? step.fittings;
       const key = `${step.n}:${phase}:${JSON.stringify(hardware)}`;
       if (key !== showing) {

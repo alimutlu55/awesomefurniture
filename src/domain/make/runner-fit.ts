@@ -5,7 +5,7 @@ import { RUNNER_ENTRY } from '../hardware/drawer-hardware';
 import { offeredRunners, runnerBoards, runnerGeometry, runnerProduct } from '../hardware/piece-runner';
 import { withHardwareVariant } from '../hardware/piece-variants';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { carcassThicknessMm } from './board-values';
+import { carcassThicknessMm, hasDrawers } from './board-values';
 import { drawerBoxes, type NoBox } from './drawer-box';
 
 /** The piece's drawers on the runner it has: the thickness of their walls, and each front left with no box, with why. */
@@ -14,6 +14,9 @@ function drawersOf(studioCtx: StudioContext, design: EditorDesign) {
   const boxes = drawerBoxes(studioCtx, piece!, pieceBoards(studioCtx, piece!, [piece!]), (front, why) => without.set(`${front.x0.toFixed(2)},${front.y0.toFixed(2)}`, why));
   return { wallsMm: new Set(boxes.filter(b => b.name === 'Box side').map(b => Number((b.cut.thickness * 10).toFixed(2)))), without };
 }
+
+/** The thicknesses of the walls of the piece's drawer boxes, as Make cuts them. */
+export const drawerWallsMm = (studioCtx: StudioContext, design: EditorDesign): readonly number[] => hasDrawers(design) ? [...drawersOf(studioCtx, design).wallsMm] : [];
 
 /**
  * Why the piece's drawers cannot run on runner `id`, said for the person choosing it; undefined where all of them can.

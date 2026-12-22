@@ -8,7 +8,7 @@ import { stockAt } from '../materials/material-stocks';
 import { backFaceOf } from '../wardrobe/carcass';
 import { drawerBoxWallStock } from './board-values';
 import { BOTTOM_THICKNESS } from './drawer-bottom';
-import { knockDownCorners } from './drawer-box-corners';
+import { BOX_CORNERS } from './drawer-box-corners';
 import { BOX_HEIGHT, runnerForSpace, runnerSideGap } from '../wardrobe/drawer-runners';
 import { centre, frontOf, uprightsAround } from './make-hardware';
 import type { Fitting, Groove, Hole } from './make-joints';
@@ -18,13 +18,12 @@ import { bandingFromCode } from '../factory/part-edges';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
- * Knock-down drawer boxes on bottom-mounted runners, built as flat-pack drawers are put together, to the numbers of the
- * runner the piece's drawers run on (piece-runner.ts):
+ * Drawer boxes on their runners, to the numbers of the runner the piece's drawers run on (piece-runner.ts):
  *
- * 1. The front lies face down; cam bolts go into its inner face, and the bottom slides into its groove.
- * 2. Dowels go in, the sides go on over the bolts and dowels (the bottom in their grooves), and the cams are turned.
- * 3. The back, as wide as the box, is hooked over the edge of the bottom, swung into place, and fixed to the ends of the
- *    sides with expanding dowels hammered through it.
+ * 1. The front lies face down and the bottom slides into its groove.
+ * 2. The sides go on, the bottom in their grooves.
+ * 3. The back goes on, as wide as the box, over the bottom's rear edge.
+ * How each corner is joined is the piece's drawer-box method's (drawer-box-corners.ts).
  * 4. On the cabinet: each runner is screwed to the side (two screws at the front, a peg at the rear); the drawer is
  *    lowered on, its back onto the runners' rear hooks and its bottom over their front pins, through a locking plate;
  *    a lever screwed onto each pin locks it.
@@ -186,16 +185,17 @@ function groove(boards: readonly Board[], board: number, bottom: Board): Groove 
 }
 
 /**
- * The joints of every drawer box, the grooves its bottom slides into, and what holds it to its
- * runners (the holes in it and its locks, as the runner's mounting has them: runner-geometry.ts). Fittings say which step of building the drawer they belong to (`purpose`).
+ * The joints of every drawer box built by `method` (drawer-box-methods.ts), the grooves its bottom slides into, and what
+ * holds it to its runners (the holes in it and its locks, as the runner's mounting has them: runner-geometry.ts). Fittings
+ * say which step of building the drawer they belong to (`purpose`).
  */
-export function drawerBoxJoints(runner: RunnerGeometry, boards: readonly Board[]) {
-  const holes: Hole[] = [], fittings: Fitting[] = [], grooves: Groove[] = [], drawers = drawerGroups(runner, boards), mounting = mountingOf(runner);
+export function drawerBoxJoints(runner: RunnerGeometry, boards: readonly Board[], method: string) {
+  const holes: Hole[] = [], fittings: Fitting[] = [], grooves: Groove[] = [], drawers = drawerGroups(runner, boards), mounting = mountingOf(runner), join = BOX_CORNERS[method]!;
   for (const d of drawers) {
     const bottom = boards[d.bottom]!, back = boards[d.back]!;
     for (const k of [d.front, ...d.sides, d.back]) { const g = groove(boards, k, bottom); if (g) grooves.push(g); }
     d.sides.forEach((s, n) => {
-      const side = boards[s]!, corners = knockDownCorners({ side, back, left: n === 0, at: { side: s, front: d.front, back: d.back }, first: fittings.length });
+      const side = boards[s]!, corners = join({ side, back, left: n === 0, at: { side: s, front: d.front, back: d.back }, first: fittings.length });
       holes.push(...corners.holes);
       fittings.push(...corners.fittings);
       const hold = mounting.holds(runner, { side, back, bottom, left: n === 0 });

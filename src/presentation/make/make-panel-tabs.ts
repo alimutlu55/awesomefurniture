@@ -5,7 +5,7 @@ import type { FittingKind } from '../../domain/make/make-joints';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
 import type { StockSheetSize } from '../../domain/make/stock-sheet';
 import { METHODS } from '../../domain/construction/methods';
-import type { Method } from '../../domain/construction/method-registry';
+import { familyBuilds, type Method } from '../../domain/construction/method-registry';
 import { choiceRefusal } from '../../domain/construction/method-choice';
 import { pieceMethods } from '../../domain/construction/piece-methods';
 import type { MakePiece } from '../../domain/make/make-parts';
@@ -91,9 +91,9 @@ export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioC
   function hardwareTab(piece: MakePiece, allowAssembly = true, offered: OfferedMethods = EVERY_METHOD) {
     // The business's methods in the family the piece saves in a field of its own, its own one kept when not offered.
     // A switch for every family a person chooses (`inMake`) on the piece, where it has a choice: the business's methods,
-    // and the piece's own when the business does not offer it. One its method cannot build here is shown, not offered.
+    // and the piece's own when the business does not offer it; none for a part the piece does not build. One its method cannot build here is shown, not offered.
     const design = piece.piece.design, chosen = pieceMethods(design);
-    const switches = METHODS.families.filter(family => family.inMake && chosen[family.key] !== undefined).map(family => {
+    const switches = METHODS.families.filter(family => family.inMake && chosen[family.key] !== undefined && familyBuilds(family, design)).map(family => {
       const now = chosen[family.key]!, methods = [...offered(family.key)];
       if (!methods.some(method => method.key === now)) methods.push(METHODS.method(family.key, now));
       if (methods.length < 2) return '';

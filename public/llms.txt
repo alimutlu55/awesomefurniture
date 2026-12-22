@@ -431,7 +431,7 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `"do": "drawer-fronts"`: `form` (how they show: "inner", "overlay"). Sets how the drawers show their fronts where no door covers them: set inside the carcass (inner) or over its edges (overlay).
 - `"do": "drawer-sizing"`: `way` (how the fronts share their height: "equal", "growing"), `bay`? (one bay only, by number, 1 the left one; left out, the whole piece). Sets out the fronts of drawers standing one over another, where they show over the carcass: all equal, or growing towards the floor (each a little taller than the one over it). The drawers follow their fronts. For the whole piece, or one bay.
 - `"do": "drawer-runner"`: `runner` (which runner). Puts every drawer of the piece on one runner, of those the studio offers: the boxes are cut and the sides drilled for it.
-- `"do": "build-method"`: `family` (which: "carcass", "joints", "back"), `method` (the method). Sets how the piece is built, for one family of methods (its carcass, joints or back), as Make's switches do.
+- `"do": "build-method"`: `family` (which: "carcass", "joints", "back", "drawer-box"), `method` (the method). Sets how the piece is built, for one family of methods (its carcass, joints, back or drawer boxes), as Make's switches do.
 - `"do": "plinth-height"`: `value` (plinth height in cm). Sets this unit's plinth height (cm), as a kitchen unit's Size panel does: this unit only, not the run it stands in.
 - `"do": "corner-strip"`: `value` (corner allowance in cm). Sets this unit's corner allowance (cm), as a kitchen unit's Size panel does: this unit only, not the run it stands in.
 - `"do": "left-panel-thickness"`: `value` (left panel in cm). Sets this unit's left panel (cm), as a kitchen unit's Size panel does: this unit only, not the run it stands in.
@@ -480,6 +480,7 @@ be built with, is refused at its path (`wardrobes[0].methods.carcass`) with the 
 - `carcass` (Carcass): `top-over-sides` (Top over the sides), `rail-top` (Rails under the worktop), `sides-through` (Sides through, top between).
 - `joints` (Joints): `confirmat` (Confirmat screws), `cam` (Cam fittings), `dowel` (Glued dowels), `domino` (Loose tenons (Domino)), `biscuit` (Biscuits), `cabineo` (Cabineo connectors), `clamex` (Clamex P-14 connectors).
 - `back` (Back): `nailed` (Nailed into a rebate), `grooved` (Slid into a groove).
+- `drawer-box` (Drawer boxes): `knock-down` (Cam fittings), `dowelled` (Glued dowels).
 
 ## Example
 ```json

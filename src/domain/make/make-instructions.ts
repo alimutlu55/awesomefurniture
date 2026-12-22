@@ -1,9 +1,12 @@
+import { drawerBoxMakingOf, isBoxStage, type BoxStepWords, type DrawerBoxMaking } from '../construction/drawer-box-methods';
 import { assemblyStageSpec, fittingTools } from '../hardware/hardware-registry';
 import { runnerGeometry } from '../hardware/piece-runner';
 import { mountingOf, type RunnerInstructions } from '../hardware/runner-geometry';
 import { TOOL_ORDER, type ToolKey } from '../hardware/tools';
+import { drawerBoxMethod } from './drawer-box-corners';
 import type { FittingKind } from './make-joints';
 import type { MakePart, MakePiece } from './make-parts';
+import type { Stage } from './make-sequence';
 
 /**
  * What a flat-pack manual puts beside each step besides the picture: the tools, the hardware a drawer takes (once, with
@@ -29,6 +32,14 @@ export interface StepNotes {
 export function runnerInstructions(piece: MakePiece): RunnerInstructions {
   const runner = runnerGeometry(piece.runner);
   return mountingOf(runner).instructions(runner);
+}
+
+/** How its drawers' boxes are built, and what each of their steps says. */
+export const boxMaking = (piece: Pick<MakePiece, 'piece'>): DrawerBoxMaking => drawerBoxMakingOf(drawerBoxMethod(piece.piece.design));
+
+/** What a drawer's step says where how its box is built or what it runs on decides it; undefined for any other step. */
+export function drawerStepWords(piece: MakePiece, stage: Stage): Partial<BoxStepWords> | undefined {
+  return isBoxStage(stage) ? boxMaking(piece).steps[stage] : stage === 'drawer-runners' ? runnerInstructions(piece) : undefined;
 }
 
 /** The runner a runner screw holds: the one whose peg is on the same face of the same upright, at the same height. */
@@ -101,6 +112,6 @@ export function stepNotes(piece: MakePiece, k: number): StepNotes {
     tools: TOOL_ORDER.filter(t => tools.has(t)),
     kits: drawerKits(piece, k),
     runners: step.stage === 'drawer-runners' ? runnerPlaces(piece, k) : [],
-    avoid: assemblyStageSpec(step.stage)?.avoid ?? [],
+    avoid: drawerStepWords(piece, step.stage)?.avoid ?? assemblyStageSpec(step.stage)?.avoid ?? [],
   };
 }

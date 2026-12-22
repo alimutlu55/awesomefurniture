@@ -1,6 +1,6 @@
 import { onPulloutFrame } from '../kitchen/cargo-pullout';
 import type { Board } from '../drawings/cabinet-boards';
-import { DRAWER_FRONT_FIXING } from '../hardware/drawer-hardware';
+import { DRAWER_FRONT_FIXING, drawerFrontScrew } from '../hardware/drawer-hardware';
 import { runnerScrew, type RunnerGeometry } from '../hardware/runner-geometry';
 import { boreIsClear } from './bore-clearance';
 import type { Fitting, Hole } from './make-joints';
@@ -40,14 +40,14 @@ export function completeDrawerHardware(slide: RunnerGeometry, boards: readonly B
     if (boxFront < 0) continue;
     const e = boards[boxFront]!, front = boards.findIndex(q => q.stock === 'front' && q.z0 >= e.z1 - .01 && q.x0 <= e.x0 + .01 && q.x1 >= e.x1 - .01 && q.y0 <= e.y0 && q.y1 >= e.y1);
     if (front < 0) continue;
-    const f = boards[front]!, y = (e.y0 + e.y1) / 2;
+    const f = boards[front]!, y = (e.y0 + e.y1) / 2, size = drawerFrontScrew(e.cut.thickness * 10, f.cut.thickness * 10);
     const drill = (x: number, of: number): Hole[] => [{ board: boxFront, kind: 'screw', at: [x, y, e.z0], axis: 2, sign: 1, d: 4, depth: 0, of },
       { board: front, kind: 'pilot', at: [x, y, f.z0], axis: 2, sign: 1, d: DRAWER_FRONT_FIXING.pilotHole?.dMm ?? 2.5, depth: DRAWER_FRONT_FIXING.pilotHole?.depthMm ?? 12, of }];
     for (const [share, out] of [[.2, -1], [.8, 1]] as const) {
       const of = fittings.length, line = e.x0 + (e.x1 - e.x0) * share;
       // A screw in the way of the handle's bolts (a narrow drawer) goes a little nearer the side of the box, else the middle.
       const x = [0, .5, 1, -.5, -1].map(cm => line + out * cm).find(at => drill(at, of).every(hole => boreIsClear(boards, holes, hole))) ?? line;
-      fittings.push({ kind: 'screw', at: [x, y, e.z0], axis: 2, boards: [boxFront, front], size: DRAWER_FRONT_FIXING.size, purpose: DRAWER_FRONT_FIXING.purpose ?? 'drawer-front' });
+      fittings.push({ kind: 'screw', at: [x, y, e.z0], axis: 2, boards: [boxFront, front], size, purpose: DRAWER_FRONT_FIXING.purpose ?? 'drawer-front' });
       holes.push(...drill(x, of));
     }
   }

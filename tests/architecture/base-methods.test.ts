@@ -39,7 +39,7 @@ const blocking = (input: DrawingInput) => inspect(PLATFORM_STUDIO, input, { prof
 test('base · the public app: wardrobes and storage pieces on a plinth frame, kitchen units on legs', () => {
   // Wardrobes and storage pieces also read the corner family's default, square (rounded-corners.md); kitchen units have none.
   // Every kind reads the carcass, joints and back families' defaults: the top over the sides, confirmats, a nailed back.
-  const everyKind = { carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed' };
+  const everyKind = { carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed', 'drawer-box': 'knock-down' };
   assert.deepEqual(pieceMethods(createInitialDesign()), { base: 'plinth', corner: 'butt', ...everyKind });
   for (const preset of PIECE_PRESETS) assert.deepEqual(pieceMethods(createPresetDesign(PLATFORM_STUDIO, preset.id)!), { base: 'plinth', corner: 'butt', ...everyKind }, preset.id);
   for (const unit of KITCHEN_UNIT_KEYS) assert.deepEqual(pieceMethods(createKitchenDesign(PLATFORM_STUDIO, unit)), { base: 'legs', ...everyKind }, unit);

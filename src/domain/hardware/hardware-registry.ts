@@ -116,26 +116,24 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     title: 'Fit the interior shelves and rails',
     summary: 'Push the shelf support pins into their 5 mm holes, rest the adjustable shelves, and hang the rails.',
   },
+  // What is done in a drawer box's three steps is said by the way it is built (construction/drawer-box-methods.ts).
   {
     stage: 'drawer-boxes',
     requires: ['inside'],
     title: 'Start the drawer boxes: fronts and bottoms',
-    summary: 'Lay each drawer front face down on a soft mat, screw in its cam bolts, and slide the bottom into its groove, centred.',
-    avoid: ["Do not build a drawer on a hard floor: its front lies face down on a soft mat.", "Do not push the bottom in flat or bend it: set it in the groove at an angle and swing it up."],
+    summary: 'Lay each drawer front face down on a soft mat and slide the bottom into its groove.',
   },
   {
     stage: 'drawer-sides',
     requires: ['drawer-boxes'],
     title: 'Fit the drawer sides',
-    summary: 'Push the dowels in, set each side over the cam bolts with the bottom in its groove, and turn the cams to lock.',
-    avoid: ["Do not turn a cam before its side sits tight against the front."],
+    summary: 'Join each side to its front, the bottom in its groove.',
   },
   {
     stage: 'drawer-back',
     requires: ['drawer-sides'],
     title: 'Fit the drawer backs',
-    summary: 'Hook the back over the edge of the bottom, swing it into place, and hammer the expanding dowels through it into the sides.',
-    avoid: ["Do not hammer the dowels in before the back sits square against both sides."],
+    summary: 'Join the back to the ends of the sides, over the edge of the bottom.',
   },
   {
     stage: 'drawer-runners',
@@ -330,6 +328,10 @@ export function requireHardware(key: string): HardwareEntry {
 export function hardwareByCategory(category: HardwareCategory): HardwareEntry[] {
   return HARDWARE.filter(h => h.category === category);
 }
+
+/** When a fitting goes in: its variant's own turn where it has one, else its entry's. */
+export const fittingPhase = (kind: string, size?: string) =>
+  (size ? hardware(kind)?.variants?.find(v => v.sizeLabel === size)?.phase : undefined) ?? hardware(kind)?.assembly.phase;
 
 /** The tools a fitting goes in with and how: its variant's own (a wooden or an expanding dowel), else its entry's. */
 export function fittingTools(kind: string, size?: string): { tools: readonly ToolKey[]; cue: string } {
