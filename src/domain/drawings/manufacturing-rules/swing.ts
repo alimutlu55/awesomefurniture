@@ -1,11 +1,23 @@
 import { mm, type P } from '../drawing';
 import { piecefronts, isFrontBoard, type Front } from '../fronts';
+import type { Board } from '../cabinet-boards';
 import { cornerFaceWidths } from '../corner-widths';
 import { pieceBoards } from '../unit-detail';
 import { leafSwing, quarterArc } from '../plan-operations';
 import { intersects, obstacles, roomDoorOperation } from '../plan-clearances';
 import { local, plan } from '../plan-symbols';
-import { wallGeometry } from '../room-pieces';
+import { wallGeometry, type PlacedPiece } from '../room-pieces';
+import { limitValues } from '../../construction/parameter-limit';
+import { common } from '../../geometry/outline-overlap';
+import { unitAxes } from '../../kitchen/kitchen-runs';
+import { frontMotions, type Motion } from '../../make/front-motions';
+import { stripWidthKeyOf } from '../../make/strip-parameters';
+import { resolveMaterials } from '../../materials/configured-materials';
+import { fillerBesideDoor, handleProjection } from '../../wardrobe/door-room';
+import { frontSolids } from '../../wardrobe/front-travel';
+import { doorHandleHeight } from '../../wardrobe/front-values';
+import { handleExtent, handlePlacement, resolveLeafHandle } from '../../wardrobe/handles';
+import { stripProblem } from '../../wardrobe/wall-strips';
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
@@ -19,11 +31,37 @@ const opensBefore = (swept: (degrees: number) => readonly P[], full: number, sol
   while (stopped - clear > 1) { const mid = Math.floor((clear + stopped) / 2); if (intersects(swept(mid), solid)) stopped = mid; else clear = mid; }
   return clear;
 };
+/** How far past its own width a leaf may reach once it is open, its thickness and its handle on it. Centimetres. */
+const OVER = 10;
+/** The leaf as it turns on its hinge, thickness and all, its handle on it: its outlines on the plan `degrees` open. A line
+ * from the pivot, as the plan draws it, misses both, and the handle is what meets a wall first. */
+function turning(studioCtx: StudioContext, p: PlacedPiece, f: Front, b: Board, motion: Extract<Motion, { kind: 'swing' }>) {
+  const { design } = p, handle = resolveLeafHandle(studioCtx, resolveMaterials(design), f.handle), out = handleProjection(studioCtx, design, f);
+  const boxes: Pick<Board, 'x0' | 'x1' | 'y0' | 'y1' | 'z0' | 'z1'>[] = [b];
+  if (out) {
+    const at = handlePlacement({ ...b, door: true, hinge: f.hinge }, handle, doorHandleHeight(design)), { along, across } = handleExtent(handle, b.y1 - b.y0);
+    boxes.push({ x0: at.x - across / 2, x1: at.x + across / 2, y0: at.y - along / 2, y1: at.y + along / 2, z0: b.z1, z1: b.z1 + out });
+  }
+  // The boards are measured from the piece's back left corner, its place from its middle.
+  const { u, v } = unitAxes(p.angle), corner = { x: p.x - (u.x * design.w + v.x * design.d) / 2, y: p.y, z: p.z - (u.z * design.w + v.z * design.d) / 2, angle: p.angle };
+  return (degrees: number) => frontSolids(boxes, corner, motion, degrees * Math.PI / 180 / motion.angle);
+}
+
+/** The least strip this business offers that is as wide as a door needs beside a wall, centimetres; none where the piece
+ * takes no strip on that side, or none that wide is offered. */
+function stripFor(studioCtx: StudioContext, design: PlacedPiece['design'], side: 'left' | 'right', needed: number): number | undefined {
+  if (stripProblem(design, side)) return undefined;
+  const width = limitValues(studioCtx.limits.limitFor(studioCtx, stripWidthKeyOf(side), design)).find(w => w >= needed);
+  return width === undefined ? undefined : width / 10;
+}
+
 /**
- * Door swing (P1-13): a hinged leaf, swung as far as its hinge opens (its arc on the plan), stays clear of walls, other
- * pieces and room doors. Where it only meets something by swinging past square at its hinge side (a wall or a piece
- * beside it) a filler gives it room; where it meets something in front, a hinge that folds the door right back keeps
- * it out of the way once open. A warning: the door still opens, only not as far.
+ * Door swing (P1-13): a hinged leaf, swung as far as it opens where it stands (its arc on the plan), stays clear of walls,
+ * other pieces and room doors. Where it meets something in front, a hinge that folds the door right back keeps it out of
+ * the way once open. Beside a wall it is stopped square already (resolveHinge), which is far enough: only where its handle, or
+ * its own thickness as it turns, meets the wall before that does it need a filler, as wide as the handle stands out and a
+ * finger. What else stands beside it and is met past square asks for the same stop. A warning: the door still opens, only
+ * not as far.
  */
 export const swing: Rule = (studioCtx: StudioContext, input, pieces) => {
   const out: ManufacturingFinding[] = [], solids = obstacles(studioCtx, input.studio, pieces);
@@ -38,35 +76,42 @@ export const swing: Rule = (studioCtx: StudioContext, input, pieces) => {
   for (const p of pieces) {
     if (p.fixture) continue;
     const boards = pieceBoards(studioCtx, p, pieces);
+    let motions: ReturnType<typeof frontMotions> | undefined;
     for (const f of piecefronts(studioCtx, p.design, cornerFaceWidths(studioCtx, p, pieces)).fronts) {
       if (!swungHere(f)) continue;
-      const s = leafSwing(studioCtx, p, f), bottom = p.y + f.y0, top = p.y + f.y1, side = f.hinge === 'right' ? 'right' : 'left';
-      // What a square swing would already meet is in front of the door; what only the swing past square meets is beside.
-      const right = f.hinge === 'right', at = (u: number, t: number) => local(p, u - p.design.w / 2, t + p.design.d / 2);
-      const square = [at(right ? f.x1 : f.x0, 0), ...quarterArc(at, right ? f.x1 : f.x0, 0, f.x1 - f.x0, right ? -1 : 1)];
-      const met = new Map<string, { inFront: boolean; opens: number }>();
-      const meets = (name: string, points: readonly P[], inFront: boolean) => {
+      const s = leafSwing(studioCtx, p, f), bottom = p.y + f.y0, top = p.y + f.y1, right = f.hinge === 'right', side = right ? 'right' : 'left', width = f.x1 - f.x0;
+      const board = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(f, b));
+      const hingeX = right ? f.x1 : f.x0, sign = right ? -1 : 1, at = (u: number, t: number) => local(p, u - p.design.w / 2, t + p.design.d / 2);
+      // What a square swing already meets is in front of the door; what stands past its hinge is beside it.
+      const square = [at(hingeX, 0), ...quarterArc(at, hingeX, 0, width, sign)], past = hingeX - sign * (width + OVER);
+      const beside = (deep: number) => [at(hingeX, 0), at(past, 0), at(past, deep), at(hingeX, deep)];
+      const met = new Map<string, { inFront: boolean; opens: number; wall: boolean }>();
+      const meets = (name: string, inFront: boolean, opens: number, wall = false) => {
         const was = met.get(name);
-        met.set(name, { inFront: (was?.inFront ?? false) || inFront, opens: Math.min(was?.opens ?? s.angle, opensBefore(s.swept, s.angle, points)) });
+        met.set(name, { inFront: (was?.inFront ?? false) || inFront, opens: Math.min(was?.opens ?? s.angle, opens), wall });
       };
       for (const solid of solids) {
-        if (solid.owners.includes(p.id) || solid.bottom >= top || solid.top <= bottom || !intersects(s.points, solid.points)) continue;
+        if (solid.owners.includes(p.id) || solid.bottom >= top || solid.top <= bottom) continue;
         const name = solid.owners.length ? pieces.find(q => q.id === solid.owners[0])!.mark : 'wall ' + solid.key;
-        meets(name, solid.points, intersects(square, solid.points));
+        if (intersects(square, solid.points)) { meets(name, true, opensBefore(s.swept, s.angle, solid.points)); continue; }
+        const motion = board < 0 || !intersects(beside(width), solid.points) ? null : (motions ??= frontMotions(studioCtx, p, pieces, boards))[board];
+        if (motion?.kind !== 'swing') continue;
+        const leaf = turning(studioCtx, p, f, boards[board]!, motion), near = common(solid.points, beside(width + OVER));
+        for (let degrees = 1; degrees <= s.angle; degrees++)
+          if (leaf(degrees).some(q => q.bottom < solid.top && q.top > solid.bottom && intersects(q.points, near))) { meets(name, false, degrees - 1, !solid.owners.length); break; }
       }
-      for (const door of doors) if (door.sill < top && door.sill + door.height > bottom && intersects(s.points, door.points)) meets(door.key, door.points, true);
-      if (!met.size) continue;
-      const board = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(f, b));
-      for (const [target, { inFront, opens }] of met) {
-        // Swinging past square, the free edge reaches |cos θ| of the leaf's width beyond the hinge side.
-        const needed = mm((f.x1 - f.x0) * Math.max(0, -Math.cos(s.angle * Math.PI / 180))), room = p.sides[side];
+      for (const door of doors) if (door.sill < top && door.sill + door.height > bottom && intersects(s.points, door.points)) meets(door.key, true, opensBefore(s.swept, s.angle, door.points));
+      for (const [target, { inFront, opens, wall }] of met) {
+        const needed = mm(fillerBesideDoor(studioCtx, p.design, f)), room = p.sides[side][wall ? 'wall' : 'piece'];
+        const strip = wall && opens < 90 ? stripFor(studioCtx, p.design, side, needed) : undefined;
         out.push({ id: 'swing:' + p.mark + ':' + board + ':' + target, severity: 'warning', area: 'geometry', marks: [p.mark],
           message: `${p.mark} door opens ${opens}° of ${s.angle}°, then meets ${target}`, rule: 'A door opens clear of walls, other pieces and room doors', opens,
-          ...(inFront ? { fix: 'Use 170° hinges' } : { fix: 'Add a filler', limit: needed, ...(Number.isFinite(room) ? { measured: mm(room) } : {}) }),
+          ...(inFront ? { fix: 'Use 170° hinges' } : opens >= 90 ? { fix: 'Fit a 90° opening stop' }
+            : { fix: strip === undefined ? `Add a ${needed} mm filler` : `Add a ${mm(strip)} mm filler strip`, limit: needed, ...(Number.isFinite(room) ? { measured: mm(room) } : {}),
+              ...(strip === undefined ? {} : { strip: { side, width: strip } }) }),
           at: { mark: p.mark, board } });
       }
     }
   }
   return out;
 };
-

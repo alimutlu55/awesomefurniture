@@ -13,7 +13,7 @@ import { createDecorMaterial, createHandleMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves, doorBottom, doorFit, doorTop, leafClamped, leafThickness } from '../../domain/wardrobe/door-layout';
 import { dividerBoardRect, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { type SideRoom } from '../../domain/wardrobe/hinges';
+import type { SideRoom } from '../../domain/wardrobe/door-room';
 import { solveDoorHinges } from '../../domain/wardrobe/door-hinges';
 import { pieceHinges } from '../../domain/make/piece-hinges';
 import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kinematics';
@@ -57,8 +57,8 @@ export function createDoorRenderer({ studioCtx }: { readonly studioCtx: StudioCo
       items: readonly { readonly it: { readonly k: string }; readonly group: Object3D; readonly hit?: Object3D }[] = [],
       /** A kitchen unit's widths along its face as it stands in a corner (corner-widths.ts): a door a return covers is a fixed panel there. */
       faceWidths: readonly FaceWidth[] = [],
-      /** Room beside the piece as it stands (room-pieces.ts `sides`): a door at an end by a wall takes the wide hinge, as Make
-       * and the door's Details choose it (resolveHinge). */
+      /** What stands beside the piece (room-pieces.ts `sides`): a door by a wall is stopped square, as Make and the door's Details
+       * have it (resolveHinge). */
       sides?: SideRoom,
       /** The piece's boards as cut (cabinet-boards.ts): the uprights and hinge posts its doors hang from. */
       boards: readonly MountedBoard[] = cabinetBoards(studioCtx, design, faceWidths)): Object3D[] {

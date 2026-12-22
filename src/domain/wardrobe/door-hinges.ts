@@ -8,7 +8,8 @@ import { common, rectangle } from '../geometry/outline-overlap';
 import { DEFAULT_HINGE_SPEC, hingeRise, isZeroProtrusionKind, plateSetback } from './hinge-kinematics';
 import { doorStandsIn, hingeReach } from './hinge-room';
 import { isShoeTray } from './shoe-tray';
-import { hingeReaches, hingesCarrying, resolveHinge, staggerHingeStations, type HingeDef, type SideRoom } from './hinges';
+import { hingeReaches, hingesCarrying, resolveHinge, staggerHingeStations, type HingeDef } from './hinges';
+import type { SideRoom } from './door-room';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -130,7 +131,7 @@ export function solveDoorHinges(
   const nearFace = near ? (hinge === 'left' ? near.b.x1 : near.b.x0) : 0;
   const post = near && hingeReaches(edgeX, nearFace, near.b.x1 - near.b.x0) ? near : undefined;
   const clamped = options.clamped ?? clampedFront(studioCtx, design, front as Front, door);
-  const kind = resolveHinge(studioCtx, { ...front, x0: door.x0, x1: door.x1 }, design, clamped, options.sides);
+  const kind = resolveHinge(studioCtx, { x0: door.x0, x1: door.x1, ...front }, design, clamped, options.sides);
   const pitchCm = kind.plate.pitch / 10;
   // How high the upright stands on the plate's line: lower than its box under a roof sloping to the back or front.
   const plateZ = post ? post.b.z1 - plateSetback(kind.plate.line, (door.z0 - post.b.z1) * 10) / 10 : 0;

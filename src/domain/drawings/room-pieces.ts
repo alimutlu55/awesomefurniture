@@ -11,6 +11,9 @@ import { furnitureModule, isKitchen } from '../furniture/furniture';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { hangsOnWall } from '../furniture/piece-stand';
 import { unitTypeName, unitTypeOf } from '../kitchen/kitchen-unit-types';
+import { unitAxes } from '../kitchen/kitchen-runs';
+import { DOOR_LIMITS } from '../wardrobe/door-layout';
+import { NOTHING_BESIDE, type SideRoom } from '../wardrobe/door-room';
 
 import { outerWidthOf } from '../wardrobe/top-reach';
 import type { StudioContext } from '../catalog/studio-context';
@@ -40,8 +43,9 @@ export interface PlacedPiece extends DrawingPiece {
   readonly hung: boolean;
   /** A sink or hob standing on a worktop, or a shelf: not a cabinet. */
   readonly fixture: 'sink' | 'hob' | 'shelf' | undefined;
-  /** Room beside its left and right sides (as you face it) to the nearest wall or other piece; Infinity: none near. */
-  readonly sides: { readonly left: number; readonly right: number };
+  /** What stands beside its left and right ends as you face it: another piece, a wall (door-room.ts). Its doors' hinges and
+   * how far they open are worked out from it. */
+  readonly sides: SideRoom;
 }
 
 /** A wall as the drawings read it: its line, room face and openings. */
@@ -64,7 +68,7 @@ export function placePieces(studioCtx: StudioContext, { studio, pieces }: Drawin
     const fixture = isKitchen(p.design) ? kitchenUnit(p.design.unit).fixture : undefined;
     const raised = p.y > .5 && fixture !== 'sink' && fixture !== 'hob', hung = hangsOnWall(p.design) && fixture !== 'sink' && fixture !== 'hob';
     return { ...p, wall: against?.id ?? null, lo: (against?.t ?? 0) - p.design.w / 2, hi: (against?.t ?? 0) + p.design.w / 2,
-      off: Math.max(0, against?.dist ?? 0), raised, hung, fixture, mark: '', sides: { left: Infinity, right: Infinity } };
+      off: Math.max(0, against?.dist ?? 0), raised, hung, fixture, mark: '', sides: { left: NOTHING_BESIDE, right: NOTHING_BESIDE } };
   });
   // An attached pane uses its owner's wall datum even when it extends beyond the wall end.
   // Keeping that real negative/overrun coordinate makes a missing installation allowance visible.
@@ -77,11 +81,15 @@ export function placePieces(studioCtx: StudioContext, { studio, pieces }: Drawin
       p.off = Math.max(0, (p.x - g.face.from.x) * g.line.nx + (p.z - g.face.from.z) * g.line.nz - p.design.d / 2);
     }
   }
-  // What stands beside each piece: a wall or another piece (its own attached panels are part of it).
+  // What stands beside each piece: another piece (its own attached panels are part of it), a wall where its doors swing.
   const boxes = placed.map(p => ({ id: p.id, x: p.x, z: p.z, y: p.y, angle: p.angle, w: outerWidthOf(studioCtx, p.design), d: p.design.d, h: p.design.h, owner: p.attachedTo ?? p.id }));
   for (const p of placed) {
-    const own = p.attachedTo ?? p.id, gaps = gapsAround(boxes.find(b => b.id === p.id)!, boxes.filter(b => b.owner !== own), studio, ['left', 'right']);
-    p.sides = { left: gaps.find(g => g.side === 'left')?.distance ?? Infinity, right: gaps.find(g => g.side === 'right')?.distance ?? Infinity };
+    const own = p.attachedTo ?? p.id, box = boxes.find(b => b.id === p.id)!, { v } = unitAxes(p.angle), out = (p.design.d + DOOR_LIMITS.width) / 2;
+    const beside = gapsAround(box, boxes.filter(b => b.owner !== own), studio, ['left', 'right']);
+    // A wall is as far off as the side the doors hang from, whatever the top stands out past it.
+    const walls = gapsAround({ ...box, w: p.design.w, x: p.x + v.x * out, z: p.z + v.z * out, d: DOOR_LIMITS.width }, [], studio, ['left', 'right']);
+    const at = (side: 'left' | 'right') => ({ piece: beside.find(g => g.side === side && g.target === 'wardrobe')?.distance ?? Infinity, wall: walls.find(g => g.side === side)?.distance ?? Infinity });
+    p.sides = { left: at('left'), right: at('right') };
   }
   const order = (p: typeof placed[number]) => p.wall === null ? walls.length : walls.findIndex(w => w.id === p.wall);
   placed.sort((a, b) => order(a) - order(b) || a.lo - b.lo || Number(a.raised) - Number(b.raised));

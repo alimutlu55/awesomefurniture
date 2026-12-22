@@ -55,6 +55,8 @@ export interface ManufacturingFinding {
   readonly opens?: number;
   /** The size (cm) that clears it, where the fix is resizing the piece (a deeper wardrobe for hangers). */
   readonly resize?: { readonly d: number };
+  /** The filler strip (cm) that clears it, on the side of the piece it goes on (wardrobe/wall-strips.ts). */
+  readonly strip?: { readonly side: 'left' | 'right'; readonly width: number };
 }
 export interface ManufacturingValidation {
   /** No critical finding: the set may be issued for manufacture. */

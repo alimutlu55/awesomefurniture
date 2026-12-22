@@ -28,11 +28,13 @@ const build = (stopped: boolean) => {
   return { clashes: swing(known, input, pieces), pieces };
 };
 
+// Two stops are set by hand here. The door by the wall is stopped there without one (door-beside-wall.test.ts), so taking
+// both off lets one door swing on: the one beside the deeper piece.
 test('hinge stops survive saving, limit the affected doors and leave all machining unchanged', () => {
   const original = build(false), limited = build(true);
   assert.ok(original.clashes.length > 0);
   assert.deepEqual(limited.clashes, []);
-  let count = 0, changed = 0;
+  let changed = 0;
   limited.pieces.forEach((piece, i) => {
     const before = makePlacedPiece(PLATFORM_STUDIO, original.pieces[i]!, original.pieces);
     const after = makePlacedPiece(PLATFORM_STUDIO, piece, limited.pieces);
@@ -44,13 +46,14 @@ test('hinge stops survive saving, limit the affected doors and leave all machini
       assert.equal(motion.angle, Math.PI / 2);
       assert.ok(was.angle > motion.angle);
       changed++;
-      count += after.fittings.filter(f => f.kind === 'hinge' && f.boards[0] === index).length;
     });
   });
-  assert.equal(changed, 2);
-  assert.ok(count > 0);
+  assert.equal(changed, 1);
+  // A stop on each hinge of every door that opens square, whoever stopped it.
+  const stops = limited.pieces.map(piece => makePlacedPiece(PLATFORM_STUDIO, piece, limited.pieces)?.fittings.filter(f => f.kind === 'hinge' && f.size?.endsWith(STOP_90)).length ?? 0).reduce((a, b) => a + b, 0);
+  assert.ok(stops > 0);
   const rows = hardwareList(PLATFORM_STUDIO, limited.pieces).flatMap(page => page.rows);
-  assert.equal(rows.filter(row => row[0] === STOP_90).reduce((n, row) => n + Number(row[2]), 0), count);
+  assert.equal(rows.filter(row => row[0] === STOP_90).reduce((n, row) => n + Number(row[2]), 0), stops);
 });
 
 test('a stop cannot be fitted to a nonexistent leaf', () => {

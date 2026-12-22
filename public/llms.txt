@@ -472,7 +472,7 @@ with a `kind` is added; `ceilings` adds one. Then `save()` keeps it in the perso
   (`"left"` or `"right"`), `hingeKind` and `decor` (a front decor id, for a glass or mirror leaf among wood ones).
 - Hinges (`hingeKind`; chosen for each leaf when left out):
   - `standard`: Concealed hinge, 110°. Most doors.
-  - `wide`: Concealed hinge, 155°. Door against a wall or a neighbour.
+  - `wide`: Concealed hinge, 155°. Door beside another cabinet.
   - `widest`: Concealed hinge, 170°. Door that must fold right back.
   - `zero`: Zero-protrusion hinge, 155°. Pull-outs behind the door.
   - `thick`: Thick-door hinge, 95°. Doors thicker than 25 mm.
