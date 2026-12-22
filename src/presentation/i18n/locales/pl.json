@@ -929,5 +929,12 @@
   "The joined section has a floor board: only one of the two was open to the floor.": "Połączona sekcja ma wieniec dolny: tylko jedna z dwóch była otwarta do podłogi.",
   "The section open to the floor has its floor board back: the new layout stands on it.": "Sekcja otwarta do podłogi znów ma wieniec dolny: stoi na nim nowy układ.",
   "This section has its floor board back, for what stands in it.": "Ta sekcja znów ma wieniec dolny dla tego, co w niej stoi.",
-  "A section open to the floor takes no door: there is no floor board to close on.": "Sekcja otwarta do podłogi nie może mieć drzwi: nie ma wieńca dolnego, na którym by się zamykały."
+  "A section open to the floor takes no door: there is no floor board to close on.": "Sekcja otwarta do podłogi nie może mieć drzwi: nie ma wieńca dolnego, na którym by się zamykały.",
+  "Make doors equal": "Wyrównaj szerokość drzwi",
+  "{0:n} doors, {1} each": "Drzwi: {0}, każde {1}",
+  "No two hinged doors stand side by side here.": "Nie ma tu dwojga drzwi na zawiasach obok siebie.",
+  "Equal doors do not fit here: section {0:n} would be {1} cm wide, and at least {2} cm is needed.": "Równe drzwi tu się nie zmieszczą: sekcja {0} miałaby {1} cm szerokości, a potrzeba co najmniej {2} cm.",
+  "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at least {2} cm is needed.": "Równe drzwi tu się nie zmieszczą: {0} miałoby {1} cm szerokości, a potrzeba co najmniej {2} cm.",
+  "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at most {2} cm is allowed.": "Równe drzwi tu się nie zmieszczą: {0} miałoby {1} cm szerokości, a dozwolone jest najwyżej {2} cm.",
+  "Equal doors do not fit here: what stands behind them leaves no room.": "Równe drzwi tu się nie zmieszczą: to, co za nimi stoi, nie zostawia miejsca."
 }

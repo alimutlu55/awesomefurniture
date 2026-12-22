@@ -929,5 +929,12 @@
   "The joined section has a floor board: only one of the two was open to the floor.": "La sección unida tiene tablero inferior: solo una de las dos estaba abierta hasta el suelo.",
   "The section open to the floor has its floor board back: the new layout stands on it.": "La sección abierta hasta el suelo vuelve a tener tablero inferior: la nueva distribución se apoya en él.",
   "This section has its floor board back, for what stands in it.": "Esta sección vuelve a tener tablero inferior, para lo que hay en ella.",
-  "A section open to the floor takes no door: there is no floor board to close on.": "Una sección abierta hasta el suelo no lleva puerta: no hay tablero inferior contra el que cerrar."
+  "A section open to the floor takes no door: there is no floor board to close on.": "Una sección abierta hasta el suelo no lleva puerta: no hay tablero inferior contra el que cerrar.",
+  "Make doors equal": "Igualar las puertas",
+  "{0:n} doors, {1} each": "{0} puertas, {1} cada una",
+  "No two hinged doors stand side by side here.": "Aquí no hay dos puertas batientes una junto a otra.",
+  "Equal doors do not fit here: section {0:n} would be {1} cm wide, and at least {2} cm is needed.": "Las puertas iguales no caben aquí: la sección {0} mediría {1} cm de ancho y se necesitan al menos {2} cm.",
+  "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at least {2} cm is needed.": "Las puertas iguales no caben aquí: {0} mediría {1} cm de ancho y se necesitan al menos {2} cm.",
+  "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at most {2} cm is allowed.": "Las puertas iguales no caben aquí: {0} mediría {1} cm de ancho y se permiten como máximo {2} cm.",
+  "Equal doors do not fit here: what stands behind them leaves no room.": "Las puertas iguales no caben aquí: lo que hay detrás no deja sitio."
 }

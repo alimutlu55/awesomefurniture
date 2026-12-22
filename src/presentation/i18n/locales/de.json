@@ -929,5 +929,12 @@
   "The joined section has a floor board: only one of the two was open to the floor.": "Das verbundene Fach hat einen Unterboden: Nur eines der beiden war bis zum Boden offen.",
   "The section open to the floor has its floor board back: the new layout stands on it.": "Das bis zum Boden offene Fach hat wieder einen Unterboden: Die neue Aufteilung steht darauf.",
   "This section has its floor board back, for what stands in it.": "Dieses Fach hat wieder einen Unterboden für das, was darin steht.",
-  "A section open to the floor takes no door: there is no floor board to close on.": "Ein bis zum Boden offenes Fach bekommt keine Tür: Es fehlt der Unterboden, an dem sie schließt."
+  "A section open to the floor takes no door: there is no floor board to close on.": "Ein bis zum Boden offenes Fach bekommt keine Tür: Es fehlt der Unterboden, an dem sie schließt.",
+  "Make doors equal": "Türen gleich breit machen",
+  "{0:n} doors, {1} each": "{0} Türen, je {1}",
+  "No two hinged doors stand side by side here.": "Hier stehen keine zwei Drehtüren nebeneinander.",
+  "Equal doors do not fit here: section {0:n} would be {1} cm wide, and at least {2} cm is needed.": "Gleich breite Türen passen hier nicht: Fach {0} wäre {1} cm breit, nötig sind mindestens {2} cm.",
+  "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at least {2} cm is needed.": "Gleich breite Türen passen hier nicht: {0} wäre {1} cm breit, nötig sind mindestens {2} cm.",
+  "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at most {2} cm is allowed.": "Gleich breite Türen passen hier nicht: {0} wäre {1} cm breit, erlaubt sind höchstens {2} cm.",
+  "Equal doors do not fit here: what stands behind them leaves no room.": "Gleich breite Türen passen hier nicht: Was dahinter steht, lässt keinen Platz."
 }

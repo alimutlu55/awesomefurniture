@@ -18,6 +18,7 @@ import type { EditorDesign, EditorDivider, EditorItem } from '../../src/domain/w
 import { doorsEqual, equalDoors } from '../../src/domain/wardrobe/equal-doors';
 import type { FrontOverlay, LeafSettings } from '../../src/domain/wardrobe/front-styles';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { createEqualDoorsOffer } from '../../src/presentation/editor/equal-doors-offer';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { PLATFORM_OFFER } from './platform-offer';
 import { alone, wardrobe } from './rule-fixtures';
@@ -249,6 +250,17 @@ test('equal doors · another overlay, gap or board keeps them equal; doors a per
   other.commands.setCabinetSize('w', 220);
   other.design.setFrontReveal(3);
   assert.deepEqual(bays(other.state), given, 'its bays share the width as before');
+});
+
+test('equal doors · Fronts offers them where the doors differ and can be made equal, with the width each comes to', () => {
+  const { offered } = createEqualDoorsOffer({ studioCtx: S, panel: () => null, designs: () => [], lifetime: { cleanup() {} }, window: null });
+  const uneven = closed({ w: 220, n: 4 }), equal = made(uneven), open = closed({ w: 220, n: 4, openByDefault: true });
+  const stuck = closed({ w: 220, n: 4, d: 40, secs: [[rail({ front: true, w: 54, x: 0 })]], wt: [54, 53, 53, 53] });
+  assert.ok('refused' in equalDoors(S, stuck)!);
+  assert.equal(offered([uneven]), '4 doors, 54.8 cm each');
+  for (const [name, pieces] of Object.entries({ equal: [equal], open: [open], stuck: [stuck], none: [] })) assert.equal(offered(pieces), undefined, name);
+  assert.equal(offered([open, equal, uneven]), '4 doors, 54.8 cm each', 'one of several');
+  assert.equal(offered([uneven, stuck, uneven]), '2 pieces');
 });
 
 test('equal doors · several pieces are made equal in one step; one that cannot take it stays as it was', () => {

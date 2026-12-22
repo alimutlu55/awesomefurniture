@@ -929,5 +929,12 @@
   "The joined section has a floor board: only one of the two was open to the floor.": "La section réunie a un panneau bas : une seule des deux était ouverte jusqu’au sol.",
   "The section open to the floor has its floor board back: the new layout stands on it.": "La section ouverte jusqu’au sol a retrouvé son panneau bas : le nouvel aménagement repose dessus.",
   "This section has its floor board back, for what stands in it.": "Cette section a retrouvé son panneau bas, pour ce qui s’y trouve.",
-  "A section open to the floor takes no door: there is no floor board to close on.": "Une section ouverte jusqu’au sol ne prend pas de porte : il n’y a pas de panneau bas sur lequel la fermer."
+  "A section open to the floor takes no door: there is no floor board to close on.": "Une section ouverte jusqu’au sol ne prend pas de porte : il n’y a pas de panneau bas sur lequel la fermer.",
+  "Make doors equal": "Égaliser les portes",
+  "{0:n} doors, {1} each": "{0} portes, {1} chacune",
+  "No two hinged doors stand side by side here.": "Il n’y a pas ici deux portes battantes côte à côte.",
+  "Equal doors do not fit here: section {0:n} would be {1} cm wide, and at least {2} cm is needed.": "Des portes égales ne tiennent pas ici : la section {0} ferait {1} cm de large, et il faut au moins {2} cm.",
+  "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at least {2} cm is needed.": "Des portes égales ne tiennent pas ici : {0} ferait {1} cm de large, et il faut au moins {2} cm.",
+  "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at most {2} cm is allowed.": "Des portes égales ne tiennent pas ici : {0} ferait {1} cm de large, et {2} cm au plus sont autorisés.",
+  "Equal doors do not fit here: what stands behind them leaves no room.": "Des portes égales ne tiennent pas ici : ce qui se trouve derrière ne laisse pas la place."
 }

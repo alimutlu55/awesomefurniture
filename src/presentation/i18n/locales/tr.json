@@ -929,5 +929,12 @@
   "The joined section has a floor board: only one of the two was open to the floor.": "Birleşen bölmenin alt tablası var: ikisinden yalnızca biri zemine kadar açıktı.",
   "The section open to the floor has its floor board back: the new layout stands on it.": "Zemine kadar açık bölmenin alt tablası geri geldi: yeni düzen onun üzerinde duruyor.",
   "This section has its floor board back, for what stands in it.": "Bu bölmenin alt tablası, içinde duranlar için geri geldi.",
-  "A section open to the floor takes no door: there is no floor board to close on.": "Zemine kadar açık bölmeye kapak takılmaz: kapanacağı bir alt tabla yok."
+  "A section open to the floor takes no door: there is no floor board to close on.": "Zemine kadar açık bölmeye kapak takılmaz: kapanacağı bir alt tabla yok.",
+  "Make doors equal": "Kapakları eşitle",
+  "{0:n} doors, {1} each": "{0} kapak, her biri {1}",
+  "No two hinged doors stand side by side here.": "Burada yan yana iki menteşeli kapak yok.",
+  "Equal doors do not fit here: section {0:n} would be {1} cm wide, and at least {2} cm is needed.": "Eşit kapaklar buraya sığmıyor: bölme {0} {1} cm geniş olurdu, en az {2} cm gerekiyor.",
+  "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at least {2} cm is needed.": "Eşit kapaklar buraya sığmıyor: {0} {1} cm geniş olurdu, en az {2} cm gerekiyor.",
+  "Equal doors do not fit here: {0:ui} would be {1} cm wide, and at most {2} cm is allowed.": "Eşit kapaklar buraya sığmıyor: {0} {1} cm geniş olurdu, en çok {2} cm olabilir.",
+  "Equal doors do not fit here: what stands behind them leaves no room.": "Eşit kapaklar buraya sığmıyor: arkalarında duranlar yer bırakmıyor."
 }
