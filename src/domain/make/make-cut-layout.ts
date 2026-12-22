@@ -1,6 +1,8 @@
-import { cutWithBand, bandedEdges, type MakePart } from './make-parts';
+import type { Board } from '../drawings/cabinet-boards';
+import { cutWithBand, bandedEdges, type MakePart, type MakePiece } from './make-parts';
+import { pieceGrain } from './running-grain';
 import { tapeLength } from './contour-parts';
-import { hasGrain, stockSheetOf, type StockSheetSize, type StockSheetDesign } from './stock-sheet';
+import { hasGrain, stockSheetOf, type StockSheetSize } from './stock-sheet';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -8,7 +10,8 @@ import type { StudioContext } from '../catalog/studio-context';
  * stock sheets of the piece's size (`stockSheetOf`: 2800 × 2070 mm, trimmed 10 mm all round, with a 4 mm saw kerf
  * between parts on the platform). Parts are laid in strips
  * across the sheet (guillotine cuts: rip the strip, then cross-cut its parts), longest grain along the sheet's length;
- * a part may turn only when its decor has no grain. Millimetres throughout.
+ * a part may turn only when its decor has no grain. Fronts whose figure runs on from one to the next (running-grain.ts) are
+ * laid as the one panel they are cut from. Millimetres throughout.
  */
 
 export interface Placed { readonly n: number; readonly x: number; readonly y: number; readonly l: number; readonly w: number; readonly turned: boolean }
@@ -24,17 +27,30 @@ export interface CutLayout {
   readonly band: readonly { decorId: string; metres: number }[];
 }
 
-interface Piece { n: number; l: number; w: number; grain: boolean }
+/** Fronts cut as one panel (running-grain.ts): each board, and where it lies from the panel's corner. */
+export type CutPanel = readonly { readonly board: Board; readonly along: number; readonly across: number }[];
+
+/** What the saw takes in one go: a part, or a panel of them, each where it lies in it. */
+interface Piece { l: number; w: number; grain: boolean; parts: { n: number; x: number; y: number; l: number; w: number }[] }
 interface Strip { y: number; h: number; x: number }
 interface Open { decorId: string; thickness: number; strips: Strip[]; parts: Placed[]; y: number }
 
-export function cutLayout(studioCtx: StudioContext, parts: readonly MakePart[], stock: StockSheetSize, bandMm: number | 'catalog' = 0): CutLayout {
+export function cutLayout(studioCtx: StudioContext, parts: readonly MakePart[], stock: StockSheetSize, bandMm: number | 'catalog' = 0,
+  panels: readonly CutPanel[] = []): CutLayout {
   const L = stock.length - 2 * stock.trim, W = stock.width - 2 * stock.trim, k = stock.kerf, sheets: Open[] = [], oversize: number[] = [];
-  const groups = new Map<string, { decorId: string; thickness: number; pieces: Piece[] }>();
+  const groups = new Map<string, { decorId: string; thickness: number; pieces: Piece[] }>(), whole = new Map<CutPanel, Piece>();
+  const inPanel = new Map(panels.flatMap(panel => panel.map(at => [at.board, { panel, ...at }] as const)));
   for (const p of parts) {
     const thickness = Number((p.cut.thickness * 10).toPrecision(12)), key = p.decorId + '|' + thickness, g = groups.get(key) ?? { decorId: p.decorId, thickness, pieces: [] };
     const grain = hasGrain(studioCtx, p.decorId), cut = cutWithBand(studioCtx, p, bandMm);
-    for (let i = 0; i < p.boards.length; i++) g.pieces.push({ n: p.n, l: cut.length * 10, w: cut.width * 10, grain });
+    const l = cut.length * 10, w = cut.width * 10;
+    for (let i = 0; i < p.boards.length; i++) {
+      const at = inPanel.get(p.boards[i]!), one = at && whole.get(at.panel), part = { n: p.n, x: at?.along ?? 0, y: at?.across ?? 0, l, w };
+      if (one) { one.parts.push(part); one.l = Math.max(one.l, part.x + l); one.w = Math.max(one.w, part.y + w); continue; }
+      const piece: Piece = { l: part.x + l, w: part.y + w, grain, parts: [part] };
+      if (at) whole.set(at.panel, piece);
+      g.pieces.push(piece);
+    }
     groups.set(key, g);
   }
   for (const g of groups.values()) {
@@ -44,8 +60,11 @@ export function cutLayout(studioCtx: StudioContext, parts: readonly MakePart[], 
     const mine: Open[] = [];
     for (const p of pieces) {
       const fit = p.l <= L && p.w <= W ? p : !p.grain && p.w <= L && p.l <= W ? { ...p, l: p.w, w: p.l, turned: !p.turned } : null;
-      if (!fit) { oversize.push(p.n); continue; }
-      const place = (sheet: Open, strip: Strip) => { sheet.parts.push({ n: fit.n, x: strip.x, y: strip.y, l: fit.l, w: fit.w, turned: fit.turned }); strip.x += fit.l + k; };
+      if (!fit) { oversize.push(...p.parts.map(part => part.n)); continue; }
+      const place = (sheet: Open, strip: Strip) => {
+        for (const q of fit.parts) sheet.parts.push({ n: q.n, x: strip.x + q.x, y: strip.y + q.y, l: fit.turned ? q.w : q.l, w: fit.turned ? q.l : q.w, turned: fit.turned });
+        strip.x += fit.l + k;
+      };
       let done = false;
       for (const sheet of mine) {
         const strip = sheet.strips.find(s => fit.w <= s.h && s.x + fit.l <= L);
@@ -73,11 +92,16 @@ export function cutLayout(studioCtx: StudioContext, parts: readonly MakePart[], 
   };
 }
 
+/** The panels a piece's running fronts are cut in, at the sizes a layout with this banding cuts them. */
+export function runningPanels(studioCtx: StudioContext, piece: Pick<MakePiece, 'parts' | 'boards' | 'piece'>, bandMm: number | 'catalog' = 0): CutPanel[] {
+  const partOf = new Map(piece.parts.flatMap(p => p.ids.map(id => [id, p] as const)));
+  const cut = (id: number) => { const p = partOf.get(id), c = p && cutWithBand(studioCtx, p, bandMm); return c && { length: c.length * 10, width: c.width * 10 }; };
+  return pieceGrain(studioCtx, piece.piece.design, piece.boards, { cut }).map(panel => panel.fronts.map(f => ({ board: piece.boards[f.face]!, along: f.along, across: f.across })));
+}
+
 /** One piece's parts laid on its own sheet (`stockSheetOf`), as Make's Cutting tab and saved files show them. */
-export const pieceCutLayout = (
-  studioCtx: StudioContext,
-  piece: { readonly parts: readonly MakePart[]; readonly piece: { readonly design: StockSheetDesign } }, bandMm: number | 'catalog' = 0,
-) => cutLayout(studioCtx, piece.parts, stockSheetOf(piece.piece.design), bandMm);
+export const pieceCutLayout = (studioCtx: StudioContext, piece: Pick<MakePiece, 'parts' | 'boards' | 'piece'>, bandMm: number | 'catalog' = 0) =>
+  cutLayout(studioCtx, piece.parts, stockSheetOf(piece.piece.design), bandMm, runningPanels(studioCtx, piece, bandMm));
 
 /** Layouts of several sheet sizes as one: their sheets and oversize parts in order, the banding summed per decor (in the
  * order each decor first appears). One layout comes back as it is. */

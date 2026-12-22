@@ -1,6 +1,6 @@
 import { BOARD_MINUTES, FIT_MINUTES, fitMinutes } from '../hardware/fit-time';
 import { hardware } from '../hardware/hardware-registry';
-import { type CutLayout, cutLayout, joinLayouts } from '../make/make-cut-layout';
+import { type CutLayout, type CutPanel, cutLayout, joinLayouts, runningPanels } from '../make/make-cut-layout';
 import { stockSheetOf, type StockSheetSize } from '../make/stock-sheet';
 import type { MakePart } from '../make/make-parts';
 import type { BuildModel } from './build-model';
@@ -72,15 +72,16 @@ export function assemblyMinutes(model: BuildModel): number {
  * are laid out in groups of pieces with an equal sheet (`stockSheetOf`), in model order, and joined. With one sheet size
  * it is one layout of every part. */
 export function sceneLayout(studioCtx: StudioContext, model: BuildModel, parts: readonly MakePart[] = allParts(model)): CutLayout {
-  const groups = new Map<string, { sheet: StockSheetSize; parts: MakePart[] }>();
+  const groups = new Map<string, { sheet: StockSheetSize; parts: MakePart[]; panels: CutPanel[] }>();
   let at = 0;
   for (const p of model.pieces) {
     const sheet = stockSheetOf(p.piece.design), key = [sheet.length, sheet.width, sheet.kerf, sheet.trim].join('|');
-    const group = groups.get(key) ?? { sheet, parts: [] };
+    const group = groups.get(key) ?? { sheet, parts: [], panels: [] };
     group.parts.push(...parts.slice(at, at += p.make.parts.length));
+    group.panels.push(...runningPanels(studioCtx, p.make));
     groups.set(key, group);
   }
-  return joinLayouts([...groups.values()].map(g => cutLayout(studioCtx, g.parts, g.sheet)));
+  return joinLayouts([...groups.values()].map(g => cutLayout(studioCtx, g.parts, g.sheet, 0, g.panels)));
 }
 
 export function passport(studioCtx: StudioContext, model: BuildModel): Passport {

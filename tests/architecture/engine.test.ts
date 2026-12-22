@@ -18,12 +18,11 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import { cutLayout } from '../../src/domain/make/make-cut-layout';
+import { pieceCutLayout } from '../../src/domain/make/make-cut-layout';
 import { decorOf } from '../../src/domain/make/make-parts';
-import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { derivingOnce, derivedOf } from '../../src/domain/drawings/derive-once';
-import { passport, allParts } from '../../src/domain/engine/passport';
+import { passport } from '../../src/domain/engine/passport';
 import { FEET_INSET, SAG_LIMIT, STAYS, shelfSag } from '../../src/domain/engine/physics/shelf-sag';
 import { CLIMB_KG, drawerSelfKg, weightOf } from '../../src/domain/engine/physics/structure';
 import { type StorageLoad, lyingLoad, storedMass, stackShare, STACK_MOST } from '../../src/domain/wardrobe/storage-load';
@@ -370,11 +369,12 @@ test('make · a set mounted whole sits in its own fitting\'s space, in a wardrob
 });
 
 test('passport · counts what Make builds and lays out', () => {
-  const model = buildModel(PLATFORM_STUDIO, one(wardrobes.regular)), p = passport(PLATFORM_STUDIO, model), parts = allParts(model);
+  const model = buildModel(PLATFORM_STUDIO, one(wardrobes.regular)), p = passport(PLATFORM_STUDIO, model);
   assert.equal(p.parts, model.pieces.reduce((s, q) => s + q.make.parts.length, 0));
   assert.equal(p.boards, model.pieces.reduce((s, q) => s + q.make.boards.length, 0));
   assert.equal(p.holes, model.pieces[0]!.make.holes.length);
-  assert.equal(p.sheets, cutLayout(PLATFORM_STUDIO, parts, PLATFORM_SHEET).sheets.length);
+  // As Make's Cutting tab lays them out: the doors, whose figure runs on from one to the next, as one panel.
+  assert.equal(p.sheets, pieceCutLayout(PLATFORM_STUDIO, model.pieces[0]!.make).sheets.length);
   assert.ok(p.yield > 0 && p.yield <= 1);
   assert.ok(p.kg > 20 && p.assemblyMinutes > 30);
   assert.equal(p.hardwareCount, model.pieces[0]!.make.buy.reduce((s, b) => s + b.qty, 0));

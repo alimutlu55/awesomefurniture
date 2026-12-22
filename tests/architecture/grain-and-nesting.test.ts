@@ -9,7 +9,8 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import { compileFactoryJob } from '../../src/domain/factory/compile-factory-job';
+import { compileFactoryJob, exportJobCutListCsv } from '../../src/domain/factory/compile-factory-job';
+import { pieceCutLayout, runningPanels } from '../../src/domain/make/make-cut-layout';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { pieceGrain, runningGrain, type GrainFace } from '../../src/domain/make/running-grain';
 import { assemblyPlan } from '../../src/domain/make/assembly-plan';
@@ -305,4 +306,20 @@ test('running grain · a front put together from parts, and a drawer behind a do
   assert.equal(pieceGrain(PLATFORM_STUDIO, styled('shaker'), boards(styled('shaker'))).length, 1, 'a Shaker front milled from one board runs on as it is cut');
   assert.deepEqual(pieceGrain(PLATFORM_STUDIO, styled('slatted'), boards(styled('slatted'))), [], 'slats are cut one by one');
   assert.deepEqual(pieceGrain(PLATFORM_STUDIO, chest, boards(chest).map(b => b.stock === 'front' ? { ...b, behindDoor: true } : b)), []);
+});
+
+test('running grain · Make\'s cut layout keeps the panel together, and the job\'s cut list says which fronts are one', () => {
+  const design = inOak(preset('sideboard')), piece = makePiece(PLATFORM_STUDIO, asInput(design, 'Sideboard'), 1)!;
+  for (const band of [0, 1, 'catalog'] as const) {
+    const [panel] = runningPanels(PLATFORM_STUDIO, piece, band), layout = pieceCutLayout(PLATFORM_STUDIO, piece, band);
+    assert.equal(panel!.length, 7);
+    const numbers = panel!.map(f => piece.parts.find(p => p.boards.includes(f.board))!.n), sheet = layout.sheets.find(s => s.parts.some(p => p.n === numbers[0]))!;
+    const fronts = sheet.parts.filter(p => numbers.includes(p.n)), x = Math.min(...fronts.map(p => p.x)), y = Math.min(...fronts.map(p => p.y));
+    assert.deepEqual(fronts.map(p => [p.n, p.x - x, p.y - y].join()).sort(), panel!.map((f, i) => [numbers[i], f.along, f.across].join()).sort());
+    assert.equal(layout.sheets.flatMap(s => s.parts).length, piece.boards.length, 'every board is laid once');
+    for (const s of layout.sheets) for (const [i, a] of s.parts.entries()) for (const b of s.parts.slice(i + 1))
+      assert.ok(Math.max(b.x - a.x - a.l, a.x - b.x - b.l, b.y - a.y - a.w, a.y - b.y - b.w) >= 4 - 1e-6, `parts ${a.n} and ${b.n} are a saw cut apart`);
+  }
+  const rows = exportJobCutListCsv(PLATFORM_STUDIO, compileFactoryJob(PLATFORM_STUDIO, asInput(design, 'Sideboard')), id => id).split('\r\n').filter(r => /cut as one panel/.test(r));
+  assert.deepEqual(rows.map(r => /: (\S+ \d+)\/7/.exec(r)![1]).sort(), Array.from({ length: 7 }, (_, i) => `W1-G1 ${i + 1}`));
 });
