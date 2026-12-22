@@ -1,3 +1,4 @@
+import { createSectionCards, sectionCardButton } from './section-cards';
 import { pickerPreview } from './picker-preview';
 import { categoriesForSpace, createAddSuggestions, menuGroup, orderForSpace } from './add-suggestions.js';
 import { productArt as wardrobeFittingArt } from './product-art.js';
@@ -42,6 +43,7 @@ export function createAddMenuPresenter({ studioCtx, $, model, selectionState, ge
     requireStudioCtx(studioCtx, 'createAddMenuPresenter');
     const { templateArt } = createShapeArt({ studioCtx });
     const { piecePresetButtons } = createPiecePresetArt({ studioCtx });
+    const { sectionCards, placeOfCards } = createSectionCards({ studioCtx });
     const catalog = { room: /** @type {import('./furniture-catalog').CatalogState['room']} */ ('all'), category: null };
     const addMenu = createAddSuggestions(studioCtx, () => model.activeCabinet().state, geometry, offer.offersFitting, open);
     /** @type {(() => void) | undefined} */
@@ -74,7 +76,11 @@ export function createAddMenuPresenter({ studioCtx, $, model, selectionState, ge
         const scenePills = [...(allowStudio ? [['room', 'Walls', 'room-wall']] : []), ['wardrobe', 'Wardrobe', 'wardrobe'], ['kitchen', 'Cabinets', 'cabinet'], ...wallPills, ...(allowStudio ? [['furnishings', 'Furnishings', 'bed']] : [])];
         categories.innerHTML = autoDesign + [...scenePills, ...pills].map(([key, name, ic]) => '<button type="button" data-category="' + key + '" aria-pressed="false"' + tab(key) + wallTab(key) + studioTab(key) + (SCENE_CATEGORIES.includes(key) ? ' hidden' : '') + '>' + icon(ic) + '<span>' + name + '</span></button>').join('');
         (/** @type {HTMLButtonElement | null} */ (categories.querySelector('[data-auto-design]')))?.addEventListener('click', () => $('#launch-wizard').click());
-        return forSpace.map(x => '<button type="button" '+attr(x)+' data-product-category="'+group(x.k)+'" aria-disabled="'+!x.fit+'" class="'+(!x.fit?'no':x.warn?'warn':'')+'" title="'+esc(nm(x)+(x.hint?' · '+x.hint:''))+'">'+productArt(x.k)+'<span>'+nm(x)+'</span></button>').join('');
+        const cards = forSpace.map(x => '<button type="button" '+attr(x)+' data-product-category="'+group(x.k)+'" aria-disabled="'+!x.fit+'" class="'+(!x.fit?'no':x.warn?'warn':'')+'" title="'+esc(nm(x)+(x.hint?' · '+x.hint:''))+'">'+productArt(x.k)+'<span>'+nm(x)+'</span></button>');
+        // What a section is given that is not a fitting, among them (section-cards.ts); in no category of its own.
+        const design = model.activeCabinet().state;
+        cards.splice(placeOfCards(design, list.length), 0, ...sectionCards(design).map(sectionCardButton));
+        return cards.join('');
     }
     function renderAddChoices() {
         selectionState.addKey = model.activeCabinet().state.sel;
