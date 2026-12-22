@@ -1,6 +1,7 @@
 import { onPulloutFrame } from '../kitchen/cargo-pullout';
 import type { Board } from '../drawings/cabinet-boards';
-import { RUNNER_ENTRY } from '../hardware/hardware-registry';
+import { DRAWER_FRONT_FIXING } from '../hardware/drawer-hardware';
+import { runnerScrew, type RunnerGeometry } from '../hardware/runner-geometry';
 import { boreIsClear } from './bore-clearance';
 import type { Fitting, Hole } from './make-joints';
 import type { MakePiece } from './make-parts';
@@ -8,17 +9,14 @@ import type { Vec3 } from './make-measures';
 import type { Playhead, Timeline } from './make-timeline';
 import { benchPose, runnerPull, shifted, type DrawerPose } from './drawer-film';
 
-const CABINET_MOUNT_FIXING = RUNNER_ENTRY.fixings.find(f => f.target === 'side')!;
-const FRONT_FIXING = RUNNER_ENTRY.fixings.find(f => f.target === 'front')!;
-/** Screws through each runner's front bracket; its other cabinet holes take the rear peg. */
-const FRONT_SCREWS = RUNNER_ENTRY.drilling[0]?.stationsMm?.length ?? 2;
-
 /**
  * Bottom-mounted runners (drawer-box.ts, drawer-hardware.ts): each pair moves with the box's two sides and is fixed to
  * the uprights only, screwed through its front bracket; the rear hole takes its peg. Nothing is screwed into the box.
  * An applied kitchen front is screwed on from inside the box front.
  */
-export function completeDrawerHardware(boards: readonly Board[], fittings: Fitting[], holes: Hole[]) {
+export function completeDrawerHardware(slide: RunnerGeometry, boards: readonly Board[], fittings: Fitting[], holes: Hole[]) {
+  // Screws through each runner's front bracket; its other cabinet holes take the rear peg.
+  const screws = slide.lengths[0]!.screwsMm.length;
   for (const [index, runner] of [...fittings].entries()) {
     if (runner.kind !== 'runner' || runner.runner) continue;
     const left = runner.boards[0]!, b = boards[left]!;
@@ -30,11 +28,11 @@ export function completeDrawerHardware(boards: readonly Board[], fittings: Fitti
     fittings[index] = { ...runner, boards: [...moving, ...fixed], runner: { moving, fixed } };
     // Rail fixing screws enter from inside the cabinet, never through the cabinet's exterior: the front bracket's two.
     for (const post of fixed) {
-      const front = cabinetHoles.filter(h => h.board === post).sort((p, q) => q.at[2] - p.at[2]).slice(0, FRONT_SCREWS);
+      const front = cabinetHoles.filter(h => h.board === post).sort((p, q) => q.at[2] - p.at[2]).slice(0, screws);
       for (const h of front) {
         const of = fittings.length;
-        fittings.push({ kind: 'screw', at: h.at, axis: 0, boards: [h.board], size: CABINET_MOUNT_FIXING.size, purpose: CABINET_MOUNT_FIXING.purpose ?? 'runner-mount' });
-        holes[holes.indexOf(h)] = { ...h, d: CABINET_MOUNT_FIXING.pilotHole?.dMm ?? 2.5, of };
+        fittings.push({ kind: 'screw', at: h.at, axis: 0, boards: [h.board], size: runnerScrew(slide), purpose: 'runner-mount' });
+        holes[holes.indexOf(h)] = { ...h, d: slide.cabinet.screwHole.dMm, of };
       }
     }
     const r = boards[right]!;
@@ -44,12 +42,12 @@ export function completeDrawerHardware(boards: readonly Board[], fittings: Fitti
     if (front < 0) continue;
     const f = boards[front]!, y = (e.y0 + e.y1) / 2;
     const drill = (x: number, of: number): Hole[] => [{ board: boxFront, kind: 'screw', at: [x, y, e.z0], axis: 2, sign: 1, d: 4, depth: 0, of },
-      { board: front, kind: 'pilot', at: [x, y, f.z0], axis: 2, sign: 1, d: FRONT_FIXING.pilotHole?.dMm ?? 2.5, depth: FRONT_FIXING.pilotHole?.depthMm ?? 12, of }];
+      { board: front, kind: 'pilot', at: [x, y, f.z0], axis: 2, sign: 1, d: DRAWER_FRONT_FIXING.pilotHole?.dMm ?? 2.5, depth: DRAWER_FRONT_FIXING.pilotHole?.depthMm ?? 12, of }];
     for (const [share, out] of [[.2, -1], [.8, 1]] as const) {
       const of = fittings.length, line = e.x0 + (e.x1 - e.x0) * share;
       // A screw in the way of the handle's bolts (a narrow drawer) goes a little nearer the side of the box, else the middle.
       const x = [0, .5, 1, -.5, -1].map(cm => line + out * cm).find(at => drill(at, of).every(hole => boreIsClear(boards, holes, hole))) ?? line;
-      fittings.push({ kind: 'screw', at: [x, y, e.z0], axis: 2, boards: [boxFront, front], size: FRONT_FIXING.size, purpose: FRONT_FIXING.purpose ?? 'drawer-front' });
+      fittings.push({ kind: 'screw', at: [x, y, e.z0], axis: 2, boards: [boxFront, front], size: DRAWER_FRONT_FIXING.size, purpose: DRAWER_FRONT_FIXING.purpose ?? 'drawer-front' });
       holes.push(...drill(x, of));
     }
   }

@@ -11,6 +11,12 @@
       "note": "Bounds the editor scene and its coordinate range."
     }
   },
+  "src/domain/hardware/drawer-hardware.ts": {
+    "SHOWN_OPEN": {
+      "reason": "not-construction",
+      "note": "How far a drawer is drawn open, as a share of its runner: how it is shown, never how it is built."
+    }
+  },
   "src/domain/hardware/fit-time.ts": {
     "BOARD_MINUTES": {
       "reason": {
@@ -163,12 +169,6 @@
     }
   },
   "src/domain/make/drawer-box.ts": {
-    "BOTTOM_GROOVE": {
-      "reason": {
-        "planned": "B30"
-      },
-      "note": "Drawer bottom groove dimensions belong to the selected drawer system."
-    },
     "BOTTOM_PLAY": {
       "reason": {
         "planned": "B30"

@@ -4,6 +4,7 @@ import type { OwnItemBuildContext } from '../catalog/collection-registry';
 /** Domain hardware registry types. Every dimension in a hardware entry is in millimetres (mm) and angles in degrees.
  * Pure data only: no DOM, no Three.js, no brand-locked templates. */
 import type { HardwareRulesSpec } from './hardware-rules';
+import type { RunnerGeometry } from './runner-geometry';
 export type { CargoFrameRules, FrameProfileGeometry, HardwareExclusionRule, HardwareRulesSpec } from './hardware-rules';
 
 
@@ -275,6 +276,8 @@ export interface HardwareVariantSpec {
   readonly heightMm?: { readonly min: number; readonly max: number };
   /** A sliding door gear: what carries the leaves and how much room its tracks take (sliding-doors.ts). Millimetres. */
   readonly track?: SlidingTrackGeometry;
+  /** A drawer runner: the box it takes, its holes and how far it opens (runner-geometry.ts). Millimetres. */
+  readonly runner?: RunnerGeometry;
 }
 
 /** A groove a sliding gear's track is let into, one per track, millimetres: across the board and into it. */

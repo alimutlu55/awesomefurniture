@@ -1,6 +1,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { pieceRunner } from '../../src/domain/hardware/piece-runner';
 import * as THREE from 'three';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
@@ -184,7 +185,7 @@ test('a narrow drawer\'s front is screwed on clear of its handle\'s bolts', () =
 
 test('runner geometry: a cabinet rail on each upright and a drawer rail under each box side', () => {
   const piece = make(), fitting = piece.fittings.find(f => f.runner)!, geometry = new THREE.BoxGeometry(), material = new THREE.MeshBasicMaterial();
-  const rails = drawerRunnerMeshes(piece, fitting, geometry, material);
+  const rails = drawerRunnerMeshes(pieceRunner(PLATFORM_STUDIO, piece.piece.design), piece, fitting, geometry, material);
   assert.equal(rails.length, 4);
   assert.equal(rails.filter(r => fitting.runner!.fixed.includes(r.board)).length, 2, 'the cabinet rails stay');
   assert.equal(rails.filter(r => fitting.runner!.moving.includes(r.board)).length, 2, 'the drawer rails move with the box');

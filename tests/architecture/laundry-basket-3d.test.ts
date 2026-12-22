@@ -1,6 +1,7 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { pieceRunner } from '../../src/domain/hardware/piece-runner';
 import * as THREE from 'three';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
@@ -21,7 +22,7 @@ for (const preset of ['laundry-baskets', 'laundry-tower', 'laundry-cleaning']) {
       if (item.k !== 'basket') continue;
       count++;
       const group = new THREE.Group();
-      const renderer = createKitchenFittingRenderer({ studioCtx: PLATFORM_STUDIO,
+      const renderer = createKitchenFittingRenderer({ studioCtx: PLATFORM_STUDIO, runner: pieceRunner(PLATFORM_STUDIO, {}),
         group, d: design.d, rearFace: backFaceOf(PLATFORM_STUDIO, design), unit: design.unit,
         materials: { front, inside: M('#eee'), M }, reveal: .3,
         shelfSpan: (x0, x1) => kitchenShelfSpan(PLATFORM_STUDIO, design, x0, x1),

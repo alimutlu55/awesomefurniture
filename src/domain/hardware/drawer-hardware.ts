@@ -1,11 +1,54 @@
-import type { HardwareEntry } from './hardware-types';
+import type { FixingSpec, HardwareEntry } from './hardware-types';
+import { mountingOf, runnerScrew, type RunnerGeometry, type RunnerLength } from './runner-geometry';
+
+/** The hole for a System 32 runner's rear peg: the System 32 slot nearest `PEG_IN` from the runner's rear end, in from the
+ * side's front edge. */
+const LINE = 37, PITCH = 32, PEG_IN = 20;
+const system32 = (lengthMm: number): RunnerLength => ({
+  lengthMm, boxMm: lengthMm, screwsMm: [LINE, LINE + PITCH], pegMm: LINE + Math.round((lengthMm - PEG_IN - LINE) / PITCH) * PITCH,
+});
+
+/** The app's own runner: the usual bottom-mounted pair of a flat-pack drawer. Its box is as long as it is. */
+const BOTTOM_MOUNT: RunnerGeometry = {
+  mounting: 'under-sides',
+  lengths: [250, 270, 300, 350, 400, 450, 500, 550, 600].map(system32),
+  widthLessMm: 25,
+  depthBeyondMm: 10,
+  underMm: 15,
+  overMm: 15,
+  setbackMm: 2,
+  wallMm: { min: 16, max: 25 },
+  bottomUpMm: 12,
+  railMm: 30,
+  opens: 1,
+  cabinet: { belowBoxMm: 7.5, slotMm: PITCH, screwMm: { d: 4, length: 12 }, screwHole: { dMm: 2.5, depthMm: 12 }, pegHole: { dMm: 5, depthMm: 12 } },
+  // The hook midway through an 18 mm back.
+  hold: { hook: { inMm: 9, dMm: 6, depthMm: 10 }, pin: { insideMm: 15, behindMm: 30, dMm: 10 } },
+};
+const { cabinet: CABINET, lengths: LENGTHS, hold: { hook: HOOK, pin: PIN } } = BOTTOM_MOUNT, SHOWN_LENGTH = 450;
+const RAILS = mountingOf(BOTTOM_MOUNT).rails(BOTTOM_MOUNT);
+
+/** The share of its length a drawer or a pull-out is shown open by: enough to see into it. */
+export const SHOWN_OPEN = .7;
+
+/** An applied front is screwed on from inside its drawer's box, whatever the box runs on. */
+export const DRAWER_FRONT_FIXING: FixingSpec = {
+  target: 'front',
+  fromFace: 'inside',
+  fastenerKind: 'screw',
+  size: '4 × 30',
+  qtyPerUnit: 2,
+  purpose: 'drawer-front',
+  pilotHole: { kind: 'pilot', dMm: 2.5, depthMm: 12 },
+};
 
 /**
  * Bottom-mounted drawer runners (System 32), as knock-down drawers are hung: a pair of rails screwed to the cabinet
  * sides only, two screws at the front, a peg at the rear in a System 32 hole. The drawer box rests on the rails: a hook
  * at the rail's rear end engages the box's back, and a pin at its front comes up through the box's bottom, where a
  * locking plate and lever (DRAWER_LOCK_ENTRY) hold it. Nothing is screwed into the drawer box.
- * Every dimension is in millimetres (mm).
+ * Every dimension is in millimetres (mm). What a drawer is built round is its product's (`runner`, runner-geometry.ts): the
+ * entry's own rules, holes and motion below are the app's runner's, read from it.
  */
 export const RUNNER_ENTRY: HardwareEntry = {
   key: 'runner',
@@ -13,71 +56,53 @@ export const RUNNER_ENTRY: HardwareEntry = {
   name: 'Drawer runners, bottom-mounted',
   unit: 'pair',
   mountsOn: ['side', 'partition', 'drawer-box', 'front'],
-  sizesMm: [250, 270, 300, 350, 400, 450, 500, 550, 600],
-  variants: [{ key: 'bottom-mount', name: 'Drawer runners, bottom-mounted', sizeLabel: '450 mm bottom-mounted, rear hook and front lock', loadKg: 25 }],
+  sizesMm: LENGTHS.map(l => l.lengthMm),
+  // Bottom-mounted roller and ball runners for knock-down drawers are commonly rated about 25 kg a pair.
+  variants: [{ key: 'bottom-mount', name: 'Drawer runners, bottom-mounted', sizeLabel: '450 mm bottom-mounted, rear hook and front lock', loadKg: 25, runner: BOTTOM_MOUNT }],
   defaultVariant: 'bottom-mount',
   variantChoice: 'alternatives',
   collection: { key: 'drawer-runners', label: 'Drawer runners' },
   rules: {
     clearanceMm: {
       // Between the box side and the cabinet side, where the rail stands.
-      side: 12.5,
-      frontSetback: 37,
-      rearGap: 10,
+      side: mountingOf(BOTTOM_MOUNT).sideGapMm(BOTTOM_MOUNT, BOTTOM_MOUNT.wallMm.min),
+      frontSetback: LINE,
+      rearGap: BOTTOM_MOUNT.depthBeyondMm,
       // Under the box side: the rail's foot the box rests on.
-      bottomGap: 15,
-      topDrop: 40,
-      standoff: 2,
+      bottomGap: BOTTOM_MOUNT.underMm,
+      standoff: BOTTOM_MOUNT.setbackMm,
     },
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },
-    minCarcassDepthMm: 266,
-    systemLineMm: 37,
-    pitchMm: 32,
+    // The shortest runner, the gap behind it and a 6 mm back.
+    minCarcassDepthMm: LENGTHS[0]!.lengthMm + BOTTOM_MOUNT.depthBeyondMm + 6,
+    systemLineMm: LINE,
+    pitchMm: PITCH,
     costEur: 12,
-    // Bottom-mounted roller and ball runners for knock-down drawers are commonly rated about 25 kg a pair.
-    ratedLoadKg: 25,
   },
   drilling: [
-    // The rail's front bracket: two screws on the System 32 line, one step apart, in Ø2.5 pilot holes.
-    { reference: 'system32', lineMm: 37, pitchMm: 32, face: 'inside', kind: 'runner', dMm: 2.5, depthMm: 12, stationsMm: [0, 32] },
+    // The rail's front bracket: two screws on the System 32 line, one step apart, in pilot holes.
+    { reference: 'system32', lineMm: LINE, pitchMm: PITCH, face: 'inside', kind: 'runner', ...CABINET.screwHole, stationsMm: LENGTHS[0]!.screwsMm.map(mm => mm - LINE) },
     // The rail's rear peg: a System 32 hole this far in from the rail's rear end (to the nearest slot).
-    { reference: 'rear-edge', lineMm: 37, pitchMm: 32, face: 'inside', kind: 'runner', dMm: 5, depthMm: 12, stationsMm: [20] },
+    { reference: 'rear-edge', lineMm: LINE, pitchMm: PITCH, face: 'inside', kind: 'runner', ...CABINET.pegHole, stationsMm: [PEG_IN] },
     // The box back's hook hole, drilled up into its lower edge over the middle of each box side, this far in from its rear
-    // face (midway through 18 mm): the rail's rear hook comes up into it from below as the drawer is lowered on.
-    { reference: 'rear-edge', lineMm: 9, face: 'bottom', kind: 'runner', dMm: 6, depthMm: 10 },
+    // face: the rail's rear hook comes up into it from below as the drawer is lowered on.
+    { reference: 'rear-edge', lineMm: HOOK.inMm, face: 'bottom', kind: 'runner', dMm: HOOK.dMm, depthMm: HOOK.depthMm },
     // The front pin's hole through the box bottom, this far behind the box front's inner face.
-    { reference: 'front-edge', lineMm: 30, face: 'bottom', kind: 'runner', dMm: 10, depthMm: 0 },
+    { reference: 'front-edge', lineMm: PIN.behindMm, face: 'bottom', kind: 'runner', dMm: PIN.dMm, depthMm: 0 },
   ],
   fixings: [
     {
       target: 'side',
       fromFace: 'inside',
       fastenerKind: 'screw',
-      size: '4 × 12',
+      size: runnerScrew(BOTTOM_MOUNT),
       qtyPerUnit: 4,
       purpose: 'runner-mount',
-      pilotHole: { kind: 'runner', dMm: 2.5, depthMm: 12 },
+      pilotHole: { kind: 'runner', ...CABINET.screwHole },
     },
-    {
-      target: 'front',
-      fromFace: 'inside',
-      fastenerKind: 'screw',
-      size: '4 × 30',
-      qtyPerUnit: 2,
-      purpose: 'drawer-front',
-      pilotHole: { kind: 'pilot', dMm: 2.5, depthMm: 12 },
-    },
+    DRAWER_FRONT_FIXING,
   ],
-  motion: {
-    kind: 'telescope',
-    axis: 'z',
-    extensionRatio: 1,
-    openPullRatio: 0.7,
-    members: [
-      { role: 'cabinet', ratio: 0, heightMm: 30, lengthRatio: 1, xOffsetMm: 0 },
-      { role: 'drawer', ratio: 1, heightMm: 12, lengthRatio: 0.97, xOffsetMm: 6 },
-    ],
-  },
+  motion: { kind: 'telescope', axis: 'z', extensionRatio: BOTTOM_MOUNT.opens, openPullRatio: SHOWN_OPEN, members: RAILS },
   assembly: {
     stage: 'drawer-runners',
     tools: ['pozidriv', 'level'],
@@ -97,10 +122,8 @@ export const RUNNER_ENTRY: HardwareEntry = {
   display: {
     model3d: {
       family: 'runner-telescope',
-      primitives: [
-        { shape: 'channel', sizeMm: [12.5, 30, 450], offsetMm: [0, 0, 0], axis: 'z', lod: 'all' },
-        { shape: 'channel', sizeMm: [12.5, 12, 436], offsetMm: [6, 0, 0], axis: 'z', lod: 'make' },
-      ],
+      primitives: RAILS.map((rail, i) => ({ shape: 'channel', axis: 'z', lod: i ? 'make' : 'all', offsetMm: [rail.xOffsetMm ?? 0, 0, 0],
+        sizeMm: [BOTTOM_MOUNT.widthLessMm / 2, rail.heightMm!, Math.floor(SHOWN_LENGTH * rail.lengthRatio!)] })),
       approachVector: [0, 0, 1],
     },
     drawingMark: {

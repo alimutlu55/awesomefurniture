@@ -4,6 +4,7 @@ import type { Fitting, Hole } from '../../domain/make/make-joints';
 import type { MakePiece } from '../../domain/make/make-parts';
 import { WAIT } from '../../domain/make/make-fixing';
 import { drawerRunnerMeshes } from './drawer-runner-3d';
+import { pieceRunner } from '../../domain/hardware/piece-runner';
 import { hardware, PLINTH_CLIP_ENTRY } from '../../domain/hardware/hardware-registry';
 import { onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
 import { hardwareStagingLayout, stagingLayout } from '../../domain/make/make-staging';
@@ -283,6 +284,7 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
         host.add(mesh);
         holes.push({ mesh, board: h.board, index, size: mesh.scale.clone(), geometry: mesh.geometry });
       });
+      const runner = pieceRunner(studioCtx, piece.piece.design);
       const hwStaged = hardwareStagingLayout(piece, stagingLayout(piece, 0), 0);
       piece.fittings.forEach((f, index) => {
         const st = hwStaged.get(index);
@@ -294,7 +296,7 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
         } : undefined;
 
         if (f.kind === 'runner') {
-          for (const rail of (onPulloutFrame(piece.boards[f.runner?.moving[0] ?? -1]) ? cargoRunnerMeshes : drawerRunnerMeshes)(piece, f, bar, metal)) {
+          for (const rail of onPulloutFrame(piece.boards[f.runner?.moving[0] ?? -1]) ? cargoRunnerMeshes(piece, f, bar, metal) : drawerRunnerMeshes(runner, piece, f, bar, metal)) {
             const i = rail.board, host = meshOf(i), mesh = tag(rail.mesh);
             if (!host) continue;
             if (staged) {
