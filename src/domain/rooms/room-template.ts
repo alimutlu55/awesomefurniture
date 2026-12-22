@@ -13,6 +13,8 @@ import type { RoomKey } from '../furniture/furniture-taxonomy';
 export interface RoomTemplate {
   readonly id: string;
   readonly name: string;
+  /** What stands in it and where, in a sentence, never how large: its size is the room's own (`spec.room`), said from there
+   * wherever the description is shown. True of the room the gallery opens (built-in-layouts.json) and of this spec. */
   readonly description: string;
   /** The room type it is listed under (`ROOMS`). */
   readonly room: RoomKey;

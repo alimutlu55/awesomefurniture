@@ -55,7 +55,7 @@ const packed = deflateRawSync(createProjectCodec({ studioCtx: platformStudio() }
   await page.waitForTimeout(600);
   await page.screenshot({ path: shots + '-' + size.width + '-3d.png' });
   await type('length', 5);
-  assert.match(await page.locator('.mobile-feedback, [role="status"]').allTextContents().then(t => t.join(' ')), /long/, 'a refused length says why');
+  assert.match(await page.locator('.edit-notice, [role="status"]').allTextContents().then(t => t.join(' ')), /long/, 'a refused length says why');
   assert.equal((await fields()).length, 250, 'and keeps the length it had');
   // A picked edge's Length is the edge's: the right side made 200 high leaves the wall 250 long.
   await format('2d'); await page.waitForTimeout(300);

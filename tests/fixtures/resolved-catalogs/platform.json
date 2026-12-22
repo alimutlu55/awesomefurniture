@@ -591,7 +591,9 @@
         "egger-f800-st9-backsplash-12 | Crystal Marble | platform",
         "fenix-0724-ntm-compact-12 | Grigio Bromo | platform",
         "fenix-0748-ntm-compact-12 | Beige Arizona | platform",
-        "fenix-0750-ntm-compact-12 | Verde Comodoro | platform"
+        "fenix-0750-ntm-compact-12 | Verde Comodoro | platform",
+        "riga-wood-riga-lacquer | Birch plywood | platform",
+        "riga-wood-riga-lacquer-board-12 | Birch plywood | platform"
       ],
       "offered": [
         "egger-h1318-st10",
@@ -1181,7 +1183,9 @@
         "egger-f800-st9-backsplash-12",
         "fenix-0724-ntm-compact-12",
         "fenix-0748-ntm-compact-12",
-        "fenix-0750-ntm-compact-12"
+        "fenix-0750-ntm-compact-12",
+        "riga-wood-riga-lacquer",
+        "riga-wood-riga-lacquer-board-12"
       ],
       "retired": [],
       "defaults": {
@@ -1824,10 +1828,12 @@
     },
     "drawer-runners": {
       "known": [
-        "bottom-mount | Drawer runners, bottom-mounted | platform"
+        "bottom-mount | Drawer runners, bottom-mounted | platform",
+        "hidden-mount | Drawer runners, hidden, soft close | platform"
       ],
       "offered": [
-        "bottom-mount"
+        "bottom-mount",
+        "hidden-mount"
       ],
       "retired": [],
       "defaults": {
@@ -1924,29 +1930,6 @@
         "pieces": {
           "wardrobe": "adjustable-leg",
           "kitchen": "adjustable-leg"
-        }
-      }
-    },
-    "furniture-legs": {
-      "known": [
-        "tapered-leg | Tapered leg | platform",
-        "turned-leg | Turned leg | platform",
-        "square-leg | Square leg | platform",
-        "slim-metal-leg | Slim metal leg | platform",
-        "metal-frame | Metal frame | platform"
-      ],
-      "offered": [
-        "tapered-leg",
-        "turned-leg",
-        "square-leg",
-        "slim-metal-leg",
-        "metal-frame"
-      ],
-      "retired": [],
-      "defaults": {
-        "pieces": {
-          "wardrobe": "tapered-leg",
-          "kitchen": "tapered-leg"
         }
       }
     },
@@ -2374,6 +2357,29 @@
       "retired": [],
       "defaults": {}
     },
+    "furniture-legs": {
+      "known": [
+        "tapered-leg | Tapered leg | platform",
+        "turned-leg | Turned leg | platform",
+        "square-leg | Square leg | platform",
+        "slim-metal-leg | Slim metal leg | platform",
+        "metal-frame | Metal frame | platform"
+      ],
+      "offered": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "tapered-leg",
+          "kitchen": "tapered-leg"
+        }
+      }
+    },
     "hob-kinds": {
       "known": [
         "induction | Induction | platform",
@@ -2597,7 +2603,7 @@
     "drawerThickness": {
       "limit": {
         "kind": "range",
-        "min": 18,
+        "min": 12,
         "max": 40,
         "step": 1
       },
@@ -2911,127 +2917,6 @@
       },
       "starts": {
         "kitchen": 100
-      }
-    },
-    "inductionHoodGap": {
-      "limit": {
-        "kind": "range",
-        "min": 450,
-        "max": 1000,
-        "step": 1
-      },
-      "starts": {
-        "kitchen": 500
-      }
-    },
-    "ceramicHoodGap": {
-      "limit": {
-        "kind": "range",
-        "min": 450,
-        "max": 1000,
-        "step": 1
-      },
-      "starts": {
-        "kitchen": 550
-      }
-    },
-    "gasHoodGap": {
-      "limit": {
-        "kind": "range",
-        "min": 450,
-        "max": 1000,
-        "step": 1
-      },
-      "starts": {
-        "kitchen": 650
-      }
-    },
-    "wallStripSide": {
-      "limit": {
-        "kind": "range",
-        "min": 30,
-        "max": 150,
-        "step": 1
-      },
-      "starts": {
-        "wardrobe": 50
-      }
-    },
-    "wallStripTop": {
-      "limit": {
-        "kind": "range",
-        "min": 30,
-        "max": 150,
-        "step": 1
-      },
-      "starts": {
-        "wardrobe": 50
-      }
-    },
-    "wallStripOver": {
-      "limit": {
-        "kind": "range",
-        "min": 5,
-        "max": 30,
-        "step": 1
-      },
-      "starts": {
-        "wardrobe": 15
-      }
-    },
-    "topThickness": {
-      "limit": {
-        "kind": "range",
-        "min": 18,
-        "max": 40,
-        "step": 1
-      },
-      "starts": {
-        "wardrobe": 18
-      }
-    },
-    "topFrontReach": {
-      "limit": {
-        "kind": "range",
-        "min": 0,
-        "max": 30,
-        "step": 1
-      },
-      "starts": {
-        "wardrobe": 0
-      }
-    },
-    "topSideReach": {
-      "limit": {
-        "kind": "range",
-        "min": 0,
-        "max": 30,
-        "step": 1
-      },
-      "starts": {
-        "wardrobe": 0
-      }
-    },
-    "topEdgeRadius": {
-      "limit": {
-        "kind": "range",
-        "min": 2,
-        "max": 20,
-        "step": 1
-      },
-      "starts": {
-        "wardrobe": 8
-      }
-    },
-    "topSlantEdge": {
-      "limit": {
-        "kind": "range",
-        "min": 6,
-        "max": 30,
-        "step": 1
-      },
-      "starts": {
-        "wardrobe": 12
       }
     },
     "drawerMinHeight": {
@@ -6295,6 +6180,127 @@
       "starts": {
         "wardrobe": 900
       }
+    },
+    "inductionHoodGap": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 500
+      }
+    },
+    "ceramicHoodGap": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 550
+      }
+    },
+    "gasHoodGap": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 650
+      }
+    },
+    "wallStripSide": {
+      "limit": {
+        "kind": "range",
+        "min": 30,
+        "max": 150,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 50
+      }
+    },
+    "wallStripTop": {
+      "limit": {
+        "kind": "range",
+        "min": 30,
+        "max": 150,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 50
+      }
+    },
+    "wallStripOver": {
+      "limit": {
+        "kind": "range",
+        "min": 5,
+        "max": 30,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 15
+      }
+    },
+    "topThickness": {
+      "limit": {
+        "kind": "range",
+        "min": 18,
+        "max": 40,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 18
+      }
+    },
+    "topFrontReach": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 30,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 0
+      }
+    },
+    "topSideReach": {
+      "limit": {
+        "kind": "range",
+        "min": 0,
+        "max": 30,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 0
+      }
+    },
+    "topEdgeRadius": {
+      "limit": {
+        "kind": "range",
+        "min": 2,
+        "max": 20,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 8
+      }
+    },
+    "topSlantEdge": {
+      "limit": {
+        "kind": "range",
+        "min": 6,
+        "max": 30,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 12
+      }
     }
   },
   "features": {
@@ -6427,6 +6433,16 @@
       "defaults": {
         "wardrobe": "nailed",
         "kitchen": "nailed"
+      }
+    },
+    "drawer-box": {
+      "offered": [
+        "knock-down",
+        "dowelled"
+      ],
+      "defaults": {
+        "wardrobe": "knock-down",
+        "kitchen": "knock-down"
       }
     },
     "top-edge": {

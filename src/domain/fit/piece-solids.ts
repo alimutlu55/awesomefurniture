@@ -2,7 +2,8 @@ import type { Board } from '../drawings/cabinet-boards';
 import type { Motion } from '../make/front-motions';
 import type { MakePiece } from '../make/make-parts';
 import { pieceRunner } from '../hardware/piece-runner';
-import { runnerSideGap } from '../wardrobe/drawer-runners';
+import { mountingOf } from '../hardware/runner-geometry';
+import { runnerSideGap, runnerUnder } from '../wardrobe/drawer-runners';
 import { hingeFixedBox } from '../wardrobe/hinge-kinematics';
 import { EDGE_LIP_CM, handleExtent, handleOfFitting, handleOnEdge } from '../wardrobe/handles';
 import { isTrayFront } from '../wardrobe/shoe-tray';
@@ -30,12 +31,19 @@ export interface PieceSolid extends Solid {
   readonly on?: number;
 }
 
-/** The runner members of every drawer box: one screwed to the upright, in the gap beside the box. */
+/** Room left over a runner's rail in the cabinet, centimetres. */
+const OVER_RAIL = .2;
+/** The runner members of every drawer box that are screwed to the upright beside it (runner-geometry.ts), as long as the
+ * runner under that box is. */
 function runners(studioCtx: StudioContext, mp: MakePiece): PieceSolid[] {
-  const runner = pieceRunner(studioCtx, mp.piece.design), under = runner.underMm / 10, up = (runner.railMm + 2 - runner.underMm) / 10;
-  return mp.drawers.flatMap(d => d.sides.map((s, n) => {
-    const side = mp.boards[s]!, room = runnerSideGap(runner, side.x1 - side.x0), gap = room * .2, x0 = n === 0 ? side.x0 - room : side.x1 + gap;
-    return { name: 'Drawer runner', motion: null, x0, x1: x0 + room - gap, y0: side.y0 - under, y1: side.y0 + up, z0: mp.boards[d.back]!.z0, z1: side.z1 - .3 };
+  const runner = pieceRunner(studioCtx, mp.piece.design), mounting = mountingOf(runner);
+  return mp.drawers.flatMap(d => d.sides.flatMap((s, n) => {
+    const side = mp.boards[s]!, wall = side.x1 - side.x0, room = runnerSideGap(runner, wall), floor = side.y0 - runner.underMm / 10, back = mp.boards[d.back]!.z0;
+    const { lengthMm, boxMm } = runnerUnder(runner, mp.boards[d.applied === null ? s : d.front]!.z1 - back);
+    return mounting.rails(runner, wall * 10).filter(rail => rail.role === 'cabinet').map(({ acrossMm: [near, far], upMm: [low, high] }) => ({
+      name: 'Drawer runner', motion: null, x0: n === 0 ? side.x0 - room + near / 10 : side.x1 + room - far / 10, x1: n === 0 ? side.x0 - room + far / 10 : side.x1 + room - near / 10,
+      y0: floor + low / 10, y1: floor + high / 10 + OVER_RAIL, z0: back - (lengthMm - boxMm) / 10, z1: side.z1 - .3,
+    }));
   }));
 }
 

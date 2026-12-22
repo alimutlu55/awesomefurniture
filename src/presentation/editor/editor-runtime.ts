@@ -105,8 +105,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const { sceneHistory, history, reportedEdit, opened } = createReportingHistory(specOffered.studioCtx, model, onDesignEdit, misfit => {
             selectionState.pendingStudioAction = null;
             inspector.update(true); inspector.histUI();
-            shell.toast(editRefused(misfit), undefined, 8000, true);
-        }, said => { inspector.update(true); if (said.length) shell.toast([...said], undefined, 8000, true); }, before => comfortOffer.edited(before));
+            shell.toast(editRefused(misfit));
+        }, said => { inspector.update(true); if (said.length) shell.toast(said); }, before => comfortOffer.edited(before));
         // Auto design keeps to the fittings the business offers (B23); the platform's configuration is unchanged.
         const fittings = { fittings: offer.fittingLimit };
         // The size a new storage piece starts at under this business (B53) and for the person, for the Add sheet's cards and Sketch.
@@ -134,12 +134,10 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 history.checkpoint(model.snapshot());
                 inspector.histUI();
             } };
-        // Said over an open panel, at every screen size: what an edit that was taken did not find, or why one was not taken.
-        const announce = (message: string) => shell.toast(message, undefined, 8000, true);
         const sceneCommands = withDesignAnalytics(createSceneCommands(() => model.scene, { checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
-            report: message => shell.toast(message), announce, track, studioCtx: catalog, startingRoom }), track);
+            report: message => shell.toast(message), track, studioCtx: catalog, startingRoom }), track);
         const commands = createDesignCommands(specOffered.studioCtx, () => model.activeCabinet().state, {
-            getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), announce, refused: announce, changed: keep => inspector.update(keep),
+            getBudget: () => settings.budget, report: (message, action) => shell.toast(message, action), changed: keep => inspector.update(keep),
             checkpoint: historyActions.checkpoint, discardCheckpoint: history.discardCheckpoint,
             closeInspector: () => inspector.hidePop(), milestone: key => shellState.G[key] = 1,
             selectionChanged: value => {
@@ -276,7 +274,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const engine = createEngineService({ studioCtx: specOffered.studioCtx, currency: () => currency });
         const insight = designCheckOn ? bindInsightPanel({ dom, lifetime, scene: () => model.scene, engine, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message),
             currency, setCurrency: next => { currency = next; }, priceEstimates: priceEstimatesOn,
-            showPerson: person.show, fix }) : null;
+            shown: () => selectionState.focusOn ? model.activeCabinet() : model.scene.wardrobes.length === 1 ? model.scene.wardrobes[0]! : null,
+            // Who uses a piece is set in its Size panel.
+            showPerson: whose => { if (whose === 'home') person.show(); else editWardrobe(true); }, fix }) : null;
         const { imageDesignSpecification } = createImageSpecifications({ studioCtx: specOffered.studioCtx });
         if (features.on('ai-images')) bindDesignImageViewer({ studioCtx: specOffered.studioCtx, dom, lifetime, credits,
             analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.neutral(() => {
@@ -357,7 +357,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         }
         function checkInstallation() {
             const notice = createFitNotices({ studioCtx: specOffered.studioCtx }).openedNotice(model.scene);
-            if (notice) shell.toast(notice, undefined, 12000, true);
+            if (notice) shell.toast(notice, undefined, 12000);
         }
         function showScene(snapshot: string, keepPanel = false) {
             model.restore(snapshot);

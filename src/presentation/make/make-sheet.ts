@@ -71,11 +71,12 @@ export function createMakeSheet({ studioCtx }: { readonly studioCtx: StudioConte
     for (const [a, b] of bandedSides(part, pts, drilling)) g += ln(X(a.x), Y(a.y), X(b.x), Y(b.y), 'mk-ps-band');
     const gy = Y(Wd / 2), gx = X(L / 2);
     g += `<path class="mk-ps-grain" d="M${n2(gx - 34)} ${n2(gy)}h68m-8 -3.5l8 3.5-8 3.5"/>`;
-    g += drillingSvg(drilling, X, Y, s, L, Wd, te, base, compact);
     // The front edge seen end on, under the face, and beside it the end it is next to: how thick, and whether banded.
     const ey = base + 14, ex = X(L) + 14, longBand = bandedEdges(part.edges).long > 0, shortBand = !!drawnBanding(part, drilling).u1;
     g += `<rect class="mk-ps-edge${longBand ? ' banded' : ''}" x="${n2(x0)}" y="${n2(ey)}" width="${n2(w)}" height="${n2(te)}"/>`;
     g += `<rect class="mk-ps-edge${shortBand ? ' banded' : ''}" x="${n2(ex)}" y="${n2(Y(Wd))}" width="${n2(te)}" height="${n2(h)}"/>`;
+    // Over the edges: a hole in one is a tick on it.
+    g += drillingSvg(drilling, X, Y, s, L, Wd, te, base, compact);
     g += ln(X(L) + 4, ey, X(L) + 11, ey) + ln(X(L) + 4, ey + te, X(L) + 11, ey + te) + tx(X(L) + 22, ey + te / 2 + 4, length(T));
     // Overall sizes: length under everything, width beside everything; a slope's two heights at its ends.
     const dy = ey + te + 22, dx = ex + te + 18;

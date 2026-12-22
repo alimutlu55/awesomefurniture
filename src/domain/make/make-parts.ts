@@ -17,6 +17,7 @@ import { workingMotions } from './front-mechanism';
 import { slidingTrackGrooves } from './make-sliding';
 import { slidingAssembly, type SlidingAssembly } from './sliding-film';
 import { type DrawerBox, drawerBoxes, drawerBoxJoints } from './drawer-box';
+import { drawerBoxMethod } from './drawer-box-corners';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
 import { runnerGeometry, runnerProduct } from '../hardware/piece-runner';
 import { fixingScrews } from './make-fixings';
@@ -148,7 +149,7 @@ function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly P
   if (!cut.length) return null;
   const boards = [...cut, ...drawerBoxes(studioCtx, piece, cut)], construction = constructionOf(piece.design), runner = runnerProduct(studioCtx, piece.design);
   // A drawer box is joined its own way (drawer-box.ts), whatever joints the carcass has.
-  const box = drawerBoxJoints(runnerGeometry(runner), boards), members = new Set(box.drawers.flatMap(d => [d.front, ...d.sides, d.back, d.bottom]));
+  const box = drawerBoxJoints(runnerGeometry(runner), boards, drawerBoxMethod(piece.design)), members = new Set(box.drawers.flatMap(d => [d.front, ...d.sides, d.back, d.bottom]));
   const carcass = findJoints(boards).filter(j => !(members.has(j.face) && members.has(j.edge)));
   // The order it is built in, and the connector each joint can be made with in that order (make-sequence.ts).
   const sliding = slidingAssembly(studioCtx, piece.design, boards);

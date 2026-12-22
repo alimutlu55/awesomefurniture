@@ -6,6 +6,7 @@ import { materialItemIds, paletteMaterials } from '../../domain/catalog/material
 import type { CollectionKey } from '../../domain/catalog/collections-section';
 import { applyBoardMaterial } from '../../domain/make/board-stock-selection';
 import { unlistedThickness } from '../../domain/make/unlisted-thickness';
+import { boxesOwnBoard, boxesStayIn } from '../../domain/make/drawer-stock';
 import { withBacking } from '../../domain/make/backing-stock';
 import { hasCarcass, hasDrawers, hasStockBackedRole, isStockBacked } from '../../domain/make/board-values';
 import { ownsFront } from '../../domain/wardrobe/fittings';
@@ -78,9 +79,9 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
     /** A legacy finish (Oak, White...) as its decors, handle and fittings' finishes: refused when the business does not
      * offer one of them. */
     function setFinish(finish: EditorState['fin']) {
-        const materials = defaultMaterials(finish);
+        const materials = defaultMaterials(finish), boxes = boxesStayIn(studioCtx, getDesign(), materials.carcassDecorId);
         if (!offersAll(materials)) return false;
-        run(() => { getDesign().fin = finish; getDesign().materials = materials; });
+        run(() => { getDesign().fin = finish; getDesign().materials = { ...materials, ...(boxes ? { drawerDecorId: boxes } : {}) }; });
         return true;
     }
     /** Puts a finish on the piece in one undo step, and says so when it has boards in a thickness that finish is not
@@ -123,13 +124,14 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         putFinish(next);
         return true;
     }
-    /** Resolve all cabinet boards before committing. Keep countertop, hardware and individual part overrides. `fronts`: the
-     * fronts in a finish of their own (a style's, piece-styles.ts), or null to leave them as they are. */
+    /** Resolve all cabinet boards before committing. Keep countertop, hardware, individual part overrides and drawer boxes in a
+     * board of their own (plywood). `fronts`: the fronts in a finish of their own (a style's, piece-styles.ts), or null to leave
+     * them as they are. */
     function finishCabinet(id: string, fronts: string | null = id) {
         const design = getDesign(), original = resolveMaterials(design), offered = offeredMaterials();
         let candidate = design;
         const zones: TargetZone[] = fronts === null ? ['carcass'] : ['carcass', 'fronts'];
-        if (original.drawerDecorId) zones.push('drawers');
+        if (original.drawerDecorId && !boxesOwnBoard(studioCtx, design)) zones.push('drawers');
         if (original.backingDecorId) zones.push('backing');
         for (const zone of zones) {
             const wanted = zone === 'fronts' ? fronts! : id, choices = stocksOf(offered, wanted, zone);
@@ -148,11 +150,12 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         const palette = designerPalettes.find(p => p.id === id);
         if (!palette) return false;
         const design = getDesign();
-        const combined = paletteMaterials(palette, design);
-        if (!offersAll(combined)) return false;
+        const own = paletteMaterials(palette, design), boxes = boxesStayIn(studioCtx, design, own.drawerDecorId ?? own.carcassDecorId);
+        if (!offersAll(own)) return false;
+        const combined = { ...own, ...(boxes ? { drawerDecorId: boxes } : {}) };
         const zoneEntries: readonly [TargetZone, string | undefined][] = [
             ['carcass', combined.carcassDecorId],
-            ['drawers', combined.drawerDecorId ?? (hasStockBackedRole(design, 'drawer') ? combined.carcassDecorId : undefined)],
+            ['drawers', boxes ? undefined : combined.drawerDecorId ?? (hasStockBackedRole(design, 'drawer') ? combined.carcassDecorId : undefined)],
             ['fronts', combined.frontDecorId],
             ['backing', combined.backingDecorId],
             ...(design.product === 'kitchen' ? [

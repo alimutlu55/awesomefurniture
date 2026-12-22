@@ -11,6 +11,7 @@ import { defaultMaterials, resolveMaterials } from '../../domain/materials/confi
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { browseMaterials, type MaterialFilter } from '../../domain/materials/material-browser';
 import { isMirror, type BoardDecorSKU } from '../../domain/materials/decor-types';
+import { forBoxesAlone } from '../../domain/materials/material-stocks';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 import { ROW_PREVIEW, ROW_TITLES, SOLID_ROW_ORDER, createLeafPopoverCards, decorCardHtml, esc, scopeBar } from './leaf-popover-cards';
@@ -256,7 +257,8 @@ export function createLeafPopovers({ studioCtx }: { readonly studioCtx: StudioCo
     index: number,
     setItemDecor: (bay: number, index: number, decorId: string | null) => boolean,
   ): HTMLElement {
-    const decors = offeredDecors();
+    // Its front's finish: a board for boxes alone makes no front.
+    const decors = offeredDecors().filter(sku => !forBoxesAlone(sku));
     const wrap = doc.createElement('div');
     wrap.className = 'leaf-panel mp';
     wrap.dataset.drawerMaterial = `${bay}.${index}`;

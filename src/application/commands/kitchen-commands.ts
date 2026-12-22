@@ -39,7 +39,7 @@ export interface KitchenPlacement { readonly placementWall?: string; readonly pl
 interface KitchenCommandOptions {
   checkpoint?: () => void;
   report?: (message: string) => void;
-  /** Said at every screen size (scene-commands.ts). */
+  /** What a person has to know of it (scene-commands.ts). */
   announce?: (message: string) => void;
   /** Places a cabinet that has no kitchen neighbour, the way a new wardrobe is placed (in a room: against a free wall). */
   placeAlone: (cabinet: EditorCabinet, placement?: Omit<KitchenPlacement, 'beside'>) => EditorCabinet | null;

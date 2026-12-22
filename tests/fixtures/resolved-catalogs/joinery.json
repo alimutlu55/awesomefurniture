@@ -600,6 +600,8 @@
         "fenix-0724-ntm-compact-12 | Grigio Bromo | platform",
         "fenix-0748-ntm-compact-12 | Beige Arizona | platform",
         "fenix-0750-ntm-compact-12 | Verde Comodoro | platform",
+        "riga-wood-riga-lacquer | Birch plywood | platform",
+        "riga-wood-riga-lacquer-board-12 | Birch plywood | platform",
         "b:joinery:oak | Atelier Oiled Oak | own",
         "b:joinery:oak-19 | Atelier Oiled Oak 19mm | own",
         "b:joinery:oak-22 | Atelier Oiled Oak 22mm | own",
@@ -1271,6 +1273,7 @@
     "drawer-runners": {
       "known": [
         "bottom-mount | Drawer runners, bottom-mounted | platform",
+        "hidden-mount | Drawer runners, hidden, soft close | platform",
         "b:joinery:test-runner | Test runner | own"
       ],
       "offered": [
@@ -1374,29 +1377,6 @@
         "pieces": {
           "wardrobe": "b:joinery:sockel-120",
           "kitchen": "b:joinery:sockel-120"
-        }
-      }
-    },
-    "furniture-legs": {
-      "known": [
-        "tapered-leg | Tapered leg | platform",
-        "turned-leg | Turned leg | platform",
-        "square-leg | Square leg | platform",
-        "slim-metal-leg | Slim metal leg | platform",
-        "metal-frame | Metal frame | platform"
-      ],
-      "offered": [
-        "tapered-leg",
-        "turned-leg",
-        "square-leg",
-        "slim-metal-leg",
-        "metal-frame"
-      ],
-      "retired": [],
-      "defaults": {
-        "pieces": {
-          "wardrobe": "tapered-leg",
-          "kitchen": "tapered-leg"
         }
       }
     },
@@ -1827,6 +1807,29 @@
       ],
       "retired": [],
       "defaults": {}
+    },
+    "furniture-legs": {
+      "known": [
+        "tapered-leg | Tapered leg | platform",
+        "turned-leg | Turned leg | platform",
+        "square-leg | Square leg | platform",
+        "slim-metal-leg | Slim metal leg | platform",
+        "metal-frame | Metal frame | platform"
+      ],
+      "offered": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "tapered-leg",
+          "kitchen": "tapered-leg"
+        }
+      }
     },
     "hob-kinds": {
       "known": [
@@ -5877,6 +5880,16 @@
       "defaults": {
         "wardrobe": "nailed",
         "kitchen": "nailed"
+      }
+    },
+    "drawer-box": {
+      "offered": [
+        "knock-down",
+        "dowelled"
+      ],
+      "defaults": {
+        "wardrobe": "knock-down",
+        "kitchen": "knock-down"
       }
     },
     "top-edge": {
