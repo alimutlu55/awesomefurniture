@@ -1,3 +1,4 @@
+import type { HeightFor } from '../ergonomics/working-heights';
 import type { SketchNode } from '../sketch/sketch';
 import type { Purpose } from '../wardrobe/purposes';
 import type { FurnitureCategoryId } from './furniture-taxonomy';
@@ -22,6 +23,8 @@ export type PresetPart = readonly [string, number] | readonly [string, number, P
  *   its business's, so its parts are shares, re-spread over it, not centimetres.
  * - `kneeSpace`: the clear width its bay open to the floor keeps where the piece is made narrower (a desk's knee space),
  *   as long as each bay beside it is at least `beside` wide (cm). Any other width shares out as the bays do.
+ * - `heightFor`: what its height follows once the project says how tall the person is (catalog/suited-height.ts): its top
+ *   is their desk or their seat. A kitchen unit's says so on the unit (kitchen-units.ts).
  * - `drawerFronts`: a drawer with no door over it shows an overlay front (wardrobe/drawer-fronts.ts).
  */
 export interface CabinetPresetForm {
@@ -36,5 +39,6 @@ export interface CabinetPresetForm {
    * fittings start with it, and the load checks weigh it (engine/physics). A preset built with shelves always says. */
   readonly keeps?: Purpose;
   readonly kneeSpace?: { readonly width: number; readonly beside: number };
+  readonly heightFor?: HeightFor;
   readonly drawerFronts?: 'overlay';
 }

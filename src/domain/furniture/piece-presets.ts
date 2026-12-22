@@ -165,19 +165,19 @@ function roomPieces() {
       fittings: ['drawer', 'sdrawer', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['floor', 'plinth'],
       // 60 cm between the drawers for the knees: to confirm with a workshop. Beside it a drawer takes A4 paper: 21 cm
       // inside its box, whose sides and runners take 6.1 cm of the bay.
-      kneeSpace: { width: 60, beside: 27.5 },
+      kneeSpace: { width: 60, beside: 27.5 }, heightFor: 'desk',
       layout: { axis: 'v', at: 37.3, a: { fill: 'drawers', count: 3, front: 'open' },
         b: { axis: 'v', at: 99.1, a: { fill: 'empty', front: 'open', floor: 'open' }, b: { fill: 'drawers', count: 3, front: 'open' } } },
     },
     {
       id: 'storage-bench', category: 'benches', name: 'Storage bench', description: 'A seat with drawers under it',
-      size: { w: 120, h: 45, d: 40 }, leastHeight: 42, holds: { shoes: 6, small: 10 },
+      size: { w: 120, h: 45, d: 40 }, leastHeight: 42, heightFor: 'seat', holds: { shoes: 6, small: 10 },
       fittings: ['drawer', 'shoe', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor'],
       layout: bays(120, [{ fill: 'drawers', count: 2, front: 'open' }, { fill: 'drawers', count: 2, front: 'open' }]),
     },
     {
       id: 'window-seat', category: 'benches', name: 'Window seat', description: 'A deep seat under a window, drawers below',
-      size: { w: 160, h: 48, d: 50 }, leastHeight: 42, holds: { folded: 16 },
+      size: { w: 160, h: 48, d: 50 }, leastHeight: 42, heightFor: 'seat', holds: { folded: 16 },
       fittings: ['drawer', 'folded', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['plinth', 'floor'],
       layout: bays(160, [0, 1, 2].map(() => ({ fill: 'drawers', count: 2, front: 'open' }) as const)),
     },

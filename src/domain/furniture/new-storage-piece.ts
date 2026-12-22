@@ -32,8 +32,9 @@ export function presetPiece(studioCtx: StudioContext, preset: PiecePreset, size:
   return buildStoragePiece(studioCtx, preset, { ...presetDesign(preset), w: size.w, h: size.h, ...(size.d === undefined ? {} : { d: size.d }) }, takes).design;
 }
 
-/** What a new storage piece is asked for that its preset does not start with: its width (cm), and what its shelves are for. */
-export interface PresetAsk { readonly w?: number | undefined; readonly keeps?: Purpose | undefined }
+/** What a new storage piece is asked for that its preset does not start with: its width (cm), what its shelves are for, and
+ * how tall the person it is for is (cm; the height it starts at follows, catalog/suited-height.ts). */
+export interface PresetAsk { readonly w?: number | undefined; readonly keeps?: Purpose | undefined; readonly person?: number | undefined }
 
 /** A layout whose shelves are for `keeps`. */
 const keeping = (node: SketchNode, keeps: Purpose): SketchNode => isSplit(node) ? { ...node, a: keeping(node.a, keeps), b: keeping(node.b, keeps) }

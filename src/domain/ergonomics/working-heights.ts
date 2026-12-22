@@ -10,6 +10,9 @@ export const clampPersonHeight = (cm: number) => Math.round(Math.max(PERSON_HEIG
 
 export type WorkingHeightKey = 'elbow' | 'worktop' | 'reach' | 'desk' | 'seat' | 'drawer';
 
+/** The heights a whole piece can be made to: what it says its own follows (`heightFor`, on its preset or its kitchen unit). */
+export type HeightFor = Extract<WorkingHeightKey, 'worktop' | 'desk' | 'seat'>;
+
 export interface WorkingHeight {
   readonly key: WorkingHeightKey;
   /** What stands at this height, as a sentence would name it. */

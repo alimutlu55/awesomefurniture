@@ -3,9 +3,14 @@ import test from 'node:test';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorMapper, startingScene } from '../../src/application/projects/editor-mapper';
-import type { EditorScene } from '../../src/application/projects/editor-scene';
+import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import { createGuestWork } from '../../src/application/account/guest-work';
+import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { kitchenInside } from '../../src/domain/kitchen/kitchen-fill';
+import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
+import { worktopThickness } from '../../src/domain/materials/configured-materials';
 import { createProject } from '../../src/domain/project/project';
+import { interiorFloorOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 
 /** The height of the person a home is for: one setting of the project, and what follows from it. */
@@ -57,4 +62,80 @@ test('the height of the person · is work a guest keeps, and an empty design wit
   assert.equal(hasDesignWork(fresh), false);
   assert.equal(hasDesignWork({ ...fresh, personHeight: 160 }), true);
   assert.equal(projectToScene({ ...fresh, personHeight: 160 }, 'bedroom')?.personHeight, 160);
+});
+
+const top = (piece: EditorCabinet) => piece.y + piece.state.h + (piece.state.product === 'kitchen' ? worktopThickness(PLATFORM_STUDIO, piece.state) : 0);
+/** What stands in a kitchen unit fills it from the floor board to the top board. */
+const filled = ({ state }: EditorCabinet) => Math.abs(state.secs[0]!.reduce((sum, item) => sum + item.h, 0) - kitchenInside(state.h, state.unit as never)) < .06;
+
+test('a new base cabinet stands so that its worktop suits the person, and the wall cabinet keeps its clear space over it', () => {
+  for (const [person, worktop] of [[150, 85], [160, 91], [170, 97], [180, 103], [190, 110]] as const) {
+    const { commands } = editor();
+    commands.setPersonHeight(person);
+    const base = commands.addKitchenUnit('base', { beside: false })!, upper = commands.addKitchenUnit('upper')!, sink = commands.addKitchenUnit('sink-top', { beside: false })!;
+    assert.equal(top(base), worktop, `${person} cm tall`);
+    assert.equal(upper.y - top(base), 52, 'the clear space there is with no height given: 142 less 90');
+    assert.equal(sink.y, worktop, 'a sink stands on the worktop');
+    assert.equal(commands.addKitchenUnit('shelf', { beside: false })!.y, worktop + 52);
+  }
+});
+
+test('a new unit of any kind stands as near the person\'s height as what it holds fills it, never refused', () => {
+  const heights: Record<string, number[]> = {};
+  for (const person of [120, 150, 170, 190, 215]) {
+    const { commands, said } = editor();
+    commands.setPersonHeight(person);
+    for (const preset of KITCHEN_PRESETS.filter(p => kitchenUnit(p.unit).heightFor)) {
+      const unit = commands.addKitchenUnit(preset.key, { beside: false });
+      assert.ok(unit, `${preset.key} for ${person} cm: ${said.join('; ')}`);
+      (heights[preset.key] ??= []).push(unit.state.h);
+      if (preset.parts.length) assert.ok(filled(unit), `${preset.key} for ${person} cm, ${unit.state.h} high: nothing left open`);
+    }
+  }
+  // 85 cm less the 4 cm worktop is 81: a dishwasher needs a cabinet of 82. 106 is over what one fills: 100.
+  assert.deepEqual(heights['base'], [70, 81, 93, 106, 110]);
+  assert.deepEqual(heights['filler'], heights['base'], 'a strip is as high as the cabinets it stands with');
+  assert.deepEqual(heights['dishwasher'], [82, 82, 93, 100, 100]);
+  assert.deepEqual(heights['bar-counter'], [100, 100, 100, 100, 100], 'a cabinet made for a bar keeps its own height');
+});
+
+test('tall units keep their height, and a wall cabinet under a low ceiling hangs as high as it allows', () => {
+  const { scene, commands } = editor();
+  commands.setPersonHeight(190);
+  assert.equal(commands.addKitchenUnit('tall', { beside: false })!.state.h, 215);
+  scene.studio = { ...scene.studio!, walls: scene.studio!.walls.map(wall => ({ ...wall, height: 220 })) };
+  const upper = commands.addKitchenUnit('upper', { beside: false })!;
+  assert.ok(upper && upper.y + upper.state.h <= 220 && upper.y >= 142, `${upper?.y}`);
+});
+
+test('a unit that joins a run takes the run\'s worktop; one put into the middle of the room, the person\'s', () => {
+  const { commands } = editor();
+  const first = commands.addKitchenUnit('base')!;
+  commands.setPersonHeight(160);
+  assert.equal(first.state.h, 86, 'what is there does not move by itself');
+  assert.equal(commands.addKitchenUnit('drawers')!.state.h, 86);
+  assert.equal(commands.addKitchenUnit('upper')!.y, 142);
+  assert.equal(commands.addKitchenUnit('base', { beside: false })!.state.h, 87);
+});
+
+test('a new desk, bench and window seat are as high as suits the person, laid out for that height', () => {
+  for (const [person, desk, seat] of [[150, 66, 42], [160, 71, 42], [170, 75, 45], [180, 79, 48], [190, 84, 50]] as const) {
+    const { commands } = editor();
+    commands.setPersonHeight(person);
+    const made = (preset: string) => commands.addCabinet(false, 'regular', undefined, { preset })!.state;
+    const table = made('desk');
+    assert.equal(table.h, desk);
+    // Its drawers fill the height either side of the knees: no open strip over them.
+    const inside = desk - interiorFloorOf(PLATFORM_STUDIO, table) - wardrobePanelThickness(PLATFORM_STUDIO, table);
+    for (const bay of [0, 2]) assert.ok(Math.abs(table.secs[bay]!.reduce((sum, item) => sum + item.h, 0) - inside) < .2, `${person}: bay ${bay}`);
+    assert.deepEqual([made('storage-bench').h, made('window-seat').h], [seat, seat]);
+    assert.equal(made('storage-bench').secs[0]!.length, 2);
+    assert.equal(made('chest').h, 90, 'a chest follows no height of the person');
+  }
+});
+
+test('a size asked for wins over the person\'s', () => {
+  const { commands } = editor();
+  commands.setPersonHeight(190);
+  assert.equal(commands.addCabinet(false, 'regular', undefined, { preset: 'desk', h: 72 })!.state.h, 72);
 });
