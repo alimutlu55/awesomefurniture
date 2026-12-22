@@ -1,11 +1,12 @@
 import type { Board } from '../drawings/cabinet-boards';
-import { grainDirectionOf, hasGrain } from '../make/stock-sheet';
-import type { FactoryAssembly, FactoryPart, GrainMatchGroup } from './product-tree';
+import { runningGrain, type GrainFace } from '../make/running-grain';
+import { hasGrain } from '../make/stock-sheet';
+import type { FactoryAssembly, GrainMatchGroup } from './product-tree';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
- * Assigns continuous-grain matching groups (`GrainMatchGroup`) to visible facade parts (stacked drawer fronts in a
- * vertical column and adjacent same-height doors in a horizontal row) sharing the same grained decor and thickness.
+ * Assigns continuous-grain matching groups (`GrainMatchGroup`) to visible facade parts sharing the same grained decor and
+ * thickness, by the piece's one rule of running grain (make/running-grain.ts).
  *
  * Job nesting uses these groups to lock adjacent facade parts into contiguous strip/block layouts so veneer or
  * synchronized woodgrain flows unbroken across cabinet reveals.
@@ -15,14 +16,7 @@ export function assignFacadeGrainGroups(
   unitMark: string,
   assemblies: readonly FactoryAssembly[], boards: readonly Board[],
 ): FactoryAssembly[] {
-  interface Candidate {
-    readonly asmIdx: number;
-    readonly partIdx: number;
-    readonly part: FactoryPart;
-    readonly board: Board;
-  }
-
-  const candidates: Candidate[] = [];
+  const candidates: { readonly key: string; readonly face: GrainFace }[] = [];
   assemblies.forEach((asm, asmIdx) => {
     asm.parts.forEach((part, partIdx) => {
       if (part.qty !== 1 || !part.boardIndices?.length || !hasGrain(studioCtx, part.decorId)) return;
@@ -31,46 +25,14 @@ export function assignFacadeGrainGroups(
       // Exploded multi-part fronts (e.g. 5-piece Shaker stiles/rails) have distinct dimensions from the parent leaf.
       if (Math.abs(Math.round(board.cut.length * 10) - Math.round(part.finishedMm.length)) > 1
         || Math.abs(Math.round(board.cut.width * 10) - Math.round(part.finishedMm.width)) > 1) return;
-      candidates.push({ asmIdx, partIdx, part, board });
+      const { x0, x1, y0, y1 } = board;
+      candidates.push({ key: `${asmIdx}:${partIdx}`, face: { x0, x1, y0, y1, decorId: part.decorId, thickness: part.finishedMm.thickness } });
     });
   });
 
   const assigned = new Map<string, GrainMatchGroup>();
-  const keyOf = (c: Candidate) => `${c.asmIdx}:${c.partIdx}`;
-  let groupSeq = 0;
-
-  // 1. Stacked columns (e.g., 3-drawer kitchen base or chest of drawers): same x0/x1 within 0.5 cm, same decor & thickness.
-  const columns = new Map<string, Candidate[]>();
-  for (const c of candidates) {
-    const colKey = `${c.part.decorId}|${c.part.finishedMm.thickness}|${Math.round(c.board.x0 * 2)}|${Math.round(c.board.x1 * 2)}`;
-    const list = columns.get(colKey) ?? [];
-    list.push(c);
-    columns.set(colKey, list);
-  }
-  for (const list of columns.values()) {
-    if (list.length < 2) continue;
-    list.sort((a, b) => a.board.y0 - b.board.y0);
-    const id = `${unitMark}-G${++groupSeq}`;
-    const axis = grainDirectionOf(studioCtx, list[0]!.part.decorId) === 'vertical' ? 'along' : 'across';
-    list.forEach((c, order) => assigned.set(keyOf(c), { id, order, axis }));
-  }
-
-  // 2. Side-by-side rows (e.g., paired wardrobe doors or adjacent kitchen cupboard doors): same y0/y1 within 0.5 cm.
-  const rows = new Map<string, Candidate[]>();
-  for (const c of candidates) {
-    if (assigned.has(keyOf(c))) continue;
-    const rowKey = `${c.part.decorId}|${c.part.finishedMm.thickness}|${Math.round(c.board.y0 * 2)}|${Math.round(c.board.y1 * 2)}`;
-    const list = rows.get(rowKey) ?? [];
-    list.push(c);
-    rows.set(rowKey, list);
-  }
-  for (const list of rows.values()) {
-    if (list.length < 2) continue;
-    list.sort((a, b) => a.board.x0 - b.board.x0);
-    const id = `${unitMark}-G${++groupSeq}`;
-    const axis = grainDirectionOf(studioCtx, list[0]!.part.decorId) === 'horizontal' ? 'along' : 'across';
-    list.forEach((c, order) => assigned.set(keyOf(c), { id, order, axis }));
-  }
+  runningGrain(studioCtx, candidates.map(c => c.face)).forEach((run, n) => run.faces.forEach((at, order) =>
+    assigned.set(candidates[at]!.key, { id: `${unitMark}-G${n + 1}`, order, axis: run.axis })));
 
   if (!assigned.size) return [...assemblies];
   return assemblies.map((asm, asmIdx) => {
