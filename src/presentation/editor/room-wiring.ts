@@ -9,7 +9,6 @@ import { createStudioFields } from './studio-fields';
 import { createStudioResizePanel } from './studio-resize-panel';
 import { createStudioPaintPanel } from './studio-paint-panel';
 import { createFixturePanel } from './fixture-panel';
-import { createWallWidthsFields } from './wall-widths-fields';
 import { createSurfaceShapeEditor } from './surface-shape-editor';
 import { addCeiling } from '../../domain/studio/studio-ceiling';
 import { roomPartAction } from './room-part-actions';
@@ -26,7 +25,7 @@ interface RoomWiringPorts {
     readonly sceneCommands: StudioEditorPorts['sceneCommands'] & import('./room-piece-editor').RoomPieceEditorPorts['sceneCommands']
         & Parameters<typeof createFixturePanel>[0]['sceneCommands']
         & Parameters<typeof createFurnishingPanel>[0]['sceneCommands']
-        & Pick<ReturnType<typeof import('../../application/commands/scene-commands').createSceneCommands>, 'resizeWallLength' | 'measureWall' | 'addPiece' | 'previewPiece' | 'commitPiece'>;
+        & Pick<ReturnType<typeof import('../../application/commands/scene-commands').createSceneCommands>, 'resizeWallLength' | 'addPiece' | 'previewPiece' | 'commitPiece'>;
     readonly history: { checkpoint(snapshot: string): void };
     readonly picking: {
         groundPoint(e: PointerEvent, height?: number): THREE.Vector3 | null; screenPoint(p: THREE.Vector3): { x: number; y: number };
@@ -62,9 +61,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
     let furnishingPanel: ReturnType<typeof createFurnishingPanel> | null = null;
     const refresh = () => { late.inspector().update(true); fields?.render(); paintPanel?.render(); fixturePanel?.render(); furnishingPanel?.render(); shape.render(); };
     /** The Shape editor: the selected wall or ceiling shape face on, in the room panel. */
-    const underWall = createWallWidthsFields({ document: dom.document as Document, getStudio: () => model.scene.studio, measureWall: sceneCommands.measureWall, listen,
-        refresh: () => { refresh(); late.inspector().histUI(); } });
-    const shape = createSurfaceShapeEditor({ studioCtx, document: dom.document as Document, model, sceneCommands, history, listen, underWall, callbacks: {
+    const shape = createSurfaceShapeEditor({ studioCtx, document: dom.document as Document, model, sceneCommands, history, listen, callbacks: {
         redraw: () => late.rendering().redrawStudio(),
         rebuild: () => { late.rendering().build(); late.rendering().redrawStudio(); },
         refresh: () => { refresh(); late.inspector().histUI(); },

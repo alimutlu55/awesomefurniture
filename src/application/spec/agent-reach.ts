@@ -153,7 +153,7 @@ export const COMMANDS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
   setWardrobeReach: other('maxReach, personHeight'),
 };
 export const ROOM_EDITS_WITHOUT_STEP: Readonly<Record<string, Unstepped>> = {
-  setWallLength: other('wall-length'), setInsideLength: other('wall-length'), setWallWidths: other('wall-length'), addWall: other('add-wall'), extendFromCorner: other('add-wall'),
+  setWallLength: other('wall-length'), setInsideLength: other('wall-length'), addWall: other('add-wall'), extendFromCorner: other('add-wall'),
   suggestWall: inner('where a wall being drawn would go'), singleWallStudio: other('room.walls'), moveOpening: other('move-opening'),
   translateStudio: inner('the whole plan shifted on the floor: every measurement between its parts stays'), mergeStudioRoom: other('add-room'),
 };

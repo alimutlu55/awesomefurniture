@@ -44,7 +44,7 @@ export const guideArticles: readonly Guide[] = [
         title: '03. Enter dimensions into the 3D studio and verify tolerances.',
         body: 'Enter your room measurements into FurniDraw in your preferred units: the studio supports centimetres, '
           + 'millimetres, and inches (1 inch = 2.54 cm). Use the 3D model to test clearances and bay widths. '
-          + 'A wall can take the three widths you measured: it is drawn at the smallest, and the filler strips are cut wider by the difference. '
+          + 'Set the wall to the smallest width you measured: the filler strips are cut a little wider and trimmed to the wall on site. '
           + 'Always allow a 30–50 mm scribing fillet along the sides and top to allow your joiner to fit the wardrobe '
           + 'flush against irregular walls. Check our [standard wardrobe dimensions](/guides/standard-wardrobe-dimensions/) for internal sizing.',
       },

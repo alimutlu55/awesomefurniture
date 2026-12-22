@@ -64,11 +64,5 @@ export function setWallStrips(design: { wallStrips?: WallStrips | undefined }, s
   if (strips && STRIP_SIDES.some(side => strips[side] !== undefined)) design.wallStrips = { ...strips }; else delete design.wallStrips;
 }
 
-/** How much wider than that the strips at the side walls are cut, centimetres: how far apart the widths are of the wall
- * behind the piece, measured at three heights (studio/wall-widths.ts). A tape does not say which of the two side walls
- * leans, so each strip can follow all of it. */
-export interface StripsWider { readonly left?: number | undefined; readonly right?: number | undefined }
-/** How much wider than its gap the strip on this side is cut (centimetres): the piece's own, else the platform's, and what
- * the walls lean. */
-export const stripOverOf = (design: Pick<EditorDesign, 'construction' | 'stripsWider'>, side: StripSide): number =>
-  Math.round((design.construction?.wallStripOverMm ?? STRIP_OVER_MM) + (side === 'top' ? 0 : design.stripsWider?.[side] ?? 0) * 10) / 10;
+/** How much wider than its gap a strip is cut (centimetres): the piece's own, else the platform's. */
+export const stripOverOf = (design: Pick<EditorDesign, 'construction'>): number => (design.construction?.wallStripOverMm ?? STRIP_OVER_MM) / 10;

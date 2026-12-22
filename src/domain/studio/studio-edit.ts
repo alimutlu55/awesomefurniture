@@ -10,7 +10,6 @@ import { keepWallBoundaries, trimWallBoundary } from './surface-outline';
 import { keepCeilings, reachAt, splitCeilings } from './studio-ceiling';
 import { isWallUtility, openingLimits } from './wall-utilities';
 import { followFixtures, keepFixtures } from './fixtures/fixture-edit';
-import type { WallWidths } from './wall-widths';
 
 import type { StudioContext } from '../catalog/studio-context';
 const custom = (studioCtx: StudioContext, studio: Studio, changes: Partial<Studio>): Studio => {
@@ -96,14 +95,6 @@ export function setWallSize(studioCtx: StudioContext, studio: Studio, id: string
   return custom(studioCtx, studio, { walls: studio.walls.map(w => w.id === id ? { ...w, ...size,
     ...(w.outline && size.height ? { outline: w.outline.map(p => ({ ...p, y: p.y * sy(w) })) } : {}),
     ...(w.section ? { section: w.section.map(p => ({ ...p, t: p.t * sx(w), y: p.y * sy(w) })) } : {}) } : w) });
-}
-
-/** Notes the three widths a wall was measured at (wall-widths.ts), which its length has to follow (`setInsideLength`); without
- * any it has its one length again. */
-export function setWallWidths(studioCtx: StudioContext, studio: Studio, id: string, widths: WallWidths | undefined): Studio | null {
-  if (!wall(studio, id)) return null;
-  const { top, middle, bottom } = widths ?? {}, kept = widths && { widths: { top: round(top!), middle: round(middle!), bottom: round(bottom!) } };
-  return custom(studioCtx, studio, { walls: studio.walls.map(w => { const { widths: _was, ...one } = w; return w.id === id ? { ...one, ...kept } : w; }) });
 }
 
 /** Splits a wall in two at a point along it (`at` from corner a; the middle by default), so either
