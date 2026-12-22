@@ -34,7 +34,7 @@ export function createCabinetStates({ studioCtx }: { readonly studioCtx: StudioC
     // Steps in a fitted top can follow the partitions between sections.
     const fittedSections = shape ? { n: current.n, wt: current.wt } : {};
     // The fronts the old fittings hung go with them (kitchen/fitting-fronts.ts).
-    const state = { ...withoutFittingFrontSettings(studioCtx, current), ...defaults, w, h, d, shape, ...fittedSections, openFloors: defaults.openFloors, cableHoles: defaults.cableHoles, open: false };
+    const state = { ...withoutFittingFrontSettings(studioCtx, current), ...defaults, w, h, d, shape, ...fittedSections, openFloors: defaults.openFloors, cableHoles: defaults.cableHoles, onTop: defaults.onTop, open: false };
     // The reset finish and its stock-backed construction are one choice, including an unset construction.
     if (!inherits && isStockBacked(current)) state.construction = defaults.construction;
     const own = design ? undefined : piecePreset(studioCtx, preset);

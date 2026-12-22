@@ -12,6 +12,7 @@ import { constructionOf, isDefaultConstruction } from '../../domain/make/make-co
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { withTop } from '../../domain/wardrobe/top-change';
 import { topReachRefusal } from '../../domain/wardrobe/top-reach';
+import { topStocks } from '../../domain/wardrobe/top-stocks';
 import { hasOwnTop, savedTop, topThicknessMm } from '../../domain/wardrobe/top-values';
 import { createMethodChoices } from './method-commands';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -41,9 +42,9 @@ export interface TopOption { readonly key: string; readonly mm?: number | null |
 /** What Size and an agent's spec offer of a piece's top: a row with nothing in it does not apply to the piece. */
 export interface TopOffer { readonly thickness: readonly TopOption[]; readonly front: readonly TopOption[]; readonly side: readonly TopOption[]; readonly edge: readonly TopOption[] }
 
-/** The values the rows offer of what a top may be, millimetres; its parameters (make/top-parameters.ts) allow any between
- * their ends, and a studio's own list or range decides what of these it offers. */
-const THICKNESSES_MM = [18, 25, 38], REACHES_MM = [10, 20];
+/** The values the rows offer of how far a top may stand out, millimetres; its parameters (make/top-parameters.ts) allow any
+ * between their ends, and a studio's own list or range decides what of these it offers. How thick it may be: `topStocks`. */
+const REACHES_MM = [10, 20];
 const EMPTY: TopOffer = Object.freeze({ thickness: [], front: [], side: [], edge: [] });
 
 /** What the studio lets a piece's top be, and the change that sets it. */
@@ -90,7 +91,7 @@ export function createTopChanges({ studioCtx }: { readonly studioCtx: StudioCont
     const refusal = topReachRefusal(studioCtx, design) ?? undefined, blocked = refusal === undefined ? {} : { blocked: refusal };
     // On a piece with no front over its carcass, level with the fronts is flush: one choice.
     const overlaid = cabinetBoards(studioCtx, design).some(b => (b.stock === 'front' || b.stock === 'door') && b.z1 > design.d + .01);
-    const thickness = sorted([carcass, ...allowed('topThickness', THICKNESSES_MM, own)]), fronts = allowed('topFrontReach', REACHES_MM, front);
+    const thickness = sorted([carcass, ...topStocks(studioCtx, design), ...(own ? [own] : [])]), fronts = allowed('topFrontReach', REACHES_MM, front);
     const sides = allowed('topSideReach', REACHES_MM, side), built = builtMethodKeys(design)[TOP_EDGE.key];
     const level = overlaid && allows(limitOf('topFrontReach', design), 0) ? [0] : [], shapes = own !== undefined || front !== undefined || side > 0;
     const edges = shapes ? studioCtx.offeredMethods(TOP_EDGE.key) : [];

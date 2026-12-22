@@ -31,6 +31,7 @@ import { carcassThicknessMm } from '../../domain/make/board-values';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { topReach } from '../../domain/wardrobe/top-reach';
 import { hasOwnTop, topThicknessMm } from '../../domain/wardrobe/top-values';
+import { type TopLoadKey, topLoadOf } from '../../domain/engine/physics/top-loads';
 import { heightsFor, type WorkingHeightKey } from '../../domain/ergonomics/working-heights';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
@@ -123,6 +124,9 @@ export interface WardrobeReport extends PieceDress {
   /** Its top board, where it is not one more carcass board (`top` step): how thick, how far past the fronts (0 level with
    * them, null behind them) and past each side, its edge, and the piece's overall width and depth with it. */
   readonly topBoard?: { thicknessMm: number; pastFrontsMm: number | null; pastSidesMm: number; edge: string; overallWidth: number; overallDepth: number };
+  /** What stands or sits on its top (`on-top` step), which Design check counts the top, the legs or the hangers for; left out where
+   * nothing is put on it (a tall piece, a shaped top, a kitchen unit). */
+  readonly onTop?: TopLoadKey;
   /** Its loose boards, numbered as a step names them (`board`): a shelf board or a partition, the bay it is in, and
    * where it is (a shelf board's height above the inside floor, a partition's distance from the left: `move-board`'s `to`).
    * Its extent as it is cut: `left` and `width` along the bay, `bottom` and `height` above the inside floor (a shelf
@@ -273,7 +277,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       wardrobe: k + 1, name: c.name, kind: pieceKind(state), ...placeOnWall(scene.studio, c, under), x: r1(c.x), z: r1(c.z), turn: turned(c.angle),
       width: state.w, height: r1(state.h), depth: state.d,
       top: resolveShape(studioCtx, state).top.map(p => [r1(p.x), r1(p.y)] as const),
-      sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10), ...ownTop(state),
+      sections, insideFloor: r1(geometry.interiorFloor()), boardThicknessMm: Math.round(wardrobePanelThickness(studioCtx, state) * 10), ...ownTop(state), ...onTop(state, c.y || 0),
       boards: (state.dividers ?? []).map((d, n) => {
         const r = geometry.visibleRect(d), cut = { left: r1(r.x0), width: r1(r.x1 - r.x0), bottom: r1(r.y0), height: r1(r.y1 - r.y0), thicknessMm: Math.round(wardrobeDividerThickness(studioCtx, state, d) * 10) };
         return d.orientation === 'horizontal'
@@ -297,6 +301,12 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     const { w: width, d: depth } = overallSize(studioCtx, state);
     return { topBoard: { thicknessMm, pastFrontsMm: reach.front === undefined ? null : Math.round(reach.front * 10), pastSidesMm: Math.round(reach.side * 10), edge: edge!,
       overallWidth: r1(width), overallDepth: r1(depth) } };
+  }
+
+  /** What is on the piece's top, where something may be. */
+  function onTop(state: EditorDesign, y: number): Pick<WardrobeReport, 'onTop'> {
+    const load = topLoadOf(studioCtx, state, y);
+    return load ? { onTop: load.key } : {};
   }
 
   /** The report for a scene (the editor's or one built from a spec), with the cable holes building it took out. */
