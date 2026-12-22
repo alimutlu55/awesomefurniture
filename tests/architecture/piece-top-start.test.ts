@@ -14,6 +14,7 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { catalogFromSource } from '../../src/domain/catalog/catalog-source';
 import { studioContext } from '../../src/domain/catalog/studio-context';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
+import { atHeight } from '../../src/domain/furniture/height-share';
 import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
@@ -44,8 +45,19 @@ test('a studio whose tops start thick and standing out opens every storage piece
     // Its drawers are too low to give up 20 mm and stay alike: it opens under a top as thick as its sides.
     assert.ok(Math.abs(top.y1 - top.y0 - (id === 'storage-bench' ? 1.8 : 3.8)) < 1e-9, id);
     assert.deepEqual(topReach(studio, own.design), { front: 2, side: 1 }, id);
+    assert.deepEqual(own.design.cableHoles, plain.design.cableHoles, `${id}: its cable hole goes through the thick top`);
     assert.deepEqual(sizingOf(own.design, frontStacks(studio, own.design)), sizingOf(plain.design, frontStacks(S, plain.design)), `${id}: drawers in the proportions they are drawn in`);
   }
+});
+
+test('a piece made at a person\'s height shares its inside under its own top', () => {
+  const { commands, design } = added('desk');
+  assert.ok(commands.setTop({ thicknessMm: 38, frontMm: 20 }));
+  const taller = atHeight(S, design, design.h + 6)!, top = cabinetBoards(S, taller).find(b => b.role === 'top')!;
+  assert.ok(Math.abs(top.y1 - top.y0 - 3.8) < 1e-9 && Math.abs(top.y1 - taller.h) < 1e-9);
+  assert.deepEqual(faults(taller), []);
+  const fronts = cabinetBoards(S, taller).filter(b => b.name === 'Drawer front').map(b => b.y1 - b.y0);
+  assert.ok(fronts.length > 1 && Math.max(...fronts) - Math.min(...fronts) <= .1 + 1e-9, fronts.join());
 });
 
 test('a piece drawn again in Sketch keeps its top and what stands under it', () => {
