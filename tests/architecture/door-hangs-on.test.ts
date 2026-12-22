@@ -10,6 +10,11 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { doorBuildProblem } from '../../src/domain/wardrobe/door-build';
 import { putDoors } from '../../src/domain/wardrobe/door-offers';
 import { hangDoorsProblem } from '../../src/domain/wardrobe/door-plans';
+import { cabinetDoors } from '../../src/domain/wardrobe/door-layout';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { createEditorMapper } from '../../src/application/projects/editor-mapper';
+import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { PLATFORM_OFFER } from './platform-offer';
 
 /**
  * What a door hangs on: the uprights in line at its hinge edge, each hinge on the board at its own height, up to near the
@@ -65,4 +70,19 @@ test('a door that stands far over the divider it would hang on is refused, with 
   }
   assert.equal(doorBuildProblem(PLATFORM_STUDIO, closed(150, [upright(75, 0, 205)])), undefined, 'near the top it is held');
   assert.equal(doorBuildProblem(PLATFORM_STUDIO, closed(110, [upright(55, 0, 120)])), undefined, 'two doors hung on the sides need no divider');
+});
+
+// Auto design stands dividers on drawers and shelves. Read from them, the doors of a wardrobe asked for with doors met on a
+// divider that ended halfway up, and the hinges over and under it hung on nothing.
+test('a wardrobe planned with its doors has them over its bays, whole over a divider that ends halfway up', () => {
+  for (const [width, height, needs] of [[260, 240, { long: 10, short: 60, folded: 60, shoes: 20, small: 20 }], [400, 240, { short: 28, long: 6, folded: 30, shoes: 8 }]] as const) {
+    const spec = createDesignSpecCodec({ studioCtx: PLATFORM_STUDIO }).parseDesignSpec({ specVersion: 1, room: { width: 520, depth: 360, height: 265 },
+      wardrobes: [{ against: 1, from: 40, width, height, doors: 'hinged', for: needs }] });
+    const built = buildFromSpec(spec, 'p', { offer: PLATFORM_OFFER });
+    assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
+    const s = createEditorMapper({ studioCtx: PLATFORM_STUDIO }).projectToScene(built.project)!.wardrobes[0]!.state as EditorState;
+    assert.ok(s.dividers.some(d => d.orientation === 'vertical' && (d.y0! > 1 || d.y1! < s.h - 20)), 'a divider ends halfway up');
+    assert.equal(cabinetDoors(PLATFORM_STUDIO, s, rules(s).widths()).length, s.n);
+    assert.deepEqual(defects(s), []);
+  }
 });
