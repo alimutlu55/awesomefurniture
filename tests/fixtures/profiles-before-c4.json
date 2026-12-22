@@ -1948,7 +1948,19 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "drawer-runners": {
+      "allow": [
+       "bottom-mount"
+      ],
+      "declined": [],
+      "defaults": {
+       "pieces": {
+        "wardrobe": "bottom-mount",
+        "kitchen": "bottom-mount"
+       }
+      }
+     }
     },
     "parameters": {
      "longMinHeight": {
@@ -2929,7 +2941,19 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "drawer-runners": {
+      "allow": [
+       "bottom-mount"
+      ],
+      "declined": [],
+      "defaults": {
+       "pieces": {
+        "wardrobe": "bottom-mount",
+        "kitchen": "bottom-mount"
+       }
+      }
+     }
     },
     "parameters": {
      "longMinHeight": {
@@ -3894,7 +3918,19 @@
        }
       }
      },
-     "cable-grommets": null
+     "cable-grommets": null,
+     "drawer-runners": {
+      "allow": [
+       "bottom-mount"
+      ],
+      "declined": [],
+      "defaults": {
+       "pieces": {
+        "wardrobe": "bottom-mount",
+        "kitchen": "bottom-mount"
+       }
+      }
+     }
     },
     "parameters": {
      "longMinHeight": {

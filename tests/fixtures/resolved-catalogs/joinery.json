@@ -1273,6 +1273,7 @@
     "drawer-runners": {
       "known": [
         "bottom-mount | Drawer runners, bottom-mounted | platform",
+        "hidden-mount | Drawer runners, hidden, soft close | platform",
         "b:joinery:test-runner | Test runner | own"
       ],
       "offered": [

@@ -1,6 +1,6 @@
 import type { FieldDescriptor, FieldProblem, NumberFieldDescriptor } from '../construction/field-descriptors';
 import type { HardwareEntry, HardwareVariantSpec } from './hardware-types';
-import { mountingOf, RUNNER_MOUNTINGS, type RunnerGeometry, type RunnerLength, type RunnerMountingKey } from './runner-geometry';
+import { mountingOf, RUNNER_MOUNTINGS, type RunnerGeometry, type RunnerHoldings, type RunnerLength, type RunnerMountingKey } from './runner-geometry';
 
 /** The narrowest opening the app puts a drawer in (its fittings' own least width, fittings.ts `fits`). Millimetres. */
 export const NARROWEST_DRAWER_MM = 250;
@@ -8,8 +8,37 @@ export const NARROWEST_DRAWER_MM = 250;
 const mm = (key: string, label: string, min: number, max: number, help?: string): NumberFieldDescriptor =>
   ({ kind: 'number', key, label, unit: 'mm', min, max, step: .1, ...(help ? { help } : {}) });
 const options = (keys: Readonly<Record<string, { readonly name: string }>>) => ({ options: Object.entries(keys).map(([value, { name }]) => ({ value, label: name })) });
-/** Fields only a runner under each side has. */
-const underSides = <F extends FieldDescriptor>(field: F): F => ({ ...field, when: { key: 'mounting', values: ['under-sides'] satisfies RunnerMountingKey[] } });
+type Values = Readonly<Record<string, unknown>>;
+type Refuse = (path: string, message: string) => void;
+/** What a sheet gives of a runner carried one way, beside what every sheet gives: its fields, asked for with that way only,
+ * what they say it holds the box by, and what they cannot be. */
+interface OwnMounting<K extends RunnerMountingKey> {
+  readonly fields: readonly FieldDescriptor[];
+  hold(mm: (key: string) => number): RunnerHoldings[K];
+  problems(runner: RunnerGeometry<K>, no: Refuse): void;
+}
+/** The ways a business's own runner may carry a drawer. */
+const OWN_MOUNTINGS: { readonly [K in RunnerMountingKey]?: OwnMounting<K> } = {
+  'under-sides': {
+    fields: [
+      mm('hookInMm', 'Hook hole, in from the back\'s rear face', 2, 30),
+      mm('hookHoleDiameterMm', 'Hook hole, diameter', 1, 12),
+      mm('hookHoleDepthMm', 'Hook hole, depth', 2, 40),
+      mm('pinInsideMm', 'Pin hole in the bottom, inside the drawer side', 5, 60),
+      mm('pinBehindMm', 'Pin hole in the bottom, behind the drawer front', 5, 100),
+      mm('pinHoleDiameterMm', 'Pin hole in the bottom, diameter', 2, 20),
+    ],
+    hold: n => ({
+      hook: { inMm: n('hookInMm'), dMm: n('hookHoleDiameterMm'), depthMm: n('hookHoleDepthMm') },
+      pin: { insideMm: n('pinInsideMm'), behindMm: n('pinBehindMm'), dMm: n('pinHoleDiameterMm') },
+    }),
+    problems({ hold: { hook }, wallMm }, no) {
+      if (hook.inMm - hook.dMm / 2 <= 0 || hook.inMm + hook.dMm / 2 >= wallMm.min) no('hookInMm', 'the hook hole must be inside the back of a drawer with the thinnest wall');
+    },
+  },
+};
+const mountings = Object.keys(OWN_MOUNTINGS) as RunnerMountingKey[];
+const ownMounting = (key: RunnerMountingKey) => OWN_MOUNTINGS[key] as OwnMounting<RunnerMountingKey> | undefined;
 
 /**
  * A business's own drawer runner, by the numbers of its maker's sheet. Every number a cut or a hole follows from is asked
@@ -17,7 +46,7 @@ const underSides = <F extends FieldDescriptor>(field: F): F => ({ ...field, when
  */
 const FIELDS: readonly FieldDescriptor[] = [
   { kind: 'text', key: 'sheet', label: 'Maker\'s sheet', maxLength: 120, help: 'The name and edition of the sheet these numbers are from. It is shown with the runner in Make.' },
-  { kind: 'choice', key: 'mounting', label: 'How it carries the drawer', from: options(RUNNER_MOUNTINGS) },
+  { kind: 'choice', key: 'mounting', label: 'How it carries the drawer', from: options(Object.fromEntries(mountings.map(key => [key, RUNNER_MOUNTINGS[key]]))) },
   { kind: 'number', key: 'loadKg', label: 'Load per pair', unit: 'kg', min: 1, max: 200, step: .5 },
   { kind: 'choice', key: 'softClose', label: 'Soft close', from: options({ yes: { name: 'Yes' }, no: { name: 'No' } }) },
   { kind: 'number', key: 'opensPercent', label: 'Opens', unit: '%', min: 50, max: 100, step: .5, help: 'The share of its length it comes out by: 100 is full extension.' },
@@ -47,24 +76,18 @@ const FIELDS: readonly FieldDescriptor[] = [
   mm('screwHoleDepthMm', 'Hole for a screw, depth', 2, 50),
   mm('pegHoleDiameterMm', 'Rear hole, diameter', 1, 12),
   mm('pegHoleDepthMm', 'Rear hole, depth', 2, 50),
-  underSides(mm('hookInMm', 'Hook hole, in from the back\'s rear face', 2, 30)),
-  underSides(mm('hookHoleDiameterMm', 'Hook hole, diameter', 1, 12)),
-  underSides(mm('hookHoleDepthMm', 'Hook hole, depth', 2, 40)),
-  underSides(mm('pinInsideMm', 'Pin hole in the bottom, inside the drawer side', 5, 60)),
-  underSides(mm('pinBehindMm', 'Pin hole in the bottom, behind the drawer front', 5, 100)),
-  underSides(mm('pinHoleDiameterMm', 'Pin hole in the bottom, diameter', 2, 20)),
+  ...mountings.flatMap(key => ownMounting(key)!.fields.map(field => ({ ...field, when: { key: 'mounting', values: [key] } }))),
 ];
 
-type Values = Readonly<Record<string, unknown>>;
 const rowOf = (row: Values): RunnerLength => ({
   lengthMm: row['lengthMm'] as number, boxMm: row['boxMm'] as number,
   screwsMm: [row['firstScrewMm'] as number, row['secondScrewMm'] as number], pegMm: row['pegMm'] as number,
 });
 
 function geometryOf(values: Values): RunnerGeometry {
-  const n = (key: string) => values[key] as number;
+  const n = (key: string) => values[key] as number, mounting = values['mounting'] as RunnerMountingKey;
   return {
-    mounting: values['mounting'] as RunnerMountingKey,
+    mounting,
     lengths: (values['lengths'] as readonly Values[]).map(rowOf).sort((p, q) => p.lengthMm - q.lengthMm),
     widthLessMm: n('widthLessMm'), depthBeyondMm: n('depthBeyondMm'), underMm: n('underMm'), overMm: n('overMm'), setbackMm: n('setbackMm'),
     wallMm: { min: n('wallMinMm'), max: n('wallMaxMm') }, bottomUpMm: n('bottomUpMm'), railMm: n('railMm'), opens: n('opensPercent') / 100,
@@ -72,10 +95,7 @@ function geometryOf(values: Values): RunnerGeometry {
       belowBoxMm: Number((n('underMm') - n('holesUpMm')).toFixed(3)), slotMm: n('slotMm'), screwMm: { d: n('screwDiameterMm'), length: n('screwLengthMm') },
       screwHole: { dMm: n('screwHoleDiameterMm'), depthMm: n('screwHoleDepthMm') }, pegHole: { dMm: n('pegHoleDiameterMm'), depthMm: n('pegHoleDepthMm') },
     },
-    hold: {
-      hook: { inMm: n('hookInMm'), dMm: n('hookHoleDiameterMm'), depthMm: n('hookHoleDepthMm') },
-      pin: { insideMm: n('pinInsideMm'), behindMm: n('pinBehindMm'), dMm: n('pinHoleDiameterMm') },
-    },
+    hold: ownMounting(mounting)!.hold(n),
   };
 }
 
@@ -83,7 +103,7 @@ function geometryOf(values: Values): RunnerGeometry {
 function problems({ runner, boardThicknessMm: side }: HardwareVariantSpec): FieldProblem[] {
   if (!runner || !side) return [];
   const out: FieldProblem[] = [], rule = 'drawer runner rules', no = (path: string, message: string) => { out.push({ path, message: `${message} (${rule})` }); };
-  const { lengths, wallMm: wall, cabinet: { screwHole, pegHole, belowBoxMm }, hold: { hook } } = runner;
+  const { lengths, wallMm: wall, cabinet: { screwHole, pegHole, belowBoxMm } } = runner;
   if (wall.min > wall.max) no('wallMaxMm', 'the thickest drawer wall must not be under the thinnest');
   if (side.min > side.max) no('boardMaxMm', 'the thickest cabinet side must not be under the thinnest');
   for (const { lengthMm, boxMm, screwsMm: [first = 0, second = 0], pegMm } of lengths) {
@@ -99,7 +119,7 @@ function problems({ runner, boardThicknessMm: side }: HardwareVariantSpec): Fiel
   if (screwHole.depthMm >= side.min) no('screwHoleDepthMm', 'the hole for a screw must not go through the thinnest cabinet side');
   if (pegHole && pegHole.depthMm >= side.min) no('pegHoleDepthMm', 'the rear hole must not go through the thinnest cabinet side');
   if (runner.underMm - belowBoxMm > runner.railMm) no('holesUpMm', 'the holes must be behind the rail, no higher than it stands');
-  if (hook.inMm - hook.dMm / 2 <= 0 || hook.inMm + hook.dMm / 2 >= wall.min) no('hookInMm', 'the hook hole must be inside the back of a drawer with the thinnest wall');
+  ownMounting(runner.mounting)?.problems(runner, no);
   return out;
 }
 

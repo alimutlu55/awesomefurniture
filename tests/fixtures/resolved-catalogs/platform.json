@@ -1828,10 +1828,12 @@
     },
     "drawer-runners": {
       "known": [
-        "bottom-mount | Drawer runners, bottom-mounted | platform"
+        "bottom-mount | Drawer runners, bottom-mounted | platform",
+        "hidden-mount | Drawer runners, hidden, soft close | platform"
       ],
       "offered": [
-        "bottom-mount"
+        "bottom-mount",
+        "hidden-mount"
       ],
       "retired": [],
       "defaults": {

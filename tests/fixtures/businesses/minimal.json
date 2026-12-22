@@ -3357,7 +3357,9 @@
       "allow": [
         "bottom-mount"
       ],
-      "declined": [],
+      "declined": [
+        "hidden-mount"
+      ],
       "defaults": {
         "pieces": {
           "wardrobe": "bottom-mount",

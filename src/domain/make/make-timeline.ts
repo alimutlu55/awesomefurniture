@@ -130,9 +130,10 @@ export function assemblyTimeline(piece: MakePiece, options: TimelineOptions = {}
     const lying = (g: FixGroup, before: boolean) => before && g.board !== null && boardStep[g.board] === k ? 0 : 1;
     const fittedBefore = (i: number) => {
       const f = piece.fittings[i]!;
-      // A drawer's locking plates are laid over the runner pins before the drawer is lowered onto them; a size of its own turn
-      // (an expanding dowel, hammered through the drawer's back once that is in place) goes in then.
-      if (f.purpose === 'drawer-plate') return true;
+      // A drawer's locking plates are laid over the runner pins, or its locking devices screwed to its front, before the
+      // drawer is lowered onto them; a size of its own turn (an expanding dowel, hammered through the drawer's back once that
+      // is in place) goes in then.
+      if (f.purpose === 'drawer-plate' || f.purpose === 'drawer-catch') return true;
       if (fittingPhase(f.kind, f.size) === 'after-place') return false;
       return FITTED_BEFORE.has(f.kind) || f.purpose === 'drawer-front' && onPulloutFrame(piece.boards[f.boards[0]!]!);
     };

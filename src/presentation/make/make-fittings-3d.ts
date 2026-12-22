@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Fitting, Hole } from '../../domain/make/make-joints';
 import type { MakePiece } from '../../domain/make/make-parts';
 import { WAIT } from '../../domain/make/make-fixing';
-import { drawerRunnerMeshes } from './drawer-runner-3d';
+import { drawerHoldMesh, drawerRunnerMeshes } from './drawer-runner-3d';
 import { pieceRunner } from '../../domain/hardware/piece-runner';
 import { hardware, PLINTH_CLIP_ENTRY } from '../../domain/hardware/hardware-registry';
 import { onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
@@ -179,19 +179,7 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
     if (f.kind === 'hanger' || f.kind === 'bracket') return tag(wallBracketOrHangerMesh(f.kind, at, bar, metal));
     if (f.kind === 'cableGrommet') return tag(placed(cableGrommetMesh(size * 10, AXES[f.axis]!, round, darkMetal, holeMaterial), at));
     if (f.kind === 'support') return tag(railEndSupportMesh(at, disc, metal));
-    if (f.kind === 'drawerLock') {
-      const g = new THREE.Group();
-      g.position.copy(at);
-      if (f.size === 'plate' || f.purpose === 'drawer-plate') {
-        g.add(solid(bar, metal, new THREE.Vector3(0, 0, 0), new THREE.Vector3(6, .24, 1.8)));
-      } else {
-        g.add(
-          solid(rod, metal, new THREE.Vector3(0, -.7, 0), new THREE.Vector3(.45, 1.4, .45)),
-          solid(bar, metal, new THREE.Vector3(1.1, -1.2, 0), new THREE.Vector3(2.6, .35, .9)),
-        );
-      }
-      return tag(g);
-    }
+    if (f.kind === 'drawerCatch' || f.kind === 'drawerLock') return tag(drawerHoldMesh(f, at, { bar, rod }, { metal, darkMetal }));
     return null;
   }
   function visible() {
@@ -359,11 +347,11 @@ export function createMakeFittings(studioCtx: StudioContext, layer: number): Fit
             }
           }
         } else {
-          // A handle and a cable grommet ride on their board; a grommet goes in square to its face.
-          const grommet = f.kind === 'cableGrommet', board = f.kind === 'handle' || grommet ? f.boards[0] ?? null : null, host = board === null ? undefined : meshOf(board);
+          // A handle, a drawer's locking device and a cable grommet ride on their board; a grommet goes in square to its face.
+          const grommet = f.kind === 'cableGrommet', board = f.kind === 'handle' || f.kind === 'drawerCatch' || grommet ? f.boards[0] ?? null : null, host = board === null ? undefined : meshOf(board);
           if (host && board !== null) {
             mesh.position.sub(rest(board)); host.add(mesh);
-            if (!grommet) handleBuilt?.(board, mesh);
+            if (f.kind === 'handle') handleBuilt?.(board, mesh);
           } else root.add(mesh);
           fittings.push({ mesh, index, board: host ? board : null, home: mesh.position.clone(), from: grommet ? AXES[f.axis]! : fromFor(f.kind), size: mesh.scale.clone() });
           // A drawer's locking plate and lever sit on its runner's front pin: out with the runner, in with the drawer.

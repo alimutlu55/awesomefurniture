@@ -8,8 +8,8 @@ import {
   NAIL_ENTRY,
   SCREW_ENTRY,
 } from './connectors-hardware';
-import { DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from './drawer-hardware';
-export { DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from './drawer-hardware';
+import { DRAWER_CATCH_ENTRY, DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from './drawer-hardware';
+export { DRAWER_CATCH_ENTRY, DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from './drawer-hardware';
 import { HANDLE_ENTRY, PUSH_TO_OPEN_ENTRY } from './handles-hardware';
 import type {
   AssemblyStage,
@@ -272,6 +272,7 @@ export function assemblyStageSpec(stage: AssemblyStage): AssemblyStageSpec | und
 export const HARDWARE: readonly HardwareEntry[] = [
   RUNNER_ENTRY,
   DRAWER_LOCK_ENTRY,
+  DRAWER_CATCH_ENTRY,
   HINGE_ENTRY,
   PLATE_ENTRY,
   SLIDING_TRACK_ENTRY,

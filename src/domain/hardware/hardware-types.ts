@@ -110,6 +110,8 @@ export interface FixingSpec {
   readonly fromFace: HoleFace;
   readonly fastenerKind: 'screw' | 'bolt' | 'pin' | 'nail' | 'cam' | 'confirmat' | 'dowel';
   readonly size: string;
+  /** The size that stays inside a board thinner than this, where the usual one would come out of it. */
+  readonly thin?: { readonly belowMm: number; readonly size: string };
   readonly qtyPerUnit: number;
   readonly purpose?: 'runner-mount' | 'drawer-front' | 'cargo-lock';
   readonly pilotHole?: {

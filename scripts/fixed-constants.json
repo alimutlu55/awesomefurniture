@@ -149,6 +149,10 @@
     }
   },
   "src/domain/make/bore-clearance.ts": {
+    "MIN_BEHIND": {
+      "reason": "platform-proven-limit",
+      "note": "The least board left behind a blind bore: a drill's point runs ahead of its depth."
+    },
     "MIN_BETWEEN_ENDS": {
       "reason": {
         "planned": "B58"
@@ -176,20 +180,6 @@
         "planned": "B30"
       },
       "note": "Default drawer bottom stock belongs to the drawer system."
-    }
-  },
-  "src/domain/make/drawer-box.ts": {
-    "BOTTOM_PLAY": {
-      "reason": {
-        "planned": "B30"
-      },
-      "note": "The drawer bottom fit allowance belongs to the selected drawer system."
-    },
-    "GROOVE_WIDTH": {
-      "reason": {
-        "planned": "B30"
-      },
-      "note": "The cut width for a drawer bottom groove belongs to the drawer system."
     }
   },
   "src/domain/make/drawer-film.ts": {

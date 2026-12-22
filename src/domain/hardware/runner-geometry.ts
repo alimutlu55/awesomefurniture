@@ -2,6 +2,7 @@ import type { BoxStepWords } from '../construction/drawer-box-methods';
 import type { BottomSeatKey } from '../make/drawer-bottom';
 import type { Fitting, Hole } from '../make/make-joints';
 import type { MotionMemberSpec } from './hardware-types';
+import { UNDER_BOTTOM, type HookAndCatch } from './runner-under-bottom';
 import { UNDER_SIDES, type HookAndPin } from './runner-under-sides';
 
 /**
@@ -44,7 +45,7 @@ export interface RunnerGeometry<K extends RunnerMountingKey = RunnerMountingKey>
 }
 
 /** What each way of carrying a drawer holds its box by. */
-export interface RunnerHoldings { readonly 'under-sides': HookAndPin }
+export interface RunnerHoldings { readonly 'under-sides': HookAndPin; readonly 'under-bottom': HookAndCatch }
 /** The ways a runner carries a drawer. */
 export type RunnerMountingKey = keyof RunnerHoldings;
 
@@ -126,7 +127,7 @@ export interface RunnerMounting<K extends RunnerMountingKey = RunnerMountingKey>
   instructions(runner: RunnerGeometry<K>): RunnerInstructions;
 }
 
-export const RUNNER_MOUNTINGS: { readonly [K in RunnerMountingKey]: RunnerMounting<K> } = { 'under-sides': UNDER_SIDES };
+export const RUNNER_MOUNTINGS: { readonly [K in RunnerMountingKey]: RunnerMounting<K> } = { 'under-sides': UNDER_SIDES, 'under-bottom': UNDER_BOTTOM };
 
 /** The mounting a runner is built on: the one of its own key, so it takes that runner's numbers. */
 export const mountingOf = (runner: RunnerGeometry): RunnerMounting => RUNNER_MOUNTINGS[runner.mounting] as RunnerMounting;

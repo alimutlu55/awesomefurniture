@@ -1,5 +1,6 @@
 import type { Board, MountedBoard } from '../drawings/cabinet-boards';
 import type { PlacedPiece } from '../drawings/room-pieces';
+import { MIN_BEHIND } from './bore-clearance';
 import { piecefronts } from '../drawings/fronts';
 import { pieceRunner } from '../hardware/piece-runner';
 import { mountingOf, type RunnerGeometry } from '../hardware/runner-geometry';
@@ -8,7 +9,7 @@ import { findDecor } from '../materials/decor-catalog';
 import { stockAt } from '../materials/material-stocks';
 import { backFaceOf } from '../wardrobe/carcass';
 import { drawerBoxWallStock } from './board-values';
-import { BOTTOM_PLAY, BOTTOM_SEATS, BOTTOM_THICKNESS, GROOVE, grooveDepth, reachInto, type BottomSeat } from './drawer-bottom';
+import { BOTTOM_SEATS, BOTTOM_THICKNESS, GROOVE, grooveDepth, reachInto, type BottomSeat } from './drawer-bottom';
 import { BOX_CORNERS } from './drawer-box-corners';
 import { BOX_HEIGHT, runnerForSpace, runnerSideGap } from '../wardrobe/drawer-runners';
 import { centre, frontOf, uprightsAround } from './make-hardware';
@@ -126,7 +127,7 @@ export function drawerBoxes(studioCtx: StudioContext, piece: PlacedPiece, boards
     // The groove for the bottom must be in the front: an inner front reaching too little below it gets a box front.
     const none: NoBox | undefined = x1 - x0 < 4 * T ? 'narrow' : sideFront - zb < 10 ? 'shallow' : tall < BOX_HEIGHT.least ? 'low' : undefined;
     if (none) { without?.(f, none); continue; }
-    const up = runner.bottomUpMm / 10, yb = ys + up, into = grooveDepth(T) - BOTTOM_PLAY;
+    const up = runner.bottomUpMm / 10, yb = ys + up, into = grooveDepth(T) - GROOVE.play;
     if (applied) out.push(part('Box front', 'drawer-box', x0, x1, ys, ys + tall, face - T, face, 0, top, decor));
     out.push(part('Box side', 'drawer-box', x0, x0 + T, ys, ys + tall, zb + T, sideFront, 2, top, decor),
       part('Box side', 'drawer-box', x1 - T, x1, ys, ys + tall, zb + T, sideFront, 2, top, decor),
@@ -175,11 +176,14 @@ export function drawerGroups(runner: RunnerGeometry, boards: readonly Board[]): 
 /** Where the bottom runs into `board`: the overlap of the two, as the groove cut in `board`, as deep as grooveDepth (the
  * bottom stops the cut's play short of its floor), up from its lower side, where the bottom rests. */
 function groove(boards: readonly Board[], board: number, bottom: Board, { kind, play, height }: BottomSeat['cut'] = GROOVE): Groove | null {
-  const p = BOTTOM_PLAY, b = boards[board]!, room = { x0: bottom.x0 - p, x1: bottom.x1 + p, y0: bottom.y0, y1: bottom.y0 + height, z0: bottom.z0 - play, z1: bottom.z1 + p };
+  const p = GROOVE.play, b = boards[board]!, room = { x0: bottom.x0 - p, x1: bottom.x1 + p, y0: bottom.y0, y1: bottom.y0 + height, z0: bottom.z0 - play, z1: bottom.z1 + p };
   const lo: Vec3 = [Math.max(b.x0, room.x0), Math.max(b.y0, room.y0), Math.max(b.z0, room.z0)];
   const hi: Vec3 = [Math.min(b.x1, room.x1), Math.min(b.y1, room.y1), Math.min(b.z1, room.z1)];
   return hi.every((v, k) => v - lo[k]! > 1e-6) ? { board, lo, hi, kind } : null;
 }
+
+/** How much board a hole along `axis` has to go through, centimetres. */
+const through = (b: Board, axis: Hole['axis']): number => [b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0][axis]!;
 
 /**
  * The joints of every drawer box built by `method` (drawer-box-methods.ts), the grooves its bottom slides into, and what
@@ -189,14 +193,22 @@ function groove(boards: readonly Board[], board: number, bottom: Board, { kind, 
 export function drawerBoxJoints(runner: RunnerGeometry, boards: readonly Board[], method: string) {
   const holes: Hole[] = [], fittings: Fitting[] = [], grooves: Groove[] = [], drawers = drawerGroups(runner, boards), mounting = mountingOf(runner), join = BOX_CORNERS[method]!, seat = BOTTOM_SEATS[mounting.bottomSeat];
   for (const d of drawers) {
-    const bottom = boards[d.bottom]!, back = boards[d.back]!, front = boards[d.front]!;
+    const bottom = boards[d.bottom]!, back = boards[d.back]!, front = boards[d.front]!, [left, right] = d.sides.map(i => boards[i]!) as [Board, Board];
     for (const k of [d.front, ...d.sides, d.back]) { const g = groove(boards, k, bottom, k === d.back ? seat.cut : GROOVE); if (g) grooves.push(g); }
+    // Where the back holds the bottom by screws: up through it, in the middle of the edge that reaches into the back.
+    if (seat.screws) for (const x of seat.screws.places(left.x1, right.x0)) {
+      const at: Vec3 = [x, bottom.y0, (bottom.z0 + back.z1) / 2], of = fittings.length, { size, throughMm, pilot } = seat.screws;
+      fittings.push({ kind: 'screw', at, axis: 1, boards: [d.bottom, d.back], size, purpose: 'box-bottom' });
+      holes.push({ board: d.bottom, kind: 'screw', at, axis: 1, sign: 1, d: throughMm, depth: 0, of },
+        { board: d.back, kind: 'pilot', at: [x, bottom.y1, at[2]], axis: 1, sign: 1, d: pilot.dMm, depth: pilot.depthMm, of });
+    }
     d.sides.forEach((s, n) => {
       const side = boards[s]!, corners = join({ side, back, left: n === 0, at: { side: s, front: d.front, back: d.back }, first: fittings.length });
       holes.push(...corners.holes);
       fittings.push(...corners.fittings);
       const hold = mounting.holds(runner, { side, back, bottom, front, left: n === 0 });
-      for (const { on, ...hole } of hold.holes) holes.push({ board: d[on], ...hole });
+      // A board too thin to be bored so deep and keep enough behind it is drilled right through: what goes in goes as deep.
+      for (const { on, ...hole } of hold.holes) holes.push({ board: d[on], ...hole, depth: hole.depth > through(boards[d[on]]!, hole.axis) * 10 - MIN_BEHIND ? 0 : hole.depth });
       for (const { on, kind, at, axis, ...rest } of hold.fittings) fittings.push({ kind, at, axis, boards: [d[on]], ...rest });
     });
   }

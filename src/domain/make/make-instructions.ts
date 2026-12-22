@@ -3,6 +3,7 @@ import { assemblyStageSpec, fittingTools } from '../hardware/hardware-registry';
 import { runnerGeometry } from '../hardware/piece-runner';
 import { isRunnerStage, mountingOf, type RunnerInstructions } from '../hardware/runner-geometry';
 import { TOOL_ORDER, type ToolKey } from '../hardware/tools';
+import { BOTTOM_SEATS, type BottomScrews } from './drawer-bottom';
 import { drawerBoxMethod } from './drawer-box-corners';
 import type { Fitting, FittingKind, Hole } from './make-joints';
 import type { MakePart, MakePiece } from './make-parts';
@@ -38,10 +39,15 @@ export function runnerInstructions(piece: MakePiece): RunnerInstructions {
 /** How its drawers' boxes are built, and what each of their steps says. */
 export const boxMaking = (piece: Pick<MakePiece, 'piece'>): DrawerBoxMaking => drawerBoxMakingOf(drawerBoxMethod(piece.piece.design));
 
+/** The back's step, with the bottom screwed to it where its runner has it so (drawer-bottom.ts). */
+const withBottomScrews = (step: BoxStepWords, screws: BottomScrews | undefined): BoxStepWords => screws
+  ? { summary: `${step.summary} ${screws.words.summary}`, bench: `${step.bench} ${screws.words.bench}`, caption: `${step.caption.replace(/\.$/, '')} · ${screws.words.caption}`, avoid: step.avoid } : step;
+
 /** What a drawer's step says where how its box is built or what it runs on decides it; undefined for any other step, and
  * where the piece has no drawers (a pull-out frame's runners are its own). */
 export function drawerStepWords(piece: MakePiece, stage: Stage): BoxStepWords | undefined {
   if (!piece.drawers.length) return undefined;
+  if (stage === 'drawer-back') return withBottomScrews(boxMaking(piece).steps[stage], BOTTOM_SEATS[mountingOf(runnerGeometry(piece.runner)).bottomSeat].screws);
   return isBoxStage(stage) ? boxMaking(piece).steps[stage] : isRunnerStage(stage) ? runnerInstructions(piece).steps[stage] : undefined;
 }
 

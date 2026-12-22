@@ -73,7 +73,7 @@ const ENTRIES = methodsWithMaking<'drawer-box', DrawerBoxMaking>([
         },
         'drawer-back': {
           summary: 'Hook the back over the edge of the bottom, swing it into place, and hammer the expanding dowels through it into the sides.',
-          bench: 'Hook the back\'s groove over the edge of the bottom, swing the back into place against the sides, and hammer the expanding dowels through it into the sides.',
+          bench: 'Hook the back over the edge of the bottom, swing it into place against the sides, and hammer the expanding dowels through it into the sides.',
           caption: 'Hook the back over the bottom · swing it in · hammer the expanding dowels.',
           avoid: ['Do not hammer the dowels in before the back sits square against both sides.'],
           place: part => `Hook ${part} over the back edge of the bottom and swing it up against the ends of the sides.`,

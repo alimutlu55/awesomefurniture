@@ -287,7 +287,7 @@ export const SCREW_ENTRY: HardwareEntry = {
   name: 'Screw',
   unit: 'pc',
   mountsOn: ['plinth', 'drawer-box', 'side', 'partition'],
-  sizesMm: [40, 30, 25, 14, 12, 6],
+  sizesMm: [40, 30, 25, 16, 15, 14, 12, 6],
   defaultVariant: '4x40',
   variantChoice: 'sizes',
   variants: [
@@ -296,6 +296,9 @@ export const SCREW_ENTRY: HardwareEntry = {
     { key: '4x25', name: '4 × 25 mm drawer front fixing screw, through a thin drawer wall', sizeLabel: '4 × 25', sizesMm: [25] },
     { key: '4x14', name: '4 × 14 mm pan-head bracket screw', sizeLabel: '4 × 14', sizesMm: [14] },
     { key: '4x12', name: '4 × 12 mm runner fixing screw', sizeLabel: '4 × 12', sizesMm: [12] },
+    { key: '3.5x15', name: '3.5 × 15 mm chipboard screw, for a hidden runner and its locking devices', sizeLabel: '3.5 × 15', sizesMm: [15] },
+    { key: '3.5x12', name: '3.5 × 12 mm chipboard screw, for a locking device on a thin drawer front', sizeLabel: '3.5 × 12', sizesMm: [12] },
+    { key: '3x16', name: '3 × 16 mm countersunk screw, drawer bottom to back', sizeLabel: '3 × 16', sizesMm: [16] },
     { key: 'M4x6', name: 'M4 × 6 mm machine locking screw', sizeLabel: 'M4 × 6', sizesMm: [6] },
   ],
   rules: {

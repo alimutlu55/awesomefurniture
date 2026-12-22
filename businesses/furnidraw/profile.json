@@ -3338,7 +3338,8 @@
     },
     "drawer-runners": {
       "allow": [
-        "bottom-mount"
+        "bottom-mount",
+        "hidden-mount"
       ],
       "declined": [],
       "defaults": {

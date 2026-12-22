@@ -3579,7 +3579,9 @@
       "allow": [
         "bottom-mount"
       ],
-      "declined": [],
+      "declined": [
+        "hidden-mount"
+      ],
       "own": [
         {
           "id": "test-runner",

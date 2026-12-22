@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { MakePiece } from '../../domain/make/make-parts';
 import type { Fitting } from '../../domain/make/make-joints';
+import { DRAWER_CATCH_ENTRY } from '../../domain/hardware/hardware-registry';
 import { mountingOf, type RunnerGeometry, type RunnerMountingKey } from '../../domain/hardware/runner-geometry';
 import { BOTTOM_THICKNESS } from '../../domain/make/drawer-bottom';
 import { runnerSideGap } from '../../domain/wardrobe/drawer-runners';
@@ -43,7 +44,46 @@ const MODELS: { readonly [K in RunnerMountingKey]: RunnerModel<K> } = {
       ],
     };
   },
+  /** A web on the upright and a foot under the box side, the drawer's member under the bottom, and behind the box the plate
+   * that carries the hook into the hole in its back. */
+  'under-bottom'(runner, { wall, gap, box, length }) {
+    const cm = (mm: readonly [number, number]): [number, number] => [mm[0] / 10, mm[1] / 10], along: [number, number] = [box - length, box], { hook } = runner.hold;
+    const x = gap + wall + hook.insideMm / 10, y = (runner.underMm + runner.bottomUpMm + hook.upMm) / 10;
+    const rails = (role: 'cabinet' | 'drawer') => mountingOf(runner).rails(runner, wall * 10).filter(r => r.role === role).map(r => ({ across: cm(r.acrossMm), up: cm(r.upMm), along }));
+    return {
+      cabinet: rails('cabinet').map((bar, k) => k ? { ...bar, up: [bar.up[0], bar.up[0] + .15] } : bar),
+      drawer: [
+        ...rails('drawer'),
+        { across: around(x, .7), up: [(runner.underMm + runner.bottomUpMm) / 10 - .1, y + .4], along: [-.4, -.2] },
+        { across: around(x, .22), up: around(y, .22), along: [-.4, hook.depthMm / 10 - .1] },
+      ],
+    };
+  },
 };
+
+/** What holds a drawer's front end to its runners, at its place: the locking device under the bottom, with the lever to
+ * squeeze at its rear end; or the plate, or the lever, on the runner's front pin. */
+export function drawerHoldMesh(f: Pick<Fitting, 'kind' | 'size' | 'purpose'>, at: THREE.Vector3, { bar, rod }: Readonly<Record<'bar' | 'rod', THREE.BufferGeometry>>,
+  { metal, darkMetal }: Readonly<Record<'metal' | 'darkMetal', THREE.Material>>): THREE.Group {
+  const g = new THREE.Group(), add = (geometry: THREE.BufferGeometry, material: THREE.Material, [x, y, z]: Triple, [w, h, d]: Triple) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.scale.set(w, h, d);
+    g.add(mesh);
+  };
+  g.position.copy(at);
+  if (f.kind === 'drawerCatch') {
+    const [w, h, d] = DRAWER_CATCH_ENTRY.display.model3d.primitives[0]!.sizeMm.map(mm => mm / 10) as [number, number, number];
+    add(bar, metal, [0, 0, -d * .35], [w, h, d * .7]);
+    add(bar, darkMetal, [0, -h * .15, -d * .85], [w * .5, h * .7, d * .3]);
+  } else if (f.size === 'plate' || f.purpose === 'drawer-plate') add(bar, metal, [0, 0, 0], [6, .24, 1.8]);
+  else {
+    add(rod, metal, [0, -.7, 0], [.45, 1.4, .45]);
+    add(bar, metal, [1.1, -1.2, 0], [2.6, .35, .9]);
+  }
+  return g;
+}
+type Triple = readonly [number, number, number];
 
 const near = (b: { x0: number; x1: number }, x: number) => Math.min(Math.abs(b.x0 - x), Math.abs(b.x1 - x));
 
