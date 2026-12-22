@@ -3,6 +3,7 @@ import { CURRENCY_COSTS } from '../../credits/unit-economics';
 import { getDecor } from '../../materials/decor-catalog';
 import type { BoardDecorSKU } from '../../materials/decor-types';
 import { SUBSTRATES, substrateOf } from '../../materials/substrate';
+import { DEFAULT_BOARD_MM } from '../../make/board-stock';
 import { hardware } from '../../hardware/hardware-registry';
 import type { HardwareCategory } from '../../hardware/hardware-types';
 import { listedProduct } from '../../hardware/piece-variants';
@@ -18,10 +19,14 @@ import type { StudioContext } from '../../catalog/studio-context';
  */
 export const PRICES_AS_OF = '2026-11';
 
-/** Finished board per square metre at the decor's own thickness, by how the decor is made. */
+/** Finished board per square metre, by how the decor is made (melamine: at 18 mm). */
 export const BOARD_EUR_M2: Readonly<Partial<Record<NonNullable<BoardDecorSKU['construction']>, number>>> = {
   melamine: 14, laminate_on_mdf: 40, lacquered_mdf: 70, veneered_mdf: 65, compact_hpl: 110, glass: 60, mirror: 55,
 };
+/** A melamine-faced chipboard thicker than the usual 18 mm costs in proportion to its thickness (25 mm: 25/18 of the price
+ * above), since the chipboard is most of what is paid for. No price list was found to take the difference from: to confirm
+ * with a workshop. A thinner one keeps the price of 18 mm. */
+const thickBoardShare = (thicknessCm: number) => Math.max(1, thicknessCm * 10 / DEFAULT_BOARD_MM);
 /** A thin back or drawer bottom (HDF), per square metre. */
 export const THIN_BOARD_EUR_M2 = 4.5;
 /** Thinner than this (centimetres), a chipboard or MDF board is priced as HDF. */
@@ -66,7 +71,8 @@ export function boardEurM2(studioCtx: StudioContext, decorId: string, thicknessC
   try { construction = getDecor(studioCtx, decorId).construction ?? 'melamine'; } catch { /* unknown decor: melamine */ }
   // A thin board is HDF only where the substrate is (substrate.ts): thin glass, a mirror or compact laminate keeps its price.
   if (thicknessCm < THIN && substrateOf(studioCtx, decorId, thicknessCm).key === SUBSTRATES.hdf.key) return THIN_BOARD_EUR_M2;
-  return BOARD_EUR_M2[construction] ?? BOARD_EUR_M2.melamine!;
+  const eur = BOARD_EUR_M2[construction] ?? BOARD_EUR_M2.melamine!;
+  return construction === 'melamine' ? eur * thickBoardShare(thicknessCm) : eur;
 }
 
 /** Price per square metre of a kitchen run's part: a worktop in its decor but never under a laminate one, a backsplash

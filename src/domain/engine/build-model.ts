@@ -70,7 +70,7 @@ export function buildPiece(studioCtx: StudioContext, piece: PlacedPiece, placed:
   const make = makePlacedPiece(studioCtx, piece, placed);
   if (!make) return null;
   const contents = piecesContents(studioCtx, piece.design, make.boards, make);
-  const kg = make.boards.reduce((s, b) => s + weightOf(studioCtx, b, decorOf(b, piece.design)), 0);
+  const kg = make.boards.reduce((s, b) => s + weightOf(studioCtx, b, decorOf(studioCtx, b, piece.design)), 0);
   return { piece, make, contents, loads: loadChecks(studioCtx, make, contents, { kg, onTopKg }), kg };
 }
 

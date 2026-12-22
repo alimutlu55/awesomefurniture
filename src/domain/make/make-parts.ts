@@ -4,6 +4,7 @@ import type { Board, BoardStock } from '../drawings/cabinet-boards';
 import { type DrawingInput, type PlacedPiece, placePieces } from '../drawings/room-pieces';
 import { pieceBoards } from '../drawings/unit-detail';
 import { resolveMaterials } from '../materials/configured-materials';
+import { boardStock } from '../materials/material-stocks';
 import { hardware as hardwareEntry } from '../hardware/hardware-registry';
 import { boreableCm } from '../materials/substrate';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -78,13 +79,14 @@ export interface MakePiece {
   readonly joints: readonly JointChoice[];
 }
 
-/** The decor a board is cut from. */
-export function decorOf(b: Board, design: EditorDesign): string {
+/** The decor a board is cut from. A board of the carcass's material is cut from its stock in the board's own thickness: a
+ * 25 mm shelf of an 18 mm piece is the same decor's 25 mm board (`boardStock`). */
+export function decorOf(studioCtx: StudioContext, b: Board, design: EditorDesign): string {
   if (b.decorId) return b.decorId;
   const m = resolveMaterials(design);
   if (b.stock === 'door' || b.stock === 'front') return m.frontDecorId;
-  if (b.stock === 'back') return m.backingDecorId ?? m.carcassDecorId;
-  return m.carcassDecorId;
+  if (b.stock === 'back' && m.backingDecorId) return m.backingDecorId;
+  return boardStock(studioCtx, m.carcassDecorId, Math.round(b.cut.thickness * 10));
 }
 
 /** What makes two boards the same part: name, style, stock, exact cutting size, banding, decor, the shape of a
@@ -106,7 +108,7 @@ function sameness(b: Board, decor: string, drilling: string): string {
 export function makeParts(studioCtx: StudioContext, boards: readonly Board[], design: EditorDesign, holes: readonly Hole[] = []): MakePart[] {
   const groups = new Map<string, { decor: string; boards: Board[]; ids: number[] }>();
   boards.forEach((b, i) => {
-    const decor = decorOf(b, design), key = sameness(b, decor, drillingSignature(b, holes.filter(h => h.board === i))), group = groups.get(key);
+    const decor = decorOf(studioCtx, b, design), key = sameness(b, decor, drillingSignature(b, holes.filter(h => h.board === i))), group = groups.get(key);
     if (group) { group.boards.push(b); group.ids.push(i); } else groups.set(key, { decor, boards: [b], ids: [i] });
   });
   // The piece's edgebander pre-mills each banded edge (stock-parameters.ts): Make's cut sizes take it, as the job's do.
@@ -172,7 +174,7 @@ function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly P
     piece, parts: makeParts(studioCtx, boards, piece.design, holes), size: { w, h, d }, boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,
     steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings),
     // A bore is checked against what can be bored: a mirror door's carrier, not its glass (substrate.ts boreableCm).
-    findings: drillingChecks(boards, holes, tracks, b => boreableCm(studioCtx, decorOf(b, piece.design), b.cut.thickness) * 10),
+    findings: drillingChecks(boards, holes, tracks, b => boreableCm(studioCtx, decorOf(studioCtx, b, piece.design), b.cut.thickness) * 10),
     ...(opens => ({ opens, motions: workingMotions(boards, opens, fittings, box.drawers).motions }))(frontMotions(studioCtx, piece, pieces, boards, box.drawers)),
     drawers: box.drawers, sequence, joints: choices, sliding, runner,
   };

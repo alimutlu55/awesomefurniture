@@ -1,4 +1,4 @@
-import { knownDecors } from './decor-catalog';
+import { findDecor, knownDecors } from './decor-catalog';
 import type { BoardDecorSKU, TargetZone } from './decor-types';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -22,3 +22,21 @@ export function stocksOf(items: readonly BoardDecorSKU[], id: string, zone?: Tar
 export function stockAt(studioCtx: StudioContext, id: string, thicknessMm: number, zone: TargetZone): BoardDecorSKU | undefined {
   return stocksOf(knownDecors(studioCtx), id, zone).find(item => item.thicknessMm === thicknessMm);
 }
+
+/**
+ * The stock a part `thicknessMm` thick of the board `id` is cut from: that board where it is this thick, else its stock in
+ * this thickness (`stockAt`). A board not made in it keeps its own name: the part is still that board to the person.
+ */
+export function boardStock(studioCtx: StudioContext, id: string, thicknessMm: number): string {
+  return findDecor(studioCtx, id)?.thicknessMm === thicknessMm ? id : stockAt(studioCtx, id, thicknessMm, 'carcass')?.id ?? id;
+}
+
+/** The boards to choose among: each once. A stock that is only another thickness of a board in the list (`stockOf`) is
+ * left out, since the part decides the thickness. */
+export function boardChoices<T extends Pick<BoardDecorSKU, 'id' | 'stockOf'>>(items: readonly T[]): T[] {
+  const ids = new Set(items.map(item => item.id));
+  return items.filter(item => !item.stockOf || !ids.has(item.stockOf));
+}
+
+/** The board a piece's saved finish `id` is a thickness of: what a list of finishes marks as chosen. */
+export const chosenBoard = (studioCtx: StudioContext, id: string): string => findDecor(studioCtx, id)?.stockOf ?? id;

@@ -153,7 +153,7 @@ export function createMakeExport({ studioCtx }: { readonly studioCtx: StudioCont
       if (k + 2 >= info.cut.sheets.length) {
         // Under the tallest sheet on the page.
         const y = M + 24 + Math.max(...page.map(sheet => sheet.stock.width * scale(sheet)));
-        info.cut.band.forEach((b, i) => marks.push(words(P(M + 4, y + 6 * i), `Edge banding · ${info.material(b.decorId)}: ${b.metres} m`, 'note')));
+        info.cut.band.forEach((b, i) => marks.push(words(P(M + 4, y + 6 * i), `Edge banding · ${info.material(b.decorId)}${b.boardMm ? ` · ${b.boardMm} mm` : ''}: ${b.metres} m`, 'note')));
         if (info.cut.oversize.length) marks.push(words(P(M + 4, y + 6 * info.cut.band.length), `Longer than a sheet: ${[...new Set(info.cut.oversize)].join(', ')}`, 'check'));
       }
       pages.push({ heading: 'Cut layout', marks });
