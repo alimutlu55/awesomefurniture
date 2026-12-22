@@ -141,8 +141,7 @@ export function pieceMeasures(mp: MakePiece): Measure[] {
 }
 
 /** The part picked: its length, width and thickness on its first board, and where each of its boards sits (a shelf's
- * height off the floor, an upright's distance from the left face; left out while the piece is apart), with the corner cut
- * out of an upright round the skirting. Rank 3. */
+ * height off the floor, an upright's distance from the left face; left out while the piece is apart). Rank 3. */
 export function partMeasures(part: MakePart, withPositions = true): Measure[] {
   const b = part.boards[0]!, e = extent(b), thin = thinAxis(b), G = 4, out: Measure[] = [];
   if (tiltOf(b)) return slopeMeasures(b, withPositions);
@@ -152,11 +151,6 @@ export function partMeasures(part: MakePart, withPositions = true): Measure[] {
   if (thin === 'x') out.push(measure(3, [b.x0, b.y1, b.z1], [b.x1, b.y1, b.z1], [0, G, 0]));
   if (thin === 'y') out.push(measure(3, [b.x1, b.y0, b.z1], [b.x1, b.y1, b.z1], [G, 0, 0]));
   if (thin === 'z') out.push(measure(3, [b.x1, b.y1, b.z0], [b.x1, b.y1, b.z1], [0, G, 0]));
-  if (b.notch) {
-    // The corner cut out round the skirting: how deep it goes in from the back, and how high from the floor.
-    const y = b.y0 + b.notch.height, z = b.z0 + b.notch.depth;
-    out.push(measure(3, [b.x0, b.y0, b.z0], [b.x0, b.y0, z], [0, -G, 0]), measure(3, [b.x0, b.y0, b.z0], [b.x0, y, b.z0], [0, 0, -G]));
-  }
   if (isFront(b) || !withPositions) return out;
   // Where each board sits: a shelf's underside up from the floor, an upright's left face across from the piece's left
   // face, as running dimensions up (or across) one line beside the boards, each figure at its own board.

@@ -2,7 +2,6 @@ import type { EditorState } from '../projects/editor-scene';
 import { createMethodChoices } from '../commands/method-commands';
 import { createLegOffer } from '../commands/leg-offer';
 import { createTopChanges, type TopOffer } from '../commands/top-commands';
-import { createTopLoadChoices } from '../commands/top-load-commands';
 import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { STAND_CHOICES, STAND_CHOICE_LABELS, offeredLegs, onFurnitureLegs, standChoices, type StandChoice } from '../../domain/furniture/stand-choice';
@@ -25,11 +24,8 @@ import { METHODS } from '../../domain/construction/methods';
 import { HOB_KINDS, type HobKind, hasHob } from '../../domain/kitchen/hob-kinds';
 import { isCabinetPiece } from '../../domain/make/board-values';
 import { hasOwnTop } from '../../domain/wardrobe/top-values';
-import { takesTopLoad, TOP_LOAD_HEIGHT, TOP_LOAD_KEYS, type TopLoadKey } from '../../domain/engine/physics/top-loads';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
-import { cutRoundProblem } from '../../domain/pieces/piece-skirting';
-import { SKIRTING } from '../../domain/construction/skirting-methods';
 import { createSpecStrips } from './spec-strips';
 import { oneOf, type GivenFields, type Means, type SpecStepDef, type StepOffer } from './spec-step-types';
 
@@ -93,7 +89,6 @@ const SIZING_MEANS: Readonly<Record<DrawerSizing, string>> = { equal: 'All of on
 /** What a piece's top may be, as Legs & top offers it (commands/top-commands.ts), in the words a step takes. */
 const topOptions = (design: EditorState, offer: StepOffer, row: keyof TopOffer) => createTopChanges({ studioCtx: offer.studioCtx }).topOffer(design)[row];
 /** What may be put on the piece's top, as Size offers it. */
-const onTopOffer = (design: EditorState, offer: StepOffer) => createTopLoadChoices({ studioCtx: offer.studioCtx }).topLoadOffer(design);
 /** A thickness this piece can give its top as it stands: another than it has, where one goes. */
 const topSample = (design: EditorState, offer: StepOffer) => {
   const { topOffer, topChange } = createTopChanges({ studioCtx: offer.studioCtx }), rows = topOffer(design).thickness;
@@ -265,13 +260,6 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       if (Object.keys(value).length === 0) throw new Error('Give the top\'s "thickness", "front", "sides" or "edge".');
       piece!.commands.setTop({ thicknessMm: mm('thickness'), frontMm: mm('front'), sideMm: mm('sides') ?? undefined, edge: value.edge === undefined ? undefined : String(value.edge) });
     } },
-  { key: 'on-top', sets: true, does: 'Says what stands or sits on the piece\'s top, as Size does: Design check counts whether the top, and the legs or the wall hangers under it, hold that. '
-      + 'A bench starts with people on it, a TV unit with a television, the rest with everyday things; the report gives it as `onTop`. A top that is too weak is a finding, with the thicker top that holds it.',
-    fields: { what: { is: 'choice', what: 'What is on it', of: (design, offer) => onTopOffer(design, offer).filter(o => !o.blocked).map(o => o.key), names: TOP_LOAD_KEYS,
-      refused: (design, offer) => Object.fromEntries(onTopOffer(design, offer).flatMap(o => o.blocked ? [[o.key, o.blocked]] : [])) } },
-    tools: ['piece:resize'], room: true, offeredOn: isCabinetPiece,
-    applies: design => takesTopLoad(design) ? true : `Only a wardrobe or a storage piece with one level top, ${TOP_LOAD_HEIGHT} cm high at most, has things put on it.`,
-    run: ({ piece, value }) => { piece!.commands.setOnTop(value.what as TopLoadKey); } },
   { key: 'drawer-sizing', sets: true, does: 'Sets out the fronts of drawers standing one over another, where they show over the carcass: all equal, or growing towards '
     + 'the floor (each a little taller than the one over it). The drawers follow their fronts. For the whole piece, or one bay.',
     fields: {

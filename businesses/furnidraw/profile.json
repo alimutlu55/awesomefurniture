@@ -3948,16 +3948,6 @@
         "wardrobe": "knock-down",
         "kitchen": "knock-down"
       }
-    },
-    "skirting": {
-      "allow": [
-        "taken-off",
-        "cut-round"
-      ],
-      "declined": [],
-      "defaults": {
-        "wardrobe": "taken-off"
-      }
     }
   }
 }

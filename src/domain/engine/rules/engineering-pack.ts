@@ -33,7 +33,7 @@ const KIND: Readonly<Record<LoadCheckKind, KindWords>> = {
   'shelf-sag': { what: 'bends', why: l => (l.onShow ? 'A shelf on show should not sag more than 1/' + Math.round(1 / SAG_LIMIT.onShow) : 'A shelf behind doors should not sag more than 1/' + Math.round(1 / SAG_LIMIT.hidden))
     + ' of its span after years under what is kept on it (beam on two supports, the board\'s stiffness and creep, what the space over it holds).', split: true },
   'top-sag': { what: 'bends', top: true, split: true, why: (_l, load) => 'A top should not bend more than 1/' + Math.round(1 / (load?.sagLimit ?? 1))
-    + ' of its span under what is on it (beam on two supports, the board\'s stiffness, and its creep under what stays). What is on it is set in Size, under Construction.' },
+    + ' of its span under what is on it (beam on two supports, the board\'s stiffness, and its creep under what stays).' },
   'top-strength': { what: 'must hold', top: true, split: true, why: (_l, load) => 'Someone sitting down hard comes down with about ' + (load?.lands ?? 1)
     + ' times their weight, 110 kg for the heaviest person seating at home is made for (EN 12520). A seat bent past the strength of its board breaks.' },
   'rail-span': { what: 'spans', why: 'A hanging rail longer than its rated span bows under clothes without a centre support; under coats the span is shorter.', split: true },

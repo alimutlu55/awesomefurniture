@@ -207,7 +207,7 @@ export const nichePages: readonly Guide[] = [
           + 'the chimney breast face or recesses slightly to maintain architectural shadow gaps.',
         list: [
           'Built-in scribing fillets for out-of-plumb walls and uneven plasterwork.',
-          'Skirting boards of any usual size: taken off behind the wardrobe, or its sides cut round them.',
+          'Skirting boards of any usual size, taken off where the wardrobe stands.',
           'A filler strip up to a level ceiling.',
         ],
       },
@@ -226,8 +226,8 @@ export const nichePages: readonly Guide[] = [
     faqs: [
       [
         'What if my alcove walls are not parallel or plumb?',
-        'Measure the width at the bottom, middle, and top of the alcove and type all three in. FurniDraw designs the carcass to fit '
-          + 'the smallest, and cuts the filler strips at the sides wider by the difference, for your joiner to cut to the walls on site.',
+        'Measure the width at the bottom, middle, and top of the alcove and design to the smallest. FurniDraw cuts the filler strips '
+          + 'at the sides wider than their gaps, for your joiner to cut to the walls on site.',
       ],
       [
         'What should I do if my alcove is too shallow for coat hangers?',
@@ -240,8 +240,8 @@ export const nichePages: readonly Guide[] = [
       ],
       [
         'Does the software account for high Victorian skirting boards?',
-        'Yes. Set the height and thickness of the skirting board in the room. For each wardrobe, choose whether it is taken off behind it '
-          + 'or the bottom back corners of its sides are cut round it. To cut round a tall one, the plinth (toe kick) has to be at least as high as the skirting.',
+        'Yes. Set the height and thickness of the skirting board in the room. It is taken off where the wardrobe stands, and the assembly '
+          + 'plan says how much of it to take off, wall by wall.',
       ],
     ],
   },

@@ -8,7 +8,6 @@ import { plinthSetbackOf, sharesRunPlinth } from '../wardrobe/plinth-setback';
 import { plinthBoardThickness } from './board-values';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { plinthOf } from '../wardrobe/plinth-values';
-import { skirtingNotchOf } from '../wardrobe/skirting-cut';
 import { slides } from '../wardrobe/sliding-doors';
 import type { Fitting } from './make-joints';
 import { legPlaces, legsIn } from './leg-places';
@@ -111,9 +110,7 @@ const PLINTH_FRAME: MethodParts = {
     // where rails are split to fit the sheet, set back as the 3D plinth.
     // Keep the plinth screws behind the routed track grooves with custom stock.
     const setback = slides(design) && design.construction?.panelThicknessMm !== undefined ? Math.max(4, inside) : 4;
-    // Its rear rail stands as far in from the notch the sides are cut with round the skirting (skirting-cut.ts) as from the
-    // back of whole sides, so the screws through the sides into it keep the same wood behind them.
-    const z0 = 2 + (skirtingNotchOf(design)?.depth ?? 0), z1 = d - setback, inner = { y0: 0, y1: lift };
+    const z0 = 2, z1 = d - setback, inner = { y0: 0, y1: lift };
     const bearer = (x0: number) => board('Plinth bearer', 'plinth', 'plinth', { x0, x1: x0 + stock, ...inner, z0: z0 + stock, z1: z1 - stock }, '—', 'z');
     // One frame under each stretch of floor board: it stops at the uprights beside a bay open to the floor.
     return floors.flatMap(run => {

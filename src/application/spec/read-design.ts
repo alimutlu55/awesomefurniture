@@ -37,7 +37,7 @@ export interface DesignReading extends Omit<RoomReading, 'pieces'> { readonly pi
 const TOLD = {
   finishes: 'dress', handle: 'dress', metal: 'dress', fronts: 'dress', stand: 'dress', drawerFronts: 'dress', strips: 'dress', drawerSizing: 'dress',
   equalDoors: 'dress', drawerBoxes: 'dress', settings: 'dress',
-  hob: 'kept', topBoard: 'kept', onTop: 'kept', legs: 'kept', skirting: 'kept', holds: 'kept', warnings: 'kept',
+  hob: 'kept', topBoard: 'kept', legs: 'kept', holds: 'kept', warnings: 'kept',
   wardrobe: 'read', name: 'read', kind: 'read', against: 'read', from: 'read', side: 'read', x: 'read', z: 'read', turn: 'read', width: 'read', height: 'read', depth: 'read',
   top: 'read', sections: 'read', insideFloor: 'read', boardThicknessMm: 'read', boards: 'read', doors: 'read', gaps: 'read',
 } as const satisfies Readonly<Record<keyof PieceDress, 'dress'>> & Readonly<Record<Exclude<keyof WardrobeReport, keyof PieceDress>, 'kept' | 'read'>>;

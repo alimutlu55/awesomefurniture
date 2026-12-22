@@ -1,7 +1,6 @@
 import { createSceneCommands } from '../commands/scene-commands';
 import { createWallFit, type FitAsked } from '../commands/wall-fit';
 import { createStripsFollow, stripsGoneText } from '../projects/strips-follow';
-import { createSkirtingFollow, cutLostText } from '../projects/skirting-follow';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import type { SpecProblem, SpecWardrobe } from '../../domain/spec/design-spec';
 import { STRIP_SIDES, setWallStrips, type StripSide } from '../../domain/wardrobe/wall-strips';
@@ -12,11 +11,10 @@ import type { PieceNote } from './build-spec-room';
 const SIDES = ['left', 'right'] as const;
 interface StandingPiece { readonly scene: EditorScene; readonly cabinet: EditorCabinet }
 
-/** What a piece meets at the walls it stands by, as a spec gives it: its filler strips (`strips`, the `filler-strip` step) and
- * the skirting behind it (the `skirting-behind` step), by the editor's own commands, with their reason. */
+/** A piece's filler strips as a spec gives them (`strips`, the `filler-strip` step): the editor's own command, and its reason. */
 export function createSpecStrips({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSpecStrips');
-  const { followWalls } = createStripsFollow({ studioCtx }), { followSkirting } = createSkirtingFollow({ studioCtx }), { across, under } = createWallFit({ studioCtx });
+  const { followWalls } = createStripsFollow({ studioCtx }), { across, under } = createWallFit({ studioCtx });
 
   /** Runs one of the editor's commands on a piece in its room, as Size does. Returns why it was refused; none where it was
    * done, or the piece is so already. */
@@ -27,10 +25,9 @@ export function createSpecStrips({ studioCtx }: { readonly studioCtx: StudioCont
     scene.activeWardrobe = active;
     return done ? null : said.at(-1) ?? null;
   }
+
   /** Puts a strip on a side of a piece, or takes it off (null). */
   const putStrip = (piece: StandingPiece, side: StripSide, width: number | null | undefined) => asSizeDoes(piece, commands => commands.setWallStrip(side, width));
-  /** Takes the skirting off behind a piece, or cuts its sides round it. */
-  const putSkirting = (piece: StandingPiece, way: string) => asSizeDoes(piece, commands => commands.setSkirtingBehind(way));
 
   /** The strips a spec's piece is given, side by side: the first the editor refuses, at its path. A side at 0 has none. */
   function runSpecStrips(piece: StandingPiece, strips: SpecWardrobe['strips'], path: string): SpecProblem[] {
@@ -66,12 +63,9 @@ export function createSpecStrips({ studioCtx }: { readonly studioCtx: StudioCont
     setWallStrips(state, undefined);
   }
 
-  /** Once a design is whole, each strip as wide as its gap now is and each piece cut round the skirting to the one behind
-   * it, as after every edit in the editor. Returns what is said of each strip and each cut that is gone. */
-  const followSpecWalls = (scene: EditorScene): PieceNote[] => [
-    ...followWalls(scene).flatMap(gone => stripsGoneText([gone]).map(said => ({ piece: gone.piece, said }))),
-    ...followSkirting(scene).flatMap(lost => cutLostText([lost]).map(said => ({ piece: lost.piece, said }))),
-  ];
+  /** Once a design is whole, each strip as wide as its gap now is, as after every edit in the editor. Returns what is said
+   * of each strip that is gone. */
+  const followSpecWalls = (scene: EditorScene): PieceNote[] => followWalls(scene).flatMap(gone => stripsGoneText([gone]).map(said => ({ piece: gone.piece, said })));
 
-  return { putStrip, putSkirting, runSpecStrips, fitStretch, fitEmptyStretch, fitCeiling, followSpecWalls };
+  return { putStrip, runSpecStrips, fitStretch, fitEmptyStretch, fitCeiling, followSpecWalls };
 }

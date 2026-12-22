@@ -5743,15 +5743,6 @@
         "wardrobe": "knock-down",
         "kitchen": "knock-down"
       }
-    },
-    "skirting": {
-      "offered": [
-        "taken-off",
-        "cut-round"
-      ],
-      "defaults": {
-        "wardrobe": "taken-off"
-      }
     }
   },
   "pieces": {

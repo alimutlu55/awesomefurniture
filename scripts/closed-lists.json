@@ -389,7 +389,7 @@
       "platform": "A wall has two faces, its front and its back: room geometry, not something a business offers."
     },
     "skirting": {
-      "platform": "Whether a room has a skirting board: none, or one with its height and thickness; what is done with it behind a piece is a method family (construction/skirting-methods.ts)."
+      "platform": "Whether a room has a skirting board: none, or one with its height and thickness."
     }
   },
   "src/infrastructure/serialization/fixture-schema.ts": {
@@ -493,9 +493,6 @@
       "collection": "joint-methods",
       "opens": "B58"
     },
-    "onTop": {
-      "platform": "What stands on a piece's top is said by the person, and what it weighs is the same everywhere (engine/physics/top-loads.ts TOP_LOADS)."
-    },
     "legFinish": {
       "platform": "The colours a wooden furniture leg is drawn and ordered in (leg-finishes.ts LEG_FINISHES). Which legs there are is the business's furniture-legs collection."
     },
@@ -518,7 +515,7 @@
       "platform": "Version discriminator for a saved format."
     },
     "skirting": {
-      "platform": "Whether a room has a skirting board: none, or one with its height and thickness; what is done with it behind a piece is a method family (construction/skirting-methods.ts)."
+      "platform": "Whether a room has a skirting board: none, or one with its height and thickness."
     },
     "stands": {
       "platform": "How a piece stands is how it is built and moved: on a plinth, on the floor or hung on a wall (piece-stand.ts PIECE_STANDS)."

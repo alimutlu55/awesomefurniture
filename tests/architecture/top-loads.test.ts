@@ -7,19 +7,16 @@ import assert from 'node:assert/strict';
 import { PLATFORM_STUDIO as S } from '../helpers/platform-catalog';
 import { applyFix } from '../../src/application/engine/engine-fixes';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
-import { createTopLoadChoices } from '../../src/application/commands/top-load-commands';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { fixAsActions } from '../../src/application/spec/fix-actions';
-import { createSketchCommands } from '../../src/application/commands/sketch-commands';
-import { checkSpecFor, inspectSpecFor } from '../../src/app/agent-design';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { boardSag } from '../../src/domain/engine/physics/shelf-sag';
 import { NEAR } from '../../src/domain/engine/physics/structure';
 import { topBends, topUse } from '../../src/domain/engine/physics/top-bending';
-import { TOP_LOAD_HEIGHT, TOP_LOADS, takesTopLoad, type TopLoadKey, topLoadKg, topLoadsFor } from '../../src/domain/engine/physics/top-loads';
+import { TOP_LOADS, takesTopLoad, type TopLoadKey, topLoadKg, topLoadOf } from '../../src/domain/engine/physics/top-loads';
 import { thickerTop } from '../../src/domain/engine/physics/thicker-top';
 import { evaluate } from '../../src/domain/engine/rules/rule-packs';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
@@ -34,10 +31,11 @@ import { withTop } from '../../src/domain/wardrobe/top-change';
 import { topThicknessMm } from '../../src/domain/wardrobe/top-values';
 import { createProjectCodec } from '../../src/infrastructure/serialization/project-codec';
 
-const { topLoadOffer } = createTopLoadChoices({ studioCtx: S });
 const near = (a: number, b: number, slack = .02) => assert.ok(Math.abs(a - b) <= slack, `${a} is not ${b}`);
+/** The preset whose top is for it: a piece of none is for everyday things. */
+const FOR = { people: 'storage-bench', television: 'tv-unit', everyday: undefined } as const satisfies Record<TopLoadKey, string | undefined>;
 /** An open box 18 mm thick with nothing in it: one clear run of `clear` cm under a top 40 cm deep. */
-const box = (clear: number, onTop: TopLoadKey, more: Partial<EditorDesign> = {}) => ({ ...createInitialDesign(), w: clear + 3.6, h: 60, d: 40, n: 1, wt: [100], secs: [[], [], [], [], [], []], doors: 'none', onTop, ...more }) as EditorDesign;
+const box = (clear: number, what: TopLoadKey) => ({ ...createInitialDesign(), w: clear + 3.6, h: 60, d: 40, n: 1, wt: [100], secs: [[], [], [], [], [], []], doors: 'none', piecePreset: FOR[what] }) as EditorDesign;
 const bends = (design: EditorDesign, y = 0) => topBends(S, design, cabinetBoards(S, design), y);
 const topOf = (design: EditorDesign) => cabinetBoards(S, design).find(b => b.name === 'Top')!;
 
@@ -49,11 +47,6 @@ test('a television on two feet, by hand: 25 kg each, 25 cm either side of the mi
   // Each foot 150 mm from its support: 25·9.81·150·(3·800² − 4·150²) / 2.3328e10 = 2.886 mm, two of them, ×3.25 with creep: 18.76.
   // Its own 3.74 kg: 5·36.73·800³ / (32·2500·400·5832) = 0.504 mm, ×3.25: 1.64.
   near(bend!.sag, 20.40); near(bend!.limit, 4); assert.equal(bend!.kg, 50); assert.equal(bend!.landing, undefined);
-});
-test('an aquarium 60 cm long, by hand: 75 kg over the middle of an 80 cm run', () => {
-  const [bend] = bends(box(80, 'aquarium-60'));
-  // The line load's a·(3L² − 4a²) added up from 100 to 700 mm and shared by 600: 3.95e8; 75·9.81·3.95e8 / 2.3328e10 = 12.458 mm, ×3.25: 40.49.
-  near(bend!.sag, 42.13); near(bend!.limit, 800 / 300); assert.equal(bend!.kg, 75);
 });
 test('someone on a seat, by hand: 110 kg in the middle of a 60 cm run, twice that when they sit down', () => {
   const [bend] = bends(box(60, 'people'));
@@ -80,19 +73,13 @@ test('two people have room on a seat 120 cm wide, one on less; a television\'s f
   assert.deepEqual(tv.over({ w: 200, d: 40 }, { x0: 101, x1: 165 }).map(s => s.from), [67, 133]);
 });
 
-test('what is offered: things and a television or a tank on a top, people or things on a seat; nothing high up, sloped or in a kitchen', () => {
-  const offered = (design: EditorDesign, y = 0) => topLoadsFor(S, design, y).map(l => l.key), at = (preset: string) => createEditorState(S, preset);
-  for (const { id } of PIECE_PRESETS) {
-    const seat = id === 'storage-bench' || id === 'window-seat', design = at(id);
-    if (design.h <= TOP_LOAD_HEIGHT) assert.deepEqual(offered(design), seat ? ['people', 'everyday'] : ['everyday', 'television', 'aquarium-60', 'aquarium-100'], id);
-    else assert.deepEqual(offered(design), [], id);
-    if (design.h <= TOP_LOAD_HEIGHT) assert.equal(topLoadOffer(design).find(o => o.chosen)!.key, seat ? 'people' : id === 'tv-unit' ? 'television' : 'everyday', id);
-  }
-  assert.deepEqual(offered(at('sideboard'), 100), [], 'hung with its top at 180 cm');
+test('what a top is for is its preset\'s, else everyday things; nothing high up, sloped or in a kitchen', () => {
+  const what = (design: EditorDesign, y = 0) => topLoadOf(S, design, y)?.key, at = (preset: string) => createEditorState(S, preset);
+  assert.deepEqual(['storage-bench', 'window-seat', 'tv-unit', 'sideboard', 'bookcase'].map(id => what(at(id))), ['people', 'people', 'television', 'everyday', undefined]);
+  assert.equal(what(at('sideboard'), 100), undefined, 'hung with its top at 180 cm');
   assert.equal(takesTopLoad(createEditorState(S)), false, 'a wardrobe is too high');
-  assert.deepEqual(offered(createKitchenDesign(S, 'base') as EditorDesign), []);
-  assert.deepEqual(offered({ ...at('sideboard'), shape: { template: 'sloped', top: [{ x: 0, y: 60 }, { x: 180, y: 80 }] } } as unknown as EditorDesign), []);
-  assert.deepEqual(topLoadOffer(at('chest')).filter(o => o.blocked).map(o => [o.key, o.blocked]), [['aquarium-100', 'It is longer than the top.']]);
+  assert.equal(what(createKitchenDesign(S, 'base') as EditorDesign), undefined);
+  assert.equal(what({ ...at('sideboard'), shape: { template: 'sloped', top: [{ x: 0, y: 60 }, { x: 180, y: 80 }] } } as unknown as EditorDesign), undefined);
 });
 
 /** Wider than this, six bays under a seat no thicker than its drawers leave room for do not hold people; and a television's top,
@@ -143,7 +130,7 @@ test('a thick top is one a workshop can join: no blocking finding on a piece tha
 test('a new bench or window seat starts with the thinnest seat that holds people, as high as before', () => {
   for (const [id, h] of [['storage-bench', 45], ['window-seat', 48]] as const) {
     const design = createEditorState(S, id);
-    assert.deepEqual([design.h, topThicknessMm(S, design), design.onTop], [h, 25, undefined], id);
+    assert.deepEqual([design.h, topThicknessMm(S, design)], [h, 25], id);
     const thin = withTop(S, design, { thicknessMm: null });
     assert.ok('design' in thin && bends(thin.design).some(b => topUse(b) > NEAR), `${id}: 18 mm would not`);
     assert.deepEqual(aboutTop(createEditorState(S, id)).map(f => f.title), [], id);
@@ -165,7 +152,6 @@ const savedBench = () => { const thin = withTop(S, createEditorState(S, 'storage
 test('a saved bench opens as it was, is told its seat is too weak, and one tap gives it one that holds, one undo step', () => {
   const codec = createProjectCodec({ studioCtx: S }), mapper = createEditorMapper({ studioCtx: S }), old = savedBench();
   const text = codec.serializeProject(mapper.sceneToProject(createProject('p', 'Hall'), { wardrobes: [{ id: 1, name: 'Bench', x: 0, y: 0, z: 0, angle: 0, state: old as never }], activeWardrobe: 1, nextWardrobeId: 2 } as never));
-  assert.ok(!text.includes('onTop'), 'nothing of it is written where it is what a bench is for');
   const opened = mapper.projectToScene(codec.deserializeProject(text))!.wardrobes[0]!.state;
   assert.deepEqual(cabinetBoards(S, opened).map(b => [b.name, b.x0, b.y0, b.z0, b.x1, b.y1, b.z1]), cabinetBoards(S, old).map(b => [b.name, b.x0, b.y0, b.z0, b.x1, b.y1, b.z1]));
 
@@ -181,60 +167,26 @@ test('a saved bench opens as it was, is told its seat is too weak, and one tap g
   assert.deepEqual(bench.undo, [before], 'one step, which takes it back');
 });
 
-test('an aquarium bends a sideboard\'s top; where no thicker one alone holds it an upright comes first, then the top', () => {
-  const board = checked({ ...createEditorState(S, 'sideboard'), onTop: 'aquarium-100' }), [found] = aboutTop(board.now());
-  assert.match(found!.title, /^W7 Top bends \d+(\.\d)? mm with 226 kg \(aquarium, 100 cm\), \d+% of its limit$/);
+test('where no thicker top alone holds what is on it an upright comes first; where one does, the finding brings the action', () => {
+  const thin = (preset: string, w: number) => { const top = withTop(S, createEditorState(S, preset, false, { w }), { thicknessMm: null }); assert.ok('design' in top); return top.design; };
+  const [found] = aboutTop(thin('tv-unit', 360));
+  assert.match(found!.title, /^W7 Top bends \d+(\.\d)? mm with 50 kg \(television\), \d+% of its limit$/);
   assert.deepEqual(found!.fixes.map(f => f.label), ['Split the bay', 'Show']);
   assert.match(found!.why, /No thicker top holds it here without an upright under it\.$/);
-  const small = checked({ ...createEditorState(S, 'sideboard'), onTop: 'aquarium-60' });
-  assert.equal(aboutTop(small.now())[0]!.fixes[0]!.label, 'Thicker top');
-  assert.ok(small.tap('Thicker top'));
-  assert.deepEqual(aboutTop(small.now()), []);
-  assert.deepEqual(checks(small.now()).filter(f => f.severity === 'blocking'), [], 'and nothing stops it being built');
-  assert.equal(thickerTop(S, small.now()), null, 'its own holds already');
+  const desk = checked(thin('desk', 240)), fix = aboutTop(desk.now())[0]!.fixes[0]!;
+  assert.equal(fix.label, 'Thicker top');
+  assert.deepEqual(fixAsActions(fix.action, 3), [{ do: 'top', piece: 3, thickness: '38' }], 'as an agent is told it');
+  assert.ok(desk.tap('Thicker top'));
+  assert.deepEqual(aboutTop(desk.now()), []);
+  assert.deepEqual(checks(desk.now()).filter(f => f.severity === 'blocking'), [], 'and nothing stops it being built');
+  assert.equal(thickerTop(S, desk.now()), null, 'its own holds already');
 });
-
 test('what the piece hangs from or stands on carries what is on its top too', () => {
   const load = (design: EditorDesign, y: number, kind: string) => buildModel(S, { pieces: [{ id: 7, name: 'P', x: 0, y, z: 0, angle: 0, design }] }).pieces[0]!.loads.find(l => l.kind === kind);
-  const hung = checked(createEditorState(S, 'sideboard'));
+  const hung = checked(createEditorState(S, 'tv-unit'));
   assert.ok(hung.commands.setPieceStand('wall'), hung.said.join('; '));
-  const { state, y } = hung.scene.wardrobes[0]!, light = load(state, y!, 'hanger-load'), heavy = load({ ...state, onTop: 'aquarium-100' }, y!, 'hanger-load');
+  const { state, y } = hung.scene.wardrobes[0]!, heavy = load(state, y!, 'hanger-load'), light = load({ ...state, piecePreset: undefined }, y!, 'hanger-load');
   assert.ok(light && heavy, 'its hangers are checked');
-  near(heavy.kg - light.kg, 226 - 15 * state.w * state.d / 1e4);
+  near(heavy.kg - light.kg, 50 - 15 * state.w * state.d / 1e4);
   assert.equal(heavy.sure, light.sure, 'what a top is for is never certain, so it never blocks');
-  const found = checks({ ...state, onTop: 'aquarium-100' }, y!).find(f => f.id.startsWith('engineering:hanger-load'));
-  assert.ok(found && found.severity === 'warning' && /226|hangs/.test(found.title), found?.title ?? 'a tank on a wall-hung piece is found');
-});
-
-test('Size sets it in one step, keeps only what differs, and says why something does not go on', () => {
-  const { commands, now, undo, said } = checked(createEditorState(S, 'tv-unit'));
-  assert.equal(commands.setOnTop('television'), false, 'it is for one already'); assert.equal(undo.length, 0);
-  assert.ok(commands.setOnTop('aquarium-60')); assert.equal(now().onTop, 'aquarium-60'); assert.equal(undo.length, 1);
-  assert.ok(commands.setOnTop('television')); assert.ok(!('onTop' in now()), 'what it is for is not saved');
-  assert.equal(commands.setOnTop('people'), false); assert.equal(said.at(-1), 'That does not go on this top.');
-  const chest = checked(createEditorState(S, 'chest'));
-  assert.equal(chest.commands.setOnTop('aquarium-100'), false); assert.equal(chest.said.at(-1), 'It is longer than the top.');
-  const high = checked(createEditorState(S, 'sideboard'), 100);
-  assert.equal(high.commands.setOnTop('television'), false); assert.equal(high.said.at(-1), 'This top is too high to put things on.');
-});
-
-test('it is kept when the piece is saved, copied and drawn again, and goes back with a reset', () => {
-  const { scene, commands, now } = checked({ ...createEditorState(S, 'sideboard'), onTop: 'aquarium-60' }), codec = createProjectCodec({ studioCtx: S }), mapper = createEditorMapper({ studioCtx: S });
-  const opened = mapper.projectToScene(codec.deserializeProject(codec.serializeProject(mapper.sceneToProject(createProject('p', 'Room'), scene))));
-  assert.equal(opened!.wardrobes[0]!.state.onTop, 'aquarium-60');
-  assert.equal(commands.addCabinet(true)!.state.onTop, 'aquarium-60'); scene.activeWardrobe = 7;
-  const sketch = createSketchCommands({ active: () => scene.wardrobes[0]!, checkpoint() {}, studioCtx: S }), read = sketch.read(); assert.ok(read.ok);
-  assert.deepEqual(sketch.redraw(read.sketch), []); assert.equal(now().onTop, 'aquarium-60');
-  commands.resetCabinet(); assert.equal(now().onTop, undefined);
-});
-
-test('an agent says what is on a top and reads it back; what does not go on is refused with the reason', () => {
-  const spec = (piece: string, what?: string) => ({ specVersion: 1, storage: [{ piece, ...(what ? { steps: [{ do: 'on-top', what }] } : {}) }] });
-  const reads = (piece: string, what?: string) => { const { result } = checkSpecFor(S, spec(piece, what)); assert.ok(result.ok, JSON.stringify(result)); return result.report.wardrobes[0]!.onTop; };
-  assert.deepEqual([reads('storage-bench'), reads('tv-unit'), reads('sideboard'), reads('bookcase')], ['people', 'television', 'everyday', undefined]);
-  assert.equal(reads('sideboard', 'aquarium-100'), 'aquarium-100');
-  const { result } = checkSpecFor(S, spec('chest', 'aquarium-100'));
-  assert.ok(!result.ok); assert.match(result.problems[0]!.path, /steps\[0\]/); assert.match(result.problems[0]!.message, /longer than the top/);
-  assert.match(JSON.stringify(inspectSpecFor(S, spec('sideboard', 'aquarium-60'), 'eur', { includePrices: false })), /Top bends [^"]*aquarium, 60 cm[^}]*"fixes":\["Thicker top"/);
-  assert.deepEqual(fixAsActions(aboutTop({ ...createEditorState(S, 'sideboard'), onTop: 'aquarium-60' })[0]!.fixes[0]!.action, 3), [{ do: 'top', piece: 3, thickness: '38' }], 'the finding comes with the action that puts it right');
 });
