@@ -41,6 +41,8 @@ readonly studio: import('../../domain/catalog/business-profile').StudioSettings;
 readonly heights: Pick<ReturnType<typeof import('./height-offer').createHeightOffer>, 'offers' | 'userSet'>;
 /** What the last edit left uncomfortable on the chosen piece, offered over the toolbar (comfort-offer.ts). */
 readonly comfort: ReturnType<typeof import('./comfort-offer').createComfortOffer>['offers'];
+/** What the prices beside the quality levels are in; undefined where a studio shows none. */
+readonly currency: () => import('../../domain/credits/credit-catalog').CreditCurrency | undefined;
 /** Product analytics: a tool of the toolbar used, a suggestion taken or closed, a piece fitted (analytics-events.ts). */
 readonly track?: ((event: 'tool_used', properties: { tool: string; part: string; from: 'bar' | 'more' | 'suggestion' }) => void)
   & ((event: 'next_step_suggested', properties: { step: string; outcome: 'taken' | 'closed' }) => void)

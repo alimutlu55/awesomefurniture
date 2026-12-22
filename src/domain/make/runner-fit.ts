@@ -57,11 +57,14 @@ export type RunnerMove<D> = { readonly ok: true; readonly design: D } | { readon
 export function moveToRunner<D extends EditorDesign>(studioCtx: StudioContext, design: D, id: string): RunnerMove<D> {
   const moved = withHardwareVariant(studioCtx, design, RUNNER_ENTRY.key, id), refused = refusalOf(studioCtx, design, id);
   if (!refused) return { ok: true, design: moved };
+  let { why } = refused;
   if (refused.walls) for (const boxes of [usualBoxes, boxesCarried]) {
-    const next = boxes(studioCtx, moved);
-    if (next && !refusalOf(studioCtx, next, id, design)) return { ok: true, design: next };
+    const next = boxes(studioCtx, moved), still = next && refusalOf(studioCtx, next, id, design);
+    if (next && !still) return { ok: true, design: next };
+    // Its walls can be had thinner or thicker, so what stops the piece is what stops it then: its depth, say.
+    if (still && !still.walls) why = still.why;
   }
-  return { ok: false, why: refused.why };
+  return { ok: false, why };
 }
 
 /** What to say of a piece put on another runner whose drawer boxes changed with it; undefined where they are as they were. */

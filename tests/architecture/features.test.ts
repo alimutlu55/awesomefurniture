@@ -211,8 +211,8 @@ test('every surface filters disabled features through featuresPort and the regis
   const allowed = (actionKey: string) => port.action(actionKey);
 
   const wardrobeKeys = (compact: boolean) => contextualActions('wardrobe', undefined, compact, allowed).map(([k]) => k);
-  assert.deepEqual(wardrobeKeys(false), ['add-item', 'resize', 'fronts', 'handles', 'open-fronts', 'more', 'undo', 'redo']);
-  assert.deepEqual(wardrobeKeys(true), ['add-item', 'resize', 'fronts', 'handles', 'open-fronts', 'more', 'undo', 'redo']);
+  assert.deepEqual(wardrobeKeys(false), ['add-item', 'resize', 'fronts', 'handles', 'quality', 'open-fronts', 'more', 'undo', 'redo']);
+  assert.deepEqual(wardrobeKeys(true), ['add-item', 'resize', 'fronts', 'handles', 'quality', 'more', 'undo', 'redo']);
   assert.ok(!(furnitureMoreFor('wardrobe', true, allowed) ?? []).some(([k]) => k === 'auto'));
   assert.deepEqual((furnitureMoreActionsFor('wardrobe', allowed) ?? []).map(([k]) => k), ['duplicate', 'reset', 'remove']);
   assert.ok(!contextualActions('wall', undefined, false, allowed).some(([k]) => k === 'more'), 'a wall has no More: Split is on its bar, Remove on the bin');

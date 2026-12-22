@@ -43,9 +43,10 @@ import { createEditorTools } from './editor-tools';
 import { createPanelCloseUp } from './panel-close-up';
 import { createNextSteps } from './next-steps';
 import { roomToolAction } from './room-tool-actions.js';
+import { createQualityTool } from './bindings/quality';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings(ports) {
-    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track, heights, comfort} = ports;
+    const { dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, studioCtx, offer, studio , track, heights, comfort, currency } = ports;
     const { offersItemType } = createItemTypeChoices({ studioCtx });
     const { leafToolState, partCapabilitiesFor, leafControls } = createFrontActions({ studioCtx });
     const { partContext } = createPieceContext({ studioCtx, selectionState, model, renderState }), { lookIntoDrawer } = createInsertRow({ studioCtx });
@@ -235,6 +236,8 @@ export function mountEditorBindings(ports) {
         }
         group.append(child);
     }
+    createQualityTool({ studioCtx, body, view: $('#view'), motion: dom.matchMedia('(prefers-reduced-motion: reduce)'), model, sceneCommands, pieces: tools.pieces,
+        currency, frontMotion: renderState.frontMotion, interactionState, rendering, inspector, lifetime });
     const leftHeader = document.createElement('div');
     leftHeader.className = 'ph left-ph';
     const leftTitle = document.createElement('b');

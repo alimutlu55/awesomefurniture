@@ -101,9 +101,9 @@ test('Fronts shows a row of runners only for a piece with drawers and more than 
   assert.deepEqual(shown(studio(), piece(studio(), 'chest').state), [['bottom-mount', OWN], 'bottom-mount']);
   assert.equal(shown(studio(), piece(studio(), 'bookcase').state), undefined, 'no drawers');
   assert.equal(shown(single(), piece(single(), 'chest').state), undefined, 'one runner offered');
-  assert.deepEqual(shown(PLATFORM_STUDIO, piece(PLATFORM_STUDIO, 'chest').state), [['bottom-mount', 'hidden-mount'], 'bottom-mount']);
+  assert.deepEqual(shown(PLATFORM_STUDIO, piece(PLATFORM_STUDIO, 'chest').state), [['bottom-mount', 'hidden-mount', 'hidden-mount-60'], 'bottom-mount']);
   // A piece on the app's runner in a studio that offers only its own keeps it, shown first and chosen.
-  const only = studio(r => { r.allow = []; r.declined = ['bottom-mount', 'hidden-mount']; (r as unknown as { defaults: unknown }).defaults = { pieces: { wardrobe: OWN, kitchen: OWN } }; });
+  const only = studio(r => { r.allow = []; r.declined = ['bottom-mount', 'hidden-mount', 'hidden-mount-60']; (r as unknown as { defaults: unknown }).defaults = { pieces: { wardrobe: OWN, kitchen: OWN } }; });
   assert.deepEqual(shown(only, piece(studio(), 'chest').state), [['bottom-mount', OWN], 'bottom-mount']);
   assert.equal(shown(only, piece(only, 'chest').state), undefined);
 });

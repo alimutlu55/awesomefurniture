@@ -8,6 +8,7 @@ import { sceneMeasurementBadge } from '../editor/scene-measurement-badge';
 import { createShapeHandleButtons } from './shape-handle-buttons';
 import { createCabinetMaterials } from './cabinet-materials';
 import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
+import { showThickTape } from './thick-tape-3d';
 import { createFrameGeometry, panelBuilder } from './frame-geometry';
 import { createMethodModels } from './method-models';
 import { notchBoard } from './notched-board-3d';
@@ -384,7 +385,6 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
         placeShapeHandles();
         const design = getRenderDesign();
         productContact(renderState.Gr, null, new THREE.Vector3(0, design.h/2, 0), Math.max(100, design.w, design.h, design.d));
-
     }
     /** The insertion cursors are editor state, not the design: when only they moved, the build is skipped, so
      * their markers are moved here to where the shape inspector now puts them. */

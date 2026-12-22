@@ -118,7 +118,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
         endPanelThicknessMm: construction('endPanelDefaultThickness'),
         ventGrilleWidthMm: construction('ventGrilleWidth'), ventGrilleHeightMm: construction('ventGrilleHeight'),
         stockLengthMm: construction('stockLength'), stockWidthMm: construction('stockWidth'),
-        sawKerfMm: construction('sawKerf'), stockTrimMm: construction('stockTrim'), edgePreMillMm: construction('edgePreMill'), ...cornerConstructionSchema,
+        sawKerfMm: construction('sawKerf'), stockTrimMm: construction('stockTrim'), edgePreMillMm: construction('edgePreMill'), edgeTapeMm: construction('edgeTape'), ...cornerConstructionSchema,
         topRailDepthMm: construction('topRailDepth'), wallStripOverMm: construction('wallStripOver'), topThicknessMm: construction('topThickness'),
         topFrontReachMm: construction('topFrontReach'), topSideReachMm: construction('topSideReach'), topEdgeRadiusMm: construction('topEdgeRadius'),
         topSlantEdgeMm: construction('topSlantEdge'), fittingHeightsMm: fittingHeightsMm.optional(),
