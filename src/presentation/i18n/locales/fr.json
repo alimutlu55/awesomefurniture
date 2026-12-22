@@ -789,6 +789,7 @@
   "This kitchen already reaches the wall.": "Cette cuisine arrive déjà au mur.",
   "These cabinets cannot share that length: at their widest the kitchen is {0:n} cm long.": "Ces meubles ne peuvent pas se partager cette longueur : à leur largeur maximale, la cuisine mesure {0} cm.",
   "{0} cannot be {1:n} cm wide.": "{0} ne peut pas mesurer {1} cm de large.",
+  "{0} is not listed {1:n} mm thick, and this piece has boards that thick. Ask your supplier, or choose another finish.": "{0} n’est pas répertorié en {1} mm d’épaisseur, et ce meuble a des panneaux de cette épaisseur. Demandez à votre fournisseur ou choisissez une autre finition.",
   "There is no room for {0} once the kitchen is fitted.": "Il n'y a plus de place pour {0} une fois la cuisine ajustée.",
   "Empty room": "Pièce vide",
   "All furniture": "Tous les meubles",

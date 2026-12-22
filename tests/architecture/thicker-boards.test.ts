@@ -1,6 +1,8 @@
 import { PLATFORM_CATALOG, PLATFORM_STUDIO } from '../helpers/platform-catalog';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createEditorModel } from '../../src/application/projects/editor-model';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createPieceDescriber } from '../../src/application/spec/describe-piece';
 import { SPEC_STEPS } from '../../src/application/spec/spec-steps';
@@ -98,4 +100,22 @@ test('25 mm boards · a piece cut from the 25 mm stock throughout is described b
   const { describeDress } = createPieceDescriber({ studioCtx: PLATFORM_STUDIO });
   const finishes = describeDress(bookcase('egger-h1318-st10-board-25') as never, false).finishes;
   assert.equal(finishes['carcass'], 'egger-h1318-st10');
+});
+
+test('25 mm boards · a finish not listed that thick is taken and told once; one that is, or a piece without such boards, says nothing', () => {
+  const model = createEditorModel(PLATFORM_STUDIO), said: string[] = [], [first] = model.scene.wardrobes;
+  const commands = createSceneCommands(() => model.scene, { studioCtx: PLATFORM_STUDIO, checkpoint: () => {}, discardCheckpoint: () => {}, report: m => { said.push(m); } });
+  const shelved = [structuredClone(first!), structuredClone(first!)].map((piece, i) => Object.assign(piece, { id: 10 + i, x: 200 * (i + 1), state: bookcase('egger-h1318-st10') }));
+  model.scene.wardrobes.push(...shelved as typeof model.scene.wardrobes);
+  const lacquer = carcassBoards.find(d => d.construction === 'lacquered_mdf')!;
+  const paint = (id: string) => commands.paintEveryPiece({ kind: 'decor', zone: 'carcass', id });
+  assert.equal(paint('egger-u702-st9'), 3);
+  assert.deepEqual(said, []);
+  assert.equal(paint(lacquer.id), 3, 'no piece is refused');
+  for (const piece of shelved) assert.equal(resolveMaterials(piece.state).carcassDecorId, lacquer.id);
+  assert.deepEqual(said, [`${lacquer.name} (${decorCode(lacquer)}) is not listed 25 mm thick, and this piece has boards that thick. Ask your supplier, or choose another finish.`]);
+  // From one lacquered board to another nothing is lost.
+  said.length = 0;
+  paint(carcassBoards.filter(d => d.construction === 'lacquered_mdf')[1]!.id);
+  assert.deepEqual(said, []);
 });
