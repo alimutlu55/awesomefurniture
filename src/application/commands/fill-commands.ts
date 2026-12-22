@@ -28,8 +28,10 @@ export function createFillCommands({ getScene, active, checkpoint, discardCheckp
     const all = measureAround(getScene(), cabinet, ['left', 'right']).gaps.map(g => ({ ...g, distance: exact(g) })), gaps = all.filter(g => g.distance > .05);
     // A unit in a run slides and widens a little either side, to close a gap in its run.
     if (standsInRuns(cabinet.state)) return gaps.filter(g => g.distance <= FILL_REACH);
-    // A built-in fills only between two things: with open floor on one side there is no wall to fill to.
-    return all.some(g => g.side === 'left') && all.some(g => g.side === 'right') ? gaps : [];
+    // A built-in fills only between two things: with open floor on one side there is no wall to fill to. A gap its filler
+    // strip closes is filled already.
+    const strips = Object.keys(cabinet.state.wallStrips ?? {});
+    return all.some(g => g.side === 'left') && all.some(g => g.side === 'right') ? gaps.filter(g => !strips.includes(g.side)) : [];
   };
   /** How much wider it can grow: the gaps, but never past the widest this kind of furniture is made. */
   const room = (cabinet: EditorCabinet | undefined) => {

@@ -13,6 +13,7 @@ import { bindSceneReset } from './scene-reset';
 import { createResizePresenter } from './resize-presenter.js';
 import { mountResizeFields } from './resize-fields.js';
 import { bindPieceStandFields } from './piece-stand-fields';
+import { bindWallStripFields } from './wall-strip-fields';
 import { bindBayFloorField } from './bay-floor-field';
 import { bindDividerClose, bindDividerGap, bindDividerHeight, bindDividerRemove } from './bindings/divider.js';
 import { bindSecMinus, bindSecPlus, bindSectionDiagram } from './bindings/sections.js';
@@ -55,6 +56,7 @@ export function mountEditorBindings(ports) {
     bindSceneReset({ dom, selectionState, interactionState, plannerState, shellState, inspector,
         interactions, planner, shell, camera, sceneCommands, lifetime });
     bindPieceStandFields({ dom, inspector, sceneCommands, lifetime });
+    bindWallStripFields({ dom, model, inspector, sceneCommands, lifetime });
     mountResizeFields({ dom, lifetime, model, history, refresh: () => inspector.update(true),
         fields: [{ input: $('#iw'), axis: 'width' }, { input: $('#ih'), axis: 'height' },
             { input: $('#dgap0'), axis: 'before' }, { input: $('#dgap1'), axis: 'after' }],

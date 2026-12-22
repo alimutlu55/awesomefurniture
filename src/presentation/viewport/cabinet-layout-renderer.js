@@ -10,6 +10,7 @@ import { createCabinetMaterials } from './cabinet-materials';
 import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
 import { createFrameGeometry, panelBuilder } from './frame-geometry';
 import { createMethodModels } from './method-models';
+import { createWallStripModels } from './wall-strips-3d';
 import { resolveShape, isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { hasRoundedCorner } from '../../domain/wardrobe/shape/piece-corners';
 import { createDoorRenderer } from './door-renderer';
@@ -32,7 +33,7 @@ import { requireStudioCtx } from '../../domain/catalog/studio-context';
 export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefined, getWidthSegments = () => [], getSideRoom = () => undefined, dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
     requireStudioCtx(studioCtx, 'createCabinetLayoutRenderer');
     const { roofDividerMesh } = createRoofDividerMesh({ studioCtx });
-    const { renderPieceMethods } = createMethodModels({ studioCtx });
+    const { renderPieceMethods } = createMethodModels({ studioCtx }), { renderWallStrips } = createWallStripModels({ studioCtx });
     const { renderCabinetFrame, renderUpright } = createFrameGeometry({ studioCtx });
     const { renderCabinetDoors } = createDoorRenderer({ studioCtx });
     const { addCabinetLighting, addFloorShadow } = createCabinetAccents({ studioCtx });
@@ -153,9 +154,8 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
         // The carcass, then the base its methods build (a plinth frame; legs and their board, a kitchen unit's board the run's).
         // Cut as Make cuts it, with the fronts a corner's return clips (its hinge posts are where those fronts hang).
         const boards = cabinetBoards(studioCtx, getRenderDesign(), getWidthSegments());
-        renderCabinetFrame(getRenderDesign(), box, prism, materials, boards);
-        renderPieceMethods(getRenderDesign(), renderState.Gr, { box, prism, materials, boards });
-        addCabinetVentilation(getRenderDesign(), box, mh);
+        renderCabinetFrame(rd, box, prism, materials, boards); addCabinetVentilation(rd, box, mh);
+        renderPieceMethods(rd, renderState.Gr, { box, prism, materials, boards }); renderWallStrips(rd, renderState.Gr, { box, prism, materials, boards, resources });
         /** Section-local outline of a span between the floor and the top (each following a rounded corner's curve), in
          * cabinet-centred coordinates. */
         const sectionOutline = (i, sx, x0, x1, y0 = 0) => [...geometry.floorOutline(i, x0, x1).map(p => ({ x: sx + p.x, y: iy + p.y + y0 })), ...geometry.ceilingOutline(i, x0, x1).reverse().map(p => ({ x: sx + p.x, y: iy + p.y }))];
