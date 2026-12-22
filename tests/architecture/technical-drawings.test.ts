@@ -156,7 +156,7 @@ test('each cabinet has its own sheet to be made from: front, inside and a sectio
   const sheet = sheetNamed('K2  Base cabinet');
   assert.deepEqual(sheet.views.map(v => v.title), ['Front', 'Inside', 'Section A–A']);
   const sizes = sheet.views[0]!.items.filter(i => i.kind === 'note' && i.small).map(i => i.kind === 'note' && i.lines[0]);
-  assert.deepEqual(sizes, ['597 × 294', '597 × 276', '597 × 201'], 'every front written with its width and height, 3 mm smaller than its opening');
+  assert.deepEqual(sizes, ['597 × 289', '597 × 289', '597 × 193'], 'every front written with its width and height, 3 mm smaller than its opening, the two pan drawers\' alike');
 });
 
 test('the cutting list: every board as built, length with the grain, the run\'s worktop and plinth', () => {
@@ -167,24 +167,19 @@ test('the cutting list: every board as built, length with the grain, the run\'s 
     'Side 1 762 580 18 Board 18 · Egger W1100 ST9 L1',
     'Base 1 564 575 18 Board 18 · Egger W1100 ST9 L1',
     'Back 1 756 576 6 Back panel 6 —',
-    'Drawer front 1 294 597 18 Front 18 · Egger W1100 ST9 L2 W2',
-    'Drawer front 1 276 597 18 Front 18 · Egger W1100 ST9 L2 W2',
-    'Drawer front 1 201 597 18 Front 18 · Egger W1100 ST9 L2 W2',
+    'Drawer front 2 289 597 18 Front 18 · Egger W1100 ST9 L2 W2',
+    'Drawer front 1 193 597 18 Front 18 · Egger W1100 ST9 L2 W2',
     // Each drawer box: a box front behind its applied front, two sides between it and a back as wide as the box, and a
-    // bottom in their grooves (drawer-box.ts).
-    'Box front 1 539 247.5 18 Board 18 · Egger W1100 ST9 L1',
-    'Box side 1 514 247.5 18 Board 18 · Egger W1100 ST9 L1',
-    'Box side 1 514 247.5 18 Board 18 · Egger W1100 ST9 L1',
-    'Box back 1 539 247.5 18 Board 18 · Egger W1100 ST9 L1',
+    // bottom in their grooves (drawer-box.ts). The two pan drawers' are the same.
+    'Box front 2 539 242.5 18 Board 18 · Egger W1100 ST9 L1',
+    'Box side 2 514 242.5 18 Board 18 · Egger W1100 ST9 L1',
+    'Box side 2 514 242.5 18 Board 18 · Egger W1100 ST9 L1',
+    'Box back 2 539 242.5 18 Board 18 · Egger W1100 ST9 L1',
     'Box bottom 3 517 528 6 Back panel 6 —',
-    'Box front 1 539 236 18 Board 18 · Egger W1100 ST9 L1',
-    'Box side 1 514 236 18 Board 18 · Egger W1100 ST9 L1',
-    'Box side 1 514 236 18 Board 18 · Egger W1100 ST9 L1',
-    'Box back 1 539 236 18 Board 18 · Egger W1100 ST9 L1',
-    'Box front 1 539 154.5 18 Board 18 · Egger W1100 ST9 L1',
-    'Box side 1 514 154.5 18 Board 18 · Egger W1100 ST9 L1',
-    'Box side 1 514 154.5 18 Board 18 · Egger W1100 ST9 L1',
-    'Box back 1 539 154.5 18 Board 18 · Egger W1100 ST9 L1',
+    'Box front 1 539 146.5 18 Board 18 · Egger W1100 ST9 L1',
+    'Box side 1 514 146.5 18 Board 18 · Egger W1100 ST9 L1',
+    'Box side 1 514 146.5 18 Board 18 · Egger W1100 ST9 L1',
+    'Box back 1 539 146.5 18 Board 18 · Egger W1100 ST9 L1',
   ]);
   const run = allRowsOf('Cutting list').filter(r => r[1] === 'Worktop' || r[1] === 'Plinth').map(r => r.slice(0, 6).join(' '));
   assert.deepEqual(run, ['K2 Worktop 1 600 600 40', 'K1 Plinth 1 600 80 18', 'K2 Plinth 1 600 80 18'], 'the worktop over the base unit; a plinth under each floor unit, 100 apart');

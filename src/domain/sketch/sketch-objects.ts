@@ -1,12 +1,13 @@
 import { hasTrait } from '../wardrobe/fittings';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { horizontalDividerUnderside } from '../wardrobe/carcass';
-import { mm, type SketchBoard, type SketchItem, type SketchPath, type SketchRect } from './sketch';
+import { horizontalDividerUnderside, wardrobePanelThickness } from '../wardrobe/carcass';
+import { overlaysDrawers } from '../wardrobe/drawer-fronts';
+import { mm, sketchGeometry, type SketchBoard, type SketchItem, type SketchPath, type SketchRect } from './sketch';
 import { boardOf, markSpace, panelId, type SketchDrawing, type SketchPanel } from './sketch-panels';
 import type { Recognition, RecognizedCell } from './sketch-recognize';
 import { FILL_KIND } from './sketch-rules';
-import { byPlace, fittingsIn } from './sketch-fittings';
+import { byPlace, fittingsIn, keptItem, standsIn } from './sketch-fittings';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -31,6 +32,7 @@ export interface SketchObject extends ObjectRef {
   readonly board?: 'h' | 'v' | undefined;
 }
 
+const E = .05;
 export const cellOfPath = (piece: Pick<SketchPiece, 'seen'>, path: SketchPath) => piece.seen.cells.find(c => c.path === path);
 export const sizeOf = (r: SketchRect) => ({ w: mm(r.x1 - r.x0), h: mm(r.y1 - r.y0) });
 /** A fitting that is a shelf right across its space: a board, with the room over it. */
@@ -39,7 +41,21 @@ export const isRail = (it: Pick<SketchItem, 'k'>) => hasTrait(it.k, 'fixedRail')
 
 /** Every fitting in a space, measured from the space's bottom left, whatever way the space is filled. */
 export const itemsOf = (studioCtx: StudioContext, piece: SketchPiece, cell: RecognizedCell): readonly SketchItem[] =>
-  cell.cell.fill === 'empty' ? [] : fittingsIn(studioCtx, piece.design, cell.cell, sizeOf(cell.room), piece.offers);
+  cell.cell.fill === 'empty' ? [] : drawersAsBuilt(studioCtx, piece, cell) ?? fittingsIn(studioCtx, piece.design, cell.cell, sizeOf(cell.room), piece.offers);
+
+/** The drawers spread in a space as the piece has them, where their fronts show over its carcass: they are set out by their
+ * fronts (sketch-fittings.ts evenFills), so each is taken hold of where it stands. Nothing where the piece in hand has no
+ * such drawers there (it was built before the drawing changed). */
+function drawersAsBuilt(studioCtx: StudioContext, { design, seen: { box } }: SketchPiece, { cell, room }: RecognizedCell): readonly SketchItem[] | undefined {
+  if (cell.fill !== 'drawers' || !box || !overlaysDrawers(design)) return undefined;
+  const rules = sketchGeometry(studioCtx, design), panel = wardrobePanelThickness(studioCtx, design), widths = rules.widths(), floor = box.y0 + rules.interiorFloor();
+  const from = widths.map((_, i) => widths.slice(0, i).reduce((x, w) => x + w + panel, box.x0 + panel)), bay = from.filter(x => room.x0 > x - E).length - 1, left = from[bay];
+  if (left === undefined) return undefined;
+  const space: SketchRect = { x0: room.x0 - left, x1: room.x1 - left, y0: room.y0 - floor, y1: room.y1 - floor }, within = standsIn(space);
+  const items = rules.computeLayout(bay).flatMap((p, k) => within(p) ? [keptItem(design.secs[bay]![k]!, { x0: p.x0, x1: p.x1, y0: p.relY0 }, space)] : []).sort(byPlace);
+  const filled = items.length === cell.count && items.every(it => it.k === FILL_KIND.drawers) && Math.abs(items.reduce((h, it) => h + it.h, 0) - (space.y1 - space.y0)) < E;
+  return filled ? items : undefined;
+}
 
 /** Where a fitting of a space stands in the drawing. */
 export function itemRect(cell: RecognizedCell, it: Pick<SketchItem, 'x' | 'y' | 'w' | 'h'>): SketchRect {

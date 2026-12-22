@@ -6,10 +6,10 @@ import { cabinetOpenings, cabinetDoorLeaves, doorJoinAcross, type DoorOpening } 
 import { slides } from '../wardrobe/sliding-doors';
 import { groupOpenings, joinsWithin } from '../wardrobe/door-groups';
 import { leafKey, savedFronts, type LeafSettings } from '../wardrobe/front-styles';
-import type { EditorDesign, EditorDivider } from '../wardrobe/editor-design';
+import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import type { SketchLeaf } from './sketch-rules';
-import { placedBoard, spaceItems } from './sketch-fittings';
-import { sketchGeometry, fillRoom, isSplit, layoutSketch, mm, sketchBays, sketchInterior, splitRect, ownThickness, type PlacedCell, type Sketch, type SketchGlass, type SketchNode, type SketchRect } from './sketch';
+import { evenFills, placedBoard, spaceItems, type DrawerFill } from './sketch-fittings';
+import { sketchGeometry, fillRoom, isSplit, layoutSketch, mm, sketchBays, sketchInterior, splitRect, ownThickness, type PlacedCell, type Sketch, type SketchCell, type SketchGlass, type SketchNode, type SketchRect } from './sketch';
 
 import type { StudioContext } from '../catalog/studio-context';
 /**
@@ -37,15 +37,19 @@ export function sketchToDesign(
   };
   // The frame's corners are the sketch's (its method is set by the command that builds it, sketch-commands.ts).
   if (s.corners) design.corners = s.corners; else delete design.corners;
-  const rules = sketchGeometry(studioCtx, design);
+  const rules = sketchGeometry(studioCtx, design), fills: DrawerFill[] = [];
   bays.forEach((bay, i) => {
+    const put = (fill: SketchCell['fill'], items: readonly EditorItem[]) => {
+      design.secs[i]!.push(...items);
+      if (fill === 'drawers') fills.push({ bay: i, items });
+    };
     const at = (x: number) => mm(x - bay.x0);
     const visit = (node: SketchNode, rect: SketchRect) => {
       const local = { x0: at(rect.x0), x1: at(rect.x1), y0: rect.y0, y1: rect.y1 };
       if (!isSplit(node)) {
         // Its fills in its room (fillRoom): under a rounded corner, up to where the corner starts to curve.
         const room = fillRoom(s, rect, panel, plinthOf(base));
-        design.secs[i]!.push(...spaceItems(studioCtx, design, rules, node, room, { ...local, y1: room.y1 }, offersFitting, local.y1));
+        put(node.fill, spaceItems(studioCtx, design, rules, node, room, { ...local, y1: room.y1 }, offersFitting, local.y1));
         if (node.fill === 'fittings') {
           design.dividers.push(...(node.boards ?? []).map(b => placedBoard(b, i, local)));
           for (const sub of node.rooms ?? []) {
@@ -53,7 +57,7 @@ export function sketchToDesign(
             const subLocal: SketchRect = { x0: mm(local.x0 + sub.rect.x0), x1: mm(local.x0 + sub.rect.x1), y0: mm(local.y0 + sub.rect.y0), y1: mm(local.y0 + sub.rect.y1) };
             const subFill = fillRoom(s, subWorld, panel, plinthOf(base));
             const subCell = { fill: sub.fill, front: 'open' as const, ...(sub.count !== undefined ? { count: sub.count } : {}), ...(sub.items ? { items: sub.items } : {}) };
-            design.secs[i]!.push(...spaceItems(studioCtx, design, rules, subCell, subFill, { ...subLocal, y1: subFill.y1 }, offersFitting, subLocal.y1));
+            put(sub.fill, spaceItems(studioCtx, design, rules, subCell, subFill, { ...subLocal, y1: subFill.y1 }, offersFitting, subLocal.y1));
           }
         }
         return;
@@ -73,6 +77,8 @@ export function sketchToDesign(
   const leaves = hangFronts(studioCtx, s, design, base.doors === 'glass' ? 'glass' : 'hinged', materials);
   // Sliding doors run across the whole front, over every space: they stay until a space is given a door of its own.
   if (!leaves.length && slides(base)) design.doors = base.doors;
+  // With its doors on, it is known which drawers show their fronts over the carcass: those are made equal.
+  design.secs = evenFills(studioCtx, design, fills);
   return { design, leaves };
 }
 

@@ -181,13 +181,14 @@ test('starting sizes · a kitchen unit is no wider than what it holds is made in
 });
 
 test('starting sizes · a new height re-shares a kitchen unit\'s contents in the proportions they have', () => {
+  // Its two pan drawers show equal fronts and the one over them two thirds of that, at every height (drawer-stacks.ts).
   const drawers = createKitchenDesign(PLATFORM_STUDIO, 'base', 'drawers');
-  assert.deepEqual(contents(drawers), ['drawer 27.9', 'drawer 27.9', 'drawer 18.6']);
+  assert.deepEqual(contents(drawers), ['drawer 27.4', 'drawer 29.2', 'drawer 17.8']);
   const taller = startAt(drawers, { h: 90 });
   assert.ok(taller);
   assert.equal(taller.h, 90);
-  // Inside 78.4 (90 less the 8 cm plinth and two 1.8 cm boards), shared 3 : 3 : 2.
-  assert.deepEqual(contents(taller), ['drawer 29.4', 'drawer 29.4', 'drawer 19.6']);
+  // Inside 78.4 (90 less the 8 cm plinth and two 1.8 cm boards), their fronts shared 3 : 3 : 2.
+  assert.deepEqual(contents(taller), ['drawer 28.9', 'drawer 30.7', 'drawer 18.8']);
   // An oven keeps its 60 cm: the piece's own fitting heights clamp the share.
   assert.deepEqual(contents(startAt(createKitchenDesign(PLATFORM_STUDIO, 'base', 'oven-under'), { h: 90 })!), ['drawer 15.17', 'oven 60']);
   assert.deepEqual(contents(startAt(createKitchenDesign(PLATFORM_STUDIO, 'base', 'dishwasher'), { h: 90 })!), ['dishwasher 78.4']);
@@ -270,7 +271,7 @@ test('starting sizes · a starting height is stamped before the limits, which ho
   const drawers = newUnit('drawers', catalog);
   assert.deepEqual(drawers.skipped, []);
   assert.equal(drawers.design.h, 90);
-  assert.deepEqual(contents(drawers.design), ['drawer 29.4', 'drawer 29.4', 'drawer 19.6']);
+  assert.deepEqual(contents(drawers.design), ['drawer 28.9', 'drawer 30.7', 'drawer 18.8']);
   assert.deepEqual(drawers.design.construction?.sizeLimitsMm, { kind: 'baseUnit', h: { min: 900 } });
 });
 
@@ -320,7 +321,7 @@ test('starting sizes · the public app makes every preset as before', () => {
     return [key, `${size(design).join(' × ')}: ${contents(design).join(', ')}`];
   }));
   assert.deepEqual(table, {
-    drawers: '60 × 86 × 58: drawer 27.9, drawer 27.9, drawer 18.6',
+    drawers: '60 × 86 × 58: drawer 27.4, drawer 29.2, drawer 17.8',
     'oven-under': '60 × 86 × 58: drawer 14.4, oven 60',
     lift: '80 × 40 × 35: flap 36.4',
     corner: '100 × 86 × 58: corner 74.4',
@@ -342,8 +343,8 @@ test('starting sizes · a height the contents do not fit in is refused, and the 
   const drawers = newUnit('drawers', low);
   assert.deepEqual(drawers.skipped, []);
   assert.equal(drawers.design.h, 70);
-  // Inside 58.4 (70 less the 8 cm plinth and two 1.8 cm boards), shared 3 : 3 : 2.
-  assert.deepEqual(contents(drawers.design), ['drawer 21.9', 'drawer 21.9', 'drawer 14.6']);
+  // Inside 58.4 (70 less the 8 cm plinth and two 1.8 cm boards), their fronts shared 3 : 3 : 2.
+  assert.deepEqual(contents(drawers.design), ['drawer 21.4', 'drawer 23.2', 'drawer 13.8']);
   // An oven is at least 58 cm: cutlery and oven no longer fit a 58.4 cm inside.
   const oven = newUnit('oven-under', low);
   assert.deepEqual(oven.skipped, [{ key: 'baseUnitDefaultHeight', value: 700, reason: 'does-not-fit' }]);
@@ -361,9 +362,9 @@ test('starting sizes · the oven tower at 150 cm stands on shallower pan drawers
   // The tower stands its oven on two pan drawers (designer review), so a shorter tower shares its height among them and
   // keeps the oven and the microwave in; before, the room under the oven was fixed and a 150 cm tower was refused.
   const short = startAt(createKitchenDesign(PLATFORM_STUDIO, 'tall', 'oven-tower'), { h: 150 })!;
-  assert.deepEqual(short.secs[0]!.map(it => [it.k, it.y ?? 0, it.h]), [['drawer', 0, 19.05], ['drawer', 0, 20.41], ['oven', 0, 58], ['microwave', 0, 36]]);
+  assert.deepEqual(short.secs[0]!.map(it => [it.k, it.y ?? 0, it.h]), [['drawer', 0, 18.8], ['drawer', 0, 20.66], ['oven', 0, 58], ['microwave', 0, 36]]);
   const tall = startAt(createKitchenDesign(PLATFORM_STUDIO, 'tall', 'oven-tower'), { h: 230 })!;
-  assert.deepEqual(tall.secs[0]!.map(it => [it.k, it.y ?? 0, it.h]), [['drawer', 0, 30.06], ['drawer', 0, 32.21], ['oven', 0, 60], ['microwave', 0, 40.8]], 'stacked, in proportion');
+  assert.deepEqual(tall.secs[0]!.map(it => [it.k, it.y ?? 0, it.h]), [['drawer', 0, 30.2], ['drawer', 0, 32.08], ['oven', 0, 60], ['microwave', 0, 40.8]], 'stacked, in proportion');
 });
 
 test('starting sizes · every preset at its unit\'s lowest and highest height lays out validly, or is refused', () => {
