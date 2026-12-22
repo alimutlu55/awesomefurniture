@@ -1,5 +1,5 @@
 import { allows, limitEnds } from '../construction/parameter-limit';
-import type { HomePerson } from '../ergonomics/comfort';
+import { type HomePerson, shoulderOf } from '../ergonomics/comfort';
 import { suitedHeight } from '../ergonomics/piece-users';
 import { workingHeight } from '../ergonomics/working-heights';
 import { furnitureModule } from '../furniture/furniture';
@@ -9,11 +9,13 @@ import { buildStoragePiece } from '../furniture/new-storage-piece';
 import { basePresetOf, piecePreset } from '../furniture/piece-presets';
 import { sizeKindOf, storageKindOf } from '../furniture/size-kinds';
 import { elevationKeyOf, startingSizeKeyOf } from '../furniture/starting-size-parameters';
+import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { createKitchenDesign } from '../kitchen/kitchen-design';
 import { isWorktopFixture, KITCHEN_UNITS, kitchenUnit, unitHangsOnWall, type KitchenUnitDef } from '../kitchen/kitchen-units';
 import { defaultMaterials, worktopThickness } from '../materials/configured-materials';
 import { createPresetDesign } from '../wardrobe/default-design';
 import type { EditorDesign } from '../wardrobe/editor-design';
+import { fitting } from '../wardrobe/fittings';
 import { stampNewPiece, storagePieceSize, storagePieceStart } from './stamp';
 import type { OwnStartingValues } from './starting-values';
 
@@ -92,6 +94,15 @@ export function hungAt(studioCtx: StudioContext, design: EditorDesign, elevation
   const kind = sizeKindOf(studioCtx, design), key = kind && elevationKeyOf(kind);
   const { min, max } = key ? limitEnds(studioCtx.limits.limitFor(studioCtx, key, design)) : { min: 0, max: Infinity };
   return tenth(Math.max(min / 10, Math.min(max / 10, elevation)));
+}
+
+/** How high a new wall unit hangs: at `elevation`, or as much lower as brings what something hot is lifted out of under the
+ * person's shoulder. */
+export function hungUnderShoulder(studioCtx: StudioContext, design: EditorDesign, elevation: number, person: number | undefined): number {
+  if (!design.secs.some(items => items.some(item => fitting(item.k)?.works === 'hot'))) return elevation;
+  const geometry = createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
+  const feet = design.secs.slice(0, design.n).flatMap((items, bay) => (geometry.computeLayout(bay) as { y0: number }[]).filter((_, j) => fitting(items[j]!.k)?.works === 'hot').map(place => place.y0));
+  return Math.min(elevation, hungAt(studioCtx, design, shoulderOf({ height: person }) - Math.max(...feet)));
 }
 
 /** What a new storage piece of `preset` starts with (`storagePieceStart`), its height the one that suits the person where
