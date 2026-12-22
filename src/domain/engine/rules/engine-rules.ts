@@ -34,7 +34,12 @@ export type FixAction =
   /** Raise fitting `item` of bay `bay` by `by` cm in its space. */
   | { readonly kind: 'raise-item'; readonly piece: number; readonly bay: number; readonly item: number; readonly by: number }
   /** Resize the piece along one axis (cm), as its size fields do. */
-  | { readonly kind: 'set-size'; readonly piece: number; readonly axis: 'w' | 'h' | 'd'; readonly value: number };
+  | { readonly kind: 'set-size'; readonly piece: number; readonly axis: 'w' | 'h' | 'd'; readonly value: number }
+  /** Stand the piece, with what moves as one with it (an island's cabinets), at these places on the floor (cm, degrees). */
+  | { readonly kind: 'move-pieces'; readonly piece: number; readonly to: readonly PlacedAt[] };
+
+/** Where a piece is moved to: the middle of its footprint and the way it faces. */
+export interface PlacedAt { readonly piece: number; readonly x: number; readonly z: number; readonly angle: number }
 
 export interface Fix { readonly label: string; readonly action: FixAction }
 

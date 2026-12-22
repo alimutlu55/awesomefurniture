@@ -2,7 +2,7 @@ import type { Studio } from '../studio/studio';
 import { type DrawingIssue, type Item, type P, note } from './drawing';
 import { plan } from './plan-symbols';
 import { pieceOperations, quarterArc, type Operation } from './plan-operations';
-import { clearanceRule, obstacles, tightestPerPair, type ClearanceProfile } from './walking-space';
+import { clearanceRule, obstacles, tightestPerPair, workedBetween, type ClearanceProfile } from './walking-space';
 import { wallGeometry, type PlacedPiece } from './room-pieces';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -48,7 +48,7 @@ export function planClearances(studioCtx: StudioContext, studio: Studio | undefi
     if (distance > 0) items.push({ kind: 'dims', origin: from, dir: { x: (to.x - from.x) / n, y: (to.y - from.y) / n },
       side: 1, row: 0, clear: 0, stops: [0, distance] });
     const targetPiece = pieces.find(p => gap.target.owners.includes(p.id));
-    const working = !!targetPiece && piece.design.product === 'kitchen' && targetPiece.design.product === 'kitchen';
+    const working = workedBetween(piece, targetPiece);
     const required = working ? rule.workAisle : rule.walkway, kind = working ? 'work-aisle' : 'walkway';
     const at = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
     items.push(note(at, (working ? 'Work aisle ' : 'Walkway ') + distance + ' mm'));

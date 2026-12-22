@@ -1,4 +1,4 @@
-import type { FixAction } from '../../domain/engine/rules/engine-rules';
+import type { FixAction, PlacedAt } from '../../domain/engine/rules/engine-rules';
 import type { Construction } from '../../domain/make/make-construction';
 import type { SlidingFronts } from '../../domain/wardrobe/front-styles';
 import type { EditorScene } from '../projects/editor-scene';
@@ -22,6 +22,8 @@ export interface FixPorts {
   readonly raiseItem: (bay: number, item: number, by: number) => boolean;
   /** Resizes the active piece as the size fields do. */
   readonly resize?: (axis: 'w' | 'h' | 'd', value: number) => boolean;
+  /** Stands pieces at other places on the floor, together (cabinet-piece-commands.ts movePieces); false, with the reason said, where one cannot. */
+  readonly movePieces?: (to: readonly PlacedAt[]) => boolean;
 }
 
 /** Applies `action`; false when its piece or bay no longer exists (the design changed since the finding). */
@@ -61,5 +63,9 @@ export function applyFix(action: FixAction, ports: FixPorts): boolean {
     case 'set-size':
       ports.select(piece.id);
       return ports.resize?.(action.axis, action.value) ?? false;
+    case 'move-pieces':
+      if (action.to.some(at => !ports.scene().wardrobes.some(w => w.id === at.piece))) return false;
+      ports.select(piece.id);
+      return ports.movePieces?.(action.to) ?? false;
   }
 }
