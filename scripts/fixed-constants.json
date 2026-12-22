@@ -119,6 +119,12 @@
       "note": "Installation dimensions, travel and load rating of the platform GTV Cargo Movix hardware, taken from its manual. B21 moves product dimensions to the hardware variant registry."
     }
   },
+  "src/domain/kitchen/hood-places.ts": {
+    "OFF_CENTRE": {
+      "reason": "not-construction",
+      "note": "How far off the hob's middle a hood still counts as over it: a guideline a finding is told by and a hood is hung by, never a size anything is cut at. To confirm with a workshop."
+    }
+  },
   "src/domain/kitchen/kitchen-runs.ts": {
     "MAX_ARRAY_COPIES": {
       "reason": "not-construction",
