@@ -4,6 +4,8 @@ import { PLATFORM_STUDIO as studioCtx } from '../helpers/platform-catalog';
 import { asAgent, comfortOf, editing, tap } from '../helpers/comfort';
 import { designInput } from '../../src/application/engine/engine-service';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { boardSlot } from '../../src/domain/drawings/manufacturing-rules/board-slot';
+import { placedOnce } from '../../src/domain/drawings/room-pieces';
 import { modelRevision } from '../../src/domain/drawings/manufacturing-validation';
 import { COMFORT_RULES } from '../../src/domain/engine/rules/comfort-pack';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
@@ -102,6 +104,27 @@ test('a rail over the reach is lowered with its garments, or changed for one tha
   const { scene: now } = tap(scene, only(scene).fixes[0]!.action), { state } = now.wardrobes[0]!;
   assert.deepEqual([railHeight(studioCtx, state, 0, 0), state.secs[0]![0]!.h], [185, 106], 'the rail at the reach, the garments as long as before');
   assert.deepEqual(comfortOf(tap(scene, only(scene).fixes[1]!.action).scene), [], 'a rail that pulls down is never too high');
+});
+
+test('a rail comes down clear of the board over it: never a slot nothing goes in, whoever it is lowered for', () => {
+  const slots = (scene: EditorScene) => { const input = designInput(scene); return boardSlot(studioCtx, input, placedOnce(studioCtx, input)).map(f => f.message); };
+  let lowered = 0;
+  for (const tall of [160, 163, 165, 166, 168, 172]) {
+    const { held, scenes } = editing();
+    scenes.setPersonHeight(tall);
+    scenes.addCabinet(false, 'regular', undefined, { preset: 'dressing-hanging' });
+    let { scene } = held;
+    assert.deepEqual(slots(scene), []);
+    // One rail after the other, as a person taps them.
+    for (let guard = 0; guard < 4; guard++) {
+      const fix = comfortOf(scene).flatMap(f => f.fixes).find(({ label }) => label === 'Lower the rail');
+      if (!fix) break;
+      ({ scene } = tap(scene, fix.action));
+      lowered++;
+      assert.deepEqual(slots(scene), [], `for ${tall} cm`);
+    }
+  }
+  assert.ok(lowered >= 4, `${lowered} rails lowered`);
 });
 
 test('over another rail it comes down as far as its garments let it, and a couple of centimetres are let be', () => {

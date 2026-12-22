@@ -99,10 +99,20 @@ function pulloutLowered(studioCtx: StudioContext, design: EditorDesign, bay: num
   return ways.map(way => stoodAt(studioCtx, design, bay, way)).find(next => holds(studioCtx, next, bay)) ?? null;
 }
 
-/** A rail's fitting brought down until its top is at `top`: whole where there is room under it, else shortened, never
- * under what its garments need. */
-function railLowered(studioCtx: StudioContext, design: EditorDesign, bay: number, j: number, top: number): EditorDesign | null {
+/** The least room worth leaving between two boards, one over the other: the lowest free space (drawings/manufacturing-rules/
+ * board-slot.ts holds every piece to it). */
+const LEAST_ROOM = fitting('void')!.min;
+/** The highest top at `top` or under it that leaves what stands over fitting `j` either on it or a useful space over it. */
+function clearOfSlot(places: readonly Rect[], boards: readonly Rect[], j: number, top: number): number {
+  const here = places[j]!, over = Math.min(...[...places.filter((_, k) => k !== j), ...boards].filter(q => across(q, here) && q.y0 >= top - EPS).map(q => q.y0));
+  return over - top > .1 && over - top < LEAST_ROOM ? tenth(over - LEAST_ROOM) : top;
+}
+
+/** A rail's fitting brought down until its top is at `top`, or as much lower as leaves no slot under the board over it:
+ * whole where there is room under it, else shortened, never under what its garments need. */
+function railLowered(studioCtx: StudioContext, design: EditorDesign, bay: number, j: number, most: number): EditorDesign | null {
   const item = design.secs[bay]![j]!, places = placesIn(studioCtx, design, bay), here = places[j]!, geometry = geometryOf(studioCtx, design);
+  const top = clearOfSlot(places, boardsIn(studioCtx, design, bay), j, most);
   const h = here.y1 - here.y0, lowest = (geometry.itemYBounds(bay, j) as { lo: number }).lo, y0 = Math.max(lowest, tenth(top - h - .04));
   if (top - y0 < Math.min(h, geometry.holdsMin(item.k)) - EPS) return null;
   const next = stoodAt(studioCtx, design, bay, places.map((q, k) => k === j ? { ...here, y0, y1: Math.min(top, y0 + h) } : q));

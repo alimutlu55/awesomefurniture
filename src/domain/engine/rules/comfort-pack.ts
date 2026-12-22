@@ -1,6 +1,7 @@
 import { makePlacedPiece } from '../../make/make-parts';
 import { verifyPiece } from '../../make/make-verify';
 import { derivingOnce } from '../../drawings/derive-once';
+import { boardSlot } from '../../drawings/manufacturing-rules/board-slot';
 import { type DrawingInput, placedOnce } from '../../drawings/room-pieces';
 import type { StudioContext } from '../../catalog/studio-context';
 import { buildPiece, type BuiltPiece } from '../build-model';
@@ -28,6 +29,9 @@ function contextOf(studioCtx: StudioContext, model: ComfortContext['model']): Co
   const builds: ComfortContext['builds'] = ({ piece, make }, design) => {
     const placed = { ...piece, design }, made = makePlacedPiece(studioCtx, placed, model.placed.map(p => p.id === piece.id ? placed : p));
     if (!made) return false;
+    // No note is answered by two boards left almost touching (drawings/manufacturing-rules/board-slot.ts).
+    const slots = (of: typeof piece) => boardSlot(studioCtx, model.input, [of]).length;
+    if (slots(placed) > slots(piece)) return false;
     const faults = verifyPiece(studioCtx, made).length;
     return !faults || faults <= verifyPiece(studioCtx, make).length;
   };
