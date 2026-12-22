@@ -3032,8 +3032,7 @@
         "fenix-0748-ntm-compact-12",
         "fenix-0750-ntm-compact-12",
         "riga-wood-riga-lacquer",
-        "riga-wood-riga-lacquer-board-12",
-        "riga-wood-riga-lacquer-board-9"
+        "riga-wood-riga-lacquer-board-12"
       ],
       "declined": [],
       "defaults": {
@@ -3766,15 +3765,6 @@
           "kitchen": "induction"
         }
       }
-    },
-    "drawer-inserts": {
-      "allow": [
-        "cutlery",
-        "spices",
-        "jewellery",
-        "socks"
-      ],
-      "declined": []
     }
   },
   "features": {

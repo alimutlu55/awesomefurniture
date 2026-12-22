@@ -42,8 +42,6 @@ export interface DrawerBox {
   readonly sides: readonly [number, number];
   readonly back: number;
   readonly bottom: number;
-  /** The dividers of the insert standing in it (drawer-insert-boards.ts); absent: it holds none. */
-  readonly insert?: readonly number[] | undefined;
 }
 
 /** A box board, cut with its length along `grain` (0 across, 1 up, 2 front to back). */
@@ -165,9 +163,7 @@ export function drawerGroups(runner: RunnerGeometry, boards: readonly Board[]): 
     if (front < 0) return;
     const applied = box >= 0 ? find(b => b.stock === 'front' && b.z0 >= boards[box]!.z1 - .01 && b.z0 <= boards[box]!.z1 + 1 && overlaps(b, l.b, [1])
       && b.x0 <= l.b.x0 + .01 && b.x1 >= r.b.x1 - .01) : -1;
-    // An insert's dividers stand on the bottom, between the sides.
-    const insert = boards.flatMap((b, k) => b.stock === 'insert' && b.x0 > l.b.x0 && b.x1 < r.b.x1 && b.y0 > l.b.y0 && b.y1 < l.b.y1 ? [k] : []);
-    out.push({ front, applied: applied >= 0 ? applied : null, sides: [l.k, r.k], back, bottom: i, ...(insert.length ? { insert } : {}) });
+    out.push({ front, applied: applied >= 0 ? applied : null, sides: [l.k, r.k], back, bottom: i });
   });
   return out;
 }

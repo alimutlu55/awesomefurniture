@@ -5,7 +5,6 @@ import { createSceneCommands } from '../commands/scene-commands';
 import { createDesignCommands } from '../commands/design-commands';
 import { createEditorMapper } from '../projects/editor-mapper';
 import { cableHoleLost, createCableSettling } from '../projects/cable-settling';
-import { createInsertSettling, insertLost } from '../projects/insert-settling';
 import { createSceneDescriber, type SceneReport } from './describe-scene';
 import { createProject, type ProjectDocument } from '../../domain/project/project';
 import type { DesignSpec, SpecProblem, SpecStorage, SpecWardrobe } from '../../domain/spec/design-spec';
@@ -335,10 +334,9 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
   // Nothing an agent builds may be a piece that cannot stand shut, open or shut again: the editor keeps no such edit either.
   const misfit = options.opening ? null : corners.misfitProblem(before, scene, build.askedAt);
   if (misfit) return { ok: false, problems: [misfit] };
-  // A cable hole or a drawer's insert something built after it left no room for is taken out, as in the editor, and the report says so.
+  // A cable hole something built after it left no room for is taken out, as in the editor, and the report says so.
   const lost = options.opening ? [] : createCableSettling({ studioCtx: offer.studioCtx }).settleCableHoles(before, scene);
-  const inserts = options.opening ? [] : createInsertSettling({ studioCtx: offer.studioCtx }).settleInserts(before, scene);
-  const notes = [...build.notes, ...gone, ...lost.map(one => ({ piece: one.piece, said: cableHoleLost(one) })), ...inserts.map(one => ({ piece: one.piece, said: insertLost(one) }))];
+  const notes = [...build.notes, ...gone, ...lost.map(one => ({ piece: one.piece, said: cableHoleLost(one) }))];
   const project = createEditorMapper({ studioCtx: offer.studioCtx }).sceneToProject(createProject(id, spec.name?.trim() || 'Design'), scene);
   // Worked out when it is read, once: an agent's change is answered with what it changed (change-reading.ts), not with this.
   let report: SceneReport | undefined;

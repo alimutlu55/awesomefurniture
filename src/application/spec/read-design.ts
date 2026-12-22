@@ -47,8 +47,8 @@ const DRESS = told<keyof PieceDress>('dress'), KEPT = told<Kept>('kept');
 const nothing = (value: unknown) => value == null || typeof value === 'object' && !Object.keys(value).length;
 
 /** What a fitting has of its own beside its kind and place, as its report names it. */
-type FittingOwn = Pick<WardrobeReport['sections'][number]['fittings'][number], 'front' | 'set' | 'insert'>;
-const fittingOwn = ({ front, set, insert }: FittingOwn): FittingOwn => ({ ...(front ? { front } : {}), ...(set ? { set } : {}), ...(insert ? { insert } : {}) });
+type FittingOwn = Pick<WardrobeReport['sections'][number]['fittings'][number], 'front' | 'set'>;
+const fittingOwn = ({ front, set }: FittingOwn): FittingOwn => ({ ...(front ? { front } : {}), ...(set ? { set } : {}) });
 
 /** A piece read exactly, with what its report adds. */
 export function dressedPiece(read: RoomPiece, w: WardrobeReport): DesignPiece {

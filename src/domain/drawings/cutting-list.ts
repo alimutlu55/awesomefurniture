@@ -11,7 +11,7 @@ import { bowlsThrough, cutoutWords, TEMPLATE_DECIDES } from './worktop-holes';
 
 import type { StudioContext } from '../catalog/studio-context';
 const COLUMNS = ['Mark', 'Part', 'Qty', 'Length', 'Width', 'Thick', 'Material', 'Edges', 'Note'];
-const STOCK_LABEL: Record<BoardStock, string> = { carcass: 'Board', shelf: 'Board', back: 'Back panel', front: 'Front', door: 'Door', plinth: 'Board', insert: 'Board' };
+const STOCK_LABEL: Record<BoardStock, string> = { carcass: 'Board', shelf: 'Board', back: 'Back panel', front: 'Front', door: 'Door', plinth: 'Board' };
 
 interface Row { mark: string; part: string; qty: number; length: number; width: number; thick: number; material: string; edges: string; note: string }
 

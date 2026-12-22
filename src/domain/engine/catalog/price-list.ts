@@ -27,11 +27,11 @@ export const BOARD_EUR_M2: Readonly<Partial<Record<NonNullable<BoardDecorSKU['co
  * above), since the chipboard is most of what is paid for. No price list was found to take the difference from: to confirm
  * with a workshop. A thinner one keeps the price of 18 mm. */
 const thickBoardShare = (thicknessCm: number) => Math.max(1, thicknessCm * 10 / DEFAULT_BOARD_MM);
-/** Clear-lacquered birch plywood by its thickness (mm): £102.12, £112.75 and £127.93 before VAT for a 2440 x 1220 mm sheet
- * of UV lacquered birch, 9, 12 and 15 mm, in a British sheet shop's public list (sheetmaterialswholesale.co.uk, December 2026), at
+/** Clear-lacquered birch plywood by its thickness (mm): £112.75 and £127.93 before VAT for a 2440 x 1220 mm sheet of UV
+ * lacquered birch, 12 and 15 mm, in a British sheet shop's public list (sheetmaterialswholesale.co.uk, December 2026), at
  * about 1.15 euro to the pound. To confirm with a workshop. Another thickness costs what the next one up does. A
  * business's own plywood is priced by its construction, as before. */
-const LACQUERED_BIRCH_EUR_M2 = [{ mm: 9, eur: 39 }, { mm: 12, eur: 44 }, { mm: 15, eur: 49 }] as const;
+const LACQUERED_BIRCH_EUR_M2 = [{ mm: 12, eur: 44 }, { mm: 15, eur: 49 }] as const;
 const birchEurM2 = (thicknessCm: number) => (LACQUERED_BIRCH_EUR_M2.find(p => thicknessCm * 10 <= p.mm + .01) ?? LACQUERED_BIRCH_EUR_M2.at(-1)!).eur;
 /** A thin back or drawer bottom (HDF), per square metre. */
 export const THIN_BOARD_EUR_M2 = 4.5;

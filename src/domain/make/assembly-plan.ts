@@ -145,8 +145,6 @@ function partsOf(mp: MakePiece, step: Step): PlanPart[] {
 function place(mp: MakePiece, board: number, stage: Stage, partOf: (i: number) => number): PlanPlace {
   const b = mp.boards[board]!, t = thinAxis(b), { w } = mp.size, n = partOf(board), label = `part ${n} ${b.name}`, rank = mp.sequence.rank;
   const say = (text: string): PlanPlace => ({ part: n, board, text });
-  // An insert's dividers are set out by their slots: said once for all that are alike.
-  if (b.stock === 'insert') return say(t === 'z' ? `Stand each ${label} on edge, its slots up.` : `Press each ${label} down onto those across, slot over slot, until all of them stand level.`);
   // A drawer box is built on the bench, in the order of its own steps (drawer-box.ts).
   if (stage === 'drawer-boxes') return say(b.stock === 'back' ? `Slide ${label} into the groove of its front, the same gap at both ends.` : `Lay ${label} face down on a soft mat.`);
   if (stage === 'drawer-sides' || stage === 'drawer-back') return say(boxMaking(mp).steps[stage].place(label));
@@ -305,7 +303,6 @@ function checks(mp: MakePiece, step: Step): PlanCheck[] {
     }
   }
   if (step.stage === 'drawer-test') out.push({ text: 'Every drawer runs to its stop and closes flush, with the same gap all round its front' });
-  if (step.stage === 'drawer-inserts') out.push({ text: 'Each insert stands on the bottom of its drawer, below the top of the sides all round, and lifts out by hand' });
   if (step.stage === 'doors') {
     for (const gap of new Set(doorGaps(mp).map(m => mm(m.length)))) out.push({ text: 'Doors adjusted on their hinges to an even gap', value: gap, tolerance: .5 });
     out.push({ text: 'Every door closes without touching its neighbour and stays shut' });
@@ -385,7 +382,7 @@ export function assemblyPlan(mp: MakePiece, options: PlanOptions = {}): Assembly
     return {
       n: step.n, stage: step.stage, title: spec?.title ?? step.stage, summary: slidingInstruction(mp, step.stage) ?? drawerStepWords(mp, step.stage)?.summary ?? spec?.summary ?? '',
       parts: partsOf(mp, step),
-      places: step.boards.filter((i, k, all) => mp.boards[i]!.stock !== 'insert' || all.findIndex(j => partOf(j) === partOf(i)) === k).map(i => place(mp, i, step.stage, partOf)),
+      places: step.boards.map(i => place(mp, i, step.stage, partOf)),
       fixes: fixes(mp, step, partOf, options.stripsCut), checks: checks(mp, step),
       minutes: Math.max(1, Math.round(step.boards.length * BOARD_MINUTES + fitted)), people: heavy(step) || step.stage === 'sliding-hang' || step.stage === 'legs' || step.stage === 'wall' && tall ? 2 : 1,
     };

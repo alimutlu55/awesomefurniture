@@ -598,8 +598,7 @@
         "fenix-0748-ntm-compact-12 | Beige Arizona | platform",
         "fenix-0750-ntm-compact-12 | Verde Comodoro | platform",
         "riga-wood-riga-lacquer | Birch plywood | platform",
-        "riga-wood-riga-lacquer-board-12 | Birch plywood | platform",
-        "riga-wood-riga-lacquer-board-9 | Birch plywood | platform"
+        "riga-wood-riga-lacquer-board-12 | Birch plywood | platform"
       ],
       "offered": [
         "kronospan-k7166-bs",
@@ -1695,17 +1694,6 @@
         "calm-modern | Calm modern | platform",
         "scandinavian | Scandinavian | platform",
         "classic | Classic | platform"
-      ],
-      "offered": [],
-      "retired": [],
-      "defaults": {}
-    },
-    "drawer-inserts": {
-      "known": [
-        "cutlery | Cutlery | platform",
-        "spices | Spices | platform",
-        "socks | Socks and underwear | platform",
-        "jewellery | Jewellery | platform"
       ],
       "offered": [],
       "retired": [],

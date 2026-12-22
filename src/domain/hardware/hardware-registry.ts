@@ -191,15 +191,6 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     summary: 'Open and close each drawer in turn to check smooth travel and parallel reveals.',
   },
   {
-    stage: 'drawer-inserts',
-    requires: ['drawer-test'],
-    byHardware: true,
-    title: 'Set the inserts in the drawers',
-    summary: 'Stand the dividers that run across with their slots up and press the others down onto them until they slide into one another all the way. '
-      + 'Pull the drawer out and set the grid in it: it stands loose, with no glue and no screws.',
-    avoid: ['Do not force a slot: ease a tight one with a file or sandpaper.'],
-  },
-  {
     stage: 'doors',
     requires: ['inside', 'drawer-test'],
     title: 'Hang and adjust the doors',
