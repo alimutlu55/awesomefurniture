@@ -270,8 +270,8 @@ export const FRIDGE_SPLIT = defineParameter({
 });
 
 /** How far over each kind of hob a cooker hood hangs at the least (hob-kinds.ts): one for each kind, read by the hood's rules
- * (hood-over-hob.ts leastHoodGap). A business's own, nothing saved on a piece: a hood is held to it wherever it hangs. From
- * the least any hood is hung over any hob (45 cm, Teka) to 1 m. */
+ * (hood-over-hob.ts leastHoodGap). A business's own, nothing saved on a piece: a hood is held to it wherever it hangs. It may
+ * set 45 cm to 1 m: to confirm with a workshop. */
 const HOOD_GAP_MM = { min: 450, max: 1000, step: 1 } as const;
 export const hobHoodGapKey = <const Kind extends HobKind>(kind: Kind) => `${kind}HoodGap` as const;
 const hoodGapParameter = (kind: typeof HOB_KINDS[number]) => defineParameter({

@@ -9,9 +9,8 @@ import { kitchenUnit } from './kitchen-units';
  * collection) and set its own distances (kitchen-parameters.ts).
  *
  * The distances: Bosch gives 50 cm over induction and 65 cm over gas
- * (https://bosch-home.co.uk/customer-service/get-support/installation-hub/chimney-hoods-tips); Teka gives 55 to 60 cm over
- * induction or ceramic and 65 to 70 cm over gas (https://www.teka.com/global/?p=151642), so ceramic, which Bosch leaves out,
- * takes Teka's 55. The sheet of the hood that is bought always wins, and what a person reads says so.
+ * (https://bosch-home.co.uk/customer-service/get-support/installation-hub/chimney-hoods-tips); Teka gives 55 to 60 cm, and
+ * 65 to 70 cm over gas (https://www.teka.com/global/?p=151642). Ceramic takes Teka's 55: to confirm with a workshop. The sheet of the hood that is bought always wins, and what a person reads says so.
  */
 export interface HobKindDef {
   readonly key: string;
