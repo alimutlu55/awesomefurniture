@@ -10,7 +10,8 @@ export function runnerGeometry(product: HardwareVariantSpec): RunnerGeometry {
   return product.runner;
 }
 
-/** The runner a piece's drawers run on: the one it is set to, else the app's. Everything that sizes, drills or draws a
- * drawer reads its numbers here, never from the hardware entry. */
-export const pieceRunner = (studioCtx: StudioContext, design: HardwareChoiceDesign): RunnerGeometry =>
-  runnerGeometry(pieceVariant(studioCtx, design, RUNNER_ENTRY));
+/** The runner a piece's drawers run on: the one it is set to, else the app's. */
+export const runnerProduct = (studioCtx: StudioContext, design: HardwareChoiceDesign): HardwareVariantSpec => pieceVariant(studioCtx, design, RUNNER_ENTRY);
+
+/** Its numbers. Everything that sizes, drills or draws a drawer reads them here, never from the hardware entry. */
+export const pieceRunner = (studioCtx: StudioContext, design: HardwareChoiceDesign): RunnerGeometry => runnerGeometry(runnerProduct(studioCtx, design));

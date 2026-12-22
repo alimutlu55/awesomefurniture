@@ -1,4 +1,5 @@
 import type { FixingSpec, HardwareEntry } from './hardware-types';
+import { OWN_RUNNER } from './own-runner';
 import { mountingOf, runnerScrew, type RunnerGeometry, type RunnerLength } from './runner-geometry';
 
 /** The hole for a System 32 runner's rear peg: the System 32 slot nearest `PEG_IN` from the runner's rear end, in from the
@@ -26,7 +27,7 @@ const BOTTOM_MOUNT: RunnerGeometry = {
   hold: { hook: { inMm: 9, dMm: 6, depthMm: 10 }, pin: { insideMm: 15, behindMm: 30, dMm: 10 } },
 };
 const { cabinet: CABINET, lengths: LENGTHS, hold: { hook: HOOK, pin: PIN } } = BOTTOM_MOUNT, SHOWN_LENGTH = 450;
-const RAILS = mountingOf(BOTTOM_MOUNT).rails(BOTTOM_MOUNT);
+const RAILS = mountingOf(BOTTOM_MOUNT).rails(BOTTOM_MOUNT), WORDS = mountingOf(BOTTOM_MOUNT).instructions(BOTTOM_MOUNT);
 
 /** The share of its length a drawer or a pull-out is shown open by: enough to see into it. */
 export const SHOWN_OPEN = .7;
@@ -61,6 +62,7 @@ export const RUNNER_ENTRY: HardwareEntry = {
   variants: [{ key: 'bottom-mount', name: 'Drawer runners, bottom-mounted', sizeLabel: '450 mm bottom-mounted, rear hook and front lock', loadKg: 25, runner: BOTTOM_MOUNT }],
   defaultVariant: 'bottom-mount',
   variantChoice: 'alternatives',
+  ownVariant: OWN_RUNNER,
   collection: { key: 'drawer-runners', label: 'Drawer runners' },
   rules: {
     clearanceMm: {
@@ -113,10 +115,10 @@ export const RUNNER_ENTRY: HardwareEntry = {
     approachFrom: [0, 0, 1],
     instructions: {
       title: 'Mount the drawer runners',
-      summary: 'Screw each runner to the cabinet side with two screws at the front; its rear peg goes into its 5 mm hole.',
+      summary: WORDS.summary,
       drill: 'On the 37 mm line at the runner\'s height: two Ø2.5 mm pilot holes at the front (37 and 69 mm in) for the screws, one Ø5 mm hole near the rear for the peg.',
       place: 'Hook the rear peg into its hole, rest the rail level and line its front bracket up with the two holes.',
-      fix: 'Drive the two 4 × 12 mm pan-head screws through the front bracket into each cabinet side.',
+      fix: WORDS.fix,
     },
   },
   display: {

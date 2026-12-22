@@ -14,7 +14,8 @@ import { workingMotions } from './front-mechanism';
 import { slidingTrackGrooves } from './make-sliding';
 import { slidingAssembly, type SlidingAssembly } from './sliding-film';
 import { type DrawerBox, drawerBoxes, drawerBoxJoints } from './drawer-box';
-import { pieceRunner } from '../hardware/piece-runner';
+import type { HardwareVariantSpec } from '../hardware/hardware-types';
+import { runnerGeometry, runnerProduct } from '../hardware/piece-runner';
 import { fixingScrews } from './make-fixings';
 import { backFixing, findJoints, type Fitting, type Groove, type Hole, jointFittings } from './make-joints';
 import { type BuildSequence, buildSequence, chooseConnectors, type JointChoice } from './make-sequence';
@@ -49,6 +50,8 @@ export interface MakePiece {
   /** Optional purchased-kit installation viewed separately from this project's fabrication. */
   readonly pax?: PaxLayout;
   readonly sliding?: SlidingAssembly | undefined;
+  /** The product its drawers run on (piece-runner.ts). */
+  readonly runner: HardwareVariantSpec;
   readonly piece: PlacedPiece;
   readonly parts: readonly MakePart[];
   readonly size: { readonly w: number; readonly h: number; readonly d: number };
@@ -131,9 +134,9 @@ export function makePlacedPiece(studioCtx: StudioContext, piece: PlacedPiece, pi
 function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly PlacedPiece[]): MakePiece | null {
   const cut = pieceBoards(studioCtx, piece, pieces);
   if (!cut.length) return null;
-  const boards = [...cut, ...drawerBoxes(studioCtx, piece, cut)], construction = constructionOf(piece.design);
+  const boards = [...cut, ...drawerBoxes(studioCtx, piece, cut)], construction = constructionOf(piece.design), runner = runnerProduct(studioCtx, piece.design);
   // A drawer box is joined its own way (drawer-box.ts), whatever joints the carcass has.
-  const box = drawerBoxJoints(pieceRunner(studioCtx, piece.design), boards), members = new Set(box.drawers.flatMap(d => [d.front, ...d.sides, d.back, d.bottom]));
+  const box = drawerBoxJoints(runnerGeometry(runner), boards), members = new Set(box.drawers.flatMap(d => [d.front, ...d.sides, d.back, d.bottom]));
   const carcass = findJoints(boards).filter(j => !(members.has(j.face) && members.has(j.edge)));
   // The order it is built in, and the connector each joint can be made with in that order (make-sequence.ts).
   const sliding = slidingAssembly(studioCtx, piece.design, boards);
@@ -169,7 +172,7 @@ function makeOf(studioCtx: StudioContext, piece: PlacedPiece, pieces: readonly P
     // A bore is checked against what can be bored: a mirror door's carrier, not its glass (substrate.ts boreableCm).
     findings: drillingChecks(boards, holes, tracks, b => boreableCm(studioCtx, decorOf(b, piece.design), b.cut.thickness) * 10),
     ...(opens => ({ opens, motions: workingMotions(boards, opens, fittings, box.drawers).motions }))(frontMotions(studioCtx, piece, pieces, boards, box.drawers)),
-    drawers: box.drawers, sequence, joints: choices, sliding,
+    drawers: box.drawers, sequence, joints: choices, sliding, runner,
   };
 }
 

@@ -59,6 +59,11 @@ export function ownHardwareItem(studioCtx: StudioContext, kind: string, item: st
   return item !== undefined && hardware(kind)?.collection ? hardwareVariant(studioCtx, kind, item) : undefined;
 }
 
+/** What a list says under the products in it that are set out by a maker's sheet: each once, with the sheet. */
+export const sheetNotes = (studioCtx: StudioContext, lines: readonly { readonly kind: string; readonly item?: string | undefined }[]): string[] =>
+  [...new Set(lines.map(line => ownHardwareItem(studioCtx, line.kind, line.item)))].flatMap(product => product?.sheet
+    ? [`${hardwareVariantName(product)}: set out by its maker's sheet, ${product.sheet}. Check the maker's template before drilling.`] : []);
+
 /** A fitting of an entry with a generated collection (a leg, a flap stay, a rail...) carrying the product the piece uses as
  * its `item` where that is not the platform's (B48), so Make's buy list and the hardware list name it; a platform piece's
  * fittings come back as they are. Hinges and handles name theirs where Make pushes them. */

@@ -30,7 +30,8 @@ import {
   WALL_BRACKET_ENTRY,
 } from '../hardware/hardware-registry';
 import { HINGES, hinge, hingeDisplayName, STOP_90 } from '../wardrobe/hinges';
-import { hardwareVariantName, ownHardwareItem } from '../hardware/piece-variants';
+import { hardwareVariantName, ownHardwareItem, sheetNotes } from '../hardware/piece-variants';
+import type { BuyLine } from '../make/make-assembly';
 import type { FittingKind } from '../make/make-joints';
 import { ventilationGrille } from '../kitchen/ventilation';
 import { resolveMaterials } from '../materials/configured-materials';
@@ -57,7 +58,7 @@ interface Line { item: string; size: string; qty: number; marks: string[] }
  * pieces are fixed to the wall.
  */
 export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPiece[]): Table[] {
-  const lines: Line[] = [];
+  const lines: Line[] = [], bought: BuyLine[] = [];
   const add = (p: PlacedPiece, item: string, size: string, qty: number) => {
     if (qty <= 0) return;
     const same = lines.find(l => l.item === item && l.size === size);
@@ -137,13 +138,14 @@ export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPi
       slidingProfile: SLIDING_PROFILE_ENTRY.display.listLine.label,
     };
     for (const line of makePlacedPiece(studioCtx, p, pieces)?.buy ?? []) {
+      bought.push(line);
       const def = line.kind === 'hinge' ? (line.item ? hinge(studioCtx, line.item) : HINGES.find(h => h.size === line.size)) : undefined;
       const size = line.kind === 'handle' ? handlePurchaseLabel(studioCtx, line, resolveMaterials(p.design).handleFinish)
         : line.kind === 'slidingProfile' ? line.size + ' mm long'
         : def ? def.cup ? def.cup.d+' mm cup' : 'compatible with frame/carrier; no cup drilling in glass' : line.kind==='runner' ? line.size+' mm' : line.size ?? '';
       // An own product of an entry with a collection (an own leg, an own flap stay) is named by its name and code (B48).
       const own = ownHardwareItem(studioCtx, line.kind, line.item);
-      let name = def ? hingeDisplayName(def) : own ? hardwareVariantName(own) : names[line.kind];
+      let name = def ? hingeDisplayName(def) : own ? hardwareVariantName(own) + (line.kind === 'runner' ? `, ${RUNNER_ENTRY.display.listLine.unit}` : '') : names[line.kind];
       let itemSize = size;
       const cargoVariant = (key: string) => CARGO_MECHANISM_ENTRY.variants?.find(v => v.key === key);
       if (line.size?.includes('cargo frame') || (line.kind === 'support' && line.size?.includes('cargo'))) {
@@ -169,7 +171,8 @@ export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPi
   }
   const body = lines.map(l => [l.item, l.size, String(l.qty), l.marks.join(', ')]);
   const notes = ['Quantities follow common practice (hinges by door height: up to 900 mm two, 1600 mm three, 2000 mm four, above five). Check against your hardware maker\'s guide.',
-    'Modeled fittings, screws and connectors come from the construction schedule. Proprietary kits require the manufacturer template; edge banding is listed separately.'];
+    'Modeled fittings, screws and connectors come from the construction schedule. Proprietary kits require the manufacturer template; edge banding is listed separately.',
+    ...sheetNotes(studioCtx, bought)];
   const pages: Table[] = [];
   for (let k = 0; k < Math.max(1, body.length); k += ROWS_PER_SHEET) {
     pages.push({ columns: ['Item', 'Size', 'Qty', 'For'], rows: body.slice(k, k + ROWS_PER_SHEET), numeric: [2], notes: k + ROWS_PER_SHEET >= body.length ? notes : ['Continued on the next sheet.'] });

@@ -641,6 +641,7 @@
   "Nailed": "Przybijane",
   "Grooved": "We wpust",
   "Drilling checked": "Otwory sprawdzone",
+  "{0}: set out by its maker's sheet, {1}. Check the maker's template before drilling.": "{0}: rozmieszczenie według karty producenta, {1}. Przed wierceniem sprawdź szablon producenta.",
   "Holes overlap": "Otwory nachodzą",
   "Near the edge": "Przy krawędzi",
   "Through the face": "Przez lico",

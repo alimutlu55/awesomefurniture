@@ -437,6 +437,18 @@
         "kitchen": "brushed_brass"
        }
       }
+     },
+     "drawer-runners": {
+      "allow": [
+       "bottom-mount"
+      ],
+      "declined": [],
+      "defaults": {
+       "pieces": {
+        "wardrobe": "bottom-mount",
+        "kitchen": "bottom-mount"
+       }
+      }
      }
     },
     "parameters": {

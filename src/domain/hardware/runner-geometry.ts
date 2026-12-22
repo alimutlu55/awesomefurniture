@@ -88,7 +88,13 @@ export interface RunnerMounting {
   /** Its rails, the one that stays on the cabinet first. */
   rails(runner: RunnerGeometry): readonly MotionMemberSpec[];
   holds(runner: RunnerGeometry, box: BoxOnRunner): RunnerHold;
+  /** How it is put on, in words. */
+  instructions(runner: RunnerGeometry): RunnerInstructions;
 }
+
+/** Putting a pair of runners on, said with the numbers of its sheet: in a sentence, what to drive, and all of it as someone
+ * at the bench does it. */
+export interface RunnerInstructions { readonly summary: string; readonly fix: string; readonly bench: string }
 
 /** The foot of the cabinet's rail, under the drawer's. */
 const RAIL_FOOT_MM = 3;
@@ -115,6 +121,14 @@ export const RUNNER_MOUNTINGS: Readonly<Record<RunnerMountingKey, RunnerMounting
           { on: 'bottom', kind: 'drawerLock', at: [x, bottom.y0 - .1, z], axis: 1, size: 'plate', purpose: 'drawer-plate' },
           { on: 'bottom', kind: 'drawerLock', at: [x, bottom.y0 - .7, z], axis: 1, size: 'lever', purpose: 'drawer-lock' },
         ],
+      };
+    },
+    instructions: runner => {
+      const peg = runner.cabinet.pegHole.dMm, screw = runnerScrew(runner);
+      return {
+        summary: `Screw each runner to the cabinet side with two screws at the front; its rear peg goes into its ${peg} mm hole.`,
+        fix: `Drive the two ${screw} mm pan-head screws through the front bracket into each cabinet side.`,
+        bench: `Hook each runner's rear peg into its ${peg} mm hole, level the rail, and fix its front bracket with two ${screw} mm screws in the pilot holes. Nothing is screwed to the drawer.`,
       };
     },
   },

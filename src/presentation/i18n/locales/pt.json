@@ -641,6 +641,7 @@
   "Nailed": "Pregado",
   "Grooved": "Ranhurado",
   "Drilling checked": "Furos verificados",
+  "{0}: set out by its maker's sheet, {1}. Check the maker's template before drilling.": "{0}: marcação segundo a ficha do fabricante, {1}. Verifique o gabarito do fabricante antes de furar.",
   "Holes overlap": "Furos sobrepostos",
   "Near the edge": "Perto da orla",
   "Through the face": "Atravessa a face",

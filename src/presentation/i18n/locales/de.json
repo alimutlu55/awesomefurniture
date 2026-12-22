@@ -641,6 +641,7 @@
   "Nailed": "Genagelt",
   "Grooved": "Genutet",
   "Drilling checked": "Bohrungen geprüft",
+  "{0}: set out by its maker's sheet, {1}. Check the maker's template before drilling.": "{0}: angerissen nach dem Datenblatt des Herstellers, {1}. Vor dem Bohren die Herstellerschablone prüfen.",
   "Holes overlap": "Bohrungen überschneiden sich",
   "Near the edge": "Zu nah am Rand",
   "Through the face": "Durch die Fläche",

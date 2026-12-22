@@ -1107,10 +1107,12 @@
     },
     "drawer-runners": {
       "known": [
-        "bottom-mount | Drawer runners, bottom-mounted | platform"
+        "bottom-mount | Drawer runners, bottom-mounted | platform",
+        "b:joinery:test-runner | Test runner | own"
       ],
       "offered": [
-        "bottom-mount"
+        "bottom-mount",
+        "b:joinery:test-runner"
       ],
       "retired": [],
       "defaults": {

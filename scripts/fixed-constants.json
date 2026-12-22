@@ -103,6 +103,12 @@
       "note": "A Clamex P-14 pair, 64 mm long and 27 mm across the joint (Lamello catalogue 26/27)."
     }
   },
+  "src/domain/hardware/own-runner.ts": {
+    "NARROWEST_DRAWER_MM": {
+      "reason": "platform-proven-limit",
+      "note": "The narrowest opening any drawer goes in (the drawer fittings' own least width), which an own runner must leave a box in."
+    }
+  },
   "src/domain/kitchen/cargo-pullout.ts": {
     "CARGO_MOVIX_SPECS": {
       "reason": "platform-proven-limit",

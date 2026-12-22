@@ -2,6 +2,7 @@ import { hangsOnWall } from '../furniture/piece-stand';
 import { piecefronts, type PiecefrontsResult } from '../drawings/fronts';
 import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
 import { ventilationGrille } from '../kitchen/ventilation';
+import { hasDrawers } from '../make/board-values';
 import { constructionOf } from '../make/make-construction';
 import { resolveMaterials } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
@@ -23,6 +24,7 @@ import {
   SLIDING_TRACK_ENTRY, VENT_GRILLE_ENTRY, WALL_BRACKET_ENTRY, requireHardware,
 } from './hardware-registry';
 import type { HardwareEntry, MountTarget } from './hardware-types';
+import { runnerGeometry } from './piece-runner';
 import { pieceVariant } from './piece-variants';
 import { frontGrips, pieceFront, type FrontOwn } from '../wardrobe/made-fronts';
 import { drawerFronts } from '../drawings/drawer-fronts';
@@ -144,10 +146,24 @@ function hingeRecords(studioCtx: StudioContext, design: EditorDesign, layout?: P
   return out;
 }
 
-/** The variants of an entry a piece uses, as thickness records. Hinges have their rule table (a piece hangs several);
- *  every other entry uses its one variant, `pieceVariant`. */
+/** What a business's own drawer runner asks of the boards it is fitted to, where the piece has drawers: the cabinet sides it
+ * is screwed to and the drawer walls it carries, each by its maker's sheet. The front a drawer carries is screwed on
+ * from inside its box, as on any runner. A pull-out frame's slides are its own set's. */
+function runnerRecords(studioCtx: StudioContext, design: EditorDesign): readonly HardwareThicknessRecord[] {
+  const own = pieceVariant(studioCtx, design, RUNNER_ENTRY), platform = { key: RUNNER_ENTRY.key, mountsOn: RUNNER_ENTRY.mountsOn, boardThicknessMm: RUNNER_ENTRY.rules.boardThicknessMm };
+  if (!own.boardThicknessMm || !hasDrawers(design)) return [platform];
+  return [
+    { key: own.name, mountsOn: ['side', 'partition'], boardThicknessMm: own.boardThicknessMm },
+    { key: own.name, mountsOn: ['drawer-box'], boardThicknessMm: runnerGeometry(own).wallMm },
+    { ...platform, mountsOn: ['front'] },
+  ];
+}
+
+/** The variants of an entry a piece uses, as thickness records. Hinges have their rule table (a piece hangs several) and
+ *  a drawer runner a record for each board it meets; every other entry uses its one variant, `pieceVariant`. */
 const VARIANTS_IN_USE: Partial<Record<string, (studioCtx: StudioContext, design: EditorDesign, layout?: PiecefrontsResult) => readonly HardwareThicknessRecord[]>> = {
   [HINGE_ENTRY.key]: hingeRecords,
+  [RUNNER_ENTRY.key]: runnerRecords,
 };
 
 /** The one variant of an entry a piece uses (B48): named by its `name` where it has its own board range (an own product's),
@@ -163,7 +179,7 @@ function variantRecord(studioCtx: StudioContext, design: EditorDesign, entry: Ha
 
 /**
  * Hardware thickness limits for a piece: for every entry in `pieceHardware`, the records of the variants the piece uses
- * (`VARIANTS_IN_USE`: the hinges by their rule table; any other entry its one variant). One general step (B48).
+ * (`VARIANTS_IN_USE`: the hinges by their rule table, a drawer runner by the boards it meets; any other entry its one variant). One general step (B48).
  */
 export function pieceHardwareLimits(studioCtx: StudioContext, design: EditorDesign, layout?: PiecefrontsResult): readonly HardwareThicknessRecord[] {
   return pieceHardware(studioCtx, design, layout).flatMap(entry => VARIANTS_IN_USE[entry.key]?.(studioCtx, design, layout) ?? [variantRecord(studioCtx, design, entry)]);
