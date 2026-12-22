@@ -26,6 +26,10 @@ export interface PieceFacts {
   readonly x: number; readonly z: number; readonly turn: number; readonly bottom: number; readonly top: number; readonly width: number; readonly depth: number;
   /** Centimetres of its front behind the row that turns at the corner, and left open to the room (strips are neither). */
   readonly hidden: number; readonly reached: number;
+  /** The bay behind that row with the least of its front left open, from 1: how wide it is and how much of it is open. */
+  readonly cornerBay?: { readonly bay: number; readonly width: number; readonly open: number };
+  /** From each end of the piece to the far side of the bay there, cm: what a row turning at that end leaves a way into. */
+  readonly endBays: readonly [number, number];
   /** Bays with neither a fitting nor a board in them that ought to have, from 1, of how many. */
   readonly emptyBays: readonly number[]; readonly bays: number;
   /** The clear floor in front of where it opens; null where nothing is near. */
@@ -59,16 +63,25 @@ function blockedBays(studioCtx: StudioContext, design: PlacedPiece['design'], be
   return bayExtents(studioCtx, design).flatMap((bay, i) => behind.some(([a, b]) => Math.min(b, bay.x1) - Math.max(a, bay.x0) > .1) && design.secs[i]?.some(q => hasTrait(q.k, 'pullout')) ? [i + 1] : []);
 }
 
+/** The bays the row that turns at the corner stands in front of: the one with the least way in. */
+function cornerBay(extents: readonly { readonly x0: number; readonly x1: number }[], faces: ReturnType<typeof cornerFaceWidths>): PieceFacts['cornerBay'] {
+  const inside = (bay: typeof extents[number], list: typeof faces) => list.reduce((sum, s) => sum + Math.max(0, Math.min(s.to, bay.x1) - Math.max(s.from, bay.x0)), 0);
+  return extents.map((bay, i) => ({ bay: i + 1, width: r1(bay.x1 - bay.x0), open: r1(inside(bay, faces.filter(s => !s.covered && !s.strip))), hidden: inside(bay, faces.filter(s => s.covered)) }))
+    .filter(b => b.hidden > 1).sort((a, b) => a.open - b.open).map(({ bay, width, open }) => ({ bay, width, open }))[0];
+}
+
 export function pieceFacts(studioCtx: StudioContext, p: PlacedPiece & { readonly n: number }, all: readonly PlacedPiece[], studio: Studio | undefined,
   { inFront, asked, behind }: { readonly inFront: number | null; readonly asked: boolean; readonly behind: readonly (readonly [number, number])[] }): PieceFacts {
   const { design } = p, faces = p.fixture ? [] : cornerFaceWidths(studioCtx, p, all), bays = design.secs.slice(0, design.n), fittings = bays.flat().map(q => q.k);
   const at = placeOnWall(studio, { x: p.x, z: p.z, angle: p.angle, w: design.w, d: design.d }), wide = (list: typeof faces) => list.reduce((sum, s) => sum + s.to - s.from, 0);
   const cabinet = !p.fixture && !installationKind(design), from = at.from ?? 0;
   const things = bays.map((bay, i) => bay.filter(q => fitting(q.k)?.nature !== 'space').length + (design.dividers ?? []).filter(b => b.i === i).length);
+  const extents = cabinet ? bayExtents(studioCtx, design) : [], corner = cornerBay(extents, faces);
   return {
     piece: p.n, id: p.id, kind: pieceKind(design), unit: cabinet && furnitureModule(design).sharedPlinth, ...(p.fixture ? { fixture: p.fixture } : {}),
     against: at.against, ...(at.side ? { side: at.side } : {}), from, to: r1(from + design.w), x: p.x, z: p.z, turn: turned(p.angle), bottom: r1(p.y), top: r1(p.y + design.h), width: r1(design.w), depth: r1(design.d),
     hidden: r1(wide(faces.filter(s => s.covered))), reached: r1(wide(faces.filter(s => !s.covered && !s.strip))),
+    ...(corner ? { cornerBay: corner } : {}), endBays: [r1(extents[0]?.x1 ?? design.w), r1(design.w - (extents.at(-1)?.x0 ?? 0))],
     emptyBays: cabinet && (design.h > NICHE || things.every(n => !n)) ? things.flatMap((n, i) => n ? [] : [i + 1]) : [], bays: cabinet ? things.length : 0,
     inFront, blockedBays: blockedBays(studioCtx, design, behind), ...(asked ? { comesOut: frontsComeOut(studioCtx, design, faces) } : {}),
     cornerPullout: fittings.some(k => hasTrait(k, 'blindCorner')), pullsOut: fittings.some(k => hasTrait(k, 'pullout')),

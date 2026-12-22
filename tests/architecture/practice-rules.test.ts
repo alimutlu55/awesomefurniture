@@ -14,6 +14,16 @@ const pieces = (list: ReturnType<typeof of>) => list.flatMap(f => f.pieces).sort
 
 test('the kitchen designed well has nothing said against it', async () => assert.deepEqual(await found('good-u-kitchen'), []));
 
+test('a corner cabinet of two bays is reached through the bay in the corner: a door 15 cm wide there is said, and no wall is called free that would make one', async () => {
+  const agent = practiceAgent(), good = await agent.open(await practiceDocument('good-u-kitchen'));
+  const beside = (from: number) => ({ do: 'add', kitchen: { unit: 'upper', against: 1, from, width: 55, height: 104, steps: [{ do: 'fill', bay: 1, purpose: 'dishes' }, { do: 'doors', layout: 'bay' }] } });
+  const made = await agent.call('apply', { design: good.id, revision: good.revision, actions: [beside(40), beside(195)] });
+  assert.equal(made.ok, true, JSON.stringify(made.problems));
+  const said = (made.review?.found ?? []).filter((f: any) => f.rule === 'corner');
+  assert.deepEqual(said.map((f: any) => [f.pieces, f.measured]).sort(), [[[18], 14.1], [[24], 14.1]], JSON.stringify(made.review));
+  assert.match(said[0].says, /bay \d/); assert.match(said[0].fix, /bay-width/);
+});
+
 test('the bad U kitchen: every empty cabinet, the wall cabinet across the window, the drawers and the pull-out in dead corners', async () => {
   const list = await found('u-kitchen');
   assert.deepEqual(pieces(of(list, 'empty')), [13, 15, 16, 17, 19, 20, 21, 22], 'all seven wall cabinets and a base cabinet; not the one under the sink');
