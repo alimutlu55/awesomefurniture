@@ -36,6 +36,7 @@ import { createKeepFronts } from './keep-fronts';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { savedShape, toppedShape } from '../../domain/wardrobe/shape/own-top';
+import { hangOnBays } from '../../domain/wardrobe/bay-fronts';
 import { carriedCableHoles, setCableHoles } from '../../domain/wardrobe/cable-hole';
 import { friendlyProblem, resolveShape, maxHeight, sectionWidths, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { keepDoorsEqual } from '../../domain/wardrobe/equal-doors';
@@ -224,6 +225,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
                 Object.assign(next, { n: start.n, wt: start.wt, sel: Math.min(state.sel, start.n - 1) });
                 delete next.openFloors;
                 setCableHoles(next, carriedCableHoles(state, sectionWidths(studioCtx, state), sectionWidths(studioCtx, next), stock));
+                hangOnBays(studioCtx, state, next, 'anew');
             }
             const shape = structuredClone(start.shape);
             // Anchored steps follow existing partitions only when those partitions exist.

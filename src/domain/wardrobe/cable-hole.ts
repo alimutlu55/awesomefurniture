@@ -49,7 +49,7 @@ export function sectionAt(sections: readonly Inside[], x: number): number {
   return sections.reduce((near, bay, i) => off(bay) < off(sections[near]!) - .11 ? i : near, 0);
 }
 /** Each section's inside, from the piece's left face: `widths` between uprights `stock` thick. Centimetres. */
-const insides = (widths: readonly number[], stock: number): Inside[] => {
+export const sectionInsides = (widths: readonly number[], stock: number): Inside[] => {
   let x = stock;
   return widths.map(width => { const x0 = x; x += width + stock; return { x0, x1: x0 + width }; });
 };
@@ -57,6 +57,6 @@ const insides = (widths: readonly number[], stock: number): Inside[] => {
  * section that is now where it stood, the left one where a partition has taken its place. `was` and `now`: the sections'
  * widths before and after. */
 export function carriedCableHoles(design: CableHoleDesign, was: readonly number[], now: readonly number[], stock: number): CableHole[] | undefined {
-  const before = insides(was, stock), after = insides(now, stock);
+  const before = sectionInsides(was, stock), after = sectionInsides(now, stock);
   return cableSetting(now.length, cableHolesOf(design).map(hole => ({ ...hole, bay: sectionAt(after, (before[hole.bay]!.x0 + before[hole.bay]!.x1) / 2) })));
 }

@@ -84,6 +84,7 @@ export const isFrontRevealIn = (mm: unknown, range?: { readonly min: number; rea
 
 /** The narrowest design the reveal depends on. */
 export type RevealDesign = Pick<PanelStockDesign, 'product' | 'unit'> & {
+  readonly n?: number | undefined;
   readonly fronts?: { readonly reveal?: number | undefined } | undefined;
 };
 
