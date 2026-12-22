@@ -112,6 +112,13 @@ function usable(room: RoomOutline, gap: FreeStretch, w: WallReading): readonly [
   }
   return [r1(from), r1(to)];
 }
+/** A corner two hung rows both stop short of: where the cabinet beside the stretch `[a, b]` runs on to, to turn there. One
+ * of its own in so narrow a place opens against the other row. */
+function turnsInto(room: RoomOutline, w: WallReading, [a, b]: Run): number | null {
+  const end = a < LINE ? 0 : b > w.length - LINE ? w.length : null, hung = room.pieces.filter(p => p.bays > 0 && !stands(p));
+  const beside = end === null ? undefined : hung.find(p => p.against === w.wall && p.side === w.side && Math.abs(end ? p.to - a : p.from - b) < LINE);
+  return beside && b - a < beside.depth + WAY_IN && hung.some(q => q.against !== null && q.against !== w.wall && between(beside, q) < b - a) ? end : null;
+}
 /** Joined where they touch. */
 function joined(spans: readonly (readonly [number, number])[]): [number, number][] {
   const out: [number, number][] = [];
@@ -180,7 +187,10 @@ export const PRACTICE_RULES: readonly PracticeRule[] = [
         return low.map(([from, to]) => [Math.max(a, from), Math.min(b, to)] as const); }).filter(([a, b]) => b - a >= room.narrowest.wall);
       const told = (spans: readonly (readonly [number, number])[], where: string, fix: string) => spans.length
         ? [{ pieces: [], wall: w.wall, measured: r1(Math.max(...spans.map(([a, b]) => b - a))), says: `Wall ${w.wall} is free ${where} from ${list(spans.map(([a, b]) => `${r1(a)} to ${r1(b)}`))}`, fix }] : [];
-      return [...told(beside, 'beside the row', 'Put a cabinet there, or make the row as long as the wall.'), ...told(over, 'over the row', 'Hang wall cabinets there, or open shelves.')];
+      const corners = over.map(span => [span, turnsInto(room, w, span)] as const), plain = corners.filter(([, end]) => end === null).map(([span]) => span);
+      return [...told(beside, 'beside the row', 'Put a cabinet there, or make the row as long as the wall.'), ...told(plain, 'over the row', 'Hang wall cabinets there, or open shelves.'),
+        ...corners.flatMap(([span, end]) => end === null ? [] : told([span], 'over the row',
+          `Run the wall cabinet beside it on to ${end}, so that it turns the corner; the row on the next wall stays where it ends. Only one of the two turns it.`))];
     }) },
   { key: 'left-over', severity: 'advice', why: 'A strip of wall too narrow for a cabinet collects dust: the cabinet beside it takes it, or a filler strip closes it.',
     find: room => room.walls.flatMap(w => {

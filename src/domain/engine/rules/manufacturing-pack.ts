@@ -8,9 +8,12 @@ import type { StudioContext } from '../../catalog/studio-context';
 /**
  * The manufacturing check (domain/drawings/manufacturing-validation.ts) as a rule pack: the same findings the drawings
  * fail closed on, shown while the design is edited instead of only when drawings are issued. A critical finding blocks;
- * any other is a warning. Where the check names a board and the fix is a new partition, the fix splits the bay under it.
+ * any other is a warning, and a door that opens about square before it meets something a note: it is open enough to use, and the
+ * drawings still say it to the workshop. Where the check names a board and the fix is a new partition, the fix splits the bay under it.
  */
 
+/** About square: a door hinged against a wall stops a degree or two before it, at its own thickness. Degrees. */
+const OPEN_ENOUGH = 85;
 /** The fix that splits the bay a board spans, with a partition under its middle. */
 function splitUnder(studioCtx: StudioContext, piece: BuiltPiece, b: Board | undefined): Fix[] {
   const bay = b ? bayAt(studioCtx, piece.piece.design, (b.x0 + b.x1) / 2) : -1;
@@ -31,9 +34,10 @@ function fromFinding(studioCtx: StudioContext, model: BuildModel, f: Manufacturi
       : { kind: 'raise-item', piece: where.piece, bay: r.bay, item: r.item, by: r.by } });
     fixes.push(showPiece(where.piece));
   }
+  const enough = f.opens !== undefined && f.opens >= OPEN_ENOUGH;
   return {
-    id: 'manufacturing:' + f.id, pack: 'manufacturing', severity: f.severity === 'critical' ? 'blocking' : 'warning',
-    title: f.message, why: f.rule + (f.fix && !fixes.some(x => x.action.kind !== 'select-piece') ? '. ' + f.fix + '.' : ''),
+    id: 'manufacturing:' + f.id, pack: 'manufacturing', severity: f.severity === 'critical' ? 'blocking' : enough ? 'advice' : 'warning',
+    title: f.message, why: enough ? 'It is open enough to use; a hinge that stops it there keeps it off what it meets.' : f.rule + (f.fix && !fixes.some(x => x.action.kind !== 'select-piece') ? '. ' + f.fix + '.' : ''),
     ...where, board,
     ...(f.measured !== undefined ? { measured: { value: f.measured, unit: 'mm' as const } } : {}),
     ...(f.limit !== undefined ? { limit: { value: f.limit, unit: 'mm' as const } } : {}),

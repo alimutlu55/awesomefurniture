@@ -21,6 +21,8 @@ import { createPlaceRefusal } from './place-refusal';
 type PlaceAsk = Pick<SpecEdit, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'bottom'>;
 /** How a refusal names the piece: "Its width", "It does not fit"; or by its kind, where it is being added. */
 interface Named { readonly its: string; readonly it: string }
+/** What adding and taking away leaves on a number (66.39999999999998 for 66.4), cm: such a size is the one meant. */
+const SUM = 1e-6;
 const AXES = [['width', 'w'], ['height', 'h'], ['depth', 'd']] as const;
 
 export function createPiecePlacing({ studioCtx }: { readonly studioCtx: StudioContext }) {
@@ -46,7 +48,7 @@ export function createPiecePlacing({ studioCtx }: { readonly studioCtx: StudioCo
     const { scene, commands, listen, heard } = build, moves = ask.against !== undefined || ask.place !== undefined, room = scene.studio;
     let free = false;
     for (const [name, key] of AXES) {
-      const value = ask[name];
+      const asked = ask[name], value = asked !== undefined && Math.abs(asked - r1(asked)) < SUM ? r1(asked) : asked;
       if (value === undefined || cabinet.state[key] === value) continue;
       const size = () => { listen(); commands.setCabinetSize(key, value, false, cabinet); return cabinet.state[key] === value; };
       if (moves ? alone(build, cabinet, () => size() || (free = onOpenFloor(build, size))) : size()) continue;

@@ -61,6 +61,14 @@ test('a door that meets something says how far it opens first', async () => {
   assert.equal(said.length, 1); assert.match(said[0].title, /door opens \d+° of \d+°, then meets wall/);
   const [opens, full] = said[0].title.match(/\d+(?=°)/g).map(Number);
   assert.ok(opens >= 88 && opens < full, said[0].title);
+  // A third of one kitchen's calls went on a door that opened 97 degrees: square is open enough to use, and no filler is wanted.
+  assert.equal(said[0].severity, 'advice'); assert.match(said[0].why, /open enough to use/); assert.doesNotMatch(said[0].why, /filler/i);
+});
+test('a door that stops short of square is a warning still', async () => {
+  const { agent, made } = await start({ kitchen: [{ unit: 'upper', against: 2, from: 0, width: 100, steps: [{ do: 'fill', bay: 1, purpose: 'dishes' }, { do: 'doors', layout: 'bay' }] }, { unit: 'upper', against: 1, from: 260, width: 50 }] });
+  assert.equal(made.ok, true, JSON.stringify(made.problems));
+  const short = (await agent.call('check', { design: made.design })).findings.filter((f: any) => /door opens/.test(f.title) && Number(f.title.match(/\d+(?=°)/)[0]) < 80);
+  assert.ok(short.length); assert.ok(short.every((f: any) => f.severity === 'warning'), JSON.stringify(short));
 });
 
 test('a finish asked of a hob or a sink says it has none; one asked of what is so already is no refusal', async () => {
@@ -108,4 +116,20 @@ test('the guide: the spec without the lists the catalog gives, what doors reach 
   assert.match(spec, /catalog \{"topic": "rooms"\}/); assert.match(spec, /catalog \{"topic": "sets"\}/);
   assert.match(design, /hinged door reaches 240 cm/); assert.match(design, /sliding doors 300 cm/);
   assert.match(design, /No `review` in an answer means/);
+});
+
+test('wall left free in a corner between two hung rows is for the cabinet beside it: one of its own there could not open', async () => {
+  const row = (spec: object[]) => start({ room: { width: 290, depth: 340, height: 255 }, kitchen: [{ unit: 'base', against: 1, from: 63, width: 60 }, { unit: 'corner', against: 4, from: 230, width: 110 }, { unit: 'base', against: 4, from: 170, width: 60 }, ...spec] });
+  const free = (made: any, wall: number) => (made.review?.found ?? []).filter((f: any) => f.rule === 'free-wall' && f.wall === wall && /over the row/.test(f.says));
+  const { made } = await row([upper(1, 40, 55), upper(4, 230, 60)]);
+  assert.equal(made.ok, true, JSON.stringify(made.problems));
+  assert.match(free(made, 1)[0].fix, /^Run the wall cabinet beside it on to 0, so that it turns the corner/, JSON.stringify(made.review));
+  // As it says, and as the old advice said.
+  const turned = (await row([upper(1, 0, 95), upper(4, 230, 60)])).made;
+  assert.equal(turned.ok, true, JSON.stringify(turned.problems));
+  assert.deepEqual([...free(turned, 1), ...free(turned, 4)].filter((f: any) => / 0 to | to 340/.test(f.says)), []);
+  const alone = await row([upper(1, 0, 40), upper(1, 40, 55), upper(4, 230, 60)]), said = (await alone.agent.call('check', { design: alone.made.design })).findings;
+  assert.ok(said.some((f: any) => f.severity === 'warning' && Number(/door opens (\d+)°/.exec(f.title)?.[1] ?? 90) < 45), JSON.stringify(said));
+  // Nothing hangs on the next wall: a cabinet of its own does.
+  assert.match(free((await row([upper(4, 230, 60)])).made, 4)[0].fix, /^Hang wall cabinets there/);
 });

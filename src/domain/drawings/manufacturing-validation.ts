@@ -47,6 +47,8 @@ export interface ManufacturingFinding {
   /** A pull-out behind sliding doors that does not open all the way: which one, and the changes that free it, best first
    * (geometry/wardrobe-rules/sliding-access.ts), for the editor to apply. */
   readonly sliding?: { readonly bay: number; readonly item: number; readonly remedies: readonly SlidingRemedy[] };
+  /** A door that meets something: the whole degrees it opens first. */
+  readonly opens?: number;
   /** The size (cm) that clears it, where the fix is resizing the piece (a deeper wardrobe for hangers). */
   readonly resize?: { readonly d: number };
 }

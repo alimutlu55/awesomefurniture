@@ -58,7 +58,7 @@ export const swing: Rule = (studioCtx: StudioContext, input, pieces) => {
         // Swinging past square, the free edge reaches |cos θ| of the leaf's width beyond the hinge side.
         const needed = mm((f.x1 - f.x0) * Math.max(0, -Math.cos(s.angle * Math.PI / 180))), room = p.sides[side];
         out.push({ id: 'swing:' + p.mark + ':' + board + ':' + target, severity: 'warning', area: 'geometry', marks: [p.mark],
-          message: `${p.mark} door opens ${opens}° of ${s.angle}°, then meets ${target}`, rule: 'A door opens clear of walls, other pieces and room doors',
+          message: `${p.mark} door opens ${opens}° of ${s.angle}°, then meets ${target}`, rule: 'A door opens clear of walls, other pieces and room doors', opens,
           ...(inFront ? { fix: 'Use 170° hinges' } : { fix: 'Add a filler', limit: needed, ...(Number.isFinite(room) ? { measured: mm(room) } : {}) }),
           at: { mark: p.mark, board } });
       }

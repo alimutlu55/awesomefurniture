@@ -171,3 +171,26 @@ test('a wardrobe too near a door hears from where it is free, and it is so', asy
   assert.ok(from > 92 && from < 100, said.problems[0].message);
   assert.equal((await start(from)).ok, true);
 });
+
+// On 2026-12-22 a wall cabinet from 230 to 300 was refused as in the way of one it did not touch, beside "Free from 225 to 340".
+test('a row that ends too near the corner is told where it may end, and both places are taken', async () => {
+  const room = { width: 290, depth: 340, height: 255 };
+  const two = (own: object, wall1 = { from: 40, width: 55 }) => ({ specVersion: 1, room, kitchen: [{ unit: 'upper', against: 1, ...wall1 }, { unit: 'upper', against: 4, ...own }] });
+  const agent = practiceAgent(), refused = await agent.call('start_design', { spec: two({ from: 230, width: 70 }) });
+  assert.equal(refused.ok, false);
+  const said = refused.problems[0].message as string, [, end] = said.match(/ends at 300 on wall 4, too near the corner for its door.*End it at ([\d.]+) or before, or run it on to 340/) ?? [];
+  assert.ok(end, said); assert.doesNotMatch(said, /is in the way/);
+  assert.equal((await practiceAgent().call('start_design', { spec: two({ from: 230, width: Number(end) - 230 }) })).ok, true, `it may end at ${end}`);
+  assert.equal((await practiceAgent().call('start_design', { spec: two({ from: 230, width: 110 }) })).ok, true, 'it may turn the corner');
+  const wider = Math.round((Number(end) - 230 + .5) * 10) / 10;
+  assert.equal((await practiceAgent().call('start_design', { spec: two({ from: 230, width: wider }) })).ok, false, 'and no further than said');
+});
+test('the same at a wall\'s left end', async () => {
+  const room = { width: 290, depth: 340, height: 255 };
+  const two = (own: object) => ({ specVersion: 1, room, kitchen: [{ unit: 'upper', against: 1, from: 195, width: 55 }, { unit: 'upper', against: 2, ...own }] });
+  const said = (await practiceAgent().call('start_design', { spec: two({ from: 40, width: 70 }) })).problems[0].message as string;
+  const [, start] = said.match(/starts at 40 on wall 2, too near the corner for its door.*Start it at ([\d.]+) or after, or at 0/) ?? [];
+  assert.ok(start, said);
+  assert.equal((await practiceAgent().call('start_design', { spec: two({ from: Number(start), width: 60 }) })).ok, true);
+  assert.equal((await practiceAgent().call('start_design', { spec: two({ from: 0, width: 110 }) })).ok, true);
+});

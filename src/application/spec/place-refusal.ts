@@ -123,6 +123,21 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
     }
     return null;
   }
+  /** Two rows that meet in a corner, neither turning it: an end inside the strip their doors need. It ends before that, or
+   * runs on to the corner and turns it; both are tried. */
+  function tooNearTheCorner({ scene }: Room, asked: AskedPlace, at: Row, [from, to]: Span, fits: Fits): string | null {
+    const met = (right: boolean) => at.others.some(c => {
+      const own = standing(scene, c);
+      return own && own.wall !== asked.wall && !at.row.some(q => at.others[q.piece - 1] === c && shares(spanOf(q), [from, to])) && fits(from, asked.width, at.others.filter(o => o !== c))
+        && (right ? at.length - to : from) < CORNER;
+    });
+    const right = at.length - to < from;
+    if (!met(right)) return null;
+    const step = leastStep(Math.min(STRIP, asked.width - SLIVER), s => fits(right ? from : from + s, asked.width - s)), turns = right ? fits(from, at.length - from) : fits(0, to);
+    if (!step || !turns) return null;
+    return right ? `It ends at ${to} on wall ${asked.wall}, too near the corner for its door beside the row on the next wall. End it at ${r1(to - step)} or before, or run it on to ${at.length} to turn the corner.`
+      : `It starts at ${from} on wall ${asked.wall}, too near the corner for its door beside the row on the next wall. Start it at ${r1(from + step)} or after, or at 0 to turn the corner.`;
+  }
   /** The one piece it would stand without, wherever that is. */
   function whatStopsIt({ scene }: Room, asked: AskedPlace, at: Row, [from]: Span, fits: Fits): string | null {
     const c = at.others.find(o => fits(from, asked.width, at.others.filter(q => q !== o))), own = c && standing(scene, c);
@@ -151,7 +166,7 @@ export function createPlaceRefusal({ studioCtx }: { readonly studioCtx: StudioCo
     const span: Span | undefined = asked.from === undefined ? undefined : [asked.from, asked.from + asked.width];
     const inWay = span ? at.row.filter(q => shares(spanOf(q), span)).map(q => `${at.name(q.piece)} is in the way, ${said(spanOf(q))} on wall ${at.wall}.`) : [];
     const by = span && fits && !inWay.length ? [room, asked, at, span, fits] as const : null;
-    const corner = by && (whereItTurns(...by) ?? besideTheTurn(...by) ?? whatStopsIt(...by) ?? whatOpensThere(room, asked, at, span!, itself!));
+    const corner = by && (whereItTurns(...by) ?? besideTheTurn(...by) ?? tooNearTheCorner(...by) ?? whatStopsIt(...by) ?? whatOpensThere(room, asked, at, span!, itself!));
     const openings = span && !inWay.length && !corner ? at.openings.filter(o => shares(spanOf(o), span)).map(o => `The ${o.kind} is there, ${said(spanOf(o))}.`) : [];
     const widest = r1(Math.max(0, ...spans.map(([a, b]) => b - a)));
     return [
