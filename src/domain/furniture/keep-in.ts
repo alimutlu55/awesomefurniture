@@ -6,6 +6,7 @@ import { purposeDef, type Purpose } from '../wardrobe/purposes';
 import { shareHeight } from '../kitchen/kitchen-fill';
 import { horizontalDividerOrdinate, wardrobeShelfThickness } from '../make/board-values';
 import { SHELF_SPAN, shelfSpanFor } from '../wardrobe/carcass';
+import { pulloutCarries } from '../engine/physics/pullout-load';
 import { addKinds, fittingFit } from './fitting-fit';
 
 /**
@@ -60,9 +61,11 @@ export function keepIn(studioCtx: StudioContext, design: EditorDesign, bay: numb
   const plan = (fittings: readonly KeptFitting[], at: readonly number[]): KeepPlan => at.length && carries === undefined
     ? { refused: `A shelf in it runs ${r1(width)} cm, further than a board carries: make it two bays first (bays), then fill each.` }
     : { fittings, shelves: at, shelfMm: Math.round(board * 10) };
-  /** One fitting from the floor up, as high as the bay or as it is made, with shelves in what is left over it. */
-  const alone = ({ f, max }: typeof takes[number]): KeepPlan => {
-    const h = height <= max + .05 ? r1(height) : Math.max(f.height, Math.min(max, PULL_OUT));
+  /** How high one fitting from the floor up goes: as the bay, or as it is made. */
+  const aloneHigh = ({ f, max }: typeof takes[number]) => height <= max + .05 ? r1(height) : Math.max(f.height, Math.min(max, PULL_OUT));
+  /** That fitting, with shelves in what is left over it. */
+  const alone = (q: typeof takes[number]): KeepPlan => {
+    const { f } = q, h = aloneHigh(q);
     return plan([{ kind: f.key, from: 0, height: h, purpose }], height - h > LEAST ? shelves(h, true) : []);
   };
   if (!hung && behindRow && kept.shelf) {
@@ -70,7 +73,8 @@ export function keepIn(studioCtx: StudioContext, design: EditorDesign, bay: numb
     if (corner) return alone(corner);
   }
   if (!hung && !behindRow) {
-    const out = kept.pullout && takes.find(q => hasTrait(q.f.key, 'pullout') && hasTrait(q.f.key, 'front') && !hasTrait(q.f.key, 'drawerBox') && !hasTrait(q.f.key, 'blindCorner'));
+    const out = kept.pullout && takes.find(q => hasTrait(q.f.key, 'pullout') && hasTrait(q.f.key, 'front') && !hasTrait(q.f.key, 'drawerBox') && !hasTrait(q.f.key, 'blindCorner')
+      && pulloutCarries(studioCtx, design, bay, { k: q.f.key, h: aloneHigh(q), purpose }));
     if (out) return alone(out);
     const drawer = kept.drawer ? takes.find(q => hasTrait(q.f.key, 'drawerBox')) : undefined;
     if (drawer) {

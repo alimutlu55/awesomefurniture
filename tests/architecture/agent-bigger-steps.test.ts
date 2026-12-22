@@ -136,6 +136,13 @@ test('food in a narrow base cabinet takes the pull-out made for it, in a tall on
   assert.equal(tall.said.ok, true, JSON.stringify(tall.said));
   assert.deepEqual((await tall.inside()).fittings.map(f => f.kind), ['pantry']);
 });
+test('a pull-out goes only where its frame carries what it keeps; wider, the same food goes in drawers and the bins on shelves', async () => {
+  for (const [purpose, width, holds] of [['food', 30, 'cargo'], ['food', 45, 'drawer'], ['cleaning', 40, 'cargo'], ['cleaning', 50, 'shelf']] as const) {
+    const { view, check } = await filled([unit('base', 100, width)], 1, purpose);
+    assert.deepEqual(Object.keys((await view()).pieces[0].has), [holds], `${purpose} in ${width} cm`);
+    assert.deepEqual((await check()).findings.filter((f: { title: string }) => /1\d\d% of its limit/.test(f.title)), [], `${purpose} in ${width} cm`);
+  }
+});
 test('the cabinet that turns the corner takes the corner pull-out, not drawers that cannot come out', async () => {
   const { said, inside } = await filled([unit('base', 0, 100), unit('base', 217, 60, 4)], 1, 'cookware');
   assert.equal(said.ok, true, JSON.stringify(said));

@@ -54,6 +54,7 @@ in the editor's own rules: what these tools build is what the person's editor op
   one leaf, "bay.row.leaf". An action that adds or removes something renumbers what comes after it: read the answer.
 
 ## How to work
+A kitchen or a wardrobe: read \`guide {"topic": "design"}\` first, how one is planned well.
 1. **catalog**: what this studio offers, by topic (${CATALOG_TOPICS.map(t => t.key).join(', ')}). Each item has the id the
    other tools take, its name, picture or colour, and what it fits. Ask for a part (\`"part": "fronts"\`), a type, words,
    or the colour nearest a hex (\`"colour": "#1f3a5f"\`).
@@ -74,8 +75,8 @@ in the editor's own rules: what these tools build is what the person's editor op
    or \`"piece": n, "drawing": "front"\`, draws it as SVG.)${checking}${sharing}
 
 ## Building from measurements
-Nothing here needs a ready-made shape: a plan is drawn wall by wall, a piece built board by board at exact places, anything
-stands anywhere at any angle, and all of it is read back in the numbers given. \`guide {"topic": "measurements"}\` says how.
+A plan is drawn wall by wall, a piece built board by board at exact places, anything stands anywhere at any angle:
+\`guide {"topic": "measurements"}\` says how.
 
 ## Reading the answers
 - Every apply answers with \`changed\`: only what reads differently now. \`pieces\` gives the fields that changed (a new piece

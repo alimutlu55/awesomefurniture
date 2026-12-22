@@ -8,6 +8,8 @@ import { handleMcp, type McpCall, type McpServer, type McpTool } from '../infras
 import { agentDesignsFor } from '../infrastructure/supabase/agent-designs';
 import { memoryDesignStores, type AgentDesignStores } from '../application/spec/agent-design-store';
 import { agentGuide, type InspectCurrency } from './agent-design';
+import { furnitureOffer } from '../domain/furniture/furniture-offer';
+import { agentDesignGuide } from './agent-design-guide';
 import { agentActionsGuide, agentToolGuide, agentMeasurementsGuide } from './agent-mcp-guide';
 import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import { agentCatalog, type CatalogQuery } from './agent-catalog';
@@ -59,13 +61,15 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     {
       name: 'guide', title: 'How to design here', reads: true,
       description: 'How to work with these tools, in one page: read it first. It says the units, how changes are made and taken back, how to read warnings and '
-        + 'fix findings, and what these tools do not do. With {"topic": "actions"}, every action there is, by the part it is done to. '
+        + 'fix findings, and what these tools do not do. With {"topic": "design"}, how a kitchen or a wardrobe is planned well, with a whole kitchen in one call: read it before '
+        + 'you design one. With {"topic": "actions"}, every action there is, by the part it is done to. '
         + 'With {"topic": "measurements"}, building from measurements: a plan drawn wall by wall, a piece built board by board, where anything stands. '
         + 'With {"topic": "spec"}, the design spec in full, for writing a whole design at once.',
-      inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['actions', 'measurements', 'spec'],
-        description: '"actions": every action there is. "measurements": building a plan and a piece from measurements. "spec": the design spec in full.' } } },
+      inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['design', 'actions', 'measurements', 'spec'],
+        description: '"design": planning a kitchen or a wardrobe well. "actions": every action there is. "measurements": building a plan and a piece from measurements. "spec": the design spec in full.' } } },
       run: args => ({ value: args.topic === 'spec'
         ? agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), studioCtx })
+        : args.topic === 'design' ? agentDesignGuide({ units: furnitureOffer(studioCtx).kitchenPresets.map(p => p.id) })
         : args.topic === 'actions' ? agentActionsGuide() : args.topic === 'measurements' ? agentMeasurementsGuide()
         : agentToolGuide(entry.studio.name, { share: !features.agentTool('share') ? null : shares ? 'short' : 'long', check: features.agentTool('check'), readyRooms }) }),
     },

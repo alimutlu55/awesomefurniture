@@ -117,9 +117,9 @@ export function drawerSelfKg(studioCtx: StudioContext, make: MakePiece, drawer: 
 }
 
 /** What the product a piece uses of `entry` carries, kilograms: its own figure, else the entry's. */
-function ratedKg(studioCtx: StudioContext, make: MakePiece, entry: HardwareEntry | undefined): number | undefined {
+export function ratedKg(studioCtx: StudioContext, design: MakePiece['piece']['design'], entry: HardwareEntry | undefined): number | undefined {
   if (!entry) return undefined;
-  const kg = (entry.variants?.length ? pieceVariant(studioCtx, make.piece.design, entry).loadKg : undefined) ?? entry.rules.ratedLoadKg;
+  const kg = (entry.variants?.length ? pieceVariant(studioCtx, design, entry).loadKg : undefined) ?? entry.rules.ratedLoadKg;
   return kg !== undefined && kg > 0 ? kg : undefined;
 }
 
@@ -145,7 +145,7 @@ function kgByBoard(contents: readonly Content[]): Map<number, { kept: number; fi
 }
 
 function shelfChecks(studioCtx: StudioContext, make: MakePiece, contents: readonly Content[]): LoadCheck[] {
-  const out: LoadCheck[] = [], pinKg = ratedKg(studioCtx, make, SHELF_PIN_ENTRY);
+  const out: LoadCheck[] = [], pinKg = ratedKg(studioCtx, make.piece.design, SHELF_PIN_ENTRY);
   for (const [board, on] of kgByBoard(contents)) {
     const b = make.boards[board], kg = on.kept + on.fixed;
     if (!b || b.name !== 'Shelf' || kg <= 0) continue;
@@ -179,7 +179,7 @@ function fittingChecks(studioCtx: StudioContext, make: MakePiece, contents: read
       const span = c.carried.spanCm * 10, max = railSpanMm(entry, span > 0 ? c.kg / (span / 1000) : 0);
       if (max) out.push({ kind: 'rail-span', ...at, utilisation: span / max, measured: span, limit: max, unit: 'mm', kg: c.kg });
     }
-    const rated = ratedKg(studioCtx, make, entry);
+    const rated = ratedKg(studioCtx, make.piece.design, entry);
     if (!rated) continue;
     // Runners carry the drawer too: its box and front, as Make cuts them.
     const kg = c.kg + (c.carried.kind === 'drawer' ? drawerSelfKg(studioCtx, make, c.carried.drawer) : 0);
@@ -208,7 +208,7 @@ function hingeChecks(studioCtx: StudioContext, make: MakePiece): LoadCheck[] {
 /** Every lift-up front (a flap's, a door made one: front-types.ts) against what its lift fitting pair lifts, where the
  * fitting has a rating (a product's own, or the registry's). */
 function flapChecks(studioCtx: StudioContext, make: MakePiece): LoadCheck[] {
-  const out: LoadCheck[] = [], rated = ratedKg(studioCtx, make, LIFT_FITTING_ENTRY);
+  const out: LoadCheck[] = [], rated = ratedKg(studioCtx, make.piece.design, LIFT_FITTING_ENTRY);
   if (!rated) return out;
   for (const f of make.fittings) {
     const board = f.kind === LIFT_FITTING_ENTRY.key ? f.boards.find(i => make.boards[i]?.stock === 'door' || make.boards[i]?.stock === 'front') : undefined;
@@ -227,7 +227,7 @@ function standingChecks(studioCtx: StudioContext, make: MakePiece, contents: rea
   // What is certain of it: the piece empty, what stands on it and its appliances.
   const sureKg = weight.kg + (weight.onTopKg ?? 0) + contents.reduce((s, c) => s + (c.fixed ? c.kg : 0), 0);
   const share = (studioCtx: StudioContext, kind: LoadCheckKind, entry: HardwareEntry) => {
-    const n = make.fittings.filter(f => f.kind === entry.key).length, rated = ratedKg(studioCtx, make, entry);
+    const n = make.fittings.filter(f => f.kind === entry.key).length, rated = ratedKg(studioCtx, make.piece.design, entry);
     if (n && rated) out.push({ kind, utilisation: kg / n / rated, measured: kg / n, limit: rated, unit: 'kg', kg, sure: sureKg / n / rated });
   };
   share(studioCtx, 'hanger-load', CABINET_HANGER_ENTRY);

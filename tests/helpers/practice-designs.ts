@@ -25,12 +25,13 @@ export function practiceAgent() {
     const at = stores(studio), keep = <T extends { document: ProjectDocument }>(k: T) => { kept = k.document; return k; };
     return { ...at, create: async (d: ProjectDocument) => keep(await at.create(d)), save: async (d: ProjectDocument, r: number) => keep(await at.save(d, r)) };
   };
-  const call = async (name: string, args: unknown) => {
+  const answer = async (name: string, args: unknown) => {
     const response = await handleAgentMcp(new Request('http://127.0.0.1/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }), {}, { business: FURNIDRAW_BUSINESS, designs: store, allowTest: true } as never);
-    return (await response.json() as { result: { structuredContent: any } }).result.structuredContent;
+    return (await response.json() as { result: { structuredContent: any; content: { text: string }[] } }).result;
   };
-  return { call, document: () => kept!, open: (document: ProjectDocument) => store(PLATFORM_STUDIO as never).create(structuredClone(document)) };
+  const call = async (name: string, args: unknown) => (await answer(name, args)).structuredContent;
+  return { call, text: async (name: string, args: unknown) => (await answer(name, args)).content[0]!.text, document: () => kept!, open: (document: ProjectDocument) => store(PLATFORM_STUDIO as never).create(structuredClone(document)) };
 }
 
 const sceneOf = (document: ProjectDocument) => createEditorMapper({ studioCtx: PLATFORM_STUDIO }).projectToScene(document)!;
