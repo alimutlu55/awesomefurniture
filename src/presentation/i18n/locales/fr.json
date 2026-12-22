@@ -907,5 +907,15 @@
   "Style and handle for this door": "Style et poignée de cette porte",
   "Style and handle for this front": "Style et poignée de cette façade",
   "Behind a door it is a plain board with a finger grip": "Derrière une porte, c’est un panneau lisse avec une prise de doigt",
-  "Doors & style": "Portes et style"
+  "Doors & style": "Portes et style",
+  "Drawer fronts": "Façades de tiroirs",
+  "Equal": "Égales",
+  "Growing": "Progressives",
+  "Every front the same height": "Toutes les façades à la même hauteur",
+  "Each front a little taller than the one above it": "Chaque façade un peu plus haute que celle du dessus",
+  "Equal fronts do not fit here: one drawer would be {0} cm high, and {1} to {2} cm is allowed.": "Des façades égales ne tiennent pas ici : un tiroir ferait {0} cm de haut, et {1} à {2} cm sont autorisés.",
+  "Growing fronts do not fit here: one drawer would be {0} cm high, and {1} to {2} cm is allowed.": "Des façades progressives ne tiennent pas ici : un tiroir ferait {0} cm de haut, et {1} à {2} cm sont autorisés.",
+  "These drawers are too low for fronts that grow towards the floor.": "Ces tiroirs sont trop bas pour des façades qui grandissent vers le sol.",
+  "Equal fronts do not fit under this top.": "Des façades égales ne tiennent pas sous ce dessus.",
+  "Growing fronts do not fit under this top.": "Des façades progressives ne tiennent pas sous ce dessus."
 }

@@ -1,10 +1,9 @@
 import { fittingsShowFronts } from '../furniture/furniture';
-import { wardrobeShelfThickness } from '../wardrobe/carcass';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { hasTrait } from '../wardrobe/fittings';
 
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { fittingPanels, sectionDividerBoards, sectionUprights } from '../geometry/shared-board-spans';
+import { bayPanels } from './bay-panels';
 import { openRooms } from '../geometry/open-rooms';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -47,13 +46,10 @@ const overlap = (a: Rect, b: Rect) => a.x0 < b.x1 - EPS && b.x0 < a.x1 - EPS && 
 export function interiorOf(studioCtx: StudioContext, design: EditorDesign): InteriorBay[] {
   if (fittingsShowFronts(design)) return [];
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(studioCtx, () => editing);
-  const floor: number = geometry.interiorFloor(), shelf = wardrobeShelfThickness(studioCtx, design);
+  const floor: number = geometry.interiorFloor();
   return (geometry.widths() as number[]).map((width, index) => {
-    const items = design.secs[index] ?? [], lay = geometry.computeLayout(index) as (Rect & { w: number; off: number })[];
+    const items = design.secs[index] ?? [], { lay, panels } = bayPanels(studioCtx, design, geometry, index);
     const loose = (design.dividers ?? []).map((d, n) => ({ d, n })).filter(q => q.d.i === index);
-    const rects = loose.map(q => ({ ...(geometry.dividerRect(q.d) as Rect), orientation: q.d.orientation }));
-    const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: items[j]!.k, thickness: wardrobeShelfThickness(studioCtx, design, items[j]) })), floor,
-      (x0, x1) => floor + geometry.ceilingTop(index, x0, x1), sectionDividerBoards(rects, floor), sectionUprights(width, rects, floor), shelf, b => geometry.boardUnder(index, b));
     const boards: InteriorBoard[] = [], uprights: InteriorUpright[] = [], products: InteriorProduct[] = [];
     loose.forEach(({ d, n }) => {
       const r = geometry.visibleRect(d) as Rect, at = { x0: r.x0, x1: r.x1, y0: floor + r.y0, y1: floor + r.y1 };

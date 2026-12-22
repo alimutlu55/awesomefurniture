@@ -907,5 +907,15 @@
   "Style and handle for this door": "Estilo e puxador desta porta",
   "Style and handle for this front": "Estilo e puxador desta frente",
   "Behind a door it is a plain board with a finger grip": "Atrás de uma porta é uma placa lisa com pega para os dedos",
-  "Doors & style": "Portas e estilo"
+  "Doors & style": "Portas e estilo",
+  "Drawer fronts": "Frentes de gaveta",
+  "Equal": "Iguais",
+  "Growing": "Crescentes",
+  "Every front the same height": "Todas as frentes com a mesma altura",
+  "Each front a little taller than the one above it": "Cada frente um pouco mais alta do que a de cima",
+  "Equal fronts do not fit here: one drawer would be {0} cm high, and {1} to {2} cm is allowed.": "As frentes iguais não cabem aqui: uma gaveta teria {0} cm de altura e são permitidos {1} a {2} cm.",
+  "Growing fronts do not fit here: one drawer would be {0} cm high, and {1} to {2} cm is allowed.": "As frentes crescentes não cabem aqui: uma gaveta teria {0} cm de altura e são permitidos {1} a {2} cm.",
+  "These drawers are too low for fronts that grow towards the floor.": "Estas gavetas são demasiado baixas para frentes que crescem para o chão.",
+  "Equal fronts do not fit under this top.": "As frentes iguais não cabem sob este topo.",
+  "Growing fronts do not fit under this top.": "As frentes crescentes não cabem sob este topo."
 }

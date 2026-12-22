@@ -4,7 +4,7 @@
   "_readyMade": "The ready-made rooms added two kitchen presets, the wine cooler and the bar-height cabinet (recorded as they are built now, as a new case is), and stood the oven tower's oven on two pan drawers in place of the room left empty under it, the microwave lower over it (designer review: no cupboard at knee height, the microwave's top at about 1.8 m, not 2 m). The oven tower's two cases are recorded again with only that change.",
   "_fit": "The fit proof (domain/fit) found two things develop built that cannot work, and their cases are recorded again with only these changes (both builds compared part by part). A cargo pull-out's runners are set out where they are screwed, and a tall one (cargo-tall, larder; as presets and fixtures) brings the fixed board its upper guide hangs from, with that board's joints and holes. A blind corner leaves the 50 mm its bar handles need instead of 40, so the drawers and doors of both runs open past them: the door, its hinge post and the installation strips move by those 10 mm.",
   "preset base": "d3113019341b998e58925cba56f928e982176f90db9ecb2e35891394163f09a7",
-  "preset drawers": "b12e8a0fd4eb3652e3dbd3f47a691a3074c952486adeeb51d7e710469f1aab35",
+  "preset drawers": "e1f7965c6ba8be05a1a584926cd19e2be7d33f0225b6508112f80b6c3f32284e",
   "preset oven-under": "490108d50bac15c7fc793115b2f2fa30e198a7fa702bd9b0cf03e8cc115e2992",
   "preset dishwasher": "4295fb6200d3df6cfc7b1e62b3acfd76e38101a9debf6424a8c0562829db2926",
   "preset fridge-under": "a0062f0b58ae2be6c2b3986bd93927bdd14d866b0e46d5408e8175082d8b58a4",
@@ -20,7 +20,7 @@
   "preset cargo-tall": "4c5d2ce3c5312d8c4262eb0b995e72dde8cb7699560ba8835eaa6f3471b71fb4",
   "preset fridge": "2a30dd810c70f2a3337e9322756768d16c8bfe8c659fd41f3ec77957c7ae329a",
   "preset fridge-tall": "cc0a3fd5c7e384ba25dddeba6100dd841b88c6a6756ce94228a76451bdef0142",
-  "preset oven-tower": "2fe1b5f9a28af4ce1f43d80fe1cdd88b6cdf7b831c108bd30134b2cc05fbddf3",
+  "preset oven-tower": "0b28e8f3341da04fe2277196ef1c01368c3eb98e0b5c8b67f9188ac6a147fb69",
   "preset larder": "1170918ad3a965ea02610e851651d58d58f42c1188862e1715d29f2634614625",
   "preset laundry-washer": "2f05854d62b59b47ecec45125d3de5ad095af1ae563d72fb9bf07800117c5545",
   "preset laundry-dryer": "67b0ceda7387bbf1233f4ea23927dc08a61ae89527ea954583fd8d68b73d472e",
@@ -39,7 +39,7 @@
   "fixture kitchen-preset:filler": "6fd57c7fa185ce2cc75e593d21b3fabb672aef2820965935373cb68ea7d090ce",
   "fixture kitchen-preset:end-panel": "6cb5c428fa0618ee0c7186baeb79f78579b1528105088d1656b45ee1ff5f940d",
   "fixture kitchen-preset:base": "d3113019341b998e58925cba56f928e982176f90db9ecb2e35891394163f09a7",
-  "fixture kitchen-preset:drawers": "b12e8a0fd4eb3652e3dbd3f47a691a3074c952486adeeb51d7e710469f1aab35",
+  "fixture kitchen-preset:drawers": "e1f7965c6ba8be05a1a584926cd19e2be7d33f0225b6508112f80b6c3f32284e",
   "fixture kitchen-preset:oven-under": "490108d50bac15c7fc793115b2f2fa30e198a7fa702bd9b0cf03e8cc115e2992",
   "fixture kitchen-preset:sink-top": "fbeea7f6f6e45dd8ec21af44247beed7144dee6d075f158cbc5bcaf3f8c6b7c2",
   "fixture kitchen-preset:hob-top": "fbeea7f6f6e45dd8ec21af44247beed7144dee6d075f158cbc5bcaf3f8c6b7c2",
@@ -58,7 +58,7 @@
   "fixture kitchen-preset:cargo-tall": "4c5d2ce3c5312d8c4262eb0b995e72dde8cb7699560ba8835eaa6f3471b71fb4",
   "fixture kitchen-preset:fridge": "2a30dd810c70f2a3337e9322756768d16c8bfe8c659fd41f3ec77957c7ae329a",
   "fixture kitchen-preset:fridge-tall": "cc0a3fd5c7e384ba25dddeba6100dd841b88c6a6756ce94228a76451bdef0142",
-  "fixture kitchen-preset:oven-tower": "2fe1b5f9a28af4ce1f43d80fe1cdd88b6cdf7b831c108bd30134b2cc05fbddf3",
+  "fixture kitchen-preset:oven-tower": "0b28e8f3341da04fe2277196ef1c01368c3eb98e0b5c8b67f9188ac6a147fb69",
   "fixture kitchen-preset:larder": "1170918ad3a965ea02610e851651d58d58f42c1188862e1715d29f2634614625",
   "fixture kitchen-preset:laundry-washer": "2f05854d62b59b47ecec45125d3de5ad095af1ae563d72fb9bf07800117c5545",
   "fixture kitchen-preset:laundry-dryer": "67b0ceda7387bbf1233f4ea23927dc08a61ae89527ea954583fd8d68b73d472e",
@@ -92,5 +92,6 @@
   "golden regular-narrow": "bed41bdb1f03f8f817aa621b8d85c2256bd31e1790f30e0a14d1df4ce0f6c950",
   "golden sloped-default": "dfaf06b2bb5ba0a4595d499e834363a4aab52ce8f7f2e5cffaf28258930b62fc",
   "golden stepped-default": "9b2c460e4189f71027313207bc54514bb6139b70f22fe2f2bb03516274eb68a7",
-  "_hung": "Hung follows how a piece stands (piece-stand.ts), not how high it is saved: a wall cabinet built at height 0 here is still hung on its wall hangers. The wall-unit cases (a flap, and the upper, lift, microwave, hood and laundry-wall presets and fixtures, 13 in all) are recorded again with only that change: Make adds one pair of cabinet hangers, the 4 x 16 screws that fix them and the 5 x 60 wall screws with plugs (the hardware list and buy list the same), and one assembly step \"wall\" that hangs the piece. Nothing else in what Make builds, or in the fronts, changed (checked against the previous build with only the hung rule switched back)."
+  "_hung": "Hung follows how a piece stands (piece-stand.ts), not how high it is saved: a wall cabinet built at height 0 here is still hung on its wall hangers. The wall-unit cases (a flap, and the upper, lift, microwave, hood and laundry-wall presets and fixtures, 13 in all) are recorded again with only that change: Make adds one pair of cabinet hangers, the 4 x 16 screws that fix them and the 5 x 60 wall screws with plugs (the hardware list and buy list the same), and one assembly step \"wall\" that hangs the piece. Nothing else in what Make builds, or in the fronts, changed (checked against the previous build with only the hung rule switched back).",
+  "_evenFronts": "Drawer fronts are set out first and the drawers behind them after (wardrobe/drawer-stacks.ts), so new units of these presets have other drawer heights: the drawer unit's two pan drawers show equal fronts (27.9 and 27.9 cm became 27.4 and 29.2, the shallow drawer over them 18.6 became 17.8), and so do the oven tower's two (28 and 30 became 28.1 and 29.9). The four cases that build a new one of them (as presets and as fixtures) are recorded again with only that change: nothing but those heights differs in the designs, and the designs as they were, built by this code, still give the hashes recorded before, so a saved kitchen opens and is built as it was."
 }

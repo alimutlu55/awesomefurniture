@@ -1,6 +1,7 @@
 import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { defaultMaterials } from '../materials/configured-materials';
+import { frontStacks, proportionFronts } from '../wardrobe/drawer-stacks';
 import { fitting, hasTrait } from '../wardrobe/fittings';
 import { fittingHeightsOf } from '../wardrobe/fitting-size-values';
 import { plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
@@ -48,7 +49,7 @@ export const KITCHEN_PRESETS = [
   { key: 'cargo-tall', unit: 'tall', name: 'Tall cargo', parts: [['cargo', 160], ['', 43.4]], size: { w: 40 } },
   { key: 'fridge', unit: 'tall', name: 'Fridge housing', parts: [['fridge', 1]] },
   { key: 'fridge-tall', unit: 'tall', name: 'Tall fridge-freezer', parts: [['fridge', 1]], size: { h: 190 } },
-  { key: 'oven-tower', unit: 'tall', name: 'Oven tower', parts: [['drawer', 28, 'cookware'], ['drawer', 30, 'cookware'], ['oven', 60], ['microwave', 38], ['', 47.4]] },
+  { key: 'oven-tower', unit: 'tall', name: 'Oven tower', parts: [['drawer', 29, 'cookware'], ['drawer', 29, 'cookware'], ['oven', 60], ['microwave', 38], ['', 47.4]] },
   { key: 'larder', unit: 'tall', name: 'Pantry', parts: [['pantry', 160], ['', 43.4]] },
   // B80: the laundry, filed under its own category. A pair side by side is two units: a preset fills one bay.
   { key: 'laundry-washer', unit: 'base', name: 'Washer under the worktop', parts: [['washer', 1]], category: 'laundry' },
@@ -143,7 +144,11 @@ export function reshareKitchenContents(studioCtx: StudioContext, design: EditorD
     const { y: _was, ...rest } = structuredClone(it), y = shared[i]!.y;
     return { ...rest, h: shared[i]!.h, ...(y !== undefined ? { y } : {}) };
   });
-  return { ...structuredClone(design), h, secs: [first, ...structuredClone(design.secs.slice(1))] };
+  const next: EditorDesign = { ...structuredClone(design), h, secs: [first, ...structuredClone(design.secs.slice(1))] };
+  // Its drawers' fronts keep the proportions they had, so drawers alike stay alike at any height.
+  const before = frontStacks(studioCtx, design);
+  next.secs = proportionFronts(next, frontStacks(studioCtx, next), stack => before.find(s => s.items.join() === stack.items.join())?.fronts ?? stack.fronts);
+  return next;
 }
 
 /** A duplicate retains the cabinet's appliances, fittings, fronts, materials and construction. */
