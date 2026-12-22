@@ -17,6 +17,7 @@ import { layDoors } from '../../src/domain/wardrobe/door-plans';
 import type { EditorDesign, EditorDivider, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { doorsEqual, equalDoors } from '../../src/domain/wardrobe/equal-doors';
 import type { FrontOverlay, LeafSettings } from '../../src/domain/wardrobe/front-styles';
+import { frontsKept } from '../../src/domain/wardrobe/fronts-kept';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { createEqualDoorsOffer } from '../../src/presentation/editor/equal-doors-offer';
 import { createDesignSpecCodec } from '../../src/infrastructure/serialization/design-spec-codec';
@@ -138,6 +139,8 @@ test('equal doors · an open bay and one behind a fixed panel keep their width; 
 
 const shelf = (i: number, y: number, x1: number, x0 = 0): EditorDivider => ({ i, orientation: 'horizontal', x0, x1, y });
 const upright = (i: number, x: number, y1 = 214): EditorDivider => ({ i, orientation: 'vertical', x, y0: 0, y1 });
+/** The piece with these boards put in behind the doors it has: an upright parts the doors only where it was there before them. */
+const behind = (design: EditorDesign, ...dividers: EditorDivider[]): EditorDesign => frontsKept(S, design, { ...design, dividers: [...design.dividers, ...dividers] });
 
 test('equal doors · doors over and under a shelf keep to one line across the front, and the shelf follows its bay', () => {
   const [a, , , d] = bays(closed({ w: 220, n: 4 })), design = closed({ w: 220, n: 4, dividers: [shelf(0, 60, a!), shelf(3, 60, d!)] });
@@ -156,7 +159,8 @@ test('equal doors · a loose upright two doors meet on moves with them; one behi
   const after = made(design);
   assert.ok(spread(leavesAt(after)) <= 1.001, `${leavesAt(after)}`);
   assert.notEqual(after.dividers[0]!.x, 52);
-  const low = closed({ w: 220, n: 3, dividers: [upright(0, 30, 80)] });
+  const low = behind(closed({ w: 220, n: 3 }), upright(0, 30, 80));
+  assert.equal(leavesAt(low, 40).length, leavesAt(low, 150).length);
   assert.equal(made(low).dividers[0]!.x, 30);
 });
 
@@ -187,7 +191,7 @@ test('equal doors · what stands in a bay takes its new width; one that would be
 test('equal doors · what the rule makes is built as well as what it was given', () => {
   const design = (board: number, overlay: FrontOverlay): EditorDesign => {
     const blank = closed({ w: 226.4, n: 4, board, overlay }), w = bays(blank);
-    return { ...blank, dividers: [shelf(0, 100, w[0]!), shelf(2, 60, w[2]!), shelf(2, 130, w[2]!), upright(1, 25, 90)],
+    return { ...behind(blank, shelf(0, 100, w[0]!), shelf(2, 60, w[2]!), shelf(2, 130, w[2]!), upright(1, 25, 90)),
       secs: [[rail({ y: 104 })], [], [{ k: 'drawer', h: 20, y: 0, purpose: 'folded' } as EditorItem, { k: 'drawer', h: 20, y: 20, purpose: 'folded' } as EditorItem], [rail({ y: 0, x: 0, w: w[3]! })], [], []] };
   };
   for (const board of [16, 18, 25]) for (const overlay of ['full', 'half', 'inset'] as const) {
@@ -353,8 +357,8 @@ test('equal doors · a piece the app lays out itself has them from the start: a 
 });
 
 test('equal doors · what stands beside a loose upright is not squeezed to nothing for them: the doors stay as they were, and why', () => {
-  const beside = [{ k: 'shelf', x: 0, w: 80, y: 0, h: 40 }, { k: 'drawer', x: 81.8, w: 32.8, y: 0, h: 23 }] as EditorItem[];
-  const design = closed({ w: 180, n: 2, wt: [114.6, 60], secs: [beside, []], dividers: [{ i: 0, orientation: 'vertical', x: 80.9, y0: 0, y1: 200 }] as EditorDivider[] });
+  const beside = [rail({ x: 0, w: 46, y: 0 }), { k: 'shelf', x: 47.8, w: 32.8, y: 0, h: 40 }] as EditorItem[];
+  const design = closed({ w: 132, n: 2, wt: [80.6, 46], secs: [beside, []], dividers: [upright(0, 46.9)] });
   const result = equalDoors(S, design);
   assert.ok(result && 'refused' in result, JSON.stringify(result));
   assert.match(result.refused, /would be [\d.]+ cm wide, and at least/);

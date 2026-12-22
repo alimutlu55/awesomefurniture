@@ -20,9 +20,7 @@ import assert from 'node:assert/strict';
  * They can be built. This list may only shrink: move the furniture in the room, then take the room out of here. */
 const PLANNING_DEBT = {};
 /** The pieces whose doors stay unequal, by room and the piece's number, with why. May only shrink too. */
-const UNEVEN_DOORS = {
-  'under-stairs-room': { 1: 'two doors of its last section, under the slope, meet on a loose upright: stood where equal doors would meet, it no longer parts them' },
-};
+const UNEVEN_DOORS = {};
 const rooms = starterLayouts(PLATFORM_OFFER, true);
 assert.equal(rooms.length, 78);
 let pieces = 0;
