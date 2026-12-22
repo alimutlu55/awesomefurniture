@@ -1,6 +1,7 @@
 import { RAIL_ENTRY } from '../hardware/rails-supports-hardware';
 import { constructionOf, type Construction } from '../make/make-construction';
 import { fittingDepthOf } from './door-layout';
+import type { EditorDesign } from './editor-design';
 import { hasTrait } from './fittings';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -26,6 +27,12 @@ export const railDropOf = (d: InteriorDesign): number => (constructionOf(d).rail
 /** The clear fitting depth a side-facing hanging rail needs for clothes on hangers (decision D3): saved, else the rail
  * entry's. Centimetres. */
 export const minHangingDepthOf = (d: InteriorDesign): number => (constructionOf(d).minHangingDepthMm ?? minHangingDepthFallbackMm()) / 10;
+
+/** The hanging fittings of a piece whose rail runs side to side in less clear depth, to the millimetre, than clothes on hangers need: each by its
+ * bay and its place in it. */
+export const shortHangers = (studioCtx: StudioContext, d: Parameters<typeof fittingDepthOf>[1] & Pick<EditorDesign, 'n' | 'secs'>): readonly { readonly bay: number; readonly at: number }[] =>
+  Math.round(fittingDepthOf(studioCtx, d).depth * 10) >= Math.round(minHangingDepthOf(d) * 10) ? []
+    : d.secs.slice(0, d.n).flatMap((items, bay) => items.flatMap((it, at) => hasTrait(it.k, 'hanging') && !it.front ? [{ bay, at }] : []));
 
 /** The rail's own radius, from the rail entry's 3D model: its size, never a setting. Centimetres. */
 export const railRadius = (): number => RAIL_ENTRY.display.model3d.primitives[0]!.sizeMm[0] / 20;

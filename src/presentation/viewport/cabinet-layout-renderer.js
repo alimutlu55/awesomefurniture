@@ -336,10 +336,10 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             x += sw;
             if (i < n - 1) {
                 // Partitions render directly from compiled `boards` when not rear-sloped so stock-sheet split seams match Make.
-                const standing = boards.find(b => b.name === 'Partition' && Math.abs(b.x0 - (x + w / 2)) < .05), cutPart = !resolveShape(studioCtx, rd).back ? standing : null;
+                const standing = boards.find(b => b.name === 'Partition' && Math.abs(b.x0 - (x + w / 2)) < .05), cutPart = !resolveShape(studioCtx, rd).back ? standing : null, along = standing ?? pd;
                 const drawn = cutPart ? cutPart.outline ? panel(cutPart.outline.map(p => ({ x: p.x - w / 2, y: p.y })), cutPart.z1 - cutPart.z0, (cutPart.z0 + cutPart.z1 - d) / 2, mp)
                     : box(cutPart.x1 - cutPart.x0, cutPart.y1 - cutPart.y0, cutPart.z1 - cutPart.z0, (cutPart.x0 + cutPart.x1 - w) / 2, (cutPart.y0 + cutPart.y1) / 2, (cutPart.z0 + cutPart.z1 - d) / 2, mp)
-                    : renderUpright(getRenderDesign(), x + w / 2, x + w / 2 + stock, standing?.y0 ?? iy, pd.depth, mp, box, prism, pd.centre);
+                    : renderUpright(getRenderDesign(), x + w / 2, x + w / 2 + stock, standing?.y0 ?? iy, along.z1 - along.z0, mp, box, prism, (along.z0 + along.z1 - d) / 2);
                 notchBoard(drawn, standing, rd);
                 x += stock;
             }

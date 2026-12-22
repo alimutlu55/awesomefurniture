@@ -203,9 +203,9 @@ function explodeUnit(studioCtx: StudioContext, built: BuiltPiece, options: Produ
       const tag = shortCode(b.name);
       const seq = (seen.get(tag) ?? 0) + 1;
       seen.set(tag, seq);
-      // Merge twin drawer box sides into one qty-2 line inside this drawer sub-assembly.
-      const existing = parts.find(p => p.name === b.name && p.finishedMm.length === mm(b.cut.length)
-        && p.finishedMm.width === mm(b.cut.width) && p.decorId === decorId);
+      // Boards of one Make part are one line. A box's left and right sides drilled on opposite faces are two parts, each
+      // with its own program.
+      const existing = parts.find(p => p.makePartNumber === mp.n);
       if (existing) {
         const i = parts.indexOf(existing);
         parts[i] = { ...existing, qty: existing.qty + 1, boardIndices: [...(existing.boardIndices ?? []), bi] };

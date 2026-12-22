@@ -22,9 +22,14 @@ export function backBoards(studioCtx: StudioContext, boards: readonly MountedBoa
   const resolved = resolveShape(studioCtx, design);
   const depthSlope = depthSlopeOf(resolved, design.d, thickness);
   const roof = ceilingPieces({ ...resolved, back: undefined }, thickness);
+  // Set out to the middle of the upright they meet in (cabinet-boards.ts): nailed, they cover its rear edge so; grooved, each
+  // goes the engagement in from its own side, so that a third of an 18 mm board stands between the two grooves, and that
+  // upright alone runs to the rear. One that a single back runs behind stops in front of it.
+  const backs = boards.filter(b => b.name === 'Back'), apart = lip > 0 ? thickness / 2 - e : 0;
+  const meets = (b: MountedBoard) => lip > 0 && backs.some(k => k.x1 > b.x0 + 1e-9 && k.x1 < b.x1 - 1e-9);
   const stock = boards.map(b => {
     if (b.name === 'Back') {
-      const x0 = b.x0 === thickness ? b.x0 - e : b.x0, x1 = Math.abs(b.x1 - (design.w - thickness)) < 1e-9 ? b.x1 + e : b.x1;
+      const x0 = b.x0 === thickness ? b.x0 - e : b.x0 + apart, x1 = Math.abs(b.x1 - (design.w - thickness)) < 1e-9 ? b.x1 + e : b.x1 - apart;
       if (depthSlope.kind === 'planar') {
         const y0 = b.overFeet ? b.y0 : interiorFloorOf(studioCtx, design) - e;
         const y1 = Math.min(depthSlope.underAt(lip), depthSlope.underAt(lip + back)) + e;
@@ -41,7 +46,7 @@ export function backBoards(studioCtx: StudioContext, boards: readonly MountedBoa
       return { ...b, x0, x1, y0, y1, z0: lip, z1: lip + back,
         outline: shaped ? outline : undefined, cut: { length: y1 - y0, width: x1 - x0, thickness: back } };
     }
-    const z0 = b.name === 'Base' || lip > 0 && b.name === 'Partition' ? 0 : b.stock === 'carcass' && Math.abs(b.z0 - back) < 1e-9 ? b.z0 + lip : b.z0;
+    const z0 = b.name === 'Base' || b.name === 'Partition' && meets(b) ? 0 : b.stock === 'carcass' && Math.abs(b.z0 - back) < 1e-9 ? b.z0 + lip : b.z0;
     if (z0 === b.z0) return b;
     const depth = b.z1 - z0, old = b.z1 - b.z0, cut = { ...b.cut };
     if (thinAxis(b) !== 'z') {
@@ -93,6 +98,21 @@ export function clipPolygon(subject: readonly Point[], clip: readonly Point[]): 
       if((cp>=0)!==(cq>=0)) { const t=cp/(cp-cq);out.push({x:p.x+t*(q.x-p.x),y:p.y+t*(q.y-p.y)}); }
     });
   });
-  return out;
+  return withoutSpikes(out);
+}
+/** A clipped outline without the lines it runs out and back along where the two only touch (a back beside the riser of a
+ * stepped top): they have no width, but a cut measured by them would run the whole height of the board. */
+function withoutSpikes(outline: Point[]): Point[] {
+  const same = (p: Point, q: Point) => Math.abs(p.x - q.x) < 1e-9 && Math.abs(p.y - q.y) < 1e-9;
+  let out = outline.filter((p, i) => !same(p, outline[(i + 1) % outline.length]!)), found = false;
+  for (let i = 0; i < out.length && out.length > 3;) {
+    const a = out[(i + out.length - 1) % out.length]!, p = out[i]!, b = out[(i + 1) % out.length]!;
+    const back = same(a, b) || Math.abs((p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x)) < 1e-9 && (p.x - a.x) * (b.x - p.x) + (p.y - a.y) * (b.y - p.y) < 0;
+    if (!back) { i++; continue; }
+    found = true;
+    out = out.filter((_, k) => k !== i).filter((q, k, rest) => !same(q, rest[(k + 1) % rest.length]!));
+    i = 0;
+  }
+  return found ? out : outline;
 }
 

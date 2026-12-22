@@ -13,8 +13,10 @@ import { moveToRunner } from '../../domain/make/runner-fit';
 import { edgeTapeOf } from '../../domain/make/stock-sheet';
 import { hasBack, hingedDoors } from '../../domain/quality/piece-making';
 import type { QualityLevel } from '../../domain/quality/quality-levels';
+import { backFaceOf } from '../../domain/wardrobe/carcass';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { findHinge, HINGE_RULES, type HingeRole } from '../../domain/wardrobe/hinges';
+import { shortHangers } from '../../domain/wardrobe/interior-values';
 import { createMethodChoices } from '../commands/method-commands';
 
 /** One of the five things a level says, put on a piece: the piece with it (the same piece where it has it, or has nothing it
@@ -45,7 +47,15 @@ export function createLevelParts({ studioCtx }: { readonly studioCtx: StudioCont
   const softHinge = (role: HingeRole) => studioCtx.offered('hinges').find(({ item }) => item.role === role && item.softClose)?.id;
 
   return [
-    { key: 'back', concerns: design => hasBack(studioCtx, design), put: (design, level) => method(design, BACK.key, level.back) },
+    {
+      key: 'back', concerns: design => hasBack(studioCtx, design),
+      put(design, level) {
+        // A groove takes some of the depth: never so much that clothes on hangers no longer fit where they do now.
+        const put = method(design, BACK.key, level.back), takes = Math.round((backFaceOf(studioCtx, put.design) - backFaceOf(studioCtx, design)) * 10);
+        return takes <= 0 || shortHangers(studioCtx, put.design).length <= shortHangers(studioCtx, design).length ? put
+          : { design, kept: `The back stays as it is: a groove would take ${takes} mm of depth that clothes on hangers need.` };
+      },
+    },
     {
       key: 'runners', concerns: hasDrawers,
       put(design, level) {
