@@ -917,5 +917,7 @@
   "Growing fronts do not fit here: one drawer would be {0} cm high, and {1} to {2} cm is allowed.": "As frentes crescentes não cabem aqui: uma gaveta teria {0} cm de altura e são permitidos {1} a {2} cm.",
   "These drawers are too low for fronts that grow towards the floor.": "Estas gavetas são demasiado baixas para frentes que crescem para o chão.",
   "Equal fronts do not fit under this top.": "As frentes iguais não cabem sob este topo.",
-  "Growing fronts do not fit under this top.": "As frentes crescentes não cabem sob este topo."
+  "Growing fronts do not fit under this top.": "As frentes crescentes não cabem sob este topo.",
+  "Drawers sit": "Gavetas",
+  "Over the front edge": "Sobre a orla"
 }

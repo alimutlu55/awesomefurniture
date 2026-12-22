@@ -917,5 +917,7 @@
   "Growing fronts do not fit here: one drawer would be {0} cm high, and {1} to {2} cm is allowed.": "Artan ön yüzler buraya sığmıyor: bir çekmece {0} cm yüksek olurdu, izin verilen {1} ile {2} cm arası.",
   "These drawers are too low for fronts that grow towards the floor.": "Bu çekmeceler zemine doğru artan ön yüzler için çok alçak.",
   "Equal fronts do not fit under this top.": "Eşit ön yüzler bu üst panelin altına sığmıyor.",
-  "Growing fronts do not fit under this top.": "Artan ön yüzler bu üst panelin altına sığmıyor."
+  "Growing fronts do not fit under this top.": "Artan ön yüzler bu üst panelin altına sığmıyor.",
+  "Drawers sit": "Çekmeceler",
+  "Over the front edge": "Kenar üstünde"
 }

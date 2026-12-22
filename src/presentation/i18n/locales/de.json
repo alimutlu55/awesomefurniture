@@ -917,5 +917,7 @@
   "Growing fronts do not fit here: one drawer would be {0} cm high, and {1} to {2} cm is allowed.": "Abgestufte Fronten passen hier nicht: Eine Schublade wäre {0} cm hoch, erlaubt sind {1} bis {2} cm.",
   "These drawers are too low for fronts that grow towards the floor.": "Diese Schubladen sind zu niedrig für Fronten, die nach unten höher werden.",
   "Equal fronts do not fit under this top.": "Gleich hohe Fronten passen nicht unter diese Oberseite.",
-  "Growing fronts do not fit under this top.": "Abgestufte Fronten passen nicht unter diese Oberseite."
+  "Growing fronts do not fit under this top.": "Abgestufte Fronten passen nicht unter diese Oberseite.",
+  "Drawers sit": "Schubladen sitzen",
+  "Over the front edge": "Auf der Kante"
 }
