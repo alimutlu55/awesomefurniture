@@ -30,7 +30,7 @@ const EPS = 1e-6;
 export function skirtingCutProblem(design: SkirtingCutDesign, { height }: SkirtingCut): string | null {
   const plinth = plinthOf(design);
   if (plinth <= 0) return 'Its bottom lies on the floor and would meet the skirting. Take the skirting off behind it, or stand the piece on a plinth.';
-  if (plinth < height - EPS) return `The skirting is ${height} cm high and the plinth ${plinth} cm, so the bottom of the piece would meet it. Take the skirting off behind it, or make the plinth at least ${height} cm high.`;
+  if (plinth < height - EPS) return `The skirting is ${height} cm high and the plinth ${plinth} cm, so the bottom of the piece would meet it. Take the skirting off behind it: cutting round it needs a plinth at least ${height} cm high.`;
   if (openFloorsOf(design).size && height > FOOT_ROOM_CM + EPS) return `The back of a section with no floor board starts ${FOOT_ROOM_CM} cm up and would meet the skirting. `
     + 'Take the skirting off behind it, or give that section its floor board.';
   if (design.d < SKIRTING_CUT_LEAST_DEPTH_CM - EPS) return `A piece less than ${SKIRTING_CUT_LEAST_DEPTH_CM} cm deep has no room for its plinth in front of the cut. Take the skirting off behind it.`;

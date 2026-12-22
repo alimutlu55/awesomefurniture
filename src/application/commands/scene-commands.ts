@@ -133,7 +133,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx) }),
         ...createCornerCommands(studioCtx, { checkpoint, report, active }),
         ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, resize: (axis, value) => late.size(axis, value) }),
-        ...createSkirtingCommands(studioCtx, getScene, { checkpoint, report, active }),
+        ...createSkirtingCommands(studioCtx, getScene, { checkpoint, report: announce, active }),
         /** A new default design, replacing every wardrobe and the entire room in one undo step. */
         resetScene() {
             checkpoint();

@@ -45,7 +45,7 @@ export function createPieceStandFields({ studioCtx }: { readonly studioCtx: Stud
     const { root, sceneCommands } = held, skirting = sceneCommands.skirtingOffer(), ways = skirting?.methods.map(m => m.key) ?? [];
     const stands = PIECE_STANDS.filter(s => furnitureModule(d).stands(d, studioCtx).includes(s)), fronts = drawerFrontChoices(d);
     syncChoiceRow(root.querySelector<HTMLElement>('[data-stand-row]')!, 'stand', stands, STAND_LABELS, standOf(d));
-    syncChoiceRow(root.querySelector<HTMLElement>('[data-skirting-row]')!, 'skirting', ways, Object.fromEntries(skirting?.methods.map(m => [m.key, m.short]) ?? []), skirting?.chosen ?? '');
+    syncChoiceRow(root.querySelector<HTMLElement>('[data-skirting-row]')!, 'skirting', ways, Object.fromEntries(skirting?.methods.map(m => [m.key, m.short ?? m.label]) ?? []), skirting?.chosen ?? '');
     syncChoiceRow(root.querySelector<HTMLElement>('[data-drawer-fronts-row]')!, 'drawer-fronts', fronts, DRAWER_FRONT_LABELS, d.drawerFronts ?? 'inner');
     root.hidden = stands.length < 2 && fronts.length < 2 && ways.length < 2;
   }
