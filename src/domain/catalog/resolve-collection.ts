@@ -7,7 +7,7 @@ import { chosenCollections, platformEntries, type Collection, type CollectionEnt
 import { resolvingItems, type ResolvedLookup } from './resolving-items';
 import { resolveAssetRef } from './resolve-asset';
 import { offerLists } from './offer-lists';
-import { collectionGaps } from './profile-completeness';
+import { collectionGaps } from './collection-gaps';
 
 import type { KnownItems } from './known-items';
 import { resolvingContext } from './resolving-context';
