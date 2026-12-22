@@ -137,6 +137,24 @@ for (const angle of [0, 17, 90, 180, 270]) {
     }
 }
 
+for (const angle of [0, 17, 90, 180]) test(`a wardrobe made shallower keeps its back on its wall at ${angle} degrees`, () => {
+    const f = fixture({ angle });
+    assert.equal(f.commands.setCabinetSize('d', 45), true);
+    assert.equal(f.cabinet().state.d, 45);
+    close(f.local().z, 22.5, 'the back stays against the wall, the front comes in');
+    close(f.local().x, 0, 'depth resizing does not move sideways'); f.fits();
+    assert.equal(f.history.undo(), true); close(f.local().z, 30, 'undo puts it back');
+});
+
+test('a wall cupboard made shallower stays on its wall, and a piece in the open is made shallower round its middle', () => {
+    const hung = fixture({ y: 145, h: 70, d: 37, z: 18.5 });
+    assert.equal(hung.commands.setCabinetSize('d', 30), true);
+    close(hung.local().z, 15, 'it hangs where its wall is');
+    const open = fixture({ z: 150 });
+    assert.equal(open.commands.setCabinetSize('d', 40), true);
+    close(open.local().z, 150, 'nothing is behind it: its middle stays');
+});
+
 test('height grows upward while side and back walls remain touching', () => {
     const f = fixture({ x: -100 });
     const pose = { x: f.cabinet().x, y: f.cabinet().y, z: f.cabinet().z };

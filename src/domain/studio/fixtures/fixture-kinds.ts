@@ -173,5 +173,7 @@ export const FIXTURE_KEYS = FIXTURES.map(k => k.key) as readonly FixtureKey[];
 
 const BY_KEY = new Map<string, FixtureKind>(FIXTURES.map(k => [k.key, k]));
 export const fixtureKind = (key: string): FixtureKind | undefined => BY_KEY.get(key);
+/** What a fixture is called in a sentence. */
+export const fixtureNoun = (f: { readonly kind: string }): string => fixtureKind(f.kind)?.name.toLowerCase() ?? 'fixture';
 export const fixtureType = (key: string, type: string): FixtureType | undefined => BY_KEY.get(key)?.types.find(t => t.id === type);
 export const finish = (group: FinishGroup, id: string | undefined): Finish => FINISHES[group].find(f => f.id === id) ?? FINISHES[group][0]!;

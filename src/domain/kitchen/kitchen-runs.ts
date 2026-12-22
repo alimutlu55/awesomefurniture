@@ -49,7 +49,7 @@ export function unitAxes(angle: number) {
 const along = (p: { x: number; z: number }, angle: number) => { const { u } = unitAxes(angle); return p.x * u.x + p.z * u.z; };
 const across = (p: { x: number; z: number }, angle: number) => { const { v } = unitAxes(angle); return p.x * v.x + p.z * v.z; };
 const toScene = (s: number, t: number, angle: number) => { const { u, v } = unitAxes(angle); return { x: u.x * s + v.x * t, z: u.z * s + v.z * t }; };
-const sameAngle = (a: number, b: number) => Math.abs(((a - b) % 360 + 540) % 360 - 180) < .5;
+export const sameAngle = (a: number, b: number) => Math.abs(((a - b) % 360 + 540) % 360 - 180) < .5;
 
 export const isKitchenUnit = (c: UnitPose) => c.state.product === 'kitchen';
 const onFloor = (c: UnitPose) => Math.abs(c.y || 0) < .5;

@@ -93,9 +93,9 @@ export function drawerSelfKg(studioCtx: StudioContext, make: MakePiece, drawer: 
 }
 
 /** What the product a piece uses of `entry` carries, kilograms: its own figure, else the entry's. */
-function ratedKg(studioCtx: StudioContext, make: MakePiece, entry: HardwareEntry | undefined): number | undefined {
+export function ratedKg(studioCtx: StudioContext, design: MakePiece['piece']['design'], entry: HardwareEntry | undefined): number | undefined {
   if (!entry) return undefined;
-  const kg = (entry.variants?.length ? pieceVariant(studioCtx, make.piece.design, entry).loadKg : undefined) ?? entry.rules.ratedLoadKg;
+  const kg = (entry.variants?.length ? pieceVariant(studioCtx, design, entry).loadKg : undefined) ?? entry.rules.ratedLoadKg;
   return kg !== undefined && kg > 0 ? kg : undefined;
 }
 
@@ -111,7 +111,7 @@ function railSpanMm(entry: HardwareEntry, kgPerMetre: number): number | undefine
 }
 
 function shelfChecks(studioCtx: StudioContext, make: MakePiece, contents: readonly Content[]): LoadCheck[] {
-  const design = make.piece.design, pinKg = ratedKg(studioCtx, make, SHELF_PIN_ENTRY);
+  const design = make.piece.design, pinKg = ratedKg(studioCtx, design, SHELF_PIN_ENTRY);
   return shelfLoads(studioCtx, design, make.boards, contents).flatMap(({ board, span, sag, limit, kept, fixed, onShow }) => {
     const b = make.boards[board]!, decor = decorOf(studioCtx, b, design), kg = kept + fixed;
     // What is certain of it: the shelf's own weight and an appliance standing on it. It blocks when the shelf bends too far
@@ -143,7 +143,7 @@ function fittingChecks(studioCtx: StudioContext, make: MakePiece, contents: read
       const span = c.carried.spanCm * 10, max = railSpanMm(entry, span > 0 ? c.kg / (span / 1000) : 0);
       if (max) out.push({ kind: 'rail-span', ...at, utilisation: span / max, measured: span, limit: max, unit: 'mm', kg: c.kg });
     }
-    const rated = ratedKg(studioCtx, make, entry);
+    const rated = ratedKg(studioCtx, make.piece.design, entry);
     if (!rated) continue;
     // Runners carry the drawer too: its box and front, as Make cuts them.
     const kg = c.kg + (c.carried.kind === 'drawer' ? drawerSelfKg(studioCtx, make, c.carried.drawer) : 0);
@@ -172,7 +172,7 @@ function hingeChecks(studioCtx: StudioContext, make: MakePiece): LoadCheck[] {
 /** Every lift-up front (a flap's, a door made one: front-types.ts) against what its lift fitting pair lifts, where the
  * fitting has a rating (a product's own, or the registry's). */
 function flapChecks(studioCtx: StudioContext, make: MakePiece): LoadCheck[] {
-  const out: LoadCheck[] = [], rated = ratedKg(studioCtx, make, LIFT_FITTING_ENTRY);
+  const out: LoadCheck[] = [], rated = ratedKg(studioCtx, make.piece.design, LIFT_FITTING_ENTRY);
   if (!rated) return out;
   for (const f of make.fittings) {
     const board = f.kind === LIFT_FITTING_ENTRY.key ? f.boards.find(i => make.boards[i]?.stock === 'door' || make.boards[i]?.stock === 'front') : undefined;
@@ -191,7 +191,7 @@ function standingChecks(studioCtx: StudioContext, make: MakePiece, contents: rea
   // What is certain of it: the piece empty, its worktop and its appliances; what its top is for is as much a guess as what is kept in it.
   const sureKg = weight.kg + (weight.onTopKg ?? 0) + contents.reduce((s, c) => s + (c.fixed ? c.kg : 0), 0);
   const share = (studioCtx: StudioContext, kind: LoadCheckKind, entry: HardwareEntry) => {
-    const n = make.fittings.filter(f => f.kind === entry.key).length, rated = ratedKg(studioCtx, make, entry);
+    const n = make.fittings.filter(f => f.kind === entry.key).length, rated = ratedKg(studioCtx, make.piece.design, entry);
     if (n && rated) out.push({ kind, utilisation: kg / n / rated, measured: kg / n, limit: rated, unit: 'kg', kg, sure: sureKg / n / rated });
   };
   share(studioCtx, 'hanger-load', CABINET_HANGER_ENTRY);
@@ -212,7 +212,7 @@ function tipOverCheck(studioCtx: StudioContext, make: MakePiece, contents: reado
   if (piece.hung || standsInRuns(design) || !motions.some(m => m?.kind === 'slide')) return [];
   // The front line it stands on: the front edge of what reaches the floor, or the front of its front legs.
   const foot = (LEG_ENTRY.rules.footprintMm ?? 0) / 20;
-  const stands = [...boards.flatMap((b, i) => b.y0 <= .5 && !motions[i] ? [b.z1] : []), ...make.fittings.flatMap(f => f.kind === LEG_ENTRY.key ? [f.at[2] + foot] : [])];
+  const stands = [...boards.flatMap((b, i) => b.y0 <= .5 && !b.strip && !motions[i] ? [b.z1] : []), ...make.fittings.flatMap(f => f.kind === LEG_ENTRY.key ? [f.at[2] + foot] : [])];
   if (!stands.length) return [];
   const pivot = Math.max(...stands);
   let over = 0, holds = 0, reach = -Infinity, moved = 0;

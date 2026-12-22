@@ -94,17 +94,17 @@ test('each wall and corner is its own: a wall added at any angle, a corner moved
 });
 
 test('a wall between two rooms has two faces: a piece stands on either and says which, and anything stands anywhere at any angle', async () => {
-  const { apply, room, view } = await working({ room: HOUSE });
+  const { apply, room, view, piece } = await working({ room: HOUSE });
   await apply({ do: 'add', wardrobe: { against: 6, from: 20, width: 120, height: 220, depth: 60 } },
     { do: 'add', wardrobe: { against: 6, side: 'back', from: 20, width: 120, height: 220, depth: 60 } },
     { do: 'add', storage: { piece: 'chest', place: { x: 600, z: 300, turn: 45 } } });
-  const [front, back, chest] = (await view()).pieces;
+  const [front, back, chest] = (await view({ part: 'all' })).pieces;
   assert.deepEqual([front.against, front.side, front.turn], [6, undefined, 0]);
   assert.deepEqual([back.against, back.side, back.turn, back.from], [6, 'back', 180, 20], 'on the back face it faces the room behind the wall');
   assert.ok(front.z > 400 && back.z < 400, 'one on each side of the wall');
   assert.deepEqual([chest.against, chest.x, chest.z, chest.turn], [null, 600, 300, 45]);
   await apply({ do: 'move', piece: 3, place: { x: 700, z: 250, turn: -30 } });
-  const moved = (await view()).pieces[2];
+  const moved = (await piece(3));
   assert.deepEqual([moved.x, moved.z, moved.turn], [700, 250, -30]);
   // What stands in the room moves too: a fixture along its wall, a furnishing anywhere.
   await apply({ do: 'add', fixture: { kind: 'basin', wall: 2, at: 100 } }, { do: 'add', furnishing: { kind: 'bed', place: { x: 1000, z: 720, turn: 90 } } });
@@ -115,6 +115,9 @@ test('a wall between two rooms has two faces: a piece stands on either and says 
   assert.deepEqual([plan.fixtures[0].at, plan.furnishings[0].x, plan.furnishings[0].angle], [250, 1010, 0]);
 });
 
+/** A piece's loose boards by their number, its fittings of a bay, and a part's size. */
+const loose = (p: any) => p.boards.filter((b: any) => b.board).sort((a: any, b: any) => a.board - b.board), inBay = (p: any, bay: number) => p.inside.filter((f: any) => f.bay === bay);
+const near = (v: number) => Math.round(v * 10) / 10, size = ([a, b]: [number, number]) => near(b - a);
 const WARDROBE = { room: { width: 400, depth: 350, height: 250 }, wardrobes: [{ against: 1, from: 20, width: 200, height: 220, depth: 60, steps: [{ do: 'bays', count: 2 }] }] };
 
 test('a piece is built board by board: a shelf, a partition and a fitting each at the place and size given, read back in the same numbers', async () => {
@@ -123,40 +126,40 @@ test('a piece is built board by board: a shelf, a partition and a fitting each a
     { do: 'place-fitting', piece: 1, bay: 2, kind: 'drawer', from: 0, height: 20 });
   await apply({ do: 'place-partition', piece: 1, bay: 2, at: 50, level: 100 }, { do: 'place-shelf', piece: 1, bay: 2, at: 150, left: 10 });
   let built = await piece();
-  assert.deepEqual(built.boards.map((b: any) => [b.kind, b.bay, b.at]), [['shelf', 1, 120], ['partition', 2, 50], ['shelf', 2, 150]]);
-  assert.deepEqual(built.sections[0].fittings.map((f: any) => [f.kind, f.from, f.height, f.left]), [['short', 20, 90, 0]]);
-  assert.deepEqual([built.boards[1].bottom, built.boards[2].left, built.boards[2].width], [20, 0, 49.1], 'the partition stands on the drawer; the shelf runs from the side to it');
-  assert.equal(built.insideFloor > 0 && built.sections[1].left > built.sections[0].width, true, 'where the inside floor and each bay are, to measure from');
+  assert.deepEqual(loose(built).map((b: any) => [b.kind, b.bay, b.at]), [['shelf', 1, 120], ['partition', 2, 50], ['shelf', 2, 150]]);
+  assert.deepEqual(inBay(built, 1).map((f: any) => [f.what, f.from, size(f.up), f.left]), [['short', 20, 90, undefined]]);
+  assert.deepEqual([near(loose(built)[1].up[0] - built.insideFloor), near(loose(built)[2].across[0] - built.bays[1][0]), size(loose(built)[2].across)], [20, 0, 49.1], 'the partition stands on the drawer; the shelf runs from the side to it');
+  assert.equal(built.insideFloor > 0 && built.bays[1][0] > built.bays[0][1], true, 'where the inside floor and each bay are, to measure from');
   await apply({ do: 'fitting-width', piece: 1, bay: 1, fitting: 1, width: 60 }, { do: 'move-fitting', piece: 1, bay: 1, fitting: 1, left: 10 },
     { do: 'fitting-edge', piece: 1, bay: 1, fitting: 1, edge: 'top', to: 115 }, { do: 'board-height', piece: 1, board: 2, height: 80 },
     { do: 'board-width', piece: 1, board: 1, width: 50, open: 'right' });
   built = await piece();
-  assert.deepEqual(built.sections[0].fittings.map((f: any) => [f.width, f.left, f.from, f.height]), [[60, 10, 20, 95]], 'its top edge at 115 above the inside floor');
-  assert.deepEqual([built.boards[1].height, built.boards[0].width, built.boards[0].left], [80, 50, 0]);
+  assert.deepEqual(inBay(built, 1).map((f: any) => [size(f.across), f.left, f.from, size(f.up)]), [[60, 10, 20, 95]], 'its top edge at 115 above the inside floor');
+  assert.deepEqual([size(loose(built)[1].up), size(loose(built)[0].across), near(loose(built)[0].across[0] - built.bays[0][0])], [80, 50, 0]);
   await apply({ do: 'carcass-thickness', piece: 1, mm: 19 }, { do: 'board-thickness', piece: 1, board: 1, mm: 25 });
   built = await piece();
-  assert.deepEqual([built.boardThicknessMm, built.boards[0].thicknessMm, built.boards[1].thicknessMm], [19, 25, 19], 'one board thicker than the carcass it is in');
+  assert.deepEqual([built.boardThicknessMm, loose(built)[0].thicknessMm, loose(built)[1].thicknessMm], [19, 25, undefined], 'one board thicker than the carcass it is in');
 });
 
 test('a block does exactly what was asked or nothing: the refusal says the nearest place it could take', async () => {
   const { apply, refused, piece } = await working(WARDROBE);
   await apply({ do: 'place-shelf', piece: 1, bay: 1, at: 120 }, { do: 'place-fitting', piece: 1, bay: 1, kind: 'short', from: 20, height: 90 });
-  const before = JSON.stringify((await piece()).sections);
+  const before = JSON.stringify((await piece()).inside);
   assert.match((await refused({ do: 'fitting-edge', piece: 1, bay: 1, fitting: 1, edge: 'top', to: 200 })).message, /shelf board is in the way.*119\.1/);
   assert.match((await refused({ do: 'move-fitting', piece: 1, bay: 1, fitting: 1, from: 60 })).message, /does not fit there/);
   assert.match((await refused({ do: 'board-height', piece: 1, board: 1, height: 80 })).message, /board-width/, 'a shelf board has a width, not a height');
   assert.equal((await refused({ do: 'board-thickness', piece: 1, board: 1, mm: 7 })).path, 'actions[0].mm');
   assert.equal((await refused({ do: 'place-fitting', piece: 1, bay: 1, kind: 'oven', from: 0 })).path, 'actions[0].kind');
-  assert.equal(JSON.stringify((await piece()).sections), before, 'nothing moved to somewhere near instead');
+  assert.equal(JSON.stringify((await piece()).inside), before, 'nothing moved to somewhere near instead');
 });
 
 test('a door is hung over exactly the spaces named, with the leaves and on the side named; a sliding leaf and each of its panels take their own finish', async () => {
   const { apply, refused, piece } = await working(WARDROBE);
   await apply({ do: 'place-shelf', piece: 1, bay: 1, at: 120 });
-  assert.deepEqual((await piece()).doors.map((d: any) => d.door), ['0.0', '0.1', '1.0']);
+  assert.deepEqual((await piece()).noDoor.map((d: any) => d.door), ['0.0', '0.1', '1.0']);
   await apply({ do: 'door-across', piece: 1, door: '0.0', to: '0.1' }, { do: 'door-leaves', piece: 1, door: '0.0', leaves: 1 }, { do: 'door-hinge', piece: 1, door: '0.0', side: 'right' });
   let built = await piece();
-  assert.deepEqual(built.doors.map((d: any) => [d.door, d.leaves]), [['0.0', 1], ['1.0', 0]], 'one door over both spaces of bay 1; bay 2 stays open');
+  assert.deepEqual([built.fronts.map((f: any) => [f.door, f.hinges]), built.noDoor.map((d: any) => d.door)], [[['0.0.0', 'right']], ['1.0']], 'one door over both spaces of bay 1; bay 2 stays open');
   assert.match((await refused({ do: 'door-leaves', piece: 1, door: '0.0', leaves: 5 })).message, /cannot hang 5|from 0 to/);
   const mirror = (await ok('catalog', { topic: 'finishes', part: 'fronts', type: 'glass_mirror' })).items[0].id;
   assert.match((await refused({ do: 'sliding-leaf-finish', piece: 1, leaf: 1, decor: mirror })).message, /do not slide/);
@@ -164,7 +167,7 @@ test('a door is hung over exactly the spaces named, with the leaves and on the s
   await apply({ do: 'sliding-leaf-finish', piece: 1, leaf: 2, decor: mirror }, { do: 'sliding-panels', piece: 1, leaf: 1, layout: 'two' },
     { do: 'sliding-panel-finish', piece: 1, leaf: 1, panel: 2, decor: mirror });
   built = await piece();
-  assert.deepEqual(built.fronts.sliding.own, [{ leaf: 1, panels: [null, mirror] }, { leaf: 2, decor: mirror }]);
+  assert.deepEqual(built.dress.fronts.sliding.own, [{ leaf: 1, panels: [null, mirror] }, { leaf: 2, decor: mirror }]);
   assert.match((await refused({ do: 'sliding-leaf-finish', piece: 1, leaf: 4, decor: mirror })).message, /3 sliding leaves/);
 });
 
@@ -215,6 +218,9 @@ test('every command of a piece is run by a step, or named with why it needs none
   held(Object.keys(commands), name => new RegExp(`commands\\.${name}\\b`).test(specSource), COMMANDS_WITHOUT_STEP, 'the command');
   const open = Object.entries(COMMANDS_WITHOUT_STEP).filter(([, entry]) => entry.why === 'open').map(([name]) => name);
   assert.deepEqual(open, [], 'what agents do not reach of a piece\'s commands may only shrink');
+  // Auto design's own are a person's: nothing else is kept from an agent so. How high the person reaches is the design's own
+  // (maxReach, personHeight), which comfort findings and furniture heights read too.
+  assert.deepEqual(Object.keys(COMMANDS_WITHOUT_STEP).filter(name => COMMANDS_WITHOUT_STEP[name]!.why === 'person').sort(), ['applyProposal', 'setPreferences']);
 });
 
 test('every edit of the room is run by a step, or named with why it needs none', () => {

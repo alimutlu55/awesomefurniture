@@ -4,6 +4,7 @@ import { createPieceStandCommands } from './piece-stand-commands';
 import { createTopCommands } from './top-commands';
 import { createTopLoadCommands } from './top-load-commands';
 import { createCornerCommands } from './corner-commands';
+import { createWallStripCommands } from './wall-strip-commands';
 import { hangingHeight } from '../../domain/catalog/starting-values';
 import { growRearWithFront } from './front-growth';
 import { ceilingClearance, CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
@@ -19,6 +20,8 @@ import { createCeilingCommands } from './ceiling-commands';
 import { createAlignCommands } from './align-commands';
 import { createFillCommands } from './fill-commands';
 import { createReachCommands } from './reach-commands';
+import { createPieceUserCommands } from './piece-user-commands';
+import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createPaintCommands } from './paint-commands';
 import { createKitchenCommands } from './kitchen-commands';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
@@ -31,6 +34,7 @@ import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass'
 import { savedShape, toppedShape } from '../../domain/wardrobe/shape/own-top';
 import { carriedCableHoles, setCableHoles } from '../../domain/wardrobe/cable-hole';
 import { friendlyProblem, resolveShape, maxHeight, sectionWidths, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { keepDoorsEqual } from '../../domain/wardrobe/equal-doors';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -125,13 +129,14 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx),
     }, addKitchenUnit, studioCtx });
     const align = createAlignCommands(studioCtx, getScene, collision);
-    const late = { resize: (_width: number) => false };
+    const late = { resize: (_width: number) => false, size: (_axis: 'w' | 'h', _value: number) => false };
     const fill = createFillCommands({ studioCtx, getScene, active, checkpoint, discardCheckpoint, report, resize: width => late.resize(width) });
     const commands = {
         ...createKitchenConstructionCommands(studioCtx, getScene, checkpoint, report),
         ...createPieceStandCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
             hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx) }),
         ...createCornerCommands(studioCtx, { checkpoint, report, active }),
+        ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, resize: (axis, value) => late.size(axis, value) }),
         ...createTopCommands(studioCtx, { checkpoint, refused: announce, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('That top', c) : null }),
         ...createTopLoadCommands(studioCtx, { checkpoint, refused: announce, active }),
         /** A new default design, replacing every wardrobe and the entire room in one undo step. */
@@ -154,6 +159,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         ...align,
         ...fill,
         ...createReachCommands(getScene, { checkpoint, report }),
+        ...createPieceUserCommands(getScene, { checkpoint, report }),
         ...createPaintCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, announce, fittings, items: studioCtx, limits: studioCtx.limits }),
         /** Room edits reshape the wardrobes under any ceiling they move. */
         placeStudio(id: Parameters<typeof studio.placeStudio>[0]) {
@@ -220,7 +226,9 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             }
             const h = maxHeight(shape), widthChanged = frame && frame.w !== state.w;
             if (JSON.stringify(shape) === JSON.stringify(state.shape) && (!frame || (frame.w === state.w && frame.x === cabinet.x && frame.z === cabinet.z))) return false;
+            const previous = { ...state };
             if (recordHistory) checkpoint();
+            const widthsBefore = geometry.widths();
             if (frame) { state.w = frame.w; cabinet.x = frame.x; cabinet.z = frame.z; }
             state.shape = shape;
             if (state.shape.template === 'room') state.shape.template = 'custom';
@@ -229,8 +237,9 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             // Live previews skip refitting so a drag never destroys fittings; the
             // final commit refits once.
             if (refit) {
-                if (widthChanged) design.refitAfterSize();
-                design.fitToShape();
+                const equal = widthChanged ? keepDoorsEqual(studioCtx, previous, state) : null;
+                if (equal) Object.assign(state, equal);
+                design.fitToShape(widthChanged ? design.refitAfterSize(0, equal ? undefined : widthsBefore) : []);
             }
             return true;
         },
@@ -243,9 +252,12 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             }
             checkpoint();
             Object.assign(cabinet.state, state);
+            // Whoever it was said uses it still does.
+            if (cabinet.state.usedBy) applyMaxReach(cabinet.state, getScene().maxReach);
             return true;
         },
     };
-    late.resize = width => commands.setCabinetSize('w', width, false);
+    late.size = (axis, value) => commands.setCabinetSize(axis, value, false);
+    late.resize = width => late.size('w', width);
     return commands;
 }

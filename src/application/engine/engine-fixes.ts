@@ -35,6 +35,8 @@ export interface FixPorts {
   /** A sink or hob off its worktop: onto the nearest one, or given a cabinet of its own (worktop-commands.ts). */
   readonly moveOntoWorktop?: (piece: number) => boolean;
   readonly putCabinetUnder?: (piece: number) => boolean;
+  /** A hood centred over its hob (hood-commands.ts). */
+  readonly centreOverHob?: (piece: number) => boolean;
 }
 
 /** Applies `action`; false when its piece or bay no longer exists (the design changed since the finding). */
@@ -104,5 +106,8 @@ export function applyFix(action: FixAction, ports: FixPorts): boolean {
     case 'cabinet-under':
       ports.select(piece.id);
       return ports.putCabinetUnder?.(piece.id) ?? false;
+    case 'over-hob':
+      ports.select(piece.id);
+      return ports.centreOverHob?.(piece.id) ?? false;
   }
 }

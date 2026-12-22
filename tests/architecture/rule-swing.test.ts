@@ -34,7 +34,7 @@ test('a door hinged against a wall meets it swinging open: a warning, add a fill
   assert.equal(f.fix, 'Add a filler');
   assert.equal(f.measured, 0, 'no room beside it');
   assert.ok(f.limit! > 0, 'the room its swing needs');
-  assert.match(f.message, /door swung to \d+° meets wall/);
+  assert.match(f.message, /door opens \d+° of \d+°, then meets wall/);
 });
 
 test('with a filler wide enough beside the hinge, it opens clear', () => {

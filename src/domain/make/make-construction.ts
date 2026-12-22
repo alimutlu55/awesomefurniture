@@ -96,6 +96,8 @@ export interface Construction {
   readonly laminateLeastRadiusMm?: number | undefined;
   /** How deep each of a rail top's two rails is, front to back, in whole millimetres (carcass-parameters.ts). */
   readonly topRailDepthMm?: number | undefined;
+  /** How much wider than its gap a filler strip is cut, to cut away on site, in whole millimetres (strip-parameters.ts). */
+  readonly wallStripOverMm?: number | undefined;
   /** The piece's own top (make/top-parameters.ts), in whole millimetres: its thickness where it is not the carcass's; how
    * far it stands out past the fronts and past each side; a rounded edge's radius and a slanted edge's visible height. */
   readonly topThicknessMm?: number | undefined;
@@ -200,6 +202,11 @@ export const CORNER_CONSTRUCTION_MM = {
 export const CARCASS_CONSTRUCTION_MM = {
   topRailDepthMm: { min: 50, max: 200, step: 1 },
 } as const;
+/** What the saved format accepts for a filler strip's cut, in whole millimetres: the platform range of the parameter that
+ * sets it (strip-parameters.ts). Under 5 mm leaves nothing to follow a wall with; 30 mm is a wall no strip hides. */
+export const STRIP_CONSTRUCTION_MM = {
+  wallStripOverMm: { min: 5, max: 30, step: 1 },
+} as const;
 /** What the saved format accepts for a piece's own top, in whole millimetres: the platform ranges of the parameters that set
  * them (top-parameters.ts). Its thickness is any board's; it stands out as far as a shadow line or a classic top does, a
  * reach that needs no support of its own. To confirm with a workshop: 30 mm past the fronts and the sides at most, an edge
@@ -216,7 +223,7 @@ const grilleSizesMm = VENT_GRILLE_ENTRY.sizesMm ?? [];
 export const VENT_GRILLE_WIDTH_MM = { min: Math.min(...grilleSizesMm), max: Math.max(...grilleSizesMm), step: 1 } as const;
 const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM, ...KITCHEN_CONSTRUCTION_MM,
   ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM, ...STOCK_CONSTRUCTION_MM, ...EDGE_CONSTRUCTION_MM, ...CORNER_CONSTRUCTION_MM,
-  ...CARCASS_CONSTRUCTION_MM, ...TOP_CONSTRUCTION_MM } as const;
+  ...CARCASS_CONSTRUCTION_MM, ...STRIP_CONSTRUCTION_MM, ...TOP_CONSTRUCTION_MM } as const;
 export type MmConstructionField = keyof typeof MM_RANGES;
 const MM_FIELDS = Object.keys(MM_RANGES) as MmConstructionField[];
 const validMmField = (field: MmConstructionField, mm: unknown): mm is number => {

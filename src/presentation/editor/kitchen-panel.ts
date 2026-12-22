@@ -2,6 +2,8 @@ import { isOwnUnitPreset, unitTypeOf, type CabinetPreset } from '../../domain/ki
 import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { KITCHEN_MODULE, kitchenPresetCategory } from '../../domain/kitchen/kitchen-module';
+import { hobKindOf } from '../../domain/kitchen/hob-kinds';
+import { startingHobKind } from '../../domain/kitchen/kitchen-collections';
 import { kitchenPresetArt } from './kitchen-art';
 import { esc } from './editor-format.js';
 import { hasTrait } from '../../domain/wardrobe/fittings';
@@ -28,7 +30,7 @@ export function createKitchenPanel({ dom, add, offer, studioCtx }: KitchenPanelP
   /** A card: a preset, or a business's own unit type (B73), drawn at its own size and described by its unit type. */
   const card = (p: CabinetPreset, extra: string) => {
     const own = isOwnUnitPreset(p), type = unitTypeOf(studioCtx, { unit: p.unit, unitType: own ? p.unitType : undefined });
-    const title = esc(p.name + ' · ' + type.description), art = kitchenPresetArt(own ? { ...p, size: p.ownSize } : p);
+    const title = esc(p.name + ' · ' + type.description), art = kitchenPresetArt(own ? { ...p, size: p.ownSize } : p, undefined, hobKindOf({ hobKind: startingHobKind(studioCtx) }).look);
     return `<button type="button" class="kitchen-product" data-add-kitchen="${esc(p.key)}"${extra} title="${title}">${art}<span>${esc(p.name)}</span></button>`;
   };
   /** A section's empty carcass (C5): the plain unit's (a base, wall or tall unit's, its preset keyed as its unit) with

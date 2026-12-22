@@ -33,12 +33,13 @@ export function fixAsActions(action: FixAction, piece: number, numberOf: (id: nu
       if (!changes.length || changes.some(([key, value]) => !families.has(key) || typeof value !== 'string')) return null;
       return changes.map(([family, method]) => ({ do: 'build-method', piece, family, method }));
     }
-    case 'set-bay-widths': return action.moved ? [{ do: 'bay-width', piece, bay: action.moved.bay + 1, width: action.widths[action.moved.bay]!, from: action.moved.from + 1 }] : null;
+    case 'set-bay-widths': { const { moved, widths } = action; return moved ? moved.from.map(from => ({ do: 'bay-width', piece, bay: from + 1, width: widths[from]!, from: moved.bay + 1 })) : null; }
     case 'lower-fitting': return action.items.map(item => ({ do: action.kind, piece, bay: action.bay + 1, fitting: item + 1, top: action.top }));
     case 'pull-down-rail': return [{ do: action.kind, piece, bay: action.bay + 1, fitting: action.item + 1, reach: action.reach }];
     case 'hang-at': return [{ do: 'hang-height', piece, height: action.y }];
     case 'fit-height': return [{ do: 'working-height', piece, height: action.to }];
     case 'bay-floor': return [{ do: action.kind, piece, bay: action.bay + 1, floor: 'open' }];
+    case 'over-hob': return [{ do: 'move', piece, place: action.place, ...(action.y === undefined ? {} : { bottom: action.y }) }];
     case 'onto-worktop': return [{ do: 'move', piece, place: action.place }];
     default: return null;
   }

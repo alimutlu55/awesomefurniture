@@ -7,6 +7,7 @@ import { handleMesh } from './hardware';
 import { resolveHandle } from '../../domain/wardrobe/handles';
 import type { BoxBuilder } from './frame-geometry';
 import { boardBox, boardUVs } from './board-geometry';
+import type { RunningFigure } from './running-figure';
 import { decorateFront } from './front-surface';
 import { styledPanel, type FrontMaterials } from './front-style-geometry';
 import { styleGrips, type FrontStyleDef } from '../../domain/wardrobe/front-styles';
@@ -35,7 +36,7 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
  * system's (door-renderer.ts). */
 export function createFrontParts({ studioCtx, box, group, face, depth, rearFace, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6,
   frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS,
-  handle: givenHandle, pullMetal = metal, reveal, shelfSpan, frontStyle, styleMaterials, pieceLeft = 0, runner }: {
+  handle: givenHandle, pullMetal = metal, reveal, shelfSpan, frontStyle, styleMaterials, pieceLeft = 0, figure, runner }: {
   handleless?: boolean; shelfThickness?: number; frontThickness?: number; drawerThickness?: number;
   /** The cabinet's handle (handles.ts) and its fronts' reveal, the piece's own (front-values.ts frontRevealOf). Cm. */
   handle?: ReturnType<typeof resolveHandle>; reveal: number;
@@ -49,6 +50,8 @@ export function createFrontParts({ studioCtx, box, group, face, depth, rearFace,
   styleMaterials?: Omit<FrontMaterials, 'face'>;
   /** Where the piece's left face is in these coordinates, so a style's row rhythm is measured from it. Cm. */
   pieceLeft?: number;
+  /** Where the figure runs on from front to front (running-figure.ts); absent: each front has its own. */
+  figure?: RunningFigure;
   /** A shelf's extent across x0..x1 and its depth from the carcass's rear (z = 0), as the drawings cut it
    * (kitchen-shelves.ts kitchenShelfSpan). Cm. */
   shelfSpan(x0: number, x1: number): { x0: number; x1: number; z0: number; z1: number };
@@ -75,9 +78,10 @@ export function createFrontParts({ studioCtx, box, group, face, depth, rearFace,
     const thickness = material.userData.panelThickness ?? frontThickness;
     const rect = { x0: x0 + gap / 2, x1: x1 - gap / 2, y0: y0 + gap / 2, y1: y1 - gap / 2 };
     const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
-    const style = frontStyle && (material === front || material === door) ? frontStyle(rect) : undefined;
-    const mesh = (style && styledPanel(outline, thickness, face, style, { ...styleMaterials, face: material }, on, { offsetCm: rect.x0 - pieceLeft }))
-      ?? box(Math.max(1, x1 - x0 - gap), Math.max(1, y1 - y0 - gap), thickness, (x0 + x1) / 2, (y0 + y1) / 2, face, material, on);
+    const own = material === front || material === door, style = frontStyle && own ? frontStyle(rect) : undefined;
+    const place = own ? figure?.({ ...rect, x0: rect.x0 - pieceLeft, x1: rect.x1 - pieceLeft }) : undefined;
+    const mesh = (style && styledPanel(outline, thickness, face, style, { ...styleMaterials, face: material }, on, { offsetCm: rect.x0 - pieceLeft, place }))
+      ?? box(Math.max(1, x1 - x0 - gap), Math.max(1, y1 - y0 - gap), thickness, (x0 + x1) / 2, (y0 + y1) / 2, face, material, on, place);
     // Its made style decides its own pull (`pull`'s `onPanel`): none when the front is its own grip.
     mesh.userData.grips = !!style && styleGrips(style);
     mesh.userData.frontStyle = style;

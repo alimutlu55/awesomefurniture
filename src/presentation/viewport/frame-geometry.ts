@@ -8,20 +8,22 @@ import { profileBoard } from './profiled-board-3d';
 import { backLipOf, baseDepthOf, isGroovedBack, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
-export type BoxBuilder = (w: number, h: number, d: number, x: number, y: number, z: number, material: Material, group?: Object3D) => Object3D;
+import type { ScanPlace } from './board-geometry';
+/** `place`: where a front whose figure runs on lies on its decor's scan (running-figure.ts). */
+export type BoxBuilder = (w: number, h: number, d: number, x: number, y: number, z: number, material: Material, group?: Object3D, place?: ScanPlace) => Object3D;
 export interface Point2 { x: number; y: number }
 /** Extrudes a front-elevation polygon (cabinet-local x, floor-relative y) through
  * `depth`, centred on `z`. */
-export type PrismBuilder = (points: readonly Point2[], depth: number, z: number, material: Material, group?: Object3D, back?: readonly Point2[]) => Object3D;
+export type PrismBuilder = (points: readonly Point2[], depth: number, z: number, material: Material, group?: Object3D, back?: readonly Point2[], place?: ScanPlace) => Object3D;
 
 /** Axis-aligned rectangles stay boxes so regular wardrobes render exactly as before;
  * any angled or notched outline becomes a prism. */
 export function panelBuilder(box: BoxBuilder, prism: PrismBuilder) {
-    return (points: readonly Point2[], depth: number, z: number, material: Material, group?: Object3D) => {
+    return (points: readonly Point2[], depth: number, z: number, material: Material, group?: Object3D, place?: ScanPlace) => {
         const pts = dedupe(points), xs = pts.map(p => p.x), ys = pts.map(p => p.y);
         const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
         const rect = pts.length === 4 && pts.every(p => (Math.abs(p.x - x0) < 1e-6 || Math.abs(p.x - x1) < 1e-6) && (Math.abs(p.y - y0) < 1e-6 || Math.abs(p.y - y1) < 1e-6));
-        return rect ? box(x1 - x0, y1 - y0, depth, (x0 + x1) / 2, (y0 + y1) / 2, z, material, group) : prism(pts, depth, z, material, group);
+        return rect ? box(x1 - x0, y1 - y0, depth, (x0 + x1) / 2, (y0 + y1) / 2, z, material, group, place) : prism(pts, depth, z, material, group, undefined, place);
     };
 }
 export function dedupe(points: readonly Point2[]): Point2[] {

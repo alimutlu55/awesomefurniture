@@ -5,8 +5,10 @@ import { createTopLoadChoices } from '../commands/top-load-commands';
 import { furnitureModule, standsInRuns, takesSlidingDoors } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { PIECE_STANDS, type PieceStand } from '../../domain/furniture/piece-stand';
+import { STRIP_SIDES, WALL_STRIP_MM, stripProblem, takesWallStrips, type StripSide } from '../../domain/wardrobe/wall-strips';
 import { drawerFrontChoices, type DrawerFrontForm } from '../../domain/wardrobe/drawer-fronts';
 import { DRAWER_SIZINGS, frontStacks, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
+import { equalDoors } from '../../domain/wardrobe/equal-doors';
 import { offeredRunners, runnerProduct } from '../../domain/hardware/piece-runner';
 import { hasDrawers } from '../../domain/make/board-values';
 import { runnerRefusals } from '../../domain/make/runner-fit';
@@ -18,11 +20,13 @@ import { PARAMETERS, applies, param } from '../../domain/construction/parameters
 import { fieldChoices } from '../../domain/construction/field-choices';
 import { frontRevealChoices } from '../../domain/construction/front-reveal-choices';
 import { METHODS } from '../../domain/construction/methods';
+import { HOB_KINDS, type HobKind, hasHob } from '../../domain/kitchen/hob-kinds';
 import { isCabinetPiece } from '../../domain/make/board-values';
 import { hasOwnTop } from '../../domain/wardrobe/top-values';
 import { takesTopLoad, TOP_LOAD_HEIGHT, TOP_LOAD_KEYS, type TopLoadKey } from '../../domain/engine/physics/top-loads';
 import { isFixture } from '../../domain/kitchen/kitchen-units';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
+import { createSpecStrips } from './spec-strips';
 import type { GivenFields, SpecStepDef, StepOffer } from './spec-step-types';
 
 /**
@@ -173,6 +177,23 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     fields: { stand: { is: 'choice', what: 'How it stands', of: (design, offer) => furnitureModule(design).stands(design, offer.studioCtx), names: PIECE_STANDS } }, tools: ['piece:resize'], room: true,
     applies: (design, offer) => furnitureModule(design).stands(design, offer.studioCtx).length > 1 ? true : `A ${furnitureModule(design).noun} stands one way only.`,
     run: ({ piece, value }) => { piece!.commands.setPieceStand(value.stand as PieceStand); } },
+  { key: 'hob-kind', sets: true, does: 'Sets the kind of hob, on a hob or a cabinet with one built in. A hood over it may then hang too low: check names it with the height it needs.',
+    fields: { kind: { is: 'choice', what: 'The kind of hob', of: (_d, offer) => ids(offer, 'hob-kinds'), names: HOB_KINDS.map(kind => kind.key) } }, tools: ['piece:resize'], room: true,
+    offeredOn: design => hasHob(design), applies: design => hasHob(design) ? true : 'It has no hob.',
+    run: ({ piece, value }) => { piece!.commands.setHobKind(value.kind as HobKind, piece!.cabinet); } },
+  { key: 'filler-strip', sets: true, does: 'Puts a filler strip on one side of the piece, sets how wide it is, or takes it off, as Size does: a narrow board in the fronts\' colour that closes the gap to '
+    + 'the wall beside it or to the ceiling. Where the gap is another one, the carcass gives way on that side and its other side stays.',
+    fields: {
+      side: { is: 'choice', what: 'Which side: the wall on its left, on its right, or the ceiling', of: design => STRIP_SIDES.filter(side => !stripProblem(design, side)), names: STRIP_SIDES,
+        refused: design => Object.fromEntries(STRIP_SIDES.flatMap(side => { const why = stripProblem(design, side); return why ? [[side, why]] : []; })) },
+      width: { is: 'number', what: 'Its width in cm; left out, the gap there is, else the usual width', min: WALL_STRIP_MM.min / 10, max: WALL_STRIP_MM.max / 10, optional: true },
+      strip: { is: 'choice', what: 'Put it on (left out) or take it off', of: () => ['on', 'off'], names: ['on', 'off'], optional: true },
+    }, tools: ['piece:resize'], room: true, offeredOn: takesWallStrips,
+    applies: design => STRIP_SIDES.map(side => stripProblem(design, side)).every(why => why !== null) ? stripProblem(design, 'left')! : true,
+    run: ({ piece, offer, value }) => {
+      const refused = createSpecStrips({ studioCtx: offer.studioCtx }).putStrip(piece!, value.side as StripSide, value.strip === 'off' ? null : value.width as number | undefined);
+      if (refused) throw new Error(refused);
+    } },
   { key: 'drawer-fronts', sets: true, does: 'Sets how the drawers show their fronts where no door covers them: set inside the carcass (inner) or over its edges (overlay).',
     fields: { form: { is: 'choice', what: 'How they show', of: design => drawerFrontChoices(design), names: ['inner', 'overlay'] } }, tools: ['piece:resize'], room: true,
     applies: design => drawerFrontChoices(design).length ? true : 'Its drawer fronts are set one way only.',
@@ -208,6 +229,15 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
     }, tools: ['piece:handles'],
     applies: (design, offer) => frontStacks(offer.studioCtx, design).length ? true : 'No drawers stand one over another in it with their fronts over the carcass.',
     run: ({ commands, value }) => { commands.setDrawerSizing(value.way as DrawerSizing, value.bay === undefined ? {} : { bay: Number(value.bay) - 1 }); } },
+  { key: 'equal-doors', sets: true, does: 'Makes the hinged doors across the piece equally wide, to the millimetre: its partitions move to where the doors meet, and the boards and '
+    + 'fittings behind follow. Where some are pairs and others single only because one is a little too wide for a single door, all come out alike. They stay equal when '
+    + 'the piece is then made wider or narrower.',
+    fields: {}, tools: ['piece:handles'],
+    applies: (design, offer) => {
+      const made = equalDoors(offer.studioCtx, design);
+      return !made ? 'No two hinged doors stand side by side across it.' : 'refused' in made ? made.refused : true;
+    },
+    run: ({ commands }) => { commands.makeDoorsEqual(); } },
   { key: 'drawer-runner', sets: true, does: 'Puts every drawer of the piece on one runner, of those the studio offers: the boxes are cut and the sides drilled for it.',
     fields: { runner: { is: 'choice', what: 'Which runner', topic: 'hardware',
       of: (design, offer) => { const refused = runnerRefusals(offer.studioCtx, design); return offeredRunners(offer.studioCtx).map(r => r.key).filter(id => !(id in refused)); },

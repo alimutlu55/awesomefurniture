@@ -25,7 +25,7 @@ export interface PiecePreset extends CabinetPresetForm {
   /** Outer size, centimetres. */
   readonly size: { readonly w: number; readonly h: number; readonly d: number };
   /** The lowest it may be made (cm), where that is lower than it starts and than furniture usually is: a seat for someone
-   * small. As low as what it opens with still fits in, under a top that holds who sits on it. */
+   * small, a child's desk. As low as what it opens with still fits in, under a top that holds who sits on it. */
   readonly leastHeight?: number;
   /** What it is planned for: counts by possession; the rest is zero. */
   readonly holds: Partial<Readonly<Record<PossessionKey, number>>>;
@@ -165,7 +165,7 @@ function roomPieces() {
     },
     {
       id: 'desk', category: 'desks', name: 'Desk with drawers', description: 'Drawers either side of the knee space',
-      size: { w: 140, h: 75, d: 60 }, holds: { small: 20 }, smallItemsLabel: 'Papers and small things',
+      size: { w: 140, h: 75, d: 60 }, leastHeight: 51, holds: { small: 20 }, smallItemsLabel: 'Papers and small things',
       fittings: ['drawer', 'sdrawer', 'shelf'], doors: 'none', drawerFronts: 'overlay', stands: ['floor', 'plinth'],
       // 60 cm between the drawers for the knees: to confirm with a workshop. Beside it a drawer takes A4 paper: 21 cm
       // inside its box, whose sides and runners take 6.1 cm of the bay.

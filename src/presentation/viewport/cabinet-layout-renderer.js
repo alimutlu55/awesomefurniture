@@ -10,6 +10,7 @@ import { createCabinetMaterials } from './cabinet-materials';
 import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
 import { createFrameGeometry, panelBuilder } from './frame-geometry';
 import { createMethodModels } from './method-models';
+import { createWallStripModels } from './wall-strips-3d';
 import { resolveShape, isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { hasRoundedCorner } from '../../domain/wardrobe/shape/piece-corners';
 import { createDoorRenderer } from './door-renderer';
@@ -28,11 +29,12 @@ import { isSingleBoardUnit } from '../../domain/kitchen/kitchen-units';
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import { placeSpaceAddButton } from './space-add-button.js';
 import { decorateMeasurementBadge } from '../components/measurement-badge';
+import { ownReach } from '../../domain/wardrobe/max-reach';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefined, getWidthSegments = () => [], getSideRoom = () => undefined, dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
     requireStudioCtx(studioCtx, 'createCabinetLayoutRenderer');
     const { roofDividerMesh } = createRoofDividerMesh({ studioCtx });
-    const { renderPieceMethods } = createMethodModels({ studioCtx });
+    const { renderPieceMethods } = createMethodModels({ studioCtx }), { renderWallStrips } = createWallStripModels({ studioCtx });
     const { renderCabinetFrame, renderUpright } = createFrameGeometry({ studioCtx });
     const { renderCabinetDoors } = createDoorRenderer({ studioCtx });
     const { addCabinetLighting, addCarcassOpenings, addFloorShadow } = createCabinetAccents({ studioCtx });
@@ -153,9 +155,8 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
         // The carcass, then the base its methods build (a plinth frame; legs and their board, a kitchen unit's board the run's).
         // Cut as Make cuts it, with the fronts a corner's return clips (its hinge posts are where those fronts hang).
         const boards = cabinetBoards(studioCtx, getRenderDesign(), getWidthSegments());
-        renderCabinetFrame(getRenderDesign(), box, prism, materials, boards);
-        renderPieceMethods(getRenderDesign(), renderState.Gr, { box, prism, materials, boards });
-        addCarcassOpenings(getRenderDesign(), boards, renderState.Gr, box, mh);
+        renderCabinetFrame(rd, box, prism, materials, boards); addCarcassOpenings(rd, boards, renderState.Gr, box, mh);
+        renderPieceMethods(rd, renderState.Gr, { box, prism, materials, boards }); renderWallStrips(rd, renderState.Gr, { box, prism, materials, boards, resources });
         /** Section-local outline of a span between the floor and the top (each following a rounded corner's curve), in
          * cabinet-centred coordinates. */
         const sectionOutline = (i, sx, x0, x1, y0 = 0) => [...geometry.floorOutline(i, x0, x1).map(p => ({ x: sx + p.x, y: iy + p.y + y0 })), ...geometry.ceilingOutline(i, x0, x1).reverse().map(p => ({ x: sx + p.x, y: iy + p.y }))];
@@ -368,15 +369,14 @@ export function createCabinetLayoutRenderer({ studioCtx, maxReach = () => undefi
             // The wardrobe depth remains available on the model alongside width and height.
             dimLine(new V(w / 2, 0, -d / 2), new V(w / 2, 0, d / 2), 'D ' + measureNumber(d) + unitSuffix(), 'lbl dim dimension-scrubber scrub-d', 'depth');
         }
-        // The project's max reach, where it matters: on the selected piece when it rises to that height (a wall unit's floor
-        // may be above it; a base unit never reaches it).
+        // The project's max reach, or its own user's (nothing to type), on the selected piece when it rises to that height.
         const reach = maxReach(), cabinetY = renderState.renderCabinet?.y || 0, placing = renderState.renderActive && selectionState.focusOn && selectionState.placingDoors && { draft: selectionState.doorDraft };
         if (renderState.renderActive && selectionState.focusOn && reach !== undefined && cabinetY + h >= reach - 25) {
             const ry = reach - cabinetY, reachGeo = new THREE.BufferGeometry().setFromPoints([new V(-w / 2 - 5, ry, d / 2 + 5), new V(w / 2 + 5, ry, d / 2 + 5)]), reachLine = new THREE.Line(reachGeo, new THREE.LineDashedMaterial({ color: new THREE.Color('#75664f').convertSRGBToLinear(), toneMapped: false, dashSize: 3, gapSize: 2, transparent: true, opacity: .9, depthTest: false }));
             reachLine.computeLineDistances();
             reachLine.renderOrder = 15; renderState.Gr.add(reachLine);
             const reachLabel = label(new V(w / 2 + 5, ry, d / 2 + 5), 'Max reach ' + measureNumber(reach) + unitSuffix(), 'lbl dim reach-dimension');
-            sceneMeasurementBadge(reachLabel, { kind: 'reach' }, 'Max reach height', reach, 'vertical', 100, 250);
+            if (ownReach(getRenderDesign()) === undefined) sceneMeasurementBadge(reachLabel, { kind: 'reach' }, 'Max reach height', reach, 'vertical', 100, 250);
             renderState.labs[renderState.labs.length - 1].reachFrom = new V(-w / 2 - 5, ry, d / 2 + 5);
         }
         renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id, placing }, renderState.itemGroups, getWidthSegments(), getSideRoom(), boards);

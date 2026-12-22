@@ -146,7 +146,7 @@ test('a new bench or window seat starts with the thinnest seat that holds people
     assert.deepEqual([design.h, topThicknessMm(S, design), design.onTop], [h, 25, undefined], id);
     const thin = withTop(S, design, { thicknessMm: null });
     assert.ok('design' in thin && bends(thin.design).some(b => topUse(b) > NEAR), `${id}: 18 mm would not`);
-    for (const person of [150, 160, 175, 190]) assert.deepEqual(aboutTop(createEditorState(S, id, false, { person })).map(f => f.title), [], `${id} for ${person} cm`);
+    for (const person of [150, 160, 175, 190]) assert.deepEqual(aboutTop(createEditorState(S, id, false, { person: { height: person } })).map(f => f.title), [], `${id} for ${person} cm`);
   }
   assert.equal(topThicknessMm(S, createEditorState(S, 'sideboard')), 18, 'a sideboard for everyday things keeps its own');
 });
