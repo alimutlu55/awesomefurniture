@@ -3,7 +3,7 @@ import { followedHeight } from '../../domain/catalog/height-steps';
 import { hangsOnWall } from '../../domain/furniture/piece-stand';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
-import { hasTrait } from '../../domain/wardrobe/fittings';
+import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import type { EditorState } from '../projects/editor-scene';
 import type { SpecStepDef, StepOffer, StepRun } from './spec-step-types';
 
@@ -18,12 +18,13 @@ const topOf = (design: EditorState, offer: StepOffer, at: StepRun['at']) => crea
 const followsPerson = (design: EditorState, offer: StepOffer) => design.unit === undefined ? !!followedHeight(offer.studioCtx, design) : !!kitchenUnit(design.unit).heightFor;
 
 export const COMFORT_STEPS: readonly SpecStepDef[] = [
-  { key: 'lower-fitting', does: 'Brings a drawer or a rail that is too high down until its top is `top` cm above the inside floor or lower, as Design check\'s "Lower the drawer" and "Lower the rail" do: '
-      + 'a drawer to the highest place there, into free room or changing places with what is under it; a rail with its garments, shortened down to the least they need.',
+  { key: 'lower-fitting', does: 'Brings a drawer, a rail, an oven or a microwave that is too high down until its top is `top` cm above the inside floor or lower, as Design check\'s "Lower the drawer" and "Lower the rail" do: '
+      + 'a drawer to the highest place there, into free room or changing places with what is under it; a rail with its garments, shortened down to the least they need; '
+      + 'an oven or a microwave with what it stands on, the drawers under it made lower.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' }, top: { is: 'number', what: 'The highest its top may be above the inside floor, in cm', min: 5, max: 400 } },
-    tools: [], hand: 'Lower the drawer or Lower the rail, tapped in Design check.',
-    fits: (design, at) => ['pullout' as const, 'hanging' as const].some(trait => hasTrait(design.secs[at.bay]?.[at.fitting]?.k, trait)) ? true
-      : 'Only a drawer, a pull-out or a rail is lowered so: move-fitting moves any fitting.',
+    tools: [], hand: 'Lower the drawer, Lower the rail or Lower the microwave, tapped in Design check.',
+    fits: (design, at) => ['pullout' as const, 'hanging' as const].some(trait => hasTrait(design.secs[at.bay]?.[at.fitting]?.k, trait)) || fitting(design.secs[at.bay]?.[at.fitting]?.k)?.works === 'hot' ? true
+      : 'Only a drawer, a pull-out, a rail, an oven or a microwave is lowered so: move-fitting moves any fitting.',
     sample: (design, at, offer) => { const q = topOf(design, offer, at); return q ? { top: r1(q.relY1) } : {}; },
     run: ({ commands, at, value }) => { commands.lowerFittings(at.bay, [at.fitting], Number(value.top)); } },
   { key: 'pull-down-rail', does: 'Changes a hanging rail for one that pulls down, in the same place, as Design check\'s "Pull-down rail" does: for a rail over the person\'s reach. '

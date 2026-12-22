@@ -1,6 +1,6 @@
 import { hangingHeight, startingElevation } from '../../catalog/starting-values';
 import { hungAt } from '../../catalog/suited-height';
-import { drawerLimitOf, type HomePerson, overLimit, reachOf } from '../../ergonomics/comfort';
+import { drawerLimitOf, type HomePerson, overLimit, reachOf, shoulderOf } from '../../ergonomics/comfort';
 import { WORKING_HEIGHTS, type WorkingHeightKey } from '../../ergonomics/working-heights';
 import { createCabinetGeometry } from '../../geometry/cabinet-geometry.js';
 import { createWardrobeGeometry } from '../../geometry/wardrobe-geometry.js';
@@ -8,13 +8,13 @@ import { loweredFittings, pullDownRail, railHeight } from '../../geometry/wardro
 import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
 import { studioObstacles } from '../../studio/studio-obstacles';
 import { interiorFloorOf } from '../../wardrobe/carcass';
-import { hasTrait } from '../../wardrobe/fittings';
+import { fitting, hasTrait } from '../../wardrobe/fittings';
 import { railDropOf } from '../../wardrobe/interior-values';
 import type { BuiltPiece } from '../build-model';
 import { cmText, type ComfortContext, type ComfortNote, type ComfortRule, forWhom, userOf } from './comfort-context';
 
-/** What is too high to see into or to reach: a drawer, a rail, a whole cabinet on the wall. High shelves are for what is
- * seldom used, and are never named. The limits are the person's (ergonomics/comfort.ts). */
+/** What is too high to see into, to reach or to lift something hot out of: a drawer, a rail, an oven, a whole cabinet on the
+ * wall. High shelves are for what is seldom used, and are never named. The limits are the person's (ergonomics/comfort.ts). */
 const reason = (key: WorkingHeightKey) => WORKING_HEIGHTS.find(rule => rule.key === key)!.reason;
 const tenth = (cm: number) => Math.round(cm * 10) / 10;
 /** The limit, and for whom: a reach set by itself is the project's, whoever it is. */
@@ -92,4 +92,19 @@ const cabinetHigh: ComfortRule = {
   }),
 };
 
-export const REACH_RULES: readonly ComfortRule[] = [drawerHigh, railHigh, cabinetHigh];
+const applianceHigh: ComfortRule = {
+  key: 'appliance-high', measures: 'The bottom of each oven and microwave against the person\'s shoulder',
+  evaluate: context => context.model.pieces.flatMap(piece => standing(context, piece, kind => fitting(kind)?.works === 'hot').flat().flatMap(({ item, bay, j, foot, top }): ComfortNote[] => {
+    const { piece: { id, mark, design, y, hung } } = piece, person = userOf(context, piece), limit = shoulderOf(person), bottom = tenth(y + foot);
+    if (!overLimit(bottom, limit)) return [];
+    const what = fitting(item.k)!.zone.label!.toLowerCase(), help: ComfortNote['help'] = () => {
+      if (hung) { const to = lowerHang(context, piece, tenth(limit - foot)); return { fixes: to === null ? [] : [{ label: 'Hang it lower', action: { kind: 'hang-at', piece: id, y: to } }] }; }
+      const under = inside(context, piece, limit + top - bottom), next = loweredFittings(context.studioCtx, design, bay, [j], under);
+      return { fixes: next && context.builds(piece, next) ? [{ label: `Lower the ${what}`, action: { kind: 'lower-fitting', piece: id, bay, items: [j], top: under } }] : [] };
+    };
+    return [{ piece, at: bay * 100 + j, measured: bottom, limit, help, title: `${mark}: the ${what} at ${cmText(bottom)} is over the shoulder.`,
+      said: 'The appliance is too high to lift hot things out of.', why: `${reason('shoulder')} ${upTo(limit, { ...person, reach: undefined })}` }];
+  })),
+};
+
+export const REACH_RULES: readonly ComfortRule[] = [drawerHigh, railHigh, cabinetHigh, applianceHigh];
