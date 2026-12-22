@@ -6,6 +6,7 @@ import { FINISHES, FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
 import { FURNISHINGS, FURNISHING_FINISHES } from '../domain/studio/furnishings/furnishing-kinds';
 import type { EditorScene } from '../application/projects/editor-scene';
 import { planningProblems } from '../application/spec/agent-planning';
+import { createPresetWidths } from '../application/spec/preset-width';
 import { stacked } from './agent-examples';
 import { specStepsGuide } from '../application/spec/spec-steps';
 import { type MakeReport, createMakeReport } from '../application/spec/make-report';
@@ -331,8 +332,9 @@ export function checkSpecFor(studioCtx: StudioContext, value: unknown,
   try { spec = createDesignSpecCodec({ studioCtx: offer.studioCtx }).parseDesignSpec(value); } catch (e) {
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
-  const plans = planned ? [] : planningProblems(spec);
-  if (plans.length) return { result: { ok: false, problems: plans } };
+  // A link someone was given opens with what it says, one at a width its inside does not go in too.
+  const refused = planned ? [] : [...planningProblems(spec), ...options.opening ? [] : createPresetWidths(offer).presetWidthProblems(spec)];
+  if (refused.length) return { result: { ok: false, problems: refused } };
   const built = buildFromSpec(spec, id ?? 'agent-' + Date.now().toString(36), { ...options, offer });
   return built.ok ? { result: { ok: true, get report() { return built.report; } }, project: built.project } : { result: { ok: false, problems: built.problems } };
 }

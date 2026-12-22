@@ -3,6 +3,9 @@ import { FITTINGS, type FittingKind } from '../domain/wardrobe/fittings';
 import { PRACTICE_RULES } from '../domain/practice/practice-rules';
 import { DEFAULT_REACH } from '../domain/wardrobe/max-reach';
 import { shelfSpanFor } from '../domain/wardrobe/carcass';
+import { CASING_WIDTH } from '../domain/studio/opening-fit';
+import { FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
+import { FURNISHINGS } from '../domain/studio/furnishings/furnishing-kinds';
 import type { SizeRanges } from '../domain/furniture/size-kinds';
 import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
 import { SLIDING_LIMITS } from '../domain/wardrobe/sliding-doors';
@@ -25,6 +28,7 @@ const EXAMPLE = {
     { unit: 'sink-top', against: 2, from: 122, width: 56 },
   ],
 };
+const named = (list: readonly { readonly key: string }[]) => list.map(entry => `\`${entry.key}\``).join(', ');
 const span = ([least, most]: readonly [number, number]) => `${least} to ${most}`;
 const lines = (list: readonly object[], by: string) => list.map(entry => JSON.stringify(entry)).join(by);
 
@@ -64,10 +68,11 @@ it is not finished, unless it is open on purpose (knees, pipes, something to loo
 - A wall has two levels, what stands on the floor and what hangs. Plan both along its whole length, their sides over each
   other and their tops level.
 - Widths are a sum: side by side they make the wall, with no strip over. \`fit-to-wall\` makes a row as long as its wall; a
-  \`filler\` closes a strip.
+  \`filler\` closes a strip. \`wardrobes\` and \`storage\` stop ${CASING_WIDTH} cm short of a door or window, for its frame.
 - In a corner one row ends before the other: the wall less how deep the other stands, less a 5 cm strip, so that both open.
   On a wall of 350 that is 350 - 58 - 5 = 287 beside base cabinets, 350 - 35 - 5 = 310 beside wall cabinets. A cabinet ends
-  it, never a filler. Facing wall 1, wall 2 is on its right: wall 1's right end is where wall 2 starts, at 0.
+  it, never a filler. What stands in the corner itself is behind the other row: a \`corner\` unit is made for that, any other
+  needs a door's width of its front left open. Facing wall 1, wall 2 is on its right: wall 1's right end is where wall 2 starts, at 0.
 - A shelf in 18 mm board spans ${shelfSpanFor(1.8)} cm. Wider than that: more \`bays\`.
 
 Three kinds of cabinet, all divided and filled in the same way. The name is only where each is written in the spec:
@@ -88,6 +93,9 @@ Three kinds of cabinet, all divided and filled in the same way. The name is only
 
 What there is to build with, in cm (more of each: catalog topic \`fittings\`):
 ${offered.map(f => block(f.key)).join('\n')}
+
+What else the room holds is given with it, and cabinets keep clear of it: \`fixtures\` on a wall (${named(FIXTURES)}),
+\`furnishings\` on the floor (${named(FURNISHINGS)}).
 
 ## 5. Close it
 - What is on show can stay open, the rest gets a door (\`doors\`, \`door-on\`, \`door-across\`). Drawers and pull-outs have their

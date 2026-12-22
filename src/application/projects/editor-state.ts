@@ -51,8 +51,9 @@ const initialSelection = { sel: 0, item: -1, divider: -1, space: null, open: fal
 /** A new piece, stamped: a wardrobe, or the storage piece `preset` names, as itself at its own starting size. A preset
  * nothing knows gives a plain wardrobe. A business's own preset then opens with its layout, front style and handle
  * (B74), applied once to the stamped piece at its stamped size, with the fittings the business offers. `catalog`: the
- * business's, which stamps the piece and offers the fittings (B78). */
-export function createEditorState(studioCtx: StudioContext, preset?: string, empty = false): EditorState {
+ * business's, which stamps the piece and offers the fittings (B78). `width`: the one asked for, so a platform preset is laid
+ * out at it and its fittings reach their boards; where its layout does not go in that width, at its own. */
+export function createEditorState(studioCtx: StudioContext, preset?: string, empty = false, width?: number): EditorState {
   const { offeredMaterials } = createCabinetStates({ studioCtx });
   const piece = preset === undefined ? undefined : createPresetDesign(studioCtx, preset);
   const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };
@@ -61,8 +62,10 @@ export function createEditorState(studioCtx: StudioContext, preset?: string, emp
   // Every preset opens built as the one preset builder makes it (its layout, stand and drawer fronts), then its own front
   // style and handle (preset-layout.ts withPresetLayout).
   // `empty`: its empty carcass, which every category offers, standing as its preset does, with nothing in it.
-  const opened = own ? withPresetLayout(studioCtx, stamped, empty ? emptyCarcass(own) : own, furnitureOffer(studioCtx).offersFitting, offeredMaterials()) : stamped;
-  return { ...opened, ...initialSelection };
+  const laid = (design: typeof stamped) => own ? withPresetLayout(studioCtx, design, empty ? emptyCarcass(own) : own, furnitureOffer(studioCtx).offersFitting, offeredMaterials()) : design;
+  const holds = (design: typeof stamped) => design.secs.some(bay => bay.length) || !!design.dividers?.length;
+  const opened = laid(stamped), asked = own && !own.basedOn && !empty && width !== undefined && width !== stamped.w ? laid({ ...stamped, w: width }) : opened;
+  return { ...(holds(asked) || !holds(opened) ? asked : opened), ...initialSelection };
 }
 
 /** What the editor shows when every wardrobe is removed: a detached piece of the new design given, which no command saves. */

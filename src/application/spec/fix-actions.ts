@@ -3,8 +3,8 @@ import { METHODS } from '../../domain/construction/methods';
 
 /**
  * A finding's fix (the change the Design check panel makes in one tap) as the actions an agent applies: the same steps a
- * person's tools stand for, on the piece by its number in the report. Null where no action makes that change (a bay
- * split under a board, bay widths set together, a fitting raised): the finding's own words then say what to do.
+ * person's tools stand for, on the piece by its number in the report. Null where no action makes that change (bay
+ * widths set together, a fitting raised): the finding's own words then say what to do.
  */
 export type FixActions = readonly Readonly<Record<string, unknown>>[];
 const AXES = { w: 'width', h: 'height', d: 'depth' } as const;
@@ -24,6 +24,7 @@ export function fixAsActions(action: FixAction, piece: number): FixActions | nul
       if (!changes.length || changes.some(([key, value]) => !families.has(key) || typeof value !== 'string')) return null;
       return changes.map(([family, method]) => ({ do: 'build-method', piece, family, method }));
     }
+    case 'split-bay': return [{ do: 'split-bay', piece, bay: action.bay + 1 }];
     default: return null;
   }
 }

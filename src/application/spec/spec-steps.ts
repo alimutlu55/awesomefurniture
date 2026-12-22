@@ -11,7 +11,8 @@ import { piecefronts } from '../../domain/drawings/fronts';
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { HUNG_FRONT_TYPES } from '../../domain/wardrobe/front-type-fit';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
-import { SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
+import { hasBaskets } from '../../domain/kitchen/cargo-pullout';
+import { isShoeTray, SHOE_TRAY_LIES, type ShoeTrayLie } from '../../domain/wardrobe/shoe-tray';
 import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-step-types';
 import { SETTING_STEPS } from './setting-steps';
 import { BLOCK_STEPS, boardHeld } from './block-steps';
@@ -72,6 +73,9 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
         if (design.n === before) return;
       }
     } },
+  { key: 'split-bay', does: 'Puts a partition under the middle of a bay and keeps its layout on both sides: a shelf or a rail across the whole bay becomes one in each half.',
+    fields: { bay: { is: 'bay' } }, tools: ['piece:resize'],
+    run: ({ commands }) => { commands.splitBay(); } },
   { key: 'bay-width', does: 'Sets one bay\'s inside width; the others share what is left.',
     fields: { bay: { is: 'bay' }, width: { is: 'number', what: 'Its inside width in cm', min: 25, max: 300 } }, tools: ['piece:resize'],
     sample: (design, at, offer) => ({ width: Math.round((widths(offer, design)[at.bay] ?? 25) * 10) / 10 }),
@@ -89,15 +93,15 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'clear-bay', does: 'Takes every fitting and board out of a bay.',
     fields: { bay: { is: 'bay' } }, tools: ['fitting:remove'],
     run: ({ commands, at }) => { commands.clearSection(at.bay); } },
-  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, how many tiers it has, the side its door hangs on, its front\'s finish, or how a shoe pull-out\'s tray lies.',
+  { key: 'change-fitting', does: 'Changes a fitting: its type, what it stores, a cargo pull-out\'s baskets, the side its door hangs on, its front\'s finish, or how a shoe pull-out\'s tray lies.',
     fields: {
       bay: { is: 'bay' }, fitting: { is: 'fitting' },
       kind: { is: 'choice', what: 'Its new type', of: kinds, optional: true, topic: 'fittings' },
       purpose: { is: 'choice', what: 'What it stores', of: () => ALL_PURPOSES, optional: true, topic: 'stored-items' },
-      tiers: { is: 'number', what: 'How many tiers', min: 1, max: 12, optional: true },
+      tiers: { is: 'number', what: 'How many baskets a cargo pull-out has', min: 1, max: 12, optional: true, has: hasBaskets },
       hinge: { is: 'choice', what: 'The side its door hangs on', of: () => SIDES, names: SIDES, optional: true },
       decor: { is: 'choice', what: 'Its front\'s finish, a decor id', of: decors(() => ['fronts', 'drawers']), optional: true, topic: 'finishes' },
-      tray: { is: 'choice', what: 'How a shoe pull-out\'s tray lies: flat, or angled down towards the front', of: () => SHOE_TRAY_LIES, names: SHOE_TRAY_LIES, optional: true },
+      tray: { is: 'choice', what: 'How a shoe pull-out\'s tray lies: flat, or angled down towards the front', of: () => SHOE_TRAY_LIES, names: SHOE_TRAY_LIES, optional: true, has: it => isShoeTray(it.k) },
     }, tools: ['fitting:stores', 'fitting:item-hinge', 'fitting:drawer-material'],
     already: ({ design, at, value }) => {
       const it = design.secs[at.bay]?.[at.fitting], is: Record<string, unknown> = { kind: it?.k, purpose: it?.purpose };
@@ -122,9 +126,9 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
   { key: 'remove-fitting', does: 'Takes a fitting out.',
     fields: { bay: { is: 'bay' }, fitting: { is: 'fitting' } }, tools: ['fitting:remove'],
     run: ({ commands, at }) => { commands.deleteItem(at.bay, at.fitting); } },
-  { key: 'finish', sets: true, does: 'Sets the finish of one part of the piece (its carcass, fronts, back or drawers; a kitchen unit\'s worktop and backsplash too) to a decor.',
+  { key: 'finish', sets: true, does: 'Sets the finish of one part of the piece (its carcass, fronts, backing or drawers; a kitchen unit\'s worktop and backsplash too) to a decor.',
     fields: {
-      part: { is: 'choice', what: 'The part', of: design => boardFinishZones(design), none: 'It has no finish of its own: leave this out.' },
+      part: { is: 'choice', what: 'The part', of: design => boardFinishZones(design), none: 'It has no finish of its own: leave out this step.' },
       decor: { is: 'choice', what: 'The decor id', of: decors(design => boardFinishZones(design)), topic: 'finishes' },
     }, tools: ['piece:fronts', 'installation:fronts'],
     run: ({ commands, value, offer }) => { ofThatPart(offer, String(value.part), String(value.decor)); commands.setOwnDecor(value.part as never, String(value.decor)); } },

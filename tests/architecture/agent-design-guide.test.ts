@@ -3,6 +3,9 @@ import test from 'node:test';
 import { agentDesignGuide } from '../../src/app/agent-design-guide';
 import { PRACTICE_RULES } from '../../src/domain/practice/practice-rules';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
+import { CASING_WIDTH } from '../../src/domain/studio/opening-fit';
+import { FIXTURES } from '../../src/domain/studio/fixtures/fixture-kinds';
+import { FURNISHINGS } from '../../src/domain/studio/furnishings/furnishing-kinds';
 import { KEPT_PURPOSES } from '../../src/domain/wardrobe/purposes';
 import { studioSizes } from '../../src/app/agent-catalog-topics';
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
@@ -32,6 +35,13 @@ test('what there is to build with is read from the registry: every fitting offer
   for (const f of FITTINGS.filter(f => f.nature !== 'space')) assert.ok(blocks.includes(`\`${f.key}\` ${f.min} to ${f.max}`), f.key);
   const few = agentDesignGuide({ units: [], fittings: ['drawer'], sizes });
   assert.ok(few.includes('`drawer` 15 to 30')); assert.ok(!few.includes('`long` 100'));
+});
+test('what stands in the room besides cabinets is named from its registries, and how a corner itself is used is said', async () => {
+  const guide = await text({ topic: 'design' });
+  for (const thing of [...FIXTURES, ...FURNISHINGS]) assert.ok(guide.includes(`\`${thing.key}\``), thing.key);
+  assert.match(guide, /`fixtures`/); assert.match(guide, /`furnishings`/);
+  assert.match(guide, /stands in the corner itself/);
+  assert.match(guide, new RegExp(`stop ${CASING_WIDTH} cm short of a door or window`));
 });
 test('any furniture has a kind of cabinet to start from: tall, low or hung, or under a worktop, by the sizes each can be', async () => {
   const divide = section(await text({ topic: 'design' }), /Divide/);

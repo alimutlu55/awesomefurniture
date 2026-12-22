@@ -195,7 +195,7 @@ export function buildFromSpec(
     said = [];
     const fill = !preset && !w.place && (w.fill ?? w.width === undefined);
     const cabinet = commands.addCabinet(false, w.shape as ShapeTemplateId | undefined, w.against !== undefined ? wallId(w.against) : undefined,
-      { ...(w.width !== undefined && !fill ? { w: w.width } : {}), ...(w.height !== undefined ? { h: w.height } : {}), ...(w.depth !== undefined ? { d: w.depth } : {}),
+      { ...(w.bottom !== undefined ? { bottom: w.bottom } : {}), ...(w.width !== undefined && !fill ? { w: w.width } : {}), ...(w.height !== undefined ? { h: w.height } : {}), ...(w.depth !== undefined ? { d: w.depth } : {}),
         ...(w.from !== undefined ? { from: w.from } : {}), ...(w.side ? { side: w.side } : {}),
         ...(preset ? { preset: preset.id, ...(w.empty ? { empty: true } : {}) } : {}) });
     const refused = said.find(m => /does not fit|no free stretch|too low/.test(m));

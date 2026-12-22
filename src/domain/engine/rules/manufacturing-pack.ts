@@ -26,7 +26,7 @@ function fromFinding(studioCtx: StudioContext, model: BuildModel, f: Manufacturi
   const board = f.at?.board, boards = built && board !== undefined ? built.make.boards : [];
   const fixes: Fix[] = [];
   if (where.piece !== undefined) {
-    if (f.fix === 'Add a partition' && built) fixes.push(...splitUnder(studioCtx, built, boards[board!]));
+    if ((f.fix === 'Add a partition' || f.partition) && built) fixes.push(...splitUnder(studioCtx, built, boards[board!]));
     if (f.resize) fixes.push({ label: f.fix ?? 'Make it ' + f.resize.d + ' cm deep', action: { kind: 'set-size', piece: where.piece, axis: 'd', value: f.resize.d } });
     // A pull-out behind sliding doors: the changes that free it, each one tap.
     for (const r of f.sliding?.remedies ?? []) fixes.push({ label: r.label, action: r.kind === 'bay-widths' ? { kind: 'set-bay-widths', piece: where.piece, widths: r.widths }
@@ -37,7 +37,7 @@ function fromFinding(studioCtx: StudioContext, model: BuildModel, f: Manufacturi
   const enough = f.opens !== undefined && f.opens >= OPEN_ENOUGH;
   return {
     id: 'manufacturing:' + f.id, pack: 'manufacturing', severity: f.severity === 'critical' ? 'blocking' : enough ? 'advice' : 'warning',
-    title: f.message, why: enough ? 'It is open enough to use; a hinge that stops it there keeps it off what it meets.' : f.rule + (f.fix && !fixes.some(x => x.action.kind !== 'select-piece') ? '. ' + f.fix + '.' : ''),
+    title: f.message, why: enough ? 'It is open enough to use; a hinge that stops it there keeps it off what it meets.' : f.rule + (f.fix && (f.partition || !fixes.some(x => x.action.kind !== 'select-piece')) ? '. ' + f.fix + '.' : ''),
     ...where, board,
     ...(f.measured !== undefined ? { measured: { value: f.measured, unit: 'mm' as const } } : {}),
     ...(f.limit !== undefined ? { limit: { value: f.limit, unit: 'mm' as const } } : {}),

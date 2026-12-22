@@ -27,7 +27,7 @@ interface CabinetCommandOptions {
   discardCheckpoint(): void;
   report(message: string): void;
   active(): EditorCabinet;
-  initialDesign(preset?: string, empty?: boolean): EditorState;
+  initialDesign(preset?: string, empty?: boolean, width?: number): EditorState;
   collision: ReturnType<typeof createCabinetGeometry>;
   ceilings: ReturnType<typeof createCeilingCommands>;
   geometry: ReturnType<typeof createWardrobeGeometry>;
@@ -85,7 +85,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         // A kitchen unit is copied along its run, without its appliances.
         if (copy && standsInRuns(source.state)) return duplicateKitchenUnit(source.id);
         const scene = getScene(), original = source, bounds = collision.sceneBounds(), id = scene.nextWardrobeId;
-        const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty);
+        const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty, size.w);
         // A storage piece's stamped size is exact, as an asked size is: never shrunk to the room. An axis asked for wins
         // (a sketch of a storage template is drawn at its own size, B75); the stamped size fills the rest.
         const asked: CreationSize = !copy && state.piecePreset
@@ -97,7 +97,7 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             const start = createFromTemplate(template, { studioCtx, w: state.w, h: state.h, maxN: 6, thickness: wardrobePanelThickness(studioCtx, state), plinth: plinthOf(state) });
             Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
         }
-        let cabinet: EditorCabinet = { id, name: 'Wardrobe ' + id, x: 0, y: copy ? (original.y || 0) : 0, z: original.z, angle: copy ? original.angle : 0, state };
+        let cabinet: EditorCabinet = { id, name: 'Wardrobe ' + id, x: 0, y: copy ? (original.y || 0) : hangsOnWall(state) ? size.bottom ?? options.hangingHeight?.(state) ?? 0 : 0, z: original.z, angle: copy ? original.angle : 0, state };
         if (scene.wardrobes.length) cabinet.x = Math.round((bounds.x + bounds.w / 2 + collision.cabinetBounds(cabinet).hw + 15) * 10) / 10;
         const placed = placeCreatedCabinet(scene, cabinet, copy, wall, asked);
         if (!placed) {
@@ -107,7 +107,6 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             return null;
         }
         cabinet = placed;
-        if (!copy && hangsOnWall(cabinet.state)) cabinet.y = options.hangingHeight?.(cabinet.state) ?? cabinet.y;
         if (wall && !copy && cabinet.state.shape) {
             const geometry = createWardrobeGeometry(studioCtx, () => cabinet.state);
             Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(studioCtx, cabinet.state)));

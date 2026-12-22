@@ -14,7 +14,8 @@ import { ceilingAt } from '../studio/studio-ceiling';
 import { wallSides } from '../studio/studio-draw';
 import { holdsHood, type PieceFacts, pieceFacts } from './piece-facts';
 import { type PieceReading, readPiece } from './read-piece';
-import { r1, turned, wallNumber } from './wall-place';
+import { roomSolids } from './room-solids';
+import { type Footing, r1, turned, wallNumber } from './wall-place';
 
 /**
  * A room and the furniture in it as text, for someone who cannot see it (an agent): along each wall, from its left end,
@@ -31,6 +32,8 @@ export type RoomPiece = PieceReading & { readonly piece: number; readonly roomIn
 export interface WallReading {
   readonly wall: number | string; readonly side?: 'back'; readonly length: number; readonly height: number;
   readonly openings: readonly { readonly opening: number | string; readonly kind: string; readonly from: number; readonly to: number; readonly bottom: number; readonly top: number }[];
+  /** What else takes a stretch of it: a fixture, or loose furniture up against it. */
+  readonly standing?: readonly WallThing[];
   /** What stands along it at the height of base cabinets, and at the height of wall cabinets (a tall piece is in both). */
   readonly floorRow: readonly RowPiece[]; readonly wallRow: readonly RowPiece[];
   /** Stretches a corner strip or an end panel closes: taken, though no piece stands there. */
@@ -39,6 +42,7 @@ export interface WallReading {
    * it is clear from the floor to a tall cabinet's height. */
   readonly freeAtFloor: readonly FreeStretch[]; readonly freeAtWallCabinets: readonly FreeStretch[]; readonly freeFullHeight: readonly FreeStretch[];
 }
+export interface WallThing { readonly what: string; readonly from: number; readonly to: number; readonly bottom: number; readonly top: number }
 export interface RowPiece { readonly piece: number; readonly from: number; readonly to: number; readonly bottom: number; readonly top: number; readonly sideOn?: true }
 /** `clearTo`: the lowest thing over it, a window's sill, a cabinet or the ceiling. `facedBy`: a piece at its end that stands
  * side on and opens into it, and how far from its front a cabinet can start (the corner strip); what is put nearer than
@@ -67,10 +71,11 @@ const STRIP_LAP = 3;
 const top = (p: PlacedPiece) => p.y + p.design.h;
 const overlaps = (a: Span, b: Span, least = TOUCH) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > least;
 
-function corners(p: PlacedPiece) {
+function corners(p: Footing) {
   const { u, v } = unitAxes(p.angle);
-  return [-1, 1].flatMap(s => [-1, 1].map(t => ({ x: p.x + u.x * s * p.design.w / 2 + v.x * t * p.design.d / 2, z: p.z + u.z * s * p.design.w / 2 + v.z * t * p.design.d / 2 })));
+  return [-1, 1].flatMap(s => [-1, 1].map(t => ({ x: p.x + u.x * s * p.w / 2 + v.x * t * p.d / 2, z: p.z + u.z * s * p.w / 2 + v.z * t * p.d / 2 })));
 }
+const footing = (p: PlacedPiece): Footing => ({ x: p.x, z: p.z, angle: p.angle, w: p.design.w, d: p.design.d });
 /** What is left of 0..length once `taken` is out of it. */
 function left(length: number, taken: readonly Span[]): Span[] {
   const out: Span[] = [];
@@ -92,23 +97,29 @@ function readWall(studioCtx: StudioContext, studio: Studio, w: StudioWall, side:
   const back = side === 'back', out = back ? -1 : 1, length = face.length;
   /** Along the face from its left end as someone facing it sees it. */
   const along = (t: number) => back ? face.end - t : t - face.start, off = w.thickness / 2;
-  const onWall = placed.flatMap(p => {
-    const at = corners(p).map(c => ({ s: along((c.x - line.a.x) * line.ux + (c.z - line.a.z) * line.uz), o: ((c.x - line.a.x) * line.nx + (c.z - line.a.z) * line.nz) * out - off }));
+  /** The stretch of this wall a box takes that comes up to it; null where it stands clear of it. */
+  const taken = (box: Footing): Span | null => {
+    const at = corners(box).map(c => ({ s: along((c.x - line.a.x) * line.ux + (c.z - line.a.z) * line.uz), o: ((c.x - line.a.x) * line.nx + (c.z - line.a.z) * line.nz) * out - off }));
     const near = Math.min(...at.map(q => q.o)), far = Math.max(...at.map(q => q.o)), from = Math.max(0, Math.min(...at.map(q => q.s))), to = Math.min(length, Math.max(...at.map(q => q.s)));
-    if (near > TAKES || far <= TOUCH || to - from <= TOUCH) return [];
+    return near > TAKES || far <= TOUCH || to - from <= TOUCH ? null : [from, to];
+  };
+  const onWall = placed.flatMap(p => {
+    const span = taken(footing(p));
+    if (!span) return [];
     const facing = Math.abs(turned(p.angle - line.angle - (back ? 180 : 0))) < 1, { v } = unitAxes(p.angle);
     /** Which way along the wall it opens: 1 to the right, -1 to the left, 0 neither. */
     const opens = Math.round((v.x * line.ux + v.z * line.uz) * out * 100) / 100;
-    return [{ p, span: [from, to] as Span, height: [p.y, top(p)] as Span, facing, opens: Math.abs(opens) === 1 ? opens : 0 }];
+    return [{ p, span, height: [p.y, top(p)] as Span, facing, opens: Math.abs(opens) === 1 ? opens : 0 }];
   });
   const pieces = onWall.filter(q => q.p.attachedTo === undefined && q.p.fixture !== 'sink' && q.p.fixture !== 'hob');
   const openings = studio.openings.filter(o => o.wall === w.id).map(o => {
     const a = along(o.offset - o.width / 2), b = along(o.offset + o.width / 2);
     return { o, span: [Math.min(a, b), Math.max(a, b)] as Span, height: [o.sill, o.sill + o.height] as Span };
   }).sort((a, b) => a.span[0] - b.span[0]);
+  const standing = roomSolids(studio).flatMap(q => { const span = taken(q); return span ? [{ what: q.what, span, height: [q.y, q.y + q.h] as Span }] : []; }).sort((a, b) => a.span[0] - b.span[0]);
   const row = (band: Span): RowPiece[] => pieces.filter(q => overlaps(q.height, band)).sort((a, b) => a.span[0] - b.span[0] || a.height[0] - b.height[0])
     .map(q => ({ piece: q.p.n, from: r1(q.span[0]), to: r1(q.span[1]), bottom: r1(q.height[0]), top: r1(q.height[1]), ...(q.facing ? {} : { sideOn: true as const }) }));
-  const all = [...onWall.filter(q => q.p.fixture !== 'sink' && q.p.fixture !== 'hob'), ...openings];
+  const all = [...onWall.filter(q => q.p.fixture !== 'sink' && q.p.fixture !== 'hob'), ...openings, ...standing];
   const panels = onWall.filter(q => q.p.attachedTo !== undefined);
   /** The gap a strip or a panel stands in, whole: what is beside it there is the front it meets. */
   const shut = (band: Span) => left(length, pieces.filter(q => overlaps(q.height, band)).map(q => q.span)).filter(gap => {
@@ -135,6 +146,7 @@ function readWall(studioCtx: StudioContext, studio: Studio, w: StudioWall, side:
   return {
     wall: wallNumber(w.id), ...(back ? { side: 'back' as const } : {}), length: r1(length), height: w.height,
     openings: openings.map(q => ({ opening: Number(q.o.id.slice(1)) || q.o.id, kind: q.o.kind, from: r1(q.span[0]), to: r1(q.span[1]), bottom: r1(q.height[0]), top: r1(q.height[1]) })),
+    ...(standing.length ? { standing: standing.map(q => ({ what: q.what, from: r1(q.span[0]), to: r1(q.span[1]), bottom: r1(q.height[0]), top: r1(q.height[1]) })) } : {}),
     floorRow: row(bands.floor), wallRow: row(bands.wall), ...(closed.length ? { closed } : {}),
     freeAtFloor: free(bands.floor), freeAtWallCabinets: free(bands.wall), freeFullHeight: free(bands.full).filter(q => q.clearTo >= bands.full[1]),
   };
@@ -147,7 +159,7 @@ const boxOf = (p: PlacedPiece): PlacedBox => ({ id: p.id, x: p.x, y: p.y, z: p.z
 function endBehind(p: PlacedPiece, all: readonly PlacedPiece[]): Span[] {
   const { u, v } = unitAxes(p.angle), w = p.design.w;
   return all.filter(q => q.id !== p.id && !q.fixture && q.attachedTo === undefined && overlaps([p.y, top(p)], [q.y, top(q)]) && Math.abs(turned(q.angle - p.angle)) === 90).flatMap(q => {
-    const at = corners(q).map(c => ({ s: (c.x - p.x) * u.x + (c.z - p.z) * u.z + w / 2, o: (c.x - p.x) * v.x + (c.z - p.z) * v.z - p.design.d / 2 }));
+    const at = corners(footing(q)).map(c => ({ s: (c.x - p.x) * u.x + (c.z - p.z) * u.z + w / 2, o: (c.x - p.x) * v.x + (c.z - p.z) * v.z - p.design.d / 2 }));
     const near = Math.min(...at.map(c => c.o)), from = Math.max(0, Math.min(...at.map(c => c.s))), to = Math.min(w, Math.max(...at.map(c => c.s)));
     return Math.abs(near) <= TAKES && to - from > TOUCH && to - from < w - TOUCH && (from <= TOUCH || to >= w - TOUCH) ? [[from, to] as Span] : [];
   });
@@ -228,14 +240,14 @@ function readWalls(studioCtx: StudioContext, studio: Studio, placed: readonly Nu
   });
 }
 
-export type RowReading = Pick<WallReading, 'length' | 'openings'> & { readonly row: readonly RowPiece[]; readonly free: readonly FreeStretch[] };
+export type RowReading = Pick<WallReading, 'length' | 'openings'> & { readonly row: readonly RowPiece[]; readonly standing: readonly WallThing[]; readonly free: readonly FreeStretch[] };
 /** One wall as something between two heights finds it: what stands there, its doors and windows, and where it is free under the ceiling. */
 export function rowBetween(studioCtx: StudioContext, input: DrawingInput, wall: number | string, side: WallSide, band: Span): RowReading | null {
   const { studio } = input, w = studio?.walls.find(q => wallNumber(q.id) === wall), number = new Map(input.pieces.map((p, i) => [p.id, i + 1]));
   const read = studio && w && readWall(studioCtx, studio, w, side, placedOnce(studioCtx, input).map(p => ({ ...p, n: number.get(p.id) ?? 0 })), { floor: band, wall: band, full: band });
   if (!read) return null;
   const free = read.freeAtFloor.filter(q => q.clearTo >= band[1] - TOUCH), openings = read.openings.filter(o => overlaps([o.bottom, o.top], band));
-  return { length: read.length, openings, row: read.floorRow, free };
+  return { length: read.length, openings, row: read.floorRow, standing: read.standing?.filter(q => overlaps([q.bottom, q.top], band)) ?? [], free };
 }
 
 type Renumber = (piece: number) => number;

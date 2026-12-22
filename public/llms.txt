@@ -334,16 +334,17 @@ again; the same spec always builds the same design. A step the editor refuses co
 - `door` is a door space, `"bay.row"` from 0, as the report lists `doors` and `fronts.leaves` is keyed.
 - Read the report after each build: a step renumbers what comes after it (a fitting removed, a bay added).
 - `"do": "bays"`: `count` (how many bays). Sets how many bays it has, one more or one fewer at a time, keeping its fittings where they fit.
+- `"do": "split-bay"`: `bay`. Puts a partition under the middle of a bay and keeps its layout on both sides: a shelf or a rail across the whole bay becomes one in each half.
 - `"do": "bay-width"`: `bay`, `width` (its inside width in cm). Sets one bay's inside width; the others share what is left.
 - `"do": "add-fitting"`: `bay`, `kind` (the fitting). Adds a fitting to a bay's free space, as Fittings does: it goes in at its usual height where it fits.
 - `"do": "add-shelf"`: `bay`. Adds a loose shelf board in a bay's open space.
 - `"do": "fill"`: `bay`, `purpose` (what it keeps: "dishes", "utensils", "cookware", "food", "cleaning"). Fits an empty bay out for what it keeps, in one go: drawers, shelves or a pull-out, at the heights that suit it, up to the top. It reads where the piece stands: no drawer high up, the corner pull-out in a cabinet that turns the corner.
 - `"do": "clear-bay"`: `bay`. Takes every fitting and board out of a bay.
-- `"do": "change-fitting"`: `bay`, `fitting`, `kind`? (its new type), `purpose`? (what it stores), `tiers`? (how many tiers), `hinge`? (the side its door hangs on: "left", "right"), `decor`? (its front's finish, a decor id), `tray`? (how a shoe pull-out's tray lies: flat, or angled down towards the front: "flat", "angled"). Changes a fitting: its type, what it stores, how many tiers it has, the side its door hangs on, its front's finish, or how a shoe pull-out's tray lies.
+- `"do": "change-fitting"`: `bay`, `fitting`, `kind`? (its new type), `purpose`? (what it stores), `tiers`? (how many baskets a cargo pull-out has), `hinge`? (the side its door hangs on: "left", "right"), `decor`? (its front's finish, a decor id), `tray`? (how a shoe pull-out's tray lies: flat, or angled down towards the front: "flat", "angled"). Changes a fitting: its type, what it stores, a cargo pull-out's baskets, the side its door hangs on, its front's finish, or how a shoe pull-out's tray lies.
 - `"do": "fitting-height"`: `bay`, `fitting`, `height` (its height in cm). Sets a fitting's height; what stops it short is said, as when its edge is dragged.
 - `"do": "duplicate-fitting"`: `bay`, `fitting`. Adds a copy of a fitting that stands as it does: over it with the same clear distance under it, beside it, or at the same height in the next bay.
 - `"do": "remove-fitting"`: `bay`, `fitting`. Takes a fitting out.
-- `"do": "finish"`: `part` (the part), `decor` (the decor id). Sets the finish of one part of the piece (its carcass, fronts, back or drawers; a kitchen unit's worktop and backsplash too) to a decor.
+- `"do": "finish"`: `part` (the part), `decor` (the decor id). Sets the finish of one part of the piece (its carcass, fronts, backing or drawers; a kitchen unit's worktop and backsplash too) to a decor.
 - `"do": "doors"`: `layout` (the layout). Lays out the whole piece's doors one way, as Fronts offers; "rows" on a piece too tall for one door: a shelf board at one height in every bay, a door under it and one over it.
 - `"do": "door-hang"`: `side` (the side its doors hang on: "left", "right", "auto"). Sets the side every door of the piece hangs on: 'left' (its handle on the right), 'right', or 'auto' (each on the side nearer the piece's end), as Fronts offers.
 - `"do": "door-on"`: `door`. Puts a door on an open space.

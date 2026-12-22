@@ -42,6 +42,8 @@ export interface ManufacturingFinding {
   readonly measured?: number;
   /** For an engineering rule: the change that clears it, as a short label ("Add a partition"). */
   readonly fix?: string;
+  /** A partition under the board clears it too, where `fix` is another change (a thicker board). */
+  readonly partition?: true;
   /** For an engineering rule: the part it is on, by piece mark and the board's index in `pieceBoards`. */
   readonly at?: { readonly mark: string; readonly board?: number };
   /** A pull-out behind sliding doors that does not open all the way: which one, and the changes that free it, best first

@@ -117,7 +117,9 @@ function stepOffer(def: SpecStepDef, design: EditorState, offer: StepOffer, ref:
   const applies = def.applies?.(design, offer) ?? true;
   if (applies !== true) return { why: applies };
   const bay = (ref.bay ?? 1) - 1, fields: Record<string, Param> = {}, example: Record<string, unknown> = { do: def.key, piece: ref.piece };
+  const item = design.secs[bay]?.[(ref.fitting ?? 1) - 1];
   for (const [name, field] of Object.entries(def.fields)) {
+    if ('has' in field && field.has && item && !field.has(item)) continue;
     if (field.is === 'bay') example.bay = ref.bay;
     else if (field.is === 'fitting') example.fitting = ref.fitting;
     else if (field.is === 'board') example.board = ref.board;

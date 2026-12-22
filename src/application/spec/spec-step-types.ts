@@ -4,6 +4,7 @@ import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import type { FittingKind } from '../../domain/wardrobe/fittings';
+import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { FieldChoices } from '../../domain/construction/field-choices';
 
 /**
@@ -33,13 +34,15 @@ export type StepField =
   /** A loose board (a shelf board or a partition) by number, 1 the first the report lists in `boards`. */
   | { readonly is: 'board' }
   | { readonly is: 'number'; readonly what: string; readonly min: number; readonly max: number; readonly optional?: true;
+    /** Whether this fitting has it at all (a drawer has no baskets to count): not offered where it has not. */
+    readonly has?: (item: EditorItem) => boolean;
     /** What this piece takes, where it is narrower than min–max: a range, or a list of the values allowed (B76). */
     readonly range?: (design: EditorState, offer: StepOffer) => FieldChoices }
   | { readonly is: 'choice'; readonly what: string; readonly of: (design: EditorState, offer: StepOffer, bay: number, given: GivenFields) => readonly string[];
     /** Also accept numeric catalog values for choices that mix numbers and names, such as handle centres and "full". */
     readonly acceptNumber?: true;
     /** The names it takes on every piece, for the guide; left out where they depend on the piece (answered when wrong). */
-    readonly names?: readonly string[]; readonly optional?: true;
+    readonly names?: readonly string[]; readonly optional?: true; readonly has?: (item: EditorItem) => boolean;
     /** Said where a piece has nothing of this to choose from, in place of a list of nothing. */
     readonly none?: string;
     /** The catalog topic that describes its names (a finish, a handle), for an agent to read what each is. */
