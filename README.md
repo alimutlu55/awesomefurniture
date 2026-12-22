@@ -63,10 +63,6 @@ Panels replace one another and release their
 space when closed. Drag a sheet's handle down to close it, or up to expand it;
 tapping the handle changes its height. Mouse, keyboard, and touch remain supported.
 
-With the development server running, `npm run check:mobile` verifies the shared
-workflows on phone, tablet, and desktop screens, mouse and touch sheet gestures,
-and resizing an open panel across the former desktop breakpoint.
-
 ## Structure
 
 | Directory | Responsibility |

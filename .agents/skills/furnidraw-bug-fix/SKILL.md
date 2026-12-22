@@ -37,10 +37,9 @@ Pick the cheapest way to see the bug happen:
   `tests/architecture/<area>.test.ts` that builds the design (see `board-overlap.test.ts`, `design-spec.test.ts`
   for how designs are made: `createEditorState`, `createFromTemplate`, `createKitchenDesign`, the design spec) and
   asserts what should be true. Run it alone: `node --import tsx --test tests/architecture/<file>.test.ts`.
-- **Only visible in the browser** (taps, drags, panels, camera, phone layout): a Playwright script in
-  `scripts/check-<thing>.cjs` in the style of `check-door-selection.cjs`. Open the editor with a design from a spec
-  in the URL (`/#spec=` + encoded JSON), drive it, and read state with `window.furnidraw.describe()`. Test at
-  1440×900 with the mouse and at 375×812 with touch. Start Vite first (`npm run dev`, port 5173).
+- **Only visible in the browser** (taps, drags, panels, camera, phone layout): look at it once in the running editor
+  (`npm run dev`, port 5173), with a design from a spec in the URL (`/#spec=` + encoded JSON). Do not write or run browser
+  check scripts (Playwright); put what can be tested without a browser in a `node:test`.
 
 Run the test on the unfixed code and confirm it fails for the reason the user described. If you can't make the bug
 happen, stop and tell the user what you tried, rather than changing code on a guess.
@@ -49,8 +48,7 @@ happen, stop and tell the user what you tried, rather than changing code on a gu
 
 Look at what the system already says before guessing:
 
-- **Browser:** collect `pageerror` and console errors in the Playwright script, or ask the user for what the
-  browser console shows.
+- **Browser:** read the console in the running editor, or ask the user for what it shows.
 - **Saving, sign-in, guest handover, credits, AI images:** ask the user for the Supabase logs (dashboard, Logs:
   API, Postgres, Auth, Edge Functions) around the time they hit the bug, or read them with the Supabase CLI if it is
   linked to the project. Read the migrations in `supabase/migrations/` for the table or function involved. Never run
@@ -81,7 +79,7 @@ behaviour clear, and say so in the commit.
 
 1. The new test passes with the fix (and failed before it).
 2. `npm run check` passes (what CI runs).
-3. If the editor UI changed: `npm run check:mobile` (Vite on port 4173), and screenshots at desktop and 375 px.
+3. If the editor UI changed: a screenshot at desktop and at 375 px.
 
 If any step couldn't run, say exactly which, and why.
 
