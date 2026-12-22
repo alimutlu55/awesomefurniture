@@ -2,7 +2,7 @@ import { hangsOnWall } from '../furniture/piece-stand';
 import { piecefronts, type PiecefrontsResult } from '../drawings/fronts';
 import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
 import { ventilationGrille } from '../kitchen/ventilation';
-import { hasDrawers } from '../make/board-values';
+import { hasRunnerBoxes } from '../make/board-values';
 import { constructionOf } from '../make/make-construction';
 import { resolveMaterials } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
@@ -160,7 +160,7 @@ function hingeRecords(studioCtx: StudioContext, design: EditorDesign, layout?: P
  * from inside its box, as on any runner. A pull-out frame's slides are its own set's. */
 function runnerRecords(studioCtx: StudioContext, design: EditorDesign): readonly HardwareThicknessRecord[] {
   const own = pieceVariant(studioCtx, design, RUNNER_ENTRY), platform = { key: RUNNER_ENTRY.key, mountsOn: RUNNER_ENTRY.mountsOn, boardThicknessMm: RUNNER_ENTRY.rules.boardThicknessMm };
-  if (!own.boardThicknessMm || !hasDrawers(design)) return [platform];
+  if (!own.boardThicknessMm || !hasRunnerBoxes(design)) return [platform];
   return [
     { key: own.name, mountsOn: ['side', 'partition'], boardThicknessMm: own.boardThicknessMm },
     { key: own.name, mountsOn: ['drawer-box'], boardThicknessMm: runnerGeometry(own).wallMm },
@@ -188,7 +188,7 @@ function variantRecord(studioCtx: StudioContext, design: EditorDesign, entry: Ha
 
 /** What the way its drawer boxes are built asks of their walls, where it has drawers. */
 function boxRecords(design: EditorDesign): readonly HardwareThicknessRecord[] {
-  if (!hasDrawers(design)) return [];
+  if (!hasRunnerBoxes(design)) return [];
   const { wallsBy, wallMm } = drawerBoxMakingOf(pieceMethods(design)[DRAWER_BOX.key]!);
   return [{ key: wallsBy, mountsOn: ['drawer-box'], boardThicknessMm: wallMm }];
 }

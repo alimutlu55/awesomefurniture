@@ -9,6 +9,7 @@ import { startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { withMethod } from '../../src/domain/construction/piece-methods';
 import { buildModel } from '../../src/domain/engine/build-model';
+import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
 import { pieceOperations } from '../../src/domain/drawings/plan-operations';
 import { presetChoice } from '../../src/domain/furniture/piece-presets';
 import { RUNNER_ENTRY } from '../../src/domain/hardware/hardware-registry';
@@ -50,6 +51,8 @@ function onHidden(design: EditorDesign, wall: number, method: 'dowelled' | 'knoc
   return withMethod(withHardwareVariant(ctx, walls, RUNNER_ENTRY.key, HIDDEN), 'drawer-box', method);
 }
 const made = (design: EditorDesign) => makePiece(ctx, alone(design), 1)!;
+/** What the design check says stops the piece or warns of it. */
+const stops = (design: EditorDesign) => evaluate(ctx, buildModel(ctx, alone(design)), RULE_PACKS).findings.filter(f => f.severity === 'blocking' || f.severity === 'warning').map(f => `${f.title}: ${f.why}`);
 
 /** Every drawer of a piece against the two sheets. */
 function bySheet(mp: MakePiece, wallMm: number) {
@@ -112,6 +115,8 @@ for (const [name, design] of PIECES) for (const [wall, method] of [[12, 'dowelle
     assert.ok(was.drawers.length > 0 && mp.drawers.length === was.drawers.length, `${mp.drawers.length} drawers of ${was.drawers.length}`);
     bySheet(mp, wall);
     assert.deepEqual(verifyPiece(ctx, mp).map(v => v.what), []);
+    const said = new Set(stops(design()));
+    assert.deepEqual(stops(mp.piece.design).filter(what => !said.has(what)), []);
     // 40 kg a pair, and right out.
     const loads = buildModel(ctx, alone(mp.piece.design)).pieces[0]!.loads.filter(l => l.kind === 'runner-load');
     assert.equal(loads.length, mp.drawers.length);

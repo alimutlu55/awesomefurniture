@@ -1,10 +1,11 @@
 import { fixedPanelThroughMm, hardwareThicknessLimits, thicknessLimitText } from '../../construction/parameter-limits';
-import { HINGE_ENTRY, NAIL_ENTRY, SLIDING_PROFILE_ENTRY, DRAWER_LOCK_ENTRY } from '../../hardware/hardware-registry';
+import { HINGE_ENTRY, NAIL_ENTRY, SLIDING_PROFILE_ENTRY, DRAWER_LOCK_ENTRY, RUNNER_ENTRY } from '../../hardware/hardware-registry';
 import { pieceHardwareLimits } from '../../hardware/piece-hardware';
 import { hingeDisplayName, resolveHinge } from '../../wardrobe/hinges';
 import { drawerBoxes } from '../../make/drawer-box';
 import { isPane } from '../../materials/substrate';
 import { resolveMaterials } from '../../materials/configured-materials';
+import { isTrayFront } from '../../wardrobe/shoe-tray';
 import type { MountedBoard } from '../cabinet-boards';
 import { cornerFaceWidths } from '../corner-widths';
 import { isFrontBoard, piecefronts } from '../fronts';
@@ -51,12 +52,15 @@ export function hardwareThicknessFindings(studioCtx: StudioContext, piece: Place
 
     // Framed sliders carry the profile around the infill. The track and damper carry the assembled frame.
     // The drawer bottom is grooved, with the lock on that bottom and the runner supporting the box sides.
-    const mounted = role === 'sliding-infill' ? entries.filter(entry => entry.key === SLIDING_PROFILE_ENTRY.key)
+    // A shoe tray's own front is a drawer's front to its runner, not one of the walls it carries: the box is joined to it from behind.
+    const trayFront = isTrayFront(board);
+    const mounted = trayFront ? entries.filter(entry => entry.key === RUNNER_ENTRY.key)
+      : role === 'sliding-infill' ? entries.filter(entry => entry.key === SLIDING_PROFILE_ENTRY.key)
       : role === 'sliding-door' ? entries.filter(entry => entry.key !== SLIDING_PROFILE_ENTRY.key)
       : role === 'drawer-bottom' ? entries.filter(entry => entry.key === DRAWER_LOCK_ENTRY.key)
       : role === 'drawer-box' ? entries.filter(entry => entry.key !== NAIL_ENTRY.key && entry.key !== DRAWER_LOCK_ENTRY.key)
       : entries;
-    const target = role === 'drawer-bottom' ? 'drawer-box'
+    const target = trayFront ? 'front' : role === 'drawer-bottom' ? 'drawer-box'
       : role === 'sliding-door' || role === 'sliding-infill' ? 'door'
       : role === 'fixed-front' ? 'front' : role === 'end-panel' ? undefined : role;
     const limits = hardwareThicknessLimits(mounted, target ? [target] : [], role === 'fixed-front' || role === 'end-panel' ? fixedPanelThroughMm(studioCtx, design) : undefined);

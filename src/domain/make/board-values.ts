@@ -3,7 +3,7 @@ import { installationKind, isFixture } from '../kitchen/kitchen-units';
 import { resolveMaterials, type ConfiguredMaterialsState } from '../materials/configured-materials';
 import { findDecor } from '../materials/decor-catalog';
 import type { EditorDivider } from '../wardrobe/editor-design';
-import { fitting } from '../wardrobe/fittings';
+import { fitting, hasTrait } from '../wardrobe/fittings';
 import { DEFAULT_BOARD_MM, validBoardMillimetres, validDrawerWallMillimetres } from './board-stock';
 import { constructionOf, validShelfThickness, type BoardStockRole, type Construction } from './make-construction';
 
@@ -33,6 +33,11 @@ export function hasDrawers(design: { n?: number | undefined; secs?: readonly (re
   const limit = design.n ?? bays.length;
   return bays.slice(0, limit).some(bay => bay.some(item => isDrawerBoxFitting(item.k)));
 }
+
+/** Whether Make builds any box on runners in a piece: its drawers', and the tray of a shoe pull-out, which has no drawer front
+ * but runs as a low drawer does (wardrobe/shoe-tray.ts). */
+export const hasRunnerBoxes = (design: Parameters<typeof hasDrawers>[0]): boolean =>
+  hasDrawers(design) || (design.secs ?? []).slice(0, design.n ?? design.secs?.length).some(bay => bay.some(({ k }) => hasTrait(k, 'drawerBox') && !!fitting(k)?.hardware?.includes('runners')));
 
 /** Whether a piece has a structural carcass (wardrobes, storage pieces, and kitchen cabinets — not fixtures or slabs). */
 export const hasCarcass = (design: Pick<PanelStockDesign, 'product' | 'unit'>): boolean =>
