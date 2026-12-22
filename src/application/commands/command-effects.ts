@@ -8,6 +8,9 @@ export interface CommandEffects {
     /** Says what a person has to know of an edit that was taken, at every screen size (`report` is said on phones alone).
      * Not given: `report` says it. */
     notice?: (message: string) => void;
+    /** Why a choice in an open panel was not taken: the editor says it over the panel, where `report` is not seen. Absent:
+     * reported as anything else is. */
+    refused?: (reason: string) => void;
     changed?: (keepSelection?: boolean) => void;
     checkpoint?: () => void;
     discardCheckpoint?: () => void;

@@ -1,4 +1,5 @@
 import type { ToolKey } from './tools';
+import { CABLE_GROMMET_ENTRY } from './cable-hardware';
 import {
   BOLT_ENTRY,
   CAM_ENTRY,
@@ -43,6 +44,7 @@ export {
   BOLT_ENTRY,
   CABINET_HANGER_ENTRY,
   CABINET_LED_ENTRY,
+  CABLE_GROMMET_ENTRY,
   CAM_ENTRY,
   CARGO_MECHANISM_ENTRY,
   CONFIRMAT_ENTRY,
@@ -230,6 +232,13 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     title: 'Test each sliding leaf’s travel',
     summary: 'Run each assembled leaf between its stops. Check clearance, retention, and soft-close when fitted.',
   },
+  {
+    stage: 'cable-grommets',
+    requires: ['plinth-board', 'sliding-test'],
+    byHardware: true,
+    title: 'Press in the cable grommets',
+    summary: 'With the piece where it will stay, press each grommet into its hole and set its lid in.',
+  },
 ];
 
 const STAGE_SPEC_MAP = new Map<AssemblyStage, AssemblyStageSpec>(
@@ -301,6 +310,7 @@ export const HARDWARE: readonly HardwareEntry[] = [
   CABINET_LED_ENTRY,
   APPLIANCE_KIT_ENTRY,
   VENT_GRILLE_ENTRY,
+  CABLE_GROMMET_ENTRY,
 ];
 
 const BY_KEY = new Map<string, HardwareEntry>(HARDWARE.map(h => [h.key, h]));

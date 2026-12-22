@@ -1596,7 +1596,7 @@
       "min": 150,
       "max": 900,
       "defaults": {
-        "wardrobe": 500
+        "wardrobe": 550
       }
     },
     "tallCupboardPieceDefaultWidth": {
@@ -3469,6 +3469,19 @@
         "pieces": {
           "wardrobe": "flap-stay",
           "kitchen": "flap-stay"
+        }
+      }
+    },
+    "cable-grommets": {
+      "allow": [
+        "cable-grommet-60",
+        "cable-grommet-80"
+      ],
+      "declined": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "cable-grommet-60",
+          "kitchen": "cable-grommet-60"
         }
       }
     },

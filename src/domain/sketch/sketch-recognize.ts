@@ -1,8 +1,10 @@
 import { MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
 import { horizontalDividerUnderside } from '../wardrobe/carcass';
 import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
-import { EMPTY_CELL, SKETCH_VERSION, fillRoom, footCells, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchBoard, type SketchCell, type SketchNode, type SketchPath, type SketchRect, type SketchRoom } from './sketch';
+import { EMPTY_CELL, SKETCH_VERSION, fillRoom, footCells, isSplit, layoutSketch, mm, sketchBays, sketchCables, sketchInterior, withSketchCables,
+  type Sketch, type SketchBoard, type SketchCell, type SketchNode, type SketchPath, type SketchRect, type SketchRoom } from './sketch';
 import { fillRange } from './sketch-rules';
+import { cableSetting, sectionAt } from '../wardrobe/cable-hole';
 import { needsFloorBoard } from '../wardrobe/open-floor';
 import { T, baseLine, boardOf, panelId, plinthOfDrawing, type FloorGap, type SketchDrawing, type SketchMark, type SketchPanel } from './sketch-panels';
 import { resolveCellBoards, tidyInteriorCorners, type CellBoardsResult, type InnerBoard } from './sketch-boards';
@@ -234,6 +236,11 @@ export function recognize(drawing: SketchDrawing): Recognition {
     root = replace(root, foot.path, { ...foot.cell, floor: 'open' });
     cells.forEach((c, k) => { if ((c.parent ?? c.path) === foot.path) cells[k] = { ...c, cell: { ...c.cell, floor: 'open' } }; });
   }
+  // A cable hole is in the section now where it stands.
+  if (drawing.cables) {
+    const bays = sketchBays({ ...sketch0, root }, t).map(b => world({ x0: b.x0, x1: b.x1, y0: 0, y1: 0 }));
+    root = withSketchCables({ ...sketch0, root }, cableSetting(bays.length, drawing.cables.map(c => ({ bay: sectionAt(bays, c.x), in: c.in }))) ?? []);
+  }
   const { style, overlay } = drawing.fronts ?? {};
   const fronts = style || overlay ? { fronts: { ...(style ? { style: style as FrontStyle } : {}), ...(overlay ? { overlay: overlay as FrontOverlay } : {}) } } : {};
   const preset = drawing.preset !== undefined ? { preset: drawing.preset } : {}, corners = drawing.corners ? { corners: drawing.corners } : {};
@@ -310,7 +317,7 @@ export function drawingFromSketch(s: Sketch, at: { x: number } = { x: 0 }, board
         }
         return;
       }
-      const { floor: _floor, ...mark } = node;
+      const { floor: _floor, cable: _cable, ...mark } = node;
       if (mark.fill !== 'empty' || mark.front !== 'open') marks.push({ x: mm((r.x0 + r.x1) / 2 + ox), y: mm((r.y0 + r.y1) / 2 + oy), ...mark });
       return;
     }
@@ -324,7 +331,8 @@ export function drawingFromSketch(s: Sketch, at: { x: number } = { x: 0 }, board
   const { W, H } = sketchInterior(s, t, plinth);
   visit(s.root, { x0: 0, x1: W, y0: 0, y1: H });
   const floorGaps = footCells(s, t, plinth).filter(c => c.cell.floor === 'open').map(c => ({ from: mm(c.rect.x0 + ox), to: mm(c.rect.x1 + ox) }));
+  const bays = sketchBays(s, t), cables = (sketchCables(s) ?? []).map(hole => ({ x: mm((bays[hole.bay]!.x0 + bays[hole.bay]!.x1) / 2 + ox), in: hole.in }));
   const boards = { ...(boardThickness !== undefined ? { boardThickness } : {}), ...(plinthHeight !== undefined ? { plinthHeight } : {}) };
   return { version: 1, d: s.d, ...boards, panels, marks, ...(s.fronts ? { fronts: s.fronts } : {}), ...(s.preset !== undefined ? { preset: s.preset } : {}),
-    ...(floorGaps.length ? { floorGaps } : {}), ...(s.corners ? { corners: s.corners } : {}) };
+    ...(floorGaps.length ? { floorGaps } : {}), ...(cables.length ? { cables } : {}), ...(s.corners ? { corners: s.corners } : {}) };
 }

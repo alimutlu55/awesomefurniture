@@ -12,6 +12,7 @@ import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { horizontalDividerOrdinate, horizontalDividerUnderside, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { cableBoardsIn, cableSetting } from '../../domain/wardrobe/cable-hole';
 import { openFloorsOf } from '../../domain/wardrobe/open-floor';
 import { savedFronts } from '../../domain/wardrobe/front-styles';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -42,8 +43,8 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
   const { reconcileInstallation } = createInstallationReconciliation({ studioCtx });
 
   function sceneToProject(project: ProjectDocument, scene: EditorScene): ProjectDocument {
-   const {studio: _previousStudio,maxReach: _previousReach,...base}=project;
-   return {...base, ...(scene.studio?{studio:structuredClone(scene.studio)}:{}), ...(scene.maxReach===undefined?{}:{maxReach:scene.maxReach}), wardrobes: scene.wardrobes.map(cabinet=>{
+   const {studio: _previousStudio,maxReach: _previousReach,personHeight: _previousPerson,...base}=project;
+   return {...base, ...(scene.studio?{studio:structuredClone(scene.studio)}:{}), ...(scene.maxReach===undefined?{}:{maxReach:scene.maxReach}), ...(scene.personHeight===undefined?{}:{personHeight:scene.personHeight}), wardrobes: scene.wardrobes.map(cabinet=>{
     // A fitting's hung front is saved with its type (fitting-fronts.ts).
     const s=withFrontTypesPlaced(studioCtx, cabinet.state), weights=s.wt.slice(0,s.n), total=weights.reduce((a,b)=>a+b,0);
     const widths=installationKind(s)?[s.w]:weights.map(w=>(s.w-(s.n+1)*wardrobePanelThickness(studioCtx, s))*w/total);
@@ -74,7 +75,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
       ...(engaged===undefined?{}:{engaged}),...(s.reachLine===undefined?{}:{reachLine:s.reachLine}),...(s.doorHang===undefined?{}:{doorHang:s.doorHang}),proposal:structuredClone(s.proposal)},
      sections:widths.map((width,i)=>{
       const positions=WardrobePlanner.layoutSection(s.secs[i]!,width);
-      return {id:`${prefix}/section/${i}`,width,...(open.has(i)?{openFloor:true as const}:{}),
+      return {id:`${prefix}/section/${i}`,width,...(open.has(i)?{openFloor:true as const}:{}),...(cableBoardsIn(s,i).length?{cableHoles:[...cableBoardsIn(s,i)]}:{}),
        items:s.secs[i]!.map((it,j)=>toCanonical(it,positions[j]!,it.id??`${prefix}/section/${i}/item/${j}`)),
        dividers:s.dividers.filter(d=>d.i===i).map((d,j)=>({
         id:d.id??`${prefix}/section/${i}/divider/${j}`,orientation:d.orientation,
@@ -89,15 +90,15 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
     };
    })};
   }
-  /** `startingRoom`: the business's (B81). With one, a project with nothing in it (no piece, no room, no reach) is no scene:
+  /** `startingRoom`: the business's (B81). With one, a project with nothing in it (no piece, no room, no reach, no person's height) is no scene:
    * the editor model starts it in that room with its first piece (createEditorModel). */
   function projectToScene(project: ProjectDocument, startingRoom?: BuiltInStudioId): EditorScene | undefined {
    // A room whose wardrobes were all removed stays empty. An empty project with no room starts with the default room, so the user picks furniture to add.
-   const reach = project.maxReach===undefined?{}:{maxReach:project.maxReach};
+   const person = {...(project.maxReach===undefined?{}:{maxReach:project.maxReach}), ...(project.personHeight===undefined?{}:{personHeight:project.personHeight})};
    if (!project.wardrobes.length) {
-    if (startingRoom && !project.studio && project.maxReach===undefined) return undefined;
+    if (startingRoom && !project.studio && !Object.keys(person).length) return undefined;
     const empty: EditorScene = project.studio ? {wardrobes:[],activeWardrobe:0,nextWardrobeId:1,studio:structuredClone(project.studio)} : startingScene();
-    return {...empty,...reach};
+    return {...empty,...person};
    }
    const wardrobes=project.wardrobes.map((w,index)=>{
     const layout=w.editorLayout;
@@ -109,11 +110,11 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
      if(d.orientation==='vertical')return {i,orientation:d.orientation,x:d.x+d.thickness/2,y0:d.y,y1:d.y+d.length};
      return {i,orientation:d.orientation,x0:d.x,x1:d.x+d.length,y:horizontalDividerOrdinate(d.y)};
     }));
-    const openFloors=w.sections.flatMap((s,i)=>s.openFloor?[i]:[]);
+    const openFloors=w.sections.flatMap((s,i)=>s.openFloor?[i]:[]), cableHoles=cableSetting(w.sections.length,w.sections.flatMap((s,bay)=>(s.cableHoles??[]).map(board=>({bay,in:board}))));
     const state:EditorState={
      w:w.dimensions.width,h:w.dimensions.height,d:w.dimensions.depth,n:w.sections.length,
      wt:layout?structuredClone(layout.weights):w.sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),
-     secs,dividers,...(openFloors.length?{openFloors}:{}),fin:w.finish,doors:w.doors==='solid'?'hinged':w.doors,
+     secs,dividers,...(openFloors.length?{openFloors}:{}),...(cableHoles?{cableHoles}:{}),fin:w.finish,doors:w.doors==='solid'?'hinged':w.doors,
      ...(w.materials?{materials:structuredClone(resolveMaterials(w))}:{}),
      ...(w.construction?{construction:copyConstruction(w.construction)}:{}),
      ...(w.fronts?{fronts:structuredClone(w.fronts)}:{}),
@@ -138,7 +139,7 @@ export function createEditorMapper({ studioCtx }: { readonly studioCtx: StudioCo
     // A hung front's type that is its fitting's follows its fitting again.
     return {id:layout?.cabinetId??index+1,name:w.name,x:w.position.x,y:w.position.y,z:w.position.z,angle:w.rotation,state:withPlacedFrontTypesUnset(studioCtx, state)};
    });
-   const scene = {wardrobes,activeWardrobe:wardrobes[0]!.id,nextWardrobeId:Math.max(...wardrobes.map(w=>w.id))+1,...(project.studio?{studio:structuredClone(project.studio)}:{}),...reach};
+   const scene = {wardrobes,activeWardrobe:wardrobes[0]!.id,nextWardrobeId:Math.max(...wardrobes.map(w=>w.id))+1,...(project.studio?{studio:structuredClone(project.studio)}:{}),...person};
    reconcileInstallation(scene);
    rememberEndPanels(studioCtx, scene.wardrobes);
    return scene;

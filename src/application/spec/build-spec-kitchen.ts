@@ -27,10 +27,11 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
   const { runSpecMethods } = createSpecMethods({ studioCtx });
   const { fitOpeningStops } = createSpecSteps({ studioCtx });
 
-  function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[] | undefined, offer: KitchenOffer, paths?: readonly string[]): void {
+  /** `placed`: for units a set brings, where each came from and the top of the worktop of the set's kitchen. */
+  function buildKitchen(build: RoomBuild, units: readonly SpecKitchenUnit[] | undefined, offer: KitchenOffer, placed?: readonly { readonly path: string; readonly worktop?: number | undefined }[]): void {
     const { scene, commands, problems } = build;
     units?.forEach((u, k) => {
-      const path = paths?.[k] ?? `kitchen[${k}]`, preset = offer.kitchenPresets.find(entry => entry.id === u.unit);
+      const path = placed?.[k]?.path ?? `kitchen[${k}]`, preset = offer.kitchenPresets.find(entry => entry.id === u.unit);
       if (!offer.offersKind(KITCHEN_MODULE.key)) return problems.push({ path, message: 'Kitchens are not offered here.' });
       if (!preset || !offer.offersKitchenPreset(u.unit)) {
         return problems.push({ path: path + '.unit', message: `There is no kitchen unit "${u.unit}": use ${offer.kitchenPresets.filter(e => offer.offersKitchenPreset(e.id)).map(e => `"${e.id}" (${e.label})`).join(', ')}.` });
@@ -43,7 +44,7 @@ export function createSpecKitchen({ studioCtx }: { readonly studioCtx: StudioCon
       build.listen();
       // With a wall it starts on its own and is moved there; without one it joins the unit before it (its run).
       if (u.place && (wall || u.from !== undefined)) return problems.push({ path: path + '.place', message: 'A unit stands either against a wall or at a place: give one.' });
-      const cabinet: EditorCabinet | null = commands.addKitchenUnit(u.unit, { ...(wall || u.place || !k ? { beside: false } : {}), ...(u.empty ? { empty: true } : {}) });
+      const cabinet: EditorCabinet | null = commands.addKitchenUnit(u.unit, { ...(wall || u.place || !k ? { beside: false } : {}), ...(u.empty ? { empty: true } : {}), worktop: placed?.[k]?.worktop });
       if (!cabinet) return problems.push({ path, message: build.heard() ?? `There is no room for the ${preset.label.toLowerCase()}.` });
       for (const [name, key] of AXES) {
         const value = u[name];

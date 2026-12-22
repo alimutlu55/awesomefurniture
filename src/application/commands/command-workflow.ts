@@ -10,6 +10,7 @@ export function createCommandWorkflow(getDesign: () => EditorState, supplied: Co
         getBudget: supplied.getBudget ?? (() => 900),
         report: supplied.report ?? (() => { }),
         notice: supplied.notice ?? (message => supplied.report?.(message)),
+        refused: supplied.refused ?? (reason => supplied.report?.(reason)),
         changed(keep) {
             if (!batching) return supplied.changed?.(keep);
             if (!pending || !keep) pending = { keep };

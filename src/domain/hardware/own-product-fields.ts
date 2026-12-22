@@ -62,6 +62,13 @@ export const OWN_PRODUCT_HEIGHT_FIELDS: OwnProductExtra = {
   check: (variant, rule) => rangeProblems(variant.heightMm, 'heightMinMm', 'heightMaxMm', 'height', rule),
 };
 
+/** The hole an own cable grommet is pressed into (`boreMm`): what Make bores for it. */
+export const OWN_PRODUCT_BORE_FIELDS: OwnProductExtra = {
+  fields: [{ kind: 'number', key: 'boreMm', label: 'Hole', unit: 'mm', min: 25, max: 120, step: 1 }],
+  build: values => ({ boreMm: values['boreMm'] as number }),
+  check: () => [],
+};
+
 /**
  * The ownVariant of an alternatives entry with a generated collection (B48): an own product named by its name and code,
  * with an optional board range and load, and the `extra` fields of the entry when it has some (B85: the leg's height).

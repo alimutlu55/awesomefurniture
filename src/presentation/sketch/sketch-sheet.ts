@@ -57,7 +57,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   const svg = q<SVGSVGElement>('.sk-svg'), stage = q<HTMLElement>('.sk-stage'), pop = q<HTMLElement>('.sk-pop'), shelf = q<HTMLElement>('.sk-catalog');
   const view = createSketchView(svg, fn => lifetime.frame(fn));
   const { offersFitting } = offer;
-  /** The ready pieces the business shows, at its sizes: built when the catalogue first opens. */
+  /** The ready pieces the business shows, at the sizes they start at: built when the catalogue opens, for each time Sketch does. */
   let shownTemplates: readonly SketchTemplate[] | undefined;
   const templates = () => shownTemplates ??= offeredSketchTemplates(studioCtx, offer, sketchCatalog(startOf, offer.storagePresets, openingLayout));
 
@@ -315,7 +315,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if (!root.isConnected) dom.$('#app').append(root);
     readings = new WeakMap(); hands.reset(); live = null; preview = undefined; note = undefined; tool = 'draw';
     drawing = start; past = []; future = []; picked = {}; notice = null; label = buildLabel; hideFronts = false; bar.shut(); framing = true; limits = undefined; ink.fresh();
-    root.hidden = false; shown?.(true); catalog = { ...catalog, open: false }; renderCatalog();
+    root.hidden = false; shownTemplates = undefined; shown?.(true); catalog = { ...catalog, open: false }; renderCatalog();
     view.later(() => { view.fit(drawing, room()); render(); svg.focus({ preventScroll: true }); });
   }
   function close() { kit.putBack(); hands.reset(); live = null; preview = undefined; root.hidden = true; shown?.(false); }

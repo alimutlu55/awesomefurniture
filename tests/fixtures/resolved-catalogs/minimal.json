@@ -1308,6 +1308,17 @@
         }
       }
     },
+    "cable-grommets": {
+      "known": [
+        "cable-grommet-60 | Cable grommet, 60 mm hole | platform",
+        "cable-grommet-80 | Cable grommet, 80 mm hole | platform"
+      ],
+      "offered": [],
+      "retired": [],
+      "defaults": {
+        "pieces": {}
+      }
+    },
     "furniture-sets": {
       "known": [
         "kitchen-straight | One-wall kitchen | platform",
@@ -2575,7 +2586,7 @@
       "limit": {
         "kind": "range",
         "min": 700,
-        "max": 1000,
+        "max": 1100,
         "step": 1
       },
       "starts": {
@@ -3168,7 +3179,7 @@
     "storageBenchPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 450,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -3201,7 +3212,7 @@
     "windowSeatPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 480,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -3250,7 +3261,7 @@
         "step": 1
       },
       "starts": {
-        "wardrobe": 500
+        "wardrobe": 550
       }
     },
     "tallCupboardPieceDefaultWidth": {
@@ -3719,7 +3730,7 @@
       "limit": {
         "kind": "range",
         "min": 700,
-        "max": 1000,
+        "max": 1100,
         "step": 1
       },
       "starts": {
@@ -3730,11 +3741,11 @@
       "limit": {
         "kind": "range",
         "min": 700,
-        "max": 1000,
+        "max": 1100,
         "step": 1
       },
       "starts": {
-        "kitchen": 1000
+        "kitchen": 1100
       }
     },
     "baseUnitMinDepth": {
@@ -4906,18 +4917,18 @@
     "storageBenchPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 450,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 450
+        "wardrobe": 420
       }
     },
     "storageBenchPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 450,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -4972,18 +4983,18 @@
     "windowSeatPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 480,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 480
+        "wardrobe": 420
       }
     },
     "windowSeatPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 480,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -6581,7 +6592,7 @@
     "new:wardrobe:18": {
       "design.w": 120,
       "design.h": 190,
-      "design.d": 50,
+      "design.d": 55,
       "design.n": 1,
       "design.wt[0]": 100,
       "design.wt[1]": 100,
@@ -6599,10 +6610,10 @@
       "design.fin": "Oak",
       "design.doors": "none",
       "design.profile.needs.short": 0,
-      "design.profile.needs.long": 6,
+      "design.profile.needs.long": 12,
       "design.profile.needs.pants": 0,
       "design.profile.needs.folded": 0,
-      "design.profile.needs.shoes": 6,
+      "design.profile.needs.shoes": 4,
       "design.profile.needs.small": 0,
       "design.profile.needs.handbags": 0,
       "design.profile.needs.books": 0,
@@ -9364,25 +9375,29 @@
       "wt[4]": 100,
       "wt[5]": 100,
       "secs[0][0].k": "shoe",
-      "secs[0][0].h": 27,
+      "secs[0][0].h": 27.1,
+      "secs[0][0].purpose": "shoes",
       "secs[0][0].x": 0,
       "secs[0][0].w": 76.4,
       "secs[0][0].y": 0,
       "secs[0][1].k": "shoe",
-      "secs[0][1].h": 27,
+      "secs[0][1].h": 27.1,
+      "secs[0][1].purpose": "shoes",
       "secs[0][1].x": 0,
       "secs[0][1].w": 76.4,
-      "secs[0][1].y": 27,
+      "secs[0][1].y": 27.1,
       "secs[0][2].k": "shoe",
-      "secs[0][2].h": 27,
+      "secs[0][2].h": 27.1,
+      "secs[0][2].purpose": "shoes",
       "secs[0][2].x": 0,
       "secs[0][2].w": 76.4,
-      "secs[0][2].y": 54,
+      "secs[0][2].y": 54.2,
       "secs[0][3].k": "shoe",
-      "secs[0][3].h": 27,
+      "secs[0][3].h": 27.1,
+      "secs[0][3].purpose": "shoes",
       "secs[0][3].x": 0,
       "secs[0][3].w": 76.4,
-      "secs[0][3].y": 81,
+      "secs[0][3].y": 81.3,
       "secs[1]": [],
       "secs[2]": [],
       "secs[3]": [],
@@ -9730,31 +9745,37 @@
       "wt[5]": 100,
       "secs[0][0].k": "shoe",
       "secs[0][0].h": 24,
+      "secs[0][0].purpose": "shoes",
       "secs[0][0].x": 0,
       "secs[0][0].w": 56.4,
       "secs[0][0].y": 0,
       "secs[0][1].k": "shoe",
       "secs[0][1].h": 24,
+      "secs[0][1].purpose": "shoes",
       "secs[0][1].x": 0,
       "secs[0][1].w": 56.4,
       "secs[0][1].y": 24,
       "secs[0][2].k": "shoe",
       "secs[0][2].h": 24,
+      "secs[0][2].purpose": "shoes",
       "secs[0][2].x": 0,
       "secs[0][2].w": 56.4,
       "secs[0][2].y": 48,
       "secs[0][3].k": "shoe",
       "secs[0][3].h": 24,
+      "secs[0][3].purpose": "shoes",
       "secs[0][3].x": 0,
       "secs[0][3].w": 56.4,
       "secs[0][3].y": 72,
       "secs[0][4].k": "shoe",
       "secs[0][4].h": 24,
+      "secs[0][4].purpose": "shoes",
       "secs[0][4].x": 0,
       "secs[0][4].w": 56.4,
       "secs[0][4].y": 96,
       "secs[0][5].k": "shoe",
       "secs[0][5].h": 24,
+      "secs[0][5].purpose": "shoes",
       "secs[0][5].x": 0,
       "secs[0][5].w": 56.4,
       "secs[0][5].y": 120,
@@ -10720,50 +10741,39 @@
     "piece:lockers": {
       "w": 120,
       "h": 190,
-      "d": 50,
-      "n": 3,
-      "wt[0]": 376,
-      "wt[1]": 376,
-      "wt[2]": 376,
+      "d": 55,
+      "n": 2,
+      "wt[0]": 573,
+      "wt[1]": 573,
+      "wt[2]": 100,
       "wt[3]": 100,
       "wt[4]": 100,
       "wt[5]": 100,
-      "secs[0][0].k": "shelf",
-      "secs[0][0].h": 60,
-      "secs[0][0].purpose": "accessories",
+      "secs[0][0].k": "long",
+      "secs[0][0].h": 150,
+      "secs[0][0].purpose": "long",
       "secs[0][0].x": 0,
-      "secs[0][0].w": 37.6,
-      "secs[0][0].y": 58.2,
+      "secs[0][0].w": 57.3,
+      "secs[0][0].y": 0,
       "secs[0][1].k": "shelf",
-      "secs[0][1].h": 60.2,
+      "secs[0][1].h": 28.4,
       "secs[0][1].purpose": "accessories",
       "secs[0][1].x": 0,
-      "secs[0][1].w": 37.6,
-      "secs[0][1].y": 118.2,
-      "secs[1][0].k": "shelf",
-      "secs[1][0].h": 60,
-      "secs[1][0].purpose": "accessories",
+      "secs[0][1].w": 57.3,
+      "secs[0][1].y": 150,
+      "secs[1][0].k": "long",
+      "secs[1][0].h": 150,
+      "secs[1][0].purpose": "long",
       "secs[1][0].x": 0,
-      "secs[1][0].w": 37.6,
-      "secs[1][0].y": 58.2,
+      "secs[1][0].w": 57.3,
+      "secs[1][0].y": 0,
       "secs[1][1].k": "shelf",
-      "secs[1][1].h": 60.2,
+      "secs[1][1].h": 28.4,
       "secs[1][1].purpose": "accessories",
       "secs[1][1].x": 0,
-      "secs[1][1].w": 37.6,
-      "secs[1][1].y": 118.2,
-      "secs[2][0].k": "shelf",
-      "secs[2][0].h": 60,
-      "secs[2][0].purpose": "accessories",
-      "secs[2][0].x": 0,
-      "secs[2][0].w": 37.6,
-      "secs[2][0].y": 58.2,
-      "secs[2][1].k": "shelf",
-      "secs[2][1].h": 60.2,
-      "secs[2][1].purpose": "accessories",
-      "secs[2][1].x": 0,
-      "secs[2][1].w": 37.6,
-      "secs[2][1].y": 118.2,
+      "secs[1][1].w": 57.3,
+      "secs[1][1].y": 150,
+      "secs[2]": [],
       "secs[3]": [],
       "secs[4]": [],
       "secs[5]": [],
@@ -10771,10 +10781,10 @@
       "fin": "Oak",
       "doors": "hinged",
       "profile.needs.short": 0,
-      "profile.needs.long": 6,
+      "profile.needs.long": 12,
       "profile.needs.pants": 0,
       "profile.needs.folded": 0,
-      "profile.needs.shoes": 6,
+      "profile.needs.shoes": 4,
       "profile.needs.small": 0,
       "profile.needs.handbags": 0,
       "profile.needs.books": 0,
@@ -10807,7 +10817,6 @@
       "fronts.style": "shaker",
       "fronts.leaves.0.0.leaves": 1,
       "fronts.leaves.1.0.leaves": 1,
-      "fronts.leaves.2.0.leaves": 1,
       "sel": 0,
       "item": -1,
       "divider": -1,
