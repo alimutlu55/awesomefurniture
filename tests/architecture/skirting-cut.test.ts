@@ -17,10 +17,11 @@ import { pieceMethods, withMethod } from '../../src/domain/construction/piece-me
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { cuttingList } from '../../src/domain/drawings/cutting-list';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
-import { unitDetailViews } from '../../src/domain/drawings/unit-detail';
+import { unitDetailLegend, unitDetailViews } from '../../src/domain/drawings/unit-detail';
 import { compilePartProgram } from '../../src/domain/factory/part-program';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { assemblyPlan } from '../../src/domain/make/assembly-plan';
+import { partSays } from '../../src/domain/make/make-parts';
 import { partMeasures } from '../../src/domain/make/make-measures';
 import { pieceAllPartDxf } from '../../src/domain/make/part-dxf';
 import { skirtingInPlan, skirtingToCut } from '../../src/domain/pieces/piece-skirting';
@@ -67,11 +68,13 @@ test('the cut is in the cutting list, the section, the workshop\'s files, Make a
   assert.ok(rows.length && rows.every(row => row.some(cell => /notched 85 × 20 mm/.test(cell))), JSON.stringify(rows));
   const section = unitDetailViews(S, placed).find(v => /Section/.test(v.title))!;
   assert.ok(section.items.some(i => i.kind === 'line' && i.points.length === 6 && i.points.some(p => r(Math.abs(p.x)) === 20)), 'the side drawn with its corner out');
+  assert.match(unitDetailLegend(S, placed).join(), /notched 85 × 20 mm round it/);
   const { outlineFinishedMm, route, finishedMm } = compilePartProgram(S, made, side, {}), area = outlineFinishedMm.reduce((sum, p, i) => { const q = outlineFinishedMm[(i + 1) % outlineFinishedMm.length]!; return sum + p.u * q.v - q.u * p.v; }, 0) / 2;
   assert.deepEqual([outlineFinishedMm.length, route], [6, 'cnc']);
   assert.equal(Math.round(finishedMm.length * finishedMm.width - Math.abs(area)), 85 * 20);
   const files = pieceAllPartDxf(S, made, 'x'), file = files.find(d => d.file.endsWith(`p${side.n}.dxf`))!;
   assert.ok(file.entities.some(e => e.kind === 'polyline' && e.points.length === 6), 'its outline is routed with the corner out');
+  assert.match(partSays(side)!, /^notched 85 × 20 mm at the bottom back corner/);
   assert.deepEqual(partMeasures(side, false).map(m => r(m.length)).filter(l => l === 8.5 || l === 2), [2, 8.5]);
 });
 
