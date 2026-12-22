@@ -37,7 +37,7 @@ test('a room of the gallery has doors alike, knee room under its desk, heights f
 });
 
 test('uneven doors, a floor board under a desk, a rail over a child and too little room to stand are each found', () => {
-  const office = faults(before('home-office', text => text.replace('{"do":"equal-doors"}', '').replace(',"floor":"open"', '')));
+  const office = faults(before('home-office', text => text.replace('{"do":"equal-doors"},', '').replace(',"floor":"open"', '')));
   assert.equal(office.length, 2);
   assert.match(office[0]!, /not equally wide/);
   assert.match(office[1]!, /section 3 is sat at/);
