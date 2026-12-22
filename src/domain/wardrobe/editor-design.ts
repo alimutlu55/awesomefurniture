@@ -15,6 +15,9 @@ export interface EditorItem {
   tiers?: number | undefined; basketStyle?: 'wire' | 'solid' | undefined; cargoMount?: 'left' | 'right' | 'bottom' | undefined;
   /** How a shoe pull-out's tray lies (shoe-tray.ts): absent, flat. */
   tray?: 'flat' | 'angled' | undefined;
+  /** Which set of a fitting bought in fixed sizes, where a tall and a low one go in (waste bins: fitting-sets.ts); absent: the
+   * tall one. */
+  set?: 'low' | undefined;
   /** Its own front's style and handle (a drawer's, a pull-out's, a dishwasher's); absent: the piece's. A front its fitting
    * hangs on the carcass keeps its own under its opening instead (`fronts.leaves`). */
   style?: FrontStyle | undefined; handle?: LeafHandleOverride | undefined;

@@ -294,6 +294,25 @@ export interface HardwareVariantSpec {
   readonly track?: SlidingTrackGeometry;
   /** A drawer runner: the box it takes, its holes and how far it opens (runner-geometry.ts). Millimetres. */
   readonly runner?: RunnerGeometry;
+  /** A set bought whole that is made in fixed sizes (waste bins): the opening it goes in and what it holds. */
+  readonly set?: SetSizeGeometry;
+}
+
+/** The size of a set bought whole in fixed sizes, millimetres: the one in a cabinet is the one made for its inside width
+ * (wardrobe/fitting-sets.ts), so nothing goes in a cabinet between two of them. */
+export interface SetSizeGeometry {
+  /** The cabinet it is sold for, over its sides. */
+  readonly cabinetMm: number;
+  /** The clear width between the sides it is screwed to: its fixings take up the difference between boards. */
+  readonly insideMm: { readonly min: number; readonly max: number };
+  /** Front to back, and the least clear depth it needs from the cabinet's front edge to its back. */
+  readonly depthMm: number;
+  readonly insideDepthMm: number;
+  readonly heightMm: number;
+  /** The bins it carries, litres each, as the 3D view stands them: columns across the frame, each from its front. */
+  readonly binsL: readonly (readonly number[])[];
+  /** A bin with a lid of its own, by its litres; every set also has a steel lid over it that stays in the cabinet. */
+  readonly liddedL?: number;
 }
 
 /** A groove a sliding gear's track is let into, one per track, millimetres: across the board and into it. */
