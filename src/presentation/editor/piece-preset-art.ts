@@ -19,7 +19,8 @@ export function createPiecePresetArt({ studioCtx }: { readonly studioCtx: Studio
     const W = 146, H = 110, pad = 14, { w, h } = size, scale = Math.min((W - 2 * pad - 10) / w, (H - 2 * pad) / Math.max(130, h));
     const fw = w * scale, fh = h * scale, x = (W - fw) / 2 - 5, y = H - pad - fh;
     const X = (cm: number) => x + cm * scale, Y = (cm: number) => y + fh - cm * scale;
-    const boards = cabinetBoards(studioCtx, presetPiece(studioCtx, preset, size)).filter(b => b.stock !== 'back' && b.role !== 'back');
+    const built = cabinetBoards(studioCtx, presetPiece(studioCtx, preset, size)), isBack = (b: typeof built[number]) => b.stock === 'back' || b.role === 'back';
+    const boards = built.filter(b => !isBack(b)), backs = built.filter(isBack);
     const face = (b: typeof boards[number], fill: string, stroke: string) =>
       `<rect x="${f1(X(b.x0))}" y="${f1(Y(b.y1))}" width="${f1((b.x1 - b.x0) * scale)}" height="${f1((b.y1 - b.y0) * scale)}" fill="${fill}" stroke="${stroke}" stroke-width=".6"/>`;
     const fronts = boards.filter(b => b.stock === 'front' || b.stock === 'door').sort((a, b) => a.z1 - b.z1);
@@ -32,7 +33,11 @@ export function createPiecePresetArt({ studioCtx }: { readonly studioCtx: Studio
     }).join('');
     const side = `<path d="M${f1(x + fw)} ${f1(y + fh)}l10 -6V${f1(y - 6)}L${f1(x + fw)} ${f1(y)}Z" fill="#ad8a5e"/>`;
     const top = `<path d="M${f1(x)} ${f1(y)}l10 -6h${f1(fw)}l-10 6Z" fill="#e0c49b"/>`;
-    const back = `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(fw)}" height="${f1(fh)}" fill="#c9a97a"/>`;
+    // One back behind it all, or, over a bay open to the floor, down to where the back stops (open-floor.ts).
+    const back = (backs.some(b => b.overFeet) ? backs : [{ x0: 0, x1: w, y0: 0, overFeet: undefined }]).map(b => {
+      const low = b.overFeet ? b.y0 : 0;
+      return `<rect x="${f1(X(b.x0))}" y="${f1(y)}" width="${f1((b.x1 - b.x0) * scale)}" height="${f1((h - low) * scale)}" fill="#c9a97a"/>`;
+    }).join('');
     return `<svg class="product-art shape-art" viewBox="0 0 ${W} ${H}" aria-hidden="true">${side}${top}${back}${carcass}`
       + `${fronts.map(b => face(b, '#e3c89f', '#9c7b52')).join('')}${handles}</svg>`;
   }
