@@ -23,7 +23,7 @@ export function createFrontMotionState() {
     let nextItemKey = 0, resetVersion = 0;
     let request: ReadonlyMap<string, number> | null = null;
     /** The front showing itself (peek), and the one to show once its piece is drawn anew. */
-    let peeking: string | null = null, waiting: (() => string | undefined) | null = null;
+    let peeking: string | null = null, waiting: (() => readonly string[]) | null = null;
     /** The piece whose doors are kept open through its edits, and for how long (openDoors). */
     let kept: { readonly cabinet: number; readonly still: () => boolean } | null = null;
     /** The doors openDoors opened, which close again when their piece is left (leaveDoors): not those opened by hand. */
@@ -55,10 +55,11 @@ export function createFrontMotionState() {
         return start(keys, target);
     }
 
-    /** Opens the front a little; `finish` shuts it again. Not while any front of its piece is open or moving. */
-    function showFront(which: () => string | undefined) {
-        const key = request ? undefined : which(), piece = key?.slice(0, key.indexOf(':') + 1);
-        if (!key || !fronts.has(key) || [...fronts].some(([other, front]) => other.startsWith(piece!) && !isShut(front))) return;
+    /** Opens the first of these fronts that can a little; `finish` shuts it again. Not while its piece has one open, or any moves. */
+    function showFront(which: () => readonly string[]) {
+        const shut = (piece: string) => [...fronts].every(([key, front]) => !key.startsWith(piece) || isShut(front));
+        const key = request ? undefined : which().find(one => fronts.has(one) && shut(one.slice(0, one.indexOf(':') + 1)));
+        if (key === undefined) return;
         peeking = key;
         request = new Map([[key, PEEK_TRAVEL]]);
     }
@@ -107,10 +108,10 @@ export function createFrontMotionState() {
             waiting = null;
             if (show) showFront(show);
         },
-        /** One front opens a little and shuts by itself, once: what has just changed about it, shown. `which` is asked when
-         * the pieces are next drawn (the change draws them), or `now`. */
-        peek(which: () => string | undefined, now = false) {
-            if (now) showFront(which); else waiting = which;
+        /** One front opens a little and shuts by itself, once: what has just changed about it, shown. `which` lists the fronts
+         * that would show it, the best first, and is asked when the pieces are next drawn: the change draws them. */
+        peek(which: () => readonly string[]) {
+            waiting = which;
         },
         /** The front showing itself is shut at once: a person has put a hand on the view. */
         endPeek() {

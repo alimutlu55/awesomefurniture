@@ -13,7 +13,7 @@ const STEP = 1 / 60;
 function drawers(...damped: boolean[]) {
   const cabinet = new Group(), motion = createFrontMotionState(), animate = createFrontAnimation(PLATFORM_STUDIO, motion);
   const items = damped.map((_, i) => ({ k: 'drawer', id: `d${i}` }));
-  const pivots = damped.map((damper, i) => {
+  let pivots = damped.map((damper, i) => {
     const pivot = new Group();
     pivot.userData = { wardrobe: 1, item: items[i], damped: damper };
     cabinet.add(pivot);
@@ -25,8 +25,10 @@ function drawers(...damped: boolean[]) {
   const frame = (advance = STEP) => animate(pivots, input, advance), at = () => pivots.map(p => Math.round(p.position.z / 40 * 1e9) / 1e9), keys = items.map(item => motion.itemKey(1, item as never));
   /** Every place the fronts pass until they rest. */
   const run = () => { const path: number[][] = []; do { frame(); path.push(at()); } while (motion.request() && path.length < 1000); return path; };
+  /** The pieces drawn anew, as every change draws them. */
+  const redraw = () => { pivots = [...pivots]; frame(); };
   frame();
-  return { motion, frame, at, keys, run };
+  return { motion, frame, at, keys, run, redraw };
 }
 
 test('a drawer with a damper is slower over its last stretch and rests shut; the one beside it shuts as before', () => {
@@ -56,25 +58,24 @@ test('opening is the same with a damper or without, and with reduced motion a fr
 });
 
 test('a peek opens one front a little and shuts it, once, and only where all is still', () => {
-  const d = drawers(true, true), [first] = d.keys;
-  d.motion.peek(() => first);
-  // It waits for the piece to be drawn anew.
-  assert.equal(d.motion.request(), null);
-  const again = drawers(true, true);
-  again.motion.peek(() => again.keys[0], true);
-  const path = again.run(), most = Math.max(...path.map(row => row[0]!));
+  const { motion, keys, at, frame, run, redraw } = drawers(true, true), peek = () => motion.peek(() => ['1:door:none', ...keys]);
+  peek(); frame();
+  assert.equal(motion.request(), null, 'it waits for the piece to be drawn anew');
+  redraw();
+  const path = run(), most = Math.max(...path.map(row => row[0]!));
   assert.ok(most > .15 && most < .5, `opens ${most}`);
-  assert.deepEqual([path.at(-1), Math.max(...path.map(row => row[1]!))], [[0, 0], 0]);
-  assert.equal(again.motion.request(), null);
+  assert.deepEqual([path.at(-1), Math.max(...path.map(row => row[1]!))], [[0, 0], 0], 'the first front there is, and no other');
+  redraw();
+  assert.equal(motion.request(), null, 'once');
   // Not over fronts a person has open or is moving.
-  again.motion.start([again.keys[1]!], 1);
-  again.motion.peek(() => again.keys[0], true);
-  for (const row of again.run()) assert.equal(row[0], 0);
+  motion.start([keys[1]!], 1); run();
+  peek(); redraw();
+  assert.equal(motion.request(), null);
+  motion.start([keys[1]!], 0); run();
   // A press on the view ends it: the front is shut at once.
-  again.motion.start([again.keys[1]!], 0); again.run();
-  again.motion.peek(() => again.keys[0], true);
-  for (let i = 0; i < 12; i++) again.frame();
-  assert.ok(again.at()[0]! > 0);
-  again.motion.endPeek(); again.frame();
-  assert.deepEqual(again.at(), [0, 0]);
+  peek(); redraw();
+  for (let i = 0; i < 12; i++) frame();
+  assert.ok(at()[0]! > 0);
+  motion.endPeek(); frame();
+  assert.deepEqual([at(), motion.request()], [[0, 0], null]);
 });
