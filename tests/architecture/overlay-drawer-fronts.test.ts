@@ -13,7 +13,9 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
 import { drawerFronts } from '../../src/domain/drawings/drawer-fronts';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { backFaceOf } from '../../src/domain/wardrobe/carcass';
 import { cabinetDoorLeaves, doorFit } from '../../src/domain/wardrobe/door-layout';
+import { doorsEverywhere } from '../../src/domain/wardrobe/door-shaping';
 import { leafKey } from '../../src/domain/wardrobe/front-styles';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
@@ -89,4 +91,64 @@ test('overlay drawer fronts · on every built preset each overlay drawer front\'
       assert.ok(holes.length > 0 && holes.every(h => Math.abs(h.at[1] - (b.y0 + b.y1) / 2) < .01), `${preset.id}: drilled at that height`);
     }
   }
+});
+
+/** A piece as it is cut, in millimetres from its left face, the floor and the carcass's front edge (`out`, `back`). */
+const cutFronts = (design: EditorDesign) => {
+  const made = makePiece(PLATFORM_STUDIO, alone(design), 1)!, mm = (cm: number) => Math.round(cm * 1000) / 100;
+  const faces = made.boards.filter(b => b.stock === 'door' || b.overlay).map(b => ({ drawer: !!b.overlay, x0: mm(b.x0), x1: mm(b.x1), y0: mm(b.y0), y1: mm(b.y1), back: mm(b.z0 - design.d), out: mm(b.z1 - design.d) }));
+  return { made, faces, drawers: faces.filter(f => f.drawer), doors: faces.filter(f => !f.drawer) };
+};
+/** The piece with a door on every space that takes one, its drawers on show beside and under them. */
+const withDoors = (design: EditorDesign): EditorDesign => ({ ...design, doors: 'hinged', fronts: { ...design.fronts, ...doorsEverywhere(PLATFORM_STUDIO, design, widths(design)) } });
+/** Doors and drawer fronts whose heights share a stretch: seen side by side. */
+const besides = ({ drawers, doors }: ReturnType<typeof cutFronts>) => drawers.flatMap(a => doors.filter(b => b.y0 < a.y1 && b.y1 > a.y0).map(b => [a, b] as const));
+
+test('one flat face · on every preset the drawer fronts and the doors beside them stand on one plane, their lower and upper edges on one line', () => {
+  let pairs = 0;
+  for (const preset of PIECE_PRESETS) for (const reveal of [2, 4]) for (const overlay of ['full', 'half'] as const) {
+    const { state } = piece(preset.id);
+    if (state.drawerFronts !== 'overlay') continue;
+    const asked = { ...state, fronts: { ...state.fronts, reveal, overlay } } as EditorDesign;
+    for (const design of [asked, withDoors(asked)]) {
+      const cut = cutFronts(design), label = `${preset.id} ${overlay} ${reveal} mm`;
+      for (const [a, b] of besides(cut)) assert.ok(Math.abs(a.out - b.out) <= .1 && Math.abs(a.back - b.back) <= .1, `${label}: a drawer front at ${a.back} to ${a.out}, a door at ${b.back} to ${b.out}`);
+      // The lowest fronts of the piece, and its highest: one line each, whatever they are.
+      const foot = Math.min(...cut.faces.map(f => f.y0)), head = Math.max(...cut.faces.map(f => f.y1));
+      for (const [a, b] of besides(cut)) {
+        const own = cut.drawers.filter(f => f.x0 < a.x1 && f.x1 > a.x0);
+        if (b.y0 === foot) assert.equal(Math.min(...own.map(f => f.y0)), foot, `${label}: the lower edges`);
+        if (b.y1 === head && own.some(f => f.y1 > head - 8)) assert.equal(Math.max(...own.map(f => f.y1)), head, `${label}: the upper edges`);
+        pairs++;
+      }
+    }
+  }
+  assert.ok(pairs > 40, `${pairs} drawer fronts beside a door`);
+});
+
+test('one flat face · an overlay drawer front stands as far off the carcass as a door of its thickness, and its box comes out to meet it', () => {
+  for (const preset of PIECE_PRESETS) {
+    const { state } = piece(preset.id);
+    if (state.drawerFronts !== 'overlay') continue;
+    const { made, drawers } = cutFronts(state);
+    for (const f of drawers) assert.deepEqual([f.back, f.out], [3, 21], `${preset.id}: the bumpers' gap behind an 18 mm front`);
+    assert.equal(made.drawers.length, drawers.length, `${preset.id}: a box behind each front`);
+    for (const d of made.drawers) {
+      const box = made.boards[d.front]!, front = made.boards[d.applied!]!;
+      assert.ok(Math.abs(box.z1 - front.z0) < 1e-6, `${preset.id}: the box ends ${front.z0 - box.z1} cm behind the front screwed to it`);
+      assert.equal(made.fittings.filter(x => x.purpose === 'drawer-front' && x.boards.includes(d.applied!)).length, 2, 'screwed on from inside the box');
+      assert.ok(made.boards[d.back]!.z0 >= backFaceOf(PLATFORM_STUDIO, state) + 1 - 1e-6, `${preset.id}: clear of the back`);
+    }
+    clean(state);
+  }
+});
+
+test('one flat face · inset fronts stay flush in the carcass, a drawer\'s ending where a door\'s does under the top', () => {
+  const { state } = piece('sideboard');
+  const cut = cutFronts({ ...state, fronts: { ...state.fronts, overlay: 'inset' } } as EditorDesign);
+  assert.ok(cut.drawers.length && cut.doors.length);
+  for (const f of cut.faces) assert.equal(f.out, 0, 'flush with the carcass');
+  assert.equal(new Set(cut.doors.map(f => f.y1)).size, 1);
+  assert.equal(Math.max(...cut.drawers.map(f => f.y1)), cut.doors[0]!.y1, 'the upper edges');
+  assert.equal(Math.min(...cut.drawers.map(f => f.y0)), cut.doors[0]!.y0, 'the lower edges');
 });
