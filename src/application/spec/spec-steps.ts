@@ -16,7 +16,7 @@ import type { PieceContext, SpecStepDef, StepField, StepOffer } from './spec-ste
 import { SETTING_STEPS } from './setting-steps';
 import { BLOCK_STEPS, boardHeld } from './block-steps';
 import { FILL_STEP } from './fill-step';
-import { hangInRows, hasDoors, tallerThanADoor } from './door-rows';
+import { doorTooTall, hangInRows, hasDoors, tallerThanADoor } from './door-rows';
 import { allowedRange, createStepValues } from './step-values';
 
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -172,16 +172,19 @@ const PIECE_STEPS: readonly SpecStepDef[] = [
     run: ({ design, commands, at }) => { design.divider = at.board; commands.removeDivider(); } },
 ];
 
-/** The fronts of its drawers, pull-outs and appliances close all of it: doors asked of it are there as they can be. */
 /** The layout that is not one of Fronts': a shelf board in every bay first (door-rows.ts). */
 const ROWS = 'rows';
 const inRows = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>) => tallerThanADoor(design) && !shutByFittings(design, offer);
+/** The fronts of its drawers, pull-outs and appliances close all of it: doors asked of it are there as they can be. */
 const shutByFittings = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>) => design.secs.slice(0, design.n).some(bay => bay.length) && takesNoDoors(offer.studioCtx, design, widths(offer, design));
-/** Doors asked for with a piece too tall for one door hang in two rows, where its inside lets them; else it stays as asked. */
+/** Doors asked for with a piece too tall for one door hang in two rows, or else bay by bay, where its inside lets them;
+ * else it stays as asked. */
 export function hangWhereTooTall(design: EditorState, offer: StepOffer): void {
-  if (!inRows(design, offer) || !doorLayoutRefusals(offer.studioCtx, design, widths(offer, design)).bay) return;
-  const trial = structuredClone(design);
-  if (!runSpecSteps(trial, [{ do: 'doors', layout: ROWS }], offer, '').length) Object.assign(design, trial);
+  if (!inRows(design, offer) || !(doorTooTall(design, offer) || doorLayoutRefusals(offer.studioCtx, design, widths(offer, design)).bay)) return;
+  for (const layout of [ROWS, 'bay']) {
+    const trial = structuredClone(design);
+    if (!runSpecSteps(trial, [{ do: 'doors', layout }], offer, '').length && !doorTooTall(trial, offer)) return void Object.assign(design, trial);
+  }
 }
 /** Every step: what is done inside a piece, its parts put and sized exactly (block-steps.ts), then how the whole piece
  * is dressed, stood and built (setting-steps.ts). */

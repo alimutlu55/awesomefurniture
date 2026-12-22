@@ -110,7 +110,13 @@ export async function startDesign(ctx: DesignContext, args: Readonly<Record<stri
 export async function viewDesign(ctx: DesignContext, args: Readonly<Record<string, unknown>>): Promise<Answer> {
   const kept = await load(ctx, args.design);
   if (isAnswer(kept)) return kept;
-  const scene = sceneOf(ctx.studioCtx, kept.document), report = scene ? createSceneDescriber({ studioCtx: ctx.studioCtx }).describeScene(scene) : null;
+  const scene = sceneOf(ctx.studioCtx, kept.document);
+  if (!scene) return problem('design', 'The design could not be read.');
+  // The two that read the design by themselves come first: the report the others need takes as long again.
+  if (args.piece === undefined && args.drawing === undefined && args.part !== 'room') {
+    return { value: args.part === 'all' ? { design: kept.id, revision: kept.revision, ...wholeDesign(createDesignReader({ studioCtx: ctx.studioCtx }).readDesign(scene)) } : summed(ctx, kept) };
+  }
+  const report = createSceneDescriber({ studioCtx: ctx.studioCtx }).describeScene(scene);
   if (!report) return problem('design', 'The design could not be read.');
   const piece = typeof args.piece === 'number' ? report.wardrobes[args.piece - 1] : undefined;
   if (typeof args.piece === 'number' && !piece) return problem('piece', `There is no piece ${args.piece}: the design has ${report.wardrobes.length}.`);
@@ -122,7 +128,6 @@ export async function viewDesign(ctx: DesignContext, args: Readonly<Record<strin
       : problem('drawing', args.drawing === 'plan' ? 'There is no room to draw a plan of.' : 'Give "drawing": "plan" (the room from above) or "front" (with "piece": that piece from the front).');
   }
   if (args.part === 'room') return { value: { design: kept.id, revision: kept.revision, room: report.room, ceilings: report.ceilings } };
-  if (args.part === 'all') return { value: { design: kept.id, revision: kept.revision, ...wholeDesign(createDesignReader({ studioCtx: ctx.studioCtx }).readDesign(scene!)) } };
   if (piece) return { value: { design: kept.id, revision: kept.revision, ...createRoomCounter({ studioCtx: ctx.studioCtx }).countRoom(scene!.wardrobes[Number(args.piece) - 1]!.state),
     ...dressedPiece(readPieces(ctx.studioCtx, designInput(scene!), undefined, new Set([piece.wardrobe]))[0]!, piece) } };
   return { value: summed(ctx, kept) };

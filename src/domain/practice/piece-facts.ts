@@ -8,8 +8,10 @@ import { pieceKind } from '../furniture/piece-kind';
 import { installationKind } from '../kitchen/kitchen-units';
 import type { Studio } from '../studio/studio';
 import { backFaceOf } from '../wardrobe/back-values';
+import { cabinetDoors } from '../wardrobe/door-layout';
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { fitting, type FittingDef, hasTrait } from '../wardrobe/fittings';
+import { slides } from '../wardrobe/sliding-doors';
 import { placeOnWall, r1, turned } from './wall-place';
 
 /**
@@ -30,8 +32,8 @@ export interface PieceFacts {
   readonly cornerBay?: { readonly bay: number; readonly width: number; readonly open: number };
   /** From each end of the piece to the far side of the bay there, cm: what a row turning at that end leaves a way into. */
   readonly endBays: readonly [number, number];
-  /** Bays with neither a fitting nor a board in them that ought to have, from 1, of how many. */
-  readonly emptyBays: readonly number[]; readonly bays: number;
+  /** Bays with neither a fitting nor a board in them that ought to have, from 1, of how many; whether a door closes any of them. */
+  readonly emptyBays: readonly number[]; readonly emptyShut: boolean; readonly bays: number;
   /** The clear floor in front of where it opens; null where nothing is near. */
   readonly inFront: number | null;
   /** Bays with something that pulls out into the piece that stands right against this one's end, from 1. */
@@ -70,6 +72,11 @@ function cornerBay(extents: readonly { readonly x0: number; readonly x1: number 
     .filter(b => b.hidden > 1).sort((a, b) => a.open - b.open).map(({ bay, width, open }) => ({ bay, width, open }))[0];
 }
 
+/** The bays a door closes, from 0: every one behind sliding doors. */
+function closedBays(studioCtx: StudioContext, design: PlacedPiece['design'], extents: readonly { readonly x0: number; readonly x1: number }[]): ReadonlySet<number> {
+  return new Set(slides(design) ? extents.keys() : cabinetDoors(studioCtx, design, extents.map(b => b.x1 - b.x0)).filter(d => d.of > 0).flatMap(d => d.openings.map(o => o.bay)));
+}
+
 export function pieceFacts(studioCtx: StudioContext, p: PlacedPiece & { readonly n: number }, all: readonly PlacedPiece[], studio: Studio | undefined,
   { inFront, asked, behind }: { readonly inFront: number | null; readonly asked: boolean; readonly behind: readonly (readonly [number, number])[] }): PieceFacts {
   const { design } = p, faces = p.fixture ? [] : cornerFaceWidths(studioCtx, p, all), bays = design.secs.slice(0, design.n), fittings = bays.flat().map(q => q.k);
@@ -77,12 +84,13 @@ export function pieceFacts(studioCtx: StudioContext, p: PlacedPiece & { readonly
   const cabinet = !p.fixture && !installationKind(design), from = at.from ?? 0;
   const things = bays.map((bay, i) => bay.filter(q => fitting(q.k)?.nature !== 'space').length + (design.dividers ?? []).filter(b => b.i === i).length);
   const extents = cabinet ? bayExtents(studioCtx, design) : [], corner = cornerBay(extents, faces);
+  const empty = cabinet && (design.h > NICHE || things.every(n => !n)) ? things.flatMap((n, i) => n ? [] : [i]) : [], shut = empty.length ? closedBays(studioCtx, design, extents) : new Set<number>();
   return {
     piece: p.n, id: p.id, kind: pieceKind(design), unit: cabinet && furnitureModule(design).sharedPlinth, ...(p.fixture ? { fixture: p.fixture } : {}),
     against: at.against, ...(at.side ? { side: at.side } : {}), from, to: r1(from + design.w), x: p.x, z: p.z, turn: turned(p.angle), bottom: r1(p.y), top: r1(p.y + design.h), width: r1(design.w), depth: r1(design.d),
     hidden: r1(wide(faces.filter(s => s.covered))), reached: r1(wide(faces.filter(s => !s.covered && !s.strip))),
     ...(corner ? { cornerBay: corner } : {}), endBays: [r1(extents[0]?.x1 ?? design.w), r1(design.w - (extents.at(-1)?.x0 ?? 0))],
-    emptyBays: cabinet && (design.h > NICHE || things.every(n => !n)) ? things.flatMap((n, i) => n ? [] : [i + 1]) : [], bays: cabinet ? things.length : 0,
+    emptyBays: empty.map(i => i + 1), emptyShut: empty.some(i => shut.has(i)), bays: cabinet ? things.length : 0,
     inFront, blockedBays: blockedBays(studioCtx, design, behind), ...(asked ? { comesOut: frontsComeOut(studioCtx, design, faces) } : {}),
     cornerPullout: fittings.some(k => hasTrait(k, 'blindCorner')), pullsOut: fittings.some(k => hasTrait(k, 'pullout')),
     hood: holdsHood(design), works: [...new Set(fittings.flatMap(k => fitting(k)?.works ?? []))],

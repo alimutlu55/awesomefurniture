@@ -19,7 +19,7 @@ export function createSpecFit({ studioCtx }: { readonly studioCtx: StudioContext
   function fitted(source: EditorScene, cabinet: EditorCabinet): { readonly scene: EditorScene } | { readonly refused: string } {
     const chosen = source.activeWardrobe, shown = { ...source, activeWardrobe: cabinet.id };
     if (standsInRuns(cabinet.state)) {
-      if (!runGap(shown)) return { refused: 'Its row has no free wall at either end: it reaches the walls, or ends at another piece.' };
+      if (!runGap(shown)) return { refused: 'Its row has no free wall at either end: it reaches the walls, or ends at a door or window or another piece.' };
       const fit = fitRunToWall(shown);
       return fit.ok === false ? { refused: fit.message } : { scene: { ...fit.scene, activeWardrobe: chosen } };
     }

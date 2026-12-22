@@ -3,7 +3,7 @@ import { keepIn, type KeepPlace } from '../../domain/furniture/keep-in';
 import { hangsOnWall } from '../../domain/furniture/piece-stand';
 import { cornerCabinetWidths } from '../../domain/kitchen/corner-widths';
 import { kitchenAlong, unitAxes } from '../../domain/kitchen/kitchen-runs';
-import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
+import { isFixture, kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { pinsRefusal } from '../../domain/interior/shelf-hold';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { cabinetDoors } from '../../domain/wardrobe/door-layout';
@@ -48,6 +48,7 @@ export const FILL_STEP: SpecStepDef = {
     + 'It reads where the piece stands: no drawer high up, the corner pull-out in a cabinet that turns the corner.',
   fields: { bay: { is: 'bay' }, purpose: { is: 'choice', what: 'What it keeps', of: () => KEPT_PURPOSES, names: KEPT_PURPOSES, topic: 'stored-items', refused } },
   tools: ['piece:add-item'], hand: 'Drawers, shelves or a pull-out added one by one to an empty cabinet and dragged to their heights.', room: true,
+  applies: (design, offer) => isFixture(design) || rulesOf(offer, design).ih(0) <= 0 ? 'It keeps nothing: fill the cabinet under it or beside it.' : true,
   fits: (design, at) => holds(design, at.bay) ?? true,
   run: step => {
     const { design, offer, at, commands, piece } = step, purpose = step.value.purpose as Purpose;

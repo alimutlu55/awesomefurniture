@@ -19,6 +19,7 @@ import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port
 import { createCabinetPlacement, type CreationSize } from './place-created-cabinet';
 import type { createCeilingCommands } from './ceiling-commands';
 import { createDesignCommands } from './design-commands';
+import { IN_THE_WAY } from './sizing-commands';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
 interface CabinetCommandOptions {
@@ -262,15 +263,14 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
             if (recordHistory) discardCheckpoint();
             return false;
         }
-        design.refitAfterSize(key === 'h' ? state.h - previous.h : 0, widthsBefore);
-        const conflict = state.dividers.find((d, j) => !geometry.dividerValid(d, j));
-        if (conflict) {
-            onBlocked?.(conflict.i);
+        const tight = design.refitAfterSize(key === 'h' ? state.h - previous.h : 0, widthsBefore), conflict = tight[0] ?? state.dividers.find((d, j) => !geometry.dividerValid(d, j))?.i;
+        if (conflict !== undefined) {
+            onBlocked?.(conflict);
             Object.assign(state, previous);
             state.shape = previous.shape;
             Object.assign(cabinet, previousPose);
             if (recordHistory) discardCheckpoint();
-            report('Something inside is in the way: move it or take it out, then change the size.');
+            report(IN_THE_WAY);
             return false;
         }
         // A width change scales slopes, so say what the slope is now.

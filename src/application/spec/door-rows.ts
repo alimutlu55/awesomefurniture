@@ -27,6 +27,10 @@ export const tallerThanADoor = (design: EditorState): boolean => design.h > DOOR
 /** Whether doors hang on it now. */
 export const hasDoors = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>): boolean => cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).some(d => d.of > 0);
 
+/** Whether a door hangs on it that is too tall to hang. */
+export const doorTooTall = (design: EditorState, offer: Pick<StepOffer, 'studioCtx'>): boolean =>
+  cabinetDoors(offer.studioCtx, design, rulesOf(offer, design).widths()).some(d => d.of > 0 && Math.min(d.y1, design.h) - d.y0 > DOOR_LIMITS.height + .01);
+
 /** The loose boards of a bay a shelf board with its underside at `under` meets: one already there, those that are part of
  * it (across one side of an upright), the uprights it cuts, one too near it to build. */
 function boardsAt(design: EditorState, offer: Pick<StepOffer, 'studioCtx'>, bay: number, under: number, board: number) {
@@ -77,14 +81,14 @@ function boardAcross({ design, offer }: StepRun, bay: number, under: number, boa
   if (!rules.sectionLayoutValid(bay) || !design.dividers.every((d, k) => d.i !== bay || rules.dividerValid(d, k))) refuse(`What stands in bay ${bay + 1} leaves no room for a shelf board at ${r1(under + board / 2)}.`);
 }
 
-/** One door over all a bay has under the line, and one over all it has above it, where an upright parts them. */
+/** One door over all a bay has under the line, and one over all it has above it, whatever other boards or uprights part them. */
 function doorPerHalf({ design, commands, offer }: StepRun, line: number): void {
-  const widths = rulesOf(offer, design).widths();
+  const widths = rulesOf(offer, design).widths(), hung = (bay: number) => cabinetDoors(offer.studioCtx, design, widths).filter(d => d.bay === bay && d.of > 0);
   for (let bay = 0; bay < design.n; bay++) {
     for (const upper of [false, true]) {
-      const doors = cabinetDoors(offer.studioCtx, design, widths).filter(d => d.bay === bay && d.of > 0 && (d.y0 > line) === upper);
-      if (doors.length < 2) continue;
-      const spaces = doors.flatMap(d => [...d.openings]).sort((a, b) => a.x0 - b.x0 || a.y0 - b.y0), first = spaces[0]!, last = [...spaces].sort((a, b) => b.x1 - a.x1 || b.y1 - a.y1)[0]!;
+      const doors = hung(bay), spaces = doors.flatMap(d => [...d.openings]).filter(o => (o.y0 > line) === upper).sort((a, b) => a.x0 - b.x0 || a.y0 - b.y0), first = spaces[0];
+      if (!first || doors.some(d => d.openings.length === spaces.length && spaces.every(o => d.openings.some(q => q.row === o.row)))) continue;
+      const last = [...spaces].sort((a, b) => b.x1 - a.x1 || b.y1 - a.y1)[0]!;
       commands.doorAcross(leafKey(first.bay, first.row), leafKey(last.bay, last.row));
     }
   }

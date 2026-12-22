@@ -13,12 +13,14 @@ import { runSpecSteps, type StepOffer } from './spec-steps';
  */
 export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefined, offer: StepOffer): void {
   const { scene, commands, problems } = build, pieces = [...scene.wardrobes], { placePiece } = createPiecePlacing({ studioCtx: offer.studioCtx });
-  const lifted = new Set<EditorCabinet>();
+  const lifted = new Set<EditorCabinet>(), gone = new Set((edits ?? []).filter(e => e.remove).map(e => pieces[e.piece - 1]!));
   const stand = () => { scene.wardrobes = pieces.filter(c => !lifted.has(c)); };
   for (const [k, e] of (edits ?? []).entries()) {
     const path = `edit[${k}]`, cabinet = pieces[e.piece - 1];
     if (!cabinet) {
       problems.push({ path: path + '.piece', message: pieces.length ? `The design has no piece ${e.piece}; its pieces are 1 to ${pieces.length}, as the report lists them.` : 'The design has no piece to change yet.' });
+    } else if (!e.remove && gone.has(cabinet)) {
+      problems.push({ path, message: `Piece ${e.piece} is taken out by this change.` });
     } else if (!e.remove && e.from !== undefined && e.against === undefined) {
       problems.push({ path: path + '.against', message: '"from" is measured along a wall: give "against" with it.' });
     } else if (!e.remove && e.against !== undefined && !scene.studio?.walls.some(w => w.id === 'w' + e.against)) {
@@ -28,7 +30,6 @@ export function buildEdits(build: RoomBuild, edits: readonly SpecEdit[] | undefi
     } else if (e.remove || e.place || e.against !== undefined) lifted.add(cabinet);
   }
   if (problems.length) return;
-  const gone = new Set((edits ?? []).filter(e => e.remove).map(e => pieces[e.piece - 1]!));
   for (const cabinet of gone) commands.removeCabinet(cabinet.id);
   stand();
   edits?.forEach((e, k) => {

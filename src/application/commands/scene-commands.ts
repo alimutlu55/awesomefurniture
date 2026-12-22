@@ -214,8 +214,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             // Live previews skip refitting so a drag never destroys fittings; the
             // final commit refits once.
             if (refit) {
-                if (widthChanged) design.refitAfterSize(0, widthsBefore);
-                design.fitToShape();
+                design.fitToShape(widthChanged ? design.refitAfterSize(0, widthsBefore) : []);
             }
             return true;
         },

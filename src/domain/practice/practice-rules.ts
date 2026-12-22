@@ -162,7 +162,9 @@ export const PRACTICE_RULES: readonly PracticeRule[] = [
   { key: 'empty', severity: 'warning', why: 'A cabinet is what is in it: shelves, drawers, a pull-out or a rail for what it keeps. Only the one under a sink stays empty, for the pipes.',
     find: room => { const under = new Set((room.work?.sinks ?? []).map(s => s.on));
       return cabinets(room).filter(p => p.emptyBays.length && !under.has(p.piece)).map(p => ({ pieces: [p.piece],
-        says: p.emptyBays.length === p.bays ? 'nothing inside' : `nothing in bay ${list(p.emptyBays.map(String))}`, fix: 'Give it shelves, drawers or a pull-out for what it keeps.' })); } },
+        says: p.emptyBays.length === p.bays ? 'nothing inside' : `nothing in bay ${list(p.emptyBays.map(String))}`,
+        // An open wardrobe is one still being made, or a niche: a note. A kitchen cabinet is unfinished either way.
+        ...(p.emptyShut || p.unit ? {} : { severity: 'advice' as const }), fix: 'Give it shelves, drawers or a pull-out for what it keeps.' })); } },
   { key: 'access', severity: 'warning', limit: 50, source: 'common practice', why: 'Someone has to stand in front of a cabinet to use it: about 50 cm of floor at the least, more where its doors need more.',
     find: (room, limit) => cabinets(room).flatMap((p): Found[] => {
       const has = p.inFront, out = p.comesOut, fix = 'Move it, or what stands in front of it.';

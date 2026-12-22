@@ -11,6 +11,7 @@ import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { createSceneCommands } from './scene-commands';
 import { createAlignTargets } from './align-commands';
+import { createOpeningRoom } from './opening-room';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 /**
@@ -25,7 +26,7 @@ const along = (piece: { x: number; z: number }, angle: number) => { const { u } 
 /** A kitchen made as long as its wall has room for, under the studio's items. */
 export function createRunFit({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createRunFit');
-  const { measureAround } = createAlignTargets({ studioCtx });
+  const { measureAround } = createAlignTargets({ studioCtx }), { beforeOpening, roomBeforeOpening } = createOpeningRoom({ studioCtx });
 
   /** The floor row the selected unit belongs to, left to right: its own run, or under a wall cabinet the nearest one. */
   function rowOf(scene: EditorScene, piece: EditorCabinet): EditorCabinet[] {
@@ -36,13 +37,14 @@ export function createRunFit({ studioCtx }: { readonly studioCtx: StudioContext 
     return nearest ? runOf(studioCtx, scene.wardrobes, nearest) as EditorCabinet[] : [];
   }
 
-  /** The free room between an end of the row and the wall there, in whole millimetres rounded down: never into the wall.
-   * 0 where the row touches the wall, or ends at other furniture or open floor. */
-  function wallGap(scene: EditorScene, end: EditorCabinet, side: 'left' | 'right'): number {
+  /** The free room between an end of the row and the wall there, or the door or window before it, in whole millimetres
+   * rounded down: never into the wall. `above`: what hangs over that end and has to stop with it. 0 where the row touches
+   * the wall, or ends at an opening, other furniture or open floor. */
+  function wallGap(scene: EditorScene, end: EditorCabinet, side: 'left' | 'right', above: readonly EditorCabinet[] = []): number {
     const gap = measureAround(scene, end, [side]).gaps.find(g => g.side === side && g.target === 'wall');
     if (!gap) return 0;
     const exact = Math.hypot(gap.to.x - gap.from.x, gap.to.z - gap.from.z);
-    return Math.floor(exact * 10 + 1e-6) / 10;
+    return [end, ...above].reduce((room, unit) => roomBeforeOpening(scene, unit, side, room), Math.floor(exact * 10 + 1e-6) / 10);
   }
 
   /** The room a kitchen leaves to the walls at the ends of its floor row, for the selected unit's kitchen; null where the
@@ -92,7 +94,9 @@ export function createRunFit({ studioCtx }: { readonly studioCtx: StudioContext 
     const underFixture = (unit: EditorCabinet) => fixtures.some(f => side(f, 1) > side(unit, -1) + .5 && side(f, -1) < side(unit, 1) - .5);
     const fixed = (unit: EditorCabinet) => holdsAppliance(unit) || isFixture(unit.state) && fixtures.includes(unit) || !!installationKind(unit.state)
       || (row.includes(unit) && underFixture(unit));
-    return { row, over, fixed, start, end };
+    // The wall row reaches an end where a wall cabinet's side stands over the row's.
+    const above = (sign: -1 | 1) => over.filter(unit => !isFixture(unit.state) && Math.abs(side(unit, sign) - (sign < 0 ? start : end)) < 1);
+    return { row, over, fixed, above, start, end };
   }
 
   /**
@@ -100,13 +104,13 @@ export function createRunFit({ studioCtx }: { readonly studioCtx: StudioContext 
    * one is added there, as the run's + adds it; a wall cabinet goes over it where the wall row reaches that end too.
    * Returns the wall cabinets added, each with the floor cabinet it stands over, and how many pieces were added.
    */
-  function addCabinets(scene: EditorScene, commands: ReturnType<typeof createSceneCommands>, piece: EditorCabinet) {
+  function addCabinets(scene: EditorScene, commands: ReturnType<typeof createSceneCommands>, piece: EditorCabinet, together: boolean) {
     const pairs: [EditorCabinet, EditorCabinet][] = [];
     let added = 0;
     for (const sign of [-1, 1] as const) {
       for (let n = 0; n < MAX_ARRAY_COPIES; n++) {
-        const { row, over, fixed, start, end } = kitchenOf(scene, piece);
-        const last = sign < 0 ? row[0]! : row[row.length - 1]!, room = wallGap(scene, last, sign < 0 ? 'left' : 'right');
+        const { row, fixed, above: over } = kitchenOf(scene, piece), wall = over(sign), way = sign < 0 ? 'left' : 'right';
+        const last = sign < 0 ? row[0]! : row[row.length - 1]!, room = wallGap(scene, last, way, together ? wall : []);
         const nearest = (list: readonly EditorCabinet[]) => [...list].filter(unit => !fixed(unit) && !isFixture(unit.state))
           .sort((a, b) => Math.abs(side(a, sign) - side(last, sign)) - Math.abs(side(b, sign) - side(last, sign)))[0];
         const from = nearest(row.filter(unit => unit.state.h <= last.state.h + .5 || unit === last));
@@ -124,12 +128,12 @@ export function createRunFit({ studioCtx }: { readonly studioCtx: StudioContext 
           if (made && old.state.endPanelThickness !== undefined) made.state.endPanelThickness = old.state.endPanelThickness;
           return made;
         };
-        // The wall row reaches this end where a wall cabinet's side stands over the row's.
-        const wall = over.filter(unit => !isFixture(unit.state) && Math.abs(side(unit, sign) - (sign < 0 ? start : end)) < 1), above = nearest(wall);
+        // One goes over it where the wall row reaches this end and no window is there.
+        const above = nearest(wall.filter(unit => roomBeforeOpening(scene, unit, way, from.state.w) > from.state.w - .05));
         const floor = copy(from);
         if (!floor) break;
         added++;
-        const upper = above && wall.length ? copy(above) : null;
+        const upper = above ? copy(above) : null;
         if (upper) { added++; pairs.push([upper, floor]); }
       }
     }
@@ -139,14 +143,18 @@ export function createRunFit({ studioCtx }: { readonly studioCtx: StudioContext 
 
   /** The scene with the selected unit's kitchen fitted to its wall, or why it cannot be. */
   function fitRunToWall(source: EditorScene): FittedRun {
-    const gap = runGap(source);
-    if (!gap) return { ok: false, message: 'This kitchen already reaches the wall.' };
+    if (!runGap(source)) return { ok: false, message: 'This kitchen already reaches the wall.' };
+    // The floor row runs on under a window; where the wall cabinets cannot stop before it, the whole kitchen does.
+    const fit = fitTo(source, false), stopped = fit.ok || !source.studio?.openings.length ? fit : fitTo(source, true);
+    return stopped.ok ? stopped : fit;
+  }
+  function fitTo(source: EditorScene, together: boolean): FittedRun {
     const scene = structuredClone(source);
     const piece = scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
     const commands = createSceneCommands(() => scene, { studioCtx });
-    const { pairs, added } = addCabinets(scene, commands, piece);
-    const { row } = kitchenOf(scene, piece);
-    return share(scene, commands, piece, pairs, added, wallGap(scene, row[0]!, 'left'), wallGap(scene, row[row.length - 1]!, 'right'));
+    const { pairs, added } = addCabinets(scene, commands, piece, together);
+    const { row, above } = kitchenOf(scene, piece), over = (sign: -1 | 1) => together ? above(sign) : [];
+    return share(scene, commands, piece, pairs, added, wallGap(scene, row[0]!, 'left', over(-1)), wallGap(scene, row[row.length - 1]!, 'right', over(1)));
   }
 
   /**
@@ -171,6 +179,8 @@ export function createRunFit({ studioCtx }: { readonly studioCtx: StudioContext 
   function share(scene: EditorScene, commands: ReturnType<typeof createSceneCommands>, piece: EditorCabinet, pairs: readonly [EditorCabinet, EditorCabinet][],
     added: number, left: number, right: number): FittedRun {
     const angle = piece.angle, { row, over, fixed } = kitchenOf(scene, piece);
+    // What stands before a door or a window already is the person's; a sink under a window is meant so.
+    const free = [...row, ...over].filter(unit => !isFixture(unit.state) && !beforeOpening(scene, unit));
     const described = [...row, ...over].map((unit): RunFitPiece => {
       const { w } = furnitureModule(unit.state).sizes(studioCtx, unit.state), least = createWardrobeGeometry(studioCtx, () => unit.state).minTotal();
       // A wall cabinet added over an added cabinet is made as wide as it.
@@ -199,6 +209,8 @@ export function createRunFit({ studioCtx }: { readonly studioCtx: StudioContext 
     const collision = createCabinetGeometry(studioCtx, () => scene.wardrobes, () => studioObstacles(scene.studio));
     const blocked = [...row, ...over].find(unit => collision.cabinetCollides(unit));
     if (blocked) return { ok: false, message: 'There is no room for ' + blocked.name + ' once the kitchen is fitted.' };
+    const across = free.find(unit => beforeOpening(scene, unit));
+    if (across) return { ok: false, message: across.name + ' would stand in front of a door or a window once the kitchen is fitted.' };
     rememberEndPanels(studioCtx, scene.wardrobes);
     return { ok: true, scene, resized: fitted.resized, added };
   }

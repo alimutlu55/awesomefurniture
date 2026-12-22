@@ -109,7 +109,8 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     },
     {
       name: 'view_design', title: 'View a design', reads: true,
-      description: 'A design as text, exact to a tenth of a millimetre. With nothing more, the short one: along every wall what stands, what hangs, its doors and windows and the '
+      description: 'A design as text, exact: what is inside a piece to a tenth of a millimetre, its place along a wall to a millimetre. '
+        + 'With nothing more, the short one: along every wall what stands, what hangs, its doors and windows and the '
         + 'stretches that are free, then each piece with where it is, what it has inside, whether it is empty and its warnings. "part": "all" is everything in one answer: every board, '
         + 'fitting, open space and front of every piece, finishes and handles. "piece" is one piece in full. "part": "room" is the plan: corners, walls, openings, rooms, '
         + 'fixtures and furnishings. Sizes in cm. With "drawing": the plan from above ("plan") or one piece from the front ("front", with "piece"), as SVG.',

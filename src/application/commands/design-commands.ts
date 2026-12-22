@@ -62,7 +62,7 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
         return true;
     };
     const sizing = createSizingCommands({ studioCtx, getDesign, effects, rules });
-    const sliding = createSlidingCommands({ studioCtx, getDesign, run, effects, items: offered, followWidths: sizing.followWidths });
+    const sliding = createSlidingCommands({ studioCtx, getDesign, run, effects, items: offered, moveSides: sizing.moveSides, sidesHeld: sizing.sidesHeld });
     // A fitting added, moved or resized behind sliding doors: say if the doors now stand in front of a drawer.
     const items = createItemCommands({ studioCtx, getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard }, limits, materials });
     const layouts = createLayoutCommands({ studioCtx, getDesign, effects, rules, limits, materials });
@@ -117,8 +117,9 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     });
     /** After a new size, a kitchen unit's fronts that closed it grow with it (`grownBy`: how much taller it is). */
     const refitAfterSize = (grownBy = 0, was?: readonly number[]) => {
-        sizing.refitAfterSize(was);
+        const tight = sizing.refitAfterSize(was);
         for (let i = 0; i < getDesign().n; i++) kitchenFit.closeGaps(i, grownBy);
+        return tight;
     };
     /** A fitting's own decor, front style and handle keep to what the business offers (B68); clearing one never is refused. */
     const itemRefused = (collection: CollectionKey, id: string | null | undefined) => {
