@@ -1,4 +1,5 @@
 import { SERVICE_STATUSES } from '../../domain/studio/service-status';
+import { PERSON_HEIGHT } from '../../domain/ergonomics/working-heights';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { z } from 'zod';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -278,6 +279,7 @@ export function createProjectCodec({ studioCtx }: { readonly studioCtx: StudioCo
     const project = z.strictObject({
       schemaVersion: z.literal(1), id, name, units: z.literal('cm'), wardrobes: z.array(buildWardrobeSchema(methods)),
       studio: studioFor().optional(), maxReach: z.number().min(100).max(250).optional(),
+      personHeight: z.number().min(PERSON_HEIGHT.least).max(PERSON_HEIGHT.most).optional(),
     }).superRefine((doc, context) => {
       const ids = new Set<string>([doc.id]);
       const cabinetIds = new Set<number>();

@@ -9,8 +9,10 @@ import { unitAxes } from '../../domain/kitchen/kitchen-runs';
 import { createKitchenDesign } from '../../domain/kitchen/kitchen-design';
 import { endPanelWidthOf } from '../../domain/kitchen/panel-values';
 import { kitchenUnitStart, stampNewPiece } from '../../domain/catalog/stamp';
+import { followsWorktop, suitedWorktop } from '../../domain/catalog/suited-height';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import type { FurnitureDesign } from '../../domain/furniture/furniture-module';
+import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { createEditorState } from '../projects/editor-state';
 import type { EditorScene } from '../projects/editor-scene';
@@ -24,7 +26,8 @@ import type { SpecOffer } from './build-from-spec';
 export interface SetEntries {
   readonly wardrobes: { readonly w: SpecWardrobe; readonly path: string }[];
   readonly storage: { readonly w: SpecStorage; readonly path: string }[];
-  readonly kitchen: { readonly u: SpecKitchenUnit; readonly path: string }[];
+  /** `worktop`: the top of the worktop of the set it is part of, where the project says how tall the person is. */
+  readonly kitchen: { readonly u: SpecKitchenUnit; readonly path: string; readonly worktop?: number | undefined }[];
 }
 
 /** The sizes a set's pieces start at under a business (its starting sizes and limits), and its corner strip. */
@@ -45,16 +48,40 @@ export function setSizes(offer: SpecOffer): SetSizes {
   return sizes;
 }
 
+/** A kitchen unit of a set as a new one starts, stamped; none where the business does not offer it. */
+function kitchenStart(offer: SpecOffer, key: string) {
+  const { studioCtx } = offer, preset = offer.kitchenPresets.find(entry => entry.id === key)?.item;
+  if (!preset || !offer.offersKitchenPreset(key)) return undefined;
+  return stampNewPiece(studioCtx, createKitchenDesign(studioCtx, preset.unit, preset.key), kitchenUnitStart(studioCtx, preset).own).design;
+}
+
+/** Makes pieces as they are with nobody's height set in the project, then gives every piece the project's reach again. */
+export function atUsualHeights<T>(scene: EditorScene, make: () => T): T {
+  const { personHeight, maxReach } = scene;
+  delete scene.personHeight; delete scene.maxReach;
+  const made = make();
+  Object.assign(scene, { personHeight, maxReach });
+  scene.wardrobes.forEach(cabinet => applyMaxReach(cabinet.state, maxReach));
+  return made;
+}
+
+/** The top of the worktop of a set's kitchen for the person the project is for: one height for all its floor units, as near
+ * the person's as every one of them can stand. None where the project does not say how tall they are. */
+function setWorktop(scene: EditorScene, pieces: readonly LaidPiece[], offer: SpecOffer): number | undefined {
+  if (scene.personHeight === undefined) return undefined;
+  const { studioCtx } = offer, floor = pieces.flatMap(({ piece }) => {
+    const preset = 'kitchen' in piece && piece.kitchen.height === undefined ? offer.kitchenPresets.find(entry => entry.id === piece.kitchen.unit)?.item : undefined;
+    const design = preset && kitchenStart(offer, preset.key);
+    return design && followsWorktop(studioCtx, kitchenUnitStart(studioCtx, preset).own, design) ? [design] : [];
+  });
+  return suitedWorktop(studioCtx, scene.personHeight, floor);
+}
+
 function readSetSizes(offer: SpecOffer): SetSizes {
   const { studioCtx } = offer;
-  const kitchenStart = (key: string) => {
-    const preset = offer.kitchenPresets.find(entry => entry.id === key)?.item;
-    if (!preset || !offer.offersKitchenPreset(key)) return undefined;
-    return stampNewPiece(studioCtx, createKitchenDesign(studioCtx, preset.unit, preset.key), kitchenUnitStart(studioCtx, preset).own).design;
-  };
   // The business's corner allowance for kitchens, as a new unit is stamped with it (CORNER_STRIP): every profile states it.
   // Where its fronts and handles need more to pass (cornerStripWidth), a corner is laid out with that.
-  const allowance = studioCtx.stamp.parameters.get('cornerStrip').defaultFor('kitchen'), unit = offer.kitchenPresets.map(entry => kitchenStart(entry.id)).find(design => design !== undefined);
+  const allowance = studioCtx.stamp.parameters.get('cornerStrip').defaultFor('kitchen'), unit = offer.kitchenPresets.map(entry => kitchenStart(offer, entry.id)).find(design => design !== undefined);
   const cornerGap = allowance === undefined || !unit ? allowance : cornerStripWidth(studioCtx, { ...unit, cornerStrip: allowance });
   const sized = (design: FurnitureDesign & { readonly d: number }) => {
     const { w } = furnitureModule(design).sizes(studioCtx, design);
@@ -64,7 +91,7 @@ function readSetSizes(offer: SpecOffer): SetSizes {
     cornerGap,
     size(piece: SetPiece) {
       if ('kitchen' in piece) {
-        const design = kitchenStart(piece.kitchen.unit);
+        const design = kitchenStart(offer, piece.kitchen.unit);
         return design ? { ...sized(design), panel: endPanelWidthOf(studioCtx, design) } : `There is no kitchen unit "${piece.kitchen.unit}" here.`;
       }
       if ('storage' in piece) {
@@ -198,9 +225,10 @@ export function setEntries(scene: EditorScene, spec: Pick<DesignSpec, 'sets'>, o
     if ('problems' in layout) return problems.push(...layout.problems.map(p => ({ path: `${path}.${p.path}`, message: p.message })));
     const long = tooLongFor(scene, placement, set, sizes, layout.lengths[0]!);
     if (long) return problems.push({ path: path + '.against', message: long });
+    const worktop = setWorktop(scene, layout.pieces, offer);
     for (const laid of handed(layout, placement)) {
       const entry = entryOf(laid, frame), at = `${path}.${laid.path}`;
-      if ('kitchen' in entry) out.kitchen.push({ u: entry.kitchen, path: at });
+      if ('kitchen' in entry) out.kitchen.push({ u: entry.kitchen, path: at, worktop });
       else if ('storage' in entry) out.storage.push({ w: entry.storage, path: at });
       else out.wardrobes.push({ w: entry.wardrobe, path: at });
     }

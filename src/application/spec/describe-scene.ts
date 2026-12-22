@@ -22,6 +22,7 @@ import { cornerReturnJoints } from '../../domain/kitchen/corner-widths';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { wallAppearance } from '../../domain/studio/studio-paint';
 import { type FrontOwnDress, createPieceDescriber, pieceKind, type PieceDress } from './describe-piece';
+import { heightsFor, type WorkingHeightKey } from '../../domain/ergonomics/working-heights';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 
@@ -44,9 +45,15 @@ const partNumber = (id: string) => Number(id.slice(1)) || id;
 
 /** A section's cable hole, centimetres. */
 export interface CableHoleReport { readonly in: CableBoard; readonly across: number; readonly left: number; readonly behind?: number; readonly from?: number }
+/** The person of the project, none where neither their height nor their reach is set. */
+const personOf = ({ personHeight, maxReach }: EditorScene): Pick<SceneReport, 'person'> => personHeight === undefined && maxReach === undefined ? {}
+  : { person: { ...(personHeight === undefined ? {} : { height: personHeight }), ...(maxReach === undefined ? {} : { maxReach }), ...(personHeight === undefined ? {} : { heights: heightsFor(personHeight) }) } };
 
 export interface SceneReport {
   readonly reportVersion: typeof SCENE_REPORT_VERSION;
+  /** The person the design is for, where it says: how tall they are, the highest they reach, and the heights over the floor
+   * that suit them (ergonomics/working-heights.ts), which new pieces start at as near as they can be made. */
+  readonly person?: { readonly height?: number; readonly maxReach?: number; readonly heights?: Readonly<Record<WorkingHeightKey, number>> };
   readonly room: null | {
     readonly height: number;
     /** The plan's corners, numbered as an action names one: where each is on the floor (cm; x to the right, z down the
@@ -309,7 +316,7 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
       const fr = ceilingFrame(studio!, c), start = c.run === 'along' ? fr?.face.start ?? 0 : 0;
       return { ceiling: partNumber(c.id), wall: wallNumber(c.wall), run: c.run, depth: r1(c.depth), points: c.profile.map(p => [r1(p.t - start), r1(p.y)] as const) };
     });
-    return { reportVersion: SCENE_REPORT_VERSION, room, ceilings, wardrobes: scene.wardrobes.map((c, k) => describeWardrobe(scene, c, k, lost)) };
+    return { reportVersion: SCENE_REPORT_VERSION, ...personOf(scene), room, ceilings, wardrobes: scene.wardrobes.map((c, k) => describeWardrobe(scene, c, k, lost)) };
   }
   return { describeScene };
 }

@@ -2575,7 +2575,7 @@
       "limit": {
         "kind": "range",
         "min": 700,
-        "max": 1000,
+        "max": 1100,
         "step": 1
       },
       "starts": {
@@ -3168,7 +3168,7 @@
     "storageBenchPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 450,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -3201,7 +3201,7 @@
     "windowSeatPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 480,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -3719,7 +3719,7 @@
       "limit": {
         "kind": "range",
         "min": 700,
-        "max": 1000,
+        "max": 1100,
         "step": 1
       },
       "starts": {
@@ -3730,11 +3730,11 @@
       "limit": {
         "kind": "range",
         "min": 700,
-        "max": 1000,
+        "max": 1100,
         "step": 1
       },
       "starts": {
-        "kitchen": 1000
+        "kitchen": 1100
       }
     },
     "baseUnitMinDepth": {
@@ -4906,18 +4906,18 @@
     "storageBenchPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 450,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 450
+        "wardrobe": 420
       }
     },
     "storageBenchPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 450,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -4972,18 +4972,18 @@
     "windowSeatPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 480,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 480
+        "wardrobe": 420
       }
     },
     "windowSeatPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 480,
+        "min": 420,
         "max": 3000,
         "step": 1
       },
@@ -8270,14 +8270,12 @@
       "design.construction.ventGrilleWidthMm": 600,
       "design.construction.fittingHeightsMm.drawer.min": 120,
       "design.construction.hardware.leg": "b:joinery:sockel-120",
+      "design.plinthHeight": 12,
       "design.frontThickness": 2.2,
       "design.fronts.reveal": 2,
       "skipped[0].key": "carcassThickness",
       "skipped[0].value": 19,
-      "skipped[0].reason": "missing-stock",
-      "skipped[1].key": "plinthHeight",
-      "skipped[1].value": 12,
-      "skipped[1].reason": "outside-range"
+      "skipped[0].reason": "missing-stock"
     },
     "kitchen:upper": {
       "elevation": 150,

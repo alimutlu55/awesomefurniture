@@ -46,7 +46,7 @@ function summary(kept: KeptDesign, report: SceneReport) {
     handle: w.handle && `${w.handle.kind}${w.handle.size ? ' ' + w.handle.size : ''} ${w.handle.finish}`, ...(w.warnings.length ? { warnings: w.warnings } : {}),
   });
   return {
-    design: kept.id, revision: kept.revision, shared: kept.shared,
+    design: kept.id, revision: kept.revision, shared: kept.shared, ...(report.person ? { person: report.person } : {}),
     room: report.room && { height: report.room.height, walls: report.room.walls.map(w => ({ wall: w.wall, length: w.length, openings: w.openings.length })),
       ...(report.room.rooms.length > 1 ? { rooms: report.room.rooms.map(r => ({ room: r.room, area: r.area })) } : {}),
       fixtures: report.room.fixtures.length, furnishings: report.room.furnishings.length },

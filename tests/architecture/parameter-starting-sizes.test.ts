@@ -195,7 +195,7 @@ test('starting sizes · a new height re-shares a kitchen unit\'s contents in the
   // A plain unit starts empty and stays so; the depth is only the depth.
   const base = startAt(createKitchenDesign(PLATFORM_STUDIO, 'base', 'base'), { h: 90, d: 60 });
   assert.deepEqual([base?.h, base?.d, contents(base!)], [90, 60, []]);
-  assert.equal(startAt(drawers, { h: 101 }), null);
+  assert.equal(startAt(drawers, { h: 111 }), null);
 });
 
 test('starting sizes · a duplicated wall unit keeps the height of the unit it copies', () => {

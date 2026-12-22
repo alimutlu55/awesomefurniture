@@ -99,7 +99,7 @@ test('methodLimitsFor · a test registry: the method\'s own limit, then its hard
 
 test('the platform · an own leg with a range narrows the plinth on legs and names itself', () => {
   const unit = createKitchenDesign(PLATFORM_STUDIO, 'base');
-  assert.deepEqual(rangeForParameter(PLATFORM_STUDIO, plinth, unit), { min: 0, max: 22 }, 'the platform leg: as before');
+  assert.deepEqual(rangeForParameter(PLATFORM_STUDIO, plinth, unit), { min: 0, max: 30 }, 'the platform leg: as high as it reaches');
   assert.deepEqual(rangeForParameter(PLATFORM_STUDIO, plinth, unit, undefined, METHODS, legOf(TALL)), { min: 10, max: 15, limitedBy: { min: 'Tall leg', max: 'Tall leg' } });
   const wardrobe = createInitialDesign();
   assert.deepEqual(rangeForParameter(PLATFORM_STUDIO, plinth, wardrobe, undefined, METHODS, legOf(TALL)), { min: 5, max: 30, limitedBy: { min: 'Plinth frame' } },
