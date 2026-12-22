@@ -276,7 +276,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const engine = createEngineService({ studioCtx: specOffered.studioCtx, currency: () => currency });
         const insight = designCheckOn ? bindInsightPanel({ dom, lifetime, scene: () => model.scene, engine, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message),
             currency, setCurrency: next => { currency = next; }, priceEstimates: priceEstimatesOn,
-            showPerson: person.show, fix }) : null;
+            shown: () => selectionState.focusOn ? model.activeCabinet() : model.scene.wardrobes.length === 1 ? model.scene.wardrobes[0]! : null,
+            // Who uses a piece is set in its Size panel.
+            showPerson: whose => { if (whose === 'home') person.show(); else editWardrobe(true); }, fix }) : null;
         const { imageDesignSpecification } = createImageSpecifications({ studioCtx: specOffered.studioCtx });
         if (features.on('ai-images')) bindDesignImageViewer({ studioCtx: specOffered.studioCtx, dom, lifetime, credits,
             analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.neutral(() => {
