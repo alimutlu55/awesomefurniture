@@ -1,5 +1,5 @@
 import { baseDecors } from './decor-base';
-import { libraryDecors, glassDecors } from './decor-library';
+import { drawerDecors, libraryDecors, glassDecors } from './decor-library';
 import { collectionDecors } from './decor-collection';
 import type { BoardDecorSKU } from './decor-types';
 import type { StudioContext } from '../catalog/studio-context';
@@ -51,6 +51,7 @@ export const decorCatalog: readonly BoardDecorSKU[] = [
     thicknessMm: 12, construction: 'compact_hpl' as const,
     edgeBand: { thicknessMm: 0, matching: false },
     edgeBandingSpec: 'Exposed black compact HPL core; eased and polished edges' })),
+  ...drawerDecors,
 ];
 
 /** Every decor `known` knows (a server request's catalog, B90), else the installed catalog's. */

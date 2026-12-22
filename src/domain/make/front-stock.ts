@@ -3,7 +3,7 @@ import { resolveMaterials, type ConfiguredMaterialsState } from '../materials/co
 import type { BoardDecorSKU } from '../materials/decor-types';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { FRONT_THICKNESS_CM, frontThicknessOf } from '../wardrobe/front-values';
-import type { BoardStockResult } from './board-stock-selection';
+import type { BoardStockResult } from './stock-match';
 import { hasStockBackedRole } from './board-values';
 import { constructionOf, type Construction, withStockBackedRole } from './make-construction';
 

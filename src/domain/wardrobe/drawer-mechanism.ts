@@ -1,5 +1,6 @@
 import { mountingOf, type RunnerGeometry } from '../hardware/runner-geometry';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
+import { BOTTOM_SEATS, BOTTOM_THICKNESS, grooveDepth } from '../make/drawer-bottom';
 import { BOX_HEIGHT, drawerTravel, runnerFor, runnerSideGap } from './drawer-runners';
 
 /**
@@ -25,40 +26,33 @@ export interface DrawerMechanism {
   readonly travel: number;
 }
 
-/** The bottom: 6 mm, in a groove 8 mm into the box boards (drawer-box.ts), as high up them as the runner needs. */
-const GROOVE_DEPTH = .8, BOTTOM = .6;
-
 /**
  * The drawer on `runner` behind a front: `x0`..`x1` between the faces the runners are screwed to, the board under it at `floor`
  * and the one over it at `ceiling`, its front's top edge at `frontY1` with its inner face at `frontBack`, and the
- * carcass's rear face (the back board's front) at `rear`. A wardrobe drawer's own front is its box front; an `applied`
+ * carcass's rear face (the back board's front) at `rear`; `edge` is the carcass's front edge where the front stands off it. A wardrobe drawer's own front is its box front; an `applied`
  * front (over the carcass: a kitchen drawer's, an overlay one) has a box front of its own behind it, ending at `frontBack`.
  */
-export function drawerMechanism(runner: RunnerGeometry, { x0, x1, floor, ceiling, frontY1, frontBack, rear, applied = false, thickness = DEFAULT_BOARD_MM / 10 }: {
-  x0: number; x1: number; floor: number; ceiling: number; frontY1: number; frontBack: number; rear: number; applied?: boolean; thickness?: number;
+export function drawerMechanism(runner: RunnerGeometry, { x0, x1, floor, ceiling, frontY1, frontBack, edge = frontBack, rear, applied = false, thickness = DEFAULT_BOARD_MM / 10 }: {
+  x0: number; x1: number; floor: number; ceiling: number; frontY1: number; frontBack: number; edge?: number; rear: number; applied?: boolean; thickness?: number;
 }): DrawerMechanism {
-  const T = thickness, { lengthMm, boxMm } = runnerFor(runner, frontBack, rear), length = lengthMm / 10;
+  const T = thickness, mounting = mountingOf(runner), { lengthMm, boxMm } = runnerFor(runner, mounting.startsAt({ edge, front: frontBack }), rear), length = lengthMm / 10;
   const clear = runnerSideGap(runner, T), under = runner.underMm / 10;
   const bx0 = x0 + clear, bx1 = Math.max(bx0 + 4 * T, x1 - clear), bw = bx1 - bx0, cx = (bx0 + bx1) / 2;
   // On its runners clear of the board under it, as tall as the front and the board over it allow.
   const ys = floor + under, tall = Math.max(Math.min(BOX_HEIGHT.least, frontY1 - ys), Math.min(BOX_HEIGHT.most, frontY1 - BOX_HEIGHT.underFront - ys, ceiling - ys - runner.overMm / 10));
-  const zb = frontBack - boxMm / 10, yc = ys + tall / 2, sideD = length - T - (applied ? T : 0);
+  const zb = frontBack - boxMm / 10, yc = ys + tall / 2, sideD = boxMm / 10 - T - (applied ? T : 0), up = runner.bottomUpMm / 10, backUp = BOTTOM_SEATS[mounting.bottomSeat].lowerEdge(up);
   const box: DrawerPart[] = [
     ...applied ? [{ name: 'Box front', x: cx, y: yc, z: frontBack - T / 2, w: bw, h: tall, d: T }] : [],
     { name: 'Box side', x: bx0 + T / 2, y: yc, z: zb + T + sideD / 2, w: T, h: tall, d: sideD },
     { name: 'Box side', x: bx1 - T / 2, y: yc, z: zb + T + sideD / 2, w: T, h: tall, d: sideD },
-    { name: 'Box back', x: cx, y: yc, z: zb + T / 2, w: bw, h: tall, d: T },
-    { name: 'Box bottom', x: cx, y: ys + runner.bottomUpMm / 10 + BOTTOM / 2, z: zb + T + sideD / 2, w: bw - 2 * (T - GROOVE_DEPTH), h: BOTTOM, d: sideD },
+    { name: 'Box back', x: cx, y: yc + backUp / 2, z: zb + T / 2, w: bw, h: tall - backUp, d: T },
+    { name: 'Box bottom', x: cx, y: ys + up + BOTTOM_THICKNESS / 2, z: zb + T + sideD / 2, w: bw - 2 * (T - grooveDepth(T)), h: BOTTOM_THICKNESS, d: sideD },
   ];
-  // Each runner by its rails (runner-geometry.ts): the cabinet member in the clearance against the upright, the drawer member
-  // under the box side it carries, both from the front back.
-  const rails = mountingOf(runner).rails(runner);
-  const runners = [-1, 1].flatMap(side => rails.map(m => {
-    const h = (m.heightMm ?? 20) / 10, d = length * (m.lengthRatio ?? 1), w = clear * .8;
-    const role = m.role === 'drawer' ? 'drawer' as const : 'cabinet' as const;
-    const edge = side < 0 ? bx0 : bx1, x = role === 'cabinet' ? edge + side * clear / 2 : edge - side * ((m.xOffsetMm ?? 0) / 10 + w / 2 - clear / 2);
-    const y = role === 'cabinet' ? ys - under + h / 2 : ys - h / 2 + .1;
-    return { name: 'Runner', role, x, y, z: frontBack - .3 - d / 2, w, h, d };
+  // Each runner by its rails (runner-geometry.ts), in from the upright it is screwed to and up from the board under the
+  // drawer, from the front back.
+  const runners = [-1, 1].flatMap(side => mounting.rails(runner, T * 10).map(({ role, acrossMm: [near, far], upMm: [low, high], lengthRatio }) => {
+    const d = length * lengthRatio, face = side < 0 ? bx0 - clear : bx1 + clear;
+    return { name: 'Runner', role, x: face - side * (near + far) / 20, y: ys - under + (low + high) / 20, z: frontBack - .3 - d / 2, w: (far - near) / 10, h: (high - low) / 10, d };
   }));
   return { box, runners, length, travel: drawerTravel(runner, length) };
 }

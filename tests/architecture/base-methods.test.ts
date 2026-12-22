@@ -40,9 +40,15 @@ test('base · the public app: wardrobes and storage pieces on a plinth frame, ki
   // Wardrobes and storage pieces also read the corner family's default, square (rounded-corners.md), and the top's edge,
   // square; kitchen units have neither.
   // Every kind reads the carcass, joints and back families' defaults: the top over the sides, confirmats, a nailed back.
+<<<<<<< HEAD
   const everyKind = { carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed' };
   assert.deepEqual(pieceMethods(createInitialDesign()), { base: 'plinth', corner: 'butt', 'top-edge': 'square', ...everyKind, skirting: 'taken-off' });
   for (const preset of PIECE_PRESETS) assert.deepEqual(pieceMethods(createPresetDesign(PLATFORM_STUDIO, preset.id)!), { base: 'plinth', corner: 'butt', 'top-edge': 'square', ...everyKind, skirting: 'taken-off' }, preset.id);
+=======
+  const everyKind = { carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed', 'drawer-box': 'knock-down' };
+  assert.deepEqual(pieceMethods(createInitialDesign()), { base: 'plinth', corner: 'butt', 'top-edge': 'square', ...everyKind });
+  for (const preset of PIECE_PRESETS) assert.deepEqual(pieceMethods(createPresetDesign(PLATFORM_STUDIO, preset.id)!), { base: 'plinth', corner: 'butt', 'top-edge': 'square', ...everyKind }, preset.id);
+>>>>>>> origin/feature/makers-review
   for (const unit of KITCHEN_UNIT_KEYS) assert.deepEqual(pieceMethods(createKitchenDesign(PLATFORM_STUDIO, unit)), { base: 'legs', ...everyKind }, unit);
   // After the base's own: the confirmats with the dowels Make switches to, and the back's nails (joints and back families).
   const joined = ['confirmat', 'dowel', 'nail'];

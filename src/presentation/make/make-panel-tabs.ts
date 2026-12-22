@@ -5,7 +5,7 @@ import type { FittingKind } from '../../domain/make/make-joints';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
 import type { StockSheetSize } from '../../domain/make/stock-sheet';
 import { METHODS } from '../../domain/construction/methods';
-import type { Method } from '../../domain/construction/method-registry';
+import { familyBuilds, type Method } from '../../domain/construction/method-registry';
 import { choiceRefusal } from '../../domain/construction/method-choice';
 import { pieceMethods } from '../../domain/construction/piece-methods';
 import type { MakePiece } from '../../domain/make/make-parts';
@@ -25,7 +25,7 @@ export const FITTING_NAMES: Record<FittingKind, string> = {
   domino: DOMINO_ENTRY.display.listLine.label, biscuit: BISCUIT_ENTRY.display.listLine.label,
   cabineo: CABINEO_ENTRY.display.listLine.label, clamex: CLAMEX_ENTRY.display.listLine.label, screw: 'Screw', nail: 'Nail', pin: 'Shelf pin', hinge: 'Hinge',
   plate: 'Hinge plate', runner: 'Runners, pair', handle: 'Handle', rail: 'Hanging rail', support: 'Rail support', leg: 'Leg', furnitureLeg: 'Furniture leg', plinthClip: 'Plinth clip',
-  hanger: 'Hangers, pair', bracket: 'Wall bracket', drawerLock: 'Drawer lock',
+  hanger: 'Hangers, pair', bracket: 'Wall bracket', drawerLock: 'Drawer lock', drawerCatch: 'Locking device',
   pullDownRail: 'Pull-down rail', trouserRack: 'Trouser rack', basket: 'Pull-out basket', liftFitting: 'Flap lift, set', cornerMechanism: 'Corner mechanism',
   applianceKit: 'Appliance door kit', shelfBracket: 'Shelf bracket',
   slidingTrack: 'Sliding door gear', slidingDamper: 'Soft-close damper', slidingProfile: 'Aluminium profile',
@@ -38,7 +38,7 @@ const ICONS: Record<FittingKind, string> = {
   cabineo: 'M5 8h14v8H5zM8 12h11M17 10v4', clamex: 'M3 9h8v6H3zM13 9h8v6h-8zM11 12h2M7 12a1 1 0 1 0 0.1 0', nail: 'M8 4h8M12 4v16', pin: 'M9 6h6v5H9zM12 11v8',
   hinge: 'M7 12a4 4 0 1 0 .01 0zM11 12h9M16 9v6', plate: 'M5 8h14v8H5zM9 12h.01M15 12h.01', runner: 'M3 9h18v6H3zM3 12h18',
   handle: 'M5 9h14M7 9v6M17 9v6', rail: 'M3 10h18v4H3z', support: 'M8 6v8a4 4 0 0 0 8 0V6', leg: 'M9 4h6v13H9zM8 20h8', furnitureLeg: 'M5 4h14v2H5zM8 6h7L13 21h-2z', plinthClip: 'M6 8h12v8H6zM10 8V5h4v3',
-  hanger: 'M5 6h14v5H5zM9 11l3 6 3-6', bracket: 'M7 4v16h10', drawerLock: 'M4 10h16v3H4zM12 13v4M9 17h7',
+  hanger: 'M5 6h14v5H5zM9 11l3 6 3-6', bracket: 'M7 4v16h10', drawerLock: 'M4 10h16v3H4zM12 13v4M9 17h7', drawerCatch: 'M4 6h16v3H4zM7 9h10v9H9l-2-3zM12 12v3',
   pullDownRail: 'M4 6h16M6 6v9a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V6', trouserRack: 'M4 7h16M7 7v10M11 7v10M15 7v10M19 7v10', basket: 'M4 8h16l-2 10H6zM9 8v10M15 8v10',
   liftFitting: 'M5 19 17 7M17 7h-5M17 7v5M5 19h4', cornerMechanism: 'M12 4a8 8 0 1 0 8 8h-8z', applianceKit: 'M6 4h12v16H6zM9 8h6M9 12h6', shelfBracket: 'M6 5v14h12M6 19 16 9',
   slidingTrack: 'M3 6h18M3 18h18M7 6v12M13 8v10M10 9l-3 3 3 3M17 9l3 3-3 3', slidingDamper: 'M4 10h11v4H4zM15 12h5M18 9v6', slidingProfile: 'M7 3h4v18H7zM11 6h6M11 18h6',
@@ -95,9 +95,9 @@ export function createMakePanelTabs({ studioCtx }: { readonly studioCtx: StudioC
   function hardwareTab(piece: MakePiece, allowAssembly = true, offered: OfferedMethods = EVERY_METHOD) {
     // The business's methods in the family the piece saves in a field of its own, its own one kept when not offered.
     // A switch for every family a person chooses (`inMake`) on the piece, where it has a choice: the business's methods,
-    // and the piece's own when the business does not offer it. One its method cannot build here is shown, not offered.
+    // and the piece's own when the business does not offer it; none for a part the piece does not build. One its method cannot build here is shown, not offered.
     const design = piece.piece.design, chosen = pieceMethods(design);
-    const switches = METHODS.families.filter(family => family.inMake && chosen[family.key] !== undefined).map(family => {
+    const switches = METHODS.families.filter(family => family.inMake && chosen[family.key] !== undefined && familyBuilds(family, design)).map(family => {
       const now = chosen[family.key]!, methods = [...offered(family.key)];
       if (!methods.some(method => method.key === now)) methods.push(METHODS.method(family.key, now));
       if (methods.length < 2) return '';

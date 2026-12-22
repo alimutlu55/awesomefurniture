@@ -29,7 +29,11 @@ test('piece methods · the saved one, else the family default, for families that
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'raised'), registry), { 'test-base': 'raised' });
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'gone'), registry), { 'test-base': 'flat' }, 'an unknown key reads as the default');
   assert.deepEqual(pieceMethods(createKitchenDesign(PLATFORM_STUDIO, 'base'), registry), {}, 'the family does not apply to a kitchen unit');
+<<<<<<< HEAD
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'raised')), { base: 'plinth', corner: 'butt', carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed', 'top-edge': 'square', skirting: 'taken-off' },
+=======
+  assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'raised')), { base: 'plinth', corner: 'butt', carcass: 'top-over-sides', joints: 'confirmat', back: 'nailed', 'top-edge': 'square', 'drawer-box': 'knock-down' },
+>>>>>>> origin/feature/makers-review
     'the platform knows no test-base family');
   assert.deepEqual(methodHardware(withMethod(wardrobe, 'test-base', 'raised'), registry), ['leg']);
   assert.deepEqual(methodHardware(wardrobe, registry), []);

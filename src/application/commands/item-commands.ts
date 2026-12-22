@@ -10,7 +10,7 @@ import { layShoeTray } from '../../domain/wardrobe/shoe-tray';
 import { settledItem } from '../../domain/interior/chosen-part';
 import { heightEdit, sectionAfterEdgeResize } from './item-edge-resize';
 import { kitchenFitHeight } from '../../domain/kitchen/kitchen-fit';
-import { createFrontEdit, frontEditProblem, keepFrontSettings } from './item-front-edit';
+import { createFrontEdit, keepFrontSettings } from './item-front-edit';
 import { createBoardFinishes } from './board-finish-command';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { fitRefusal, type FitShortfall } from './fit-refusal';
@@ -29,7 +29,7 @@ type Ports = {
 };
 export function createItemCommands({ getDesign, effects, rules, callbacks, run, limits, materials, studioCtx }: Ports) {
     /** Height a new fitting takes where `free` cm are open; a kitchen unit's fronts close it (domain/kitchen/kitchen-fit.ts). */
-    const applyFrontEdit = createFrontEdit({ studioCtx });
+    const frontEdit = createFrontEdit({ studioCtx });
     const { resolveDrawerStockForFitting } = createBoardFinishes({ studioCtx });
     const addHeight = (k: ItemKind, free: number) => getDesign().product === 'kitchen'
         ? kitchenFitHeight(getDesign(), k, free) : Math.min(rules.usualHeight(k), free);
@@ -280,7 +280,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
             return true;
         }
         if (edit.tiers !== undefined && cargoTiersProblem(it, edit.tiers)) { effects.report(cargoTiersProblem(it, edit.tiers)!); return false; }
-        const frontProblem = frontEditProblem(getDesign(), it, edit);
+        const frontProblem = frontEdit.problem(getDesign(), it, edit);
         if (frontProblem) { effects.report(frontProblem); return false; }
         let accepted = true;
         run(() => {
@@ -311,7 +311,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
             }
             if (edit.finish !== undefined) { it.f = edit.finish || null; if (edit.finish) effects.milestone('paint'); }
             if (edit.decor !== undefined) { if (edit.decor) { it.decor = edit.decor; effects.milestone('paint'); } else delete it.decor; }
-            if (applyFrontEdit(it, edit)) effects.milestone('tune');
+            if (frontEdit.apply(it, edit)) effects.milestone('tune');
             if (edit.stretch) {
                 it.h = Math.min(rules.effectiveMax(it.k), it.h + rules.itemFreeAbove(i, j));
             }

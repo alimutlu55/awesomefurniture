@@ -1,4 +1,4 @@
-import { boreMeetsGroove, boresClash, meantToMeet } from './bore-clearance';
+import { boreMeetsGroove, boresClash, meantToMeet, MIN_BEHIND } from './bore-clearance';
 import { boreMaterial } from './bore-material';
 import type { DrawerBox } from './drawer-box';
 import type { Board } from '../drawings/cabinet-boards';
@@ -122,8 +122,8 @@ export function assemblySteps(boards: readonly Board[], fittings: readonly Fitti
     if (f.purpose === 'fixing' && f.of !== undefined) return fittingStep(fittings[f.of]!, f.of);
     if (f.purpose === 'box-front') return 'drawer-boxes';
     if (f.purpose === 'box-sides') return 'drawer-sides';
-    if (f.purpose === 'box-back') return 'drawer-back';
-    if (f.purpose === 'drawer-plate') return 'drawers';
+    if (f.purpose === 'box-back' || f.purpose === 'box-bottom') return 'drawer-back';
+    if (f.purpose === 'drawer-plate' || f.purpose === 'drawer-catch') return 'drawers';
     if (f.purpose === 'drawer-lock') return 'drawer-lock';
     if (f.purpose === 'cargo-lock') return 'drawers';
     if (f.purpose === 'runner-mount') return 'drawer-runners';
@@ -195,7 +195,7 @@ export function drillingChecks(boards: readonly Board[], holes: readonly Hole[],
     for (const h of mine.filter(onFace)) {
       const edge = Math.min(h.u, L - h.u, h.v, W - h.v) - h.d / 2;
       if (edge < 3 && h.kind !== 'connector' && h.kind !== 'screw' && !out.some(f => f.board === i && f.a === h && f.kind === 'edge')) out.push({ board: i, kind: 'edge', a: h, gap: Math.round(edge * 10) / 10 });
-      if (h.depth > 0 && h.depth > T - 2.5 && !out.some(f => f.board === i && f.a === h && f.kind === 'breakout')) out.push({ board: i, kind: 'breakout', a: h, gap: Math.round((T - h.depth) * 10) / 10 });
+      if (h.depth > 0 && h.depth > T - MIN_BEHIND && !out.some(f => f.board === i && f.a === h && f.kind === 'breakout')) out.push({ board: i, kind: 'breakout', a: h, gap: Math.round((T - h.depth) * 10) / 10 });
     }
     // Every pair of bores in the board, in three dimensions (bore-clearance.ts): side by side, crossing, end to end.
     for (let p = 0; p < own.length; p++) for (let q = p + 1; q < own.length; q++) {

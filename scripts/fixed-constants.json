@@ -148,6 +148,10 @@
       "reason": "platform-proven-limit",
       "note": "Defines the supported integer thickness range for the current carcass and shelf parameters."
     },
+    "DRAWER_WALL_MM": {
+      "reason": "platform-proven-limit",
+      "note": "The supported integer thickness range of a drawer box's walls (the drawerThickness parameter): thinner than a cabinet board, since a runner under the bottom takes 12 to 16 mm walls."
+    },
     "DEFAULT_BOARD_MM": {
       "reason": {
         "parameter": "carcassThickness"
@@ -155,6 +159,10 @@
     }
   },
   "src/domain/make/bore-clearance.ts": {
+    "MIN_BEHIND": {
+      "reason": "platform-proven-limit",
+      "note": "The least board left behind a blind bore: a drill's point runs ahead of its depth."
+    },
     "MIN_BETWEEN_ENDS": {
       "reason": {
         "planned": "B58"
@@ -182,20 +190,6 @@
         "planned": "B30"
       },
       "note": "Default drawer bottom stock belongs to the drawer system."
-    }
-  },
-  "src/domain/make/drawer-box.ts": {
-    "BOTTOM_PLAY": {
-      "reason": {
-        "planned": "B30"
-      },
-      "note": "The drawer bottom fit allowance belongs to the selected drawer system."
-    },
-    "GROOVE_WIDTH": {
-      "reason": {
-        "planned": "B30"
-      },
-      "note": "The cut width for a drawer bottom groove belongs to the drawer system."
     }
   },
   "src/domain/make/drawer-film.ts": {
