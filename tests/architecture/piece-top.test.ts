@@ -130,6 +130,10 @@ test('a front a top standing out would cover the grip of, or stop from lifting, 
   assert.match(createMisfit({ studioCtx: S }).newMisfit(at(out), at(chosen))!.what, /cover the pulls/);
   const flap = pieceOf('wall-cupboard', d => { d.fronts = { ...d.fronts, leaves: { '0.0': { type: 'lift-up', leaves: 1 } } } as never; }).design;
   assert.match(refusal(flap, { frontMm: 0 }), /lifts up/);
+  // A door lower than its handle is long has it past its upper edge, where the top would be.
+  const low = pieceOf('drinks-cabinet', d => { d.h = 65; }).design;
+  assert.match(refusal(low, { thicknessMm: 38, frontMm: 20 }), /handle longer than its door/);
+  assert.ok('design' in withTop(S, low, { thicknessMm: 38 }), 'nothing of a flush top is in front of it');
 });
 
 test('the edge is shaped where it can be seen: along the front, and round the ends that stand out', () => {
