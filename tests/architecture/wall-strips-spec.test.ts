@@ -62,8 +62,8 @@ test('a cable hole in the top and a strip under the ceiling stand clear of each 
   for (const depth of [30, 40, 60]) for (const width of [60, 100]) {
     const made = check({ room: alcove, wardrobes: [{ against: 1, width, height: 245, depth, strips: { top: true }, steps: [{ do: 'cable-hole', bay: 1, in: 'top' }] }] });
     assert.deepEqual(built(made).wardrobes[0].strips, { top: 5 }, `${width} x ${depth}`);
-    const piece = createMakeReport({ studioCtx: S }).makeReport(sceneOf(made)).pieces[0]!;
-    assert.ok(piece.buildable, `${width} x ${depth}: ${JSON.stringify(piece.defects)}`);
-    assert.match(JSON.stringify(piece.hardware), /grommet/i, `${width} x ${depth}`);
+    const { pieces, hardware } = createMakeReport({ studioCtx: S }).makeReport(sceneOf(made));
+    assert.ok(pieces[0]!.buildable, `${width} x ${depth}: ${JSON.stringify(pieces[0]!.defects)}`);
+    assert.match(JSON.stringify(hardware), /grommet/i, `${width} x ${depth}`);
   }
 });
