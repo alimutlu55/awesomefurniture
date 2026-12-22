@@ -40,7 +40,7 @@ const fs=require('node:fs/promises');
    assert.ok(profile.resources.every(r=>r.name.endsWith('.webp')), 'Never request the source JPEGs');
    assert.deepEqual(profile.grade, [], 'Colour grading must happen offline');
    // Cloud requests are refused here, so the one notice is that cloud saving is unavailable; nothing about saving in the background.
-   const notices=await page.locator('.mobile-feedback').allInnerTexts();
+   const notices=await page.locator('.edit-notice').allInnerTexts();
    assert.ok(notices.every(text=>/^Cloud saving is unavailable\./.test(text)),'Offline startup must not create background-saving notifications: '+notices.join(' | '));
   }
   await page.screenshot({path:out+'.png'});await fs.writeFile(out+'.json',JSON.stringify({...profile,errors},null,2));

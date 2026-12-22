@@ -34,7 +34,7 @@ const spec = { specVersion: 1, room: { width: 400, depth: 350, openings: [
         assert.ok(value.x >= 0 && value.x + value.width <= width, 'gap is within the viewport');
         const own = page.locator('.sp2d-dimension-label.sp2d-accent .sp2d-dim-text');
         assert.match(await own.textContent(), name === 'door' ? /800 mm × 2050 mm/ : /1200 mm × 1200 mm/);
-        await page.locator('.mobile-feedback').waitFor({ state: 'hidden', timeout: 15000 });
+        await page.locator('.edit-notice').waitFor({ state: 'hidden', timeout: 15000 });
         await page.screenshot({ path: path.join(shots, `${engine}-${width}-${name}.png`) });
       }
       if (engine === 'chromium' && width === 375) {

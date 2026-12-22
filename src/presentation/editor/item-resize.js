@@ -5,8 +5,7 @@ import { edgeStopMessage } from '../../application/commands/item-edge-resize';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
 /** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'studioCtx' | 'dom' | 'geometry' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'history' | 'shellState' | 'inspector' | 'renderState'> & Partial<Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'shell'>> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> }} ports */
 export function createItemResize({ studioCtx, dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, inspector, renderState, shell, callbacks }) {
-    /** Say why an edge went no further. A drag keeps the reason and says it on release (feedback is hidden while a handle
-     * is held), and only for a limit that cannot be seen (a fitting's own least or most height, or the fitting beside it
+    /** Say why an edge went no further. A drag keeps the reason and says it on release, where it is still true, and only for a limit that cannot be seen (a fitting's own least or most height, or the fitting beside it
      * at its least) once the pointer is a centimetre past it; a typed size or a key (`always`) says any stop at once. */
     requireStudioCtx(studioCtx, 'createItemResize');
     function sayStop(a, target, asked, always = false) {
