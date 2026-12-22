@@ -1,6 +1,5 @@
 import type { PanelStockDesign } from '../wardrobe/carcass';
-import { isCoverUnit } from './kitchen-design';
-import { installationKind, isFixture, kitchenUnit } from './kitchen-units';
+import { installationKind, isFixture, kitchenUnit, isCoverUnit } from './kitchen-units';
 import { worktopThickness } from '../materials/configured-materials';
 import { unitAxes, RUN_TOLERANCE } from './kitchen-runs';
 import { endPanelWidthOf, sidePanelThickness } from './panel-values';

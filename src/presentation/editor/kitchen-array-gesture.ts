@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import { arrayCount, runReach } from '../../domain/kitchen/kitchen-runs';
 import { isKitchen } from '../../domain/furniture/furniture-traits';
-import { isFixture } from '../../domain/kitchen/kitchen-units';
+import { isFixture, isCoverUnit } from '../../domain/kitchen/kitchen-units';
 
 /** Units that can be pulled out into a row: a sink or hob stands alone. */
 const arrayable = (state: Parameters<typeof isKitchen>[0] & Parameters<typeof isFixture>[0]) => isKitchen(state) && !isFixture(state);
-import { isCoverUnit } from '../../domain/kitchen/kitchen-design';
 import type { EditorScene } from '../../application/projects/editor-scene';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 

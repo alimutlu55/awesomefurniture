@@ -287,7 +287,8 @@ test("door and handle side · wardrobe doorHang and a kitchen leaf's hinge contr
 });
 
 test('corner pull-out and filler cover · blind panel + hinged door, kidney mechanism hardware, and 5 cm filler width', async () => {
-  const { createKitchenCover, isCoverUnit } = await import('../../src/domain/kitchen/kitchen-design');
+  const { createKitchenCover } = await import('../../src/domain/kitchen/kitchen-design');
+  const { isCoverUnit } = await import('../../src/domain/kitchen/kitchen-units');
   const { piecefronts } = await import('../../src/domain/drawings/fronts');
   const { hardwareList } = await import('../../src/domain/drawings/hardware-list');
   const { placePieces } = await import('../../src/domain/drawings/room-pieces');

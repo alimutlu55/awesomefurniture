@@ -1,8 +1,8 @@
 import { startingChanges, type FurnitureModule } from '../furniture/furniture-module';
 import { FURNITURE_TRAITS } from '../furniture/furniture-traits';
-import { kitchenUnit, KITCHEN_UNITS } from './kitchen-units';
+import { kitchenUnit, KITCHEN_UNITS, isCoverUnit } from './kitchen-units';
 import { kindStand } from '../furniture/piece-stand';
-import { createKitchenDesign, duplicateKitchenDesign, isCoverUnit, reshareKitchenContents } from './kitchen-design';
+import { createKitchenDesign, duplicateKitchenDesign, reshareKitchenContents } from './kitchen-design';
 import { nearestSetWidth, setCabinetWidths, widestKitchenWidth } from './kitchen-fit';
 import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import { narrowSizes } from '../furniture/size-limit-values';
