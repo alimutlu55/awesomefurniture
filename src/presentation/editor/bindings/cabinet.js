@@ -35,9 +35,10 @@ export function bindCabinetDimensions(ports) {
         $('#sliders').insertAdjacentHTML('beforeend', sizeControlMarkup({ label: t, min: mi, max: ma, valueLabelId: id + 'v',
             inputAttributes: { id, inputmode: 'decimal', 'aria-label': id === 'y' ? 'Height above the floor' : 'Wardrobe ' + t.toLowerCase() },
             rangeAttributes: { id: id + '-range', 'data-dimension': id, 'aria-label': id === 'y' ? 'Adjust height above the floor' : 'Adjust wardrobe ' + t.toLowerCase() } }));
-        // A kitchen unit with a gap beside it, between the wall or its neighbours: one tap widens it to fill the room.
+        // A cabinet for waste bins: the widths there is a set for (resize-fields.js). A kitchen unit with a gap beside it,
+        // between the wall or its neighbours: one tap widens it to fill the room.
         if (id === 'w') {
-            $('#sliders').insertAdjacentHTML('beforeend', '<button type="button" id="fill-gap" class="fill-gap" hidden></button>');
+            $('#sliders').insertAdjacentHTML('beforeend', '<small id="made-widths" class="room-field-hint" hidden></small><button type="button" id="fill-gap" class="fill-gap" hidden></button>');
             lifetime.listen($('#fill-gap'), 'click', () => { if (sceneCommands.fillSpace()) inspector.update(true); });
         }
         const el = $('#' + id);
@@ -72,7 +73,7 @@ export function bindCabinetDimensions(ports) {
 /** @param {import('./cabinet.ports').BindFinishSwatchesPorts} ports */
 export function bindFinishSwatches(ports) {
     // Select in the panels: the pieces a person taps take the finish together.
-    const { dom, commands, sceneCommands, model, inspector, picking, lifetime, studioCtx } = ports;
+    const { dom, commands, sceneCommands, model, inspector, picking, lifetime, studioCtx, scope } = ports;
     const { bindDecorPicker } = createDecorPicker({ studioCtx });
     const picker = createPiecePicker({ view: dom.$('#view'), keys: dom.window, lifetime, pieceAt: e => picking.pieceAt(e), pieceScreen: id => picking.pieceScreen(id),
         activeId: () => model.scene.wardrobes.length ? model.scene.activeWardrobe : undefined, paint: (ids, change) => sceneCommands.paintSomePieces(ids, change),
@@ -83,7 +84,13 @@ export function bindFinishSwatches(ports) {
     const body = dom.$('#left-body'), heading = dom.document.createElement('h2'), handles = dom.document.createElement('div');
     heading.dataset.wardrobeSection = 'handles'; heading.textContent = 'Fronts'; handles.id = 'hnds'; handles.className = 'handles-picker';
     if (body) { const reset = body.querySelector('.reset-row'); body.insertBefore(heading, reset); body.insertBefore(handles, reset); }
-    bindDecorPicker(dom.$('#fins'), commands, all, body ? handles : null);
+    // Style, first in Finish: the piece whole, or every piece the panel is for.
+    const styled = () => scope() ?? (model.scene.wardrobes.length ? [model.scene.activeWardrobe] : []), left = dom.$('#left');
+    bindDecorPicker(dom.$('#fins'), commands, all, body ? handles : null, {
+        styles: () => sceneCommands.pieceStyles(styled()), mark: () => sceneCommands.styleMark(styled()),
+        choose: style => { if (sceneCommands.setPieceStyle(styled(), style).length) { inspector.update(true); inspector.histUI(); } },
+        shown: () => left.dataset.contextSection === 'fronts' && dom.$('#app').classList.contains('props-open'),
+    });
     return picker;
 }
 /** @param {import('./cabinet.ports').BindDoorChoicePorts} ports */

@@ -91,7 +91,7 @@ builds it the other way round (an L turning at the right end instead of the left
 
 ## Ready-made rooms
 Each is a spec: start from it and change what the person wants (the room's sizes, a set's \`lengths\`, a finish, a piece).
-A person opens one as it is at \`/editor/?starter=room&room=<id>\`.
+The gallery's own room of the same layout, furnished down to its shelves, opens at \`/editor/?starter=room&room=<id>\`.
 ${roomLines}` : ''}`;
 }
 

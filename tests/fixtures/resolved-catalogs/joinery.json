@@ -855,6 +855,7 @@
         "dryer | Tumble dryer | platform",
         "hood | Cooker hood | platform",
         "cargo | Cargo pull-out | platform",
+        "bins | Waste bins | platform",
         "pantry | Pantry pull-out | platform",
         "corner | Corner pull-out | platform",
         "cover | Filler cover | platform"
@@ -885,6 +886,7 @@
         "dryer",
         "hood",
         "cargo",
+        "bins",
         "pantry",
         "corner",
         "cover"
@@ -935,6 +937,7 @@
         "microwave | Microwave wall unit | platform",
         "hood | Cooker hood | platform",
         "cargo | Cargo pull-out | platform",
+        "bins | Waste bins | platform",
         "corner | Corner pull-out | platform",
         "tall | Tall cabinet | platform",
         "cargo-tall | Tall cargo | platform",
@@ -968,6 +971,7 @@
         "microwave",
         "hood",
         "cargo",
+        "bins",
         "corner",
         "tall",
         "cargo-tall",
@@ -1377,6 +1381,29 @@
         "pieces": {
           "wardrobe": "b:joinery:sockel-120",
           "kitchen": "b:joinery:sockel-120"
+        }
+      }
+    },
+    "furniture-legs": {
+      "known": [
+        "tapered-leg | Tapered leg | platform",
+        "turned-leg | Turned leg | platform",
+        "square-leg | Square leg | platform",
+        "slim-metal-leg | Slim metal leg | platform",
+        "metal-frame | Metal frame | platform"
+      ],
+      "offered": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "tapered-leg",
+          "kitchen": "tapered-leg"
         }
       }
     },
@@ -1808,29 +1835,6 @@
       "retired": [],
       "defaults": {}
     },
-    "furniture-legs": {
-      "known": [
-        "tapered-leg | Tapered leg | platform",
-        "turned-leg | Turned leg | platform",
-        "square-leg | Square leg | platform",
-        "slim-metal-leg | Slim metal leg | platform",
-        "metal-frame | Metal frame | platform"
-      ],
-      "offered": [
-        "tapered-leg",
-        "turned-leg",
-        "square-leg",
-        "slim-metal-leg",
-        "metal-frame"
-      ],
-      "retired": [],
-      "defaults": {
-        "pieces": {
-          "wardrobe": "tapered-leg",
-          "kitchen": "tapered-leg"
-        }
-      }
-    },
     "hob-kinds": {
       "known": [
         "induction | Induction | platform",
@@ -1848,6 +1852,16 @@
           "kitchen": "induction"
         }
       }
+    },
+    "piece-styles": {
+      "known": [
+        "calm-modern | Calm modern | platform",
+        "scandinavian | Scandinavian | platform",
+        "classic | Classic | platform"
+      ],
+      "offered": [],
+      "retired": [],
+      "defaults": {}
     }
   },
   "parameters": {
@@ -2789,6 +2803,28 @@
       },
       "starts": {
         "kitchen": 2000
+      }
+    },
+    "binsMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 370,
+        "max": 1100,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 370
+      }
+    },
+    "binsMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 370,
+        "max": 1100,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 1100
       }
     },
     "pantryMinHeight": {
@@ -5872,16 +5908,6 @@
         "kitchen": "nailed"
       }
     },
-    "drawer-box": {
-      "offered": [
-        "knock-down",
-        "dowelled"
-      ],
-      "defaults": {
-        "wardrobe": "knock-down",
-        "kitchen": "knock-down"
-      }
-    },
     "top-edge": {
       "offered": [
         "square",
@@ -5890,6 +5916,16 @@
       ],
       "defaults": {
         "wardrobe": "square"
+      }
+    },
+    "drawer-box": {
+      "offered": [
+        "knock-down",
+        "dowelled"
+      ],
+      "defaults": {
+        "wardrobe": "knock-down",
+        "kitchen": "knock-down"
       }
     },
     "skirting": {
@@ -9028,6 +9064,75 @@
       "skipped[0].value": 19,
       "skipped[0].reason": "missing-stock"
     },
+    "kitchen:bins": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 92,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "bins",
+      "design.secs[0][0].h": 76.4,
+      "design.secs[0][0].purpose": "waste",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.needs.books": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "egger-w1100-st9",
+      "design.materials.frontDecorId": "b:joinery:oak-22",
+      "design.materials.handleFinish": "brushed_brass",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.handleKind": "b:joinery:oak-bar",
+      "design.materials.handleSize": 128,
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "design.construction.joints": "confirmat",
+      "design.construction.back": "nailed",
+      "design.construction.stockBacked[0]": "front",
+      "design.construction.worktopOverhangMm": 30,
+      "design.construction.endPanelThicknessMm": 22,
+      "design.construction.ventGrilleHeightMm": 80,
+      "design.construction.ventGrilleWidthMm": 600,
+      "design.construction.fittingHeightsMm.drawer.min": 120,
+      "design.construction.hardware.leg": "b:joinery:sockel-120",
+      "design.plinthHeight": 12,
+      "design.frontThickness": 2.2,
+      "design.fronts.reveal": 2,
+      "skipped[0].key": "carcassThickness",
+      "skipped[0].value": 19,
+      "skipped[0].reason": "missing-stock"
+    },
     "kitchen:corner": {
       "elevation": 0,
       "design.w": 90,
@@ -10084,9 +10189,9 @@
       "h": 75,
       "d": 45,
       "n": 3,
-      "wt[0]": 576,
-      "wt[1]": 575,
-      "wt[2]": 573,
+      "wt[0]": 57.6,
+      "wt[1]": 57.9,
+      "wt[2]": 56.9,
       "wt[3]": 100,
       "wt[4]": 100,
       "wt[5]": 100,
@@ -10112,13 +10217,13 @@
       "secs[1][0].h": 30.6,
       "secs[1][0].purpose": "dishes",
       "secs[1][0].x": 0,
-      "secs[1][0].w": 57.5,
+      "secs[1][0].w": 57.9,
       "secs[1][0].y": 28.6,
       "secs[2][0].k": "shelf",
       "secs[2][0].h": 30.6,
       "secs[2][0].purpose": "dishes",
       "secs[2][0].x": 0,
-      "secs[2][0].w": 57.3,
+      "secs[2][0].w": 56.9,
       "secs[2][0].y": 28.6,
       "secs[3]": [],
       "secs[4]": [],
@@ -11251,8 +11356,8 @@
       "h": 120,
       "d": 45,
       "n": 2,
-      "wt[0]": 473,
-      "wt[1]": 470,
+      "wt[0]": 47.2,
+      "wt[1]": 47.1,
       "wt[2]": 100,
       "wt[3]": 100,
       "wt[4]": 100,
@@ -11261,49 +11366,49 @@
       "secs[0][0].h": 17.5,
       "secs[0][0].purpose": "folded",
       "secs[0][0].x": 0,
-      "secs[0][0].w": 47.3,
+      "secs[0][0].w": 47.2,
       "secs[0][0].y": 0,
       "secs[0][1].k": "drawer",
       "secs[0][1].h": 17.6,
       "secs[0][1].purpose": "folded",
       "secs[0][1].x": 0,
-      "secs[0][1].w": 47.3,
+      "secs[0][1].w": 47.2,
       "secs[0][1].y": 17.5,
       "secs[0][2].k": "shelf",
       "secs[0][2].h": 23,
       "secs[0][2].purpose": "drinks",
       "secs[0][2].x": 0,
-      "secs[0][2].w": 47.3,
+      "secs[0][2].w": 47.2,
       "secs[0][2].y": 58.1,
       "secs[0][3].k": "shelf",
       "secs[0][3].h": 23.1,
       "secs[0][3].purpose": "drinks",
       "secs[0][3].x": 0,
-      "secs[0][3].w": 47.3,
+      "secs[0][3].w": 47.2,
       "secs[0][3].y": 81.1,
       "secs[1][0].k": "drawer",
       "secs[1][0].h": 17.5,
       "secs[1][0].purpose": "folded",
       "secs[1][0].x": 0,
-      "secs[1][0].w": 47,
+      "secs[1][0].w": 47.1,
       "secs[1][0].y": 0,
       "secs[1][1].k": "drawer",
       "secs[1][1].h": 17.6,
       "secs[1][1].purpose": "folded",
       "secs[1][1].x": 0,
-      "secs[1][1].w": 47,
+      "secs[1][1].w": 47.1,
       "secs[1][1].y": 17.5,
       "secs[1][2].k": "shelf",
       "secs[1][2].h": 23,
       "secs[1][2].purpose": "drinks",
       "secs[1][2].x": 0,
-      "secs[1][2].w": 47,
+      "secs[1][2].w": 47.1,
       "secs[1][2].y": 58.1,
       "secs[1][3].k": "shelf",
       "secs[1][3].h": 23.1,
       "secs[1][3].purpose": "drinks",
       "secs[1][3].x": 0,
-      "secs[1][3].w": 47,
+      "secs[1][3].w": 47.1,
       "secs[1][3].y": 81.1,
       "secs[2]": [],
       "secs[3]": [],
@@ -11312,19 +11417,19 @@
       "dividers[0].i": 0,
       "dividers[0].orientation": "horizontal",
       "dividers[0].x0": 0,
-      "dividers[0].x1": 47.3,
+      "dividers[0].x1": 47.2,
       "dividers[0].y": 35.95,
       "dividers[0].area.x0": 0,
-      "dividers[0].area.x1": 47.3,
+      "dividers[0].area.x1": 47.2,
       "dividers[0].area.y0": 0,
       "dividers[0].area.y1": 104.2,
       "dividers[1].i": 1,
       "dividers[1].orientation": "horizontal",
       "dividers[1].x0": 0,
-      "dividers[1].x1": 47,
+      "dividers[1].x1": 47.1,
       "dividers[1].y": 35.95,
       "dividers[1].area.x0": 0,
-      "dividers[1].area.x1": 47,
+      "dividers[1].area.x1": 47.1,
       "dividers[1].area.y0": 0,
       "dividers[1].area.y1": 104.2,
       "fin": "Oak",
@@ -11667,8 +11772,8 @@
       "h": 190,
       "d": 55,
       "n": 2,
-      "wt[0]": 573,
-      "wt[1]": 570,
+      "wt[0]": 57.2,
+      "wt[1]": 57.1,
       "wt[2]": 100,
       "wt[3]": 100,
       "wt[4]": 100,
@@ -11677,25 +11782,25 @@
       "secs[0][0].h": 150,
       "secs[0][0].purpose": "long",
       "secs[0][0].x": 0,
-      "secs[0][0].w": 57.3,
+      "secs[0][0].w": 57.2,
       "secs[0][0].y": 0,
       "secs[0][1].k": "shelf",
       "secs[0][1].h": 24.2,
       "secs[0][1].purpose": "accessories",
       "secs[0][1].x": 0,
-      "secs[0][1].w": 57.3,
+      "secs[0][1].w": 57.2,
       "secs[0][1].y": 150,
       "secs[1][0].k": "long",
       "secs[1][0].h": 150,
       "secs[1][0].purpose": "long",
       "secs[1][0].x": 0,
-      "secs[1][0].w": 57,
+      "secs[1][0].w": 57.1,
       "secs[1][0].y": 0,
       "secs[1][1].k": "shelf",
       "secs[1][1].h": 24.2,
       "secs[1][1].purpose": "accessories",
       "secs[1][1].x": 0,
-      "secs[1][1].w": 57,
+      "secs[1][1].w": 57.1,
       "secs[1][1].y": 150,
       "secs[2]": [],
       "secs[3]": [],

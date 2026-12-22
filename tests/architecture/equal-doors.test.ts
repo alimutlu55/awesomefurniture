@@ -337,3 +337,36 @@ test('equal doors · an agent sets them equal and reads back whether they are, t
   const refused = build([{ do: 'doors', layout: 'none' }, { do: 'equal-doors' }]);
   assert.ok(!refused.ok && /No two hinged doors stand side by side/.test(refused.problems[0]!.message), JSON.stringify(refused));
 });
+
+test('equal doors · a piece the app lays out itself has them from the start: a sideboard, a wardrobe planned for what it holds', () => {
+  const spec = createDesignSpecCodec({ studioCtx: S }).parseDesignSpec({ specVersion: 1, room: { width: 700, depth: 400, height: 260 },
+    storage: [{ piece: 'sideboard', against: 1, from: 0 }],
+    wardrobes: [{ against: 1, from: 200, width: 180, doors: 'hinged', for: { short: 28, long: 6, folded: 30, shoes: 8 } }] });
+  const built = buildFromSpec(spec, 'p', { offer: PLATFORM_OFFER });
+  assert.ok(built.ok, JSON.stringify(built));
+  const pieces = createEditorMapper({ studioCtx: S }).projectToScene(built.project)!.wardrobes;
+  assert.equal(pieces.length, 2);
+  for (const { name, state } of pieces) {
+    const leaves = leavesAt(state, 30);
+    assert.ok(leaves.length > 1 && spread(leaves) <= 1, name + ': ' + leaves);
+  }
+});
+
+test('equal doors · what stands beside a loose upright is not squeezed to nothing for them: the doors stay as they were, and why', () => {
+  const beside = [{ k: 'shelf', x: 0, w: 80, y: 0, h: 40 }, { k: 'drawer', x: 81.8, w: 32.8, y: 0, h: 23 }] as EditorItem[];
+  const design = closed({ w: 180, n: 2, wt: [114.6, 60], secs: [beside, []], dividers: [{ i: 0, orientation: 'vertical', x: 80.9, y0: 0, y1: 200 }] as EditorDivider[] });
+  const result = equalDoors(S, design);
+  assert.ok(result && 'refused' in result, JSON.stringify(result));
+  assert.match(result.refused, /would be [\d.]+ cm wide, and at least/);
+});
+
+test('equal doors · none is made wider than its hinges carry, nor one under it: two pairs beside single doors stay pairs', () => {
+  // A dressing wardrobe with small doors along the top: single doors of 57 cm either side of two pairs. In six equal bays the
+  // small doors would hang as pairs, and the single doors under the outer ones be 65 cm wide.
+  const over = (below: object, top: object) => ({ axis: 'h', at: 180, a: { fill: 'empty', ...below }, b: { fill: 'empty', ...top } }), single = over({ front: 'door' }, { front: 'door' });
+  const layout = [55.6, 112.1, 192.3, 272.5, 329.4].reduceRight<object>((right, at, bay) => ({ axis: 'v', at, a: bay === 2 || bay === 3 ? over({ front: 'open' }, { front: 'pair' }) : single, b: right }), single);
+  const built = buildFromSpec(createDesignSpecCodec({ studioCtx: S }).parseDesignSpec({ specVersion: 1, room: { width: 500, depth: 400, height: 270 }, wardrobes: [{ against: 1, width: 390, height: 256, layout }] }), 'p', { offer: PLATFORM_OFFER });
+  assert.ok(built.ok, JSON.stringify(built));
+  const after = made(createEditorMapper({ studioCtx: S }).projectToScene(built.project)!.wardrobes[0]!.state);
+  for (const y of [60, 230]) assert.ok(leavesAt(after, y).length && leavesAt(after, y).every(mm => mm <= 600), `${y}: ${leavesAt(after, y)}`);
+});

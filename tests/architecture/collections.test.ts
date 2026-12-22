@@ -20,6 +20,7 @@ import { HANDLES, resolveHandle } from '../../src/domain/wardrobe/handles';
 import { DEFAULT_HINGE, HINGES } from '../../src/domain/wardrobe/hinges';
 import { PANEL_LAYOUTS, SLIDING_LEAF_BUILDS, SLIDING_SYSTEMS } from '../../src/domain/wardrobe/sliding-doors';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
+import { PIECE_STYLES } from '../../src/domain/furniture/piece-styles';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { FURNITURE_CATEGORIES, ROOMS } from '../../src/domain/furniture/furniture-taxonomy';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -66,6 +67,7 @@ const REGISTRIES: Record<string, { items: readonly object[]; id: string }> = {
   'furniture-sets': { items: FURNITURE_SETS, id: 'id' },
   'room-templates': { items: ROOM_TEMPLATES, id: 'id' },
   'hob-kinds': { items: HOB_KINDS, id: 'key' },
+  'piece-styles': { items: PIECE_STYLES, id: 'key' },
 };
 const COLLECTIONS: readonly AnyCollection[] = REAL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -173,7 +175,7 @@ test('the real collections resolve unchanged: everything offered, known and defa
     for (const slot of c.slots) for (const kind of FURNITURE) {
       assert.equal(r.defaultFor(slot.key, kind.key), slot.kinds(kind.key) ? slot.platformDefault(kind.newDesign(PLATFORM_STUDIO), platformStudio()) : undefined, `${c.key}.${slot.key}.${kind.key}`);
     }
-    if (c.key === 'materials' || c.key === 'handles' || c.key === 'hinges' || c.key === 'piece-presets' || c.key === 'kitchen-units' || c.key === 'front-styles' || c.key === 'material-families' || c.key === 'handle-finishes' || c.key === 'accessory-finishes' || c.key === 'panel-layouts' || c.key === 'furniture-sets' || c.key === 'room-templates' || HARDWARE.some(entry => entry.collection?.key === c.key && entry.ownVariant)) assert.ok(c.ownItem && c.ownItem.fields.length > 0, `${c.key}: declares ownItem fields`);
+    if (c.key === 'materials' || c.key === 'handles' || c.key === 'hinges' || c.key === 'piece-presets' || c.key === 'kitchen-units' || c.key === 'front-styles' || c.key === 'material-families' || c.key === 'handle-finishes' || c.key === 'accessory-finishes' || c.key === 'panel-layouts' || c.key === 'piece-styles' || c.key === 'furniture-sets' || c.key === 'room-templates' || HARDWARE.some(entry => entry.collection?.key === c.key && entry.ownVariant)) assert.ok(c.ownItem && c.ownItem.fields.length > 0, `${c.key}: declares ownItem fields`);
     else assert.equal(c.ownItem, undefined, `${c.key}: no other real collection declares own items yet`);
   }
 });

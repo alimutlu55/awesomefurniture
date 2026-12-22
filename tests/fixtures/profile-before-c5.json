@@ -2424,6 +2424,20 @@
       "defaults": {
         "kitchen": 1000
       }
+    },
+    "binsMinHeight": {
+      "min": 370,
+      "max": 1100,
+      "defaults": {
+        "kitchen": 370
+      }
+    },
+    "binsMaxHeight": {
+      "min": 370,
+      "max": 1100,
+      "defaults": {
+        "kitchen": 1100
+      }
     }
   },
   "collections": {
@@ -3193,7 +3207,8 @@
         "pantry",
         "corner",
         "cover",
-        "wine"
+        "wine",
+        "bins"
       ],
       "declined": []
     },
@@ -3242,7 +3257,8 @@
         "laundry-sink",
         "laundry-wall",
         "wine-cooler",
-        "bar-counter"
+        "bar-counter",
+        "bins"
       ],
       "declined": [],
       "defaults": {
@@ -3709,6 +3725,14 @@
         "gym-corner-room",
         "gym-hidden-room",
         "gym-lockers-room"
+      ],
+      "declined": []
+    },
+    "piece-styles": {
+      "allow": [
+        "calm-modern",
+        "scandinavian",
+        "classic"
       ],
       "declined": []
     },

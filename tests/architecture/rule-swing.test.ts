@@ -39,7 +39,7 @@ test('a door hinged against a wall meets it with its handle just before square: 
   assert.equal(f.fix, 'Add a 40 mm filler strip');
   assert.deepEqual(f.strip, { side: 'left', width: 4 });
   assert.deepEqual([f.limit, f.measured], [40, 0], 'a 30 mm handle and 10 mm, against no room beside it');
-  assert.match(f.message, /door opens 8\d° of 90°, then meets wall/);
+  assert.match(f.message, /door opens 8\d° of 90°, then meets wall \d$/);
 });
 
 test('with room for its handle beside the hinge, it opens clear', () => {

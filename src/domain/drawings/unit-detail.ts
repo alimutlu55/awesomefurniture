@@ -167,6 +167,8 @@ function insideView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly M
     for (const br of cg.brackets) out.push(rect(mm(cg.cx - 2), mm(br.y - 0.8), mm(cg.cx + 2), mm(br.y + 0.8), 'thin'));
     out.push({ kind: 'arrow', at: at(cg.cx, cg.y0 + cg.hh / 2), dir: { x: 0, y: 1 } });
   }
+  // Waste bins on their frame, each as it stands in it.
+  for (const b of inside.filter(q => q.kind === 'bin')) out.push(rect(mm(b.x0), mm(b.y0), mm(b.x1), mm(b.y1), 'outline'), { kind: 'arrow', at: at((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), dir: { x: 0, y: 1 } });
   // A door reaching the top is open-ended (y1 infinite): its top is where it stops under the unit's top (doorTop).
   const topOf = (studioCtx: StudioContext, f: typeof fronts[number]) => Number.isFinite(f.y1) ? f.y1 : Math.max(...doorTop(studioCtx, d, f.x0, f.x1).map(p => p.y));
   if (isKitchen(d)) for (const f of fronts) out.push(rect(mm(f.x0), mm(f.y0), mm(f.x1), mm(topOf(studioCtx, f)), 'hidden'),

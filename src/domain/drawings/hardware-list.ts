@@ -136,7 +136,7 @@ export function hardwareList(studioCtx: StudioContext, pieces: readonly PlacedPi
       plinthClip: PLINTH_CLIP_ENTRY.display.listLine.label,
       hanger: CABINET_HANGER_ENTRY.display.listLine.label,
       bracket: WALL_BRACKET_ENTRY.display.listLine.label,
-      pullDownRail: FITTING_HARDWARE.pullDownRail, trouserRack: FITTING_HARDWARE.trouserRack, basket: FITTING_HARDWARE.basket,
+      pullDownRail: FITTING_HARDWARE.pullDownRail, trouserRack: FITTING_HARDWARE.trouserRack, basket: FITTING_HARDWARE.basket, wasteBins: FITTING_HARDWARE.wasteBins,
       liftFitting: FITTING_HARDWARE.liftFitting.replace(/, one .*$/, ''), cornerMechanism: FITTING_HARDWARE.cornerMechanism,
       applianceKit: APPLIANCE_KIT_ENTRY.display.listLine.label, shelfBracket: SHELF_BRACKET_ENTRY.display.listLine.label,
       slidingTrack: SLIDING_TRACK_ENTRY.display.listLine.label, slidingDamper: SLIDING_DAMPER_ENTRY.display.listLine.label,

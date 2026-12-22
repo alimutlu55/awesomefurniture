@@ -3,6 +3,7 @@ import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
 import { MODS } from '../../wardrobe/catalog.js';
 import { wardrobePanelThickness } from '../../wardrobe/carcass';
 import { hasTrait, startingPurpose } from '../../wardrobe/fittings';
+import { setShortfall } from '../../wardrobe/fitting-sets';
 import { furnitureModule } from '../../furniture/furniture';
 import { piecePreset } from '../../furniture/piece-presets';
 import { fittingMaxHeightOf, fittingMinHeightOf, fittingUsualHeightOf } from '../../wardrobe/fitting-size-values';
@@ -33,8 +34,10 @@ export function createSizesRules(ctx, deps) {
     const heightsClash = k => effectiveMin(k) > effectiveMax(k) + .01;
     function itemFeasible(k, w) {
         const m = MODS[k], front = railFacesFront(studioCtx, getDesign(), k), needs = frontRailNeeds();
-        // An appliance or mechanism made in set widths (an oven, a corner pull-out) fits only bays up to its widest.
-        return getDesign().d >= fittingDepthNeed(studioCtx, getDesign(), k, m.d, front) && w >= (front ? needs.width : m.w) && w <= m.mw + .01 && !(k === 'lift' && !getDesign().profile.allowLift) && !heightsClash(k);
+        // An appliance or mechanism made in set widths (an oven, a corner pull-out) fits only bays up to its widest,
+        // one bought in fixed sizes (waste bins) only those a set is made for.
+        const made = !setShortfall(studioCtx, getDesign(), k, w);
+        return made && getDesign().d >= fittingDepthNeed(studioCtx, getDesign(), k, m.d, front) && w >= (front ? needs.width : m.w) && w <= m.mw + .01 && !(k === 'lift' && !getDesign().profile.allowLift) && !heightsClash(k);
     }
     /** What stops fitting `k` going in a space `w` wide and `h` tall (cm), or null when nothing does: switched off, or
      * too narrow, too wide, too shallow or too low, with what it needs. The same checks as itemFeasible and effectiveMin. */
@@ -45,6 +48,8 @@ export function createSizesRules(ctx, deps) {
         if (w < needW - .01) return { what: 'width', need: needW, have: w };
         if (w > m.mw + .01) return { what: 'wide', need: m.mw, have: w };
         if (getDesign().d < needD) return { what: 'depth', need: needD, have: getDesign().d };
+        const set = setShortfall(studioCtx, getDesign(), k, w);
+        if (set) return set.what === 'depth' ? { what: 'depth', need: set.need, have: getDesign().d } : { what: 'between', need: set.under, to: set.over, have: w };
         if (h < mn - .01) return { what: 'height', need: mn, have: h };
         return null;
     }

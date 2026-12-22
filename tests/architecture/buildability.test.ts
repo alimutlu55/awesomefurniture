@@ -214,4 +214,8 @@ test('a piece too tall to be stood up in its room is told so, with the numbers',
   assert.equal(told[0]!.severity, 'advice', 'it can still be built standing where it goes');
   assert.equal(told[0]!.measured!.value, Math.round(standUpHeight(high, 60) * 10));
   assert.equal(told[0]!.limit!.value, Math.round(ceiling * 10));
+  // A tall unit's end panel is as high and as deep, but one board: it is turned up on its face.
+  const tall = { ...createKitchenDesign(PLATFORM_STUDIO, 'tall'), h: high, leftPanelThickness: 1.8 };
+  const kitchen = inspect(PLATFORM_STUDIO, { studio, pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design: tall }] }, { profiles: [] }).evaluation.findings;
+  assert.deepEqual(kitchen.filter(f => f.id.startsWith('buildability:stand-up')).map(f => f.mark), ['K1']);
 });

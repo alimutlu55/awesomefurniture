@@ -34,6 +34,7 @@ import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parame
 import { cutRoundProblem } from '../../domain/pieces/piece-skirting';
 import { SKIRTING } from '../../domain/construction/skirting-methods';
 import { createSpecStrips } from './spec-strips';
+import { STYLE_STEP } from './style-step';
 import type { GivenFields, SpecStepDef, StepOffer } from './spec-step-types';
 
 /**
@@ -108,6 +109,7 @@ const legsRefused = (design: EditorState, offer: StepOffer): Record<string, stri
 const methodFamilies = METHODS.families.filter(family => family.inMake);
 
 const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
+  STYLE_STEP,
   { key: 'handle', sets: true, does: 'Sets the handles of every door and drawer front of the piece: the handle, its size (centre-to-centre mm, or "full") and its colour, as Fronts does.',
     fields: {
       kind: { is: 'choice', what: 'The handle', of: (_d, offer) => ids(offer, 'handles'), optional: true, topic: 'handles' },

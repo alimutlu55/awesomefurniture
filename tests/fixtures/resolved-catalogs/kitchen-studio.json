@@ -822,6 +822,7 @@
         "dryer | Tumble dryer | platform",
         "hood | Cooker hood | platform",
         "cargo | Cargo pull-out | platform",
+        "bins | Waste bins | platform",
         "pantry | Pantry pull-out | platform",
         "corner | Corner pull-out | platform",
         "cover | Filler cover | platform"
@@ -850,6 +851,7 @@
         "dryer",
         "hood",
         "cargo",
+        "bins",
         "pantry",
         "corner",
         "cover"
@@ -900,6 +902,7 @@
         "microwave | Microwave wall unit | platform",
         "hood | Cooker hood | platform",
         "cargo | Cargo pull-out | platform",
+        "bins | Waste bins | platform",
         "corner | Corner pull-out | platform",
         "tall | Tall cabinet | platform",
         "cargo-tall | Tall cargo | platform",
@@ -1304,6 +1307,29 @@
         "pieces": {
           "wardrobe": "adjustable-leg",
           "kitchen": "adjustable-leg"
+        }
+      }
+    },
+    "furniture-legs": {
+      "known": [
+        "tapered-leg | Tapered leg | platform",
+        "turned-leg | Turned leg | platform",
+        "square-leg | Square leg | platform",
+        "slim-metal-leg | Slim metal leg | platform",
+        "metal-frame | Metal frame | platform"
+      ],
+      "offered": [
+        "tapered-leg",
+        "turned-leg",
+        "square-leg",
+        "slim-metal-leg",
+        "metal-frame"
+      ],
+      "retired": [],
+      "defaults": {
+        "pieces": {
+          "wardrobe": "tapered-leg",
+          "kitchen": "tapered-leg"
         }
       }
     },
@@ -1726,29 +1752,6 @@
       "retired": [],
       "defaults": {}
     },
-    "furniture-legs": {
-      "known": [
-        "tapered-leg | Tapered leg | platform",
-        "turned-leg | Turned leg | platform",
-        "square-leg | Square leg | platform",
-        "slim-metal-leg | Slim metal leg | platform",
-        "metal-frame | Metal frame | platform"
-      ],
-      "offered": [
-        "tapered-leg",
-        "turned-leg",
-        "square-leg",
-        "slim-metal-leg",
-        "metal-frame"
-      ],
-      "retired": [],
-      "defaults": {
-        "pieces": {
-          "wardrobe": "tapered-leg",
-          "kitchen": "tapered-leg"
-        }
-      }
-    },
     "hob-kinds": {
       "known": [
         "induction | Induction | platform",
@@ -1766,6 +1769,16 @@
           "kitchen": "induction"
         }
       }
+    },
+    "piece-styles": {
+      "known": [
+        "calm-modern | Calm modern | platform",
+        "scandinavian | Scandinavian | platform",
+        "classic | Classic | platform"
+      ],
+      "offered": [],
+      "retired": [],
+      "defaults": {}
     }
   },
   "parameters": {
@@ -2707,6 +2720,28 @@
       },
       "starts": {
         "kitchen": 2000
+      }
+    },
+    "binsMinHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 370,
+        "max": 1100,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 370
+      }
+    },
+    "binsMaxHeight": {
+      "limit": {
+        "kind": "range",
+        "min": 370,
+        "max": 1100,
+        "step": 5
+      },
+      "starts": {
+        "kitchen": 1100
       }
     },
     "pantryMinHeight": {
@@ -5782,15 +5817,6 @@
         "kitchen": "nailed"
       }
     },
-    "drawer-box": {
-      "offered": [
-        "knock-down"
-      ],
-      "defaults": {
-        "wardrobe": "knock-down",
-        "kitchen": "knock-down"
-      }
-    },
     "top-edge": {
       "offered": [
         "square",
@@ -5799,6 +5825,15 @@
       ],
       "defaults": {
         "wardrobe": "square"
+      }
+    },
+    "drawer-box": {
+      "offered": [
+        "knock-down"
+      ],
+      "defaults": {
+        "wardrobe": "knock-down",
+        "kitchen": "knock-down"
       }
     },
     "skirting": {
@@ -8461,6 +8496,68 @@
       "design.construction.sizeLimitsMm.w.max": 900,
       "skipped": []
     },
+    "kitchen:bins": {
+      "elevation": 0,
+      "design.w": 60,
+      "design.h": 88,
+      "design.d": 58,
+      "design.n": 1,
+      "design.wt[0]": 100,
+      "design.wt[1]": 100,
+      "design.wt[2]": 100,
+      "design.wt[3]": 100,
+      "design.wt[4]": 100,
+      "design.wt[5]": 100,
+      "design.secs[0][0].k": "bins",
+      "design.secs[0][0].h": 74.4,
+      "design.secs[0][0].purpose": "waste",
+      "design.secs[1]": [],
+      "design.secs[2]": [],
+      "design.secs[3]": [],
+      "design.secs[4]": [],
+      "design.secs[5]": [],
+      "design.dividers": [],
+      "design.fin": "White",
+      "design.doors": "none",
+      "design.profile.needs.short": 24,
+      "design.profile.needs.long": 6,
+      "design.profile.needs.pants": 12,
+      "design.profile.needs.folded": 30,
+      "design.profile.needs.shoes": 8,
+      "design.profile.needs.small": 30,
+      "design.profile.needs.handbags": 0,
+      "design.profile.needs.books": 0,
+      "design.profile.reach": 185,
+      "design.profile.longDrop": 160,
+      "design.profile.upper": "fill",
+      "design.profile.drawers": "auto",
+      "design.profile.allowLift": false,
+      "design.profile.density": "comfort",
+      "design.profile.growth": 15,
+      "design.profile.jackets": 6,
+      "design.profile.coats": 2,
+      "design.profile.accessible": false,
+      "design.profile.reachStd": 185,
+      "design.profile.engaged": false,
+      "design.proposal": null,
+      "design.materials.carcassDecorId": "egger-u708-st9",
+      "design.materials.frontDecorId": "egger-u708-st9",
+      "design.materials.handleFinish": "brushed_brass",
+      "design.materials.internalAccessoryFinish": "anodized_champagne",
+      "design.materials.linkedDecors": false,
+      "design.materials.worktopDecorId": "egger-f237-st76-worktop-38",
+      "design.materials.handleKind": "edge",
+      "design.materials.handleSize": 128,
+      "design.product": "kitchen",
+      "design.unit": "base",
+      "design.plinthHeight": 10,
+      "design.construction.joints": "confirmat",
+      "design.construction.back": "nailed",
+      "design.construction.sizeLimitsMm.kind": "baseUnit",
+      "design.construction.sizeLimitsMm.w.min": 300,
+      "design.construction.sizeLimitsMm.w.max": 900,
+      "skipped": []
+    },
     "kitchen:corner": {
       "elevation": 0,
       "design.w": 100,
@@ -9374,9 +9471,9 @@
       "h": 75,
       "d": 45,
       "n": 3,
-      "wt[0]": 576,
-      "wt[1]": 576,
-      "wt[2]": 576,
+      "wt[0]": 57.6,
+      "wt[1]": 58.1,
+      "wt[2]": 57.1,
       "wt[3]": 100,
       "wt[4]": 100,
       "wt[5]": 100,
@@ -9402,13 +9499,13 @@
       "secs[1][0].h": 32.6,
       "secs[1][0].purpose": "dishes",
       "secs[1][0].x": 0,
-      "secs[1][0].w": 57.6,
+      "secs[1][0].w": 58.1,
       "secs[1][0].y": 30.8,
       "secs[2][0].k": "shelf",
       "secs[2][0].h": 32.6,
       "secs[2][0].purpose": "dishes",
       "secs[2][0].x": 0,
-      "secs[2][0].w": 57.6,
+      "secs[2][0].w": 57.1,
       "secs[2][0].y": 30.8,
       "secs[3]": [],
       "secs[4]": [],

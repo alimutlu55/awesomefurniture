@@ -48,6 +48,7 @@ import { topReach } from '../../domain/wardrobe/top-reach';
 import { hasOwnTop, topThicknessMm } from '../../domain/wardrobe/top-values';
 import { type TopLoadKey, topLoadOf } from '../../domain/engine/physics/top-loads';
 import { heightsFor, type WorkingHeightKey } from '../../domain/ergonomics/working-heights';
+import { setChoiceIn, type SetChoice } from '../../domain/wardrobe/fitting-sets';
 import { hasHob, hobKindOf } from '../../domain/kitchen/hob-kinds';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import { requireStudioCtx } from '../../domain/catalog/studio-context';
@@ -129,12 +130,13 @@ export interface WardrobeReport extends PieceDress {
   /** Its bays, left to right: each one's clear width and where its inside starts from the piece's left side (`left`),
    * with its fittings as they stand: `from` is a fitting's underside above the inside floor, `left` its left edge from
    * the bay's left side inside (what `move-fitting` and `place-fitting` take); `front` what its own front has of its own
-   * (`fitting-style`, `fitting-handle`, `change-fitting` decor), left out where it follows the piece. `floor` is "open"
+   * (`fitting-style`, `fitting-handle`, `change-fitting` decor), left out where it follows the piece; `set` which set of
+   * waste bins it is (`change-fitting` set). `floor` is "open"
    * where the bay has no floor board (`bay-floor`), left out where it has one; `cable` its cable holes (`cable-hole`), left
    * out where it has none: the hole across and its middle from the bay's left side (`left`), and from the piece's back edge in
    * the top (`behind`) or above the inside floor in the back (`from`). */
   readonly sections: readonly { width: number; left: number; floor?: 'open'; cable?: readonly CableHoleReport[];
-    fittings: readonly { kind: string; purpose: string | null; width: number; height: number; from: number; left: number; front?: FrontOwnDress }[] }[];
+    fittings: readonly { kind: string; purpose: string | null; width: number; height: number; from: number; left: number; front?: FrontOwnDress; set?: SetChoice }[] }[];
   /** The inside floor above the floor the piece stands on (its plinth and bottom board): what every height inside the
    * piece is measured from. */
   readonly insideFloor: number;
@@ -271,8 +273,8 @@ export function createSceneDescriber({ studioCtx }: { readonly studioCtx: Studio
     const sections = widths.map((width, i) => ({
       width: r1(width), left: r1(origins[i] ?? 0), ...(open.has(i) ? { floor: 'open' as const } : {}), ...cables(state, i, origins[i] ?? 0),
       fittings: geometry.computeLayout(i).map((q, j) => {
-        const it = state.secs[i]![j]!;
-        return { kind: it.k, purpose: it.purpose ?? null, width: r1(q.w), height: r1(q.h), from: r1(q.relY0), left: r1(q.x0), ...ownFront(state, it) };
+        const it = state.secs[i]![j]!, set = setChoiceIn(studioCtx, state, it, q.w, it.h);
+        return { kind: it.k, purpose: it.purpose ?? null, width: r1(q.w), height: r1(q.h), from: r1(q.relY0), left: r1(q.x0), ...ownFront(state, it), ...(set ? { set } : {}) };
       }),
     }));
     const { gaps } = measureAround(scene, c, ['left', 'right', 'back', 'front', 'top']), gap = (side: string) => {

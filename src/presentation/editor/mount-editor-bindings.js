@@ -76,7 +76,7 @@ export function mountEditorBindings(ports) {
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
     const { hood } = bindSizeRows({ dom, model, commands, sceneCommands, heights, several: tools.several, rendering, inspector, lifetime, shell, track });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
-    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx });
+    const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx, scope: tools.scope });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
     const doors = createDoorMode(studioCtx, { view: $('#view'), keys: dom.window, lifetime, selectionState, piece: () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined,
         panel: () => $('#hnds')?.querySelector('.hp-doors'), closePanel: () => $('#left-close')?.click(),

@@ -2,6 +2,8 @@ import { createAlignTargets } from './align-commands';
 import type { EditorScene } from '../projects/editor-scene';
 import { createSceneCommands } from './scene-commands';
 import { furnitureModule } from '../../domain/furniture/furniture';
+import { setCabinetWidths } from '../../domain/kitchen/kitchen-fit';
+import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { StudioContext } from '../../domain/catalog/studio-context';
 
 type Axis = 'w' | 'h' | 'd';
@@ -20,6 +22,7 @@ export function createCabinetSizeRange(studioCtx: StudioContext, getScene: () =>
         const original = structuredClone(scene);
         let probe = original;
         const commands = createSceneCommands(() => probe, { studioCtx }), catalogue = furnitureModule(cabinet.state).sizes(studioCtx, cabinet.state);
+        const setWidths = (setCabinetWidths(studioCtx, cabinet.state, sectionWidths(studioCtx, cabinet.state)) ?? []).map(s => s.usual);
         const result = {} as Ranges;
         for (const axis of ['w', 'h', 'd'] as const) {
             const start = cabinet.state[axis];
@@ -35,7 +38,8 @@ export function createCabinetSizeRange(studioCtx: StudioContext, getScene: () =>
                 const direction = Math.sign(target - start);
                 // Contact can remove automatic finish panels between units, so a reachable exact contact
                 // may sit beyond an interval that those panels obstruct. Probe the shared alignment targets.
-                const stops = sizeTargets(original, cabinet, axis).map(t => t.v)
+                // A set made in fixed widths (waste bins) leaves widths between them it cannot have: those are stops too.
+                const stops = [...sizeTargets(original, cabinet, axis).map(t => t.v), ...(axis === 'w' ? setWidths : [])]
                     .filter(v => (v - start) * direction > 0 && (target - v) * direction >= 0)
                     .sort((a, b) => direction * (b - a));
                 const contact = stops.find(accepts) ?? start;

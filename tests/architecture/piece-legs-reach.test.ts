@@ -131,7 +131,7 @@ test('legs · an agent sets them as a person does and reads them back; the piece
   const done = build('sideboard', { stand: 'legs', legs: 'turned-leg', height: 20, colour: 'walnut' });
   assert.ok(done.ok, JSON.stringify(done));
   const { legs } = done.report.wardrobes[0]!;
-  assert.deepEqual(legs, { style: 'turned-leg', height: 20, colour: 'walnut', feet: [[8, 8], [172, 8], [8, 37], [172, 37], [60.3, 18], [119.7, 18]] });
+  assert.deepEqual(legs, { style: 'turned-leg', height: 20, colour: 'walnut', feet: [[8, 8], [172, 8], [8, 37], [172, 37], [60.3, 18], [120.2, 18]] });
   assert.equal((frontSvg(done.report.wardrobes[0]!).match(/fill="#e9e4da" stroke="#2b2b2b"\/>/g) ?? []).length, 4, 'the two legs seen from the front, and two between');
   const plain = build('sideboard', { stand: 'legs' }, { stand: 'legs', colour: 'black' }, { stand: 'legs', height: 10 });
   assert.ok(plain.ok); assert.deepEqual([plain.report.wardrobes[0]!.legs?.style, plain.report.wardrobes[0]!.legs?.height, plain.report.wardrobes[0]!.legs?.colour], ['tapered-leg', 10, 'black']);

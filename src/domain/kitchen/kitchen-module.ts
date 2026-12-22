@@ -2,7 +2,7 @@ import { startingChanges, type FurnitureModule } from '../furniture/furniture-mo
 import { kitchenUnit, KITCHEN_UNITS } from './kitchen-units';
 import { kindStand } from '../furniture/piece-stand';
 import { createKitchenDesign, duplicateKitchenDesign, isCoverUnit, reshareKitchenContents } from './kitchen-design';
-import { widestKitchenWidth } from './kitchen-fit';
+import { nearestSetWidth, setCabinetWidths, widestKitchenWidth } from './kitchen-fit';
 import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import { narrowSizes } from '../furniture/size-limit-values';
 import type { FurnitureCategoryId } from '../furniture/furniture-taxonomy';
@@ -30,12 +30,15 @@ export const KITCHEN_MODULE: FurnitureModule = {
   newDesign: (studioCtx: StudioContext) => createKitchenDesign(studioCtx, KITCHEN_UNITS[0].key),
   newDesigns: (studioCtx: StudioContext) => KITCHEN_UNITS.map(unit => createKitchenDesign(studioCtx, unit.key)),
   duplicate: duplicateKitchenDesign,
-  // No wider than its appliance or mechanism is made in; a new height re-shares its contents over the new inside, and is
-  // refused when they do not fit in it.
+  // No wider than its appliance or mechanism is made in, and only a width its set is made for; a new height re-shares its
+  // contents over the new inside, and is refused when they do not fit in it.
   startAt: (studioCtx: StudioContext, design, size) => {
     const changes = startingChanges(studioCtx, KITCHEN_MODULE, design, size);
     if (!changes) return null;
-    if (changes.w !== undefined && changes.w > widestKitchenWidth(studioCtx, design, sectionWidths(studioCtx, design)) + 1e-9) return null;
+    if (changes.w !== undefined) {
+      const widths = sectionWidths(studioCtx, design), sets = setCabinetWidths(studioCtx, design, widths);
+      if (changes.w > widestKitchenWidth(studioCtx, design, widths) + 1e-9 || (sets && nearestSetWidth(sets, changes.w) !== changes.w)) return null;
+    }
     const resized = changes.h === undefined ? structuredClone(design) : reshareKitchenContents(studioCtx, design, changes.h);
     return resized && { ...resized, ...changes };
   },

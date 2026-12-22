@@ -1,7 +1,9 @@
 import type { FurnitureSet } from './furniture-set';
 import { slot, storage, storageHung, wardrobe } from './set-pieces';
 
-const KID = { short: 14, long: 2, folded: 16, shoes: 6 };
+const KID = { short: 16, folded: 16, shoes: 6 };
+/** Whom a kids' set is for: the rails and shelves of its wardrobes are planned for a child this tall (cm) to reach. */
+const CHILD = { usedBy: { key: 'child', height: 120 } } as const;
 
 /**
  * The platform's home offices and kids' rooms, one for each way they are fitted: part of FURNITURE_SETS
@@ -49,17 +51,17 @@ export const OFFICE_KIDS_SETS = [
   {
     id: 'kids-wardrobe-toys', name: 'Kids\' wardrobe and toy storage', description: 'A wardrobe for a child\'s clothes beside low toy cubbies',
     category: 'kids-storage', rooms: ['kids'], shape: 'straight',
-    legs: [{ floor: [slot(wardrobe(100, { short: 20, folded: 20, shoes: 6 })), slot(storage('toy-storage'), true)] }],
+    legs: [{ floor: [slot(wardrobe(100, { short: 20, folded: 20, shoes: 6 }, 'hinged', CHILD)), slot(storage('toy-storage'), true)] }],
   },
   {
     id: 'kids-wardrobe-desk', name: 'Kids\' wardrobe and desk', description: 'A wardrobe, a desk and a bookcase along one wall',
     category: 'kids-storage', rooms: ['kids'], shape: 'straight',
-    legs: [{ floor: [slot(wardrobe(110, KID), true), slot(storage('desk', { width: 140 })), slot(storageHung('bookcase', 'right'))] }],
+    legs: [{ floor: [slot(wardrobe(110, KID, 'hinged', CHILD), true), slot(storage('desk', { width: 140 })), slot(storageHung('bookcase', 'right'))] }],
   },
   {
     id: 'kids-shared', name: 'Shared kids\' wardrobes', description: 'A wardrobe for each child with toy storage between them',
     category: 'kids-storage', rooms: ['kids'], shape: 'straight',
-    legs: [{ floor: [slot(wardrobe(100, KID), true), slot(storage('toy-storage')), slot(wardrobe(100, KID), true)] }],
+    legs: [{ floor: [slot(wardrobe(100, KID, 'hinged', CHILD), true), slot(storage('toy-storage')), slot(wardrobe(100, KID, 'hinged', CHILD), true)] }],
   },
   {
     id: 'kids-toy-wall', name: 'Toy wall by the window', description: 'A window seat with drawers under the window, open toy cubbies either side',
@@ -69,7 +71,7 @@ export const OFFICE_KIDS_SETS = [
   {
     id: 'kids-corner', name: 'Kids\' corner wardrobe and shelves', description: 'A wardrobe on one wall and a bookcase round the corner, the corner left open',
     category: 'kids-storage', rooms: ['kids'], shape: 'l',
-    legs: [{ clear: [60, 0], floor: [slot(wardrobe(160, KID), true)] }, { turn: 'left', clear: [10, 0], floor: [slot(storage('bookcase', { width: 100 }))] }],
+    legs: [{ clear: [60, 0], floor: [slot(wardrobe(160, KID, 'hinged', CHILD), true)] }, { turn: 'left', clear: [10, 0], floor: [slot(storage('bookcase', { width: 100 }))] }],
   },
   {
     id: 'kids-study', name: 'Study corner', description: 'A desk and a bookcase, shelves over the desk',
@@ -80,7 +82,7 @@ export const OFFICE_KIDS_SETS = [
     id: 'nursery', name: 'Nursery', description: 'A changing unit with shelves over it, a small wardrobe beside',
     category: 'kids-storage', rooms: ['kids'], shape: 'straight',
     legs: [{
-      floor: [slot(wardrobe(100, { short: 24, folded: 20 })), slot(storage('changing-unit')), slot(storage('toy-storage'), true)],
+      floor: [slot(wardrobe(100, { short: 24, folded: 20 }, 'hinged', CHILD)), slot(storage('changing-unit')), slot(storage('toy-storage'), true)],
       wall: [{ piece: storage('wall-shelves'), over: 1 }],
     }],
   },

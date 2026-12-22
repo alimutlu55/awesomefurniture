@@ -44,6 +44,7 @@ export const KITCHEN_PRESETS = [
   { key: 'microwave', unit: 'upper', name: 'Microwave wall unit', parts: [['microwave', 1]], size: { w: 60, h: 48 } },
   { key: 'hood', unit: 'upper', name: 'Cooker hood', parts: [['hood', 1]], size: { w: 60, h: 40 } },
   { key: 'cargo', unit: 'base', name: 'Cargo pull-out', parts: [['cargo', 1]], size: { w: 30 } },
+  { key: 'bins', unit: 'base', name: 'Waste bins', parts: [['bins', 1]] },
   { key: 'corner', unit: 'base', name: 'Corner pull-out', parts: [['corner', 1]], size: { w: 100 } },
   { key: 'tall', unit: 'tall', name: 'Tall cabinet', parts: [] },
   { key: 'cargo-tall', unit: 'tall', name: 'Tall cargo', parts: [['cargo', 160], ['', 43.4]], size: { w: 40 } },

@@ -8,6 +8,7 @@ import { HOB_KINDS_COLLECTION, KITCHEN_PRESETS_COLLECTION, KITCHEN_UNITS_COLLECT
 import {
   FURNITURE_CATEGORIES_COLLECTION, FURNITURE_KINDS_COLLECTION, PIECE_PRESETS_COLLECTION, ROOMS_COLLECTION,
 } from '../furniture/furniture-collections';
+import { PIECE_STYLES_COLLECTION } from '../furniture/piece-styles';
 import { WARDROBE_SHAPES_COLLECTION } from '../wardrobe/shape/shape-collections';
 import { SKETCH_TEMPLATES_COLLECTION } from '../sketch/sketch-collections';
 import { HARDWARE_COLLECTIONS } from '../hardware/hardware-collections';
@@ -28,4 +29,5 @@ export const { COLLECTIONS, collection } = collectionRegistry([
   SLIDING_LEAF_BUILDS_COLLECTION, PANEL_LAYOUTS_COLLECTION,
   ...HARDWARE_COLLECTIONS,
   FURNITURE_SETS_COLLECTION, ROOM_TEMPLATES_COLLECTION, HOB_KINDS_COLLECTION,
+  PIECE_STYLES_COLLECTION,
 ] as const);

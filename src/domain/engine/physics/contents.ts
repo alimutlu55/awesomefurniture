@@ -6,6 +6,7 @@ import { seatHeight } from '../../kitchen/kitchen-seats';
 import { interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass';
 import { FITTING_HARDWARE_KEYS, type FittingHardware, applianceKg, fitting, hasTrait } from '../../wardrobe/fittings';
 import type { EditorDesign } from '../../wardrobe/editor-design';
+import { setIn } from '../../wardrobe/fitting-sets';
 import { purposeDef } from '../../wardrobe/purposes';
 import { type StorageLoad, lyingLoad, storedMass } from '../../wardrobe/storage-load';
 
@@ -18,7 +19,8 @@ import type { StudioContext } from '../../catalog/studio-context';
  * the piece (its drawer boxes, its pull-out frames), nothing else.
  *
  * How much is kept follows the room there is for it: a drawer holds what its box holds (its inside, as Make cuts it),
- * a shelf what stands between it and the board over it, a pull-out frame what its baskets hold (storage-load.ts).
+ * a shelf what stands between it and the board over it, a pull-out frame what its baskets hold (storage-load.ts), waste
+ * bins their litres.
  */
 
 /** A board's share of what stands on it. `fixed`: it is there for good (an appliance), not kept and taken out. */
@@ -158,6 +160,13 @@ export function piecesContents(studioCtx: StudioContext, design: EditorDesign, b
         return;
       }
       if (carrier === 'pullout') {
+        const set = setIn(studioCtx, design, it, pos.w, high);
+        if (set) {
+          // Bins full to their rims: their litres, as the load's own layer would hold them.
+          const deep = 'kgPerM2' in load && load.stackCm ? load.stackCm : 100, m3 = set.set.binsL.flat().reduce((sum, l) => sum + l, 0) / 1000;
+          out.push({ ...base, kg: storedMass(load, m3 / (deep / 100), 0, deep), carried: { kind: 'pullout', hardware } });
+          return;
+        }
         const frame = frames.find(f => within(box, f.at[0], f.at[1]))?.cargo;
         if (frame) {
           // What its baskets hold, one layer each (things stand in a basket, they are not stacked); a frame at larder

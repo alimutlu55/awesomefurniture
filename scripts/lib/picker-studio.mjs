@@ -15,6 +15,8 @@ import { wallLine } from '../../src/domain/studio/studio';
 import { shoe } from '../../src/presentation/viewport/fabric';
 import { createHandbagRenderer } from '../../src/presentation/viewport/handbag-renderer';
 import { createGarmentRenderer } from '../../src/presentation/viewport/garment-renderer';
+import { wasteBins3d } from '../../src/presentation/viewport/waste-bins-3d';
+import { nearestSet } from '../../src/domain/wardrobe/fitting-sets';
 import { createTrouserRenderer } from '../../src/presentation/viewport/trouser-renderer';
 
 const renderer = new T.WebGLRenderer();
@@ -82,6 +84,17 @@ function fitting(k) {
     pivot.add(pull);
     pull.position.set(54,20,3);
     pivot.rotation.y=-1.52;
+    return;
+  }
+  if(k==='bins') {
+    // The set of a 60 cm cabinet as the editor draws it, pulled out of its cabinet: its frame and bins, the lid left behind.
+    const {set}=nearestSet('bins',56.4), slide=wasteBins3d(group,(w,h,d,x,y,z,m,on=group)=>{
+      const part=new T.Mesh(new T.BoxGeometry(w,h,d),m);
+      part.position.set(x,y,z);
+      on.add(part);
+      return part;
+    },set,{cx:0,sw:56.4,floor:0,d:set.depthMm/10},{steel:metal,plastic:mat});
+    for(const part of [...group.children]) if(part!==slide) group.remove(part);
     return;
   }
   if(k==='books') {
@@ -161,7 +174,7 @@ function fitting(k) {
   }
 }
 
-const fittings='drawer sdrawer shelf divider folded seasonal basket shoe shoepull handbags books wine short long lift pants cover flap'.split(' ');
+const fittings='drawer sdrawer shelf divider folded seasonal basket bins shoe shoepull handbags books wine short long lift pants cover flap'.split(' ');
 const parts='wall door window archway water gas radiator duct socket switch stairs landing slope box boxing stepped pillar'.split(' ');
 export const keys=[...fittings,...parts,...FIXTURES.map(f=>f.key),...FURNISHINGS.map(f=>f.key),'plan-none',...STUDIO_TEMPLATES.map(t=>'plan-'+t.id)];
 export function render(k) {
@@ -185,7 +198,7 @@ export function render(k) {
   });
   const bounds=new T.Box3().setFromObject(group);
   for(const child of group.children) child.position.y+=(k==='coat-hooks'||k==='mirror'?50:0)-bounds.min.y;
-  const angle=k==='plan-none'?.38:k.startsWith('plan-')?1.06:['dining-table','shelf','drawer','sdrawer','basket','shoepull','rug'].includes(k)?.55:.22;
+  const angle=k==='plan-none'?.38:k.startsWith('plan-')?1.06:['dining-table','shelf','drawer','sdrawer','basket','bins','shoepull','rug'].includes(k)?.55:.22;
   const studio=productStudio(renderer,null,group,canvas,angle);
   studio.setView('angle');
   for(let i=0;i<12;i++) studio.sample();

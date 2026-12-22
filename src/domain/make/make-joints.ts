@@ -50,7 +50,7 @@ export interface Hole {
 export type FittingKind = 'confirmat' | 'dowel' | 'domino' | 'biscuit' | 'cabineo' | 'clamex' | 'cam' | 'bolt' | 'screw' | 'nail' | 'pin' | 'hinge' | 'plate' | 'runner' | 'handle' | 'rail' | 'support' | 'leg' | 'plinthClip' | 'hanger'
   | 'bracket' | 'drawerLock' | 'drawerCatch'
   /** Sets bought whole and mounted by their maker's template: each is its hardware registry entry's key. */
-  | 'pullDownRail' | 'trouserRack' | 'basket' | 'liftFitting' | 'cornerMechanism' | 'applianceKit' | 'shelfBracket'
+  | 'pullDownRail' | 'trouserRack' | 'basket' | 'wasteBins' | 'liftFitting' | 'cornerMechanism' | 'applianceKit' | 'shelfBracket'
   /** Sliding doors: the gear (head and bottom tracks with rollers or hangers), a soft-close damper, a length of frame profile. */
   | 'slidingTrack' | 'slidingDamper' | 'slidingProfile'
   /** The ring and lid of a section's cable hole. */

@@ -15,6 +15,7 @@ import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
+import { laidOutEqual } from '../../domain/wardrobe/equal-doors';
 import { POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
 import { DEFAULT_FRONT, frontsProblems, madeIn, offeredIds, savedFronts, type DesignFronts, type SlidingFronts } from '../../domain/wardrobe/front-styles';
 import { SLIDING_START_CARRIAGE, slidingStart, slidingSystem } from '../../domain/wardrobe/sliding-doors';
@@ -40,7 +41,7 @@ import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 import { createSpecSteps, hangWhereTooTall, runSpecSteps } from './spec-steps';
 import { buildRoom, withOpenings } from './build-spec-plan';
-import { type RoomBuild, buildPaint, buildRoomPieces, buildSkirting } from './build-spec-room';
+import { type RoomBuild, buildPaint, buildRoomPieces, buildSkirting, inBuild } from './build-spec-room';
 import { buildRoomSteps } from './room-steps';
 import { createSpecKitchen } from './build-spec-kitchen';
 import { createPiecePlacing, placePose, standAt } from './place-piece';
@@ -295,6 +296,8 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
       const fronts = savedFronts(offer.studioCtx, w.layout ? { ...given, leaves } : given, cabinet.state);
       if (fronts) cabinet.state.fronts = fronts;
     }
+    // Planned by the app, not set out by hand: its doors are as wide as each other, as a workshop would make them.
+    if (!w.layout && (w.autoDesign ?? !!w.for)) Object.assign(cabinet.state, laidOutEqual(offer.studioCtx, cabinet.state));
     // Rounded corners, last: what they leave a door's hinges is read on the piece as built (corner-commands.ts).
     if (w.corners) {
       const rounded = createCornerChanges({ studioCtx: offer.studioCtx }).cornerChange(cabinet.state, w.corners);
@@ -312,7 +315,7 @@ function buildOnce(spec: DesignSpec, id: string, options: SpecOptions, usualSets
       if (unfit) build.notes.push({ piece: cabinet, said: unfit });
     }
     problems.push(...strips.runSpecStrips({ scene, cabinet }, w.strips, path));
-    if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', { scene, cabinet, commands, heard: build.heard, listen: build.listen }));
+    if (w.steps?.length) problems.push(...runSpecSteps(cabinet.state, w.steps, offer, path + '.steps', inBuild(build, cabinet)));
     if (w.doors === 'hinged' || w.doors === 'glass') hangWhereTooTall(cabinet.state, offer);
     if (w.openingStops?.length) problems.push(...createSpecSteps({ studioCtx: offer.studioCtx }).fitOpeningStops(cabinet.state, w.openingStops, path));
   };

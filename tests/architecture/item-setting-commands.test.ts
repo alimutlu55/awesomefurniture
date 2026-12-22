@@ -130,6 +130,7 @@ const TABLE: readonly Row[] = [
   { name: 'paintPiece', on: palettes, refused: w => w.sceneCommands.paintPiece(cabinet(w).id, { kind: 'palette', id: PARIS }), taken: w => w.sceneCommands.paintPiece(cabinet(w).id, { kind: 'palette', id: JAPANDI }) },
   { name: 'paintSomePieces', refused: w => w.sceneCommands.paintSomePieces([cabinet(w).id], { kind: 'palette', id: JAPANDI }), taken: w => w.sceneCommands.paintSomePieces([cabinet(w).id], { kind: 'handleFinish', finish: 'matte_black' }) },
   { name: 'paintEveryPiece', refused: w => w.sceneCommands.paintEveryPiece({ kind: 'handleFinish', finish: 'brushed_brass' }), taken: w => w.sceneCommands.paintEveryPiece({ kind: 'handleFinish', finish: 'matte_black' }) },
+  { name: 'setPieceStyle', refused: w => w.sceneCommands.setPieceStyle([cabinet(w).id], 'classic').length, taken: w => w.sceneCommands.setPieceStyle([cabinet(w).id], 'classic').length, takenOn: 'platform' },
   { name: 'setAllAccessoryFinish', refused: w => w.sceneCommands.setAllAccessoryFinish('matte_black'), taken: w => w.sceneCommands.setAllAccessoryFinish('brushed_steel') },
 ];
 

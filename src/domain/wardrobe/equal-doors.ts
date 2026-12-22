@@ -125,6 +125,8 @@ function moved(studioCtx: StudioContext, design: EditorDesign, clear: readonly C
   };
 }
 
+/** Every hinged leaf of the piece, as cut. */
+const hungLeaves = (studioCtx: StudioContext, design: EditorDesign) => cabinetDoorLeaves(studioCtx, design, sectionWidths(studioCtx, design)).filter(isHinged(studioCtx, design));
 const rulesOf = (studioCtx: StudioContext, design: EditorDesign) => createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
 const say = (n: number) => String(Math.round(n * 10) / 10);
 
@@ -218,11 +220,18 @@ export function equalDoors(studioCtx: StudioContext, design: EditorDesign, recou
     if (problem) return { refused: problem };
     const cut = recut(studioCtx, design, next);
     if (!cut) return { refused: NO_ROOM };
+    // What stands beside a loose upright has its own width, which only the recut changes.
+    const tight = widthProblem(studioCtx, design, { ...design, ...cut });
+    if (tight) return { refused: tight };
     const placed = { ...cut, ...hungWith(design, doors, counts, countsBy(by)) };
     const after = { ...design, ...placed }, made = doorsAcross(studioCtx, after), widths = leafWidths(studioCtx, after, made);
     if (made.length !== doors.length || !alike(widths)) return { refused: NO_ROOM };
-    const width = sum(widths.map((w, k) => w * made[k]!.of)) / sum(made.map(d => d.of)), hinged = isHinged(studioCtx, after);
-    const leaves = cabinetDoorLeaves(studioCtx, after, sectionWidths(studioCtx, after)).filter(l => hinged(l) && Math.abs(wide(l) - width) <= ALIKE).length;
+    const width = sum(widths.map((w, k) => w * made[k]!.of)) / sum(made.map(d => d.of)), hung = hungLeaves(studioCtx, after);
+    // A door over or under these may have other leaves than they do: none is made wider than hinges carry.
+    const widest = Math.max(...hung.map(wide));
+    if (recount && widest > Math.max(DOOR_LIMITS.width, ...hungLeaves(studioCtx, design).map(wide)) + ALIKE)
+      return { refused: `Equal doors do not fit here: one would be ${say(widest)} cm wide, and hinges carry at most ${say(DOOR_LIMITS.width)} cm.` };
+    const leaves = hung.filter(l => Math.abs(wide(l) - width) <= ALIKE).length;
     return { equal: false, placed, leaves, width };
   };
   let first: EqualDoors | undefined;
@@ -249,4 +258,16 @@ export function keepDoorsEqual(studioCtx: StudioContext, before: EditorDesign, a
   const base = { ...after, ...placed }, made = equalDoors(studioCtx, base, false);
   if (!made || 'refused' in made) return null;
   return made.equal === false ? made.placed : same ? null : placed;
+}
+
+/**
+ * A piece the app lays out itself (a preset, a wardrobe planned for what it holds) with its hinged doors equally wide, as a
+ * workshop sets it out; as it is where they are equal, none stand side by side, or what stands behind leaves no room.
+ * `most`: how far a bay may change (cm), where the bays were set out on purpose and only the doors' overlaps differ.
+ */
+export function laidOutEqual<D extends EditorDesign>(studioCtx: StudioContext, design: D, most = Infinity): D {
+  const made = equalDoors(studioCtx, design);
+  if (!made || !('placed' in made)) return design;
+  const next = { ...design, ...made.placed }, was = sectionWidths(studioCtx, design);
+  return sectionWidths(studioCtx, next).every((w, i) => Math.abs(w - was[i]!) <= most) ? next : design;
 }

@@ -69,6 +69,8 @@ export function bindItemPanel({ dom, interactions, inspector, selectionState, ge
             + '<div class="pr door-hang fitting-option" id="itray" role="group" aria-label="How the shoe tray lies" hidden><span>Tray</span><div class="door-hang-seg">'
             + '<button type="button" data-tray="flat" title="A level tray">Flat</button>'
             + '<button type="button" data-tray="angled" title="Angled down towards the front: the shoes show their toes">Angled</button></div></div>'
+            + '<div class="pr door-hang fitting-option" id="iset" role="group" aria-label="Which set of bins" hidden><span>Bins</span><div class="door-hang-seg">'
+            + '<button type="button" data-set="tall">Tall</button><button type="button" data-set="low" title="Leaves room over it for a sink’s bowl">Low</button></div></div>'
             + `<div class="pr door-hang fitting-option" id="isizing" role="group" aria-label="${DRAWER_SIZING_ROW}" hidden><span>${DRAWER_SIZING_ROW}</span><div class="door-hang-seg">`
             + drawerSizingChoices.map(c => `<button type="button" data-drawer-sizing="${c.value}" title="${c.title}">${c.text}</button>`).join('') + '</div></div>');
     }
@@ -101,6 +103,9 @@ export function bindItemPanel({ dom, interactions, inspector, selectionState, ge
         }
         else if (d.tray === 'flat' || d.tray === 'angled') {
             commands.editItem(i, j, { tray: d.tray });
+        }
+        else if (d.set === 'tall' || d.set === 'low') {
+            commands.editItem(i, j, { set: d.set });
         }
         else if (d.drawerSizing) {
             commands.setDrawerSizing( /** @type {import('../../../domain/wardrobe/drawer-stacks').DrawerSizing} */(d.drawerSizing), { bay: i, item: j });
