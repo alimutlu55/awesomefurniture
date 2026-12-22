@@ -119,13 +119,22 @@ test('piece presets · the desk has alike drawers either side of a 60 cm knee sp
 test('piece presets · at another width the desk keeps its knee space first, while its drawers stay wide enough', () => {
   const { kneeSpace } = DESK;
   assert.ok(kneeSpace.beside >= fitting('drawer')!.fits!.minWidth!);
-  for (let w = 90; w <= 300; w += .5) {
+  for (let w = 90; w <= 278; w += .5) {
     const design = deskAt(w), widths = sectionWidths(PLATFORM_STUDIO, design), [left, knees, right] = widths as [number, number, number], room = w - 4 * 1.8;
     assert.deepEqual([...openFloorsOf(design)], [1], `${w}`);
     assert.ok(Math.abs(left - right) < .11, `${w}: ${left} and ${right}`);
     assert.ok(Math.abs(left + knees + right - room) < .01, `${w}`);
     if (room >= kneeSpace.width + 2 * kneeSpace.beside) assert.ok(knees >= kneeSpace.width - 1e-6 && left >= kneeSpace.beside - .06, `${w}: ${widths}`);
     else assert.ok(Math.abs(knees / room - 60 / 132.8) < .01, `${w}: too narrow for it, shared alike`);
+  }
+});
+
+// Its top is cut in two there, which no top over 25 mm can be, and 25 mm does not hold over so wide a knee space.
+test('piece presets · a desk longer than a sheet has two knee spaces side by side, each as wide as one is', () => {
+  for (const w of [278.5, 290, 300, 340]) {
+    const design = deskAt(w), widths = sectionWidths(PLATFORM_STUDIO, design);
+    assert.deepEqual([design.n, ...openFloorsOf(design)], [4, 1, 2], `${w}`);
+    assert.ok(widths[1]! >= DESK.kneeSpace.width && Math.abs(widths[1]! - widths[2]!) < .11 && Math.abs(widths[0]! - widths[3]!) < .11, `${w}: ${widths}`);
   }
 });
 
