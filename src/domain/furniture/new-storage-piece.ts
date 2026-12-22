@@ -1,4 +1,5 @@
 import type { FieldProblem } from '../construction/field-descriptors';
+import type { HomePerson } from '../ergonomics/comfort';
 import { withHandle } from '../materials/configured-materials';
 import type { BoardDecorSKU } from '../materials/decor-types';
 import { isSplit, mm, SKETCH_BOARD, sketchInterior, type SketchNode, type SketchSplit } from '../sketch/sketch';
@@ -79,8 +80,8 @@ export function presetPiece(studioCtx: StudioContext, preset: PiecePreset, size:
 }
 
 /** What a new storage piece is asked for that its preset does not start with: its width (cm), what its shelves are for, and
- * how tall the person it is for is (cm; the height it starts at follows, catalog/suited-height.ts). */
-export interface PresetAsk { readonly w?: number | undefined; readonly keeps?: Purpose | undefined; readonly person?: number | undefined }
+ * who it is for (the height it starts at follows, catalog/suited-height.ts). */
+export interface PresetAsk { readonly w?: number | undefined; readonly keeps?: Purpose | undefined; readonly person?: HomePerson | undefined }
 
 /** A layout whose shelves are for `keeps`. */
 const keeping = (node: SketchNode, keeps: Purpose): SketchNode => isSplit(node) ? { ...node, a: keeping(node.a, keeps), b: keeping(node.b, keeps) }

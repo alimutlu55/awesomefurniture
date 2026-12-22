@@ -4,6 +4,7 @@ import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor
 import type { StudioContext } from '../../domain/catalog/studio-context';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import type { FittingKind } from '../../domain/wardrobe/fittings';
+import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { FieldChoices } from '../../domain/construction/field-choices';
 
 /**
@@ -33,13 +34,17 @@ export type StepField =
   /** A loose board (a shelf board or a partition) by number, 1 the first the report lists in `boards`. */
   | { readonly is: 'board' }
   | { readonly is: 'number'; readonly what: string; readonly min: number; readonly max: number; readonly optional?: true;
+    /** Whether this fitting has it at all (a drawer has no baskets to count): not offered where it has not. */
+    readonly has?: (item: EditorItem) => boolean;
     /** What this piece takes, where it is narrower than min–max: a range, or a list of the values allowed (B76). */
     readonly range?: (design: EditorState, offer: StepOffer) => FieldChoices }
   | { readonly is: 'choice'; readonly what: string; readonly of: (design: EditorState, offer: StepOffer, bay: number, given: GivenFields) => readonly string[];
     /** Also accept numeric catalog values for choices that mix numbers and names, such as handle centres and "full". */
     readonly acceptNumber?: true;
     /** The names it takes on every piece, for the guide; left out where they depend on the piece (answered when wrong). */
-    readonly names?: readonly string[]; readonly optional?: true;
+    readonly names?: readonly string[]; readonly optional?: true; readonly has?: (item: EditorItem) => boolean;
+    /** Said where a piece has nothing of this to choose from, in place of a list of nothing. */
+    readonly none?: string;
     /** The catalog topic that describes its names (a finish, a handle), for an agent to read what each is. */
     readonly topic?: string;
     /** What choosing a name leads to on this piece where it is not what the name says (a door style its fronts' finish
@@ -92,8 +97,12 @@ export interface SpecStepDef {
   /** Whether a piece of this kind ever takes it (a kitchen setting, on a kitchen unit): left out, every kind. The actions
    * tool leaves out what a piece's kind never takes, and lists what it cannot take now with `applies`' reason. */
   readonly offeredOn?: (design: EditorState) => boolean;
+  /** It has Auto design set something out: run for a design a person already has, never offered to an assistant (agent-planning.ts). */
+  readonly plans?: true;
   /** It sets a value (a finish, a style, how it stands): asked for what the piece already is, it is done, not refused. */
   readonly sets?: true;
+  /** Whether the piece already is what this step asks for: then it is done too, not refused. */
+  readonly already?: (step: Pick<StepRun, 'design' | 'at' | 'value' | 'offer'>) => boolean;
   /** It is a command on the piece in its room (how it stands, a kitchen setting): run only with the piece's room. */
   readonly room?: true;
   run(step: StepRun): void;

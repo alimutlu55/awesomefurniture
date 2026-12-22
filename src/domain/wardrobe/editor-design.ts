@@ -66,6 +66,8 @@ export interface EditorDesign {
   /** Specified finished assembly thicknesses (cm); absent uses selected stock or legacy construction. */
   frontThickness?: number | undefined;
   worktopThickness?: number | undefined;
+  /** The kind of its hob (kitchen/hob-kinds.ts), on a hob and on a cabinet with one built in; absent: induction. */
+  hobKind?: import('../kitchen/hob-kinds').HobKind | undefined;
   /** Installed fixed strip beside the perpendicular return, inside the overall corner cabinet width (cm). */
   cornerStrip?: number | undefined;
   /** Attached left and right finish panel thicknesses (cm); default 0 (none). */
@@ -87,6 +89,9 @@ export interface EditorDesign {
   /** The bays with no floor board, by their place from the left (0 first), in order: open down to the room's floor, as a
    * desk's knee space is (open-floor.ts); absent: every bay has its floor board. */
   openFloors?: number[] | undefined;
+  /** Its filler strips against the walls beside it and the ceiling, each as wide as the gap it closes, centimetres
+   * (wall-strips.ts); absent: none. */
+  wallStrips?: import('./wall-strips').WallStrips | undefined;
   /** The sections with a cable hole, and the board each is in (cable-hole.ts); absent: none. */
   cableHoles?: CableHole[] | undefined;
   fin: 'Oak' | 'White' | 'Walnut' | 'Graphite' | 'Sage'; doors: 'none' | 'hinged' | 'glass';
@@ -95,6 +100,9 @@ export interface EditorDesign {
   /** Which side single-leaf doors hinge on across the cabinet; absent means outward (each leaf hinged nearer the cabinet's end, or left for a single kitchen door). */
   doorHang?: 'left' | 'right' | undefined;
   profile: EditorProfile; proposal: EditorLayout['proposal']; reachLine?: boolean | undefined;
+  /** Who uses it, where that is not the person the home is for (ergonomics/piece-users.ts); the profile's reach and seated
+   * reach are written from it (max-reach.ts). */
+  usedBy?: import('../ergonomics/piece-users').PieceUser | undefined;
   /** Built-in skeleton; absent means the regular rectangular wardrobe. */
   shape?: WardrobeShape | undefined;
   /** Its rounded carcass corners (shape/piece-corners.ts); absent: every corner square. */

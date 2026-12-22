@@ -47,9 +47,9 @@ export function keepFitted(scene: EditorScene, fitted: EditorScene): void {
 
 export function createHeightFit({ studioCtx }: { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createHeightFit');
-  /** What stands at another height than suits the person, each with the nearest height it can be made at. None where the
-   * project does not say how tall they are. */
-  const heightSteps = (scene: EditorScene): HeightStep[] => scene.personHeight === undefined ? [] : stepsFor(studioCtx, drawingInputOf(scene), scene.personHeight);
+  /** What stands at another height than suits the person who uses it, each with the nearest height it can be made at. None
+   * where nothing says who that is. */
+  const heightSteps = (scene: EditorScene): HeightStep[] => stepsFor(studioCtx, drawingInputOf(scene));
   /** The kitchen, the desk or the bench piece `id` belongs to, brought to `to`. */
   const heightStep = (scene: EditorScene, id: number, to: number): HeightStep | null => stepOfPiece(studioCtx, drawingInputOf(scene), id, to);
 

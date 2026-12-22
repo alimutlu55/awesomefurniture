@@ -100,3 +100,13 @@ test('legs · the hardware list names them: the leg, its colour, height and coun
   assert.equal(row('Adjustable leg', '200'), '2');
   assert.ok(Number(row('Screw', '4 × 16')) >= 16, 'four screws to a leg');
 });
+
+test('legs · a filler strip beside a piece on legs ends where the piece does, so the floor is seen past the feet', () => {
+  const { commands, piece, make } = room('sideboard');
+  piece.state.wallStrips = { left: 5 };
+  const strip = () => { const b = make().boards.find(b => b.strip?.part === 'face')!; return [b.y0, b.y1, b.cut.length]; };
+  assert.deepEqual(strip(), [0, 75, 75]);
+  assert.ok(commands.setLegs({ heightMm: 150 }));
+  assert.deepEqual(strip(), [15, 75, 60]);
+  assert.deepEqual(verifyPiece(S, make()), []);
+});

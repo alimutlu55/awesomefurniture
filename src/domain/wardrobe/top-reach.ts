@@ -34,6 +34,10 @@ export function topReachRefusal(studioCtx: StudioContext, design: EditorDesign, 
     ? TOP_IN_TWO : null;
 }
 
+/** Whether the top ends past the piece's sides: what stands beside a side there, a filler strip, would run into it. */
+export const topPastSides = (design: EditorDesign): boolean =>
+  !!savedTop(design, 'topSideReachMm') && carcassMaking(builtMethodKeys(design)['carcass']!).topOverSides;
+
 /** How far the piece's top stands out, as built. */
 export function topReach(studioCtx: StudioContext, design: EditorDesign): TopReach {
   const front = savedTop(design, 'topFrontReachMm'), side = savedTop(design, 'topSideReachMm') ?? 0;

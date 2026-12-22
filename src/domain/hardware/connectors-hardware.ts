@@ -280,10 +280,11 @@ export const SCREW_ENTRY: HardwareEntry = {
   name: 'Screw',
   unit: 'pc',
   mountsOn: ['plinth', 'drawer-box', 'side', 'partition'],
-  sizesMm: [40, 30, 14, 12, 6],
+  sizesMm: [50, 40, 30, 14, 12, 6],
   defaultVariant: '4x40',
   variantChoice: 'sizes',
   variants: [
+    { key: '4x50', name: '4 × 50 mm countersunk wood screw, through a board thicker than 30 mm', sizeLabel: '4 × 50', sizesMm: [50] },
     { key: '4x40', name: '4 × 40 mm countersunk wood screw', sizeLabel: '4 × 40', sizesMm: [40] },
     { key: '4x30', name: '4 × 30 mm drawer front fixing screw', sizeLabel: '4 × 30', sizesMm: [30] },
     { key: '4x14', name: '4 × 14 mm pan-head bracket screw', sizeLabel: '4 × 14', sizesMm: [14] },

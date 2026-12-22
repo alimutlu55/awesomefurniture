@@ -5,7 +5,7 @@ import type { FrontStyleDef } from '../../domain/wardrobe/front-styles';
 import type { Point2 } from './frame-geometry';
 import { inset, NO_LINES, shape, slab, type FrontAt, type FrontBuilder, type FrontParts, type Lines } from './front-parts-3d';
 import { frontRelief, recessedField, shadeFrontPart } from './front-relief-3d';
-import { boardSeed, boardUVs } from './board-geometry';
+import { boardSeed, boardUVs, type ScanPlace } from './board-geometry';
 import { addMirror, isMirror } from './mirror-surface';
 import { GROOVE_BUILDERS } from './front-grooves-3d';
 import { SLAT_BUILDERS } from './front-slats-3d';
@@ -128,18 +128,20 @@ export interface FrontMaterials {
 /**
  * A front (a door leaf, a kitchen door or drawer, a drawer's own front, a sliding board leaf) in its made style: one mesh
  * per material over `outline` (its own coordinates, cm), `t` thick and centred on `z`, added to `parent`. Returns its
- * first mesh, or null when the style is a plain slab: the caller's own box stands. `seed` places the board's grain.
+ * first mesh, or null when the style is a plain slab: the caller's own box stands. `seed` places the board's grain, `place`
+ * that of a front whose figure runs on from its neighbour's (running-figure.ts): the board its face is milled from.
  */
 export function styledPanel(outline: readonly Point2[], t: number, z: number, style: FrontStyleDef, materials: FrontMaterials | THREE.Material,
-  parent: THREE.Object3D, at: FrontAt & { readonly seed?: number } = AT_LEAF): THREE.Mesh | null {
+  parent: THREE.Object3D, at: FrontAt & { readonly seed?: number; readonly place?: ScanPlace | undefined } = AT_LEAF): THREE.Mesh | null {
   const shaped = styledFront(outline, t, style, at);
   if (!shaped) return null;
   const m: FrontMaterials = materials instanceof THREE.Material ? { face: materials } : materials;
-  const xs = outline.map(p => p.x), ys = outline.map(p => p.y), seed = at.seed ?? boardSeed(Math.min(...xs), Math.min(...ys), z);
+  const corner = [Math.min(...outline.map(p => p.x)), Math.min(...outline.map(p => p.y))] as const, seed = at.seed ?? boardSeed(...corner, z);
+  const place = at.place && { ...at.place, corner };
   const meshes = ([[shaped.face, m.face], [shaped.metal, m.metal?.() ?? m.face], [shaped.infill, style.infill ? m.infill?.(style.infill) ?? m.face : m.face]] as const)
     .filter((pair): pair is readonly [THREE.BufferGeometry, THREE.Material] => pair[0] !== null).map(([geometry, material]) => {
       if (geometry === shaped.face) frontRelief(material);
-      if (material.userData.board) boardUVs(geometry, seed, material.userData.grainDirection, material.userData.boardMapping);
+      if (material.userData.board) boardUVs(geometry, seed, material.userData.grainDirection, material.userData.boardMapping, geometry === shaped.face ? place : undefined);
       const mesh = new THREE.Mesh(geometry, material);
       mesh.position.z = z;
       mesh.castShadow = mesh.receiveShadow = true;

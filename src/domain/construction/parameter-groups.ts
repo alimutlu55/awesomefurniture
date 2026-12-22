@@ -41,6 +41,8 @@ export const PARAMETER_GROUPS = checkGroups([
     help: 'The back board, how it sits in its groove, and how far boards stop behind the front.' }),
   defineParameterGroup({ key: 'base', label: 'Plinth', order: 30,
     help: 'The plinth a floor-standing piece stands on: its height and how far it is set back.' }),
+  defineParameterGroup({ key: 'wallStrips', label: 'Filler strips', order: 35,
+    help: 'The strips that close the gap between a wardrobe or storage piece and the wall beside it or the ceiling.' }),
   defineParameterGroup({ key: 'fronts', label: 'Fronts', order: 40,
     help: 'Doors and drawer fronts: their thickness, the gaps around them and where the handles go.' }),
   defineParameterGroup({ key: 'interior', label: 'Interior', order: 50,

@@ -8,10 +8,13 @@ import { handleMcp, type McpCall, type McpServer, type McpTool } from '../infras
 import { agentDesignsFor } from '../infrastructure/supabase/agent-designs';
 import { memoryDesignStores, type AgentDesignStores } from '../application/spec/agent-design-store';
 import { agentGuide, type InspectCurrency } from './agent-design';
+import { furnitureOffer } from '../domain/furniture/furniture-offer';
+import { FITTING_KINDS } from '../domain/wardrobe/fittings';
+import { agentDesignGuide } from './agent-design-guide';
 import { agentActionsGuide, agentToolGuide, agentMeasurementsGuide } from './agent-mcp-guide';
 import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import { agentCatalog, type CatalogQuery } from './agent-catalog';
-import { CATALOG_TOPICS } from './agent-catalog-topics';
+import { CATALOG_TOPICS, studioSizes } from './agent-catalog-topics';
 import { applyActions, checkKept, designActions, makeKept, shareKept, startDesign, viewDesign, type DesignContext } from './agent-designs';
 import { API_AUDIENCE } from './api-features';
 
@@ -39,6 +42,10 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
   const readyRooms = features.on('furniture-sets') && features.on('room-templates');
   const ctx: DesignContext = { studioCtx, business: entry.id, store, origin, sketch, shareable: !!shares, readyRooms };
   const design = { type: 'string', description: 'The design id start_design gave.' };
+  const designGuide = () => {
+    const offer = furnitureOffer(studioCtx);
+    return agentDesignGuide({ units: offer.kitchenPresets.map(p => p.id), fittings: FITTING_KINDS.filter(offer.offersFitting), sizes: studioSizes(studioCtx) });
+  };
   const partFields = {
     piece: { type: 'integer', minimum: 1, description: 'A piece by its number in view_design.' },
     bay: { type: 'integer', minimum: 1, description: 'A bay of that piece, from 1 on the left.' },
@@ -59,13 +66,15 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     {
       name: 'guide', title: 'How to design here', reads: true,
       description: 'How to work with these tools, in one page: read it first. It says the units, how changes are made and taken back, how to read warnings and '
-        + 'fix findings, and what these tools do not do. With {"topic": "actions"}, every action there is, by the part it is done to. '
+        + 'fix findings, and what these tools do not do. With {"topic": "design"}, one way of working for anything built in, what there is to build with and why designs fail: read it before '
+        + 'you design. With {"topic": "actions"}, every action there is, by the part it is done to. '
         + 'With {"topic": "measurements"}, building from measurements: a plan drawn wall by wall, a piece built board by board, where anything stands. '
         + 'With {"topic": "spec"}, the design spec in full, for writing a whole design at once.',
-      inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['actions', 'measurements', 'spec'],
-        description: '"actions": every action there is. "measurements": building a plan and a piece from measurements. "spec": the design spec in full.' } } },
+      inputSchema: { type: 'object', properties: { topic: { type: 'string', enum: ['design', 'actions', 'measurements', 'spec'],
+        description: '"design": how anything built in is designed well. "actions": every action there is. "measurements": building a plan and a piece from measurements. "spec": the design spec in full.' } } },
       run: args => ({ value: args.topic === 'spec'
-        ? agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), studioCtx })
+        ? agentGuide({ priceEstimates: prices, readySets: features.on('furniture-sets'), readyRooms: features.on('room-templates'), readyLists: false, studioCtx })
+        : args.topic === 'design' ? designGuide()
         : args.topic === 'actions' ? agentActionsGuide() : args.topic === 'measurements' ? agentMeasurementsGuide()
         : agentToolGuide(entry.studio.name, { share: !features.agentTool('share') ? null : shares ? 'short' : 'long', check: features.agentTool('check'), readyRooms }) }),
     },
@@ -73,7 +82,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       name: 'catalog', title: 'What this studio offers', reads: true,
       description: 'Everything this studio offers, by topic: finishes (with colour, picture and the parts each fits), door styles, handles and their colours, '
         + 'sliding doors, hardware, fittings, storage pieces and kitchen units (with their sizes), sets, rooms, wall paints, fixtures, furnishings, building methods. '
-        + 'Without a topic it lists the topics. Filter by part, type, maker, words or the nearest colour; long lists come in pages.',
+        + 'Without a topic it lists the topics. Filter by part, type, maker, words (`search`) or the nearest colour; long lists come in pages.',
       inputSchema: { type: 'object', properties: {
         topic: { type: 'string', enum: CATALOG_TOPICS.map(t => t.key) },
         part: { type: 'string', description: 'Finishes: the part it is for: carcass, fronts, back, drawers, worktop, backsplash.' },
@@ -105,11 +114,13 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
     },
     {
       name: 'view_design', title: 'View a design', reads: true,
-      description: 'A design as it is now: a summary of the room and every piece, or one piece ("piece") or the room ("part": "room") in full, '
-        + 'with every bay, fitting, board and door space numbered, finishes, handles, doors, how it stands and its warnings; '
-        + 'the room with its corners, walls (ends, length, thickness, the rooms each side looks into), openings, enclosed rooms with their area, and each fixture and '
-        + 'furnishing numbered with where it stands. Sizes in cm. With "drawing": the plan from above ("plan") or one piece from the front ("front", with "piece"), as SVG.',
-      inputSchema: { type: 'object', required: ['design'], properties: { design, piece: partFields.piece, part: { type: 'string', enum: ['room'] },
+      description: 'A design as text, exact: what is inside a piece to a tenth of a millimetre, its place along a wall to a millimetre. '
+        + 'With nothing more, the short one: along every wall what stands, what hangs, its doors and windows and the '
+        + 'stretches that are free, then each piece with where it is, what it has inside, whether it is empty and its warnings. "part": "all" is everything in one answer: every board, '
+        + 'fitting, open space and front of every piece, finishes and handles. "piece" is one piece in full. "part": "room" is the plan: corners, walls, openings, rooms, '
+        + 'fixtures and furnishings. Sizes in cm. With "drawing": the plan from above ("plan") or one piece from the front ("front", with "piece"), as SVG.',
+      inputSchema: { type: 'object', required: ['design'], properties: { design, piece: partFields.piece,
+        part: { type: 'string', enum: ['room', 'all'], description: '"room": the plan in full; "all": the whole design in full, every piece with its inside, in one answer.' },
         drawing: { type: 'string', enum: ['plan', 'front'], description: 'Drawn instead of listed: "plan" the room from above, "front" a piece from the front (give "piece").' } } },
       run: run(args => viewDesign(ctx, args)),
     },
@@ -118,7 +129,7 @@ export function agentMcpServer({ catalog, entry }: RequestBusiness, origin: stri
       description: 'Every action possible now on the room, a wall, corner, opening or ceiling shape of it, a piece, or a bay, fitting, board or door of a piece: its fields, what each number may be and every value '
         + 'each choice takes there (or the catalog query for a long list), with an example; a choice\'s notes where a value would not come out as named; '
         + 'and the actions not possible now with the reason. With "piece": what is inside it to name next (bays, fittings per bay, boards, door spaces).',
-      inputSchema: { type: 'object', required: ['design'], properties: { design, ...partFields } },
+      inputSchema: { type: 'object', required: ['design'], properties: { design, ...partFields, add: { type: 'string', description: 'One thing the room\'s "add" takes ("wardrobe", "kitchen", "furnishing"…): each of its fields.' } } },
       run: run(args => designActions(ctx, args)),
     },
     {

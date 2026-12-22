@@ -92,7 +92,7 @@ async function main(): Promise<void> {
   }
   if(!new URLSearchParams(location.hash.slice(1)).has('spec')) return;
   let built:ReturnType<typeof checkSpec>|null=null;
-  try { built=checkSpec(here.studioCtx, specFromLink(location.hash), { sketch: features.on('sketch'), opening: true }); } catch { /* not a readable link */ }
+  try { built=checkSpec(here.studioCtx, specFromLink(location.hash), { sketch: features.on('sketch'), opening: true, planned: true }); } catch { /* not a readable link */ }
   analytics.track('shared_link_opened',{link_kind:'spec_hash',status:built?.project?'opened':'invalid',made:specLinkMade(url.search,location.hash)});
   if(built?.project) editor?.replaceDesign(built.project, url.searchParams.get('edit') === 'wardrobe');
   else editor?.notify('This design link could not be opened: '+(built && !built.result.ok ? built.result.problems.map(p=>p.message).join(' ') : 'it is not a design spec.'));
@@ -148,7 +148,7 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
   // A design link is still checked, so an assistant reading this page learns whether it builds.
   if(new URLSearchParams(location.hash.slice(1)).has('spec')) {
    let built:ReturnType<typeof checkSpec>|null=null;
-   try { built=checkSpec(here.studioCtx, specFromLink(location.hash), { sketch: features.on('sketch') }); } catch { /* not a readable link */ }
+   try { built=checkSpec(here.studioCtx, specFromLink(location.hash), { sketch: features.on('sketch'), planned: true }); } catch { /* not a readable link */ }
    say('p',built?.result.ok ? 'This design link builds: '+built.result.report.wardrobes.length+' wardrobe(s). It opens in a browser with 3D.'
     : 'This design link cannot be built: '+(built && !built.result.ok ? built.result.problems.map(p=>p.path+': '+p.message).join(' ') : 'it is not a design spec.'));
   }

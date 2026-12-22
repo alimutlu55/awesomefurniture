@@ -23,8 +23,10 @@ type Ports = {
     limits: Pick<ParameterLimits, 'refusal'>;
     /** The materials the business offers: a drawer's stock is chosen among them (B78). */
     materials(): readonly import('../../domain/materials/decor-types').BoardDecorSKU[];
+    /** Makes a change of boards, the doors staying as they are. */
+    keepFronts(fn: () => void): void;
 };
-export function createLayoutCommands({ getDesign, effects, rules, limits, materials, studioCtx }: Ports) {
+export function createLayoutCommands({ getDesign, effects, rules, limits, materials, keepFronts, studioCtx }: Ports) {
     /** Plan one bay. `height` overrides the outer height for bays under a lower top. */
     const { planSectionChange } = createSectionChangePlan({ studioCtx });
     const { resolveDrawerStockForItems } = createBoardFinishes({ studioCtx });
@@ -58,9 +60,11 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         const drawerStock = resolveDrawerStockForItems(getDesign(), proposal.sections[0]!.items, limits, materials());
         if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return; }
         if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction });
-        getDesign().secs[i] = structuredClone(proposal.sections[0]!.items);
-        getDesign().dividers = getDesign().dividers.filter(d => d.i !== i).concat(proposal.dividers.map(d => ({ ...d, i })));
-        Object.assign(getDesign(), withStrongShelves(studioCtx, getDesign(), i));
+        keepFronts(() => {
+            getDesign().secs[i] = structuredClone(proposal.sections[0]!.items);
+            getDesign().dividers = getDesign().dividers.filter(d => d.i !== i).concat(proposal.dividers.map(d => ({ ...d, i })));
+            Object.assign(getDesign(), withStrongShelves(studioCtx, getDesign(), i));
+        });
         getDesign().space = null;
         getDesign().proposal = null;
         getDesign().profile.engaged = true;
@@ -75,16 +79,18 @@ export function createLayoutCommands({ getDesign, effects, rules, limits, materi
         // bay boundaries do not shift by floating-point noise.
         const current = rules.widths(), sameBays = p.sections.length === getDesign().n && p.sections.every((s, i) => Math.abs(s.width - current[i]!) < .01);
         const opened = openFloorsOf(getDesign()).size, cables = cablesAt(p.sections.map(s => s.width));
-        getDesign().n = p.sections.length;
-        setCableHoles(getDesign(), cables);
-        if (!sameBays) getDesign().wt = p.sections.map(s => s.width).concat([100, 100, 100, 100, 100, 100]).slice(0, 6);
-        getDesign().secs = p.sections.map(s => structuredClone(s.items)).concat([[], [], [], [], [], []]).slice(0, 6);
+        keepFronts(() => {
+            getDesign().n = p.sections.length;
+            setCableHoles(getDesign(), cables);
+            if (!sameBays) getDesign().wt = p.sections.map(s => s.width).concat([100, 100, 100, 100, 100, 100]).slice(0, 6);
+            getDesign().secs = p.sections.map(s => structuredClone(s.items)).concat([[], [], [], [], [], []]).slice(0, 6);
+            getDesign().dividers = structuredClone(p.dividers ?? []);
+            // The plan is drawn in the piece's own boards: a bay whose things bend them gets thicker ones, as a workshop gives it.
+            Object.assign(getDesign(), withStrongShelves(studioCtx, getDesign()));
+        });
         getDesign().sel = selected;
         getDesign().item = -1;
         getDesign().divider = -1;
-        getDesign().dividers = structuredClone(p.dividers ?? []);
-        // The plan is drawn in the piece's own boards: a bay whose things bend them gets thicker ones, as a workshop gives it.
-        Object.assign(getDesign(), withStrongShelves(studioCtx, getDesign()));
         getDesign().space = null;
         getDesign().proposal = { title: p.title, summary: p.summary };
         getDesign().profile.engaged = true;

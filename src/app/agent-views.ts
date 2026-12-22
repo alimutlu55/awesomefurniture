@@ -96,6 +96,11 @@ export function frontSvg(piece: WardrobeReport): string {
       ? text(left + b.width + size, y(floor + b.bottom + b.height / 2), size * .8, `b${b.board}`, SOFT)
       : text(left + b.width - size * 1.2, y(floor + b.bottom + b.height) - size * .7, size * .8, `b${b.board}`, SOFT));
   }
+  // Its filler strips, outside its width and over its height, as wide as the gaps they close.
+  const { left = 0, right = 0, top = 0 } = piece.strips ?? {}, strip = `fill="${FILL}" stroke="${INK}" stroke-width=".8"`;
+  if (left) body.push(box(-left, 0, left, piece.top[0]![1], strip));
+  if (right) body.push(box(piece.width, 0, right, piece.top.at(-1)![1], strip));
+  if (top) body.push(box(-left, piece.height, left + piece.width + right, top, strip));
   // A top of its own: its thickness, and its ends where they stand out past the sides.
   const own = piece.topBoard;
   if (own) body.push(box((piece.width - own.overallWidth) / 2, piece.height - own.thicknessMm / 10, own.overallWidth, own.thicknessMm / 10, `fill="#ffffff" stroke="${INK}"`));

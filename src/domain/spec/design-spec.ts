@@ -151,12 +151,17 @@ export interface SpecWardrobe {
   /** How it is built, by method family a person chooses (construction/method-registry.ts `inMake`: the carcass, the
    * joints, the back): a method the business offers that can build it, as Make's switches set it. */
   readonly methods?: Readonly<Record<string, string>> | undefined;
+  /** Its filler strips to the walls beside it and the ceiling (wall-strips.ts): each as wide as the gap it closes (cm), or
+   * true for the gap there is, else the usual width. Where the gap is another one, the carcass gives way on that side. */
+  readonly strips?: Readonly<Partial<Record<import('../wardrobe/wall-strips').StripSide, number | true | undefined>>> | undefined;
   /** Its doors: none (open, the default), hinged, or glass. */
   readonly doors?: 'none' | 'hinged' | 'glass' | undefined;
   /** Its fronts: style, overlay, reveal and per-opening settings (FRONT_STYLES, FRONT_OVERLAYS, the frontReveal parameter's range). */
   readonly fronts?: import('../wardrobe/front-styles').DesignFronts | undefined;
   /** Its handles (HANDLES, HANDLE_FINISHES): kind, centre-to-centre size in mm (or "full"), finish. */
   readonly handle?: { readonly kind?: string | undefined; readonly size?: number | 'full' | undefined; readonly finish?: string | undefined } | undefined;
+  /** Who uses it, where that is not the person the home is for (PIECE_USERS): it starts at heights that suit them. */
+  readonly usedBy?: import('../ergonomics/piece-users').PieceUser | undefined;
   /** What is done to it after everything above is built, one action each, in order (SPEC_STEPS): add, change or take
    * out a fitting, set a bay's width, a part's finish, a door. Each step is the editor's own command and is refused as
    * the editor refuses it. */
@@ -165,9 +170,11 @@ export interface SpecWardrobe {
 
 /** A storage piece that is not a wardrobe (PIECE_PRESETS: a chest of drawers, a sideboard, a TV unit...), built as its
  * preset builds it at the size asked; its fronts, handles and steps as a wardrobe's. */
-export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'methods' | 'steps'> {
+export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'methods' | 'strips' | 'usedBy' | 'steps'> {
   /** The preset by id. */
   readonly piece: string;
+  /** How high its underside hangs off the floor, for one that hangs on its wall. */
+  readonly bottom?: number | undefined;
   /** Its empty carcass, not the piece as the preset builds it. */
   readonly empty?: boolean | undefined;
   /** What its shelves are for, where that is not what its preset's are (a bookcase for sports kit): built strong enough for it. */
@@ -182,8 +189,12 @@ export type SpecPanel = number | true;
 export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'methods' | 'steps'> {
   /** The kitchen preset by id. */
   readonly unit: string;
+  /** How high its underside hangs off the floor (a wall unit or shelf); left out, as high as the studio hangs one. */
+  readonly bottom?: number | undefined;
   /** Empty: without the fittings its preset comes with. */
   readonly empty?: boolean | undefined;
+  /** The kind of hob a hob, or a cabinet with one built in, has (kitchen/hob-kinds.ts). */
+  readonly hob?: string | undefined;
   /** Its end panels, as Size sets them (Left panel, Right panel): each side's thickness in cm, 0 none, or `true` for the
    * unit's own (`endPanelWidthOf`: the workshop's end panel, else its carcass board). A panel stands outside the unit's
    * width, so a unit with a left panel against a wall starts that far from it. */
@@ -193,6 +204,8 @@ export interface SpecKitchenUnit extends Pick<SpecWardrobe, 'openingStops' | 'ag
 /** A change to a piece the design already has, by its number in the report. */
 export interface SpecEdit extends Pick<SpecWardrobe, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'steps'> {
   readonly piece: number;
+  /** How high its underside hangs off the floor: a piece that hangs on its wall. */
+  readonly bottom?: number | undefined;
   /** Takes the piece out. */
   readonly remove?: boolean | undefined;
 }
@@ -237,6 +250,9 @@ export interface DesignSpec {
   /** Changes to pieces already there: those of the design a person has open (the page's `change`), before the spec's
    * own pieces are added. */
   readonly edit?: readonly SpecEdit[] | undefined;
+  /** Pieces made as long as their wall has room for once all else is built, each by its number: those the design had, then
+   * this spec's own in the order they are built. A kitchen cabinet's whole row is fitted. */
+  readonly fit?: readonly number[] | undefined;
 }
 
 /** Why part of a spec could not be built: where in the spec (`wardrobes[0].from`) and what to do. */

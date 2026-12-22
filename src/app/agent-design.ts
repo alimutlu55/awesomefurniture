@@ -1,11 +1,10 @@
-import { leastBoard } from '../domain/kitchen/on-worktop';
 import { mendedCode } from './link-code';
-import { buildFromSpec, createSpecOffer } from '../application/spec/build-from-spec';
-import { ROOM_STEPS } from '../application/spec/room-steps';
-import { WALL_FINISHES } from '../domain/studio/studio-paint';
-import { FINISHES, FIXTURES } from '../domain/studio/fixtures/fixture-kinds';
-import { FURNISHINGS, FURNISHING_FINISHES } from '../domain/studio/furnishings/furnishing-kinds';
+import { type AlsoDone, buildFromSpec, createSpecOffer } from '../application/spec/build-from-spec';
 import type { EditorScene } from '../application/projects/editor-scene';
+import { planningProblems } from '../application/spec/agent-planning';
+import { createPresetWidths } from '../application/spec/preset-width';
+import { stacked } from './agent-examples';
+import { piecesGuide } from './agent-pieces-guide';
 import { specStepsGuide } from '../application/spec/spec-steps';
 import { type MakeReport, createMakeReport } from '../application/spec/make-report';
 import { notReachedGuide } from '../application/spec/agent-reach';
@@ -14,6 +13,7 @@ import { createEditorMapper } from '../application/projects/editor-mapper';
 import { designInput } from '../application/engine/engine-service';
 import { type EngineReport, createEngineReport } from '../application/engine/engine-report';
 import { PERSON_HEIGHT, WORKING_HEIGHTS, workingHeight } from '../domain/ergonomics/working-heights';
+import { PIECE_USERS, settledUser } from '../domain/ergonomics/piece-users';
 import type { StudioContext } from '../domain/catalog/studio-context';
 import type { ProjectDocument } from '../domain/project/project';
 import type { DesignSpec, SpecProblem } from '../domain/spec/design-spec';
@@ -22,13 +22,13 @@ import { createDesignSpecCodec } from '../infrastructure/serialization/design-sp
 import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../domain/studio/studio-ceiling';
 import { SHAPE_TEMPLATES } from '../domain/wardrobe/shape/shape-templates';
-import { POSSESSIONS } from '../domain/wardrobe/possessions';
 import { MAX_LEAVES, styleOverlays } from '../domain/wardrobe/front-styles';
 import { limitValues } from '../domain/construction/parameter-limit';
 import { FURNITURE } from '../domain/furniture/furniture';
 import { HINGE_SOURCE } from '../domain/wardrobe/hinges';
 import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
 import { METHODS } from '../domain/construction/methods';
+import { WALL_STRIP_MM } from '../domain/wardrobe/wall-strips';
 
 /**
  * What an agent designs with, for the studio context it is given: the guide, a spec checked and built, its design check
@@ -43,11 +43,14 @@ export const EXAMPLE_SPEC: DesignSpec = {
   specVersion: 1, name: 'Under the stairs',
   room: { width: 380, depth: 115, height: 260, openings: [{ wall: 4, kind: 'door', width: 80 }] },
   ceilings: [{ wall: 1, shape: 'landing', points: [[95, 205], [185, 205], [320, 105], [380, 105]] }],
-  wardrobes: [{ against: 1, fill: true, for: { short: 20, pants: 10 } }],
+  wardrobes: [{ against: 1, fill: true, steps: [{ do: 'bays', count: 5 }, ...stacked(1, ['short', 90], ['short', 90]), ...stacked(2, ['pants', 75], ['short', 105]),
+    ...stacked(3, ['drawer', 24], ['drawer', 24], ['folded', 33], ['folded', 33], ['folded', 33]), ...stacked(4, ['shoe', 20], ['shoe', 20], ['shoe', 20], ['folded', 38], ['folded', 38]),
+    ...stacked(5, ['drawer', 30], ['drawer', 30], ['folded', 35])] }],
 };
 
 /** A small design and the link path that opens it, for assistants that cannot run JavaScript. */
-export const LINK_EXAMPLE: DesignSpec = { specVersion: 1, room: { template: 'bedroom' }, wardrobes: [{ against: 1, width: 240, for: { short: 30, shoes: 10 } }] };
+export const LINK_EXAMPLE: DesignSpec = { specVersion: 1, room: { template: 'bedroom' }, wardrobes: [{ against: 1, width: 150,
+  steps: [{ do: 'bays', count: 2 }, ...stacked(1, ['short', 90], ['short', 90]), ...stacked(2, ['long', 180])] }] };
 export const LINK_EXAMPLE_PATH = '/#spec=' + encodeURIComponent(JSON.stringify(LINK_EXAMPLE));
 
 /** The spec in a design link: JSON as written (URL-encoded or not), or base64url JSON (what `link()` makes). */
@@ -67,73 +70,12 @@ export function specLinkMade(search: string, hash: string): 'site' | 'tool' | 'w
   return value.startsWith('{') ? 'written' : 'tool';
 }
 
-/** The parts of the guide for what is not a wardrobe: storage pieces, kitchen units and the room's own, each with the
- * names the business offers (\`known\`) or the registry holds. A part with nothing offered is left out. */
-function piecesGuide(studioCtx: StudioContext): string {
-  const storage = studioCtx.offered('piece-presets'), kitchen = studioCtx.offered('kitchen-presets');
-  const ids = (items: readonly { id: string }[]) => items.map(item => `\`${item.id}\``).join(', ');
-  const named = (items: readonly { id: string; label: string }[]) => items.map(item => `\`${item.id}\` (${item.label})`).join(', ');
-  const finishes = <G extends string>(groups: readonly G[], all: Readonly<Record<G, readonly { id: string }[]>>) => groups.map(g => `${g}: ${all[g].map(f => f.id).join(', ')}`).join('; ');
-  return [
-    storage.length ? `## Storage pieces (\`storage[]\`)
-\`{ "piece": "chest", "against": 1, "from": 20 }\`: a storage piece built as its preset builds it, at its own size unless you give
-\`width\`, \`height\`, \`depth\` (each preset has its own limits; a problem names them). \`"empty": true\` is its bare carcass.
-Its shelves are for its usual things (books in a bookcase, plates in a sideboard) and it is built to hold them at the
-width you give; \`"keeps"\` says another use, by the same names as a fitting's \`purpose\`.
-Against a wall with \`from\`, or on the open floor. Its \`doors\`, \`fronts\`, \`handle\` and \`steps\` are a wardrobe's.
-- \`piece\`: ${named(storage)}.` : '',
-    kitchen.length ? `## Kitchen units (\`kitchen[]\`)
-\`{ "unit": "base", "against": 1, "from": 0 }\` then \`{ "unit": "drawers" }\`, \`{ "unit": "sink-top" }\`: units in order along their
-runs. One with \`against\` stands on that wall (\`from\` its left side; left out, the wall's free stretch); one without joins
-the unit before it, as Add cabinet does: a base unit beside it, a wall unit above the run.
-A sink or a hob is always on a worktop, with ${leastBoard()} cm of it or more on every side. Given no place, it goes where it is best on the
-worktop of the unit before it, once every cabinet stands; where no worktop has room, a base cabinet comes with it and the
-report says so. Given \`from\` or \`place\`, it stands there along the worktop, in the middle of its depth; off the worktop it is
-refused with the nearest that works. A change to the cabinet under it takes it along.
-\`width\`, \`height\`, \`depth\` within the unit's own limits. \`"empty": true\` leaves its fittings out. A unit starts without
-doors: hang them with the \`doors\` or \`door-on\` step; fit an oven, a dishwasher or drawers with \`add-fitting\`; set the
-worktop, backsplash and fronts with \`finish\`. The worktop and plinth run along units that stand side by side.
-\`panels\`: \`{ "left": 1.8, "right": 1.8 }\`, its end panels in cm (Size's Left panel and Right panel): a board on a side at
-the end of a run (against a wall, in the open, or where a tall unit meets the worktop). It stands outside the unit's width, so
-start a unit with a left panel against a wall that far from it; units beside it stand past it. Never an installation strip
-or an End/Separator pane for this.
-- \`unit\`: ${named(kitchen)}.` : '',
-    `## A plan drawn by its measurements (\`room.outline\`, \`room.walls\`)
-Instead of \`width\` and \`depth\`: \`{ "height": 260, "thickness": 20, "outline": [[0, 0], [900, 0], [900, 600], [0, 600]],
-"walls": [{ "from": [500, 0], "to": [500, 600], "thickness": 10 }] }\`. Points are \`[x, z]\` on the floor in centimetres, x to
-the right and z down the page of a floor plan. \`outline\` is the corners of the outer walls in order, each on its wall's
-centre line: wall 1 runs from the first corner to the second, and so on round. \`walls\` are drawn from point to point at
-any angle, numbered after the outline's, each with its own \`thickness\` and \`height\`: the walls between rooms, or a whole
-plan without an outline. A wall that ends on another joins it there, and walls that close a loop make a room: the report
-lists the corners, every wall with its two corners, and the rooms with their area.
-- A wall has two faces: its front, which \`from\` is measured on, and its back. \`"side": "back"\` on a wardrobe, storage
-  piece, kitchen unit or \`edit\` stands it on the back face, in the room behind the wall.
-- \`openings[]\` take \`wall\` and \`from\`, or \`"at": [x, z]\`: the wall under that point.
-- \`place\` (\`x\`, \`z\`, \`turn\` in degrees, 0 facing +z) stands a wardrobe, a storage piece or a furnishing anywhere on the
-  floor at any angle; on an \`edit\` it moves the piece there. The report gives every piece's \`x\`, \`z\` and \`turn\`.
-
-## The room's own (\`room\`, \`ceilings\`)
-- \`room.steps\`, run in order before anything is added: ${ROOM_STEPS.map(step => `\`${step.key}\` (${Object.keys(step.fields).join(', ')}): ${step.does}`).join(' ')}
-  Walls keep their numbers; a new one takes the next number (the report lists them).
-- \`room.paint\`: \`{ "wall": 2, "color": "#637380", "finish": "satin" }\`; without \`wall\`, every wall. Finishes: ${WALL_FINISHES.map(f => `\`${f.id}\``).join(', ')}.
-- \`room.fixtures\`, on a wall (\`wall\`, \`at\` its middle from the wall's left end; left out, the free place nearest the wall's
-  middle): \`kind\`, \`type\`, \`setup\`, \`width\`, \`depth\`, \`height\`, \`finish\` by group.
-${FIXTURES.map(f => `  - \`${f.key}\` (${f.name}): types ${ids(f.types)}${'setups' in f && f.setups ? `; setups ${ids(f.setups)}` : ''}; finishes ${finishes(f.finishes, FINISHES)}.`).join('\n')}
-- \`room.furnishings\`, on the floor, placed after the furniture where there is room (\`wall\` to put its back against one,
-  or \`place\` for its own x, z and turn): \`kind\`, \`type\`, \`width\`, \`depth\`, \`height\`, \`turn\` (degrees), \`finish\` by group.
-${FURNISHINGS.map(f => `  - \`${f.key}\` (${f.name}): types ${ids(f.types)}; finishes ${finishes(f.finishes, FURNISHING_FINISHES)}.`).join('\n')}
-- \`ceilings[].flip\`: \`true\` turns it end for end along its wall.
-- The report lists every piece under \`wardrobes\` with its \`kind\` (a wardrobe, a storage preset, \`kitchen:\` and its unit), and the
-  room's \`fixtures\` and \`furnishings\`.`,
-  ].filter(Boolean).join('\n\n');
-}
-
 /** Ready-made furniture (\`sets[]\`) and ready-made rooms, as the business offers them with their features on (the
  * \`furniture-sets\` and \`room-templates\` collections). A room is written out as the spec it is, to start from and change. */
 /** A room template's spec as an agent writes it: its name (the business's for it) beside its version. */
 const roomSpec = ({ specVersion, ...rest }: RoomTemplate['spec'], name: string) => ({ specVersion, name, ...rest });
 
-function readyGuide(studioCtx: StudioContext, sets: boolean, rooms: boolean): string {
+function readyGuide(studioCtx: StudioContext, sets: boolean, rooms: boolean, listed: boolean): string {
   const offeredSets = sets ? studioCtx.offered('furniture-sets') : [], offeredRooms = sets && rooms ? studioCtx.offered('room-templates') : [];
   if (!offeredSets.length) return '';
   const setLines = offeredSets.map(entry => `  - \`${entry.id}\` (${entry.label}): ${entry.item.description}`).join('\n');
@@ -145,8 +87,7 @@ between bookcases), each piece built by the same commands as one written out. It
 row to the wall's free length; \`lengths\` sets each row's length in order (its pieces' widths share it); \`"mirrored": true\`
 builds it the other way round (an L turning at the right end instead of the left); without a wall,
 \`place\` (\`x\`, \`z\`, \`turn\`) stands it on the open floor. The report lists each piece it built, to change with \`edit\`.
-- \`set\`:
-${setLines}${roomLines ? `
+- \`set\`:${listed ? '\n' + setLines : ' catalog {"topic": "sets"} lists them'}${!listed && roomLines ? '\n- A ready-made room with its sets in it: catalog {"topic": "rooms"}.' : roomLines ? `
 
 ## Ready-made rooms
 Each is a spec: start from it and change what the person wants (the room's sizes, a set's \`lengths\`, a finish, a piece).
@@ -180,8 +121,10 @@ function frontNames(studioCtx: StudioContext) {
 
 /** The guide, with every allowed name read from the registries, every front item from what the studio context offers,
  * and the reveals from what its limits allow a new wardrobe (B69). */
-export function agentGuide({ priceEstimates = true, readySets = true, readyRooms = true, studioCtx }: {
+export function agentGuide({ priceEstimates = true, readySets = true, readyRooms = true, readyLists = true, studioCtx }: {
   readonly priceEstimates?: boolean; readonly readySets?: boolean; readonly readyRooms?: boolean; readonly studioCtx: StudioContext;
+  /** The ready-made sets and rooms listed one by one; where there is a catalog tool, that lists them. */
+  readonly readyLists?: boolean;
 }): string {
   const fronts = frontNames(studioCtx);
   const reveals = limitValues(studioCtx.limits.limitFor(studioCtx, 'frontReveal', FURNITURE[0]!.newDesign(studioCtx)));
@@ -245,7 +188,7 @@ Without JavaScript, give a link instead (above): \`#spec=\` with the JSON, URL-e
    width, distance from the wall's left end); stairs, landings, sloped ceilings or boxes coming down (which
    wall, heights at points along it); what the person wants to store, with counts; and how tall they are (\`personHeight\`).
 2. Write a spec, \`check\` it, fix every problem (each has a \`path\` and says what to do), then \`build\` it.
-3. Read the report: gaps, what each wardrobe holds of what was asked, its fittings, boards and doors, warnings. Adjust
+3. Read the report: gaps, each piece's fittings, boards and doors, warnings. Adjust
    the spec, or add \`steps\` for one change at a time (below), and build again.
 ${inspectStep}
 
@@ -253,7 +196,7 @@ ${inspectStep}
 - Centimetres. Walls are numbered from 1: 1 is the back (the wardrobe wall), 2 right, 3 front, 4 left.
 - "from" along a wall is measured inside the room from the wall's left end, as you face the wall.
 - A wardrobe \`against\` a wall fills its free stretch unless you give a \`width\` (and \`from\` to place it).
-  Under stairs or a slope it takes the ceiling's shape. \`for\` plans its fittings with Auto design.
+  Under stairs or a slope it takes the ceiling's shape. It starts open and empty: \`steps\` or a \`layout\` set out its inside.
 
 ## Who it is for (\`personHeight\`, \`maxReach\`)
 \`"personHeight": 165\` at the top of the spec: how tall the person is who uses the furniture most, in cm (${PERSON_HEIGHT.least} to ${PERSON_HEIGHT.most}). What
@@ -265,6 +208,9 @@ wins, and a unit joining a run takes the run's height. \`maxReach\` (cm) follows
 otherwise. Pieces already in the design keep their height unless \`"fitHeights": true\` sets the kitchens, desks and benches
 there to those heights, or as near them as each can be made. In \`change(spec)\`, \`null\` takes either figure off again. The report reads it
 all back under \`person\`.
+A wardrobe or a storage piece may be for someone else: ${PIECE_USERS.map(user => `\`"usedBy": ${JSON.stringify(settledUser({ key: user.key }))}\` (${user.label.toLowerCase()})`).join(', ')}. A new
+one starts at their height (a child's desk is made low), and its comfort notes are worked out for them. The step \`used-by\` says it of a piece already there: its size stays, and \`working-height\` sets a desk or a bench to
+what its comfort note names. A kitchen is the whole home's.
 
 ## Names
 Built-in rooms (\`room.template\`):
@@ -276,20 +222,17 @@ ${list(CEILING_SHAPES)}
 Wardrobe tops (\`wardrobes[].shape\`):
 ${list(SHAPE_TEMPLATES)}
 
-What wardrobes hold (\`wardrobes[].for\`, counts):
-${POSSESSIONS.map(p => `- \`${p.key}\`: ${p.label}`).join('\n')}
-
-## A wardrobe drawn from the front (\`wardrobes[].layout\`, instead of \`for\`)
+## A wardrobe drawn from the front (\`wardrobes[].layout\`)
 A tree of boards, as a person draws it: \`{ "axis": "v" | "h", "at": cm, "a": ..., "b": ... }\` is an upright (\`v\`) or a board
 across (\`h\`) through the whole space it is drawn in, \`at\` its centre line (from the inside of the left side, or from the
 top of the base board); \`a\` is left of it or below, \`b\` right or above. A space is \`{ "fill": "empty" | "shelves" |
 "drawers" | "rail", "count": n, "front": "open" | "door" | "pair", "hinge": "left" | "right" }\`. Full-height uprights from
 the top make the bays (at most 6). \`"floor": "open"\` on the space at a bay's foot leaves its floor board out (a desk's knee space). Each space's door follows its \`front\`; \`fronts\` keeps the style, overlay and reveal.
 
-${piecesGuide(studioCtx)}${readyGuide(studioCtx, readySets, readyRooms)}
+${piecesGuide(studioCtx)}${readyGuide(studioCtx, readySets, readyRooms, readyLists)}
 
 ## One change at a time (\`steps\` on a wardrobe, a storage piece, a kitchen unit or an \`edit\`): what a person does in the editor
-After a piece is set out (a wardrobe by \`for\`, a \`layout\`, or empty; a storage piece or kitchen unit by its preset), \`steps\` are run on it in order, each by the editor's own
+After a piece is set out (a wardrobe by a \`layout\`, or empty; a storage piece or kitchen unit by its preset), \`steps\` are run on it in order, each by the editor's own
 command: \`{ "do": "add-fitting", "bay": 1, "kind": "drawer" }\`. To change a design, add steps to its spec and build it
 again; the same spec always builds the same design. A step the editor refuses comes back as a problem at its path
 (\`wardrobes[0].steps[2]\`) with the editor's reason, and the steps after it are not run.
@@ -308,7 +251,7 @@ what changes: \`edit\` is a list of \`{ "piece": n, ... }\` with a new \`width\`
 one already there by its number in the report (its \`type\`, \`setup\`, sizes, \`turn\`, \`finish\`, or \`"remove": true\`) and one
 with a \`kind\` is added; \`ceilings\` adds one. Then \`save()\` keeps it in the person's designs.
 
-## What only the person does (paid with their credits: say so, and give them the link)
+## What only the person does (say so, and give them the link)
 ${notReachedGuide()}
 
 ## Doors, fronts and handles (on a wardrobe)
@@ -329,25 +272,37 @@ Left out, each piece is built the business's usual way. A method the business do
 be built with, is refused at its path (\`wardrobes[0].methods.carcass\`) with the reason.
 ${methodsGuide()}
 
+## Filler strips (\`strips\` on a wardrobe or a storage piece)
+\`"strips": { "left": true, "right": true, "top": 5 }\`: narrow boards in the fronts' colour that close the gap to the wall on
+its left, on its right, or to the ceiling, ${WALL_STRIP_MM.min / 10} to ${WALL_STRIP_MM.max / 10} cm wide and cut on site to follow it. \`true\` takes the gap there is, else the usual
+width. The piece's \`width\` and \`height\` stay its carcass: between two walls, give no width and both strips, and the carcass is
+what is left. Each strip keeps to its wall: when an edit changes the gap, the strip changes with it, and one whose gap is gone is
+taken off, said in the piece's \`warnings\`. Kitchen units take none.
+
 ## Example
+How a whole spec is written, a sloped ceiling with it, and not what to design:
 \`\`\`json
-${JSON.stringify(EXAMPLE_SPEC, null, 2)}
+${JSON.stringify(EXAMPLE_SPEC).replaceAll('},{"', '},\n {"').replaceAll('],"', '],\n"')}
 \`\`\`
 `;
 }
 
 /** Checks and builds a spec under the studio context without touching any editor. */
 export function checkSpecFor(studioCtx: StudioContext, value: unknown,
-  { id, ...options }: { readonly sketch?: boolean; readonly onto?: EditorScene | undefined; readonly id?: string; readonly opening?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
+  { id, planned, ...options }: { readonly sketch?: boolean; readonly onto?: EditorScene | undefined; readonly id?: string; readonly opening?: boolean;
+    /** A design a person already has (a link, a ready-made room): what Auto design planned in it stays. */ readonly planned?: boolean } = {}): { result: AgentResult; project?: ProjectDocument; also?: readonly AlsoDone[] } {
   // The business's offer and the items it knows, from one catalog: the codec and the build read the same items, a kind,
-  // shape or drawn fitting it does not offer is refused by path, and Auto design keeps to it.
+  // shape or drawn fitting it does not offer is refused by path.
   const offer = createSpecOffer(studioCtx);
   let spec: DesignSpec;
   try { spec = createDesignSpecCodec({ studioCtx: offer.studioCtx }).parseDesignSpec(value); } catch (e) {
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
+  // A link someone was given opens with what it says, one at a width its inside does not go in too.
+  const refused = planned ? [] : [...planningProblems(spec), ...options.opening ? [] : createPresetWidths(offer).presetWidthProblems(spec)];
+  if (refused.length) return { result: { ok: false, problems: refused } };
   const built = buildFromSpec(spec, id ?? 'agent-' + Date.now().toString(36), { ...options, offer });
-  return built.ok ? { result: { ok: true, report: built.report }, project: built.project } : { result: { ok: false, problems: built.problems } };
+  return built.ok ? { result: { ok: true, get report() { return built.report; } }, project: built.project, also: built.also } : { result: { ok: false, problems: built.problems } };
 }
 
 export type InspectCurrency = 'pln' | 'eur' | 'usd';

@@ -2380,6 +2380,24 @@
       ],
       "retired": [],
       "defaults": {}
+    },
+    "hob-kinds": {
+      "known": [
+        "induction | Induction | platform",
+        "ceramic | Ceramic | platform",
+        "gas | Gas | platform"
+      ],
+      "offered": [
+        "induction",
+        "ceramic",
+        "gas"
+      ],
+      "retired": [],
+      "defaults": {
+        "starting": {
+          "kitchen": "induction"
+        }
+      }
     }
   },
   "parameters": {
@@ -2886,6 +2904,72 @@
       },
       "starts": {
         "kitchen": 100
+      }
+    },
+    "inductionHoodGap": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 500
+      }
+    },
+    "ceramicHoodGap": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 550
+      }
+    },
+    "gasHoodGap": {
+      "limit": {
+        "kind": "range",
+        "min": 450,
+        "max": 1000,
+        "step": 1
+      },
+      "starts": {
+        "kitchen": 650
+      }
+    },
+    "wallStripSide": {
+      "limit": {
+        "kind": "range",
+        "min": 30,
+        "max": 150,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 50
+      }
+    },
+    "wallStripTop": {
+      "limit": {
+        "kind": "range",
+        "min": 30,
+        "max": 150,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 50
+      }
+    },
+    "wallStripOver": {
+      "limit": {
+        "kind": "range",
+        "min": 5,
+        "max": 30,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 15
       }
     },
     "topThickness": {
@@ -3931,7 +4015,7 @@
     "deskPieceDefaultHeight": {
       "limit": {
         "kind": "range",
-        "min": 600,
+        "min": 510,
         "max": 3000,
         "step": 1
       },
@@ -5636,18 +5720,18 @@
     "deskPieceMinHeight": {
       "limit": {
         "kind": "range",
-        "min": 600,
+        "min": 510,
         "max": 3000,
         "step": 1
       },
       "starts": {
-        "wardrobe": 600
+        "wardrobe": 510
       }
     },
     "deskPieceMaxHeight": {
       "limit": {
         "kind": "range",
-        "min": 600,
+        "min": 510,
         "max": 3000,
         "step": 1
       },

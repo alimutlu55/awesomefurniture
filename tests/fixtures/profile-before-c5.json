@@ -298,6 +298,27 @@
         "kitchen": 100
       }
     },
+    "inductionHoodGap": {
+      "min": 450,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 500
+      }
+    },
+    "ceramicHoodGap": {
+      "min": 450,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 550
+      }
+    },
+    "gasHoodGap": {
+      "min": 450,
+      "max": 1000,
+      "defaults": {
+        "kitchen": 650
+      }
+    },
     "topThickness": {
       "min": 18,
       "max": 40,
@@ -3701,6 +3722,19 @@
         "pieces": {
           "wardrobe": "tapered-leg",
           "kitchen": "tapered-leg"
+        }
+      }
+    },
+    "hob-kinds": {
+      "allow": [
+        "induction",
+        "ceramic",
+        "gas"
+      ],
+      "declined": [],
+      "defaults": {
+        "starting": {
+          "kitchen": "induction"
         }
       }
     }

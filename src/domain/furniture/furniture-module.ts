@@ -70,6 +70,9 @@ export interface FurnitureModule {
   /** Its pieces may have sliding doors (sliding-doors.ts): a wardrobe's or storage piece's; a kitchen unit takes hinged
    * or lift-up fronts. */
   readonly slidingDoors: boolean;
+  /** A piece standing on the floor may have filler strips against the walls beside it and the ceiling (wardrobe/wall-strips.ts): a
+   * wardrobe or storage piece; a run of kitchen units has its own installation strips. */
+  readonly wallStrips: boolean;
   /** The ways a piece of this kind may stand (piece-stand.ts), the one it stands as when nothing is saved first: what Size
    * offers. A kitchen unit stands as its unit does; a wardrobe on its plinth or on the floor; a storage piece as its preset
    * allows (a sideboard may hang). */

@@ -4,7 +4,7 @@ import { CORNER_STEPS, cornerCurve } from '../wardrobe/shape/corners';
 import { type FaceSide, cornerTaped, partRoute, tapedSides } from './contour-parts';
 import { formedProduction } from './formed-parts';
 import { WIDEST_BIT_MM } from './make-joints';
-import type { MakePart, MakePiece } from './make-parts';
+import { cutOnSite, type MakePart, type MakePiece } from './make-parts';
 import { thinAxis } from './make-measures';
 import { compilePartProgram } from '../factory/part-program';
 import { partProgramToDxf } from '../factory/cam/dxf-post';
@@ -114,6 +114,8 @@ export function contourPartDxf(piece: MakePiece, part: MakePart, name: string, t
     entities.push({ kind: 'polyline', layer: DXF_LAYERS.pocket(m.kind, (m.z1 - m.z0) * 10), closed: true, points: m.outline.map(p => local(p)) });
   }
   entities.push({ kind: 'text', layer: DXF_LAYERS.text, x: 0, y: -8, height: 5, text: `${part.n} ${part.name}` });
+  const onSite = cutOnSite(part);
+  if (onSite) entities.push({ kind: 'text', layer: DXF_LAYERS.text, x: 0, y: -16, height: 5, text: onSite });
   return { file: `${name}-part-${part.n}.dxf`, entities };
 }
 
