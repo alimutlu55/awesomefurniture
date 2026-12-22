@@ -15,7 +15,7 @@ const DEPTH = BATTEN_DEPTH_CM + 2;
 /** A ceiling that comes down by more than this from one end of the piece to the other is not level: more than a strip can
  * be cut to. */
 const LEVEL = 1;
-/** Nothing past this is beside the piece: the widest strip and a little. */
+/** Nothing past this is beside the piece: no strip is wider. */
 export const STRIP_REACH = WALL_STRIP_MM.max / 10;
 
 /** The gap on one side in centimetres, to a tenth rounded down; none past a strip's reach. */
