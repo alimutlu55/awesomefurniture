@@ -26,6 +26,7 @@ import type { SetLeg } from '../../src/domain/sets/furniture-set';
 import { checkSpecFor } from '../../src/app/agent-design';
 import { takesPurpose } from '../../src/domain/wardrobe/fittings';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { doorsEqual, laidOutEqual } from '../../src/domain/wardrobe/equal-doors';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { evaluate } from '../../src/domain/engine/rules/rule-packs';
@@ -135,11 +136,12 @@ test('a preset takes what is lighter to look at: a thicker shelf where that hold
   assert.deepEqual(at('bookcase', 60), [[564], [25]]);
   assert.deepEqual(at('bookcase', 80), [[373, 373], [18]]);
   assert.deepEqual(at('wall-cupboard', 80), [[764], [25]], 'behind doors it may bend further');
-  assert.deepEqual(at('sideboard', 180), [[576, 576, 576], [18]], 'its bays hold as they are');
-  // Every bay a preset is given is as wide as its neighbours, to the millimetre a carpenter cuts.
+  assert.deepEqual(at('sideboard', 180), [[576, 581, 571], [18]], 'its bays hold as they are, their doors equally wide');
+  // Every bay a preset is given is as wide as its neighbours, to the millimetre a carpenter cuts; behind doors it is the doors
+  // that are, and a bay differs by no more than what an end door covers of the side.
   for (const id of ['bookcase', 'wall-shelves', 'tall-cupboard']) for (let w = 90; w <= 300; w += 7) {
-    const widths = bays(createEditorState(PLATFORM_STUDIO, id, false, { w }));
-    assert.ok(Math.max(...widths) - Math.min(...widths) <= 1, `${id} ${w}: ${widths.join()}`);
+    const piece = createEditorState(PLATFORM_STUDIO, id, false, { w }), widths = bays(piece), equal = doorsEqual(PLATFORM_STUDIO, piece);
+    assert.ok(equal !== false && Math.max(...widths) - Math.min(...widths) <= (equal ? 18 : 1), `${id} ${w}: ${widths.join()}`);
     assert.equal(widths.reduce((a, b) => a + b, 0) + (widths.length - 1) * 18, w * 10 - 36);
   }
   // What stood behind a pair has a door in each bay, opening from the outer sides as the pair did.
@@ -206,7 +208,8 @@ test('a storage piece added, reset or drawn in Sketch at a width is laid out acr
     // As Sketch's command draws it: the inside by the carcass alone, then the piece's own top on it.
     const plain = underCarcassTop(PLATFORM_STUDIO, made), topped = plain.back(sketchToDesign(PLATFORM_STUDIO, template.sketch, () => true, plain.design, PLATFORM_STUDIO.offered('materials').map(m => m.item)).design);
     assert.ok('design' in topped, preset.id);
-    const drawn = topped.design;
+    // Sketch leaves an upright where it is drawn; the piece as made stands where its doors come out equally wide.
+    const drawn = laidOutEqual(PLATFORM_STUDIO, topped.design, 1.8);
     assert.deepEqual([bays(drawn), drawn.secs, tooWeak(drawn)], [bays(made), made.secs, []], preset.id);
   }
 });
