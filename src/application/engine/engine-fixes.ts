@@ -35,6 +35,8 @@ export interface FixPorts {
   /** A sink or hob off its worktop: onto the nearest one, or given a cabinet of its own (worktop-commands.ts). */
   readonly moveOntoWorktop?: (piece: number) => boolean;
   readonly putCabinetUnder?: (piece: number) => boolean;
+  /** Fits the active piece between its walls (fill-commands.ts); false, with the reason said, where it cannot be. */
+  readonly fitBetweenWalls?: () => boolean;
   /** A hood centred over its hob (hood-commands.ts). */
   readonly centreOverHob?: (piece: number) => boolean;
 }
@@ -106,6 +108,10 @@ export function applyFix(action: FixAction, ports: FixPorts): boolean {
     case 'cabinet-under':
       ports.select(piece.id);
       return ports.putCabinetUnder?.(piece.id) ?? false;
+    case 'fit-between-walls':
+      ports.select(piece.id);
+      ports.fitBetweenWalls?.();
+      return true;
     case 'over-hob':
       ports.select(piece.id);
       return ports.centreOverHob?.(piece.id) ?? false;

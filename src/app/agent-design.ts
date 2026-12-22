@@ -84,7 +84,7 @@ function readyGuide(studioCtx: StudioContext, sets: boolean, rooms: boolean, lis
 \`{ "set": "kitchen-l", "against": 1, "from": 0 }\`: a set of pieces laid out together (a kitchen run, a wardrobe wall, a desk
 between bookcases), each piece built by the same commands as one written out. Its first row stands along the wall
 (\`against\`, \`from\` its left end), a row turned at an end runs along the next wall; \`"fill": true\` stretches the first
-row to the wall's free length; \`lengths\` sets each row's length in order (its pieces' widths share it); \`"mirrored": true\`
+row to the wall's free length, a filler strip closing it where a wardrobe or storage piece meets a wall; \`lengths\` sets each row's length in order (its pieces' widths share it); \`"mirrored": true\`
 builds it the other way round (an L turning at the right end instead of the left); without a wall,
 \`place\` (\`x\`, \`z\`, \`turn\`) stands it on the open floor. The report lists each piece it built, to change with \`edit\`.
 - \`set\`:${listed ? '\n' + setLines : ' catalog {"topic": "sets"} lists them'}${!listed && roomLines ? '\n- A ready-made room with its sets in it: catalog {"topic": "rooms"}.' : roomLines ? `
@@ -195,7 +195,8 @@ ${inspectStep}
 ## Conventions
 - Centimetres. Walls are numbered from 1: 1 is the back (the wardrobe wall), 2 right, 3 front, 4 left.
 - "from" along a wall is measured inside the room from the wall's left end, as you face the wall.
-- A wardrobe \`against\` a wall fills its free stretch unless you give a \`width\` (and \`from\` to place it).
+- A wardrobe \`against\` a wall fills its free stretch unless you give a \`width\` (and \`from\` to place it). At a wall it stops
+  a filler strip's width short, or it could not be put in: 210 wide with two 5 cm strips in a space of 220.
   Under stairs or a slope it takes the ceiling's shape. It starts open and empty: \`steps\` or a \`layout\` set out its inside.
 
 ## Who it is for (\`personHeight\`, \`maxReach\`)
@@ -275,8 +276,9 @@ ${methodsGuide()}
 ## Filler strips (\`strips\` on a wardrobe or a storage piece)
 \`"strips": { "left": true, "right": true, "top": 5 }\`: narrow boards in the fronts' colour that close the gap to the wall on
 its left, on its right, or to the ceiling, ${WALL_STRIP_MM.min / 10} to ${WALL_STRIP_MM.max / 10} cm wide and cut on site to follow it. \`true\` takes the gap there is, else the usual
-width. The piece's \`width\` and \`height\` stay its carcass: between two walls, give no width and both strips, and the carcass is
-what is left. Each strip keeps to its wall: when an edit changes the gap, the strip changes with it, and one whose gap is gone is
+width; 0 is none there. The piece's \`width\` and \`height\` stay its carcass: between two walls, give no width, and the carcass is
+what is left between a strip at each wall, its doors equally wide. The step \`up-to-ceiling\` makes a piece as high as it can
+still be stood up and closes the rest with a strip. Each strip keeps to its wall: when an edit changes the gap, the strip changes with it, and one whose gap is gone is
 taken off, said in the piece's \`warnings\`. Kitchen units take none.
 
 ## Example

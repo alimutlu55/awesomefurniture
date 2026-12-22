@@ -228,6 +228,13 @@ const PIECE_SETTING_STEPS: readonly SpecStepDef[] = [
       const refused = createSpecStrips({ studioCtx: offer.studioCtx }).putStrip(piece!, value.side as StripSide, value.strip === 'off' ? null : value.width as number | undefined);
       if (refused) throw new Error(refused);
     } },
+  { key: 'up-to-ceiling', sets: true, does: 'Makes the piece as high as it can still be stood up under the ceiling, and closes the rest with a filler strip in the fronts\' colour, as Size does. Refused '
+    + 'where the ceiling is not level over it, or is out of its reach.',
+    fields: {}, tools: ['piece:resize'], room: true, offeredOn: takesWallStrips, applies: design => stripProblem(design, 'top') ?? true,
+    run: ({ piece, offer }) => {
+      const refused = createSpecStrips({ studioCtx: offer.studioCtx }).fitCeiling(piece!);
+      if (refused) throw new Error(refused);
+    } },
   { key: 'skirting-behind', sets: true, does: 'Sets what happens to the skirting board (baseboard) behind the piece, as Size does: taken off along it, or left on with the bottom back corner of its sides cut '
     + 'round it. The cut follows the skirting and the piece: moved off the wall, the sides are whole again.',
     fields: { way: { is: 'choice', what: 'What is done', of: (_d, offer) => offer.studioCtx.offeredMethods(SKIRTING.key).map(m => m.key), names: METHODS.methodsOf(SKIRTING.key).map(m => m.key),

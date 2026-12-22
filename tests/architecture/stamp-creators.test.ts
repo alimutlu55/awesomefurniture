@@ -38,8 +38,8 @@ const sites: Record<string, Creation> = {
   // A furniture set's pieces measured as each would start (stamped as the add command stamps it), to lay the set out
   // before anything is built; the pieces themselves are made by addCabinet and addKitchenUnit.
   'application/spec/build-spec-sets.ts:return stampNewPiece(studioCtx, createKitchenDesign(studioCtx, preset.unit, preset.key), kitchenUnitStart(studioCtx, preset).own).design;': 'check only',
-  'application/spec/build-spec-sets.ts:return offer.offersPreset(piece.storage.piece) ? sized(createEditorState(studioCtx, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;': 'check only',
-  "application/spec/build-spec-sets.ts:return offer.offersKind('wardrobe') ? sized(createEditorState(studioCtx)) : 'Wardrobes are not offered here.';": 'check only',
+  'application/spec/build-spec-sets.ts:return offer.offersPreset(piece.storage.piece) ? withStrip(createEditorState(studioCtx, piece.storage.piece)) : `There is no storage piece "${piece.storage.piece}" here.`;': 'check only',
+  "application/spec/build-spec-sets.ts:return offer.offersKind('wardrobe') ? withStrip(createEditorState(studioCtx)) : 'Wardrobes are not offered here.';": 'check only',
   // The catalog's storage pieces, each with the size limits of the piece its preset starts as; nothing is added.
   'app/agent-catalog-topics.ts:const design = createEditorState(studioContext(catalog), preset), known = studioContext(catalog), range = furnitureModule(design).sizes(known, design);': 'check only',
   'app/agent-catalog-topics.ts:const range = (preset?: string) => { const design = { ...createEditorState(studioCtx, preset), h: 0 }; return furnitureModule(design).sizes(studioCtx, design); };': 'check only',

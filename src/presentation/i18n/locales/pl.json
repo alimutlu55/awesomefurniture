@@ -1170,5 +1170,22 @@
   "{0}: its sides are no longer cut round the skirting. {1:ui}": "{0}: boki nie są już wycięte wokół listwy przypodłogowej. {1}",
   "The sides of {0:n} pieces are no longer cut round the skirting. {1:ui}": "Meble, których boki nie są już wycięte wokół listwy przypodłogowej: {0}. {1}",
   "Take the skirting board off": "Zdejmij listwę przypodłogową",
-  "notched {0:n} × {1:n} mm at the bottom back corner, round the skirting": "wycięcie {0} × {1} mm w dolnym tylnym rogu, wokół listwy przypodłogowej"
+  "notched {0:n} × {1:n} mm at the bottom back corner, round the skirting": "wycięcie {0} × {1} mm w dolnym tylnym rogu, wokół listwy przypodłogowej",
+  "Fit between walls": "Dopasuj między ściany",
+  "Fit between walls · {0}": "Dopasuj między ściany · {0}",
+  "Up to the ceiling": "Do sufitu",
+  "Up to the ceiling · {0}": "Do sufitu · {0}",
+  "Fill the {0} gap beside it": "Wypełnij szczelinę obok: {0}",
+  "Stands between two walls {0} apart.": "Stoi między dwiema ścianami w odległości {0}.",
+  "Fitted between the walls.": "Dopasowano między ściany.",
+  "Fitted up to the ceiling.": "Dopasowano do sufitu.",
+  "This is as wide as one piece can be. A second one fits beside it.": "Szerzej jednego mebla nie da się zrobić. Obok zmieści się drugi.",
+  "There is no gap over this piece to fill.": "Nad tym meblem nie ma szczeliny do wypełnienia.",
+  "What is inside this piece does not take that size.": "To, co jest w środku tego mebla, nie mieści się w tym rozmiarze.",
+  "This space is too narrow: it is {0:n} cm wide, and this piece takes at least {1:n} cm.": "To miejsce jest za wąskie: ma {0} cm szerokości, a ten mebel potrzebuje co najmniej {1} cm.",
+  "The ceiling is too high for this piece: at its tallest, {0:n} cm, a filler strip does not reach it.": "Sufit jest za wysoko dla tego mebla: przy największej wysokości, {0} cm, listwa maskująca do niego nie sięga.",
+  "The ceiling is too low for this piece: it is at least {0:n} cm high.": "Sufit jest za nisko dla tego mebla: ma on co najmniej {0} cm wysokości.",
+  "The ceiling is not level over this piece, so no filler strip closes the gap under it.": "Sufit nad tym meblem nie jest równy, więc żadna listwa maskująca nie zamknie szczeliny pod nim.",
+  "{0} is as wide as the space between the walls: it will not go in": "{0} ma szerokość całego miejsca między ścianami: nie da się go wstawić",
+  "Walls are never quite straight or square, so a piece has to be narrower than its space to be put in. Filler strips, cut on site to follow the walls, then close the gaps beside it.": "Ściany nigdy nie są zupełnie proste, więc mebel musi być węższy niż jego miejsce, żeby dało się go wstawić. Szczeliny obok zamykają potem listwy maskujące, docinane na miejscu do linii ścian."
 }

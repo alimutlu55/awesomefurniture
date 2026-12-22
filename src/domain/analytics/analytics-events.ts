@@ -86,6 +86,9 @@ export interface AnalyticsEventMap {
   kitchen_array_committed: { copies_added: number };
   /** Fit to wall: a kitchen made as long as its wall has room for, from the suggestion over the room or the Size panel. */
   kitchen_fitted_to_wall: { from: 'suggestion' | 'size'; cabinets_resized: number; cabinets_added: number };
+  /** A wardrobe or storage piece fitted between its walls, or up to the ceiling, with filler strips: from the suggestion over
+   * the room or the Size panel. */
+  piece_fitted_to_room: { to: 'walls' | 'ceiling'; from: 'suggestion' | 'size'; product: Product; strips_added: number };
   /** A kitchen made a typed length, its cabinets sharing the change (the kitchen's Size). */
   kitchen_length_set: { cabinets_resized: number };
   /** A tool of the toolbar used: which, on what part (the bar's context: wardrobe, leaf, item, all, run...), and whether
@@ -177,7 +180,8 @@ export const ANALYTICS_EVENTS = {
   welcome_skipped: { pillar: 'activation' }, fit_reveal_shown: { pillar: 'activation' }, fit_reveal_action_clicked: { pillar: 'activation' },
   scene_mood_changed: { pillar: 'engagement' }, design_first_work_committed: { pillar: 'activation' },
   ready_made_design: { pillar: 'engagement' },
-  furniture_piece_added: { pillar: 'engagement' }, kitchen_array_committed: { pillar: 'engagement' }, kitchen_fitted_to_wall: { pillar: 'engagement' }, kitchen_length_set: { pillar: 'engagement' },
+  furniture_piece_added: { pillar: 'engagement' }, kitchen_array_committed: { pillar: 'engagement' }, kitchen_fitted_to_wall: { pillar: 'engagement' }, piece_fitted_to_room: { pillar: 'engagement' },
+  kitchen_length_set: { pillar: 'engagement' },
   tool_used: { pillar: 'engagement' }, next_step_suggested: { pillar: 'engagement' },
   sketch_opened: { pillar: 'engagement' }, sketch_built: { pillar: 'activation' },
   wardrobe_shape_changed: { pillar: 'engagement' }, studio_room_edited: { pillar: 'engagement' },

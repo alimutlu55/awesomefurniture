@@ -129,7 +129,8 @@ export interface SpecWardrobe {
   readonly against?: number | undefined;
   /** Which face of that wall: its front (its room side, the default) or its back, for a wall between two rooms. */
   readonly side?: 'front' | 'back' | undefined;
-  /** Fill the wall's free stretch, as wide as it allows. The default when no width is given. */
+  /** Fill the wall's free stretch, as Fit between walls does: the carcass and a filler strip at each wall together as wide
+   * as it allows, the doors equal. The default when no width is given. */
   readonly fill?: boolean | undefined;
   /** From the wall's left end inside to the wardrobe's left side. */
   readonly from?: number | undefined;
@@ -154,7 +155,8 @@ export interface SpecWardrobe {
    * joints, the back): a method the business offers that can build it, as Make's switches set it. */
   readonly methods?: Readonly<Record<string, string>> | undefined;
   /** Its filler strips to the walls beside it and the ceiling (wall-strips.ts): each as wide as the gap it closes (cm), or
-   * true for the gap there is, else the usual width. Where the gap is another one, the carcass gives way on that side. */
+   * true for the gap there is, else the usual width, or 0 for none. Where the gap is another one, the carcass gives way on
+   * that side. A wardrobe that fills its stretch of wall has one at each wall it comes to, unless this says otherwise. */
   readonly strips?: Readonly<Partial<Record<import('../wardrobe/wall-strips').StripSide, number | true | undefined>>> | undefined;
   /** Its doors: none (open, the default), hinged, or glass. */
   readonly doors?: 'none' | 'hinged' | 'glass' | undefined;

@@ -37,11 +37,11 @@ test('a cabinet added in the same go is fitted by the number it gets', async () 
   assert.equal(said.ok, true, JSON.stringify(said));
   assert.equal((await spans(3))[0]![1], 300);
 });
-test('a wardrobe between two walls takes the whole stretch', async () => {
+test('a wardrobe between two walls takes the whole stretch, less a filler strip at each wall', async () => {
   const { apply, spans } = await design({ wardrobes: [{ against: 1, from: 40, width: 200, height: 240, depth: 60 }] });
   const said = await apply({ do: 'fit-to-wall', piece: 1 });
   assert.equal(said.ok, true, JSON.stringify(said));
-  assert.deepEqual(await spans(1), [[0, 300]]);
+  assert.deepEqual(await spans(1), [[5, 295]]);
 });
 test('a row that cannot be fitted is refused with why, and nothing changes', async () => {
   const full = await design({ kitchen: [unit('base', 0, 100), unit('base', 100, 100), unit('base', 200, 100)] }), there = await full.apply({ do: 'fit-to-wall', piece: 1 });
