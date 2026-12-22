@@ -9,7 +9,7 @@ import {
 import { BOARD_MM, DEFAULT_BOARD_MM } from './board-stock';
 import { BACK_CONSTRUCTION_MM, constructionOf, type Construction, withStockBackedRole } from './make-construction';
 import { wardrobeBackThickness } from '../wardrobe/back-values';
-import { resolveInheritedDrawerStock } from './drawer-stock';
+import { drawerWallRange, resolveInheritedDrawerStock } from './drawer-stock';
 import { keepFrontStock } from './front-stock';
 import { withBacking } from './backing-stock';
 import { ownStock, unsavedStock, updatePartDecors, type StockPart } from './part-stocks';
@@ -184,7 +184,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
   }
 
   if (zone === 'drawers' && hasCarcass(design)) {
-    const drawerRange = rangeForParameter(studioCtx, { boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design);
+    const drawerRange = drawerWallRange(studioCtx, design);
     if (hasStockBackedRole(design, 'drawer') && savedDrawerThicknessMm(design) !== undefined) {
       const targetDrawerMm = savedDrawerThicknessMm(design)!;
       const drawerStock = resolveBoardStock(offered, decorId, targetDrawerMm, 'drawers');

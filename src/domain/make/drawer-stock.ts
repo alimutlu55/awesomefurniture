@@ -4,10 +4,14 @@ import { resolveMaterials, type ConfiguredMaterialsState } from '../materials/co
 import type { BoardDecorSKU } from '../materials/decor-types';
 import { stocksOf } from '../materials/material-stocks';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { BOARD_MM, DEFAULT_BOARD_MM } from './board-stock';
+import { DEFAULT_BOARD_MM, DRAWER_WALL_MM } from './board-stock';
 import { drawerThicknessMm, hasCarcass, hasDrawers, hasStockBackedRole, savedDrawerThicknessMm } from './board-values';
 import { constructionOf, withStockBackedRole } from './make-construction';
 import { resolveBoardStock, type BoardStockResult } from './stock-match';
+
+/** The range the walls of a piece's drawer boxes may take, as `parameterRange(design, 'drawerThickness')` gives it. */
+export const drawerWallRange = (studioCtx: StudioContext, design: EditorDesign) =>
+  rangeForParameter(studioCtx, { boards: ['drawer-box'], platform: DRAWER_WALL_MM, unit: 'mm' }, design);
 
 export interface InheritedDrawerResolution {
   readonly drawerDecorId: string | undefined;
@@ -30,7 +34,7 @@ export function resolveInheritedDrawerStock(
   if (materials.drawerDecorId) {
     return { ok: true, value: { drawerDecorId: materials.drawerDecorId, addDrawerRole: false } };
   }
-  const drawerRange = rangeForParameter(studioCtx, { boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design);
+  const drawerRange = drawerWallRange(studioCtx, design);
   const savedDrawerMm = savedDrawerThicknessMm(design);
   if (hasStockBackedRole(design, 'drawer') && savedDrawerMm !== undefined) {
     const drawerStock = resolveBoardStock(offered, carcass.id, savedDrawerMm, 'drawers');

@@ -2542,7 +2542,7 @@
     "drawerThickness": {
       "limit": {
         "kind": "range",
-        "min": 18,
+        "min": 12,
         "max": 40,
         "step": 1
       },

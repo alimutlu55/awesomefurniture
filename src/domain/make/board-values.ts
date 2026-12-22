@@ -4,7 +4,7 @@ import { resolveMaterials, type ConfiguredMaterialsState } from '../materials/co
 import { findDecor } from '../materials/decor-catalog';
 import type { EditorDivider } from '../wardrobe/editor-design';
 import { fitting } from '../wardrobe/fittings';
-import { DEFAULT_BOARD_MM, validBoardMillimetres } from './board-stock';
+import { DEFAULT_BOARD_MM, validBoardMillimetres, validDrawerWallMillimetres } from './board-stock';
 import { constructionOf, validShelfThickness, type BoardStockRole, type Construction } from './make-construction';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -50,10 +50,11 @@ export const hasStockBackedRole = (design: PanelStockDesign, role: BoardStockRol
 export const isStockBacked = (design: PanelStockDesign): boolean =>
   (constructionOf(design).stockBacked?.length ?? 0) > 0;
 
-const decorThicknessMm = (studioCtx: StudioContext, id: string | undefined): number | undefined => {
+const decorThicknessMm = (studioCtx: StudioContext, id: string | undefined, valid = validBoardMillimetres): number | undefined => {
   const mm = id ? findDecor(studioCtx, id)?.thicknessMm : undefined;
-  return validBoardMillimetres(mm) ? mm : undefined;
+  return valid(mm) ? mm : undefined;
 };
+const drawerDecorMm = (studioCtx: StudioContext, design: PanelStockDesign) => decorThicknessMm(studioCtx, design.materials?.drawerDecorId, validDrawerWallMillimetres);
 
 /** Saved piece-level carcass stock in whole millimetres, or undefined when unset. */
 export const savedCarcassThicknessMm = (design: PanelStockDesign): number | undefined =>
@@ -107,11 +108,11 @@ export const savedDrawerThicknessMm = (design: PanelStockDesign): number | undef
 export function drawerFallbackMm(studioCtx: StudioContext, design: PanelStockDesign): number {
   if (!hasCarcass(design)) return DEFAULT_BOARD_MM;
   if (hasStockBackedRole(design, 'drawer')) {
-    return decorThicknessMm(studioCtx, design.materials?.drawerDecorId) ?? DEFAULT_BOARD_MM;
+    return drawerDecorMm(studioCtx, design) ?? DEFAULT_BOARD_MM;
   }
   if (hasLegacyWholePieceStock(studioCtx, design)) return carcassThicknessMm(studioCtx, design);
   if (hasStockBackedRole(design, 'carcass')) {
-    return decorThicknessMm(studioCtx, design.materials?.drawerDecorId) ?? carcassThicknessMm(studioCtx, design);
+    return drawerDecorMm(studioCtx, design) ?? carcassThicknessMm(studioCtx, design);
   }
   return DEFAULT_BOARD_MM;
 }

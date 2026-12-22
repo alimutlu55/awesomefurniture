@@ -1,4 +1,4 @@
-import { DEFAULT_BOARD_MM, validBoardMillimetres } from './board-stock';
+import { DEFAULT_BOARD_MM, validBoardMillimetres, validDrawerWallMillimetres } from './board-stock';
 import { HEIGHT_SET_KINDS, fittingHeightPlatformMm, type FittingKind } from '../wardrobe/fittings';
 import { VENT_GRILLE_ENTRY } from '../hardware/kitchen-hardware';
 import { onStep } from '../construction/step-grid';
@@ -278,7 +278,7 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
   const saved = design.construction ?? {};
   const shelf = saved.shelfThicknessMm;
   const panel = validBoardMillimetres(saved.panelThicknessMm) ? saved.panelThicknessMm : undefined;
-  const drawer = validBoardMillimetres(saved.drawerThicknessMm) ? saved.drawerThicknessMm : undefined;
+  const drawer = validDrawerWallMillimetres(saved.drawerThicknessMm) ? saved.drawerThicknessMm : undefined;
   const stockBacked = normalizeStockBacked(saved.stockBacked);
   const fittingHeightsMm = validFittingHeightsMm(saved.fittingHeightsMm);
   const sizeLimitsMm = validSizeLimitsMm(saved.sizeLimitsMm);
