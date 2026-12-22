@@ -166,3 +166,11 @@ test('Make draws every upright board in the size of its decor\'s scan, the grain
     for (const b of list) for (const axis of [0, 1]) near(Math.abs(b.at(10, 10)[axis] - b.at(0, 0)[axis]), 10, `${decor}, 10 cm along the board`, .02);
   }
 });
+
+test('it runs on in Make too, on the same place of the scan as in the editor', t => {
+  for (const [id, gaps] of [['chest', 3], ['sideboard', 8]]) for (const decor of [OAK, KRONO]) {
+    const design = finished(preset(id), decor), shown = drawn(t, design, decor).list(), list = made(design, decor, p => p.stock === 'front' || p.stock === 'door');
+    assert.equal(runsOn(list), gaps, `${id}, ${decor}`);
+    list.forEach((b, i) => { for (const axis of [0, 1]) near(b.at(b.x0, b.y0)[axis], shown[i].at(shown[i].x0, shown[i].y0)[axis], 'the same place'); });
+  }
+});

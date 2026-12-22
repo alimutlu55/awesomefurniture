@@ -12,6 +12,7 @@ import type { MakePart, MakePiece } from '../../domain/make/make-parts';
 import { tiltRotation, type Motion } from '../../domain/make/front-motions';
 import { boardBox, boardSeed, boardUVs, scanMapping } from '../viewport/board-geometry';
 import { createDecorMaterial } from '../viewport/cabinet-materials';
+import { createRunningFigure } from '../viewport/running-figure';
 import type { createViewportResources } from '../viewport/viewport-resources.js';
 import { createAssemblyVisibility } from './assembly-visibility';
 import { createMakeFittings } from './make-fittings-3d';
@@ -77,6 +78,7 @@ function boardGeometry(b: Board, size: MakePiece['size']) {
  */
 export function createMake3d(studioCtx: StudioContext, resources: Resources, scene: THREE.Scene) {
   requireStudioCtx(studioCtx, 'createMake3d');
+  const { runningFigure } = createRunningFigure({ studioCtx });
 
   const group = new THREE.Group();
   group.userData.make = true;
@@ -238,10 +240,12 @@ export function createMake3d(studioCtx: StudioContext, resources: Resources, sce
       selected = null; amount = 0; open = 0; film = null; size = piece.size;
       if (piece.pax) { pax = createPaxAssembly3d(piece.pax, MAKE_LAYER); group.add(pax.root); pax.show(0, 0); }
       if (piece.sliding) { sliding = createSlidingAssembly3d(piece, piece.sliding, MAKE_LAYER); group.add(sliding.root); sliding.show(); }
-      const top = Math.max(...piece.boards.map(b => b.y1));
+      const top = Math.max(...piece.boards.map(b => b.y1)), figure = runningFigure(piece.piece.design, piece.boards);
       for (const part of piece.parts) part.boards.forEach((board, k) => {
         const { geometry, centre } = boardGeometry(board, piece.size), sku = findDecor(studioCtx, part.decorId);
-        boardUVs(geometry, boardSeed(centre.x, centre.y, centre.z), sku?.grainDirection, sku && scanMapping(sku));
+        // A front lies on its scan as the editor draws it: its figure runs on from its neighbour's where they are cut as one.
+        const place = isFront(part) && !board.behindDoor ? figure(board) : undefined;
+        boardUVs(geometry, boardSeed(centre.x, centre.y, centre.z), sku?.grainDirection, sku && scanMapping(sku), place);
         // The outline of the board as cut, a plain box (the shaded board's eased edges would draw every facet).
         const plain = board.outline || board.sideOutline ? geometry : new THREE.BoxGeometry(board.x1 - board.x0, board.y1 - board.y0, board.z1 - board.z0);
         const outline = new THREE.EdgesGeometry(plain, 25);
