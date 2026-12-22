@@ -30,21 +30,21 @@ const {platformStudio}=require(root+'/src/domain/catalog/studio-context.ts');
   assert.ok(Math.abs(before.wardrobes[0].gaps.left+before.wardrobes[0].gaps.right-.8)<.001);
   const view=await el('view').boundingBox();await page.mouse.click(view.x+view.width/2,view.y+view.height*.45);
   await el('toolbar').locator('[data-action="resize"]').click();
-  // A wardrobe's Size is its drawing; between two walls it offers to fill the gap (fill-commands.ts), as the slider once did.
+  // A wardrobe's Size is its drawing; between two walls it offers to fit it there (fill-commands.ts):
+  // a carcass that goes in, and a filler strip at each wall.
   const field=page.locator('[data-shape-field="width"]');await field.waitFor({state:'visible'});
   assert.equal(await field.inputValue(),'2174');
-  const fill=page.locator('.fill-gap:visible');
-  assert.equal((await fill.textContent()).trim(),'Fill the 8 mm gap beside it');
-  await fill.click();await page.waitForTimeout(200);
-  assert.equal(await field.inputValue(),'2182');
+  const fit=el('fit-walls');
+  assert.equal((await fit.textContent()).trim(),'Fit between walls · 2182 mm');
+  await fit.click();await page.waitForTimeout(200);
+  assert.equal(await field.inputValue(),'2082');
   const after=await page.evaluate(()=>window.furnidraw.describe());
-  assert.equal(after.wardrobes[0].width,218.2);
-  assert.equal(after.wardrobes[0].gaps.left,0);assert.equal(after.wardrobes[0].gaps.right,0);
+  assert.equal(after.wardrobes[0].width,208.2);assert.deepEqual(after.wardrobes[0].strips,{left:5,right:5});
   await page.screenshot({path:`/tmp/wardrobe-slider-boundary-${width}.png`});
   await el('c').focus();await page.keyboard.press('ControlOrMeta+z');
   assert.deepEqual(await page.evaluate(()=>window.furnidraw.describe()),before);
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${width}px: Fill the gap takes the last 8 mm, both gaps close, Undo restores width and pose.`);
+  console.log(`PASS ${width}px: Fit between walls leaves a strip at each wall of the 2182 mm, Undo restores width and pose.`);
   await page.close();
  }}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
