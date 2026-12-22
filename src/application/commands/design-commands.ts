@@ -14,6 +14,7 @@ import { createBaySplitCommands } from './bay-split-commands';
 import { createBayFloorCommands } from './bay-floor-commands';
 import { createComfortCommands } from './comfort-commands';
 import { createCableHoleCommands } from './cable-hole-commands';
+import { createOpeningBoardCommands } from './opening-boards';
 import { createCommandWorkflow } from './command-workflow';
 import { createKitchenFitCommands } from './kitchen-fit-commands';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -85,6 +86,7 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     const drawerRunner = createDrawerRunnerCommands({ studioCtx, getDesign, run, effects });
     const baySplit = createBaySplitCommands({ studioCtx, getDesign, effects });
     const bayFloor = createBayFloorCommands({ studioCtx, getDesign, effects }), cableHole = createCableHoleCommands({ studioCtx, getDesign, effects });
+    const openingBoards = createOpeningBoardCommands({ studioCtx, getDesign, effects });
     const kitchenFit = createKitchenFitCommands({ studioCtx, getDesign, rules, report: effects.report });
     const shaped = () => !isRegularShape(getDesign().shape);
     /** Outer height a bay planner should assume: the lowest clear point across the bay. */
@@ -161,5 +163,5 @@ export function createDesignCommands(studioCtx: StudioContext, getDesign: () => 
     const changeSections: typeof layouts.changeSections = delta => layouts.changeSections(delta);
     return { run, ...dividers, addShelfBoard, ...dividerAlign, setDividerClearance, ...sizing, ...items, addMod, editItem, addPossessionShelf,
         ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...drawerSizing, ...equalDoors, ...drawerRunner,
-        ...baySplit, ...bayFloor, ...cableHole, ...comfort, refitAfterSize, limitWidth: kitchenFit.limitWidth };
+        ...baySplit, ...openingBoards, ...bayFloor, ...cableHole, ...comfort, refitAfterSize, limitWidth: kitchenFit.limitWidth };
 }

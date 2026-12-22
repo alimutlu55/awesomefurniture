@@ -9,7 +9,7 @@ import { nextStanding } from '../../../domain/interior/chosen-part';
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 /** @param {import('./keyboard.ports').BindEscapeKeyPorts} ports */
 export function bindEscapeKey(ports) {
-    const { studioCtx, dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, lifetime } = ports;
+    const { studioCtx, dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, doors, lifetime } = ports;
     const { $, window } = dom;
     const wizard = () => optionalControl(dom, '#wizard');
     lifetime.listen(window, 'keydown', e => {
@@ -30,6 +30,8 @@ export function bindEscapeKey(ports) {
                 $('#left-close').click();
                 return;
             }
+            // In Fronts: a board being placed is dropped, a chosen door let go, then Fronts ends.
+            else if (doors?.back()) { /* done */ }
             else if (chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().state)) {
                 // A chosen door leaf lets go first, back to the bay it closes.
                 selectionState.leaf = null;

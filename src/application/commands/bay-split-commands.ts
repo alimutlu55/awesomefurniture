@@ -34,17 +34,39 @@ const nameOf = (it: EditorItem) => fitting(it.k)?.name ?? it.k;
 
 type BaySplitEffects = Required<Pick<CommandEffects, 'checkpoint' | 'changed' | 'report' | 'requestUndo'>>;
 
-export function createBaySplitCommands({ studioCtx, getDesign, effects }: { readonly studioCtx: StudioContext; getDesign: () => EditorState; effects: BaySplitEffects }) {
-  requireStudioCtx(studioCtx, 'createBaySplitCommands');
-  /** The bay `state.sel` split in two, or why it cannot be. Never changes `state`. */
-  function planBaySplit(state: EditorState): BaySplitPlan {
+/** The loose boards of bay `i` once a partition with faces at `x0` and `x1` parts it: a shelf across it goes on in both
+ * halves at its height, any other stays in its half. Nothing when one stands where the partition goes. */
+function boardsOfSplitBay(dividers: readonly EditorDivider[], i: number, x0: number, x1: number, bw: number): EditorDivider[] | null {
+  const result: EditorDivider[] = [];
+  for (const d of dividers) {
+    if (d.i !== i) { result.push(structuredClone(d.i > i ? { ...d, i: d.i + 1 } : d)); continue; }
+    const from = d.orientation === 'vertical' ? d.x! : d.x0 ?? 0, to = d.orientation === 'vertical' ? d.x! : d.x1 ?? bw;
+    if (d.orientation === 'vertical' && from > x0 - (x1 - x0) / 2 && from < x1 + (x1 - x0) / 2) return null;
+    for (const half of [0, 1]) {
+      const low = half ? x1 : 0, high = half ? bw : x0, a = Math.max(low, from), b = Math.min(high, to);
+      if (d.orientation === 'vertical' ? from < low || from > high : b - a < WHOLE) continue;
+      const { id: _id, area, ...own } = structuredClone(d), within = area && { ...area, x0: Math.max(low, area.x0) - low, x1: Math.min(high, area.x1) - low };
+      result.push({ ...own, i: i + half, ...(d.orientation === 'vertical' ? { x: from - low } : { x0: a - low, x1: b - low }), ...(within ? { area: within } : {}) });
+    }
+  }
+  return result;
+}
+
+/** Plans a bay split for one studio: the board its carcass is made of. */
+export function createBaySplitPlan({ studioCtx }: { readonly studioCtx: StudioContext }) {
+  requireStudioCtx(studioCtx, 'createBaySplitPlan');
+  /** The bay `state.sel` split in two, or why it cannot be: under its middle, or with the partition's centre at `at` (from
+   * the bay's left inside face) and the loose boards carried on in both halves. Never changes `state`. */
+  return function planBaySplit(state: EditorState, at?: number): BaySplitPlan {
     const i = state.sel, items = state.secs[i] ?? [];
     if (i < 0 || i >= state.n) return { ok: false, reason: 'Select a bay to split' };
     if (state.n >= MAX_BAYS) return { ok: false, reason: 'A piece has at most ' + MAX_BAYS + ' bays' };
-    const stock = wardrobePanelThickness(studioCtx, state), widths = sectionWidths(studioCtx, state), bw = widths[i]!, across = ({ orientation, x0, x1 }: EditorDivider) =>
-      orientation === 'horizontal' && x0! <= WHOLE && x1! >= bw - WHOLE;
-    if (state.dividers.some(d => d.i === i && !across(d))) return { ok: false, reason: 'Remove the dividers in this bay first, then split it' };
-    const inner = toMm(bw - stock), left = Math.floor(inner / 2) / 10, right = (inner - Math.floor(inner / 2)) / 10;
+    const stock = wardrobePanelThickness(studioCtx, state), widths = sectionWidths(studioCtx, state), bw = widths[i]!, inner = toMm(bw - stock);
+    const across = ({ orientation, x0, x1 }: EditorDivider) => orientation === 'horizontal' && x0! <= WHOLE && x1! >= bw - WHOLE;
+    if (at === undefined && state.dividers.some(d => d.i === i && !across(d))) return { ok: false, reason: 'Remove the dividers in this bay first, then split it' };
+    const first = at === undefined ? Math.floor(inner / 2) : toMm(at - stock / 2), left = first / 10, right = (inner - first) / 10;
+    const boards = boardsOfSplitBay(state.dividers, i, left, left + stock, bw);
+    if (!boards) return { ok: false, reason: 'A divider is in the way here.' };
     const halves: [EditorItem[], EditorItem[]] = [[], []], layout = WardrobePlanner.layoutSection(items, bw);
     for (let j = 0; j < items.length; j++) {
       const it = items[j]!, pos = layout[j]!, min = fitting(it.k)?.fits.minWidth ?? 0, pinned = { ...structuredClone(it), y: pos.y0 };
@@ -64,10 +86,7 @@ export function createBaySplitCommands({ studioCtx, getDesign, effects }: { read
     const candidate: EditorState = { ...structuredClone(state), n: state.n + 1,
       wt: nextWidths.concat(Array(MAX_BAYS).fill(100)).slice(0, MAX_BAYS),
       secs: [...state.secs.slice(0, i), ...halves, ...state.secs.slice(i + 1)].map(s => structuredClone(s ?? [])).concat([[], [], [], [], [], []]).slice(0, MAX_BAYS),
-      dividers: state.dividers.flatMap((d): EditorDivider[] => d.i !== i ? [{ ...structuredClone(d), i: d.i > i ? d.i + 1 : d.i }] : [left, right].map((x1, half) => {
-        const { id: _id, area, ...board } = structuredClone(d);
-        return { ...board, i: i + half, x0: 0, x1, ...(area ? { area: { ...area, x0: 0, x1 } } : {}) };
-      })),
+      dividers: boards,
       sel: i, item: -1, divider: -1, space: null, proposal: null };
     setOpenFloors(candidate, openFloorsSplit(state, i));
     setCableHoles(candidate, carriedCableHoles(state, widths, nextWidths, stock));
@@ -76,8 +95,12 @@ export function createBaySplitCommands({ studioCtx, getDesign, effects }: { read
     for (let k = 0; k < candidate.n; k++) if (!geometry.sectionLayoutValid(k)) return { ok: false, reason: 'The fittings would not fit the bays once split' };
     if (!candidate.dividers.every((d, k) => geometry.dividerValid(d, k))) return { ok: false, reason: 'The dividers would not fit the bays once split' };
     return { ok: true, state: candidate };
-  }
+  };
+}
 
+export function createBaySplitCommands({ studioCtx, getDesign, effects }: { readonly studioCtx: StudioContext; getDesign: () => EditorState; effects: BaySplitEffects }) {
+  requireStudioCtx(studioCtx, 'createBaySplitCommands');
+  const planBaySplit = createBaySplitPlan({ studioCtx });
   /** Splits the selected bay, keeping its layout on both sides; reports why when it cannot. */
   function splitBay(): boolean {
     const plan = planBaySplit(getDesign());

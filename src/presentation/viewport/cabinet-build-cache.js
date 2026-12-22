@@ -19,7 +19,7 @@ export function sceneGeometryFingerprint(scene, selectionState, interactionState
                 s.leftPanelThickness, s.rightPanelThickness, s.endPanelThickness, s.endPanelSides,
                 s.fridgeSplit, s.frontThickness, s.worktopThickness, s.hobKind, s.ventilationWidth, s.ventilationHeight, s.doors, s.doorHang, s.unit, s.product, s.fronts,
                 isAct ? [focus, shape, dims, move, selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.board,
-                    selectionState?.placingDoors, selectionState?.doorDraft] : null,
+                    selectionState?.placingDoors] : null,
                 s.dividers,
                 s.secs
             ];
@@ -39,7 +39,7 @@ export function wardrobeDesignFingerprint(w, activeId, selectionState, interacti
             selectionState?.shapeEditing ?? false,
             selectionState?.showDimensions ?? false,
             interactionState?.moveMode ? 'm' : '',
-            selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.board, selectionState?.placingDoors, selectionState?.doorDraft
+            selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.board, selectionState?.placingDoors
         ] : null,
         s.w, s.h, s.d, s.n, s.wt, s.openFloors, s.cableHoles,
         s.shape, s.fin, s.materials, s.plinthHeight, s.plinthSetback, s.stands, s.drawerFronts, s.wallStrips, s.stripsWider, s.skirtingCut, s.cornerStrip, s.construction,

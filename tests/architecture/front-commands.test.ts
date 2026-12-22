@@ -172,3 +172,32 @@ test('the cutting list, the hardware list and Make follow a kitchen door\'s chan
   assert.ok(after.made.fittings.some(f => f.kind === 'handle' && f.item === 'knob'), 'Make drills the knob');
   assert.ok(after.list.some(row => row.startsWith('Handle | Knob')), 'the hardware list lists it');
 });
+
+test('Fronts: a tap on an opening hangs its doors, one undo step; All doors fills the rest and keeps what hangs', () => {
+  const state: EditorState = { ...createEditorState(platform), w: 160, n: 2, doors: 'none', secs: [[], [], [], [], [], []], dividers: [] };
+  let steps = 0;
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
+  assert.equal(commands.putOpeningDoors('1.0'), '1.0.0');
+  assert.deepEqual([steps, leaves(state).map(([k]) => k)], [1, ['1.0.0', '1.0.1']]);
+  assert.equal(commands.putAllDoors(), '0.0.0');
+  assert.deepEqual([steps, leaves(state).map(([k]) => k)], [2, ['0.0.0', '0.0.1', '1.0.0', '1.0.1']]);
+  assert.equal(commands.putAllDoors(), null, 'nothing left to close: no undo step');
+  assert.equal(steps, 2);
+});
+
+test('one door where it would be wider than a door may be is refused with its width, and nothing changes', () => {
+  const state: EditorState = { ...createEditorState(platform), w: 90, n: 1, doors: 'hinged' }, said: string[] = [];
+  let steps = 0;
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, { checkpoint: () => { steps++; }, report: m => { said.push(m); } }, { fittings: undefined, items: platform, limits: platform.limits });
+  assert.equal(commands.setOpeningLeaves('0.0.0', 1), false);
+  assert.deepEqual(said, ['One door here would be 90 cm wide. 60 at most.']);
+  assert.deepEqual([steps, leaves(state).length], [0, 2]);
+});
+
+test('a divider placed in an opening too wide is one command of the design', () => {
+  const state: EditorState = { ...createEditorState(platform), w: 200, n: 1, doors: 'none', secs: [[], [], [], [], [], []], dividers: [] };
+  const commands = createDesignCommands(PLATFORM_STUDIO, () => state, {}, { fittings: undefined, items: platform, limits: platform.limits });
+  assert.equal(commands.boardPreview('0.0', 'divider', 100)?.sides[0].leaves, 2);
+  assert.ok(commands.placeBoard('0.0', 'divider', 100));
+  assert.equal(state.dividers.length, 1);
+});

@@ -1,5 +1,5 @@
 import { furnitureModule } from '../../domain/furniture/furniture';
-import { frontsMeetCarcass, shownFronts, showsFronts } from '../../domain/drawings/drawer-fronts';
+import { frontsMeetCarcass, shownFronts } from '../../domain/drawings/drawer-fronts';
 import { frontStyle, madeStyle, resolveFronts, styleOverlays, type FrontOverlay } from '../../domain/wardrobe/front-styles';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 import { styleBlockReason, styleCard } from './front-style-cards';
@@ -29,7 +29,8 @@ export function doorStyleHtml(catalog: Pick<StudioContext, 'offered'>): string {
   const seg = (label: string, name: string, values: readonly { value: string; text: string; title?: string }[]) =>
     `<div class="door-hang" data-front-row="${name}" role="group" aria-label="${label}"><span>${label}</span><div class="door-hang-seg">`
     + values.map(v => `<button type="button" data-${name}="${esc(v.value)}"${v.title ? ` title="${esc(v.title)}"` : ''}>${esc(v.text)}</button>`).join('') + '</div></div>';
-  return '<div class="door-hang"><span>Style</span></div>'
+  // Its tab names it: the heading is there for Mixed, said of several pieces (doors-scope.ts).
+  return '<div class="door-hang door-style-title"><span>Style</span></div>'
     + `<div class="door-grid door-styles" role="group" aria-label="Style">${catalog.offered('front-styles').map(s => styleCard(s.item, s.label, 'front-style')).join('')}</div>`
     + '<p class="door-style-note" hidden></p>'
     + seg('Gap', 'front-reveal', revealChoices(frontRevealSteps()))
@@ -78,8 +79,8 @@ export function createDoorStylePicker({ studioCtx }: { readonly studioCtx: Studi
     const section = root.querySelector<HTMLElement>('[data-door-style]');
     if (!section) return;
     // Sliding leaves have their own settings (sliding-doors-panel.ts): no style, gap or overlay.
-    // A piece with no doors still has fronts to style where its fittings show their own (drawers, pull-outs).
-    section.hidden = slides(design) || !showsFronts(design);
+    // With no doors yet, a style is what the next ones get: the faint doors on the piece show it (viewport/ghost-doors.ts).
+    section.hidden = slides(design);
     // Inset drawer fronts with no doors stand in their own room: no gap or overlay to set.
     const seated = frontsMeetCarcass(design), gapRow = section.querySelector<HTMLElement>('[data-front-row="front-reveal"]');
     if (gapRow) gapRow.hidden = !seated;

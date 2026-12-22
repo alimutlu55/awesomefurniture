@@ -206,16 +206,3 @@ export function openDoorSpaces(studioCtx: StudioContext, design: Design, widths:
     const built = interiorOf(studioCtx, design);
     return cabinetDoors(studioCtx, design, widths).filter(d => (design.doors === 'none' || d.of === 0) && !noDoorProblem(studioCtx, design, widths, d.openings, built));
 }
-
-/** The fronts of a piece without doors as it gets them on every space in one go (the Hinged and Glass buttons): each
- * space hangs the leaves its width needs, as it always has, but a space that takes no door (noDoorProblem) is left
- * open and written down so. Joins the piece kept from doors it had before stay. */
-export function doorsEverywhere(studioCtx: StudioContext, design: Design, widths: readonly number[]): DesignFronts {
-    const { openByDefault: _open, leaves: before = {}, ...fronts } = design.fronts ?? {};
-    const leaves: Leaves = Object.fromEntries(Object.entries(before).map(([k, { leaves: _count, ...own }]) => [k, own]));
-    const hung = { ...design, doors: doorsHung(studioCtx, design), fronts: { ...fronts, leaves } }, built = interiorOf(studioCtx, design);
-    for (const door of cabinetDoors(studioCtx, hung, widths)) {
-        if (noDoorProblem(studioCtx, design, widths, door.openings, built)) leaves[leafKey(door.bay, door.row)] = { ...leaves[leafKey(door.bay, door.row)], leaves: 0 };
-    }
-    return { ...fronts, leaves };
-}

@@ -178,7 +178,8 @@ export function bindPropertiesToggle({ dom, inspector, shell, lifetime, elements
         if (desktop.matches || !e.isPrimary || !elements.app.classList.contains('props-open')) return;
         // Releasing an editing handle commits its change; it does not leave the tool.
         const target = /** @type {Element} */ (e.target);
-        if (target.closest('.shape-handle,.item-resize-handle')) return;
+        // Hanging doors from Fronts' own plus marks is done with the panel open (door-mode.ts marks a tap it took as handled).
+        if (e.defaultPrevented || target.closest('.shape-handle,.item-resize-handle,.door-marks')) return;
         // Orbiting to reach the rear edge stays inside the wardrobe's Size session.
         const panel = dom.$('#left');
         if (panel.dataset.contextSection === 'resize' && panel.hasAttribute('data-shaped') && panel.dataset.roomResize === undefined) return;

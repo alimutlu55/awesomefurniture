@@ -6,7 +6,9 @@ import { FRONT_TYPES, fittingFrontType, type FrontTypeKey } from '../wardrobe/fr
 import { fitting, hasTrait } from '../wardrobe/fittings';
 import { hangsItsFront } from '../kitchen/fitting-fronts';
 import { parseLeafKey } from '../wardrobe/front-styles';
-import { doorAt } from '../wardrobe/door-shaping';
+import { doorAt, joinableSides } from '../wardrobe/door-shaping';
+import { doorFault, leafCountProblem, tooWideForDoors } from '../wardrobe/door-offers';
+import { doorFit } from '../wardrobe/door-layout';
 import { frontsBehindDoors, stayShutProblem } from '../wardrobe/door-contents';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { HUNG_FRONT_TYPES, frontTypeRefusal } from '../wardrobe/front-type-fit';
@@ -32,7 +34,11 @@ export interface FrontCapabilities {
   /** Front: the tool that opens its style and its handle, on a front that has either. */
   readonly front?: Can;
   readonly open?: Can; readonly hingeSide?: Can; readonly style?: Can; readonly handle?: Can; readonly material?: Can;
-  readonly leaves?: Can; readonly separate?: Can; readonly takeOff?: Can; readonly details?: Can;
+  /** How many doors hang in its opening: whether that is the person's to set, and each count it may have. */
+  readonly leaves?: Can; readonly leaves1?: Can; readonly leaves2?: Can;
+  /** What makes a door grown too large hang true again: a divider in its opening, or a shelf (door-offers.ts doorFault). */
+  readonly divide?: Can; readonly shelve?: Can;
+  readonly joinUp?: Can; readonly joinDown?: Can; readonly joinLeft?: Can; readonly joinRight?: Can; readonly separate?: Can; readonly takeOff?: Can; readonly details?: Can;
   /** Type: what kind of hung front it is, and each type it could be (`type-hinged`...), blocked with the reason it cannot
    * (front-type-fit.ts). */
   readonly type?: Can;
@@ -63,6 +69,8 @@ export function pieceCapabilities(studioCtx: StudioContext, design: EditorDesign
   return { ...can, ...(quality && choosesQuality(studioCtx) ? { quality } : {}), open: opensAFront(studioCtx, design) ? true : blocked('Nothing on it opens') };
 }
 
+const widthsOf = (studioCtx: StudioContext, design: EditorDesign) => createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths();
+
 /** How many leaves hang in a front's opening side by side: a unit door's as it is split, a fitting's wide door as two. A
  * blind corner's door is one leaf beside its blind panel. */
 export const frontLeafCount = (front: Front, key: string) => front.of ?? (parseLeafKey(key)?.leaf !== undefined && !front.corner ? 2 : 1);
@@ -85,10 +93,15 @@ export function frontCapabilities(studioCtx: StudioContext, design: EditorDesign
   const type = FRONT_TYPES[front.type], tools = type.tools, item = front.item ? design.secs[front.item[0]]?.[front.item[1]] : undefined;
   const carried = item ? blocked(`It comes with its ${(fitting(item.k)?.zone.label ?? fitting(item.k)?.name ?? 'fitting').toLowerCase()}`) : undefined;
   const pair = inPair(front, key);
-  const widths = item ? [] : createWardrobeGeometry(studioCtx, () => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths(), door = item ? undefined : doorAt(studioCtx, design, widths, key);
+  const widths = item ? [] : widthsOf(studioCtx, design), door = item ? undefined : doorAt(studioCtx, design, widths, key);
   // A panel that does not open shuts in whatever pulls out behind it.
   const shutIn = door ? stayShutProblem(studioCtx, design, widths, door.openings) : undefined;
   const over = (door?.openings.length ?? 0) > 1;
+  const fault = door && tools.leaves ? doorFault(studioCtx, design, door) : undefined, oneBay = !!door && door.openings.every(o => o.bay === door.bay);
+  // Too wide even for a pair: no count hangs true, only a divider does.
+  const divide = fault?.problem === 'wide' && tooWideForDoors(door!.x1 - door!.x0, doorFit(studioCtx, design).reveal);
+  const count = (n: number): Can => { const why = door && leafCountProblem(studioCtx, design, widths, key, n); return carried ?? (why ? blocked(why) : true); };
+  const joins = door && tools.leaves ? joinableSides(studioCtx, design, widths, key) : [];
   // Type: a door of the piece takes any hung type its opening fits; a front a fitting hangs keeps its fitting's.
   const types = type.family === 'hung' && type.opens !== 'slide' ? Object.fromEntries(HUNG_FRONT_TYPES.map(k => {
     const behind = shutIn && !FRONT_TYPES[k].motion ? `${FRONT_TYPES[k].name}: ${shutIn}` : null;
@@ -99,7 +112,11 @@ export function frontCapabilities(studioCtx: StudioContext, design: EditorDesign
     ...(type.motion ? { open: true } : {}),
     ...(types ? { type: true, ...types } : {}),
     // A pair hangs one leaf each side: a leaf of it has no side to choose (as on every kind).
-    ...(tools.hingeSide && !pair ? { hingeSide: true } : {}),
+    ...(tools.hingeSide ? { hingeSide: pair ? blocked('A pair hangs one door on each side.') : true } : {}),
+    ...(divide && oneBay ? { divide: true } : {}), ...(fault?.problem === 'tall' && oneBay ? { shelve: true } : {}),
+    ...(tools.leaves && !divide ? { leaves1: count(1), leaves2: count(2) } : {}),
+    ...(joins.includes('up') ? { joinUp: true } : {}), ...(joins.includes('down') ? { joinDown: true } : {}),
+    ...(joins.includes('left') ? { joinLeft: true } : {}), ...(joins.includes('right') ? { joinRight: true } : {}),
     ...lookOf(front.type), ...(type.cut ? { material: true } : {}),
     ...(tools.leaves ? { leaves: carried ?? true } : {}),
     ...(over ? { separate: true } : {}),

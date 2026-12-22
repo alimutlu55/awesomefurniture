@@ -1,5 +1,5 @@
 import { contextualActions, furnitureMoreFor, moreActionsFor, fieldActions,
-    makeViewActionsFor, leafCountActionsFor, blockedReason, overflowActions, hasOwnMore, removeTool, isRemoveTool, barTools } from '../../domain/wardrobe/contextual-actions.js';
+    makeViewActionsFor, blockedReason, overflowActions, hasOwnMore, removeTool, isRemoveTool, barTools } from '../../domain/wardrobe/contextual-actions.js';
 import { currentLanguage, onLanguageChange } from '../i18n/language';
 import { icon, ibIcon } from './editor-format.js';
 import { drawerColumns, raiseDrawer, lowerDrawer } from './toolbar-drawer';
@@ -65,8 +65,10 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'slope-wall':icon('room-wall'),turn:icon('turn'),'ceiling-size':icon('sliders'),'ceiling-shape':icon('room-stairs'),'surface-shape':icon('shape-edit'),flip:icon('flip'),
         'fixture-type':icon('fixture-type'),'furnishing-type':icon('furnishing-type'),'fixture-size':icon('sliders'),'fixture-finish':icon('material'),make:icon('make'),drawings:icon('drawings'),sketch:icon('sketch'),
         'make-done':icon('done'),'make-assembly':icon('apart'),'make-apart':icon('apart'),'make-fronts':icon('doors'),'make-measures':icon('dims'),'make-view':icon('view'),'make-parts':icon('parts'),
-        'leaf-open':icon('open'),'shelf-held':icon('divider'),'leaf-hinge':icon('flip'),'leaf-front':icon('doors'),'drawer-front':icon('doors'),
-        'leaf-material':icon('material'),'leaf-leaves':icon('split'),'leaf-facts':icon('view'),'leaf-remove':ibIcon('del'),
+        'leaf-open':icon('open'),'shelf-held':icon('divider'),'leaf-hinge':icon('hinge-side'),'leaf-front':icon('door-style'),'drawer-front':icon('doors'),
+        'leaf-material':icon('material'),'leaf-separate':icon('split'),'leaf-facts':icon('facts'),
+        'leaves-1':icon('one-door'),'leaves-2':icon('two-doors'),'leaf-divide':icon('add-divider'),'leaf-shelf':icon('add-shelf'),
+        'leaf-join-up':icon('join'),'leaf-join-down':icon('join'),'leaf-join-left':icon('join'),'leaf-join-right':icon('join'),
         'open-drawer':icon('open'),'open-fronts':icon('open'),'item-hinge':icon('flip'),'drawer-material':icon('material'),
         more:icon('more'),stores:icon('stores'),add:icon('plus'),'all-finish':icon('material'),'all-doors':icon('doors'),quality:icon('quality'),'all-quality':icon('quality'),'all-user':icon('person'),
         'line-up':icon('align'),'several-duplicate':ibIcon('dup'),measure:icon('measure'),'copy-finish':icon('brush'),'select-several':icon('several'),share:icon('share'),reset:icon('reset')};
@@ -80,17 +82,16 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     /** The tools that open a menu, and what each lists for the selection. */
     const menuOf = (key, selection, capabilities, parts) => key === 'more'
         ? furnitureMoreFor(selection, compactLayout?.matches, allowed, parts) ?? moreActionsFor(selection, allowed, parts)
-        : key === 'replace' ? replacements() : key === 'make-view' ? makeViewActionsFor(allowed)
-        : key === 'leaf-leaves' ? leafCountActionsFor(allowed, parts) : undefined;
-    /** Front, a door's or drawer's, is another word than the front view in most languages (localized-ui.ts). */
-    const sense = (b, key) => { if (key === 'leaf-front' || key === 'drawer-front') b.dataset.i18nSense = 'door or drawer'; };
+        : key === 'replace' ? replacements() : key === 'make-view' ? makeViewActionsFor(allowed) : undefined;
+    /** Front, a drawer's, is another word than the front view in most languages (localized-ui.ts). */
+    const sense = (b, key) => { if (key === 'drawer-front') b.dataset.i18nSense = 'door or drawer'; };
     /** A tool the selected part can do but not now: disabled, saying why. */
     const block = (b, key) => {
         const reason = blockedReason(current.selection, current.parts, key);
         b.disabled = !!reason;
         if (reason) { b.title = reason; b.setAttribute('aria-description', reason); b.dataset.blocked = reason; }
     };
-    const opensMenu = key => key === 'more' || key === 'replace' || key === 'make-view' || key === 'leaf-leaves';
+    const opensMenu = key => key === 'more' || key === 'replace' || key === 'make-view';
     function positionMenu(trigger) {
         menuTrigger = trigger;
         const bounds = app.getBoundingClientRect(), anchor = trigger.getBoundingClientRect();
@@ -188,7 +189,9 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     /** Each tool's label and visibility as it stands now: its state's, else its own. */
     const sync = () => row.querySelectorAll('button[data-action]:not([data-action="more"])').forEach(b => {
         b.hidden = state?.offered?.(b.dataset.action) === false || 'folded' in b.dataset;
-        const text = b.querySelector('span'), now = state?.label?.(b.dataset.action) ?? b.dataset.label;
+        const text = b.querySelector('span'), now = state?.label?.(b.dataset.action) ?? b.dataset.label, on = state?.checked?.(b.dataset.action);
+        // How many doors an opening has now, or a tool whose choices are open: dark, as a chosen thing is everywhere.
+        if (on !== undefined) b.setAttribute('aria-pressed', String(on));
         // The localizer owns the displayed text. Only write when the underlying action actually changes.
         if (text && now && (b.dataset.renderedLabel ?? b.dataset.label) !== now) {
             b.dataset.renderedLabel = now;

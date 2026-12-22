@@ -13,10 +13,11 @@ function studioEntry(page, base) {
   return entries.get(base);
 }
 
-/** Serves `html` at `url` for this page, with the studio entry just after its doctype. */
+/** Serves `html` at `url` for this page, with the studio entry just after its doctype. The page keeps every file it loads in
+ * its timing list (a browser keeps 250), where a check finds the Three.js the editor runs on. */
 async function fixtureRoute(page, base, url, html) {
   const entry = await studioEntry(page, base);
-  const body = html.replace(/^<!doctype html>/i, match => match + entry);
+  const body = html.replace(/^<!doctype html>/i, match => match + entry + '<script>performance.setResourceTimingBufferSize(10000)</script>');
   if (body === html) throw new Error('a fixture page starts with <!doctype html>');
   await page.route(url, route => route.fulfill({ contentType: 'text/html', body }));
 }

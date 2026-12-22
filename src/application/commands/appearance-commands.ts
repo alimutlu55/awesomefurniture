@@ -17,7 +17,7 @@ import {
 import { getDecor, type TargetZone } from '../../domain/materials/decor-catalog';
 import { designerPalettes } from '../../domain/materials/designer-palettes';
 import { type HandleSize } from '../../domain/wardrobe/handles';
-import { doorsEverywhere } from '../../domain/wardrobe/door-shaping';
+import { doorsOfKind } from '../../domain/wardrobe/door-plans';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { EditorState } from '../projects/editor-scene';
 import type { EditorProfile } from '../../domain/wardrobe/editor-design';
@@ -239,21 +239,16 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
         if (next) run(() => { getDesign().materials = next.materials; });
         return !!next;
     }
-    /** The Doors buttons: none, or hinged or glass doors (sliding doors are sliding-commands.ts's). Doors put on a piece that had none go on every space
-     * that takes one (as joined; door-shaping.ts doorsEverywhere); shaped one by one after. */
+    /** The Doors buttons: none, or hinged or glass doors (sliding doors are sliding-commands.ts's). A piece that had none, or
+     * sliding ones, gets one door over each opening, its shelves behind it (door-plans.ts doorsOfKind), or why none goes on. */
     function setDoors(doors: EditorState['doors']) {
-        run(() => {
-            const design = getDesign();
-            // Every space that takes a door: one a drawer's own front closes, or too short to hinge, is left open.
-            if (design.doors === 'none' && doors !== 'none') {
-                const fronts = doorsEverywhere(studioCtx, design, sectionWidths(studioCtx, design));
-                if (design.fronts || Object.keys(fronts.leaves ?? {}).length) design.fronts = fronts;
-            }
-            // Hinged or glass doors in place of sliding ones; None keeps the sliding settings for when they come back.
-            if (doors !== 'none' && design.fronts?.sliding) { const { sliding: _sliding, ...fronts } = design.fronts; design.fronts = fronts; }
-            design.doors = doors;
-            design.open = false;
-        });
+        const before = getDesign();
+        // None keeps the doors' settings, sliding ones too, for when they come back.
+        if (doors === 'none') { run(() => { Object.assign(getDesign(), { doors, open: false }); }); return; }
+        const made = doorsOfKind(studioCtx, before, sectionWidths(studioCtx, before), doors);
+        if ('reason' in made) { effects.report?.(made.reason); return; }
+        const fronts = Object.keys(made.fronts).length ? { fronts: made.fronts } : {};
+        run(() => { Object.assign(getDesign(), { ...fronts, doors, open: false }); });
     }
     function setDoorHang(doorHang: 'left' | 'right' | 'corner-l' | 'corner-r' | null) {
         run(() => {

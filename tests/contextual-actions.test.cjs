@@ -56,19 +56,21 @@ test('every editable selection has exactly one Size entry and no separate Shape 
   assert.ok(!actions.some(([,label])=>label==='Shape'),selection);
  }
 });
-test('a chosen door leaf offers its own Front, Finish, Open, Hinge side, Doors and Details; Doors lists one to MAX_LEAVES, Separate and Take door off',()=>{
- const {leafCountActions}=require('../src/domain/wardrobe/contextual-actions.js');
+test('a chosen door shows how many doors its opening has first, then its side, Open and Style; what does not fit a phone leads More',()=>{
  const {MAX_LEAVES}=require('../src/domain/wardrobe/front-styles');
- assert.deepEqual(contextualActions('leaf').map(([key])=>key),['leaf-front','leaf-material','leaf-open','leaf-hinge','leaf-leaves','leaf-facts','undo','redo']);
- assert.deepEqual(contextualActions('leaf',undefined,true).map(([key])=>key),['leaf-front','leaf-material','leaf-open','leaf-hinge','leaf-leaves','more','undo','redo']);
- assert.deepEqual(overflowActions('leaf',undefined,true).map(([key])=>key),['leaf-facts'],'what does not fit a phone\'s bar leads More, in order');
+ const counts=Array.from({length:MAX_LEAVES},(_,n)=>'leaves-'+(n+1));
+ assert.deepEqual(contextualActions('leaf').slice(0,MAX_LEAVES).map(([,label])=>label),['1 door','2 doors']);
+ assert.deepEqual(contextualActions('leaf').map(([key])=>key),[...counts,'leaf-hinge','leaf-open','leaf-front','leaf-material','leaf-facts','undo','redo']);
+ assert.deepEqual(contextualActions('leaf',undefined,true).map(([key])=>key),[...counts,'leaf-hinge','leaf-open','leaf-front','more','undo','redo']);
+ assert.deepEqual(overflowActions('leaf',undefined,true).map(([key])=>key),['leaf-material','leaf-facts'],'in order');
+ assert.equal(contextualActions('leaf').find(([key])=>key==='leaf-front')[1],'Style');
  assert.equal(removeTool('leaf')[0],'leaf-remove','a door is taken off by the bin');
  assert.equal(hasOwnMore('leaf'),false,'a door\'s More holds only what did not fit');
  assert.ok(fieldActions.includes('leaf-facts'),'Details opens the door\'s facts in the toolbar\'s own popover');
- assert.deepEqual(leafCountActions.map(([key])=>key),[...Array.from({length:MAX_LEAVES},(_,n)=>'leaves-'+(n+1)),
-  'leaf-separate','leaves-0']);
- assert.deepEqual(leafCountActions.slice(0,MAX_LEAVES).map(([,label])=>label),['1 door','2 doors']);
- assert.equal(leafCountActions.at(-1)[1],'Take door off');
+});
+test('placing a board has no tools: its own row holds Cancel, Middle and Place',()=>{
+ assert.deepEqual(contextualActions('placing'),[],'nothing to undo while a board is being placed');
+ assert.equal(removeTool('placing'),undefined);
 });
 
 test('Studio pieces expose exactly the tools their capabilities support',()=>{

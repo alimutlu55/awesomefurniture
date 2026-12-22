@@ -10,6 +10,7 @@ import { createDesignCommands } from '../../src/application/commands/design-comm
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { cabinetDoorLeaves, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
+import { hangDoorsProblem } from '../../src/domain/wardrobe/door-plans';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 
@@ -136,4 +137,45 @@ test('shelves spread open with two fingers, a bay filled by the app and a bay cl
   const filled = wardrobe(200, { h: 230 }), was = seen(filled); filled.sel = 0;
   commands(filled).autofill(0);
   assert.ok(filled.dividers.length > 0, 'the plan has boards'); assert.deepEqual(seen(filled), was, 'filled');
+});
+
+test('Hinged and Glass hang one door over the shelves, however many there are and however close (the owner, 2026-12-22)', () => {
+  const pieces: [string, () => EditorState][] = [['wardrobe, one door', () => wardrobe(55, { doors: 'none' })], ['wardrobe, a pair', () => wardrobe(100, { doors: 'none' })],
+    ['kitchen base unit', () => ({ ...kitchen('base'), doors: 'none' })], ['kitchen wall unit', () => ({ ...kitchen('upper'), doors: 'none' })]];
+  for (const [name, make] of pieces) for (const kind of ['hinged', 'glass'] as const) {
+    const bare = make(); commands(bare).setDoors(kind);
+    const whole = seen(bare).map(l => l.at);
+    assert.ok(whole.length, name + ' takes doors with nothing in it');
+    for (let shelves = 1; shelves <= 4; shelves++) {
+      const s = make(), boards = s.dividers.length;
+      for (let k = 0; k < shelves; k++) { Object.assign(s, { sel: 0, item: -1, divider: -1, space: null }); commands(s).addShelfBoard(); }
+      if (s.dividers.length < boards + shelves) break;
+      assert.equal(hangDoorsProblem(PLATFORM_STUDIO, s, widths(s), kind), undefined, `${name}, ${shelves} shelves: ${kind} is offered`);
+      commands(s).setDoors(kind);
+      assert.deepEqual([s.doors, seen(s).map(l => l.at)], [kind, whole], `${name}, ${shelves} shelves, ${kind}`);
+      assert.deepEqual(builds(s), [], `${name}, ${shelves} shelves, ${kind} can be built`);
+    }
+  }
+});
+
+test('where no door goes, Hinged says why and changes nothing', () => {
+  const s = wardrobe(160, { doors: 'none' }), before = JSON.stringify(s), said: string[] = [];
+  commands(s, said).setDoors('hinged');
+  assert.equal(JSON.stringify(s), before);
+  assert.match(said.join(' '), /160 cm wide/);
+});
+
+test('Hinged in place of sliding doors hangs whole doors over the shelves too, and doors hung before the sliding ones come back as they were', () => {
+  const s = wardrobe(118, { doors: 'none' });
+  for (let k = 0; k < 3; k++) { Object.assign(s, { sel: 0, item: -1, divider: -1, space: null }); commands(s).addShelfBoard(); }
+  assert.ok(commands(s).setSlidingDoors({ leaves: 2 }));
+  assert.equal(hangDoorsProblem(PLATFORM_STUDIO, s, widths(s), 'hinged'), undefined);
+  commands(s).setDoors('hinged');
+  assert.equal(s.fronts?.sliding, undefined);
+  assert.equal(seen(s).length, 2, 'a pair over the whole bay');
+  commands(s).layOutDoors('lower');
+  const lower = seen(s).map(l => l.at);
+  assert.ok(commands(s).setSlidingDoors({ leaves: 2 }));
+  commands(s).setDoors('hinged');
+  assert.deepEqual(seen(s).map(l => l.at), lower, 'the lower doors only, as before');
 });

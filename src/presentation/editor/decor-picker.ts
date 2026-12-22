@@ -95,8 +95,8 @@ export function createDecorPicker({ studioCtx }: { readonly studioCtx: StudioCon
     });
     handles.replaceChildren(doors.element);
     appendEqualDoors(doors.doors, commands);
-    appendDoorStyle(doors.doors, commands, studioCtx);
-    appendDrawerRunners(doors.doors, id => commands.setDrawerRunner(id));
+    appendDoorStyle(doors.style, commands, studioCtx);
+    appendDrawerRunners(doors.style, id => commands.setDrawerRunner(id));
     appendSlidingDoors(doors.doors, commands);
     handlePanels.set(root, { panel: doors, root: handles, limits: studioCtx.limits });
   }
@@ -138,3 +138,4 @@ const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createH
 
 export function enterFinish(root: HTMLElement) { panels.get(root)?.enter(); styleCards.get(root)?.sync(); }
 export function enterDoors(root: HTMLElement) { handlePanels.get(root)?.panel.enter(); }
+export function offerDoors(root: HTMLElement, takes: boolean) { handlePanels.get(root)?.panel.offerDoors(takes); }

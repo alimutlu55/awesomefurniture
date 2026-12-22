@@ -1,189 +1,187 @@
-import type { DoorModePorts } from './door-mode.ports';
-import type { EditorState } from '../../application/projects/editor-scene';
-import { doorSpaces, cabinetDoors, type DoorArea } from '../../domain/wardrobe/door-layout';
-import { doorLayouts, hangDoorsProblem, takesNoDoors, type DoorLayoutOption } from '../../domain/wardrobe/door-plans';
-import { openDoorSpaces, ownedFrontProblem } from '../../domain/wardrobe/door-shaping';
-import { leafKey } from '../../domain/wardrobe/front-styles';
-import { slides } from '../../domain/wardrobe/sliding-doors';
+import type { DoorModePorts, PlacingBoard } from './door-mode.ports';
+import type { OpeningBoard } from '../../application/commands/opening-boards';
+import { type DoorArea } from '../../domain/wardrobe/door-layout';
+import { doorOffers } from '../../domain/wardrobe/door-offers';
+import { ownedFrontProblem } from '../../domain/wardrobe/door-shaping';
+import { parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
+import { createDoorBar } from './door-bar';
+import { createDoorMarks } from './door-marks';
+import { doorsState } from './door-panel';
+import { createSlidingDoorsChoices } from './sliding-doors-choices';
+import { lengthWithUnit, unitSuffix } from './length-unit-state';
 
-const UNDO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
 /** How far beside a space (on a board between two) a pointer still counts as in it. Centimetres. */
 const NEAR = 4;
 
-/** A layout's picture: the piece, its spaces, and the doors the layout hangs. */
-function thumbnail(piece: EditorState, spaces: readonly DoorArea[], option: DoorLayoutOption): string {
-    const h = piece.h, top = (y: number) => Number.isFinite(y) ? y : h;
-    const rect = (a: DoorArea, cls: string) => `<rect class="${cls}" x="${a.x0}" y="${h - top(a.y1)}" width="${a.x1 - a.x0}" height="${top(a.y1) - a.y0}"/>`;
-    return `<svg viewBox="-2 -2 ${piece.w + 4} ${h + 4}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect class="dm-piece" x="0" y="0" width="${piece.w}" height="${h}"/>`
-        + spaces.map(s => rect(s, 'dm-space')).join('') + option.doors.map(d => rect(d, 'dm-door')).join('') + '</svg>';
-}
-
 /**
- * Doors for the chosen piece, in Fronts: one-tap layouts for the whole piece (no doors, one per bay, top and
- * bottom, lower only, one per space; door-plans.ts), and Draw doors on the piece. Drawing, the panel steps aside and a
- * bar takes the toolbar's place with the same layouts, Undo and Done. On the piece,
- * each open space is outlined; a drag over spaces makes them one door (a pair when too wide for one leaf), a tap puts a
- * door on an open space or takes a door off. Each change is one undo step. Done, Escape or a tap off the piece ends it.
+ * Doors put on the piece itself while its Fronts panel is open: every open space shows the doors it takes, faintly, with a
+ * plus. A tap on it hangs them, a tap on a door chooses it, and nothing is ever hung, parted or taken off that was not
+ * tapped. A space too large for doors says how large it is and offers a board, which the person slides to its place and
+ * puts in themselves (the toolbar's `placing`); then the panel is back.
  */
 export function createDoorMode(studioCtx: StudioContext, ports: DoorModePorts) {
-    requireStudioCtx(studioCtx, 'createDoorMode');
-    const { view, lifetime, selectionState } = ports, doc = view.ownerDocument, win = doc.defaultView;
-    const bar = doc.createElement('div');
-    bar.className = 'door-bar'; bar.hidden = true; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Doors');
-    bar.innerHTML = '<div class="dm-layouts"></div><div class="dm-foot"><span class="dm-hint">Drag over spaces for one door. Tap to add or remove.</span>'
-        + `<button type="button" class="dm-undo" data-door-undo aria-label="Undo">${UNDO}</button><button type="button" class="dm-done" data-door-done>Done</button></div>`;
-    view.append(bar);
-    // The same layouts in Fronts, over the doors' kind and style, with the way into drawing them on the piece.
-    const shelf = doc.createElement('div');
-    shelf.className = 'dm-panel';
-    shelf.innerHTML = '<div class="dm-layouts"></div><button type="button" class="dm-draw" data-door-draw>Draw doors on the piece</button>';
-    const slot = ports.panel();
-    slot?.querySelector('[data-doors-title]')?.after(shelf);
-    // Said under the doors' type while one of them is refused: why.
-    const why = doc.createElement('p');
-    why.className = 'hp-note hp-why'; why.hidden = true;
-    /** Whether the panel speaks for several pieces now (doors-scope.ts), which then keeps the doors' type itself. */
-    const several = () => !!slot?.closest<HTMLElement>('.hp')?.dataset.scope;
-    const cards = bar.querySelector<HTMLElement>('.dm-layouts')!, shelfCards = shelf.querySelector<HTMLElement>('.dm-layouts')!;
-    let drag: { from: string; to: string; id: number } | null = null, frame = 0, seen: unknown[] = [];
+  requireStudioCtx(studioCtx, 'createDoorMode');
+  const { view, lifetime, selectionState, commands } = ports, win = view.ownerDocument.defaultView;
+  const { canStartSliding } = createSlidingDoorsChoices({ studioCtx });
+  let board: PlacingBoard | null = null, from: DoorModePorts['selectionState']['leaf'] = null, frame = 0, seen: unknown[] = [];
 
-    const active = () => !bar.hidden;
-    /** The open space or door opening (bay.row) under the pointer on the chosen piece's front. */
-    function spaceAt(event: PointerEvent): string | undefined {
-        const piece = ports.piece(), p = piece && ports.frontPoint(event);
-        if (!piece || !p) return undefined;
-        const x = p.x + piece.w / 2, y = p.y, top = (v: number) => Number.isFinite(v) ? v : piece.h;
-        const off = (a: DoorArea) => Math.hypot(Math.max(a.x0 - x, 0, x - a.x1), Math.max(a.y0 - y, 0, y - top(a.y1)));
-        const best = doorSpaces(studioCtx, piece, ports.widths()).map(a => ({ a, off: off(a) })).sort((m, n) => m.off - n.off)[0];
-        return best && best.off <= NEAR ? leafKey(best.a.bay, best.a.row) : undefined;
-    }
-    /** The layout cards (the bar's and the panel's), drawn anew for the piece as it is. */
-    function render() {
-        const piece = ports.piece();
-        // Sliding doors run across the whole front: no door is laid out or drawn space by space.
-        const widths = piece ? ports.widths() : [], closed = !!piece && takesNoDoors(studioCtx, piece, widths), type = slot?.querySelector<HTMLElement>('[data-door-type]');
-        // A piece its drawers and appliances close takes no door: nothing to lay out, draw or choose a type of.
-        shelf.hidden = !piece || slides(piece) || closed;
-        if (!piece) return;
-        if (!several()) {
-            const said: [name: string, problem: string][] = [];
-            for (const button of slot?.querySelectorAll<HTMLButtonElement>('[data-d]') ?? []) {
-                const kind = button.dataset.d;
-                if (kind !== 'hinged' && kind !== 'glass') continue;
-                const problem = closed ? undefined : hangDoorsProblem(studioCtx, piece, widths, kind);
-                button.disabled = !!problem;
-                if (problem) said.push([kind === 'glass' ? 'Glass' : 'Hinged', problem]);
-            }
-            if (type) { type.hidden = closed; if (why.parentElement !== type.parentElement) type.after(why); }
-            // Both refused for one reason: said once, without the name. Each name and reason is a text of its own, so each is translated.
-            const same = said.length === 2 && said[0]![1] === said[1]![1];
-            why.replaceChildren(...(same ? said.slice(0, 1) : said).flatMap(([name, problem]) => {
-                const b = doc.createElement('b'), text = doc.createElement('span');
-                b.textContent = name; text.textContent = problem;
-                return same ? [text] : [b, ' ', text, ' '];
-            }));
-            why.hidden = !said.length;
-        } else why.hidden = true;
-        if (shelf.hidden) return;
-        const spaces = doorSpaces(studioCtx, piece, widths), options = doorLayouts(studioCtx, piece, widths);
-        for (const box of [cards, shelfCards]) box.replaceChildren(...options.map(option => {
-            const card = doc.createElement('button');
-            card.type = 'button'; card.className = 'dm-layout'; card.dataset.doorLayout = option.id;
-            card.setAttribute('aria-pressed', String(option.current));
-            card.innerHTML = thumbnail(piece, spaces, option) + `<span>${option.name}</span>`;
-            return card;
-        }));
-        if (active()) view.dataset.doorSpaces = String(openDoorSpaces(studioCtx, piece, widths).length);
-    }
-    /** Keeps the cards on show true to the piece after any change (an undo too), and ends drawing when the piece is let go. */
-    function watch() {
-        const piece = ports.piece();
-        if (active() && (!selectionState.placingDoors || !selectionState.focusOn || !piece)) stop();
-        if (active() || shelf.offsetParent) {
-            // What a door closes decides the layouts too (door-contents.ts): the fittings, by kind, height and place.
-            const held = piece?.secs.map(bay => bay.map(it => [it.k, it.h, it.y ?? '', it.x ?? '', it.w ?? ''].join(':')).join()).join('|');
-            const now = [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.d, piece?.n, piece?.wt?.join(), piece?.openFloors?.join(),
-                piece?.construction, piece?.materials, piece?.doorHang, piece?.corners, held, active(), several()];
-            if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
-        }
-        frame = win?.requestAnimationFrame(watch) ?? 0;
-    }
-    function start(): boolean {
-        const piece = ports.piece();
-        if (!piece || slides(piece)) return false;
-        ports.closeFronts();
-        Object.assign(selectionState, { placingDoors: true, doorDraft: null, leaf: null });
-        bar.hidden = false; view.classList.add('placing-doors');
-        seen = []; render(); ports.redraw();
-        return true;
-    }
-    function stop() {
-        const was = active() || selectionState.placingDoors;
-        drag = null; bar.hidden = true; view.classList.remove('placing-doors'); delete view.dataset.doorSpaces;
-        if (!was) return;
-        Object.assign(selectionState, { placingDoors: false, doorDraft: null });
-        ports.redraw();
-    }
-    const toggle = () => active() ? (stop(), true) : start();
+  const active = () => selectionState.placingDoors;
+  const size = (cm: number) => lengthWithUnit(unitSuffix().trim() === 'cm' ? Math.round(cm) : cm);
+  const offers = () => { const piece = ports.piece(); return piece ? doorOffers(studioCtx, piece, ports.widths()) : { offers: [], misfits: [], faults: [] }; };
+  const marks = createDoorMarks({
+    view, frontScreen: ports.frontScreen, size: () => ports.piece() ?? { w: 1, h: 1, d: 1 },
+    foot: () => {
+      const box = view.getBoundingClientRect(), panel = ports.panelOpen() ? ports.panelBox() : undefined;
+      if (panel) return panel.width > box.width * .8 ? Math.max(0, box.bottom - panel.top) : 0;
+      const top = ports.toolbar.querySelector('.contextual-head')?.getBoundingClientRect();
+      return top?.height ? Math.max(0, box.bottom - top.top) : 0;
+    },
+    put: key => put(key), board: (key, kind) => { place(key, kind); }, slide: () => { if (commands.setSlidingDoors({})) { whole(); ports.redraw(); } },
+    drag: event => { const p = ports.frontPoint(event), piece = ports.piece(); if (p && piece && board) moveTo(board.kind === 'divider' ? p.x + piece.w / 2 : p.y); },
+    step: by => { if (board) moveTo(board.at + by); },
+  });
+  const bar = createDoorBar({ toolbar: ports.toolbar, cancel: () => { back(); },
+    middle: () => { if (board) moveTo(board.kind === 'divider' ? (board.area.x0 + board.area.x1) / 2 : (board.area.y0 + board.area.y1) / 2); }, place: () => putBoard() });
 
-    /** A press on the piece's front while placing: it starts a drag from the space under it. */
-    function grab(event: PointerEvent): boolean {
-        if (!active()) return false;
-        const from = spaceAt(event);
-        if (!from) {
-            // A kitchen fitting's own front (a drawer, an appliance) is no space: say why, as a refused tap on a space does.
-            const piece = ports.piece(), p = piece && ports.frontPoint(event), why = piece && p ? ownedFrontProblem(studioCtx, piece, p.x + piece.w / 2, p.y) : undefined;
-            if (why) { ports.report(why); return true; }
-            return false;
-        }
-        drag = { from, to: from, id: event.pointerId };
-        return true;
+  function render() {
+    const piece = ports.piece();
+    if (!active() || !piece) { marks.show(null); bar.show(null); delete view.dataset.doorSpaces; return; }
+    const { offers: open, misfits, faults } = offers();
+    view.dataset.doorSpaces = String(open.length);
+    if (board) {
+      marks.show({ offers: [], misfits: [], faults: [], placing: { kind: board.kind, at: board.at, area: board.area, stopped: !!board.reason, sides: board.sides.map(s => ({ size: size(s.size), leaves: s.leaves, problem: s.problem })) } });
+      bar.show(board);
+      return;
     }
-    const dragging = () => !!drag;
-    function move(event: PointerEvent) {
-        if (!drag || event.pointerId !== drag.id) return;
-        const to = spaceAt(event) ?? drag.to;
-        if (to === drag.to) return;
-        drag.to = to;
-        selectionState.doorDraft = to === drag.from ? null : { from: drag.from, to };
-        ports.redraw();
-    }
-    /** The drag let go: one door over the spaces it covered, or on a single space a door put on or taken off. */
-    function end() {
-        if (!drag) return;
-        const { from, to } = drag, piece = ports.piece();
-        drag = null; selectionState.doorDraft = null;
-        if (!piece) return;
-        if (from !== to) ports.commands.doorAcross(from, to);
-        else {
-            const [bay, row] = from.split('.').map(Number), hung = piece.doors !== 'none'
-                && cabinetDoors(studioCtx, piece, ports.widths()).find(d => d.of > 0 && d.openings.some(o => o.bay === bay && o.row === row));
-            if (hung) ports.commands.takeDoorOff(leafKey(hung.bay, hung.row));
-            else ports.commands.putDoorOn(from);
-        }
-        selectionState.leaf = null;
-        ports.redraw();
-    }
-    function cancel() {
-        if (!drag) return;
-        drag = null; selectionState.doorDraft = null; ports.redraw();
-    }
-    /** A tap off the piece while placing ends it; true when it was placing. */
-    const tapOff = () => active() ? (stop(), true) : false;
-
-    for (const box of [cards, shelfCards]) lifetime.listen(box, 'click', e => {
-        const card = (e.target as Element).closest<HTMLElement>('[data-door-layout]'), id = card?.dataset.doorLayout;
-        // The layout the piece has already is no change, and no undo step.
-        if (id && card.getAttribute('aria-pressed') !== 'true') { ports.commands.layOutDoors(id as Parameters<DoorModePorts['commands']['layOutDoors']>[0]); ports.redraw(); }
+    const slide = misfits.some(m => m.sliding) && canStartSliding(piece);
+    const takes = (key: string, kind: OpeningBoard, area: DoorArea) => commands.boardPreview(key, kind, kind === 'divider' ? (area.x0 + area.x1) / 2 : (area.y0 + area.y1) / 2) ? kind : null;
+    marks.show({
+      offers: open.map(({ key, area, leaves }) => ({ key, area, leaves })),
+      misfits: misfits.map(m => ({ key: m.key, area: m.area, size: size(m.size), problem: m.problem, board: takes(m.key, m.problem === 'wide' ? 'divider' : 'shelf', m.area), slide: slide && m.sliding })),
+      faults: faults.map(f => ({ key: f.key, area: f.area, leaves: f.leaves, size: size(f.size), problem: f.problem })), placing: null,
     });
-    // From Fronts: the panel steps aside so the piece can be drawn on.
-    lifetime.listen(shelf.querySelector('[data-door-draw]')!, 'click', () => { ports.closePanel(); start(); });
+    bar.show(null);
+  }
+  /** On for as long as the panel is open on a chosen piece, or a board is being placed; and keeps what is drawn true to the
+   * piece after any change (an undo too). */
+  function watch() {
+    const piece = ports.piece(), wanted = !!piece && selectionState.focusOn && (!!board || ports.panelOpen());
+    if (wanted !== active()) { if (wanted) start(); else stop(); }
+    else if (wanted) {
+      const now = [...doorsState(piece), board, unitSuffix()];
+      if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
+    }
     frame = win?.requestAnimationFrame(watch) ?? 0;
-    lifetime.listen(bar.querySelector('[data-door-undo]')!, 'click', () => ports.undo());
-    lifetime.listen(bar.querySelector('[data-door-done]')!, 'click', stop);
-    lifetime.listen(ports.keys, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && active()) stop(); });
-    const dispose = () => { stop(); if (frame) win?.cancelAnimationFrame(frame); frame = 0; bar.remove(); shelf.remove(); why.remove(); };
-    lifetime.cleanup(dispose);
-    return { start, stop, toggle, active, grab, dragging, move, end, cancel, tapOff, dispose };
+  }
+  /** What is chosen inside the piece lets go: its front as a whole is what is worked on. */
+  function whole() {
+    const piece = ports.piece();
+    if (piece) Object.assign(piece, { item: -1, divider: -1, space: null });
+    Object.assign(selectionState, { leaf: null, board: null, deep: false });
+  }
+  function start() {
+    ports.closeFronts();
+    whole(); selectionState.placingDoors = true; seen = [];
+    ports.redraw();
+  }
+  function stop() {
+    board = null; from = null; marks.hover(null); ports.glow(null); view.classList.remove('door-offered');
+    if (!active()) return;
+    selectionState.placingDoors = false; seen = [];
+    render(); ports.redraw();
+  }
+  /** A board being placed is dropped, and what it was for is back: the door chosen, or the panel. False when none is. */
+  function back(): boolean {
+    if (!board) return false;
+    leaveBoard(from);
+    return true;
+  }
+  function leaveBoard(leaf: DoorModePorts['selectionState']['leaf']) {
+    board = null; from = null;
+    if (leaf) { selectionState.placingDoors = false; render(); choose(leaf); } else { whole(); ports.openPanel(); ports.redraw(); }
+  }
+  function choose(leaf: NonNullable<DoorModePorts['selectionState']['leaf']>) {
+    const piece = ports.piece();
+    if (!piece) return;
+    whole();
+    Object.assign(piece, { sel: leaf.bay });
+    Object.assign(selectionState, { leaf, deep: true });
+    ports.redraw();
+  }
+  const put = (key: string) => { if (commands.putOpeningDoors(key)) { whole(); ports.redraw(); } };
+  /** Starts placing a board in the opening `key`, in its middle, shown and not yet there. */
+  function place(key: string, kind: OpeningBoard): boolean {
+    const { misfits, faults } = offers(), found = [...misfits, ...faults].find(o => o.key === key);
+    const shown = found && commands.boardPreview(key, kind, kind === 'divider' ? (found.area.x0 + found.area.x1) / 2 : (found.area.y0 + found.area.y1) / 2);
+    if (!shown) return false;
+    const leaf = selectionState.leaf;
+    if (!active()) ports.closeFronts();
+    whole(); from = leaf; board = { ...shown, key, kind }; selectionState.placingDoors = true; seen = [];
+    ports.closePanel();
+    ports.redraw();
+    return true;
+  }
+  function moveTo(at: number) {
+    if (!board) return;
+    // Whole centimetres: what the sizes beside it say.
+    const next = commands.boardPreview(board.key, board.kind, Math.round(at));
+    if (!next || next.at === board.at) return;
+    board = { ...next, key: board.key, kind: board.kind };
+    ports.refresh();
+  }
+  function putBoard() {
+    if (!board) return;
+    if (board.reason) { ports.report(board.reason); return; }
+    if (!commands.placeBoard(board.key, board.kind, board.at)) return;
+    leaveBoard(null);
+  }
+  /** The boards a chosen door too large asks for; false when `key` is neither. */
+  function act(key: string): boolean {
+    const at = (key === 'leaf-divide' || key === 'leaf-shelf') && selectionState.leaf && parseLeafKey(selectionState.leaf.key);
+    return !!at && place(at.bay + '.' + at.row, key === 'leaf-divide' ? 'divider' : 'shelf');
+  }
+  /** The open space under a pointer on the chosen piece's front. */
+  function offerAt(event: PointerEvent): string | null {
+    const piece = ports.piece(), p = piece && ports.frontPoint(event);
+    if (!piece || !p) return null;
+    const x = p.x + piece.w / 2, off = (a: DoorArea) => Math.hypot(Math.max(a.x0 - x, 0, x - a.x1), Math.max(a.y0 - p.y, 0, p.y - a.y1));
+    const best = offers().offers.map(o => ({ key: o.key, off: off(o.area) })).sort((a, b) => a.off - b.off)[0];
+    return best && best.off <= NEAR ? best.key : null;
+  }
+  const inPiece = (event: PointerEvent) => {
+    const piece = ports.piece(), p = piece && ports.frontPoint(event);
+    return !!piece && !!p && Math.abs(p.x) <= piece.w / 2 + NEAR && p.y >= -NEAR && p.y <= piece.h + NEAR ? { piece, x: p.x + piece.w / 2, y: p.y } : null;
+  };
+  /** Whether the piece's front is turned to the eye: seen from behind, a tap on it means nothing. */
+  function facing() {
+    const { w, h } = ports.piece() ?? { w: 1, h: 1 }, a = ports.frontScreen(0, 0), b = ports.frontScreen(w, 0), c = ports.frontScreen(0, h);
+    return !a.behind && !b.behind && !c.behind && (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0;
+  }
+  /** A tap while the plus marks are shown: true when it was theirs. Anything else is the editor's own tap. */
+  function tap(event: PointerEvent): boolean {
+    if (!active()) return false;
+    const at = facing() ? inPiece(event) : null;
+    if (board) { if (at) moveTo(board.kind === 'divider' ? at.x : at.y); return true; }
+    const leaf = ports.leafAt(event);
+    // A door is worked on with its own tools: the panel makes way for them.
+    if (leaf && leaf.wardrobe === ports.pieceId()) { ports.closePanel(); stop(); choose(leaf); return true; }
+    const key = at ? offerAt(event) : null;
+    if (key) { put(key); return true; }
+    if (!at) return false;
+    // A drawer's or an appliance's own front closes its space: why it takes no door.
+    const why = ownedFrontProblem(studioCtx, at.piece, at.x, at.y);
+    if (why) ports.report(why);
+    return true;
+  }
+  /** Pointing at an open space shows its doors more strongly. */
+  function hover(event: PointerEvent) {
+    const key = active() && !board && event.pointerType !== 'touch' && facing() && !ports.leafAt(event) ? offerAt(event) : null;
+    marks.hover(key); ports.glow(key);
+    view.classList.toggle('door-offered', !!key);
+  }
+  frame = win?.requestAnimationFrame(watch) ?? 0;
+  const dispose = () => { stop(); if (frame) win?.cancelAnimationFrame(frame); frame = 0; marks.dispose(); bar.dispose(); };
+  lifetime.cleanup(dispose);
+  return { stop, back, active, act, tap, hover, placing: () => board, dispose };
 }

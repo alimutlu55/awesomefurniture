@@ -545,19 +545,12 @@
     "leaf": {
       "wide": [
         [
-          "leaf-front",
-          "Front",
-          "Style and handle for this door"
+          "leaves-1",
+          "1 door"
         ],
         [
-          "leaf-material",
-          "Finish",
-          "Finish for this door"
-        ],
-        [
-          "leaf-open",
-          "Open",
-          "Open or close this door"
+          "leaves-2",
+          "2 doors"
         ],
         [
           "leaf-hinge",
@@ -565,9 +558,19 @@
           "Hang on the other side"
         ],
         [
-          "leaf-leaves",
-          "Doors",
-          "Shape this door"
+          "leaf-open",
+          "Open",
+          "Open or close this door"
+        ],
+        [
+          "leaf-front",
+          "Style",
+          "Style and handle for this door"
+        ],
+        [
+          "leaf-material",
+          "Finish",
+          "Finish for this door"
         ],
         [
           "leaf-facts",
@@ -585,19 +588,12 @@
       ],
       "compact": [
         [
-          "leaf-front",
-          "Front",
-          "Style and handle for this door"
+          "leaves-1",
+          "1 door"
         ],
         [
-          "leaf-material",
-          "Finish",
-          "Finish for this door"
-        ],
-        [
-          "leaf-open",
-          "Open",
-          "Open or close this door"
+          "leaves-2",
+          "2 doors"
         ],
         [
           "leaf-hinge",
@@ -605,9 +601,14 @@
           "Hang on the other side"
         ],
         [
-          "leaf-leaves",
-          "Doors",
-          "Shape this door"
+          "leaf-open",
+          "Open",
+          "Open or close this door"
+        ],
+        [
+          "leaf-front",
+          "Style",
+          "Style and handle for this door"
         ],
         [
           "more",
@@ -1478,24 +1479,6 @@
       [
         "make-apart",
         "Take apart"
-      ]
-    ],
-    "leafCount": [
-      [
-        "leaves-1",
-        "1 door"
-      ],
-      [
-        "leaves-2",
-        "2 doors"
-      ],
-      [
-        "leaf-separate",
-        "Separate doors"
-      ],
-      [
-        "leaves-0",
-        "Take door off"
       ]
     ]
   },

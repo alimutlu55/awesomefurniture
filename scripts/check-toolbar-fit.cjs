@@ -16,7 +16,7 @@ const ROOM = 4;
         page.setDefaultTimeout(10000);
         const errors = []; page.on('pageerror', e => errors.push(e.message));
         await page.goto(base + '/#spec=' + encodeURIComponent(JSON.stringify({ specVersion: 1, wardrobes: [wardrobe] })));
-        await page.locator('[data-editor-id="add-furniture-btn"]').waitFor();
+        await page.locator('[data-editor-id="view"]').waitFor();
         await page.evaluate(async () => { await document.fonts.ready; });
         await page.waitForTimeout(800);
         return { page, errors };
@@ -78,24 +78,15 @@ const ROOM = 4;
         const { shown, folded } = await bar(page, 'leaf');
         if (touch && width === 320) assert.ok(folded.length, `${width}: the leaf's tools do not all fit, so some move into More`);
         if (folded.length) {
-          assert.ok(await el(page, 'toolbar').locator('.toolbar-handle').isVisible(), `${width}: the drawer's handle is there to reach them`);
+          assert.ok(await el(page, 'toolbar').locator('.contextual-actions [data-action="more"]').isVisible(), `${width}: More is there to reach them`);
           const items = await moreItems(page);
           assert.deepEqual((await items.evaluateAll(es => es.map(e => e.dataset.action))).slice(0, folded.length), folded, `${width}: the drawer lists them first`);
-          // A tool that opens fields (Details) or a menu (Doors) does so from More too.
+          // A tool that opens fields (Details) does so from More too.
           if (folded.includes('leaf-facts')) {
             await page.locator('.contextual-popover [data-action="leaf-facts"]').click();
             await page.waitForTimeout(300);
             assert.equal(await page.locator('.contextual-popover[role="dialog"]').getAttribute('aria-label'), 'Details', `${width}: Details opens from More`);
             await page.keyboard.press('Escape');
-          }
-          if (folded.includes('leaf-leaves')) {
-            // The drawer is still open where Details was not among the moved tools: shut it, so the handle opens it.
-            await page.keyboard.press('Escape'); await page.waitForTimeout(450);
-            await moreItems(page);
-            await page.locator('.contextual-popover [data-action="leaf-leaves"]').click();
-            await page.waitForTimeout(300);
-            assert.deepEqual(await page.locator('.contextual-popover[role="menu"] button').evaluateAll(es => es.map(e => e.dataset.action).slice(0, 2)),
-              ['leaves-1', 'leaves-2'], `${width}: Doors opens its own menu from More`);
           }
         } else assert.ok(!touch || width > 320, `${width}: everything fits`);
         if (!touch) assert.deepEqual(folded, [], `${width}: nothing moves into More on a desktop`);

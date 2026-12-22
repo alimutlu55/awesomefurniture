@@ -39,7 +39,6 @@ export function bindCanvasPointerdown(ports) {
         interactionState.ptrs.set(e.pointerId, e);
         if (interactionState.ptrs.size > 1) {
             touch.release();
-            doors?.cancel();
             measure?.cancel();
             kitchenArray?.holdCancel();
             if (kitchenArray?.active()) kitchenArray.end(true);
@@ -65,12 +64,11 @@ export function bindCanvasPointerdown(ports) {
             interactions.finishRotation();
             return;
         }
-        // In Make nothing is dragged: a drag turns the view and a tap picks a part, as on empty space. So while picking pieces.
+        // In Make nothing is dragged: a drag turns the view and a tap picks a part, as on empty space. So while picking pieces,
+        // and in Fronts, where a tap hangs or chooses a door (door-mode.ts).
         // Measuring: a press on a surface starts a measure there (measure-tool.ts); off every surface the drag turns the view.
         if (measure?.grab(e)) return;
-        if (make?.active || picker?.active()) return;
-        // Placing doors: a press on the piece's front starts a drag over its spaces (door-mode.ts).
-        if (doors?.grab(e)) return;
+        if (make?.active || picker?.active() || doors?.active()) return;
         // The selected room surface moves unless furniture is in front of it.
         if (room?.grab(e, picking.cast(e, renderState.allHits))) return;
         // Two selection layers: only the furniture layer may move the whole
@@ -124,10 +122,6 @@ export function bindCanvasPointerdown(ports) {
 export function bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room, kitchenArray, make, doors, measure }) {
     const { $ } = dom;
     lifetime.listen(resources.cv, 'pointermove', e => {
-        if (doors?.dragging()) {
-            doors.move(e);
-            return;
-        }
         if (measure?.dragging()) {
             measure.move(e);
             return;
@@ -166,6 +160,7 @@ export function bindCanvasPointermove({ dom, camera, touch, rendering, interacti
             if (interactionState.moveMode) {
                 interactions.previewAt(e);
             }
+            else if (doors?.active()) doors.hover(e);
             else if (!make?.active) {
                 interactions.hover(e);
             }
@@ -234,10 +229,6 @@ export function bindCanvasPointerup({ dom, touch, interactions, shell, interacti
             kitchenArray.end();
             return;
         }
-        if (doors?.dragging()) {
-            doors.end();
-            return;
-        }
         if (measure?.dragging()) {
             measure.end();
             return;
@@ -295,14 +286,14 @@ export function bindCanvasPointerup({ dom, touch, interactions, shell, interacti
             else if (make?.active) make.pick(e);
             // While picking pieces for a finish, a tap picks the piece under it or lets it go.
             else if (picker?.tap(e)) { /* picked */ }
-            // While placing doors, a tap off the piece ends it.
-            else if (doors?.tapOff()) { /* done */ }
+            // With Fronts open, a tap hangs an open space's doors or chooses a door; the panel stays (shell-bindings.js).
+            else if (doors?.tap(e)) e.preventDefault();
             else {
                 interactions.pick(e);
             }
         }
         interactionState.drag = null;
-        if (!interactionState.ptrs.size && !make?.active) {
+        if (!interactionState.ptrs.size && !make?.active && !doors?.active()) {
             interactions.hover(e);
         }
     });

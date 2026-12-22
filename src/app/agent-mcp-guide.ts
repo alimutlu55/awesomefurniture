@@ -33,7 +33,7 @@ export function agentToolGuide(studio: string, { share, check, readyRooms }: Too
   it, where there are any: send those to apply as they are.
 - With none, \`why\` says what a workshop would do. A door that opens under 90°: \`move\` the piece \`limit\` clear of what it
   meets, or hang its doors on the other side (\`door-hang\`).
-- \`warnings\` gives each piece's warnings, the same ones view_design gives. \`ready\` is about blocking findings only: read the
+- \`warnings\` gives each piece's, as view_design does. \`ready\` is about blocking findings only: read the
   warnings too.
 ` : '';
   return `# Designing furniture with ${studio}

@@ -5,8 +5,8 @@
 //   Hinge side shows where its single door or its pull-out's handle may go on either side, and turns it over.
 //   Finish shows where its front is cut from board (itemFrontTools), and the front takes the decor chosen.
 // Then the doors, the same on every piece (a kitchen wall unit's, a kitchen base unit's, a wardrobe's): a tap chooses the
-// leaf and gives it the leaf toolbar (Open, Style, Handle, Finish, Doors); Open swings it; Doors › Take door off takes
-// it off (a kitchen unit's Shelves stay), and Fronts puts it back.
+// leaf and gives it the leaf toolbar (1 door, 2 doors, Hinge side, Open, Style); Open swings it; the bin takes
+// it off (what is inside stays), and Fronts puts it back.
 // A fitting that draws nothing in its own space (Free space; Shelves, whose shelves are chosen as shelves; a sink, whose
 // basin is in the worktop) is not chosen by a tap on its middle: the piece is (check-empty-space-selection.cjs).
 // Desktop with the mouse at 1440×900, every fitting and door; a phone by touch at 375×812 for a drawer, a blind corner,
@@ -178,7 +178,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     console.log(`PASS ${width} ${kind}: ${Object.entries(expected).filter(([, on]) => on).map(([k]) => k).join(', ') || 'no front tools'}`);
    }
    for (const door of DOORS.filter(d => wanted.includes(d) || (!touch && !process.env.FITTINGS))) {
-    // A fresh editor holding one piece with one door: a kitchen unit as it is created (Shelves behind a door), or a wardrobe.
+    // A fresh editor holding one piece with one door: a kitchen unit, or a wardrobe.
     await page.evaluate(async door => {
      const f = window.fittingFixture ??= {};
      f.editor?.dispose?.(); document.querySelector('#editor').replaceChildren();
@@ -187,7 +187,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
      const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
      f.THREE ??= await import(performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name);
      const platform = studioContext(platformCatalog()), unit = door === 'door-wardrobe' ? undefined : door.slice('door-'.length);
-     const state = unit ? { ...createEditorState(platform), ...createKitchenDesign(platform, unit) } : { ...createEditorState(platform), n: 1, w: 60, h: 230, d: 60, wt: [1], doors: 'hinged', secs: [[], [], [], [], [], []] };
+     const state = unit ? { ...createEditorState(platform), ...createKitchenDesign(platform, unit), doors: 'hinged' } : { ...createEditorState(platform), n: 1, w: 60, h: 230, d: 60, wt: [1], doors: 'hinged', secs: [[], [], [], [], [], []] };
      Object.assign(state, { item: -1 });
      f.y = unit === 'upper' ? 142 : 0;
      const THREE = f.THREE, original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
@@ -218,7 +218,7 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     assert.equal(await app.getAttribute('data-leaf'), '0.0.0', `${width} ${door}: a tap chooses the leaf`);
     assert.equal(await toolbar.getAttribute('data-context'), 'leaf', `${width} ${door}: the toolbar is the leaf's`);
     const actions = await toolbar.locator('.contextual-actions button').evaluateAll(es => es.map(e => e.dataset.action));
-    for (const key of ['leaf-front', 'leaf-material', 'leaf-open', 'leaf-leaves']) assert.ok(actions.includes(key), `${width} ${door}: ${key} on the leaf toolbar (${actions})`);
+    for (const key of ['leaves-1', 'leaves-2', 'leaf-open', 'leaf-front']) assert.ok(actions.includes(key), `${width} ${door}: ${key} on the leaf toolbar (${actions})`);
     const tool = key => toolbar.locator(`.contextual-actions button[data-action="${key}"]`);
     const press = async locator => { if (touch) await locator.tap(); else await locator.click(); await page.waitForTimeout(400); };
     // A leaf tool on show, or through More where a phone's row folded it (contextual-toolbar.js).
@@ -234,17 +234,16 @@ const DOORS = ['door-upper', 'door-base', 'door-wardrobe'];
     const open = (await page.screenshot({ clip })).toString('base64');
     assert.notEqual(open, shut, `${width} ${door}: Open swings the door`);
     await use('leaf-open'); await page.waitForTimeout(1400);
-    // Doors › Take door off: no door left; a kitchen unit's Shelves stay.
-    await use('leaf-leaves');
-    await press(page.locator('#editor .contextual-popover [data-action="leaves-0"]'));
+    // The bin beside its name takes it off: no door left; what is inside stays.
+    await press(toolbar.locator('[data-action="leaf-remove"]'));
     const off = await read();
     assert.equal(off.leaves.length, 0, `${width} ${door}: the door is off`);
     assert.deepEqual(off.items, before.items, `${width} ${door}: what is inside stays`);
-    // Fronts puts it back: one door down the bay. (The piece is chosen again first: the toolbar keeps the leaf's
-    // tools after Take door off until the next tap, on a wardrobe as on a kitchen unit.)
-    await tap(await at(l.x1 - .5, l.y0 + 2));
+    assert.notEqual(await toolbar.getAttribute('data-context'), 'leaf', `${width} ${door}: the bar lets go of the door that is gone`);
+    // Fronts puts it back: one door down the bay.
+    if (!await toolbar.locator('.contextual-actions [data-action="handles"]').isVisible()) await tap(await at(l.x1 - .5, l.y0 + 2));
     await press(toolbar.locator('[data-action="handles"]'));
-    await page.locator('#editor .dm-panel [data-door-layout="bay"]').click(); await page.waitForTimeout(500);
+    await page.locator('#editor .hp-doors [data-door-layout="bay"]').click(); await page.waitForTimeout(500);
     const back = await read();
     assert.deepEqual(back.leaves, before.leaves, `${width} ${door}: the door is back where it was`);
     console.log(`PASS ${width} ${door}: leaf chosen, leaf toolbar, Open, Take door off, put back`);

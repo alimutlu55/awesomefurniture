@@ -9,7 +9,7 @@ interface ViewModePorts {
     lifetime: Pick<ReturnType<typeof import('../viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>;
     onStudioFormatChange?: (format: '2d' | '3d') => void;
     allowStudio?: boolean;
-    /** Ends a tool whose bar stands in the toolbar's place (Measure, the finish picker, Draw doors): it is for the view being left. */
+    /** Ends a tool whose bar stands in the toolbar's place (Measure, the finish picker, a board being placed for doors): it is for the view being left. */
     endTools?: () => void;
 }
 

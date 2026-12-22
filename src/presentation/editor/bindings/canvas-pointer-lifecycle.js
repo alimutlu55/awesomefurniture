@@ -9,7 +9,7 @@ export function releaseCanvasPointer(state, canvas, id) {
 /** Abort the entire session: any remaining ups belong to this cancelled gesture,
  * so none may select or commit. A fresh down starts with no stale pointer or latch.
  * @param {import('./canvas.ports').BindCanvasPointercancelPorts} ports */
-export function cancelCanvasSession({ touch, interactions, interactionState, resources, room, kitchenArray, doors, measure }) {
+export function cancelCanvasSession({ touch, interactions, interactionState, resources, room, kitchenArray, measure }) {
     const ids = [...interactionState.ptrs.keys()];
     if (interactionState.panGesture) ids.push(interactionState.panGesture.id);
     interactionState.ptrs.clear();
@@ -18,7 +18,6 @@ export function cancelCanvasSession({ touch, interactions, interactionState, res
     interactionState.moved = 99;
     touch.release(); touch.stopFollowing();
     kitchenArray?.holdCancel();
-    doors?.cancel();
     measure?.cancel();
     if (kitchenArray?.active()) kitchenArray.end(true);
     if (room?.dragging()) room.end(true);

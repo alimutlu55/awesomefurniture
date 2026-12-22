@@ -182,10 +182,15 @@ test('a design is started, changed by actions all or none, refused with the acti
   assert.ok(handle.fields.size.by.kind.bar.length > 1, 'a handle\'s sizes follow the handle');
   assert.equal(piece.actions.some((a: { do: string }) => a.do === 'plinth-height'), false, 'a kitchen setting is not offered on a wardrobe');
 
-  const wrong = await answer('apply', { design, revision: 2, actions: [{ do: 'door-kind', piece: 1, kind: 'hinged' }, { do: 'finish', piece: 1, part: 'fronts', decor: 'walnut-xyz' }] });
+  const wrong = await answer('apply', { design, revision: 2, actions: [{ do: 'bays', piece: 1, count: 2 }, { do: 'finish', piece: 1, part: 'fronts', decor: 'walnut-xyz' }] });
   assert.equal(wrong.failed, true);
   assert.equal(wrong.value.problems[0].path, 'actions[1].decor');
   assert.match(wrong.value.problems[0].message, /"topic":"finishes","part":"fronts"/);
+  const hinged = await answer('apply', { design, revision: 2, actions: [{ do: 'door-kind', piece: 1, kind: 'hinged' }] });
+  assert.match(hinged.value.problems[0].message, /200 cm wide.*partition/, 'one opening too wide for a pair takes no hinged doors, and says so');
+  const twice = await started({ spec: { specVersion: 1, wardrobes: [{ width: 100, height: 230, depth: 60 }] } });
+  const both = await answer('apply', { design: twice.design, revision: 1, actions: [{ do: 'door-kind', piece: 1, kind: 'hinged' }, { do: 'doors', piece: 1, layout: 'bay' }] });
+  assert.equal(both.failed, false, 'a layout the doors already make is no failure: ' + JSON.stringify(both.value));
   assert.equal((await answer('view_design', { design })).value.revision, 2, 'nothing of a refused change is kept');
 
   changed = await answer('apply', { design, revision: 2, actions: [{ do: 'bays', piece: 1, count: 3 }, { do: 'doors', piece: 1, layout: 'bay' }, { do: 'door-style', piece: 1, style: 'shaker' },

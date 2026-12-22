@@ -84,7 +84,7 @@ export function createDoorsScope({ panel, scope, design, lifetime, window: win, 
     const type = root.querySelector<HTMLElement>('[data-door-type]');
     show(type, doored.length > 0);
     if (type) {
-      row(type, '[data-d]', b => b.dataset.d, doored.map(d => d.doors), type.querySelector(':scope > span'));
+      row(type, '[data-d]', b => b.dataset.d, doored.map(d => d.doors), type.querySelector('h4'));
       for (const b of type.querySelectorAll<HTMLButtonElement>('[data-d="hinged"],[data-d="glass"]')) { const off = !takers[b.dataset.d!]; if (b.disabled !== off) b.disabled = off; }
     }
     // The fronts' style and the gap round them: among the pieces that have a front.

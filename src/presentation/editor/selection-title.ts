@@ -2,6 +2,7 @@ import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
 import type { ToolbarTitle } from './toolbar-head';
 import { lengthText, lengthWithUnit, unitSuffix } from './length-unit-state';
 import { chosenLeaf } from './selection-state.js';
+import { createDoorsTitle } from './door-titles';
 import { boardHeld } from './board-focus';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { fitting } from '../../domain/wardrobe/fittings';
@@ -14,12 +15,14 @@ import { wallUtilitySpec } from '../../domain/studio/wall-utilities';
 import { fixtureKind } from '../../domain/studio/fixtures/fixture-kinds';
 import { furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
 import { createRunFit } from '../../application/commands/run-fit';
-import { hungFrontAt } from '../../domain/drawings/fronts';
+import type { PlacingBoard } from './door-mode.ports';
 import { requireStudioCtx, type StudioContext } from '../../domain/catalog/studio-context';
 
 type Ports = Pick<MountEditorBindingsPorts, 'model' | 'selectionState' | 'inspector' | 'geometry'> & {
   /** Select several (editor-tools.ts): the pieces picked, null while it is off, and the way out of it. */
   readonly tools: { several(): readonly number[] | null; leave(): void };
+  /** The board being placed for doors (door-mode.ts), and the step back out of it. */
+  readonly doors: { placing(): PlacingBoard | null; back(): boolean };
 };
 
 /** "220 × 230 × 60 cm": sizes in the person's unit, the unit said once. */
@@ -30,9 +33,9 @@ const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
  * What the toolbar's name line says of a selection (toolbar-head.ts), what its bar is when nothing is selected, and the
  * way back from a part to what it is part of: the same steps Escape takes.
  */
-export function createSelectionTitle({ studioCtx, model, selectionState, inspector, geometry, tools }: Ports & { readonly studioCtx: StudioContext }) {
+export function createSelectionTitle({ studioCtx, model, selectionState, inspector, geometry, tools, doors }: Ports & { readonly studioCtx: StudioContext }) {
   requireStudioCtx(studioCtx, 'createSelectionTitle');
-  const { runLength } = createRunFit({ studioCtx });
+  const { runLength } = createRunFit({ studioCtx }), doorsTitle = createDoorsTitle({ studioCtx });
   const pieces = () => model.scene.wardrobes;
   /** Nothing selected in Furniture: an empty room; a kitchen, one item; or all furniture, one piece as well as
    * several: the bar is the room's, with Add furniture first, and a piece's own only while it is selected. */
@@ -95,9 +98,8 @@ export function createSelectionTitle({ studioCtx, model, selectionState, inspect
     const piece = model.activeCabinet(), state = piece.state, focused = selectionState.focusOn;
     if (selection === 'make') return { name: 'Make', detail: piece.name };
     const inside = 'In ' + piece.name, bay = geometry.widths()[state.sel];
-    if (selection === 'leaf') {
-      const key = chosenLeaf(selectionState, model.scene.activeWardrobe, state), hinge = key ? hungFrontAt(studioCtx, state, key)?.hinge : undefined;
-      return { name: 'Door', detail: hinge ? 'On ' + piece.name + ' · hinged ' + hinge : piece.name, up: true };
+    if (selection === 'placing' || selection === 'leaf') {
+      return doorsTitle(state, geometry.widths(), selection, chosenLeaf(selectionState, model.scene.activeWardrobe, state), doors.placing());
     }
     if (selection === 'divider') return { name: 'Divider', detail: piece.name, up: true };
     if (selection === 'shelf') return { name: 'Shelf', detail: bay ? inside + ' · ' + lengthWithUnit(bay) + ' wide' : piece.name, up: true };
@@ -114,6 +116,7 @@ export function createSelectionTitle({ studioCtx, model, selectionState, inspect
     if (tools.several()) { tools.leave(); return; }
     if (!pieces().length) return;
     const state = model.activeCabinet().state, active = model.scene.activeWardrobe;
+    if (doors.back()) return;
     if (chosenLeaf(selectionState, active, state)) { selectionState.leaf = null; inspector.update(); }
     else if (boardHeld(selectionState, active, state)) { selectionState.board = null; inspector.update(); }
     else if (state.item >= 0 || state.divider >= 0) inspector.goUp('section');

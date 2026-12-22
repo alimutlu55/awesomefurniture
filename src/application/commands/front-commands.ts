@@ -8,6 +8,7 @@ import { frontCapabilities, frontLeafCount } from '../../domain/furniture/part-c
 import { setFittingHinge } from '../../domain/kitchen/fitting-fronts';
 import { addDoor, joinDoors, removeDoor, separateDoor, type DoorShapeResult } from '../../domain/wardrobe/door-shaping';
 import type { DoorSide } from '../../domain/wardrobe/door-groups';
+import { leafCountProblem, putDoors } from '../../domain/wardrobe/door-offers';
 import { doorOver, layDoors, type DoorLayoutId } from '../../domain/wardrobe/door-plans';
 import { frontRevealChoices } from '../../domain/construction/front-reveal-choices';
 import { DEFAULT_FRONT, frontStyle, leafKey, madeIn, resolveFronts, parseLeafKey, MAX_LEAVES, withFrontOverlay, withFrontSettings, withFrontStyle,
@@ -94,6 +95,10 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
     /** The whole piece's doors laid out one way (door-plans.ts): no doors, one per bay, top and bottom, lower only, one
      * per space. */
     const layOutDoors = (id: DoorLayoutId) => shape(layDoors(studioCtx, getDesign(), widths(), id));
+    /** The doors the opening `key` (bay.row) offers hung on it, every other opening left as it is (door-offers.ts). */
+    const putOpeningDoors = (key: string) => shape(putDoors(studioCtx, getDesign(), widths(), [key]));
+    /** The doors every open opening offers, the doors there are staying as they were hung; hinged or glass on a piece that had none. */
+    const putAllDoors = (kind?: 'hinged' | 'glass') => shape(putDoors(studioCtx, getDesign(), widths(), undefined, kind));
     /** One door over the rectangle of spaces dragged from one (bay.row) to another. */
     const doorAcross = (from: string, to: string) => shape(doorOver(studioCtx, getDesign(), widths(), from, to));
     /** Splits the leaf's opening into `count` leaves (1 to MAX_LEAVES), or takes its door off (0). The settings of leaves
@@ -105,6 +110,8 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         if (carried && carried !== true) { if (count !== leaf!.of) report?.(carried.blocked); return false; }
         if (leaf && count === 0) return takeDoorOff(key) !== null;
         if (!leaf || !Number.isInteger(count) || count < 1 || count > MAX_LEAVES || count === leaf.of) return false;
+        const tooWide = leafCountProblem(studioCtx, getDesign(), widths(), key, count);
+        if (tooWide) { report?.(tooWide); return false; }
         const opening = leafKey(leaf.bay, leaf.row);
         write(leaves => {
             leaves[opening] = { ...leaves[opening], leaves: count };
@@ -225,5 +232,6 @@ export function createFrontCommands({ getDesign, widths, run, report, items, lim
         });
         return true;
     }
-    return { flipLeafHinge, setOpeningLeaves, setFrontType, setLeafStyle, setLeafHandle, setLeafDecor, joinDoor, separateDoors, takeDoorOff, putDoorOn, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal };
+    return { flipLeafHinge, setOpeningLeaves, setFrontType, setLeafStyle, setLeafHandle, setLeafDecor, joinDoor, separateDoors, takeDoorOff, putDoorOn,
+        putOpeningDoors, putAllDoors, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal };
 }

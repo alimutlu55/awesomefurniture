@@ -19,8 +19,8 @@ import { HANDLE_ENTRY } from '../../src/domain/hardware/handles-hardware';
 import { pieceHardware } from '../../src/domain/hardware/piece-hardware';
 import { makePiece as makeOf } from '../../src/domain/make/make-parts';
 import { cabinetOpenings, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
-import { doorLayouts, doorOver, layDoors, type DoorLayoutId } from '../../src/domain/wardrobe/door-plans';
-import { addDoor, doorsEverywhere, doorsHung, openDoorSpaces, separateDoor, sizeProblem } from '../../src/domain/wardrobe/door-shaping';
+import { doorLayouts, doorOver, doorsEverywhere, layDoors, type DoorLayoutId } from '../../src/domain/wardrobe/door-plans';
+import { addDoor, doorsHung, openDoorSpaces, separateDoor, sizeProblem } from '../../src/domain/wardrobe/door-shaping';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { leafKey } from '../../src/domain/wardrobe/front-styles';
 import { HINGE_LEAST_EDGE, hingeStations } from '../../src/domain/wardrobe/hinges';
@@ -124,18 +124,16 @@ test('a tap, a drag and Separate doors leave drawers alone without a door, with 
   assert.deepEqual(hung(top), ['0.1+0.2']);
 });
 
-test('Hinged and Glass on a piece without doors hang them on every space that takes one, in one undo step', () => {
+test('Hinged and Glass on a piece without doors hang one door over each opening that takes one, in one undo step', () => {
   const s = chest() as never as Parameters<typeof createDesignCommands>[1] extends () => infer S ? S : never;
   const c = createDesignCommands(PLATFORM_STUDIO, () => s, {}, { fittings: undefined, items: platform, limits: platform.limits });
   c.setDoors('hinged');
   assert.equal(s.doors, 'hinged');
-  assert.deepEqual(hung(s), ['0.1', '0.2']);
-  assert.equal(s.fronts?.leaves?.['0.0']?.leaves, 0, 'the drawer\'s space is written down as open');
+  assert.deepEqual(hung(s), ['0.1+0.2'], 'one door over the shelf; the drawer\'s space stays open');
   assert.deepEqual(findings(s, 'door-cover'), []);
   assert.deepEqual(openDoorSpaces(PLATFORM_STUDIO, s, ws(s)).map(d => leafKey(d.bay, d.row)), [], 'and it is not offered as an open space');
-  // A piece with no such space saves what it always did.
-  const plain = piece([{ k: 'shelf', h: 30 }], [60]), fronts = doorsEverywhere(PLATFORM_STUDIO, plain, ws(plain));
-  assert.deepEqual(fronts, { leaves: {} });
+  const plain = piece([{ k: 'shelf', h: 30 }], [60]);
+  assert.deepEqual(hung(applied(plain, doorsEverywhere(PLATFORM_STUDIO, plain, ws(plain), 'glass'))), ['0.0+0.1']);
 });
 
 test('a door a design already has over a single drawer stays, and Design check says so', () => {
@@ -153,8 +151,8 @@ test('a door a design already has over a single drawer stays, and Design check s
 
 test('a drawer no door covers is on show, drawer by drawer: its handle in Make, the hardware list and the piece\'s hardware', () => {
   // Hinged on the chest: doors on the shelf room and the top; the drawer's space stays open.
-  const open = chest(), mixed: EditorDesign = { ...open, doors: 'hinged', fronts: doorsEverywhere(PLATFORM_STUDIO, open, ws(open)) };
-  assert.deepEqual(hung(mixed), ['0.1', '0.2']);
+  const open = chest(), mixed = applied(open, doorsEverywhere(PLATFORM_STUDIO, open, ws(open), 'hinged'));
+  assert.deepEqual(hung(mixed), ['0.1+0.2']);
   assert.deepEqual([...frontsBehindDoors(PLATFORM_STUDIO, mixed, ws(mixed))], [], 'no drawer stands behind a door');
   const fronts = drawerFronts(PLATFORM_STUDIO, mixed);
   assert.deepEqual(fronts.map(b => [b.behindDoor, b.note]), [[false, undefined]], 'cut as a front on show, no finger grip');
@@ -228,9 +226,11 @@ test('every piece the app builds itself: no door over a single drawer, none too 
     if (isKitchen(design)) { kitchens++; continue; }
     if (slides(design)) continue;
     // Doors on every space (the Hinged button), then each layout.
-    const all = { ...design, doors: doorsHung(PLATFORM_STUDIO, design), fronts: doorsEverywhere(PLATFORM_STUDIO, { ...design, doors: 'none' }, ws(design)) };
-    clean(name + ', doors everywhere', all);
-    doors += hung(all).length;
+    const kind = doorsHung(PLATFORM_STUDIO, design) as 'hinged' | 'glass', all = doorsEverywhere(PLATFORM_STUDIO, { ...design, doors: 'none' }, ws(design), kind);
+    if (!('reason' in all)) {
+      clean(name + ', doors everywhere', applied(design, all));
+      doors += hung(applied(design, all)).length;
+    }
     for (const option of doorLayouts(PLATFORM_STUDIO, design, ws(design))) clean(`${name}, ${option.id}`, applied(design, layDoors(PLATFORM_STUDIO, design, ws(design), option.id)));
   }
   assert.ok(pieces > 40 && kitchens > 10 && doors > 60, `${pieces} pieces, ${kitchens} kitchen units, ${doors} doors`);
