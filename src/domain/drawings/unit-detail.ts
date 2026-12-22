@@ -10,12 +10,15 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { worktopOverhangOf } from '../kitchen/worktop-values';
 import { isKitchen } from '../furniture/furniture';
+import type { EditorDesign } from '../wardrobe/editor-design';
 import { type Item, type P, type View, line, mm, note, rect, stops } from './drawing';
 import { type Board, type MountedBoard, cabinetBoards } from './cabinet-boards';
 import { piecefronts } from './fronts';
 import { pieceFront } from './piece-front';
 import type { PlacedPiece } from './room-pieces';
-import { cornerFaceWidths, cornerWidthStops } from './corner-widths';
+import { cornerFaceWidths, cornerWidthStops, withStripStops } from './corner-widths';
+import { stripFronts } from './strip-marks';
+import { stripOverOf, wallStripsOf } from '../wardrobe/wall-strips';
 import { cornerCallouts, cornerSections } from './corner-callouts';
 
 import type { StudioContext } from '../catalog/studio-context';
@@ -89,11 +92,18 @@ function heightsAt(b: Board, x: number): [number, number] {
   return ys.length ? [Math.min(...ys), Math.max(...ys)] : [b.y0, b.y1];
 }
 
+/** The fronts of a piece among its boards: what is cut from the fronts' board and opens or closes it, not a filler strip beside them. */
+const frontsOf = (boards: readonly MountedBoard[]) => boards.filter(b => (b.stock === 'front' || b.stock === 'door') && !b.strip);
+
+/** How high the strip over a piece reaches: one height, or none. */
+const overOf = (d: EditorDesign) => { const { top } = wallStripsOf(d); return top === undefined ? [] : [d.h + top]; };
+
 /** Front: the piece with its fronts or doors, each front's width × height written on it, and strings of where the
- * fronts start and end across and up, then the whole width and height. */
-function frontView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly Board[], pieces: readonly PlacedPiece[]): Item[] {
+ * fronts start and end across and up, then the whole width and height, its filler strips outside them. */
+function frontView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly MountedBoard[], pieces: readonly PlacedPiece[]): Item[] {
   const own = { ...p, y: 0 }, out = pieceFront(studioCtx, own, 0, { inside: false, faceWidths: cornerFaceWidths(studioCtx, p, pieces) });
-  const fronts = boards.filter(b => b.stock === 'front' || b.stock === 'door');
+  const fronts = frontsOf(boards);
+  out.push(...stripFronts(studioCtx, own, boards, 0));
   for (const b of fronts) out.push({ ...note(at((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 - 4), mm(b.x1 - b.x0) + ' × ' + mm(b.y1 - b.y0)), small: true });
   const top = Math.max(...resolveShape(studioCtx, p.design).top.map(q => q.y));
   if (fronts.length) {
@@ -102,7 +112,7 @@ function frontView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly Bo
   }
   const widths = cornerWidthStops(studioCtx, p, pieces), row = fronts.length ? 1 : 0;
   if (widths.length > 2) out.push(across(0, widths, -1, row));
-  out.push(across(0, [0, p.design.w], -1, row + Number(widths.length > 2)), vertical(0, [0, top], 1, fronts.length ? 1 : 0));
+  out.push(across(0, withStripStops(p, [0, p.design.w]), -1, row + Number(widths.length > 2)), vertical(0, [0, top, ...overOf(p.design)], 1, fronts.length ? 1 : 0));
   return out;
 }
 
@@ -110,7 +120,7 @@ function frontView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly Bo
  * goes (dashed); the clear width of each section between the boards, the clear heights up each section, the carcass
  * heights on the left. The line of Section A–A through the first section. */
 function insideView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly Board[], pieces: readonly PlacedPiece[]): Item[] {
-  const d = p.design, out: Item[] = [], carcass = boards.filter(b => b.stock !== 'front' && b.stock !== 'door' && b.stock !== 'back' && !(b.stock === 'plinth' && b.z1 < d.d - 5));
+  const d = p.design, out: Item[] = [], carcass = boards.filter(b => b.stock !== 'front' && b.stock !== 'door' && b.stock !== 'back' && !b.strip && !(b.stock === 'plinth' && b.z1 < d.d - 5));
   for (const b of carcass) out.push(b.outline ? { kind: 'line', stroke: 'outline', closed: true, points: b.outline.map(q => at(q.x, q.y)) } : rect(mm(b.x0), mm(b.y0), mm(b.x1), mm(b.y1), 'outline'));
   const { fronts, inside, cornerPullouts, cargoPullouts } = piecefronts(studioCtx, d, cornerFaceWidths(studioCtx, p, pieces));
   for (const r of inside.filter(q => q.kind === 'rail')) out.push(line(at(r.x0 + 2, r.y0), at(r.x1 - 2, r.y0), 'centre'));
@@ -225,7 +235,7 @@ function sectionView(studioCtx: StudioContext, p: PlacedPiece, boards: readonly 
   const highest = unit?.worktop ? d.h + worktopThickness(studioCtx, d) : top, open = openFloorsOf(d).has(0);
   out.push(across(0, depths, -1, 0), across(0, [0, front], -1, 1),
     ...chain((v, q) => vertical(0, v, 1, 0, q), [...(open ? [] : [[0, lift] as const]), ...clearSpaces([...shelves, ...trays], open ? 0 : lift + stock, top - stock), ...(unit?.worktop ? [[d.h, highest] as const] : [])]),
-    vertical(0, [0, highest], 1, 1));
+    vertical(0, [0, highest, ...overOf(d)], 1, 1));
   return out;
 }
 
@@ -235,7 +245,7 @@ export function unitDetailLegend(studioCtx: StudioContext, p: PlacedPiece, piece
   if (installationKind(p.design)) return ['Solid installation component: exact installed dimensions in mm; no storage, hinges or handles.', 'Verify scribe allowance, fastening and finish against the installation specification.'];
   const boards = pieceBoards(studioCtx, p, pieces), d = p.design, top = Math.max(...resolveShape(studioCtx, d).top.map(q => q.y));
   const thick = [...new Set(boards.filter(b => b.stock === 'carcass' || b.stock === 'shelf').map(b => mm(b.cut.thickness)))].sort((a, b) => b - a);
-  const fronts = boards.filter(b => b.stock === 'front' || b.stock === 'door');
+  const fronts = frontsOf(boards);
   const joints = fronts.length ? [...new Set([...frontSpans(fronts.map(b => [b.x0, b.x1] as const), 0, d.w).joints, ...frontSpans(fronts.map(b => [b.y0, b.y1] as const), 0, top).joints])].sort((a, b) => a - b) : [];
   const back = mm(wardrobeBackThickness(studioCtx, d)), shelf = mm(fittingDepthOf(studioCtx, d).z1 - backFaceOf(studioCtx, d)), setback = mm(d.d - fittingDepthOf(studioCtx, d).z1);
   const lip = isGroovedBack(d) ? mm(backLipOf(d)) + ' groove lip + ' : '';
@@ -243,9 +253,10 @@ export function unitDetailLegend(studioCtx: StudioContext, p: PlacedPiece, piece
   const joined = joints.length ? ' · joints between fronts ' + joints.join(' / ') + ' mm, not dimensioned' : '';
   const installation = cornerWidthStops(studioCtx, p, pieces).length > 2
     ? ' · Installation: exposed + covered carcass widths, not front cutting sizes; covered door leaves are fixed return panels, without handles or hinges' : '';
+  const strips = Object.keys(wallStripsOf(d)).length ? ' · Filler strips: as wide as the gap; cut ' + mm(stripOverOf(d)) + ' mm wider, to fit on site' : '';
   const depth = isKitchen(d) ? 'back board, shelf depth, carcass depth, then front, worktop and plinth setbacks' : lip + back + ' back board + ' + shelf + ' shelf depth + ' + setback + ' shelf setback';
   return [
-    stated + joined + ' · clear = between board faces' + installation,
+    stated + joined + ' · clear = between board faces' + installation + strips,
     'Front: sizes of each front, from the floor up and across · Inside: clear width of each section (below), clear height between boards (in the section), overall at the outer string'
       + ' · Section A–A: clear heights as Inside; depth, back to front: ' + depth,
   ];

@@ -65,6 +65,7 @@ export type AssemblyStage =
   | 'sliding-hang'
   | 'sliding-adjust'
   | 'sliding-test'
+  | 'wall-strips'
   | 'cable-grommets';
 
 export type HoleReference = 'system32' | 'front-edge' | 'rear-edge' | 'joint-line' | 'centre' | 'rebate';
@@ -159,7 +160,8 @@ export interface AssemblyStageSpec {
   readonly stage: AssemblyStage;
   /** Prerequisite stages that must be completed before this stage can run. */
   readonly requires: readonly AssemblyStage[];
-  /** Only the piece that has this stage's hardware names it in its order. Absent: every piece's order does. */
+  /** Only the piece that has this stage's hardware or boards (filler strips) names it in its order. Absent: every piece's
+   * order does. */
   readonly byHardware?: true;
   readonly title: string;
   readonly summary: string;

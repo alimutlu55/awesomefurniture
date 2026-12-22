@@ -3,7 +3,7 @@ import { type ContourCorner, type FaceCorner, faceOutline } from '../drawings/bo
 import { flatFrame, flatHoles, flatOutline, type FlatHole } from '../make/make-assembly';
 import { formedProduction } from '../make/formed-parts';
 import { type Groove, type HoleKind, WIDEST_BIT_MM } from '../make/make-joints';
-import type { MakePart, MakePiece } from '../make/make-parts';
+import { cutOnSite, type MakePart, type MakePiece } from '../make/make-parts';
 import { edgePreMillOf, hasGrain } from '../make/stock-sheet';
 import { frontManufacturingSpec, type FrontFaceOp } from '../wardrobe/made-fronts';
 import {
@@ -125,6 +125,8 @@ export interface PartProgram {
   readonly contourCornersMm: readonly ContourCorner[];
   readonly operations: readonly MachiningOp[];
   readonly note?: string | undefined;
+  /** What is still cut away on site (make-parts.ts `cutOnSite`), written on the part's drawing beside its size. */
+  readonly onSite?: string | undefined;
 }
 
 export interface CompileProgramOptions {
@@ -344,7 +346,7 @@ export function compilePartProgram(
   }
 
   // 4. Front-style CNC face milling (routed Shaker pocket, fluted grooves, J-pull/routed finger grip).
-  if ((b.stock === 'door' || b.stock === 'front') && !b.behindDoor) {
+  if ((b.stock === 'door' || b.stock === 'front') && !b.behindDoor && !b.strip) {
     const { spec } = frontManufacturingSpec(studioCtx, piece.piece.design, b, b.cut.thickness, round1(mm(b.x0)));
     for (const faceOp of spec.faceOps) operations.push(mapFrontFaceOp(faceOp, b, offset));
   }
@@ -367,6 +369,7 @@ export function compilePartProgram(
         ? 'saw-drill'
         : 'saw';
 
+  const onSite = cutOnSite(part);
   return {
     partCode: options.partCode ?? `${piece.piece.mark}-P${part.n}`,
     name: part.name,
@@ -386,5 +389,6 @@ export function compilePartProgram(
     contourCornersMm,
     operations,
     ...(part.note || joinerSlots ? { note: [part.note, joinerSlots ? `${joinerSlots} joint slots cut with the joiner at the bench` : undefined].filter(Boolean).join('; ') } : {}),
+    ...(onSite ? { onSite } : {}),
   };
 }

@@ -2281,6 +2281,39 @@
         "kitchen": 650
       }
     },
+    "wallStripSide": {
+      "limit": {
+        "kind": "range",
+        "min": 30,
+        "max": 150,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 50
+      }
+    },
+    "wallStripTop": {
+      "limit": {
+        "kind": "range",
+        "min": 30,
+        "max": 150,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 50
+      }
+    },
+    "wallStripOver": {
+      "limit": {
+        "kind": "range",
+        "min": 5,
+        "max": 30,
+        "step": 1
+      },
+      "starts": {
+        "wardrobe": 15
+      }
+    },
     "drawerMinHeight": {
       "limit": {
         "kind": "range",

@@ -19,6 +19,7 @@ import { roomHeight } from '../studio/studio';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { depthSlopeOf } from '../wardrobe/shape/depth-shape';
+import { wallStripsOf } from '../wardrobe/wall-strips';
 import { mm, type Table } from './drawing';
 import { pieceTop } from './checks';
 import { type DrawingInput, type PlacedPiece, placedOnce, wallGeometry } from './room-pieces';
@@ -121,7 +122,8 @@ function assemblyFindings(studioCtx: StudioContext, pieces: readonly PlacedPiece
   const out: ManufacturingFinding[] = [];
   for (const p of pieces) {
     if (p.fixture) continue;
-    const boards = pieceBoards(studioCtx, p, pieces), { w, h } = p.design;
+    // Its filler strips stand outside it, in the gaps they close.
+    const boards = pieceBoards(studioCtx, p, pieces), { w, h } = p.design, { left = 0, right = 0, top = 0 } = wallStripsOf(p.design);
     const shape = p.design.shape;
     const depthSlope = depthSlopeOf(shape, p.design.d, wardrobePanelThickness(studioCtx, p.design));
     if (depthSlope.kind === 'compound') out.push({ id: 'compound-roof:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],
@@ -132,7 +134,7 @@ function assemblyFindings(studioCtx: StudioContext, pieces: readonly PlacedPiece
       if (!finite(length, width, thickness, b.x0, b.x1, b.y0, b.y1) || length < .1 || width < .1 || thickness < .1)
         out.push({ id: 'board:' + p.mark + ':' + i, severity: 'critical', area: 'assembly', marks: [p.mark],
           message: p.mark + ' ' + b.name + ' has no real cutting size', rule: 'Every board has a length, width and thickness' });
-      else if (b.x0 < -TOUCH || b.x1 > w + TOUCH || b.y0 < -TOUCH || b.y1 > h + TOUCH)
+      else if (b.x0 < -(b.strip ? left : 0) - TOUCH || b.x1 > w + (b.strip ? right : 0) + TOUCH || b.y0 < -TOUCH || b.y1 > h + (b.strip ? top : 0) + TOUCH)
         out.push({ id: 'outside:' + p.mark + ':' + i, severity: 'critical', area: 'assembly', marks: [p.mark],
           message: p.mark + ' ' + b.name + ' reaches outside the piece (' + mm(w) + ' × ' + mm(h) + ' mm)', rule: 'Boards stay inside their assembly' });
     });

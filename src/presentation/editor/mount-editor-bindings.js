@@ -13,11 +13,7 @@ import { createStudio2DPlanner } from './studio-2d-planner';
 import { bindSceneReset } from './scene-reset';
 import { createResizePresenter } from './resize-presenter.js';
 import { mountResizeFields } from './resize-fields.js';
-import { bindPieceStandFields } from './piece-stand-fields';
-import { bindHobKindField } from './hob-kind-field';
-import { bindPieceUserField } from './piece-user-field';
-import { bindBayFloorField } from './bay-floor-field';
-import { bindCableHoleField } from './cable-hole-field';
+import { bindSizeRows } from './size-rows';
 import { bindDividerClose, bindDividerGap, bindDividerHeight, bindDividerRemove } from './bindings/divider.js';
 import { bindSecMinus, bindSecPlus, bindSectionDiagram } from './bindings/sections.js';
 import { bindCabinetDimensions, bindFinishSwatches, bindDoorChoice, renderDoorChoices, bindWardrobeSelect, bindWardrobeAdd, bindResetAll } from './bindings/cabinet.js';
@@ -57,8 +53,6 @@ export function mountEditorBindings(ports) {
         renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, offer, studioCtx });
     bindSceneReset({ dom, selectionState, interactionState, plannerState, shellState, inspector,
         interactions, planner, shell, camera, sceneCommands, lifetime });
-    bindPieceStandFields({ dom, inspector, sceneCommands, lifetime });
-    const hood = bindHobKindField({ dom, inspector, sceneCommands, lifetime });
     mountResizeFields({ dom, lifetime, model, history, refresh: () => inspector.update(true),
         fields: [{ input: $('#iw'), axis: 'width' }, { input: $('#ih'), axis: 'height' },
             { input: $('#dgap0'), axis: 'before' }, { input: $('#dgap1'), axis: 'after' }],
@@ -80,7 +74,7 @@ export function mountEditorBindings(ports) {
         finishPicker: { start: load => finishPicker.start(load), active: () => finishPicker.active(), tap: e => finishPicker.tap(e) },
         openPanel: (section, title) => { openControls(section); leftTitle.textContent = title; }, openAdd: () => shellBindings.openSceneAdd({ dom, inspector, shell }, 'furniture'), share: () => $('#share-menu').click(),
         feel: () => { if (!dom.matchMedia('(prefers-reduced-motion: reduce)').matches) try { dom.navigator.vibrate?.(5); } catch { /* Optional hardware capability. */ } } });
-    bindPieceUserField({ dom, model, sceneCommands, heights, several: tools.several, rendering, inspector, lifetime });
+    const { hood } = bindSizeRows({ dom, model, commands, sceneCommands, heights, several: tools.several, rendering, inspector, lifetime });
     const panelCommands = tools.scoped(commands), picker = tools.picker, measure = tools.measuring;
     const finishPicker = bindFinishSwatches({ dom, commands: panelCommands, sceneCommands, model, inspector, picking, lifetime, studioCtx });
     bindFinishFocus({ dom, renderState, resources, model, lifetime });
@@ -111,8 +105,6 @@ export function mountEditorBindings(ports) {
     if (allowAutoDesign) wizardBindings.bindPlanCapacity({ dom, planner, lifetime });
     bindSecMinus({ dom, commands }); bindSecPlus({ dom, commands });
     bindSectionDiagram({ dom, inspector, model, lifetime });
-    bindBayFloorField({ dom, model, commands, inspector, lifetime });
-    bindCableHoleField({ dom, model, commands, inspector, lifetime });
     bindCabinetDimensions({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, studioCtx });
     bindPillAddMenu({ dom, commands, elements });
     bindPillMenuDismiss({ dom, lifetime, elements });

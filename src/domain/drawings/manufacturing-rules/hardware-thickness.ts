@@ -58,7 +58,7 @@ export function hardwareThicknessFindings(studioCtx: StudioContext, piece: Place
       : entries;
     const target = role === 'drawer-bottom' ? 'drawer-box'
       : role === 'sliding-door' || role === 'sliding-infill' ? 'door'
-      : role === 'fixed-front' ? 'front' : role === 'end-panel' ? undefined : role;
+      : role === 'fixed-front' ? 'front' : role === 'end-panel' || role === 'filler' || role === 'batten' ? undefined : role;
     const limits = hardwareThicknessLimits(mounted, target ? [target] : [], role === 'fixed-front' || role === 'end-panel' ? fixedPanelThroughMm(studioCtx, design) : undefined);
     const entry = measured < limits.min ? limits.lower : measured > limits.max ? limits.upper : undefined;
     if (!entry) return;

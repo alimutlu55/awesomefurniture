@@ -151,6 +151,9 @@ export interface SpecWardrobe {
   /** How it is built, by method family a person chooses (construction/method-registry.ts `inMake`: the carcass, the
    * joints, the back): a method the business offers that can build it, as Make's switches set it. */
   readonly methods?: Readonly<Record<string, string>> | undefined;
+  /** Its filler strips to the walls beside it and the ceiling (wall-strips.ts): each as wide as the gap it closes (cm), or
+   * true for the gap there is, else the usual width. Where the gap is another one, the carcass gives way on that side. */
+  readonly strips?: Readonly<Partial<Record<import('../wardrobe/wall-strips').StripSide, number | true | undefined>>> | undefined;
   /** Its doors: none (open, the default), hinged, or glass. */
   readonly doors?: 'none' | 'hinged' | 'glass' | undefined;
   /** Its fronts: style, overlay, reveal and per-opening settings (FRONT_STYLES, FRONT_OVERLAYS, the frontReveal parameter's range). */
@@ -167,7 +170,7 @@ export interface SpecWardrobe {
 
 /** A storage piece that is not a wardrobe (PIECE_PRESETS: a chest of drawers, a sideboard, a TV unit...), built as its
  * preset builds it at the size asked; its fronts, handles and steps as a wardrobe's. */
-export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'methods' | 'usedBy' | 'steps'> {
+export interface SpecStorage extends Pick<SpecWardrobe, 'against' | 'side' | 'from' | 'place' | 'width' | 'height' | 'depth' | 'doors' | 'fronts' | 'handle' | 'methods' | 'strips' | 'usedBy' | 'steps'> {
   /** The preset by id. */
   readonly piece: string;
   /** How high its underside hangs off the floor, for one that hangs on its wall. */

@@ -54,7 +54,7 @@ test('parameters · the registry holds the thirty-nine settings, the generated f
   assert.equal(sizes.length, 162);
   // The wine cooler's width and the bar-height cabinet's height: 100.
   assert.equal(starting.length, 100);
-  // B53's storage kinds bring nine each: 155; B16's stock sheet four more: 159; B81's four dressing kinds nine each: 195; C4's three merged kinds two heights each fewer: 189; C5's two hanging heights: 191; the Shelves' two heights gone: 189; rounded corners' seven: 196; the shoe pull-out's two heights: 198; the ready-made rooms' fifteen storage pieces nine each and four hanging heights: 337; the wine cooler's width and the bar-height cabinet's height: 339; the edgebander's pre-mill: 340; the rail top's rail depth: 341; how high a hood hangs over each of three kinds of hob: 344 in all.
+  // B53's storage kinds bring nine each: 155; B16's stock sheet four more: 159; B81's four dressing kinds nine each: 195; C4's three merged kinds two heights each fewer: 189; C5's two hanging heights: 191; the Shelves' two heights gone: 189; rounded corners' seven: 196; the shoe pull-out's two heights: 198; the ready-made rooms' fifteen storage pieces nine each and four hanging heights: 337; the wine cooler's width and the bar-height cabinet's height: 339; the edgebander's pre-mill: 340; the rail top's rail depth: 341; how high a hood hangs over each of three kinds of hob: 344; the filler strips' two widths and what is cut away on site: 347 in all.
   assert.equal(PARAMETERS.length, 344);
   assert.deepEqual(PARAMETERS.map(p => p.key), ['plinthHeight', 'plinthSetback', 'cornerStrip', 'leftPanelThickness', 'rightPanelThickness', 'endPanelThickness',
     'endPanelDefaultThickness', 'frontThickness', 'worktopThickness', 'worktopOverhang', 'ventilationWidth', 'ventilationHeight',
@@ -62,7 +62,7 @@ test('parameters · the registry holds the thirty-nine settings, the generated f
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
     'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap',
-    'stockLength', 'stockWidth', 'sawKerf', 'stockTrim', 'edgePreMill', 'contourLeastRadius', 'cornerRadius', 'kerfWidth', 'kerfSkin', 'kerfLeastRadius', 'laminateLayer', 'laminateLeastRadius', 'topRailDepth', ...HOODS, ...heights, ...starting, ...sizes]);
+    'stockLength', 'stockWidth', 'sawKerf', 'stockTrim', 'edgePreMill', 'contourLeastRadius', 'cornerRadius', 'kerfWidth', 'kerfSkin', 'kerfLeastRadius', 'laminateLayer', 'laminateLeastRadius', 'topRailDepth', ...HOODS, 'wallStripSide', 'wallStripTop', 'wallStripOver', ...heights, ...starting, ...sizes]);
   assert.equal(parameter('plinthHeight').key, 'plinthHeight');
   assert.throws(() => parameter('nothing' as never), /Unknown parameter/);
   assert.throws(() => parameterRegistry([PARAMETERS[0], PARAMETERS[0]] as const), /share a key/);
@@ -70,10 +70,11 @@ test('parameters · the registry holds the thirty-nine settings, the generated f
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
     'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap',
-    'stockLength', 'stockWidth', 'sawKerf', 'stockTrim', 'edgePreMill', 'contourLeastRadius', 'cornerRadius', 'kerfWidth', 'kerfSkin', 'kerfLeastRadius', 'laminateLayer', 'laminateLeastRadius', 'topRailDepth', ...heights, ...sizes];
-  // B51's starting values are a business's only: a piece never sets them.
+    'stockLength', 'stockWidth', 'sawKerf', 'stockTrim', 'edgePreMill', 'contourLeastRadius', 'cornerRadius', 'kerfWidth', 'kerfSkin', 'kerfLeastRadius', 'laminateLayer', 'laminateLeastRadius', 'topRailDepth', 'wallStripOver', ...heights, ...sizes];
+  // B51's starting values are a business's only: a piece never sets them. Nor does it set the usual width of a filler strip
+  // (it saves the gap its own strip closes).
   for (const p of PARAMETERS) {
-    const levels = [...starting as readonly string[], ...HOODS].includes(p.key) ? ['business']
+    const levels = [...starting as readonly string[], ...HOODS, 'wallStripSide', 'wallStripTop'].includes(p.key) ? ['business']
       : [...(business.includes(p.key) ? ['business'] : []), 'piece', ...(p.key === 'shelfThickness' ? ['part'] : [])];
     assert.deepEqual(p.levels, levels, p.key);
   }

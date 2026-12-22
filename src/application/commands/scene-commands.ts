@@ -2,6 +2,7 @@ import { noopAnalytics, type TrackEvent } from '../analytics/analytics-port';
 import { createKitchenConstructionCommands } from './kitchen-construction';
 import { createPieceStandCommands } from './piece-stand-commands';
 import { createCornerCommands } from './corner-commands';
+import { createWallStripCommands } from './wall-strip-commands';
 import { hangingHeight } from '../../domain/catalog/starting-values';
 import { growRearWithFront } from './front-growth';
 import { ceilingClearance, CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
@@ -164,6 +165,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
         ...createPieceStandCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, blocked: c => collision.cabinetCollides(c) ? blockedMessage('Standing it there', c) : null,
             hangingHeight: design => hangingHeight(design, studioCtx.stamp.parameters, studioCtx) }),
         ...createCornerCommands(studioCtx, { checkpoint, report, active }),
+        ...createWallStripCommands(studioCtx, getScene, { checkpoint, discardCheckpoint, report, active, resize: (axis, value) => late.size(axis, value) }),
         /** A new default design, replacing every wardrobe and the entire room in one undo step. */
         resetScene() {
             checkpoint();
@@ -260,6 +262,7 @@ export function createSceneCommands(getScene: () => EditorScene, { studioCtx, in
             return true;
         },
     };
-    late.resize = width => commands.setCabinetSize('w', width, false);
+    late.size = (axis, value) => commands.setCabinetSize(axis, value, false);
+    late.resize = width => late.size('w', width);
     return commands;
 }

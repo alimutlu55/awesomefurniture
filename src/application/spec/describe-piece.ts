@@ -9,6 +9,7 @@ import { standsInRuns } from '../../domain/furniture/furniture';
 import { pieceCapabilities } from '../../domain/furniture/part-capabilities';
 import { standOf, type PieceStand } from '../../domain/furniture/piece-stand';
 import { drawerFrontChoices } from '../../domain/wardrobe/drawer-fronts';
+import { takesWallStrips, wallStripsOf, type WallStrips } from '../../domain/wardrobe/wall-strips';
 import { frontStacks, sizingOf, type DrawerSizing } from '../../domain/wardrobe/drawer-stacks';
 import { doorsEqual } from '../../domain/wardrobe/equal-doors';
 import { runnerProduct } from '../../domain/hardware/piece-runner';
@@ -27,7 +28,8 @@ export interface FittingOwn { front?: FrontOwnDress; hinge?: 'left' | 'right'; t
 /**
  * How a piece is dressed and built, as the report gives it beside its inside: what each part is finished in, its handles,
  * its doors (none, hinged, glass, sliding; their style, how they sit, the gap round them, and each door that differs),
- * how it stands, how its drawers show their fronts and what they run on, and a kitchen unit's own settings, each by the key its step sets.
+ * how it stands, how its drawers show their fronts and what they run on, its filler strips, and a kitchen unit's own
+ * settings, each by the key its step sets.
  * Every value is an id the catalog and the steps name, so a report can be read back into steps.
  */
 export interface PieceDress {
@@ -53,6 +55,9 @@ export interface PieceDress {
   };
   readonly stand: PieceStand;
   readonly drawerFronts: 'inner' | 'overlay' | null;
+  /** Its filler strips, by the side each is on (`filler-strip`), each as wide as the gap it closes (cm); its width and
+   * height are the carcass without them. Null on a piece that takes none. */
+  readonly strips: WallStrips | null;
   /** How the fronts of its drawers standing one over another share their height (drawer-stacks.ts): every stack equal, or
    * growing towards the floor. Null where they are neither, or no such fronts show. */
   readonly drawerSizing: DrawerSizing | null;
@@ -127,6 +132,7 @@ export function createPieceDescriber({ studioCtx }: { readonly studioCtx: Studio
       } : null,
       stand: standOf(state),
       drawerFronts: drawerFrontChoices(state).length ? state.drawerFronts ?? 'inner' : null,
+      strips: takesWallStrips(state) ? wallStripsOf(state) : null,
       drawerSizing: sizingOf(state, frontStacks(studioCtx, state)),
       equalDoors: doorsEqual(studioCtx, state),
       drawerRunner: runner && { id: runner.key, softClose: !!runner.softClose, loadKg: runner.loadKg ?? null },

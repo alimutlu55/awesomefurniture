@@ -485,6 +485,13 @@ be built with, is refused at its path (`wardrobes[0].methods.carcass`) with the 
 - `joints` (Joints): `confirmat` (Confirmat screws), `cam` (Cam fittings), `dowel` (Glued dowels), `domino` (Loose tenons (Domino)), `biscuit` (Biscuits), `cabineo` (Cabineo connectors), `clamex` (Clamex P-14 connectors).
 - `back` (Back): `nailed` (Nailed into a rebate), `grooved` (Slid into a groove).
 
+## Filler strips (`strips` on a wardrobe or a storage piece)
+`"strips": { "left": true, "right": true, "top": 5 }`: narrow boards in the fronts' colour that close the gap to the wall on
+its left, on its right, or to the ceiling, 3 to 15 cm wide and cut on site to follow it. `true` takes the gap there is, else the usual
+width. The piece's `width` and `height` stay its carcass: between two walls, give no width and both strips, and the carcass is
+what is left. Each strip keeps to its wall: when an edit changes the gap, the strip changes with it, and one whose gap is gone is
+taken off, said in the piece's `warnings`. Kitchen units take none.
+
 ## Example
 How a whole spec is written, a sloped ceiling with it, and not what to design:
 ```json

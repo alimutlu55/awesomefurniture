@@ -29,9 +29,10 @@ export interface UprightMatch {
   readonly i: number;
 }
 
-/** An upright of the carcass. A strip a drawer stands clear of hinges by is packing on one, however high (hinge-spacers.ts). */
+/** An upright of the carcass. A strip a drawer stands clear of hinges by is packing on one, however high (hinge-spacers.ts),
+ * and the batten of a filler strip stands outside the piece (strip-boards.ts). */
 const isUpright = (b: Board, h: number) =>
-  b.stock === 'carcass' && b.name !== 'Hinge spacer' && thinAxis(b) === 'x' && b.note !== 'drawer box' && (b.y1 - b.y0 > h * .2 || b.name === 'Divider');
+  b.stock === 'carcass' && !b.strip && b.name !== 'Hinge spacer' && thinAxis(b) === 'x' && b.note !== 'drawer box' && (b.y1 - b.y0 > h * .2 || b.name === 'Divider');
 
 /** The uprights either side of a point `(x, y)` in piece coordinates, nearest first. */
 export function uprightsAround(boards: readonly Board[], x: number, y: number, h: number): {

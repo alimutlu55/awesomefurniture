@@ -5,7 +5,7 @@ import { cornerDegree } from '../studio/studio';
 import { type Dimensions, type Item, mm, stops } from './drawing';
 import { type PlacedPiece, wallGeometry } from './room-pieces';
 import { plan } from './plan-symbols';
-import { cornerFaceWidths, cornerWidthStops, installationWidthStops } from './corner-widths';
+import { cornerFaceWidths, installationWidthStops } from './corner-widths';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import { kitchenUnit, installationKind } from '../kitchen/kitchen-units';
 import { worktopOverhangOf } from '../kitchen/worktop-values';
@@ -53,7 +53,7 @@ export function planDimensions(studioCtx: StudioContext, studio: Studio, visible
       const endReturn = returns.some(([a, b]) => b >= face.end - .5 && a >= right - .5) ? right : face.end;
       const midReturns = returns.filter(([a, b]) => a > face.start + .5 && b < face.end - .5).flatMap(([a, b]) => [a, b]);
       const values = overview ? [left, right,
-        ...floor.filter(p => cornerWidthStops(studioCtx, p, context).length > 2).flatMap(split)] : [...floor.flatMap(split), ...midReturns];
+        ...floor.map(split).filter(own => own.length > 2).flat()] : [...floor.flatMap(split), ...midReturns];
       // The front chain stops at the deepest front plus the largest overhang of the worktops on the wall (not the deepest
       // worktop unit's own front: a tall unit deeper than the base units beside it keeps the base units' overhang).
       const overhangs = floor.filter(worktopPiece).map(p => worktopOverhangOf(p.design));

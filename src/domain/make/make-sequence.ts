@@ -33,11 +33,12 @@ export const STAGES: readonly Stage[] = resolveAssemblyStages();
 const AX = { x: 0, y: 1, z: 2 } as const;
 const thin = (b: Board) => AX[thinAxis(b)];
 
-/** A carcass board the build order is planned for: joined edge to face, not a front, a back, a loose shelf or a drawer. */
-export const isStructural = (b: Board) => b.stock === 'carcass' && b.note !== 'drawer box' && b.note !== 'adjustable' && !isTilted(b);
+/** A carcass board the build order is planned for: joined edge to face, not a front, a back, a loose shelf, a drawer or a
+ * filler strip's batten. */
+export const isStructural = (b: Board) => b.stock === 'carcass' && !b.strip && b.note !== 'drawer box' && b.note !== 'adjustable' && !isTilted(b);
 
 /** The stages of a piece in the order they are done: a back slid into grooves goes in before the top closes them. `brought`:
- * the stages its hardware goes in at, for those only some hardware brings. */
+ * the stages its hardware, and the boards that go in with theirs, go in at, for those only some bring. */
 export function stageOrder(construction: Construction, brought: ReadonlySet<Stage | undefined> = new Set()): Stage[] {
   const stages = STAGES.filter(s => !assemblyStageSpec(s)?.byHardware || brought.has(s));
   if (!backMaking(construction.back).grooved) return stages;
@@ -85,12 +86,12 @@ function structuralOrder(boards: readonly Board[], joints: readonly Joint[], ids
  * rests or hangs inside; the drawers, built outside the piece; fronts and doors.
  */
 export function buildSequence(boards: readonly Board[], joints: readonly Joint[], drawers: readonly DrawerBox[], construction: Construction, slidingBoards: ReadonlySet<number> = new Set()): BuildSequence {
-  const stages = stageOrder(construction), box = new Map<number, Stage>();
+  const stages = stageOrder(construction, new Set(boards.map(b => b.clipped))), box = new Map<number, Stage>();
   for (const d of drawers) {
     box.set(d.front, 'drawer-boxes'); box.set(d.bottom, 'drawer-boxes'); box.set(d.back, 'drawer-back');
     for (const side of d.sides) box.set(side, 'drawer-sides');
   }
-  const h = Math.max(...boards.map(b => b.y1)), ids = boards.map((_, i) => i), structural = ids.filter(i => isStructural(boards[i]!) && !box.has(i));
+  const ids = boards.map((_, i) => i), structural = ids.filter(i => isStructural(boards[i]!) && !box.has(i)), h = Math.max(...boards.filter(b => !b.strip).map(b => b.y1));
   const horizontals = structural.filter(i => thin(boards[i]!) === 1), base = horizontals.length ? Math.min(...horizontals.map(i => boards[i]!.y0)) : -1;
   // A segmented top captured between uprights must slide in with its bay,
   // before the next upright closes it. Only caps above the uprights wait.
@@ -188,6 +189,13 @@ export function chooseConnectors(boards: readonly Board[], joints: readonly Join
   return out;
 }
 
+/** Whether `board` stands where a driver has to be to reach a screw head at `head`, out from it along `axis`. */
+export function inDriversWay(board: Board, head: Vec3, axis: Axis, out: 1 | -1): boolean {
+  const from = head[axis], c0 = lo(board)[axis], c1 = hi(board)[axis];
+  const behind = out > 0 ? c1 > from + .05 && c0 < from + TOOL.length : c0 < from - .05 && c1 > from - TOOL.length;
+  return behind && ([0, 1, 2] as Axis[]).every(k => k === axis || lo(board)[k] < head[k] + TOOL.radius - .05 && hi(board)[k] > head[k] - TOOL.radius + .05);
+}
+
 /** Whether the screws through the face board of `j` can be driven when its later board goes in: nothing already placed
  * within a driver's length behind any of their heads. `driven-below` when they go up through a board near the floor,
  * which can only be done with the carcass lying down. */
@@ -195,13 +203,11 @@ function screwAccess(boards: readonly Board[], placed: readonly number[], j: Joi
   const A = boards[j.face]!, B = boards[j.edge]!, out = -j.side, from = j.side > 0 ? lo(A)[j.axis] : hi(A)[j.axis];
   const tb = thin(B), run = ([0, 1, 2] as Axis[]).find(k => k !== j.axis && k !== tb)!;
   const r0 = Math.max(lo(A)[run], lo(B)[run]), r1 = Math.min(hi(A)[run], hi(B)[run]), across = (Math.max(lo(A)[tb], lo(B)[tb]) + Math.min(hi(A)[tb], hi(B)[tb])) / 2;
-  const blocked = connectorStations(r1 - r0).some(station => placed.some(i => {
-    if (i === j.face || i === j.edge) return false;
-    const c = boards[i]!, c0 = lo(c)[j.axis], c1 = hi(c)[j.axis];
-    const behind = out > 0 ? c1 > from + .05 && c0 < from + TOOL.length : c0 < from - .05 && c1 > from - TOOL.length;
-    const over = (k: Axis, at: number) => lo(c)[k] < at + TOOL.radius - .05 && hi(c)[k] > at - TOOL.radius + .05;
-    return behind && over(tb, across) && over(run, r0 + station);
-  }));
+  const blocked = connectorStations(r1 - r0).some(station => {
+    const head = [0, 0, 0] as [number, number, number];
+    head[j.axis] = from; head[tb] = across; head[run] = r0 + station;
+    return placed.some(i => i !== j.face && i !== j.edge && inDriversWay(boards[i]!, head, j.axis, out as 1 | -1));
+  });
   if (blocked) return null;
   return j.axis === 1 && out < 0 && from < UNDERNEATH ? 'driven-below' : 'driven';
 }
