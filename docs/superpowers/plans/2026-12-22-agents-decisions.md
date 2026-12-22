@@ -76,8 +76,6 @@ What was decided along the way (2026-12-22), why, and what it costs if it was wr
 ## Small things left as they are
 
 - `fill` on a unit that comes fitted (drawers) is refused with "clear-bay" and does not say that `base` comes empty.
-- a shelf that is too long has no ready fix in the check ("Use 25 mm board" as words only).
-- shelf sag "Split the bay" has no ready action for agents.
 - finish and handle are given piece by piece in a kitchen; no one line for the whole run.
 - `for` in a wardrobe has no bed linen or suitcases; change-fitting sets them afterwards.
 - drawers at 86 to 100 percent of their runners are eight notes in one kitchen's check.
@@ -90,3 +88,11 @@ What was decided along the way (2026-12-22), why, and what it costs if it was wr
   with how to set the inside out itself. `roomFor` and `notCounted` stay: they say what the wardrobe holds.
 - A person's own link that has `for` in it, and the ready-made rooms, still open with what was planned.
 - Asking for the number of bays a wardrobe has already is no fault: the steps after it are done.
+
+## The guide is a way of working, not recipes (the owner, 2026-12-22)
+
+- The guide and the tools give abstract capabilities. No instructions for one kind of room or piece: an example says it
+  shows the form. Proved by trials on furniture the guide never names, before furnidraw.com gets a change.
+- A preset asked for at another width is laid out at that width, or refused with the nearest one that works. A link or a
+  ready-made room a person has still opens as it was (`opening`, `planned`).
+- A shelf too long for its load is mended with `split-bay`, the same action people get as "Split the bay" in Design check.
