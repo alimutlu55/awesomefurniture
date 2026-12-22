@@ -6,11 +6,11 @@ import * as THREE from 'three';
 import { createSlidingAssembly3d } from './sliding-assembly-3d';
 import { createPaxAssembly3d } from './pax-assembly-3d';
 import type { Board } from '../../domain/drawings/cabinet-boards';
-import { getDecor } from '../../domain/materials/decor-catalog';
+import { findDecor, getDecor } from '../../domain/materials/decor-catalog';
 import { apartOffset, type Vec3 } from '../../domain/make/make-measures';
 import type { MakePart, MakePiece } from '../../domain/make/make-parts';
 import { tiltRotation, type Motion } from '../../domain/make/front-motions';
-import { boardBox, boardSeed, boardUVs } from '../viewport/board-geometry';
+import { boardBox, boardSeed, boardUVs, scanMapping } from '../viewport/board-geometry';
 import { createDecorMaterial } from '../viewport/cabinet-materials';
 import type { createViewportResources } from '../viewport/viewport-resources.js';
 import { createAssemblyVisibility } from './assembly-visibility';
@@ -77,9 +77,6 @@ function boardGeometry(b: Board, size: MakePiece['size']) {
  */
 export function createMake3d(studioCtx: StudioContext, resources: Resources, scene: THREE.Scene) {
   requireStudioCtx(studioCtx, 'createMake3d');
-  function getDecorDirection(id: string): 'vertical' | 'horizontal' | 'none' | undefined {
-    try { return getDecor(studioCtx, id).grainDirection; } catch { return undefined; }
-  }
 
   const group = new THREE.Group();
   group.userData.make = true;
@@ -243,8 +240,8 @@ export function createMake3d(studioCtx: StudioContext, resources: Resources, sce
       if (piece.sliding) { sliding = createSlidingAssembly3d(piece, piece.sliding, MAKE_LAYER); group.add(sliding.root); sliding.show(); }
       const top = Math.max(...piece.boards.map(b => b.y1));
       for (const part of piece.parts) part.boards.forEach((board, k) => {
-        const { geometry, centre } = boardGeometry(board, piece.size);
-        boardUVs(geometry, boardSeed(centre.x, centre.y, centre.z), getDecorDirection(part.decorId));
+        const { geometry, centre } = boardGeometry(board, piece.size), sku = findDecor(studioCtx, part.decorId);
+        boardUVs(geometry, boardSeed(centre.x, centre.y, centre.z), sku?.grainDirection, sku && scanMapping(sku));
         // The outline of the board as cut, a plain box (the shaded board's eased edges would draw every facet).
         const plain = board.outline || board.sideOutline ? geometry : new THREE.BoxGeometry(board.x1 - board.x0, board.y1 - board.y0, board.z1 - board.z0);
         const outline = new THREE.EdgesGeometry(plain, 25);

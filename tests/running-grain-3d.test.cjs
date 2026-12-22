@@ -9,6 +9,8 @@ const { createKitchenDesign } = require('../src/domain/kitchen/kitchen-design.ts
 const { boardBox, boardSeed, boardUVs, scanMapping } = require('../src/presentation/viewport/board-geometry.ts');
 const { getDecor } = require('../src/domain/materials/decor-catalog.ts');
 const { onScan } = require('../src/presentation/viewport/running-figure.ts');
+const { makePiece } = require('../src/domain/make/make-parts.ts');
+const { createMake3d } = require('../src/presentation/make/make-3d.ts');
 
 /** Running grain in the 3D view (running-figure.ts), read from the meshes the editor draws: a front's texture as the place on
  * its decor's scan, in centimetres, of any point of its face. */
@@ -18,16 +20,14 @@ const preset = id => createEditorState(PLATFORM_STUDIO, id);
 const kitchen = (unit, more) => ({ ...createEditorState(PLATFORM_STUDIO), ...createKitchenDesign(PLATFORM_STUDIO, 'base', unit), ...more });
 const wardrobe = { w: 200, h: 220, n: 2, wt: [1, 1], doors: 'hinged', secs: [[], []], dividers: [], fronts: undefined };
 
-/** The fronts drawn, by their place on the piece, each with `at(x, y)`: where that point of its face is on the scan along the
- * face's x and y. */
-function fronts(renderState, decor) {
+/** The boards of `meshes` in `decor` that show a face to the front, by their place on the piece `root` holds, each with
+ * `at(x, y)`: where that point of its face is on the scan along the face's x and y. */
+function faces(root, meshes, decor) {
   const out = [], sku = getDecor(PLATFORM_STUDIO, decor), { sizeCm, grainAxis } = scanMapping(sku);
   const upIsV = (sku.grainDirection === 'vertical') === (grainAxis === 'v');
-  const root = renderState.wardrobeGroups[0];
   root.updateMatrixWorld(true);
   const local = new THREE.Matrix4().copy(root.matrixWorld).invert();
-  root.traverse(o => {
-    if (!o.isMesh || o.material?.userData?.decorId !== decor || !o.material.userData.board) return;
+  for (const o of meshes) {
     const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, uv = o.geometry.attributes.uv, face = [];
     const box = new THREE.Box3().setFromObject(o).applyMatrix4(local);
     for (let i = 0; i < p.count; i++) if (n.getZ(i) > .99) {
@@ -35,7 +35,7 @@ function fronts(renderState, decor) {
       const [u, v] = [uv.getX(i) * sizeCm[0], uv.getY(i) * sizeCm[1]];
       face.push({ x: q.x, y: q.y, along: upIsV ? [u, v] : [v, u] });
     }
-    if (!face.length) return;
+    if (!face.length) continue;
     const line = axis => {
       const key = axis ? 'y' : 'x', a = face.reduce((s, f) => f[key] < s[key] ? f : s), b = face.reduce((s, f) => f[key] > s[key] ? f : s);
       const slope = (b.along[axis] - a.along[axis]) / (b[key] - a[key]);
@@ -43,8 +43,22 @@ function fronts(renderState, decor) {
     };
     const [x, y] = [line(0), line(1)];
     out.push({ mesh: o, x0: box.min.x, x1: box.max.x, y0: box.min.y, y1: box.max.y, at: (px, py) => [x(px), y(py)] });
-  });
+  }
   return out.sort((a, b) => Math.abs(a.x0 - b.x0) > .5 ? a.x0 - b.x0 : a.y0 - b.y0);
+}
+/** The fronts the editor draws. */
+function fronts(renderState, decor) {
+  const root = renderState.wardrobeGroups[0], meshes = [];
+  root.traverse(o => { if (o.isMesh && o.material?.userData?.decorId === decor && o.material.userData.board) meshes.push(o); });
+  return faces(root, meshes, decor);
+}
+/** The boards Make draws of the piece taken apart, those `keep` keeps. */
+function made(design, decor, keep) {
+  const piece = makePiece(PLATFORM_STUDIO, { pieces: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, design }] }, 1);
+  const make = createMake3d(PLATFORM_STUDIO, { contact: new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial()) }, new THREE.Scene());
+  make.show(piece, { x: 0, y: 0, z: 0, angle: 0 });
+  const parts = new Map(piece.parts.map(p => [p.n, p]));
+  return faces(make.group, make.group.children.filter(o => o.type === 'Mesh' && parts.get(o.userData.n)?.decorId === decor && keep(parts.get(o.userData.n))), decor);
 }
 const near = (a, b, what, eps = 2e-3) => assert.ok(Math.abs(a - b) < eps, `${what}: ${a} is not ${b}`);
 /** The figure runs on over the gap between two neighbours: the scan is as much further on as the gap is wide, and at the same
@@ -143,4 +157,12 @@ test('a rebuild draws the same figure from the same buffers', t => {
   f.model.scene.wardrobes[0].state = { ...f.model.scene.wardrobes[0].state, handleHeight: 1 };
   f.renderer.build();
   assert.deepEqual(f.list().map(q => q.mesh.geometry.uuid), first.map(g => g.uuid));
+});
+
+test('Make draws every upright board in the size of its decor\'s scan, the grain the way the scan has it', () => {
+  for (const decor of [OAK, KRONO, SONOMA]) {
+    const list = made({ ...finished(preset('chest'), decor), materials: { ...defaultMaterials('White'), carcassDecorId: decor, frontDecorId: decor } }, decor, p => p.boards.every(b => b.y1 - b.y0 > 10));
+    assert.ok(list.length > 6, `${list.length} boards`);
+    for (const b of list) for (const axis of [0, 1]) near(Math.abs(b.at(10, 10)[axis] - b.at(0, 0)[axis]), 10, `${decor}, 10 cm along the board`, .02);
+  }
 });
