@@ -17,7 +17,7 @@ export interface ApiOptions {
    * the platform's. */
   business: RequestBusiness;
   allowTest?: boolean;
-  /** The Worker's `context.waitUntil`: analytics written after the response is sent. */
+  /** The Worker's `context.waitUntil`: what is finished though the response is sent, or nobody is there to have it. */
   waitUntil?: ((promise: Promise<unknown>) => void) | undefined;
 }
 
@@ -31,17 +31,20 @@ export async function handleApi(request: Request, env: ApiEnvironment, { busines
   if (url.pathname.startsWith('/api/account/')) return handleAccount(request, createAccountRuntime(env));
   if (url.pathname === '/api/analytics') return handleAnalytics(request, createAnalyticsRuntime(env, { allowTest }), business.entry.id);
   const analytics = serverAnalyticsFor(env, { allowTest });
-  try { return await handleRest(request, env, url, analytics, allowTest, business); }
+  try { return await handleRest(request, env, url, analytics, { business, allowTest, waitUntil }); }
   finally { waitUntil?.(analytics.drain()); }
 }
 
-async function handleRest(request: Request, env: ApiEnvironment, url: URL, analytics: ReturnType<typeof serverAnalyticsFor>, allowTest: boolean,
-  business: RequestBusiness) {
+async function handleRest(request: Request, env: ApiEnvironment, url: URL, analytics: ReturnType<typeof serverAnalyticsFor>,
+  { business, allowTest = false, waitUntil }: ApiOptions) {
   const credits = createCreditRuntime(env, url.origin, { allowTest, analytics });
   // An image is always paid for: without a credit runtime the charge refuses before Gemini is called.
   if (url.pathname === '/api/design-images') {
     // The design is read with the request business's items (B90), never the platform's.
-    return handleDesignImage(request, env, fetch, featureCharge(credits, 'ai-image'), { allowMock: allowTest, studioCtx: studioContext(business.catalog) });
+    const answer = handleDesignImage(request, env, fetch, featureCharge(credits, 'ai-image'), { allowMock: allowTest, studioCtx: studioContext(business.catalog) });
+    // Seen to its end when the person leaves too: that is when their credits are given back.
+    waitUntil?.(answer);
+    return answer;
   }
   return await handleCredits(request, credits, business.entry.id)
     ?? Response.json({ error: { code: 'NOT_FOUND', message: 'Unknown API endpoint.' } }, { status: 404 });
