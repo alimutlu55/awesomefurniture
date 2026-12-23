@@ -11,6 +11,7 @@ interface Ports {
   /** Makes a new image of the design as it is now. */
   again(): void;
   saved(image: DesignImageView): void;
+  /** The image it showed is deleted. */
   removed(): void;
 }
 
@@ -20,7 +21,7 @@ export function createImageResult({ page, lifetime, images, again, saved, remove
   element.className = 'ai-result-view';
   element.hidden = true;
   element.innerHTML = '<figure class="ai-result-figure"><img alt="AI-generated photograph of your design" hidden></figure>'
-    + '<div class="ai-result-copy"><h2>Your design, brought to life</h2>'
+    + '<div class="ai-result-copy"><h2 id="ai-result-title">Your design, brought to life</h2>'
     + '<p>AI visualization · Details may vary from your exact design.</p>'
     + '<p><span class="ai-until"></span> · <span>Save it to keep it longer.</span></p></div>'
     + '<p class="ai-error" role="alert" hidden></p>'
@@ -68,9 +69,11 @@ export function createImageResult({ page, lifetime, images, again, saved, remove
     const image = shown;
     if (!image) return;
     remove.disabled = true;
-    try { await images.remove(image.id); shown = null; removed(); }
-    catch { ask(false); say('The image could not be deleted. Please try again.'); }
-    finally { remove.disabled = false; }
+    const failed = await images.remove(image.id).then(() => false, () => true);
+    remove.disabled = false;
+    // By now another image may be shown.
+    if (shown !== image) return;
+    if (failed) { ask(false); say('The image could not be deleted. Please try again.'); } else { shown = null; removed(); }
   });
 
   return {

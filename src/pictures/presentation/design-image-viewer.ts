@@ -1,6 +1,6 @@
 import type { createEditorDom } from '../../kit/presentation/editor-dom';
 import type { createEditorLifetime } from '../../kit/presentation/viewport/editor-lifetime.js';
-import { IMAGE_DAYS, type DesignImageOrdered, type DesignImageRequest, type DesignImageView } from '../application/projects/design-image';
+import { IMAGE_DAYS, type DesignImageRequest, type DesignImageView } from '../application/projects/design-image';
 import { renderCategory } from '../application/projects/configuration-summary';
 import { createDesignImageRequests, isDebugMode } from './design-image-client';
 import { DesignImageUserError, designImageErrorMessage } from './design-image-errors';
@@ -38,6 +38,8 @@ interface Ports {
 
 /** What the window shows: the choice of a look, an image being made, a finished one, or all the person's images. */
 type Phase = 'closed' | 'select' | 'generating' | 'result' | 'images';
+/** The heading that names the window in each view; the image being made has a dialog of its own. */
+const TITLES = { select: 'ai-dialog-title', generating: 'ai-dialog-title', result: 'ai-result-title', images: 'ai-images-title' } as const;
 
 const TOOLBAR_SPARKLE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'
   + '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5ZM20 2v4m-2-2h4"/></svg>';
@@ -107,20 +109,25 @@ export function bindDesignImageViewer(ports: Ports) {
   const references = createDesignImageReferences(studioCtx, page, debugPreviewEnabled);
   radioGroup.after(references.element);
 
-  const leaving = new AbortController(), requests = createDesignImageRequests(more => pay.headers(more), leaving.signal);
-  const images = createYourImages({ requests, lifetime, finished });
-  const result = createImageResult({ page, lifetime, images, again: () => { void run(selectedStyle); }, saved: ({ style }) => funnel.downloaded(style), removed: () => show('images') });
+  const leaving = new AbortController();
+  const images = createYourImages({ requests: createDesignImageRequests(more => pay.headers(more), leaving.signal), lifetime, finished });
+  const result = createImageResult({ page, lifetime, images, again: () => { void run(selectedStyle); }, saved: ({ style }) => funnel.downloaded(style),
+    removed: () => { if (phase === 'result') show('images'); } });
   const yourImages = createYourImagesView({ page, lifetime, images, open: showImage, back: () => show('select') });
   const toImages = page.createElement('button');
   toImages.type = 'button'; toImages.className = 'ai-to-images';
-  toImages.innerHTML = 'Your images <b translate="no" hidden></b>';
-  dialog.append(result.element, yourImages.element, toImages, loading.element);
+  toImages.innerHTML = '<span></span> <b translate="no"></b>';
+  const notice = page.createElement('p');
+  notice.className = 'ai-notice'; notice.hidden = true; notice.setAttribute('role', 'status');
+  dialog.append(result.element, yourImages.element, notice, toImages, loading.element);
 
   const pay = bindImageCredits({ credits, dialog, lifetime, reopen: () => { if (phase === 'closed') openModal(); } });
   let phase: Phase = 'closed';
   let selectedStyle: ImageStyle = 'realistic';
   /** The order whose making the window shows, with its image's id once the server has it; null when it shows none. */
   let watched: { id: string | null } | null = null;
+  /** An image that got ready while the window did not wait for it, and has not been looked at. */
+  let unseen: DesignImageView | null = null;
   /** The orders of this page that are being made. */
   const runs = new Map<string, ReturnType<typeof funnel.started>>();
   let prepared: DesignImageRequest | null = null;
@@ -141,18 +148,33 @@ export function bindDesignImageViewer(ports: Ports) {
   }
 
   function show(next: Exclude<Phase, 'closed'>) {
+    // The screen of an image being made covers what was said: that waits for the next view.
+    if (phase !== 'generating') notice.hidden = true;
     phase = next;
     overlay.hidden = dialog.hidden = false;
     dialog.dataset.state = overlay.dataset.state = next;
     selectView.hidden = next !== 'select';
     result.element.hidden = next !== 'result';
     if (next === 'images') yourImages.show(); else yourImages.element.hidden = true;
+    if (next === 'images') unseen = null;
     toImages.hidden = next === 'images' || next === 'generating';
+    dialog.setAttribute('aria-labelledby', TITLES[next]);
+    if (next === 'select') dialog.setAttribute('aria-describedby', 'ai-dialog-desc'); else dialog.removeAttribute('aria-describedby');
+    count();
     if (next !== 'generating') { watched = null; loading.stop(); dialog.focus(); }
     references.element.hidden = !debugPreviewEnabled || !prepared;
   }
 
+  /** The button under each view: how many images there are, or that a new one waits to be looked at. */
+  function count() {
+    const kept = images.list.filter(image => image.status !== 'failed').length, badge = toImages.querySelector('b')!;
+    toImages.querySelector('span')!.textContent = unseen ? 'Your image is ready. Open it' : 'Your images';
+    toImages.classList.toggle('ai-to-images--new', !!unseen);
+    badge.textContent = unseen || !kept ? '' : String(kept);
+  }
+
   function showImage(image: DesignImageView) {
+    if (unseen?.id === image.id) unseen = null;
     void result.show(image);
     show('result');
   }
@@ -169,6 +191,13 @@ export function bindDesignImageViewer(ports: Ports) {
     if (pay.refused(error)) return;
     showError(designImageErrorMessage(error));
     generate.focus();
+  }
+
+  /** Says something that has nothing to do with what the window shows: on the window, or on the page when it is closed. */
+  function say(message: string) {
+    if (phase === 'closed') { toast(message); return; }
+    notice.textContent = message;
+    notice.hidden = false;
   }
 
   /** Closes the window. An image being made goes on: the person hears when it is ready. */
@@ -192,7 +221,7 @@ export function bindDesignImageViewer(ports: Ports) {
     previouslyFocused = document.activeElement as HTMLElement | null;
     page.body.style.overflow = 'hidden';
     showError(null);
-    const { image } = result;
+    const image = unseen ?? result.image;
     if (image) showImage(image); else show('select');
     funnel.opened(!!image);
     void images.refresh();
@@ -201,25 +230,29 @@ export function bindDesignImageViewer(ports: Ports) {
 
   /** An image is ready, or could not be made: shown to who waits for it, said to who does not. */
   function finished(image: DesignImageView) {
-    const ran = runs.get(image.id), watching = watched?.id === image.id, ready = image.status === 'ready';
-    const error = ready ? null : new DesignImageUserError(image.failure);
+    const ran = runs.get(image.id), watching = watched?.id === image.id;
     runs.delete(image.id);
-    if (error) { ran?.failed(error); pay.refresh(); } else ran?.completed();
-    if (watching && error) { refuse(error); return; }
-    if (ready && (watching || phase === 'closed')) void result.show(image);
-    if (watching) { show('result'); status.textContent = 'Your image is ready.'; return; }
-    // An open window counts it, and its card changes; a closed one says it on the page.
-    if (phase === 'closed') toast(ready ? 'Your AI image is ready. Open “AI image” to see it.' : 'An AI image could not be created. Your credits are back.');
-    else status.textContent = ready ? 'Your image is ready.' : 'An AI image could not be created. Your credits are back.';
+    if (image.status === 'failed') {
+      const error = new DesignImageUserError(image.failure);
+      ran?.failed(error); pay.refresh();
+      if (watching) refuse(error); else say('An AI image could not be created. Your credits are back.');
+      return;
+    }
+    ran?.completed();
+    if (watching) showImage(image); else if (phase !== 'images') { unseen = image; count(); }
+    if (phase === 'closed') toast('Your AI image is ready. Open “AI image” to see it.'); else status.textContent = 'Your image is ready.';
   }
 
   images.subscribe(() => {
-    const kept = images.list.filter(image => image.status !== 'failed').length, count = toImages.querySelector('b')!;
-    count.textContent = String(kept); count.hidden = !kept;
-    if (watched?.id && images.problem) { show('select'); showError(images.problem); }
+    count();
+    if (!watched?.id) return;
+    if (images.problem) { show('select'); showError(images.problem); }
+    else if (!images.list.some(image => image.id === watched?.id)) show('images');
   });
 
-  async function prepare() {
+  /** Takes the pictures of the design an image is made from. Answers false when the window was closed, or the design is
+   * being prepared again, in the meantime. */
+  async function prepare(): Promise<boolean> {
     const current = ++preparation;
     prepared = null;
     references.clear();
@@ -227,11 +260,11 @@ export function bindDesignImageViewer(ports: Ports) {
     preparationLoading.start();
     status.textContent = 'Preparing your design…';
     await new Promise<void>(resolve => lifetime.frame(() => lifetime.frame(() => resolve())));
-    if (lifetime.disposed || phase === 'closed' || current !== preparation) return;
+    if (lifetime.disposed || phase === 'closed' || current !== preparation) return false;
     try {
       const captured = capture();
       const swatches = await loadDecorSwatches(captured.specification, AbortSignal.timeout(5000));
-      if (current !== preparation || lifetime.disposed) return;
+      if (current !== preparation || lifetime.disposed) return false;
       prepared = { ...captured, ...(swatches.length ? { decorSwatches: swatches } : {}) };
       references.update(prepared);
       showError(null); empty.show(false);
@@ -243,13 +276,13 @@ export function bindDesignImageViewer(ports: Ports) {
     } finally {
       if (current === preparation) { generate.disabled = false; preparationLoading.stop(); }
     }
+    return true;
   }
 
   /** Orders an image and shows it being made. Once the server has the order it is made whatever becomes of the window. */
   async function run(style: ImageStyle) {
     if (phase === 'generating') return;
-    if (!prepared) await prepare();
-    if (lifetime.disposed || phase === 'closed') return;
+    if (!prepared && !await prepare()) return;
     if (!prepared) { show('select'); return; }
     if (pay.short()) return;
     const category = renderCategory(prepared.specification);
@@ -264,20 +297,17 @@ export function bindDesignImageViewer(ports: Ports) {
     const ran = funnel.started(style, category);
     await new Promise<void>(resolve => lifetime.frame(() => lifetime.frame(() => resolve())));
     loading.rendering();
-    let ordered: DesignImageOrdered;
-    try { ordered = await requests.order(input); }
-    catch (error) {
+    try {
+      const { image, credits: left } = await images.order(input);
+      order.id = image.id;
+      runs.set(image.id, ran);
+      pay.paid(left);
+      if (image.status !== 'making') finished(image);
+    } catch (error) {
       if (lifetime.disposed) return;
       ran.failed(error); pay.refresh();
-      // When only the answer was lost the image is being made all the same, and is found among the person's images.
-      void images.refresh();
-      if (watched === order) refuse(error); else toast(designImageErrorMessage(error));
-      return;
+      if (watched === order) refuse(error); else say(designImageErrorMessage(error));
     }
-    order.id = ordered.image.id;
-    runs.set(order.id, ran);
-    pay.paid(ordered);
-    images.add(ordered.image);
   }
 
   function onRadioKeyDown(event: KeyboardEvent) {
@@ -317,7 +347,12 @@ export function bindDesignImageViewer(ports: Ports) {
     void run(selectedStyle);
   });
 
-  lifetime.listen(toImages, 'click', () => { if (!pay.guest()) { void images.refresh(); show('images'); } });
+  lifetime.listen(toImages, 'click', () => {
+    if (pay.guest()) return;
+    if (unseen) { showImage(unseen); return; }
+    void images.refresh();
+    show('images');
+  });
 
   const onGlobalKeyDown = (event: globalThis.KeyboardEvent) => {
     if (phase === 'closed') return;

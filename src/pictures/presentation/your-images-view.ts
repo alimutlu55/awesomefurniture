@@ -24,7 +24,7 @@ export function createYourImagesView({ page, lifetime, images, open, back }: Por
   const element = page.createElement('section');
   element.className = 'ai-images-view';
   element.hidden = true;
-  element.innerHTML = '<header class="ai-header"><h2>Your images</h2>'
+  element.innerHTML = '<header class="ai-header"><h2 id="ai-images-title">Your images</h2>'
     + `<p>Each image waits here for ${IMAGE_DAYS} days. Save the ones you want to keep.</p></header>`
     + '<ul class="ai-cards"></ul>'
     + `<p class="ai-images-empty" hidden>An image you create waits here for ${IMAGE_DAYS} days.</p>`
@@ -69,9 +69,8 @@ export function createYourImagesView({ page, lifetime, images, open, back }: Por
     const button = (event.target as Element).closest('button'), image = images.list.find(one => one.id === button?.closest<HTMLElement>('.ai-card')?.dataset.id);
     if (!button || !image) return;
     if (image.status === 'ready') { open(image); return; }
-    (button as HTMLButtonElement).disabled = true;
     // One that could not be removed stays as it was; it goes by itself in the end.
-    images.remove(image.id).catch(render);
+    images.remove(image.id).catch(() => undefined);
   });
   lifetime.listen(element.querySelector('.ai-retry')!, 'click', () => { void images.refresh(); });
   lifetime.listen(element.querySelector('.ai-back')!, 'click', back);

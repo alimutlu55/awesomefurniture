@@ -1,5 +1,5 @@
 import type { createEditorLifetime } from '../../kit/presentation/viewport/editor-lifetime.js';
-import type { DesignImageView } from '../application/projects/design-image';
+import type { DesignImageOrdered, DesignImageRequest, DesignImageView } from '../application/projects/design-image';
 import type { DesignImageRequests } from './design-image-client';
 import { DesignImageUserError, designImageErrorMessage } from './design-image-errors';
 
@@ -34,6 +34,14 @@ export function createYourImages({ requests, lifetime, finished }: Ports) {
     if (making().length && !problem) timer = lifetime.timeout(() => { void refresh(); }, ASK_EVERY);
   }
 
+  /** Takes the server's list, and tells of each image that was being made and is not any more. */
+  function take(next: readonly DesignImageView[], trouble: string | null = null) {
+    asked++;
+    const waited = new Set(making().map(image => image.id));
+    set(next, trouble);
+    for (const image of next) if (waited.has(image.id) && image.status !== 'making') finished(image);
+  }
+
   /** Asks the server for the images. While one is being made a lost connection or a busy server only delays it. */
   async function refresh() {
     const mine = ++asked;
@@ -44,10 +52,21 @@ export function createYourImages({ requests, lifetime, finished }: Ports) {
       else if (!making().length) trouble = 'Your images could not be loaded.';
     }
     // Something was ordered or deleted since, or asked again: this answer is out of date.
-    if (lifetime.disposed || mine !== asked) return;
-    const waited = new Set(making().map(image => image.id));
-    set(next, trouble);
-    for (const image of next) if (waited.has(image.id) && image.status !== 'making') finished(image);
+    if (!lifetime.disposed && mine === asked) take(next, trouble);
+  }
+
+  /** The image of an order whose answer was lost, once the server can be asked: it may be making it, and be paid for it.
+   * `before`: the images there were, when that is known. When there is no new one the order failed with `error`. */
+  async function lookFor(before: ReadonlySet<string> | null, error: unknown): Promise<DesignImageView> {
+    for (;;) {
+      await new Promise<void>(resolve => { lifetime.timeout(resolve, ASK_EVERY); });
+      const next = await requests.list().catch((refused: unknown) => { if (refused instanceof DesignImageUserError) throw refused; return null; });
+      if (!next || lifetime.disposed) continue;
+      take(next);
+      const image = next.find(one => before ? !before.has(one.id) : one.status === 'making');
+      if (!image) throw error;
+      return image;
+    }
   }
 
   function forget(id: string) {
@@ -64,12 +83,24 @@ export function createYourImages({ requests, lifetime, finished }: Ports) {
     get problem() { return problem; },
     subscribe(listener: () => void) { listeners.add(listener); },
     refresh,
-    /** An image was ordered. */
-    add(image: DesignImageView) { asked++; set([image, ...images]); },
+    /** Orders an image; answers it with what it left of the credits, null when that answer was lost. Fails only when there is
+     * no such order, so asking again never pays twice. */
+    async order(input: DesignImageRequest): Promise<{ image: DesignImageView; credits: DesignImageOrdered['credits'] | null }> {
+      const before = known ? new Set(images.map(image => image.id)) : null;
+      try {
+        const ordered = await requests.order(input);
+        take([ordered.image, ...images.filter(image => image.id !== ordered.image.id)]);
+        return ordered;
+      } catch (error) {
+        // With a code the server itself said no.
+        if (error instanceof DesignImageUserError && error.code) throw error;
+        return { image: await lookFor(before, error), credits: null };
+      }
+    },
     async remove(id: string) {
       await requests.remove(id).catch((error: unknown) => { if (!(error instanceof DesignImageUserError && error.code === 'NOT_FOUND')) throw error; });
-      asked++; forget(id);
-      set(images.filter(image => image.id !== id));
+      forget(id);
+      take(images.filter(image => image.id !== id));
     },
     picture(id: string): Promise<Picture> {
       const fetched = pictures.get(id) ?? requests.picture(id).then(blob => ({ url: URL.createObjectURL(blob), type: blob.type }));

@@ -15,6 +15,8 @@ import { translateMessage } from '../../src/kit/presentation/i18n/message';
 import { PLATFORM_STUDIO as studioCtx } from '../helpers/platform-catalog';
 
 const EMPTY_ROOM = { specification: { design: { furniture: [] } }, references: [] } as unknown as DesignImageRequest;
+const OAK_WARDROBE = { specification: { design: { furniture: [{ product: 'wardrobe', fin: 'Oak' }] } }, references: [] } as unknown as DesignImageRequest;
+const texture = () => new Response('oak', { headers: { 'Content-Type': 'image/webp' } });
 const id = (n: number) => `a0000000-0000-4000-8000-00000000000${n}`;
 const image = (n: number, more: Partial<DesignImageView> = {}): DesignImageView =>
   ({ id: id(n), style: 'realistic', status: 'ready', failure: null, createdAt: '2026-12-23T12:00:00.000Z', availableUntil: '2026-12-30T12:00:00.000Z', ...more });
@@ -26,10 +28,11 @@ const refusal = (status: number, code: string) => Response.json({ error: { code,
 const drawn = async () => { await page.pause(20); await page.pause(20); };
 
 /** The editor's page with the window's button, and a server that keeps `images`. `answer` stands in for one request. */
-async function editor(t: TestContext, images: DesignImageView[] = [], { guest = false } = {}) {
+async function editor(t: TestContext, images: DesignImageView[] = [], { guest = false, design = EMPTY_ROOM } = {}) {
   page.open('/editor/', '<div id="app"><div id="topright"></div></div>');
-  const server = { images, asked: [] as string[], answer: null as null | ((asked: string) => Response | Promise<Response> | undefined) };
+  const server = { images, asked: [] as string[], answer: null as null | ((asked: string) => Response | Promise<Response> | undefined), texture: texture as () => Response | Promise<Response> };
   t.mock.method(page.window, 'fetch', async (path: string, init: RequestInit = {}) => {
+    if (!path.startsWith('/api/')) return server.texture();
     const asked = `${init.method ?? 'GET'} ${path.replace('/api/design-images', '').replace(/a0000000-.*-0*(\d)/, '$1') || '/'}`;
     server.asked.push(asked);
     init.signal?.throwIfAborted();
@@ -46,7 +49,7 @@ async function editor(t: TestContext, images: DesignImageView[] = [], { guest = 
   const credits = { needsAccount: () => { if (guest) said.push('sign in'); return guest; }, resume() {}, open() {}, client: {
     feature: () => ({ cost: 10 }), wallet: { balance: 30 }, subscribe: () => () => {}, headers: async (more = {}) => ({ ...more, Authorization: 'Bearer token' }),
     balance: (now: number) => { paid.push('balance ' + now); }, refresh: async () => { paid.push('refresh'); } } };
-  bindDesignImageViewer({ studioCtx, lifetime: lifetime as never, capture: () => EMPTY_ROOM, credits: credits as never, toast: message => { said.push(message); },
+  bindDesignImageViewer({ studioCtx, lifetime: lifetime as never, capture: () => design, credits: credits as never, toast: message => { said.push(message); },
     dom: { host: app, $: (selector: string) => page.window.document.querySelector(selector) } as never,
     analytics: { track: (event: string) => { tracked.push(event); }, summary: () => ({ product: 'wardrobe', pieces: 1 }) } as never });
   t.after(async () => { lifetime.dispose(); await page.pause(0); });
@@ -115,6 +118,30 @@ test('who closes it before the server has answered the order gets the image as w
   assert.equal(desk.said.length, 1);
 });
 
+test('an image the list knows before its order is answered is there once, and is said to be ready once', async t => {
+  const desk = await editor(t);
+  let answer = () => {};
+  desk.server.answer = asked => asked === 'POST /' ? new Promise(resolve => {
+    desk.server.images = [making(1)];
+    answer = () => resolve(Response.json({ image: making(1), credits: { balance: 20, cost: 10 } }, { status: 202 }));
+  }) : undefined;
+  await desk.start(); await page.press('Close'); await desk.open(); await page.press(/^Your images/);
+  answer(); await page.pause(100);
+  assert.equal(desk.cards.length, 1);
+  await page.press('Close dialog');
+  desk.ends(image);
+  await page.pause(4000);
+  assert.equal(desk.said.length, 1);
+});
+
+test('an image that is gone while it is waited for leaves the person with the images there are', async t => {
+  const desk = await editor(t);
+  await desk.start();
+  desk.server.images = [];
+  await page.pause(4000);
+  assert.deepEqual([desk.shows, desk.cards], ['images', []]);
+});
+
 test('an image that cannot be made says so, where the person is, and shows the credits that are back', async t => {
   const watching = await editor(t);
   await watching.start();
@@ -148,15 +175,49 @@ test('a lost connection or a busy server only delays an image that is being made
   assert.equal(desk.shows, 'result');
 });
 
-test('an order whose answer is lost on the way is found again among the images', async t => {
-  const desk = await editor(t);
-  desk.server.answer = asked => { if (asked !== 'POST /') return undefined; desk.server.images = [making(1)]; throw new TypeError('Failed to fetch'); };
+test('an order whose answer is lost on the way is looked for at the server, so nobody orders and pays again', async t => {
+  const desk = await editor(t, [image(1)]);
+  let offline = 2;
+  desk.server.answer = asked => {
+    if (asked === 'POST /') { desk.server.images = [making(2), ...desk.server.images]; throw new TypeError('Failed to fetch'); }
+    if (asked === 'GET /' && desk.server.asked.includes('POST /') && offline-- > 0) throw new TypeError('Failed to fetch');
+    return undefined;
+  };
   await desk.start();
-  assert.deepEqual([desk.shows, desk.error], ['select', 'Image generation is temporarily unavailable. Please try again later.']);
-  await page.press('Close dialog');
+  await page.pause(12_000);
+  assert.deepEqual([desk.shows, desk.paid], ['generating', ['refresh']]);
   desk.ends(image);
   await page.pause(4000);
-  assert.deepEqual(desk.said, ['Your AI image is ready. Open “AI image” to see it.']);
+  assert.deepEqual([desk.shows, desk.server.asked.filter(asked => asked === 'POST /').length], ['result', 1]);
+  assert.ok(desk.server.asked.includes('GET /2/file'), 'the new image, not the one that was there');
+});
+
+test('an order that never reached the server, or that a server in trouble did not take, can be made again', async t => {
+  const desk = await editor(t, [image(1)]);
+  desk.server.answer = asked => asked === 'POST /' ? new Response('<h1>502</h1>', { status: 502 }) : undefined;
+  await desk.start();
+  assert.equal(desk.shows, 'generating');
+  await page.pause(4000);
+  assert.deepEqual([desk.shows, desk.error], ['select', 'Image generation is temporarily unavailable. Please try again later.']);
+});
+
+test('one press orders one image: not a second for a press more, and none once the window was closed', async t => {
+  /** An image on show and "Create another" pressed while the textures of the design's oak are slow to come; any later one is quick. */
+  const pressed = async () => {
+    const desk = await editor(t, [image(1)], { design: OAK_WARDROBE }), slow: (() => void)[] = [];
+    desk.server.texture = () => new Promise(resolve => { slow.push(() => resolve(texture())); });
+    await desk.open(); await page.press(/^Your images/); await page.press(/^Realistic photo/);
+    await page.press(/^Create another/, 0); await drawn();
+    desk.server.texture = texture;
+    return { open: desk.open, rest: async () => { await drawn(); slow.forEach(come => come()); await drawn(); await page.pause(100); },
+      get outcome() { return [desk.shows, desk.server.asked.filter(asked => asked === 'POST /').length]; } };
+  };
+  const twice = await pressed();
+  await page.press(/^Create another/, 0); await twice.rest();
+  assert.deepEqual(twice.outcome, ['generating', 1]);
+  const closed = await pressed();
+  await page.press('Close dialog', 0); await closed.open(); await closed.rest();
+  assert.deepEqual(closed.outcome, ['result', 0]);
 });
 
 test('a session that has ended ends the waiting, and says why', async t => {
@@ -192,6 +253,112 @@ test('an image opens large from "Your images", and is deleted only when that is 
   assert.deepEqual([desk.shows, desk.cards, desk.server.images.map(one => one.id)], ['images', ['Realistic photo Here until December 30'], [id(1)]]);
   await page.press('Close dialog'); await desk.open();
   assert.equal(desk.shows, 'select', 'a deleted image is not shown again');
+});
+
+test('a slow deletion does not open a closed window, nor take the place of what the person looks at by then', async t => {
+  const desk = await editor(t, [image(3, { style: 'concept' }), image(2, { style: 'studio' }), image(1)]), answers: (() => void)[] = [];
+  desk.server.answer = asked => asked.startsWith('DELETE') ? new Promise(resolve => { answers.push(() => resolve(undefined as never)); }) : undefined;
+  const remove = async (title: RegExp) => { await page.press(/^Your images/); await page.press(title); await page.press('Delete'); await page.press('Delete for good'); };
+  await desk.open(); await remove(/^Studio look/);
+  await page.press(/^Your images/); await page.press(/^Realistic photo/);
+  answers.shift()!(); await page.pause(100);
+  assert.equal(desk.shows, 'result', 'the other image stays');
+  await remove(/^Concept render/);
+  await page.key('Escape');
+  answers.shift()!(); await page.pause(100);
+  assert.deepEqual([desk.shows, desk.server.images.map(one => one.id)], ['nothing', [id(1)]]);
+});
+
+test('an image that gets ready while the window is open on something else is announced there, and is the next one shown', async t => {
+  const desk = await editor(t, [image(1, { style: 'studio' })]);
+  await desk.open(); await page.press(/^Your images/); await page.press(/^Studio look/);
+  await page.press(/^Create another/, 100); await drawn(); await page.press('Close'); await desk.open();
+  desk.ends(image);
+  await page.pause(4000);
+  assert.deepEqual([desk.shows, desk.said], ['result', []]);
+  await page.press('Close dialog'); await desk.open();
+  assert.ok(desk.server.asked.includes('GET /2/file'), 'the new image, not the older one');
+  assert.throws(() => page.the('button', 'Your image is ready. Open it'), 'it has been seen');
+
+  const choosing = await editor(t);
+  await choosing.start(); await page.press('Close'); await choosing.open();
+  choosing.ends(image);
+  await page.pause(4000);
+  assert.equal(choosing.shows, 'select');
+  await page.press('Your image is ready. Open it');
+  assert.equal(choosing.shows, 'result');
+});
+
+test('an open window says on itself what a closed one says on the page', async t => {
+  const desk = await editor(t);
+  await desk.start(); await page.press('Close'); await desk.open();
+  desk.ends(failed);
+  await page.pause(4000);
+  assert.deepEqual([desk.find('.ai-notice').hidden, desk.find('.ai-notice').textContent, desk.said], [false, 'An AI image could not be created. Your credits are back.', []]);
+  await page.press(/^Your images/);
+  assert.equal(desk.find('.ai-notice').hidden, true, 'the list says it now');
+
+  // While the next one is being made its screen covers the window: the line waits for the view after it.
+  const next = await editor(t);
+  await next.start(); await page.press('Close'); await next.start();
+  next.server.images = [next.server.images[0]!, failed(1)];
+  await page.pause(4000);
+  next.ends(image);
+  await page.pause(4000);
+  assert.deepEqual([next.shows, next.find('.ai-notice').hidden], ['result', false]);
+});
+
+test('an answer that is out of date by the time it comes changes nothing', async t => {
+  const held = (desk: Awaited<ReturnType<typeof editor>>) => {
+    const before = desk.server.images; let answer = () => {};
+    desk.server.answer = asked => { if (asked !== 'GET /') return undefined; desk.server.answer = null; return new Promise(resolve => { answer = () => resolve(Response.json({ images: before })); }); };
+    return () => answer();
+  };
+  const ordering = await editor(t), late = held(ordering);
+  await ordering.start();
+  late(); await page.pause(100);
+  ordering.ends(image);
+  await page.pause(4000);
+  assert.equal(ordering.shows, 'result', 'the order is not forgotten');
+
+  const deleting = await editor(t, [image(2, { style: 'studio' }), image(1)]);
+  await deleting.open(); await page.press(/^Your images/); await page.press(/^Studio look/);
+  const stale = held(deleting);
+  await page.press(/^Your images/); await page.press(/^Studio look/); await page.press('Delete'); await page.press('Delete for good');
+  stale(); await page.pause(100);
+  assert.equal(deleting.cards.length, 1, 'the deleted image does not come back');
+});
+
+test('a picture is given back when its image is deleted, and one that did not come is asked for again', async t => {
+  const desk = await editor(t, [image(1)]), revoked = t.mock.method(URL, 'revokeObjectURL');
+  desk.server.answer = asked => asked.endsWith('/file') ? new Response('', { status: 502 }) : undefined;
+  await desk.open(); await page.press(/^Your images/); await page.press(/^Realistic photo/);
+  assert.match(desk.find('.ai-result-view .ai-error').textContent!, /could not be loaded/);
+  desk.server.answer = null;
+  await page.press('Close dialog'); await desk.open();
+  assert.match(desk.find<HTMLImageElement>('.ai-result-figure img').src, /^blob:/);
+  // Another page deleted it first: it is gone either way.
+  desk.server.images = [];
+  await page.press('Delete'); await page.press('Delete for good');
+  assert.deepEqual([desk.shows, desk.cards, revoked.mock.callCount()], ['images', [], 1]);
+});
+
+test('the keyboard stays where it was when the cards change, and each view has its own name', async t => {
+  const desk = await editor(t, [making(3), image(2), failed(1)]);
+  const at = () => { const { activeElement } = page.window.document; return activeElement?.closest<HTMLElement>('.ai-card')?.dataset.id ?? activeElement?.className; };
+  const name = () => page.window.document.getElementById(desk.find('.ai-dialog').getAttribute('aria-labelledby')!)!.textContent;
+  await desk.open();
+  assert.equal(name(), 'Generate image');
+  await page.press(/^Your images/);
+  assert.equal(name(), 'Your images');
+  desk.find(`.ai-card[data-id="${id(2)}"] button`).focus();
+  desk.ends(image);
+  await page.pause(4000);
+  assert.equal(at(), id(2));
+  await page.press('Remove');
+  assert.match(at()!, /ai-back/);
+  await page.press(/^Realistic photo/);
+  assert.equal(name(), 'Your design, brought to life');
 });
 
 test('an image that could not be made is taken off the list by its owner', async t => {

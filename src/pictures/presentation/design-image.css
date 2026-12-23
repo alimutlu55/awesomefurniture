@@ -123,7 +123,7 @@
 }
 
 @media(prefers-reduced-motion: reduce) {
-  .ai-overlay, .ai-dialog, .ai-dialog--result.is-revealing .ai-result-figure { animation: none !important; }
+  .ai-overlay, .ai-dialog { animation: none !important; }
   .ai-close, .ai-style-option, .ai-generate-button, .ai-radio, .ai-radio > span, .ai-result-secondary { transition: none !important; }
 }
 
@@ -144,7 +144,6 @@
   box-shadow: 0 16px 40px rgba(35,29,24,.18); display: flex; justify-content: center; align-items: center;
 }
 .ai-result-figure img { display: block; width: 100%; height: auto; max-height: 50vh; object-fit: contain; }
-.ai-dialog--result.is-revealing .ai-result-figure { animation: ai-reveal .55s cubic-bezier(.22,1,.36,1); }
 .ai-result-copy { text-align: center; margin-bottom: 20px; }
 .ai-result-copy h2 { font-size: 24px; font-weight: 580; letter-spacing: -.03em; margin: 0 0 6px; }
 .ai-result-copy p { font-size: 14px; color: #767370; margin: 0; }
@@ -165,7 +164,6 @@
 .ai-result-secondary:active { transform: translateY(0); }
 .ai-result-secondary:focus-visible { outline: 3px solid #83817c; outline-offset: 3px; }
 
-@keyframes ai-reveal { from { opacity: 0; transform: scale(.97); filter: blur(10px); } to { opacity: 1; transform: scale(1); filter: blur(0); } }
 
 @media(max-width: 600px) {
   .ai-dialog--result { padding: 48px 18px 22px; }
@@ -187,8 +185,10 @@
   appearance: none; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 10px;
   border: 0; border-radius: 22px; background: none; color: #55524f; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: 530; letter-spacing: -.015em;
 }
-.ai-to-images[hidden], .ai-to-images b[hidden] { display: none; }
-.ai-to-images:hover { background: rgba(255,255,255,.5); color: #252422; }
+.ai-to-images[hidden], .ai-to-images b:empty, .ai-notice[hidden] { display: none; }
+.ai-to-images--new { background: #252422; color: #fff; }
+.ai-notice { margin: 14px 0 0; padding: 12px 16px; border-radius: 16px; background: rgba(255,255,255,.6); font-size: 13.5px; line-height: 1.4; text-align: center; }
+.ai-to-images:not(.ai-to-images--new):hover { background: rgba(255,255,255,.5); color: #252422; }
 .ai-to-images b { min-width: 22px; padding: 2px 7px; border-radius: 11px; background: #252422; color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
 .ai-to-images:focus-visible, .ai-card button:focus-visible, .ai-retry:focus-visible { outline: 3px solid #83817c; outline-offset: 2px; }
 
