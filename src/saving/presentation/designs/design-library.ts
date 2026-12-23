@@ -26,7 +26,7 @@ interface LibraryActions {
 }
 
 /** Parent destination only. It never mutates the live editor or owns persistence. With a page `beside` the designs, the two
- * share it: tabs are the top of the list, under the search and the way back to the current design. */
+ * share it: tabs are the top of the list, under one line with the way back to the current design, the search and the tools. */
 export function mountDesignLibrary(document: Document, actions: LibraryActions, beside: PageBeside | null = null) {
   const host = document.createElement('div'); host.id = 'design-library'; host.hidden = true;
   host.dataset.theme = document.documentElement.dataset.theme ?? 'light';
@@ -56,10 +56,11 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
   const bar = el('div', 'managebar'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Selected design actions');
   const rename = el('button', '', 'Rename'), duplicate = el('button', '', 'Duplicate'), remove = el('button', 'danger', 'Delete');
   bar.append(rename, duplicate, remove);
-  const designs = el('div'), back = el('button', 'back'); back.hidden = true; back.setAttribute('data-i18n-preserve-attributes', 'aria-label');
+  const designs = el('div'), top = el('div', 'top'), back = el('button', 'back'); back.hidden = true; back.setAttribute('data-i18n-preserve-attributes', 'aria-label');
   designs.append(...(beside ? [] : [header, sort, search]), message, retry, status, placeholder, list, empty, note);
   const tabs = beside && createLibraryTabs(document, { above: header, element: designs }, beside, turned => { if (selecting) choose(false); actions.turned(turned); });
-  content.append(...(beside && tabs ? [back, header, beside.above, tabs.element, designs, beside.element] : [designs])); page.append(content); shadow.append(page, bar);
+  if (beside) top.append(back, header, beside.above);
+  content.append(...(beside && tabs ? [top, tabs.element, designs, beside.element] : [designs])); page.append(content); shadow.append(page, bar);
   const dialog = createDesignDialog(document, shadow);
   document.body.append(host);
   const stopTranslation = bindLocalizedUi(shadow);
@@ -129,10 +130,7 @@ export function mountDesignLibrary(document: Document, actions: LibraryActions, 
     }
     const current = state.items.find(item => item.id === state.currentId);
     back.hidden = !current;
-    if (current) {
-      const name = el('span', '', current.name); name.setAttribute('translate', 'no');
-      back.replaceChildren(name); back.setAttribute('aria-label', translate('Open') + ' ' + current.name);
-    }
+    if (current) back.setAttribute('aria-label', translate('Open') + ' ' + current.name);
     select.hidden = !state.items.length; search.hidden = state.items.length <= 8;
     // Beside the images one line holds the search or, with few designs, what they are sorted by.
     sort.hidden = !state.items.length || (!!beside && !search.hidden); empty.hidden = !!state.items.length;
