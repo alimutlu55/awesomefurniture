@@ -1,5 +1,4 @@
 import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
-import { readFileSync } from 'node:fs';
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { CreditError } from '../../src/account/application/credits/credit-service';
@@ -7,11 +6,8 @@ import { IMAGE_VIEWS } from '../../src/pictures/application/projects/design-imag
 import { createEditorMapper } from '../../src/saving/application/editor-mapper';
 import { createImageSpecifications } from '../../src/pictures/application/projects/image-design-specification';
 import { buildFromSpec } from '../../src/spec/application/build-from-spec';
-import { CREDIT_FEATURES } from '../../src/catalogue/domain/credits/credit-catalog';
-import { createCreditRuntime } from '../../src/account/infrastructure/credits/credit-environment';
 import type { ChargeHold } from '../../src/account/infrastructure/credits/image-charge';
-import { handleApi } from '../../src/app/api-router';
-import { FURNIDRAW_BUSINESS, handleFurnidrawImage } from './furnidraw-business';
+import { handleFurnidrawImage } from './furnidraw-business';
 import { PLATFORM_OFFER } from './platform-offer';
 
 /**
@@ -77,39 +73,6 @@ test('a provider that fails, a person who leaves and one who waits too long give
   t.mock.method(AbortSignal, 'timeout', () => clock.signal);
   const late = await ask(t, { at: { gemini: () => { clock.abort(); throw clock.signal.reason; } } });
   assert.deepEqual([late.status, late.code, late.journal.at(-1), late.logs], [504, 'TIMEOUT', 'refund timeout', []]);
-});
-
-test('an image that comes once the person has left, or once its time was up, is not paid for', async t => {
-  const leaving = new AbortController(), left = await ask(t, { signal: leaving.signal, at: { gemini: () => { leaving.abort(); return delivered(); } } });
-  assert.deepEqual([left.status, left.code, left.journal, left.logs], [499, 'CANCELLED', [...LET_IN, 'gemini', 'refund cancelled'], []]);
-
-  const clock = new AbortController();
-  t.mock.method(AbortSignal, 'timeout', () => clock.signal);
-  const late = await ask(t, { at: { gemini: () => { clock.abort(); return delivered(); } } });
-  assert.deepEqual([late.status, late.code, late.journal, late.logs], [504, 'TIMEOUT', [...LET_IN, 'gemini', 'refund timeout'], []]);
-});
-
-test('the credits of a person who leaves are given back even though their request ends with them', async () => {
-  const leaving = new AbortController(), kept: Promise<unknown>[] = [], cost = CREDIT_FEATURES.find(f => f.key === 'ai-image')!.cost;
-  const env = { CREDITS_MODE: 'test', AI_MOCK_DELAY_MS: 60_000, AI_RATE_LIMITER: { async limit() { leaving.abort(); return { success: true }; } } };
-  const { service, authenticate, test: ledger } = createCreditRuntime(env, 'http://localhost:5173', { allowTest: true })!;
-  const asked = new Request('http://localhost:5173/api/design-images', { method: 'POST', body: JSON.stringify(DESIGN), signal: leaving.signal,
-    headers: { 'Content-Type': 'application/json', 'X-Debug-Mode': 'true' } }), person = (await authenticate(asked))!;
-  ledger!.grant(person.id, cost);
-  const response = await handleApi(asked, env, { business: FURNIDRAW_BUSINESS, allowTest: true, waitUntil: work => { kept.push(work); } });
-  assert.equal(response!.status, 499);
-  assert.equal(kept.length, 2, 'the Worker is asked to finish the giving back, as it is asked to finish the usage records');
-  await Promise.all(kept);
-  assert.equal((await service.wallet(person)).balance, cost);
-});
-
-test('the Worker is told when a person leaves, on both sites', () => {
-  interface Site { readonly compatibility_date?: string; readonly compatibility_flags?: readonly string[] }
-  const config = JSON.parse(readFileSync('wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '')) as Site & { readonly env: { readonly dev: Site } };
-  for (const site of [config, { ...config, ...config.env.dev }]) {
-    // Cloudflare tells every Worker from this date on; before it, only one that asks.
-    assert.ok(site.compatibility_date! >= '2026-11-17' || site.compatibility_flags?.includes('enable_request_signal'));
-  }
 });
 
 test('credits that cannot be settled: a keeping that fails is given back, and a giving back that fails says no more than any other fault', async t => {

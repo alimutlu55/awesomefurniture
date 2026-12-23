@@ -5,8 +5,6 @@
   "keep_vars": true,
   "vars": { "SUPABASE_URL": "https://yqeimymddjhqeghgpjcl.supabase.co", "BUSINESS_BASE_DOMAIN": "" },
   "compatibility_date": "2026-10-10",
-  // The Worker is told when a person leaves, so an image nobody waits for is not paid for (design-image-handler.ts).
-  "compatibility_flags": ["enable_request_signal"],
   "main": "src/app/worker.ts",
   "assets": {
     "binding": "ASSETS",

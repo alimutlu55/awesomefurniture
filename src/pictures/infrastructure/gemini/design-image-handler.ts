@@ -89,11 +89,10 @@ async function mockImage(input: DesignInput, env: ImageServiceEnvironment, { hol
   };
 }
 
-/** The provider's image, its credits kept once it is there, if someone is still there to have it. */
-async function paidImage(input: DesignInput, { hold, signal }: Attempt, generate: () => Generated) {
+/** The provider's image, its credits kept once it is there. */
+async function paidImage(input: DesignInput, hold: ChargeHold | null, generate: () => Generated) {
   const started = Date.now();
   const { usage, ...result } = await generate();
-  signal.throwIfAborted();
   await hold?.commit(usage);
   // The cost of each image for Workers Logs; credit_spends keeps the same counts per spend.
   console.info(JSON.stringify({ event: 'ai_image_delivered', model: GEMINI_IMAGE_MODEL, style: input.renderConfig?.style ?? null,
@@ -148,7 +147,7 @@ export async function handleDesignImage(request: Request, env: ImageServiceEnvir
     const credits = hold ? { credits: { balance: hold.balance, cost: hold.cost } } : {}, attempt: Attempt = { request, hold, timeout, signal };
     try {
       const image = mocked ? await mockImage(input, env, attempt)
-        : await paidImage(input, attempt, () => generateDesignImage(input, env.GEMINI_API_KEY!, signal, fetcher, env.LOG_LEVEL));
+        : await paidImage(input, hold, () => generateDesignImage(input, env.GEMINI_API_KEY!, signal, fetcher, env.LOG_LEVEL));
       return json({ ...image, ...credits });
     } catch (error) { return await undelivered(error, attempt); }
   } catch (error) { return failedRequest(error); }
