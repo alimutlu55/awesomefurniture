@@ -34,9 +34,14 @@ export function hangingIn(cuts: readonly WorktopCutout[], units: readonly Workto
 }
 /** What hangs in each of these pieces from the worktops over them. */
 export const letInBodies = (studioCtx: StudioContext, tops: readonly KitchenSpan[], units: readonly WorktopUnit[]): Hanging => hangingIn(worktopCutouts(studioCtx, tops, units), units);
-/** Whether a sink's bowl hangs in bay `bay` of this piece: one let into the worktop over it, or built into it. */
-export function holdsBowl(studioCtx: StudioContext, units: readonly WorktopUnit[], unit: WorktopUnit, bay: number): boolean {
-  const from = sectionOrigins(studioCtx, unit.state)[bay]!, to = from + sectionWidths(studioCtx, unit.state)[bay]!;
-  const bowls = worktopCutouts(studioCtx, worktopsOf(studioCtx, units), units).filter(cut => hasBowl(cut.of));
-  return (hangingIn(bowls, [unit]).get(unit.id) ?? []).some(({ x0, x1 }) => x1 > from && x0 < to);
+/** The sinks' bowls that hang in `into`, of all these pieces: ones let into the worktops over them, or built into them. */
+export const bowlsIn = (studioCtx: StudioContext, units: readonly WorktopUnit[], into = units): Hanging =>
+  hangingIn(worktopCutouts(studioCtx, worktopsOf(studioCtx, units), units).filter(cut => hasBowl(cut.of)), into);
+/** Those of the bodies in a piece that hang in its bay `bay`. */
+export function bodiesInBay(studioCtx: StudioContext, state: WorktopUnit['state'], bay: number, bodies: readonly LetInBody[] = []): readonly LetInBody[] {
+  const from = sectionOrigins(studioCtx, state)[bay]!, to = from + sectionWidths(studioCtx, state)[bay]!;
+  return bodies.filter(({ x0, x1 }) => x1 > from && x0 < to);
 }
+/** Whether a sink's bowl hangs in bay `bay` of this piece. */
+export const holdsBowl = (studioCtx: StudioContext, units: readonly WorktopUnit[], unit: WorktopUnit, bay: number): boolean =>
+  bodiesInBay(studioCtx, unit.state, bay, bowlsIn(studioCtx, units, [unit]).get(unit.id)).length > 0;

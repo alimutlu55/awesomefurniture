@@ -107,6 +107,10 @@ export interface DesignFronts {
   /** An opening with no leaf count of its own has no door: the person puts doors where they want them. Absent: every
    * opening has doors, split automatically (designs saved before doors were placed one by one). */
   readonly openByDefault?: boolean | undefined;
+  /** The bays of a kitchen unit a fixed front closes at the top, keyed by bay index from the left: how far down from the
+   * unit's top it reaches, cm. A sink comes with one over its bowl (layout/application/projects/bowl-fronts.ts); drawers
+   * and doors go under it (door-layout.ts). */
+  readonly fixedTop?: Readonly<Record<string, number>> | undefined;
   /** Which hinge fills each rule role on this piece, stamped for business studios; absent: platform role defaults. */
   readonly hinges?: Readonly<Partial<Record<HingeRole, string>>> | undefined;
   /** The doors slide on a track across the whole front (present, even empty: they slide). Hinged leaves' settings in
