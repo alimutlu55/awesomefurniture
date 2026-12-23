@@ -88,7 +88,7 @@ export function createGarmentRenderer({ resources, renderState }: GarmentRendere
     kind?: GarmentKey,
   ) {
     if (!renderState?.Gr) return;
-    // fitting-renderer passes ry - 3 as top, so actual rail center is top + 3.
+    // hanging-fitting-renderer passes ry - 3 as top, so actual rail center is top + 3.
     const railY = top + 3;
     const seed = Math.abs(Math.round(cx * 73 + z * 37 + height * 11));
     const sp = makeGarmentSpec(seed, height, depth, color, front, kind);
