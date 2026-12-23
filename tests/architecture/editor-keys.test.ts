@@ -6,6 +6,7 @@ import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorModel } from '../../src/application/projects/editor-model';
+import { MODS } from '../../src/domain/wardrobe/catalog.js';
 import { bindEscapeKey } from '../../src/presentation/editor/bindings/keyboard.js';
 import { createInteractionState } from '../../src/presentation/editor/interaction-state.js';
 import { createSelectionState } from '../../src/presentation/editor/selection-state.js';
@@ -112,6 +113,20 @@ test('Escape during a move cancels it and lets go of nothing else, and what the 
     assert.deepEqual([e.interaction.ptrs.size, e.interaction.moved], [0, 99]);
     assert.equal(e.press('Escape'), 'Auto design closed', 'the next press goes on from there');
   }
+});
+
+test('a cancelled move and a closed panel end the key; after every other release Escape goes on to the keys below', t => {
+  // No key below answers to Escape, so the shoe shelves are given it as their letter here: they are added where it went on.
+  const shoes = (MODS as Record<string, { k: string }>).shoe!, letter = shoes.k;
+  shoes.k = 'Escape';
+  t.after(() => { shoes.k = letter; });
+  const goesOn = (chosen: Chosen, set: (e: ReturnType<typeof editor>) => void = () => {}) => { const e = editor(chosen); set(e); return /\bshoe\b/.test(e.press('Escape')); };
+  assert.equal(goesOn('a door', e => { e.interaction.drag = {} as never; }), false, 'a drag cancelled');
+  assert.equal(goesOn('a door', e => { e.interaction.moveMode = {} as never; }), false, 'a move cancelled');
+  assert.equal(goesOn('a door', e => { e.classes.add('props-open'); }), false, 'the panel closed');
+  assert.equal(goesOn('a door', e => { e.wizard.hidden = false; }), true, 'Auto design closed');
+  assert.equal(goesOn('a door', e => { e.fronts.open = true; }), true, 'Fronts closed');
+  for (const chosen of CHOSEN) assert.equal(goesOn(chosen), true, chosen);
 });
 
 test('a key for a field, a button, the browser or Auto design leaves the piece as it is; Escape is heard everywhere', () => {
