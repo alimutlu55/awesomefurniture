@@ -3,6 +3,7 @@ import test from 'node:test';
 import { createEditorMapper } from '../../src/application/projects/editor-mapper';
 import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
 import { plannedByApp } from '../../src/application/spec/spec-piece-layout';
+import { whichRoomPiece } from '../../src/application/spec/spec-room-piece-checks';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import type { DesignSpec, SpecProblem, SpecRoom, SpecStorage, SpecWardrobe } from '../../src/domain/spec/design-spec';
 import { completeProfile } from '../helpers/complete-profile';
@@ -162,6 +163,11 @@ const ROOM_PIECES: readonly { name: string; room: RoomPieces; there?: boolean; s
     ['room.fixtures[0].type', 'A basin comes as "wall-hung", "pedestal", "vanity", "countertop".'], ['room.fixtures[1].kind', `There is no fixture "nope": ${FIXTURE_KINDS}`]) },
 ];
 for (const { name, room, there = false, says } of ROOM_PIECES) test(`a room piece · ${name}`, () => assert.deepEqual(problemsOf(inRoom(room, there)), says));
+
+test('a room piece without a room is refused once its kind is known', () => {
+  assert.deepEqual(whichRoomPiece('furnishing', { kind: 'desk' }, 'here', [], undefined), { refused: { path: 'here', message: 'A desk and chair needs a room: add one under "room".' } });
+  assert.deepEqual(whichRoomPiece('fixture', { kind: 'nope' }, 'here', [], undefined), { refused: { path: 'here.kind', message: `There is no fixture "nope": ${FIXTURE_KINDS}` } });
+});
 
 const studioOf = (built: ReturnType<typeof buildFromSpec>) => {
   assert.ok(built.ok, JSON.stringify(problemsOf(built)));
