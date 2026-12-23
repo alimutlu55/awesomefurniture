@@ -52,7 +52,6 @@
     "src/presentation/viewport/camera-controller.js": 8,
     "src/presentation/viewport/dimension-renderer.js": 2,
     "src/presentation/viewport/door-renderer.ts": 1,
-    "src/presentation/viewport/fitting-renderer.ts": 2,
     "src/presentation/viewport/frame-renderer.js": 2,
     "src/presentation/viewport/movement-overlays.js": 2,
     "src/presentation/viewport/viewport-handles.js": 3
@@ -289,10 +288,12 @@
     "src/presentation/marketing/assembly-scene.ts": 1,
     "src/presentation/sketch/sketch-canvas.ts": 1,
     "src/presentation/sketch/sketch-sheet.ts": 2,
-    "src/presentation/viewport/fitting-renderer.ts": 13,
+    "src/presentation/viewport/fitting-renderer.ts": 4,
+    "src/presentation/viewport/hanging-fitting-renderer.ts": 3,
     "src/presentation/viewport/kitchen-fitting-renderer.ts": 2,
     "src/presentation/viewport/kitchen-fixture-renderer.ts": 3,
     "src/presentation/viewport/kitchen-run-renderer.ts": 1,
+    "src/presentation/viewport/shelf-contents-renderer.ts": 5,
     "src/presentation/viewport/studio-overlay.ts": 2
   }
 }
