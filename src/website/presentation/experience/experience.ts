@@ -171,7 +171,7 @@ export function createExperience({ studioCtx }: { readonly studioCtx: StudioCont
     }
     const control = moodsOn ? createMoodControl({ menuAnchor: dom.$('#fitchip'), container: dom.$('#app'), document: doc, lifetime, docked, mood: () => mood,
       change, ...(drawingsOn && ports.drawings ? { drawings: () => ports.drawings!() } : {}), closeMenu: () => ports.closeMenu() }) : null;
-    const dial = moodsOn ? createDayDial({ bar: dom.$('#topright'), menuAnchor: dom.$('#fitchip'), menuButton: dom.$('#menu-btn'), closeMenu: () => ports.closeMenu(), container: dom.$('#app'), document: doc, lifetime, view, toolbar: () => dom.$('#toolbar'),
+    const dial = moodsOn ? createDayDial({ bar: dom.$('#topright'), container: dom.$('#app'), document: doc, lifetime, view, toolbar: () => dom.$('#toolbar'),
       mood: () => mood, change, now: () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; } }) : null;
     lifetime.cleanup(() => { control?.dispose(); dial?.dispose(); });
     const reveal = welcomeOn ? createReveal({ edit: ports.editWardrobe, container: dom.$('#app'), document: doc, lifetime, docked,

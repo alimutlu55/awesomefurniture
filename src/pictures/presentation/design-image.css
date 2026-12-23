@@ -4,9 +4,9 @@
 .ai-image-button--making i { width: 28px; height: 28px; margin-left: -4px; }
 .ai-image-button--making i::before { content: ""; position: absolute; inset: 2px; border: 2px solid color-mix(in srgb, currentColor 24%, transparent); border-top-color: currentColor; border-right-color: currentColor; border-radius: 50%; animation: ai-turn 1.4s linear infinite; }
 #topright .ai-image-button--making .ic { width: 14px; height: 14px; }
-.ai-image-button--short span,
 .ai-status { position: absolute; width: 1px; height: 1px; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
-@media (max-width: 374px) { #topright .ai-image-button { padding-inline: 6px; font-size: 13px; } }
+/* On phones the light stands beside it, so the sparkle is alone; its name stays for a screen reader. */
+@media (max-width: 900px) { .ai-image-button span { position: absolute; width: 1px; height: 1px; margin: -1px; clip-path: inset(50%); overflow: hidden; } }
 @keyframes ai-turn { to { transform: rotate(1turn); } }
 
 /* The bar that says what became of an image: under the top bars, below the menus that open from them. */
