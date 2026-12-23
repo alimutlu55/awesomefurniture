@@ -11,7 +11,7 @@ function store(drafts: SessionDraft[]): DesignDraftStore {
   return {
     list: () => drafts.map(d => ({ id: d.document.id, name: d.document.name, revision: d.expectedRevision ?? 0, updatedAt: '2026-10-25T10:00:00.000Z' })),
     read: id => drafts.find(d => d.document.id === id) ?? null,
-    write: async () => {}, deleted: () => false, remove: () => {},
+    write: async () => {}, discard: () => {}, deleted: () => false, remove: () => {},
   };
 }
 const repository = (cloud: string[], failing = false): ProjectRepository => ({
