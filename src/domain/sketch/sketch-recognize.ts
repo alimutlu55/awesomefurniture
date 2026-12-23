@@ -2,7 +2,7 @@ import { MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
 import { horizontalDividerUnderside } from '../wardrobe/carcass';
 import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
 import { EMPTY_CELL, SKETCH_VERSION, fillRoom, footCells, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchBoard, type SketchCell, type SketchNode, type SketchPath, type SketchRect, type SketchRoom } from './sketch';
-import { fillRange } from './sketch-rules';
+import { cellOf, frontOf, roomFor } from './sketch-marks';
 import { needsFloorBoard } from '../wardrobe/open-floor';
 import { T, baseLine, boardOf, panelId, plinthOfDrawing, type FloorGap, type SketchDrawing, type SketchMark, type SketchPanel } from './sketch-panels';
 import { resolveCellBoards, tidyInteriorCorners, type CellBoardsResult, type InnerBoard } from './sketch-boards';
@@ -48,14 +48,6 @@ const SIDE_REACH = 8;
 /** Whether a board across reaches an upright: over it, to its face, or a hand's slip short of it. */
 const across = (p: SketchPanel, u: SketchPanel, t = T) => p.axis === 'h' && p.from <= u.at + t / 2 + SIDE_REACH && p.to >= u.at - t / 2 - SIDE_REACH;
 const STOPS_SHORT = 'This board stops short: drag its end to the board it meets.';
-
-/** What a space holds in a room `h` high under a curve: as many shelves or drawers as fit it, none when none do. */
-function roomFor(cell: SketchCell, h: number, t: number): SketchCell {
-  if (cell.fill !== 'shelves' && cell.fill !== 'drawers') return cell;
-  const range = fillRange(cell.fill, h, t);
-  if (!range) return { ...cell, fill: 'empty', count: undefined };
-  return { ...cell, count: Math.min(range[1], Math.max(range[0], cell.count ?? range[0])) };
-}
 
 /** The frame a drawing makes, read as people draw a box: the highest board across two uprights that reach up to it is
  * the top, the outermost uprights under it the sides (of any length: a low piece has short ones), and the lowest board across them the base when the sides end near it (a box drawn as a #, ends sticking
@@ -238,37 +230,6 @@ export function recognize(drawing: SketchDrawing): Recognition {
   const fronts = style || overlay ? { fronts: { ...(style ? { style: style as FrontStyle } : {}), ...(overlay ? { overlay: overlay as FrontOverlay } : {}) } } : {};
   const preset = drawing.preset !== undefined ? { preset: drawing.preset } : {}, corners = drawing.corners ? { corners: drawing.corners } : {};
   return { sketch: { ...sketch0, root, ...fronts, ...preset, ...corners }, box: { x0: mm(x0), x1: mm(x1), y0: mm(y0), y1: mm(top.at + t / 2) }, roles, cells, problems };
-}
-
-function frontOf(marks: readonly SketchMark[], r: SketchRect): Pick<SketchCell, 'front' | 'hinge' | 'glass' | 'shared' | 'hung'> {
-  let front: SketchCell['front'] = 'open', hinge: SketchCell['hinge'], glass: SketchCell['glass'], shared: SketchCell['shared'], hung: SketchCell['hung'];
-  for (const m of marks) {
-    if (m.x <= r.x0 || m.x >= r.x1 || m.y <= r.y0 || m.y >= r.y1) continue;
-    if (m.front !== undefined) {
-      front = m.front;
-      shared = m.front === 'open' ? undefined : m.shared;
-      hung = m.front === 'open' ? undefined : m.hung;
-      hinge = m.front === 'door' ? m.hinge : undefined;
-      if (m.front === 'open') glass = undefined;
-    }
-    if (m.hinge !== undefined && front === 'door') hinge = m.hinge;
-    if (m.glass !== undefined && front !== 'open') glass = m.glass;
-  }
-  return { front, ...(front === 'door' && hinge ? { hinge } : {}), ...(front !== 'open' && glass ? { glass } : {}), ...(shared ? { shared } : {}), ...(hung ? { hung } : {}) };
-}
-
-function cellOf(marks: readonly SketchMark[], r: SketchRect): SketchCell {
-  let cell: SketchCell = EMPTY_CELL;
-  for (const { x, y, ...set } of marks) {
-    if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) cell = { ...cell, ...Object.fromEntries(Object.entries(set).filter(([, v]) => v !== undefined)) };
-  }
-  // Only fields a space keeps: a count belongs to shelves and drawers, fittings and boards to a space that keeps them, a
-  // hinge to one leaf, glass to a door.
-  const { fill, count, purpose, front, hinge, glass, shared, hung, items, boards } = cell;
-  const kept = fill === 'fittings' ? { items: items ?? [], ...(boards?.length ? { boards } : {}) } : {};
-  return { fill, front, ...((fill === 'shelves' || fill === 'drawers') && count ? { count } : {}), ...(fill === 'shelves' && purpose ? { purpose } : {}), ...kept,
-    ...(front === 'door' && hinge ? { hinge } : {}), ...(front !== 'open' && glass ? { glass } : {}), ...(front !== 'open' && shared ? { shared } : {}),
-    ...(front !== 'open' && hung ? { hung } : {}) };
 }
 
 function replace(root: SketchNode, path: SketchPath, next: SketchNode): SketchNode {
