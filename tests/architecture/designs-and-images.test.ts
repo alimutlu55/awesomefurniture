@@ -53,16 +53,16 @@ test('the page has two tabs, the designs and the images, and a way back to the d
   assert.deepEqual(on.at, ['Your designs', 'designs']);
 });
 
-test('the tabs are the top of the list they switch: what belongs to a page and is not its list stands above them', { timeout }, async t => {
-  const on = await open(t, [image(1)]);
+test('the tools of the designs come and go with them, and make room for what can be done with a chosen one', { timeout }, async t => {
+  const on = await open(t, [image(1)]), tools = () => [page.all('button', 'New design').length, page.all('field', 'Find a design').length, page.all('button', 'Rename').length];
   await on.toImages();
-  const { document } = page.window, tabs = () => document.querySelector('#design-library')!.shadowRoot!.querySelector('[role="tablist"]')!;
-  const above = (node: Element) => !!(tabs().compareDocumentPosition(node) & page.window.Node.DOCUMENT_POSITION_PRECEDING);
-  const shown = (selector: string) => tabs().parentElement!.querySelector<HTMLElement>(selector)!;
-  assert.deepEqual([above(shown('.ai-kept')), shown('.ai-kept').hidden, above(shown('.ai-cards'))], [true, false, false]);
+  assert.deepEqual([tools(), page.all('button', 'Select').length], [[0, 0, 0], 0]);
   await page.press('Your designs');
-  assert.deepEqual([above(page.the('button', 'Select')), above(page.the('button', 'New design')), above(shown('.search')), above(shown('.list'))], [true, true, true, false]);
-  assert.equal(shown('.ai-kept').hidden, true, 'how long images are kept is said on their page only');
+  assert.deepEqual(tools(), [1, 1, 0]);
+  await page.press('Select');
+  assert.deepEqual(tools(), [0, 0, 1]);
+  await page.press('Done');
+  assert.deepEqual(tools(), [1, 1, 0]);
 });
 
 test('the browser\'s Back leads from the two pages to the design, and Forward to the images again', { timeout }, async t => {

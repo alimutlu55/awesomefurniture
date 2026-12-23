@@ -1,61 +1,60 @@
-:host{--panel:#faf8f3;--ink:#302d26;--mute:#777268;--line:#dfd9ce;--soft:#ece8df;--green:#52684b;
- position:fixed;inset:0;z-index:90;display:block;color:var(--ink);background:var(--panel);
+:host{--panel:#faf8f3;--ink:#302d26;--mute:#777268;--line:#dfd9ce;--soft:#ece8df;--green:#52684b;--paper:#f5f2eb;--glass:rgba(255,254,251,.94);
+ --rim:0 0 0 .5px rgba(60,48,28,.09),0 1px 2px rgba(60,48,28,.04),0 6px 20px rgba(60,48,28,.09);
+ position:fixed;inset:0;z-index:90;display:block;color:var(--ink);background:var(--paper);
  font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:light}
 :host([hidden]){display:none!important}*{box-sizing:border-box}[hidden]{display:none!important}
-:host([data-theme="dark"]){--panel:#201e1a;--ink:#f1ece2;--mute:#b4ac9d;--line:#494439;--soft:#363127;--green:#b7c9a6;color-scheme:dark}
+:host([data-theme="dark"]){--panel:#201e1a;--ink:#f1ece2;--mute:#b4ac9d;--line:#494439;--soft:#363127;--green:#b7c9a6;--paper:#16140f;--glass:rgba(48,44,36,.94);
+ --rim:0 0 0 .5px rgba(255,246,226,.14),0 6px 20px rgba(0,0,0,.4);color-scheme:dark}
 button,input{font:inherit;color:inherit}button{min-height:44px;border:0;border-radius:10px;background:transparent;padding:10px 12px;cursor:pointer}
 button:hover{background:var(--soft)}button:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 button:disabled{opacity:.4;cursor:default}.page{height:100%;overflow:auto;overscroll-behavior:contain}
-.content{max-width:720px;margin:auto;padding:calc(22px + env(safe-area-inset-top,0px)) 26px 110px}
-header{display:flex;align-items:center;gap:12px;margin-bottom:12px}h1{font-weight:580;font-size:29px;letter-spacing:-.9px;margin:0;flex:1}
-.select{font-size:13px;padding:10px 8px}.new{width:44px;font-size:25px;padding:0}.sort{font-size:12px;color:var(--mute);margin:12px 0 18px}
-.list{border-top:1px solid var(--line)}.design{display:flex;align-items:center;gap:14px;min-height:116px;padding:14px 0;
- border-radius:0;border-bottom:1px solid var(--line);width:100%;text-align:left}.preview{width:88px;height:82px;object-fit:cover;border-radius:11px;flex:none;background:var(--soft)}
-.copy{min-width:0;flex:1}.copy strong{display:block;font-size:15px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.copy small{display:block;font-size:12px;color:var(--mute);margin-top:5px}.badge{display:inline-block;font-size:10px;padding:3px 8px;
- background:var(--soft);color:var(--green);border-radius:20px;margin-top:7px}.selection{width:22px;height:22px;border:1px solid var(--mute);border-radius:50%;flex:none;display:grid;place-items:center}
-.design[aria-pressed="true"] .selection{background:var(--ink);color:var(--panel);border-color:var(--ink)}.design[aria-pressed="true"]{background:var(--soft)}
-.note{font-size:12px;color:var(--mute);margin-top:24px;max-width:390px}.managebar{position:absolute;bottom:0;left:0;right:0;
- padding:10px max(18px,calc((100% - 668px)/2)) calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);
- background:var(--panel);display:flex;gap:12px;align-items:center;justify-content:space-around}.managebar button{font-size:13px}.danger{color:#b04f40}
-.empty{padding:56px 0;text-align:center}.empty h2{font-size:22px;margin-bottom:10px}.empty p{font-size:13px;color:var(--mute);margin-bottom:22px}
-.primary{background:var(--ink);color:var(--panel)}.primary:hover{background:var(--ink);filter:brightness(1.15)}.search{width:100%;min-height:44px;
- padding:10px 12px;margin-bottom:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:16px}
-.message{font-size:13px;color:var(--mute);margin:0;padding:10px 0;overflow-wrap:anywhere}.error{color:#b04f40}.retry{font-size:12px;text-decoration:underline}
-.status{font-size:12px;min-height:20px;color:var(--mute)}.progress{opacity:.6}.progress button{pointer-events:none}
-@media(max-width:700px){.content{padding-inline:22px}h1{font-size:27px}header{gap:8px}.preview{width:86px;height:82px}.design{gap:13px;min-height:120px}
- .design.selecting{gap:10px}.selecting .preview{width:67px;height:70px}.selecting .copy strong{font-size:14px}.note{font-size:11px;max-width:290px}}
-@media(max-width:350px){.content{padding-inline:16px}.preview{width:72px;height:74px}h1{font-size:25px}.design{gap:10px}.selecting .preview{width:54px;height:62px}.copy strong{font-size:14px}}
-.message:empty,.status:empty{display:none}
-h1:focus{outline:none}
-.preview-frame{position:relative;display:grid;place-items:center;width:88px;height:82px;flex:none;border-radius:11px;background:var(--soft);overflow:hidden}
-.preview-frame .preview{width:100%;height:100%;position:absolute;inset:0}
-.preview-frame:not(:has(img[src])):not(.ui-loading-surface)::before{content:"";width:30px;height:36px;border:1px solid var(--mute);border-radius:3px;opacity:.3}
-.design:disabled{opacity:1;cursor:wait}.design:disabled .copy{opacity:.7}
-@media(max-width:700px){.preview-frame{width:86px;height:82px}.selecting .preview-frame{width:67px;height:70px}}
-@media(max-width:350px){.preview-frame{width:72px;height:74px}.selecting .preview-frame{width:54px;height:62px}}
+.content{max-width:720px;margin:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 26px calc(130px + env(safe-area-inset-bottom,0px))}
+svg{display:block;width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.glass,.glass:hover{background:var(--glass);box-shadow:var(--rim)}
 
-/* With a second page beside the designs: one line with the way back to the design and what belongs to the page that is shown,
- * and under it the two tabs, which are the top edge of the list they switch. */
-.top{--field:color-mix(in srgb,var(--ink) 8%,transparent);--rim:inset 0 0 0 .5px color-mix(in srgb,var(--ink) 12%,transparent);display:flex;align-items:center;gap:10px;margin:-4px 0 10px}
-.top :is(.back,.new){width:44px;flex:none;padding:0;border-radius:50%}.top .back{background:var(--field);box-shadow:var(--rim)}
-.back::before{content:"";display:block;width:9px;height:9px;border:solid currentColor;border-width:0 0 1.8px 1.8px;transform:rotate(45deg);margin:auto;position:relative;left:2px}
-.top header{flex:1;min-width:0;min-height:44px;gap:4px;margin:0;justify-content:flex-end}.top :is(.sort,.search){flex:1;min-width:0;margin:0}
-.top .search{padding:0 18px;border:0;border-radius:22px;background:var(--field);box-shadow:var(--rim);-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
-.top .select{font-size:14px;font-weight:500}.top .new{margin-left:4px;font-size:22px;background:var(--ink);color:var(--panel)}
-@media(max-width:350px){.top{gap:6px}.top header{gap:0}.top .search{padding:0 8px 0 14px}.top .select{padding-inline:7px;font-size:13px}.top .new{margin-left:0}}
-.search::placeholder{color:var(--mute);opacity:1}
-.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+/* The way back to the current design, and the two tabs: the top edge of the list they switch. */
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}h1{flex:1;margin:0;font-weight:580;font-size:27px;letter-spacing:-.9px}h1:focus{outline:none}
+.back{display:grid;place-items:center;width:46px;height:46px;flex:none;padding:0;border-radius:50%}
+.tabs{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
 .tabs::after{content:"";position:absolute;left:0;bottom:-1.5px;width:50%;height:2px;border-radius:1px;background:var(--ink);transition:transform .28s cubic-bezier(.3,.7,.2,1)}
 .tabs:has(>:last-child[aria-selected="true"])::after{transform:translateX(100%)}
-.tabs button{min-height:52px;border-radius:10px 10px 0 0;color:color-mix(in srgb,var(--ink) 74%,transparent);font-size:15px;font-weight:500;line-height:1.1;letter-spacing:-.2px}
+.tabs button{min-height:50px;padding:0;border-radius:12px 12px 0 0;color:var(--mute);font-size:16px;font-weight:500;line-height:1.1;letter-spacing:-.3px}
 .tabs button:hover{background:none;color:var(--ink)}.tabs button:active{background:var(--soft)}.tabs button:focus-visible{outline-offset:-4px}
-.tabs [aria-selected="true"]{color:var(--ink);font-weight:600}.tabs~div .list{border-top:0}
+.tabs [aria-selected="true"]{color:var(--ink);font-weight:600}
 .tabs i{display:inline-block;width:8px;height:8px;margin-left:3px;border-radius:50%;background:#c4623a;overflow:hidden;text-indent:20px;vertical-align:middle}
-@media(prefers-reduced-motion:reduce){.tabs::after{transition:none}}
 
-/* The studio entrance uses the same drafting paper as its workspace. */
-:host { --draft-paper:#f3f0e8; --draft-rule:rgba(87,69,43,.035); }
-:host([data-theme="dark"]) { --draft-paper:#16140f; --draft-rule:rgba(221,207,179,.035); }
-.page { background:linear-gradient(var(--draft-rule) 1px,transparent 1px) center top/96px 96px,
- linear-gradient(90deg,var(--draft-rule) 1px,transparent 1px) center top/96px 96px,var(--draft-paper); }
+/* The designs. The current one, or the chosen one, stands on a ground of its own. */
+.list{display:grid;gap:4px;margin:0 -10px}
+.design{display:flex;align-items:center;gap:14px;width:100%;min-width:0;min-height:88px;padding:10px;border-radius:20px;text-align:left}
+.design:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.design:is([aria-current="true"],[aria-pressed="true"]){background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.design:disabled{opacity:1;cursor:wait}.design:disabled .copy{opacity:.7}
+.preview-frame{position:relative;display:grid;place-items:center;width:72px;height:68px;flex:none;border-radius:12px;background:var(--soft);overflow:hidden}
+.preview-frame:not(:has(img[src])):not(.ui-loading-surface)::before{content:"";width:26px;height:32px;border:1px solid var(--mute);border-radius:3px;opacity:.3}
+.preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.copy{min-width:0;flex:1}.copy strong{display:block;font-size:16px;font-weight:500;letter-spacing:-.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy small{display:block;margin-top:4px;font-size:13px;color:var(--mute)}
+.selection{width:24px;height:24px;border:1.5px solid var(--mute);border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px}
+.design[aria-pressed="true"] .selection{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+/* The tools float over the end of the list: choosing, the search and a new design, or what can be done with a chosen one. */
+.tools{position:absolute;left:0;right:0;bottom:0;z-index:1;display:flex;gap:10px;pointer-events:none;
+ padding:44px max(26px,calc((100% - 668px)/2)) calc(18px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--paper) 52px)}
+.tools>*{height:50px;pointer-events:auto}.tools>button{display:grid;place-items:center;width:50px;flex:none;padding:0;border-radius:50%}
+.select[aria-pressed="true"],.new,.new:hover{background:var(--ink);color:var(--paper)}.new{margin-left:auto}
+.find{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding-left:17px;border-radius:25px;color:var(--mute);cursor:text}
+.find:focus-within{outline:2px solid var(--green);outline-offset:2px}
+.search{flex:1;min-width:0;height:100%;padding:0 16px 0 0;border:0;border-radius:25px;background:none;color:var(--ink);font-size:16px;letter-spacing:-.2px;text-overflow:ellipsis;-webkit-appearance:none;appearance:none}
+.search:focus-visible{outline:none}.search::placeholder{color:var(--mute);opacity:1}
+.managebar{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-around;padding:0 6px;border-radius:25px}
+.managebar button{min-width:0;padding:0 8px;font-size:14px;font-weight:500;border-radius:22px}.danger{color:#b04f40}
+
+.note{font-size:12px;color:var(--mute);margin-top:24px;max-width:390px}
+.empty{padding:56px 0;text-align:center}.empty h2{font-size:22px;margin-bottom:10px}.empty p{font-size:13px;color:var(--mute);margin-bottom:22px}
+.primary{background:var(--ink);color:var(--panel)}.primary:hover{background:var(--ink);filter:brightness(1.15)}
+.message{font-size:13px;color:var(--mute);margin:0;padding:10px 0;overflow-wrap:anywhere}.error{color:#b04f40}.retry{font-size:12px;text-decoration:underline}
+.list>.message{padding-inline:10px}.status{font-size:12px;min-height:20px;color:var(--mute)}.message:empty,.status:empty{display:none}
+@media(max-width:700px){.content{padding-inline:20px}.tools{padding-inline:20px}}
+@media(max-width:370px){.content{padding-inline:16px}.tools{padding-inline:16px;gap:8px}header{gap:8px}.tabs button{font-size:15px}
+ .copy strong{font-size:15px}.managebar button{padding:0 5px;font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){.tabs::after{transition:none}}

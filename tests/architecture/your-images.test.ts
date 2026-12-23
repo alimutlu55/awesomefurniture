@@ -76,7 +76,7 @@ async function visit(t: TestContext, images: DesignImageView[] = [], { guest = f
   const lifetime = createEditorLifetime(), left = new AbortController();
   const yours = createYourImages({ requests: createDesignImageRequests(async more => ({ ...more, Authorization: 'Bearer token' }), left.signal), lifetime: lifetime as never, track });
   const view = createYourImagesView({ page: document, lifetime: lifetime as never, images: yours, track });
-  $('#page').append(view.above, view.element);
+  $('#page').append(view.element);
   let editor: ReturnType<typeof createEditorLifetime> | null = null;
   const credits = { needsAccount: () => { if (guest) wallet.push('sign in'); return guest; }, resume() {}, open: () => { wallet.push('buy credits'); }, client: {
     feature: () => ({ cost: 10 }), wallet: { balance }, subscribe: (listener: () => void) => { listener(); return () => {}; }, balance: (now: number) => { wallet.push('balance ' + now); }, refresh: async () => { wallet.push('refresh'); } } };

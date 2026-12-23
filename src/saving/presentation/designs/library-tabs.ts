@@ -1,11 +1,7 @@
-/** What one tab shows: its list, right under the tabs, and what stands above them while that list is shown. */
-export interface TabPage {
-  readonly above: HTMLElement;
-  readonly element: HTMLElement;
-}
-/** A second page beside the designs, which the person turns to at the top of the list. The app hands it in: their AI images. */
-export interface PageBeside extends TabPage {
+/** A second page beside the designs, which the person turns to at the top. The app hands it in: their AI images. */
+export interface PageBeside {
   readonly title: string;
+  readonly element: HTMLElement;
   /** It is on show, or not any more. */
   shown(on: boolean): void;
   /** Whether something new waits on it. */
@@ -16,18 +12,17 @@ export interface PageBeside extends TabPage {
 export type LibraryPage = 'designs' | 'beside';
 
 /** The tabs of the two pages: the designs, and what the app puts beside them. `turned` hears which one the person chose. */
-export function createLibraryTabs(document: Document, designs: TabPage, beside: PageBeside, turned: (page: LibraryPage) => void) {
+export function createLibraryTabs(document: Document, designs: HTMLElement, beside: PageBeside, turned: (page: LibraryPage) => void) {
   const element = document.createElement('div');
   element.className = 'tabs'; element.setAttribute('role', 'tablist');
-  const shownBy: Record<LibraryPage, TabPage> = { designs, beside };
+  const panels: Record<LibraryPage, HTMLElement> = { designs, beside: beside.element };
   const pages: readonly LibraryPage[] = ['designs', 'beside'];
   let shown: LibraryPage = 'designs';
   const tabs = pages.map(page => {
     const tab = document.createElement('button');
     tab.type = 'button'; tab.id = 'tab-' + page; tab.setAttribute('role', 'tab'); tab.setAttribute('aria-controls', 'page-' + page);
     tab.textContent = (page === 'designs' ? 'Your designs' : beside.title) + ' ';
-    const panel = shownBy[page].element;
-    panel.id = 'page-' + page; panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', tab.id);
+    panels[page].id = 'page-' + page; panels[page].setAttribute('role', 'tabpanel'); panels[page].setAttribute('aria-labelledby', tab.id);
     tab.addEventListener('click', () => { if (page !== shown) choose(page); });
     return tab;
   }), fresh = document.createElement('i');
@@ -38,9 +33,9 @@ export function createLibraryTabs(document: Document, designs: TabPage, beside: 
   function show(page: LibraryPage | null) {
     if (page) shown = page;
     for (const [at, tab] of tabs.entries()) {
-      const on = pages[at] === shown, { above, element: panel } = shownBy[pages[at]!];
+      const on = pages[at] === shown;
       tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1;
-      above.hidden = panel.hidden = !on;
+      panels[pages[at]!].hidden = !on;
     }
     beside.shown(page === 'beside');
     mark();
