@@ -26,7 +26,8 @@ export interface HangingTools extends FittingTools {
 const GARMENT_SPREAD = 1.45;
 
 /** The trouser pull-out: as many trousers as its width takes. */
-export function drawTrouserPullOut({ studioCtx, design, box, d, rail, trouserPullOut, cloth, sliding }: HangingTools, { y, core, riseAt }: FittingPlace): void {
+export function drawTrouserPullOut(tools: HangingTools, { y, core, riseAt }: FittingPlace): void {
+  const { studioCtx, design, box, d, rail, trouserPullOut, cloth, sliding } = tools;
   const count = Math.max(1, WardrobePlanner.geo.pantsCount(core.w));
   if (trouserPullOut) {
     const drop = Math.max(5, Math.min(60, core.h - riseAt() - 12)), depth = depthBehindDoors(studioCtx, { ...design, d });
@@ -53,8 +54,8 @@ interface HungRail {
  * before. Behind sliding doors the leaves run inside the piece: rail and garments are centred in the depth left behind the
  * tracks, and a garment (its turn on the hanger, sleeves and hem standing out about 1.45 times its shoulders) drawn no
  * deeper than that depth. Otherwise centred in the piece, as before. */
-function hungRail({ studioCtx, getRenderDesign, d }: HangingTools, { it, y, core }: FittingPlace): HungRail {
-  const design = getRenderDesign(), behindTracks = slides(design) ? fittingDepthOf(studioCtx, design) : null, reach = behindTracks ? behindTracks.depth + 2 : d;
+function hungRail(tools: HangingTools, { it, y, core }: FittingPlace): HungRail {
+  const { studioCtx, d } = tools, design = tools.getRenderDesign(), behindTracks = slides(design) ? fittingDepthOf(studioCtx, design) : null, reach = behindTracks ? behindTracks.depth + 2 : d;
   return { y: y + core.h - railDropOf(design), z: behindTracks ? (behindTracks.z0 + behindTracks.z1) / 2 - d / 2 : 0, length: it.front ? reach - 8 : Math.max(4, core.w - 3),
     reach, garmentDepth: behindTracks ? Math.min(42, (behindTracks.depth - 2) / GARMENT_SPREAD) : Math.min(reach - 14, 42), behindTracks };
 }

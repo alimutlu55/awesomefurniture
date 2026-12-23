@@ -80,7 +80,8 @@ function drawStorageBoxes({ getRenderDesign, resources, box, d, cloth }: ShelfTo
 }
 
 /** The basket and its pull travel on their runners; the shelf over it stays. */
-function drawWireBasket({ studioCtx, design, resources, box, d, metal, sliding }: ShelfTools, { y, core, base }: FittingPlace): void {
+function drawWireBasket(tools: ShelfTools, { y, core, base }: FittingPlace): void {
+  const { studioCtx, design, resources, box, d, metal, sliding } = tools;
   const depth = depthBehindDoors(studioCtx, { ...design, d }), slide = sliding(SET_SLIDES, depth);
   // As the fit proof checks it (domain/fit/fitting-bodies.ts): its cage, and the pull on its front edge.
   for (const [n, b] of wireBasketBody({ x0: core.x - core.w / 2, x1: core.x + core.w / 2, y0: base, y1: y + core.h, depth }).entries())

@@ -101,13 +101,14 @@ export interface FittingTools {
   sliding(slides: PullOutSlides, depth: number): THREE.Group;
 }
 /** The decor a fitting has of its own: the one picked for it, none where the studio no longer has it, else its old finish's. */
-function ownDecor(studioCtx: StudioContext, it: EditorItem) {
+function ownDecor(tools: Pick<FittingTools, 'studioCtx'>, it: EditorItem) {
+  const { studioCtx } = tools;
   if (!it.decor) return it.f ? getDecor(studioCtx, defaultMaterials(it.f).carcassDecorId) : null;
   try { return getDecor(studioCtx, it.decor); } catch { return null; }
 }
 /** What the fitting is made of: its own decor, its materials kept with the piece's, else the piece's. */
-function fittingFinish({ studioCtx, resources, group }: Pick<FittingTools, 'studioCtx' | 'resources' | 'group'>, piece: FittingFinish, it: EditorItem): FittingFinish {
-  const decor = ownDecor(studioCtx, it);
+function fittingFinish(tools: Pick<FittingTools, 'studioCtx' | 'resources' | 'group'>, piece: FittingFinish, it: EditorItem): FittingFinish {
+  const { resources, group } = tools, decor = ownDecor(tools, it);
   if (!decor) return piece;
   // A drawer's own finish is its front's: its box stays plywood where the piece's boxes are.
   const ownBox = !piece.box.userData.boardMapping?.plies ? createDecorMaterial(resources, decor) : undefined;

@@ -47,7 +47,8 @@ function besideBox({ sides, sw }: Pick<FittingPlace, 'sides' | 'sw'>, spacers: B
 
 /** The drawer's open box and its runners (drawer-mechanism.ts), and the part of it that travels: the boards over and under it
  * and the runners' cabinet members stay with the carcass. */
-function drawBox({ studioCtx, design, box, group, d, runner, metal }: DrawerTools, place: FittingPlace, front: FittingFront, spacers: Beside): THREE.Group {
+function drawBox(tools: DrawerTools, place: FittingPlace, front: FittingFront, spacers: Beside): THREE.Group {
+  const { studioCtx, design, box, group, d, runner, metal } = tools;
   const { y, core, base, shelf, frontStock, finish } = place, taken = besideBox(place, spacers);
   const capped = y + place.it.h < place.ceiling - .05 && place.topSpans.length > 0;
   const mechanism = drawerMechanism(runner, { x0: core.x - core.w / 2 + taken.left, x1: core.x + core.w / 2 - taken.right, floor: base, ceiling: y + core.h - (capped ? shelf : 0),
@@ -65,8 +66,8 @@ interface DrawnFront extends FittingFront {
 }
 /** A drawer's front on show is made in the piece's front style (made-fronts.ts); behind a door that covers it, it is a plain
  * board with a finger grip: a handle would reach through the door (D4). Decided drawer by drawer. */
-function drawnFront({ studioCtx, getRenderDesign, drawerFrontAt }: DrawerTools, { cx, sw, fit, overlay, cut }: FittingPlace, { y0, y1, centre }: FittingFront, spacers: Beside): DrawnFront {
-  const design = getRenderDesign(), half = design.w / 2;
+function drawnFront(tools: DrawerTools, { cx, sw, fit, overlay, cut }: FittingPlace, { y0, y1, centre }: FittingFront, spacers: Beside): DrawnFront {
+  const { studioCtx, getRenderDesign, drawerFrontAt } = tools, design = getRenderDesign(), half = design.w / 2;
   const across = overlay ? { w: overlay.x1 - overlay.x0, cx: (overlay.x0 + overlay.x1) / 2 - half }
     : { w: sw - spacers.left - spacers.right - 2 * fit.side, cx: cx + (spacers.left - spacers.right) / 2 };
   // Its style is decided on the front as Make cuts it (drawer-fronts.ts), the one every reader uses.
@@ -101,7 +102,8 @@ export function drawDrawer(tools: DrawerTools, place: FittingPlace): void {
 }
 
 /** A shoe pull-out: its low tray box behind its board upstand, set where a drawer's inner front is (shoe-tray.ts). */
-export function drawShoePullOut({ studioCtx, design, box, group, d, runner, metal, hingeSpacers, sliding, matte }: DrawerTools, { it, cx, sw, core, base, fit, inside, finish, riseAt }: FittingPlace): void {
+export function drawShoePullOut(tools: DrawerTools, { it, cx, sw, core, base, fit, inside, finish, riseAt }: FittingPlace): void {
+  const { studioCtx, design, box, group, d, runner, metal, hingeSpacers, sliding, matte } = tools;
   const stock = wardrobePanelThickness(studioCtx, design), up = innerFront(d, base, trayFrontHeight(runner), fit, inside, stock);
   const spacers = hingeSpacers(cx, sw, up.y0, up.y1, finish.panel);
   drawShoeTray({ box, still: group, slide: sliding(runner, d), it, runner, cx: core.x + (spacers.left - spacers.right) / 2, width: core.w - spacers.left - spacers.right,

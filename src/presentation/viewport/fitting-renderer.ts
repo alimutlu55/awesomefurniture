@@ -162,9 +162,9 @@ export function createFittingRenderer({ resources, mp, md, mb = md, mf = mp, doo
 
 /** A kitchen unit's own fitting, with the fixed boards cut in its space: its seat, and what a pull-out's runners are screwed
  * to (kitchen-seats.ts). */
-function drawInUnit(kitchenFitting: ReturnType<typeof createKitchenFittingRenderer>['kitchenFitting'], { studioCtx, getRenderDesign }: Pick<FittingTools, 'studioCtx' | 'getRenderDesign'>,
+function drawInUnit(kitchenFitting: ReturnType<typeof createKitchenFittingRenderer>['kitchenFitting'], tools: Pick<FittingTools, 'studioCtx' | 'getRenderDesign'>,
     { it, cx, y, sw, ceiling }: FittingSpot, boards: readonly Board[]) {
-    const unit = getRenderDesign(), half = unit.w / 2, stock = wardrobePanelThickness(studioCtx, unit), x = cx + half;
+    const { studioCtx } = tools, unit = tools.getRenderDesign(), half = unit.w / 2, stock = wardrobePanelThickness(studioCtx, unit), x = cx + half;
     const fixed = boards.filter(b => b.name === 'Shelf' && b.note === 'fixed' && b.x0 < x && b.x1 > x && b.y0 > y - .01 && b.y1 < y + it.h + .01);
     kitchenFitting(it, cx, y, sw, { bottom: interiorFloorOf(studioCtx, unit), top: ceiling }, { left: -half + stock, right: half - stock }, fixed);
 }
