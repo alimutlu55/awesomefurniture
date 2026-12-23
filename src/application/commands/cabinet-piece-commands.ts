@@ -1,33 +1,26 @@
-import { hangsOnWall } from '../../domain/furniture/piece-stand';
 import { createInstallationReconciliation } from '../projects/installation-reconciliation';
 import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
 import { standsInRuns } from '../../domain/furniture/furniture-traits';
 import type { PresetAsk } from '../../domain/furniture/new-storage-piece';
-import { piecePreset } from '../../domain/furniture/piece-presets';
-import { kneeSpaceWeights, resizedBayWeights } from '../../domain/furniture/preset-builder';
 import type { Pose } from '../../domain/pieces/piece-model';
 import { carriesWorktop, isWorktopFixture } from '../../domain/kitchen/kitchen-units';
 import { setCabinetWidths } from '../../domain/kitchen/kitchen-fit';
 import { pieceMobility } from '../../domain/pieces/piece-kinds';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
-import { sectionsUnder } from '../../domain/studio/studio-fit';
-import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { keepDoorsEqual } from '../../domain/wardrobe/equal-doors';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
-import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
-import { friendlyProblem, isRegularShape, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
-import { savedShape, toppedShape } from '../../domain/wardrobe/shape/own-top';
+import { friendlyProblem, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { createPiecePresetCommands } from './piece-preset-commands';
 import { createBoardFinishes } from './board-finish-command';
 import type { ItemOffer } from '../../domain/catalog/offered-item';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
+import { askedSize, createCabinetResize, slopeNote, takeBackSize } from './cabinet-resize';
+import { createCreatedCabinets, creationAsked, startingHeight } from './created-cabinet';
 import { createCabinetPlacement, type CreationSize } from './place-created-cabinet';
 import type { createCeilingCommands } from './ceiling-commands';
 import { createDesignCommands } from './design-commands';
-import { createDrawerRefits } from './drawer-refits';
 import { createKeepFronts } from './keep-fronts';
 import { IN_THE_WAY } from './sizing-commands';
 import type { StudioContext } from '../../domain/catalog/studio-context';
@@ -64,7 +57,8 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
   const { resolveCabinetBoardDecor } = createBoardFinishes({ studioCtx });
   const { active, initialDesign, collision, ceilings, blockedMessage, growFrontShape, duplicateKitchenUnit,
     checkpoint, discardCheckpoint, report, items, limits, fittings } = options;
-  const { refitDrawers } = createDrawerRefits({ studioCtx });
+  const { topAtSize, topProblem, applySize, refitInside } = createCabinetResize({ studioCtx, report, ceilings, growFrontShape });
+  const { startDesign, noPlaceMessage, settleBays, fitInside } = createCreatedCabinets({ studioCtx });
   const room = (cabinets = getScene().wardrobes) => roomOf(studioCtx, getScene().studio, cabinets);
 
   /** An edit of the whole piece, round which its doors stay as they are hung. */
@@ -97,106 +91,41 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         const state = cabinet.state, selected = cabinet.id === getScene().activeWardrobe;
         const geometry = selected ? options.geometry : createWardrobeGeometry(studioCtx, () => state);
         const design = selected ? options.design : createDesignCommands(studioCtx, () => state, { report }, { fittings, items, limits });
-        const piece = pieceOf(studioCtx, cabinet), axis = key === 'w' ? 'width' : key === 'd' ? 'depth' : key === 'h' ? 'height' : null;
-        const range = axis && piece.limits()[axis];
-        if (!axis || !range || !Number.isFinite(value)) {
-            return false;
-        }
-        const asked = Math.max(range[0]!, Math.min(range[1]!, Math.round(value * 10) / 10));
-        let requested = asked;
-        if (key === 'w') {
-            requested = design.limitWidth(requested, Math.max(range[0]!, geometry.minTotal()), range[1]!); // an appliance housing: no wider than its appliance; a set of bins: the widths it is made for
-        }
+        const piece = pieceOf(studioCtx, cabinet), size = askedSize(key, value, piece.limits(), design, geometry);
+        if (!size) return false;
+        const { requested } = size;
         // A width between two sets of waste bins, and the one it has is the nearer: it is where that width takes it.
-        if (state[key as 'w' | 'h' | 'd'] === requested) return key === 'w' && requested !== asked && !!setCabinetWidths(studioCtx, state, geometry.widths());
+        if (state[size.key] === requested) return size.key === 'w' && requested !== size.asked && !!setCabinetWidths(studioCtx, state, geometry.widths());
         // The sinks and hobs on its worktop go with it (projects/worktop-settling.ts): they are not in its way.
         const scene = getScene(), around = carriesWorktop(state) ? scene.wardrobes.filter(one => !isWorktopFixture(one.state)) : scene.wardrobes;
         const inTheWay = createCabinetGeometry(studioCtx, () => around, () => studioObstacles(scene.studio)).cabinetCollides;
-        const fitted = piece.resize(room(around), { [axis]: requested }).value;
+        const fitted = piece.resize(room(around), { [size.axis]: requested }).value;
         if (!fitted) {
-            report(blockedMessage('That size', { ...cabinet, state: { ...state, [key]: requested } }));
+            report(blockedMessage('That size', { ...cabinet, state: { ...state, [size.key]: requested } }));
             return false;
         }
-        const pose = { x: fitted.x, y: fitted.y, z: fitted.z };
-        const previous = structuredClone(state), previousPose = { x: cabinet.x, y: cabinet.y, z: cabinet.z }, widthsBefore = geometry.widths();
-        let next = state.shape && key !== 'd' ? resizeShape(state.shape, state.w, key === 'w' ? requested : state.w, state.h, key === 'h' ? requested : state.h) : state.shape;
-        if (key === 'h') {
-            const top = next ?? regularShape(state.w, requested);
-            let blocked = ceilings.shapeBlocked({ ...cabinet, ...pose }, top);
-            if (blocked && requested > state.h) {
-                const original = resolveShape(studioCtx, state), front = growFrontShape(cabinet,
-                    { ...top, template: 'custom', back: original.back ?? original.top.map(p => p.y) }, original, { w: state.w, x: pose.x, z: pose.z });
-                if (!ceilings.shapeBlocked({ ...cabinet, ...pose }, front)) { next = savedShape(front); blocked = null; }
-                else if (pose.y >= requested - state.h) {
-                    const lowered = { ...pose, y: pose.y - (requested - state.h) };
-                    if (!inTheWay({ ...cabinet, ...lowered, state: { ...state, h: requested } })
-                        && !ceilings.shapeBlocked({ ...cabinet, ...lowered }, top)) { Object.assign(pose, lowered); blocked = null; }
-                }
-            }
-            if (blocked) return false;
+        const before = { state: structuredClone(state), pose: { x: cabinet.x, y: cabinet.y, z: cabinet.z }, widths: geometry.widths() };
+        const top = topAtSize(cabinet, size, { x: fitted.x, y: fitted.y, z: fitted.z }, inTheWay);
+        if (!top) return false;
+        const problem = topProblem(state, size, top.shape);
+        if (problem) {
+            report(friendlyProblem(problem));
+            return false;
         }
-        if (next && key !== 'd') {
-            const problem = shapeProblems(toppedShape({ ...state, shape: next }, next), key === 'w' ? requested : state.w, wardrobePanelThickness(studioCtx, state), plinthOf(state))[0];
-            if (problem) {
-                report(friendlyProblem(problem));
-                return false;
-            }
-        }
+        const takenBack = () => { takeBackSize(cabinet, before); if (recordHistory) discardCheckpoint(); return false; };
         if (recordHistory) checkpoint();
-        Object.assign(cabinet, pose);
-        state.shape = next;
-        state[key as 'w' | 'h' | 'd'] = requested;
-        // The skeleton's tallest point is the cabinet height.
-        if (state.shape) state.h = maxHeight(state.shape);
-        state.n = Math.min(state.n, geometry.maxN());
-        state.sel = Math.min(state.sel, state.n - 1);
-        if (key === 'w') {
-            const minimum = geometry.minTotal();
-            if (state.w < minimum) {
-                state.w = minimum;
-                report('Narrowest width that keeps all your modules: ' + minimum + ' cm');
-            }
-        }
-        if (state.shape && key === 'w') {
-            // Clamping to the narrowest width must keep the skeleton in step.
-            state.shape = resizeShape(state.shape, state.shape.top[state.shape.top.length - 1]!.x, state.w, state.h, state.h);
-        }
-        if (key === 'w') state.wt = resizedBayWeights(studioCtx, previous, state);
-        // Preview and commit use the same fitted top at the new footprint and pose.
-        if (state.shape?.template === 'room' && key === 'h') state.shape.template = 'custom';
-        const ceilingProblem = ceilings.follow(cabinet, false);
-        if (ceilingProblem) {
-            Object.assign(state, previous); Object.assign(cabinet, previousPose);
-            state.shape = previous.shape;
-            if (recordHistory) discardCheckpoint();
-            return false;
-        }
-        if (inTheWay(cabinet)) {
-            Object.assign(state, previous); Object.assign(cabinet, previousPose); state.shape = previous.shape;
-            if (recordHistory) discardCheckpoint();
-            return false;
-        }
-        // Doors that were equal stay so: the bays and the boards behind are set out for them, then refitted as at any width.
-        const equal = key === 'w' ? keepDoorsEqual(studioCtx, previous, state) : null;
-        if (equal) Object.assign(state, equal);
-        let tight: readonly number[] = [];
-        const refit = () => { tight = design.refitAfterSize(key === 'h' ? state.h - previous.h : 0, equal ? undefined : widthsBefore); };
-        if (key === 'h' && isRegularShape(state.shape)) refitDrawers(previous, state, refit); else refit();
-        const conflict = tight[0] ?? state.dividers.find((d, j) => !geometry.dividerValid(d, j))?.i;
+        applySize(cabinet, size, top, before, geometry);
+        if (ceilings.follow(cabinet, false) || inTheWay(cabinet)) return takenBack();
+        const conflict = refitInside(state, size.key, before, design, geometry);
         if (conflict !== undefined) {
             onBlocked?.(conflict);
-            Object.assign(state, previous);
-            state.shape = previous.shape;
-            Object.assign(cabinet, previousPose);
-            if (recordHistory) discardCheckpoint();
+            takenBack();
             report(IN_THE_WAY);
             return false;
         }
         // A width change scales slopes, so say what the slope is now.
-        if (state.shape && key === 'w' && recordHistory && state.shape.template !== 'room') {
-            const longest = shapePanels(state.shape).filter(p => p.kind === 'top').sort((a, b) => b.length - a.length)[0];
-            if (longest) report('Width ' + state.w + ' cm · top panel now ' + Math.round(longest.angle) + '°');
-        }
+        const slope = size.key === 'w' && recordHistory ? slopeNote(state) : undefined;
+        if (slope) report(slope);
         return true;
   }
   return {
@@ -208,46 +137,24 @@ export function createCabinetPieceCommands(studioCtx: StudioContext, getScene: (
         if (copy && standsInRuns(source.state)) return duplicateKitchenUnit(source.id);
         const scene = getScene(), original = source, bounds = collision.sceneBounds(), id = scene.nextWardrobeId;
         const state = copy ? structuredClone(original.state) : initialDesign(size.preset, size.empty, size);
-        const built = structuredClone(state);
-        // A storage piece's stamped size is exact, as an asked size is: never shrunk to the room. An axis asked for wins
-        // (a sketch of a storage template is drawn at its own size, B75); the stamped size fills the rest.
-        const asked: CreationSize = !copy && state.piecePreset
-            ? { ...size, w: size.w ?? state.w, h: size.h ?? state.h, d: size.d ?? state.d }
-            : copy ? { ...size, beside: { x: original.x, y: original.y || 0, z: original.z, angle: original.angle } } : size;
-        // A size asked for (a design spec): set before the shape and the place are worked out.
-        if (!copy) for (const k of ['w', 'h', 'd'] as const) if (asked[k] !== undefined) state[k] = asked[k]!;
-        if (!copy && template && template !== 'regular') {
-            const start = createFromTemplate(template, { studioCtx, w: state.w, h: state.h, maxN: 6, thickness: wardrobePanelThickness(studioCtx, state), plinth: plinthOf(state) });
-            Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
-            delete state.openFloors;
-        }
-        let cabinet: EditorCabinet = { id, name: 'Wardrobe ' + id, x: 0, y: copy ? (original.y || 0) : hangsOnWall(state) ? size.bottom ?? options.hangingHeight?.(state) ?? 0 : 0, z: original.z, angle: copy ? original.angle : 0, state };
+        const built = structuredClone(state), asked = creationAsked(state, size, copy ? original : undefined);
+        if (!copy) startDesign(state, asked, template);
+        const cabinet: EditorCabinet = { id, name: 'Wardrobe ' + id, x: 0, y: copy ? (original.y || 0) : startingHeight(state, size, options.hangingHeight), z: original.z, angle: copy ? original.angle : 0, state };
         if (scene.wardrobes.length) cabinet.x = Math.round((bounds.x + bounds.w / 2 + collision.cabinetBounds(cabinet).hw + 15) * 10) / 10;
         const placed = placeCreatedCabinet(scene, cabinet, copy, wall, asked);
         if (!placed) {
-            const label = copy ? original.name : piecePreset(studioCtx, size.preset)?.name ?? 'Wardrobe';
-            report(wall || (size.placementWall && !size.fallbackToRoom) ? label + ' does not fit on the selected wall.'
-                : label + ' does not fit in the available room space.');
+            report(noPlaceMessage(copy ? original : undefined, size, wall));
             return null;
         }
-        cabinet = placed;
-        if (!copy && cabinet.state.w !== built.w) cabinet.state.wt = kneeSpaceWeights(studioCtx, cabinet.state);
-        if (wall && !copy && cabinet.state.shape) {
-            const geometry = createWardrobeGeometry(studioCtx, () => cabinet.state);
-            Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(studioCtx, cabinet.state)));
-            delete cabinet.state.openFloors;
-            cabinet.state.sel = Math.min(cabinet.state.sel, cabinet.state.n - 1);
-        }
-        const fit = createDesignCommands(studioCtx, () => cabinet.state, { report }, { fittings, items, limits }).fitToShape;
-        // A storage piece asked for at another height than its preset's: its drawers share the difference as their fronts do.
-        if (!copy && cabinet.state.h !== built.h && isRegularShape(cabinet.state.shape)) refitDrawers(built, cabinet.state, fit, true); else fit();
-        if (!copy && size.preset) namePiece(cabinet, size.preset);
+        if (!copy) settleBays(placed.state, built, wall);
+        fitInside(placed.state, built, copy, createDesignCommands(studioCtx, () => placed.state, { report }, { fittings, items, limits }).fitToShape);
+        if (!copy && size.preset) namePiece(placed, size.preset);
         checkpoint();
-        applyMaxReach(cabinet.state, scene.maxReach);
-        scene.wardrobes.push(cabinet);
+        applyMaxReach(placed.state, scene.maxReach);
+        scene.wardrobes.push(placed);
         scene.activeWardrobe = id;
         scene.nextWardrobeId++;
-        return cabinet;
+        return placed;
     },
     removeCabinet(id = getScene().activeWardrobe) {
         const scene = getScene(), index = scene.wardrobes.findIndex(piece => piece.id === id);
