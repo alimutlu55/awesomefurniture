@@ -1,6 +1,5 @@
 import type { PaintChange } from '../application/finish-change';
 
-
 /** What picking pieces for a finish needs: where it shows, which piece is under a tap and where each is, and how to paint. */
 export interface PiecePickerPorts {
   /** The 3D view's box: the bar and the ticks float over it. */

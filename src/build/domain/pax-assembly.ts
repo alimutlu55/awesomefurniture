@@ -1,6 +1,5 @@
 import type { Vec3 } from '../../basics/domain/geometry/vec3';
 
-
 export const PAX_MANUAL = 'https://www.ikea.com/ph/en/assembly_instructions/pax-pair-of-sliding-door-frames-rail-white__AA-2213695-8-100.pdf';
 
 export const PAX_KITS = [

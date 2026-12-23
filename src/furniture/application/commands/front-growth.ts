@@ -1,6 +1,5 @@
 import type { WardrobeShape } from '../../../design/domain/wardrobe/shape/outline';
 
-
 /** Front height edits bring the rear towards the same height in either direction,
  * where physically possible. Every preview uses the gesture's original profile, so reversing or
  * cancelling never accumulates rear-height drift. Rear edits remain independent. */

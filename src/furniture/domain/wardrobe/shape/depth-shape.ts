@@ -1,6 +1,5 @@
 import type { ShapePoint, WardrobeShape } from '../../../../design/domain/wardrobe/shape/outline';
 
-
 export type DepthSlope =
   | { readonly kind: 'none' }
   | {

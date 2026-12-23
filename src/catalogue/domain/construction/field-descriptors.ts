@@ -1,5 +1,4 @@
-import type { LimitedParameterRange } from './parameter-types';
-import type { Parameter, ParameterMeasure } from './parameter-types';
+import type { LimitedParameterRange, Parameter, ParameterMeasure } from './parameter-types';
 import type { ParameterUnit } from '../../../basics/domain/construction/parameter-units';
 import { onStep } from '../../../basics/domain/construction/step-grid';
 

@@ -1,9 +1,8 @@
 import type { CollectionSlot, CollectionEntry } from './collection-registry';
 import type { CollectionItem, CollectionKey } from './collection-items';
-import type { LimitedParameterRange } from './construction/parameter-types';
+import type { LimitedParameterRange, Parameter, ParameterDesign } from './construction/parameter-types';
 import type { ParameterLimit } from './construction/parameter-limit';
 import type { Method, MethodRegistry } from './construction/method-registry';
-import type { Parameter, ParameterDesign } from './construction/parameter-types';
 import type { KnownItems } from './known-items';
 
 /** What a business's catalogue answers once its profile is resolved. The setup module resolves it; the others only ask. */

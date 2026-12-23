@@ -1,6 +1,5 @@
 import type { ShapeTemplateId, WardrobeShape } from '../../design/domain/wardrobe/shape/outline';
 
-
 /** A piece's width and place while its outline is dragged from an end (centimetres). */
 export interface ShapeFrame { w: number; x: number; z: number }
 
