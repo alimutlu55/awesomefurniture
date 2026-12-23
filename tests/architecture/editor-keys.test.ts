@@ -6,6 +6,7 @@ import test from 'node:test';
 import { createDesignCommands } from '../../src/furniture/application/commands/design-commands';
 import { createSceneCommands } from '../../src/layout/application/commands/scene-commands';
 import { createEditorModel } from '../../src/editing/application/projects/editor-model';
+import { piecefronts } from '../../src/furniture/domain/drawings/fronts';
 import { MODS } from '../../src/furniture/domain/wardrobe/catalog.js';
 import { bindEscapeKey } from '../../src/editor/presentation/bindings/keyboard.js';
 import { createInteractionState } from '../../src/editing/presentation/interaction-state.js';
@@ -15,11 +16,11 @@ import { PLATFORM_STUDIO } from '../helpers/platform-catalog';
 type Held = { target?: string; shiftKey?: boolean; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean; repeat?: boolean };
 type Chosen = 'a door' | 'a board' | 'a fitting' | 'a divider' | 'a shelf' | 'its bay' | 'the piece' | 'nothing';
 
-/** A wardrobe of two bays: a drawer, folded clothes, free space and a rail in the first, with a divider and a loose shelf;
- * a drawer in the second. `press` answers what the key did, in words; `kept` when the page does not get the key too. */
+/** A wardrobe of two bays, a door on each: a drawer, folded clothes, free space and a rail in the first, with a divider; a
+ * drawer in the second, with a loose shelf. `press` answers what the key did, in words; `kept` when the page does not get the key too. */
 function editor(chosen: Chosen, make: { active: boolean } | null = null) {
   const model = createEditorModel(PLATFORM_STUDIO), state = model.activeCabinet().state, told: string[] = [];
-  Object.assign(state, { n: 2, secs: [
+  Object.assign(state, { n: 2, doors: 'hinged', secs: [
     [{ k: 'drawer', h: 22 }, { k: 'folded', h: 28 }, { k: 'void', h: 20 }, { k: 'short', h: 60 }], [{ k: 'drawer', h: 22 }], [], [], [], []],
     dividers: [{ i: 0, orientation: 'vertical', x: 45, y0: 155, y1: 200 }, { i: 1, orientation: 'horizontal', y: 120, x0: 0, x1: 95 }] });
   const selection = createSelectionState(), interaction = createInteractionState(), classes = new Set<string>();
@@ -33,7 +34,7 @@ function editor(chosen: Chosen, make: { active: boolean } | null = null) {
   if (chosen === 'a divider') state.divider = 0;
   if (chosen === 'a shelf') Object.assign(state, { sel: 1, divider: 1 });
 
-  const effects = { checkpoint: () => { told.push('one undo step'); }, discardCheckpoint() {}, report: (message: string) => { told.push(message); } };
+  const effects = { checkpoint: () => { told.push('one undo step'); }, discardCheckpoint() {}, selectionChanged() {}, closeInspector() {}, report: (message: string) => { told.push(message); } };
   const commands = createDesignCommands(PLATFORM_STUDIO, () => model.activeCabinet().state, effects, { fittings: undefined, items: PLATFORM_STUDIO, limits: PLATFORM_STUDIO.limits });
   const fronts = { open: false };
   let listening: (event: unknown) => void = () => {};
@@ -49,7 +50,8 @@ function editor(chosen: Chosen, make: { active: boolean } | null = null) {
   } as unknown as Parameters<typeof bindEscapeKey>[0]);
 
   const seen = () => ({ turned: model.activeCabinet().angle, bay: state.sel + 1, fitting: state.item + 1, fittings: state.secs.flat().map(item => item.k),
-    divider: state.dividers[0]?.x, shelf: state.dividers[1]?.y, door: !!selection.leaf, board: !!selection.board });
+    divider: state.dividers.find(d => d.orientation === 'vertical')?.x, shelf: state.dividers.find(d => d.orientation === 'horizontal')?.y,
+    doors: piecefronts(PLATFORM_STUDIO, state).fronts.map(front => front.leaf).join(' '), door: !!selection.leaf, board: !!selection.board });
   function press(key: string, { target = 'CANVAS', ...held }: Held = {}) {
     const before = seen(); let kept = false;
     told.length = 0;
@@ -62,6 +64,10 @@ function editor(chosen: Chosen, make: { active: boolean } | null = null) {
   return { press, selection, interaction, state, model, classes, wizard, fronts, root, app };
 }
 
+/** What is left once the thing chosen is taken out, and nothing else with it. */
+const TAKEN_OUT: Partial<Record<Chosen, string>> = { 'a door': 'one undo step, doors 0.1.0 0.2.0 1.0.0 1.0.1, door let go, kept', 'a board': 'board: del, kept',
+  // The doors over the spaces the divider parted are one space's again.
+  'a fitting': 'one undo step, fitting none, left drawer void short drawer, kept', 'a divider': 'one undo step, divider none, doors 0.0.0 0.0.1 1.0.0 1.0.1, kept', 'a shelf': 'one undo step, shelf none, kept' };
 /** What each key does with each thing chosen; `else` with every other. */
 const DOES: Record<string, Partial<Record<Chosen, string>> & { else: string }> = {
   'Escape': { 'a door': 'door let go', 'a board': 'board let go', 'a fitting': 'up to the section', 'a divider': 'up to the section', 'a shelf': 'up to the section',
@@ -77,10 +83,9 @@ const DOES: Record<string, Partial<Record<Chosen, string>> & { else: string }> =
   'Shift ArrowDown': { 'a board': 'fitting carried down, kept', 'a fitting': 'fitting carried down, kept', 'a divider': 'kept', 'a shelf': 'one undo step, shelf 119, kept', else: 'fitting 4, kept' },
   'Shift ArrowRight': { 'a board': 'fitting carried right, kept', 'a fitting': 'fitting carried right, kept', 'a divider': 'one undo step, divider 46, kept', 'a shelf': 'kept', else: 'bay 2' },
   'Shift ArrowLeft': { 'a board': 'fitting carried left, kept', 'a fitting': 'fitting carried left, kept', 'a divider': 'one undo step, divider 44, kept', 'a shelf': 'kept', else: 'bay 2' },
-  // With no fitting chosen Backspace takes the topmost of the bay; Delete does nothing.
-  'Backspace': { 'a board': 'board: del, kept', 'a fitting': 'one undo step, fitting none, left drawer void short drawer, kept', 'a shelf': 'one undo step, left drawer folded void short, kept', 'nothing': 'kept',
-    else: 'one undo step, left drawer folded void drawer, kept' },
-  'Delete': { 'a board': 'board: del, kept', 'a fitting': 'one undo step, fitting none, left drawer void short drawer, kept', else: 'nothing' },
+  // Both take out what is chosen, whatever it is. With nothing chosen in the bay Backspace takes its topmost fitting; Delete does nothing.
+  'Backspace': { ...TAKEN_OUT, 'nothing': 'kept', else: 'one undo step, left drawer folded void drawer, kept' },
+  'Delete': { ...TAKEN_OUT, else: 'nothing' },
   'd': { 'a board': 'one undo step, fitting none, added drawer folded void short drawer drawer', 'a fitting': 'one undo step, fitting none, added drawer folded void short drawer drawer',
     else: 'one undo step, added drawer folded void short drawer drawer' },
 };
@@ -90,6 +95,14 @@ for (const chosen of CHOSEN) test(`the keys with ${chosen} chosen`, () => {
   for (const [keys, does] of Object.entries(DOES)) {
     const key = keys.split(' ').at(-1)!;
     assert.equal(editor(chosen).press(key, { shiftKey: keys.startsWith('Shift ') }), does[chosen] ?? does.else, keys);
+  }
+});
+
+test('a sliding leaf stays, and so does what is behind it: it goes only with its piece\'s doors', () => {
+  for (const key of ['Backspace', 'Delete']) {
+    const e = editor('a door');
+    Object.assign(e.state, { fronts: { sliding: {} } }); e.selection.leaf!.key = 'sliding:0';
+    assert.equal(e.press(key), 'kept', key);
   }
 });
 
